@@ -3,8 +3,8 @@ package dev.restjack.draconicascension.catalyst.client;
 import static dev.restjack.draconicascension.gadget.client.GadgetView.good;
 import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.Texts;
-import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.KeyHints;
+import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.ui.SidePanel;
@@ -22,7 +22,6 @@ import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiList;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiRectangle;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiText;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTexture;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
@@ -71,6 +70,10 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * Settings (theme, Show flows in the world), Info; a totals box and a status box that shows the selected crystal. Crystal and machine rows have the Locate eye
  * (#91). Rates are OP/t only (owner, #113: the per-second toggle is gone). State is the snapshot JSON from CatalystNet, asked
  * for once a second while open. 298 x 236 (with the side column fits 320 x 240).
+ * <p>
+ * #211: the flat look (STYLE-GUIDE 1b): word tabs, a flat Only-problems switch, a key row (column heads with units, or
+ * the graph's legend), two-line list rows, a details box (network totals, or the picked crystal) and a soft status box
+ * that stays on every tab (line 1 the state, line 2 the counts).
  */
 final class CatalystScreen extends DaScreen {
     private final View view;
@@ -109,12 +112,14 @@ final class CatalystScreen extends DaScreen {
 
     private static final class View implements GuiProvider {
         private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.crystal_catalyst");
-        private static final int W = 298, H = 236, ROW = 11;
+        /** #211: list rows are two lines (a name over a dim line: where it is, or what feeds it), 20 px. */
+        private static final int W = 298, H = 236, ROW = 20;
+        /** #211 layout: tabs, key row, list / graph frame, details box, status box. */
+        private static final int TAB_Y = 16, KEY_Y = 34, FRAME_Y = 44, FRAME_H = 110, DETAIL_Y = 157, DETAIL_H = 44, STATUS_Y = 205;
         private static final String[] TABS = {"graph", "nodes", "machines", "alerts"};
-        /** The view buttons' icons: shared tab types (#94); Crystals is this screen's own page. */
-        private static final String[] TAB_ICONS = {UiIcons.TAB_NETWORK.sprite(), "nodes", UiIcons.TAB_MACHINES.sprite(), UiIcons.TAB_ALERTS.sprite()};
         /** Graph and row accents (dark-theme values; text on the list goes through {@code ListColours.on}, #177). */
-        private static final int GOOD = 0xFF5FD38A, LOW = 0xFFE3B341, BAD = 0xFFE0585A, GREY = 0xFF777777, LINK = 0xFF2F9E4F, DASH = 0xFFC8FFD2;
+        private static final int GOOD = 0xFF5FD38A, LOW = 0xFFE3B341, BAD = 0xFFE0585A, GREY = 0xFF777777, LINK = 0xFF2F9E4F, DASH = 0xFFC8FFD2,
+                VALUE = 0xFF7FE8DE, TOUCH = 0xFF8A8F96;
         private static final int[] TIER = {0xFF3A7DFF, 0xFF9B4DFF, 0xFFFF8A2A, 0xFFD0202A};
         /** Remembered for the session. */
         private static int tab;
@@ -167,9 +172,9 @@ final class CatalystScreen extends DaScreen {
             TOOLKIT.createHeading(root, gui.getGuiTitle(), true);
 
             // #86 / #100: title only in the header; Redstone output, Locate, Settings and Info in the side column
-            SidePanel settings = SidePanel.create("settings"), info = SidePanel.create("info");
+            SidePanel settings = SidePanel.create("settings").flat(true), info = SidePanel.create("info").flat(true);
             SidePanel.pair(settings, info);
-            SideButtons side = SideButtons.of(TOOLKIT, root, W, 16);
+            SideButtons side = SideButtons.of(TOOLKIT, root, W, 16).flat(true);
             side.button(icon(() -> "red_" + red()), this::redTip, () -> cycleRedstone(1), () -> cycleRedstone(-1));
             side.toggle(() -> FieldCrystalClient.TEX.get(LocateButton.ICON), () -> LocateButton.isOn(selectedPos()), this::locateTip, this::locateSelected);
             side.settings(settings::isOpen, settings::toggle);
@@ -178,24 +183,30 @@ final class CatalystScreen extends DaScreen {
             // Energy bar: the whole network (core + every crystal buffer)
             var bar = TOOLKIT.createEnergyBar(root, null);
             bar.bar().setEnergy(() -> totals.stored()).setCapacity(() -> Math.max(1L, totals.capacity()));
-            place(bar.container(), root, 5, 16, 14, 144);
+            place(bar.container(), root, 5, TAB_Y, 14, FRAME_Y + FRAME_H - TAB_Y);
 
-            // View buttons
+            // #211: word tabs (flat); the Alerts tab carries its count
+            Font font = dev.restjack.draconicascension.ui.UiFont.current();
+            int tx = 24;
             for (int i = 0; i < TABS.length; i++) {
                 int t = i;
-                GuiButton b = toggle(root, TAB_ICONS[t], () -> setTab(t), () -> tab == t);
-                b.setTooltip(() -> List.of(TOOLKIT.translate("tab." + TABS[t]), TOOLKIT.translate("tab." + TABS[t] + ".info").withStyle(ChatFormatting.GRAY)));
-                place(b, root, 24 + i * 18, 16, 16, 16);
+                int tw = font.width(TOOLKIT.translate("tab." + TABS[t]).getString() + (t == 3 ? " 00" : "")) + 10;
+                GuiButton b = FlatButton.tab(root, () -> tabLabel(t), () -> FlatButton.ON).setToggleMode(() -> tab == t).onPress(() -> setTab(t))
+                        .setTooltip(() -> List.of(TOOLKIT.translate("tab." + TABS[t]), TOOLKIT.translate("tab." + TABS[t] + ".info").withStyle(ChatFormatting.GRAY)));
+                place(b, root, tx, TAB_Y, tw, 15);
+                tx += tw + 2;
             }
-            // only problems: a view filter, beside the view buttons (#86: Show flows to Settings, Locate and redstone to the side)
-            place(toggle(root, "problems", this::toggleProblems, () -> problemsOnly)
-                    .setTooltip(() -> tip("problems", problemsOnly)), root, 24 + TABS.length * 18 + 4, 16, 16, 16);
-            place(new GuiText(root, this::tabLine).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
-                    root, 120, 20, W - 125, 9);
+            // only problems: a view filter at the end of the tab row, a flat icon switch (blue while on)
+            place(FlatButton.icon(root, () -> FlatButton.hdSprite("funnel")).onPress(this::toggleProblems).setToggleMode(() -> problemsOnly)
+                    .setTooltip(() -> tip("problems", problemsOnly)), root, W - 5 - 15, TAB_Y, 15, 15);
 
-            // Main panel: graph or list
-            GuiRectangle frame = new GuiRectangle(root).rectangle(ListColours::bg, ListColours::edge);
-            place(frame, root, 24, 36, W - 24 - 5 - 11, 124);
+            // #211: the key row: column heads with units on the lists, the legend on the graph
+            int inner = W - 24 - 5 - 6 - 2;
+            place(new KeyRow(root), root, 25, KEY_Y, inner, 9);
+
+            // Main panel: graph or list, a flat box and a flat scroll bar
+            GuiElement<?> frame = FlatButton.box(root);
+            place(frame, root, 24, FRAME_Y, W - 24 - 5 - 6, FRAME_H);
             Graph graph = new Graph(frame);
             Constraints.bind(graph, frame, 1);
             graph.setEnabled(() -> tab == 0);
@@ -206,33 +217,32 @@ final class CatalystScreen extends DaScreen {
                     .setEnabled(() -> tab != 0 && list.getList().isEmpty())
                     .constrain(LEFT, match(frame.get(LEFT))).constrain(RIGHT, match(frame.get(RIGHT)))
                     .constrain(TOP, relative(frame.get(TOP), 6)).constrain(HEIGHT, literal(9));
-            var scroll = TOOLKIT.vanillaScrollBar(root, Axis.Y);
+            var scroll = FlatButton.scrollBar(root, Axis.Y);
             scroll.container().constrain(TOP, match(frame.get(TOP))).constrain(BOTTOM, match(frame.get(BOTTOM)))
-                    .constrain(LEFT, relative(frame.get(RIGHT), 1)).constrain(WIDTH, literal(10));
+                    .constrain(LEFT, relative(frame.get(RIGHT), 1)).constrain(WIDTH, literal(5));
             scroll.container().setEnabled(() -> tab != 0);
             scroll.slider().setSliderState(list.scrollState()).setScrollableElement(list);
 
-            // Totals
-            GuiRectangle tot = TOOLKIT.shadedBorder(root).fill(Palette.Slot::fill);
-            place(tot, root, 24, 163, W - 29, 23);
-            place(new Lines(tot, () -> List.of(totalsLine1(), totalsLine2()), Palette.Slot::text, 2, 9), tot, 3, 3, W - 35, 18);
+            // Details: the network totals, or the picked crystal (one line each, wrapped, never cut)
+            GuiElement<?> detail = FlatButton.box(root);
+            place(detail, root, 24, DETAIL_Y, W - 29, DETAIL_H);
+            place(new Lines(detail, this::detailLines, ListColours::text, 4, 10), detail, 4, 3, W - 37, DETAIL_H - 4);
 
-            // Status box: flash (wrapped over the lines when long), or the selected crystal (4 lines), or the summary
-            GuiRectangle status = new GuiRectangle(root).shadedRect(Palette.SubItem::accentLight, Palette.SubItem::accentDark, Palette.SubItem::fill);
-            place(status, root, 5, 189, W - 10, 42);
-            place(new Lines(status, this::statusLines, Palette.SubItem::text, 4, 10), status, 3, 2, W - 16, 40);
+            // Status box (#211: soft, on every tab): line 1 the state (a click's message for 2 s), line 2 the counts
+            GuiElement<?> status = new SoftStatus(root);
+            place(status, root, 5, STATUS_Y, W - 10, 24);
+            place(new Lines(status, this::statusLines, Palette.SubItem::text, 2, 10), status, 6, 3, W - 19, 20);
 
             // last: the Settings and Info windows lie over everything
-            GuiElement<?> sb = settings.attach(TOOLKIT, root, 200, SidePanel.TITLE + 12 + 2 * SidePanel.ROW + 4, this::say);
-            SidePanel.heading(sb, 0, 0, 190, Component.translatable("ui.draconicascension.side.look"));
-            SidePanel.themeRow(TOOLKIT, sb, 0, 12, this::say);
-            SidePanel.toggleRow(TOOLKIT, sb, 0, 30, icon(() -> UiIcons.OVERLAY.sprite()), () -> CatalystClient.overlayOn(pos), this::toggleOverlay,
+            GuiElement<?> sb = settings.attach(TOOLKIT, root, 200, SidePanel.TITLE + 13 + 2 * SidePanel.ROW + 4, this::say);
+            SidePanel.flatHeading(sb, 0, 0, 190, Component.translatable("ui.draconicascension.side.look"));
+            SidePanel.flatThemeRow(sb, 0, 13, this::say);
+            SidePanel.flatToggleRow(sb, 0, 13 + SidePanel.ROW, () -> CatalystClient.overlayOn(pos), this::toggleOverlay,
                     TOOLKIT.translate("toggle.overlay"), this::overlayTip);
-            GuiElement<?> ib = info.attach(TOOLKIT, root, 240, SidePanel.TITLE + 124, this::say);
-            SidePanel.text(ib, 0, 0, 232, 120, () -> {
+            info.info(TOOLKIT, root, 240, 120, () -> {
                 List<Component> tip = infoTip();
                 return tip.subList(1, tip.size());
-            }, Palette.BG::text);
+            }, Palette.BG::text, this::say);
 
             CatalystClient.send(pos, "get");
             refreshList();
@@ -242,13 +252,6 @@ final class CatalystScreen extends DaScreen {
             e.constrain(LEFT, relative(parent.get(LEFT), x)).constrain(TOP, relative(parent.get(TOP), y))
                     .constrain(WIDTH, literal(w)).constrain(HEIGHT, literal(h));
             return e;
-        }
-
-        /** 16 px toggle like the Conductor's: green with the icon when on; dimmed icon plus a red corner when off. */
-        private GuiButton toggle(GuiElement<?> parent, String icon, Runnable press, Supplier<Boolean> state) {
-            GuiButton button = TOOLKIT.createFlat3DButton(parent, null).onPress(press).setToggleMode(state);
-            UiIcons.Client.toggleLook(button, state, () -> Constraints.bind(new GuiTexture(button, icon(() -> icon)), button));
-            return button;
         }
 
         private static Supplier<Material> icon(Supplier<String> name) {
@@ -423,16 +426,21 @@ final class CatalystScreen extends DaScreen {
                     Component.translatable("tooltip.draconicascension.crystal_catalyst.what").withStyle(ChatFormatting.GRAY),
                     TOOLKIT.translate("info.flow").withStyle(ChatFormatting.GRAY),
                     TOOLKIT.translate("info.comparator").withStyle(ChatFormatting.GRAY)));
+            // #211: the redstone output and the click hint moved here from the status box (they are settings and help, not state)
+            if (loaded) t.add(TOOLKIT.translate("sum.red", RedstoneOutputPicker.word(CatalystLogic.OUTPUT.option(red())),
+                    s.has("cmp") ? s.get("cmp").getAsInt() : 0).withStyle(ChatFormatting.GRAY));
+            t.add(TOOLKIT.translate("sum.hint").withStyle(ChatFormatting.GRAY));
+            t.add(TOOLKIT.translate("key.info").withStyle(ChatFormatting.GRAY));
             t.addAll(ScreenKit.hints(CatalystBlock.USE_HINTS));
             return t;
         }
 
-        private Component tabLine() {
-            boolean lim = CatalystLogic.isLimited(s);
-            int n = lim ? s.get("nn").getAsInt()
-                    : (int) CatalystLogic.nodes(s).asList().stream().filter(e -> !CatalystLogic.kind(e.getAsJsonObject()).equals(CatalystLogic.CAT)).count();
-            return TOOLKIT.translate("tab." + TABS[tab]).append(Component.literal(" ")).append(
-                    TOOLKIT.translate("tab.count", n, lim ? s.get("nm").getAsInt() : CatalystLogic.machines(s).size()).withStyle(ChatFormatting.GRAY));
+        /** #211: a tab's word; the Alerts tab adds how many warnings and problems there are, in amber. */
+        private Component tabLabel(int t) {
+            MutableComponent c = TOOLKIT.translate("tab." + TABS[t]);
+            long n = t == 3 && loaded ? CatalystLogic.warnings(s) : 0;
+            if (n > 0) c.append(Component.literal(" " + n).withColor(ListColours.on(LOW) & 0xFFFFFF));
+            return c;
         }
 
         private Component emptyLine() {
@@ -450,25 +458,28 @@ final class CatalystScreen extends DaScreen {
             return NumberFormat.shortNum(Math.max(0, op));
         }
 
-        private Component totalsLine1() {
-            if (!loaded) return TOOLKIT.translate("loading");
-            return TOOLKIT.translate("tot.1", amount(totals.stored()), amount(totals.capacity()), (int) Math.round(totals.fill() * 100), flow(totals.in()));
-        }
-
-        private Component totalsLine2() {
-            if (!loaded) return Component.empty();
+        /** #211: the details box: the picked crystal's lines, else the network totals (one line each, so nothing wraps into a cut). */
+        private List<Component> detailLines() {
+            if (!loaded) return List.of(TOOLKIT.translate("loading"));
+            if (selected >= 0 && selected < CatalystLogic.nodes(s).size()) return nodeLines(selected);
             long net = totals.net();
-            MutableComponent n = Component.literal((net > 0 ? "+" : "") + flow(net)).withStyle(good(net >= 0));
+            MutableComponent n = Component.literal((net > 0 ? "+" : "") + flow(net)).withColor(ListColours.on(net >= 0 ? GOOD : BAD) & 0xFFFFFF);
             String when = net == 0 || totals.secondsLeft() < 0 ? "-" : NumberFormat.duration(totals.secondsLeft());
-            return TOOLKIT.translate("tot.2", flow(totals.out()), n, TOOLKIT.translate(net >= 0 ? "tot.full" : "tot.empty"), when);
+            return List.of(TOOLKIT.translate("tot.stored", amount(totals.stored()), amount(totals.capacity()), (int) Math.round(totals.fill() * 100)),
+                    TOOLKIT.translate("tot.flow", flow(totals.in()), flow(totals.out())),
+                    TOOLKIT.translate("tot.net", n, TOOLKIT.translate(net >= 0 ? "tot.full" : "tot.empty"), when));
         }
 
+        /** #211: line 1 the state (or a click's message for 2 s, wrapped over both lines when long), line 2 the counts. */
         private List<Component> statusLines() {
             if (flash != null && System.currentTimeMillis() < flashUntil) return List.of(flash);
             if (!loaded) return List.of(TOOLKIT.translate("loading"));
-            JsonArray nodes = CatalystLogic.nodes(s);
-            if (selected < 0 || selected >= nodes.size()) return List.of(summary(0), summary(1), summary(2));
-            return nodeLines(selected);
+            return List.of(headLine(), countsLine());
+        }
+
+        /** The state colour of the status box's tint (-1 while loading). */
+        private int statusRgb() {
+            return loaded ? StatusBox.argb(CatalystLogic.statusState(s)) & 0xFFFFFF : -1;
         }
 
         /** The selected crystal's lines (status box, graph and row tooltips), empty lines left out. */
@@ -481,32 +492,31 @@ final class CatalystScreen extends DaScreen {
             return l;
         }
 
-        private Component summary(int line) {
-            if (CatalystLogic.isLimited(s)) { // not the owner's team (audit L6): counts only
-                return switch (line) {
-                    case 0 -> headLine(s.get("nn").getAsInt(), s.get("nm").getAsInt());
-                    case 1 -> TOOLKIT.translate("sum.limited");
-                    default -> TOOLKIT.translate("sum.red", RedstoneOutputPicker.word(CatalystLogic.OUTPUT.option(red())),
-                            s.has("cmp") ? s.get("cmp").getAsInt() : 0);
-                };
-            }
-            JsonArray nodes = CatalystLogic.nodes(s);
-            return switch (line) {
-                case 0 -> headLine(nodes.size() - 1, CatalystLogic.machines(s).size());
-                case 1 -> s.has("trunc") && s.get("trunc").getAsBoolean() ? TOOLKIT.translate("sum.trunc", s.get("cap").getAsInt())
-                        : TOOLKIT.translate("sum.hint");
-                default -> TOOLKIT.translate("sum.red", RedstoneOutputPicker.word(CatalystLogic.OUTPUT.option(red())),
-                        s.has("cmp") ? s.get("cmp").getAsInt() : 0);
-            };
-        }
-
-        /** First status line, coloured by {@link CatalystLogic#statusState} (#101); Jade says the same (DAJadeCatalyst). */
-        private Component headLine(int crystals, int machines) {
+        /**
+         * Status line 1 (#101, #211): the state with its icon. Not linked: says so; problems: "✖ 1 problem · 2 warnings" in
+         * red; warnings only: "⌛ 2 warnings" in amber (a warning is never red); none: "✔ Working". Jade has its own line.
+         */
+        private Component headLine() {
             StatusState state = CatalystLogic.statusState(s);
             if (CatalystLogic.ownLinks(s) == 0) return StatusBox.paint(TOOLKIT.translate("sum.no_link"), state);
-            long warns = CatalystLogic.warnings(s);
-            return StatusBox.paint(TOOLKIT.translate("sum.head", count("crystals", crystals), count("machines", machines),
-                    count("warnings", warns)), state);
+            long bad = CatalystLogic.isLimited(s) ? (s.has("nb") ? s.get("nb").getAsLong() : 0)
+                    : alerts.stream().filter(a -> a.severity() >= CatalystLogic.BAD).count();
+            long warns = Math.max(0, CatalystLogic.warnings(s) - bad);
+            if (bad > 0) {
+                MutableComponent c = Component.empty().append(count("problems", bad));
+                if (warns > 0) c.append(" · ").append(count("warnings", warns));
+                return StatusBox.paint(c, StatusState.STOPPED);
+            }
+            if (warns > 0) return StatusBox.paint(count("warnings", warns), StatusState.WAITING);
+            return StatusBox.paint(Component.translatable(StatusState.WORKING.key()), StatusState.WORKING);
+        }
+
+        /** Status line 2 (#211): the counts (the header is the title only); a cut-off network says so instead. */
+        private Component countsLine() {
+            if (!CatalystLogic.isLimited(s) && s.has("trunc") && s.get("trunc").getAsBoolean()) return TOOLKIT.translate("sum.trunc", s.get("cap").getAsInt());
+            int crystals = CatalystLogic.isLimited(s) ? s.get("nn").getAsInt() : Math.max(0, CatalystLogic.nodes(s).size() - 1);
+            int machines = CatalystLogic.isLimited(s) ? s.get("nm").getAsInt() : CatalystLogic.machines(s).size();
+            return TOOLKIT.translate("sum.counts", count("crystals", crystals), count("machines", machines));
         }
 
         /** "1 crystal" / "3 crystals" (#160). */
@@ -635,6 +645,118 @@ final class CatalystScreen extends DaScreen {
             }
         }
 
+        // -------------------------------------------------------------------------------------- #211: key row, status
+
+        /** Crystal row columns from the row's left, {@code w} wide (eye taken off): name end, charge, in, out (right edges). */
+        private static double[] crystalCols(double w) {
+            double out = w - 3, in = out - 50, pct = in - 46; // heads "In OP/t" / "Out OP/t" fit their column in the pixel font
+            return new double[]{pct - 30, pct, in, out};
+        }
+
+        /** Machine row columns: name end, gets (right edge), state (left edge). */
+        private static double[] machineCols(double w) {
+            double state = w - 3 - 56, gets = state - 6;
+            return new double[]{gets - 44, gets, state};
+        }
+
+        private static final String K = "screen.draconicascension.crystal_catalyst.";
+
+        /**
+         * #211: the row over the box. On a list: the column heads with their units, lined up with the rows. On the graph:
+         * a legend (link, touching, not loaded, charge bar); the tooltip says the rest (thickness, the running dot).
+         * On Alerts: what the icons mean.
+         */
+        private final class KeyRow extends GuiElement<KeyRow> implements BackgroundRender {
+            KeyRow(@NotNull GuiParent<?> parent) {
+                super(parent);
+                setTooltip(this::tip);
+                setTooltipDelay(5);
+            }
+
+            private List<Component> tip() {
+                if (tab != 0) return List.of();
+                return List.of(TOOLKIT.translate("key.title"), TOOLKIT.translate("key.info").withStyle(ChatFormatting.GRAY));
+            }
+
+            @Override
+            public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+                Font font = r.font();
+                double x = xMin(), y = yMin(), w = xSize() - EYE;
+                int dim = ListColours.dim(), text = Palette.BG.text();
+                switch (tab) {
+                    case 0 -> {
+                        double px = x + 1;
+                        px = sample(r, font, px, y, I18n.get(K + "key.power"), 0, text);
+                        px = sample(r, font, px, y, I18n.get(K + "key.touch"), 1, text);
+                        px = sample(r, font, px, y, I18n.get(K + "key.unl"), 2, text);
+                        sample(r, font, px, y, I18n.get(K + "key.charge"), 3, text);
+                    }
+                    case 1 -> {
+                        double[] c = crystalCols(w);
+                        r.drawString(I18n.get(K + "head.crystal"), x + 12, y, dim, false);
+                        right(r, font, I18n.get(K + "head.charge"), x + c[1], y, dim);
+                        right(r, font, I18n.get(K + "head.in"), x + c[2], y, dim);
+                        right(r, font, I18n.get(K + "head.out"), x + c[3], y, dim);
+                    }
+                    case 2 -> {
+                        double[] c = machineCols(w);
+                        r.drawString(I18n.get(K + "head.machine"), x + 12, y, dim, false);
+                        right(r, font, I18n.get(K + "head.gets"), x + c[1], y, dim);
+                        r.drawString(I18n.get(K + "head.state"), x + c[2], y, dim, false);
+                    }
+                    default -> {
+                        double px = x + 2;
+                        for (StatusState st : new StatusState[]{StatusState.STOPPED, StatusState.WAITING}) {
+                            r.drawString(StatusBox.icon(st), px, y, StatusBox.argb(st), false);
+                            px += font.width(StatusBox.icon(st)) + 2;
+                            String word = I18n.get(K + (st == StatusState.STOPPED ? "key.problem" : "key.warning"));
+                            r.drawString(word, px, y, dim, false);
+                            px += font.width(word) + 10;
+                        }
+                        r.rect(px, y + 1, 6, 6, GREY);
+                        r.drawString(I18n.get(K + "key.note"), px + 9, y, dim, false);
+                    }
+                }
+            }
+
+            private void right(GuiRender r, Font font, String t, double rightEdge, double y, int colour) {
+                r.drawString(t, rightEdge - font.width(t), y, colour, false);
+            }
+
+            /** One legend entry: a 10 px sample, then its word; returns where the next one starts. */
+            private double sample(GuiRender r, Font font, double x, double y, String word, int kind, int text) {
+                double my = y + 4;
+                switch (kind) {
+                    case 0 -> r.rect(x, my - 1, 10, 2, LINK);
+                    case 1 -> dashed(r, x, my, x + 10, my, TOUCH, 3, 3);
+                    case 2 -> dashed(r, x, my, x + 10, my, GREY, 1, 3);
+                    default -> {
+                        r.rect(x, my, 10, 1.5, 0xFF333333);
+                        r.rect(x, my, 7, 1.5, GOOD);
+                    }
+                }
+                r.drawString(word, x + 13, y, text, false);
+                return x + 13 + font.width(word) + 10;
+            }
+        }
+
+        /** The status box as a soft panel (#211, like the Weave screens): tinted by the state, a thin bar in its colour. */
+        private final class SoftStatus extends GuiElement<SoftStatus> implements BackgroundRender {
+            SoftStatus(@NotNull GuiParent<?> parent) {
+                super(parent);
+                setTooltip(() -> {
+                    List<Component> t = new ArrayList<>(List.of(Component.translatable("screen.draconicascension.gadget.status")));
+                    t.addAll(statusLines());
+                    return t;
+                });
+            }
+
+            @Override
+            public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+                StatusBox.soft(r, xMin(), yMin(), xSize(), ySize(), statusRgb());
+            }
+        }
+
         // -------------------------------------------------------------------------------------- graph view
 
         /**
@@ -681,7 +803,7 @@ final class CatalystScreen extends DaScreen {
                 if (s.has("fl")) for (JsonElement e : s.getAsJsonArray("fl")) {
                     JsonArray f = e.getAsJsonArray();
                     double[] a = xy[f.get(0).getAsInt()], b = xy[f.get(1).getAsInt()];
-                    dashed(render, a[0], a[1], b[0], b[1], 0xFF8A8F96);
+                    dashed(render, a[0], a[1], b[0], b[1], TOUCH, 3, 3);
                 }
                 for (JsonElement e : s.getAsJsonArray("l")) {
                     JsonArray l = e.getAsJsonArray();
@@ -694,7 +816,7 @@ final class CatalystScreen extends DaScreen {
                     double share = Math.sqrt(Math.abs(f) / (double) max);
                     int col = unl ? GREY : f == 0 ? 0xFF2A4A33 : LINK;
                     if (dim) col = (col & 0xFFFFFF) | 0x50000000;
-                    if (unl) dashed(render, p[0], p[1], q[0], q[1], col);
+                    if (unl) dashed(render, p[0], p[1], q[0], q[1], col, 1, 3); // #211: dotted, so it reads apart from Touching
                     else line(render, p[0], p[1], q[0], q[1], f == 0 ? 1 : 1 + 3 * share, col);
                     if (f != 0 && !unl && !dim) {
                         double u = (time * (0.3 + 1.2 * share)) % 1.0;
@@ -716,7 +838,7 @@ final class CatalystScreen extends DaScreen {
                         edge = (edge & 0xFFFFFF) | 0x60000000;
                         fillC = (fillC & 0xFFFFFF) | 0x60000000;
                     }
-                    if (i == selected || i == hover) render.rect(x - size / 2.0 - 2, y - size / 2.0 - 2, size + 4, size + 4, 0xFFFFFFFF);
+                    if (i == selected || i == hover) render.rect(x - size / 2.0 - 2, y - size / 2.0 - 2, size + 4, size + 4, i == selected ? FlatButton.ON : ListColours.text());
                     render.borderRect(x - size / 2.0, y - size / 2.0, size, size, 1.5, fillC, edge);
                     if (k.equals(CatalystLogic.WIRELESS)) render.rect(x - 1, y - 1, 2, 2, edge);
                     if (CatalystLogic.counts(n) && !dim) {
@@ -742,8 +864,12 @@ final class CatalystScreen extends DaScreen {
                     }
                     double room = maxCol == 0 ? xSize() : (xSize() - 28) / maxCol - 4;
                     double gap = tallest <= 1 ? 99 : (ySize() - 28) / (tallest - 1);
+                    // #208: tags lie on a small backing in the box colour, so link lines don't cross them, and stay inside the box
                     if (widest <= room && gap >= 18) for (int i = 0; i < tags.length; i++) {
-                        render.drawString(tags[i], xy[i][0] - font.width(tags[i]) / 2.0, xy[i][1] + 7,
+                        int tw = font.width(tags[i]);
+                        double lx = Math.max(xMin() + 2, Math.min(xMax() - 2 - tw, xy[i][0] - tw / 2.0)), ly = xy[i][1] + 7;
+                        render.rect(lx - 1, ly - 1, tw + 2, 10, ListColours.bg());
+                        render.drawString(tags[i], lx, ly,
                                 problemsOnly && !problemNodes.contains(i) ? 0x60000000 | (ListColours.text() & 0xFFFFFF) : ListColours.text(), false);
                     }
                 }
@@ -789,15 +915,15 @@ final class CatalystScreen extends DaScreen {
             pose.popPose();
         }
 
-        /** Dashed 3-on / 3-off line: one rotated rectangle per dash. */
-        private static void dashed(GuiRender render, double x1, double y1, double x2, double y2, int col) {
+        /** Dashed line ({@code on} px drawn, {@code off} px gap; 1 / 3 is dotted): one rotated rectangle per dash. */
+        private static void dashed(GuiRender render, double x1, double y1, double x2, double y2, int col, int on, int off) {
             double dx = x2 - x1, dy = y2 - y1, len = Math.sqrt(dx * dx + dy * dy);
             if (len < 0.5) return;
             var pose = render.pose();
             pose.pushPose();
             pose.translate(x1, y1, 0);
             pose.mulPose(com.mojang.math.Axis.ZP.rotation((float) Math.atan2(dy, dx)));
-            for (int s = 0; s < len; s += 6) render.rect(s, 0, Math.min(3, Math.ceil(len - s)), 1, col);
+            for (int s = 0; s < len; s += on + off) render.rect(s, 0, Math.min(on, Math.ceil(len - s)), 1, col);
             pose.popPose();
         }
 
@@ -828,7 +954,7 @@ final class CatalystScreen extends DaScreen {
             Row(@NotNull GuiParent<?> parent, int key) {
                 super(parent);
                 this.key = key;
-                constrain(HEIGHT, literal(tab == 3 ? 2 * ROW - 1 : ROW)); // alerts wrap to two lines
+                constrain(HEIGHT, literal(ROW)); // #211: every row two lines
                 setTooltip(this::tip);
                 setTooltipDelay(5);
             }
@@ -919,8 +1045,12 @@ final class CatalystScreen extends DaScreen {
                 mx = mouseX;
                 Font font = render.font();
                 double x = xMin(), y = yMin(), w = xSize();
-                if (isMouseOver()) render.rect(x, y, w, ySize(), ListColours.hover());
-                if (node() == selected && selected >= 0) render.rect(x, y, w, ySize(), 0x2040FF60);
+                // #211: the picked row lavender with a green bar on its left (style guide 1b "Lists"); hover a light tint
+                picked = node() == selected && selected >= 0;
+                if (picked) {
+                    render.rect(x, y, w, ySize(), ListColours.picked());
+                    render.rect(x, y + 1, 2, ySize() - 2, ListColours.pickedBar());
+                } else if (isMouseOver()) render.rect(x, y, w, ySize(), ListColours.hover());
                 if (tab == 1) crystalRow(render, font, x, y, w - EYE);
                 else if (tab == 2) machineRow(render, font, x, y, w - EYE);
                 else alertRow(render, font, x, y, w);
@@ -930,43 +1060,67 @@ final class CatalystScreen extends DaScreen {
                 }
             }
 
+            private boolean picked;
+
+            private int text() {
+                return picked ? ListColours.pickedText() : ListColours.text();
+            }
+
+            private int dim() {
+                return picked ? ListColours.pickedDim() : ListColours.dim();
+            }
+
+            /** An accent on this row: readable on the list box in both themes, and on the light picked fill. */
+            private int accent(int colour) {
+                return picked ? ListColours.on(colour, false) : ListColours.on(colour);
+            }
+
+            /**
+             * #207: name over a dim second line with where the crystal is, so two crystals of one kind read apart; charge,
+             * in and out on the first line under the key row's heads. Unloaded: "Not loaded" once (no repeat on the right).
+             */
             private void crystalRow(GuiRender render, Font font, double x, double y, double w) {
                 JsonArray nodes = CatalystLogic.nodes(s);
                 if (key >= nodes.size()) return;
                 JsonObject n = nodes.get(key).getAsJsonObject();
-                render.rect(x + 2, y + 2, 6, 6, nodeColour(n));
-                // name | charge % (coloured like the old bar) | in | out; the full name is in the row tooltip
-                double outX = x + w - 3, inX = outX - 40, pctX = inX - 40, nameEnd = pctX - 28;
-                render.drawString(fit(font, name(n), (int) (nameEnd - x - 11)), x + 11, y + 2, ListColours.text(), false);
+                render.rect(x + 3, y + 2, 6, 6, nodeColour(n));
+                double[] c = crystalCols(w);
                 String k = CatalystLogic.kind(n);
-                if (k.equals(CatalystLogic.UNLOADED) || k.equals(CatalystLogic.CAT)) {
-                    String t = I18n.get("screen.draconicascension.crystal_catalyst." + (k.equals(CatalystLogic.CAT) ? "row.cat" : "row.unl"));
-                    render.drawString(t, nameEnd + 2, y + 2, ListColours.dim(), false);
-                    return;
-                }
+                boolean unl = k.equals(CatalystLogic.UNLOADED), cat = k.equals(CatalystLogic.CAT);
+                double nameEnd = unl || cat ? x + w - 3 : x + c[0] - 4;
+                render.drawString(fit(font, name(n), (int) (nameEnd - x - 12)), x + 12, y + 1, unl ? dim() : text(), false);
+                String where = CatalystLogic.pos(n);
+                if (cat) where = where + " · " + I18n.get("screen.draconicascension.crystal_catalyst.row.cat");
+                render.drawString(fit(font, where, (int) (w - 15)), x + 12, y + 10, dim(), false);
+                if (unl || cat) return;
                 double f = CatalystLogic.fill(n);
                 String pct = NumberFormat.percent(f * 100);
-                render.drawString(pct, pctX - font.width(pct), y + 2, ListColours.on(fillColour(f)), false);
+                render.drawString(pct, x + c[1] - font.width(pct), y + 1, accent(fillColour(f)), false);
                 String in = shortFlow(CatalystLogic.linkIn(s, key)), out = shortFlow(CatalystLogic.linkOut(s, key));
-                render.drawString(in, inX - font.width(in), y + 2, ListColours.on(0xFF7FE8DE), false);
-                render.drawString(out, outX - font.width(out), y + 2, ListColours.on(0xFF7FE8DE), false);
+                render.drawString(in, x + c[2] - font.width(in), y + 1, accent(VALUE), false);
+                render.drawString(out, x + c[3] - font.width(out), y + 1, accent(VALUE), false);
             }
 
+            /** #211: machine name and what it gets and its state; the second line names the crystal that feeds it. */
             private void machineRow(GuiRender render, Font font, double x, double y, double w) {
                 JsonArray ms = CatalystLogic.machines(s);
                 if (key >= ms.size()) return;
                 JsonObject m = ms.get(key).getAsJsonObject();
                 int st = m.get("s").getAsInt();
                 String state = I18n.get("screen.draconicascension.crystal_catalyst.state." + st);
-                int stCol = st == CatalystLogic.OK || st == CatalystLogic.FULL ? GOOD : st == CatalystLogic.CAPPED ? LOW : st == CatalystLogic.UNPOWERED ? BAD : ListColours.dim();
-                // colour square = the crystal that feeds it (named in the tooltip, with the full machine name)
-                double stX = x + w - 3 - 46, getsX = stX - 6, nameEnd = getsX - 40;
+                int stCol = st == CatalystLogic.OK || st == CatalystLogic.FULL ? GOOD : st == CatalystLogic.CAPPED ? LOW : st == CatalystLogic.UNPOWERED ? BAD : ListColours.DARK_DIM;
+                double[] c = machineCols(w);
                 int via = m.get("via").getAsInt();
-                if (via >= 0 && via < CatalystLogic.nodes(s).size()) render.rect(x + 2, y + 2, 6, 6, nodeColour(CatalystLogic.node(s, via)));
-                render.drawString(fit(font, machineName(m), (int) (nameEnd - x - 11)), x + 11, y + 2, ListColours.text(), false);
+                boolean hasVia = via >= 0 && via < CatalystLogic.nodes(s).size();
+                if (hasVia) render.rect(x + 3, y + 2, 6, 6, nodeColour(CatalystLogic.node(s, via)));
+                render.drawString(fit(font, machineName(m), (int) (c[0] - 16)), x + 12, y + 1, text(), false);
                 String gets = shortFlow(m.get("f").getAsLong());
-                render.drawString(gets, getsX - font.width(gets), y + 2, ListColours.on(0xFF7FE8DE), false);
-                render.drawString(fit(font, state, 46), stX, y + 2, ListColours.on(stCol), false);
+                render.drawString(gets, x + c[1] - font.width(gets), y + 1, accent(VALUE), false);
+                render.drawString(fit(font, state, (int) (w - 3 - c[2])), x + c[2], y + 1, accent(stCol), false);
+                if (hasVia) {
+                    String line = I18n.get("screen.draconicascension.crystal_catalyst.row.via", name(CatalystLogic.node(s, via)));
+                    render.drawString(fit(font, line, (int) (w - 15)), x + 12, y + 10, dim(), false);
+                }
             }
 
             private void alertRow(GuiRender render, Font font, double x, double y, double w) {
@@ -974,16 +1128,16 @@ final class CatalystScreen extends DaScreen {
                 CatalystLogic.Alert a = alerts.get(key);
                 // #102: a problem or warning shows its state's icon (cross, hourglass) in its colour; a note a grey square
                 StatusState st = CatalystLogic.alertState(a.severity());
-                if (st == null) render.rect(x + 2, y + 2, 6, 6, GREY);
-                else render.drawString(StatusBox.icon(st), x + 1, y + 1, StatusBox.argb(st), false);
+                if (st == null) render.rect(x + 3, y + 2, 6, 6, GREY);
+                else render.drawString(StatusBox.icon(st), x + 2, y + 1, StatusBox.argb(st), false);
                 // two lines; only a very long crystal name from another mod can still need the "..." (full text in the tooltip)
                 String t = alertWords(a).getString();
-                int tw = (int) (w - 14);
+                int tw = (int) (w - 15);
                 var lines = font.getSplitter().splitLines(t, tw, net.minecraft.network.chat.Style.EMPTY);
                 String first = lines.isEmpty() ? t : lines.get(0).getString();
                 String rest = lines.size() < 2 ? "" : t.substring(Math.min(t.length(), first.length())).strip();
-                render.drawString(first, x + 11, y + 1, ListColours.text(), false);
-                if (!rest.isEmpty()) render.drawString(fit(font, rest, tw), x + 11, y + 10, ListColours.text(), false);
+                render.drawString(first, x + 12, y + 1, text(), false);
+                if (!rest.isEmpty()) render.drawString(fit(font, rest, tw), x + 12, y + 10, text(), false);
             }
 
             private String shortFlow(long v) {
