@@ -259,10 +259,9 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
             int pi = p;
             GuiButton b = FlatButton.tab(root, () -> tr("page." + PAGES[pi]), () -> TAB_LINE).setToggleMode(() -> page == pi)
                     .setTooltip(() -> List.of(tr("page." + PAGES[pi]), tr("page." + PAGES[pi] + ".info").withStyle(ChatFormatting.GRAY)))
-                    .onPress(() -> {
-                        page = pi;
-                        show(tr("page." + PAGES[pi]));
-                    });
+                    // #286: no click message: it put the grey page name over the state (red "Not linked" and its
+                    // stripe) for 2 s; the status box holds the state only (style guide, "Status box"), the tab shows the page
+                    .onPress(() -> page = pi);
             at(b, root, PAGE_X + p * 52, 15, 50, 15);
         }
 
@@ -705,6 +704,18 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
                 }
             }
             r.drawString(tr("history.short").getString(), x + 3, y + 2, ListColours.dim(), false);
+            // #287: an empty graph says why (not linked, or nothing stored all hour), wrapped under the "1 h" label
+            int[][] rows = new int[hist.size()][];
+            for (int i = 0; i < hist.size(); i++) {
+                JsonArray row = hist.get(i).getAsJsonArray();
+                rows[i] = new int[row.size()];
+                for (int k = 0; k < row.size(); k++) rows[i][k] = row.get(k).getAsInt();
+            }
+            String note = TankLogic.historyNote(linked(), rows);
+            if (note == null) return;
+            var lines = r.font().split(tr("history." + note), (int) w - 6);
+            for (int i = 0; i < Math.min(lines.size(), (int) ((h - 14) / 10)); i++)
+                r.drawString(lines.get(i), x + 3, y + 13 + i * 10, ListColours.dim(), false);
         }
     }
 

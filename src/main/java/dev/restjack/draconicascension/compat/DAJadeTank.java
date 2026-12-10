@@ -21,6 +21,9 @@ import snownee.jade.api.config.IPluginConfig;
 /**
  * Jade lines for the Rift Tank (#11, its pick #9): the channel's colours (or "Not linked") and how full it is (Jade's
  * own bars list the fluids), and the stored energy in OP. Called from DAJade.
+ * <p>
+ * #284: the tip runs after Jade's own energy line (as the Rift Crystal's, {@code RiftJade}), so it can take that
+ * "0 FE / 100k FE" bar out; it ran first before, and the energy showed twice.
  */
 final class DAJadeTank {
     private DAJadeTank() {}
@@ -85,6 +88,12 @@ final class DAJadeTank {
         @Override
         public Identifier getUid() {
             return UID;
+        }
+
+        /** #284: after Jade's own energy line (priority 1000), so it can be taken out. */
+        @Override
+        public int getDefaultPriority() {
+            return 10_000;
         }
     }
 }

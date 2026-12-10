@@ -39,7 +39,7 @@ part's issue fills it in. New parts add a class there (rules in the package's `p
 |---|---|---|---|
 | Side buttons (Info / Settings / Permissions), header | #86, #100 | `SideButtons`, `Header` | theme toggle and Beams in Settings |
 | Icons per action, tab icons | #115, #94 | `UiIcons` | one sprite sheet, one on / off style (done; [ICONS.md](ICONS.md)) |
-| Sides picker | #87 | `SidesPicker`, `SidesPopup`, `SideControl`, `SideFrame`, `SidesIso` | Vault-style rendered block; new side options match it (done: STYLE-GUIDE section 3, "Sides") |
+| Sides picker | #87 | `SidesPicker`, `SidesPopup`, `SideControl`, `SideFrame`, `SidesIso`, `SideRowFit` | Vault-style rendered block; new side options match it (done: STYLE-GUIDE section 3, "Sides"); `SideRowFit` (#288): the list rows' columns, one cut for every row |
 | Number input | #88 | `NumberInput`, `NumberBox` | Click 1 / Shift 10 / Ctrl 100 / Ctrl+Shift 1000; item counts 1 / 16 / 64, Ctrl+Shift to max / min; click to type (model: Creative Rift Void Crystal input "2.5M") |
 | Redstone control + redstone output | #98, #123, #148 | `RedstoneControl`, `RedstoneOutput`, `RedstoneOutputPicker` | Always on / With signal / Without signal / Always off; optional Pulse and block extras; separate output picker (built in #123 on the Core Monitor; #148 moves the other blocks) |
 | Alerts | #123 | `Alerts` (plain Java), `AlertSender` (server) | chat / toast / sound / team, a Test per way, once per turn to bad; Core Monitor first, then #107, #96, #113 |
