@@ -49,6 +49,10 @@ class ScreenTextFitTest {
             new Spot("screen.draconicascension.mob_grinder.zone.reset", 60 - BUTTON_PAD, "Mob Grinder Reset button"),
             // Rift Charger: the "Name" label before the name box
             new Spot("screen.draconicascension.rift_charger.name", 28, "Rift Charger name label"),
+            // #248: the Charger Settings "Who may charge" label (ACCEPT_LABEL_W) before its pill (stripsFit)
+            new Spot("screen.draconicascension.rift_charger.accept", 84, "Rift Charger who-may-charge label"),
+            // #248: the Rift Crystal Settings comparator label (CMP_LABEL_W) before its pill (stripsFit)
+            new Spot("screen.draconicascension.rift.cmp", 60, "Rift Crystal comparator label"),
             // Monitor Control page: the power card's state word (card 140 px; the tier on its left trims, #175)
             new Spot("screen.draconicascension.core_monitor.card.unloaded", 70, "Monitor power card word"),
             new Spot("screen.draconicascension.core_monitor.card.not_built", 70, "Monitor power card word"),
@@ -177,6 +181,10 @@ class ScreenTextFitTest {
         String c = "screen.draconicascension.celestial.lock.", f = "screen.draconicascension.fusion_conductor.word.inj.";
         strip(bad, "Celestial weather lock", 164, c + "off", c + "clear", c + "rain", c + "storm");
         strip(bad, "Fusion injector strip", 121, f + "single", f + "stack");
+        // #248: ChargerScreen.ACCEPT_PILL_W, RiftScreen CMP_PILL_W
+        String ch = "screen.draconicascension.rift_charger.accept.", r = "screen.draconicascension.rift.cmp.";
+        strip(bad, "Rift Charger who-may-charge pill", 122, ch + "0", ch + "1", ch + "2");
+        strip(bad, "Rift Crystal comparator pill", 164, r + "0", r + "1");
         assertEquals(List.of(), bad);
     }
 

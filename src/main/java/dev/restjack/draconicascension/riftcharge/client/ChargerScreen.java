@@ -43,6 +43,7 @@ import dev.restjack.draconicascension.ui.FlatSlots;
 import dev.restjack.draconicascension.ui.SoftStatus;
 import dev.restjack.draconicascension.ui.SlotCount;
 import dev.restjack.draconicascension.ui.SidePanel;
+import dev.restjack.draconicascension.ui.SegmentStrip;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import dev.restjack.draconicascension.riftcharge.ChargeLogic;
 import dev.restjack.draconicascension.riftcharge.ChargerMenu;
@@ -73,10 +74,11 @@ import static dev.restjack.draconicascension.riftcharge.client.RiftUi.*;
 /**
  * Rift Charger screen, Fusion Conductor style, 316 x 236 (fits 320 x 240): energy bar down the left side, the four item
  * slots of DE's Energy Transfuser left of the player inventory (#108: per slot its item's charge, a Charge / Discharge
- * button and the slot), an info box (owner, channel, status line), a row of 16 px toggles (channel, who may charge, show location,
- * Locate, show area, charging page, reset) plus the name field, the area box grid (Wyvern up: radius + offset per
- * axis, copy / paste / reset, like the Rift Magnet), the paired Link Card list (Draconic up: status, last second,
- * Primary / Backup, priority, Revoke), and the player inventory. Slots go through the menu; everything else is JSON
+ * button and the slot), the channel button and the name field, the area box grid (Wyvern up: radius + offset per
+ * axis, like the Rift Magnet), the paired Link Card list (Draconic up: status, last second, Primary / Backup,
+ * priority, Revoke), the status box (#249: at the bottom, right above the player inventory), and the player inventory.
+ * Settings (#248): reset, theme, Show area and Show location as switches, who may charge as a pill, the area's
+ * copy / paste / reset. Slots go through the menu; everything else is JSON
  * over ChargeNet, polled twice a second.
  */
 public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
@@ -85,6 +87,16 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
     private static final String K = "screen.draconicascension.rift_charger.";
     /** #210: list rows 18 px (style guide 1b). */
     private static final int W = 298, H = 236, ROW = 18;
+    /**
+     * #249: the rows top to bottom: channel and name, the area grid (or the Drake pad's two lines), the card list, then
+     * the status box at the bottom, right above the player inventory's title (the inventory's top is
+     * {@code H - 7 - 76}). {@code StatusBottomTest} checks the order.
+     */
+    static final int CHANNEL_Y = 16, AREA_Y = 35, LIST_Y = 73, LIST_H = 40, STATUS_Y = 116, STATUS_H = 24;
+    /** #248: the Settings window's width (room for the who-may-charge label and its pill on one row). */
+    static final int SETTINGS_W = 224;
+    /** #248: the who-may-charge label and pill ({@code ScreenTextFitTest} checks the words fit in both fonts). */
+    static final int ACCEPT_LABEL_W = 84, ACCEPT_PILL_W = 122;
 
     private ChargerTile tile;
     private BlockPos pos;
@@ -148,12 +160,8 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         // Four item slots, as DE's Energy Transfuser (#108): per column the item's charge, the mode button, the slot
         for (int i = 0; i < ChargeLogic.SLOTS; i++) itemColumn(root, screenAccess, menu, i, 3 + 18 * i);
 
-        // Status box (#210): the state first (last click's message, or what it does), then owner · channel; a soft box
-        GuiElement<?> info = SoftStatus.create(root, this::statusLine, () -> TOOLKIT.translate("box.head", str("owner"), channelText())).setTooltip(this::boxTip);
-        place(info, root, 24, 16, W - 29, 24);
-
         // Channel | name (#86: who may charge, show location / area and reset moved to Settings; Locate and the page to the side)
-        int y = 43;
+        int y = CHANNEL_Y;
         place(button(TOOLKIT, root, () -> (str("ch").isEmpty() ? UiIcons.NO_CHANNEL : UiIcons.CHANNEL).sprite(), this::pickChannel, () -> cycleChannel(-1),
                 this::channelTip), root, 24, y, 16, 16);
         place(new GuiText(root, TOOLKIT.translate("name")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT)
@@ -170,20 +178,20 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         if (area) {
             // the shared box rows (#109); the outline shows only with "Show area" on (#166)
             // #210: copy / paste / reset of the area moved to Settings
-            areaBox = BoxArea.build(TOOLKIT, root, 24, 62, new AreaHost(), () -> TOOLKIT.translate("box.step"), true);
+            areaBox = BoxArea.build(TOOLKIT, root, 24, AREA_Y, new AreaHost(), () -> TOOLKIT.translate("box.step"), true);
         } else {
             place(new GuiText(root, TOOLKIT.translate("drake.pad")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
                     .setTooltip(() -> List.of(TOOLKIT.translate("drake.pad"), TOOLKIT.translate("drake.pad.info").withStyle(ChatFormatting.GRAY))),
-                    root, 24, 66, W - 29, 9);
+                    root, 24, AREA_Y + 4, W - 29, 9);
             place(new GuiText(root, TOOLKIT.translate("drake.upgrade")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
                     .setTooltip(() -> List.of(TOOLKIT.translate("drake.upgrade"), TOOLKIT.translate("drake.upgrade.info").withStyle(ChatFormatting.GRAY))),
-                    root, 24, 80, W - 29, 9);
+                    root, 24, AREA_Y + 18, W - 29, 9);
         }
 
         // Paired Link Cards (Draconic up)
         GuiRectangle frame = new GuiRectangle(root).rectangle(ListColours::bg, ListColours::edge).setTooltip(this::listTip);
         frame.constrain(LEFT, relative(root.get(LEFT), 24)).constrain(RIGHT, relative(root.get(RIGHT), -16))
-                .constrain(TOP, relative(root.get(TOP), 100)).constrain(HEIGHT, literal(40));
+                .constrain(TOP, relative(root.get(TOP), LIST_Y)).constrain(HEIGHT, literal(LIST_H));
         list = new GuiList<String>(frame).setDisplayBuilder(CardRow::new).setItemSpacing(0);
         Constraints.bind(list, frame, 1);
         new GuiText(frame, () -> TOOLKIT.translate(ChargeLogic.canPair(tier()) ? "cards.empty" : "cards.none_" + ChargeLogic.TIER_NAMES[tier()]))
@@ -195,26 +203,39 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
                 .constrain(LEFT, relative(frame.get(RIGHT), 1)).constrain(WIDTH, literal(10));
         scroll.slider().setSliderState(list.scrollState()).setScrollableElement(list);
 
+        // Status box (#210): the state first (last click's message, or what it does), then owner · channel; a soft box.
+        // #249: at the bottom of the screen (style guide "Status box"), right above the player inventory
+        GuiElement<?> info = SoftStatus.create(root, this::statusLine, () -> TOOLKIT.translate("box.head", str("owner"), channelText())).setTooltip(this::boxTip);
+        place(info, root, 24, STATUS_Y, W - 29, STATUS_H);
+
         // last: the Settings and Info windows lie over everything
         // #210: flat Settings rows; the area's copy / paste / reset joined them (Wyvern and up)
+        // #248: on / off rows are switches, who may charge a pill (style guide 1b, as the Grinder and the Portal Pedestal)
         int extra = area ? 16 + SidePanel.ROW : 0;
-        GuiElement<?> sb = settings.attach(TOOLKIT, root, 200, SidePanel.TITLE + 126 + extra + 4, flash::show);
+        GuiElement<?> sb = settings.attach(TOOLKIT, root, SETTINGS_W, SidePanel.TITLE + 126 + extra + 4, flash::show);
         place(button(TOOLKIT, sb, () -> UiIcons.RESET.sprite(), this::reset, this::reset,
                 () -> List.of(TOOLKIT.translate("reset"), TOOLKIT.translate("reset.info").withStyle(ChatFormatting.GRAY))), sb, 0, 0, 16, 16);
         SidePanel.label(sb, 20, 4, TOOLKIT.translate("reset"));
-        SidePanel.flatHeading(sb, 0, 22, 190, Component.translatable("ui.draconicascension.side.look"));
+        int rowW = SETTINGS_W - 10;
+        SidePanel.flatHeading(sb, 0, 22, rowW, Component.translatable("ui.draconicascension.side.look"));
         SidePanel.flatThemeRow(sb, 0, 35, flash::show);
-        SidePanel.flatToggleRow(sb, 0, 53, icon(() -> UiIcons.AREA.sprite()), () -> bool(s, "area"), () -> flip("area"),
+        SidePanel.flatToggleRow(sb, 0, 53, () -> bool(s, "area"), () -> flip("area"),
                 TOOLKIT.translate("toggle.area"), () -> tip("toggle.area", bool(s, "area")));
-        SidePanel.flatHeading(sb, 0, 75, 190, Component.translatable("ui.draconicascension.side.permissions"));
-        place(button(TOOLKIT, sb, () -> UiIcons.scope(integer("accept")).sprite(), () -> cycleAccept(1), () -> cycleAccept(2),
-                this::acceptTip), sb, 0, 88, 16, 16);
-        place(new GuiText(sb, () -> TOOLKIT.translate("accept." + Math.floorMod(integer("accept"), 3))).setTextColour(Palette.BG::text)
-                .setShadow(false).setAlignment(Align.LEFT).setTrim(true), sb, 20, 92, 170, 9);
-        SidePanel.flatToggleRow(sb, 0, 106, icon(() -> "show_loc"), () -> bool(s, "show"), () -> flip("show"),
+        SidePanel.flatHeading(sb, 0, 75, rowW, Component.translatable("ui.draconicascension.side.permissions"));
+        // #248 (#214): a pick-one of three is a pill (Personal / Team / Public), not a cycling icon
+        place(new GuiText(sb, TOOLKIT.translate("accept")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT)
+                .setTrim(true).setTooltip(this::acceptTip), sb, 0, 92, ACCEPT_LABEL_W, 9);
+        List<Supplier<Component>> accept = new ArrayList<>();
+        for (int k = 0; k < 3; k++) {
+            int part = k;
+            accept.add(() -> TOOLKIT.translate("accept." + part));
+        }
+        place(new SegmentStrip(sb, accept, () -> Math.floorMod(integer("accept"), 3), this::setAccept, k -> acceptTip()),
+                sb, ACCEPT_LABEL_W + 4, 90, ACCEPT_PILL_W, 13);
+        SidePanel.flatToggleRow(sb, 0, 106, () -> bool(s, "show"), () -> flip("show"),
                 TOOLKIT.translate("toggle.show"), () -> tip("toggle.show", bool(s, "show")));
         if (area) {
-            SidePanel.flatHeading(sb, 0, 128, 190, TOOLKIT.translate("area"));
+            SidePanel.flatHeading(sb, 0, 128, rowW, TOOLKIT.translate("area"));
             place(button(TOOLKIT, sb, () -> UiIcons.COPY.sprite(), () -> areaBox.copy(), () -> areaBox.copy(), () -> areaBox.copyTip()), sb, 0, 141, 16, 16);
             place(button(TOOLKIT, sb, () -> UiIcons.PASTE.sprite(), () -> areaBox.paste(), () -> areaBox.paste(), () -> areaBox.pasteTip()), sb, 18, 141, 16, 16);
             place(button(TOOLKIT, sb, () -> UiIcons.RESET.sprite(), () -> areaBox.reset(), () -> areaBox.reset(), () -> areaBox.resetTip()), sb, 36, 141, 16, 16);
@@ -381,9 +402,9 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         send(key, new JsonObject());
     }
 
-    private void cycleAccept(int steps) {
-        if (!editable()) return;
-        int v = Math.floorMod(integer("accept") + steps, 3);
+    /** #248: a part of the who-may-charge pill (0 Personal, 1 Team, 2 Public; the saved number is unchanged). */
+    private void setAccept(int v) {
+        if (!editable() || v == Math.floorMod(integer("accept"), 3)) return;
         s.addProperty("accept", v);
         say("accept_" + v);
         JsonObject m = new JsonObject();
@@ -610,8 +631,8 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
 
     private List<Component> acceptTip() {
         int v = Math.floorMod(integer("accept"), 3);
-        return withHints(List.of(TOOLKIT.translate("accept"), TOOLKIT.translate("accept." + v).withStyle(ChatFormatting.GOLD),
-                TOOLKIT.translate("accept.info").withStyle(ChatFormatting.GRAY)), KeyHints.cycle());
+        return List.of(TOOLKIT.translate("accept"), TOOLKIT.translate("accept." + v).withStyle(ChatFormatting.GOLD),
+                TOOLKIT.translate("accept.info").withStyle(ChatFormatting.GRAY));
     }
 
     /** "My charging page": also opened by its key (#108 names the key, so players find it without this screen). */

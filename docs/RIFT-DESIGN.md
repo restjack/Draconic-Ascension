@@ -115,7 +115,7 @@ All numbers (rates, ranges, fees, costs) are **starting values** and live in the
     - Skip batteries and capacitors (on by default; server can force it on) — stops using your inventory to carry power across dimensions.
     - Pause all.
 47. **Charger list on the player page.** Every charger holding your card: Active / Standby / Offline / No power, and which one is charging you now. Locate button per row.
-48. **Location privacy.** You see a charger's location only if you own it, share its team, or its owner turned on "Show location to bound players". Otherwise "Location hidden" with the dimension only.
+48. **Location privacy.** You see a charger's location only if you own it, share its team, or its owner turned on "Show location to paired players". Otherwise "Location hidden" with the dimension only.
 49. **Highlight toggle on the charger** (and every Rift block): outlines the block in the world, 30 seconds or until toggled off.
 50. **Charger owner controls.** Which cards are accepted, rate limit per card, priority between players.
 51. **Charging cost.** Higher fee than block-to-block transfer, plus a small OP upkeep per card per tick even when nothing needs charging.

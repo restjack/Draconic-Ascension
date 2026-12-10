@@ -45,6 +45,7 @@ import dev.restjack.draconicascension.ui.SidesPicker;
 import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.SegmentStrip;
+import dev.restjack.draconicascension.ui.SidePanel;
 import dev.restjack.draconicascension.ui.SoftStatus;
 import dev.restjack.draconicascension.ui.SidesPopup;
 import dev.restjack.draconicascension.rift.RiftLogic;
@@ -116,6 +117,8 @@ final class RiftScreen extends DaScreen {
         private static final int W = 293, H = 236;
         /** Pages keep their old x numbers (content from 24); they are drawn this much further left. */
         private static final int SHIFT = 19;
+        /** #248: the Settings page's comparator label and its Buffer fill / Flow pill ({@code ScreenTextFitTest} checks the words fit). */
+        static final int CMP_LABEL_W = 60, CMP_PILL_W = 164;
         /** Flow colours (in / out) of the graph and the Network rows; box and text colours come from {@code ListColours} (#177). */
         private static final int IN_C = 0xFFC890FF, OUT_C = 0xFF4FF0E0;
         private static final String[] MODE_ICON = {"mode_in", "mode_out", "mode_both"};
@@ -841,9 +844,9 @@ final class RiftScreen extends DaScreen {
             send("red", o);
         }
 
-        private void cycleCmp() {
-            if (!editable()) return;
-            int v = Math.floorMod(i("cmp") + 1, 2);
+        /** #248: a part of the comparator pill (0 buffer fill, 1 flow; the saved number is unchanged). */
+        private void setCmp(int v) {
+            if (!editable() || v == Math.floorMod(i("cmp"), 2)) return;
             s.addProperty("cmp", v);
             say("good", "msg.cmp", str("cmp." + v));
             send("cmp");
@@ -1263,21 +1266,19 @@ final class RiftScreen extends DaScreen {
                     });
             place(theme, page, 24, 84, 16, 16);
             small(page, 44, 88, 70, () -> tr("theme"), () -> Palette.BG.text());
-            if (crystal) {
-                toggle(page, 120, 84, () -> UiIcons.BEAMS.sprite(), () -> b("beam"), () -> flip("beam", "beam"),
-                        () -> List.of(tr("beam"), onOff(b("beam")), tr(ChatFormatting.GRAY, "beam.info1"), tr(ChatFormatting.GRAY, "beam.info2")));
-                small(page, 140, 88, 100, () -> tr("beam"), () -> Palette.BG.text());
-            }
+            // #248: on / off settings are flat switches with their name (style guide 1b), as on every flat Settings window
+            if (crystal) SidePanel.flatToggleRow(page, 120, 84, () -> b("beam"), () -> flip("beam", "beam"), tr("beam"),
+                    () -> List.of(tr("beam"), onOff(b("beam")), tr(ChatFormatting.GRAY, "beam.info1"), tr(ChatFormatting.GRAY, "beam.info2")));
 
             if (!crystal) return;
             label(page, 24, 108, 283, () -> tr("options"), () -> Palette.BG.text(), 0);
-            toggle(page, 24, 120, () -> "chunk_load", () -> b("load"), this::toggleLoad,
+            SidePanel.flatToggleRow(page, 24, 120, () -> b("load"), this::toggleLoad, tr("load"),
                     () -> List.of(tr("load"), onOff(b("load")), tr(ChatFormatting.GRAY, "load.info1", NumberFormat.shortNum(tu().has("loadCost") ? tu().get("loadCost").getAsLong() : 0)),
                             tr(ChatFormatting.GRAY, "load.info2"), tu().has("loadOk") && !tu().get("loadOk").getAsBoolean() ? tr(ChatFormatting.RED, "cfg_off") : b("lc") ? tr(ChatFormatting.GREEN, "load.now") : Component.empty()));
-            small(page, 44, 124, 240, () -> tr("load"), () -> Palette.BG.text()).trim();
-            cycle(page, 24, 138, () -> i("cmp") == 0 ? "cmp_buffer" : "cmp_flow", this::cycleCmp, this::cycleCmp,
-                    () -> List.of(tr("cmp"), tr(ChatFormatting.YELLOW, "cmp." + i("cmp")), tr(ChatFormatting.GRAY, "cmp.now", i("cmpOut")), tr(ChatFormatting.GRAY, "cmp.info")));
-            small(page, 44, 142, 240, () -> tr("cmp.row", str("cmp." + i("cmp"))), () -> Palette.BG.text()).trim();
+            // #248 (#214): a pick-one is a pill with words (Buffer fill / Flow), not a cycling icon
+            Supplier<List<Component>> cmpTip = () -> List.of(tr("cmp"), tr(ChatFormatting.YELLOW, "cmp." + i("cmp")), tr(ChatFormatting.GRAY, "cmp.now", i("cmpOut")), tr(ChatFormatting.GRAY, "cmp.info"));
+            small(page, 24, 142, CMP_LABEL_W, () -> tr("cmp"), () -> Palette.BG.text()).setTooltip(cmpTip);
+            strip(page, 24 + CMP_LABEL_W + 4, 139, CMP_PILL_W, List.of(() -> tr("cmp.0"), () -> tr("cmp.1")), () -> Math.floorMod(i("cmp"), 2), this::setCmp, k -> cmpTip.get());
         }
 
         /** Info (side button): what the block does, its numbers (About), and the guide button (was the header's "?"). */
