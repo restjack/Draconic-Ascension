@@ -39,6 +39,14 @@ public final class Texts {
         return Component.literal(trim(font, text.getString(), width)).withStyle(text.getStyle());
     }
 
+    /**
+     * #257: the words alone, without the colours or styles of the text or its parts, so the caller's colour shows (a status
+     * line built from another mod's coloured text).
+     */
+    public static net.minecraft.network.chat.MutableComponent unstyled(Component text) {
+        return Component.literal(text.getString());
+    }
+
     /** True when {@link #trim} would cut the text. */
     public static boolean trimmed(Font font, String text, int width) {
         return TextTrim.trimmed(font::width, text, width);

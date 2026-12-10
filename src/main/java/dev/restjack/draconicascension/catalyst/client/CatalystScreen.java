@@ -64,7 +64,7 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 /**
  * Crystal Network Monitor screen (the Crystal Catalyst before #113), Brandon's Core modular GUI like the Field Crystal
  * and Fusion Conductor: DE energy bar (whole network), four view buttons (Graph, Crystals,
- * Machines, Alerts) and the only-problems filter; side column (#86): redstone output, Locate the selected crystal,
+ * Machines, Alerts) and the only-problems filter (on the key row, #257); side column (#86): redstone output, Locate the selected crystal,
  * Settings (theme, Show flows in the world), Info; a totals box and a status box that shows the selected crystal. Crystal and machine rows have the Locate eye
  * (#91). Rates are OP/t only (owner, #113: the per-second toggle is gone). State is the snapshot JSON from CatalystNet, asked
  * for once a second while open. 298 x 236 (with the side column fits 320 x 240).
@@ -113,7 +113,7 @@ final class CatalystScreen extends DaScreen {
         /** #211: list rows are two lines (a name over a dim line: where it is, or what feeds it), 20 px. */
         private static final int W = 298, H = 236, ROW = 20;
         /** #211 layout: tabs, key row, list / graph frame, details box, status box. */
-        private static final int TAB_Y = 16, KEY_Y = 34, FRAME_Y = 44, FRAME_H = 110, DETAIL_Y = 157, DETAIL_H = 44, STATUS_Y = 205;
+        private static final int TAB_Y = 16, KEY_Y = 35, FRAME_Y = 47, FRAME_H = 107, DETAIL_Y = 157, DETAIL_H = 44, STATUS_Y = 205;
         private static final String[] TABS = {"graph", "nodes", "machines", "alerts"};
         /** Graph and row accents (dark-theme values; text on the list goes through {@code ListColours.on}, #177). */
         private static final int GOOD = 0xFF5FD38A, LOW = 0xFFE3B341, BAD = 0xFFE0585A, GREY = 0xFF777777, LINK = 0xFF2F9E4F, DASH = 0xFFC8FFD2,
@@ -123,6 +123,8 @@ final class CatalystScreen extends DaScreen {
         private static boolean problemsOnly;
         /** Right end of a row: the Locate eye (10 px) and its gap. */
         private static final int EYE = 12;
+        /** #257: the only-problems switch at the key row's right end: 12 px (an 8 px glyph). */
+        static final int FILTER = 12;
 
         private final BlockPos pos;
         private JsonObject s;
@@ -190,13 +192,13 @@ final class CatalystScreen extends DaScreen {
                 place(b, root, tx, TAB_Y, tw, 15);
                 tx += tw + 2;
             }
-            // only problems: a view filter at the end of the tab row, a flat icon switch (blue while on)
-            place(FlatButton.icon(root, () -> FlatButton.hdSprite("funnel")).onPress(this::toggleProblems).setToggleMode(() -> problemsOnly)
-                    .setTooltip(() -> tip("problems", problemsOnly)), root, W - 5 - 15, TAB_Y, 15, 15);
-
             // #211: the key row: column heads with units on the lists, the legend on the graph
             int inner = W - 24 - 5 - 6 - 2;
             place(new KeyRow(root), root, 25, KEY_Y, inner, 9);
+            // only problems: a view filter, a flat icon switch (blue while on) at the right end of the key row, over the
+            // rows' eye column (#257: out of the tab row, #112: no toggles there); 2 px from the tabs and from the list
+            place(FlatButton.icon(root, () -> FlatButton.hdSprite("funnel")).onPress(this::toggleProblems).setToggleMode(() -> problemsOnly)
+                    .setTooltip(() -> tip("problems", problemsOnly)), root, W - 5 - FILTER, TAB_Y + 15 + 2, FILTER, FILTER);
 
             // Main panel: graph or list, a flat box and a flat scroll bar
             GuiElement<?> frame = FlatButton.box(root);
