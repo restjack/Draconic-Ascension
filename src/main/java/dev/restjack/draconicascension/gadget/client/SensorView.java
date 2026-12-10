@@ -69,6 +69,8 @@ final class SensorView extends GadgetView {
     private static final int W = 298, H = 230, ROW = 11, RX = 176;
     /** #213: filter list rows (two lines: what, and its kind) and watch list rows, 18 px (style guide 1b). */
     private static final int LIST_ROW = 18;
+    /** #280: a Seen row's text width (the box is W - RX - 6 wide, text 4 px in). */
+    private static final int SEEN_W = W - RX - 14;
     /** #213: the watch list box: a title row, then one row per watch. */
     private static final int PICK_Y = 32, PICK_TITLE = 13;
     private static final String[] CAT_ICON = {"players", "hostile", "passive", "ground_items"};
@@ -225,7 +227,7 @@ final class SensorView extends GadgetView {
         for (int k = 0; k < SensorLogic.SEEN_MAX; k++) {
             int row = k;
             place(new GuiText(sf, () -> seenRow(row)).setTextColour(ListColours::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
-                    .setEnabled(() -> row < s.getAsJsonArray("seen").size()).setTooltip(() -> seenTip(row)), sf, 4, 4 + row * ROW, W - RX - 14, 9);
+                    .setEnabled(() -> row < s.getAsJsonArray("seen").size()).setTooltip(() -> seenTip(row)), sf, 4, 4 + row * ROW, SEEN_W, 9);
         }
     }
 
@@ -457,8 +459,11 @@ final class SensorView extends GadgetView {
         JsonArray a = s.getAsJsonArray("seen");
         if (row >= a.size()) return Component.empty();
         JsonObject e = a.get(row).getAsJsonObject();
-        return Component.empty().append(SensorTile.seenName(e.get("n").getAsString(), e.get("lit").getAsBoolean()))
-                .append(Component.literal("  ")).append(tk.translate("seen.ago", NumberFormat.durationShort(e.get("ago").getAsLong())).withColor(ListColours.dim() & 0xFFFFFF));
+        // #280: the name takes the "..." so the time stays whole ("Rotten Flesh  4 s a..." lost the time); hover shows both
+        String ago = "  " + tk.translate("seen.ago", NumberFormat.durationShort(e.get("ago").getAsLong())).getString();
+        String name = Texts.trimHead(dev.restjack.draconicascension.ui.UiFont.current(),
+                SensorTile.seenName(e.get("n").getAsString(), e.get("lit").getAsBoolean()).getString(), ago, SEEN_W);
+        return Component.empty().append(Component.literal(name)).append(Component.literal(ago).withColor(ListColours.dim() & 0xFFFFFF));
     }
 
     private List<Component> seenTip(int row) {
@@ -742,7 +747,8 @@ final class SensorView extends GadgetView {
             if (hover) render.rect(x, y, xSize(), ySize(), ListColours.hover());
             char k = SensorLogic.kind(e);
             int colour = ListColours.on(k == 'p' ? 0xFF70D0FF : k == 'i' ? 0xFFE0A640 : ListColours.text());
-            // #207: two lines in an 18 px row: the name, then its kind dim ("Rotten Flesh" / "Dropped item entry")
+            // #207: two lines in an 18 px row: the name, then its kind dim ("Rotten Flesh" / "Dropped item"; #280: was
+            // "Dropped item entry", cut; the tooltip has the entry in full)
             render.drawString(fit(font, entryName(e).getString(), (int) (right - x - 16)), x + 3, y + 1, colour, false);
             render.drawString(fit(font, tk.translate("filter.row." + k).getString(), (int) (right - x - 16)), x + 3, y + 10, ListColours.dim(), false);
             // #213: the flat cross, grey until pointed at (a red x on every row read as errors)

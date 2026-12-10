@@ -180,7 +180,7 @@ DA block screen moves to in #196. Until a screen is moved it keeps section 1. Wo
 | Colour swatch | A rounded box in the colour, white edge on hover. | `FlatButton.swatch(parent, rgb)` |
 | Window / popup | Soft rounded panel, 1 px edge, a faint line under the title band, a centred HD close X with a soft red hover. | `FlatButton.frame`, `FlatButton.close`; the screen's own window `FlatWindow.root` |
 | Text field | Light field with a soft edge (dark in dark mode). Value in the shared text colour, no shadow (#278). | `FlatButton.field(...)`, or `FlatButton.flatten(...)` for a field made elsewhere |
-| Status box | A soft panel tinted toward the state's colour (green Working, gold Waiting, red Stopped), with a thin bar in that colour. Line 1 is the state, line 2 the counts. | `softStatusBox(root, x, y, w, summary, second)` |
+| Status box | A soft panel tinted toward the state's colour (green Working, gold Waiting, red Stopped), with a thin bar in that colour. Line 1 is the state, line 2 the counts. Text starts 3 px clear of the bar (`StatusBox.SOFT_TEXT_X`, #280); plain words after the state take the box's text colour (`StatusBox.detail`), not a list grey. | `softStatusBox(root, x, y, w, summary, second)` |
 | Card | A group of controls or numbers inside a window: the card fill, rounded, a faint edge; its heading on the top row. | `FlatButton.card(r, x, y, w, h, title)` |
 | Stats card | Numbers as rows: the name on the left in grey, the value on the right, so values line up in both fonts. | `StatRows` (#212) |
 | Lists | `ListColours` background and edge; the picked row lavender with a green bar on its left, hover a light grey. Scroll bar: a 2 px bar in the edge colour, no track. | `ListColours`, section "Scrollbars" |
