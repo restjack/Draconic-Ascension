@@ -254,6 +254,19 @@ class ScreenTextFitTest {
         assertTrue(page.contains("KEY_LINE_W = 174, CONTROLS_X = 180, CONTROLS_W = 104"), "TabletSettingsPage layout changed: update this test");
     }
 
+    /** #290: the Weave Relay's notes in Settings wrap in two lines of the 170 px body (SETTINGS_W 180 less 10), both fonts. */
+    @Test
+    void weaveRelayNotesWrapInTwoLines() throws IOException {
+        for (String key : new String[]{"screen.draconicascension.weave.cmp.relay", "screen.draconicascension.weave.design.relay"}) {
+            String text = LANG.get(key).getAsString();
+            for (java.util.function.ToIntFunction<String> font : List.<java.util.function.ToIntFunction<String>>of(FontWidths::pixel, FontWidths::smooth))
+                assertTrue(TextTrim.lineCount(font, text, 170) <= 2, key + " takes more than two lines");
+        }
+        String view = Files.readString(Path.of("src/main/java/dev/restjack/draconicascension/gadget/client/WeaveView.java"));
+        assertTrue(view.contains("place(wrapped(body, () -> tk.translate(\"cmp.relay\")), body, 0, y + 12, SETTINGS_W - 10, 18)"));
+        assertTrue(view.contains("place(wrapped(body, this::designLine), body, 0, y + 14, SETTINGS_W - 10, 18)"));
+    }
+
     /** #214 (#207): the wheel's middle (50 px, two lines) shows these without "...". */
     @Test
     void wheelCentreWordsFitInTwoLines() {

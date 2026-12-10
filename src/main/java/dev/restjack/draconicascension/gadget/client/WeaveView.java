@@ -4,6 +4,7 @@ import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiRectangle;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiText;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
@@ -428,7 +429,9 @@ final class WeaveView extends GadgetView {
         GuiButton cmp = FlatButton.swatch(body, () -> dyeRgb(i("cmp"))).setTooltip(this::cmpTip)
                 .onPress(() -> act("cmp", 1), GuiButton.LEFT_CLICK).onPress(() -> act("cmp", -1), GuiButton.RIGHT_CLICK);
         place(cmp, body, 0, y + 12, 16, 16).setEnabled(this::io);
-        place(label(body, () -> io() ? colourLabel(i("cmp")) : tk.translate("cmp.relay"), Align.LEFT), body, 20, y + 16, SETTINGS_W - 30, 9);
+        place(label(body, () -> colourLabel(i("cmp")), Align.LEFT), body, 20, y + 16, SETTINGS_W - 30, 9).setEnabled(this::io);
+        // #290: a Relay has no swatch, so its note starts at the left edge and wraps over two lines (it was cut with "...")
+        place(wrapped(body, () -> tk.translate("cmp.relay")), body, 0, y + 12, SETTINGS_W - 10, 18).setEnabled(() -> !io());
         y += 4 + 12 + SidePanel.ROW;
         SidePanel.flatHeading(body, 0, y, SETTINGS_W - 10, Component.translatable("ui.draconicascension.side.permissions"));
         GuiButton lock = FlatButton.icon(body, () -> FlatButton.hdSprite(b("lock") ? "lock" : "lock_open")).onPress(this::flipLock)
@@ -436,6 +439,11 @@ final class WeaveView extends GadgetView {
         place(lock, body, 0, y + 12, 16, 16);
         place(label(body, () -> lockTip().get(0), Align.LEFT), body, 20, y + 16, SETTINGS_W - 30, 9);
         design(body, y + 4 + 12 + SidePanel.ROW);
+    }
+
+    /** #290: a left-aligned label that wraps (up to two lines in an 18 px high spot), for the Relay's notes in Settings. */
+    private GuiText wrapped(GuiElement<?> body, Supplier<Component> text) {
+        return label(body, text, Align.LEFT).setTrim(false).setWrap(true);
     }
 
     /** #81: height of the Design rows in Settings. */
@@ -447,7 +455,9 @@ final class WeaveView extends GadgetView {
      */
     private void design(GuiElement<?> body, int y) {
         SidePanel.flatHeading(body, 0, y, SETTINGS_W - 10, tk.translate("design"));
-        place(label(body, this::designLine, Align.LEFT), body, 0, y + 14, SETTINGS_W - 10, 9);
+        place(label(body, this::designLine, Align.LEFT), body, 0, y + 14, SETTINGS_W - 10, 9).setEnabled(this::io);
+        // #290: a Relay shows no Design buttons, so its note wraps over two lines in their room (pixel font cut it)
+        place(wrapped(body, this::designLine), body, 0, y + 14, SETTINGS_W - 10, 18).setEnabled(() -> !io());
         int bw = 40;
         GuiButton copy = FlatButton.create(body, () -> tk.translate("design.copy")).onPress(() -> designSend("dcopy"))
                 .setTooltip(() -> List.of(tk.translate("design.copy"), tk.translate("design.copy.info").withStyle(ChatFormatting.GRAY)));

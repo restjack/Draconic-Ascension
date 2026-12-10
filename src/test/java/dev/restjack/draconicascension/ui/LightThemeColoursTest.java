@@ -76,4 +76,15 @@ class LightThemeColoursTest {
         // the light theme's hint grey on the light button fill (#EBEDF4) reads at 4.5:1 or more
         assertTrue(ListColours.contrast(ListColours.dim(false), 0xFFEBEDF4) >= 4.5);
     }
+
+    /** #290: the Light Shape's "Redstone: Without signal" word in a gold that reads on the light button, not vanilla gold. */
+    @Test
+    void lightShapeModeWordReadsOnLight() throws IOException {
+        String screen = src("deco/client/LightShapeScreen.java");
+        assertTrue(screen.contains("Texts.trim(font, modeLine(mode), MODE_W - 23)"), "mode line drawn with LightMode.said() (plain gold)");
+        int gold = ListColours.on(0xFFFFAA00, false);
+        assertTrue(ListColours.contrast(gold, 0xFFEBEDF4) >= 4.5, "light-theme gold on the button fill");
+        assertTrue(ListColours.contrast(gold, 0xFFFAFBFE) >= 4.5, "light-theme gold on the hovered button");
+        assertEquals(0xFFFFAA00, ListColours.on(0xFFFFAA00, true), "dark theme keeps vanilla gold");
+    }
 }

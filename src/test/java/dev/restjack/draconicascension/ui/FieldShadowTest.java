@@ -67,4 +67,16 @@ class FieldShadowTest {
         assertTrue(Files.readString(FLAT).contains("return FlatButton.flatten(com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField.create("),
                 "flatField flattens what it makes");
     }
+
+    /**
+     * #290: the entity filter's text fields (Mob Grinder): Brandon's Core's back is a child of the field, so it draws
+     * after the value. It must stay see-through; the flat box is a plate that holds the field, so the typed id and the
+     * grey hint draw on top of it. An opaque fill there hid both (a smooth-font descender showed as a stray dot).
+     */
+    @Test
+    void entityFilterFieldBoxDrawsUnderTheValue() throws IOException {
+        String src = Files.readString(MAIN.resolve("ui/FlatEntityFilter.java"));
+        assertTrue(src.contains("rect.fill(() -> 0).border(() -> 0)"), "the field's own back must stay see-through");
+        assertTrue(src.contains("plate.adoptChild(f)"), "the flat box must hold the field so it draws first");
+    }
 }
