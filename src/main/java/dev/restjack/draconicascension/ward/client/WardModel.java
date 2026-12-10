@@ -111,8 +111,12 @@ public final class WardModel {
         return cache.crystal(distance, c[0], c[1], c[2], FALLBACK, Colour.packRGBA(c[0] * 1.4F, c[1] * 1.4F, c[2] * 1.4F, 1F));
     }
 
+    /** Scratch for {@link #crystalPose} (render thread only, extraction). */
+    private static final double[] POSE_SCRATCH = new double[16];
+
+    /** This frame's crystal placement: {@link #crystalMat}'s floats, with no CCL Matrix4 (#294). */
     static Matrix4f crystalPose(float time) {
-        return crystalMat(time).toMatrix4f();
+        return dev.restjack.draconicascension.client.SocketCrystalPose.pose(0.5, SOCKET_Y - 0.005, 0.5, CRYSTAL_SCALE, time / 400F, POSE_SCRATCH);
     }
 
     /** The two gyroscope rings in their own space (static); place them with {@link #ring1Mat} / {@link #ring2Mat}. */

@@ -2,6 +2,7 @@ package dev.restjack.draconicascension.deco;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -16,6 +17,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
@@ -25,6 +27,9 @@ import org.jetbrains.annotations.Nullable;
  * signal for the old inverted lamp (a hidden block of this class). Sneak + use with an empty hand: next mode.
  * <p>
  * #71: lamps of the same block next to each other join into one big lamp ({@link JoinSides}, {@link DecoJoin}).
+ * <p>
+ * #293: in Always on it doesn't write {@link #LIT} on redstone changes (its light doesn't change, and each write
+ * remeshes the section); {@link LightMode#set} reads the signal again on a mode change.
  */
 public class RiftLampBlock extends RedstoneLampBlock {
     /** {@code mode}: the redstone mode it places in (and an old save without the property loads in). */
@@ -43,6 +48,18 @@ public class RiftLampBlock extends RedstoneLampBlock {
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
         JoinSides.onPlace(state, level, pos);
+    }
+
+    @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean movedByPiston) {
+        if (state.getValue(LightMode.MODE) == LightMode.ALWAYS_ON) return; // #293: the signal does nothing, so don't store it
+        super.neighborChanged(state, level, pos, block, orientation, movedByPiston);
+    }
+
+    @Override
+    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (state.getValue(LightMode.MODE) == LightMode.ALWAYS_ON) return; // #293: a turn-off tick queued before the mode change
+        super.tick(state, level, pos, random);
     }
 
     @Override
