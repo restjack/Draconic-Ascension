@@ -21,6 +21,7 @@ import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import dev.restjack.draconicascension.ui.FlatButton;
+import dev.restjack.draconicascension.ui.FlatWindow;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.ui.SidePanel;
@@ -139,6 +140,7 @@ public abstract class GadgetView implements GuiProvider {
     @Override
     public GuiElement<?> createRootElement(ModularGui gui) {
         if (frameless()) return new GuiElement<>(gui);
+        if (flat()) return FlatWindow.root(gui); // #241: a flat view sits in the flat window (style guide 1b)
         GuiManipulable root = new GuiManipulable(gui).addMoveHandle(3).enableCursors(true);
         GuiTexture bg = new GuiTexture(root.getContentElement(), BCGuiTextures.themedGetter("background_dynamic")).dynamicTexture();
         Constraints.bind(bg, root.getContentElement());

@@ -34,10 +34,12 @@ The numbers are the defaults; servers can change them in the `[riftTank]` sectio
 
 ## The screen
 
-- **Fluids**: one row per fluid slot. Click the **L** cell to lock a slot to its fluid (it keeps it while empty). The last cell sets what a full slot does: **Stop**, **Void** (destroy the rest) or **Spill** (send it to the Spill channel). Click a row to pick the fluid that empty buckets in the In slot get.
+- **Fluids**: one row per fluid slot. Click the lock to lock a slot to its fluid (it keeps it while empty). The last cell opens a small menu for what a full slot does: **Stop**, **Void** (destroy the rest) or **Spill** (send it to the Spill channel). Click a row to pick the fluid that empty buckets in the In slot get.
 - **Channel**: colours, **scope** (Public, Team, Personal), **Vault** (opens the Vault with the same key), **Unlink**, the **mode** (Normal, Drain only, Cauldron: fills a cauldron below), what the **comparator** reads (all slots or one), **Sort**, a Ward **alert** above or below a mark, the **Spill** colours, liquid **XP** (Take and Store) and the last hour's levels.
 - **Filter**: the list of the **Fluid Filter Card** in a card slot.
 - **Sides** (side column): the block in 3D with its neighbours. Click a face for **Off**, **In**, **Out** or **Both**; Shift-click changes that side's rate. Ctrl-click picks the one fluid that side moves (or any fluid).
+- **Settings** (side column): the look, **Sounds**, **Beams** (lines to the channel's other tanks nearby while you hold a Vault Tablet), what the tank shows behind its glass (**All** fluids or one slot) and the **Unit** (mB, B or kB).
+- **Slots**: right of the page, Bucket In and Out, then the upgrade slot and the card slots. Card slots the tier does not have are shown locked.
 
 ## Cards and upgrades
 

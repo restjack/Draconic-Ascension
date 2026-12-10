@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.monitor.client.ScreenExport;
 import dev.restjack.draconicascension.rift.RiftUi;
+import dev.restjack.draconicascension.ui.SidesPopup;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -18,7 +19,7 @@ import java.util.function.Supplier;
 
 /**
  * Dev tool: Rift screen shots for {@link ScreenExport} (Draconic Rift Crystal, Creative Rift Crystal in Void and Source mode, #128; the Rift Meter's went with it, #107 / #172),
- * one per page. Sample state is fed through {@link RiftScreen#receive} in the exact JSON {@link RiftUi#state} sends;
+ * one per page (page 1 is Flow, #258) and the Sides pop-up. Sample state is fed through {@link RiftScreen#receive} in the exact JSON {@link RiftUi#state} sends;
  * the page is picked by setting the screen's private {@code View.tab}.
  */
 public final class RiftShots {
@@ -31,12 +32,14 @@ public final class RiftShots {
     public static List<ScreenExport.Shot> shots() {
         List<ScreenExport.Shot> list = new ArrayList<>();
         add(list, "rift_crystal_", screen(CRYSTAL, "draconic_rift_crystal"), crystal(),
-                new String[]{"link", "sides", "network", "channel", "settings", "info"},
+                new String[]{"link", "flow", "network", "channel", "settings", "info"},
                 new int[]{RiftScreen.LINK, RiftScreen.SIDES, RiftScreen.NETWORK, RiftScreen.CHANNEL, RiftScreen.SETTINGS, RiftScreen.INFO});
         add(list, "rift_void_", screen(VOID, "creative_rift_crystal"), voidCrystal(),
-                new String[]{"link", "sides", "network", "channel", "void"},
+                new String[]{"link", "flow", "network", "channel", "void"},
                 new int[]{RiftScreen.LINK, RiftScreen.SIDES, RiftScreen.NETWORK, RiftScreen.CHANNEL, RiftScreen.VOID});
         add(list, "rift_creative_", screen(VOID, "creative_rift_crystal"), sourceCrystal(), new String[]{"source"}, new int[]{RiftScreen.VOID});
+        // #258: the Sides pop-up (the side column's Sides button), over the Link page
+        list.add(new ScreenExport.Shot("rift_crystal_sides", SidesPopup.exportOpen(screen(CRYSTAL, "draconic_rift_crystal")), page(crystal(), RiftScreen.LINK)));
         return list;
     }
 

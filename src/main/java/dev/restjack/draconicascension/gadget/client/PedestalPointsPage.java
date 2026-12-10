@@ -98,7 +98,7 @@ final class PedestalPointsPage {
             int line = k;
             GadgetView.place(v.label(page, () -> state(line), Align.LEFT).setTooltip(this::detailTip), page, DX, 106 + k * 11, DW, 9);
         }
-        GadgetView.place(v.label(page, () -> v.tr("count", v.i("np"), v.i("nf")), Align.LEFT)
+        GadgetView.place(v.label(page, () -> v.tr(dev.restjack.draconicascension.ui.Plural.key("count", v.i("np")), v.i("np"), v.i("nf")), Align.LEFT)
                 .setTooltip(() -> List.of(v.tr("count.tip"), v.tr("count.info").withStyle(ChatFormatting.GRAY))), page, DX, 155, DW, 9);
     }
 

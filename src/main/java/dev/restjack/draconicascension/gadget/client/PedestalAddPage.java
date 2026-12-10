@@ -160,7 +160,7 @@ final class PedestalAddPage {
         for (int k : picks) a.add(k);
         m.add("picks", a);
         v.send("import", m);
-        v.say("importing", picks.size());
+        v.say(dev.restjack.draconicascension.ui.Plural.key("importing", picks.size()), picks.size());
         picksFor = ""; // the list comes back with the new points marked "already here"
     }
 

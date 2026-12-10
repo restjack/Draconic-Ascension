@@ -9,12 +9,16 @@ import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiFluidTank;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiSlots;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiText;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTexture;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
+import com.brandon3055.brandonscore.client.gui.modular.lib.SliderState;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerGuiProvider;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerScreenAccess;
+import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
+import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Axis;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
 import com.brandon3055.brandonscore.client.gui.modular.sprite.Material;
 import com.google.gson.JsonArray;
@@ -28,6 +32,7 @@ import dev.restjack.draconicascension.tank.TankLogic;
 import dev.restjack.draconicascension.tank.TankMenu;
 import dev.restjack.draconicascension.tank.TankTile;
 import dev.restjack.draconicascension.ScreenKit;
+import dev.restjack.draconicascension.ui.AnchorPopup;
 import dev.restjack.draconicascension.ui.DaContainerScreen;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.ListColours;
@@ -35,7 +40,9 @@ import dev.restjack.draconicascension.ui.NumberBox;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.ui.FlatButton;
+import dev.restjack.draconicascension.ui.FlatRow;
 import dev.restjack.draconicascension.ui.FlatSlots;
+import dev.restjack.draconicascension.ui.SlotRole;
 import dev.restjack.draconicascension.ui.SoftStatus;
 import dev.restjack.draconicascension.ui.SideControl;
 import dev.restjack.draconicascension.ui.SidePanel;
@@ -54,6 +61,8 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import org.jetbrains.annotations.NotNull;
@@ -70,9 +79,9 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * Rift Tank screen (#11), 280 x 236. Three pages over one area: Fluids (a row per fluid slot: the fluid, its fill bar,
  * lock and overflow; click a row to pick it for empty buckets), Channel (key colours, scope, Open Vault, tank mode,
  * comparator, alert, Spill, liquid XP and the level history) and Filter (the Fluid Filter Card's list). Right of the
- * page: bucket In / Out, then the upgrade and card slots. Side column: Sides (the shared 3D sides picker with Off / In /
- * Out / Both, #182), Settings, Info. All state comes from the tile's {@code view} JSON; every click is one JSON action
- * ({@link TankTile#PKT_ACT}).
+ * page: bucket In / Out, then the upgrade and card slots (#259: the ones the tier lacks are drawn locked). Side column:
+ * Sides (the shared 3D sides picker with Off / In / Out / Both, #182), Settings (#259: also what the tank shows and the
+ * unit), Info. All state comes from the tile's {@code view} JSON; every click is one JSON action ({@link TankTile#PKT_ACT}).
  */
 public class TankScreen extends ContainerGuiProvider<TankMenu> {
     private static final String P = "screen.draconicascension.rift_tank.";
@@ -92,6 +101,9 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
     private JsonObject view = new JsonObject();
     private Supplier<Component> flash;
     private long flashUntil;
+    /** #259: the When full menu of a fluid row, and the row it is for. */
+    private final AnchorPopup overflowPop = AnchorPopup.of(120, 14 + 3 * 14 + 4);
+    private int overflowRow = -1;
 
     @Override
     public GuiElement<?> createRootElement(ModularGui gui) {
@@ -188,8 +200,9 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
         return f == Fluids.EMPTY ? tr("empty") : f.getFluidType().getDescription();
     }
 
+    /** A dye's colour; #259: an unset one is the list box fill (it was a dark square on the light theme). */
     private static int dye(int c) {
-        return c < 0 || c > 15 ? 0xFF404040 : 0xFF000000 | DyeColor.byId(c).getTextureDiffuseColor();
+        return c < 0 || c > 15 ? ListColours.bg() : 0xFF000000 | DyeColor.byId(c).getTextureDiffuseColor();
     }
 
     private static Component dyeName(int c) {
@@ -240,7 +253,8 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
         side.settings(settings::isOpen, settings::toggle);
         side.info(info::isOpen, info::toggle);
 
-        // Page tabs (flat text tabs sitting on the page box, #210) and the unit button.
+        // Page tabs (flat text tabs sitting on the page box, #210); #259: the tab row holds pages only (#112), so what the
+        // tank shows and the unit moved to Settings.
         for (int p = 0; p < PAGES.length; p++) {
             int pi = p;
             GuiButton b = FlatButton.tab(root, () -> tr("page." + PAGES[pi]), () -> TAB_LINE).setToggleMode(() -> page == pi)
@@ -251,28 +265,31 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
                     });
             at(b, root, PAGE_X + p * 52, 15, 50, 15);
         }
-        button(root, PAGE_X + 158, 16, 44, this::showLabel, this::showTip, () -> setting("show", 1), () -> setting("show", -1));
-        button(root, PAGE_X + PAGE_W - 24, 16, 24, () -> tr("unit." + UNITS[Math.floorMod(num("unit", 1), 3)]),
-                () -> List.of(tr("unit"), tr("unit.info").withStyle(ChatFormatting.GRAY)),
-                () -> send("unit", "d", 1), () -> send("unit", "d", -1));
 
         buildFluids(pageBox(root, 0));
         buildChannel(pageBox(root, 1));
         buildFilter(pageBox(root, 2));
 
-        // Slots: bucket In and Out; the upgrade slot and the card slots in the column beside them.
+        // Slots: bucket In and Out (#259: a faint bucket while empty); the upgrade slot (the shared Upgrade art) and the card
+        // slots in the column beside them, its top in line with the page box. A slot the tier lacks is drawn locked.
         int sx = W - 44;
         FlatSlots flatSlots = FlatSlots.under(root);
+        at(new GhostBucket(root, TankTile.SLOT_IN), root, sx, PAGE_Y, 18, 18);
+        at(new GhostBucket(root, TankTile.SLOT_OUT), root, sx, PAGE_Y + 26, 18, 18);
         GuiSlots in = flatSlots.add(GuiSlots.singleSlot(root, screenAccess, menu.bucketIn));
         in.setTooltip(() -> List.of(tr("slot.in"), tr("slot.in.info").withStyle(ChatFormatting.GRAY)));
         Constraints.placeInside(in, root, Constraints.LayoutPos.TOP_LEFT, sx, PAGE_Y);
         GuiSlots out = flatSlots.add(GuiSlots.singleSlot(root, screenAccess, menu.bucketOut));
         out.setTooltip(() -> List.of(tr("slot.out"), tr("slot.out.info").withStyle(ChatFormatting.GRAY)));
         Constraints.placeInside(out, root, Constraints.LayoutPos.TOP_LEFT, sx, PAGE_Y + 26);
-        GuiSlots extra = flatSlots.add(new GuiSlots(root, screenAccess, menu.extra, 1));
-        extra.setTooltip(() -> List.of(tr("slot.cards"), tr("slot.upgrade.info").withStyle(ChatFormatting.GRAY),
-                tr("slot.cards.info", num("cards", 1)).withStyle(ChatFormatting.GRAY)));
-        Constraints.placeInside(extra, root, Constraints.LayoutPos.TOP_LEFT, sx + 20, PAGE_Y - 4);
+        for (int k = 0; k < 1 + TankLogic.CARD_SLOTS; k++) {
+            int slot = TankTile.SLOT_UPGRADE + k;
+            GuiSlots g = flatSlots.add(GuiSlots.singleSlot(root, screenAccess, menu.extra, k));
+            if (k == 0) g.setEmptyIcon(FieldCrystalClient.TEX.get(SlotRole.UPGRADE.icon()));
+            g.setEnabled(() -> tile.slotUsable(slot)).setTooltip(() -> slotTip(slot));
+            Constraints.placeInside(g, root, Constraints.LayoutPos.TOP_LEFT, sx + 20, PAGE_Y + k * 18);
+            at(new LockedSlot(root), root, sx + 20, PAGE_Y + k * 18, 18, 18).setEnabled(() -> !tile.slotUsable(slot)).setTooltip(() -> slotTip(slot));
+        }
 
         var playInv = GuiSlots.player(root, screenAccess, menu.main, menu.hotBar);
         playInv.stream().forEach(flatSlots::add);
@@ -283,13 +300,29 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
 
         // last: the windows lie over everything
         sidesWin.attach(TOOLKIT, root, sides(), this::show);
-        GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 13 + SidePanel.ROW * 3 + 4, this::show);
+        GuiElement<?> sb = settings.attach(TOOLKIT, root, 170, SidePanel.TITLE + 13 + SidePanel.ROW * 3 + 4 + 13 + SidePanel.ROW * 2, this::show);
         SidePanel.flatHeading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
         SidePanel.flatThemeRow(sb, 0, 13, this::show);
         button(sb, 0, 13 + SidePanel.ROW + 2, 140, () -> tr(flag("slosh") ? "slosh.on" : "slosh.off"),
                 () -> List.of(tr("slosh"), tr("slosh.info").withStyle(ChatFormatting.GRAY)), () -> setting("slosh", 1), null);
         button(sb, 0, 13 + SidePanel.ROW * 2 + 2, 140, () -> tr(flag("beam") ? "beam.on" : "beam.off"),
                 () -> List.of(tr("beam"), tr("beam.info").withStyle(ChatFormatting.GRAY)), () -> setting("beam", 1), null);
+        // #259: what the tank shows and the unit, as labelled rows (they sat unlabelled in the tab row)
+        int ty = 13 + SidePanel.ROW * 3 + 4;
+        SidePanel.flatHeading(sb, 0, ty, 160, tr("settings.fluids"));
+        rowLabel(sb, 0, ty + 15, () -> tr("show.row"));
+        button(sb, 90, ty + 13, 70, this::showLabel, this::showTip, () -> setting("show", 1), () -> setting("show", -1));
+        rowLabel(sb, 0, ty + 15 + SidePanel.ROW, () -> tr("unit"));
+        button(sb, 90, ty + 13 + SidePanel.ROW, 70, () -> tr("unit." + UNITS[Math.floorMod(num("unit", 1), 3)]),
+                () -> List.of(tr("unit"), tr("unit.info").withStyle(ChatFormatting.GRAY)),
+                () -> {
+                    send("unit", "d", 1);
+                    show(tr("msg.unit"));
+                }, () -> {
+                    send("unit", "d", -1);
+                    show(tr("msg.unit"));
+                });
+        overflowMenu(overflowPop.attach(TOOLKIT, root, () -> tr("overflow.title", overflowRow + 1)));
         // #204: the Info window grows to its text in both fonts
         info.info(TOOLKIT, root, 210, 56, this::infoLines, com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.BG::text, this::show);
     }
@@ -301,7 +334,7 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
         JsonArray slots = arr("slots");
         Fluid f = sh <= slots.size() ? fluidOf(slots.get(sh - 1).getAsJsonObject(), "f") : Fluids.EMPTY;
         return f == Fluids.EMPTY ? tr("show.slot", sh) : Component.literal(Texts.trim(UiFont.current(),
-                fluidName(f).getString(), 38));
+                fluidName(f).getString(), 64));
     }
 
     private List<Component> showTip() {
@@ -330,10 +363,31 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
     // ------------------------------------------------------------------ Fluids page
 
     private void buildFluids(GuiElement<?> box) {
-        at(new FluidList(box), box, 2, 2, PAGE_W - 4, PAGE_H - 4);
+        FluidList list = at(new FluidList(box), box, 2, 2, PAGE_W - 4, PAGE_H - 4);
+        // #259: the shared 2 px flat scroll bar at the list's right edge (was a 1 px line drawn by hand)
+        FlatButton.Bar bar = FlatButton.scrollBar(box, Axis.Y);
+        at(bar.container(), box, PAGE_W - 6, 2, 4, PAGE_H - 4);
+        bar.container().setEnabled(() -> list.maxScroll() > 0);
+        bar.slider().setSliderState(new SliderState() {
+            @Override public double getPos() { return list.maxScroll() == 0 ? 0 : list.scroll / (double) list.maxScroll(); }
+            @Override public void setPos(double pos) { list.scroll = (int) Math.round(pos * list.maxScroll()); }
+            @Override public double sliderRatio() { return Math.min(1, list.visible() / (double) Math.max(1, arr("slots").size())); }
+            @Override public double scrollSpeed() { return 1.0 / Math.max(1, list.maxScroll()); }
+            @Override public boolean canScroll(Axis axis) { return list.maxScroll() > 0; }
+        }).setScrollableElement(list);
     }
 
-    /** One row per fluid slot; click a row to pick it, the lock and overflow cells to change them. */
+    /** #259: the When full width: the longest word (Stop / Void / Spill) in the screen's font, a caret, padding. */
+    private static int overflowCellW(net.minecraft.client.gui.Font font) {
+        int w = 0;
+        for (String o : OVERFLOWS) w = Math.max(w, font.width(tr("overflow." + o).getString()));
+        return w + 15;
+    }
+
+    /**
+     * One row per fluid slot; click a row to pick it, the lock and When full cells to change them. #259: the lock cell is
+     * the HD lock / open lock, the When full cell names the choice and opens a small menu; the flat scroll bar beside it.
+     */
     private class FluidList extends GuiElement<FluidList> implements BackgroundRender {
         private int scroll, hover = -1, hoverCell;
 
@@ -346,16 +400,28 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
             return Math.max(1, (int) (ySize() / ROW));
         }
 
+        int maxScroll() {
+            return linked() ? Math.max(0, arr("slots").size() - visible()) : 0;
+        }
+
         @Override
         public void renderBackground(GuiRender r, double mx, double my, float pt) {
-            double x = xMin(), y = yMin(), w = xSize();
+            double x = xMin(), y = yMin();
             JsonArray slots = arr("slots");
-            scroll = Math.clamp(scroll, 0, Math.max(0, slots.size() - visible()));
+            scroll = Math.clamp(scroll, 0, maxScroll());
             hover = -1;
             if (!linked()) {
-                r.drawString(Texts.trim(r.font(), tr("not_linked.hint").getString(), (int) w - 6), x + 3, y + 3, ListColours.dim(), false);
+                // #259: the hint wraps (it was trimmed to one line)
+                double ly = y + 3;
+                for (var line : r.font().split(tr("not_linked.hint"), (int) xSize() - 6)) {
+                    r.drawString(line, x + 3, ly, ListColours.dim(), false);
+                    ly += 10;
+                }
                 return;
             }
+            double w = xSize() - (maxScroll() > 0 ? 6 : 0); // room for the scroll bar
+            int ow = overflowCellW(r.font());
+            double lockX = x + w - ow - 16, ofX = x + w - ow - 1;
             long cap = Math.max(1, big("cap"));
             int pick = num("pick", 0);
             for (int k = 0; k < visible() && scroll + k < slots.size(); k++) {
@@ -365,7 +431,7 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
                 boolean over = mx >= x && mx < x + w && my >= ry && my < ry + ROW;
                 if (over) {
                     hover = i;
-                    hoverCell = mx >= x + w - 15 ? 2 : mx >= x + w - 29 ? 1 : 0;
+                    hoverCell = mx >= ofX ? 2 : mx >= lockX - 1 ? 1 : 0;
                 }
                 // #210: the picked row lavender with the green bar, hover light grey; flat cells
                 if (i == pick) {
@@ -375,7 +441,7 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
                 Fluid f = fluidOf(s, "f"), lock = fluidOf(s, "lk");
                 Fluid shown = f != Fluids.EMPTY ? f : lock;
                 FlatButton.slot(r, x, ry);
-                double bx = x + 20, bw = w - 20 - 31;
+                double bx = x + 20, bw = lockX - 3 - bx;
                 FlatButton.track(r, bx, ry + 4, bw, 10);
                 long a = s.get("a").getAsLong();
                 if (shown != Fluids.EMPTY) {
@@ -387,16 +453,12 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
                 double fill = shown != Fluids.EMPTY && a > 0 ? (bw - 2) * Math.min(1, a / (double) cap) : 0;
                 drawOnFill(r, text, bx + 3, ry + 5, bx + 1 + fill);
                 boolean locked = s.has("lk");
-                int lc = FlatButton.face(r, x + w - 29, ry + 3, 12, 12, over && hoverCell == 1, locked, true);
-                r.drawString(locked ? "L" : "-", x + w - 23 - r.font().width(locked ? "L" : "-") / 2.0, ry + 5, lc, false);
+                FlatButton.face(r, lockX, ry + 2, 14, 14, over && hoverCell == 1, false, true);
+                r.texRect(FlatButton.hdSprite(locked ? "lock" : "lock_open"), lockX + 2, ry + 4, 10, 10);
                 int of = Math.floorMod(s.get("of").getAsInt(), 3);
-                int oc = FlatButton.face(r, x + w - 15, ry + 3, 12, 12, over && hoverCell == 2, of != 0, true);
-                String ofw = tr("overflow." + OVERFLOWS[of] + ".short").getString();
-                r.drawString(ofw, x + w - 9 - r.font().width(ofw) / 2.0, ry + 5, oc, false);
-            }
-            if (slots.size() > visible()) {
-                double th = ySize() * visible() / slots.size();
-                r.rect(x + w - 1, y + ySize() * scroll / slots.size(), 1, th, ListColours.dim());
+                int oc = FlatButton.face(r, ofX, ry + 2, ow, 14, over && hoverCell == 2, of != 0, true);
+                r.drawString(tr("overflow." + OVERFLOWS[of]).getString(), ofX + 4, ry + 5, oc, false);
+                FlatButton.CARET.draw(r, ofX + ow - 10, ry + 5, oc);
             }
         }
 
@@ -437,7 +499,7 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
                 int of = Math.floorMod(s.get("of").getAsInt(), 3);
                 t.add(tr("overflow").append(": ").append(tr("overflow." + OVERFLOWS[of]).withStyle(ChatFormatting.GOLD)));
                 t.add(tr("overflow." + OVERFLOWS[of] + ".info").withStyle(ChatFormatting.GRAY));
-                t.addAll(ScreenKit.hints(KeyHints.cycle()));
+                t.addAll(ScreenKit.hints(KeyHints.of().click(P + "hint.overflow")));
                 return t;
             }
             t.add(tr("slot", hover + 1).append(": ").append(fluidName(fluidOf(s, "f"))));
@@ -460,8 +522,10 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
                     show(tr("msg.lock", hover + 1));
                 }
                 case 2 -> {
-                    send("of", "i", hover, "d", button == 1 ? -1 : 1);
-                    show(tr("msg.overflow", hover + 1));
+                    // #259: a small menu of the three choices at the cell
+                    overflowRow = hover;
+                    GuiElement<?> root = getModularGui().getRoot();
+                    overflowPop.openAt(mx - root.xMin() - overflowPop.width() + 20, my - root.yMin() + 8);
                 }
                 default -> {
                     send("pick", "i", hover);
@@ -470,13 +534,31 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
             }
             return true;
         }
+    }
 
-        @Override
-        public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-            if (!isMouseOver()) return false;
-            scroll -= (int) Math.signum(sy);
-            return true;
+    /** #259: the When full menu: Stop, Void, Spill as list rows, the row's choice picked; a click sets it and closes. */
+    private void overflowMenu(GuiElement<?> pop) {
+        GuiElement<?> list = at(FlatButton.box(pop), pop, 3, 14, overflowPop.width() - 6, 3 * 14 + 2);
+        for (int o = 0; o < OVERFLOWS.length; o++) {
+            int oi = o;
+            GuiButton row = FlatRow.create(list, () -> tr("overflow." + OVERFLOWS[oi]), () -> overflowOf(overflowRow) == oi, () -> true)
+                    .setTooltip(() -> List.of(tr("overflow." + OVERFLOWS[oi]), tr("overflow." + OVERFLOWS[oi] + ".info").withStyle(ChatFormatting.GRAY)))
+                    .onPress(() -> {
+                        int cur = overflowOf(overflowRow);
+                        if (overflowRow >= 0 && cur >= 0 && cur != oi) {
+                            send("of", "i", overflowRow, "d", Math.floorMod(oi - cur, OVERFLOWS.length) == 1 ? 1 : -1);
+                            show(tr("msg.overflow", overflowRow + 1));
+                        }
+                        overflowPop.close();
+                    });
+            at(row, list, 1, 1 + o * 14, overflowPop.width() - 8, 14);
         }
+    }
+
+    /** The When full choice of fluid slot {@code i}, or -1. */
+    private int overflowOf(int i) {
+        JsonArray slots = arr("slots");
+        return i < 0 || i >= slots.size() ? -1 : Math.floorMod(slots.get(i).getAsJsonObject().get("of").getAsInt(), OVERFLOWS.length);
     }
 
     private static void drawFluid(GuiRender r, Fluid f, double x, double y, double w, double h, int alpha) {
@@ -539,7 +621,7 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
                     () -> spill(ci, 1), () -> spill(ci, -1));
             new Swatch(b, () -> arrInt("spill", ci)).place(b);
         }
-        button(box, 212, 34, 12, () -> Component.literal("x"), () -> List.of(tr("spill.clear")), () -> setting("spillclear", 1), null);
+        button(box, 212, 34, 12, () -> UiFont.pixel("x"), () -> List.of(tr("spill.clear")), () -> setting("spillclear", 1), null);
 
         XpPanel.build(TOOLKIT, box, 2, 50, 110, new XpPanel.Host() {
             @Override
@@ -601,7 +683,7 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
         @Override
         public void renderBackground(GuiRender r, double mx, double my, float pt) {
             double x = xMin(), y = yMin(), w = xSize(), h = ySize();
-            r.borderRect(x, y, w, h, 1, ListColours.bg(), ListColours.edge());
+            FlatButton.rounded(r, x, y, w, h, ListColours.bg(), ListColours.edge()); // #259: the flat list box
             JsonArray hist = arr("hist"), slots = arr("slots");
             double step = (w - 4) / (TankLogic.SAMPLES - 1.0);
             for (int i = 0; i < hist.size(); i++) {
@@ -609,6 +691,7 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
                 Fluid f = s == null ? Fluids.EMPTY : fluidOf(s, "f");
                 int col = f == Fluids.EMPTY ? ListColours.dim() : 0xFF000000 | GuiFluidTank.getColour(f);
                 if (f.isSame(Fluids.LAVA)) col = 0xFFFF7A1A;
+                col = ListColours.on(col); // #259: darkened to read on the light list box
                 JsonArray row = hist.get(i).getAsJsonArray();
                 for (int k = 0; k < row.size(); k++) {
                     int p = row.get(k).getAsInt();
@@ -628,6 +711,7 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
                 () -> filter("fmode", -1), null);
         button(box, 64, 2, 70, () -> tr("filter.add"), () -> List.of(tr("filter.add"), tr("filter.add.info").withStyle(ChatFormatting.GRAY)),
                 () -> filter("fadd", -1), null);
+        at(FlatButton.box(box), box, 2, 16, PAGE_W - 4, PAGE_H - 18); // #259: the rounded list box (was sharp corners)
         at(new FilterList(box), box, 2, 16, PAGE_W - 4, PAGE_H - 18);
     }
 
@@ -661,7 +745,6 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
         @Override
         public void renderBackground(GuiRender r, double mx, double my, float pt) {
             double x = xMin(), y = yMin(), w = xSize();
-            r.borderRect(x, y, w, ySize(), 1, ListColours.bg(), ListColours.edge());
             hover = -1;
             JsonObject f = filterView();
             if (f == null) {
@@ -766,6 +849,63 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
 
     // ------------------------------------------------------------------ small parts
 
+    /** #259: a Settings row's name, left of its button. */
+    private static void rowLabel(GuiElement<?> body, double x, double y, Supplier<Component> text) {
+        at(new GuiText(body, text).setTextColour(GuiToolkit.Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
+                body, x, y, 86, 9);
+    }
+
+    /** #259: a slot's tooltip: the upgrade slot (the shared Upgrade role), a card slot, or a slot the tier lacks. */
+    private List<Component> slotTip(int slot) {
+        int tier = tile.tier();
+        if (slot == TankTile.SLOT_UPGRADE) {
+            boolean open = TankLogic.upgradeSlotOpen(tier);
+            return List.of(Component.translatable(SlotRole.UPGRADE.lineKey(), tr("slot.upgrade.effect")),
+                    tr(open ? "slot.upgrade.info" : "slot.upgrade.top").withStyle(ChatFormatting.GRAY));
+        }
+        int j = slot - TankTile.SLOT_CARD, n = Math.min(TankLogic.CARD_SLOTS, tile.tuning().cardSlots()[TankLogic.tier(tier)]);
+        if (!tile.slotUsable(slot)) return List.of(tr("slot.card.locked", j + 1), tr("slot.card.locked.info", n).withStyle(ChatFormatting.GRAY));
+        List<Component> t = new ArrayList<>(List.of(tr("slot.card", j + 1), tr("slot.card.info").withStyle(ChatFormatting.GRAY)));
+        if (!TankLogic.cardSlotOpen(tile.tuning(), tier, j)) t.add(tr("slot.card.over", n).withStyle(ChatFormatting.GOLD));
+        return t;
+    }
+
+    /** #259: a slot the tier lacks: the flat slot, faded, with the HD lock. */
+    private static class LockedSlot extends GuiElement<LockedSlot> implements BackgroundRender {
+        LockedSlot(@NotNull GuiParent<?> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void renderBackground(GuiRender r, double mx, double my, float pt) {
+            FlatButton.rounded(r, xMin(), yMin(), 18, 18, FlatButton.cardFill(), FlatButton.edge());
+            r.texRect(FlatButton.hdSprite("lock"), xMin() + 4, yMin() + 4, 10, 10, 0xA0FFFFFF);
+        }
+    }
+
+    /** #259: a faint bucket in an empty bucket slot (In / Out), so the slot says what it takes. Drawn under the slot's item. */
+    private class GhostBucket extends GuiElement<GhostBucket> implements BackgroundRender {
+        private static final ItemStack BUCKET = new ItemStack(Items.BUCKET);
+        private final int slot;
+
+        GhostBucket(@NotNull GuiParent<?> parent, int slot) {
+            super(parent);
+            this.slot = slot;
+        }
+
+        @Override
+        public void renderBackground(GuiRender r, double mx, double my, float pt) {
+            if (!tile.items.getStackInSlot(slot).isEmpty()) return;
+            double x = xMin() + 1, y = yMin() + 1;
+            r.renderItem(BUCKET, x, y, 16);
+            // a cover in the flat slot's own fill (FlatButton.slot) fades the bucket; a step up so it lies over the item
+            r.pose().pushPose();
+            r.pose().translate(0, 0, 1);
+            r.rect(x, y, 16, 16, BCConfig.darkMode ? 0xB022242C : 0xB0D3D6E2);
+            r.pose().popPose();
+        }
+    }
+
     /** A page backing. */
     private static class Box extends GuiElement<Box> implements BackgroundRender {
         Box(@NotNull GuiParent<?> parent) {
@@ -812,8 +952,14 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
         @Override
         public void renderBackground(GuiRender r, double mx, double my, float pt) {
             int c = colour.getAsInt();
+            if (c < 0 || c > 15) {
+                // #259: unset: the list box colours and a grey "?" in the pixel font, on both themes
+                FlatButton.rounded(r, xMin(), yMin(), xSize(), ySize(), ListColours.bg(), ListColours.edge());
+                Component q = UiFont.pixel("?");
+                r.drawString(q, xMin() + (xSize() - r.font().width(q)) / 2.0 + 0.5, yMin(), ListColours.dim(), false);
+                return;
+            }
             r.rect(xMin(), yMin(), xSize(), ySize(), dye(c));
-            if (c < 0) r.drawString("?", xMin() + 2, yMin(), 0xFFFFFFFF, false);
         }
     }
 

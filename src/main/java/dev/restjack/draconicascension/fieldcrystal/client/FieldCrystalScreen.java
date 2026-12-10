@@ -2,6 +2,7 @@ package dev.restjack.draconicascension.fieldcrystal.client;
 
 import dev.restjack.draconicascension.gadget.client.GadgetView;
 import dev.restjack.draconicascension.ScreenPlaceholders;
+import dev.restjack.draconicascension.ui.FlatWindow;
 import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.UiIcons;
@@ -22,7 +23,6 @@ import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.ui.SegmentStrip;
 import com.brandon3055.brandonscore.BCConfig;
-import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
@@ -30,7 +30,6 @@ import dev.restjack.draconicascension.ui.DaScreen;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiList;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiRectangle;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiText;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField;
@@ -178,10 +177,7 @@ final class FieldCrystalScreen extends DaScreen {
 
         @Override
         public GuiElement<?> createRootElement(ModularGui gui) {
-            GuiManipulable root = new GuiManipulable(gui).addMoveHandle(3).enableCursors(true);
-            GuiTexture bg = new GuiTexture(root.getContentElement(), BCGuiTextures.themedGetter("background_dynamic")).dynamicTexture();
-            Constraints.bind(bg, root.getContentElement());
-            return root;
+            return FlatWindow.root(gui); // #241: the flat window (style guide 1b)
         }
 
         @Override
@@ -372,7 +368,7 @@ final class FieldCrystalScreen extends DaScreen {
             return List.of(title(),
                     Component.translatable("tooltip.draconicascension.field_crystal.what").withStyle(st -> st.withColor(ListColours.on(0xFF55FFFF) & 0xFFFFFF)),
                     Component.translatable("tooltip.draconicascension.field_crystal.how").withStyle(ChatFormatting.GRAY),
-                    Component.translatable("tooltip.draconicascension.field_crystal.stats", NumberFormat.shortNum(FieldLogic.perMachineMax(t)),
+                    Component.translatable(dev.restjack.draconicascension.ui.Plural.key("tooltip.draconicascension.field_crystal.stats", FieldLogic.links(t)), NumberFormat.shortNum(FieldLogic.perMachineMax(t)),
                             FieldLogic.machineMax(t), 2 * FieldLogic.radiusMax(t) + 1, FieldLogic.links(t)).withStyle(st -> st.withColor(ListColours.on(0xFFFFAA00) & 0xFFFFFF)),
                     TOOLKIT.translate("info.list").withStyle(ChatFormatting.GRAY),
                     TOOLKIT.translate("info.max").withStyle(ChatFormatting.GRAY),

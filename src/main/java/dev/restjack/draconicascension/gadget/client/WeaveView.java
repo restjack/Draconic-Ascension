@@ -1565,7 +1565,7 @@ final class WeaveView extends GadgetView {
                 else if (lone == null && gb(o, "lone")) lone = tk.translate("st.lone", p, dirName(1 - d));
             }
         }
-        if (bad > 0) return StatusBox.paint(tk.translate(prot >= bad ? "st.protected" : "st.stopped", bad), StatusState.STOPPED);
+        if (bad > 0) return StatusBox.paint(tk.translate(dev.restjack.draconicascension.ui.Plural.key(prot >= bad ? "st.protected" : "st.stopped", bad), bad), StatusState.STOPPED);
         if (held > 0) return StatusBox.paint(tk.translate("st.held", held), StatusState.WAITING);
         if (parts.isEmpty()) return StatusBox.paint(tk.translate("st.off"), StatusState.WAITING);
         int links = i("links") == 0 && b("pair") ? 1 : i("links"); // #69: an In / Out pair in this I/O needs no link
@@ -1577,8 +1577,8 @@ final class WeaveView extends GadgetView {
 
     private Component second() {
         // #239: a Relay's heading already reads "Links 6/8", so its second line only counts the network's crystals
-        if (!io()) return tk.translate("sum.net.relay", i("net"));
-        Component net = tk.translate("sum.net", i("links"), i("lmax"), i("net"));
+        if (!io()) return tk.translate(dev.restjack.draconicascension.ui.Plural.key("sum.net.relay", i("net")), i("net"));
+        Component net = tk.translate(dev.restjack.draconicascension.ui.Plural.key("sum.net", i("net")), i("links"), i("lmax"), i("net"));
         return Component.empty().append(net).append(" · ").append(tk.translate("sum.threads", threadCount(), i("rmax")).withStyle(value()));
     }
 

@@ -21,6 +21,32 @@ class TankLogicTest {
     }
 
     @Test
+    void slotsOpenPerTier() {
+        // #259: Drake 1 card slot, Wyvern 2, Draconic 3, Chaotic 4; the upgrade slot below Chaotic only
+        for (int t = 0; t < TankLogic.TIERS; t++) {
+            int open = 0;
+            for (int j = 0; j < TankLogic.CARD_SLOTS; j++) if (TankLogic.cardSlotOpen(U, t, j)) open++;
+            assertEquals(t + 1, open, "card slots at tier " + t);
+            assertTrue(TankLogic.cardSlotOpen(U, t, 0), "the first card slot is always open");
+        }
+        assertFalse(TankLogic.cardSlotOpen(U, TankLogic.CHAOTIC, 4), "only four card slots in the menu");
+        assertFalse(TankLogic.cardSlotOpen(U, TankLogic.DRAKE, -1));
+        assertTrue(TankLogic.upgradeSlotOpen(TankLogic.DRAKE));
+        assertTrue(TankLogic.upgradeSlotOpen(TankLogic.DRACONIC));
+        assertFalse(TankLogic.upgradeSlotOpen(TankLogic.CHAOTIC), "no tier above Chaotic");
+        TankLogic.Tuning big = new TankLogic.Tuning(U.fluids(), U.mbPerFluid(), new int[]{9, 9, 9, 9}, U.maxRate(), U.crossCost(), U.buffer(),
+                U.opPerBucket(), U.pushInterval());
+        assertTrue(TankLogic.cardSlotOpen(big, TankLogic.DRAKE, 3), "a config past 4 still opens the four slots there are");
+    }
+
+    @Test
+    void aClosedSlotStaysUsableWhileItHoldsAnItem() {
+        assertTrue(TankLogic.slotShown(true, false));
+        assertTrue(TankLogic.slotShown(false, true), "a card left in a slot the tier lacks can still be taken out");
+        assertFalse(TankLogic.slotShown(false, false));
+    }
+
+    @Test
     void ratesStayInTheTiersRange() {
         assertEquals(TankLogic.RATE_STEP, TankLogic.rate(0, 500));
         assertEquals(500, TankLogic.rate(99_999, 500));

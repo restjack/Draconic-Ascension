@@ -105,7 +105,7 @@ class PedestalListTest {
         assertEquals("450", PedestalList.far(OW, 0, 0, OW, 450, 0, 450));
         assertEquals("2.3k", PedestalList.far(OW, 0, 0, OW, 2300, 0, 2300));
         assertEquals("N 2.3k", PedestalList.far(OW, 0, 0, NETHER, 2300, 0, 0));
-        assertEquals("O 800", PedestalList.far(NETHER, 0, 0, OW, 800, 0, 0));
+        assertEquals("OW 800", PedestalList.far(NETHER, 0, 0, OW, 800, 0, 0));
         assertEquals("N 0", PedestalList.far(OW, 800, 0, NETHER, 100, 0, 0)); // 800 / 8 = 100
         assertEquals("E", PedestalList.far(OW, 0, 0, END, 100, 0, 0));
         assertEquals("T", PedestalList.far(OW, 0, 0, "twilightforest:twilight_forest", 100, 0, 0));

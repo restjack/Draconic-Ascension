@@ -162,6 +162,9 @@ DA block screen moves to in #196. Until a screen is moved it keeps section 1. Wo
 
 - A `GadgetView` returns `true` from `flat()`. That swaps the frame, side column, popups, text fields and Settings rows
   for the flat parts below. A screen moves as a whole: no screen mixes bevelled and flat parts.
+- The window itself is flat too (#241): a flat screen returns `FlatWindow.root(gui)` from `createRootElement` (a
+  `GadgetView` does it on `flat()`) and builds its side column with `SideButtons.of(...).flat(true)`, so neither the
+  window nor the side tab uses Brandon's Core's bevelled `background_dynamic`. `FlatWindowTest` checks it.
 - Build every control from the shared parts in `ui/`: `FlatButton`, `SegmentStrip`, `StatusBox.soft` /
   `GadgetView.softStatusBox`, `ListColours`. A screen never draws its own button, pill or frame.
 
@@ -175,7 +178,7 @@ DA block screen moves to in #196. Until a screen is moved it keeps section 1. Wo
 | Tab | Only the open tab has a fill, with a coloured line under it. The others are plain text. | `FlatButton.tab(parent, label, lineColour)` |
 | Mode pill | One rounded pill for choices that exclude each other (Off / In / Out / Both). The picked part is filled: in its channel colour when it has one, else blue `#5568C8` with white text. Thin dividers between the others. Parts that can't be picked are greyed, with the reason in the tooltip. | `SegmentStrip` |
 | Colour swatch | A rounded box in the colour, white edge on hover. | `FlatButton.swatch(parent, rgb)` |
-| Window / popup | Soft rounded panel, 1 px edge, a faint line under the title band, a centred HD close X with a soft red hover. | `FlatButton.frame`, `FlatButton.close` |
+| Window / popup | Soft rounded panel, 1 px edge, a faint line under the title band, a centred HD close X with a soft red hover. | `FlatButton.frame`, `FlatButton.close`; the screen's own window `FlatWindow.root` |
 | Text field | Light field with a soft edge (dark in dark mode). | `FlatButton.field(...)` |
 | Status box | A soft panel tinted toward the state's colour (green Working, gold Waiting, red Stopped), with a thin bar in that colour. Line 1 is the state, line 2 the counts. | `softStatusBox(root, x, y, w, summary, second)` |
 | Card | A group of controls or numbers inside a window: the card fill, rounded, a faint edge; its heading on the top row. | `FlatButton.card(r, x, y, w, h, title)` |
@@ -520,6 +523,14 @@ item's name, never the slot's label.
   1 px gap; a wider count is cut down, never rounded up: "256" shows ".2k", "85,156" "85k", "654,321" ".6M". The tooltip
   has the exact number. On the light theme the count is dark text with a light shadow; the dark theme keeps the white one.
 - Percent: "45%".
+- Counts (#254): never "link(s)". A lang line with a count has a plain key ("%s links") and an `_one` key ("%s link"),
+  picked with `ui/Plural.key(key, n)`; no English "s" added in code. A line with two counts names them instead
+  ("Points: %s · Spots: %s").
+- Short dimension tags (#254): **OW**, **N**, **E** (a lone "O" reads as zero in the pixel font); full names elsewhere
+  ("Overworld"), never the raw id path ("overworld", "the_nether").
+- Capitals: a screen writes words in sentence case ("Charging", "Tier 2 core"). Only the Core Monitor's wall display
+  keeps its capitals ("CHARGING"); its screen reads the same state from `Word.screenKey()` (#254).
+- `WordingTest` fails on "(s)", "OP/tick" or "OP per tick" in en_us.json, and on a fixed hotkey name (#255).
 - Typed values: see section 4.
 
 ### Tooltips (#104)
@@ -676,7 +687,7 @@ Jade says what the block's screen says, in a short line (about 45 characters, `J
   redstone through `RedstoneButton.jadeLine` ("Redstone: With signal", hidden when Always on) on every block with
   redstone control.
 - Numbers: `NumberFormat.shortNum` (never the full number), times `NumberFormat.duration`. Units in the lang line.
-- A flow line whose screen box says "OP per tick" in its header gets the unit from `NumberFormat.opt` in Jade.
+- A flow line whose screen box gives the unit only in its header tooltip ("in OP/t") gets the unit from `NumberFormat.opt` in Jade.
 - `JadeWordsTest` checks the stop-using words below in every Jade line, Jade-only copies of a screen or shared line,
   hand-written English, full numbers and units in Jade code, a redstone line on every block with redstone control,
   and unused Jade keys. Old names stay in Jade only while the block itself still has them.

@@ -227,7 +227,7 @@ public final class Soulbound {
         if (paid.isEmpty() && failed == 0) return;
         player.setData(KEPT, List.copyOf(kept));
         PAID.put(player.getUUID(), paid.stream().mapToLong(Long::longValue).toArray());
-        if (failed > 0) Feedback.chat(player, Feedback.from("soulbound"), Feedback.Kind.FAIL, "msg.draconicascension.soulbound.no_power", failed,
+        if (failed > 0) Feedback.chat(player, Feedback.from("soulbound"), Feedback.Kind.FAIL, dev.restjack.draconicascension.ui.Plural.key("msg.draconicascension.soulbound.no_power", failed), failed,
                 OP_PER_TRIGGER.get());
     }
 
@@ -303,7 +303,7 @@ public final class Soulbound {
         if (kept.isEmpty()) return;
         player.setData(KEPT, List.of());
         for (Kept k : kept) putBack(player, k);
-        Feedback.chat(player, Feedback.from("soulbound"), Feedback.Kind.DONE, "msg.draconicascension.soulbound.kept", kept.size());
+        Feedback.chat(player, Feedback.from("soulbound"), Feedback.Kind.DONE, dev.restjack.draconicascension.ui.Plural.key("msg.draconicascension.soulbound.kept", kept.size()), kept.size());
     }
 
     /** Into its old slot if that is free, else anywhere in the inventory, else at the player's feet. Never lost. */

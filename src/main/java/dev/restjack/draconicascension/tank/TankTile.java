@@ -144,11 +144,20 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
         if (slot == SLOT_OUT) return false;
         if (slot == SLOT_UPGRADE) return stack.getItem() instanceof VaultKitItem k && k.tier() == tier + 1;
         int i = slot - SLOT_CARD;
-        if (i >= tuning().cardSlots()[tier]) return false;
+        if (!TankLogic.cardSlotOpen(tuning(), tier, i)) return false;
         String kind = cardKind(stack);
         if (kind == null) return false;
         for (int j = 0; j < 4; j++) if (j != i && kind.equals(cardKind(items.getStackInSlot(SLOT_CARD + j)))) return false;
         return true;
+    }
+
+    /**
+     * #259: the upgrade or card slot {@code slot} can be used: the tier has it, or it still holds an item. The menu turns the
+     * others off and the screen draws them locked.
+     */
+    public boolean slotUsable(int slot) {
+        boolean open = slot == SLOT_UPGRADE ? TankLogic.upgradeSlotOpen(tier) : TankLogic.cardSlotOpen(tuning(), tier, slot - SLOT_CARD);
+        return TankLogic.slotShown(open, !items.getStackInSlot(slot).isEmpty());
     }
 
     /** "push", "void", "range", "filter", or null when the stack is not a card a tank takes. */
