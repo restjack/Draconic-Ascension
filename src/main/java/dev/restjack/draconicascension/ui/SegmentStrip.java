@@ -85,11 +85,40 @@ public final class SegmentStrip extends GuiElement<SegmentStrip> implements Back
         mx = mouseX;
         my = mouseY;
         Font f = UiFont.current(); // the same font at() measures with
-        double total = width(f, words), scale = total > 0 ? xSize() / total : 1;
-        int hover = isMouseOver() ? at(mouseX) : -1, sel = picked.getAsInt();
-        int rgb = colour == null ? -1 : colour.getAsInt();
+        List<Component> shown = new java.util.ArrayList<>(words.size());
+        for (Supplier<Component> w : words) shown.add(w.get());
+        draw(r, f, xMin(), yMin(), xSize(), ySize(), shown, picked.getAsInt(), isMouseOver() ? at(mouseX) : -1, usable,
+                colour == null ? -1 : colour.getAsInt());
+    }
+
+    /** #196: the strip's width for these words (hand-drawn screens). */
+    public static int widthOf(Font font, List<Component> words) {
+        int w = 0;
+        for (Component c : words) w += font.width(c) + 2 * PAD;
+        return w;
+    }
+
+    /** #196: the part of a strip drawn at {@code x0}, {@code w0} wide, under {@code x}; -1 for none. */
+    public static int partAt(Font f, double x0, double w0, List<Component> words, double x) {
+        double total = widthOf(f, words), scale = total > 0 ? w0 / total : 1, px = x0;
+        for (int k = 0; k < words.size(); k++) {
+            double w = (f.width(words.get(k)) + 2 * PAD) * scale;
+            if (x >= px && x < px + w) return k;
+            px += w;
+        }
+        return -1;
+    }
+
+    /**
+     * #196: draws a strip by hand (screens that lay out their controls while they draw, the Rift Vault): the pill at
+     * ({@code x0}, {@code y0}), {@code w0} x {@code h0}; {@code sel} the picked part, {@code hover} the part under the
+     * mouse (-1: none), {@code rgb} the picked fill (-1: the usual blue).
+     */
+    public static void draw(GuiRender r, Font f, double x0, double y0, double w0, double h0, List<Component> words, int sel, int hover,
+                            java.util.function.IntPredicate usable, int rgb) {
+        double total = widthOf(f, words), scale = total > 0 ? w0 / total : 1;
         int onFill = rgb < 0 ? ON : 0xFF000000 | rgb, onEdge = rgb < 0 ? ON_EDGE : darker(onFill), onText = rgb < 0 ? 0xFFFFFFFF : SidesScene.ink(rgb);
-        double x = xMin(), x0 = xMin(), y0 = yMin(), w0 = xSize(), h0 = ySize();
+        double x = x0;
         // the pill: an edge with its corners cut, a light fill inside
         r.rect(x0 + 1, y0, w0 - 2, 1, EDGE);
         r.rect(x0 + 1, y0 + h0 - 1, w0 - 2, 1, EDGE);
@@ -97,7 +126,7 @@ public final class SegmentStrip extends GuiElement<SegmentStrip> implements Back
         r.rect(x0 + w0 - 1, y0 + 1, 1, h0 - 2, EDGE);
         r.rect(x0 + 1, y0 + 1, w0 - 2, h0 - 2, FILL);
         for (int k = 0; k < words.size(); k++) {
-            Component word = words.get(k).get();
+            Component word = words.get(k);
             double w = (f.width(word) + 2 * PAD) * scale;
             boolean on = k == sel, ok = usable.test(k), first = k == 0, last = k == words.size() - 1;
             double sx = x + (first ? 1 : 0), sw = w - (first ? 1 : 0) - (last ? 1 : 0);

@@ -43,6 +43,29 @@ public final class NumberFormat {
         return (v < 0 ? "-" : "") + a.stripTrailingZeros().toPlainString() + SUFFIX[unit];
     }
 
+    /**
+     * #205: an item count small enough for its slot. Up to 999 as it is; above, the most digits (3, 2, then 1, cut
+     * down, never rounded up) with k / M / G ... that fit in {@code room} px as {@code width} measures: 1,022,160 is
+     * "1M", 85,156 "85k", 1,500 "1k" in Minecraft's font; from 100k (a Creative Vault) nothing that short is exact
+     * enough, so it is 3 digits ("654k"). The exact number is in the slot's tooltip.
+     */
+    public static String slotCount(long v, java.util.function.ToIntFunction<String> width, int room) {
+        if (v < 1000) return Long.toString(v);
+        String best = null, first = null;
+        for (int digits = 3; digits >= 1; digits--) {
+            BigDecimal a = BigDecimal.valueOf(v);
+            int unit = 0;
+            while (a.compareTo(THOUSAND) >= 0 && unit < SUFFIX.length - 1) {
+                a = a.movePointLeft(3);
+                unit++;
+            }
+            best = a.round(new MathContext(digits, RoundingMode.DOWN)).stripTrailingZeros().toPlainString() + SUFFIX[unit];
+            if (width.applyAsInt(best) <= room) return best;
+            if (first == null) first = best;
+        }
+        return first; // nothing fits (100k and up): the most exact, a little wider
+    }
+
     /** Full value with thousands commas, for tooltips: 4,100. */
     public static String full(long v) {
         return String.format(Locale.ROOT, "%,d", v);

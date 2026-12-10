@@ -98,13 +98,23 @@ public final class ScreenExport {
         if (!Files.exists(request)) return;
         active = true;
         try {
-            List<String> only = ExportFilter.prefixes(Files.readAllLines(request));
+            List<String> only = new java.util.ArrayList<>(ExportFilter.prefixes(Files.readAllLines(request)));
+            // #196: variant lines (dev only): "theme=dark|light", "font=pixel|smooth", "scale=N"; the rest are prefixes
+            int scale = 2;
+            for (java.util.Iterator<String> it = only.iterator(); it.hasNext(); ) {
+                String line = it.next();
+                if (line.startsWith("theme=")) com.brandon3055.brandonscore.BCConfig.darkMode = line.endsWith("dark");
+                else if (line.startsWith("font=")) dev.restjack.draconicascension.LookConfig.exportSmooth = line.endsWith("smooth");
+                else if (line.startsWith("scale=")) scale = Integer.parseInt(line.substring(6).trim());
+                else continue;
+                it.remove();
+            }
             Files.createDirectories(dir.resolve("screen-export"));
             bindItemComponents();
             shots.addAll(ExportFilter.pick(allShots(), Shot::name, only));
             DraconicAscension.LOG.info("Screen export: {} shots", shots.size());
             mc.getWindow().setWindowed(1280, 720);
-            mc.options.guiScale().set(2);
+            mc.options.guiScale().set(scale);
             mc.resizeGui();
         } catch (Exception e) {
             DraconicAscension.LOG.error("Screen export failed to start", e);

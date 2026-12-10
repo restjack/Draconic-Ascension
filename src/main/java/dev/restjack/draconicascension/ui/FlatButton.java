@@ -68,22 +68,25 @@ public final class FlatButton {
 
     // ------------------------------------------------------------------ colours
 
-    private static int edge() {
+    /** The flat edge colour (buttons, frames, fields). */
+    public static int edge() {
         return BCConfig.darkMode ? 0xFF5C6072 : 0xFF8E93AE;
     }
 
-    private static int fill(boolean hover, boolean pressed) {
+    /** A flat button's fill. */
+    public static int fill(boolean hover, boolean pressed) {
         if (BCConfig.darkMode) return pressed ? 0xFF2A2C36 : hover ? 0xFF474A5A : 0xFF3A3C4A;
         return pressed ? 0xFFD3D6E4 : hover ? 0xFFFAFBFE : 0xFFEBEDF4;
     }
 
-    private static int text(boolean usable) {
+    /** Text on a flat window or button; {@code usable} false: greyed. */
+    public static int text(boolean usable) {
         if (BCConfig.darkMode) return usable ? 0xFFE8E9F0 : 0xFF7C7F8E;
         return usable ? 0xFF2E3142 : 0xFFA4A7B6;
     }
 
     /** Toggle on (not a tab): the pill's picked colour. */
-    private static final int ON = 0xFF5568C8, ON_HOVER = 0xFF6276D6;
+    public static final int ON = 0xFF5568C8, ON_HOVER = 0xFF6276D6, ON_EDGE = 0xFF3F50A8;
 
     /** A rounded rect: 2 px corners (one cut pixel and a step), {@code edge} 1 px round a {@code fill}. */
     public static void rounded(GuiRender r, double x, double y, double w, double h, int fill, int edge) {
@@ -181,6 +184,13 @@ public final class FlatButton {
         return b;
     }
 
+    /** #196: the HD close cross drawn by hand ({@code s} px, tinted), for small remove buttons on chips. */
+    public static void cross(GuiRender r, double x, double y, double s, int colour) {
+        r.texRect(hdSprite(CLOSE), x, y, s, s, colour);
+    }
+
+    private static final String CLOSE = "close";
+
     /** The close X of a flat window: a centred HD cross, a soft red fill on hover. */
     public static GuiButton close(@NotNull GuiElement<?> parent) {
         GuiButton b = new GuiButton(parent);
@@ -195,6 +205,95 @@ public final class FlatButton {
         rounded(r, x, y, w, h, dark ? 0xFF2C2E38 : 0xFFE4E6EE, dark ? 0xFF5C6072 : 0xFF8E93AE);
         r.rect(x + 2, y + 1, w - 4, title - 1, dark ? 0xFF353844 : 0xFFF2F3F8);
         r.rect(x + 1, y + title, w - 2, 1, dark ? 0xFF474A5A : 0xFFC9CCDA);
+    }
+
+    /** A flat window with no title band (#196: screens drawn by hand, the Rift Vault): soft shadow, rounded panel, 1 px edge. */
+    public static void panel(GuiRender r, double x, double y, double w, double h) {
+        r.rect(x + 1, y + 2, w, h, 0x30000000);
+        rounded(r, x, y, w, h, panelFill(), edge());
+    }
+
+    /** A flat window's fill. */
+    public static int panelFill() {
+        return BCConfig.darkMode ? 0xFF2C2E38 : 0xFFE4E6EE;
+    }
+
+    /** A card or band inside a flat window (the title band's colour): a little lighter than the window. */
+    public static int cardFill() {
+        return BCConfig.darkMode ? 0xFF353844 : 0xFFF2F3F8;
+    }
+
+    /**
+     * #196: a flat button drawn by hand (screens that lay out their own controls while they draw, the Rift Vault). The same
+     * face as {@link #create}: fill, 2 px rounded corners, 1 px edge; {@code on}: the picked blue. Returns the text colour.
+     */
+    public static int face(GuiRender r, double x, double y, double w, double h, boolean hover, boolean on, boolean usable) {
+        if (on) {
+            rounded(r, x, y, w, h, hover && usable ? ON_HOVER : ON, ON_EDGE);
+            return 0xFFFFFFFF;
+        }
+        rounded(r, x, y, w, h, fill(hover && usable, false), edge());
+        return text(usable);
+    }
+
+    /** #196: a flat text field's box drawn by hand (the same look as {@link #field}). */
+    public static void fieldBox(GuiRender r, double x, double y, double w, double h, boolean focus, boolean hover) {
+        boolean dark = BCConfig.darkMode;
+        int edge = focus ? ON : hover ? (dark ? 0xFF7C8096 : 0xFF6E7390) : edge();
+        rounded(r, x, y, w, h, dark ? 0xFF22242C : 0xFFFAFBFE, edge);
+    }
+
+    /** #196: an item slot, 18 x 18 with its top left at (x, y): a soft sunken square, rounded, no bevel. */
+    public static void slot(GuiRender r, double x, double y) {
+        boolean dark = BCConfig.darkMode;
+        rounded(r, x, y, 18, 18, dark ? 0xFF22242C : 0xFFD3D6E2, dark ? 0xFF484B5A : 0xFFAEB2C6);
+    }
+
+    /**
+     * #196: an on / off switch, {@link #SWITCH_W} x {@link #SWITCH_H}: on is the picked blue with the knob on the right,
+     * off the button fill with the knob on the left. Same in both themes but the off fill.
+     */
+    public static void switchBox(GuiRender r, double x, double y, boolean on, boolean hover) {
+        if (on) rounded(r, x, y, SWITCH_W, SWITCH_H, hover ? ON_HOVER : ON, ON_EDGE);
+        else rounded(r, x, y, SWITCH_W, SWITCH_H, fill(hover, false), edge());
+        rounded(r, on ? x + SWITCH_W - 9 : x + 2, y + 2, 7, SWITCH_H - 4, on ? 0xFFFFFFFF : BCConfig.darkMode ? 0xFF7C7F8E : 0xFFA4A7B6, 0);
+    }
+
+    public static final int SWITCH_W = 20, SWITCH_H = 10;
+
+    /** #196: a level bar's sunken track (fill bars): the list box colours, rounded. */
+    public static void track(GuiRender r, double x, double y, double w, double h) {
+        rounded(r, x, y, w, h, ListColours.bg(), ListColours.edge());
+    }
+
+    /**
+     * #196: a flat scroll bar (style guide 1b "Lists"): a 2 px rounded bar in the edge colour, no track; it can be
+     * dragged as Brandon's Core's {@code vanillaScrollBar}, which it replaces. Place {@code container}.
+     */
+    public static Bar scrollBar(@NotNull GuiElement<?> parent, com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Axis axis) {
+        GuiElement<?> box = new GuiElement<>(parent);
+        var slider = new com.brandon3055.brandonscore.client.gui.modular.elements.GuiSlider(box, axis);
+        Constraints.bind(slider, box);
+        slider.installSlider(new BarFace(slider)).bindSliderLength().bindSliderWidth();
+        return new Bar(box, slider);
+    }
+
+    public record Bar(GuiElement<?> container, com.brandon3055.brandonscore.client.gui.modular.elements.GuiSlider slider) {}
+
+    private static final class BarFace extends GuiElement<BarFace> implements BackgroundRender {
+        BarFace(@NotNull GuiParent<?> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+            boolean over = isMouseOver();
+            int c = over ? (BCConfig.darkMode ? 0xFFB8BAC6 : 0xFF4A4E62) : edge();
+            boolean tall = ySize() >= xSize();
+            double t = over ? 3 : 2;
+            if (tall) rounded(r, xMax() - t - 1, yMin(), t, ySize(), c, 0);
+            else rounded(r, xMin(), yMax() - t - 1, xSize(), t, c, 0);
+        }
     }
 
     /** A thin divider line (Settings sections). */
@@ -227,10 +326,7 @@ public final class FlatButton {
 
         @Override
         public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
-            boolean dark = BCConfig.darkMode, focus = field != null && field.isFocused();
-            int fill = dark ? 0xFF22242C : 0xFFFAFBFE;
-            int edge = focus ? 0xFF5568C8 : isMouseOver() ? (dark ? 0xFF7C8096 : 0xFF6E7390) : edge();
-            rounded(r, xMin(), yMin(), xSize(), ySize(), fill, edge);
+            fieldBox(r, xMin(), yMin(), xSize(), ySize(), field != null && field.isFocused(), isMouseOver());
         }
     }
 

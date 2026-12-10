@@ -114,4 +114,25 @@ class NumberFormatTest {
         assertEquals("0", NumberFormat.decimal(-0.04));
         assertEquals("0.1", NumberFormat.decimal(0.05));
     }
+
+    /** #205: Minecraft's font: digits and letters 6 px, the dot 2 px; a slot has 18 px. */
+    private static int mcWidth(String s) {
+        int w = 0;
+        for (char c : s.toCharArray()) w += c == '.' ? 2 : 6;
+        return w;
+    }
+
+    @Test
+    void slotCountFitsTheSlot() {
+        assertEquals("64", NumberFormat.slotCount(64, NumberFormatTest::mcWidth, 18));
+        assertEquals("999", NumberFormat.slotCount(999, NumberFormatTest::mcWidth, 18));
+        assertEquals("1M", NumberFormat.slotCount(1_022_160, NumberFormatTest::mcWidth, 18));
+        assertEquals("85k", NumberFormat.slotCount(85_156, NumberFormatTest::mcWidth, 18));
+        assertEquals("1k", NumberFormat.slotCount(1_500, NumberFormatTest::mcWidth, 18));
+        assertEquals("999k", NumberFormat.slotCount(999_999, NumberFormatTest::mcWidth, 24)); // cut down, never up to 1M
+        assertEquals("1.5k", NumberFormat.slotCount(1_599, NumberFormatTest::mcWidth, 20));
+        assertEquals("654k", NumberFormat.slotCount(654_321, NumberFormatTest::mcWidth, 18)); // nothing shorter is exact enough
+        for (long v : new long[]{1_000, 12_345, 65_536, 7_000_000, 1_500_000_000L})
+            assertEquals(true, mcWidth(NumberFormat.slotCount(v, NumberFormatTest::mcWidth, 18)) <= 18, "fits: " + v);
+    }
 }

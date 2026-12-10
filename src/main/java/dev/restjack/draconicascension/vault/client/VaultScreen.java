@@ -6,6 +6,7 @@ import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.StatusBox;
+import dev.restjack.draconicascension.ui.UiFont;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
 import dev.restjack.draconicascension.ui.DaContainerScreen;
@@ -220,7 +221,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
             one.constrain(LEFT, relative(root.get(LEFT), () -> (double) (lay.grid().x() + slot % grid.columns() * 18)))
                     .constrain(TOP, relative(root.get(TOP), () -> (double) (lay.grid().y() + (grid.row(slot) - menu.scroll) * 18)));
         }
-        var bar = TOOLKIT.vanillaScrollBar(root, Axis.Y);
+        var bar = dev.restjack.draconicascension.ui.FlatButton.scrollBar(root, Axis.Y); // #196: the flat 2 px bar
         at(bar.container(), root, () -> lay.bar() == null ? NONE : lay.bar());
         bar.container().setEnabled(() -> !settings && grid.scrolls());
         bar.slider().setSliderState(SliderState.forScrollBar(() -> grid.maxScroll() == 0 ? 0D : menu.scroll / (double) grid.maxScroll(),
@@ -281,10 +282,11 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         box.setEnabled(this::searchShown);
         searchField = new GuiTextField(box);
         searchField.constrain(LEFT, relative(box.get(LEFT), 12)).constrain(TOP, relative(box.get(TOP), 2))
-                .constrain(RIGHT, relative(box.get(RIGHT), -22)).constrain(HEIGHT, literal(9));
+                .constrain(RIGHT, relative(box.get(RIGHT), () -> parsed.isEmpty() ? -4D : -8D - UiFont.current().width(tr("search.found", NumberFormat.shortNum(matchCount())))))
+                .constrain(HEIGHT, literal(9));
         searchField.setMaxLength(64).setSuggestion(() -> tr("search.hint"))
-                .setSuggestionColour(() -> 0xFF808080)
-                .setTextColor(() -> 0xFFE0E0E0).setShadow(false)
+                .setSuggestionColour(() -> com.brandon3055.brandonscore.BCConfig.darkMode ? 0xFF7C7F8E : 0xFF9A9EB0)
+                .setTextColor(VaultSkin::text).setShadow(false)
                 .setTextState(TextState.create(() -> query, this::setQuery))
                 .setEnterPressed(() -> {
                     if (!query.isBlank()) {
@@ -464,15 +466,20 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         protected void draw(GuiRender r, double x, double y, double w, double h) {
             sync();
             VaultLayout.Rect t = lay.tab(), lo = lay.lower();
-            VaultSkin.window(r, x + t.x(), y + t.y(), t.w(), t.h(), tier());
+            dev.restjack.draconicascension.ui.SideButtons.drawFlatTab(r, x + t.x(), y + t.y(), t.w(), t.h());
             if (lo.x() <= 0) VaultSkin.window(r, x, y, lay.panelW(), h, tier());
             else {
                 VaultSkin.window(r, x + lo.x(), y + lo.y(), lo.w(), lo.h(), tier());
                 VaultSkin.window(r, x, y, lay.panelW(), lay.topPanelH(), tier());
                 VaultSkin.seam(r, x + lo.x(), y + lay.topPanelH(), x + lo.right());
             }
+            // #196: the flat slots under the GuiSlots (they draw no texture of their own)
+            if (!settings) for (int i = 0; i < menu.slotCount; i++) if (visible(i))
+                VaultSkin.slot(r, x + lay.grid().x() + i % grid.columns() * 18 - 1, y + lay.grid().y() + (grid.row(i) - menu.scroll) * 18 - 1);
+            VaultLayout.Rect inv = lay.inventory(), hb = lay.hotbar();
+            for (int i = 0; i < 27; i++) VaultSkin.slot(r, x + inv.x() + i % 9 * 18 - 1, y + inv.y() + i / 9 * 18 - 1);
+            for (int i = 0; i < 9; i++) VaultSkin.slot(r, x + hb.x() + i * 18 - 1, y + hb.y() - 1);
             // the player's inventory label, where a vanilla chest has it
-            VaultLayout.Rect inv = lay.inventory();
             r.drawString(Minecraft.getInstance().player != null ? Minecraft.getInstance().player.getInventory().getDisplayName().getString() : "",
                     x + inv.x() + 1, y + inv.y() - VaultLayout.INV_LABEL, VaultSkin.text(), false);
         }
@@ -524,10 +531,11 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         protected void draw(GuiRender r, double x, double y, double w, double h) {
             boolean focus = searchField != null && searchField.isFocused();
             VaultSkin.field(r, x, y, w, h, focus);
-            r.texRect(UiIcons.Client.material(UiIcons.SEARCH), x + 2, y + 2, 8, 8, VaultSkin.accent(tier()));
-            if (!parsed.isEmpty()) {
-                String n = String.valueOf(matchCount());
-                r.drawString(n, x + w - 4 - r.font().width(n), y + 2, VaultSkin.accent(tier()), false);
+            r.texRect(UiIcons.Client.material(UiIcons.SEARCH), x + 2, y + 2, 8, 8, VaultSkin.accent2(tier()));
+            if (!parsed.isEmpty()) { // the audit: not a bare "0", but "0 found" (red when nothing matches)
+                int hits = matchCount();
+                String n = tr("search.found", NumberFormat.shortNum(hits)).getString();
+                r.drawString(n, x + w - 4 - r.font().width(n), y + 2, hits == 0 ? VaultSkin.on(VaultSkin.RED) : VaultSkin.dim(), false);
             }
         }
 
@@ -556,18 +564,18 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         private void button(int i, String icon, boolean lit, Supplier<List<Component>> tip, IntConsumer click) {
             VaultLayout.Rect b = lay.button(i);
             double x = xMin() + b.x() - lay.buttons().x(), y = yMin() + b.y() - lay.buttons().y();
-            VaultSkin.button(renderer, x, y, 18, 18, hover(x, y, 18, 18), lit, tier());
             boolean shared = icon.contains("/");
             String name = shared ? icon.substring(icon.indexOf('/') + 1) : icon; // the tint's key: "settings", "sort", ...
-            renderer.texRect(shared ? UiIcons.Client.material(icon) : VaultSkin.tex("icon_" + icon), x + 3, y + 3, 12, 12,
-                    lit ? VaultSkin.accent(tier()) : VaultSkin.iconColour(name));
+            // #196: the flat side button; Settings fills blue while its page is open, Pin gets a bar in the tier colour
+            dev.restjack.draconicascension.ui.SideButtons.drawFlat(renderer, x, y, shared ? UiIcons.Client.material(icon) : VaultSkin.tex("icon_" + icon),
+                    VaultSkin.iconColour(name), hover(x, y, 18, 18), lit, i == 0, VaultSkin.accent(tier()));
             hit(x, y, 18, 18, tip, click);
         }
 
         @Override
         protected void draw(GuiRender r, double x, double y, double w, double h) {
             renderer = r;
-            button(0, UiIcons.SETTINGS.sprite(), false, () -> List.of(tr(settings ? "tab.grid" : "tab.settings"), tr("tab.info").withStyle(ChatFormatting.GRAY)),
+            button(0, UiIcons.SETTINGS.sprite(), settings, () -> List.of(tr(settings ? "tab.grid" : "tab.settings"), tr("tab.info").withStyle(ChatFormatting.GRAY)),
                     b -> toggleSettings());
             if (settings) return;
             VaultSort.Order order = VaultClientConfig.sort();
@@ -589,7 +597,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
             VaultLayout.Rect sb = lay.button(1);
             double bx = x + sb.x() - lay.buttons().x(), by = y + sb.y() - lay.buttons().y();
             r.drawString(badge, bx + VaultLayout.BUTTON - 1 - r.font().width(badge), by + VaultLayout.BUTTON - 9,
-                    VaultSkin.accent2(tier()), true);
+                    VaultSkin.accent2(tier()), false);
             button(2, "fill", false, () -> List.of(tr("fill"), tr("fill.info").withStyle(ChatFormatting.GRAY)), b -> {
                 menu.sendPacketToServer(VaultMenu.PKT_FILL, p -> p.writeLong(VaultClientConfig.locked()));
                 show(tr("fill.sent"));
@@ -634,10 +642,12 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
 
         @Override
         protected void draw(GuiRender r, double x, double y, double w, double h) {
-            VaultSkin.plate(r, x, y, w, h);
+            VaultSkin.card(r, x, y, w, h);
             r.drawString(tr("craft").getString(), x + 6, y + 7, VaultSkin.accent2(tier()), false);
+            for (int i = 0; i < 9; i++) VaultSkin.slot(r, x + 6 + i % 3 * 18, y + 20 + i / 3 * 18);
+            VaultSkin.slot(r, x + 84, y + 38);
             r.drawString("→", x + 66, y + 43, VaultSkin.text(), false);
-            wrap(r, tr("craft.back"), x + 6, y + 76, (int) w - 12, VaultSkin.dim(), 1);
+            wrap(r, tr("craft.back"), x + 6, y + 76, (int) w - 12, VaultSkin.dim(), 2); // #207: two lines, not cut
         }
 
         @Override
@@ -669,13 +679,14 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
 
         @Override
         protected void draw(GuiRender r, double x, double y, double w, double h) {
-            r.rect(x, y, w, h, 0x30000000);
             var warn = latest(StatusBox.FLASH_MS) == null ? terminalWarning() : null;
-            if (warn != null) { // #176: the terminal's 8-block warning wins over the hint (the screen is always light)
-                r.drawString(fit(r.font(), warningText(warn), (int) w - 6), x + 3, y + 2, 0xFF000000 | warn.state().colour(false), false);
+            boolean dark = com.brandon3055.brandonscore.BCConfig.darkMode;
+            StatusBox.soft(r, x, y, w, h, warn != null ? warn.state().colour(dark) & 0xFFFFFF : -1); // #196: the soft status panel
+            if (warn != null) { // #176: the terminal's 8-block warning wins over the hint
+                r.drawString(fit(r.font(), warningText(warn), (int) w - 10), x + 6, y + 2, 0xFF000000 | warn.state().colour(dark), false);
                 return;
             }
-            r.drawString(fit(r.font(), current().getString(), (int) w - 6), x + 3, y + 2, latest(StatusBox.FLASH_MS) != null ? VaultSkin.text() : VaultSkin.dim(), false);
+            r.drawString(fit(r.font(), current().getString(), (int) w - 10), x + 6, y + 2, latest(StatusBox.FLASH_MS) != null ? VaultSkin.text() : VaultSkin.dim(), false);
         }
     }
 
@@ -705,13 +716,20 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
                 if (warn != null) m = new Message(Component.literal(warningText(warn)), System.currentTimeMillis());
             }
             if (m == null) return;
-            String s = fit(r.font(), m.text().getString(), (int) w - 16);
-            int tw = r.font().width(s) + 14;
+            // #207: a long message takes two lines (growing up), not "..."
+            var lines = r.font().split(m.text(), Math.max(10, (int) w - 16));
+            int n = Math.min(2, lines.size());
+            int tw = 0;
+            for (int i = 0; i < n; i++) tw = Math.max(tw, r.font().width(lines.get(i)));
+            tw += 14;
             long age = System.currentTimeMillis() - m.at();
             int a = StatusBox.fadeAlpha(age);
-            double tx = x + (w - tw) / 2;
-            r.dynamicTex(VaultSkin.tex("toast"), (int) tx, (int) y, tw, (int) h, 4, 4, 4, 4, VaultSkin.alpha(VaultSkin.accent(tier()), a));
-            if (a > 20) r.drawString(s, tx + 7, y + 3, VaultSkin.alpha(0xFFFFFF, a), false);
+            double tx = x + (w - tw) / 2, th = h + (n - 1) * 10, ty = y - (n - 1) * 10;
+            if (a < 30) return;
+            // #196: a flat panel with the tier's line at its left
+            VaultSkin.popup(r, tx, ty, tw, th);
+            r.rect(tx + 2, ty + 3, 2, th - 6, VaultSkin.accent(tier()));
+            for (int i = 0; i < n; i++) r.drawString(lines.get(i), tx + 7, ty + 3 + i * 10, VaultSkin.alpha(VaultSkin.text(), a), false);
         }
     }
 
@@ -742,19 +760,22 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
                 int mw = 0;
                 for (VaultSort.Order o : VaultSort.Order.values()) mw = Math.max(mw, font.width(tr("sort." + o.id).getString()) + 24);
                 int n = VaultSort.Order.values().length;
-                double mx0 = x + b.right() - mw, my0 = y + b.y() - 2 - (n * 11 + 4);
+                // #208: beside the button column, top at the Sort button (it was above the window, cut at the top)
+                double mh = n * 11 + 4, mx0 = x + lay.buttons().x() - 3 - mw, my0 = Math.min(y + b.y(), y + h - mh - 2);
                 // a click anywhere else closes it (added first: the options below win)
                 hit(x, y, w, h, () -> null, btn -> {
                     sortMenu = false;
                     show(tr("sort.menu_closed"));
                 });
-                r.dynamicTex(VaultSkin.tex("menu"), (int) mx0, (int) my0, mw, n * 11 + 4, 3, 3, 3, 3);
+                VaultSkin.popup(r, mx0, my0, mw, mh);
                 VaultSort.Order cur = VaultClientConfig.sort();
                 for (VaultSort.Order o : VaultSort.Order.values()) {
                     double oy = my0 + 2 + o.ordinal() * 11;
-                    if (hover(mx0, oy, mw, 11)) r.rect(mx0 + 1, oy, mw - 2, 11, VaultSkin.alpha(VaultSkin.accent(tier()), 0x60));
-                    r.drawString(o.badge, mx0 + 4, oy + 2, VaultSkin.accent2(tier()), false);
-                    r.drawString(tr("sort." + o.id).getString(), mx0 + 20, oy + 2, o == cur ? VaultSkin.accent2(tier()) : 0xFFE0E0E0, false);
+                    if (o == cur) dev.restjack.draconicascension.ui.FlatButton.rounded(r, mx0 + 2, oy, mw - 4, 11, dev.restjack.draconicascension.ui.ListColours.picked(), 0);
+                    else if (hover(mx0, oy, mw, 11)) r.rect(mx0 + 2, oy, mw - 4, 11, dev.restjack.draconicascension.ui.ListColours.hover());
+                    int tc = o == cur ? dev.restjack.draconicascension.ui.ListColours.pickedText() : VaultSkin.text();
+                    r.drawString(o.badge, mx0 + 5, oy + 2, o == cur ? tc : VaultSkin.accent2(tier()), false);
+                    r.drawString(tr("sort." + o.id).getString(), mx0 + 21, oy + 2, tc, false);
                     hit(mx0, oy, mw, 11, () -> List.of(tr("sort." + o.id), tr("sort.pick").withStyle(ChatFormatting.GRAY)), btn -> {
                         VaultClientConfig.setSort(o);
                         sortMenu = false;
@@ -766,12 +787,12 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
                 VaultLayout.Rect s = lay.search();
                 List<String> recent = VaultClientConfig.recent();
                 double hx = x + s.x(), hy = y + s.bottom() + 1;
-                r.dynamicTex(VaultSkin.tex("menu"), (int) hx, (int) hy, s.w(), recent.size() * 11 + 4, 3, 3, 3, 3);
+                VaultSkin.popup(r, hx, hy, s.w(), recent.size() * 11 + 4);
                 for (int i = 0; i < recent.size(); i++) {
                     String q = recent.get(i);
                     double oy = hy + 2 + i * 11;
-                    if (hover(hx, oy, s.w(), 11)) r.rect(hx + 1, oy, s.w() - 2, 11, VaultSkin.alpha(VaultSkin.accent(tier()), 0x60));
-                    r.drawString(fit(font, q, s.w() - 8), hx + 4, oy + 2, 0xFFE0E0E0, false);
+                    if (hover(hx, oy, s.w(), 11)) r.rect(hx + 2, oy, s.w() - 4, 11, dev.restjack.draconicascension.ui.ListColours.hover());
+                    r.drawString(fit(font, q, s.w() - 8), hx + 4, oy + 2, VaultSkin.text(), false);
                     hit(hx, oy, s.w(), 11, () -> List.of(tr("search.recent.pick", q)), btn -> {
                         setQuery(q);
                         show(tr("search.recent.picked", q));
@@ -905,6 +926,17 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
                 return true;
             }
             return super.keyPressed(event);
+        }
+
+        /**
+         * #205: a vault slot holds far more than 99 with stack cards; its count is cut to fit the slot ("1M", "85k") so it
+         * never runs over the next slots. The slot's tooltip has the exact number.
+         */
+        @Override
+        protected void renderSlotContents(net.minecraft.client.gui.GuiGraphicsExtractor graphics, ItemStack stack, Slot slot, @Nullable String count) {
+            if (count == null && slot instanceof VaultSlot && stack.getCount() >= 1000)
+                count = NumberFormat.slotCount(stack.getCount(), font::width, VaultLayout.SLOT_COUNT_ROOM);
+            super.renderSlotContents(graphics, stack, slot, count);
         }
 
         /** The screen's provider (JEI's drag targets and the screen export use it). */

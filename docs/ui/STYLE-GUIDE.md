@@ -132,7 +132,7 @@ A button that does one thing (Locate, Copy) is a plain icon button, not a toggle
 
 - Brandon's Core `vanillaScrollBar`; the mouse wheel scrolls the list under the cursor.
 - Dragging a scrollbar gives no status message (Brandon's slider has no click hook; allowed exception in STYLE-CHECK).
-- The Rift Vault keeps its own skinned bar (`rift_vault/scroll_track`, `scroll_thumb`).
+- Flat screens (section 1b, the Rift Vault first) use `FlatButton.scrollBar`: a 2 px bar, no track, dragged like `vanillaScrollBar`.
 
 ### Sounds (#140)
 

@@ -24,11 +24,13 @@ public final class VaultLayout {
             STATUS_H = 12, SCREEN_MARGIN = 4, MIN_ZONE = 270;
     /** Header: one text line; the grid starts below. */
     public static final int TITLE_Y = 6, GRID_Y = 17;
+    /** #205: px an item count may take in its slot (the 18 px cell), so it never runs over the next slot. */
+    public static final int SLOT_COUNT_ROOM = 18;
     public static final int SEARCH_W = 120, SEARCH_H = 12, SEARCH_Y = 3;
     /** Bottom row: 3x9 (54) + 4 + hotbar (18); the crafting 3x3 right of it. */
-    public static final int INV_W = 162, INV_H = 76, BOTTOM_H = INV_H, CRAFT_W = 110, CRAFT_H = 86;
+    public static final int INV_W = 162, INV_H = 76, BOTTOM_H = INV_H, CRAFT_W = 110, CRAFT_H = 96;
     /** Band to the 3x9, as in a vanilla chest: room for the "Inventory" label, which sits {@link #INV_LABEL} above it. */
-    public static final int INV_GAP = 14, INV_LABEL = 11;
+    public static final int INV_GAP = 16, INV_LABEL = 11;
     /** The button tab: 4 px under the panel's edge, then the buttons with 1 px each side and the tab's 4 px frame. */
     public static final int TAB_W = 24, TAB_OVERLAP = 4, TAB_PAD = 4;
     /** Settings page: the band is at least this high while it is open (fewer when the window is too short). */

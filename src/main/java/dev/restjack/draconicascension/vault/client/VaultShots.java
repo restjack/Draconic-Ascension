@@ -48,7 +48,91 @@ public final class VaultShots {
                 new Shot("rift_vault_settings_filter", () -> screen(VaultLogic.DRACONIC, true, true, VaultShots::filter), s -> scrollSettings((VaultScreen.Screen) s, 0.55)),
                 new Shot("rift_vault_settings_end", () -> screen(VaultLogic.CHAOTIC, true, true, VaultShots::filter), s -> scrollSettings((VaultScreen.Screen) s, 1)),
                 new Shot("rift_vault_settings_drake", () -> screen(VaultLogic.DRAKE, true, true), s -> {}),
-                new Shot("rift_vault_remote", () -> screen(VaultLogic.WYVERN, false, true), s -> {}));
+                new Shot("rift_vault_remote", () -> screen(VaultLogic.WYVERN, false, true), s -> {}),
+                // #196: the card panels and the Tablet / Terminal list
+                new Shot("rift_vault_settings_void", () -> screen(VaultLogic.DRACONIC, true, true, VaultShots::cards), s -> openCard((VaultScreen.Screen) s, 0)),
+                new Shot("rift_vault_settings_push", () -> screen(VaultLogic.DRACONIC, true, true, VaultShots::cards), s -> openCard((VaultScreen.Screen) s, 1)),
+                new Shot("rift_list_tablet", () -> list(false), s -> {}),
+                new Shot("rift_list_terminal", () -> list(true), s -> {}));
+    }
+
+    /** Opens card {@code open}'s panel and scrolls to it (after the screen is built). */
+    private static void openCard(VaultScreen.Screen s, int open) {
+        ScreenExport.setField(s.vault().settingsPage(), VaultSettingsPage.class, "cardOpen", open);
+        scrollSettings(s, 0.5);
+    }
+
+    /** A Void card and a Push / Pull card in the channel's sockets. */
+    private static void cards(VaultScreen.Screen s) {
+        ItemStack voidCard = ItemStack.EMPTY, push = ItemStack.EMPTY;
+        for (var h : dev.restjack.draconicascension.vault.RiftVaults.CARDS) {
+            ItemStack st = item(h.get(), 1);
+            var c = dev.restjack.draconicascension.vault.VaultCardItem.card(st);
+            if (c == null) continue;
+            if (c.kind() == dev.restjack.draconicascension.vault.VaultCards.Kind.VOID) voidCard = st;
+            if (c.kind() == dev.restjack.draconicascension.vault.VaultCards.Kind.PUSH_PULL) push = st;
+        }
+        List<ItemStack> tray = new ArrayList<>();
+        ItemStack dirt = item(Items.DIRT, 64), rot = item(Items.ROTTEN_FLESH, 12);
+        if (!dirt.isEmpty()) tray.add(dirt);
+        if (!rot.isEmpty()) tray.add(rot);
+        s.getMenu().cards = new VaultMenu.Cards(4, List.of(voidCard, push, ItemStack.EMPTY, ItemStack.EMPTY), new boolean[VaultLogic.MAX_CARDS], tray,
+                1_234, 1, 42_000, 100_000, true, List.of(new VaultMenu.PowerChannel(new UUID(5, 6), "Main Grid")));
+    }
+
+    /** The Vault Tablet's (or the Vault Terminal's) list on sample channels. */
+    private static net.minecraft.client.gui.screens.Screen list(boolean terminal) {
+        com.google.gson.JsonObject st = new com.google.gson.JsonObject();
+        if (terminal) {
+            st.addProperty("x", 0);
+            st.addProperty("y", 64);
+            st.addProperty("z", 0);
+            st.addProperty("use", 40);
+        } else {
+            st.addProperty("t", new UUID(7, 8).toString());
+            st.addProperty("paired", 4);
+            st.addProperty("max", 8);
+            st.addProperty("cost", 2_000);
+            st.addProperty("costx", 4);
+        }
+        st.addProperty("tier", VaultLogic.DRACONIC);
+        st.addProperty("op", 640_000);
+        st.addProperty("cap", 1_000_000);
+        com.google.gson.JsonArray rows = new com.google.gson.JsonArray();
+        rows.add(row("a", "Base storage", VaultLogic.CHAOTIC, "personal", "Builder", 812, 1024, 0, 1, 14, 11, true, 0, 12));
+        rows.add(row("b", "Mine outpost", VaultLogic.DRACONIC, "team", "Dragon Riders", 140, 256, 1, 4, 2, 9, false, 1, 230));
+        rows.add(row("c", "", VaultLogic.WYVERN, "public", "Kai", 54, 54, 3, 3, 3, 5, false, -1, -1));
+        rows.add(row("d", "Farm overflow", VaultLogic.DRAKE, "personal", "Builder", 3, 27, 13, 13, 0, 2, false, -1, 60));
+        st.add("rows", rows);
+        com.google.gson.JsonArray lost = new com.google.gson.JsonArray();
+        com.google.gson.JsonObject l = row("e", "Old base", VaultLogic.WYVERN, "personal", "Builder", 20, 54, 1, 2, 3, 1, false, -1, -1);
+        l.addProperty("lost", true);
+        lost.add(l);
+        st.add("lost", lost);
+        return new RiftListScreen.Screen(new RiftListScreen(st));
+    }
+
+    private static com.google.gson.JsonObject row(String id, String name, int tier, String scope, String owner, long used, long slots,
+                                                  int c1, int c2, int c3, long items, boolean fav, int recent, long dist) {
+        com.google.gson.JsonObject r = new com.google.gson.JsonObject();
+        r.addProperty("c", new UUID(9, id.charAt(0)).toString());
+        r.addProperty("name", name);
+        r.addProperty("tier", tier);
+        r.addProperty("scope", scope);
+        r.addProperty("owner", owner);
+        r.addProperty("used", used);
+        r.addProperty("slots", slots);
+        r.addProperty("items", items * 1000);
+        r.addProperty("vaults", 1);
+        r.addProperty("c1", c1);
+        r.addProperty("c2", c2);
+        r.addProperty("c3", c3);
+        r.addProperty("dim", dist < 0 ? "minecraft:the_nether" : "minecraft:overworld");
+        if (dist >= 0) r.addProperty("dist", dist);
+        r.addProperty("cost", 2_000);
+        if (fav) r.addProperty("fav", true);
+        if (recent >= 0) r.addProperty("recent", recent);
+        return r;
     }
 
     /** An item only when its components are bound (always in a world; at the title screen only after ScreenExport binds them). */

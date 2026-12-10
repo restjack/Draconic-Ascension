@@ -143,6 +143,24 @@ public final class SideButtons {
         return k;
     }
 
+    /**
+     * #198 / #196: one flat side button drawn by hand (screens that draw their own column, the Rift Vault): {@code window}
+     * buttons (Settings, Info) fill blue while their window is open; other lit buttons get a bar in {@code litColour}.
+     */
+    public static void drawFlat(GuiRender r, double x, double y, Material icon, int tint, boolean hover, boolean on, boolean window, int litColour) {
+        boolean dark = BCConfig.darkMode;
+        int fill = window && on ? (hover ? 0xFF6276D6 : 0xFF5568C8) : hover ? (dark ? 0xFF474A5A : 0xFFFAFBFE) : (dark ? 0xFF3A3C4A : 0xFFEBEDF4);
+        FlatButton.rounded(r, x, y, SIZE, SIZE, fill, window && on ? 0xFF3F50A8 : (dark ? 0xFF5C6072 : 0xFF8E93AE));
+        if (on && !window) r.rect(x + 1, y + 3, 2, SIZE - 6, litColour);
+        r.texRect(icon, x + 3.0, y + 3.0, 12.0, 12.0, window && on && tint == SETTINGS_TINT ? 0xFFFFFFFF : tint);
+    }
+
+    /** #196: the flat tab behind a hand-drawn side column. */
+    public static void drawFlatTab(GuiRender r, double x, double y, double w, double h) {
+        boolean dark = BCConfig.darkMode;
+        FlatButton.rounded(r, x, y, w, h, dark ? 0xFF2C2E38 : 0xFFD6D9E4, dark ? 0xFF5C6072 : 0xFF8E93AE);
+    }
+
     /** The flat tab behind the column (#198). */
     private static final class FlatTab extends GuiElement<FlatTab> implements BackgroundRender {
         FlatTab(@NotNull GuiParent<?> parent) {
@@ -151,8 +169,7 @@ public final class SideButtons {
 
         @Override
         public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
-            boolean dark = BCConfig.darkMode;
-            FlatButton.rounded(r, xMin(), yMin(), xSize(), ySize(), dark ? 0xFF2C2E38 : 0xFFD6D9E4, dark ? 0xFF5C6072 : 0xFF8E93AE);
+            drawFlatTab(r, xMin(), yMin(), xSize(), ySize());
         }
     }
 
@@ -182,11 +199,7 @@ public final class SideButtons {
             int x = (int) xMin(), y = (int) yMin();
             boolean on = lit.get();
             if (flat.get()) {
-                boolean hover = isMouseOver(), dark = BCConfig.darkMode;
-                int fill = window && on ? (hover ? 0xFF6276D6 : 0xFF5568C8) : hover ? (dark ? 0xFF474A5A : 0xFFFAFBFE) : (dark ? 0xFF3A3C4A : 0xFFEBEDF4);
-                FlatButton.rounded(r, x, y, SIZE, SIZE, fill, window && on ? 0xFF3F50A8 : (dark ? 0xFF5C6072 : 0xFF8E93AE));
-                if (on && !window) r.rect(x + 1, y + 3, 2, SIZE - 6, litColour);
-                r.texRect(icon.get(), x + 3.0, y + 3.0, 12.0, 12.0, window && on && tint == SETTINGS_TINT ? 0xFFFFFFFF : tint);
+                drawFlat(r, x, y, icon.get(), tint, isMouseOver(), on, window, litColour);
                 return;
             }
             r.withExtraction(() -> r.guiGraphicsWrapper().blitSprite(RenderPipelines.GUI_TEXTURED, isMouseOver() || on ? BUTTON_HOVER : BUTTON, x, y, SIZE, SIZE));
