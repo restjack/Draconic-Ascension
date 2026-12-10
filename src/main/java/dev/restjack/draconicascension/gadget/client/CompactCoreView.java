@@ -219,13 +219,11 @@ final class CompactCoreView extends GadgetView {
     }
 
     /**
-     * Line 2 of the status box: the sides, then the channel storage when on. #212: plain counts, once each (redstone has
-     * its side button; the storage state was also beside the channel button).
+     * Line 2 of the status box: the sides. #212: plain counts, once each (redstone has its side button). #257: no channel
+     * part: the channel button already names it and its storage state, and the line was cut in the pixel font.
      */
     private Component settingsLine() {
-        Component line = tk.translate("summary.faces", count(0), count(1), count(2));
-        if (!b("store")) return line;
-        return Component.empty().append(line).append("  \u00b7  ").append(chanText()).append(" (").append(storeState()).append(")");
+        return tk.translate("summary.faces", count(0), count(1), count(2));
     }
 
     // ------------------------------------------------------------------ channel storage
@@ -257,11 +255,12 @@ final class CompactCoreView extends GadgetView {
     private List<Component> storeTip() {
         List<Component> t = new ArrayList<>(List.of(tk.translate("toggle.store"), onOff(b("store")),
                 tk.translate("toggle.store.info").withStyle(ChatFormatting.GRAY), tk.translate("toggle.store.info2").withStyle(ChatFormatting.GRAY)));
+        if (b("store")) t.add(2, storeState().copy().withStyle(ChatFormatting.GRAY)); // #257: was on status line 2
         if (!str("sowner").isEmpty()) t.add(tk.translate("store.owner", str("sowner")).withStyle(ChatFormatting.DARK_GRAY));
         return t;
     }
 
-    /** The channel storage's state in words (#212: plain, in the status box's second line). */
+    /** The channel storage's state in words (#212; #257: in the storage switch's tooltip, no longer on status line 2). */
     private Component storeState() {
         if (!b("store")) return tk.translate("store.off");
         if (str("chan").isEmpty()) return tk.translate("store.no_channel");

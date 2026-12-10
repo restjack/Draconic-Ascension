@@ -392,13 +392,14 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
     }
 
     /**
-     * The machine status in the shared state colour (#101); a part with its own colour (the speed line) keeps it. The
-     * server picks the state (#156); the text's key is only the fallback before the first sync.
+     * The machine status in the shared state colour (#101); the speed line is cut off (it is status line 2) and inner
+     * colours are dropped (#257). The server picks the state (#156); the text's key is only the fallback before the first sync.
      */
     private static Component statusLine(TileFusionConductor tile) {
         Component c = withoutSpeed(tile.status.get());
         String key = c.getContents() instanceof TranslatableContents t ? t.getKey() : "";
-        return StatusBox.paint(c, StatusState.of(tile.statusState.get(), FusionStatus.state(key, tile.progress.get() >= 0)));
+        // #257: Draconic's own status text brings its bright green / red; plain text takes the theme's state colour
+        return StatusBox.paint(Texts.unstyled(c), StatusState.of(tile.statusState.get(), FusionStatus.state(key, tile.progress.get() >= 0)));
     }
 
     /** "On" / "Off" in the status colours (#101): working green when on, stopped red when off, for the theme. */

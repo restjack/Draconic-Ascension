@@ -69,6 +69,7 @@ import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 import static com.brandon3055.brandonscore.BCConfig.darkMode;
+import static dev.restjack.draconicascension.monitor.CoreMonitorLayout.*;
 
 /**
  * eli.8 Core Monitor settings window, drawn like the mockups (artifact EH52817rQQMr5U8Gxmf923, boards Settings,
@@ -100,7 +101,7 @@ import static com.brandon3055.brandonscore.BCConfig.darkMode;
  * that grows to its text (#204), not a page. The big Activate / Deactivate button is a "Core on" switch.
  */
 public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
-    private static final int W = 298, H = 236, PYLON_ROWS = 6;
+    private static final int W = 298, H = CoreMonitorLayout.H, PYLON_ROWS = CoreMonitorLayout.PYLON_ROWS;
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.core_monitor");
     private static final String K = "screen.draconicascension.core_monitor.";
     /** Tab ids (lang: {@code tab.<id>}, {@code tab.<id>.info}, {@code hint.<id>}). */
@@ -194,7 +195,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         SoftStatus box = SoftStatus.create(root, this::statusTop, () -> Component.literal(status().second()));
         box.setTooltip(() -> tip(tr("status"), status().top(), Component.literal(status().second()), tr("status.link1"), tr("status.link2"), tr("status.info")));
         Constraints.size(box, W - 16, 24);
-        Constraints.placeInside(box, root, Constraints.LayoutPos.TOP_LEFT, 8, H - 30);
+        Constraints.placeInside(box, root, Constraints.LayoutPos.TOP_LEFT, 8, STATUS_Y);
         buildTabs();
 
         buildDisplay();
@@ -625,11 +626,11 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             }
             str(r, fit(stabilizers(t), w - 10), x + 5, y + 15 + row * 10, text());
         }).setTooltip(this::needsTip);
-        paint(156, 142, 134, 10, T_CONTROL, (r, x, y, w, h, hov) -> str(r, tr("all_tiers").getString(), x, y, head()));
+        paint(156, TIER_Y - 10, 134, 10, T_CONTROL, (r, x, y, w, h, hov) -> str(r, tr("all_tiers").getString(), x, y, head()));
         for (int i = 0; i < TileEnergyCore.MAX_TIER; i++) {
             int t = i + 1;
             // #212: flat cells, the current tier picked blue, the previewed one lilac
-            click(156 + (i % 2) * 68, 152 + (i / 2) * 12, 66, 11, T_CONTROL, (r, x, y, w, h, hov) -> {
+            click(156 + (i % 2) * 68, TIER_Y + (i / 2) * PICK_STEP, 66, PICK_H, T_CONTROL, (r, x, y, w, h, hov) -> {
                 int cur = Math.max(1, tile.tier.get()), c;
                 if (t == cur || t != preview()) c = FlatButton.face(r, x, y, w, h, hov, t == cur, true);
                 else {
@@ -721,7 +722,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
 
     private void buildPylons() {
         // #212: a flat card; 18 px rows (style guide 1b); "N more" on the heading row
-        paint(8, 36, W - 16, 130, T_PYLONS, (r, x, y, w, h, hov) -> {
+        paint(8, PYLONS_Y, W - 16, PYLONS_H, T_PYLONS, (r, x, y, w, h, hov) -> {
             fieldset(r, x, y, w, h, tr("pylons").getString());
             if (tile.clientPylons.isEmpty()) {
                 str(r, fit(tr(tile.loaded.get() ? "pylons.none" : notSeen("pylons.unloaded", "pylons.not_built")).getString(), w - 12), x + 6, y + 16, muted());
@@ -732,8 +733,8 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         });
         int rowW = W - 28;
         for (int i = 0; i < PYLON_ROWS; i++) {
-            int row = i, ry = 48 + i * 18;
-            paint(14, ry, rowW, 18, T_PYLONS, (r, x, y, w, h, hov) -> {
+            int row = i, ry = PYLON_ROW_Y + i * PYLON_ROW;
+            paint(14, ry, rowW, PYLON_ROW, T_PYLONS, (r, x, y, w, h, hov) -> {
                 var p = pylon(row);
                 if (p == null) return;
                 if (row > 0) r.rect(x, y, w, 1, FlatButton.divider());
@@ -788,17 +789,17 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
 
         // Rate limits: the shared number steps (#88), steps of 1k OP/t; each change goes to the core at once
         // #208 / #207: each name sits above its stepper (they touched the "-" buttons) and the steppers are wide enough for "Unlimited"
-        paint(8, 168, W - 16, 36, T_PYLONS, (r, x, y, w, h, hov) -> {
+        paint(8, LIM_Y, W - 16, LIM_H, T_PYLONS, (r, x, y, w, h, hov) -> {
             fieldset(r, x, y, w, h, tr("lim").getString());
             str(r, fit(tr("lim.in").getString(), 84), x + 6, y + 13, muted());
             str(r, fit(tr("lim.out").getString(), 84), x + 98, y + 13, muted());
             str(r, fit(tr("lim.reserve").getString(), 84), x + 190, y + 13, muted());
         }).setTooltip(() -> tip(tr("lim"), tr("lim.info1"), tr("lim.info2")));
-        limIn = stepper(14, 190, 84, T_PYLONS, RATE, () -> tile.limIn.get(), this::rateText, v -> sendLimits(),
+        limIn = stepper(14, LIM_STEP_Y, 84, T_PYLONS, RATE, () -> tile.limIn.get(), this::rateText, v -> sendLimits(),
                 tr("lim.in.tip"), tr("lim.info1"), tr("lim.info2"));
-        limOut = stepper(106, 190, 84, T_PYLONS, RATE, () -> tile.limOut.get(), this::rateText, v -> sendLimits(),
+        limOut = stepper(106, LIM_STEP_Y, 84, T_PYLONS, RATE, () -> tile.limOut.get(), this::rateText, v -> sendLimits(),
                 tr("lim.out.tip"), tr("lim.info1"), tr("lim.info2"));
-        reserve = stepper(198, 190, 84, T_PYLONS, PERCENT, () -> tile.limReserve.get(), v -> Long.toString(v), v -> sendLimits(),
+        reserve = stepper(198, LIM_STEP_Y, 84, T_PYLONS, PERCENT, () -> tile.limReserve.get(), v -> Long.toString(v), v -> sendLimits(),
                 tr("lim.reserve.tip"), tr("lim.reserve.info"));
     }
 
@@ -834,19 +835,19 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     // ### Alerts (#123: the shared alert model, a TEST per way)
 
     private void buildAlerts() {
-        paint(8, 36, 146, 64, T_ALERTS, (r, x, y, w, h, hov) -> fieldset(r, x, y, w, h, tr("alerts.by").getString()));
+        paint(8, ALERTS_Y, 146, ALERTS_H, T_ALERTS, (r, x, y, w, h, hov) -> fieldset(r, x, y, w, h, tr("alerts.by").getString()));
         Alerts.Channel[] ways = Alerts.Channel.values();
         for (int i = 0; i < ways.length; i++) {
             Alerts.Channel c = ways[i];
-            int y = 48 + i * 12;
+            int y = ALERT_ROW_Y + i * PICK_STEP;
             String name = Component.translatable(c.key()).getString();
-            click(14, y, 98, 10, T_ALERTS, (r, x, yy, w, h, hov) -> check(r, x, yy, w, h, name, Alerts.on(tile.alerts.get(), c), hov, false), () -> {
+            click(14, y, 98, PICK_H, T_ALERTS, (r, x, yy, w, h, hov) -> check(r, x, yy, w, h, name, Alerts.on(tile.alerts.get(), c), hov, false), () -> {
                 boolean turningOn = !Alerts.on(tile.alerts.get(), c);
                 int bits = Alerts.toggle(tile.alerts.get(), c);
                 tile.sendPacketToServer(o -> { o.writeInt(bits); o.writeByte(tile.redstoneMode.get()); }, TileCoreMonitor.MSG_ALERTS);
                 say(GOOD, Component.translatable(turningOn ? Alerts.MSG_ON : Alerts.MSG_OFF, name));
             }).setTooltip(() -> tipState(Component.literal(name), onOff(Alerts.on(tile.alerts.get(), c)), Component.translatable(c.info())));
-            click(114, y - 1, 34, 12, T_ALERTS, (r, x, yy, w, h, hov) -> button(r, x, yy, w, h, Component.translatable(Alerts.TEST).getString(), false, hov, !tile.isLinked()), () -> {
+            click(114, y, 34, PICK_H, T_ALERTS, (r, x, yy, w, h, hov) -> button(r, x, yy, w, h, Component.translatable(Alerts.TEST).getString(), false, hov, !tile.isLinked()), () -> {
                 if (!tile.isLinked()) {
                     bad("msg.no_link");
                     return;
@@ -973,12 +974,12 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
 
     private void buildRedstone() {
         RedstoneOutput out = RedstoneOutput.MONITOR;
-        paint(8, 36, 146, 14 + out.size() * 14, T_REDSTONE, (r, x, y, w, h, hov) -> fieldset(r, x, y, w, h, Component.translatable(RedstoneOutput.LABEL).getString()));
+        paint(8, REDSTONE_Y, 146, 12 + out.size() * REDSTONE_ROW, T_REDSTONE, (r, x, y, w, h, hov) -> fieldset(r, x, y, w, h, Component.translatable(RedstoneOutput.LABEL).getString()));
         for (int i = 0; i < out.size(); i++) {
             RedstoneOutput.Option o = out.option(i);
             int code = i;
             String word = RedstoneOutputPicker.word(o).getString();
-            click(14, 48 + i * 14, 134, 12, T_REDSTONE, (r, x, y, w, h, hov) -> check(r, x, y, w, h, word, out.load(tile.redstoneMode.get()) == code, hov, true), () -> {
+            click(14, REDSTONE_Y + 12 + i * REDSTONE_ROW, 134, REDSTONE_ROW - 2, T_REDSTONE, (r, x, y, w, h, hov) -> check(r, x, y, w, h, word, out.load(tile.redstoneMode.get()) == code, hov, true), () -> {
                 tile.sendPacketToServer(p -> { p.writeInt(tile.alerts.get()); p.writeByte(code); }, TileCoreMonitor.MSG_ALERTS);
                 say(GOOD, RedstoneOutputPicker.said(o));
             }).setTooltip(() -> RedstoneOutputPicker.rowTooltip(o, out.load(tile.redstoneMode.get()) == code, tr("redstone.panels")));
@@ -997,11 +998,11 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
 
         // "Alarm works" (the Rift Meter's redstone control, now every kind's, #107)
         RedstoneControl rc = RedstoneControl.STANDARD;
-        paint(8, 140, 146, 14 + rc.size() * 12, T_REDSTONE, (r, x, y, w, h, hov) -> fieldset(r, x, y, w, h, tr("alarm_works").getString()));
+        paint(8, ALARM_Y, 146, 12 + rc.size() * PICK_STEP, T_REDSTONE, (r, x, y, w, h, hov) -> fieldset(r, x, y, w, h, tr("alarm_works").getString()));
         for (int i = 0; i < rc.size(); i++) {
             int code = i;
             Component word = Component.translatable(rc.choice(i).key());
-            click(14, 152 + i * 12, 134, 10, T_REDSTONE, (r, x, y, w, h, hov) -> check(r, x, y, w, h, word.getString(), rc.load(tile.alarmRedstone.get()) == code, hov, true), () -> {
+            click(14, ALARM_ROW_Y + i * PICK_STEP, 134, PICK_H, T_REDSTONE, (r, x, y, w, h, hov) -> check(r, x, y, w, h, word.getString(), rc.load(tile.alarmRedstone.get()) == code, hov, true), () -> {
                 sendAlarms(tile.flowBelow.get(), flags(0, false), code, tile.comparatorMode.get());
                 good("msg.pick", tr("alarm_works").getString(), word.getString());
             }).setTooltip(() -> tipState(Component.literal(tr("alarm_works").getString() + ": " + word.getString()),

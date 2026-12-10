@@ -21,6 +21,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.catalyst.CatalystLogic;
+import dev.restjack.draconicascension.catalyst.NetworkMapText;
 import dev.restjack.draconicascension.catalyst.MapFrame;
 import dev.restjack.draconicascension.catalyst.NetworkMap;
 import dev.restjack.draconicascension.catalyst.NetworkMapNet;
@@ -466,16 +467,21 @@ public final class NetworkMapScreen extends DaScreen {
             return c;
         }
 
+        /** #246: what there is to show; the status line says it once, the card and the map stay blank. */
+        private NetworkMapText.Shown shown() {
+            return NetworkMapText.shown(loaded, err, mons().size(), picked() != null);
+        }
+
         private Component emptyList() {
             if (!loaded) return TOOLKIT.translate("loading");
-            if (!err.isEmpty()) return TOOLKIT.translate("err." + err);
+            if (!err.isEmpty()) return Component.empty(); // #246: the status line says it
             return TOOLKIT.translate("empty.list");
         }
 
         private Component emptyWarnings() {
             JsonObject row = picked();
             if (!loaded) return TOOLKIT.translate("loading");
-            if (row == null) return TOOLKIT.translate("empty.none");
+            if (row == null) return shown() == NetworkMapText.Shown.NONE_PICKED ? TOOLKIT.translate("empty.none") : Component.empty();
             if (row.has(CatalystLogic.LIMITED)) return TOOLKIT.translate("empty.limited");
             return TOOLKIT.translate("empty.warnings");
         }
@@ -529,24 +535,31 @@ public final class NetworkMapScreen extends DaScreen {
             if (flash != null && System.currentTimeMillis() < flashUntil) return flash;
             if (!loaded) return ScreenKit.loading();
             if (!err.isEmpty()) return StatusBox.paint(TOOLKIT.translate("err." + err), StatusState.STOPPED);
+            if (mons().isEmpty()) return StatusBox.paint(TOOLKIT.translate("sum.empty"), StatusState.WAITING); // #246
             JsonObject row = picked();
             if (row == null) return StatusBox.paint(TOOLKIT.translate("sum.none"), StatusState.WAITING);
             if (noData(row)) return StatusBox.paint(TOOLKIT.translate("sum.no_data"), StatusState.WAITING);
             StatusState st = state(row);
             if (num(row, "lk") == 0) return StatusBox.paint(Component.translatable(CAT + "sum.no_link"), st);
-            long bad = num(row, "nb"), warns = Math.max(0, num(row, "nw") - bad);
-            if (bad > 0) {
-                MutableComponent c = Component.translatable(CAT + CatalystLogic.countKey("problems", bad), bad);
-                if (warns > 0) c.append(" · ").append(Component.translatable(CAT + CatalystLogic.countKey("warnings", warns), warns));
-                return StatusBox.paint(c, StatusState.STOPPED);
-            }
-            if (warns > 0) return StatusBox.paint(Component.translatable(CAT + CatalystLogic.countKey("warnings", warns), warns), StatusState.WAITING);
+            long[] split = NetworkMapText.split(num(row, "nw"), num(row, "nb"));
+            if (split[0] > 0) return StatusBox.paint(counts(row), StatusState.STOPPED);
+            if (split[1] > 0) return StatusBox.paint(counts(row), StatusState.WAITING);
             return StatusBox.paint(Component.translatable(StatusState.WORKING.key()), StatusState.WORKING);
+        }
+
+        /** #246: "1 problem · 1 warning", the same split on the status line, a map row and its tooltip (empty for none). */
+        private static MutableComponent counts(JsonObject row) {
+            MutableComponent c = Component.empty();
+            for (Object[] p : NetworkMapText.countParts(num(row, "nw"), num(row, "nb"))) {
+                if (!c.getSiblings().isEmpty()) c.append(" · ");
+                c.append(Component.translatable(CAT + p[0], p[1]));
+            }
+            return c;
         }
 
         /** Status line 2: how many Monitors in how many dimensions (and how many past the cap). */
         private Component statusSecond() {
-            if (!loaded || !err.isEmpty()) return Component.empty();
+            if (!loaded || !err.isEmpty() || mons().isEmpty()) return Component.empty();
             int n = mons().size(), dims = map.has("dims") ? map.getAsJsonObject("dims").size() : 0, more = map.has("more") ? map.get("more").getAsInt() : 0;
             MutableComponent c = TOOLKIT.translate("sum.count", n, dims);
             if (more > 0) c.append(" · ").append(TOOLKIT.translate("sum.more", more));
@@ -557,15 +570,17 @@ public final class NetworkMapScreen extends DaScreen {
             List<StatRows.Row> rows = new ArrayList<>();
             JsonObject row = picked();
             if (!loaded || row == null) {
-                rows.add(StatRows.row(null, loaded ? TOOLKIT.translate("card.none") : ScreenKit.loading()));
+                // #246: no tablet or no Monitors: blank (the status line says why)
+                if (!loaded || shown() == NetworkMapText.Shown.NONE_PICKED) rows.add(StatRows.row(null, loaded ? TOOLKIT.translate("card.none") : ScreenKit.loading()));
                 return rows;
             }
             JsonArray n = CatalystLogic.nodes(row);
             if (node >= 0 && node < n.size()) {
                 JsonObject o = n.get(node).getAsJsonObject();
                 String kind = CatalystLogic.kind(o);
-                String tier = o.has("tier") && !kind.equals(CatalystLogic.CAT) && !kind.equals(CatalystLogic.CORE) ? " · " + tierName(o.get("tier").getAsInt()) : "";
-                rows.add(StatRows.row(TOOLKIT.translate("card.crystal"), Component.literal(name(o) + tier)));
+                String tier = o.has("tier") && !kind.equals(CatalystLogic.CAT) && !kind.equals(CatalystLogic.CORE) ? tierName(o.get("tier").getAsInt()) : "";
+                // #246: the tier once ("Draconic Energy Relay Crystal", not "... · Draconic")
+                rows.add(StatRows.row(TOOLKIT.translate("card.crystal"), Component.literal(NetworkMapText.withTier(name(o), tier))));
                 if (o.has("m") && num(o, "m") > 0) rows.add(StatRows.row(TOOLKIT.translate("card.charge"), Component.literal(
                         NumberFormat.percent(100.0 * num(o, "e") / num(o, "m")) + " · " + NumberFormat.shortNum(num(o, "e")) + " / " + NumberFormat.op(num(o, "m")))));
                 else rows.add(StatRows.row(TOOLKIT.translate("card.where"), Component.literal(CatalystLogic.pos(o))));
@@ -726,7 +741,9 @@ public final class NetworkMapScreen extends DaScreen {
                 JsonObject row = picked();
                 hover = -1;
                 if (!loaded || row == null) {
-                    String t = I18n.get(K + (!loaded ? "loading" : !err.isEmpty() ? "err." + err : "empty.none"));
+                    // #246: blank with no tablet or no Monitors (the status line says why)
+                    if (loaded && shown() != NetworkMapText.Shown.NONE_PICKED) return;
+                    String t = I18n.get(K + (!loaded ? "loading" : "empty.none"));
                     r.drawString(Texts.trim(r.font(), t, (int) xSize() - 8), x0 + 4, y0 + 5, ListColours.dim(), false);
                     return;
                 }
@@ -902,7 +919,10 @@ public final class NetworkMapScreen extends DaScreen {
                 if (noData(row)) t.add(TOOLKIT.translate("sum.no_data").withStyle(ChatFormatting.GRAY));
                 else {
                     t.add(StatusBox.paint(Component.translatable(state(row).key()), state(row)));
-                    t.add(TOOLKIT.translate("tip.counts", num(row, "nn"), num(row, "nm"), num(row, "nw")).withStyle(ChatFormatting.GRAY));
+                    MutableComponent counts = TOOLKIT.translate("tip.counts", num(row, "nn"), num(row, "nm"));
+                    MutableComponent split = counts(row);
+                    if (!split.getSiblings().isEmpty()) counts.append(" · ").append(split);
+                    t.add(counts.withStyle(ChatFormatting.GRAY));
                     t.add(TOOLKIT.translate("tip.age", NumberFormat.durationTicks(num(row, "age"))).withStyle(ChatFormatting.GRAY));
                     if (row.has(CatalystLogic.LIMITED)) t.add(TOOLKIT.translate("empty.limited").withStyle(ChatFormatting.GRAY));
                 }
@@ -942,8 +962,15 @@ public final class NetworkMapScreen extends DaScreen {
                 String second;
                 if (noData(row)) second = I18n.get(K + "row.no_data");
                 else {
-                    long ts = num(row, "ts"), tc = num(row, "tc"), warn = num(row, "nw");
-                    second = NumberFormat.percent(tc <= 0 ? 0 : 100.0 * ts / tc) + (warn > 0 ? " · " + I18n.get(CAT + CatalystLogic.countKey("warnings", warn), warn) : "");
+                    // #246: the status line's split ("1 problem · 1 warning"); the warnings drop first when the row is too narrow
+                    long ts = num(row, "ts"), tc = num(row, "tc");
+                    second = NumberFormat.percent(tc <= 0 ? 0 : 100.0 * ts / tc);
+                    String all = second;
+                    for (Object[] p : NetworkMapText.countParts(num(row, "nw"), num(row, "nb"))) {
+                        String part = " · " + I18n.get(CAT + p[0], p[1]);
+                        if (all.equals(second) || font.width(all + part) <= w - 8) all += part;
+                    }
+                    second = all;
                 }
                 r.drawString(Texts.trim(font, second, (int) w - 8), x + 6, y + 10, dim, false);
             }
@@ -995,7 +1022,8 @@ public final class NetworkMapScreen extends DaScreen {
                 if (st != null) r.drawString(StatusBox.icon(st), x + 3, y + 1, picked ? ListColours.on(StatusBox.argb(st), false) : StatusBox.onList(st), false);
                 else r.rect(x + 4, y + 2, 6, 6, GREY);
                 int text = picked ? ListColours.pickedText() : ListColours.text(), dim = picked ? ListColours.pickedDim() : ListColours.dim();
-                r.drawString(Texts.trim(font, w.words().getString(), (int) wd - 16), x + 13, y + 1, text, false);
+                // #246: the alert lines are written to follow a crystal name; alone on a row they start with a capital
+                r.drawString(Texts.trim(font, NetworkMapText.capitalise(w.words().getString()), (int) wd - 16), x + 13, y + 1, text, false);
                 if (!w.where().isEmpty()) r.drawString(Texts.trim(font, w.where(), (int) wd - 16), x + 13, y + 10, dim, false);
             }
         }

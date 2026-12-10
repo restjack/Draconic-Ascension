@@ -42,7 +42,8 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  */
 public class NexusScreen extends ContainerGuiProvider<NexusMenu> {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.rift_nexus");
-    static final int W = 232, H = 150, STATUS_H = 24, STATS_Y = 50, STATS_ROWS = 6;
+    /** #257: the 34 px status box ({@link SoftStatus}, 3 rows): a long state (Standby) wraps and the buffer line stays. */
+    static final int W = 232, H = 152, STATUS_H = 34, STATS_Y = 50, STATS_ROWS = 6;
     private static final int GOLD = 0xFFFFAA00;
 
     private NexusTile tile;
