@@ -96,7 +96,8 @@ class ScreenTextFitTest {
             new Spot("screen.draconicascension.weave.more.pr.hint", 84, "Weave priority hint"),
             new Spot("screen.draconicascension.weave.filter.hint", 118, "Weave filter hint"),
             new Spot("screen.draconicascension.weave.speed.note1", 212, "Weave Speed note"),
-            new Spot("ui.draconicascension.sides.scene.hint", 104, "3D view hint (Weave)"));
+            new Spot("ui.draconicascension.sides.scene.hint", 104, "3D view hint (Weave)"),
+            new Spot("ui.draconicascension.sides.scene.hint2", 104, "3D view hint, second line (Weave)"));
 
     @Test
     void fixedWidthTextsFitInBothLooks() {

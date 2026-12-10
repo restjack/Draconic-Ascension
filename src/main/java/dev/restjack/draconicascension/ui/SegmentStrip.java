@@ -24,13 +24,16 @@ import java.util.function.Supplier;
 public final class SegmentStrip extends GuiElement<SegmentStrip> implements BackgroundRender {
     /** The space on each side of a word. */
     public static final int PAD = 3;
-    private static final int FILL = 0xFF8B8B8B, LIGHT = 0xFFC8C8C8, DARK = 0xFF555555,
-            ON = 0xFF6B6BB0, ON_LIGHT = 0xFFA0A0E0, ON_DARK = 0xFF333366, HOVER = 0xFF9C9CC8;
+    /** A flat light pill: soft edge, thin dividers, the picked part filled in a calm blue with white text. */
+    private static final int EDGE = 0xFF8E93AE, FILL = 0xFFF1F2F8, DIVIDE = 0xFFC9CCDD, HOVER = 0xFFDCE0F6,
+            ON = 0xFF5568C8, ON_EDGE = 0xFF3F50A8, TEXT = 0xFF2E3142, TEXT_OFF = 0xFFA4A7B6;
 
     private final List<Supplier<Component>> words;
     private final IntSupplier picked;
     private final IntConsumer pick;
     private java.util.function.IntPredicate usable = k -> true;
+    /** The picked part's fill as RGB (a channel's colour), or -1 for the usual blue; null: always blue. */
+    private @org.jetbrains.annotations.Nullable IntSupplier colour;
     private double mx = -1, my = -1;
 
     /** {@code words}: each part's word; {@code picked}: the picked part's index; {@code pick}: a click on a part; {@code tip}: a part's tooltip. */
@@ -49,6 +52,12 @@ public final class SegmentStrip extends GuiElement<SegmentStrip> implements Back
     /** #189: which parts may be picked; the others are greyed and do nothing on a click. */
     public SegmentStrip usable(java.util.function.IntPredicate usable) {
         this.usable = usable;
+        return this;
+    }
+
+    /** The picked part is filled in this colour (RGB; -1: the usual blue), with a darker edge and black or white text. */
+    public SegmentStrip colour(IntSupplier rgb) {
+        this.colour = rgb;
         return this;
     }
 
@@ -75,20 +84,37 @@ public final class SegmentStrip extends GuiElement<SegmentStrip> implements Back
     public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
         mx = mouseX;
         my = mouseY;
-        Font f = r.font();
+        Font f = UiFont.current(); // the same font at() measures with
         double total = width(f, words), scale = total > 0 ? xSize() / total : 1;
         int hover = isMouseOver() ? at(mouseX) : -1, sel = picked.getAsInt();
-        double x = xMin();
-        r.rect(xMin(), yMin(), xSize(), ySize(), 0xFF000000);
+        int rgb = colour == null ? -1 : colour.getAsInt();
+        int onFill = rgb < 0 ? ON : 0xFF000000 | rgb, onEdge = rgb < 0 ? ON_EDGE : darker(onFill), onText = rgb < 0 ? 0xFFFFFFFF : SidesScene.ink(rgb);
+        double x = xMin(), x0 = xMin(), y0 = yMin(), w0 = xSize(), h0 = ySize();
+        // the pill: an edge with its corners cut, a light fill inside
+        r.rect(x0 + 1, y0, w0 - 2, 1, EDGE);
+        r.rect(x0 + 1, y0 + h0 - 1, w0 - 2, 1, EDGE);
+        r.rect(x0, y0 + 1, 1, h0 - 2, EDGE);
+        r.rect(x0 + w0 - 1, y0 + 1, 1, h0 - 2, EDGE);
+        r.rect(x0 + 1, y0 + 1, w0 - 2, h0 - 2, FILL);
         for (int k = 0; k < words.size(); k++) {
             Component word = words.get(k).get();
             double w = (f.width(word) + 2 * PAD) * scale;
-            boolean on = k == sel, ok = usable.test(k);
-            r.shadedRect(x + (k == 0 ? 1 : 0), yMin() + 1, w - (k == 0 ? 1 : 0) - (k == words.size() - 1 ? 1 : 0), ySize() - 2, 1,
-                    on ? ON_LIGHT : LIGHT, on ? ON_DARK : DARK, on ? ON : k == hover && ok ? HOVER : FILL);
-            r.drawString(word.getString(), x + (w - f.width(word)) / 2.0, yMin() + (ySize() - 8) / 2.0, ok ? 0xFFFFFFFF : 0xFF5A5A5A, ok);
+            boolean on = k == sel, ok = usable.test(k), first = k == 0, last = k == words.size() - 1;
+            double sx = x + (first ? 1 : 0), sw = w - (first ? 1 : 0) - (last ? 1 : 0);
+            if (on) {
+                r.rect(sx, y0 + 1, sw, h0 - 2, onEdge); // a darker edge, so a light colour (white, yellow) still reads
+                r.rect(sx + 1, y0 + 2, sw - 2, h0 - 4, onFill);
+            } else if (k == hover && ok) r.rect(sx, y0 + 1, sw, h0 - 2, HOVER);
+            if (!last && k != sel && k + 1 != sel) r.rect(x + w - 0.5, y0 + 3, 1, h0 - 6, DIVIDE);
+            int col = on ? onText : ok ? TEXT : TEXT_OFF;
+            r.drawString(word.getString(), x + (w - f.width(word)) / 2.0, y0 + (h0 - 8) / 2.0, col, false); // no shadow: smooth text stays crisp
             x += w;
         }
+    }
+
+    private static int darker(int argb) {
+        int r = (argb >> 16 & 255) * 6 / 10, g = (argb >> 8 & 255) * 6 / 10, b = (argb & 255) * 6 / 10;
+        return 0xFF000000 | r << 16 | g << 8 | b;
     }
 
     @Override

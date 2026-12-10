@@ -19,6 +19,7 @@ import dev.restjack.draconicascension.ui.ChannelChip;
 import dev.restjack.draconicascension.ui.ColourStrip;
 import dev.restjack.draconicascension.ui.FilterEditor;
 import dev.restjack.draconicascension.ui.FilterList;
+import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.NumberFormat;
@@ -89,9 +90,13 @@ import java.util.function.Supplier;
 final class WeaveView extends GadgetView {
     private static final int W = 300, H = 236;
     /** The view and list: top, size; the list's left and width; a list row; the detail rows. */
-    private static final int VY = 47, VS = 108, LX = 118, LW = W - 6 - LX, ROW = 18, DY = VY + VS + 3, R1 = DY + 11, R2 = R1 + 17;
-    /** In a list row: the name column, the mode strip and the chips. */
-    private static final int STRIP_X = 50, STRIP_W = 86, CHIP_X = 139, CHIP_W = 14;
+    /** The top row (tabs, Links). */
+    private static final int TOP = 16;
+    private static final int VY = TOP + 19, VS = 122, SQ = 108, LX = 118, LW = W - 6 - LX, ROW = 20, DY = VY + VS + 4, R1 = DY + 12, R2 = R1 + 17;
+    /** In a list row: the name column, the mode strip and the chips (names get 58 px: "Grass Block" fits). */
+    private static final int STRIP_X = 64, STRIP_W = 80, CHIP_X = 146, CHIP_W = 12;
+    /** The open tab's line: items, fluids, redstone (by type id). */
+    private static final int[] TAB_LINE = {0xFFD8403A, 0xFFD9A441, 0xFF3E8EDE};
     private static final int REDSTONE = WeaveSides.REDSTONE, ITEMS = WeaveSides.ITEMS, FLUIDS = WeaveSides.FLUIDS;
     /** The tabs' order on screen. */
     private static final int[] TAB_ORDER = {ITEMS, FLUIDS, REDSTONE};
@@ -155,22 +160,10 @@ final class WeaveView extends GadgetView {
 
     @Override
     void build(GuiElement<?> root) {
-        // the network row: name, save, links
-        place(label(root, this::nameLabel, Align.LEFT), root, 6, 17, 44, 9);
-        var tf = tk.createTextField(root);
-        place(tf.container(), root, 52, 14, 128, 14);
-        tf.container().setTooltip(() -> List.of(nameLabel(), tk.translate("name.info").withStyle(ChatFormatting.GRAY),
-                tk.translate(naming < 0 ? "name.keys" : "name.keys.colour").withStyle(ChatFormatting.GRAY)));
-        field = tf.field().setMaxLength(32).setEnterPressed(this::sendName);
-        field.setTextState(TextState.create(() -> text, v -> {
-            text = v;
-            touched = true;
-        }));
-        place(iconButton(root, UiIcons.RENAME.sprite(), this::sendName, () -> List.of(tk.translate("name.set"),
-                tk.translate("name.set.info").withStyle(ChatFormatting.GRAY))), root, 182, 13, 16, 16);
-        GuiButton links = tk.createFlat3DButton(root, () -> tk.translate("links", i("links"), i("lmax"))).setTooltip(this::linksTip)
-                .onPress(this::flipNet);
-        place(links, root, 200, 14, W - 206, 14);
+        // the top row: the tabs, then Links (the network's name is in Settings)
+        GuiButton links = FlatButton.create(root, () -> tk.translate("links", i("links"), i("lmax"))).setTooltip(this::linksTip)
+                .onPress(this::flipNet).setToggleMode(() -> netView);
+        place(links, root, W - 6 - 64, TOP, 64, 15);
 
         // Relay: what it is, in the view's place
         place(label(root, () -> tk.translate("relay.what"), Align.LEFT).setEnabled(() -> !io()), root, 6, VY, W - 12, 9);
@@ -178,21 +171,21 @@ final class WeaveView extends GadgetView {
 
         tabs(root);
         // the 3D view, the side list, or the Network view
-        GuiElement<?> view = (isTap() ? tapPicker() : ioPicker()).element(root, 6, VY, VS, SidesPicker.Layout.DRAWING);
+        GuiElement<?> view = (isTap() ? tapPicker() : ioPicker()).element(root, 6, VY + (VS - SQ) / 2, SQ, SidesPicker.Layout.DRAWING);
         view.setEnabled(() -> io() && !netView);
         sideList(root);
         place(new NetView(root), root, 6, VY, W - 12, VS).setEnabled(() -> io() && netView);
 
         detail(root);
-        statusBox(root, 6, H - 28, W - 12, this::summary, this::second);
+        softStatusBox(root, 6, H - 28, W - 12, this::summary, this::second);
     }
 
     /** Items, Fluids, Redstone with "N on" each. */
     private void tabs(GuiElement<?> root) {
         int x = 6;
         for (int t : TAB_ORDER) {
-            int w = t == REDSTONE ? 82 : 70;
-            GuiButton tab = tk.createFlat3DButton(root, () -> tabText(t))
+            int w = t == REDSTONE ? 72 : 62;
+            GuiButton tab = FlatButton.tab(root, () -> tabText(t), () -> TAB_LINE[t])
                     .setTooltip(() -> List.of(tk.translate("tab." + TYPE_IDS[t]), tk.translate("tab." + TYPE_IDS[t] + ".info").withStyle(ChatFormatting.GRAY),
                             tk.translate("tab.count", onCount(t)).withStyle(ChatFormatting.GRAY)))
                     .setToggleMode(() -> type == t).onPress(() -> {
@@ -200,11 +193,11 @@ final class WeaveView extends GadgetView {
                         typeChosen = true;
                         closePopups();
                     });
-            place(tab, root, x, 31, w, 14);
+            place(tab, root, x, TOP, w, 15);
             tab.setEnabled(() -> io() && !netView);
             x += w + 2;
         }
-        place(label(root, () -> tk.translate("net.title"), Align.LEFT).setEnabled(() -> io() && netView), root, 8, 34, 200, 9);
+        place(label(root, () -> tk.translate("net.title"), Align.LEFT).setEnabled(() -> io() && netView), root, 8, TOP + 4, 200, 9);
     }
 
     private Component tabText(int t) {
@@ -227,17 +220,17 @@ final class WeaveView extends GadgetView {
             double y = VY + k * ROW;
             Supplier<Boolean> live = () -> io() && !netView && isRow(slotRow(at)) && rowShown(slotRow(at)) && can(slotRow(at), type);
             SegmentStrip strip = new SegmentStrip(root, words, () -> mode(slotRow(at), type), m -> setMode(slotRow(at), m), m -> modeTip(slotRow(at), m))
-                    .usable(m -> modeOk(slotRow(at), m));
+                    .usable(m -> modeOk(slotRow(at), m)).colour(() -> mode(slotRow(at), type) == WeaveSides.OFF ? -1 : dyeRgb(chipColour(slotRow(at), 0)));
             strip.setOpaque(true);
-            place(strip, root, LX + STRIP_X, y + 3, STRIP_W, 12).setEnabled(live);
+            place(strip, root, LX + STRIP_X, y + 4, STRIP_W, 12).setEnabled(live);
             ChannelChip a = new ChannelChip(root, () -> dyeRgb(chipColour(slotRow(at), 0)), () -> WeaveSides.hasIn(mode(slotRow(at), type)),
-                    () -> openColour(slotRow(at), chipDir(slotRow(at), 0), LX + CHIP_X, y + 15), () -> chipTip(slotRow(at), chipDir(slotRow(at), 0)));
+                    () -> openColour(slotRow(at), chipDir(slotRow(at), 0), LX + CHIP_X, y + 16), () -> chipTip(slotRow(at), chipDir(slotRow(at), 0)));
             a.setOpaque(true);
-            place(a, root, LX + CHIP_X, y + 3, CHIP_W, 12).setEnabled(() -> live.get() && mode(slotRow(at), type) != WeaveSides.OFF);
+            place(a, root, LX + CHIP_X, y + 4, CHIP_W, 12).setEnabled(() -> live.get() && mode(slotRow(at), type) != WeaveSides.OFF);
             ChannelChip b = new ChannelChip(root, () -> dyeRgb(chipColour(slotRow(at), 1)), () -> false,
-                    () -> openColour(slotRow(at), WeaveSides.OUT, LX + CHIP_X + CHIP_W + 2, y + 15), () -> chipTip(slotRow(at), WeaveSides.OUT));
+                    () -> openColour(slotRow(at), WeaveSides.OUT, LX + CHIP_X + CHIP_W + 2, y + 16), () -> chipTip(slotRow(at), WeaveSides.OUT));
             b.setOpaque(true);
-            place(b, root, LX + CHIP_X + CHIP_W + 2, y + 3, CHIP_W, 12).setEnabled(() -> live.get() && mode(slotRow(at), type) == WeaveSides.BOTH);
+            place(b, root, LX + CHIP_X + CHIP_W + 2, y + 4, CHIP_W, 12).setEnabled(() -> live.get() && mode(slotRow(at), type) == WeaveSides.BOTH);
         }
     }
 
@@ -337,8 +330,8 @@ final class WeaveView extends GadgetView {
         Supplier<Boolean> shown = () -> io() && !netView && isRow(side);
         place(label(root, this::detailHead, Align.LEFT).setTooltip(this::detailHeadTip).setEnabled(shown), root, 8, DY, W - 30, 9);
         // #189: Cut on a picked thread
-        GuiButton cut = iconButton(root, UiIcons.CLEAR.sprite(), () -> sendTo(new Tgt(side, type, WeaveSides.IN), "cut", null),
-                () -> withHints(List.of(tk.translate("thread.cut"), tk.translate("thread.cut.info").withStyle(ChatFormatting.GRAY)), KeyHints.of()));
+        GuiButton cut = FlatButton.icon(root, icon(() -> UiIcons.CLEAR.sprite())).onPress(() -> sendTo(new Tgt(side, type, WeaveSides.IN), "cut", null))
+                .setTooltip(() -> withHints(List.of(tk.translate("thread.cut"), tk.translate("thread.cut.info").withStyle(ChatFormatting.GRAY)), KeyHints.of()));
         place(cut, root, W - 19, DY - 2, 13, 13).setEnabled(() -> shown.get() && thread(side));
         place(label(root, this::detailNote, Align.LEFT).setTextColour(() -> dim()).setEnabled(() -> shown.get() && rowCount() == 0), root, 8, R1 + 4, W - 16, 9);
         for (int k = 0; k < 2; k++) {
@@ -354,28 +347,28 @@ final class WeaveView extends GadgetView {
                     () -> openColour(side, rowDir(row), 38, y + 15), () -> chipTip(side, rowDir(row)));
             place(chip, root, 38, y + 2, CHIP_W, 12).setEnabled(on);
             // items and fluids: Filter, Speed, More, the rate
-            GuiButton filter = tk.createFlat3DButton(root, () -> filterText(dir(side, type, rowDir(row))))
+            GuiButton filter = FlatButton.create(root, () -> filterShort(dir(side, type, rowDir(row))), FlatButton.FUNNEL)
                     .setTooltip(() -> filterTip(dir(side, type, rowDir(row)))).onPress(() -> openFilter(sideTgt(rowDir(row)), 54, y + 16));
             place(filter, root, 54, y + 1, 52, 14).setEnabled(mv);
-            GuiButton speed = tk.createFlat3DButton(root, () -> speedText(dir(side, type, rowDir(row))))
+            GuiButton speed = FlatButton.create(root, () -> speedText(dir(side, type, rowDir(row))), FlatButton.GAUGE)
                     .setTooltip(() -> speedTip(rowDir(row))).onPress(() -> openSpeed(sideTgt(rowDir(row)), 108, y + 16));
             place(speed, root, 108, y + 1, 54, 14).setEnabled(mv);
-            GuiButton more = tk.createFlat3DButton(root, () -> moreText(sideTgt(rowDir(row))))
+            GuiButton more = FlatButton.create(root, () -> moreText(sideTgt(rowDir(row))), FlatButton.DOTS)
                     .setTooltip(() -> moreTip(sideTgt(rowDir(row)))).onPress(() -> openMore(sideTgt(rowDir(row)), 110, y + 16));
-            place(more, root, 164, y + 1, 36, 14).setEnabled(() -> mv.get() || redOut.get());
+            place(more, root, 164, y + 1, 44, 14).setEnabled(() -> mv.get() || redOut.get());
             place(label(root, () -> rateText(rowDir(row)), Align.LEFT).setTextColour(() -> dim()).setTooltip(() -> speedTip(rowDir(row)))
-                    .setEnabled(mv), root, 203, y + 4, W - 207, 9);
+                    .setEnabled(mv), root, 212, y + 4, W - 216, 9);
             // redstone: Normal / Inverted; In: what it does; Out: the power level and what it gives
-            GuiButton inv = tk.createFlat3DButton(root, () -> tk.translate(gb(dir(side, type, rowDir(row)), "inv") ? "red.inverted" : "red.normal"))
+            GuiButton inv = FlatButton.create(root, () -> tk.translate(gb(dir(side, type, rowDir(row)), "inv") ? "red.inverted" : "red.normal"))
                     .setTooltip(() -> invTip(rowDir(row))).onPress(() -> sendTo(sideTgt(rowDir(row)), "inv", null));
             place(inv, root, 54, y + 1, 52, 14).setEnabled(red);
             place(label(root, () -> redText(rowDir(row)), Align.LEFT).setTextColour(() -> dim()).setEnabled(redIn), root, 110, y + 4, W - 116, 9);
-            GuiButton power = tk.createFlat3DButton(root, () -> powerText(gi(dir(side, type, WeaveSides.OUT), "pw")))
+            GuiButton power = FlatButton.create(root, () -> powerText(gi(dir(side, type, WeaveSides.OUT), "pw")))
                     .setTooltip(this::powerTip)
                     .onPress(() -> sendTo(sideTgt(WeaveSides.OUT), "pw", null), GuiButton.LEFT_CLICK)
                     .onPress(() -> sendTo(sideTgt(WeaveSides.OUT), "pw", m -> m.addProperty("d", -1)), GuiButton.RIGHT_CLICK);
             place(power, root, 108, y + 1, 54, 14).setEnabled(redOut);
-            place(label(root, () -> redText(WeaveSides.OUT), Align.LEFT).setTextColour(() -> dim()).setEnabled(redOut), root, 203, y + 4, W - 207, 9);
+            place(label(root, () -> redText(WeaveSides.OUT), Align.LEFT).setTextColour(() -> dim()).setEnabled(redOut), root, 212, y + 4, W - 216, 9);
         }
     }
 
@@ -402,13 +395,27 @@ final class WeaveView extends GadgetView {
 
     @Override
     int settingsHeight() {
-        return super.settingsHeight() + 2 * (4 + 12 + SidePanel.ROW);
+        return super.settingsHeight() + 3 * (4 + 12 + SidePanel.ROW);
     }
 
     @Override
     void settings(GuiElement<?> body) {
         super.settings(body);
         int y = 34;
+        // the network's name (or, after a click on a colour in the Network view, that colour's name): every crystal on it, and Jade
+        place(label(body, this::nameLabel, Align.LEFT), body, 0, y + 1, SETTINGS_W - 10, 9);
+        var tf = tk.createTextField(body);
+        place(tf.container(), body, 0, y + 12, SETTINGS_W - 30, 14);
+        tf.container().setTooltip(() -> List.of(nameLabel(), tk.translate("name.info").withStyle(ChatFormatting.GRAY),
+                tk.translate(naming < 0 ? "name.keys" : "name.keys.colour").withStyle(ChatFormatting.GRAY)));
+        field = tf.field().setMaxLength(32).setEnterPressed(this::sendName);
+        field.setTextState(TextState.create(() -> text, v -> {
+            text = v;
+            touched = true;
+        }));
+        place(FlatButton.icon(body, icon(() -> UiIcons.RENAME.sprite())).onPress(this::sendName).setTooltip(() -> List.of(tk.translate("name.set"),
+                tk.translate("name.set.info").withStyle(ChatFormatting.GRAY))), body, SETTINGS_W - 28, y + 12, 16, 14);
+        y += 4 + 12 + SidePanel.ROW;
         SidePanel.heading(body, 0, y, SETTINGS_W - 10, tk.translate("cmp"));
         GuiButton cmp = tk.createFlat3DButton(body, null).setTooltip(this::cmpTip)
                 .onPress(() -> act("cmp", 1), GuiButton.LEFT_CLICK).onPress(() -> act("cmp", -1), GuiButton.RIGHT_CLICK);
@@ -874,9 +881,9 @@ final class WeaveView extends GadgetView {
             if (!rowShown(sd)) return;
             side = sd;
             closePopups();
-        }).iso(SidesIso.MEDIUM).sceneSize(VS).noLegend()
+        }).iso(SidesIso.MEDIUM).sceneSize(SQ).noLegend()
                 .at(() -> pos, () -> type == ITEMS ? SidesNet.Flow.ITEMS : type == FLUIDS ? SidesNet.Flow.FLUIDS : SidesNet.Flow.REDSTONE)
-                .sceneZoom(1.35).pointedBy(() -> hoverRow < 6 ? hoverRow : -1);
+                .pointedBy(() -> hoverRow < 6 ? hoverRow : -1);
         return ioPicker;
     }
 
@@ -920,9 +927,8 @@ final class WeaveView extends GadgetView {
                 return new int[]{WeaveSides.hasIn(m) ? dyeRgb(gi(dir(tapSide, type, WeaveSides.IN), "c")) : -1,
                         WeaveSides.hasOut(m) ? dyeRgb(gi(dir(tapSide, type, WeaveSides.OUT), "c")) : -1};
             }
-        }).select(this::usedFace, this::pickFace).iso(SidesIso.MEDIUM).sceneSize(VS).noLegend()
-                .at(() -> pos.relative(Direction.values()[tapSide]), () -> type == FLUIDS ? SidesNet.Flow.FLUID_FACES : SidesNet.Flow.ITEM_FACES)
-                .sceneZoom(1.35);
+        }).select(this::usedFace, this::pickFace).iso(SidesIso.MEDIUM).sceneSize(SQ).noLegend()
+                .at(() -> pos.relative(Direction.values()[tapSide]), () -> type == FLUIDS ? SidesNet.Flow.FLUID_FACES : SidesNet.Flow.ITEM_FACES);
         return tapPicker;
     }
 
@@ -1152,6 +1158,13 @@ final class WeaveView extends GadgetView {
     }
 
     /** "a chest has no fluids", "nothing here takes items". */
+    /** The list's short reason a side can't: "Empty", or "Grass Block · no items" (the long one is in the tooltip). */
+    private Component shortCant(int sd, int t) {
+        JsonObject o = sideObj(sd);
+        if (gs(o, "b").isEmpty()) return tk.translate("row.empty");
+        return tk.translate("row.no_type", blockName(o), typeWord(t));
+    }
+
     private Component cantText(int sd, int t) {
         JsonObject o = sideObj(sd);
         if (gs(o, "b").isEmpty()) return tk.translate("cant.air", typeWord(t));
@@ -1222,6 +1235,13 @@ final class WeaveView extends GadgetView {
         return m == 0 ? tk.translate("filter.btn.off") : tk.translate("filter.btn", tk.translate("fmo." + m), n);
     }
 
+    /** The Filter button's value beside its funnel: "Off", or the mode and count ("Allow 3"). */
+    private Component filterShort(@Nullable JsonObject d) {
+        int m = gi(d, "fmo");
+        int n = d != null && d.has("fl") ? d.getAsJsonArray("fl").size() : 0;
+        return m == 0 ? tk.translate("filter.short.off") : tk.translate("filter.short", tk.translate("fmo." + m), n);
+    }
+
     private List<Component> filterTip(@Nullable JsonObject d) {
         List<Component> t = new ArrayList<>(List.of(tk.translate("fmo"), filterText(d).copy().withStyle(value())));
         for (String e : filterOf(d)) t.add(Component.literal("- ").append(FilterEditor.describe(e, FilterList.ITEMS)).withStyle(ChatFormatting.GRAY));
@@ -1261,6 +1281,9 @@ final class WeaveView extends GadgetView {
     }
 
     private Component rateText(int dir) {
+        JsonObject d = dir(side, type, dir);
+        if (gb(d, "vblock")) return tk.translate("rate.vault").withStyle(ChatFormatting.GOLD);
+        if (gb(d, "lone")) return tk.translate("rate.lone").withStyle(ChatFormatting.GOLD);
         return WeaveCard.rate(type == FLUIDS, i("t"), gi(dir(side, type, dir), "sp"));
     }
 
@@ -1366,11 +1389,25 @@ final class WeaveView extends GadgetView {
                 int m = mode(sd, t);
                 if (m == WeaveSides.OFF) continue;
                 boolean bad = !can(sd, t);
-                for (int d = 0; d < 2; d++) if (WeaveSides.has(m, d) && (gb(dir(sd, t, d), "broken") || gb(dir(sd, t, d), "held"))) bad = true;
+                for (int d = 0; d < 2; d++) if (WeaveSides.has(m, d) && (gb(dir(sd, t, d), "broken") || gb(dir(sd, t, d), "held") || gb(dir(sd, t, d), "lone") || gb(dir(sd, t, d), "vblock"))) bad = true;
                 if (bad) a.add(new int[]{sd, t});
             }
         }
         return a;
+    }
+
+    /** The direction of row {@code sd}'s type {@code ty} that has nothing on its colour to pair with, or -1. */
+    private int lone(int sd, int ty) {
+        int m = mode(sd, ty);
+        for (int d = 0; d < 2; d++) if (WeaveSides.has(m, d) && gb(dir(sd, ty, d), "lone")) return d;
+        return -1;
+    }
+
+    /** The direction of row {@code sd}'s type {@code ty} that a vault's side setting refuses, or -1. */
+    private int vaultBlock(int sd, int ty) {
+        int m = mode(sd, ty);
+        for (int d = 0; d < 2; d++) if (WeaveSides.has(m, d) && gb(dir(sd, ty, d), "vblock")) return d;
+        return -1;
     }
 
     private List<Component> alertsTip() {
@@ -1382,7 +1419,15 @@ final class WeaveView extends GadgetView {
             int sd = e[0], ty = e[1];
             Component where = tk.translate("where", rowName(sd), WeaveCard.typeName(ty));
             if (!can(sd, ty)) t.add(Component.empty().append(where).append(": ").append(cantText(sd, ty)).withStyle(ChatFormatting.RED));
-            else {
+            else if (vaultBlock(sd, ty) >= 0) {
+                int d = vaultBlock(sd, ty);
+                t.add(Component.empty().append(where).append(": ").append(tk.translate(d == WeaveSides.IN ? "problem.vault_in" : "problem.vault_out"))
+                        .withStyle(ChatFormatting.GOLD));
+            } else if (lone(sd, ty) >= 0) {
+                int d = lone(sd, ty);
+                t.add(Component.empty().append(where).append(": ").append(tk.translate("problem.lone", colourWord(gi(dir(sd, ty, d), "c")), dirName(1 - d)))
+                        .withStyle(ChatFormatting.GOLD));
+            } else {
                 boolean held = gb(dir(sd, ty, WeaveSides.OUT), "held");
                 t.add(Component.empty().append(where).append(": ").append(tk.translate(held ? "problem.held" : "problem.broken"))
                         .withStyle(held ? ChatFormatting.GOLD : ChatFormatting.RED));
@@ -1391,6 +1436,16 @@ final class WeaveView extends GadgetView {
         if (a.isEmpty() && links > 0) t.add(tk.translate("alerts.none").withStyle(good(true)));
         if (!a.isEmpty()) t.addAll(hints(KeyHints.of().click(HK + "hint.alert")));
         return t;
+    }
+
+    @Override
+    int infoWidth() {
+        return W - 20;
+    }
+
+    @Override
+    int infoHeight() {
+        return H - SidePanel.TITLE - 16; // eight paragraphs: the default 124 px cut the last ones off
     }
 
     @Override
@@ -1423,6 +1478,7 @@ final class WeaveView extends GadgetView {
                     : StatusBox.paint(tk.translate("st.relay", i("net")), StatusState.WORKING);
         }
         int bad = 0, held = 0;
+        Component lone = null, vault = null;
         List<String> parts = new ArrayList<>();
         List<Integer> all = new ArrayList<>();
         for (int sd : order()) all.add(sd);
@@ -1438,6 +1494,8 @@ final class WeaveView extends GadgetView {
                 String p = tk.translate("st.part", colourWord(gi(o, "c")), tk.translate("st.type." + TYPE_IDS[t]), dirName(d).getString()
                         .toLowerCase(Locale.ROOT)).getString();
                 if (!parts.contains(p)) parts.add(p);
+                if (gb(o, "vblock")) vault = tk.translate("st.vault", p, tk.translate(d == WeaveSides.IN ? "vault.extract" : "vault.insert"));
+                else if (lone == null && gb(o, "lone")) lone = tk.translate("st.lone", p, dirName(1 - d));
             }
         }
         if (bad > 0) return StatusBox.paint(tk.translate("st.stopped", bad), StatusState.STOPPED);
@@ -1445,6 +1503,8 @@ final class WeaveView extends GadgetView {
         if (parts.isEmpty()) return StatusBox.paint(tk.translate("st.off"), StatusState.WAITING);
         int links = i("links") == 0 && b("pair") ? 1 : i("links"); // #69: an In / Out pair in this I/O needs no link
         if (links == 0) return StatusBox.paint(tk.translate("st.no_links"), StatusState.WAITING);
+        if (vault != null) return StatusBox.paint(vault, StatusState.WAITING); // the vault's own side setting blocks it
+        if (lone != null) return StatusBox.paint(lone, StatusState.WAITING); // nothing on its colour to move to or from
         return StatusBox.paint(tk.translate("st.working", String.join(" · ", parts)), StatusState.WORKING);
     }
 
@@ -1486,17 +1546,18 @@ final class WeaveView extends GadgetView {
                 int sd = slotRow(k);
                 double y = yMin() + k * ROW;
                 if (sd == HEADER) { // #189: "Threads 2/4 · reach 12 blocks"
-                    r.rect(xMin() + 2, y + 1, xSize() - 4, 1, ListColours.edge());
+                    r.rect(xMin() + 2, y, xSize() - 4, 1, ListColours.edge());
+                    // two lines inside the 18 px row (they used to start at y + 4 and ran past the list's bottom)
                     r.drawString(Texts.trim(r.font(), tk.translate("threads.head", threadCount(), i("rmax"), i("rrange")).getString(), (int) xSize() - 8),
-                            xMin() + 4, y + 4, ListColours.text(), false);
+                            xMin() + 4, y + 2, ListColours.text(), false);
                     if (threadCount() == 0) r.drawString(Texts.trim(r.font(), tk.translate("threads.none").getString(), (int) xSize() - 8),
-                            xMin() + 4, y + 4 + 9, ListColours.dim(), false);
+                            xMin() + 4, y + 11, ListColours.dim(), false);
                     continue;
                 }
                 if (sd == TAP_FACE) { // a Tap: the face its items and fluids use
-                    r.drawString(Texts.trim(r.font(), tapFaceText().getString(), (int) xSize() - 8), xMin() + 4, y + 1, ListColours.text(), false);
+                    r.drawString(Texts.trim(r.font(), tapFaceText().getString(), (int) xSize() - 8), xMin() + 4, y + 2, ListColours.text(), false);
                     if (type != REDSTONE) r.drawString(Texts.trim(r.font(), tk.translate("tap.face.pick").getString(), (int) xSize() - 8),
-                            xMin() + 4, y + 10, ListColours.dim(), false);
+                            xMin() + 4, y + 11, ListColours.dim(), false);
                     continue;
                 }
                 if (!isRow(sd)) continue;
@@ -1508,15 +1569,15 @@ final class WeaveView extends GadgetView {
                 int text = picked ? ListColours.pickedText() : shown ? ListColours.text() : ListColours.dim();
                 int dimc = picked ? ListColours.pickedDim() : ListColours.dim();
                 if (thread(sd)) { // #189: "Furnace" over "top · 6 blocks"; red when its block is gone or replaced
-                    r.drawString(Texts.trim(r.font(), rowName(sd).getString(), STRIP_X - 6), xMin() + 4, y + 1, gone ? 0xFFE04040 : text, false);
-                    r.drawString(Texts.trim(r.font(), threadWhere(sd).getString(), STRIP_X - 6), xMin() + 4, y + 10, dimc, false);
+                    r.drawString(Texts.trim(r.font(), rowName(sd).getString(), STRIP_X - 6), xMin() + 4, y + 2, gone ? 0xFFE04040 : text, false);
+                    r.drawString(Texts.trim(r.font(), threadWhere(sd).getString(), STRIP_X - 6), xMin() + 4, y + 11, dimc, false);
+                } else if (shown && !can(sd, type)) {
+                    // one line: the side, then why it can't ("Empty", "Grass Block · no items"), both centred in the row
+                    r.drawString(WeaveCard.targetName(sd).getString(), xMin() + 4, y + 6, text, false);
+                    r.drawString(Texts.trim(r.font(), shortCant(sd, type).getString(), (int) xSize() - STRIP_X - 2), xMin() + STRIP_X, y + 6, dimc, false);
                 } else {
-                    r.drawString(WeaveCard.targetName(sd).getString(), xMin() + 4, y + 1, text, false);
-                    r.drawString(Texts.trim(r.font(), blockName(sideObj(sd)).getString(), STRIP_X - 6), xMin() + 4, y + 10, dimc, false);
-                }
-                if (!shown) continue;
-                if (!can(sd, type)) {
-                    r.drawString(Texts.trim(r.font(), cantText(sd, type).getString(), (int) xSize() - STRIP_X - 2), xMin() + STRIP_X, y + 5, dimc, false);
+                    r.drawString(WeaveCard.targetName(sd).getString(), xMin() + 4, y + 2, text, false);
+                    r.drawString(Texts.trim(r.font(), blockName(sideObj(sd)).getString(), STRIP_X - 6), xMin() + 4, y + 11, dimc, false);
                 }
             }
             int n = rows().size();
@@ -1687,6 +1748,7 @@ final class WeaveView extends GadgetView {
             int c = colourAt(mouseX, mouseY);
             if (c >= 0) {
                 nameColour(c);
+                if (naming >= 0) openSettings(); // the name box is in Settings
                 UiSounds.Client.click();
                 return true;
             }

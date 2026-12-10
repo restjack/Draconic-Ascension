@@ -17,7 +17,7 @@ public final class ScreenConfig {
 
     private static final ModConfigSpec.Builder B = ConfigBuilders.CLIENT;
     private static final ModConfigSpec.EnumValue<MessageStyle> MESSAGES;
-    private static final ModConfigSpec.BooleanValue SIDES_3D;
+    private static final ModConfigSpec.BooleanValue SIDES_3D, SIDES_FOLLOW;
     /** The old Vault pair was looked at (once a game). */
     private static boolean moved;
 
@@ -28,6 +28,8 @@ public final class ScreenConfig {
                 .defineEnum("messages", MessageStyle.DEFAULT);
         SIDES_3D = B.comment("Sides pages show the real block and its neighbours in 3D (#182). Off: the flat drawing.")
                 .define("sides3d", true);
+        SIDES_FOLLOW = B.comment("The 3D sides view turns to the side row the mouse points at. Off (default): it turns only when a row is clicked.")
+                .define("sidesFollow", false);
         B.pop();
     }
 
@@ -47,6 +49,25 @@ public final class ScreenConfig {
             return !ConfigFiles.CLIENT.isLoaded() || SIDES_3D.get();
         } catch (RuntimeException e) {
             return true;
+        }
+    }
+
+    /** The 3D sides view follows the pointed row; off while the file is not loaded. */
+    public static boolean sidesFollow() {
+        try {
+            return ConfigFiles.CLIENT.isLoaded() && SIDES_FOLLOW.get();
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    public static void setSidesFollow(boolean on) {
+        try {
+            if (!ConfigFiles.CLIENT.isLoaded()) return;
+            SIDES_FOLLOW.set(on);
+            SIDES_FOLLOW.save();
+        } catch (RuntimeException e) {
+            // not saved: the view keeps the old choice
         }
     }
 

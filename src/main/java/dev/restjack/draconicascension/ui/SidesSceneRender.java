@@ -151,7 +151,8 @@ public final class SidesSceneRender {
             }
             int a = Math.round(Math.max(0, Math.min(1, state.alpha())) * 255);
             // the picture is premultiplied: scale every channel by the alpha
-            int colour = a << 24 | a << 16 | a << 8 | a;
+            int d = Math.round(a * 0.82F); // a little dimmer than the block in the middle
+            int colour = a << 24 | d << 16 | d << 8 | d;
             gui.addBlitToCurrentLayer(new BlitRenderState(RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA,
                     TextureSetup.singleTexture(view, RenderSystem.getSamplerCache().getRepeat(FilterMode.NEAREST)),
                     state.pose(), state.x0(), state.y0(), state.x1(), state.y1(), 0.0F, 1.0F, 1.0F, 0.0F, colour,

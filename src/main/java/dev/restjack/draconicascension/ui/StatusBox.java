@@ -131,6 +131,24 @@ public final class StatusBox {
         draw(g, font, x, y, w, paint(state, kind), second);
     }
 
+    /**
+     * A soft status panel (Weave screens): the theme's box colour tinted a little toward the state's colour {@code rgb}
+     * (-1: no tint), rounded corners, a faint edge and a 2 px bar in the state's colour on the left. Text goes 6 px in.
+     */
+    public static void soft(com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender r, double x, double y, double w, double h, int rgb) {
+        int base = Palette.SubItem.fill();
+        int fill = rgb < 0 ? base : mix(base, rgb, 0.14), edge = rgb < 0 ? mix(base, 0x000000, 0.2) : mix(base, rgb, 0.35);
+        FlatButton.rounded(r, x, y, w, h, fill, edge);
+        if (rgb >= 0) r.rect(x + 2, y + 3, 2, h - 6, 0xFF000000 | rgb);
+    }
+
+    private static int mix(int a, int b, double f) {
+        int r = (int) Math.round((a >> 16 & 255) * (1 - f) + (b >> 16 & 255) * f);
+        int g = (int) Math.round((a >> 8 & 255) * (1 - f) + (b >> 8 & 255) * f);
+        int bl = (int) Math.round((a & 255) * (1 - f) + (b & 255) * f);
+        return 0xFF000000 | r << 16 | g << 8 | bl;
+    }
+
     /** Is the mouse over the box as last drawn. */
     public boolean hovered(double mouseX, double mouseY) {
         return w > 0 && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;

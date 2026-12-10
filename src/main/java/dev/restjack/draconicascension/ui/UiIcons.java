@@ -59,6 +59,9 @@ public enum UiIcons {
     RESET(Kind.ACTION, "ui/reset", "rift_charge/reset", "ward_crystal/reset_all", "rift_vault/icon_reset"),
     /** Looks only: the beams of a Rift or Solar Crystal ({@code rift/meter_flow} stays the Rift meter's own icon). */
     BEAMS(Kind.ACTION, "ui/beams"),
+    /** 3D sides view: zoom so the block and its neighbours fit; follow the pointed row. */
+    FIT(Kind.ACTION, "ui/fit"),
+    FOLLOW(Kind.ACTION, "ui/follow"),
     OVERLAY(Kind.ACTION, "ui/overlay", "catalyst/overlay"),
     /** Show area (looks only, in Settings). */
     AREA(Kind.ACTION, "ui/area", "gadget/area", "field_crystal/area"),

@@ -27,6 +27,7 @@ hand. The old per-block files stay (owner rule 4). Style rules: [STYLE-GUIDE.md]
 | Pull input | `ui/pull` | none yet |
 | Copy / paste / reset settings | `ui/copy`, `ui/paste`, `ui/reset` | Rift Crystal and Rift Device (Settings), Ward Crystal (Settings), Rift Charger and Rift Magnet (box area), Rift Charger (reset) |
 | Beams (looks only) | `ui/beams` | Rift Crystal, Solar Crystal (Settings) |
+| Fit / follow (3D sides view) | `ui/fit`, `ui/follow` | 3D sides view corner bar |
 | Show flows | `ui/overlay` | Crystal Network Monitor (Settings) |
 | Show area | `ui/area` | Field Crystal, Mob Grinder, Rift Charger, Rift Magnet (Settings) |
 | Injector stack mode | `ui/stack` | Fusion Conductor |

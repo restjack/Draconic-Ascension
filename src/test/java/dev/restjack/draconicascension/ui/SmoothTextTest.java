@@ -62,11 +62,11 @@ class SmoothTextTest {
 
     @Test
     void robotoShipsWithItsLicence() throws IOException {
-        assertTrue(Files.size(FONT.resolve("roboto-regular.ttf")) > 100_000);
+        assertTrue(Files.size(FONT.resolve("roboto-medium.ttf")) > 100_000);
         assertTrue(Files.readString(FONT.resolve("ROBOTO-LICENSE.txt")).contains("Apache License"));
         assertTrue(Files.readString(FONT.resolve("ROBOTO-NOTICE.txt")).contains("Apache License, Version 2.0"));
         String ui = Files.readString(FONT.resolve("ui.json"));
-        assertTrue(ui.contains("draconicascension:roboto-regular.ttf") && ui.contains("\"skip\"") && ui.contains("minecraft:default"), ui);
+        assertTrue(ui.contains("draconicascension:roboto-medium.ttf") && ui.contains("\"skip\"") && ui.contains("minecraft:default"), ui);
         assertTrue(Files.readString(FONT.resolve("pixel.json")).contains("minecraft:default"));
     }
 }

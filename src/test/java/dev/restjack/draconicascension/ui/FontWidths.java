@@ -15,7 +15,7 @@ import java.util.Map;
  * Characters the smooth font skips or lacks fall back to the pixel width, as in game.
  */
 public final class FontWidths {
-    static final Path TTF = Path.of("src/main/resources/assets/draconicascension/font/roboto-regular.ttf");
+    static final Path TTF = Path.of("src/main/resources/assets/draconicascension/font/roboto-medium.ttf");
     static final Path UI_JSON = Path.of("src/main/resources/assets/draconicascension/font/ui.json");
     private static final float SIZE = 9f;
     private static Map<Integer, Integer> advances;
@@ -44,7 +44,7 @@ public final class FontWidths {
         };
     }
 
-    /** DA's smooth font (Roboto, font/ui.json). */
+    /** DA's smooth font (Roboto Medium, font/ui.json). */
     public static int smooth(String s) {
         load();
         float w = 0;

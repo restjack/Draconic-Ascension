@@ -158,6 +158,7 @@ public abstract class GadgetView implements GuiProvider {
         tk.createHeading(root, gui.getGuiTitle(), true);
         // #86 / #100: title only in the header; the view's own buttons, then Settings and Info, in the side column
         SidePanel settings = SidePanel.create("settings"), info = SidePanel.create("info");
+        settingsPanel = settings;
         SidePanel.pair(settings, info);
         SideButtons side = SideButtons.of(tk, root, width(), 16);
         sideButtons(side);
@@ -171,8 +172,8 @@ public abstract class GadgetView implements GuiProvider {
         // last: the windows lie over everything
         windows(root);
         if (!settingsIsTab()) settings(settings.attach(tk, root, SETTINGS_W, SidePanel.TITLE + settingsHeight() + 4, this::say));
-        GuiElement<?> ib = info.attach(tk, root, 240, SidePanel.TITLE + INFO_H + 4, this::say);
-        SidePanel.text(ib, 0, 0, 232, INFO_H, () -> {
+        GuiElement<?> ib = info.attach(tk, root, infoWidth() + 8, SidePanel.TITLE + infoHeight() + 4, this::say);
+        SidePanel.text(ib, 0, 0, infoWidth(), infoHeight(), () -> {
             List<Component> tip = infoTip();
             return tip.isEmpty() ? tip : tip.subList(1, tip.size());
         }, Palette.BG::text);
@@ -184,6 +185,15 @@ public abstract class GadgetView implements GuiProvider {
 
     /** Settings window width; its body is 8 less. */
     static final int SETTINGS_W = 180, INFO_H = 124;
+
+    /** The Info window's text room; a view with more to say makes it bigger (it never scrolls, so it must fit). */
+    int infoWidth() {
+        return 232;
+    }
+
+    int infoHeight() {
+        return INFO_H;
+    }
 
     /** The view's side buttons above Settings and Info, in the house order: Sides, Redstone, Locate, block actions. */
     void sideButtons(SideButtons side) {}
@@ -206,6 +216,14 @@ public abstract class GadgetView implements GuiProvider {
 
     /** With {@link #settingsIsTab}: the side Settings button was clicked (open the tab, or go back from it). */
     void settingsTab() {}
+
+    /** The Settings window of the last build (null before). */
+    private @org.jetbrains.annotations.Nullable SidePanel settingsPanel;
+
+    /** Opens the Settings window (a view's control there was asked for from the main screen). */
+    void openSettings() {
+        if (settingsPanel != null && !settingsPanel.isOpen()) settingsPanel.toggle();
+    }
 
     /** Height of {@link #settings}'s rows: by default "Look" and the theme row. */
     int settingsHeight() {
@@ -293,6 +311,40 @@ public abstract class GadgetView implements GuiProvider {
         place(new GuiText(status, second).setTextColour(Palette.SubItem::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
                 status, 3, 13, w - 6, 9);
         return status;
+    }
+
+    /**
+     * The status box as a soft panel (Weave screens): tinted by the state line's colour, rounded, a thin bar in that
+     * colour on the left and no hard border. The state line starts with its icon (tick, hourglass, cross).
+     */
+    GuiElement<?> softStatusBox(GuiElement<?> root, int x, int y, int w, Supplier<Component> summary, Supplier<Component> second) {
+        Supplier<Component> top = () -> clickMessages() ? flashOr(summary.get()) : loaded ? summary.get()
+                : Component.translatable("screen.draconicascension.gadget.loading");
+        SoftPanel status = new SoftPanel(root, () -> {
+            var c = top.get().getStyle().getColor();
+            return c == null ? -1 : c.getValue();
+        });
+        status.setTooltip(() -> List.of(Component.translatable("screen.draconicascension.gadget.status"), top.get(), second.get(),
+                Component.translatable("screen.draconicascension.gadget.status.info").withStyle(ChatFormatting.GRAY)));
+        place(status, root, x, y, w, 24);
+        place(new GuiText(status, top).setTextColour(Palette.SubItem::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true), status, 6, 3, w - 9, 9);
+        place(new GuiText(status, second).setTextColour(Palette.SubItem::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
+                status, 6, 13, w - 9, 9);
+        return status;
+    }
+
+    private static final class SoftPanel extends GuiElement<SoftPanel> implements com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender {
+        private final java.util.function.IntSupplier tint;
+
+        SoftPanel(GuiElement<?> parent, java.util.function.IntSupplier tint) {
+            super(parent);
+            this.tint = tint;
+        }
+
+        @Override
+        public void renderBackground(com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender r, double mouseX, double mouseY, float partialTicks) {
+            StatusBox.soft(r, xMin(), yMin(), xSize(), ySize(), tint.getAsInt());
+        }
     }
 
     // ------------------------------------------------------------------ text

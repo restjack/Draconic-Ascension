@@ -197,19 +197,20 @@ public final class SidesPicker {
         return this;
     }
 
-    /** #187: the 3D view starts this much closer than usual (1 = as before). Set before building. */
-    public SidesPicker sceneZoom(double zoom) {
-        if (scene != null) {
-            scene.view.startZoom = zoom;
-            scene.view.zoom = zoom;
-        }
-        return this;
-    }
-
-    /** #187: a list of the screen's own points at a saved side (or -1): the 3D view lights that face and turns to it. */
+    /** #187: a list of the screen's own points at a saved side (or -1): the 3D view lights that face (and turns to it with "follow" on). */
     public SidesPicker pointedBy(IntSupplier side) {
         this.pointed = side;
         return this;
+    }
+
+    /** The side's name for world side {@code world} ("East", or "Front" on a block that saves sides from its front). */
+    MutableComponent nameOfWorld(int world) {
+        return name(savedOfWorld(world));
+    }
+
+    /** The host's extra line for world side {@code world} (the block there), or null. */
+    @Nullable Component detailOfWorld(int world) {
+        return host.detail(savedOfWorld(world));
     }
 
     /** The host's channel paint for world side {@code world} (see {@link Host#paint}), or null. */

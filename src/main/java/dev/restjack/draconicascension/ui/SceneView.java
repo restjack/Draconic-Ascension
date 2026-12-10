@@ -11,8 +11,8 @@ package dev.restjack.draconicascension.ui;
 public final class SceneView {
     /** How far the neighbours sit from the block's centre: 1.5 blocks, so a half-block gap shows the flow beams. */
     public static final double SPREAD = 1.5;
-    /** The start view: turned 34 degrees to the right of the front, looking 24 degrees down. */
-    public static final double START_YAW = -34, START_PITCH = 24;
+    /** The start view: a 3/4 view, turned 45 degrees to the right of the front, looking 30 degrees down. */
+    public static final double START_YAW = -45, START_PITCH = 30;
     public static final double MIN_ZOOM = 0.55, MAX_ZOOM = 2.2;
     /** Blocks across the view's width at zoom 1 (the block, two neighbours and their gaps fit). */
     public static final double SPAN = 4.4;
@@ -30,6 +30,12 @@ public final class SceneView {
     private double fromYaw, fromPitch, toYaw, toPitch;
     private long turnStart = -1;
     private static final long TURN_MS = 300;
+    /** A drag's turn speed (degrees per ms), kept after the release so the view eases to a stop. */
+    private double spinYaw, spinPitch;
+    private long lastDrag = -1, lastTick = -1;
+    private boolean held;
+    /** How fast a glide slows: its speed halves about every this many ms. */
+    private static final double GLIDE_HALF_MS = 90;
 
     public static int[] dir(int side) {
         return DIR[side];
@@ -59,9 +65,39 @@ public final class SceneView {
 
     public void reset() {
         turnStart = -1;
+        spinYaw = spinPitch = 0;
         yaw = yawFacing(front) + START_YAW;
         pitch = START_PITCH;
         zoom = startZoom;
+    }
+
+    /**
+     * The zoom at which the block and the neighbours in {@code mask} (bit per world side; 0 = the block alone) fill
+     * about 90% of the view at the angles it has now.
+     */
+    public double fitZoom(int mask) {
+        double m = extent(0, 0, 0);
+        for (int side = 0; side < 6; side++) {
+            if ((mask & 1 << side) == 0) continue;
+            int[] d = DIR[side];
+            m = Math.max(m, extent(d[0] * SPREAD, d[1] * SPREAD, d[2] * SPREAD));
+        }
+        return clamp(0.45 * SPAN / m, MIN_ZOOM, MAX_ZOOM);
+    }
+
+    /** The farthest a corner of the cube at (x, y, z) lies from the view's centre, across or up (block lengths). */
+    private double extent(double x, double y, double z) {
+        double m = 0;
+        for (int k = 0; k < 8; k++) {
+            double[] v = view(x + ((k & 1) == 0 ? -0.5 : 0.5), y + ((k & 2) == 0 ? -0.5 : 0.5), z + ((k & 4) == 0 ? -0.5 : 0.5));
+            m = Math.max(m, Math.max(Math.abs(v[0]), Math.abs(v[1])));
+        }
+        return m;
+    }
+
+    /** Zooms so the block and the neighbours in {@code mask} fit; the start view uses this zoom too. */
+    public void fit(int mask) {
+        zoom = startZoom = fitZoom(mask);
     }
 
     /** Pixels per block for a view {@code size} pixels wide. */
@@ -71,9 +107,32 @@ public final class SceneView {
 
     /** Turns by a mouse drag of (dx, dy) pixels. */
     public void drag(double dx, double dy) {
+        drag(dx, dy, System.currentTimeMillis());
+    }
+
+    /** As {@link #drag(double, double)} at time {@code now} (ms): also keeps the turn's speed for the glide. */
+    public void drag(double dx, double dy, long now) {
         turnStart = -1;
+        held = true;
         yaw += dx * 0.6;
         pitch = clamp(pitch + dy * 0.6, -89, 89);
+        long dt = lastDrag < 0 ? 16 : Math.max(1, Math.min(100, now - lastDrag));
+        // a smoothed speed, so one jumpy mouse event doesn't fling the view
+        spinYaw = spinYaw * 0.5 + dx * 0.6 / dt * 0.5;
+        spinPitch = spinPitch * 0.5 + dy * 0.6 / dt * 0.5;
+        lastDrag = now;
+    }
+
+    /** The drag ended at {@code now}: the view glides on and eases to a stop (not when the mouse had stopped). */
+    public void letGo(long now) {
+        held = false;
+        if (lastDrag < 0 || now - lastDrag > 80) spinYaw = spinPitch = 0;
+        lastDrag = -1;
+        lastTick = now;
+    }
+
+    public boolean gliding() {
+        return !held && (spinYaw != 0 || spinPitch != 0);
     }
 
     /** Zooms in (positive) or out (negative) by mouse wheel steps. */
@@ -83,6 +142,7 @@ public final class SceneView {
 
     /** Starts a short turn so {@code side} faces the camera (keeps the zoom). */
     public void lookAt(int side, long now) {
+        spinYaw = spinPitch = 0;
         double[] t = anglesFor(side);
         fromYaw = yaw;
         fromPitch = pitch;
@@ -103,6 +163,16 @@ public final class SceneView {
 
     /** Moves a turn on; call once a frame. */
     public void tick(long now) {
+        long dt = lastTick < 0 ? 0 : Math.min(100, now - lastTick);
+        lastTick = now;
+        if (gliding() && dt > 0) {
+            yaw += spinYaw * dt;
+            pitch = clamp(pitch + spinPitch * dt, -89, 89);
+            double f = Math.pow(0.5, dt / GLIDE_HALF_MS);
+            spinYaw *= f;
+            spinPitch *= f;
+            if (Math.abs(spinYaw) < 0.002 && Math.abs(spinPitch) < 0.002) spinYaw = spinPitch = 0;
+        }
         if (turnStart < 0) return;
         double f = Math.min(1, (now - turnStart) / (double) TURN_MS);
         double e = f * f * (3 - 2 * f);

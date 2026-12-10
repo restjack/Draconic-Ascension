@@ -75,6 +75,43 @@ class SceneViewTest {
     }
 
     @Test
+    void aDragGlidesToAStop() {
+        SceneView v = new SceneView();
+        for (int k = 0; k < 5; k++) v.drag(10, 0, 1000 + k * 16L);
+        double yaw = v.yaw;
+        v.letGo(1064);
+        v.tick(1080);
+        assertTrue(v.yaw > yaw, "keeps turning after the release");
+        for (long t = 1096; t < 4000; t += 16) v.tick(t);
+        assertFalse(v.gliding(), "eases to a stop");
+        double stopped = v.yaw;
+        v.tick(5000);
+        assertEquals(stopped, v.yaw, 1e-9);
+        // a drag held still before the release does not glide
+        v.drag(10, 0, 6000);
+        v.letGo(6500);
+        assertFalse(v.gliding());
+    }
+
+    @Test
+    void fitShowsTheNeighbours() {
+        SceneView v = new SceneView();
+        double alone = v.fitZoom(0), all = v.fitZoom(0b111111);
+        assertTrue(all < alone, "neighbours need a wider view");
+        v.fit(0b111111);
+        for (int side = 0; side < 6; side++) {
+            int[] d = SceneView.dir(side);
+            for (int k = 0; k < 8; k++) {
+                double[] p = v.project(d[0] * SceneView.SPREAD + ((k & 1) == 0 ? -0.5 : 0.5), d[1] * SceneView.SPREAD + ((k & 2) == 0 ? -0.5 : 0.5),
+                        d[2] * SceneView.SPREAD + ((k & 4) == 0 ? -0.5 : 0.5), 100);
+                assertTrue(Math.abs(p[0]) <= 50 && Math.abs(p[1]) <= 50, "side " + side + " corner in the view");
+            }
+        }
+        v.reset();
+        assertEquals(all, v.zoom, 1e-9, "the start view keeps the fit zoom");
+    }
+
+    @Test
     void warnings() {
         assertFalse(SceneView.warns(SideControl.Mode.OFF, false), "an Off side never warns");
         for (SideControl.Mode m : new SideControl.Mode[]{SideControl.Mode.IN, SideControl.Mode.OUT, SideControl.Mode.BOTH}) {

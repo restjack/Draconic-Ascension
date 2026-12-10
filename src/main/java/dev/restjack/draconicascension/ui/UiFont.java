@@ -42,6 +42,22 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 public final class UiFont {
     /** DA's TrueType font (font/ui.json). */
     public static final FontDescription SMOOTH = new FontDescription.Resource(Identifier.fromNamespaceAndPath(MODID, "ui"));
+    /**
+     * The smooth font drawn at the real size for each GUI scale (1 to 6): {@code font/ui_N.json} has oversample N, so one
+     * glyph pixel is one screen pixel (oversample 6 shrank 6x and blurred). GUI scale 2 is {@code ui.json}.
+     */
+    private static final FontDescription[] BY_SCALE = new FontDescription[7];
+
+    static {
+        for (int k = 1; k <= 6; k++)
+            BY_SCALE[k] = k == 2 ? SMOOTH : new FontDescription.Resource(Identifier.fromNamespaceAndPath(MODID, "ui_" + k));
+    }
+
+    /** The smooth font for the game's GUI scale now. */
+    private static FontDescription smoothForScale() {
+        int s = (int) Math.round(Minecraft.getInstance().getWindow().getGuiScale());
+        return BY_SCALE[Math.max(1, Math.min(6, s))];
+    }
     /** Always the pixel font, also on a smooth screen (font/pixel.json: a reference to minecraft:default). */
     public static final FontDescription PIXEL = new FontDescription.Resource(Identifier.fromNamespaceAndPath(MODID, "pixel"));
 
@@ -115,7 +131,7 @@ public final class UiFont {
             smooth = new Font(new Font.Provider() {
                 @Override
                 public GlyphSource glyphs(FontDescription d) {
-                    return base.glyphs(FontDescription.DEFAULT.equals(d) ? SMOOTH : d);
+                    return base.glyphs(FontDescription.DEFAULT.equals(d) ? smoothForScale() : d);
                 }
 
                 @Override

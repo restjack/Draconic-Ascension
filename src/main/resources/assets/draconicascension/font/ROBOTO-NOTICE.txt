@@ -1,4 +1,4 @@
-roboto-regular.ttf is Roboto Regular, Copyright 2011 Google Inc. All Rights Reserved.
+roboto-medium.ttf is Roboto Medium (version 2.138, unhinted), Copyright 2011 Google Inc. All Rights Reserved.
 Licensed under the Apache License, Version 2.0 (full text: ROBOTO-LICENSE.txt in this folder,
 also at https://www.apache.org/licenses/LICENSE-2.0).
-Used unchanged by Draconic Ascension's smooth screen text (font/ui.json, issue #79).
+Used unchanged by Draconic Ascension's smooth screen text (font/ui.json and font/ui_N.json, issues #79 and #187).
