@@ -69,6 +69,7 @@ public final class DraconicAscension {
         dev.restjack.draconicascension.pedestal.Pedestals.register(modBus, container); // Portal Pedestal
         dev.restjack.draconicascension.vault.RiftVaults.register(modBus, container); // Rift Vault (job 19)
         dev.restjack.draconicascension.tank.Tanks.register(modBus, container); // Rift Tanks (#11)
+        dev.restjack.draconicascension.nexus.Nexus.register(modBus, container); // Chaotic Rift Nexus (#12)
         dev.restjack.draconicascension.tablet.Tablets.register(modBus); // Portal Tablet (job 07)
         dev.restjack.draconicascension.deco.Deco.register(modBus); // decorative blocks (issue #67)
         modBus.addListener(dev.restjack.draconicascension.ui.SidesNet::register); // 3D sides view: neighbour storage bits (#182)
@@ -92,6 +93,7 @@ public final class DraconicAscension {
             dev.restjack.draconicascension.tablet.client.TabletClient.register(modBus); // tablet keys, screens, wheel
             dev.restjack.draconicascension.vault.client.VaultClient.register(modBus); // Rift Vault screen + confirm (job 19)
             dev.restjack.draconicascension.tank.client.TankClient.register(modBus); // Rift Tank screen + renderer (#11)
+            dev.restjack.draconicascension.nexus.client.NexusClient.register(modBus); // Rift Nexus screen (#12)
             dev.restjack.draconicascension.vault.client.RiftRemoteClient.register(modBus); // Vault Tablet hotkey + list (job 19 part 2)
             dev.restjack.draconicascension.picture.client.PictureClient.register(modBus); // point pictures (job 08)
             dev.restjack.draconicascension.deco.client.DecoClient.register(modBus); // trophy pedestal item (issue #67)

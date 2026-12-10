@@ -1,0 +1,36 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    }
+  ],
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "include": [
+                "draconicascension:rift_nexus_data"
+              ],
+              "source": "block_entity"
+            }
+          ],
+          "name": "draconicascension:chaotic_rift_nexus"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "draconicascension:blocks/chaotic_rift_nexus"
+}

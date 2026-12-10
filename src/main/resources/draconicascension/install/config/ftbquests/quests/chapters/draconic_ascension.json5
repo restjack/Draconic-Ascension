@@ -2755,6 +2755,44 @@
     },
     {
       "icon": {
+        "id": "draconicascension:chaotic_rift_nexus",
+        "count": 1
+      },
+      "x": 17.25,
+      "y": 0.0,
+      "dependencies": [
+        "1745DDD4D7F93F83"
+      ],
+      "size": 1.25,
+      "id": "3C8E0109813D1A02",
+      "invisible": true,
+      "tasks": [
+        {
+          "id": "10800BD63C78C986",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:chaotic_rift_nexus",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "2A675E67D5774989",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 25
+        },
+        {
+          "id": "66ABE3EFCD46537B",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "icon": {
         "id": "draconicascension:chaotic_soul_spawner",
         "count": 1
       },

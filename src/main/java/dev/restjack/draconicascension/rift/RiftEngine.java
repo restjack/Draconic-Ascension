@@ -36,6 +36,16 @@ import java.util.UUID;
 public final class RiftEngine implements RiftApi.RiftChannels {
     public static final RiftEngine INSTANCE = new RiftEngine();
 
+    /**
+     * #12: is this channel linked across dimensions by a Chaotic Rift Nexus? Set by the Nexus code (a look-up in a short
+     * list, once per channel per plan); false until then.
+     */
+    public static volatile java.util.function.Predicate<RiftChannel> LINKED = ch -> false;
+
+    static boolean linked(RiftChannel ch) {
+        return ch != null && LINKED.test(ch);
+    }
+
     private RiftEngine() {}
 
     private MinecraftServer server;
@@ -219,7 +229,7 @@ public final class RiftEngine implements RiftApi.RiftChannels {
             return;
         }
         ch.pairs = (long) sources.size() * sinks.size();
-        RiftLogic.Fees fees = RiftLogic.fees(t, false);
+        RiftLogic.Fees fees = RiftLogic.fees(t, false, 0, linked(ch));
         RiftLogic.Plan p = RiftLogic.plan(sources, sinks, ch.balance, ch.rr++, stores, fees);
 
         // take; a source or store giving less than planned (never expected: amounts come from its buffer this same tick) undoes the tick
@@ -384,7 +394,7 @@ public final class RiftEngine implements RiftApi.RiftChannels {
         RiftLogic.End at = endOf(access);
         RiftLogic.Sink sink = new RiftLogic.Sink(-1, at, amount, 0, false, 0);
         int purpose = access.purpose() == null ? 0 : access.purpose().ordinal();
-        RiftLogic.Fees fees = RiftLogic.fees(t, false, purpose);
+        RiftLogic.Fees fees = RiftLogic.fees(t, false, purpose, linked(ch));
         // the stores feed the caller from where they are, as crystals do (audit M3: was a flat base fee, no reach)
         RiftLogic.Plan p = RiftLogic.plan(sources, List.of(sink), RiftLogic.BAL_PRIORITY, 0, stores(cells, false), fees);
         long net = p.totalNet();
@@ -428,7 +438,7 @@ public final class RiftEngine implements RiftApi.RiftChannels {
         // the sinks and the stores alike (was: straight into them, no reach, no fee; the M3 rules for RiftApi.feed)
         RiftLogic.Source from = new RiftLogic.Source(-1, endOf(access), amount);
         int purpose = access.purpose() == null ? 0 : access.purpose().ordinal();
-        RiftLogic.Plan p = RiftLogic.plan(List.of(from), sinks, ch.balance, ch.rr, stores(cells, true), RiftLogic.fees(RiftConfig.get(), false, purpose));
+        RiftLogic.Plan p = RiftLogic.plan(List.of(from), sinks, ch.balance, ch.rr, stores(cells, true), RiftLogic.fees(RiftConfig.get(), false, purpose, linked(ch)));
         long taken = Math.max(0, p.taken()[0]);
         if (simulate || taken == 0) return taken;
         long[] acc = new long[snk.size()];

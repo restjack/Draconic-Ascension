@@ -92,6 +92,11 @@ public final class VaultNetwork {
         return server == null ? null : index(server);
     }
 
+    /** #12: the channel index of this server (the Rift Nexus counts the channels it covers). */
+    public static VaultData indexOf(MinecraftServer s) {
+        return index(s);
+    }
+
     public static MinecraftServer server() {
         return server;
     }

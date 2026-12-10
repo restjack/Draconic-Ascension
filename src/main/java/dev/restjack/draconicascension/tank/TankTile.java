@@ -270,7 +270,15 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
 
     /** Away from the channel's home dimension: each mB costs OP (#16). */
     public boolean away(TankChannels.Channel ch) {
-        return tuning().crosses(tier) && level != null && !ch.home.isEmpty() && !ch.home.equals(level.dimension().identifier().toString());
+        return tuning().crosses(tier) && level != null && !ch.home.isEmpty() && !ch.home.equals(level.dimension().identifier().toString())
+                && !nexusLinked(); // #12: a Rift Nexus link makes every dimension home
+    }
+
+    /** #12: a Chaotic Rift Nexus links this tank's channel (its key's owner or team; a Public tank by the tank's owner). */
+    public boolean nexusLinked() {
+        if (!(level instanceof ServerLevel sl)) return false;
+        VaultKey k = vaultKey();
+        return k != null && dev.restjack.draconicascension.nexus.NexusLinks.coversKey(sl.getServer(), k, owner.get());
     }
 
     // ------------------------------------------------------------------ access

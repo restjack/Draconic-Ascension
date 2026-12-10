@@ -63,6 +63,7 @@ public final class ConfigFiles {
             dev.restjack.draconicascension.sensor.SensorConfig.class,
             dev.restjack.draconicascension.weave.WeaveConfig.class,
             dev.restjack.draconicascension.tank.TankConfig.class,
+            dev.restjack.draconicascension.nexus.NexusConfig.class, // #12
             dev.restjack.draconicascension.drakegear.DrakeConfig.class,
             dev.restjack.draconicascension.scythe.ScytheConfig.class,
             dev.restjack.draconicascension.soulbound.Soulbound.class,
