@@ -5695,7 +5695,6 @@
   "screen.draconicascension.weave.info.row.owner": "Owner",
   "screen.draconicascension.weave.info.threads": "Threads: sneak-click this crystal with the Crystal Binder, then click a block face. Scroll on the face to change it, sneak-scroll for its colour. On the crystal, sneak-scroll picks a thread and scroll changes it.",
   "screen.draconicascension.weave.threads.head": "Threads %s/%s · up to %s blocks",
-  "screen.draconicascension.weave.threads.none": "No threads yet",
   "screen.draconicascension.weave.threads.none.net": "No threads. Sneak-click this crystal with the Crystal Binder, then click a block face (up to %s blocks away).",
   "screen.draconicascension.weave.thread.where": "%s · %s blocks",
   "screen.draconicascension.weave.thread.cut": "Cut thread",
