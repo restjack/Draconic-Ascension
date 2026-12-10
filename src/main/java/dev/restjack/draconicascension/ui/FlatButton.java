@@ -140,7 +140,10 @@ public final class FlatButton {
 
             if (icon != null) {
                 double s = Math.min(w, h) - 4;
-                r.texRect(icon.get(), x + (w - s) / 2, y + (h - s) / 2, s, s, usable ? 0xFFFFFFFF : 0x80FFFFFF);
+                Material m = icon.get();
+                // #234: a white glyph sprite takes the text colour (white on light buttons was near invisible)
+                int tint = m.texture() != null && GlyphSprites.isGlyph(m.texture().getPath()) ? textCol : usable ? 0xFFFFFFFF : 0x80FFFFFF;
+                r.texRect(m, x + (w - s) / 2, y + (h - s) / 2, s, s, tint);
                 return;
             }
             if (label == null) return;

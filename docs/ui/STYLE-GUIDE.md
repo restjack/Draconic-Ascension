@@ -215,6 +215,8 @@ Light mode (dark mode in brackets). Use the code's constants rather than typing 
 
 - Flat-look icons are HD sprites: 16 px PNGs in `textures/gui/ui/hd/`, drawn at 8 px for glyphs (sharp at GUI scale 2) or
   16 px for icon buttons. Own art only, made by `tools/make_hd_icons.py`: add new ones there, never hand-edit the PNGs.
+- Glyph sprites are white art tinted to the text colour, also on icon buttons (pencil, close, Fit); list a new one in
+  `ui/GlyphSprites` (#234). Coloured icons (info, theme, lock) are drawn as they are.
 - An icon means one thing on every screen (section 2). An icon button always has a tooltip.
 
 ### 3D side view
