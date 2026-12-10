@@ -41,19 +41,37 @@ public final class CreativeTierGameTests {
                 new DAGameTests.Test("creative_core_never_empty_or_full", DAGameTests.AIR_5x4x5, 40, CreativeTierGameTests::core),
                 new DAGameTests.Test("creative_solar_full_under_a_roof", DAGameTests.AIR_5x4x5, 60, CreativeTierGameTests::solar),
                 new DAGameTests.Test("creative_charger_charges_with_no_power", DAGameTests.AIR_5x4x5, 60, CreativeTierGameTests::charger),
-                new DAGameTests.Test("creative_grinder_needs_no_power", DAGameTests.AIR_5x4x5, 40, CreativeTierGameTests::grinder),
+                new DAGameTests.Test("creative_grinder_needs_no_power", DAGameTests.AIR_5x4x5, 60, CreativeTierGameTests::grinder),
                 new DAGameTests.Test("creative_field_crystal_powers_with_no_links", DAGameTests.AIR_5x4x5, 80, CreativeTierGameTests::field),
                 new DAGameTests.Test("creative_ward_needs_no_power", DAGameTests.AIR_5x4x5, 60, CreativeTierGameTests::ward),
-                new DAGameTests.Test("creative_celestial_needs_no_power", DAGameTests.AIR_5x4x5, 40, CreativeTierGameTests::celestial),
+                new DAGameTests.Test("creative_celestial_needs_no_power", DAGameTests.AIR_5x4x5, 60, CreativeTierGameTests::celestial),
                 new DAGameTests.Test("creative_pedestal_portals_free", DAGameTests.AIR_5x4x5, 20, CreativeTierGameTests::pedestal),
                 new DAGameTests.Test("creative_weave_crystals_flagged", DAGameTests.AIR_5x4x5, 20, CreativeTierGameTests::weave),
                 new DAGameTests.Test("creative_labels_say_creative", DAGameTests.AIR_5x4x5, 20, CreativeTierGameTests::labels),
-                new DAGameTests.Test("creative_celestial_no_cooldown", DAGameTests.AIR_5x4x5, 20, CreativeTierGameTests::celestialCooldown));
+                new DAGameTests.Test("creative_celestial_no_cooldown", DAGameTests.AIR_5x4x5, 20, CreativeTierGameTests::celestialCooldown),
+                new DAGameTests.Test("creative_rift_full_while_pushing", DAGameTests.AIR_5x4x5, 100, CreativeTierGameTests::rift));
     }
 
     private static <T extends net.minecraft.world.level.block.entity.BlockEntity> T place(GameTestHelper h, BlockPos pos, Block block, Class<T> tile) {
         h.setBlock(pos, block);
         return h.getBlockEntity(pos, tile);
+    }
+
+    /**
+     * #310: runs {@code check} after every tick from 1 to {@code ticks}, then {@code end}, then succeeds. Over more than a
+     * second, so a block that pays once a second (or on some ticks only) is seen on the tick it pays.
+     */
+    private static void everyTick(GameTestHelper h, int ticks, Runnable check, Runnable end) {
+        for (int t = 1; t <= ticks; t++) {
+            int tick = t;
+            h.runAfterDelay(tick, () -> {
+                check.run();
+                if (tick == ticks) {
+                    end.run();
+                    h.succeed();
+                }
+            });
+        }
     }
 
     /** Every Creative block and its item exist, and the Chaotic block of each family is still there. */
@@ -111,21 +129,35 @@ public final class CreativeTierGameTests {
         });
     }
 
-    /** With no power source the Creative grinder's buffer is full (it never stops for power). */
+    /**
+     * With no power source the Creative grinder's buffer is full (it never stops for power). #310: zombies stand in its
+     * box, so it strikes and pays; the buffer is checked after every tick, so a strike tick is always seen.
+     */
     static void grinder(GameTestHelper h) {
-        var g = place(h, new BlockPos(2, 1, 2), dev.restjack.draconicascension.grinder.MobGrinders.CREATIVE.get(), dev.restjack.draconicascension.grinder.MobGrinderTile.class);
+        BlockPos pos = new BlockPos(2, 1, 2);
+        var g = place(h, pos, dev.restjack.draconicascension.grinder.MobGrinders.CREATIVE.get(), dev.restjack.draconicascension.grinder.MobGrinderTile.class);
         h.assertTrue(g.creative() && g.tier() == dev.restjack.draconicascension.grinder.GrinderLogic.CHAOTIC, "creative, on Chaotic numbers");
-        h.succeedWhen(() -> h.assertTrue(g.opStorage.getOPStored() > 0 && g.opStorage.getOPStored() == g.opStorage.getMaxOPStored(),
-                "buffer full with no power, got " + g.opStorage.getOPStored()));
+        BlockPos front = pos.relative(g.facing());
+        for (int i = 0; i < 6; i++) h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.ZOMBIE, front);
+        everyTick(h, 30,
+                () -> h.assertTrue(g.opStorage.getOPStored() > 0 && g.opStorage.getOPStored() == g.opStorage.getMaxOPStored(),
+                        "buffer full with no power, got " + g.opStorage.getOPStored() + " / " + g.opStorage.getMaxOPStored()),
+                () -> h.assertTrue(g.kills.get() > 0, "it struck and paid for it (kills: " + g.kills.get() + ")"));
     }
 
-    /** With no relay linked in, the Creative Field Crystal fills a core inside its box. */
+    /**
+     * With no relay linked in, the Creative Field Crystal fills a core inside its box. #310: its buffer stays full after
+     * every tick while it feeds the core (it found the core on its first scan, within a second).
+     */
     static void field(GameTestHelper h) {
         BlockPos pos = new BlockPos(2, 1, 2);
         var f = place(h, pos, dev.restjack.draconicascension.fieldcrystal.FieldCrystals.CREATIVE.get(), dev.restjack.draconicascension.fieldcrystal.FieldCrystalTile.class);
         h.assertTrue(f.creative() && f.getTier() == CreativeTier.TIER, "creative, on Chaotic numbers");
         CompactCoreTile core = place(h, pos.east(), Gadgets.CORES.get(0).get(), CompactCoreTile.class);
-        h.succeedWhen(() -> h.assertTrue(core.storeStored() > 0, "the core in its box got OP with nothing linked in"));
+        everyTick(h, 45,
+                () -> h.assertTrue(f.getMaxEnergyStored() > 0 && f.getEnergyStored() == f.getMaxEnergyStored(),
+                        "buffer full with nothing linked in, got " + f.getEnergyStored() + " / " + f.getMaxEnergyStored()),
+                () -> h.assertTrue(core.storeStored() > 0, "the core in its box got OP with nothing linked in"));
     }
 
     /**
@@ -145,12 +177,21 @@ public final class CreativeTierGameTests {
         }
     }
 
-    /** With no power source the Creative Celestial Manipulator's buffer is full, so every action can run. */
+    /**
+     * With no power source the Creative Celestial Manipulator's buffer is full, so every action can run. #310: its weather
+     * lock (Clear, the test world's weather) pays every tick, and the buffer is still full after every tick.
+     */
     static void celestial(GameTestHelper h) {
         var c = place(h, new BlockPos(2, 1, 2), dev.restjack.draconicascension.celestial.Celestials.CREATIVE.get(), dev.restjack.draconicascension.celestial.CelestialTile.class);
         h.assertTrue(c.creative() && c.tier() == dev.restjack.draconicascension.celestial.CelestialLogic.CHAOTIC, "creative, on Chaotic numbers");
-        h.succeedWhen(() -> h.assertTrue(c.opStorage.getOPStored() > 0 && c.opStorage.getOPStored() == c.opStorage.getMaxOPStored(),
-                "buffer full with no power, got " + c.opStorage.getOPStored()));
+        c.lock.set((byte) dev.restjack.draconicascension.celestial.CelestialLogic.LOCK_CLEAR);
+        everyTick(h, 30,
+                () -> h.assertTrue(c.opStorage.getOPStored() > 0 && c.opStorage.getOPStored() == c.opStorage.getMaxOPStored(),
+                        "buffer full with no power, got " + c.opStorage.getOPStored() + " / " + c.opStorage.getMaxOPStored()),
+                () -> {
+                    h.assertTrue(c.lockState.get() == dev.restjack.draconicascension.celestial.CelestialTile.ST_ON, "the lock held and paid, state " + c.lockState.get());
+                    c.lock.set((byte) dev.restjack.draconicascension.celestial.CelestialLogic.LOCK_OFF); // lets go of the shared lock
+                });
     }
 
     /** A Creative pedestal's portal costs nothing, to the far side of the world or another dimension; a Chaotic one pays. */
@@ -227,5 +268,35 @@ public final class CreativeTierGameTests {
             h.assertTrue(g.opStorage.getOPStored() == g.opStorage.getMaxOPStored(), "buffer full with no fuel, got " + g.opStorage.getOPStored());
             h.assertTrue(east.storeStored() > 0, "the core on its Out side got OP");
         });
+    }
+
+    /**
+     * #310: a Creative Rift Crystal (Source, In and Out) on a channel pushes into a core on its east side; its buffer is
+     * still full after every tick. It comes online on its once-a-second check, so the window is two seconds.
+     */
+    static void rift(GameTestHelper h) {
+        var p = new net.neoforged.neoforge.common.util.FakePlayer(h.getLevel(), new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "da-test-creative-rift"));
+        String[] why = new String[1];
+        var ch = dev.restjack.draconicascension.rift.RiftEngine.INSTANCE.create(p, "da-test-creative-rift", false, why);
+        if (ch == null) {
+            h.fail("could not make a channel: " + why[0]);
+            return;
+        }
+        BlockPos pos = new BlockPos(2, 1, 2);
+        var r = place(h, pos, dev.restjack.draconicascension.rift.RiftContent.CRYSTALS.get(dev.restjack.draconicascension.rift.RiftLogic.CREATIVE).get(), dev.restjack.draconicascension.rift.RiftCrystalTile.class);
+        CompactCoreTile core = place(h, pos.east(), Gadgets.CORES.get(0).get(), CompactCoreTile.class);
+        r.riftClaim(p);
+        r.setMode(dev.restjack.draconicascension.rift.RiftLogic.MODE_BOTH);
+        r.setFace(Direction.EAST.ordinal(), dev.restjack.draconicascension.rift.RiftLogic.FACE_PUSH);
+        r.setChannel(ch.id, p);
+        everyTick(h, 45,
+                () -> {
+                    long cap = r.capOP();
+                    h.assertTrue(cap > 0 && r.storedOP() == cap, "buffer full while it pushes, got " + r.storedOP() + " / " + cap);
+                },
+                () -> {
+                    h.assertTrue(core.storeStored() > 0, "the core on its Push side got OP");
+                    dev.restjack.draconicascension.rift.RiftEngine.INSTANCE.delete(ch, "gametest");
+                });
     }
 }
