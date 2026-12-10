@@ -104,6 +104,32 @@ public final class WheelGeo {
         return -Math.cos(Math.toRadians(angle)) * radius;
     }
 
+    /** #247: the most a spot's number turns away from its segment's middle, in degrees (was 0.32 of a segment: 115 for one spot). */
+    public static final double NUMBER_MAX_TURN = 40;
+
+    /**
+     * #247: how far (degrees, clockwise) a spot's number turns from its segment's middle {@code mid}, toward the
+     * trailing edge, so it clears the label. The number is {@code numW} px wide, centred on radius {@code nr}; the label
+     * is the box ({@code lx0}, {@code ly0}) to ({@code lx1}, {@code ly1}) in px from the wheel's centre (its icon and
+     * text). The least turn, in 1 degree steps, whose number box misses the label box by a pixel; never more than
+     * {@link #NUMBER_MAX_TURN} nor past the segment's end (less half the number's width). If nothing clears, that most
+     * turn. All in screen px, after the wheel's scale.
+     */
+    public static double numberTurn(double mid, int n, double nr, double numW, double lx0, double ly0, double lx1, double ly1) {
+        double half = n <= 1 ? 180 : 180.0 / n - GAP / 2;
+        double room = half - Math.toDegrees((numW / 2 + 1) / Math.max(1, nr));
+        double max = Math.max(0, Math.min(NUMBER_MAX_TURN, room));
+        for (int t = 0; t <= max; t++) if (numberClear(mid + t, nr, numW, lx0, ly0, lx1, ly1)) return t;
+        return max;
+    }
+
+    /** #247: whether a number {@code numW} px wide (drawn 4 px above to 5 px below its centre) at angle {@code a}, radius {@code nr}, misses the box by 1 px. */
+    public static boolean numberClear(double a, double nr, double numW, double lx0, double ly0, double lx1, double ly1) {
+        double x = x(a, nr), y = y(a, nr);
+        double nx0 = x - numW / 2 - 1, nx1 = x + numW / 2 + 1, ny0 = y - 4 - 1, ny1 = y + 5 + 1;
+        return nx1 <= lx0 || nx0 >= lx1 || ny1 <= ly0 || ny0 >= ly1;
+    }
+
     /** How a segment's label reads with n outer segments: 2 = full name, 1 = first 6 letters, 0 = icon only. */
     public static int labelMode(int n) {
         if (n <= 4) return 2;

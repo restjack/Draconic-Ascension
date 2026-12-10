@@ -706,6 +706,11 @@ final class WardScreen extends DaScreen {
             return str("ostate." + WardLogic.clamp(st, 0, 3));
         }
 
+        /** #243: the Wards list's short state word ("Low" for Low power) with the state's icon in front, so it fits its column. */
+        private static String stateWordShort(int st) {
+            return StatusBox.prefixed(str("ostate.short." + WardLogic.clamp(st, 0, 3)), WardLogic.statusState(st, false));
+        }
+
         /** "Draconic Ward Crystal at 120, 64, -30", or "another team's ward" (no position for other teams). */
         private String otherName(JsonObject o) {
             return mine(o) ? str("other.named", tierOf(o), at(o)) : str("other.private");
@@ -1805,7 +1810,8 @@ final class WardScreen extends DaScreen {
             n.setTooltip(() -> List.of(tr("net"), tr(ChatFormatting.GRAY, "net.info1"), tr(ChatFormatting.GRAY, "net.info2")));
             label(n, 3, 3, 129, () -> tr(dev.restjack.draconicascension.ui.Plural.key("linked", s.get("links").getAsInt()), s.get("links").getAsInt()), ListColours::text, 0);
             label(n, 3, 13, 129, () -> tr("net_in", NumberFormat.shortNum(s.get("in").getAsLong())), () -> s.get("in").getAsLong() > 0 ? ListColours.dim() : ListColours.on(0xFFFF6060), 0);
-            label(n, 3, 25, 129, () -> tr("state." + st()), this::stateColour, 0); // #111: no bold (smears in the smooth font)
+            // #111: no bold (smears in the smooth font); #243: the state's icon in front, in its colour for the list box
+            label(n, 3, 25, 129, () -> Component.literal(StatusBox.prefixed(str("state." + st()), runState())), () -> StatusBox.onList(runState()), 0);
             label(n, 3, 37, 129, () -> tr("integrations"), ListColours::dim, 0);
         }
 
@@ -1813,13 +1819,9 @@ final class WardScreen extends DaScreen {
             return r.rate().equals("flat") ? str("flat") : r.rate();
         }
 
-        private int stateColour() {
-            return switch (st()) {
-                // #111: the theme's colours (the bright ones were lost on the light theme)
-                case WardLogic.RUN -> th("good");
-                case WardLogic.LOW -> th("amber");
-                default -> th("bad");
-            };
+        /** #243: the run state as a status state (Running = working, Low power = waiting, No power / Off = stopped). */
+        private StatusState runState() {
+            return WardLogic.statusState(st(), false);
         }
 
         private int secondsLeft() {
@@ -1864,7 +1866,7 @@ final class WardScreen extends DaScreen {
 
             // columns match WardRow (row x = frame x + 1 = 25)
             String[] cols = {"wcol.pos", "wcol.tier", "wcol.chunks", "wcol.draw", "wcol.state"};
-            double[] cx = {40, 99, 141, 189, 230}, cw = {56, 44, 44, 35, 49};
+            double[] cx = {40, 99, 137, 183, 222}, cw = {56, 44, 44, 35, 57}; // #243: Status wider for its icon
             for (int i = 0; i < cols.length; i++) {
                 int c = i;
                 label(page, cx[i], 36, cw[i], () -> tr(cols[c]), () -> Palette.BG.text(), c == 2 || c == 3 ? 2 : 0);
@@ -1972,7 +1974,7 @@ final class WardScreen extends DaScreen {
                 l.add(tr(ChatFormatting.LIGHT_PURPLE, "other.named", tierOf(o), at(o)));
                 l.add(tr(ChatFormatting.GRAY, "wrow.owner", o.get("o").getAsString()));
                 l.add(tr(ChatFormatting.GRAY, "wrow.use", o.get("n").getAsInt(), o.get("b").getAsInt(), NumberFormat.shortNum(o.get("d").getAsLong())));
-                l.add(Component.literal(stateWord(o.get("st").getAsInt())).withStyle(WardLogic.pays(o.get("st").getAsInt()) ? ChatFormatting.GREEN : ChatFormatting.RED));
+                l.add(StatusBox.paint(Component.literal(stateWord(o.get("st").getAsInt())), WardLogic.statusState(o.get("st").getAsInt(), false))); // #243
                 if (o.get("self").getAsBoolean()) l.add(tr(ChatFormatting.YELLOW, "wrow.self"));
                 else l.addAll(ScreenKit.hints(LocateButton.hint(lit(o))));
                 return l;
@@ -2001,9 +2003,10 @@ final class WardScreen extends DaScreen {
                 drawFit(r, font, o.get("x").getAsInt() + ", " + o.get("z").getAsInt(), x + 15, y + 2, 56, text, 0);
                 drawFit(r, font, tierOf(o), x + 74, y + 2, 44, text, 0);
                 int n = o.get("n").getAsInt(), b = o.get("b").getAsInt();
-                drawFit(r, font, n + "/" + b, x + 116, y + 2, 44, n >= b ? th("amber") : text, 2);
-                drawFit(r, font, NumberFormat.shortNum(o.get("d").getAsLong()), x + 164, y + 2, 35, text, 2);
-                drawFit(r, font, stateWord(st), x + 205, y + 2, 49, st == WardLogic.RUN ? th("good") : st == WardLogic.LOW ? th("amber") : th("bad"), 0);
+                drawFit(r, font, n + "/" + b, x + 112, y + 2, 44, n >= b ? th("amber") : text, 2);
+                drawFit(r, font, NumberFormat.shortNum(o.get("d").getAsLong()), x + 158, y + 2, 35, text, 2);
+                // #243: the state's icon in front of a short word (never colour alone, #102); the full word is in the tooltip
+                drawFit(r, font, stateWordShort(st), x + 197, y + 2, 57, StatusBox.onList(WardLogic.statusState(st, false)), 0);
             }
         }
 
@@ -2048,7 +2051,9 @@ final class WardScreen extends DaScreen {
             place(n, page, 24, 139, 269, 65);
             n.setTooltip(() -> List.of(tr("life.paid"), tr(ChatFormatting.GRAY, "life.paid.info1"), tr(ChatFormatting.GRAY, "life.paid.info2")));
             label(n, 3, 3, 263, () -> tr("life.last", life().get("aired").getAsInt(), life().get("fed").getAsInt()), ListColours::text, 0);
-            label(n, 3, 13, 263, () -> running() ? tr("life.running") : tr("life.stopped"), () -> running() ? th("good") : th("bad"), 0);
+            // #243: the state's icon in front (never colour alone, #102)
+            label(n, 3, 13, 263, () -> Component.literal(StatusBox.prefixed(str(running() ? "life.running" : "life.stopped"), StatusState.on(running()))),
+                    () -> StatusBox.onList(StatusState.on(running())), 0);
             place(new Wrap(n, () -> List.of(tr("life.paid.info1"), tr("life.paid.info2")), ListColours::dim, 10), n, 3, 24, 263, 39);
         }
 

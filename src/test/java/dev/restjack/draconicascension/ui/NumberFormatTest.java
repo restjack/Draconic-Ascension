@@ -131,7 +131,16 @@ class NumberFormatTest {
         assertEquals("1k", NumberFormat.slotCount(1_500, NumberFormatTest::mcWidth, 18));
         assertEquals("999k", NumberFormat.slotCount(999_999, NumberFormatTest::mcWidth, 24)); // cut down, never up to 1M
         assertEquals("1.5k", NumberFormat.slotCount(1_599, NumberFormatTest::mcWidth, 20));
-        assertEquals("654k", NumberFormat.slotCount(654_321, NumberFormatTest::mcWidth, 18)); // nothing shorter is exact enough
+        assertEquals(".6M", NumberFormat.slotCount(654_321, NumberFormatTest::mcWidth, 18)); // #236: a part of the next step
+        assertEquals("654k", NumberFormat.slotCount(654_321, NumberFormatTest::mcWidth, 24));
+        // #236: 100-999 in a room narrower than 3 digits
+        assertEquals(".2k", NumberFormat.slotCount(256, FontWidths::pixel, 17));
+        assertEquals(".9k", NumberFormat.slotCount(999, FontWidths::pixel, 17)); // cut down, never up to 1k
+        assertEquals(".65M", NumberFormat.slotCount(650_000, FontWidths::pixel, 20));
+        assertEquals("99", NumberFormat.slotCount(99, FontWidths::pixel, 17));
+        assertEquals("85k", NumberFormat.slotCount(85_156, FontWidths::pixel, 17));
+        assertEquals("1M", NumberFormat.slotCount(1_999_999, FontWidths::pixel, 17));
+        assertEquals("-5", NumberFormat.slotCount(-5, FontWidths::pixel, 17));
         for (long v : new long[]{1_000, 12_345, 65_536, 7_000_000, 1_500_000_000L})
             assertEquals(true, mcWidth(NumberFormat.slotCount(v, NumberFormatTest::mcWidth, 18)) <= 18, "fits: " + v);
     }

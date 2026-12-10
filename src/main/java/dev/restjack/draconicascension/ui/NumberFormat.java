@@ -44,26 +44,38 @@ public final class NumberFormat {
     }
 
     /**
-     * #205: an item count small enough for its slot. Up to 999 as it is; above, the most digits (3, 2, then 1, cut
-     * down, never rounded up) with k / M / G ... that fit in {@code room} px as {@code width} measures: 1,022,160 is
-     * "1M", 85,156 "85k", 1,500 "1k" in Minecraft's font; from 100k (a Creative Vault) nothing that short is exact
-     * enough, so it is 3 digits ("654k"). The exact number is in the slot's tooltip.
+     * #205, #236: an item count small enough for its slot: the most exact form that fits in {@code room} px as
+     * {@code width} measures, never rounded up (cut down). In order: the number as it is ("64"); 3, 2, then 1 digits
+     * with k / M / G ... ("1.5k", "85k", "1M"); then a part of the next step up, 2 then 1 digits (".2k" for 256,
+     * ".6M" for 654,321). With Minecraft's font in a 17 px room: 0-99 as they are, 100-999 ".1k" to ".9k", 1,000-9,999
+     * "1k" to "9k", 10k-99k "10k" to "99k", then ".1M" to ".9M", "1M" ... When nothing fits, the most exact form (a little
+     * wider). The exact number is in the slot's tooltip.
      */
     public static String slotCount(long v, java.util.function.ToIntFunction<String> width, int room) {
-        if (v < 1000) return Long.toString(v);
-        String best = null, first = null;
-        for (int digits = 3; digits >= 1; digits--) {
-            BigDecimal a = BigDecimal.valueOf(v);
-            int unit = 0;
-            while (a.compareTo(THOUSAND) >= 0 && unit < SUFFIX.length - 1) {
-                a = a.movePointLeft(3);
-                unit++;
-            }
-            best = a.round(new MathContext(digits, RoundingMode.DOWN)).stripTrailingZeros().toPlainString() + SUFFIX[unit];
-            if (width.applyAsInt(best) <= room) return best;
-            if (first == null) first = best;
+        String plain = Long.toString(v);
+        if (v < 1000 && width.applyAsInt(plain) <= room) return plain;
+        if (v < 100) return plain; // too narrow a room: nothing shorter
+        BigDecimal a = BigDecimal.valueOf(v);
+        int unit = 0;
+        while (a.compareTo(THOUSAND) >= 0 && unit < SUFFIX.length - 1) {
+            a = a.movePointLeft(3);
+            unit++;
         }
-        return first; // nothing fits (100k and up): the most exact, a little wider
+        String first = null;
+        if (unit > 0) for (int digits = 3; digits >= 1; digits--) {
+            String s = a.round(new MathContext(digits, RoundingMode.DOWN)).stripTrailingZeros().toPlainString() + SUFFIX[unit];
+            if (width.applyAsInt(s) <= room) return s;
+            if (first == null) first = s;
+        }
+        // 100 and up of a step (256, 654k): a part of the next step, ".2k", ".65M"
+        if (a.compareTo(BigDecimal.valueOf(100)) >= 0 && unit < SUFFIX.length - 1) {
+            BigDecimal part = a.movePointLeft(3);
+            for (int digits = 2; digits >= 1; digits--) {
+                String s = part.round(new MathContext(digits, RoundingMode.DOWN)).stripTrailingZeros().toPlainString().substring(1) + SUFFIX[unit + 1];
+                if (width.applyAsInt(s) <= room) return s;
+            }
+        }
+        return first != null ? first : plain;
     }
 
     /** Full value with thousands commas, for tooltips: 4,100. */

@@ -748,8 +748,9 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             GuiButton pinBtn = click(14 + rowW - 74, ry + 2, 16, 14, T_PYLONS, (r, x, y, w, h, hov) -> {
                 var p = pylon(row);
                 if (p == null) return;
-                button(r, x, y, w, h, "", LocateButton.isOn(tile.linkDim.get(), p.pos()), hov, false);
-                r.texRect(dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient.TEX.get(LocateButton.ICON_SMALL), x + 4, y + 3, 8, 8);
+                boolean lit = LocateButton.isOn(tile.linkDim.get(), p.pos());
+                button(r, x, y, w, h, "", lit, hov, false);
+                LocateButton.drawEye(r, x + 3, y + 2.5, lit, hov, true); // #242: the shared eye, tinted (white was lost on the light button)
             }, () -> {
                 var p = pylon(row);
                 if (p == null) {

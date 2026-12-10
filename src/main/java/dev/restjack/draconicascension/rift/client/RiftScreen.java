@@ -860,11 +860,10 @@ final class RiftScreen extends DaScreen {
             label(page, 24, 45, 283, () -> hasChannel() ? tr("totals.line2", NumberFormat.shortNum(l("cs")), NumberFormat.shortNum(l("cc")), i("online"), i("members")) : Component.empty(),
                     () -> Palette.BG.text(), 0).setTooltip(totalsTip);
             String[] cols = {"ncol.where", "ncol.what", "ncol.in", "ncol.out", "ncol.state"};
-            // row x + 15 / 106 / 156 / 188 / 218 (see NetRow), rows start 1 px inside the list
-            double[] cx = {40, 131, 181, 213, 243}, cw = {88, 48, 30, 30, 53};
+            // #238: the same columns as NetRow (NetColumns), rows start 1 px inside the list
             for (int k = 0; k < cols.length; k++) {
                 int c = k;
-                label(page, cx[k], 56, cw[k], () -> tr(cols[c]), () -> Palette.BG.text(), c == 2 || c == 3 ? 2 : 0);
+                label(page, NetColumns.headerX(k), 56, NetColumns.w(k), () -> tr(cols[c]), () -> Palette.BG.text(), c == NetColumns.IN || c == NetColumns.OUT ? 2 : 0);
             }
             netRows = list(page, 24, 66, 273, 90, (parent, k) -> new NetRow(parent, k), () -> tr(loaded ? (hasChannel() ? "net.none" : "no_channel") : "loading"));
             para(page, 24, 158, 283, 1, () -> tr("net.foot"), ListColours::dim);
@@ -996,15 +995,15 @@ final class RiftScreen extends DaScreen {
                 Font font = r.font();
                 int text = m.get("mine").getAsBoolean() ? ListColours.value() : ListColours.text();
                 // only a 5-digit x and z together overflow the place column; then it is trimmed (the tooltip has it all)
-                drawTrim(r, font, whereShort(m), x + 15, y + 2, 88, text, 0);
-                drawFit(r, font, whatShort(m), x + 106, y + 2, 48, text, 0);
-                drawFit(r, font, m.has("in") ? NumberFormat.shortNum(m.get("in").getAsLong()) : "—", x + 156, y + 2, 30, ListColours.on(IN_C), 2);
-                drawFit(r, font, m.has("out") ? NumberFormat.shortNum(m.get("out").getAsLong()) : "—", x + 188, y + 2, 30, ListColours.on(OUT_C), 2);
+                drawTrim(r, font, whereShort(m), x + NetColumns.x(NetColumns.WHERE), y + 2, NetColumns.w(NetColumns.WHERE), text, 0);
+                drawFit(r, font, whatShort(m), x + NetColumns.x(NetColumns.WHAT), y + 2, NetColumns.w(NetColumns.WHAT), text, 0);
+                drawFit(r, font, m.has("in") ? NumberFormat.shortNum(m.get("in").getAsLong()) : "—", x + NetColumns.x(NetColumns.IN), y + 2, NetColumns.w(NetColumns.IN), ListColours.on(IN_C), 2);
+                drawFit(r, font, m.has("out") ? NumberFormat.shortNum(m.get("out").getAsLong()) : "—", x + NetColumns.x(NetColumns.OUT), y + 2, NetColumns.w(NetColumns.OUT), ListColours.on(OUT_C), 2);
                 boolean ld = m.get("ld").getAsBoolean(), on = m.get("on").getAsBoolean(), en = m.get("en").getAsBoolean();
                 // #210: the state word with its icon (#102), not only a colour
                 StatusState state = !en || !ld ? StatusState.WAITING : on ? StatusState.WORKING : StatusState.STOPPED;
                 String st = StatusBox.prefixed(!en ? str("state.off") : !ld ? str("state.unloaded") : on ? str("state.online") : str("state.offline"), state);
-                drawFit(r, font, st, x + 218, y + 2, 53, StatusBox.onList(state), 0);
+                drawFit(r, font, st, x + NetColumns.x(NetColumns.STATE), y + 2, NetColumns.w(NetColumns.STATE), StatusBox.onList(state), 0);
             }
         }
 
