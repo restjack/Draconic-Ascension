@@ -372,4 +372,63 @@ public final class FlatButton {
             r.texRect(hdSprite("close"), Math.round(xMin() + (xSize() - s) / 2.0), Math.round(yMin() + (ySize() - s) / 2.0), s, s, col);
         }
     }
+
+    // ------------------------------------------------------------------ #211: parts for the crystal screens
+
+    /**
+     * #211: a flat list or info box (style guide 1b "Lists"): the {@link ListColours} fill and edge, rounded. Place it;
+     * put rows or text on top.
+     */
+    public static GuiElement<?> box(@NotNull GuiElement<?> parent) {
+        return new Box(parent);
+    }
+
+    /** #211: a flat on / off switch as a button ({@link #switchBox}), on while the button's toggle state is on. */
+    public static GuiButton switchButton(@NotNull GuiElement<?> parent) {
+        GuiButton b = new GuiButton(parent);
+        Constraints.bind(new SwitchFace(b), b);
+        return b;
+    }
+
+    /**
+     * #211: a flat tick box drawn by hand ({@code s} px square): ticked is the picked blue with a white tick, unticked
+     * the light field box (dark in dark mode), never a black square. {@code usable} false: drawn faded.
+     */
+    public static void checkBox(GuiRender r, double x, double y, double s, boolean on, boolean hover, boolean usable) {
+        if (on) rounded(r, x, y, s, s, hover && usable ? ON_HOVER : ON, ON_EDGE);
+        else fieldBox(r, x, y, s, s, false, hover && usable);
+        if (on) {
+            // a tick: a short stroke down, a long one up, on a 9-step grid
+            double u = s / 9.0;
+            int[][] dots = {{2, 4}, {3, 5}, {4, 6}, {5, 5}, {6, 4}, {7, 3}};
+            for (int[] d : dots) r.rect(x + d[0] * u, y + d[1] * u, u, u, 0xFFFFFFFF);
+        }
+        if (!usable) r.rect(x, y, s, s, (panelFill() & 0x00FFFFFF) | 0x90000000);
+    }
+
+    private static final class Box extends GuiElement<Box> implements BackgroundRender {
+        Box(@NotNull GuiParent<?> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+            rounded(r, xMin(), yMin(), xSize(), ySize(), ListColours.bg(), ListColours.edge());
+        }
+    }
+
+    private static final class SwitchFace extends GuiElement<SwitchFace> implements BackgroundRender {
+        private final GuiButton b;
+
+        SwitchFace(@NotNull GuiParent<?> parent) {
+            super(parent);
+            this.b = (GuiButton) parent;
+        }
+
+        @Override
+        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+            switchBox(r, xMin() + Math.round((xSize() - SWITCH_W) / 2.0), yMin() + Math.round((ySize() - SWITCH_H) / 2.0), b.toggleState(),
+                    !b.isDisabled() && b.isMouseOver());
+        }
+    }
 }

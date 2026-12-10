@@ -18,6 +18,9 @@ import dev.restjack.draconicascension.ui.BoxPicker;
 import dev.restjack.draconicascension.ui.FilterEditor;
 import dev.restjack.draconicascension.ui.FilterList;
 import dev.restjack.draconicascension.ui.UiSounds;
+import dev.restjack.draconicascension.ui.FlatButton;
+import dev.restjack.draconicascension.ui.LocateButton;
+import dev.restjack.draconicascension.ui.SegmentStrip;
 import com.brandon3055.brandonscore.BCConfig;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
@@ -76,7 +79,8 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * toggles (green = on, dimmed with a red corner = off), a status box, and a framed scroll list of machines.
  * No menu: state comes from FieldNet as JSON. Every control changes the local copy at once and flashes a 2 s line in
  * the status box saying what changed; the server's reply then replaces the local copy.
- * 312 x 236, so it fits the smallest scaled screen (320 x 240) at any GUI scale. Icons are our own sprites
+ * 312 x 236, so it fits the smallest scaled screen (320 x 240) at any GUI scale. Flat look (#211, STYLE-GUIDE 1b): flat side
+ * column and windows, a word strip for the list mode, a soft status box, a flat list with 19 px rows and tick boxes. Icons are our own sprites
  * (tools/make_field_icons.py -> textures/gui/field_crystal/), drawn from our BC GUI atlas (FieldCrystalClient.TEX).
  */
 final class FieldCrystalScreen extends DaScreen {
@@ -126,7 +130,9 @@ final class FieldCrystalScreen extends DaScreen {
         private static final String P = "screen.draconicascension.field_crystal.";
         private static final String K = "screen.draconicascension.field_crystal.";
         /** #86: 298 wide (was 312) so the side tab still fits 320. */
-        private static final int W = 298, H = 236, ROW = 11;
+        private static final int W = 298, H = 236, ROW = 19;
+        /** #211: the list frame's top; it holds a whole number of rows (#206-style: no half row at the bottom). */
+        private static final int LIST_TOP = 114, LIST_ROWS = 6;
         /**
          * Row columns (row is W - 23 = 289 wide). From the left: tick box 0..12, locate eye 13..23, name from NAME_X.
          * From the right edge (left edge of each column): storage STO_X (STO_W wide), max box MAX_X (MAX_W wide),
@@ -136,7 +142,7 @@ final class FieldCrystalScreen extends DaScreen {
         private static final String[] MODE_KEYS = {"all", "allow", "deny"};
         private static final String[] SORT_KEYS = {"near", "empty"};
         /** Row accents (dark-theme values; text on the list goes through {@code ListColours.on}, #177). */
-        private static final int MARK = 0xFFFFD77A, VALUE = 0xFF7FE8DE, FULL = 0xFF55E055, BAR_BG = 0xFF333333, LOCATE_ON = 0xFF6A2FA8;
+        private static final int MARK = 0xFFFFD77A, VALUE = 0xFF7FE8DE, FULL = 0xFF55E055, LOCATE_ON = 0xFF6A2FA8;
         /** 0 = nearest first (the server's order), 1 = emptiest first. Remembered for the session, not saved. */
         private static int sort;
 
@@ -187,8 +193,14 @@ final class FieldCrystalScreen extends DaScreen {
             // #86 / #100: title only in the header; Redstone, Settings and Info in the side column
             SidePanel settings = SidePanel.create("settings"), info = SidePanel.create("info");
             SidePanel.pair(settings, info);
-            SideButtons side = SideButtons.of(TOOLKIT, root, W, 16);
+            settings.flat(true);
+            info.flat(true);
+            SideButtons side = SideButtons.of(TOOLKIT, root, W, 16).flat(true);
             side.button(() -> FieldCrystalClient.TEX.get(redMode().sprite()), this::redTip, () -> cycleRedstone(1), () -> cycleRedstone(-1));
+            // #211 audit: Locate in the side column (the crystal and every machine it powers), not in the mode row
+            side.toggle(() -> FieldCrystalClient.TEX.get(LocateButton.ICON), () -> LocateButton.isOn(pos),
+                    () -> LocateButton.tooltip(LocateButton.isOn(pos), TOOLKIT.translate("locate.machines", poweredRows().size()).withStyle(ChatFormatting.LIGHT_PURPLE)),
+                    this::locateAll);
             side.settings(settings::isOpen, settings::toggle);
             side.info(info::isOpen, info::toggle);
 
@@ -201,7 +213,7 @@ final class FieldCrystalScreen extends DaScreen {
             BoxArea.build(TOOLKIT, root, 24, 16, new AreaHost(), null);
 
             // Tier limits
-            GuiRectangle tierBox = TOOLKIT.shadedBorder(root).fill(Palette.Slot::fill)
+            GuiElement<?> tierBox = FlatButton.box(root) // #211: the flat box
                     .setTooltip(() -> List.of(TOOLKIT.translate("tier"), TOOLKIT.translate("tier.info").withStyle(ChatFormatting.GRAY)));
             place(tierBox, root, W - 73, 16, 68, 36);
             List<Supplier<Component>> lines = List.of(
@@ -209,25 +221,32 @@ final class FieldCrystalScreen extends DaScreen {
                     () -> TOOLKIT.translate("at_once", FieldLogic.machineMax(tier())),
                     () -> TOOLKIT.translate("links", s.get("links").getAsInt(), FieldLogic.links(tier())));
             for (int i = 0; i < lines.size(); i++) {
-                place(new GuiText(tierBox, lines.get(i)).setTextColour(Palette.Slot::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
-                        tierBox, 3, 3 + i * 11, 62, 9);
+                place(new GuiText(tierBox, lines.get(i)).setTextColour(ListColours::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
+                        tierBox, 4, 3 + i * 11, 61, 9);
             }
 
-            // Toggle row: All, Allow, Deny | sort (#86: area and arcs moved to Settings, redstone to the side column)
+            // Mode row (#211): the list mode as one word strip (All | Allow | Deny), then the sort as a worded button
+            // (#86: area and arcs moved to Settings, redstone and Locate to the side column)
+            List<Supplier<Component>> modeWords = new ArrayList<>();
             for (int i = 0; i < 3; i++) {
                 int mode = i;
-                GuiButton b = toggle(root, "mode_" + MODE_KEYS[mode], () -> setMode(mode), () -> s.get("mode").getAsInt() == mode, null);
-                place(b.setTooltip(() -> modeTip(mode)), root, 24 + i * 18, 56, 16, 16);
+                modeWords.add(() -> TOOLKIT.translate("mode." + mode));
             }
-            place(cycleButton(root, () -> "sort_" + SORT_KEYS[sort], this::cycleSort, this::cycleSort, this::sortTip), root, 82, 56, 16, 16);
+            int stripW = SegmentStrip.width(dev.restjack.draconicascension.ui.UiFont.current(), modeWords) + 6;
+            place(new SegmentStrip(root, modeWords, () -> s.get("mode").getAsInt(), this::setMode, this::modeTip), root, 24, 57, stripW, 14);
+            int sortW = Math.max(dev.restjack.draconicascension.ui.UiFont.current().width(TOOLKIT.translate("sort.near.short")),
+                    dev.restjack.draconicascension.ui.UiFont.current().width(TOOLKIT.translate("sort.empty.short"))) + 20;
+            GuiButton sortB = FlatButton.create(root, () -> TOOLKIT.translate(sort == 0 ? "sort.near.short" : "sort.empty.short"), FlatButton.ARROW_DOWN)
+                    .setTooltip(this::sortTip).onPress(this::cycleSort, GuiButton.LEFT_CLICK).onPress(this::cycleSort, GuiButton.RIGHT_CLICK);
+            place(sortB, root, 24 + stripW + 6, 57, sortW, 14);
 
             // Max per machine (the default every machine without its own max gets)
             Supplier<List<Component>> defTip = () -> List.of(TOOLKIT.translate("default_max"),
                     TOOLKIT.translate("default_max.info", NumberFormat.shortNum(FieldLogic.perMachineMax(tier()))).withStyle(ChatFormatting.GRAY));
             place(new GuiText(root, TOOLKIT.translate("default_max.tiny")).setTextColour(Palette.BG::text).setShadow(false)
                     .setAlignment(Align.RIGHT).setTrim(true).setTooltip(defTip), root, 182, 60, 31, 9);
-            var def = TOOLKIT.createTextField(root);
-            place(def.container(), root, 216, 58, 46, 12);
+            var def = FlatButton.field(TOOLKIT, root, null); // #211: the flat text field
+            place(def.container(), root, 216, 57, 46, 14);
             def.container().setTooltip(defTip);
             defField = def.field().setMaxLength(7).setFilter(v -> v.matches("\\d*")).setOnEditComplete(this::applyDefault);
             defField.setTextState(TextState.create(() -> defText, v -> defText = v));
@@ -235,25 +254,23 @@ final class FieldCrystalScreen extends DaScreen {
             place(new GuiText(root, TOOLKIT.translate("unit")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT),
                     root, 265, 60, 24, 9);
 
-            // Status box (the Conductor's): flash or summary, then the settings words
-            GuiRectangle status = new GuiRectangle(root)
-                    .shadedRect(Palette.SubItem::accentLight, Palette.SubItem::accentDark, Palette.SubItem::fill);
+            // Status box (#211: the soft panel, tinted by the state): the state (or a click's message), then the counts
+            StatusLines status = new StatusLines(root);
             place(status, root, 24, 76, W - 29, 24);
-            place(new StatusLines(status), status, 3, 3, W - 35, 19);
 
             // Machine list: column header, dark frame (like the Conductor's live view), scroll bar right of it
-            GuiRectangle frame = new GuiRectangle(root).rectangle(ListColours::bg, ListColours::edge);
-            frame.constrain(LEFT, relative(root.get(LEFT), 5)).constrain(RIGHT, relative(root.get(RIGHT), -16))
-                    .constrain(TOP, relative(root.get(TOP), 113)).constrain(BOTTOM, relative(root.get(BOTTOM), -5));
+            GuiElement<?> frame = FlatButton.box(root); // #211: the flat list box, a whole number of rows tall
+            place(frame, root, 5, LIST_TOP, W - 21, LIST_ROWS * ROW + 2);
             int rowLeft = 6, rowRight = W - 17; // frame edges minus its border
+            // the column heads; the sorted column has a small arrow (#211 audit)
             place(new GuiText(root, this::head).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
-                    .setTooltip(this::headTip), root, rowLeft + NAME_X, 103, rowRight - STO_X - 4 - (rowLeft + NAME_X), 9);
-            place(new GuiText(root, TOOLKIT.translate("head.stored")).setTextColour(Palette.BG::text).setShadow(false)
-                    .setAlignment(Align.LEFT).setTooltip(() -> List.of(TOOLKIT.translate("tip.storage"))), root, rowRight - STO_X, 103, STO_W, 9);
+                    .setTooltip(this::headTip), root, rowLeft + NAME_X, 104, rowRight - STO_X - 4 - (rowLeft + NAME_X), 9);
+            place(new GuiText(root, () -> sort == 1 ? TOOLKIT.translate("head.stored").append(" ▲") : TOOLKIT.translate("head.stored")).setTextColour(Palette.BG::text).setShadow(false)
+                    .setAlignment(Align.LEFT).setTooltip(() -> List.of(TOOLKIT.translate("tip.storage"))), root, rowRight - STO_X, 104, STO_W, 9);
             place(new GuiText(root, TOOLKIT.translate("head.max")).setTextColour(Palette.BG::text).setShadow(false)
-                    .setAlignment(Align.LEFT).setTooltip(() -> List.of(TOOLKIT.translate("tip.cap"))), root, rowRight - MAX_X, 103, MAX_W, 9);
+                    .setAlignment(Align.LEFT).setTooltip(() -> List.of(TOOLKIT.translate("tip.cap"))), root, rowRight - MAX_X, 104, MAX_W, 9);
             place(new GuiText(root, TOOLKIT.translate("head.last")).setTextColour(Palette.BG::text).setShadow(false)
-                    .setAlignment(Align.RIGHT).setTooltip(() -> List.of(TOOLKIT.translate("tip.last"))), root, rowRight - 3 - LAST_W, 103, LAST_W, 9);
+                    .setAlignment(Align.RIGHT).setTooltip(() -> List.of(TOOLKIT.translate("tip.last"))), root, rowRight - 3 - LAST_W, 104, LAST_W, 9);
 
             list = new GuiList<Long>(frame).setDisplayBuilder((parent, key) -> new MachineRow(parent, key)).setItemSpacing(0);
             Constraints.bind(list, frame, 1);
@@ -261,21 +278,21 @@ final class FieldCrystalScreen extends DaScreen {
                     .setEnabled(() -> loaded && rows.isEmpty())
                     .constrain(LEFT, match(frame.get(LEFT))).constrain(RIGHT, match(frame.get(RIGHT)))
                     .constrain(TOP, relative(frame.get(TOP), 6)).constrain(HEIGHT, literal(9));
-            var scroll = TOOLKIT.vanillaScrollBar(root, Axis.Y);
+            var scroll = FlatButton.scrollBar(root, Axis.Y); // #211: the flat bar
             scroll.container().constrain(TOP, match(frame.get(TOP))).constrain(BOTTOM, match(frame.get(BOTTOM)))
-                    .constrain(LEFT, relative(frame.get(RIGHT), 1)).constrain(WIDTH, literal(10));
+                    .constrain(LEFT, relative(frame.get(RIGHT), 1)).constrain(WIDTH, literal(6));
             scroll.slider().setSliderState(list.scrollState()).setScrollableElement(list);
 
             // last: the Settings and Info windows lie over everything
-            GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 12 + 3 * SidePanel.ROW + 4, this::say);
-            SidePanel.heading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
-            SidePanel.themeRow(TOOLKIT, sb, 0, 12, this::say);
-            SidePanel.toggleRow(TOOLKIT, sb, 0, 12 + SidePanel.ROW, icon(() -> "arcs"), () -> flag("arcs"), () -> toggle("arcs"),
+            GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 13 + 3 * SidePanel.ROW + 4, this::say);
+            SidePanel.flatHeading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
+            SidePanel.flatThemeRow(sb, 0, 13, this::say);
+            SidePanel.flatToggleRow(sb, 0, 13 + SidePanel.ROW, () -> flag("arcs"), () -> toggle("arcs"),
                     TOOLKIT.translate("toggle.arcs"), () -> List.of(TOOLKIT.translate("toggle.arcs"), onOff(flag("arcs")), TOOLKIT.translate("toggle.arcs.info").withStyle(ChatFormatting.GRAY)));
-            SidePanel.toggleRow(TOOLKIT, sb, 0, 12 + 2 * SidePanel.ROW, UiIcons.Client.getter(UiIcons.AREA), () -> flag("area"), () -> toggle("area"),
+            SidePanel.flatToggleRow(sb, 0, 13 + 2 * SidePanel.ROW, () -> flag("area"), () -> toggle("area"),
                     TOOLKIT.translate("toggle.area"), () -> List.of(TOOLKIT.translate("toggle.area"), onOff(flag("area")), TOOLKIT.translate("toggle.area.info").withStyle(ChatFormatting.GRAY)));
-            GuiElement<?> ib = info.attach(TOOLKIT, root, 240, 170, this::say);
-            SidePanel.text(ib, 0, 0, 232, 152, () -> infoTip().subList(1, infoTip().size()), () -> Palette.BG.text());
+            // #204: the Info window grows to its text in both fonts (the pixel font cut the last paragraph)
+            info.info(TOOLKIT, root, 240, 152, () -> infoTip().subList(1, infoTip().size()), () -> Palette.BG.text(), this::say);
 
             gui.onTick(this::tick);
             send("get");
@@ -351,11 +368,12 @@ final class FieldCrystalScreen extends DaScreen {
 
         private List<Component> infoTip() {
             int t = tier();
+            // #209: the accent lines through ListColours.on, so they read on the light theme's window too
             return List.of(title(),
-                    Component.translatable("tooltip.draconicascension.field_crystal.what").withStyle(ChatFormatting.AQUA),
+                    Component.translatable("tooltip.draconicascension.field_crystal.what").withStyle(st -> st.withColor(ListColours.on(0xFF55FFFF) & 0xFFFFFF)),
                     Component.translatable("tooltip.draconicascension.field_crystal.how").withStyle(ChatFormatting.GRAY),
                     Component.translatable("tooltip.draconicascension.field_crystal.stats", NumberFormat.shortNum(FieldLogic.perMachineMax(t)),
-                            FieldLogic.machineMax(t), 2 * FieldLogic.radiusMax(t) + 1, FieldLogic.links(t)).withStyle(ChatFormatting.GOLD),
+                            FieldLogic.machineMax(t), 2 * FieldLogic.radiusMax(t) + 1, FieldLogic.links(t)).withStyle(st -> st.withColor(ListColours.on(0xFFFFAA00) & 0xFFFFFF)),
                     TOOLKIT.translate("info.list").withStyle(ChatFormatting.GRAY),
                     TOOLKIT.translate("info.max").withStyle(ChatFormatting.GRAY),
                     TOOLKIT.translate("info.locate").withStyle(ChatFormatting.GRAY),
@@ -373,14 +391,32 @@ final class FieldCrystalScreen extends DaScreen {
                     s.get("found").getAsInt(), s.get("powered").getAsInt(), FieldLogic.machineMax(tier())));
         }
 
-        /** "Area  Arcs  RS: Ignore  List: All": Area/Arcs green when on, red when off; the two modes highlighted. */
-        private Component settingsLine() {
-            ChatFormatting value = GadgetView.value();
-            return Component.empty()
-                    .append(StatusBox.word(TOOLKIT.translate("summary.area"), StatusState.on(flag("area")))).append("  ")
-                    .append(StatusBox.word(TOOLKIT.translate("summary.arcs"), StatusState.on(flag("arcs")))).append("  ")
-                    .append(Component.translatable(RedstoneControl.LINE, RedstoneButton.word(redMode()).withStyle(value))).append("  ")
-                    .append(TOOLKIT.translate("summary.list", FilterEditor.modeName(FilterList.Mode.of(s.get("mode").getAsInt())).withStyle(value)));
+        /**
+         * #211 (#196 audit: state first, counts second): "Links 1 / 2 · Entries: 3 / 1024" (the ticks only in an Allow or
+         * Deny list). The switches are on the screen and in Settings, so line 2 no longer repeats them.
+         */
+        private Component countsLine() {
+            MutableComponent c = TOOLKIT.translate("links", s.get("links").getAsInt(), FieldLogic.links(tier()));
+            if (s.get("mode").getAsInt() != FieldLogic.MODE_ALL) c.append(" · ").append(tickCount());
+            return c;
+        }
+
+        /** The listed machines this crystal powers now (the side Locate lights them with the crystal). */
+        private List<BlockPos> poweredRows() {
+            List<BlockPos> out = new ArrayList<>();
+            for (JsonObject row : rows.values()) {
+                if (!row.get("on").getAsBoolean()) continue;
+                JsonArray p = row.getAsJsonArray("p");
+                out.add(new BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt()));
+            }
+            return out;
+        }
+
+        /** Side Locate (#211, shared Locate #91): the crystal (30 s, waypoint in chat) and, with the same look, each machine it powers. */
+        private void locateAll() {
+            say(LocateButton.click(pos, pos, title()));
+            boolean nowOn = LocateButton.isOn(pos);
+            for (BlockPos p : poweredRows()) LocateButton.also(pos, p, nowOn);
         }
 
         private int hidden() {
@@ -698,18 +734,29 @@ final class FieldCrystalScreen extends DaScreen {
             return List.of(l.get(0), Component.literal(fit(font, rest, width)).withStyle(c.getStyle()).getVisualOrderText());
         }
 
-        /** Status box: status line + settings line; a flash too long for one line takes both lines for its 2 s instead of being cut. */
+        /**
+         * Status box (#211: the soft panel tinted by the state's colour): status line + counts line; a flash too long for
+         * one line takes both lines for its 2 s instead of being cut. #209: a coloured line (Locate's green) goes through
+         * {@code ListColours.on}, so it reads on the light theme's box.
+         */
         private final class StatusLines extends GuiElement<StatusLines> implements BackgroundRender {
             StatusLines(@NotNull GuiParent<?> parent) {
                 super(parent);
+                setTooltip(() -> List.of(Component.translatable("screen.draconicascension.gadget.status"), statusLine(), countsLine(),
+                        Component.translatable("screen.draconicascension.gadget.status.info").withStyle(ChatFormatting.GRAY)));
             }
 
             @Override
             public void renderBackground(GuiRender render, double mouseX, double mouseY, float partialTicks) {
+                Component top = statusLine();
+                var col = top.getStyle().getColor();
+                StatusBox.soft(render, xMin(), yMin(), xSize(), ySize(), col == null ? -1 : col.getValue());
+                if (col != null) top = top.copy().withStyle(st -> st.withColor(ListColours.on(0xFF000000 | col.getValue()) & 0xFFFFFF));
                 Font font = render.font();
-                List<FormattedCharSequence> lines = new ArrayList<>(twoLines(font, statusLine(), (int) xSize()));
-                if (lines.size() < 2) lines.add(settingsLine().getVisualOrderText());
-                for (int i = 0; i < lines.size(); i++) render.drawString(lines.get(i), xMin(), yMin() + i * 10, Palette.SubItem.text(), false);
+                int w = (int) xSize() - 9;
+                List<FormattedCharSequence> lines = new ArrayList<>(twoLines(font, top, w));
+                if (lines.size() < 2) lines.addAll(twoLines(font, countsLine(), w).subList(0, 1));
+                for (int i = 0; i < lines.size(); i++) render.drawString(lines.get(i), xMin() + 6, yMin() + 3 + i * 10, Palette.SubItem.text(), false);
             }
         }
 
@@ -728,10 +775,10 @@ final class FieldCrystalScreen extends DaScreen {
                 super(parent);
                 this.key = key;
                 constrain(HEIGHT, literal(ROW));
-                field = new GuiTextField(this).setTextColor(0xFFFFFFFF).setShadow(false).setMaxLength(7)
+                field = new GuiTextField(this).setTextColor(() -> FlatButton.text(true)).setShadow(false).setMaxLength(7)
                         .setFilter(v -> v.matches("\\d*")).setEnterPressed(View.this::applyRowEdit);
                 field.setEnabled(() -> rowEdit == key);
-                field.constrain(LEFT, relative(get(RIGHT), -(MAX_X - 3))).constrain(TOP, relative(get(TOP), 2))
+                field.constrain(LEFT, relative(get(RIGHT), -(MAX_X - 3))).constrain(TOP, relative(get(TOP), 6))
                         .constrain(WIDTH, literal(MAX_W - 5)).constrain(HEIGHT, literal(8));
                 setTooltip(this::tip);
                 setTooltipDelay(5);
@@ -805,6 +852,11 @@ final class FieldCrystalScreen extends DaScreen {
                 };
             }
 
+            /**
+             * #211: a 19 px row in the flat look: a flat tick box, the locate eye, the name on one or two lines (#207: it
+             * wraps instead of "..."), storage with a thin bar, the max cell (its own max in gold, else the default
+             * dimmed: no grey "default" box), the last second.
+             */
             @Override
             public void renderBackground(GuiRender render, double mouseX, double mouseY, float partialTicks) {
                 mx = mouseX;
@@ -815,45 +867,45 @@ final class FieldCrystalScreen extends DaScreen {
                 int c = row.get("c").getAsInt(), zone = zone(mouseX);
                 long st = stored(row), sm = capacity(row);
                 boolean full = FieldLogic.full(st, sm);
-                double x = xMin(), y = yMin(), right = xMax();
+                double x = xMin(), y = yMin(), right = xMax(), mid = y + (ROW - 8) / 2.0;
                 if (hover) render.rect(x, y, xSize(), ySize(), ListColours.hover());
+                if (y > list.yMin() + 1) render.rect(x + 1, y, xSize() - 2, 1, (ListColours.edge() & 0xFFFFFF) | 0x50000000); // a faint divider
 
-                // tick box, dimmed in All mode where ticks do nothing
-                render.borderRect(x + 2, y + 1, 9, 9, 1, tk ? 0xFF40C040 : 0xFF2A2A2A,
-                        hover && zone == 0 ? 0xFFFFFFFF : tk ? 0xFF2E8C2E : 0xFF6A6A6A);
-                if (tk) render.drawString("✓", x + 3, y + 2, 0xFFFFFFFF, false);
-                if (s.get("mode").getAsInt() == FieldLogic.MODE_ALL) render.rect(x + 2, y + 1, 9, 9, 0x80000000);
+                // tick box, greyed in All mode where ticks do nothing
+                FlatButton.checkBox(render, x + 2, y + (ROW - 9) / 2.0, 9, tk, hover && zone == 0, s.get("mode").getAsInt() != FieldLogic.MODE_ALL);
 
                 // locate eye: purple while highlighting (like the Core Monitor's button), dim otherwise
-                if (lit) render.rect(x + 13, y + 1, 10, 9, LOCATE_ON);
-                else if (hover && zone == 4) render.rect(x + 13, y + 1, 10, 9, 0x40FFFFFF);
-                render.texRect(UiIcons.Client.material(UiIcons.LOCATE_SMALL), x + 14, y + 1, 8, 8, lit || (hover && zone == 4) ? 0xFFFFFFFF : 0xFF8A8A8A);
+                if (lit) FlatButton.rounded(render, x + 13, y + (ROW - 11) / 2.0, 11, 11, LOCATE_ON, 0);
+                else if (hover && zone == 4) FlatButton.rounded(render, x + 13, y + (ROW - 11) / 2.0, 11, 11, ListColours.hover(), 0);
+                render.texRect(UiIcons.Client.material(UiIcons.LOCATE_SMALL), x + 14.5, mid, 8, 8, lit ? 0xFFFFFFFF : ListColours.on(hover && zone == 4 ? 0xFFD0D0D0 : 0xFF8A8A8A));
 
-                // name (full name + position are in the tooltip)
+                // name (full name + position are in the tooltip): one line, or two when it needs them
                 int nameW = (int) (right - STO_X - 4 - (x + NAME_X));
-                render.drawString(fit(font, I18n.get(row.get("k").getAsString()), nameW), x + NAME_X, y + 2,
-                        ListColours.on(lit ? VALUE : tk ? MARK : on ? ListColours.text() : ListColours.dim()), false);
+                int nameCol = ListColours.on(lit ? VALUE : tk ? MARK : on ? ListColours.DARK_TEXT : ListColours.DARK_DIM);
+                List<FormattedCharSequence> name = twoLines(font, Component.translatable(row.get("k").getAsString()), nameW);
+                double ny = name.size() > 1 ? y + 1 : mid;
+                for (int k = 0; k < name.size(); k++) render.drawString(name.get(k), x + NAME_X, ny + k * 9, nameCol, false);
 
                 // machine storage: text, thin fill bar under it
                 double sx = right - STO_X;
-                render.drawString(fit(font, FieldLogic.storage(st, sm), STO_W), sx, y + 1, ListColours.on(full ? FULL : ListColours.text()), false);
+                render.drawString(fit(font, FieldLogic.storage(st, sm), STO_W), sx, mid - 2, ListColours.on(full ? FULL : ListColours.DARK_TEXT), false);
                 if (sm > 0) {
-                    render.rect(sx, y + 9, STO_W, 1, BAR_BG);
-                    render.rect(sx, y + 9, Math.max(1, STO_W * FieldLogic.fill(st, sm)), 1, full ? FULL : VALUE);
+                    FlatButton.rounded(render, sx, mid + 8, STO_W, 3, (ListColours.edge() & 0xFFFFFF) | 0x80000000, 0);
+                    render.rect(sx + 1, mid + 9, Math.max(1, (STO_W - 2) * FieldLogic.fill(st, sm)), 1, ListColours.on(full ? FULL : VALUE));
                 }
 
-                // per-machine max: gold edge + text = its own max, grey = uses the default
+                // per-machine max: a flat field cell; its own max in gold, else the default it uses, dimmed
                 double bx = right - MAX_X;
-                render.borderRect(bx, y + 1, MAX_W, 9, 1, 0xFF222222,
-                        rowEdit == key || (hover && zone == 2) ? 0xFFFFFFFF : c >= 0 ? 0xFFE0A640 : 0xFF555555);
-                if (rowEdit != key) {
-                    String capText = c >= 0 ? NumberFormat.shortNum(c) : I18n.get(K + "default");
-                    render.drawString(fit(font, capText, MAX_W - 4), bx + 3, y + 2, c >= 0 ? MARK : ListColours.DARK_DIM, false); // on the dark cap box in both themes
+                boolean editing = rowEdit == key;
+                if (editing || (hover && zone == 2) || c >= 0) FlatButton.fieldBox(render, bx, y + (ROW - 13) / 2.0, MAX_W, 13, editing, hover && zone == 2);
+                if (!editing) {
+                    String capText = NumberFormat.shortNum(c >= 0 ? c : s.get("def").getAsInt());
+                    render.drawString(fit(font, capText, MAX_W - 6), bx + 3, mid, c >= 0 ? ListColours.on(0xFFE0A640) : ListColours.dim(), false);
                 }
 
                 // last second; a full machine says so instead of "off" / 0
                 String last = full ? I18n.get(K + "full") : on ? NumberFormat.shortNum(row.get("s").getAsLong()) : I18n.get(K + "off_short");
-                render.drawString(last, right - 3 - font.width(last), y + 2, ListColours.on(full ? FULL : on ? VALUE : ListColours.dim()), false);
+                render.drawString(last, right - 3 - font.width(last), mid, ListColours.on(full ? FULL : on ? VALUE : ListColours.DARK_DIM), false);
             }
         }
     }

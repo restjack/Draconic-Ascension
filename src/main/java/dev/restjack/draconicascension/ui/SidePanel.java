@@ -100,6 +100,14 @@ public final class SidePanel {
      * body (4 px inside, under the title) for the content. Call last in the build, so the window lies over everything.
      */
     public GuiElement<?> attach(GuiToolkit tk, GuiElement<?> root, int w, int h, Consumer<Component> say) {
+        return attach(tk, root, w, () -> h, say);
+    }
+
+    /**
+     * #204: as {@link #attach(GuiToolkit, GuiElement, int, int, Consumer)}, but the window's height is asked for every
+     * frame, so an Info window can grow to its text ({@link #info}).
+     */
+    public GuiElement<?> attach(GuiToolkit tk, GuiElement<?> root, int w, IntSupplier h, Consumer<Component> say) {
         this.say = say;
         if (exportOpen != null && nameKey.equals(P + exportOpen)) {
             open = true;
@@ -114,8 +122,8 @@ public final class SidePanel {
         win.setOpaque(true);
         win.setEnabled(() -> open);
         win.constrain(LEFT, dynamic(() -> root.xMin() + Math.round((root.xSize() - w) / 2)))
-                .constrain(TOP, dynamic(() -> root.yMin() + Math.round((root.ySize() - h) / 2)))
-                .constrain(WIDTH, literal(w)).constrain(HEIGHT, literal(h));
+                .constrain(TOP, dynamic(() -> root.yMin() + Math.round((root.ySize() - h.getAsInt()) / 2)))
+                .constrain(WIDTH, literal(w)).constrain(HEIGHT, dynamic(() -> (double) h.getAsInt()));
         new GuiText(win, () -> Component.translatable(nameKey)).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT)
                 .constrain(LEFT, relative(win.get(LEFT), 5)).constrain(TOP, relative(win.get(TOP), 4))
                 .constrain(WIDTH, literal(w - 24)).constrain(HEIGHT, literal(9));
@@ -180,6 +188,48 @@ public final class SidePanel {
         place(b, body, x, y, 16, 16);
         UiIcons.Client.toggleLook(b, on, () -> Constraints.bind(new GuiTexture(b, icon), b));
         label(body, x + 20, y + 4, name);
+        return b;
+    }
+
+    /**
+     * #204: the Info window sized to its text in the screen's font (both fonts: it is measured every frame), never cut:
+     * at least {@code minH} px of text room, at most what the screen's height leaves. Call last in the build, like
+     * {@link #attach}; {@code w} is the window's width, the text gets {@code w - 8}.
+     */
+    public GuiElement<?> info(GuiToolkit tk, GuiElement<?> root, int w, int minH, Supplier<List<Component>> lines, IntSupplier colour,
+                              Consumer<Component> say) {
+        GuiElement<?> body = attach(tk, root, w, () -> TITLE + 4 + fitHeight(lines.get(), w - 8, minH), say);
+        Lines text = new Lines(body, lines, colour);
+        Constraints.bind(text, body);
+        return body;
+    }
+
+    /** #204: the text room an Info window needs for {@code lines} at {@code w} px, from {@code minH} up to what the screen leaves. */
+    public static int fitHeight(List<Component> lines, int w, int minH) {
+        int need = textHeight(UiFont.current(), lines, w);
+        int screen = net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScaledHeight();
+        return Math.max(minH, Math.min(need, screen - TITLE - 12));
+    }
+
+    /** #204: the height {@link #text} takes for {@code lines} at {@code w} px in {@code font}: 10 px a line, the gaps between paragraphs. */
+    public static int textHeight(net.minecraft.client.gui.Font font, List<Component> lines, int w) {
+        int y = 0, gap = 0;
+        for (Component c : lines) {
+            y += gap + 10 * Math.max(1, font.split(c, w).size());
+            gap = c.getStyle().isBold() ? 1 : 3;
+        }
+        return y;
+    }
+
+    /**
+     * #211: a switch row for flat Settings windows: the flat on / off switch and its name (the flat look's
+     * {@link #toggleRow}). {@code tip}: the switch's tooltip.
+     */
+    public static GuiButton flatToggleRow(GuiElement<?> body, double x, double y, Supplier<Boolean> on, Runnable click, Component name,
+                                          Supplier<List<Component>> tip) {
+        GuiButton b = FlatButton.switchButton(body).onPress(click).setToggleMode(on).setTooltip(tip);
+        place(b, body, x, y + 3, FlatButton.SWITCH_W, FlatButton.SWITCH_H);
+        label(body, x + FlatButton.SWITCH_W + 4, y + 4, name);
         return b;
     }
 

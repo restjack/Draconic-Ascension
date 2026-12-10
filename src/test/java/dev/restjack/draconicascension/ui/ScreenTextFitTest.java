@@ -97,7 +97,12 @@ class ScreenTextFitTest {
             new Spot("screen.draconicascension.weave.filter.hint", 118, "Weave filter hint"),
             new Spot("screen.draconicascension.weave.speed.note1", 212, "Weave Speed note"),
             new Spot("ui.draconicascension.sides.scene.hint", 104, "3D view hint (Weave)"),
-            new Spot("ui.draconicascension.sides.scene.hint2", 104, "3D view hint, second line (Weave)"));
+            new Spot("ui.draconicascension.sides.scene.hint2", 104, "3D view hint, second line (Weave)"),
+            // Crystal Network Monitor (#211): the number columns' heads
+            new Spot("screen.draconicascension.crystal_catalyst.head.charge", 44, "Network Monitor Charge head"),
+            new Spot("screen.draconicascension.crystal_catalyst.head.in", 46, "Network Monitor In head"),
+            new Spot("screen.draconicascension.crystal_catalyst.head.out", 50, "Network Monitor Out head"),
+            new Spot("screen.draconicascension.crystal_catalyst.head.gets", 50, "Network Monitor Gets head"));
 
     @Test
     void fixedWidthTextsFitInBothLooks() {

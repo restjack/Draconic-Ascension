@@ -47,6 +47,24 @@ public final class WardShots {
             list.add(new Shot("ward_crystal_" + TABS[t], make, s -> page(s, tab)));
         }
         for (String w : new String[]{"settings", "info"}) list.add(new Shot("ward_crystal_" + w, SidePanel.exportOpen(w, make), s -> page(s, 5)));
+        // #211: the other states of the flat screen: allow list, the Load tool picked, low power, a long click message
+        list.add(new Shot("ward_crystal_spawns_allow", make, s -> {
+            page(s, 1);
+            state(s).addProperty("list", WardLogic.LIST_ALLOW);
+        }));
+        list.add(new Shot("ward_crystal_map_load", make, s -> {
+            page(s, 0);
+            ScreenExport.setField(null, VIEW, "tool", 1);
+        }));
+        list.add(new Shot("ward_crystal_low", make, s -> {
+            page(s, 4);
+            state(s).addProperty("st", WardLogic.LOW);
+        }));
+        list.add(new Shot("ward_crystal_flash", make, s -> {
+            page(s, 2);
+            flash(s, Component.translatable(K + "msg.painted", Component.translatable(K + "w.warded"), 3, "s", 40, 100, 2, 6, "195.4k")
+                    .withColor(com.brandon3055.brandonscore.BCConfig.darkMode ? 0x55E055 : 0x0F6A14));
+        }));
         return list;
     }
 
@@ -67,9 +85,20 @@ public final class WardShots {
         Object view = ScreenExport.getField(s, WardScreen.class, "view");
         // map: the hover box describes a warded chunk next to the crystal, as if the mouse were on it
         ScreenExport.setField(view, VIEW, "hover", tab == 0 ? WardLogic.key(2, 1) : Long.MIN_VALUE);
-        // the page button's own status line ("Page: Map")
-        ScreenExport.setField(view, VIEW, "flash", Component.translatable(K + "msg.page", Component.translatable(K + "tab." + TABS[tab]))
-                .withColor((com.brandon3055.brandonscore.BCConfig.darkMode ? 0x55E055 : 0x0F6A14))); // as the screen's "good" (#111)
+        // #211: a tab click puts no page name in the status box: line 1 shows the state
+        ScreenExport.setField(view, VIEW, "flash", null);
+        ScreenExport.setField(view, VIEW, "flashUntil", 0L);
+    }
+
+    /** The view's state object, to change one key after {@link #page} (list mode, run state). */
+    private static com.google.gson.JsonObject state(Screen screen) {
+        return (com.google.gson.JsonObject) ScreenExport.getField(ScreenExport.getField(screen, WardScreen.class, "view"), VIEW, "s");
+    }
+
+    /** A click's message in the status box (a long one takes both lines). */
+    private static void flash(Screen screen, Component c) {
+        Object view = ScreenExport.getField(screen, WardScreen.class, "view");
+        ScreenExport.setField(view, VIEW, "flash", c);
         ScreenExport.setField(view, VIEW, "flashUntil", System.currentTimeMillis() + 60_000);
     }
 
