@@ -20,7 +20,8 @@ import java.util.List;
  * #81: Weave designs on the Crystal Binder. Copy from one I/O (Settings button) and Paste on another: sides with every
  * setting, a thread where the same block sits at the same offset, a thread left out where it doesn't, colour names on
  * unnamed colours. "Keep my colours": a colour the target had picked stays. Tap to Tap goes front to front and the
- * thread turns with it.
+ * thread turns with it. #319: an I/O design turns by the player's facing at copy and paste; an old design without one
+ * pastes to the same world sides.
  */
 public final class WeaveDesignGameTests {
     private WeaveDesignGameTests() {}
@@ -31,7 +32,8 @@ public final class WeaveDesignGameTests {
         return List.of(
                 new DAGameTests.Test("weave_design_copy_paste", DAGameTests.AIR_9x5x9, 20, WeaveDesignGameTests::copyPaste),
                 new DAGameTests.Test("weave_design_keep_colours", DAGameTests.AIR_9x5x9, 20, WeaveDesignGameTests::keepColours),
-                new DAGameTests.Test("weave_design_tap_turns", DAGameTests.AIR_9x5x9, 20, WeaveDesignGameTests::tapTurns));
+                new DAGameTests.Test("weave_design_tap_turns", DAGameTests.AIR_9x5x9, 20, WeaveDesignGameTests::tapTurns),
+                new DAGameTests.Test("weave_design_io_turns", DAGameTests.AIR_9x5x9, 20, WeaveDesignGameTests::ioTurns));
     }
 
     private static ServerPlayer withBinder(GameTestHelper h) {
@@ -133,6 +135,46 @@ public final class WeaveDesignGameTests {
         h.assertTrue(front.on() && front.colour() == BLUE && front.face() == Direction.WEST.ordinal(), "front to front: " + front);
         h.assertTrue(!b.dirState(WeaveSides.ITEMS, Direction.NORTH, WeaveSides.IN).on(), "nothing on a Tap's other side");
         h.assertTrue(b.threadCount() == 1 && b.threadTarget(0).equals(h.absolutePos(bAt.east(4))), "the thread turned east");
+        h.succeed();
+    }
+
+    /**
+     * #319: I/O A has items In on a chest south and a thread to a chest 3 east, copied facing north. Pasted on B facing
+     * east (a quarter turn): items In west, the thread 3 south. The same design without its facing (copied before
+     * #319) pasted on C: the same world sides, the thread 3 east.
+     */
+    static void ioTurns(GameTestHelper h) {
+        BlockPos aAt = new BlockPos(1, 1, 1), bAt = new BlockPos(6, 1, 4), cAt = new BlockPos(1, 1, 5);
+        h.setBlock(aAt.south(), Blocks.CHEST);
+        h.setBlock(aAt.east(3), Blocks.CHEST);
+        h.setBlock(bAt.west(), Blocks.CHEST);
+        h.setBlock(bAt.south(3), Blocks.CHEST);
+        h.setBlock(cAt.south(), Blocks.CHEST);
+        h.setBlock(cAt.east(3), Blocks.CHEST);
+        WeaveTile a = WeaveGameTests.place(h, true, 2, aAt);
+        WeaveTile b = WeaveGameTests.place(h, true, 2, bAt);
+        WeaveTile c = WeaveGameTests.place(h, true, 2, cAt);
+        ServerPlayer p = withBinder(h);
+        a.sidePartForTest(Direction.SOUTH, false, BLUE, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.IN));
+        a.binderForTest(p, h.absolutePos(aAt.east(3)), Direction.UP, null);
+        p.setYRot(180); // facing north
+        act(a, p, "dcopy");
+        CompoundTag d = Weave.design(p.getMainHandItem());
+        h.assertTrue(d != null && d.getIntOr("pf", -1) == Direction.NORTH.get3DDataValue(), "the design keeps the facing: " + d);
+
+        p.setYRot(-90); // facing east
+        act(b, p, "dpaste");
+        WeaveTile.DirState west = b.dirState(WeaveSides.ITEMS, Direction.WEST, WeaveSides.IN);
+        h.assertTrue(west.on() && west.colour() == BLUE && west.face() == Direction.EAST.ordinal(), "south turned to west: " + west);
+        h.assertTrue(!b.dirState(WeaveSides.ITEMS, Direction.SOUTH, WeaveSides.IN).on(), "nothing left on the south");
+        h.assertTrue(b.threadCount() == 1 && b.threadTarget(0).equals(h.absolutePos(bAt.south(3))), "the thread turned south: " + b.threadCount());
+
+        CompoundTag old = d.copy();
+        old.remove("pf");
+        old.putInt("v", 1);
+        c.applyDesign(old, false, p);
+        h.assertTrue(c.dirState(WeaveSides.ITEMS, Direction.SOUTH, WeaveSides.IN).on(), "an old design: the same world side");
+        h.assertTrue(c.threadCount() == 1 && c.threadTarget(0).equals(h.absolutePos(cAt.east(3))), "an old design: the thread stays east");
         h.succeed();
     }
 }
