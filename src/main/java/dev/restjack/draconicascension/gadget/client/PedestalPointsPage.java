@@ -452,7 +452,8 @@ final class PedestalPointsPage {
                 int sp = ji(p, "s");
                 String spot = sp >= 0 ? "#" + (sp + 1) : "";
                 int sw = r.font().width(spot);
-                PedestalBase.drawTrim(r, (jb(p, "fav") ? "★" : "") + js(p, "n"), x + 17, ty, 99 - sw - (sw > 0 ? 3 : 0), text);
+                // #303: a name too long for its column wraps to two lines at a word gap, as on the Tablet (#207)
+                PointText.drawRowName(r, (jb(p, "fav") ? "★" : "") + js(p, "n"), x + 17, ry, 99 - sw - (sw > 0 ? 3 : 0), text);
                 if (sw > 0) r.drawString(spot, x + 116 - sw, ty, picked ? ListColours.pickedDim() : ListColours.on(0xFFFFE080), false);
             }
             ScrollMark.drawFlat(r, x + xSize() - 3, y + 1, ROW_H, ROWS, lib.size(), scroll); // #214: the flat mark

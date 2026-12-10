@@ -33,6 +33,11 @@ public final class VaultClient {
             }, payload.title(), payload.body()));
         }));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(VaultClient::tooltip);
+        // #304: a scroll starts before any mod handles it (another mod's wheel tweak runs at a later priority)
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,
+                (net.neoforged.neoforge.client.event.ScreenEvent.MouseScrolled.Pre e) -> {
+                    if (e.getScreen() instanceof VaultScreen.Screen screen) screen.vault().wheel.scrollStarts();
+                });
     }
 
     /** Over a vault slot: this slot's count and the channel's total of that item, in how many slots. */

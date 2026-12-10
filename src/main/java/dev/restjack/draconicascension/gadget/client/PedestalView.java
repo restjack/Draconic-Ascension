@@ -138,7 +138,7 @@ public final class PedestalView extends PedestalBase {
     private void pick(int t) {
         for (GuiTextField f : fields) f.setFocus(false);
         tab = t;
-        say("tab", tr("tab." + TAB_KEYS[t]));
+        // #303: no "Page: X" message: it hid the state in the status box for 2 s; the tab shows the page (as #286, #300)
         send("get"); // the page's data (library, Dislocators, graph) comes with the next state
     }
 

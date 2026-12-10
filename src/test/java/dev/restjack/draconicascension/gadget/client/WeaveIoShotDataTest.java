@@ -1,0 +1,90 @@
+package dev.restjack.draconicascension.gadget.client;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import dev.restjack.draconicascension.weave.WeaveLogic;
+import dev.restjack.draconicascension.weave.WeaveSides;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** #296: the Weave I/O export shots' sample is a state the real tile could send. */
+class WeaveIoShotDataTest {
+    private static final JsonObject S = WeaveIoShotData.state();
+
+    private static JsonObject side(int i) {
+        return S.getAsJsonArray("sd").get(i).getAsJsonObject();
+    }
+
+    private static JsonObject type(int i, int t) {
+        return side(i).getAsJsonArray("t").get(t).getAsJsonObject();
+    }
+
+    @Test
+    void anIoWithSixSidesOfEveryType() {
+        assertTrue(S.get("io").getAsBoolean());
+        assertEquals(6, S.getAsJsonArray("sd").size(), "no threads: rows 6 and up would be threads");
+        for (int i = 0; i < 6; i++) {
+            assertEquals(WeaveSides.TYPES, side(i).getAsJsonArray("t").size());
+            for (int t = 0; t < WeaveSides.TYPES; t++) {
+                assertTrue(type(i, t).has("in") && type(i, t).has("out"));
+                assertEquals(i ^ 1, type(i, t).get("face").getAsInt(), "the face the side touches");
+            }
+        }
+        assertEquals(16, S.getAsJsonArray("ch").size());
+        assertEquals(16, S.getAsJsonArray("cn").size());
+    }
+
+    @Test
+    void eachShotsPickedSideHasABlockAndUsesItsTab() {
+        int[][] shots = {{WeaveSides.ITEMS, WeaveIoShotData.NORTH}, {WeaveSides.REDSTONE, WeaveIoShotData.UP}};
+        for (int[] shot : shots) {
+            int tab = shot[0], row = shot[1];
+            assertFalse(side(row).get("b").getAsString().isEmpty(), "a block on the picked side");
+            assertTrue((side(row).get("can").getAsInt() >> tab & 1) != 0, "the block can take part in the tab's type");
+            assertNotEquals(WeaveSides.OFF, type(row, tab).get("m").getAsInt(), "the picked side is on in the tab");
+        }
+        assertEquals(WeaveIoShotData.CHEST, side(WeaveIoShotData.NORTH).get("b").getAsString());
+        assertEquals(0, side(WeaveIoShotData.NORTH).get("can").getAsInt() >> WeaveSides.REDSTONE & 1, "a Chest takes no redstone: greyed there");
+        int blocks = 0;
+        for (int i = 0; i < 6; i++) if (!side(i).get("b").getAsString().isEmpty()) blocks++;
+        assertEquals(2, blocks, "the Chest and the lamp; the rest is air");
+    }
+
+    @Test
+    void sidesThatAreOnUseTheCrystalsColours() {
+        int cols = S.get("cols").getAsInt();
+        assertEquals(WeaveLogic.DEFAULT.colours()[WeaveIoShotData.TIER], cols);
+        for (int i = 0; i < 6; i++) for (int t = 0; t < WeaveSides.TYPES; t++) {
+            int m = type(i, t).get("m").getAsInt();
+            for (String d : new String[]{"in", "out"}) {
+                JsonObject dir = type(i, t).getAsJsonObject(d);
+                boolean on = dir.get("on").getAsBoolean();
+                assertEquals(WeaveSides.has(m, d.equals("in") ? WeaveSides.IN : WeaveSides.OUT), on, "a direction is on when the mode has it");
+                if (on) {
+                    int slot = WeaveLogic.slotOf(dir.get("c").getAsInt());
+                    assertTrue(slot >= 0 && slot < cols, "a colour the tier has");
+                }
+                assertEquals(t != WeaveSides.REDSTONE, dir.has("fl"), "items, fluids and energy have flow settings");
+            }
+        }
+    }
+
+    @Test
+    void theNetworkListHasBothEndsOfEachColour() {
+        int here = 0;
+        for (JsonElement e : S.getAsJsonArray("use")) if (e.getAsJsonObject().get("h").getAsBoolean()) here++;
+        assertEquals(2, here, "the two sides that are on");
+        for (int c : new int[]{WeaveIoShotData.RED, WeaveIoShotData.BLUE}) {
+            boolean in = false, out = false;
+            for (JsonElement e : S.getAsJsonArray("use")) {
+                JsonObject u = e.getAsJsonObject();
+                if (u.get("c").getAsInt() != c) continue;
+                if (u.get("o").getAsBoolean()) out = true;
+                else in = true;
+            }
+            assertTrue(in && out, "colour " + c + " has a sender and a taker");
+        }
+        assertEquals(WeaveIoShotData.POWER, S.getAsJsonArray("ch").get(WeaveIoShotData.BLUE).getAsInt());
+    }
+}
