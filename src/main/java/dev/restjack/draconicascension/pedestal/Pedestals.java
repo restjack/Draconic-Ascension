@@ -58,6 +58,8 @@ public final class Pedestals {
 
     public static final List<DeferredHolder<Block, PedestalBlock>> BLOCK_LIST = new ArrayList<>();
     public static final List<DeferredHolder<Item, PedestalItem>> ITEM_LIST = new ArrayList<>();
+    /** Creative Portal Pedestal (#181): Chaotic numbers, free portals. Not in BLOCK_LIST (index = tier). */
+    public static final DeferredHolder<Block, PedestalBlock> CREATIVE;
 
     static {
         Rarity[] rarity = {Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE, Rarity.EPIC};
@@ -71,6 +73,12 @@ public final class Pedestals {
             ITEM_LIST.add(ITEMS.register(name, id -> new PedestalItem(block.get(),
                     new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix().rarity(rarity[t]).stacksTo(1))));
         }
+        String name = dev.restjack.draconicascension.ui.CreativeTier.id("dislocator_pedestal");
+        CREATIVE = BLOCKS.register(name, id -> new PedestalBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
+                .mapColor(MapColor.COLOR_PURPLE).sound(SoundType.METAL).strength(BreakTimes.Table.MACHINE.hardness(BreakTimes.CREATIVE), BreakTimes.Table.MACHINE.resistance(BreakTimes.CREATIVE)).noOcclusion()
+                .requiresCorrectToolForDrops().lightLevel(s -> 7), dev.restjack.draconicascension.ui.CreativeTier.TIER, true));
+        ITEM_LIST.add(ITEMS.register(name, id -> new PedestalItem(CREATIVE.get(),
+                new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix().rarity(Rarity.EPIC).stacksTo(1))));
     }
 
     /** The portal cell (no item, no drops, can't be broken or pushed). */
@@ -80,7 +88,7 @@ public final class Pedestals {
                     .pushReaction(PushReaction.BLOCK).lightLevel(s -> s.getValue(PedestalPortalBlock.OPEN) ? 11 : 7).sound(SoundType.GLASS)));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PedestalTile>> TILE = TILES.register("dislocator_pedestal",
-            () -> new BlockEntityType<>(PedestalTile::new, BLOCK_LIST.stream().map(DeferredHolder::get).toArray(Block[]::new)));
+            () -> new BlockEntityType<>(PedestalTile::new, java.util.stream.Stream.concat(BLOCK_LIST.stream(), java.util.stream.Stream.of(CREATIVE)).map(DeferredHolder::get).toArray(Block[]::new)));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PedestalPortalTile>> PORTAL_TILE = TILES.register("dislocator_pedestal_portal",
             () -> new BlockEntityType<>(PedestalPortalTile::new, PORTAL.get()));
 

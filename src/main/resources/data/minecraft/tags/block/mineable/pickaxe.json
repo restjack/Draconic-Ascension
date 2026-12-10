@@ -213,6 +213,10 @@
       "required": false
     },
     {
+      "id": "draconicascension:creative_celestial_manipulator",
+      "required": false
+    },
+    {
       "id": "draconicascension:wyvern_mob_grinder",
       "required": false
     },
@@ -242,6 +246,10 @@
     },
     {
       "id": "draconicascension:chaotic_dislocator_pedestal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:creative_dislocator_pedestal",
       "required": false
     },
     {

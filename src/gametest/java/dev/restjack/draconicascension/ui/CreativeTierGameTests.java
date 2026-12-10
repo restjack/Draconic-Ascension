@@ -31,7 +31,7 @@ public final class CreativeTierGameTests {
 
     /** Every Creative block #181 adds (the Creative Rift Crystal came with #128). */
     static final List<String> IDS = List.of("creative_compact_generator", "creative_compact_energy_core", "creative_solar_crystal", "creative_rift_charger", "creative_mob_grinder", "creative_field_crystal",
-            "creative_ward_crystal");
+            "creative_ward_crystal", "creative_celestial_manipulator", "creative_dislocator_pedestal");
 
     public static List<DAGameTests.Test> tests() {
         return List.of(
@@ -42,7 +42,9 @@ public final class CreativeTierGameTests {
                 new DAGameTests.Test("creative_charger_charges_with_no_power", DAGameTests.AIR_5x4x5, 60, CreativeTierGameTests::charger),
                 new DAGameTests.Test("creative_grinder_needs_no_power", DAGameTests.AIR_5x4x5, 40, CreativeTierGameTests::grinder),
                 new DAGameTests.Test("creative_field_crystal_powers_with_no_links", DAGameTests.AIR_5x4x5, 80, CreativeTierGameTests::field),
-                new DAGameTests.Test("creative_ward_needs_no_power", DAGameTests.AIR_5x4x5, 60, CreativeTierGameTests::ward));
+                new DAGameTests.Test("creative_ward_needs_no_power", DAGameTests.AIR_5x4x5, 60, CreativeTierGameTests::ward),
+                new DAGameTests.Test("creative_celestial_needs_no_power", DAGameTests.AIR_5x4x5, 40, CreativeTierGameTests::celestial),
+                new DAGameTests.Test("creative_pedestal_portals_free", DAGameTests.AIR_5x4x5, 20, CreativeTierGameTests::pedestal));
     }
 
     private static <T extends net.minecraft.world.level.block.entity.BlockEntity> T place(GameTestHelper h, BlockPos pos, Block block, Class<T> tile) {
@@ -130,6 +132,29 @@ public final class CreativeTierGameTests {
             h.assertTrue(w.getMaxEnergyStored() > 0 && w.getEnergyStored() == w.getMaxEnergyStored(), "buffer full with no power, got " + w.getEnergyStored() + " / " + w.getMaxEnergyStored());
             h.succeed();
         });
+    }
+
+    /** With no power source the Creative Celestial Manipulator's buffer is full, so every action can run. */
+    static void celestial(GameTestHelper h) {
+        var c = place(h, new BlockPos(2, 1, 2), dev.restjack.draconicascension.celestial.Celestials.CREATIVE.get(), dev.restjack.draconicascension.celestial.CelestialTile.class);
+        h.assertTrue(c.creative() && c.tier() == dev.restjack.draconicascension.celestial.CelestialLogic.CHAOTIC, "creative, on Chaotic numbers");
+        h.succeedWhen(() -> h.assertTrue(c.opStorage.getOPStored() > 0 && c.opStorage.getOPStored() == c.opStorage.getMaxOPStored(),
+                "buffer full with no power, got " + c.opStorage.getOPStored()));
+    }
+
+    /** A Creative pedestal's portal costs nothing, to the far side of the world or another dimension; a Chaotic one pays. */
+    static void pedestal(GameTestHelper h) {
+        var c = place(h, new BlockPos(1, 1, 1), dev.restjack.draconicascension.pedestal.Pedestals.CREATIVE.get(), dev.restjack.draconicascension.pedestal.PedestalTile.class);
+        var n = place(h, new BlockPos(3, 1, 3), dev.restjack.draconicascension.pedestal.Pedestals.BLOCK_LIST.get(3).get(), dev.restjack.draconicascension.pedestal.PedestalTile.class);
+        h.assertTrue(c.creative && c.tier == CreativeTier.TIER, "creative, on Chaotic numbers");
+        var far = farPoint();
+        h.assertTrue(c.cost(far) == 0, "a Creative portal is free, got " + c.cost(far));
+        h.assertTrue(n.cost(far) > 0, "a Chaotic portal there costs power");
+        h.succeed();
+    }
+
+    private static dev.restjack.draconicascension.pedestal.PedestalPoint farPoint() {
+        return new dev.restjack.draconicascension.pedestal.PedestalPoint(java.util.UUID.randomUUID(), "far", 20_000, 80, 20_000, "minecraft:the_nether", 0, 0);
     }
 
     /** With no fuel at all the Creative generator's buffer is full and it fills a core on its Out side. */

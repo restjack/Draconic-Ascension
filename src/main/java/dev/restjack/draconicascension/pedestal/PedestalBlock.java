@@ -29,6 +29,8 @@ import java.util.List;
 public class PedestalBlock extends EntityBlockBCore {
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public final int tier;
+    /** Creative Portal Pedestal (#181): Chaotic spots and reach, opens and holds portals for free. */
+    public final boolean creative;
 
     /** Job 14: the stepped body (plinth, trim band, collar, step, core, neck, cradle plate) and the four claws with their caps. */
     private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 2, 16), Block.box(1, 2, 1, 15, 3, 15),
@@ -37,8 +39,13 @@ public class PedestalBlock extends EntityBlockBCore {
             Block.box(1, 13.5, 12, 4, 17, 15), Block.box(12, 13.5, 12, 15, 17, 15));
 
     public PedestalBlock(Properties properties, int tier) {
+        this(properties, tier, false);
+    }
+
+    public PedestalBlock(Properties properties, int tier, boolean creative) {
         super(properties);
         this.tier = tier;
+        this.creative = creative;
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
         setBlockEntity(() -> Pedestals.TILE.get(), true);
     }
@@ -90,6 +97,7 @@ public class PedestalBlock extends EntityBlockBCore {
                 .withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.translatable(PedestalLogic.crossDimAllowed(u, tier) ? "tooltip.draconicascension.dislocator_pedestal.dim_yes"
                 : "tooltip.draconicascension.dislocator_pedestal.dim_no").withStyle(ChatFormatting.DARK_PURPLE));
+        if (creative) dev.restjack.draconicascension.ui.CreativeTier.tooltip(tooltip, "dislocator_pedestal");
         var saved = stack.get(Pedestals.DATA.get());
         if (saved != null && !saved.copyTag().getStringOr("id", "").isEmpty())
             tooltip.add(SavedSettings.line(Component::translatable, SavedSettings.part("tooltip.draconicascension.dislocator_pedestal.saved"))

@@ -59,6 +59,8 @@ public final class Celestials {
 
     public static final List<DeferredHolder<Block, CelestialBlock>> BLOCK_LIST = new ArrayList<>();
     public static final List<DeferredHolder<Item, CelestialItem>> ITEM_LIST = new ArrayList<>();
+    /** Creative Celestial Manipulator (#181): Chaotic numbers, no power. Not in BLOCK_LIST. */
+    public static final DeferredHolder<Block, CelestialBlock> CREATIVE;
 
     static {
         Rarity[] rarity = {Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE, Rarity.EPIC};
@@ -72,10 +74,17 @@ public final class Celestials {
             ITEM_LIST.add(ITEMS.register(name, id -> new CelestialItem(block.get(),
                     new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix().rarity(rarity[t]))));
         }
+        String name = dev.restjack.draconicascension.ui.CreativeTier.id("celestial_manipulator");
+        CREATIVE = BLOCKS.register(name, id -> new CelestialBlock(BlockBehaviour.Properties.of()
+                .setId(ResourceKey.create(Registries.BLOCK, id)).mapColor(MapColor.COLOR_PURPLE).sound(SoundType.METAL)
+                .strength(BreakTimes.Table.MACHINE.hardness(BreakTimes.CREATIVE), BreakTimes.Table.MACHINE.resistance(BreakTimes.CREATIVE)).noOcclusion().requiresCorrectToolForDrops(),
+                CelestialLogic.CHAOTIC, true));
+        ITEM_LIST.add(ITEMS.register(name, id -> new CelestialItem(CREATIVE.get(),
+                new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix().rarity(Rarity.EPIC))));
     }
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CelestialTile>> TILE = TILES.register("celestial_manipulator",
-            () -> new BlockEntityType<>(CelestialTile::new, BLOCK_LIST.stream().map(DeferredHolder::get).toArray(Block[]::new)));
+            () -> new BlockEntityType<>(CelestialTile::new, java.util.stream.Stream.concat(BLOCK_LIST.stream(), java.util.stream.Stream.of(CREATIVE)).map(DeferredHolder::get).toArray(Block[]::new)));
 
     public static final DeferredHolder<MenuType<?>, MenuType<CelestialMenu>> MENU = MENUS.register("celestial_manipulator",
             () -> IMenuTypeExtension.create(CelestialMenu::new));

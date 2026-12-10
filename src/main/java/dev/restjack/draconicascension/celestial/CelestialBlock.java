@@ -29,10 +29,17 @@ import static dev.restjack.draconicascension.celestial.CelestialLogic.*;
 public class CelestialBlock extends EntityBlockBCore {
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 16, 16);
     public final int tier;
+    /** Creative Celestial Manipulator (#181): Chaotic actions and rules, uses no power. */
+    public final boolean creative;
 
     public CelestialBlock(Properties properties, int tier) {
+        this(properties, tier, false);
+    }
+
+    public CelestialBlock(Properties properties, int tier, boolean creative) {
         super(properties);
         this.tier = tier;
+        this.creative = creative;
         setBlockEntity(() -> Celestials.TILE.get(), true);
     }
 
@@ -61,7 +68,8 @@ public class CelestialBlock extends EntityBlockBCore {
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
         Tuning u = CelestialConfig.tuning();
         tooltip.add(Component.translatable("tooltip.draconicascension.celestial.what").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.draconicascension.celestial.costs", NumberFormat.shortNum(u.weatherCost()[tier]), NumberFormat.shortNum(u.opPerSkippedTick()[tier]),
+        if (creative) dev.restjack.draconicascension.ui.CreativeTier.tooltip(tooltip, "celestial_manipulator");
+        else tooltip.add(Component.translatable("tooltip.draconicascension.celestial.costs", NumberFormat.shortNum(u.weatherCost()[tier]), NumberFormat.shortNum(u.opPerSkippedTick()[tier]),
                 u.maxDays()[tier]).withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.translatable("tooltip.draconicascension.celestial.tier." + TIER_NAMES[tier]).withStyle(ChatFormatting.AQUA));
         tooltip.add(Component.translatable("tooltip.draconicascension.celestial.rule." + RULE_NAMES[u.rule()[tier]].toLowerCase(java.util.Locale.ROOT))
