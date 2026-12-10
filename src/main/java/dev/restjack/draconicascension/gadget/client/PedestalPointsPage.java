@@ -3,6 +3,7 @@ package dev.restjack.draconicascension.gadget.client;
 import dev.restjack.draconicascension.ui.ScrollMark;
 import dev.restjack.draconicascension.ui.UiSounds;
 import dev.restjack.draconicascension.ui.UiIcons;
+import dev.restjack.draconicascension.ui.UiFont;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.NumberFormat;
@@ -51,14 +52,19 @@ final class PedestalPointsPage {
     }
 
     void build(GuiElement<?> page) {
-        v.field(page, 0, 0, 96, 32, () -> v.libQ, q -> {
+        // #247: the sort and Spot row buttons are as wide as their words in the font in use (the pixel font is wider)
+        net.minecraft.client.gui.Font font = UiFont.current();
+        int widestSort = 0;
+        for (String key : PedestalList.SORT_KEYS) widestSort = Math.max(widestSort, font.width(v.tr("sort." + key)));
+        int sortW = PointsLayout.sortW(widestSort), searchW = PointsLayout.searchW(sortW);
+        v.field(page, 0, 0, searchW, 32, () -> v.libQ, q -> {
             v.libQ = q;
             v.libPg = 0;
             scroll = 0;
             v.send("get");
         }, "search", v.tip("search.lib"));
         GadgetView.place(v.textButton(page, () -> v.tr("sort." + PedestalList.SORT_KEYS[v.libSort]), () -> sort(1), () -> sort(-1), this::sortTip),
-                page, 98, 0, 22, 13);
+                page, searchW + PointsLayout.GAP, 0, sortW, 13);
         v.box(page, 0, 16, 120, ROWS * ROW_H + 2);
         GadgetView.place(new Rows(page), page, 0, 16, 120, ROWS * ROW_H + 2);
         GadgetView.place(v.textButton(page, () -> Component.literal("◀"), () -> turn(-1), null, v.tip("page.prev")), page, 0, 152, 16, 14);
@@ -75,13 +81,15 @@ final class PedestalPointsPage {
         nameField = v.field(page, DX, 52, DW, PedestalTile.NAME_MAX, () -> nameEdit, t -> nameEdit = t, "rename_hint", v.tip("rename"));
         nameField.setEnterPressed(this::rename);
         java.util.function.Supplier<Boolean> none = () -> sel == null; // #214: nothing to act on until a point is picked
-        GadgetView.place(v.textButton(page, this::spotText, () -> spot(GadgetView.shift() ? 0 : 1), () -> spot(-1), this::spotTip).setDisabled(none), page, DX, 68, 56, 14);
+        int[] rw = PointsLayout.spotRow(font.width(v.tr("icon")), Math.max(font.width(v.tr("remove")), font.width(v.tr("remove.sure")))),
+                rx = PointsLayout.spotRowX(rw);
+        GadgetView.place(v.textButton(page, this::spotText, () -> spot(GadgetView.shift() ? 0 : 1), () -> spot(-1), this::spotTip).setDisabled(none), page, DX + rx[0], 68, rw[0], 14);
         GadgetView.place(v.toggle(page, () -> UiIcons.FAV.sprite(), this::fav, () -> sel != null && jb(sel, "fav"),
                 () -> List.of(v.tr("fav"), GadgetView.onOff(sel != null && jb(sel, "fav")), v.tr("fav.info").withStyle(ChatFormatting.GRAY))).setDisabled(none),
-                page, DX + 58, 67, 16, 16);
-        GadgetView.place(v.textButton(page, () -> v.tr("icon"), () -> icon(false), () -> icon(true), this::iconTip).setDisabled(none), page, DX + 76, 68, 40, 14);
+                page, DX + rx[1], 67, rw[1], 16);
+        GadgetView.place(v.textButton(page, () -> v.tr("icon"), () -> icon(false), () -> icon(true), this::iconTip).setDisabled(none), page, DX + rx[2], 68, rw[2], 14);
         GadgetView.place(v.textButton(page, () -> armed() ? v.tr("remove.sure").withStyle(GadgetView.good(false)) : v.tr("remove"),
-                this::remove, null, v.tip("remove")).setDisabled(none), page, DX + 119, 68, 44, 14);
+                this::remove, null, v.tip("remove")).setDisabled(none), page, DX + rx[3], 68, rw[3], 14);
         GadgetView.place(v.textButton(page, () -> v.tr("open"), this::open, null, v.tip("open.point")).setDisabled(none), page, DX, 86, 52, 14);
         GadgetView.place(v.textButton(page, () -> v.tr("locate"), () -> v.locate(sel), null, () -> v.locateTip(sel)).setDisabled(none), page, DX + 55, 86, 52, 14);
         GadgetView.place(v.textButton(page, this::refreshText, () -> PictureBox.refresh(v, v.str("pid"), sel), null, this::refreshTip).setDisabled(none),

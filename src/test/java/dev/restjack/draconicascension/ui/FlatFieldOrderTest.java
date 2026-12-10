@@ -16,7 +16,8 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * #229: a flat number box's back plate must draw before (under) its field, or the value is hidden.
+ * #229: a flat number box's back plate must draw before (under) its field, or the value is hidden. #233: the plate
+ * sits inside the field's container, so hiding the container hides the plate.
  * <p>
  * Brandon's Core is not on the unit test classpath, so {@link Children} copies its child list rules (BC 3.2.1, read
  * from the jar): {@code addChild} queues a new child, {@code sendChildToIndex} only notes the wish, and the next
@@ -33,6 +34,7 @@ class FlatFieldOrderTest {
         Children parent;
         final List<Children> list = new ArrayList<>(), added = new ArrayList<>(), removed = new ArrayList<>();
         final Map<Children, Integer> moves = new LinkedHashMap<>();
+        boolean enabled = true;
 
         Children(String name, Children parent) {
             this.name = name;
@@ -78,7 +80,7 @@ class FlatFieldOrderTest {
         void draw(List<String> out) {
             flush();
             out.add(name);
-            for (Children c : List.copyOf(list)) c.draw(out);
+            for (Children c : List.copyOf(list)) if (c.enabled) c.draw(out); // BC skips a hidden child and all under it
         }
     }
 
@@ -126,16 +128,41 @@ class FlatFieldOrderTest {
 
     @Test
     void fieldDrawsThePlateFirst() {
+        Children[] t = textField(false);
+        Children plate = new Children("plate", t[1]);
+        plate.adoptChild(t[2]); // #233: FlatButton.field uses flatten
+        assertPlateFirst(drawn(t[0]));
+    }
+
+    /** #233: the old field put the plate beside the container, so hiding the container left an empty box. */
+    @Test
+    void hidingTheFieldHidesItsPlate() {
         Children root = new Children("root", null);
-        new Children("plate", root); // FlatButton.field makes the plate first
+        new Children("plate", root); // the old FlatButton.field
         Children box = new Children("box", root);
         new Children("field", box);
-        assertPlateFirst(drawn(root));
+        box.enabled = false;
+        assertTrue(drawn(root).contains("plate"), "the model should show the #233 bug");
+
+        Children[] t = textField(false);
+        Children plate = new Children("plate", t[1]);
+        plate.adoptChild(t[2]);
+        t[1].enabled = false;
+        List<String> order = drawn(t[0]);
+        assertFalse(order.contains("plate") || order.contains("field"), "a hidden field must hide its plate: " + order);
+    }
+
+    @Test
+    void fieldIsBuiltWithFlatten() throws IOException {
+        String body = method(Files.readString(FLAT), "field");
+        assertTrue(body.contains("flatten(tk.createTextField(parent))"), "FlatButton.field must put its plate inside the container (#233)");
+        assertFalse(body.contains("new FieldBack(parent)"), "the plate must not be a sibling of the container (#233)");
     }
 
     private static String method(String src, String name) {
-        int at = src.indexOf(" " + name + "(");
-        assertTrue(at >= 0, name + " not found");
+        Matcher m = Pattern.compile("static [^=;(]*\\s" + name + "\\(").matcher(src); // the declaration, not a call
+        assertTrue(m.find(), name + " not found");
+        int at = m.start();
         int open = src.indexOf('{', at), depth = 0;
         for (int i = open; i < src.length(); i++) {
             if (src.charAt(i) == '{') depth++;

@@ -133,7 +133,8 @@ A button that does one thing (Locate, Copy) is a plain icon button, not a toggle
 
 - Brandon's Core `vanillaScrollBar`; the mouse wheel scrolls the list under the cursor.
 - Dragging a scrollbar gives no status message (Brandon's slider has no click hook; allowed exception in STYLE-CHECK).
-- Flat screens (section 1b, the Rift Vault first) use `FlatButton.scrollBar`: a 2 px bar, no track, dragged like `vanillaScrollBar`.
+- Flat screens (section 1b, the Rift Vault first) use `FlatButton.scrollBar`: a 2 px bar, no track, dragged like `vanillaScrollBar`,
+  and not drawn while the list fits (#253).
 
 ### Sounds (#140)
 
@@ -183,7 +184,7 @@ DA block screen moves to in #196. Until a screen is moved it keeps section 1. Wo
 | List or info box | A rounded box in the `ListColours` fill and edge. | `FlatButton.box(parent)` |
 | Switch | An on / off switch (blue with the knob right when on); in Settings with its name beside it. | `FlatButton.switchButton`, `SidePanel.flatToggleRow` |
 | Tick box | Blue with a white tick when ticked, a light field box when not (never a black square). | `FlatButton.checkBox` |
-| Info window | Grows to its text in both fonts, so nothing is cut (#204). | `SidePanel#info` |
+| Info window | Grows to its text in both fonts, so nothing is cut (#204): past the block window up to the screen's height; text still taller scrolls with the flat bar and the mouse wheel (#232). | `SidePanel#info`, `InfoScroll` |
 | List row | A clickable row of a pick list: picked lavender with the green bar, hover grey, grey text when it can't be picked (#213). | `FlatRow.create` |
 | Progress bar | A thin sunken track with a rounded fill (a craft's progress under the status box, #213). | `FlatBar.create` |
 | Entity filter | Brandon's Core's filter in the list colours, plain text buttons, mob ids green / red for both themes (#213). | `FlatEntityFilter.skin` |
@@ -216,6 +217,8 @@ Light mode (dark mode in brackets). Use the code's constants rather than typing 
 
 - Flat-look icons are HD sprites: 16 px PNGs in `textures/gui/ui/hd/`, drawn at 8 px for glyphs (sharp at GUI scale 2) or
   16 px for icon buttons. Own art only, made by `tools/make_hd_icons.py`: add new ones there, never hand-edit the PNGs.
+- Glyph sprites are white art tinted to the text colour, also on icon buttons (pencil, close, Fit); list a new one in
+  `ui/GlyphSprites` (#234). Coloured icons (info, theme, lock) are drawn as they are.
 - An icon means one thing on every screen (section 2). An icon button always has a tooltip.
 
 ### 3D side view

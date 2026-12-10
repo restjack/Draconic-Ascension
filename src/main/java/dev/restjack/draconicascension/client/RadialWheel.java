@@ -284,8 +284,15 @@ public class RadialWheel extends GuiElement<RadialWheel> implements BackgroundRe
             r.drawCenteredString(lines[k], x, y + (lines.length == 2 ? 0 : 4) + k * 9, model.labelColour(ring, i), true);
         if (!num.isEmpty()) {
             double nr = (ring == WheelGeo.OUTER_RING ? WheelGeo.OUTER - 7 : WheelGeo.INNER - 5) * scale;
-            // toward the segment's trailing edge, so a centred name never runs into it
-            double na = mode > 0 && showText ? a + 0.32 * 360.0 / Math.max(1, n) : a;
+            double na = a;
+            if (mode > 0 && showText) {
+                // #247: toward the segment's trailing edge, only as far as it takes to clear the icon and name (capped,
+                // and inside the segment), so it stays next to its label and never runs into it
+                int tw = 16;
+                for (String line : lines) tw = Math.max(tw, font.width(line));
+                double top = iconY - cy, bottom = (lines.length == 2 ? y + 17 : y + 12) - cy;
+                na = a + WheelGeo.numberTurn(a, n, nr, font.width(num), x - cx - tw / 2.0, top, x - cx + tw / 2.0, bottom);
+            }
             r.drawCenteredString(num, cx + WheelGeo.x(na, nr), cy + WheelGeo.y(na, nr) - 4, 0xFFFFE080, true);
         }
     }

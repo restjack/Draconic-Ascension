@@ -175,13 +175,12 @@ public abstract class GadgetView implements GuiProvider {
         // last: the windows lie over everything
         windows(root);
         if (!settingsIsTab()) settings(settings.attach(tk, root, SETTINGS_W, SidePanel.TITLE + settingsHeight() + 4, this::say));
-        // #204: the window grows to its text (both fonts), never less than the view's own height
+        // #204 / #232: the window grows to its text (both fonts), never less than the view's own height; it scrolls past the screen's height
         Supplier<List<Component>> body = () -> {
             List<Component> tip = infoTip();
             return tip.isEmpty() ? tip : tip.subList(1, tip.size());
         };
-        GuiElement<?> ib = info.attach(tk, root, infoWidth() + 8, () -> SidePanel.windowHeight(body.get(), infoWidth(), SidePanel.TITLE + infoHeight() + 4), this::say);
-        SidePanel.textFill(ib, body, Palette.BG::text);
+        info.info(tk, root, infoWidth() + 8, infoHeight(), body, Palette.BG::text, this::say);
         gui.onTick(this::tick);
         send("get");
     }
@@ -191,7 +190,7 @@ public abstract class GadgetView implements GuiProvider {
     /** Settings window width; its body is 8 less. */
     static final int SETTINGS_W = 180, INFO_H = 124;
 
-    /** The Info window's text room; a view with more to say makes it bigger (it never scrolls, so it must fit). */
+    /** The Info window's text room at least; the window grows to its text (#204) and scrolls past the screen's height (#232). */
     int infoWidth() {
         return 232;
     }
