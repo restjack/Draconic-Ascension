@@ -785,7 +785,7 @@ final class VaultSettingsPage {
                         });
             } else {
                 r.texRect(VaultSkin.tex("icon_power_cable"), sx, y, 12, 12);
-                r.drawString(tr("push.cable.hint").getString(), sx + 14, y + 2, VaultSkin.dim(), false);
+                r.drawString(fit(r.font(), tr("push.cable.hint").getString(), (int) (iw - 74)), sx + 14, y + 2, VaultSkin.dim(), false); // #178: crystals fill it too
             }
             y += 14;
             String state = !c.hereIsThis() ? tr("push.state.not_here").getString()
