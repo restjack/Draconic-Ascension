@@ -991,8 +991,17 @@ public final class VaultGameTests {
 
     /** The title's end for {@code t} opened at the block by {@code p}, as the screen picks it from the view. */
     static String titleSuffix(ServerPlayer p, VaultTile t) {
-        VaultMenu.View v = VaultMenu.view(p, VaultNetwork.storage(t.getLevel().getServer(), t.channelId()), t, t.key().tier());
-        return String.valueOf(VaultLogic.titleSuffixKey(v.doubleBlock(), v.doubled()));
+        return String.valueOf(VaultLogic.titleSuffixKey(view(p, t).doubleBlock()));
+    }
+
+    /** The tooltips' note on doubled slots (#218) for {@code t} opened at the block by {@code p}, as the screen picks it. */
+    static String slotsNote(ServerPlayer p, VaultTile t) {
+        VaultMenu.View v = view(p, t);
+        return String.valueOf(VaultLogic.slotsNoteKey(v.doubleBlock(), v.doubled()));
+    }
+
+    private static VaultMenu.View view(ServerPlayer p, VaultTile t) {
+        return VaultMenu.view(p, VaultNetwork.storage(t.getLevel().getServer(), t.channelId()), t, t.key().tier());
     }
 
     /** Places a second vault beside {@code first}, on the side where it joins it into a double vault. */
@@ -1003,18 +1012,20 @@ public final class VaultGameTests {
         return second;
     }
 
-    /** A single vault on a fresh channel: no "double", no "2x slots". */
+    /** A single vault on a fresh channel: no "double" in the title, no doubled-slots note. */
     static void titleSingleFresh(GameTestHelper h) {
         ServerPlayer p = player(h);
         VaultTile t = placeFresh(h, p, new BlockPos(1, 1, 2));
         h.assertFalse(t.isDoubleHalf(), Component.literal("a lone vault is a double half"));
         h.assertValueEqual(titleSuffix(p, t), "null", "title end of a single vault on a fresh channel");
+        h.assertValueEqual(slotsNote(p, t), "null", "doubled-slots note of a single vault on a fresh channel");
         h.succeed();
     }
 
     /**
      * A double vault, then one half broken: the other half is single again and its title drops "double"; the channel
-     * keeps its doubled slots (nothing shrinks), so the title says "2x slots" instead.
+     * keeps its doubled slots (nothing shrinks). #218: the title has no end then (it said "2x slots"); the tooltips say
+     * in words that the channel keeps twice the slots.
      */
     static void titleSingleOnceDouble(GameTestHelper h) {
         ServerPlayer p = player(h);
@@ -1030,12 +1041,14 @@ public final class VaultGameTests {
         h.assertTrue(ch.doubled, "the channel lost its doubled slots");
         h.assertValueEqual(VaultLogic.effectiveSlots(ch.slots, ch.key.tier(), VaultConfig.tuning().slots(), ch.doubled), slots,
                 "channel slots after a half broke");
-        h.assertValueEqual(titleSuffix(p, first), "tier_title.double_slots", "title end of a single vault on a once-double channel");
+        h.assertValueEqual(titleSuffix(p, first), "null", "title end of a single vault on a once-double channel");
+        h.assertValueEqual(slotsNote(p, first), "slots.kept", "doubled-slots note of a single vault on a once-double channel");
         // a new single vault on the same channel (not beside the other, so it does not join) says the same
         VaultTile lone = placeFresh(h, p, new BlockPos(3, 1, 0));
         h.assertValueEqual(lone.channelId(), first.channelId(), "channel of the extra vault");
         h.assertFalse(lone.isDoubleHalf(), Component.literal("the extra vault joined a double"));
-        h.assertValueEqual(titleSuffix(p, lone), "tier_title.double_slots", "title end of another single vault on that channel");
+        h.assertValueEqual(titleSuffix(p, lone), "null", "title end of another single vault on that channel");
+        h.assertValueEqual(slotsNote(p, lone), "slots.kept", "doubled-slots note of another single vault on that channel");
         h.succeed();
     }
 
@@ -1047,6 +1060,7 @@ public final class VaultGameTests {
         VaultTile second = placeBeside(h, p, firstPos);
         h.assertValueEqual(titleSuffix(p, first), "tier_title.double", "title end of the first half");
         h.assertValueEqual(titleSuffix(p, second), "tier_title.double", "title end of the second half");
+        h.assertValueEqual(slotsNote(p, first), "slots.double", "doubled-slots note of the first half");
         h.succeed();
     }
 }

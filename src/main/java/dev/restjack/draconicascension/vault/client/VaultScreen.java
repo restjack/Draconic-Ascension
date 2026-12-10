@@ -420,8 +420,14 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
 
     MutableComponent tierTitle() {
         MutableComponent t = tr("tier_title", tierName()); // #215: "Creative Vault" for a Creative Vault
-        String suffix = VaultLogic.titleSuffixKey(view().doubleBlock(), view().doubled()); // #186: the block, not the channel
+        String suffix = VaultLogic.titleSuffixKey(view().doubleBlock()); // #186: the block, not the channel
         return suffix != null ? t.append(tr(suffix)) : t;
+    }
+
+    /** Why the channel has twice the slots, in words (#218), or null when it has not. For the title and storage tooltips. */
+    @Nullable MutableComponent slotsNote() {
+        String key = VaultLogic.slotsNoteKey(view().doubleBlock(), view().doubled());
+        return key != null ? tr(key) : null;
     }
 
     /** The channel's name when it has one and the player shows names in the title, else null. */
@@ -513,6 +519,8 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
                 if (name != null) l.add(tierTitle().withStyle(ChatFormatting.GOLD));
                 l.add(scopeLine().copy().withStyle(ChatFormatting.AQUA));
                 l.add(fillLine().copy().withStyle(ChatFormatting.GRAY));
+                MutableComponent note = slotsNote();
+                if (note != null) l.add(note.withStyle(ChatFormatting.GRAY));
                 if (view().ownerLeft()) l.add(tr("info.owner_left").withStyle(ChatFormatting.RED));
                 else if (!menu.atBlock) l.add(tr("info.remote").withStyle(ChatFormatting.GRAY));
                 l.add(tr("title.info").withStyle(ChatFormatting.DARK_GRAY));

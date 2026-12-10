@@ -160,7 +160,9 @@ def write_obj(mk, title, out):
 
 def write_textures(tex):
     """crystal_far.png: the crystal's plain look when the shader is off (far away), light grain, tinted by the renderer.
-    pedestal_halo.png: the soft glow behind the Pedestal orb, white so the orb colour tints it."""
+    pedestal_halo.png: the soft glow behind the Pedestal orb and in every crystal's core (the status glow), white so the
+    colour tints it. The glow is in the alpha (#219): the halo is drawn with the eyes type, which blends by alpha in
+    this Minecraft, so a grey glow on opaque pixels showed as a dark round disc."""
     import random
     rnd = random.Random(70)
     far = Image.new("RGBA", (64, 64))
@@ -172,7 +174,7 @@ def write_textures(tex):
             r = math.hypot(x - 15.5, y - 15.5) / 15.5
             glow = max(0.0, 1 - r) ** 1.6 + 0.45 * math.exp(-((r - .78) / .07) ** 2)   # soft middle, faint rim
             v = int(255 * min(1.0, glow))
-            px.append((v, v, v, 255 if v else 0))
+            px.append((255, 255, 255, v) if v else (0, 0, 0, 0))
     halo.putdata(px)
     os.makedirs(tex, exist_ok=True)
     far.save(os.path.join(tex, "crystal_far.png"))
