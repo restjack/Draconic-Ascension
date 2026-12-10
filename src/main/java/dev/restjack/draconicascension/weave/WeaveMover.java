@@ -23,7 +23,8 @@ import java.util.function.Predicate;
 /**
  * Item and fluid cards (#69, Crystal Weave part 2), and a side's item or fluid part (#185, it works like a card on the
  * block that side touches): every {@link WeaveLogic#MOVE_TICKS} an In card takes from its
- * target and gives to the Out and Stock cards of the same type and colour on the Weave, in {@link WeaveLogic#order}.
+ * target and gives to the Out and Stock cards of the same type and colour on the Weave, in {@link WeaveLogic#order}
+ * (#305: within one priority an equal share each first, then the rest nearest first; see {@link WeaveLogic#spread}).
  * A card never gives to its own block; ends that are unloaded or full are skipped. XP moves as the
  * {@code c:experience} fluid on a fluid card.
  */
@@ -66,14 +67,13 @@ final class WeaveMover {
         BlockPos origin = from.getBlockPos();
         List<End> order = WeaveLogic.order(ends, e -> e.card().flow.priority(), e -> e.io().getBlockPos().distSqr(origin), in.flow.roundRobin(), in.turn);
         Predicate<T> takes = filter(in.flow);
-        int moved = 0;
-        for (End e : order) {
-            if (moved >= budget) break;
-            if (!level.isLoaded(e.pos())) continue;
+        // #305: equal shares within a priority first, then the rest nearest first (round-robin as before)
+        long moved = WeaveLogic.spread(order, e -> e.card().flow.priority(), budget, in.flow.roundRobin(), (e, offer) -> {
+            if (!level.isLoaded(e.pos())) return 0;
             ResourceHandler<T> dest = handler(level, cap, e.pos(), e.face(), e.io(), fluid);
-            if (dest == null) continue;
+            if (dest == null) return 0;
             Predicate<T> gives = takes.and(filter(e.card().flow));
-            int limit = budget - moved;
+            int limit = (int) Math.min(Integer.MAX_VALUE, offer);
             WeaveTile.Slot out = e.card();
             // #187: an Out end below Max takes at most its own speed per move window, from all In ends together
             // (#190: for fluids never under a bucket, see WeaveSides.perMove)
@@ -87,23 +87,23 @@ final class WeaveMover {
                 limit = Math.min(limit, WeaveSides.perMove(fluid, e.io().tier(), out.pace()) - out.got);
             }
             if (out.flow.mode() == WeaveLogic.STOCK) limit = Math.min(limit, WeaveLogic.stockRoom(out.flow.stock(), count(dest, gives)));
-            if (limit <= 0) continue;
+            if (limit <= 0) return 0;
             try (Transaction tx = Transaction.openRoot()) {
                 int n = ResourceHandlerUtil.moveStacking(source, dest, gives, limit, tx);
-                if (n > 0) {
-                    tx.commit();
-                    moved += n;
-                    if (paced) out.got += n;
-                }
+                if (n <= 0) return 0;
+                tx.commit();
+                if (paced) out.got += n;
+                return n;
             }
-        }
+        });
         if (moved > 0) in.turn++;
-        return moved;
+        return (int) moved;
     }
 
     /**
      * #81: an energy In end: takes energy from its block's face (DE's OP, or Forge Energy through Brandon's Core) and
-     * gives it to the energy Out ends of its colour, in {@link WeaveLogic#order}, each at its own speed. No filter and
+     * gives it to the energy Out ends of its colour, in {@link WeaveLogic#order} and shared by {@link WeaveLogic#spread}
+     * (#305), each at its own speed. No filter and
      * no Stock. Returns what moved.
      */
     private static long energy(ServerLevel level, WeaveTile from, WeaveTile.Slot in, List<WeaveTile> net) {
@@ -120,14 +120,13 @@ final class WeaveMover {
         if (ends.isEmpty()) return 0;
         BlockPos origin = from.getBlockPos();
         List<End> order = WeaveLogic.order(ends, e -> e.card().flow.priority(), e -> e.io().getBlockPos().distSqr(origin), in.flow.roundRobin(), in.turn);
-        long moved = 0;
-        for (End e : order) {
-            if (moved >= budget) break;
-            if (!level.isLoaded(e.pos())) continue;
+        // #305: equal shares within a priority first, then the rest nearest first (round-robin as before)
+        long moved = WeaveLogic.spread(order, e -> e.card().flow.priority(), budget, in.flow.roundRobin(), (e, offer) -> {
+            if (!level.isLoaded(e.pos())) return 0;
             IOPStorage dest = storage(level, e.pos(), e.face());
-            if (dest == null || dest == source) continue;
+            if (dest == null || dest == source) return 0;
             WeaveTile.Slot out = e.card();
-            long limit = budget - moved;
+            long limit = offer;
             boolean paced = out.pace() != WeaveSides.MAX;
             if (paced) {
                 long win = Math.floorDiv(level.getGameTime(), WeaveLogic.MOVE_TICKS);
@@ -137,13 +136,11 @@ final class WeaveMover {
                 }
                 limit = Math.min(limit, WeaveSides.perMoveEnergy(WeaveConfig.energyPerMove(e.io().tier(), e.io().creative()), out.pace()) - (long) out.got);
             }
-            if (limit <= 0) continue;
+            if (limit <= 0) return 0;
             long n = transfer(source, dest, limit);
-            if (n > 0) {
-                moved += n;
-                if (paced) out.got = (int) Math.min(Integer.MAX_VALUE, out.got + n);
-            }
-        }
+            if (n > 0 && paced) out.got = (int) Math.min(Integer.MAX_VALUE, out.got + n);
+            return Math.max(0, n);
+        });
         if (moved > 0) in.turn++;
         return moved;
     }
