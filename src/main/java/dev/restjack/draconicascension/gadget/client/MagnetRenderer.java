@@ -78,9 +78,11 @@ public class MagnetRenderer implements BlockEntityRenderer<MagnetTile, MagnetRen
 
     @Override
     public AABB getRenderBoundingBox(MagnetTile tile) {
-        // the pulses reach the whole pull box
-        int[] b = tile.box();
+        // the pulses reach the whole pull box; they and the outline show only with "Show area" on, so otherwise the
+        // magnet's own block is the box and a magnet off screen is culled (#223)
         var pos = tile.getBlockPos();
+        if (!tile.showArea()) return new AABB(pos).expandTowards(0, 1, 0);
+        int[] b = tile.box();
         return new AABB(pos.getX() + b[0], pos.getY() + b[1], pos.getZ() + b[2], pos.getX() + b[3] + 1, pos.getY() + b[4] + 1, pos.getZ() + b[5] + 1)
                 .minmax(new AABB(pos).expandTowards(0, 1, 0));
     }

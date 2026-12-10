@@ -25,6 +25,28 @@ class RenderLodTest {
         assertFalse(RenderLod.within(33 * 33, RenderLod.CORE_SHELL));
     }
 
+    /** #223: the crystal far ramp ends at the range; 64 is the old ramp exactly. */
+    @Test
+    void crystalFarEndsAtTheRange() {
+        assertEquals(0, RenderLod.crystalFar(0, 48));
+        assertEquals(1, RenderLod.crystalFar(48 * 48 + 5, 48));
+        assertEquals(1, RenderLod.crystalFar(100 * 100, 48));
+        assertTrue(RenderLod.crystalFar(47 * 47, 48) < 1, "still animated just inside the range");
+        for (double d : new double[]{0, 10, 400, 2000, 4100, 5000})
+            assertEquals((float) Math.max(0, Math.min(1, (d - 5) / 4096)), RenderLod.crystalFar(d, 64), "64 is the old ramp");
+    }
+
+    /** #223: every crystal renderer takes its far factor from the one ramp, so "Animated range" reaches all of them. */
+    @Test
+    void noRendererKeepsItsOwnFarRamp() throws java.io.IOException {
+        try (var files = java.nio.file.Files.walk(java.nio.file.Path.of("src/main/java/dev/restjack/draconicascension"))) {
+            for (var f : files.filter(p -> p.toString().endsWith(".java")).toList()) {
+                String src = java.nio.file.Files.readString(f);
+                assertFalse(src.contains("- 5) / 4096"), f + " has its own far ramp; use CrystalCache.far");
+            }
+        }
+    }
+
     @Test
     void segmentDistanceUsesTheNearestPoint() {
         // a long beam passing right by the player is near, though both ends are far

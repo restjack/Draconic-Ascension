@@ -175,7 +175,7 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
 
         int st = gate();
         if (st != SpawnerLogic.ST_RUNNING) {
-            status.set((byte) st);
+            dev.restjack.draconicascension.ManagedBytes.set(status, (byte) st);
             setActive(false);
             return;
         }
@@ -183,11 +183,11 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
         if (wait < 0) wait = nextDelay(sl, u);
         if (wait > 0) {
             wait--;
-            if (status.get() != SpawnerLogic.ST_CAPPED && status.get() != SpawnerLogic.ST_NO_POWER) status.set((byte) SpawnerLogic.ST_RUNNING);
+            if (status.get() != SpawnerLogic.ST_CAPPED && status.get() != SpawnerLogic.ST_NO_POWER) dev.restjack.draconicascension.ManagedBytes.set(status, (byte) SpawnerLogic.ST_RUNNING);
             return;
         }
         SpawnResult r = trySpawn(sl);
-        status.set((byte) r.status());
+        dev.restjack.draconicascension.ManagedBytes.set(status, (byte) r.status());
         if (r.made() > 0) wait = nextDelay(sl, u);
         else if (r.status() == SpawnerLogic.ST_RUNNING && r.budgetOut()) wait = 0; // the dimension's budget: next tick
         else wait = SpawnerLogic.RETRY_TICKS;

@@ -4620,6 +4620,8 @@
   "draconicascension.configuration.crystals": "Crystals",
   "draconicascension.configuration.animatedCrystals": "Animated crystals",
   "draconicascension.configuration.animatedCrystals.tooltip": "On: DA's crystals draw with an animated shader up close (light ribbons in the tier colour). Off: the plain crystal texture everywhere, as far away. For slow computers or shader packs.",
+  "draconicascension.configuration.animatedRange": "Animated range",
+  "draconicascension.configuration.animatedRange.tooltip": "How far, in blocks, the animated crystal shader reaches. Past it the crystals use the plain far look, which is much cheaper with many crystals. 64 gives the old look.",
   "draconicascension.configuration.movingDashes": "Moving dashes",
   "draconicascension.configuration.movingDashes.tooltip": "On: the Crystal Weave strands you see while holding a Crystal Binder have dashes moving from In to Out (default). Off: they stand still.",
   "draconicascension.configuration.drakeLook": "Drake gear look",

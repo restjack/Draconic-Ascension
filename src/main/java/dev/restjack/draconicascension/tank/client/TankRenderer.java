@@ -71,16 +71,29 @@ public class TankRenderer implements BlockEntityRenderer<TankTile, TankRenderer.
         BlockEntityRenderer.super.extractRenderState(tile, s, partialTicks, camera, breakProgress);
         s.time = tile.getLevel() == null ? 0 : (tile.getLevel().getGameTime() % 72_000L) + partialTicks;
         String raw = tile.look.get();
-        if (!raw.equals(s.raw)) {
-            read(raw, s);
+        // #223: the render state is new every frame, so the parsed look is kept per tank and only read again when it changes
+        State look = LOOKS.computeIfAbsent(tile, t -> new State());
+        if (!raw.equals(look.raw)) {
+            read(raw, look);
             // #30: the breaking particles use the top band's colour
             int top = -1;
-            for (int i = s.fluids.length - 1; i >= 0 && top < 0; i--) if (s.fluids[i] != Fluids.EMPTY) top = i;
-            if (top >= 0) TankClient.COLOUR.put(tile.getBlockPos().immutable(), GuiFluidTank.getColour(s.fluids[top]));
+            for (int i = look.fluids.length - 1; i >= 0 && top < 0; i--) if (look.fluids[i] != Fluids.EMPTY) top = i;
+            if (top >= 0) TankClient.COLOUR.put(tile.getBlockPos().immutable(), GuiFluidTank.getColour(look.fluids[top]));
             else TankClient.COLOUR.remove(tile.getBlockPos());
         }
+        s.raw = look.raw;
+        s.fluids = look.fluids;
+        s.heights = look.heights;
+        s.key = look.key;
+        s.peers = look.peers;
+        s.beamOn = look.beamOn;
+        s.ripple = look.ripple;
+        s.tier = look.tier;
         s.showBeam = s.beamOn && s.peers.length > 0 && lookingWithTablet(tile);
     }
+
+    /** #223: each tank's parsed look (read only by the renderer); weak, so a gone tank drops out. Render thread only. */
+    private static final java.util.Map<TankTile, State> LOOKS = new java.util.WeakHashMap<>();
 
     private static void read(String raw, State s) {
         s.raw = raw;
@@ -124,10 +137,7 @@ public class TankRenderer implements BlockEntityRenderer<TankTile, TankRenderer.
     /** The local player holds a Vault Tablet and the crosshair is on this tank. */
     private static boolean lookingWithTablet(TankTile tile) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) return false;
-        boolean tablet = mc.player.getMainHandItem().getItem() instanceof RiftTabletItem
-                || mc.player.getOffhandItem().getItem() instanceof RiftTabletItem;
-        return tablet && mc.hitResult instanceof BlockHitResult b && b.getType() == HitResult.Type.BLOCK && b.getBlockPos().equals(tile.getBlockPos());
+        return holdsTablet() && mc.hitResult instanceof BlockHitResult b && b.getType() == HitResult.Type.BLOCK && b.getBlockPos().equals(tile.getBlockPos());
     }
 
     @Override
@@ -233,6 +243,14 @@ public class TankRenderer implements BlockEntityRenderer<TankTile, TankRenderer.
 
     @Override
     public AABB getRenderBoundingBox(TankTile tile) {
-        return new AABB(tile.getBlockPos()).inflate(48); // the Tablet beams reach the channel's tanks up to 48 blocks away
+        // the Tablet beams reach the channel's tanks up to 48 blocks away; they show only while a Rift Tablet is held,
+        // so otherwise the tank's own block is the box and a tank off screen is culled (#223)
+        return holdsTablet() ? new AABB(tile.getBlockPos()).inflate(48) : new AABB(tile.getBlockPos());
+    }
+
+    private static boolean holdsTablet() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.player != null && (mc.player.getMainHandItem().getItem() instanceof RiftTabletItem
+                || mc.player.getOffhandItem().getItem() instanceof RiftTabletItem);
     }
 }

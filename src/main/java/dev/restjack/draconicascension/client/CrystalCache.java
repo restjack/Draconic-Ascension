@@ -39,9 +39,14 @@ public final class CrystalCache {
         this.upsideDown = upsideDown;
     }
 
-    /** Distance factor for a crystal {@code distSq} blocks squared away: 0 close, 1 at about 64 blocks (DE's crystal renderer's). */
+    /** Distance factor for a crystal {@code distSq} blocks squared away: 0 close, 1 at "Animated range" (#223; 64 was DE's crystal renderer's). */
     public static float far(double distSq) {
-        return (float) Math.max(0, Math.min(1, (distSq - 5) / 4096));
+        return far(distSq, LookConfig.animatedRange());
+    }
+
+    /** #223: {@link RenderLod#crystalFar} at {@code range} blocks. */
+    public static float far(double distSq, int range) {
+        return RenderLod.crystalFar(distSq, range);
     }
 
     /** Aurora (true) or the plain fallback texture: far away, or with "Animated crystals" off in the client config. */
