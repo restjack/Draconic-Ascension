@@ -48,8 +48,7 @@ its own block, so it does not join a plain lamp.
   it runs on across edges too. No new blockstate property; a lone face keeps the old veins. Preview:
   `rune-field-16x.png`, `rune-field-32x.png`, `rune-field-64x.png` (per tier: a 4 x 4 wall, then the glow alone in
   frames 0 and 5). `RuneVeinTileTest` checks the exits at 16x, 32x and 64x.
-- **Inner corners**: an L-shaped group has no frame piece in its inside corner (a face only knows its four sides,
-  not the diagonal). Fine for panels and walls; noted for the in-game look.
+- **Inner corners (#221)**: see "Inside corners (#221)" below.
 - **Switch**: `[decorativeBlocks] connect` in `draconicascension-common.toml`, default true. False: new and changed
   blocks stay single (the old look); placed lanterns that stand on lanterns stay standing either way.
 - **Lanterns**: only standing ones stack. Hanging lanterns keep the old look.
@@ -65,7 +64,52 @@ its own block, so it does not join a plain lamp.
 ## Left
 
 - [ ] Owner's in-game look: lamp groups (lit and off), rune panels, polished stone walls and floors, lantern
-      pillars, in every tier; inner corners of L shapes.
+      pillars, in every tier; inner corners of L shapes (#221).
 - [ ] PC in-game pictures for the wiki (groups of each block).
-- [ ] Later, if wanted: more blocks (tiles, chiseled stone), filled inner corners (needs diagonal info or a custom
-      model), a sneak-place that keeps a block single.
+- [ ] Later, if wanted: more blocks (tiles, chiseled stone), a sneak-place that keeps a block single.
+
+## Inside corners (#221)
+
+Found in the in-game check of #71: in an L-shaped or stepped group the block in the concave corner is joined on two
+sides of a face but not across the diagonal, so it drew a plain middle and the trim of the two edges stopped short,
+leaving a gap. Now that quarter draws an **inside-corner piece** (CTM style) that closes the trim.
+
+**How the game knows the diagonal.** A face quarter towards sides du and dv is an inside corner when du and dv are
+joined but the block at du + dv (the diagonal in that face's plane) is not the same block. The diagonal is not in
+the blockstate: the client looks it up while it builds the chunk mesh. A small client model
+(`deco/client/InnerCornerModel`) wraps the baked model of every joining block: it asks `DecoJoin.innerCorners` which
+quarters are inside corners and, for each, swaps the quarter's middle piece for the inside-corner piece (lamps and
+polished stone), or lays the frame's inside corner over it (rune stone, so the #220 vein variant stays as picked).
+No new blockstate property, no block entity: the blockstate count is unchanged and old saves load exactly as before.
+A block placed or broken on the diagonal re-meshes the section around it (vanilla marks the neighbours dirty), so
+the corner follows.
+
+**The art.** Cut from each block's own pieces by `tools/make_deco_connect.py`, at 16x and in both HD packs: the
+`_i` texture takes, for each pixel of a quarter, the edge piece whose edge is nearer (u or v), so the two edge trims
+meet in a mitred inside corner and the middle stays as it was. Lamps (on and off, normal and inverted), polished
+stone, and the rune stone's frame, in every tier. Models: one quarter-pair model per corner and look
+(`models/block/deco/join/<block>/..._i`), loaded as standalone models. Preview:
+`inner-corners-16x.png`, `inner-corners-32x.png`, `inner-corners-64x.png` (per tier: the lit lamp without inside
+corners, then with them: lit lamp, unlit lamp, rune stone, polished stone); `a-lamps.png`, `a-rune.png` and
+`a-polished.png` show it on their L shape too.
+
+### Picked for the owner
+
+| Question | Picked | Other options |
+|---|---|---|
+| Where the diagonal comes from | Client model looks it up at mesh time (no blockstate change) | 12 diagonal booleans (x 4096 states per block, far too many); one 4-bit "corners" property for the main plane (x 16 states, ~57k new states, wrong on 3D groups) |
+| Inside-corner look | Mitred join of the two edge trims, cut from the block's own pieces | A hand-drawn bracket or stud in the inside corner (needs new art per tier and pack) |
+| Rune stone | Only the frame gets an inside corner; the veins keep their #220 tile | Redraw the vein tile per corner |
+| Thick (3D) groups | Only the diagonal in the face's plane counts, like the side rule | Also check the block in front of the diagonal (full CTM) |
+| Switch | Follows `[decorativeBlocks] connect` (no joined sides, no inside corner) | A separate client option |
+
+### Scope of this job
+
+- [x] Plan
+- [x] `DecoJoin.innerCorners` rule and unit tests (`DecoJoinTest`, `DecoJoinFilesTest.insideCornerModels`)
+- [x] Inside-corner textures (16x, 32x, 64x) and quarter models; preview `inner-corners-<size>x.png`
+- [x] Client model wrapper (lamps, inverted lamps, rune stone, polished stone; every tier)
+- [x] GameTest `deco_join_inside_corner_of_l`: L shapes on the floor and on a wall, the concave-corner block has the
+      inside corner, the arms none; another tier on the diagonal leaves it, the same block closes it
+- [ ] Owner's in-game look (left for the owner): L and stepped groups of each block, lit and unlit lamps, on floors,
+      walls and ceilings; breaking and placing the diagonal block updates the corner

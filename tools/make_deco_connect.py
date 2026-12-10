@@ -13,6 +13,8 @@ src/main/resources/assets/draconicascension:
   textures/block/deco/join/rune_veins_<tier>_<k>.png  the joined rune stone's seamless vein tiles (#220, + .mcmeta)
 and docs/mockups/connecting-deco/*.png: the option pictures of docs/plans/connecting-deco.md,
 and docs/mockups/connecting-deco/rune-field-<size>x.png (#220): a 4 x 4 rune wall per tier, at 16x and in each HD run.
+and docs/mockups/connecting-deco/inner-corners-<size>x.png (#221): inside corners per tier, at 16x and in each HD run.
+  models/block/deco/join/<block>/..._i  the inside-corner quarter models (#221; not in the blockstate)
 make_deco_blocks.py runs this at its end, so its plain blockstates never win over the joined ones.
 
 The rule (option A, nine-slice faces; DecoJoin.java is the same rule in Java and DecoJoinFilesTest checks every
@@ -20,6 +22,12 @@ blockstate against it): each face is cut in four quarters. A quarter looks at th
 Neither joined: corner piece (the old texture; the rune stone's frame corner when another side of that face is
 joined, else the old look). Joined along the texture's u: the "u" piece (the texture stretched along u). Along v:
 "v". Both: "m" (middle). So a group of any size gets corners at its corners, edges along its edges, a seamless middle.
+
+Inside corners (#221): a quarter joined on both its sides but not across the diagonal (the concave corner of an L) draws
+the "i" piece instead: per pixel, the u or the v edge piece, whichever edge is nearer, so the two edge trims meet in a
+mitred inside corner. The diagonal is not in the blockstate: the client model deco/client/InnerCornerModel looks it up
+and draws the "_i" quarter models written here (loaded as standalone models). Rune stone: only the frame has an "i"
+piece, laid over the middle so the vein variant stays.
 """
 import json
 import math
@@ -160,6 +168,15 @@ def band(t, piece):
     return [[t[b(y)][b(x)] for x in range(n)] for y in range(n)]
 
 
+def inner(t, cut):
+    """#221: the inside-corner piece. Each quadrant's outer corner is the concave corner of the group: a pixel takes the
+    u piece (trim along the v edges) when it is at least as near a v edge (top / bottom) as a u edge, else the v piece.
+    So the two edge trims meet in a mitred corner, and further in the middle stays as the edge pieces have it."""
+    n = len(t)
+    u, v = cut(t, "u"), cut(t, "v")
+    return [[v[y][x] if min(x, n - 1 - x) > min(y, n - 1 - y) else u[y][x] for x in range(n)] for y in range(n)]
+
+
 def mix(a, b, k):
     return tuple(round(a[i] + (b[i] - a[i]) * k) for i in range(3))
 
@@ -193,14 +210,14 @@ def save_tex(name, rows):
 
 
 def pieces_of(src, cut):
-    """Writes join/<src>_{u,v,m}.png cut from deco/<src>.png (every frame of an animated one). Returns
-    {"old": ref, "corner": ref, "u": ref, "v": ref, "m": ref}."""
+    """Writes join/<src>_{u,v,m,i}.png cut from deco/<src>.png (every frame of an animated one). Returns
+    {"old": ref, "corner": ref, "u": ref, "v": ref, "m": ref, "i": ref} ("i": the inside corner, #221)."""
     _, _, rows = read_png(os.path.join(TEXDIR, src + ".png"))
     meta = os.path.join(TEXDIR, src + ".png.mcmeta")
     out = {"old": tex_ref(src), "corner": tex_ref(src)}
-    for p in ("u", "v", "m"):
+    for p in ("u", "v", "m", "i"):
         name = f"join/{src}_{p}"
-        write_png(os.path.join(TEXDIR, name + ".png"), strip([cut(f, p) for f in frames_of(rows)]))
+        write_png(os.path.join(TEXDIR, name + ".png"), strip([inner(f, cut) if p == "i" else cut(f, p) for f in frames_of(rows)]))
         if os.path.exists(meta):
             with open(meta, encoding="utf-8") as f:
                 text = f.read()
@@ -280,6 +297,13 @@ def quarter_conditions(du, dv, lone_differs):
     return out
 
 
+def inner_models(block_id, look, layers, particle):
+    """#221: the inside-corner quarter models of one look, <block>/<look><axis>_<du>_<dv>_i: not in the blockstate (the
+    multipart can't see the diagonal); deco/client/InnerCornerModel loads them by these names."""
+    for axis, du, dv in pairs():
+        pair_model(f"{block_id}/{look}{axis}_{du}_{dv}_i", axis, du, dv, layers, particle)
+
+
 def joined_parts(block_id, look, layers_by_piece, particle, extra=None, lone_differs=False):
     """Multipart parts for one look: every pair and piece. layers_by_piece: piece -> [(ref, emit)]."""
     parts = []
@@ -308,6 +332,8 @@ def lamp(t):
     base, glow, off = (pieces_of(f"lamp_{k}_{t}", stretch) for k in ("base", "glow", "off"))
     on_layers = {p: [(base[p], 0), (glow[p], 15)] for p in base}
     off_layers = {p: [(off[p], 0)] for p in off}
+    inner_models(i["lamp"], "on/", on_layers.pop("i"), base["old"])
+    inner_models(i["lamp"], "off/", off_layers.pop("i"), off["old"])
     parts = (joined_parts(i["lamp"], "on/", on_layers, base["old"], LIT)
              + joined_parts(i["lamp"], "off/", off_layers, off["old"], UNLIT))
     for b in (i["lamp"], i["inv_lamp"]):  # the hidden old inverted lamp is the same class (its own block: joins only its own)
@@ -324,6 +350,7 @@ def rune(t):
     frame = {"corner": save_tex(f"join/rune_frame_{t}", corner), "m": None}
     for p in ("u", "v"):
         frame[p] = save_tex(f"join/rune_frame_{t}_{p}", stretch(corner, p))
+    inner_models(i, "", [(save_tex(f"join/rune_frame_{t}_i", inner(corner, stretch)), 0)], stone)  # laid over the middle
     tiles = [save_anim(f"join/rune_veins_{t}_{k}", f) for k, f in enumerate(tile_veins_16(t))]
     parts = []
     for axis, du, dv in pairs():
@@ -440,6 +467,7 @@ def save_anim(name, frames):
 def polished(t):
     i = ids(t)["polished"]
     tex = pieces_of(f"polished_{t}", band)
+    inner_models(i, "", [(tex.pop("i"), 0)], tex["old"])
     parts = joined_parts(i, "", {p: [(tex[p], 0)] for p in tex}, tex["old"])
     write_json(os.path.join(A, "blockstates", i + ".json"), {"multipart": parts})
 
@@ -541,6 +569,8 @@ def front(cells, layers_by_piece, lone_differs=False, scale=4):
                 su, sv = ("left" if x < 8 else "right"), ("top" if y < 8 else "bottom")
                 ou, ov = ("right" if su == "left" else "left"), ("bottom" if sv == "top" else "top")
                 p = piece_for(j[su], j[sv], j[ou] or j[ov], lone_differs)
+                if p == "m" and "i" in layers_by_piece and (c + (-1 if su == "left" else 1), r + (-1 if sv == "top" else 1)) not in cells:
+                    p = "i"  # #221: the inside corner
                 px = (0, 0, 0, 255)
                 for ref, _ in layers_by_piece[p]:
                     if ref is not None:
@@ -575,21 +605,22 @@ def mockups():
     t = "drake"
     lamp_on = {p: [(tex_ref(f"lamp_base_{t}") if p in ("old", "corner") else tex_ref(f"join/lamp_base_{t}_{p}"), 0),
                    (tex_ref(f"lamp_glow_{t}") if p in ("old", "corner") else tex_ref(f"join/lamp_glow_{t}_{p}"), 15)]
-               for p in ("old", "corner", "u", "v", "m")}
+               for p in ("old", "corner", "u", "v", "m", "i")}
     rows = [side_by_side([front(g, lamp_on) for g in GROUPS])]
     for tt in ("wyvern", "draconic", "chaotic"):
         lo = {p: [(tex_ref(f"lamp_base_{tt}") if p in ("old", "corner") else tex_ref(f"join/lamp_base_{tt}_{p}"), 0),
                   (tex_ref(f"lamp_glow_{tt}") if p in ("old", "corner") else tex_ref(f"join/lamp_glow_{tt}_{p}"), 15)]
-              for p in ("old", "corner", "u", "v", "m")}
+              for p in ("old", "corner", "u", "v", "m", "i")}
         rows.append(side_by_side([front(g, lo, scale=2) for g in GROUPS[1:4]]))
     write_png(os.path.join(MOCKUPS, "a-lamps.png"), stack_rows(rows))
     rune_l = {p: [(tex_ref(f"rune_stone_{t}"), 0), (tex_ref(f"rune_veins_{t}" if p == "old" else f"join/rune_veins_{t}_0"), 15),
                   (None if p in ("old", "m") else tex_ref(f"join/rune_frame_{t}" + ("" if p == "corner" else "_" + p)), 0)]
-              for p in ("old", "corner", "u", "v", "m")}
+              for p in ("old", "corner", "u", "v", "m", "i")}
     write_png(os.path.join(MOCKUPS, "a-rune.png"), side_by_side([front(g, rune_l, lone_differs=True) for g in GROUPS]))
     pol = {p: [(tex_ref(f"polished_{t}") if p in ("old", "corner") else tex_ref(f"join/polished_{t}_{p}"), 0)]
-           for p in ("old", "corner", "u", "v", "m")}
+           for p in ("old", "corner", "u", "v", "m", "i")}
     rune_field(1)
+    inner_preview(1)
     write_png(os.path.join(MOCKUPS, "a-polished.png"), side_by_side([front(g, pol) for g in GROUPS]))
     write_png(os.path.join(MOCKUPS, "a-lantern.png"), lantern_picture(t))
     # option B: one 2 x 2 picture spread over the group by world position (cut on a 3 x 2 group)
@@ -638,6 +669,58 @@ def rune_field(scale, size=4):
         out.append(side_by_side(pics))
     path = os.path.join(MOCKUPS, f"rune-field-{16 * scale}x.png")
     write_png(path, stack_rows(out))
+
+
+# #221 preview: a ring with a hole and a step, so it has inside corners round the hole and one on the outside
+INNER_SHAPE = {(0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), (3, 2)}
+
+
+def inner_preview(scale):
+    """#221 preview, inner-corners-<16 * scale>x.png: per tier (one row each, drake to chaotic) the same shape as the
+    lit lamp without inside corners (before), then with them: lit lamp, unlit lamp, rune stone, polished stone."""
+    n = 16 * scale
+    disp = max(1, 4 // scale)
+    cache = {}
+
+    def first(name):
+        if name not in cache:
+            cache[name] = read_png(os.path.join(TEXDIR, name + ".png"))[2][:n]
+        return cache[name]
+
+    def picture(cells, layers, lone_differs=False):
+        cols, rws = max(c for c, _ in cells) + 1, max(r for _, r in cells) + 1
+        img = [[(40, 38, 48, 255)] * (cols * n * disp) for _ in range(rws * n * disp)]
+        for (c, r) in cells:
+            j = {"left": (c - 1, r) in cells, "right": (c + 1, r) in cells, "top": (c, r - 1) in cells, "bottom": (c, r + 1) in cells}
+            for y in range(n):
+                for x in range(n):
+                    su, sv = ("left" if x < n // 2 else "right"), ("top" if y < n // 2 else "bottom")
+                    ou, ov = ("right" if su == "left" else "left"), ("bottom" if sv == "top" else "top")
+                    p = piece_for(j[su], j[sv], j[ou] or j[ov], lone_differs)
+                    if p == "m" and "i" in layers and (c + (-1 if su == "left" else 1), r + (-1 if sv == "top" else 1)) not in cells:
+                        p = "i"
+                    px = (0, 0, 0, 255)
+                    for name in layers[p]:
+                        if name is not None:
+                            px = over(px, first(name)[y][x])
+                    for dy in range(disp):
+                        row = img[(r * n + y) * disp + dy]
+                        for dx in range(disp):
+                            row[(c * n + x) * disp + dx] = px
+        return img
+
+    def joined(src):
+        return {p: [src if p in ("old", "corner") else f"join/{src}_{p}"] for p in ("old", "corner", "u", "v", "m", "i")}
+    out = []
+    for t in TIERS:
+        on = {p: joined(f"lamp_base_{t}")[p] + joined(f"lamp_glow_{t}")[p] for p in ("old", "corner", "u", "v", "m", "i")}
+        before = {p: v for p, v in on.items() if p != "i"}
+        rune_l = {p: [f"rune_stone_{t}", f"rune_veins_{t}" if p == "old" else f"join/rune_veins_{t}_0",
+                      None if p in ("old", "m") else f"join/rune_frame_{t}" + ("" if p == "corner" else "_" + p)]
+                  for p in ("old", "corner", "u", "v", "m", "i")}
+        out.append(side_by_side([picture(INNER_SHAPE, before), picture(INNER_SHAPE, on), picture(INNER_SHAPE, joined(f"lamp_off_{t}")),
+                                 picture(INNER_SHAPE, rune_l, True), picture(INNER_SHAPE, joined(f"polished_{t}"))]))
+    write_png(os.path.join(MOCKUPS, f"inner-corners-{n}x.png"), stack_rows(out))
 
 
 def stack_rows(rows, gap=12, bg=(255, 255, 255, 255)):
@@ -748,10 +831,12 @@ def hd(scale):
         save_tex(f"join/rune_frame_{t}", corner)
         for p in ("u", "v"):
             save_tex(f"join/rune_frame_{t}_{p}", stretch(corner, p))
+        save_tex(f"join/rune_frame_{t}_i", inner(corner, stretch))
         for k, frames in enumerate(tile_veins_hd(t, scale)):
             save_anim(f"join/rune_veins_{t}_{k}", frames)
         pieces_of(f"polished_{t}", band)
     rune_field(scale)
+    inner_preview(scale)
     print("make_deco_connect --scale %d: wrote %d files" % (scale, len(written)))
 
 

@@ -10,6 +10,8 @@ package dev.restjack.draconicascension.deco;
  * both joined the middle. So a group of any size reads as one piece: corners at its corners, edges along its edges.
  * <p>
  * Crystal lanterns join straight up and down into a pillar ({@link #stack}).
+ * <p>
+ * #221: a quarter joined on both its sides but not across the diagonal is an inside corner ({@link #innerCorners}).
  */
 public final class DecoJoin {
     private DecoJoin() {}
@@ -77,6 +79,53 @@ public final class DecoJoin {
         if (jv) return Piece.V;
         if (ownFrame) return Piece.CORNER;
         return joined(mask, du.opposite()) || joined(mask, dv.opposite()) ? Piece.CORNER : Piece.OLD;
+    }
+
+    /**
+     * #221: one of the twelve quarter pairs: the quarter towards {@code du} and {@code dv} of both faces across
+     * {@code axis} ("y": down and up, "z": north and south, "x": west and east). Named like the model files of
+     * tools/make_deco_connect.py ({@code <axis>_<du>_<dv>_i}).
+     */
+    public record Pair(String axis, Side du, Side dv) {
+        public String modelName() {
+            return axis + "_" + du.key() + "_" + dv.key();
+        }
+    }
+
+    /** The twelve pairs, in the order of make_deco_connect.pairs(); bit i of {@link #innerCorners} is PAIRS[i]. */
+    public static final java.util.List<Pair> PAIRS = pairs();
+
+    private static java.util.List<Pair> pairs() {
+        java.util.List<Pair> out = new java.util.ArrayList<>();
+        for (Side face : new Side[]{Side.DOWN, Side.NORTH, Side.WEST}) {
+            Side[][] ax = axes(face);
+            String axis = switch (face) {
+                case DOWN -> "y";
+                case NORTH -> "z";
+                default -> "x";
+            };
+            for (Side du : ax[0])
+                for (Side dv : ax[1]) out.add(new Pair(axis, du, dv));
+        }
+        return java.util.List.copyOf(out);
+    }
+
+    /**
+     * #221: the inside corners of a block, one bit per {@link #PAIRS} entry. A quarter is an inside corner when both of
+     * its sides are joined but the block across the diagonal (one step towards du, one towards dv: the same plane as
+     * the face) is not the same block: the concave corner of an L. That quarter then draws the inside-corner piece
+     * instead of the middle, so the trim of the two edges meets. The diagonal is not in the blockstate; the client
+     * model looks it up ({@code deco.client.InnerCornerModel}).
+     *
+     * @param diagonal whether the very same block sits at the diagonal of du and dv
+     */
+    public static int innerCorners(int mask, java.util.function.BiPredicate<Side, Side> diagonal) {
+        int out = 0;
+        for (int i = 0; i < PAIRS.size(); i++) {
+            Pair p = PAIRS.get(i);
+            if (joined(mask, p.du) && joined(mask, p.dv) && !diagonal.test(p.du, p.dv)) out |= 1 << i;
+        }
+        return out;
     }
 
     /** A crystal lantern in a pillar: single (the old look), the bottom, a middle or the top one. */

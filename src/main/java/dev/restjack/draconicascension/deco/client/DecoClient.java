@@ -6,13 +6,19 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.ModelEvent;
 
-/** Client half of the decorative blocks: the trophy pedestal's item renderer and the crystal light shape picker. */
+/**
+ * Client half of the decorative blocks: the trophy pedestal's item renderer, the crystal light shape picker and the
+ * inside corners of joined blocks ({@link InnerCornerModel}, #221).
+ */
 public final class DecoClient {
     private DecoClient() {}
 
     public static void register(IEventBus modBus) {
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> e.registerBlockEntityRenderer(Deco.PEDESTAL_TILE.get(), TrophyPedestalRenderer::new));
+        modBus.addListener(InnerCornerModel::registerModels);
+        modBus.addListener(InnerCornerModel::wrapModels);
         LightShapeNet.opener = (hand, pos, current, mode) -> {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null || mc.level == null) return;
