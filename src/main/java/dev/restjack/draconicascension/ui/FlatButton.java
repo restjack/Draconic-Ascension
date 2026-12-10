@@ -320,15 +320,13 @@ public final class FlatButton {
     /**
      * A light text field (#200): rounded, soft edge, a blue edge while typing, {@code hint} in grey when empty. Same
      * record as Brandon's Core's {@code createTextField}; place its container.
+     * <p>
+     * #233: built with {@link #flatten}, so the back plate sits inside the container: hiding the container
+     * ({@code setEnabled}) hides the plate too. The plate was a sibling in {@code parent} and stayed on screen.
      */
     public static com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField.TextField field(
             com.brandon3055.brandonscore.client.gui.GuiToolkit tk, @NotNull GuiElement<?> parent, @Nullable Supplier<Component> hint) {
-        FieldBack back = new FieldBack(parent);
-        var tf = tk.createTextField(parent);
-        tf.container().rectangle(() -> 0, () -> 0);
-        Constraints.bind(back, tf.container());
-        back.field = tf.field();
-        tf.field().setTextColor(() -> text(true));
+        var tf = flatten(tk.createTextField(parent));
         if (hint != null) tf.field().setSuggestion(hint).setSuggestionColour(() -> BCConfig.darkMode ? 0xFF7C7F8E : 0xFF9A9EB0);
         return tf;
     }
