@@ -337,9 +337,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
     }
 
     int matchCount() {
-        int n = 0;
-        for (int i = 0; i < menu.slotCount; i++) if (!menu.vault.getSlot(i).getItem().isEmpty() && matches(i)) n++;
-        return n;
+        return VaultSearch.count(menu.slotCount, i -> !menu.vault.getSlot(i).getItem().isEmpty(), this::matches);
     }
 
     /** What the search reads from an item: its name, id, mod and tags (tags only looked at for a # query). */
@@ -388,7 +386,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
             r.rect(x, y, 16, 16, 0x90303030);
         }
         if (menu.pinned(i)) r.texRect(VaultSkin.tex("slot_pin"), x - 1, y - 1, 18, 18, VaultSkin.accent(tier()));
-        if (!matches(i)) r.rect(x, y, 16, 16, 0xD0101010);
+        if (!matches(i)) r.rect(x, y, 16, 16, dev.restjack.draconicascension.ui.SlotDim.colour()); // #281: light on the light theme
         if (mem != null) {
             r.rect(x - 1, y - 1, 4, 1, 0xFFFFAA00);
             r.rect(x - 1, y - 1, 1, 4, 0xFFFFAA00);
