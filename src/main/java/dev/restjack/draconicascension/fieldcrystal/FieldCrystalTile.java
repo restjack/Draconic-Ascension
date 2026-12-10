@@ -213,6 +213,7 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
                 m.sent += sent;
             }
         }
+        topUp(); // #310: refills after the last machine's share too, so no one sees it short until the next tick
     }
 
     /** Creative Field Crystal (#181). */

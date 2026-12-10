@@ -481,7 +481,7 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
         GrinderLogic.Tuning u = tuning();
         if (opStorage.getMaxOPStored() != u.buffer()[tier]) opStorage.setCapacity(Math.max(u.buffer()[tier], opStorage.getOPStored()));
         if (opStorage.maxReceive() != u.input()[tier]) opStorage.setMaxReceive(u.input()[tier]);
-        if (creative) opStorage.modifyEnergyStored(opStorage.getMaxOPStored() - opStorage.getOPStored()); // #181: no power needed
+        topUp();
         if (size.get() > maxSize()) size.set(maxSize());
         legacyBox();
         int[] br = radius(), bo = offset();
@@ -519,6 +519,12 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
             return;
         }
         dev.restjack.draconicascension.ManagedBytes.set(status, strike(sl, u));
+        topUp(); // #310: refills after the strike's payment too, so no one sees it short until the next tick
+    }
+
+    /** Creative (#181): the buffer is full, so it never stops for power. */
+    private void topUp() {
+        if (creative) opStorage.modifyEnergyStored(opStorage.getMaxOPStored() - opStorage.getOPStored());
     }
 
     private void clientTick() {

@@ -450,13 +450,19 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
             surgeCooldown = s[1];
             if (ended) resize();
         }
-        if (tier() == RiftLogic.CREATIVE && mode != RiftLogic.MODE_OUT) opStorage.modifyEnergyStored(cap() - stored());
+        topUp();
         if (oldSlots != null) retireOldSlots();
         if (online || voidLocal()) faces(sl);
         if (++timer >= 20) {
             timer = 0;
             second(sl);
         }
+        topUp(); // #310: refills after its Push sides took their share too, so no one sees it short until the next tick
+    }
+
+    /** A Creative source (not an output) makes its power: the buffer is full. */
+    private void topUp() {
+        if (tier() == RiftLogic.CREATIVE && mode != RiftLogic.MODE_OUT) opStorage.modifyEnergyStored(cap() - stored());
     }
 
     /** Void: everything that came in since last tick is destroyed now; the buffer (= the cap) is empty again. */
