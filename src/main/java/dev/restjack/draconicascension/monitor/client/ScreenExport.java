@@ -10,6 +10,8 @@ import dev.restjack.draconicascension.DAContent;
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.export.ExportFilter;
 import dev.restjack.draconicascension.monitor.CoreMonitorGui;
+import dev.restjack.draconicascension.monitor.CoreMonitorLogic;
+import dev.restjack.draconicascension.ui.SidePanel;
 import dev.restjack.draconicascension.monitor.CoreMonitorMenu;
 import dev.restjack.draconicascension.monitor.TileCoreMonitor;
 import net.minecraft.client.Minecraft;
@@ -416,17 +418,24 @@ public final class ScreenExport {
         List<Shot> list = new ArrayList<>();
         for (int t = 0; t < MONITOR_TABS.length; t++) {
             int tab = t;
-            list.add(new Shot("core_monitor_settings_" + MONITOR_TABS[t], make, s -> {
-                setField(null, CoreMonitorGui.class, "tab", tab);
-                setField(null, CoreMonitorGui.class, "info", false);
-            }));
+            list.add(new Shot("core_monitor_settings_" + MONITOR_TABS[t], make, s -> setField(null, CoreMonitorGui.class, "tab", tab)));
         }
-        list.add(new Shot("core_monitor_settings_info", make, s -> setField(null, CoreMonitorGui.class, "info", true))); // #123 Info page
+        // #123 Info; #212: Info is the shared window now, and the Settings window gets its own shot
+        list.add(new Shot("core_monitor_settings_info", SidePanel.exportOpen("info", make), s -> setField(null, CoreMonitorGui.class, "tab", 0)));
+        list.add(new Shot("core_monitor_settings_window", SidePanel.exportOpen("settings", make), s -> setField(null, CoreMonitorGui.class, "tab", 0)));
+        // #212: the Control page for the other kinds it watches (#107): a Compact Core and a Rift channel
+        list.add(new Shot("core_monitor_compact_control", () -> coreMonitor(CoreMonitorLogic.WATCH_COMPACT), s -> setField(null, CoreMonitorGui.class, "tab", 1)));
+        list.add(new Shot("core_monitor_rift_control", () -> coreMonitor(CoreMonitorLogic.WATCH_RIFT), s -> setField(null, CoreMonitorGui.class, "tab", 1)));
         return list;
     }
 
     /** The settings screen on a client-only tile with sample values; packets to the server are dropped. */
     private static Screen coreMonitor() {
+        return coreMonitor(CoreMonitorLogic.WATCH_CORE);
+    }
+
+    /** #212: as {@link #coreMonitor()}, watching {@code watch} (a Compact Core: Draconic; a Rift channel: "Main Base"). */
+    private static Screen coreMonitor(int watch) {
         TileCoreMonitor tile = new TileCoreMonitor(BlockPos.ZERO, DAContent.CORE_MONITOR.get().defaultBlockState()) {
             @Override
             public void sendPacketToServer(Consumer<MCDataOutput> writer, int id) {}
@@ -458,6 +467,15 @@ public final class ScreenExport {
         tile.statPeakOut = 11_800;
         tile.statLow = 41.2F;
         tile.statMinutes = 60;
+        tile.watchKind.set((byte) watch);
+        if (watch == CoreMonitorLogic.WATCH_COMPACT) tile.tier.set((byte) 2);
+        if (watch == CoreMonitorLogic.WATCH_RIFT) {
+            tile.riftChannel.set(java.util.UUID.nameUUIDFromBytes("Main Base".getBytes()).toString());
+            tile.riftName.set("Main Base");
+            tile.riftColour.set(0x3FA9F5);
+            tile.members.set(3);
+            tile.online.set(2);
+        }
         Inventory inv = noPlayerInventory();
         return new CoreMonitorGui.Screen(new CoreMonitorMenu(0, inv, tile), inv, Component.literal("Monitor"));
     }

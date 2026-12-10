@@ -223,6 +223,22 @@ public final class FlatButton {
         return BCConfig.darkMode ? 0xFF353844 : 0xFFF2F3F8;
     }
 
+    /** #212: a card inside a flat window (a group of controls, a stats box): the card fill, rounded, a faint edge. */
+    public static void card(GuiRender r, double x, double y, double w, double h) {
+        rounded(r, x, y, w, h, cardFill(), divider());
+    }
+
+    /**
+     * #212: a card with its heading on its top row (the bevelled screens' "fieldset" boxes): the heading 6 px in and 3 px
+     * down in the window text colour, trimmed to the card; the content starts 12 px under the card's top.
+     */
+    public static void card(GuiRender r, double x, double y, double w, double h, String title) {
+        card(r, x, y, w, h);
+        if (title == null || title.isEmpty()) return;
+        Font f = UiFont.current();
+        r.drawString(Texts.trim(f, title, (int) w - 12), x + 6, y + 3, text(true), false);
+    }
+
     /**
      * #196: a flat button drawn by hand (screens that lay out their own controls while they draw, the Rift Vault). The same
      * face as {@link #create}: fill, 2 px rounded corners, 1 px edge; {@code on}: the picked blue. Returns the text colour.

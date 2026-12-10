@@ -103,4 +103,16 @@ class GeneratorLogicTest {
         assertEquals(0x05, loadFaces(0xC5), "only the six side bits load");
         assertEquals(ALL_FACES, loadFaces(-1), "a saved byte of -1 (all bits) loads as all six");
     }
+
+    /** #212: the screen's state line says why it is idle. */
+    @Test
+    void stateKeySaysWhyItIsIdle() {
+        assertEquals("running", stateKey(true, 100, 0, 1000, 0, false));
+        assertEquals("running", stateKey(false, 100, 0, 1000, 0, false), "still burning out the last tick");
+        assertEquals("off", stateKey(false, 0, 0, 1000, 500, false));
+        assertEquals("idle.full", stateKey(true, 0, 1000, 1000, 500, false));
+        assertEquals("idle.fuel", stateKey(true, 0, 10, 1000, 0, false));
+        assertEquals("idle", stateKey(true, 0, 10, 1000, 0, true), "the Creative generator needs no fuel");
+        assertEquals("idle", stateKey(true, 0, 10, 1000, 200, false));
+    }
 }

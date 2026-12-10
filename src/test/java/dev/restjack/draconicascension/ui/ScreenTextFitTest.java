@@ -97,7 +97,27 @@ class ScreenTextFitTest {
             new Spot("screen.draconicascension.weave.filter.hint", 118, "Weave filter hint"),
             new Spot("screen.draconicascension.weave.speed.note1", 212, "Weave Speed note"),
             new Spot("ui.draconicascension.sides.scene.hint", 104, "3D view hint (Weave)"),
-            new Spot("ui.draconicascension.sides.scene.hint2", 104, "3D view hint, second line (Weave)"));
+            new Spot("ui.draconicascension.sides.scene.hint2", 104, "3D view hint, second line (Weave)"),
+            // #212: Compact Generator mode pill (203 px, five parts, 3 px a side), fuel label (36 px)
+            new Spot("screen.draconicascension.compact_generator.mode.eco_plus.short", 34, "Generator mode pill"),
+            new Spot("screen.draconicascension.compact_generator.mode.eco.short", 34, "Generator mode pill"),
+            new Spot("screen.draconicascension.compact_generator.mode.normal.short", 34, "Generator mode pill"),
+            new Spot("screen.draconicascension.compact_generator.mode.performance.short", 34, "Generator mode pill"),
+            new Spot("screen.draconicascension.compact_generator.mode.performance_plus.short", 34, "Generator mode pill"),
+            new Spot("screen.draconicascension.compact_generator.fuel.label", 36, "Generator fuel label"),
+            // #212: Compact Energy Core "Every side" label (58 px) and its three buttons (27 px)
+            new Spot("screen.draconicascension.compact_core.all.label", 58, "Compact Core every-side label"),
+            new Spot("screen.draconicascension.compact_core.all.short.0", 27 - BUTTON_PAD, "Compact Core every-side button"),
+            new Spot("screen.draconicascension.compact_core.all.short.1", 27 - BUTTON_PAD, "Compact Core every-side button"),
+            new Spot("screen.draconicascension.compact_core.all.short.2", 27 - BUTTON_PAD, "Compact Core every-side button"),
+            // #212: Monitor pylon In | Out pill (52 px, two parts), Core on switch row, the Pylons rate-limit names (84 px)
+            new Spot("screen.draconicascension.core_monitor.pylon.in", 20, "Monitor pylon In / Out pill"),
+            new Spot("screen.draconicascension.core_monitor.pylon.out", 20, "Monitor pylon In / Out pill"),
+            new Spot("screen.draconicascension.core_monitor.core_on", 116, "Monitor Core on switch"),
+            new Spot("screen.draconicascension.core_monitor.bell", 106, "Monitor bell switch"),
+            new Spot("screen.draconicascension.core_monitor.lim.in", 84, "Monitor rate limit name"),
+            new Spot("screen.draconicascension.core_monitor.lim.out", 84, "Monitor rate limit name"),
+            new Spot("screen.draconicascension.core_monitor.preview", 134, "Monitor tier preview heading"));
 
     @Test
     void fixedWidthTextsFitInBothLooks() {
