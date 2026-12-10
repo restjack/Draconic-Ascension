@@ -26,7 +26,7 @@ answers. Split from #174 item 2.
 3. **Worn chestpiece**: DA's own cuboid model on the body and arms (`DrakeChestpieceModel`), with its own 64 x 64
    texture (`textures/entity/drake_chestpiece.png`), glowing gems drawn full bright. Drawn by a DA render layer built
    like Brandon's Core's. DE's model is kept only for DE's shield bubble (an effect, not art).
-4. **Switch**: client option `[drakeGear] look` in `draconicascension-client.toml`: `OWN` (default) or `DRACONIC`
+4. **Switch**: client option `[drakeGear] drakeLook` in `draconicascension-client.toml`: `OWN` (default) or `DRACONIC`
    (DE's meshes with DA's skins, exactly as before). Live: no restart.
 5. **Pictures**: `tools/make_drake_meshes.py` also writes `docs/mockups/drake-meshes/*.png` (a plain-Python render of
    each mesh), and `tools/capture_wiki.py --only gear` shoots the real thing in game (PC only).

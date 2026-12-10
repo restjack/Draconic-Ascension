@@ -4,7 +4,7 @@ Drives the dev client with devbridge through devbridge-runner (mctest.py), so no
 
 Usage (game closed; one client at a time):
     python tools/capture_wiki.py --harness PATH_TO_devbridge-runner --mods PATH_TO_A_MODS_FOLDER [--repo CHECKOUT]
-        [--out build/wiki-capture] [--only blocks,screens,showcase] [--keep-open]
+        [--out build/wiki-capture] [--only blocks,screens,showcase] [--keep-open] [--drake-look OWN|DRACONIC]
 
   --repo     the DA checkout whose dev client is captured (default: this one). Its run/client/mods gets the
              dependency jars copied from --mods (Draconic Evolution, Brandon's Core, CodeChickenLib,
@@ -12,6 +12,9 @@ Usage (game closed; one client at a time):
   --harness  devbridge-runner checkout (needs devbridgeJar in its draconic-ascension project, or --devbridge-jar).
   Output: <out>/blocks/<id>.png (512 px, block alone on a plain floor), <out>/screens/<id>.png (1280x720, the
   screen right-clicking the block opens), <out>/showcase/*.png (the da:all_showcase rows from above).
+  --only gear (not in the default list, #180): <out>/gear/<look>_*.png, the Drake gear on an armour stand, in item
+             frames, on the floor and in the hand (first and third person), in the look --drake-look names (default
+             OWN; written into run/client/config/draconicascension-client.toml before the game starts).
 
 The showcase datapack (tools/capture/da_showcase) is copied into the capture world: in any world with it,
 /function da:all_showcase places every block (da:deco_showcase, da:light_shapes for parts).
@@ -53,7 +56,7 @@ def block_ids(repo):
     return sorted(p.stem for p in states.glob("*.json") if not SKIP.search(p.stem))
 
 
-def steps(ids, parts):
+def steps(ids, parts, look="OWN"):
     x, y, z = BOOTH
     S = [{"waitWorld": 300, "stopOnFail": True},
          {"cmd": 'datapack enable "file/da_showcase"', "optional": True},
@@ -81,6 +84,8 @@ def steps(ids, parts):
         S.append({"cmd": "gamemode spectator"})
     if "reactor" in parts:
         S += reactor_steps()
+    if "gear" in parts:
+        S += gear_steps(look)
     if "showcase" in parts:
         S += [{"cmd": "tp @s 10 185 60 0 90"}, {"wait": 4},
               {"cmd": "execute positioned 0 151 0 run function da:all_showcase", "optional": True},
@@ -91,6 +96,45 @@ def steps(ids, parts):
                           ("top", pose((20, 151, 70), (0.01, 70, 0)))):
             S += [{"cmd": f"tp @s {cam}"}, {"wait": 3}, {"shot": f"showcase_{name}"}]
     return S
+
+
+GEAR = (340, 151, 300)   # da:drake_gear_showcase (#180)
+GEAR_ITEMS = ("pickaxe", "sword", "bow", "chestpiece")
+
+
+def gear_steps(look):
+    """#180: the Drake gear in one look: armour stand, item frames, floor, then each piece in the hand."""
+    x, y, z = GEAR
+    tag = look.lower()
+    S = [{"cmd": f"tp @s {x + 4} {y + 4} {z + 9}"}, {"wait": 3},
+         {"cmd": f"execute positioned {x} {y} {z} run function da:drake_gear_showcase", "optional": True}, {"wait": 3}]
+    for name, target, offset in (("stand", (x + 1.5, y + 1.1, z + 2.5), (0.4, 0.3, 2.6)),
+                                 ("frames", (x + 6, y + 1.5, z + 1.0), (0, 0.3, 3.2)),
+                                 ("floor", (x + 6, y + 0.2, z + 4.5), (0, 1.4, 2.2))):
+        S += [{"cmd": f"tp @s {pose(target, offset)}"}, {"wait": 2}, {"shot": f"gear_{tag}_{name}"}]
+    S += [{"cmd": "gamemode creative"}, {"cmd": "clear @s", "optional": True}, {"key": "1"}, {"hud": True},
+          {"cmd": f"tp @s {x + 4} {y} {z + 6} 180 10"}]
+    for item in GEAR_ITEMS:
+        S += [{"cmd": f"item replace entity @s weapon.mainhand with draconicascension:drake_{item}"}, {"wait": 1},
+              {"shot": f"gear_{tag}_hand_{item}"},
+              {"key": "f5", "optional": True}, {"key": "f5", "optional": True}, {"wait": 1},   # third person, from the front
+              {"shot": f"gear_{tag}_front_{item}", "optional": True},
+              {"key": "f5", "optional": True}, {"wait": 1}]
+    S += [{"cmd": "clear @s", "optional": True}, {"hud": False}, {"cmd": "gamemode spectator"}]
+    return S
+
+
+def set_drake_look(run_dir, look):
+    """Writes [drakeGear] drakeLook into the dev client's config (the option is read live, also at start)."""
+    path = run_dir / "config" / "draconicascension-client.toml"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = path.read_text(encoding="utf-8") if path.exists() else ""
+    line = f'drakeLook = "{look}"'
+    if re.search(r"(?m)^\s*drakeLook\s*=", text):
+        text = re.sub(r'(?m)^(\s*)drakeLook\s*=.*$', lambda m: m.group(1) + line, text)
+    else:
+        text += f"\n[drakeGear]\n\t{line}\n"
+    path.write_text(text, encoding="utf-8")
 
 
 REACTOR = (400, 151, 400)   # where da:reactor_test runs; the core is 12 north, 5 up
@@ -160,7 +204,7 @@ def add_datapack(harness):
 def collect(results, out):
     """Shots from the newest run, named by what they show: NN-block_<id>.png -> blocks/<id>.png.
     A shot after a setblock that failed (block not registered in this run) is an empty floor: dropped."""
-    for n in ("blocks", "screens", "showcase"):
+    for n in ("blocks", "screens", "showcase", "gear"):
         (out / n).mkdir(parents=True, exist_ok=True)
     rows = json.loads((results / "capture" / "report.json").read_text(encoding="utf-8"))["steps"]
     placed, keep = True, set()
@@ -182,7 +226,7 @@ def collect(results, out):
             im = Image.open(png)
             w, h = im.size
             im.crop(((w - h) // 2, 0, (w + h) // 2, h)).resize((512, 512), Image.LANCZOS).save(out / "blocks" / f"{what}.png")
-        elif kind in ("screen", "showcase"):
+        elif kind in ("screen", "showcase", "gear"):
             shutil.copyfile(png, out / (kind + "s" if kind == "screen" else kind) / f"{what}.png")
         else:
             continue
@@ -223,6 +267,7 @@ def main():
     ap.add_argument("--devbridge-jar")
     ap.add_argument("--java-home", default=os.environ.get("JAVA_HOME"))
     ap.add_argument("--keep-open", action="store_true")
+    ap.add_argument("--drake-look", default="OWN", choices=("OWN", "DRACONIC"), help="#180: the Drake gear look for --only gear")
     ap.add_argument("--site", help="also put the pictures into this site folder (site/ in this repo), see to_site")
     ap.add_argument("--no-run", action="store_true", help="skip the game: only --site from what is in --out")
     a = ap.parse_args()
@@ -236,6 +281,8 @@ def main():
     jar = a.devbridge_jar or json.loads((harness / "projects" / "draconic-ascension.json").read_text())["devbridgeJar"]
 
     install_deps(Path(a.mods), run_dir)
+    if "gear" in a.only.split(","):
+        set_drake_look(run_dir, a.drake_look)
     cfg = {"about": "Wiki capture (tools/capture_wiki.py in Draconic Ascension). Rewritten each run.",
            "repo": str(repo), "runDir": "run/client", "gradleTask": "runClient", "javaHome": a.java_home,
            "port": PORT, "devbridgeJar": jar, "scripts": ["capture.json"]}
@@ -249,7 +296,7 @@ def main():
 
     script = harness / "results" / "capture.json"
     script.parent.mkdir(exist_ok=True)
-    script.write_text(json.dumps({"steps": steps([b for b in block_ids(repo) if re.search(a.match, b)], a.only.split(","))}, indent=1), encoding="utf-8")
+    script.write_text(json.dumps({"steps": steps([b for b in block_ids(repo) if re.search(a.match, b)], a.only.split(","), a.drake_look)}, indent=1), encoding="utf-8")
     # The scripts' own pass/fail is not the point here (optional steps); the pictures are.
     subprocess.run(mctest + ["--scripts", str(script), "--accept-log"] + (["--keep-open"] if a.keep_open else []),
                    cwd=harness)

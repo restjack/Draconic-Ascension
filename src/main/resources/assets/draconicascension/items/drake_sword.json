@@ -12,9 +12,17 @@
       }
     ],
     "fallback": {
-      "type": "draconicascension:drake_tool",
-      "base": "draconicascension:item/drake_sword",
-      "family": "sword"
+      "type": "minecraft:condition",
+      "property": "draconicascension:drake_own_look",
+      "on_true": {
+        "type": "minecraft:model",
+        "model": "draconicascension:item/drake_mesh/sword"
+      },
+      "on_false": {
+        "type": "draconicascension:drake_tool",
+        "base": "draconicascension:item/drake_sword",
+        "family": "sword"
+      }
     }
   }
 }

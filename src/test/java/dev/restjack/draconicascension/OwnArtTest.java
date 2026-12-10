@@ -42,7 +42,10 @@ class OwnArtTest {
      * Files that may still use DE art, and why. Keep it short; each entry must still match (a stale entry fails too).
      * Paths are relative to src/main/java.
      */
-    private static final Map<String, String> CODE_EXEMPT = Map.of(); // #174 removed the last six (the crystal shader)
+    private static final Map<String, String> CODE_EXEMPT = Map.of( // #174 removed the last six (the crystal shader)
+            "dev/restjack/draconicascension/drakegear/client/DrakeWornLayer.java",
+            "#180: DA's own worn Drake chestpiece keeps Draconic's shield bubble (Draconic's effect for its own shield module, "
+                    + "not art); it names Draconic's shield shader only to let those draws through and drop the rest of Draconic's model");
 
     /** DE's crystal shader and its render types, caught in imports too (#174). */
     private static final Pattern DE_CRYSTAL_SHADER_IMPORT = Pattern.compile(
