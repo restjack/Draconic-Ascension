@@ -20,7 +20,8 @@ import java.util.WeakHashMap;
  * The Weave's shared runtime (#80): a network is every Weave crystal reachable over links whose chunks are loaded (an
  * unloaded end, or a chain broken by an unloaded relay, reads 0). Nothing runs per tick: a crystal marks itself dirty
  * on a neighbour, remote target, card or link change and recomputes its whole network on its next tick. Remote In
- * targets are watched through NeoForge's neighbour-notify event instead of polling.
+ * targets are watched through NeoForge's neighbour-notify event instead of polling. Members marked dirty in the same
+ * tick share one pass (#223).
  */
 public final class WeaveNet {
     private WeaveNet() {}
@@ -49,8 +50,20 @@ public final class WeaveNet {
      * Works out every colour's strength once from the network's In cards (strongest wins), then hands it to every
      * crystal: Out cards update, Relays and I/Os keep it for the screen, Jade and the renderer.
      */
+    /** #223: network passes run since the server started (the perf GameTest guards it). */
+    private static long passes;
+
+    public static long passes() {
+        return passes;
+    }
+
     public static void recompute(WeaveTile start) {
+        passes++;
         List<WeaveTile> net = collect(start);
+        // #223: this pass reads every member's inputs now, so a member already waiting to recompute needs no pass of
+        // its own (64 I/Os whose lamps all changed made 64 full passes in one tick). A change after this point marks
+        // the member again, as before.
+        for (WeaveTile t : net) t.clearDirty();
         int[] ch = new int[WeaveLogic.COLOURS];
         for (WeaveTile t : net) t.offerIns(ch);
         long now = start.getLevel().getGameTime();

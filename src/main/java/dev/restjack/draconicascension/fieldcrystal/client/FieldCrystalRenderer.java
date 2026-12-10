@@ -1,6 +1,5 @@
 package dev.restjack.draconicascension.fieldcrystal.client;
 
-import codechicken.lib.math.MathHelper;
 import com.brandon3055.brandonscore.api.TimeKeeper;
 import com.brandon3055.brandonscore.client.render.ExtractedModel;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -68,7 +67,7 @@ public class FieldCrystalRenderer implements BlockEntityRenderer<FieldCrystalTil
         var player = Minecraft.getInstance().player;
         double dx = (player == null ? 0 : player.getX() - (pos.getX() + 0.5)), dy = (player == null ? 0 : player.getY() - (pos.getY() + 0.5)),
                 dz = (player == null ? 0 : player.getZ() - (pos.getZ() + 0.5));
-        float far = (float) MathHelper.clip(((dx * dx + dy * dy + dz * dz) - 5) / 4096, 0, 1);
+        float far = dev.restjack.draconicascension.client.CrystalCache.far(dx * dx + dy * dy + dz * dz);
 
         state.crystal = model.crystal(tile.getTier(), far);
         state.crystalMat = FieldCrystalModel.crystalPose(time);

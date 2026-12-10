@@ -25,7 +25,7 @@ The map zooms with the mouse wheel and pans with middle-drag. A chunk another cr
 
 **Players** page: **Oxygen** keeps the air of every player in a warded chunk full (2,000 OP/t per player short of air). **Food** feeds hungry players there once a second from food stored in the crystal (20,000 OP per food point). Fill it by right-clicking the crystal with food or by hopper or pipe; soups and other food that leaves a bowl are refused. Both are off on a new crystal, work only while the ward runs, and are paid from the buffer, never from the ward's own next second. Breaking the crystal drops its stored food.
 
-**Sharing**: **Personal** (only the owner changes it), **Team** (the owner's team too, the default) or **Team views** (the team only looks). The **Owner lock** keeps everyone but the owner out. Anyone may look; operators may always change it.
+**Scope**: **Team** (the owner's team changes it too, the default) or **Personal** (only the owner changes it). **Public** is greyed: a ward can't be opened to everyone. The **Owner lock** keeps everyone but the owner out. Anyone may look; operators may always change it.
 
 **Status glow**: the crystal stays Rose; a glow in its core shows its state: steady while it wards, an amber pulse when its power is low, none when it is down or off.
 

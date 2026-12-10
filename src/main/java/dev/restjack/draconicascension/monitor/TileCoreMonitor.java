@@ -285,11 +285,11 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
             updateRedstone();
             return;
         }
-        if (watch() != CoreMonitorLogic.WATCH_CORE) watchKind.set((byte) CoreMonitorLogic.WATCH_CORE);
+        if (watch() != CoreMonitorLogic.WATCH_CORE) dev.restjack.draconicascension.ManagedBytes.set(watchKind, (byte) CoreMonitorLogic.WATCH_CORE);
         loaded.set(true);
         chunkLoaded.set(true);
         lastSeen.set(level.getGameTime());
-        tier.set(core.tier.get());
+        dev.restjack.draconicascension.ManagedBytes.set(tier, core.tier.get());
         creativeCore.set(false);
         coreActive.set(core.active.get());
         stabilizersOk.set(core.stabilizersValid.get());
@@ -301,9 +301,9 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
         output.set(io == null ? 0 : io.currentOutput());
         limIn.set(core.limitIn.get());
         limOut.set(core.limitOut.get());
-        limReserve.set(core.reserve.get());
+        dev.restjack.draconicascension.ManagedBytes.set(limReserve, core.reserve.get());
         prunePylons(core);
-        pylonCount.set((byte) Math.min(127, core.pylons.size()));
+        dev.restjack.draconicascension.ManagedBytes.set(pylonCount, (byte) Math.min(127, core.pylons.size()));
         ringing.set(!paused.get() && CoreMonitorLogic.coreRinging(true, core.active.get(), core.stabilizersValid.get(), fillPercent(), alarmAt.get()));
         if (isOriginPanel()) checkAlerts(core.active.get(), core.stabilizersValid.get());
         afterCheck();
@@ -311,11 +311,11 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
 
     /** #107: a Compact Energy Core: stored, capacity, in and out; no pylons, limits or history. */
     private void tickCompact(dev.restjack.draconicascension.compactcore.CompactCoreTile cc) {
-        if (watch() != CoreMonitorLogic.WATCH_COMPACT) watchKind.set((byte) CoreMonitorLogic.WATCH_COMPACT);
+        if (watch() != CoreMonitorLogic.WATCH_COMPACT) dev.restjack.draconicascension.ManagedBytes.set(watchKind, (byte) CoreMonitorLogic.WATCH_COMPACT);
         loaded.set(true);
         chunkLoaded.set(true);
         lastSeen.set(level.getGameTime());
-        tier.set((byte) cc.tier());
+        dev.restjack.draconicascension.ManagedBytes.set(tier, (byte) cc.tier());
         creativeCore.set(cc.creative());
         coreActive.set(true);
         stabilizersOk.set(true);
@@ -325,7 +325,7 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
         var io = cc.energy.getIOInfo();
         input.set(io == null ? 0 : io.currentInput());
         output.set(io == null ? 0 : io.currentOutput());
-        pylonCount.set((byte) 0);
+        dev.restjack.draconicascension.ManagedBytes.set(pylonCount, (byte) 0);
         ringing.set(!paused.get() && CoreMonitorLogic.coreRinging(true, true, true, fillPercent(), alarmAt.get()));
         if (isOriginPanel()) checkAlerts(true, true);
         afterCheck();
@@ -338,15 +338,15 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
      */
     private void tickReactor(@Nullable ReactorSource src) {
         if (!watchesReactor()) { // a far reactor linked while unloaded counted as an Energy Core until seen
-            alarmAt.set((byte) ReactorWatch.fieldLevelOnLink(alarmAt.get(), false));
-            watchKind.set((byte) CoreMonitorLogic.WATCH_REACTOR);
+            dev.restjack.draconicascension.ManagedBytes.set(alarmAt, (byte) ReactorWatch.fieldLevelOnLink(alarmAt.get(), false));
+            dev.restjack.draconicascension.ManagedBytes.set(watchKind, (byte) CoreMonitorLogic.WATCH_REACTOR);
         }
-        tier.set((byte) 0);
+        dev.restjack.draconicascension.ManagedBytes.set(tier, (byte) 0);
         creativeCore.set(false);
         coreActive.set(true);
         stabilizersOk.set(true);
         unlimited.set(false);
-        pylonCount.set((byte) 0);
+        dev.restjack.draconicascension.ManagedBytes.set(pylonCount, (byte) 0);
         if (src == null) {
             loaded.set(false);
             ringing.set(false);
@@ -357,7 +357,7 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
         ReactorReading r = ReactorReading.of(src);
         loaded.set(true);
         lastSeen.set(level.getGameTime());
-        reactorState.set((byte) r.state().ordinal());
+        dev.restjack.draconicascension.ManagedBytes.set(reactorState, (byte) r.state().ordinal());
         reactorTemp.set(r.temperature());
         reactorField.set(r.fieldPct());
         reactorFuel.set(r.fuelPct());
@@ -407,7 +407,7 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
         riftColour.set(dev.restjack.draconicascension.rift.RiftWatch.colour(id));
         riftAccess.set(!c.found() || c.access());
         loaded.set(c.seen());
-        tier.set((byte) 0);
+        dev.restjack.draconicascension.ManagedBytes.set(tier, (byte) 0);
         creativeCore.set(false);
         coreActive.set(true);
         stabilizersOk.set(true);

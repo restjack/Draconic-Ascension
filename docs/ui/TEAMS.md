@@ -36,7 +36,7 @@ Settings = changing anything on the block. "Shared rule" = `mayEdit()` above.
 
 | Block / item | Owner is | Settings | Use / who it serves | Looking | Extra rules |
 |---|---|---|---|---|---|
-| Ward Crystal | the placer | owner and ops always; the team only with **Sharing: Team** and **Owner lock** off | protects its chunks for everyone | other teams' wards show no position or owner | **Sharing**: Personal / Team / Team views; **Owner lock**; the team may copy settings; portals land past its teleport lock for `friend()` |
+| Ward Crystal | the placer | owner and ops always; the team only with **Scope: Team** and **Owner lock** off | protects its chunks for everyone | other teams' wards show no position or owner | **Scope**: Team / Personal (Public greyed; the old "Team views" worked like Personal and now shows as it, #252); **Owner lock**; the team may copy settings; portals land past its teleport lock for `friend()` |
 | Field Crystal | the placer | shared rule | | | |
 | Solar Crystal | the placer | shared rule | | | |
 | Rift Crystal | the placer | shared rule, or a **Manager** of its channel | the channel's scope **Personal / Team / Public** and roles (Manager, Member, Blocked) | channel lists show yours, your team's and public ones | only the owner, team or an op moves it to another channel |

@@ -61,7 +61,27 @@ class TeamWordingTest {
             String[] c = codes.split(" ");
             for (int i = 0; i < 3; i++) assertEquals(names[i], l.get(prefix + c[i]).getAsString(), prefix + c[i]);
         });
-        assertEquals("Personal", l.get("screen.draconicascension.ward_crystal.share.0").getAsString());
-        assertEquals("Team", l.get("screen.draconicascension.ward_crystal.share.1").getAsString());
+    }
+
+    /**
+     * #252: the Ward's picker is labelled Scope like the Rift Tank and vaults, and its words are the shared
+     * {@code access.draconicascension.scope.*} keys (no Ward-only word list left, no "Sharing" or "Team views").
+     */
+    @Test
+    void wardUsesTheSharedScopeKeys() throws IOException {
+        JsonObject l = lang();
+        assertEquals("Scope", l.get("screen.draconicascension.ward_crystal.scope").getAsString());
+        assertEquals(l.get("screen.draconicascension.rift_tank.scope").getAsString(), l.get("screen.draconicascension.ward_crystal.scope").getAsString());
+        for (String k : List.of("share", "share.0", "share.1", "share.2", "share.info1", "share.info2", "share.info3"))
+            assertEquals(null, l.get("screen.draconicascension.ward_crystal." + k), "old Ward key still there: " + k);
+        for (TeamRules.Scope sc : TeamRules.Scope.values()) {
+            assertEquals(true, l.has(sc.key()), sc.key());
+            assertEquals(true, l.has("screen.draconicascension.ward_crystal.scope." + sc.id() + ".info"), sc.id());
+        }
+        String all = Files.readString(LANG);
+        assertEquals(false, all.contains("Team views"), "the old Ward word is gone");
+        String screen = Files.readString(Path.of("src/main/java/dev/restjack/draconicascension/ward/client/WardScreen.java"));
+        assertEquals(true, screen.contains("Component.translatable(sc.key())"), "the Ward strip reads the shared scope keys");
+        assertEquals(false, screen.contains("\"share.\""), "no Ward-only scope words");
     }
 }

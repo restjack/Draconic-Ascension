@@ -309,6 +309,10 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
     public AABB getRenderBoundingBox(WeaveTile tile) {
         BlockPos me = tile.getBlockPos();
         AABB box = new AABB(me);
+        // #223: link beams and threads show only with the Binder in hand; without it the crystal's own block is the
+        // box, so a crystal off screen is culled (a big Weave's boxes spanned every link, so none ever was)
+        var player = net.minecraft.client.Minecraft.getInstance().player;
+        if (player == null || !dev.restjack.draconicascension.weave.WeaveStrands.holdsBinder(player)) return box;
         for (BlockPos p : tile.links()) box = box.minmax(new AABB(p));
         for (int[] r : WeaveStrandsClient.threads(me)) box = box.minmax(new AABB(new BlockPos(r[0], r[1], r[2]))); // #189
         return box;

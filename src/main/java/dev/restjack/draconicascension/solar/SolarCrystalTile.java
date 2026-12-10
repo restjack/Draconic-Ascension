@@ -223,9 +223,9 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, d
         boolean off = !RedstoneControl.STANDARD.runs(redstone.get(), powered);
         SolarLogic.Result r = SolarLogic.frac(u, getTier(), creative ? 1.0 : SolarLogic.sun(level.getOverworldClockTime()), d, seesSky, w, off);
         output.set(SolarLogic.output(u, getTier(), r.frac()));
-        status.set((byte) r.status());
-        weather.set((byte) w);
-        dim.set((byte) d);
+        dev.restjack.draconicascension.ManagedBytes.set(status, (byte) r.status());
+        dev.restjack.draconicascension.ManagedBytes.set(weather, (byte) w);
+        dev.restjack.draconicascension.ManagedBytes.set(dim, (byte) d);
         sky.set(seesSky);
         toLinks.set(linkAcc / 20);
         toFaces.set(faceAcc / 20);

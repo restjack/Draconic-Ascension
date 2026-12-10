@@ -42,7 +42,7 @@ hand. The old per-block files stay (owner rule 4). Style rules: [STYLE-GUIDE.md]
 | Refresh | `ui/refresh` | Portal Pedestal add page, Portal Tablet settings (auto sync), Crystal Weave links |
 | Channel / no channel | `ui/channel`, `ui/no_channel` | Rift Charger, Mob Grinder (channel button) |
 | New / rename / delete / leave / colour (channel) | `ui/new`, `ui/rename`, `ui/delete`, `ui/leave`, `ui/colour` | Rift Crystal Link and Channel pages |
-| Scope: Personal / Team / Public | `ui/scope_personal`, `ui/scope_team`, `ui/scope_public` | Rift channel list and Channel page, Rift Charger (who may use it), Ward Crystal sharing (Personal, Team) and "warn my team", Portal Pedestal "Listed for my team" |
+| Scope: Personal / Team / Public | `ui/scope_personal`, `ui/scope_team`, `ui/scope_public` | Rift channel list and Channel page, Rift Charger (who may use it), Ward Crystal scope (Team, Personal) and "warn my team", Portal Pedestal "Listed for my team" |
 | Graph | `ui/graph` | none as a button yet (charts are drawn) |
 | Chat waypoint, take XP / levels | `ui/waypoint`, `ui/xp`, `ui/xp_level` | none yet (XP panel uses words, #125) |
 | Battery / Upgrade slot | `ui/slot_battery`, `ui/slot_upgrade` | Mob Grinder, Solar, Fusion Conductor (empty-slot icons) |
