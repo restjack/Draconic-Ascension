@@ -163,6 +163,25 @@ class WardLogicTest {
         assertFalse(canEdit(false, false, SHARE_TEAM_EDIT, false));
     }
 
+    /** #252: saved sharing ints show as the shared Scope words; the old "Team views" (2) reads as Personal, as it worked. */
+    @Test
+    void sharingAsScope() {
+        assertEquals(dev.restjack.draconicascension.team.TeamRules.Scope.PERSONAL, scope(SHARE_PRIVATE));
+        assertEquals(dev.restjack.draconicascension.team.TeamRules.Scope.TEAM, scope(SHARE_TEAM_EDIT));
+        assertEquals(dev.restjack.draconicascension.team.TeamRules.Scope.PERSONAL, scope(SHARE_TEAM_VIEW));
+        for (int bad : new int[]{-1, 3, 99}) assertEquals(dev.restjack.draconicascension.team.TeamRules.Scope.PERSONAL, scope(bad));
+        assertEquals(SHARE_PRIVATE, share(dev.restjack.draconicascension.team.TeamRules.Scope.PERSONAL));
+        assertEquals(SHARE_TEAM_EDIT, share(dev.restjack.draconicascension.team.TeamRules.Scope.TEAM));
+        assertEquals(SHARE_PRIVATE, share(dev.restjack.draconicascension.team.TeamRules.Scope.PUBLIC)); // never widens
+        // what each saved int lets a teammate do is what its Scope word says (Team: change it; Personal: only look)
+        for (int v = 0; v < 3; v++)
+            assertEquals(scope(v) == dev.restjack.draconicascension.team.TeamRules.Scope.TEAM, canEdit(false, true, v, false), "share " + v);
+        // a stranger never changes a ward, whatever the scope
+        for (int v = 0; v < 3; v++) assertFalse(canEdit(false, false, v, false));
+        // the round trip keeps the meaning of every saved int
+        for (int v = 0; v < 3; v++) assertEquals(canEdit(false, true, v, false), canEdit(false, true, share(scope(v)), false));
+    }
+
     @Test
     void presets() {
         int o = applyPreset(DEFAULT_OPTS | PASSIVE | LOADING, PRESET_BASE);

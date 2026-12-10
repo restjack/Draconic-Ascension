@@ -30,6 +30,7 @@ issue may change it, then updates this file.
 | Text | One line = 9 px, never scaled down. Font: Minecraft's pixel font, or the smooth font (Roboto) while the client option **Smooth screen text** (`[screens] smoothText`, on by default, #79). Every screen extends `ui.DaScreen` / `ui.DaContainerScreen` (vanilla screens take `UiFont.current()` in their constructor) and measures with the screen's font, never `Minecraft.getInstance().font` (`SmoothTextTest`). A text in a fixed-width spot that does not trim must fit in both fonts (`ScreenTextFitTest`). Icon characters stay pixel: the smooth font skips `+ × • ± ∞ −`, has no ticks, crosses or arrows, and a "-" / "+" / "x" button label goes through `UiFont.pixel`. Too long = trim with "..." and the full text in the tooltip (#103). Code: `Texts.trim` in the `ui` package (pixel trim with the font; logic in the plain `TextTrim`, `TextTrimTest`); `Texts.fullIfTrimmed` gives the tooltip line where a tooltip lacks the full text. No screen trims on its own (the test fails on `plainSubstrByWidth`). |
 | Lists | Columns wide enough for normal values; a trimmed cell shows its full text on hover (#103). Two name columns side by side share their room by the longest text in each (`Texts.splitRight`), as in the Rift Crystal channel list. |
 | Panel colours | Brandon's Core theme only: `Palette.BG` for the window, `Palette.SubItem` for boxes (status box). Sunken list, graph and stats boxes use `ui.ListColours` (#177): `bg` / `edge` / `text` / `dim` / `value` / `hover`, and `ListColours.on(colour)` for a screen's own accent text on them (as given on dark, darkened on light). No hard-coded panel or list colours, so light and dark both work (`ListColoursTest`). |
+| Tier colours | One screen palette, `ui.TierColours` (#251): Drake blue, Wyvern purple, Draconic orange, Chaotic red. `argb` for bars, edges and fills, `lite` for highlights, `text(tier, dark)` for tier text that reads in both themes. The Crystal Network Map, Catalyst, Rift list and Rift Vault all use it (`TierPaletteTest`). World models keep their own look colours. |
 | Theme | Light / dark is Brandon's Core's shared client theme. The toggle lives in **Settings** (#86, #100); one choice applies to every DA screen. Other choices that apply to every DA screen go in the client file's `[screens]` section (`ScreenConfig`, #130), never per block. |
 | Text colours | Plain text: the palette's text colour. Secondary / hint text: grey (`GadgetView.dim()`: `0xFF909090` dark, `0xFF505050` light). Values: aqua on dark, dark blue on light (`GadgetView.value()`). |
 
@@ -197,6 +198,8 @@ Light mode (dark mode in brackets). Use the code's constants rather than typing 
 - Picked / on: `#5568C8`, edge `#3F50A8`, white text. A part tied to a channel takes the channel's colour instead, with text in
   black or white, whichever reads better (`SidesScene.ink`).
 - No pure black outlines and no bevel shading on flat parts.
+- Text drawn with vanilla calls (`g.text`) takes its theme colour from `TextInk` (#231): Brandon's Core's `Palette` text
+  colours have no alpha, and vanilla skips text with alpha 0. `TextInkTest` checks it.
 
 ### Spacing and layout
 
@@ -286,7 +289,7 @@ rule 4). Every button and tab, screen by screen, and the block-only icons that s
 | Chat waypoint | `ui/waypoint` | | part of Locate (#91); the Ward's JourneyMap option keeps `ward_crystal/jm` |
 | Take XP / take levels | `ui/xp`, `ui/xp_level` | `gadget/take_xp`, `take_level` | XP panel (#125) uses word buttons **Take** / **Store** since #125 |
 | Graph | `ui/graph` | `rift/graph` | a chart over time |
-| Scope: Public / Team / Personal | `ui/scope_public`, `ui/scope_team`, `ui/scope_personal` | `rift/vis_*`, `rift_charge/accept_0..2`, `ward_crystal/share_0..1` | `UiIcons.scope(0 / 1 / 2)`; the Ward's "Team views" keeps `share_2` |
+| Scope: Public / Team / Personal | `ui/scope_public`, `ui/scope_team`, `ui/scope_personal` | `rift/vis_*`, `rift_charge/accept_0..2`, `ward_crystal/share_0..1` | `UiIcons.scope(0 / 1 / 2)`; the Ward's old "Team views" art `share_2` is kept but unused (#252) |
 | Battery slot / Upgrade slot | `ui/slot_battery`, `ui/slot_upgrade` | unlabelled grid icon | slot background, `SlotRole` (#112 done, #124) |
 
 ### Tab types
@@ -477,7 +480,8 @@ face: next state; right-click: back. Where there is room the list of the six sid
 | **Owner lock** | on: only the owner and operators may change it, even with team sharing (Ward Crystal, Crystal Weave) |
 | **Operator** / **op** | a player with permission level 2; passes settings everywhere, use only where the block says so |
 
-Same three scope words on vaults, Rift channels, the Rift Charger, Ward sharing and the Portal Pedestal (#130).
+Same three scope words on vaults, Rift channels, the Rift Charger, the Ward and the Portal Pedestal (#130). The Ward's
+label is **Scope** too; it says who may change it (anyone may look), so Public is greyed there (#252).
 Stop using "Private" (the `/rift set ... visibility` command takes `personal`; `private` still works, #135).
 Who counts as team, ally or op, and every block's rules: [TEAMS.md](TEAMS.md) (#135).
 

@@ -86,7 +86,7 @@ better.
 | Rift Vault | own skin (allowed), status line, settings cards | font only | "→" craft arrow and sort badges drawn as text; **#179:** the sort badge is full size now, over the icon's lower right corner like a stack count |
 | Vault Tablet / Terminal list | own skin, chips, rows, footer | its own font calls use `UiFont`; **#177:** no more 3/4-size text: everything full size, trimmed with the full text in the row / part tooltip (rows 19 → 21 px, sort button 74 → 86 px, where 56 px, fill 60 px; row slots "512/1,024" without the word, "too far" for out of reach), widths checked in both fonts by `RiftListLayoutTest` | hand-drawn scrollbar (own skin, like the Rift Vault's); "RMB" key words in the footer; `★ ✎ ✕` buttons as text |
 | Channel picker | list, footer | base class; **#177:** list frame and rows use `ListColours`; member count right-aligned in a 20 px column (shortened number, trimmed past that, full in the row tooltip); role words trimmed, not shrunk | |
-| Crystal Light Shape picker | panel, header, status box | redstone mode word trimmed to its row | shape tooltip has no description or key hints |
+| Crystal Light Shape picker | **#231:** flat frame (`FlatButton.frame`), flat cells and mode row (`FlatButton.face`), header, soft status box (`StatusBox.drawFlat`); text colours through `TextInk` (it drew no text before) | redstone mode word trimmed to its row | shape tooltip has no description or key hints |
 
 Hand-drawn scrollbars and bars (#177): every list with a Brandon's Core list (`GuiList`) already uses the shared
 `vanillaScrollBar`. The hand-drawn Portal Pedestal lists (Portals, Points, Add pages) and the Portal Tablet's Points

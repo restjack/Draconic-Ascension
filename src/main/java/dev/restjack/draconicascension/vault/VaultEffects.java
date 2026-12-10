@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.vault;
 
+import dev.restjack.draconicascension.ui.TierColours;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -14,10 +15,17 @@ import net.minecraft.world.level.Level;
 public final class VaultEffects {
     private VaultEffects() {}
 
-    /** The tier's lite colour (trim highlights): Drake, Wyvern, Draconic, Chaotic. */
-    public static final int[] LITE = {0xFFB070, 0xD2ADFF, 0xFFF2B0, 0xFF7A86};
-    /** The tier's trim colour, also the swirl's tint. */
-    public static final int[] TRIM = {0xE8661C, 0x9248F2, 0xFFC23A, 0xE0182E};
+    /** The tier's lite colour (trim highlights): Drake, Wyvern, Draconic, Chaotic (0xRRGGBB, from {@link TierColours#lite}, #251). */
+    public static final int[] LITE = new int[4];
+    /** The tier's trim colour, also the swirl's tint (0xRRGGBB, the shared tier palette {@link TierColours}, #251). */
+    public static final int[] TRIM = new int[4];
+
+    static {
+        for (int t = 0; t < 4; t++) {
+            LITE[t] = TierColours.lite(t) & 0xFFFFFF;
+            TRIM[t] = TierColours.rgb(t);
+        }
+    }
 
     /** Remote open: motes in the tier's lite colour rise in a ring round the vault, with a soft charge sound. */
     static void shimmer(Level level, BlockPos pos, int tier) {

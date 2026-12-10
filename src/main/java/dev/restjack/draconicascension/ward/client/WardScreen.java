@@ -4,6 +4,7 @@ import static dev.restjack.draconicascension.gadget.client.GadgetView.good;
 import dev.restjack.draconicascension.ScreenPlaceholders;
 import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.RedstoneControl;
+import dev.restjack.draconicascension.team.TeamRules;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
@@ -440,13 +441,14 @@ final class WardScreen extends DaScreen {
             SidePanel.flatHeading(sb, 0, 86, w, Component.translatable("ui.draconicascension.side.look"));
             SidePanel.flatThemeRow(sb, 0, 99, this::say);
             SidePanel.flatHeading(sb, 0, 120, w, Component.translatable("ui.draconicascension.side.permissions"));
-            // #211: sharing is a pick-one: a strip with its three words
-            label(sb, 0, 137, 48, () -> tr("share"), () -> Palette.BG.text(), 0).setTooltip(this::shareTip);
-            List<Supplier<Component>> shares = List.of(() -> tr("share.0"), () -> tr("share.1"), () -> tr("share.2"));
-            SegmentStrip share = new SegmentStrip(sb, shares, () -> s.get("share").getAsInt(), m -> {
-                int d = m - s.get("share").getAsInt();
-                if (d != 0) cycleShare(d);
-            }, m -> shareTip());
+            // #211: the scope is a pick-one strip. #252: the shared Scope words, Public / Team / Personal; Public is greyed
+            // (anyone may already look, and no ward lets anyone change it)
+            label(sb, 0, 137, 48, () -> tr("scope"), () -> Palette.BG.text(), 0).setTooltip(() -> scopeTip(scope()));
+            List<Supplier<Component>> shares = new ArrayList<>();
+            for (TeamRules.Scope sc : SCOPE_STRIP) shares.add(() -> Component.translatable(sc.key()));
+            SegmentStrip share = new SegmentStrip(sb, shares, () -> SCOPE_STRIP.indexOf(scope()), m -> {
+                if (SCOPE_STRIP.get(m) != scope()) pickScope(SCOPE_STRIP.get(m));
+            }, m -> scopeTip(SCOPE_STRIP.get(m))).usable(m -> SCOPE_STRIP.get(m) != TeamRules.Scope.PUBLIC);
             place(share, sb, 52, 133, Math.min(w - 52, SegmentStrip.width(dev.restjack.draconicascension.ui.UiFont.current(), shares)), 15);
             switchRow(sb, 0, 151, w, () -> s.get("lock").getAsBoolean(), this::toggleLock, () -> tr("lock"),
                     () -> List.of(tr("lock"), onOff(s.get("lock").getAsBoolean()), tr(ChatFormatting.GRAY, "lock.info1"), tr(ChatFormatting.GRAY, "lock.info2")));
@@ -464,11 +466,6 @@ final class WardScreen extends DaScreen {
                 String n = name.get();
                 return FieldCrystalClient.TEX.get(n.contains("/") ? n : "ward_crystal/" + n);
             };
-        }
-
-        /** Sharing: Personal and Team use the shared scope icons; "Team views" keeps the Ward's own. */
-        private static String shareIcon(int share) {
-            return share == 2 ? "share_2" : UiIcons.scope(share).sprite();
         }
 
         private static void click() {
@@ -2091,10 +2088,23 @@ final class WardScreen extends DaScreen {
             return RedstoneButton.tooltip(redMode(), tr("red.comparator"));
         }
 
-        private List<Component> shareTip() {
-            int v = s.get("share").getAsInt();
-            return List.of(tr("share"), tr(ChatFormatting.YELLOW, "share." + v), tr(ChatFormatting.GRAY, "share.info1"), tr(ChatFormatting.GRAY, "share.info2"),
-                    tr(ChatFormatting.GRAY, "share.info3"), tr(ChatFormatting.GRAY, "share.owner", s.get("owner").getAsString()));
+        /** #252: the strip's order, the shared Public / Team / Personal. */
+        private static final List<TeamRules.Scope> SCOPE_STRIP = List.of(TeamRules.Scope.PUBLIC, TeamRules.Scope.TEAM, TeamRules.Scope.PERSONAL);
+
+        /** #252: the saved sharing int as its Scope word (the old "Team views" shows as Personal: it always worked so). */
+        private TeamRules.Scope scope() {
+            return WardLogic.scope(s.get("share").getAsInt());
+        }
+
+        private static String scopeWord(TeamRules.Scope sc) {
+            return Component.translatable(sc.key()).getString();
+        }
+
+        /** The scope tooltip: the label, the picked word, what {@code part} means, then who may look and the owner. */
+        private List<Component> scopeTip(TeamRules.Scope part) {
+            return List.of(tr("scope"), Component.translatable(scope().key()).withStyle(ChatFormatting.YELLOW),
+                    tr(ChatFormatting.GRAY, "scope." + part.id() + ".info"), tr(ChatFormatting.GRAY, "scope.look"),
+                    tr(ChatFormatting.GRAY, "scope.owner", s.get("owner").getAsString()));
         }
 
         private Component statusLine() {
@@ -2146,7 +2156,7 @@ final class WardScreen extends DaScreen {
             if (has(WardLogic.FOOD)) w.add(str("w.food"));
             // sharing last, and only while the line still fits (it is also on the sharing and lock buttons)
             String line = String.join(" · ", w);
-            String share = str("share." + s.get("share").getAsInt()) + (s.get("lock").getAsBoolean() ? " " + str("w.locked") : "");
+            String share = scopeWord(scope()) + (s.get("lock").getAsBoolean() ? " " + str("w.locked") : "");
             return Component.literal(line.isEmpty() ? share : line + " · " + share).withStyle(ChatFormatting.GRAY);
         }
 
@@ -2172,13 +2182,13 @@ final class WardScreen extends DaScreen {
             send("red", m);
         }
 
-        private void cycleShare(int d) {
+        /** #252: pick Personal or Team; the server saves it as {@link WardLogic#share}. */
+        private void pickScope(TeamRules.Scope sc) {
             if (!editable()) return;
-            int v = Math.floorMod(s.get("share").getAsInt() + d, 3);
-            s.addProperty("share", v);
-            say("good", "msg.share", str("share." + v));
+            s.addProperty("share", WardLogic.share(sc));
+            say("good", "msg.share", scopeWord(sc));
             JsonObject m = new JsonObject();
-            m.addProperty("d", d);
+            m.addProperty("v", sc.ordinal());
             send("share", m);
         }
 
@@ -2247,7 +2257,7 @@ final class WardScreen extends DaScreen {
                 wl = msg.getAsJsonObject("wl");
                 refreshWardRows();
             }
-            if (msg.has("err")) say("bad", "msg." + msg.get("err").getAsString(), str("share." + msg.get("share").getAsInt()));
+            if (msg.has("err")) say("bad", "msg." + msg.get("err").getAsString(), scopeWord(WardLogic.scope(msg.get("share").getAsInt())));
             if (msg.has("say")) reply(msg.getAsJsonObject("say"));
             refreshMobList();
         }
