@@ -41,6 +41,7 @@ import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.FlatSlots;
 import dev.restjack.draconicascension.ui.SoftStatus;
+import dev.restjack.draconicascension.ui.SlotCount;
 import dev.restjack.draconicascension.ui.SidePanel;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import dev.restjack.draconicascension.riftcharge.ChargeLogic;
@@ -777,6 +778,14 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
 
         void receive(JsonObject msg) {
             provider.receive(msg);
+        }
+
+        /** #237: item counts on the flat slots, dark on the light theme ({@link SlotCount}). */
+        @Override
+        protected void renderSlotContents(net.minecraft.client.gui.GuiGraphicsExtractor graphics, net.minecraft.world.item.ItemStack stack,
+                                          net.minecraft.world.inventory.Slot slot, @org.jetbrains.annotations.Nullable String count) {
+            super.renderSlotContents(graphics, stack, slot, "");
+            SlotCount.draw(graphics, SlotCount.font(stack, font), stack, slot.x, slot.y, count);
         }
 
         @Override
