@@ -210,7 +210,7 @@ final class FieldCrystalScreen extends DaScreen {
             place(bar.container(), root, 5, 16, 14, 84);
 
             // Area: the shared box rows (#109): axis header, Rad row, Off row; the outline shows only with "Show area" on (#166)
-            BoxArea.build(TOOLKIT, root, 24, 16, new AreaHost(), null);
+            BoxArea.build(TOOLKIT, root, 24, 16, new AreaHost(), null, true); // #230: flat like the Grinder, Magnet and Charger
 
             // Tier limits
             GuiElement<?> tierBox = FlatButton.box(root) // #211: the flat box
