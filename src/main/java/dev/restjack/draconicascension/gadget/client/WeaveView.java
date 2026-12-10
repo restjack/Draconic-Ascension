@@ -400,7 +400,7 @@ final class WeaveView extends GadgetView {
 
     @Override
     int settingsHeight() {
-        return super.settingsHeight() + 3 * (4 + 12 + SidePanel.ROW);
+        return super.settingsHeight() + 3 * (4 + 12 + SidePanel.ROW) + DESIGN_H;
     }
 
     @Override
@@ -433,6 +433,49 @@ final class WeaveView extends GadgetView {
                 .setToggleMode(() -> b("lock")).setTooltip(this::lockTip);
         place(lock, body, 0, y + 12, 16, 16);
         place(label(body, () -> lockTip().get(0), Align.LEFT), body, 20, y + 16, SETTINGS_W - 30, 9);
+        design(body, y + 4 + 12 + SidePanel.ROW);
+    }
+
+    /** #81: height of the Design rows in Settings. */
+    private static final int DESIGN_H = 4 + 12 + 12 + 16;
+
+    /**
+     * #81: Design rows (I/O and Tap): what the player's Crystal Binder holds, Copy to Binder, Paste from Binder and the
+     * Binder's "keep my colours" toggle. Sneak-clicking a crystal with the Binder copies too.
+     */
+    private void design(GuiElement<?> body, int y) {
+        SidePanel.flatHeading(body, 0, y, SETTINGS_W - 10, tk.translate("design"));
+        place(label(body, this::designLine, Align.LEFT), body, 0, y + 14, SETTINGS_W - 10, 9);
+        int bw = 40;
+        GuiButton copy = FlatButton.create(body, () -> tk.translate("design.copy")).onPress(() -> designSend("dcopy"))
+                .setTooltip(() -> List.of(tk.translate("design.copy"), tk.translate("design.copy.info").withStyle(ChatFormatting.GRAY)));
+        place(copy, body, 0, y + 26, bw, 14).setEnabled(this::io);
+        GuiButton paste = FlatButton.create(body, () -> tk.translate("design.paste")).onPress(() -> designSend("dpaste"))
+                .setTooltip(() -> List.of(tk.translate("design.paste"), tk.translate("design.paste.info").withStyle(ChatFormatting.GRAY)));
+        place(paste, body, bw + 2, y + 26, bw, 14).setEnabled(() -> io() && s.has("dz"));
+        GuiButton keep = FlatButton.create(body, () -> tk.translate("design.keep")).onPress(() -> designSend("dkeep"))
+                .setToggleMode(() -> dz("keep")).setTooltip(() -> List.of(tk.translate("design.keep"), onOff(dz("keep")),
+                        tk.translate("design.keep.info").withStyle(ChatFormatting.GRAY)));
+        place(keep, body, 2 * (bw + 2), y + 26, SETTINGS_W - 10 - 2 * (bw + 2), 14).setEnabled(() -> io() && s.has("dz"));
+    }
+
+    private boolean dz(String k) {
+        return s.has("dz") && s.getAsJsonObject("dz").has(k) && s.getAsJsonObject("dz").get(k).getAsBoolean();
+    }
+
+    /** "Furnace line · 3 sides · 2 threads", or why there is nothing to paste. */
+    private Component designLine() {
+        if (!io()) return tk.translate("design.relay");
+        if (!s.has("dz")) return tk.translate(b("bind") ? "design.empty" : "design.no_binder").withStyle(ChatFormatting.GRAY);
+        JsonObject d = s.getAsJsonObject("dz");
+        String n = d.has("n") ? d.get("n").getAsString() : "";
+        Component name = n.isEmpty() ? Component.translatable(d.has("b") ? d.get("b").getAsString() : "") : Component.literal(n);
+        return tk.translate("design.line", name, d.has("ns") ? d.get("ns").getAsInt() : 0, d.has("nt") ? d.get("nt").getAsInt() : 0);
+    }
+
+    private void designSend(String a) {
+        if (!ready()) return;
+        send(a);
     }
 
     // ------------------------------------------------------------------ popups
