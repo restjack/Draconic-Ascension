@@ -7,12 +7,16 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.block.Block;
 
+import com.mojang.authlib.GameProfile;
+import net.neoforged.neoforge.common.util.FakePlayer;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 
 /**
- * #302: Creative Rift Crystals in Void mode on one Draconic relay share its power. Before, an Unlimited void always
+ * #302: Creative Rift Crystals in Void mode on one Draconic relay (or one Rift channel) share its power. Before, an Unlimited void always
  * looked empty to DE's balance loop, so the first void in the relay's link order took everything every tick.
  */
 public final class VoidShareGameTests {
@@ -21,7 +25,8 @@ public final class VoidShareGameTests {
     public static List<DAGameTests.Test> tests() {
         return List.of(
                 new DAGameTests.Test("rift_voids_share_a_relay", DAGameTests.AIR_5x4x5, 100, VoidShareGameTests::fourUnlimited),
-                new DAGameTests.Test("rift_voids_share_with_capped_and_crystal", DAGameTests.AIR_5x4x5, 200, VoidShareGameTests::mixed));
+                new DAGameTests.Test("rift_voids_share_with_capped_and_crystal", DAGameTests.AIR_5x4x5, 200, VoidShareGameTests::mixed),
+                new DAGameTests.Test("rift_channel_voids_take_turns", DAGameTests.AIR_5x4x5, 200, VoidShareGameTests::channelTurns));
     }
 
     private static final BlockPos RELAY = new BlockPos(2, 1, 2);
@@ -119,6 +124,42 @@ public final class VoidShareGameTests {
             h.assertTrue(u1.voidTotal() > 0 && u2.voidTotal() > 0, "both Unlimited voids ate");
             // DE's own fill balancing leaves the last OP or so in the plain relay (it rounds its last step down to 0)
             h.assertTrue(relay.getEnergyStored() + plain.getEnergyStored() <= 2, "all power eaten in the end");
+        });
+    }
+
+    /**
+     * #302, channel side: a Creative Rift Crystal (Source) and 4 Unlimited voids on one channel, Priority balancing,
+     * all priority 0. Each void wants the source's whole rate (1T OP a tick), so before, the void first in the engine's
+     * list took everything every tick. Equal priorities now take turns: every void eats, and none is more than one
+     * tick's share ahead of another.
+     */
+    static void channelTurns(GameTestHelper h) {
+        FakePlayer p = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "da-test-void-turns"));
+        String[] why = new String[1];
+        RiftChannel ch = RiftEngine.INSTANCE.create(p, "da-test-void-turns", false, why);
+        if (ch == null) {
+            h.fail("could not make a channel: " + why[0]);
+            return;
+        }
+        h.assertTrue(ch.balance == RiftLogic.BAL_PRIORITY, "a new channel uses Priority balancing");
+        h.setBlock(RELAY, RiftContent.CRYSTALS.get(RiftLogic.CREATIVE).get());
+        RiftCrystalTile source = h.getBlockEntity(RELAY, RiftCrystalTile.class);
+        source.riftClaim(p);
+        source.setChannel(ch.id, p);
+        List<RiftCrystalTile> voids = new ArrayList<>();
+        for (BlockPos at : CORNERS) {
+            RiftCrystalTile v = voidAt(h, at, 0);
+            v.riftClaim(p);
+            v.setChannel(ch.id, p);
+            voids.add(v);
+        }
+        long tick = RiftConfig.get().rate(RiftLogic.CREATIVE);
+        h.succeedWhen(() -> {
+            long[] got = voids.stream().mapToLong(VoidShareGameTests::ate).toArray();
+            long min = Arrays.stream(got).min().orElse(0), max = Arrays.stream(got).max().orElse(0);
+            h.assertTrue(min > 0, "every void on the channel eats: " + Arrays.toString(got));
+            h.assertTrue(max - min <= tick, "they take turns, none more than a tick ahead: " + Arrays.toString(got));
+            RiftEngine.INSTANCE.delete(ch, "gametest");
         });
     }
 }
