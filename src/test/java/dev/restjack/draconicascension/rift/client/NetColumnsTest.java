@@ -1,10 +1,17 @@
 package dev.restjack.draconicascension.rift.client;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import dev.restjack.draconicascension.ui.FontWidths;
 import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** #238: the network list's columns never touch, and Out and State keep a 4 to 6 px gap. */
+/** #238: the network list's columns never touch, and Out and State keep a 4 to 6 px gap. #268: State holds its words. */
 class NetColumnsTest {
     @Test
     void columnsKeepTheirOrderAndNeverOverlap() {
@@ -36,9 +43,20 @@ class NetColumnsTest {
 
     @Test
     void columnsHoldTheirLongestWordsInThePixelFont() {
-        // pixel font: most letters and digits 5 px plus 1 px spacing; "Draconic" is 43 px, "OW -1234 -5678" 79 px
-        assertTrue(NetColumns.w(NetColumns.WHAT) >= 43);
-        assertTrue(NetColumns.w(NetColumns.WHERE) >= 79);
+        // pixel font: most letters and digits 5 px plus 1 px spacing; "Draconic" is 44 px, "OW -1234 -5678" 80 px
+        assertTrue(NetColumns.w(NetColumns.WHAT) >= FontWidths.pixel("Draconic"));
+        assertTrue(NetColumns.w(NetColumns.WHERE) >= FontWidths.pixel("OW -1234 -5678"));
         assertTrue(NetColumns.w(NetColumns.IN) >= 25 && NetColumns.w(NetColumns.OUT) >= 25, "6.82M");
+    }
+
+    /** #268: each state word with its icon in front (counted 9 px, the widest glyph) fits State in either font. */
+    @Test
+    void stateColumnHoldsEveryWordWithItsIcon() throws IOException {
+        JsonObject lang = JsonParser.parseString(Files.readString(Path.of("src/main/resources/assets/draconicascension/lang/en_us.json"))).getAsJsonObject();
+        for (String k : new String[]{"off", "unloaded", "online", "offline"}) {
+            String word = "\u231B " + lang.get("screen.draconicascension.rift.state." + k).getAsString();
+            assertTrue(FontWidths.widest(word) <= NetColumns.w(NetColumns.STATE), k + " is " + FontWidths.widest(word) + " px");
+        }
+        assertTrue(NetColumns.w(NetColumns.STATE) >= 60, "the issue's 7 px more than the old 53");
     }
 }

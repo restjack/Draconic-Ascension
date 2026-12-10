@@ -4,6 +4,7 @@ import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.compat.JadeLines;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.Plural;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.StatusLine;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
@@ -453,7 +454,8 @@ public final class RiftListScreen implements GuiProvider {
                     }
                     filter = fk;
                     scroll = 0;
-                    say(fk.equals("all") ? tr("msg.filter_all", n) : tr("msg.filter_one", lab, n));
+                    // #269: "Showing 1 Personal channel", a real plural key (#254), the count first
+                    say(fk.equals("all") ? tr(Plural.key("msg.filter_all", n), n) : tr(Plural.key("msg.filter_scope", n), n, lab));
                 });
                 fx += cw + CHIP_GAP;
             }
