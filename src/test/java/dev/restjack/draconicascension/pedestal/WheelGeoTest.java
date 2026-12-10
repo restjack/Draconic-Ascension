@@ -116,4 +116,54 @@ class WheelGeoTest {
                     WheelGeo.hit(WheelGeo.x(a, r), WheelGeo.y(a, r), 8, 3, false, 0), "angle " + a);
         }
     }
+
+    // ---- #247: where a spot's number sits
+
+    /** The middle of the outer ring, where a label is centred; the number's radius. */
+    private static final double LABEL_R = (WheelGeo.INNER + WheelGeo.OUTER) / 2, NUM_R = WheelGeo.OUTER - 7;
+
+    /** The turn for a label centred in segment i of n: the icon over {@code lines} lines of text {@code tw} px wide (pixel font). */
+    private static double turn(int i, int n, int lines, double tw) {
+        double a = WheelGeo.mid(i, n), lx = WheelGeo.x(a, LABEL_R), ly = WheelGeo.y(a, LABEL_R), w = Math.max(16, tw);
+        double top = ly - (lines == 2 ? 17 : 13), bottom = ly + (lines == 2 ? 17 : 12);
+        return WheelGeo.numberTurn(a, n, NUM_R, 6, lx - w / 2, top, lx + w / 2, bottom);
+    }
+
+    private static boolean clear(int i, int n, int lines, double tw, double t) {
+        double a = WheelGeo.mid(i, n), lx = WheelGeo.x(a, LABEL_R), ly = WheelGeo.y(a, LABEL_R), w = Math.max(16, tw);
+        double top = ly - (lines == 2 ? 17 : 13), bottom = ly + (lines == 2 ? 17 : 12);
+        return WheelGeo.numberClear(a + t, NUM_R, 6, lx - w / 2, top, lx + w / 2, bottom);
+    }
+
+    @Test
+    void oneSpotsNumberStaysNextToItsLabel() {
+        // was 0.32 of the whole ring: 115 degrees, at the right edge
+        double t = turn(0, 1, 2, 47);
+        assertTrue(t <= WheelGeo.NUMBER_MAX_TURN, "turned " + t);
+        assertTrue(t <= 20, "the 1 sits near its label, turned " + t);
+        assertTrue(clear(0, 1, 2, 47, t));
+        assertEquals(0, turn(0, 1, 1, 23), 1e-9, "above a one-line label the number needs no turn");
+    }
+
+    @Test
+    void eightSpotsNumberClearsATwoLineName() {
+        // "Team" / "pedestal" in the pixel font, 47 px; the old 14.4 degree turn put the 5 on "pedestal"
+        assertFalse(clear(4, 8, 2, 47, 0.32 * 360 / 8), "the old place overlapped");
+        for (int i = 0; i < 8; i++) {
+            double t = turn(i, 8, 2, 47);
+            assertTrue(clear(i, 8, 2, 47, t), "spot " + (i + 1) + " number on its label, turned " + t);
+            assertTrue(WheelGeo.mid(i, 8) + t < WheelGeo.end(i, 8), "spot " + (i + 1) + " number left its segment");
+        }
+    }
+
+    @Test
+    void theTurnNeverLeavesTheSegmentOrPassesTheCap() {
+        for (int n = 1; n <= 10; n++)
+            for (int i = 0; i < n; i++) {
+                double t = turn(i, n, 2, 90);
+                assertTrue(t >= 0 && t <= WheelGeo.NUMBER_MAX_TURN, n + " spots: turned " + t);
+                assertTrue(n == 1 || WheelGeo.mid(i, n) + t + Math.toDegrees(4.0 / NUM_R) <= WheelGeo.end(i, n) + 1e-9,
+                        n + " spots, spot " + i + ": the number runs past the segment");
+            }
+    }
 }
