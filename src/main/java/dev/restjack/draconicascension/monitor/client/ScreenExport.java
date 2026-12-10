@@ -9,6 +9,8 @@ import com.mojang.blaze3d.platform.NativeImage;
 import dev.restjack.draconicascension.DAContent;
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.export.ExportFilter;
+import dev.restjack.draconicascension.export.ExportWindow;
+import dev.restjack.draconicascension.export.client.HiddenExportWindow;
 import dev.restjack.draconicascension.monitor.CoreMonitorGui;
 import dev.restjack.draconicascension.monitor.CoreMonitorLogic;
 import dev.restjack.draconicascension.monitor.ExportComponents;
@@ -43,7 +45,8 @@ import java.util.function.Supplier;
  * first title screen, it sets a 1280x720 window at GUI scale 2 and, shot by shot, draws each screen in place of the
  * title screen on sample data (no world, no player, no server; packets to the server are dropped). Each shot is cropped
  * to the screen's window plus a 4 GUI pixel margin and saved as {@code screen-export/<name>.png}; then it deletes the
- * request and quits. A non-empty request file lists name prefixes, one per line, to export only those shots
+ * request and quits. With {@code tools/run_client_export.py --hidden} the window stays hidden ({@link HiddenExportWindow}).
+ * A non-empty request file lists name prefixes, one per line, to export only those shots
  * ({@link ExportFilter}). With {@code shape-export.request} there too, the shape export runs first, then this one.
  * <p>
  * Screens are drawn, not opened with setScreen: their tick needs a world and a player (container screens) or closes the
@@ -119,9 +122,11 @@ public final class ScreenExport {
             bindItemComponents();
             shots.addAll(ExportFilter.pick(allShots(), Shot::name, only));
             DraconicAscension.LOG.info("Screen export: {} shots", shots.size());
-            mc.getWindow().setWindowed(1280, 720);
+            mc.getWindow().setWindowed(ExportWindow.WIDTH, ExportWindow.HEIGHT);
             mc.options.guiScale().set(scale);
             mc.resizeGui();
+            // #274: a hidden run holds the render size at 1280x720 whatever the hidden window's size
+            if (HiddenExportWindow.active()) HiddenExportWindow.pin(mc);
         } catch (Exception e) {
             DraconicAscension.LOG.error("Screen export failed to start", e);
             finish();
@@ -281,6 +286,7 @@ public final class ScreenExport {
         }
         Path out = dir.resolve("screen-export").resolve(name + ".png");
         writeButtons(name, s, gui, scale, Math.max(0, x0), Math.max(0, y0));
+        // the main render target is an offscreen texture (1280x720 here, also in a hidden run, #274), not the window
         Screenshot.takeScreenshot(mc.getMainRenderTarget(), image -> {
             try (NativeImage full = image) {
                 int ax = Math.max(0, x0), ay = Math.max(0, y0), bx = Math.min(full.getWidth(), x1), by = Math.min(full.getHeight(), y1);

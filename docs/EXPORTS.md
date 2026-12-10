@@ -11,7 +11,20 @@ run: it refuses to start while another Minecraft runs, copies DE, Brandon's Core
 `run/client/mods/` (`runClient` loads nothing from `libs/` by itself, so without them the game stops at "Error loading
 mods"), and kills the client when the log shows a load error or crash, stops moving for `--stall` seconds (default 240)
 or the run passes `--timeout` (default 1200). `--only <prefixes>`, `--shapes`, `--extra jei`. Exit 0 only when the
-export ran; per-shot errors are listed at the end. `--self-test` checks the log rules.
+export ran; per-shot errors are listed at the end. `--self-test` checks the log rules and the flags.
+
+**Hidden run (#274).** `python tools/run_client_export.py --hidden` (opt-in; the visible run stays the default) keeps
+the game window out of the way so the owner can keep working:
+
+- The script sets `DA_EXPORT_HIDDEN=1` for the client and turns FML's early loading window off for this run only
+  (`earlyWindowControl = false` in `run/client/config/fml.toml`; the file is put back afterwards, also after a kill).
+  Mod code cannot run before a window exists, so the early loading window could not be hidden.
+- In the game (`HiddenExportWindow`, only with that variable and a request file there): right after the window is
+  made, focus-on-show is turned off and the window is hidden; if it stays visible it moves far off-screen. It is never
+  minimised (a minimised window has a 0x0 framebuffer). Expect at most a short flash when the window is first made.
+- Shots are drawn into the game's main render target, an offscreen texture held at 1280x720 whatever the hidden
+  window's size, and read from there, so the pictures match a visible run. No pause on lost focus, no AFK frame-rate
+  cap and no vsync while hidden. The watchdog works the same (it reads the log, not the window).
 
 ## How to run them
 
@@ -44,7 +57,7 @@ alone gives the four portal panes; on the screen side, `compact_generator_` give
 **Both at once.** With both request files there, the shapes are written first (the game stays open), then the screen
 shots, then the game quits.
 
-The screen export sets a 1280x720 window at GUI scale 2 while it runs. If it stops halfway, the log (`logs/latest.log`,
+The screen export sets a 1280x720 window at GUI scale 2 while it runs (hidden run: see above). If it stops halfway, the log (`logs/latest.log`,
 lines starting `Screen export` or `Shape export`) says which shot or model failed.
 
 ## Shape export files
