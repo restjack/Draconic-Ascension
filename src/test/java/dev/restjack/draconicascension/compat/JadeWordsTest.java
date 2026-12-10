@@ -326,6 +326,29 @@ class JadeWordsTest {
         assertFalse(tip.contains("LIGHT_PURPLE") || tip.contains("DARK_AQUA"), "DAJadeWeave: colours outside JadeLines' set");
     }
 
+    /**
+     * #284: a tip that takes out Jade's own energy bar ("0 FE / 100k FE") must run after it (Jade adds it at priority
+     * 1000; a tip runs at 0 unless it says otherwise), or the remove finds nothing and the energy shows twice.
+     */
+    @Test
+    void energyBarRemovedAfterJadeAddsIt() {
+        // not checked in game yet; they remove the bar the same way (a follow-up, not part of #284)
+        List<String> notYet = List.of("DAJadeCrystals.java", "DAJadeTerminal.java");
+        Pattern priority = Pattern.compile("getDefaultPriority\\(\\)\\s*\\{\\s*return\\s*([\\d_]+)\\s*;");
+        List<String> bad = new ArrayList<>();
+        int checked = 0;
+        for (Map.Entry<Path, String> e : JADE.entrySet()) {
+            String name = e.getKey().getFileName().toString(), text = e.getValue();
+            if (!text.contains("UNIVERSAL_ENERGY_STORAGE") || notYet.contains(name)) continue;
+            checked++;
+            Matcher m = priority.matcher(text);
+            if (!m.find() || Integer.parseInt(m.group(1).replace("_", "")) <= 1000)
+                bad.add(name + " removes Jade's energy bar but runs before Jade adds it (give the tip a priority over 1000)");
+        }
+        assertTrue(checked >= 2, "found only " + checked + " tips that remove the energy bar");
+        assertTrue(bad.isEmpty(), String.join("\n", bad));
+    }
+
     /** Index just past the ')' that closes a call whose '(' ends at {@code from}. */
     private static int closing(String text, int from) {
         int depth = 1;

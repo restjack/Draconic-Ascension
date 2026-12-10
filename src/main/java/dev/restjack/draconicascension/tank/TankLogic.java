@@ -3,6 +3,8 @@ package dev.restjack.draconicascension.tank;
 import dev.restjack.draconicascension.ui.StatusState;
 import dev.restjack.draconicascension.vault.VaultLogic;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.Locale;
 
 /**
@@ -161,6 +163,19 @@ public final class TankLogic {
 
     /** The level graph keeps one sample a minute for the last hour. */
     public static final int SAMPLES = 60, SAMPLE_TICKS = 1200;
+
+    /**
+     * #287: why the level graph draws nothing, as a lang key end: {@code "not_linked"} (no channel, so no history), or
+     * {@code "empty"} (linked, but no slot held any fluid all hour); null when there is a line to draw. {@code rows} is
+     * the fill percent per slot and sample.
+     */
+    public static @Nullable String historyNote(boolean linked, int[][] rows) {
+        if (!linked) return "not_linked";
+        for (int[] row : rows)
+            for (int p : row)
+                if (p > 0) return null;
+        return "empty";
+    }
 
     // ------------------------------------------------------------------ status
 
