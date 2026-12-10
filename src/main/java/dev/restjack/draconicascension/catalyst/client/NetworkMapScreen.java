@@ -1,15 +1,12 @@
 package dev.restjack.draconicascension.catalyst.client;
 
-import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiList;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiText;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTexture;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiProvider;
@@ -28,6 +25,7 @@ import dev.restjack.draconicascension.catalyst.NetworkMapNet;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import dev.restjack.draconicascension.ui.DaScreen;
 import dev.restjack.draconicascension.ui.FlatButton;
+import dev.restjack.draconicascension.ui.FlatWindow;
 import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
@@ -137,10 +135,7 @@ public final class NetworkMapScreen extends DaScreen {
 
         @Override
         public GuiElement<?> createRootElement(ModularGui gui) {
-            GuiManipulable root = new GuiManipulable(gui).addMoveHandle(3).enableCursors(true);
-            GuiTexture bg = new GuiTexture(root.getContentElement(), BCGuiTextures.themedGetter("background_dynamic")).dynamicTexture();
-            Constraints.bind(bg, root.getContentElement());
-            return root;
+            return FlatWindow.root(gui); // #241: the flat window (style guide 1b)
         }
 
         @Override

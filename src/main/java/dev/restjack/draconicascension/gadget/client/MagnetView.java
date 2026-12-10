@@ -68,11 +68,16 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 /**
  * Rift Magnet screen, 298 x 236 (with the side column fits 320 x 240): energy bar, area box grid (radius + offset per axis,
  * copy / paste / reset), toggles (on, items, XP, filter mode), power source picker (Rift channels from RiftApi, or cable
- * only), status box, filter list with a text field, output faces, the shared XP panel (#125) and buffer eject. Side
- * column (#86): output sides, Redstone, Settings (theme, Show area), Info.
+ * only), filter list with a text field, output faces, the shared XP panel (#125) and buffer eject, and the status box
+ * at the bottom (#249). Side column (#86): output sides, Redstone, Settings (theme, Show area), Info.
  */
 final class MagnetView extends GadgetView {
     private static final int W = 298, H = 236, ROW = 11;
+    /**
+     * #249: the filter and the right column start under the power source button; the status box sits at the bottom of
+     * the screen ({@code H - 28}, as the Weave screens), under everything else. {@code StatusBottomTest} checks it.
+     */
+    static final int BODY_Y = 89, STATUS_Y = H - 28;
     private static final String[] MODE_ICON = {"field_crystal/mode_all", "field_crystal/mode_allow", "field_crystal/mode_deny"};
 
     private GuiList<Integer> list;
@@ -146,22 +151,20 @@ final class MagnetView extends GadgetView {
                 .constrain(LEFT, relative(src.get(LEFT), 3)).constrain(TOP, relative(src.get(TOP), 3))
                 .constrain(WIDTH, literal(8)).constrain(HEIGHT, literal(8));
 
-        statusBox(root, 24, 89, W - 29, this::summary, this::settingsLine);
-
         // filter: text field + add / hand / clear, list in a dark frame
         place(label(root, () -> tk.translate("filter.head", FilterEditor.count(s.getAsJsonArray("filter").size(), MagnetLogic.FILTER_MAX)), Align.LEFT)
-                .setTooltip(() -> List.of(tk.translate("filter"), tk.translate("filter.info").withStyle(ChatFormatting.GRAY))), root, 24, 116, 150, 9);
+                .setTooltip(() -> List.of(tk.translate("filter"), tk.translate("filter.info").withStyle(ChatFormatting.GRAY))), root, 24, BODY_Y, 150, 9);
         var tf = FlatButton.field(tk, root, null);
-        place(tf.container(), root, 24, 128, 98, 14);
+        place(tf.container(), root, 24, BODY_Y + 12, 98, 14);
         tf.container().setTooltip(() -> FilterEditor.typeTip(MagnetLogic.SYNTAX));
         field = tf.field().setMaxLength(MagnetLogic.ENTRY_MAX).setEnterPressed(this::addTyped);
         field.setTextState(TextState.create(() -> text, v -> text = v));
         place(iconButton(root, UiIcons.ADD.sprite(), this::addTyped, () -> List.of(tk.translate("filter.add"),
-                tk.translate("filter.add.info").withStyle(ChatFormatting.GRAY))), root, 124, 127, 16, 16);
-        place(cycleButton(root, () -> "hand", this::addHand, this::nextHeld, this::handTip), root, 142, 127, 16, 16);
-        place(iconButton(root, UiIcons.CLEAR.sprite(), this::clearFilter, FilterEditor::clearTip), root, 160, 127, 16, 16);
+                tk.translate("filter.add.info").withStyle(ChatFormatting.GRAY))), root, 124, BODY_Y + 11, 16, 16);
+        place(cycleButton(root, () -> "hand", this::addHand, this::nextHeld, this::handTip), root, 142, BODY_Y + 11, 16, 16);
+        place(iconButton(root, UiIcons.CLEAR.sprite(), this::clearFilter, FilterEditor::clearTip), root, 160, BODY_Y + 11, 16, 16);
         GuiRectangle frame = new GuiRectangle(root).rectangle(ListColours::bg, ListColours::edge);
-        place(frame, root, 24, 146, 141, H - 151);
+        place(frame, root, 24, BODY_Y + 30, 141, STATUS_Y - 4 - (BODY_Y + 30));
         list = new GuiList<Integer>(frame).setDisplayBuilder((parent, idx) -> new EntryRow(parent, idx)).setItemSpacing(0);
         Constraints.bind(list, frame, 1);
         new GuiText(frame, () -> tk.translate(i("fmode") == MagnetLogic.FILTER_OFF ? "filter.empty_off" : "filter.empty")).setTextColour(ListColours::dim).setShadow(false)
@@ -169,20 +172,20 @@ final class MagnetView extends GadgetView {
                 .constrain(LEFT, relative(frame.get(LEFT), 4)).constrain(RIGHT, relative(frame.get(RIGHT), -4))
                 .constrain(TOP, relative(frame.get(TOP), 6)).constrain(HEIGHT, literal(30));
         var scroll = FlatButton.scrollBar(root, Axis.Y);
-        place(scroll.container(), root, 166, 146, 10, H - 151);
+        place(scroll.container(), root, 166, BODY_Y + 30, 10, STATUS_Y - 4 - (BODY_Y + 30));
         scroll.slider().setSliderState(list.scrollState()).setScrollableElement(list);
         scroll.container().setTooltip(() -> List.of(tk.translate("filter.scroll"), tk.translate("filter.scroll.info").withStyle(ChatFormatting.GRAY)));
 
         // right column: output faces, XP, buffer
         int rx = 180;
         place(label(root, () -> tk.translate("faces"), Align.LEFT).setTooltip(() -> List.of(tk.translate("faces"),
-                tk.translate("faces.info").withStyle(ChatFormatting.GRAY))), root, rx, 116, 110, 9);
+                tk.translate("faces.info").withStyle(ChatFormatting.GRAY))), root, rx, BODY_Y, 110, 9);
         // the shared sides picker (#87) opens from the side column; the Out sides here
         // #210: the side names in full ("Out: Down, West"), wrapped onto a second row, not single letters
         place(label(root, this::outSides, Align.LEFT).setTrim(false).setWrap(true).setTooltip(() -> List.of(tk.translate("faces"),
-                tk.translate("faces.info").withStyle(ChatFormatting.GRAY))), root, rx, 128, 112, 19);
+                tk.translate("faces.info").withStyle(ChatFormatting.GRAY))), root, rx, BODY_Y + 12, 112, 19);
         // the shared XP panel (#125): Take / Store, Click 1 level, Shift 10, Ctrl all
-        XpPanel.build(tk, root, rx, 157, 110, new XpPanel.Host() {
+        XpPanel.build(tk, root, rx, BODY_Y + 41, 110, new XpPanel.Host() {
             @Override public long xp() { return l("xp"); }
             @Override public long tank() { return l("xpmax"); }
             @Override public boolean editable() { return MagnetView.this.editable(); }
@@ -191,15 +194,19 @@ final class MagnetView extends GadgetView {
             @Override public Component comparator() { return XpPanel.comparatorOther(tk.translate("comparator")); }
         }, true);
         place(label(root, () -> tk.translate("buffer.head", NumberFormat.full(l("count"))), Align.LEFT)
-                .setTooltip(() -> List.of(tk.translate("buffer"), tk.translate("buffer.info").withStyle(ChatFormatting.GRAY))), root, rx, 190, 112, 9);
+                .setTooltip(() -> List.of(tk.translate("buffer"), tk.translate("buffer.info").withStyle(ChatFormatting.GRAY))), root, rx, BODY_Y + 74, 112, 9);
         place(iconButton(root, "eject", this::eject, () -> List.of(tk.translate("eject"),
-                tk.translate("eject.info").withStyle(ChatFormatting.GRAY))), root, rx, 201, 16, 16);
+                tk.translate("eject.info").withStyle(ChatFormatting.GRAY))), root, rx, BODY_Y + 85, 16, 16);
         Supplier<List<Component>> pulledTip = () -> List.of(tk.translate("pulled.head"),
                 tk.translate("pulled.info", NumberFormat.full(l("pulled")), NumberFormat.full(l("pulledxp"))).withStyle(ChatFormatting.GRAY));
-        place(label(root, () -> tk.translate("pulled", NumberFormat.shortNum(l("pulled"))), Align.LEFT).setTooltip(pulledTip), root, rx + 20, 200, 92, 9);
-        place(label(root, () -> tk.translate("pulled.xp", NumberFormat.shortNum(l("pulledxp"))), Align.LEFT).setTooltip(pulledTip), root, rx + 20, 210, 92, 9);
+        place(label(root, () -> tk.translate("pulled", NumberFormat.shortNum(l("pulled"))), Align.LEFT).setTooltip(pulledTip), root, rx + 20, BODY_Y + 84, 92, 9);
+        place(label(root, () -> tk.translate("pulled.xp", NumberFormat.shortNum(l("pulledxp"))), Align.LEFT).setTooltip(pulledTip), root, rx + 20, BODY_Y + 94, 92, 9);
         place(label(root, () -> b("edit") ? Component.empty() : tk.translate("locked", str("owner")).withStyle(good(false)), Align.LEFT)
-                .setTooltip(() -> b("edit") ? List.of() : List.of(tk.translate("locked", str("owner")), tk.translate("locked.info").withStyle(ChatFormatting.GRAY))), root, rx, 222, 112, 9);
+                .setTooltip(() -> b("edit") ? List.of() : List.of(tk.translate("locked", str("owner")), tk.translate("locked.info").withStyle(ChatFormatting.GRAY))), root, rx, BODY_Y + 106, 112, 9);
+
+        // #249: the status box at the bottom of the screen (style guide "Status box"); line 2 no longer repeats the
+        // buffer and pulled counts shown in the right column
+        statusBox(root, 24, STATUS_Y, W - 29, this::summary, this::settingsLine);
     }
 
     // ------------------------------------------------------------------ side column (#86)
@@ -225,7 +232,8 @@ final class MagnetView extends GadgetView {
     @Override
     void settings(GuiElement<?> body) {
         super.settings(body);
-        SidePanel.flatToggleRow(body, 0, 30, icon(() -> UiIcons.AREA.sprite()), () -> b("area"), () -> flip("area"), tk.translate("toggle.area"), toggleTip("area", () -> b("area")));
+        // #248: a switch, as the Grinder's Show area (was a 16 px icon toggle)
+        SidePanel.flatToggleRow(body, 0, 30, () -> b("area"), () -> flip("area"), tk.translate("toggle.area"), toggleTip("area", () -> b("area")));
         // #210: the area's copy / paste / reset (were on the main page)
         SidePanel.flatHeading(body, 0, 52, SETTINGS_W - 10, tk.translate("area"));
         place(iconButton(body, UiIcons.COPY.sprite(), () -> area.copy(), () -> area.copyTip()), body, 0, 66, 16, 16);
@@ -292,12 +300,12 @@ final class MagnetView extends GadgetView {
         return StatusBox.paint(words, MagnetLogic.statusState(st)); // #101
     }
 
-    /** #210: line 2 is counts, not the switches again (they show on their buttons): buffer, pulled, and claims only when not checked. */
+    /**
+     * #210: line 2 is not the switches again (they show on their buttons). #249: nor the buffer and pulled counts (the
+     * right column shows them): only the claims warning when claims are not checked, else empty.
+     */
     private Component settingsLine() {
-        MutableComponent c = tk.translate("buffer.head", NumberFormat.full(l("count"))).append(" \u00b7 ")
-                .append(tk.translate("pulled", NumberFormat.shortNum(l("pulled"))));
-        if (!b("claimsok")) c.append(" \u00b7 ").append(tk.translate("summary.claims_off").withStyle(good(false)));
-        return c;
+        return b("claimsok") ? Component.empty() : tk.translate("summary.claims_off").withStyle(good(false));
     }
 
     @Override

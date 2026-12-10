@@ -25,7 +25,8 @@ public class TankMenu extends DETileMenu<TankTile> {
         main.addPlayerMain(playerInv);
         hotBar.addPlayerBar(playerInv);
         bucketIn.addSlots(1, TankTile.SLOT_IN, i -> new ModularSlot(tile.items, i));
-        extra.addSlots(5, TankTile.SLOT_UPGRADE, i -> new ModularSlot(tile.items, i));
+        // #259: a slot the tier does not have is off (the screen draws it locked) unless it still holds an item
+        extra.addSlots(5, TankTile.SLOT_UPGRADE, i -> new ModularSlot(tile.items, i).setEnabled(() -> tile.slotUsable(i)));
         bucketOut.addSlots(1, TankTile.SLOT_OUT, i -> new ModularSlot(tile.items, i));
         if (playerInv.player instanceof ServerPlayer) tile.opened();
     }

@@ -69,7 +69,7 @@ public class CelestialBlock extends EntityBlockBCore {
         Tuning u = CelestialConfig.tuning();
         tooltip.add(Component.translatable("tooltip.draconicascension.celestial.what").withStyle(ChatFormatting.GRAY));
         if (creative) dev.restjack.draconicascension.ui.CreativeTier.tooltip(tooltip, "celestial_manipulator");
-        else tooltip.add(Component.translatable("tooltip.draconicascension.celestial.costs", NumberFormat.shortNum(u.weatherCost()[tier]), NumberFormat.shortNum(u.opPerSkippedTick()[tier]),
+        else tooltip.add(Component.translatable(dev.restjack.draconicascension.ui.Plural.key("tooltip.draconicascension.celestial.costs", u.maxDays()[tier]), NumberFormat.shortNum(u.weatherCost()[tier]), NumberFormat.shortNum(u.opPerSkippedTick()[tier]),
                 u.maxDays()[tier]).withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.translatable("tooltip.draconicascension.celestial.tier." + TIER_NAMES[tier]).withStyle(ChatFormatting.AQUA));
         tooltip.add(Component.translatable("tooltip.draconicascension.celestial.rule." + RULE_NAMES[u.rule()[tier]].toLowerCase(java.util.Locale.ROOT))

@@ -49,6 +49,26 @@ public final class TankLogic {
         return Math.clamp(t, 0, TIERS - 1);
     }
 
+    // ------------------------------------------------------------------ slots (#259)
+
+    /** Card slots a tank has in its menu; a tier uses the first {@code Tuning.cardSlots} of them. */
+    public static final int CARD_SLOTS = 4;
+
+    /** The upgrade slot takes a kit of the next tier, so a Chaotic tank's is locked. */
+    public static boolean upgradeSlotOpen(int tier) {
+        return tier(tier) < TIERS - 1;
+    }
+
+    /** Card slot {@code j} (0 to 3) is one the tier has. */
+    public static boolean cardSlotOpen(Tuning u, int tier, int j) {
+        return j >= 0 && j < Math.min(CARD_SLOTS, u.cardSlots()[tier(tier)]);
+    }
+
+    /** A slot is shown usable when the tier has it, or while it still holds an item (so nothing is stuck in it). */
+    public static boolean slotShown(boolean open, boolean holdsItem) {
+        return open || holdsItem;
+    }
+
     // ------------------------------------------------------------------ modes
 
     /** What a full slot does with more of its fluid (#2). */

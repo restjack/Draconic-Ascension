@@ -26,10 +26,10 @@ hand. The old per-block files stay (owner rule 4). Style rules: [STYLE-GUIDE.md]
 | Push output | `ui/push` | Fusion Conductor |
 | Pull input | `ui/pull` | none yet |
 | Copy / paste / reset settings | `ui/copy`, `ui/paste`, `ui/reset` | Rift Crystal and Rift Device (Settings), Ward Crystal (Settings), Rift Charger and Rift Magnet (box area), Rift Charger (reset) |
-| Beams (looks only) | `ui/beams` | Rift Crystal, Solar Crystal (Settings) |
+| Beams (looks only) | `ui/beams` | Solar Crystal (Settings); the Rift Crystal's Beams is a Settings switch since #248 |
 | Fit / follow (3D sides view) | `ui/fit`, `ui/follow` | 3D sides view corner bar |
 | Show flows | `ui/overlay` | Crystal Network Monitor (Settings) |
-| Show area | `ui/area` | Field Crystal, Mob Grinder, Rift Charger, Rift Magnet (Settings) |
+| Show area | `ui/area` | none since #248: Field Crystal, Mob Grinder, Rift Charger and Rift Magnet use a Settings switch (art kept) |
 | Injector stack mode | `ui/stack` | Fusion Conductor |
 | Sides (open picker) | `ui/sides` | side column: Rift Crystal, Solar, Mob Grinder, Compact Generator, Rift Magnet |
 | Side state | `ui/side_off`, `_in`, `_out`, `_both` | Sides window (every block with sides) |
@@ -42,7 +42,7 @@ hand. The old per-block files stay (owner rule 4). Style rules: [STYLE-GUIDE.md]
 | Refresh | `ui/refresh` | Portal Pedestal add page, Portal Tablet settings (auto sync), Crystal Weave links |
 | Channel / no channel | `ui/channel`, `ui/no_channel` | Rift Charger, Mob Grinder (channel button) |
 | New / rename / delete / leave / colour (channel) | `ui/new`, `ui/rename`, `ui/delete`, `ui/leave`, `ui/colour` | Rift Crystal Link and Channel pages |
-| Scope: Personal / Team / Public | `ui/scope_personal`, `ui/scope_team`, `ui/scope_public` | Rift channel list and Channel page, Rift Charger (who may use it), Ward Crystal scope (Team, Personal) and "warn my team", Portal Pedestal "Listed for my team" |
+| Scope: Personal / Team / Public | `ui/scope_personal`, `ui/scope_team`, `ui/scope_public` | Rift channel list and Channel page, Ward Crystal scope (Team, Personal) and "warn my team", Portal Pedestal "Listed for my team" |
 | Graph | `ui/graph` | none as a button yet (charts are drawn) |
 | Chat waypoint, take XP / levels | `ui/waypoint`, `ui/xp`, `ui/xp_level` | none yet (XP panel uses words, #125) |
 | Battery / Upgrade slot | `ui/slot_battery`, `ui/slot_upgrade` | Mob Grinder, Solar, Fusion Conductor (empty-slot icons) |
@@ -79,7 +79,7 @@ A page or button only one block has keeps its own sprite until a second block ge
 - Buttons: Rift crystal mode, balance, sigils, meters, surge, alarms' sound; Ward paint, fill, presets, teleport and
   JourneyMap options (`ward_crystal/jm`); Field Crystal filter mode and sort; Network Monitor output mode
   (`catalyst/red_0..2`) and Problems; Rift charge page groups, order, skip batteries (`rift_charge/battery`), revoke;
-  Rift Charger show location; Portal Tablet home, party, capture, keys; Sensor watch and hand; Vault fill, deposit,
+  Portal Tablet home, party, capture, keys; Sensor watch and hand; Vault fill, deposit,
   restock, pin (lights in the tier colour, STYLE-GUIDE "Toggles").
 - Old art kept for a different action (`UiIconsTest.OWN_USE`): the Portal Pedestal's "One portal" switch
   (`gadget/push`), the Crystal Weave card's "Toggle" option (`field_crystal/red_1`).

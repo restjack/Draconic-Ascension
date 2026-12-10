@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.solar.client;
 
+import dev.restjack.draconicascension.ui.FlatWindow;
 import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.UiIcons;
@@ -13,10 +14,8 @@ import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
 import dev.restjack.draconicascension.ui.DaContainerScreen;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiSlots;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiText;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTexture;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
@@ -95,10 +94,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
 
     @Override
     public GuiElement<?> createRootElement(ModularGui gui) {
-        GuiManipulable root = new GuiManipulable(gui).addMoveHandle(3).enableCursors(true);
-        GuiTexture bg = new GuiTexture(root.getContentElement(), BCGuiTextures.themedGetter("background_dynamic")).dynamicTexture();
-        Constraints.bind(bg, root.getContentElement());
-        return root;
+        return FlatWindow.root(gui); // #241: the flat window (style guide 1b)
     }
 
     @Override
@@ -121,7 +117,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
         side.button(() -> FieldCrystalClient.TEX.get(rsMode().sprite()), () -> RedstoneButton.tooltip(rsMode()), () -> cycleRs(1), () -> cycleRs(-1));
         BlockPos self = tile.getBlockPos();
         side.toggle(() -> FieldCrystalClient.TEX.get(LocateButton.ICON), () -> LocateButton.isOn(self),
-                () -> LocateButton.tooltip(LocateButton.isOn(self), TOOLKIT.translate("locate.links", tile.getLinks().size()).withStyle(ChatFormatting.LIGHT_PURPLE)),
+                () -> LocateButton.tooltip(LocateButton.isOn(self), TOOLKIT.translate(dev.restjack.draconicascension.ui.Plural.key("locate.links", tile.getLinks().size()), tile.getLinks().size()).withStyle(ChatFormatting.LIGHT_PURPLE)),
                 this::locate);
         side.settings(settings::isOpen, settings::toggle);
         side.info(info::isOpen, info::toggle);
