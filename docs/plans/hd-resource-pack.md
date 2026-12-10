@@ -1,7 +1,7 @@
 # DA HD resource pack (#78)
 
 Status: first slice built (222fa19); second slice (the decorative blocks, and a 64x pack beside the 32x one) built
-in the next job (see "Done" and "Left"). The owner said go on 2026-12-10 and asked the builder to
+in the next job; slice 3 (every DA block texture in both packs) built in the finish job (see "Done" and "Left"). The owner said go on 2026-12-10 and asked the builder to
 pick the suggested answers. Follow-up to #70 (own art for every block) and #66 (bases with resource packs).
 
 ## Goal
@@ -158,14 +158,22 @@ Picked for the owner in slice 3:
 - [x] `HdPackTest` for both packs; the animation test now needs animated textures, same frame count and `.mcmeta`;
       new tests: every deco texture is in both packs, both packs have the same files, deco HD keeps hard alpha
 
+- [x] Slice 3: every 16x block texture is in both packs. Core Monitor from `make_slab_assets.py --scale`; Pedestal
+      (17), Pedestal halo and Vault sheets (12) from the new `tools/make_hd_handdrawn.py`, which redraws each from its
+      own 16x file (same layout, colours and parts; Vault UVs exact; double sheets cut by the 16x rule, checked to give
+      the shipped 16x doubles at scale 1). Previews: `docs/mockups/hd-handdrawn/` (16x / 32x / 64x side by side)
+- [x] `HdPackTest`: every block texture in both packs (exception list `NOT_IN_PACK`, empty); hard alpha now checked
+      on every block texture, not only deco (the Mob Grinder eyes overlay had soft edges at HD: fixed in
+      `make_machine_art.py`)
+- [x] `en_us.json`: the two `\u00b7` lines use a literal `·`; a full 16x run of `make_deco_blocks.py` completes, its
+      16x output pixel-identical and its JSON byte-identical (checked)
+- [x] `compact_core_inner` at 64x: the swirl lines are drawn a little wider in noise terms so they keep their 32x
+      weight (32x and 16x unchanged)
+
 ## Left (for the issue)
 
-- [ ] Hand-drawn pieces with no script (PC hub art job), at 32x and 64x: Advanced Dislocator Pedestal (`pedestal/*`,
-      17), Core Monitor (`core_monitor/*`, 2), Pedestal halo, Vault sheets (`rift_vault/*`, 12, with their bases);
-      Drake gear icons are items, outside this block pack. (The #216 job is redrawing core_monitor at 16x; its HD
-      version can follow from that script.)
-- [ ] In-game look of the deco blocks with each pack on (glow layers line up, joined lamps / stone / rune frames
-      seamless, animations run)
+- [ ] In-game look of both packs: deco glow layers and joined blocks, the Pedestal (strips, gauge window, top ring),
+      the Vault single and double (lid, latch, base, gems), the Core Monitor
 - [ ] In-game check of every block with the pack on, next to DE with and without a DE HD pack
 - [ ] Small mismatches next to popular packs (#66): none found in the owner's check; fix in the pack if any show up
 - [ ] Release the zips beside the jar (owner's call)

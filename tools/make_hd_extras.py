@@ -7,7 +7,8 @@ DA's own 16x file (never a DE or pack file), the detail is drawn at the higher s
   sensor_eye, sensor_eye_on          Draconic Sensor eye: smooth socket ring, graded iris, pupil with a glint
   crystal_far                        far-away crystal: pale grain at the real resolution
   field_crystal_white                plain white (tinted by the renderer)
-Not here (hand-drawn, need the PC art job): pedestal/*, core_monitor/*, pedestal_halo, rift_vault/* (Vault sheets).
+The bigger hand-drawn ones (pedestal/*, pedestal_halo, rift_vault/*) are in make_hd_handdrawn.py; core_monitor/* in
+make_slab_assets.py.
 """
 import math
 import os

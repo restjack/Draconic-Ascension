@@ -13,7 +13,7 @@ The bottom face is crystal_bottom(_<tier>) from make_block_bases.py (run it afte
 The renderers add the crystal on top; see FieldCrystalModel / CatalystModel.
 
 The same functions draw every scale (hdkit, #78): scale 1 is the mod's 16x, --scale 2 writes the 32x HD pack textures
-into src/hdpack (textures only; the Core Monitor has no HD texture yet). At 16x pips and bolts are single pixels.
+into src/hdpack, --scale 4 the 64x ones into src/hdpack64 (textures only, the Core Monitor too). At 16x pips and bolts are single pixels.
 The steel_* / *_hd functions are shared by the other scripts (bases, solar, weave, rift, machines).
 No Pillow needed.
 """
@@ -166,6 +166,9 @@ def hd(scale):
         top_hd(i + 1, colour, scale).save(os.path.join(tex, f"field_crystal_top_{name}.png"))
     side_hd(PURPLE, scale).save(os.path.join(tex, "crystal_catalyst_side.png"))
     top_hd(0, PURPLE, scale).save(os.path.join(tex, "crystal_catalyst_top.png"))
+    os.makedirs(os.path.join(tex, "core_monitor"), exist_ok=True)
+    core_monitor_side(scale).save(os.path.join(tex, "core_monitor", "core_monitor_side.png"))
+    core_monitor_front(scale).save(os.path.join(tex, "core_monitor", "core_monitor_front.png"))
 
 
 def main():
