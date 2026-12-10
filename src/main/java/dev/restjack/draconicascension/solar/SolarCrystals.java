@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.solar;
 
 import dev.restjack.draconicascension.ui.BreakTimes;
+import dev.restjack.draconicascension.ui.CreativeTier;
 import com.brandon3055.brandonscore.api.TechLevel;
 import dev.restjack.draconicascension.gadget.Gadgets;
 import net.minecraft.core.component.DataComponentType;
@@ -45,6 +46,8 @@ public final class SolarCrystals {
 
     public static final List<DeferredHolder<Block, SolarCrystalBlock>> BLOCK_LIST = new ArrayList<>();
     public static final List<DeferredHolder<Item, Gadgets.GadgetItem>> ITEM_LIST = new ArrayList<>();
+    /** Creative Solar Crystal (#181): Chaotic numbers, full output day and night. Not in BLOCK_LIST (index = tier). */
+    public static final DeferredHolder<Block, SolarCrystalBlock> CREATIVE;
 
     static {
         for (int tier = 0; tier < 4; tier++) {
@@ -57,10 +60,17 @@ public final class SolarCrystals {
             ITEM_LIST.add(ITEMS.register(name, id -> new Gadgets.GadgetItem(block.get(),
                     new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix(), SETTINGS)));
         }
+        String name = CreativeTier.id("solar_crystal");
+        CREATIVE = BLOCKS.register(name, id -> new SolarCrystalBlock(BlockBehaviour.Properties.of()
+                .setId(ResourceKey.create(Registries.BLOCK, id)).mapColor(MapColor.COLOR_ORANGE)
+                .strength(BreakTimes.Table.CRYSTAL.hardness(BreakTimes.CREATIVE), BreakTimes.Table.CRYSTAL.resistance(BreakTimes.CREATIVE)).requiresCorrectToolForDrops().noOcclusion().lightLevel(s -> 9),
+                TechLevel.byIndex(CreativeTier.TIER), true));
+        ITEM_LIST.add(ITEMS.register(name, id -> new Gadgets.GadgetItem(CREATIVE.get(),
+                new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix().rarity(net.minecraft.world.item.Rarity.EPIC), SETTINGS)));
     }
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SolarCrystalTile>> TILE = TILES.register("solar_crystal",
-            () -> new BlockEntityType<>(SolarCrystalTile::new, BLOCK_LIST.stream().map(DeferredHolder::get).toArray(Block[]::new)));
+            () -> new BlockEntityType<>(SolarCrystalTile::new, java.util.stream.Stream.concat(BLOCK_LIST.stream(), java.util.stream.Stream.of(CREATIVE)).map(DeferredHolder::get).toArray(Block[]::new)));
 
     public static final DeferredHolder<MenuType<?>, MenuType<SolarMenu>> MENU = MENUS.register("solar_crystal",
             () -> IMenuTypeExtension.create(SolarMenu::new));

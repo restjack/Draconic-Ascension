@@ -1,0 +1,6 @@
+{
+  "parent": "draconicascension:block/chaotic_solar_crystal",
+  "textures": {
+    "side": "draconicascension:block/rift/rift_base_side_creative"
+  }
+}

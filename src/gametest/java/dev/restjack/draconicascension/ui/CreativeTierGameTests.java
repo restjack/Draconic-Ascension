@@ -5,6 +5,8 @@ import dev.restjack.draconicascension.compactcore.CompactCoreTile;
 import dev.restjack.draconicascension.gadget.Gadgets;
 import dev.restjack.draconicascension.generator.CompactGeneratorTile;
 import dev.restjack.draconicascension.generator.CompactGenerators;
+import dev.restjack.draconicascension.solar.SolarCrystalTile;
+import dev.restjack.draconicascension.solar.SolarCrystals;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -25,13 +27,14 @@ public final class CreativeTierGameTests {
     private CreativeTierGameTests() {}
 
     /** Every Creative block #181 adds (the Creative Rift Crystal came with #128). */
-    static final List<String> IDS = List.of("creative_compact_generator", "creative_compact_energy_core");
+    static final List<String> IDS = List.of("creative_compact_generator", "creative_compact_energy_core", "creative_solar_crystal");
 
     public static List<DAGameTests.Test> tests() {
         return List.of(
                 new DAGameTests.Test("creative_blocks_registered", DAGameTests.AIR_5x4x5, 20, CreativeTierGameTests::registered),
                 new DAGameTests.Test("creative_generator_needs_no_fuel", DAGameTests.AIR_5x4x5, 60, CreativeTierGameTests::generator),
-                new DAGameTests.Test("creative_core_never_empty_or_full", DAGameTests.AIR_5x4x5, 40, CreativeTierGameTests::core));
+                new DAGameTests.Test("creative_core_never_empty_or_full", DAGameTests.AIR_5x4x5, 40, CreativeTierGameTests::core),
+                new DAGameTests.Test("creative_solar_full_under_a_roof", DAGameTests.AIR_5x4x5, 60, CreativeTierGameTests::solar));
     }
 
     private static <T extends net.minecraft.world.level.block.entity.BlockEntity> T place(GameTestHelper h, BlockPos pos, Block block, Class<T> tile) {
@@ -65,6 +68,15 @@ public final class CreativeTierGameTests {
             h.assertTrue(c.storeRoom() == cap - cap / 2, "and has room again at once");
             h.succeed();
         });
+    }
+
+    /** Under a roof (no sky) the Creative Solar Crystal still makes its full Chaotic peak. */
+    static void solar(GameTestHelper h) {
+        BlockPos pos = new BlockPos(2, 1, 2);
+        h.setBlock(pos.above(), net.minecraft.world.level.block.Blocks.STONE);
+        SolarCrystalTile s = place(h, pos, SolarCrystals.CREATIVE.get(), SolarCrystalTile.class);
+        h.assertTrue(s.creative() && s.getTier() == CreativeTier.TIER, "creative, on Chaotic numbers");
+        h.succeedWhen(() -> h.assertTrue(s.output.get() == s.tuning().peak()[CreativeTier.TIER], "full peak under a roof, got " + s.output.get()));
     }
 
     /** With no fuel at all the Creative generator's buffer is full and it fills a core on its Out side. */

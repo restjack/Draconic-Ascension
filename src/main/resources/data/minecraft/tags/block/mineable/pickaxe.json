@@ -53,6 +53,10 @@
       "required": false
     },
     {
+      "id": "draconicascension:creative_solar_crystal",
+      "required": false
+    },
+    {
       "id": "draconicascension:rift_meter",
       "required": false
     },

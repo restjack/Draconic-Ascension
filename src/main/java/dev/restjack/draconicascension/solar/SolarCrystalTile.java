@@ -106,6 +106,11 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, d
         return SolarConfig.tuning();
     }
 
+    /** Creative Solar Crystal (#181): full output day and night. */
+    public boolean creative() {
+        return getBlockState().getBlock() instanceof SolarCrystalBlock b && b.creative;
+    }
+
     public int capTier() {
         return TileFusionConductor.capacitorTier(items.getStackInSlot(CAP_SLOT));
     }
@@ -207,14 +212,16 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, d
     private void refresh() {
         SolarLogic.Tuning u = tuning();
         if (opStorage.getMaxOPStored() != SolarLogic.buffer(u, getTier(), capTier())) updateCapacity(); // config saved while running
-        boolean seesSky = level.canSeeSky(worldPosition.above());
-        int d = !level.dimensionType().hasSkyLight() ? SolarLogic.DIM_DARK : level.dimensionType().hasFixedTime() ? SolarLogic.DIM_FIXED
+        boolean creative = creative();
+        // #181: the Creative crystal sees a clear noon sky wherever it is (redstone still turns it off)
+        boolean seesSky = creative || level.canSeeSky(worldPosition.above());
+        int d = creative ? SolarLogic.DIM_OVERWORLD : !level.dimensionType().hasSkyLight() ? SolarLogic.DIM_DARK : level.dimensionType().hasFixedTime() ? SolarLogic.DIM_FIXED
                 : level.dimension() == Level.OVERWORLD ? SolarLogic.DIM_OVERWORLD : SolarLogic.DIM_SKYLIT;
         BlockPos up = worldPosition.above();
-        int w = level.isRainingAt(up) ? (level.isThundering() ? SolarLogic.THUNDER : SolarLogic.RAIN) : SolarLogic.CLEAR;
+        int w = creative || !level.isRainingAt(up) ? SolarLogic.CLEAR : level.isThundering() ? SolarLogic.THUNDER : SolarLogic.RAIN;
         boolean powered = level.hasNeighborSignal(worldPosition);
         boolean off = !RedstoneControl.STANDARD.runs(redstone.get(), powered);
-        SolarLogic.Result r = SolarLogic.frac(u, getTier(), SolarLogic.sun(level.getOverworldClockTime()), d, seesSky, w, off);
+        SolarLogic.Result r = SolarLogic.frac(u, getTier(), creative ? 1.0 : SolarLogic.sun(level.getOverworldClockTime()), d, seesSky, w, off);
         output.set(SolarLogic.output(u, getTier(), r.frac()));
         status.set((byte) r.status());
         weather.set((byte) w);
