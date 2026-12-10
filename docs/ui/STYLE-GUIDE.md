@@ -644,6 +644,11 @@ Every block on a Rift channel uses the same channel parts, built from the Rift C
   Portal Tablet's side column (Map button); view maths in `MapFrame` (`docs/plans/network-map-and-guide.md`).
 - Screen, Jade (`DAJadeCatalyst`) and the redstone output share one status rule, `CatalystLogic.statusState`: not
   linked or a problem alert = stopped, warnings only = waiting, else working. Rates are OP/t only (owner, #113).
+- Network Map counts (#279): a map row, the status line and the Warnings tab badge read one count, the row's
+  `nw` / `nb` (`NetworkMapText.split` / `badge`). On the map, `nw` also holds the link warnings the tab lists (a link to a
+  block that is no crystal, a link out of range), and a network whose only warning is a link reads waiting. Grey notes
+  (a chunk not loaded, a full I/O crystal) are listed but never counted. A narrow row keeps every count as icon and
+  number ("61% · ✖ 1 · ⌛ 2") instead of dropping one (`NetworkMapCountsTest`).
 - Alerts: the Alerts page lists live conditions (unpowered / capped machines, empty or low crystals, unloaded chunks,
   full I/O crystals, Ward Crystals low or down). Chat / toast / sound / team delivery with a TEST, like the Core
   Monitor's, comes with the shared alert model (#123, #107, #96).
