@@ -80,7 +80,7 @@ A move happens every 10 ticks (twice a second): each In end moves up to 8 / 16 /
 
 ## Moving energy
 
-The **Energy** tab moves DE's OP (or Forge Energy; 1 OP = 1 FE) the same way: an In side takes it from a generator or an energy core, an Out side gives it to machines on the same colour, by priority, nearest first or taking turns, at its speed. Per move (every 10 ticks) at Max: 20,000 / 160,000 / 1,280,000 / 10,240,000 OP by tier (Drake to Chaotic). Energy has no filter and no Keep. Draconic's own crystals still move energy best over long distances; the Weave is handy where a machine already has an I/O or Tap.
+The **Energy** tab moves DE's OP (or Forge Energy; 1 OP = 1 FE) the same way: an In side takes it from a generator or an energy core, an Out side gives it to machines on the same colour, by priority, shared, then nearest first, or taking turns, at its speed. Per move (every 10 ticks) at Max: 20,000 / 160,000 / 1,280,000 / 10,240,000 OP by tier (Drake to Chaotic). Energy has no filter and no Keep. Draconic's own crystals still move energy best over long distances; the Weave is handy where a machine already has an I/O or Tap.
 
 ## Designs
 
