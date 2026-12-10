@@ -9,7 +9,8 @@ import java.lang.reflect.Method;
 
 /**
  * Opens a page of Draconic's guide (GuideME, guide {@code draconicevolution:guide}) for a player: the Info window's Guide
- * button (#256, through {@link GuideNet}) and the Rift screens' Guide button (#22). GuideME is optional, so it is reached
+ * button (#256) and the Rift screens' Guide button (#22; #272: also through {@link GuideNet}, the Rift "help" message is
+ * gone). GuideME is optional, so it is reached
  * by reflection; without it the player is told in chat that the guide is not installed (#82: the guide ships for GuideME
  * only). Server side.
  */
