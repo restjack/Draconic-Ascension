@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.ward;
 
+import dev.restjack.draconicascension.team.TeamRules.Scope;
 import dev.restjack.draconicascension.ui.Alerts;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.RedstoneControl;
@@ -63,7 +64,24 @@ public final class WardLogic {
     public static final int LIST_OFF = 0, LIST_DENY = 1, LIST_ALLOW = 2;
     /** Saved redstone ints (#98: {@code RedstoneControl.STANDARD}; Always off is the new 3). */
     public static final int RS_IGNORE = 0, RS_NEED_SIGNAL = 1, RS_NEED_NO_SIGNAL = 2, RS_ALWAYS_OFF = 3;
+    /**
+     * Saved sharing ints (kept as they are). Anyone may always look at a ward; these only say who may change it.
+     * {@link #SHARE_TEAM_VIEW} is the old "Team views": it always worked like Personal, so it shows as Personal (#252).
+     */
     public static final int SHARE_PRIVATE = 0, SHARE_TEAM_EDIT = 1, SHARE_TEAM_VIEW = 2;
+
+    /**
+     * #252: a saved sharing int as the shared Scope word: Team for {@link #SHARE_TEAM_EDIT}, else Personal (the old
+     * "Team views" too). Never Public: a ward has no setting that lets anyone change it.
+     */
+    public static Scope scope(int share) {
+        return share == SHARE_TEAM_EDIT ? Scope.TEAM : Scope.PERSONAL;
+    }
+
+    /** #252: the int saved for a picked Scope: Team lets the owner's team change it; Personal (and Public, never offered) the owner alone. */
+    public static int share(Scope scope) {
+        return scope == Scope.TEAM ? SHARE_TEAM_EDIT : SHARE_PRIVATE;
+    }
     public static final int PRESET_BASE = 0, PRESET_FARM = 1, PRESET_PEACEFUL = 2;
 
     /** Run states. OFF = redstone says stop; DOWN = buffer ran dry. */
