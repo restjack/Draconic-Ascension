@@ -73,6 +73,17 @@ public final class StatusBox {
         return ListColours.on(0xFF000000 | state.colour(true));
     }
 
+    /**
+     * #243: a state word on a list box as a text: the state's icon in front ("\u2714 Ready"), in {@link #onList(StatusState)}.
+     * For list rows that take a {@code Component}; hand-drawn strings use {@link #prefixed} with {@link #onList(StatusState)}.
+     * Adding it twice adds one icon.
+     */
+    public static MutableComponent onList(Component text, StatusState state) {
+        int rgb = onList(state) & 0xFFFFFF;
+        if (text.getString().startsWith(icon(state))) return text.copy().withColor(rgb);
+        return Component.translatable(state.icon()).append(" ").append(text.copy()).withColor(rgb);
+    }
+
     /** The state's icon as text ("\u2714"), from the lang file (#102). */
     public static String icon(StatusState state) {
         return I18n.get(state.icon());

@@ -30,6 +30,9 @@ public final class FlatButton {
         void draw(GuiRender r, double x, double y, int colour);
     }
 
+    /** The size a {@link #hd} glyph is drawn at. */
+    private static final int GLYPH_SIZE = 8;
+
     /** The Glyph's width plus its gap to the text. */
     private static final int GLYPH_W = 10;
 
@@ -140,10 +143,16 @@ public final class FlatButton {
 
             if (icon != null) {
                 double s = Math.min(w, h) - 4;
-                r.texRect(icon.get(), x + (w - s) / 2, y + (h - s) / 2, s, s, usable ? 0xFFFFFFFF : 0x80FFFFFF);
+                Material m = icon.get();
+                // #234: a white glyph sprite takes the text colour (white on light buttons was near invisible)
+                int tint = m.texture() != null && GlyphSprites.isGlyph(m.texture().getPath()) ? textCol : usable ? 0xFFFFFFFF : 0x80FFFFFF;
+                r.texRect(m, x + (w - s) / 2, y + (h - s) / 2, s, s, tint);
                 return;
             }
-            if (label == null) return;
+            if (label == null) { // #244: a glyph alone (the Grinder's filter resize arrow), centred
+                if (glyph != null) glyph.draw(r, Math.round(x + (w - GLYPH_SIZE) / 2.0), Math.round(y + (h - GLYPH_SIZE) / 2.0), textCol);
+                return;
+            }
             Font f = UiFont.current();
             Component c = label.get();
             int extra = (glyph != null ? GLYPH_W : 0) + (caret ? GLYPH_W - 1 : 0);
@@ -164,7 +173,7 @@ public final class FlatButton {
 
     /** A glyph from {@code textures/gui/ui/hd/<name>.png} (16 px, drawn at 8: sharp at GUI scale 2), tinted. */
     public static Glyph hd(String name) {
-        return (r, x, y, c) -> r.texRect(hdSprite(name), x, y, 8, 8, c);
+        return (r, x, y, c) -> r.texRect(hdSprite(name), x, y, GLYPH_SIZE, GLYPH_SIZE, c);
     }
 
     /** An HD sprite ({@code tools/make_hd_icons.py}). */
@@ -284,32 +293,44 @@ public final class FlatButton {
 
     /**
      * #196: a flat scroll bar (style guide 1b "Lists"): a 2 px rounded bar in the edge colour, no track; it can be
-     * dragged as Brandon's Core's {@code vanillaScrollBar}, which it replaces. Place {@code container}.
+     * dragged as Brandon's Core's {@code vanillaScrollBar}, which it replaces. Place {@code container}. #253: not drawn
+     * while the content fits.
      */
     public static Bar scrollBar(@NotNull GuiElement<?> parent, com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Axis axis) {
         GuiElement<?> box = new GuiElement<>(parent);
         var slider = new com.brandon3055.brandonscore.client.gui.modular.elements.GuiSlider(box, axis);
         Constraints.bind(slider, box);
-        slider.installSlider(new BarFace(slider)).bindSliderLength().bindSliderWidth();
+        slider.installSlider(new BarFace(slider, axis)).bindSliderLength().bindSliderWidth();
         return new Bar(box, slider);
     }
 
     public record Bar(GuiElement<?> container, com.brandon3055.brandonscore.client.gui.modular.elements.GuiSlider slider) {}
 
     private static final class BarFace extends GuiElement<BarFace> implements BackgroundRender {
-        BarFace(@NotNull GuiParent<?> parent) {
-            super(parent);
+        private final com.brandon3055.brandonscore.client.gui.modular.elements.GuiSlider track;
+        private final boolean tall;
+
+        BarFace(com.brandon3055.brandonscore.client.gui.modular.elements.GuiSlider track, com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Axis axis) {
+            super(track);
+            this.track = track;
+            this.tall = axis == com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Axis.Y;
         }
 
         @Override
         public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+            // #253: no bar when the content fits (the slider fills its track); it read as a stray divider
+            if (tall ? ScrollMark.fits(ySize(), track.ySize()) : ScrollMark.fits(xSize(), track.xSize())) return;
             boolean over = isMouseOver();
             int c = over ? (BCConfig.darkMode ? 0xFFB8BAC6 : 0xFF4A4E62) : edge();
-            boolean tall = ySize() >= xSize();
             double t = over ? 3 : 2;
             if (tall) rounded(r, xMax() - t - 1, yMin(), t, ySize(), c, 0);
             else rounded(r, xMin(), yMax() - t - 1, xSize(), t, c, 0);
         }
+    }
+
+    /** #235: a text field's grey hint (placeholder), drawn without a shadow. */
+    public static int hint() {
+        return BCConfig.darkMode ? 0xFF7C7F8E : 0xFF9A9EB0;
     }
 
     /** A thin divider line (Settings sections). */
@@ -320,16 +341,14 @@ public final class FlatButton {
     /**
      * A light text field (#200): rounded, soft edge, a blue edge while typing, {@code hint} in grey when empty. Same
      * record as Brandon's Core's {@code createTextField}; place its container.
+     * <p>
+     * #233: built with {@link #flatten}, so the back plate sits inside the container: hiding the container
+     * ({@code setEnabled}) hides the plate too. The plate was a sibling in {@code parent} and stayed on screen.
      */
     public static com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField.TextField field(
             com.brandon3055.brandonscore.client.gui.GuiToolkit tk, @NotNull GuiElement<?> parent, @Nullable Supplier<Component> hint) {
-        FieldBack back = new FieldBack(parent);
-        var tf = tk.createTextField(parent);
-        tf.container().rectangle(() -> 0, () -> 0);
-        Constraints.bind(back, tf.container());
-        back.field = tf.field();
-        tf.field().setTextColor(() -> text(true));
-        if (hint != null) tf.field().setSuggestion(hint).setSuggestionColour(() -> BCConfig.darkMode ? 0xFF7C7F8E : 0xFF9A9EB0);
+        var tf = flatten(tk.createTextField(parent));
+        if (hint != null) tf.field().setSuggestion(hint);
         return tf;
     }
 
@@ -349,6 +368,7 @@ public final class FlatButton {
         back.adoptChild(tf.field()); // #229: the plate holds the field, so the value draws on top
         back.field = tf.field();
         tf.field().setTextColor(() -> text(true));
+        tf.field().setSuggestionColour(FlatButton::hint).setSuggestionShadow(false); // #235: a soft grey hint, no shadow
         return tf;
     }
 

@@ -6,6 +6,8 @@ import dev.restjack.draconicascension.ui.UiSounds;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.StatusBox;
+import dev.restjack.draconicascension.ui.StatusState;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
@@ -255,8 +257,9 @@ final class TabletPortalPage {
 
         private Component state(JsonObject o) {
             return switch (ji(o, "st")) {
-                case TabletPortals.LOADING -> PointText.on(v.tr("state.loading"), ChatFormatting.GOLD); // #209: both themes
-                case TabletPortals.OPEN -> PointText.on(v.tr("state.open", NumberFormat.duration(ji(o, "left"))), ChatFormatting.GREEN);
+                // #243: the state's icon in front, in the list box's state colour (never colour alone, #102)
+                case TabletPortals.LOADING -> StatusBox.onList(v.tr("state.loading"), StatusState.WAITING);
+                case TabletPortals.OPEN -> StatusBox.onList(v.tr("state.open", NumberFormat.duration(ji(o, "left"))), StatusState.WORKING);
                 default -> PointText.dim(v.tr("state.closing"));
             };
         }

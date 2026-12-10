@@ -215,8 +215,7 @@ final class ChargePageScreen extends DaScreen {
             SidePanel.flatHeading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
             SidePanel.flatThemeRow(sb, 0, 13, flash::show);
             // #204: the Info window grows to its text in both fonts
-            GuiElement<?> ib = info.attach(TOOLKIT, root, 240, () -> SidePanel.windowHeight(infoTip().subList(1, infoTip().size()), 232, SidePanel.TITLE + 140), flash::show);
-            SidePanel.textFill(ib, () -> infoTip().subList(1, infoTip().size()), Palette.BG::text);
+            info.info(TOOLKIT, root, 240, 136, () -> infoTip().subList(1, infoTip().size()), Palette.BG::text, flash::show);
 
             send("get", new JsonObject());
         }
@@ -457,7 +456,7 @@ final class ChargePageScreen extends DaScreen {
                     .append("  ").append(TOOLKIT.translate(skipping() ? "summary.skip" : "summary.batteries").withStyle(good(!skipping())))
                     .append("  ").append(integer("below") >= 100 ? TOOLKIT.translate("summary.always") : TOOLKIT.translate("summary.below", integer("below")).withStyle(value()));
             int n = pins().size();
-            if (n > 0) c.append("  ").append(TOOLKIT.translate("summary.pinned", n).withStyle(ChatFormatting.GOLD));
+            if (n > 0) c.append("  ").append(TOOLKIT.translate("summary.pinned", n).withColor(pinText(com.brandon3055.brandonscore.BCConfig.darkMode) & 0xFFFFFF)); // #242
             return c;
         }
 
@@ -616,7 +615,7 @@ final class ChargePageScreen extends DaScreen {
                         }
                     }
                     if (!on || (!pins.isEmpty() && !pinned)) render.rect(x + 1, y + 1, 16, 16, UiIcons.OFF_DIM);
-                    if (pinned) render.borderRect(x, y, 18, 18, 1, 0, 0xFFFFD77A);
+                    if (pinned) render.borderRect(x, y, 18, 18, 1, 0, pinFrame(com.brandon3055.brandonscore.BCConfig.darkMode)); // #242: darker on light
                     if (mouseX >= x && mouseX < x + 18 && mouseY >= y && mouseY < y + 18) render.rect(x + 1, y + 1, 16, 16, 0x40FFFFFF);
                 }
                 if (!bool(s, "curios")) render.drawString(RiftUi.fit(font, TOOLKIT.translate("grid.no_curios").getString(), 90),

@@ -221,8 +221,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
             SidePanel.label(sb, 58, 145, TOOLKIT.translate("area.tools"));
         }
         // #204: the Info window grows to its text in both fonts (it cut the last paragraph)
-        GuiElement<?> ib = infoWin.attach(TOOLKIT, root, 240, () -> SidePanel.windowHeight(infoTip().subList(1, infoTip().size()), 232, SidePanel.TITLE + 110), flash::show);
-        SidePanel.textFill(ib, () -> infoTip().subList(1, infoTip().size()), () -> Palette.BG.text());
+        infoWin.info(TOOLKIT, root, 240, 106, () -> infoTip().subList(1, infoTip().size()), () -> Palette.BG.text(), flash::show);
 
         gui.onTick(() -> {
             if (++poll >= 10) {
