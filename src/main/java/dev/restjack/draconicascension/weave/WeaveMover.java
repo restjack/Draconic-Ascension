@@ -50,7 +50,7 @@ final class WeaveMover {
                                                 WeaveTile.Slot in, List<WeaveTile> net, int budget) {
         boolean fluid = in.fluid();
         if (!level.isLoaded(in.at)) return 0;
-        ResourceHandler<T> source = level.getCapability(cap, in.at, Direction.values()[in.face]);
+        ResourceHandler<T> source = handler(level, cap, in.at, Direction.values()[in.face], from, fluid);
         if (source == null) return 0;
         List<End> ends = new java.util.ArrayList<>();
         for (WeaveTile t : net) {
@@ -67,7 +67,7 @@ final class WeaveMover {
         for (End e : order) {
             if (moved >= budget) break;
             if (!level.isLoaded(e.pos())) continue;
-            ResourceHandler<T> dest = level.getCapability(cap, e.pos(), e.face());
+            ResourceHandler<T> dest = handler(level, cap, e.pos(), e.face(), e.io(), fluid);
             if (dest == null) continue;
             Predicate<T> gives = takes.and(filter(e.card().flow));
             int limit = budget - moved;
@@ -96,6 +96,18 @@ final class WeaveMover {
         }
         if (moved > 0) in.turn++;
         return moved;
+    }
+
+    /**
+     * The block's handler on {@code face}; a Rift Vault gives the I/O's owner's hand (its side setting doesn't stop an
+     * I/O whose owner may use the channel).
+     */
+    @SuppressWarnings("unchecked")
+    private static <T extends Resource> ResourceHandler<T> handler(ServerLevel level, BlockCapability<ResourceHandler<T>, Direction> cap,
+                                                                   BlockPos pos, Direction face, WeaveTile io, boolean fluid) {
+        if (!fluid && level.getBlockEntity(pos) instanceof dev.restjack.draconicascension.vault.VaultTile v)
+            return (ResourceHandler<T>) v.handlerFor(io.accessOwner(), face);
+        return level.getCapability(cap, pos, face);
     }
 
     /** How much of what passes {@code p} a handler holds. */

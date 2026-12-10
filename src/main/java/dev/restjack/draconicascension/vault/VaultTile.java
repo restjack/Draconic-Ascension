@@ -511,6 +511,27 @@ public class VaultTile extends TileBCore implements IInteractTile {
     }
 
     /**
+     * The handler a Weave I/O owned by {@code who} gets on {@code side}: it takes and gives whatever the side's setting
+     * when {@code who} may use this vault's channel (the I/O is its owner's hand; a stranger's hopper still meets the
+     * side setting). Else the plain side handler. Null on the client.
+     */
+    public @Nullable ResourceHandler<ItemResource> handlerFor(@Nullable java.util.UUID who, Direction side) {
+        if (level == null || level.isClientSide()) return null;
+        if (!mayUse(who)) return handler(side);
+        int i = side.get3DDataValue();
+        if (ownerHandlers[i] == null) ownerHandlers[i] = new VaultSideHandler(this, side, true);
+        return ownerHandlers[i];
+    }
+
+    private final VaultSideHandler[] ownerHandlers = new VaultSideHandler[6];
+
+    /** {@code who} may use this vault's channel (its key's scope and members). */
+    public boolean mayUse(@Nullable java.util.UUID who) {
+        MinecraftServer s = server();
+        return who != null && s != null && key != null && VaultNetwork.ownerMayUse(s, who, key);
+    }
+
+    /**
      * The storage pipes may use: none when removed, or when the vault's owner may not use the key (the team-leave rule:
      * pipes act as the owner). Checked once a tick.
      */

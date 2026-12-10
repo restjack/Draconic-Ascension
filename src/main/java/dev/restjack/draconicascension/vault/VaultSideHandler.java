@@ -24,10 +24,21 @@ import org.jetbrains.annotations.Nullable;
 final class VaultSideHandler implements ResourceHandler<ItemResource> {
     private final VaultTile tile;
     private final @Nullable Direction side;
+    /** A Weave I/O whose owner may use this channel: it works as its owner's hand, so the side's setting doesn't stop it. */
+    private final boolean asOwner;
 
     VaultSideHandler(VaultTile tile, @Nullable Direction side) {
+        this(tile, side, false);
+    }
+
+    VaultSideHandler(VaultTile tile, @Nullable Direction side, boolean asOwner) {
         this.tile = tile;
         this.side = side;
+        this.asOwner = asOwner;
+    }
+
+    private int mode() {
+        return asOwner ? VaultLogic.BOTH : tile.sideMode(side);
     }
 
     /**
@@ -40,16 +51,16 @@ final class VaultSideHandler implements ResourceHandler<ItemResource> {
     }
 
     private boolean mayInsert(ItemResource r) {
-        return side != null && VaultLogic.mayInsert(tile.sideMode(side), tile.filterAllows(r));
+        return side != null && VaultLogic.mayInsert(mode(), tile.filterAllows(r));
     }
 
     private boolean mayExtract() {
-        return side != null && VaultLogic.mayExtract(tile.sideMode(side));
+        return side != null && VaultLogic.mayExtract(mode());
     }
 
     /** The void slot's index (run 2g), or -1 when the channel has no working Void card or this side takes nothing in. */
     private int voidSlot(VaultStorage st) {
-        return side != null && VaultLogic.mayInsert(tile.sideMode(side), true) && tile.hasVoidCard() ? st.size() : -1;
+        return side != null && VaultLogic.mayInsert(mode(), true) && tile.hasVoidCard() ? st.size() : -1;
     }
 
     @Override

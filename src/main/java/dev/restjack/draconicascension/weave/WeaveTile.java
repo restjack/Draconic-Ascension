@@ -219,6 +219,33 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         return l;
     }
 
+    /**
+     * An item or fluid end with nothing on the Weave to work with: an In with no Out or Stock end of its type and colour
+     * (on another block), or an Out / Stock with no In. Nothing moves through it, so the status line must not say Working.
+     */
+    boolean lone(Slot sl) {
+        if (!sl.on || !sl.moves()) return false;
+        for (WeaveTile t : weave.isEmpty() ? List.of(this) : weave) {
+            if (t.isRemoved()) continue;
+            for (Slot o : t.movers())
+                if (o.kind.equals(sl.kind) && o.s.colour() == sl.s.colour() && o.takes() != sl.takes() && !o.at.equals(sl.at)) return false;
+        }
+        return true;
+    }
+
+    /**
+     * A Rift Vault at this end whose side (the vault's own setting) refuses it: an In needs the side on Extract or Both,
+     * an Out on Insert or Both. The vault answers pipes with nothing then, so the end looks set but never moves.
+     */
+    boolean vaultRefuses(Slot sl) {
+        if (!sl.on || !sl.moves() || sl.fluid() || level == null || !level.isLoaded(sl.at)) return false;
+        if (!(level.getBlockEntity(sl.at) instanceof dev.restjack.draconicascension.vault.VaultTile v)) return false;
+        if (v.mayUse(owner)) return false; // the I/O works as its owner's hand: the side setting doesn't stop it
+        int mode = v.sideMode(Direction.values()[sl.face]);
+        return sl.takes() ? !dev.restjack.draconicascension.vault.VaultLogic.mayExtract(mode)
+                : !dev.restjack.draconicascension.vault.VaultLogic.mayInsert(mode, true);
+    }
+
     /** #185 / #187 / #189: everything here that moves items or fluids: the side and thread directions that are on. */
     List<Slot> movers() {
         List<Slot> l = new ArrayList<>();
@@ -1120,7 +1147,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     }
 
     /** #187: one direction of a side's type for the screen. */
-    private static JsonObject dirJson(Slot sl) {
+    private JsonObject dirJson(Slot sl) {
         JsonObject c = new JsonObject();
         WeaveCard.Settings s = sl.s;
         c.addProperty("on", sl.on);
@@ -1135,6 +1162,8 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         c.addProperty("v", !sl.on ? 0 : sl.moves() ? (sl.takes() ? sl.reading : 0) : s.out() ? sl.st.output : sl.reading);
         c.addProperty("held", sl.st.held);
         c.addProperty("broken", sl.broken);
+        c.addProperty("lone", lone(sl));
+        c.addProperty("vblock", vaultRefuses(sl));
         if (sl.moves()) {
             WeaveCard.Flow f = sl.flow;
             c.addProperty("pr", f.priority());
@@ -1789,15 +1818,16 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
 
     /** The status line, as the screen shows it (#138: Jade's first line); {@link WeaveLogic#status}. */
     public dev.restjack.draconicascension.ui.StatusLine statusLine() {
-        int used = 0, broken = 0, held = 0;
+        int used = 0, broken = 0, held = 0, lone = 0;
         for (Slot sl : everything()) {
             if (!sl.on) continue;
             used++;
             if (sl.broken) broken++;
             if (sl.st.held) held++;
+            if (lone(sl) || vaultRefuses(sl)) lone++; // nothing can move through it either way
         }
         // #187: an I/O counts the colours it uses (redstone, items and fluids), a Relay the colours that are on
-        return WeaveLogic.status(io, links.isEmpty() && selfPair() ? 1 : links.size(), used, broken, held,
+        return WeaveLogic.status(io, links.isEmpty() && selfPair() ? 1 : links.size(), used, broken, held, lone,
                 Integer.bitCount(io ? cardMask() : litMask()));
     }
 
@@ -1859,6 +1889,12 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     /** Test hook (#187): a direction's speed, or a redstone Out's power level. */
     public void speedForTest(int type, Direction d, int dir, int speed) {
         parts[type][d.ordinal()][dir].speed = WeaveSides.speed(speed);
+        changed();
+    }
+
+    /** Test hook: the owner (normally the first player to use the screen). */
+    public void ownerForTest(UUID who) {
+        owner = who;
         changed();
     }
 

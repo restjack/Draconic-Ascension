@@ -26,6 +26,12 @@ class WeaveStatusTest {
     }
 
     @Test
+    void anEndWithNothingOnItsColourWaits() {
+        is(WeaveLogic.status(true, 1, 1, 0, 0, 1, 1), StatusState.WAITING, "lone", "1");
+        is(WeaveLogic.status(true, 0, 1, 0, 0, 1, 1), StatusState.WAITING, "no_links");
+    }
+
+    @Test
     void aRelayHasNoSidesToSet() {
         is(WeaveLogic.status(false, 0, 0, 0, 0, 0), StatusState.WAITING, "no_links");
         is(WeaveLogic.status(false, 2, 0, 0, 0, 0), StatusState.WORKING, "working", "0");

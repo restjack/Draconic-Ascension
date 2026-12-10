@@ -153,10 +153,16 @@ public final class WeaveLogic {
      * with how many colours are on. {@code used}: sides that are In or Out plus wireless cards.
      */
     public static StatusLine status(boolean io, int links, int used, int broken, int held, int coloursOn) {
+        return status(io, links, used, broken, held, 0, coloursOn);
+    }
+
+    /** {@code lone}: item / fluid ends with nothing on the Weave to pair with (an In with no Out of its colour, or back). */
+    public static StatusLine status(boolean io, int links, int used, int broken, int held, int lone, int coloursOn) {
         if (broken > 0) return StatusLine.of(StatusState.STOPPED, SUM + "problem", broken);
         if (held > 0) return StatusLine.of(StatusState.WAITING, SUM + "held", held);
         if (io && used == 0) return StatusLine.of(StatusState.WAITING, SUM + "no_sides");
         if (links == 0) return StatusLine.of(StatusState.WAITING, SUM + "no_links");
+        if (lone > 0) return StatusLine.of(StatusState.WAITING, SUM + "lone", lone);
         return StatusLine.of(StatusState.WORKING, SUM + "working", coloursOn);
     }
 }

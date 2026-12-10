@@ -92,7 +92,9 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         s.strands.clear();
         s.moving = LookConfig.movingDashes();
         BlockPos me = tile.getBlockPos();
-        for (BlockPos p : tile.links())
+        var player = net.minecraft.client.Minecraft.getInstance().player;
+        boolean binder = player != null && dev.restjack.draconicascension.weave.WeaveStrands.holdsBinder(player); // link lines only with the Binder in hand
+        if (binder) for (BlockPos p : tile.links())
             if (p.asLong() > me.asLong()) { // each beam drawn once, from the lower block, so "ab" is from here
                 s.beams.add(new Vec3(p.getX() - me.getX(), p.getY() - me.getY(), p.getZ() - me.getZ()));
                 s.strands.add(WeaveStrandsClient.on(me, p));
@@ -112,6 +114,7 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
     public void submit(State s, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
         float t = s.time;
         if (s.tap >= 0) {
+            tapGem(s, poseStack, collector, t);
             tapBeams(s, poseStack, collector, camera, t);
             return;
         }
@@ -173,30 +176,41 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
      */
     private static void beams(State s, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera, float t, float x, float y, float z) {
         if (s.beams.isEmpty()) return;
-        int col = s.beamColour < 0 ? LookGeo.argb(RUBY_DARK, 0.6F) : LookGeo.argb(s.beamColour, 0.7F + 0.3F * (float) Math.sin(t * 0.3));
         collector.submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (p, vc) -> {
             for (int i = 0; i < s.beams.size(); i++) {
                 Vec3 b = s.beams.get(i);
                 float ex = (float) b.x + 0.5F, ey = (float) b.y + GIRDLE_Y, ez = (float) b.z + 0.5F;
                 int[] st = s.strands.get(i);
-                if (st == null) LineGeo.line(vc, p, x, y, z, ex, ey, ez, col, s.beamColour < 0 ? 1.5F : 2.5F);
-                else WeaveStrandGeo.strands(vc, p, x, y, z, ex, ey, ez, st, s.moving ? t : 0);
+                if (st == null) continue; // the link's channels haven't come from the server yet: no placeholder line (it flashed red first)
+                WeaveStrandGeo.spiral(vc, p, x, y, z, ex, ey, ez, st, s.moving ? t : 0, RUBY_DARK); // option C: the candy-stripe tube
             }
         });
-        for (int i = 0; i < s.beams.size(); i++) { // "+N" at the middle of a link with more than 8 channels
-            int[] st = s.strands.get(i);
-            int more = st == null ? 0 : st.length / 3 - WeaveLinkChannels.MAX_DRAWN;
-            if (more <= 0) continue;
-            Vec3 b = s.beams.get(i);
-            WeaveStrandGeo.more(poseStack, collector, camera, (x + (float) b.x + 0.5F) / 2, (y + (float) b.y + GIRDLE_Y) / 2 + 0.25F,
-                    (z + (float) b.z + 0.5F) / 2, more);
-        }
     }
 
     /** #185: a Tap's beams start at its small gem, which sits toward the block it faces. */
+    /** Half the I/O's diamond, over the Tap's small emitter: its point toward the block the Tap sits on. */
+    private static final float TAP_GEM_SCALE = 0.5F, TAP_GEM_OFF = 2.5F / 16F;
+
+    /** The Tap's gem (its baked model has none): the I/O's red round brilliant at half size, turning, glowing when on. */
+    private static void tapGem(State s, PoseStack poseStack, SubmitNodeCollector collector, float t) {
+        net.minecraft.core.Direction d = net.minecraft.core.Direction.values()[s.tap];
+        float glow = s.on ? 0.85F + 0.15F * (float) Math.sin(t * 0.2) : 1F;
+        int light = s.on ? LookGeo.FULL_BRIGHT : 0x00A000A0;
+        poseStack.pushPose();
+        poseStack.translate(0.5F + d.getStepX() * TAP_GEM_OFF, 0.5F + d.getStepY() * TAP_GEM_OFF, 0.5F + d.getStepZ() * TAP_GEM_OFF);
+        poseStack.mulPose(d.getOpposite().getRotation()); // local up = away from the block it sits on
+        poseStack.mulPose(Axis.YP.rotationDegrees(t * 0.8F));
+        poseStack.scale(TAP_GEM_SCALE, TAP_GEM_SCALE, TAP_GEM_SCALE);
+        poseStack.translate(0, PAVILION / 2, 0); // centre the gem (girdle above the middle) where the old cube was
+        collector.submitCustomGeometry(poseStack, s.on ? LookGeo.GLOW : LookGeo.METAL, (p, vc) -> diamond(vc, p, RUBY, s.on ? glow : 1F, light));
+        int edge = LookGeo.argb(LookGeo.mix(RUBY, 0xFFFFFF, s.on ? 0.55F : 0.3F), 0.9F);
+        collector.submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (p, vc) -> edges(vc, p, edge));
+        poseStack.popPose();
+    }
+
     private static void tapBeams(State s, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera, float t) {
         net.minecraft.core.Direction d = net.minecraft.core.Direction.values()[s.tap];
-        float off = -3F / 16F;
+        float off = TAP_GEM_OFF; // from the gem
         beams(s, poseStack, collector, camera, t, 0.5F + d.getStepX() * off, 0.5F + d.getStepY() * off, 0.5F + d.getStepZ() * off);
         threads(s, poseStack, collector, t, 0.5F + d.getStepX() * off, 0.5F + d.getStepY() * off, 0.5F + d.getStepZ() * off);
     }
