@@ -154,6 +154,18 @@ def checkJarHasNoGameTests = tasks.register('checkJarHasNoGameTests') {
 tasks.named('jar') { finalizedBy checkJarHasNoGameTests }
 tasks.named('build') { dependsOn checkJarHasNoGameTests }
 
+// Optional HD resource pack (#78): src/hdpack zipped next to the jar. Not part of the jar; releasing it is the owner's call.
+def hdPack = tasks.register('hdPack', Zip) {
+    group = 'build'
+    description = 'Zips the optional 32x HD resource pack (src/hdpack) into build/libs, next to the mod jar.'
+    from 'src/hdpack'
+    archiveFileName = "DraconicAscension-${minecraft_version}-${mod_version}-hd32.zip"
+    destinationDirectory = layout.buildDirectory.dir('libs')
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+tasks.named('assemble') { dependsOn hdPack }
+
 // One line for the builder's report: unit test and GameTest counts from the XML results.
 tasks.register('testCounts') {
     group = 'verification'
