@@ -451,6 +451,8 @@ face: next state; right-click: back. Where there is room the list of the six sid
   (the Vault) use **Front, Back, Left, Right, Top, Bottom** with the compass letter beside it. A block with no front is
   drawn as the player sees it: the side facing the player is the Front of the drawing.
 - Sizes: `SidesIso.VAULT` (112 px, full names), `MEDIUM` (92 px), `SMALL` (66 px, letters only).
+- Each side's name sits clear of its arrow (#208): 5 px past the arrow's end (its cross or head) and inside the
+  drawing; where a wide name is pushed back toward the box, the arrow ends short of it. `SidesIsoTest` checks the gap.
 - No room on a screen: a **Sides** button (`ui/sides`) opens the picker in a window over the screen (`SidesPopup`;
   the Rift Magnet). Its tooltip lists the sides that are not Off.
 - Code: `SideControl` (states, saved ints, words; plain Java), `SideFrame` (world and relative sides), `SidesIso`
