@@ -231,8 +231,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         SidePanel.label(sb, 0, 66, tr("bg"));
         buildLook((W - SET_W) / 2 + 4, (H - setH) / 2 + SidePanel.TITLE);
         // #123 / #212: Info (what it does, quick start, owner, computers) in the shared window that grows to its text (#204)
-        GuiElement<?> ib = infoWin.attach(TOOLKIT, root, 260, () -> SidePanel.windowHeight(infoLines(), 252, SidePanel.TITLE + 60), c -> say(GOOD, c));
-        SidePanel.textFill(ib, this::infoLines, com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.BG::text);
+        infoWin.info(TOOLKIT, root, 260, 56, this::infoLines, com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.BG::text, c -> say(GOOD, c));
     }
 
     /** Locate the core: the shared eye (#91), 30 s, click again to stop, waypoint in chat. */

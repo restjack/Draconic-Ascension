@@ -215,8 +215,7 @@ final class ChargePageScreen extends DaScreen {
             SidePanel.flatHeading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
             SidePanel.flatThemeRow(sb, 0, 13, flash::show);
             // #204: the Info window grows to its text in both fonts
-            GuiElement<?> ib = info.attach(TOOLKIT, root, 240, () -> SidePanel.windowHeight(infoTip().subList(1, infoTip().size()), 232, SidePanel.TITLE + 140), flash::show);
-            SidePanel.textFill(ib, () -> infoTip().subList(1, infoTip().size()), Palette.BG::text);
+            info.info(TOOLKIT, root, 240, 136, () -> infoTip().subList(1, infoTip().size()), Palette.BG::text, flash::show);
 
             send("get", new JsonObject());
         }

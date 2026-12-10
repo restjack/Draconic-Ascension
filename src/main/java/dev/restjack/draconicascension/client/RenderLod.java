@@ -16,6 +16,15 @@ public final class RenderLod {
 
     private RenderLod() {}
 
+    /**
+     * #223: a crystal's distance factor, 0 up close to 1 at {@code range} blocks, where it switches to the plain far
+     * look (one batched draw instead of a shader draw per crystal). The shader's own fade runs over the same distance,
+     * so there is no pop. 64 is the old ramp, which ended at the view distance, so the far look never showed.
+     */
+    public static float crystalFar(double distSq, int range) {
+        return (float) Math.max(0, Math.min(1, (distSq - 5) / ((double) range * range)));
+    }
+
     /** True while {@code distSq} (squared blocks) is within {@code blocks}; the edge itself counts as within. */
     public static boolean within(double distSq, double blocks) {
         return distSq <= blocks * blocks;

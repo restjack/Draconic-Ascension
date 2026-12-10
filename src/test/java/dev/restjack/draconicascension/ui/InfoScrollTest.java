@@ -1,0 +1,187 @@
+package dev.restjack.draconicascension.ui;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * #232: the Info window ({@code SidePanel#info}) grows to its text up to the screen's height, and text taller than that
+ * scrolls. Checks the layout logic ({@link InfoScroll}), and that the longest Info text of every screen fits or scrolls
+ * in the pixel font (the wider one) on the smallest screen, 240 px tall.
+ */
+class InfoScrollTest {
+    private static final JsonObject LANG;
+
+    static {
+        try {
+            LANG = JsonParser.parseString(Files.readString(Path.of("src/main/resources/assets/draconicascension/lang/en_us.json"))).getAsJsonObject();
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** SidePanel: the title band, the body's 4 px edge below the text. */
+    private static final int TITLE = SidePanel.TITLE, EDGE = 4, SCREEN = 240;
+
+    // ------------------------------------------------------------------ the layout logic
+
+    @Test
+    void aWindowThatFitsTheBlockWindowKeepsItsHeightAndPlace() {
+        // before #232: min(asked, block window), centred on the block window
+        for (int asked : new int[]{60, 120, 166, 200}) {
+            assertEquals(asked, InfoScroll.window(asked, SCREEN));
+            assertEquals((int) (20 + Math.round((200.0 - asked) / 2)), InfoScroll.top(20, 200, asked, SCREEN));
+        }
+    }
+
+    @Test
+    void aTallWindowGrowsToTheScreenAndStaysOnIt() {
+        assertEquals(SCREEN - 2 * InfoScroll.EDGE, InfoScroll.window(400, SCREEN));
+        assertEquals(220, InfoScroll.window(220, SCREEN), "taller than the block window, but fits the screen: no scroll");
+        int h = InfoScroll.window(400, SCREEN);
+        assertEquals(InfoScroll.EDGE, InfoScroll.top(20, 200, h, SCREEN), "moved up so the bottom stays on the screen");
+        assertEquals(20, InfoScroll.top(40, 180, 220, 300), "centred on the block window when the screen has room");
+        assertEquals(300 - InfoScroll.EDGE - 220, InfoScroll.top(100, 180, 220, 300), "a low block window: kept on the screen");
+    }
+
+    @Test
+    void scrollStaysInRangeAndTheBarFollows() {
+        assertEquals(0, InfoScroll.maxScroll(100, 150));
+        assertEquals(0, InfoScroll.clamp(30, 100, 150), "text that fits never scrolls");
+        assertEquals(50, InfoScroll.maxScroll(200, 150));
+        assertEquals(50, InfoScroll.clamp(80, 200, 150));
+        assertEquals(0, InfoScroll.clamp(-5, 200, 150));
+        assertEquals(0.5, InfoScroll.pos(25, 200, 150), 1e-9);
+        assertEquals(25, InfoScroll.scroll(0.5, 200, 150));
+        assertEquals(50, InfoScroll.scroll(2, 200, 150));
+        assertEquals(0.75, InfoScroll.ratio(200, 150), 1e-9);
+        assertEquals(1, InfoScroll.ratio(100, 150), 1e-9);
+        assertEquals(10 / 50.0, InfoScroll.step(200, 150), 1e-9, "one wheel notch is one text row");
+        assertEquals(0, InfoScroll.step(100, 150), 1e-9);
+    }
+
+    // ------------------------------------------------------------------ every screen's Info text
+
+    /** A sample for every %s / %d: a long number, so the texts are at their widest. */
+    private static final String VALUE = "88,888,888";
+    private static final String NAME = "ABCDEFGHIJKLMNOP"; // a 16-letter player name
+
+    /**
+     * One Info window: its export name, the text width ({@code w - 8}), its least text room ({@code minH}) and its
+     * paragraphs, longest case. A paragraph spec: a lang key (a short key gets the screen's prefix); "a|b" the longer of
+     * two; "a+b" joined by a space; "@key" a "Label: value" line; "!" in front: a bold heading.
+     */
+    private record Info(String name, int textW, int minH, String prefix, List<String> paras) {
+    }
+
+    private static final String S = "screen.draconicascension.";
+
+    private static final List<Info> INFOS = List.of(
+            new Info("core_monitor", 252, 56, S + "core_monitor.", List.of("!info.what", "info.more", "info.start", "info.size",
+                    "info.owner|info.no_owner", "info.cc")),
+            new Info("rift_tank", 202, 56, S + "rift_tank.", List.of("@info.cards", "@info.rate", "@info.dims+info.dims.yes|info.dims+info.dims.no",
+                    "@info.energy", "@info.owner")),
+            new Info("compact_generator", 192, 36, S + "compact_generator.", List.of("@info.normal", "@info.fuel",
+                    "@info.kind+info.kind.fluid|@info.kind+info.kind.solid", "@info.comparator", "info.comparator.info")),
+            new Info("mob_grinder", 192, 56, S + "mob_grinder.", List.of("@info.zone", "@info.looting", "@info.speed+info.speed.value",
+                    "@info.cost", "@info.tank")),
+            new Info("solar_crystal", 232, 136, S + "solar_crystal.", List.of("@info.owner", "@info.peak", "@info.links", "links.help1",
+                    "links.help2", "sides.order", "sides.order1", "sides.order2", "sides.order3")),
+            new Info("rift_nexus", 212, 44, S + "rift_nexus.", List.of("@info.owner", "@info.upkeep", "@info.resume+info.resume.value",
+                    "info.power", "info.vaults", "info.tanks", "info.safe", "info.chunk")),
+            new Info("celestial_manipulator", 212, 44, S + "celestial.", List.of("@info.owner", "@info.rule+rule.anyone|@info.rule+rule.team|@info.rule+rule.op",
+                    "@info.weather", "@info.skip+info.skip.value")),
+            new Info("fusion_conductor", 192, 44, S + "fusion_conductor.", List.of("@stats.crafts", "@stats.energy", "@stats.average",
+                    "@stats.owner", "speed")),
+            new Info("field_crystal", 232, 152, S + "field_crystal.", List.of("tooltip.draconicascension.field_crystal.what",
+                    "tooltip.draconicascension.field_crystal.how", "tooltip.draconicascension.field_crystal.stats", "info.list", "info.max",
+                    "info.locate", "info.life")),
+            new Info("ward_crystal", 232, 132, S + "ward_crystal.", List.of("info.1", "info.2", "info.3", "info.4", "info.5")),
+            new Info("rift_charger", 232, 106, S + "rift_charger.", List.of("info.pad", "info.area", "info.cards_draconic|info.cards_chaotic",
+                    "info.fee", "info.others")),
+            new Info("rift_page", 232, 136, S + "rift_page.", List.of("info.what", "info.pins", "info.failover", "info.privacy", "info.key")),
+            new Info("network_map", 232, 120, S + "network_map.", List.of("info.what", "info.list", "info.map", "info.warnings", "info.rate",
+                    "info.who")),
+            new Info("crystal_catalyst", 232, 120, S + "crystal_catalyst.", List.of("tooltip.draconicascension.crystal_catalyst.what",
+                    "info.flow", "info.comparator", "sum.red", "sum.hint", "key.info",
+                    "ui.draconicascension.key.right_click+tooltip.draconicascension.crystal_catalyst.use",
+                    "ui.draconicascension.key.sneak_right_click+tooltip.draconicascension.crystal_catalyst.use.sneak")),
+            // Gadget views: 232 px of text, at least 124 (GadgetView.INFO_H); Weave 280 x 206 (W - 20, H - TITLE - 16)
+            new Info("pedestal", 232, 124, S + "dislocator_pedestal.", List.of("tooltip.draconicascension.dislocator_pedestal.what",
+                    "info.start", "info.power", "info.add", "info.open", "info.keys", "computer", "computer.info")),
+            new Info("pedestal_wheel", 232, 124, S + "dislocator_pedestal.", List.of("wheel.info")),
+            new Info("tablet", 232, 124, S + "dislocator_tablet.", List.of("tooltip.draconicascension.dislocator_tablet.what", "info.open",
+                    "info.active", "info.sync", "info.cost", "charge.info", "cd.info")),
+            new Info("tablet_wheel", 232, 124, S + "dislocator_tablet.", List.of("wheel.info")),
+            new Info("sensor", 232, 124, S + "sensor.", List.of("tooltip.draconicascension.sensor.what",
+                    "info.tier.0|info.tier.1|info.tier.2|info.tier.3", "info.edit", "tooltip.draconicascension.sensor.upgrade")),
+            new Info("compact_core", 232, 124, S + "compact_core.", List.of("tooltip.draconicascension.compact_core.what", "info.faces",
+                    "info.break", "tooltip.draconicascension.compact_core.upgrade")),
+            new Info("rift_magnet", 232, 124, S + "rift_magnet.", List.of("tooltip.draconicascension.rift_magnet.what", "info.power",
+                    "info.throw", "info.break", "info.claims|info.claims_off", "tooltip.draconicascension.rift_magnet.upgrade")),
+            new Info("weave_io", 280, 206, S + "weave.", List.of("info.h.sides+info.io|info.h.sides+info.tap", "info.h.redstone+info.redstone",
+                    "info.h.items+info.items", "info.h.fluids+info.fluids", "info.h.energy+info.energy", "info.h.speed+info.speed",
+                    "info.h.numbers+info.numbers+info.numbers.io", "info.h.threads+info.threads", "info.owner")),
+            new Info("weave_relay", 280, 206, S + "weave.", List.of("info.relay", "info.numbers", "info.owner")));
+
+    @Test
+    void everyInfoTextFitsOrScrollsInThePixelFont() {
+        int window = InfoScroll.window(Integer.MAX_VALUE, SCREEN), room = window - TITLE - EDGE;
+        List<String> bad = new ArrayList<>(), scrolls = new ArrayList<>();
+        for (Info info : INFOS) {
+            int need = need(info);
+            int asked = TITLE + EDGE + Math.max(info.minH(), need);
+            int h = InfoScroll.window(asked, SCREEN), body = h - TITLE - EDGE;
+            int max = InfoScroll.maxScroll(need, body);
+            if (h > SCREEN - 2 * InfoScroll.EDGE) bad.add(info.name() + ": window " + h + " px is taller than the screen");
+            if (body + max < need) bad.add(info.name() + ": " + need + " px of text, " + body + " px room, scrolls only " + max);
+            if (max > 0 && h != window) bad.add(info.name() + ": scrolls before it has grown to the screen's height");
+            if (max > 0) scrolls.add(info.name() + " " + need + "/" + room);
+        }
+        assertEquals(List.of(), bad);
+        // the four the issue found cut in the pixel font: they all have their whole text now, fitting or scrolling
+        for (String n : new String[]{"crystal_catalyst", "network_map", "pedestal", "rift_nexus"})
+            assertTrue(INFOS.stream().anyMatch(i -> i.name().equals(n)), n);
+        System.out.println("#232 Info windows that scroll at 240 px (pixel font, text/room): " + scrolls);
+    }
+
+    /** The text's height as SidePanel lays it out: pixel-font rows of 10 px, 3 px between paragraphs, 1 after a heading. */
+    private static int need(Info info) {
+        int[] rows = new int[info.paras().size()];
+        boolean[] bold = new boolean[rows.length];
+        for (int i = 0; i < rows.length; i++) {
+            String spec = info.paras().get(i);
+            bold[i] = spec.startsWith("!");
+            int most = 0;
+            for (String alt : spec.replaceFirst("^!", "").split("\\|")) {
+                int n = 0;
+                for (String part : text(info.prefix(), alt).split("\n", -1)) n += TextTrim.lineCount(FontWidths::pixel, part, info.textW());
+                most = Math.max(most, n);
+            }
+            rows[i] = most;
+        }
+        return InfoHeight.text(rows, bold);
+    }
+
+    private static String text(String prefix, String spec) {
+        StringBuilder b = new StringBuilder();
+        for (String part : spec.split("\\+")) {
+            boolean label = part.startsWith("@");
+            String key = label ? part.substring(1) : part;
+            String full = key.startsWith("tooltip.") || key.startsWith("ui.") || key.startsWith("block.") ? key : prefix + key;
+            assertTrue(LANG.has(full), "missing " + full);
+            if (!b.isEmpty()) b.append(' ');
+            b.append(LANG.get(full).getAsString().replaceAll("%(\\d+\\$)?[sd]", VALUE));
+            if (label) b.append(": ").append(part.equals(spec) ? NAME : "");
+        }
+        return b.toString().replace(": " + " ", ": ");
+    }
+}

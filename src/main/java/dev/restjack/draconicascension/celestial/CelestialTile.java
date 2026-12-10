@@ -180,7 +180,7 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
             raining.set(sl.getWeatherData().isRaining());
             thundering.set(sl.getWeatherData().isThundering());
             cooldown.set(cooldownLeft());
-            worldRate.set((byte) nearestRate(sl.clockManager().getRate(worldClock(sl))));
+            dev.restjack.draconicascension.ManagedBytes.set(worldRate, (byte) nearestRate(sl.clockManager().getRate(worldClock(sl))));
             if (on && rsModeIndex() == RS_NIGHT && rsLast.get() > 0 && !active.get() && isNight(sl.getOverworldClockTime())) {
                 run(SUNRISE, null, "night", true);
             }
@@ -224,13 +224,13 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
         int want = lockIndex();
         if (!on || want == LOCK_OFF) {
             releaseLock(d);
-            lockState.set((byte) (on ? ST_OFF : ST_DISABLED));
+            dev.restjack.draconicascension.ManagedBytes.set(lockState, (byte) (on ? ST_OFF : ST_DISABLED));
             return;
         }
         long t = now(sl.getServer());
         String me = key();
         if (!mayClaim(d.lockHolder, me, d.lockSeen, t)) {
-            lockState.set((byte) ST_HELD);
+            dev.restjack.draconicascension.ManagedBytes.set(lockState, (byte) ST_HELD);
             heldBy.set(d.lockHolder);
             return;
         }
@@ -238,7 +238,7 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
         if (opStorage.getOPStored() < cost) {
             if (lockState.get() == ST_ON) setStatus(Component.translatable("msg.draconicascension.celestial.lock_paused").withStyle(ChatFormatting.RED));
             releaseLock(d);
-            lockState.set((byte) ST_NO_POWER);
+            dev.restjack.draconicascension.ManagedBytes.set(lockState, (byte) ST_NO_POWER);
             return;
         }
         opStorage.modifyEnergyStored(-cost);
@@ -247,7 +247,7 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
             d.changed();
         }
         d.lockSeen = t;
-        lockState.set((byte) ST_ON);
+        dev.restjack.draconicascension.ManagedBytes.set(lockState, (byte) ST_ON);
         heldBy.set("");
         if (onInterval(20) || !lockMatches(want, sl.getWeatherData().isRaining(), sl.getWeatherData().isThundering())) {
             WeatherSet w = lockPlan(want);
@@ -275,18 +275,18 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
         int want = speedIndex();
         if (!on || want == NORMAL_RATE) {
             releaseSpeed(sl, d);
-            speedState.set((byte) (on ? ST_OFF : ST_DISABLED));
+            dev.restjack.draconicascension.ManagedBytes.set(speedState, (byte) (on ? ST_OFF : ST_DISABLED));
             return;
         }
         if (!Boolean.TRUE.equals(sl.getServer().getGlobalGameRules().get(GameRules.ADVANCE_TIME))) {
             releaseSpeed(sl, d);
-            speedState.set((byte) ST_CYCLE_OFF);
+            dev.restjack.draconicascension.ManagedBytes.set(speedState, (byte) ST_CYCLE_OFF);
             return;
         }
         long t = now(sl.getServer());
         String me = key();
         if (!mayClaim(d.speedHolder, me, d.speedSeen, t)) {
-            speedState.set((byte) ST_HELD);
+            dev.restjack.draconicascension.ManagedBytes.set(speedState, (byte) ST_HELD);
             heldBy.set(d.speedHolder);
             return;
         }
@@ -294,7 +294,7 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
         if (opStorage.getOPStored() < cost) {
             if (speedState.get() == ST_ON) setStatus(Component.translatable("msg.draconicascension.celestial.speed_paused").withStyle(ChatFormatting.RED));
             releaseSpeed(sl, d);
-            speedState.set((byte) ST_NO_POWER);
+            dev.restjack.draconicascension.ManagedBytes.set(speedState, (byte) ST_NO_POWER);
             return;
         }
         opStorage.modifyEnergyStored(-cost);
@@ -307,7 +307,7 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
             d.changed();
         }
         d.speedSeen = t;
-        speedState.set((byte) ST_ON);
+        dev.restjack.draconicascension.ManagedBytes.set(speedState, (byte) ST_ON);
         heldBy.set("");
     }
 

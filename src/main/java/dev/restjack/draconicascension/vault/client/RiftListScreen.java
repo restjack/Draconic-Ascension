@@ -89,7 +89,6 @@ public final class RiftListScreen implements GuiProvider {
     static int rowHi() {
         return com.brandon3055.brandonscore.BCConfig.darkMode ? 0xFF404352 : 0xFFFAFBFE;
     }
-    static final int[] TC = {0xFF8D84A6, 0xFF9B59FF, 0xFFF2B632, 0xFFE0303A}, TC2 = {0xFFC4BCDC, 0xFFC9A2FF, 0xFFFFE08A, 0xFFFF7A5C};
 
     /** The visibility filter and the sort (the owner, 2026-12-05): kept while the game runs. */
     static String filter = "all", sort = "name";
@@ -534,7 +533,7 @@ public final class RiftListScreen implements GuiProvider {
             hit(x, y, w, h, () -> List.of(), b -> {}); // first, so the panel's own hits win and the rows under it get none
             int t = tier(row);
             text(r, VaultPanel.fit(font, label(row), (int) w - 80), x + 4, y + 3, txt());
-            text(r, tierName(row) + " " + tr("tank.word").getString(), x + 4, y + 13, dev.restjack.draconicascension.ui.ListColours.on(TC2[t]));
+            text(r, tierName(row) + " " + tr("tank.word").getString(), x + 4, y + 13, dev.restjack.draconicascension.ui.ListColours.on(RiftListLayout.tierText(t)));
             // unit button and close
             String unit = UNITS[tankUnit];
             double ux = x + w - 34, cx2 = x + w - 12;
@@ -680,7 +679,7 @@ public final class RiftListScreen implements GuiProvider {
             boolean canUnpair = !terminal() && !lost, isArmed = ch.equals(armed);
             RiftListLayout.Cols c = cols((int) rw);
             dev.restjack.draconicascension.ui.FlatButton.rounded(r, rx, ry, rw, ROW, hv ? rowHi() : rowBg(), 0);
-            r.rect(rx + 1, ry + 3, 2, ROW - 6, lost ? LOST_RAW : TC[t]);
+            r.rect(rx + 1, ry + 3, 2, ROW - 6, lost ? LOST_RAW : RiftListLayout.tierBar(t));
             if (isArmed) r.borderRect(rx, ry, rw, ROW, 1, 0, bad());
             // star (pin)
             double x0 = rx + STAR_X;
@@ -702,7 +701,7 @@ public final class RiftListScreen implements GuiProvider {
                 dev.restjack.draconicascension.ui.FlatButton.fieldBox(r, nx - 2, ry + 1, nameW + 4, 11, true, false);
             } else r.drawString(VaultPanel.fit(font, label(row), (int) nameW), nx, ry + 2, ok ? txt() : dim(), false);
             String tn = tank ? tierName(row) + " " + tr("tank.word").getString() : tierName(row);
-            text(r, tn, nx, ry + 11, dev.restjack.draconicascension.ui.ListColours.on(TC2[t]));
+            text(r, tn, nx, ry + 11, dev.restjack.draconicascension.ui.ListColours.on(RiftListLayout.tierText(t)));
             text(r, VaultPanel.fit(font, who(row), (int) (nameW - font.width(tn) - 3)), nx + font.width(tn) + 3, ry + 11, dim());
             // fill bar and slots
             double fx = rx + c.fillX();
@@ -710,7 +709,7 @@ public final class RiftListScreen implements GuiProvider {
             dev.restjack.draconicascension.ui.FlatButton.track(r, fx, ry + 3, FILL_W, 6);
             double fw = (FILL_W - 2) * Math.min(1, used / (double) slots);
             if (used > 0) fw = Math.max(1.5, fw);
-            r.rect(fx + 1, ry + 4, fw, 4, TC[t]);
+            r.rect(fx + 1, ry + 4, fw, 4, RiftListLayout.tierBar(t));
             String sl = VaultPanel.fit(font, tank ? fluid(used) + " / " + fluid(slots)
                     : tr("slots", NumberFormat.full(used), NumberFormat.full(slots)).getString(), FILL_W);
             text(r, sl, fx + FILL_W - font.width(sl), ry + 11, dim());

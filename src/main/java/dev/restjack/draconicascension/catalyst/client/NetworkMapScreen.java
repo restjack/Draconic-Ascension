@@ -116,7 +116,6 @@ public final class NetworkMapScreen extends DaScreen {
         /** Accents (dark-theme values; text on the list goes through {@code ListColours.on}). */
         private static final int GOOD = 0xFF5FD38A, LOW = 0xFFE3B341, BAD = 0xFFE0585A, GREY = 0xFF777777, LINK = 0xFF2F9E4F, DASH = 0xFFC8FFD2,
                 WARD = 0xFFFF6FB0, VALUE = 0xFF7FE8DE;
-        private static final int[] TIER = {0xFF3A7DFF, 0xFF9B4DFF, 0xFFFF8A2A, 0xFFD0202A};
         /** Remembered for the session. */
         private static int tab;
         private static String pickDim;
@@ -665,7 +664,7 @@ public final class NetworkMapScreen extends DaScreen {
             if (k.equals(CatalystLogic.FIELD)) return 0xFF2FD6C8;
             if (k.equals(CatalystLogic.WARD)) return WARD;
             int t = n.has("tier") ? n.get("tier").getAsInt() : 0;
-            return TIER[Math.max(0, Math.min(3, t))];
+            return dev.restjack.draconicascension.ui.TierColours.argb(t); // #251: the shared tier palette
         }
 
         private static int fillColour(double f) {

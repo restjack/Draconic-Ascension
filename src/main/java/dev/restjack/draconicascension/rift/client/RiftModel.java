@@ -1,7 +1,6 @@
 package dev.restjack.draconicascension.rift.client;
 
 import codechicken.lib.colour.Colour;
-import codechicken.lib.math.MathHelper;
 import codechicken.lib.render.CCModel;
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.model.OBJParser;
@@ -303,6 +302,6 @@ public final class RiftModel {
     }
 
     static float far(double distSq) {
-        return (float) MathHelper.clip((distSq - 5) / 4096, 0, 1);
+        return dev.restjack.draconicascension.client.CrystalCache.far(distSq);
     }
 }
