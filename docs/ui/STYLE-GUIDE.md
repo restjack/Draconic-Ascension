@@ -516,10 +516,17 @@ item's name, never the slot's label.
 - One formatter: `ui/NumberFormat` (`shortNum`, `full`, `op`, `opt`, `fullOp`, `fullOpt`, `duration`, `durationShort`,
   `durationTicks`, `seconds`, `percent`).
   No per-block number helpers.
-- The full value, with thousands commas, in the tooltip: "4,100 OP".
-- Energy: **OP** for amounts, **OP/t** for rates, everywhere. Never OP/s, RF, FE (in DA's own text). One exception,
-  a player choice (owner, #99 / #123): the Core Monitor's unit picker **Mine / OP / RF / FE / J** (Mine = the viewer's
-  own Draconic Evolution setting); new monitors start on **OP**, placed ones keep their saved choice.
+- The full value, with thousands commas, in the tooltip: "4,100 RF".
+- Energy: one unit for amounts, the same unit **/t** for rates, everywhere. Which unit is the player's choice (#301):
+  **RF** / **RF/t** by default, **OP** / **OP/t** with `[units] energyUnit = "OP"` in the client config. The same energy
+  at 1:1; Draconic Evolution's own screens keep OP. A per-second rate (rare; the Weave's per-move lines) is RF/s / OP/s.
+  - Lang values never write the unit: `{E}` (amount), `{E/t}` (rate), `{E/s}` (per second), filled in when the text
+    is shown (`ui/EnergyUnit`, `ui/UnitLanguage`). Code uses `NumberFormat.op` / `opt` / `fullOp` / `fullOpt`, or
+    `amountUnit()` / `rateUnit()` for a bare unit. Server messages send numbers and a lang line with the token, never
+    a finished unit string. `EnergyUnitTest` fails on OP, RF or FE in en_us.json (allow list: prose about DE's own OP).
+  - One exception, a player choice (owner, #99 / #123): the Core Monitor's unit picker **Mine / OP / RF / FE / J**
+    (Mine = the viewer's own Draconic Evolution setting); new monitors start on **OP**, placed ones keep their saved
+    choice.
 - Time (#146): `NumberFormat.duration`, up to two units with a space before each: "30 s", "1 min 30 s", "5 min",
   "3 h 5 min", "2 h", "2 d 4 h". `durationShort` gives one unit for tight spots (list columns, "~" guesses): "5 min",
   "3 h". `durationTicks` takes ticks and rounds up, so a countdown never shows "0 s" while it runs. `seconds` is for
@@ -760,7 +767,7 @@ nights", "Night output", "Still to come tonight", "Noon output (Drake)" (#112); 
 | Signal / No signal, Run when / while (not) powered, Stop when powered, On with / without a signal | With signal / Without signal | several per block |
 | RS: | Redstone: | 6 |
 | Private | Personal | 0 (only in key names) |
-| OP/s, RF, FE | OP/t, OP | 1, 1, 2 |
+| OP, OP/t, OP/s, RF, FE written in a lang value | `{E}`, `{E/t}`, `{E/s}` (#301) | 0 (checked by `EnergyUnitTest`) |
 | Capacitor (as a slot label) | Battery / Upgrade | 10 uses of "Capacitor": check which are labels |
 | Crystal Catalyst, Rift Terminal, Rift Tablet, Advanced Dislocator Pedestal, Chaos Feeder, Draconic Sensor (family), Rift Colour Key, Draconic Scythe (family) | the new names above (counts 2026-12-08) | 0 (#113, checked by `LangKeysTest`), 0 (#119, checked by `LangKeysTest`), 0 (#131, checked by `LangKeysTest`), 0 (#124, checked by `PedestalFilesTest`), 0 (#119, checked by `LangKeysTest`), 1 (the Draconic tier's own name, kept; #118), 0 (#131, checked by `LangKeysTest`), 1 (the Draconic tier's own name, kept; #131) |
 
