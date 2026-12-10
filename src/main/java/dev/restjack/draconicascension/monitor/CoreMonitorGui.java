@@ -829,6 +829,9 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
 
     // ### Alerts (#123: the shared alert model, a TEST per way)
 
+    /** #207: an alert way's name (switch and word) and its Test button; together they end at x 148 as before. */
+    static final int ALERT_NAME_W = 102, ALERT_TEST_W = 30;
+
     private void buildAlerts() {
         paint(8, ALERTS_Y, 146, ALERTS_H, T_ALERTS, (r, x, y, w, h, hov) -> fieldset(r, x, y, w, h, tr("alerts.by").getString()));
         Alerts.Channel[] ways = Alerts.Channel.values();
@@ -836,13 +839,14 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             Alerts.Channel c = ways[i];
             int y = ALERT_ROW_Y + i * PICK_STEP;
             String name = Component.translatable(c.key()).getString();
-            click(14, y, 98, PICK_H, T_ALERTS, (r, x, yy, w, h, hov) -> check(r, x, yy, w, h, name, Alerts.on(tile.alerts.get(), c), hov, false), () -> {
+            // #207: the name gets 102 px and Test 30 px (were 98 and 34), so "Also to my team" shows whole in both fonts
+            click(14, y, ALERT_NAME_W, PICK_H, T_ALERTS, (r, x, yy, w, h, hov) -> check(r, x, yy, w, h, name, Alerts.on(tile.alerts.get(), c), hov, false), () -> {
                 boolean turningOn = !Alerts.on(tile.alerts.get(), c);
                 int bits = Alerts.toggle(tile.alerts.get(), c);
                 tile.sendPacketToServer(o -> { o.writeInt(bits); o.writeByte(tile.redstoneMode.get()); }, TileCoreMonitor.MSG_ALERTS);
                 say(GOOD, Component.translatable(turningOn ? Alerts.MSG_ON : Alerts.MSG_OFF, name));
             }).setTooltip(() -> tipState(Component.literal(name), onOff(Alerts.on(tile.alerts.get(), c)), Component.translatable(c.info())));
-            click(114, y, 34, PICK_H, T_ALERTS, (r, x, yy, w, h, hov) -> button(r, x, yy, w, h, Component.translatable(Alerts.TEST).getString(), false, hov, !tile.isLinked()), () -> {
+            click(14 + ALERT_NAME_W + 2, y, ALERT_TEST_W, PICK_H, T_ALERTS, (r, x, yy, w, h, hov) -> button(r, x, yy, w, h, Component.translatable(Alerts.TEST).getString(), false, hov, !tile.isLinked()), () -> {
                 if (!tile.isLinked()) {
                     bad("msg.no_link");
                     return;

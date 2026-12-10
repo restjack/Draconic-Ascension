@@ -21,7 +21,8 @@ import java.util.function.Supplier;
  * size. The caller places it (24 px high for two lines, 14 for one) and sets its tooltip.
  * <p>
  * #213: a box taller than two lines (34 px: three, 44: four) lets line 1 wrap onto more rows, with line 2 on the row after
- * it while there is room; a line 1 that still does not fit ends in "..." (the caller's tooltip shows it whole).
+ * it while there is room; a line 1 that still does not fit ends in "..." (the caller's tooltip shows it whole). #207: a
+ * line 2 too long for its row wraps onto the rows line 1 left free.
  */
 public final class SoftStatus extends GuiElement<SoftStatus> implements BackgroundRender {
     private final Supplier<Component> top, second;
@@ -81,7 +82,17 @@ public final class SoftStatus extends GuiElement<SoftStatus> implements Backgrou
                 r.drawString(l, x, y, colour, false);
                 y += 10;
             }
-            if (hasSecond) r.drawString(Texts.trim(r.font(), sec, w), x, y, colour, false);
+            if (!hasSecond) return;
+            // #207: line 2 wraps onto the rows line 1 left free ("2 of 4 left · Speed 4x, energy 16x" on the Fusion
+            // Conductor); when it needs more rows than are left, it stays one row ending in "..." as before
+            List<FormattedCharSequence> more = r.font().split(sec, w);
+            int left = rows - lines.size();
+            if (more.size() > 1 && more.size() <= left) {
+                for (FormattedCharSequence l : more) {
+                    r.drawString(l, x, y, colour, false);
+                    y += 10;
+                }
+            } else r.drawString(Texts.trim(r.font(), sec, w), x, y, colour, false);
             return;
         }
         for (int i = 0; i < rows - 1; i++) r.drawString(lines.get(i), x, y + 10 * i, colour, false);

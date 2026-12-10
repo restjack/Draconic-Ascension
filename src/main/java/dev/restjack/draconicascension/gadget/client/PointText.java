@@ -124,6 +124,23 @@ final class PointText {
         return picked ? ListColours.pickedDim() : ListColours.dim();
     }
 
+    /** #207: a two-line row's lines, 1 px from its top and its bottom (two 9 px lines in the 18 px row). */
+    static final int ROW_LINE1 = 1, ROW_LINE2 = 10;
+
+    /**
+     * #207: a name in an 18 px list row: one line in the middle when it fits {@code w}; else split at a word gap over
+     * two lines ({@link Texts#twoLines}), the second trimmed with "..." only if still too long. The row's tooltip has the
+     * name in full.
+     */
+    static void drawRowName(GuiRender r, String text, double x, double ry, double w, int colour) {
+        String[] lines = Texts.twoLines(r.font(), text, w);
+        if (lines.length == 1) r.drawString(lines[0], x, ry + ROW_TEXT, colour, false);
+        else {
+            r.drawString(lines[0], x, ry + ROW_LINE1, colour, false);
+            r.drawString(lines[1], x, ry + ROW_LINE2, colour, false);
+        }
+    }
+
     /** #214: a list's column heads' line. */
     static void headLine(GuiRender r, double x, double y, double w) {
         r.rect(x, y, w, 1, (ListColours.edge() & 0xFFFFFF) | 0x80000000);

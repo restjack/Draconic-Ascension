@@ -145,6 +145,12 @@ class ScreenTextFitTest {
             new Spot("screen.draconicascension.dislocator_pedestal.access.private", 50, "Pedestal Who can use it pill"),
             new Spot("screen.draconicascension.dislocator_pedestal.access.team", 50, "Pedestal Who can use it pill"),
             new Spot("screen.draconicascension.dislocator_pedestal.access.public", 50, "Pedestal Who can use it pill"),
+            // #207: the Core Monitor's alert ways (name 102 px less the 24 px switch) and their Test button (30 px, 3 px a side)
+            new Spot("ui.draconicascension.alerts.chat", 102 - 24, "Monitor alert way"),
+            new Spot("ui.draconicascension.alerts.toast", 102 - 24, "Monitor alert way"),
+            new Spot("ui.draconicascension.alerts.sound", 102 - 24, "Monitor alert way"),
+            new Spot("ui.draconicascension.alerts.team", 102 - 24, "Monitor alert way"),
+            new Spot("ui.draconicascension.alerts.test", 30 - 6, "Monitor alert Test button"),
             // #214 (#207): the tablet Settings tier line with its marks (288 px)
             new Spot("screen.draconicascension.dislocator_tablet.tier.line2", 288, "Tablet Settings tier line"));
 
@@ -232,12 +238,20 @@ class ScreenTextFitTest {
         }
     }
 
-    /** #214: the tablet's Quick wheel key line with the grave key's name (178 px, before the Controls button). */
+    /**
+     * #214: the tablet's Quick wheel key line with the grave key's name (174 px since #207, before the Controls button);
+     * #207: "Change in Controls" whole in its button (a flat button keeps 3 px a side), the two never overlap.
+     */
     @Test
-    void graveKeyLineFits() {
+    void graveKeyLineFits() throws IOException {
         String t = "screen.draconicascension.dislocator_tablet.";
         String text = LANG.get(t + "key.wheel").getAsString().replace("%s", LANG.get(t + "key.grave").getAsString());
-        assertTrue(FontWidths.widest(text) <= 178, text + ": " + FontWidths.widest(text));
+        assertTrue(FontWidths.widest(text) <= 174, text + ": " + FontWidths.widest(text));
+        String controls = LANG.get(t + "controls").getAsString();
+        assertTrue(FontWidths.widest(controls) <= 104 - 6, controls + ": " + FontWidths.widest(controls));
+        assertTrue(4 + 174 < 180 && 180 + 104 <= 288 - 4, "key lines, Controls button and the box's edge");
+        String page = Files.readString(Path.of("src/main/java/dev/restjack/draconicascension/gadget/client/TabletSettingsPage.java"));
+        assertTrue(page.contains("KEY_LINE_W = 174, CONTROLS_X = 180, CONTROLS_W = 104"), "TabletSettingsPage layout changed: update this test");
     }
 
     /** #214 (#207): the wheel's middle (50 px, two lines) shows these without "...". */

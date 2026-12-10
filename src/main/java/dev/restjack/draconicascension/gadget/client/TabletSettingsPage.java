@@ -30,6 +30,11 @@ import static dev.restjack.draconicascension.gadget.client.PointText.js;
  */
 final class TabletSettingsPage {
     private static final int TOGGLE_Y = 31, ROW = 18, COL2 = 144, KEYS_Y = 86;
+    /**
+     * #207: the key lines (4 to 178) and the Controls button (180 to 284, 4 px inside the box's right edge). The button
+     * was 100 px at x 184, which trimmed "Change in Controls" (95 px in the pixel font, a flat button keeps 3 px a side).
+     */
+    static final int KEY_LINE_W = 174, CONTROLS_X = 180, CONTROLS_W = 104;
     private final TabletView v;
 
     TabletSettingsPage(TabletView v) {
@@ -57,9 +62,9 @@ final class TabletSettingsPage {
             int i = k;
             GadgetView.place(v.label(page, () -> v.tr(names[i], keyName(keys[i])), Align.LEFT).setTextColour(ListColours::text)
                     .setTooltip(() -> List.of(v.tr(names[i], keyName(keys[i])), v.tr(names[i] + ".info").withStyle(ChatFormatting.GRAY))),
-                    page, 4, KEYS_Y + 3 + k * 10, 178, 9); // #65: stops before the Controls button at x 184 (was 196)
+                    page, 4, KEYS_Y + 3 + k * 10, KEY_LINE_W, 9); // #65: stops before the Controls button (was 196 wide)
         }
-        GadgetView.place(v.textButton(page, () -> v.tr("controls"), this::controls, null, v.tip("controls")), page, 184, KEYS_Y + 16, 100, 14);
+        GadgetView.place(v.textButton(page, () -> v.tr("controls"), this::controls, null, v.tip("controls")), page, CONTROLS_X, KEYS_Y + 16, CONTROLS_W, 14);
 
         GadgetView.place(v.label(page, this::wornLine, Align.LEFT).setTooltip(this::wornTip), page, 0, 135, 288, 9);
         GadgetView.place(v.label(page, this::tierLine, Align.LEFT).setTooltip(this::tierTip), page, 0, 146, 288, 9);

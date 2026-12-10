@@ -106,6 +106,17 @@ final class RiftUi {
         return Texts.trim(font, text, width);
     }
 
+    /** #207: a two-line list row's lines, 1 px from the top and the bottom of the 18 px row. */
+    static final int LINE1 = 1, LINE2 = 10;
+
+    /**
+     * #207: true when {@code head} (the names) and {@code tail} (a code, a rate, a place) fit on one line of {@code width}
+     * pixels whole; else the row puts them on two lines, so the names are not cut while the row has room.
+     */
+    static boolean oneLine(Font font, String head, String tail, int width) {
+        return !Texts.trimmed(font, head + tail, width);
+    }
+
     /**
      * "name  owner" in {@code width} pixels (#153): each part is trimmed on its own with {@link Texts#splitRight}, so a
      * long name no longer hides the owner. The name keeps at least 40 px, the owner at least 30 px.
