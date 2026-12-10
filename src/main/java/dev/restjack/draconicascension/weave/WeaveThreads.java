@@ -12,6 +12,7 @@ import java.util.List;
  *     colour of an opposite end on the network, else a free one.</li>
  *     <li>{@link #speed}: threads move at most at the server's thread speed (Half by default).</li>
  *     <li>{@link #cardEnd}: where an old card goes when a save from before threads loads.</li>
+ *     <li>{@link #checkDue}: when a thread's block is checked again for claims and Ward Crystals (#192).</li>
  * </ul>
  */
 public final class WeaveThreads {
@@ -103,5 +104,29 @@ public final class WeaveThreads {
         int type = WeaveCard.ITEM.equals(kind) ? WeaveSides.ITEMS : WeaveCard.FLUID.equals(kind) ? WeaveSides.FLUIDS : WeaveSides.REDSTONE;
         int dir = type == WeaveSides.REDSTONE ? WeaveSides.IN : WeaveSides.oldDirection(false, false, flowMode);
         return new int[]{type, dir};
+    }
+
+    // ------------------------------------------------------------------ protection re-check (#192)
+
+    /** #192: the soonest a Ward Crystal change makes the threads check again (ticks): at most once a second. */
+    public static final int WARD_GAP = 20;
+
+    /**
+     * #192: should an I/O's threads be checked for claims and Ward Crystals now? On the slow timer ({@code nextAt}),
+     * or when a Ward Crystal turned on, off, loaded or went ({@code wardsNow} differs from what the last check saw),
+     * but never twice within {@link #WARD_GAP} ticks of the last check ({@code lastAt}).
+     */
+    public static boolean checkDue(long now, long nextAt, long lastAt, long wardsSeen, long wardsNow) {
+        return now >= nextAt || wardsNow != wardsSeen && now - lastAt >= WARD_GAP;
+    }
+
+    /** #192: the first check after a crystal loads: within a second, spread by position so a chunk's crystals don't all check on one tick. */
+    public static long firstCheck(long now, long seed) {
+        return now + Math.floorMod(seed, WARD_GAP);
+    }
+
+    /** #192: config seconds between checks as ticks (at least one second). */
+    public static int checkTicks(int seconds) {
+        return Math.max(1, seconds) * 20;
     }
 }

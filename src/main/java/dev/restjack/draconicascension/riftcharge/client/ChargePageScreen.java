@@ -1,6 +1,8 @@
 package dev.restjack.draconicascension.riftcharge.client;
 
 import dev.restjack.draconicascension.ui.SideButtons;
+import dev.restjack.draconicascension.ui.FlatButton;
+import dev.restjack.draconicascension.ui.SoftStatus;
 import dev.restjack.draconicascension.ui.SidePanel;
 import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.StatusBox;
@@ -118,7 +120,8 @@ final class ChargePageScreen extends DaScreen {
             return out;
         }
         private static final String K = "screen.draconicascension.rift_page.";
-        private static final int W = 316, H = 236, ROW = 11;
+        /** #210: list rows 18 px (style guide 1b). */
+        private static final int W = 316, H = 236, ROW = 18;
         private static final String[] GROUP_ICONS = {"g_armor", "g_curios", "g_offhand", "g_hotbar", "g_main"};
 
         private JsonObject s = new JsonObject();
@@ -146,9 +149,10 @@ final class ChargePageScreen extends DaScreen {
             GuiElement<?> root = gui.getRoot();
             TOOLKIT.createHeading(root, gui.getGuiTitle(), true);
             // #176: theme and "i" moved from the header to the shared side column (#86)
-            SidePanel settings = SidePanel.create("settings"), info = SidePanel.create("info");
+            // #210: the flat look (style guide 1b)
+            SidePanel settings = SidePanel.create("settings").flat(true), info = SidePanel.create("info").flat(true);
             SidePanel.pair(settings, info);
-            SideButtons side = SideButtons.of(TOOLKIT, root, W, 16);
+            SideButtons side = SideButtons.of(TOOLKIT, root, W, 16).flat(true);
             side.settings(settings::isOpen, settings::toggle);
             side.info(info::isOpen, info::toggle);
 
@@ -166,7 +170,7 @@ final class ChargePageScreen extends DaScreen {
             Supplier<List<Component>> belowTip = () -> List.of(TOOLKIT.translate("below"), Component.literal(integer("below") + "%").withStyle(ChatFormatting.GOLD),
                     TOOLKIT.translate("below.info").withStyle(ChatFormatting.GRAY));
             place(new GuiTexture(root, icon(() -> "below")).setTooltip(belowTip), root, 155, 16, 16, 16);
-            var below = TOOLKIT.createTextField(root);
+            var below = FlatButton.field(TOOLKIT, root, null);
             place(below.container(), root, 172, 18, 26, 12);
             below.container().setTooltip(belowTip);
             belowField = below.field().setMaxLength(3).setFilter(v -> v.matches("\\d*")).setOnEditComplete(this::applyBelow);
@@ -183,14 +187,11 @@ final class ChargePageScreen extends DaScreen {
             new PinGrid(root);
 
             // Status box
-            GuiRectangle status = new GuiRectangle(root).shadedRect(Palette.SubItem::accentLight, Palette.SubItem::accentDark, Palette.SubItem::fill)
+            // #210: the soft status box, tinted by the state
+            GuiElement<?> status = SoftStatus.create(root, this::statusLine, this::summaryLine)
                     .setTooltip(() -> List.of(TOOLKIT.translate("box"), statusLine().copy(), summaryLine().copy(),
                             TOOLKIT.translate("box.info").withStyle(ChatFormatting.GRAY)));
             place(status, root, 5, 116, W - 10, 24);
-            place(new GuiText(status, this::statusLine).setTextColour(Palette.SubItem::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
-                    status, 3, 3, W - 16, 9);
-            place(new GuiText(status, this::summaryLine).setTextColour(Palette.SubItem::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
-                    status, 3, 13, W - 16, 9);
 
             // Charger list
             place(new GuiText(root, this::head).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
@@ -204,17 +205,18 @@ final class ChargePageScreen extends DaScreen {
             new GuiText(frame, TOOLKIT.translate("empty")).setTextColour(ListColours::dim).setShadow(false).setEnabled(() -> loaded && rows.isEmpty())
                     .constrain(LEFT, match(frame.get(LEFT))).constrain(RIGHT, match(frame.get(RIGHT)))
                     .constrain(TOP, relative(frame.get(TOP), 6)).constrain(HEIGHT, literal(9));
-            var scroll = TOOLKIT.vanillaScrollBar(root, Axis.Y);
+            var scroll = FlatButton.scrollBar(root, Axis.Y);
             scroll.container().constrain(TOP, match(frame.get(TOP))).constrain(BOTTOM, match(frame.get(BOTTOM)))
                     .constrain(LEFT, relative(frame.get(RIGHT), 1)).constrain(WIDTH, literal(10));
             scroll.slider().setSliderState(list.scrollState()).setScrollableElement(list);
 
             // last: the windows lie over everything
-            GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 12 + SidePanel.ROW + 4, flash::show);
-            SidePanel.heading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
-            SidePanel.themeRow(TOOLKIT, sb, 0, 12, flash::show);
-            GuiElement<?> ib = info.attach(TOOLKIT, root, 240, SidePanel.TITLE + 140, flash::show);
-            SidePanel.text(ib, 0, 0, 232, 136, () -> infoTip().subList(1, infoTip().size()), Palette.BG::text);
+            GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 13 + SidePanel.ROW + 4, flash::show);
+            SidePanel.flatHeading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
+            SidePanel.flatThemeRow(sb, 0, 13, flash::show);
+            // #204: the Info window grows to its text in both fonts
+            GuiElement<?> ib = info.attach(TOOLKIT, root, 240, () -> SidePanel.windowHeight(infoTip().subList(1, infoTip().size()), 232, SidePanel.TITLE + 140), flash::show);
+            SidePanel.textFill(ib, () -> infoTip().subList(1, infoTip().size()), Palette.BG::text);
 
             send("get", new JsonObject());
         }
@@ -600,7 +602,7 @@ final class ChargePageScreen extends DaScreen {
                     if (!exists(c.key, curios)) continue;
                     double x = xMin() + c.x, y = yMin() + c.y;
                     boolean pinned = pins.contains(c.key), on = (groups & (1 << ChargeLogic.groupOf(c.key).ordinal())) != 0;
-                    render.texRect(BCGuiTextures.getThemed("slot"), x, y, 18, 18);
+                    FlatButton.slot(render, x, y); // #210: flat slot
                     ItemStack st = stack(c.key, curios);
                     if (!st.isEmpty()) {
                         render.renderItem(st, x + 1, y + 1);
@@ -711,26 +713,29 @@ final class ChargePageScreen extends DaScreen {
                 int zone = zone(mouseX);
                 String st = r.get("st").getAsString();
                 if (hover) render.rect(x, y, xSize(), ySize(), ListColours.hover());
-                if (st.equals("ACTIVE")) render.rect(x, y, 2, ySize(), GOOD);
+                if (st.equals("ACTIVE")) render.rect(x, y + 2, 2, ySize() - 4, ListColours.pickedBar());
+                // #210: 18 px rows, everything centred
+                double ty = y + (ROW - 8) / 2.0;
                 // eye
-                LocateButton.drawEye(render, x + 2, y + 1, lit, hover && zone == 0, r.has("x"));
+                LocateButton.drawEye(render, x + 2, y + (ROW - 9) / 2.0, lit, hover && zone == 0, r.has("x"));
                 // status word: the shared state word, its icon in front (#179, the #102 rule)
                 StatusState state = ChargeLogic.pageState(st);
                 String word = StatusBox.prefixed(TOOLKIT.translate("status." + st.toLowerCase(Locale.ROOT) + ".short").getString(), state);
-                render.drawString(RiftUi.fit(font, word, WORD_W), x + 14, y + 2, StatusBox.onList(state), false);
+                render.drawString(RiftUi.fit(font, word, WORD_W), x + 14, ty, StatusBox.onList(state), false);
                 // name · owner · where: only the names may shorten (both in full in the tooltip, with the dimension)
                 String where = "  " + (r.has("x") ? at(r) : TOOLKIT.translate("hidden_short").getString());
                 double tx = x + 14 + WORD_W + 1;
                 String names = nameAndOwner(font, name(r), r.get("owner").getAsString(), (int) (right - PB_X - 4 - tx) - font.width(where));
-                render.drawString(names + where, tx, y + 2, lit ? ListColours.on(VALUE) : ListColours.text(), false);
-                // P/B and priority
+                render.drawString(names + where, tx, ty, lit ? ListColours.on(VALUE) : ListColours.text(), false);
+                // P/B and priority: small flat buttons (#210), P picked blue
                 double pb = right - PB_X;
                 boolean pri = bool(r, "pri");
-                render.borderRect(pb, y + 1, 14, 9, 1, pri ? 0xFF1E5A2A : 0xFF5A3A0A, hover && zone == 2 ? 0xFFFFFFFF : pri ? GOOD : WARN);
-                render.drawString(pri ? "P" : "B", pb + 5, y + 2, 0xFFFFFFFF, false);
+                int pc = FlatButton.face(render, pb, y + 3, 14, 12, hover && zone == 2, pri, true);
+                render.drawString(pri ? "P" : "B", pb + 7 - font.width(pri ? "P" : "B") / 2.0, y + 5, pc, false);
                 double px = right - PRIO_X;
-                render.borderRect(px, y + 1, 14, 9, 1, 0xFF222222, hover && zone == 3 ? 0xFFFFFFFF : 0xFF555555);
-                render.drawString(Integer.toString(r.get("p").getAsInt()), px + 5, y + 2, MARK, false);
+                int prc = FlatButton.face(render, px, y + 3, 14, 12, hover && zone == 3, false, true);
+                String prio = Integer.toString(r.get("p").getAsInt());
+                render.drawString(prio, px + 7 - font.width(prio) / 2.0, y + 5, prc, false);
             }
         }
     }

@@ -38,6 +38,9 @@ import dev.restjack.draconicascension.ui.BoxArea;
 import dev.restjack.draconicascension.ui.BoxPicker;
 import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.ui.SideButtons;
+import dev.restjack.draconicascension.ui.FlatButton;
+import dev.restjack.draconicascension.ui.FlatSlots;
+import dev.restjack.draconicascension.ui.SoftStatus;
 import dev.restjack.draconicascension.ui.SidePanel;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import dev.restjack.draconicascension.riftcharge.ChargeLogic;
@@ -79,7 +82,8 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.rift_charger");
     private static final String P = "screen.draconicascension.rift_charger.";
     private static final String K = "screen.draconicascension.rift_charger.";
-    private static final int W = 298, H = 236, ROW = 11;
+    /** #210: list rows 18 px (style guide 1b). */
+    private static final int W = 298, H = 236, ROW = 18;
 
     private ChargerTile tile;
     private BlockPos pos;
@@ -87,6 +91,8 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
     private boolean loaded;
     private int poll;
     private final RiftUi.Flash flash = new RiftUi.Flash();
+    private FlatSlots flatSlots;
+    private BoxArea areaBox;
     private GuiTextField nameField;
     private String nameText = "";
     private final Map<String, JsonObject> rows = new HashMap<>();
@@ -116,18 +122,21 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         TOOLKIT.createHeading(root, gui.getGuiTitle(), true);
 
         // #86: title only in the header; Locate, the charging page, Settings and Info in the side column
-        SidePanel settings = SidePanel.create("settings"), infoWin = SidePanel.create("info");
+        // #210: the flat look (style guide 1b): side column, windows, buttons, fields, slots, status box
+        SidePanel settings = SidePanel.create("settings").flat(true), infoWin = SidePanel.create("info").flat(true);
         SidePanel.pair(settings, infoWin);
-        SideButtons side = SideButtons.of(TOOLKIT, root, W, 16);
+        SideButtons side = SideButtons.of(TOOLKIT, root, W, 16).flat(true);
         side.toggle(() -> FieldCrystalClient.TEX.get(LocateButton.ICON), () -> LocateButton.isOn(pos),
                 () -> LocateButton.tooltip(LocateButton.isOn(pos)), this::locate);
         side.button(icon(() -> "page"), this::pageTip, this::openPage, this::openPage);
         side.settings(settings::isOpen, settings::toggle);
         side.info(infoWin::isOpen, infoWin::toggle);
 
-        // Player inventory
+        // Player inventory (flat slots drawn under every slot of the screen)
+        FlatSlots flatSlots = FlatSlots.under(root);
+        this.flatSlots = flatSlots;
         var playInv = GuiSlots.player(root, screenAccess, menu.main, menu.hotBar);
-        playInv.stream().forEach(e -> e.setSlotTexture(slot -> BCGuiTextures.getThemed("slot")));
+        playInv.stream().forEach(flatSlots::add);
         Constraints.placeInside(playInv.container(), root, Constraints.LayoutPos.BOTTOM_CENTER, 9, -7); // right of the item columns
         TOOLKIT.playerInvTitle(playInv.container());
 
@@ -138,14 +147,9 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         // Four item slots, as DE's Energy Transfuser (#108): per column the item's charge, the mode button, the slot
         for (int i = 0; i < ChargeLogic.SLOTS; i++) itemColumn(root, screenAccess, menu, i, 3 + 18 * i);
 
-        // Info box: owner · channel, then the status line (last click's message, or the summary)
-        GuiRectangle info = new GuiRectangle(root).shadedRect(Palette.SubItem::accentLight, Palette.SubItem::accentDark, Palette.SubItem::fill)
-                .setTooltip(this::boxTip);
+        // Status box (#210): the state first (last click's message, or what it does), then owner · channel; a soft box
+        GuiElement<?> info = SoftStatus.create(root, this::statusLine, () -> TOOLKIT.translate("box.head", str("owner"), channelText())).setTooltip(this::boxTip);
         place(info, root, 24, 16, W - 29, 24);
-        place(new GuiText(info, () -> TOOLKIT.translate("box.head", str("owner"), channelText())).setTextColour(Palette.SubItem::text)
-                .setShadow(false).setAlignment(Align.LEFT).setTrim(true), info, 3, 3, W - 35, 9);
-        place(new GuiText(info, this::statusLine).setTextColour(Palette.SubItem::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
-                info, 3, 13, W - 35, 9);
 
         // Channel | name (#86: who may charge, show location / area and reset moved to Settings; Locate and the page to the side)
         int y = 43;
@@ -153,7 +157,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
                 this::channelTip), root, 24, y, 16, 16);
         place(new GuiText(root, TOOLKIT.translate("name")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT)
                 .setTooltip(this::nameTip), root, 46, y + 4, 28, 9);
-        var name = TOOLKIT.createTextField(root);
+        var name = FlatButton.field(TOOLKIT, root, null);
         place(name.container(), root, 74, y + 2, W - 79, 12);
         name.container().setTooltip(this::nameTip);
         nameField = name.field().setMaxLength(32).setOnEditComplete(this::applyName);
@@ -164,10 +168,8 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         boolean area = tier() >= ChargeLogic.WYVERN;
         if (area) {
             // the shared box rows (#109); the outline shows only with "Show area" on (#166)
-            BoxArea box = BoxArea.build(TOOLKIT, root, 24, 62, new AreaHost(), () -> TOOLKIT.translate("box.step"));
-            place(button(TOOLKIT, root, () -> UiIcons.COPY.sprite(), box::copy, box::copy, box::copyTip), root, 216, 71, 16, 16);
-            place(button(TOOLKIT, root, () -> UiIcons.PASTE.sprite(), box::paste, box::paste, box::pasteTip), root, 234, 71, 16, 16);
-            place(button(TOOLKIT, root, () -> UiIcons.RESET.sprite(), box::reset, box::reset, box::resetTip), root, 252, 71, 16, 16);
+            // #210: copy / paste / reset of the area moved to Settings
+            areaBox = BoxArea.build(TOOLKIT, root, 24, 62, new AreaHost(), () -> TOOLKIT.translate("box.step"), true);
         } else {
             place(new GuiText(root, TOOLKIT.translate("drake.pad")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
                     .setTooltip(() -> List.of(TOOLKIT.translate("drake.pad"), TOOLKIT.translate("drake.pad.info").withStyle(ChatFormatting.GRAY))),
@@ -187,29 +189,39 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
                 .setTextColour(ListColours::dim).setShadow(false).setEnabled(() -> loaded && rows.isEmpty())
                 .constrain(LEFT, relative(frame.get(LEFT), 4)).constrain(RIGHT, relative(frame.get(RIGHT), -4))
                 .constrain(TOP, relative(frame.get(TOP), 6)).constrain(HEIGHT, literal(9));
-        var scroll = TOOLKIT.vanillaScrollBar(root, Axis.Y);
+        var scroll = FlatButton.scrollBar(root, Axis.Y);
         scroll.container().constrain(TOP, match(frame.get(TOP))).constrain(BOTTOM, match(frame.get(BOTTOM)))
                 .constrain(LEFT, relative(frame.get(RIGHT), 1)).constrain(WIDTH, literal(10));
         scroll.slider().setSliderState(list.scrollState()).setScrollableElement(list);
 
         // last: the Settings and Info windows lie over everything
-        GuiElement<?> sb = settings.attach(TOOLKIT, root, 200, SidePanel.TITLE + 122 + 4, flash::show);
+        // #210: flat Settings rows; the area's copy / paste / reset joined them (Wyvern and up)
+        int extra = area ? 16 + SidePanel.ROW : 0;
+        GuiElement<?> sb = settings.attach(TOOLKIT, root, 200, SidePanel.TITLE + 126 + extra + 4, flash::show);
         place(button(TOOLKIT, sb, () -> UiIcons.RESET.sprite(), this::reset, this::reset,
                 () -> List.of(TOOLKIT.translate("reset"), TOOLKIT.translate("reset.info").withStyle(ChatFormatting.GRAY))), sb, 0, 0, 16, 16);
         SidePanel.label(sb, 20, 4, TOOLKIT.translate("reset"));
-        SidePanel.heading(sb, 0, 22, 190, Component.translatable("ui.draconicascension.side.look"));
-        SidePanel.themeRow(TOOLKIT, sb, 0, 34, flash::show);
-        SidePanel.toggleRow(TOOLKIT, sb, 0, 52, icon(() -> UiIcons.AREA.sprite()), () -> bool(s, "area"), () -> flip("area"),
+        SidePanel.flatHeading(sb, 0, 22, 190, Component.translatable("ui.draconicascension.side.look"));
+        SidePanel.flatThemeRow(sb, 0, 35, flash::show);
+        SidePanel.flatToggleRow(sb, 0, 53, icon(() -> UiIcons.AREA.sprite()), () -> bool(s, "area"), () -> flip("area"),
                 TOOLKIT.translate("toggle.area"), () -> tip("toggle.area", bool(s, "area")));
-        SidePanel.heading(sb, 0, 74, 190, Component.translatable("ui.draconicascension.side.permissions"));
+        SidePanel.flatHeading(sb, 0, 75, 190, Component.translatable("ui.draconicascension.side.permissions"));
         place(button(TOOLKIT, sb, () -> UiIcons.scope(integer("accept")).sprite(), () -> cycleAccept(1), () -> cycleAccept(2),
-                this::acceptTip), sb, 0, 86, 16, 16);
+                this::acceptTip), sb, 0, 88, 16, 16);
         place(new GuiText(sb, () -> TOOLKIT.translate("accept." + Math.floorMod(integer("accept"), 3))).setTextColour(Palette.BG::text)
-                .setShadow(false).setAlignment(Align.LEFT).setTrim(true), sb, 20, 90, 170, 9);
-        SidePanel.toggleRow(TOOLKIT, sb, 0, 104, icon(() -> "show_loc"), () -> bool(s, "show"), () -> flip("show"),
+                .setShadow(false).setAlignment(Align.LEFT).setTrim(true), sb, 20, 92, 170, 9);
+        SidePanel.flatToggleRow(sb, 0, 106, icon(() -> "show_loc"), () -> bool(s, "show"), () -> flip("show"),
                 TOOLKIT.translate("toggle.show"), () -> tip("toggle.show", bool(s, "show")));
-        GuiElement<?> ib = infoWin.attach(TOOLKIT, root, 240, SidePanel.TITLE + 110, flash::show);
-        SidePanel.text(ib, 0, 0, 232, 106, () -> infoTip().subList(1, infoTip().size()), () -> Palette.BG.text());
+        if (area) {
+            SidePanel.flatHeading(sb, 0, 128, 190, TOOLKIT.translate("area"));
+            place(button(TOOLKIT, sb, () -> UiIcons.COPY.sprite(), () -> areaBox.copy(), () -> areaBox.copy(), () -> areaBox.copyTip()), sb, 0, 141, 16, 16);
+            place(button(TOOLKIT, sb, () -> UiIcons.PASTE.sprite(), () -> areaBox.paste(), () -> areaBox.paste(), () -> areaBox.pasteTip()), sb, 18, 141, 16, 16);
+            place(button(TOOLKIT, sb, () -> UiIcons.RESET.sprite(), () -> areaBox.reset(), () -> areaBox.reset(), () -> areaBox.resetTip()), sb, 36, 141, 16, 16);
+            SidePanel.label(sb, 58, 145, TOOLKIT.translate("area.tools"));
+        }
+        // #204: the Info window grows to its text in both fonts (it cut the last paragraph)
+        GuiElement<?> ib = infoWin.attach(TOOLKIT, root, 240, () -> SidePanel.windowHeight(infoTip().subList(1, infoTip().size()), 232, SidePanel.TITLE + 110), flash::show);
+        SidePanel.textFill(ib, () -> infoTip().subList(1, infoTip().size()), () -> Palette.BG.text());
 
         gui.onTick(() -> {
             if (++poll >= 10) {
@@ -223,8 +235,8 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
     /** One Transfuser-style column at {@code x}, next to the player inventory: item charge bar, Charge / Discharge, slot. */
     private void itemColumn(GuiElement<?> root, ContainerScreenAccess<ChargerMenu> screenAccess, ChargerMenu menu, int i, int x) {
         Supplier<String> icon = () -> discharging(i) ? "slot_discharge" : "slot_charge";
-        GuiSlots slot = GuiSlots.singleSlot(root, screenAccess, menu.slotGroups[i], 0)
-                .setSlotTexture(sl -> BCGuiTextures.getThemed("slot")).setEmptyIcon(sl -> icon(icon.get()))
+        GuiSlots slot = flatSlots.add(GuiSlots.singleSlot(root, screenAccess, menu.slotGroups[i], 0))
+                .setEmptyIcon(sl -> icon(icon.get()))
                 .setTooltip(() -> slotTip(i));
         place(slot, root, x, H - 25, 18, 18);
         place(button(TOOLKIT, root, icon, () -> cycleMode(i), () -> cycleMode(i), () -> modeTip(i)), root, x + 1, H - 42, 16, 16);
@@ -557,9 +569,11 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
 
     // ------------------------------------------------------------------ text
 
+    /** #209: the channel's colour (and the grey "none") made readable on the light theme's box too. */
     private Component channelText() {
-        if (str("ch").isEmpty()) return TOOLKIT.translate("channel.none").withStyle(ChatFormatting.GRAY);
-        return Component.literal(str("chn")).withStyle(st -> st.withColor(integer("chc") == 0 ? 0xC890FF : integer("chc")));
+        if (str("ch").isEmpty()) return TOOLKIT.translate("channel.none").withColor(ListColours.dim() & 0xFFFFFF);
+        int c = 0xFF000000 | (integer("chc") == 0 ? 0xC890FF : integer("chc"));
+        return Component.literal(str("chn")).withColor(ListColours.on(c) & 0xFFFFFF);
     }
 
     private Component statusLine() {
@@ -723,27 +737,29 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
             int zone = zone(mouseX);
             String st = state(r);
             if (hover) render.rect(x, y, xSize(), ySize(), ListColours.hover());
-            if (st.equals("charging")) render.rect(x, y, 2, ySize(), GOOD);
-            // #179: the shared state word, its icon in front (#102)
+            if (st.equals("charging")) render.rect(x, y + 2, 2, ySize() - 4, ListColours.pickedBar());
+            // #179: the shared state word, its icon in front (#102); #210: 18 px rows, text centred
+            double ty = y + (ROW - 8) / 2.0;
             StatusState state = ChargeLogic.cardState(st);
             String word = StatusBox.prefixed(TOOLKIT.translate("card." + st + ".short").getString(), state);
-            render.drawString(fit(font, word, WORD_W), x + 4, y + 2, StatusBox.onList(state), false);
+            render.drawString(fit(font, word, WORD_W), x + 4, ty, StatusBox.onList(state), false);
             // only the player name may shorten (full name in the tooltip); code and rate always show whole
             String tail = "  " + r.get("code").getAsString() + "  " + NumberFormat.opt(r.get("last").getAsLong() / 20);
             double tx = x + 4 + WORD_W + 4;
             String text = fit(font, r.get("who").getAsString(), (int) (right - PB_X - 4 - tx) - font.width(tail)) + tail;
-            render.drawString(text, tx, y + 2, ListColours.text(), false);
+            render.drawString(text, tx, ty, ListColours.text(), false);
+            // #210: P / B and the priority as small flat buttons (P picked blue); the revoke cross grey until pointed at or armed
             double pb = right - PB_X;
             boolean pri = bool(r, "pri");
-            render.borderRect(pb, y + 1, 14, 9, 1, pri ? 0xFF1E5A2A : 0xFF5A3A0A, hover && zone == 1 ? 0xFFFFFFFF : pri ? GOOD : WARN);
-            render.drawString(pri ? "P" : "B", pb + 5, y + 2, 0xFFFFFFFF, false);
+            int pc = FlatButton.face(render, pb, y + 3, 14, 12, hover && zone == 1, pri, true);
+            render.drawString(pri ? "P" : "B", pb + 7 - font.width(pri ? "P" : "B") / 2.0, y + 5, pc, false);
             double px = right - PRIO_X;
-            render.borderRect(px, y + 1, 14, 9, 1, 0xFF222222, hover && zone == 2 ? 0xFFFFFFFF : 0xFF555555);
-            render.drawString(Integer.toString(r.get("p").getAsInt()), px + 5, y + 2, MARK, false);
+            int prc = FlatButton.face(render, px, y + 3, 14, 12, hover && zone == 2, false, true);
+            String prio = Integer.toString(r.get("p").getAsInt());
+            render.drawString(prio, px + 7 - font.width(prio) / 2.0, y + 5, prc, false);
             double rx = right - X_W;
             boolean armed = key.equals(revokeArmed) && System.currentTimeMillis() - revokeAt <= 3000;
-            render.borderRect(rx, y + 1, 10, 9, 1, armed ? 0xFF7A1A1A : 0xFF3A1A1A, hover && zone == 3 ? 0xFFFFFFFF : BAD);
-            render.drawString("x", rx + 3, y + 1, 0xFFFFFFFF, false);
+            FlatButton.cross(render, rx + 2, y + 5.5, 7, armed || (hover && zone == 3) ? ListColours.on(BAD) : ListColours.dim());
         }
     }
 

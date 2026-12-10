@@ -317,6 +317,21 @@ public final class FlatButton {
         return tf;
     }
 
+    /**
+     * #210: gives a text field made elsewhere (a {@link NumberBox}, Brandon's Core's {@code createTextField}) the flat
+     * field look of {@link #field}. Returns the same record.
+     */
+    public static com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField.TextField flatten(
+            com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField.TextField tf) {
+        FieldBack back = new FieldBack(tf.container());
+        tf.container().rectangle(() -> 0, () -> 0);
+        Constraints.bind(back, tf.container());
+        tf.container().sendChildToBackground(back); // under the field's text
+        back.field = tf.field();
+        tf.field().setTextColor(() -> text(true));
+        return tf;
+    }
+
     private static final class FieldBack extends GuiElement<FieldBack> implements BackgroundRender {
         com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField field;
 

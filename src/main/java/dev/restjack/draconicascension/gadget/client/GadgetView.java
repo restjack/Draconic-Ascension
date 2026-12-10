@@ -20,6 +20,7 @@ import com.brandon3055.brandonscore.client.gui.modular.sprite.Material;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
+import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.ui.SidePanel;
@@ -174,11 +175,13 @@ public abstract class GadgetView implements GuiProvider {
         // last: the windows lie over everything
         windows(root);
         if (!settingsIsTab()) settings(settings.attach(tk, root, SETTINGS_W, SidePanel.TITLE + settingsHeight() + 4, this::say));
-        GuiElement<?> ib = info.attach(tk, root, infoWidth() + 8, SidePanel.TITLE + infoHeight() + 4, this::say);
-        SidePanel.text(ib, 0, 0, infoWidth(), infoHeight(), () -> {
+        // #204: the window grows to its text (both fonts), never less than the view's own height
+        Supplier<List<Component>> body = () -> {
             List<Component> tip = infoTip();
             return tip.isEmpty() ? tip : tip.subList(1, tip.size());
-        }, Palette.BG::text);
+        };
+        GuiElement<?> ib = info.attach(tk, root, infoWidth() + 8, () -> SidePanel.windowHeight(body.get(), infoWidth(), SidePanel.TITLE + infoHeight() + 4), this::say);
+        SidePanel.textFill(ib, body, Palette.BG::text);
         gui.onTick(this::tick);
         send("get");
     }
@@ -262,6 +265,7 @@ public abstract class GadgetView implements GuiProvider {
 
     /** 16 px toggle: green with the icon when on; dimmed icon plus a red corner when off. */
     GuiButton toggle(GuiElement<?> parent, Supplier<String> icon, Runnable press, Supplier<Boolean> state, Supplier<List<Component>> tip) {
+        if (flat()) return FlatButton.icon(parent, icon(icon)).onPress(press).setToggleMode(state).setTooltip(tip); // #210: blue when on
         GuiButton button = tk.createFlat3DButton(parent, null).onPress(press).setToggleMode(state).setTooltip(tip);
         UiIcons.Client.toggleLook(button, state, () -> Constraints.bind(new GuiTexture(button, icon(icon)), button));
         return button;
@@ -291,6 +295,7 @@ public abstract class GadgetView implements GuiProvider {
 
     /** Plain button whose icon shows the mode: click = next, right-click = back. */
     GuiButton cycleButton(GuiElement<?> parent, Supplier<String> icon, Runnable next, Runnable back, Supplier<List<Component>> tip) {
+        if (flat()) return FlatButton.icon(parent, icon(icon)).setTooltip(tip).onPress(next, GuiButton.LEFT_CLICK).onPress(back, GuiButton.RIGHT_CLICK);
         GuiButton b = tk.createFlat3DButton(parent, null).setTooltip(tip).onPress(next, GuiButton.LEFT_CLICK).onPress(back, GuiButton.RIGHT_CLICK);
         Constraints.bind(new GuiTexture(b, icon(icon)), b);
         return b;
@@ -298,6 +303,7 @@ public abstract class GadgetView implements GuiProvider {
 
     /** Plain icon button that does one thing. */
     GuiButton iconButton(GuiElement<?> parent, String icon, Runnable press, Supplier<List<Component>> tip) {
+        if (flat()) return FlatButton.icon(parent, icon(() -> icon)).setTooltip(tip).onPress(press);
         GuiButton b = tk.createFlat3DButton(parent, null).setTooltip(tip).onPress(press);
         Constraints.bind(new GuiTexture(b, icon(() -> icon)), b);
         return b;
@@ -312,7 +318,8 @@ public abstract class GadgetView implements GuiProvider {
     }
 
     /** The Conductor's status box: two lines, the top one shows the last click's message for 2 s. Hover shows both lines in full. */
-    GuiRectangle statusBox(GuiElement<?> root, int x, int y, int w, Supplier<Component> summary, Supplier<Component> second) {
+    GuiElement<?> statusBox(GuiElement<?> root, int x, int y, int w, Supplier<Component> summary, Supplier<Component> second) {
+        if (flat()) return softStatusBox(root, x, y, w, summary, second); // #210: the flat look's soft box
         GuiRectangle status = new GuiRectangle(root).shadedRect(Palette.SubItem::accentLight, Palette.SubItem::accentDark, Palette.SubItem::fill);
         status.setTooltip(() -> List.of(Component.translatable("screen.draconicascension.gadget.status"), clickMessages() ? flashOr(summary.get()) : summary.get(), second.get(),
                 Component.translatable("screen.draconicascension.gadget.status.info").withStyle(ChatFormatting.GRAY)));

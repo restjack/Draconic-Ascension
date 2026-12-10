@@ -32,7 +32,8 @@ public final class WeaveThreadGameTests {
                 new DAGameTests.Test("weave_thread_moves_at_half", DAGameTests.AIR_9x5x9, 100, WeaveThreadGameTests::movesAtHalf),
                 new DAGameTests.Test("weave_thread_broken_fixed", DAGameTests.AIR_9x5x9, 100, WeaveThreadGameTests::brokenFixed),
                 new DAGameTests.Test("weave_thread_old_wireless_card", DAGameTests.AIR_5x4x5, 100, WeaveThreadGameTests::oldWirelessCard),
-                new DAGameTests.Test("weave_thread_scroll", DAGameTests.AIR_9x5x9, 20, WeaveThreadGameTests::scroll));
+                new DAGameTests.Test("weave_thread_scroll", DAGameTests.AIR_9x5x9, 20, WeaveThreadGameTests::scroll),
+                new DAGameTests.Test("weave_thread_ward_later", DAGameTests.AIR_32x4x32, 300, WeaveThreadGameTests::wardLater));
     }
 
     private static void click(GameTestHelper h, WeaveTile io, ServerPlayer p, BlockPos rel, Direction face) {
@@ -205,5 +206,59 @@ public final class WeaveThreadGameTests {
         WeaveStrands.scroll(p, new WeaveStrands.Scroll(abs, WeaveStrands.PICKED, 0, false));
         h.assertTrue(!io.threadDir(0, WeaveSides.ITEMS, WeaveSides.IN).on(), "packet with d 0 only shows");
         h.succeed();
+    }
+
+    /**
+     * #192: a chest's items In thread works; another player's Creative Ward Crystal is put in the chest's chunk later:
+     * within a few seconds the thread stops and says "protected" (Binder line code 2, Jade, status line) and moves
+     * nothing. The ward is taken away: the thread works again on the next check.
+     */
+    static void wardLater(GameTestHelper h) {
+        BlockPos zero = h.absolutePos(BlockPos.ZERO);
+        // rel (16, 1, 16) always lies in a chunk the 32 x 32 box holds whole; the chest sits next to the ward in that chunk
+        BlockPos wardAbs = h.absolutePos(new BlockPos(16, 1, 16));
+        BlockPos chestAbs = (wardAbs.getX() & 15) == 15 ? wardAbs.west() : wardAbs.east();
+        BlockPos ward = wardAbs.subtract(zero), a = chestAbs.subtract(zero);
+        BlockPos ioAt = a.offset(0, 0, -4), b = ioAt.north();
+        WeaveTile io = WeaveGameTests.place(h, true, 0, ioAt);
+        h.setBlock(a, Blocks.CHEST);
+        h.setBlock(b, Blocks.CHEST);
+        ((Container) h.getBlockEntity(a, ChestBlockEntity.class)).setItem(0, new ItemStack(Items.COBBLESTONE, 64));
+        io.binderForTest(WeaveGameTests.player(h), chestAbs, Direction.UP, null);
+        h.assertTrue(io.threadCount() == 1, "thread made");
+        io.ownerForTest(java.util.UUID.randomUUID());
+        int colour = io.threadDir(0, WeaveSides.ITEMS, WeaveSides.IN).colour();
+        io.sidePartForTest(Direction.NORTH, false, colour, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.OUT));
+        int[] before = new int[1];
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    int n = WeaveFlowGameTests.count(h, b, Items.COBBLESTONE);
+                    io.moveForTest();
+                    h.assertTrue(WeaveFlowGameTests.count(h, b, Items.COBBLESTONE) > n, "the thread moves items before the ward");
+                    h.assertTrue(io.threadRows().get(0)[4] == 0, "the thread works");
+                    h.setBlock(ward, dev.restjack.draconicascension.ward.WardCrystals.CREATIVE.get());
+                    CompoundTag wt = new CompoundTag();
+                    wt.putString("wc_owner", java.util.UUID.randomUUID().toString());
+                    h.getBlockEntity(ward, dev.restjack.draconicascension.ward.WardCrystalTile.class).readExtraNBT(wt);
+                })
+                .thenWaitUntil(() -> h.assertTrue(io.threadRows().get(0)[4] == 2, "the ward's chunk: the thread turns protected"))
+                .thenExecute(() -> {
+                    h.assertValueEqual(io.statusLine().key(), WeaveLogic.SUM + "protected", "status line");
+                    h.assertTrue(io.threadParts().get(0)[5] == 2, "Jade on the crystal: protected");
+                    h.assertTrue(WeaveTile.threadsOnto(h.getLevel(), chestAbs).get(0)[5] == 2, "Jade on the chest: protected");
+                    before[0] = WeaveFlowGameTests.count(h, b, Items.COBBLESTONE);
+                    io.moveForTest();
+                    h.assertTrue(WeaveFlowGameTests.count(h, b, Items.COBBLESTONE) == before[0], "a protected thread moves nothing");
+                    h.setBlock(ward, Blocks.AIR);
+                })
+                .thenWaitUntil(() -> h.assertTrue(io.threadRows().get(0)[4] == 0, "the ward went: the thread works again"))
+                .thenExecute(() -> {
+                    int n = WeaveFlowGameTests.count(h, b, Items.COBBLESTONE);
+                    io.moveForTest();
+                    h.assertTrue(WeaveFlowGameTests.count(h, b, Items.COBBLESTONE) > n, "it moves items again");
+                    h.assertTrue(!io.statusLine().key().equals(WeaveLogic.SUM + "protected"), "status line no longer protected");
+                })
+                .thenSucceed();
     }
 }

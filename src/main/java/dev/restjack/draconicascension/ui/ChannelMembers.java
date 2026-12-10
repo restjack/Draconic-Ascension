@@ -61,6 +61,12 @@ public final class ChannelMembers {
 
     /** Builds the list in a list box ({@link ListColours}) at (x, y), {@code w} x {@code h} inside {@code page}, with its scroll bar to the right. */
     public static ChannelMembers build(GuiToolkit tk, GuiElement<?> page, double x, double y, double w, double h, Supplier<Component> empty, Host host) {
+        return build(tk, page, x, y, w, h, empty, host, false);
+    }
+
+    /** As {@link #build(GuiToolkit, GuiElement, double, double, double, double, Supplier, Host)}; {@code flat}: the flat scroll bar (#210, #196). */
+    public static ChannelMembers build(GuiToolkit tk, GuiElement<?> page, double x, double y, double w, double h, Supplier<Component> empty, Host host,
+                                       boolean flat) {
         GuiRectangle frame = new GuiRectangle(page).rectangle(ListColours::bg, ListColours::edge);
         frame.constrain(LEFT, relative(page.get(LEFT), x)).constrain(TOP, relative(page.get(TOP), y))
                 .constrain(WIDTH, literal(w)).constrain(HEIGHT, literal(h));
@@ -72,10 +78,20 @@ public final class ChannelMembers {
         note.constrain(LEFT, relative(frame.get(LEFT), 4)).constrain(TOP, relative(frame.get(TOP), 6))
                 .constrain(WIDTH, literal(w - 8)).constrain(HEIGHT, literal(9));
         note.setEnabled(() -> l.getList().isEmpty());
-        var scroll = tk.vanillaScrollBar(page, Axis.Y);
-        scroll.container().constrain(LEFT, relative(page.get(LEFT), x + w + 1)).constrain(TOP, relative(page.get(TOP), y))
+        GuiElement<?> sc;
+        com.brandon3055.brandonscore.client.gui.modular.elements.GuiSlider slider;
+        if (flat) {
+            var bar = FlatButton.scrollBar(page, Axis.Y);
+            sc = bar.container();
+            slider = bar.slider();
+        } else {
+            var scroll = tk.vanillaScrollBar(page, Axis.Y);
+            sc = scroll.container();
+            slider = scroll.slider();
+        }
+        sc.constrain(LEFT, relative(page.get(LEFT), x + w + 1)).constrain(TOP, relative(page.get(TOP), y))
                 .constrain(WIDTH, literal(9)).constrain(HEIGHT, literal(h));
-        scroll.slider().setSliderState(l.scrollState()).setScrollableElement(l);
+        slider.setSliderState(l.scrollState()).setScrollableElement(l);
         cm.refresh();
         return cm;
     }
