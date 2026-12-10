@@ -7,6 +7,7 @@ import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.ui.SidePanel;
 import dev.restjack.draconicascension.ui.FlatButton;
+import dev.restjack.draconicascension.ui.FlatWindow;
 import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.SegmentStrip;
 import dev.restjack.draconicascension.ui.SoftStatus;
@@ -27,7 +28,6 @@ import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
 import dev.restjack.draconicascension.ui.DaContainerScreen;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiRectangle;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField;
 import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
@@ -153,15 +153,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
 
     @Override
     public GuiElement<?> createRootElement(ModularGui gui) {
-        GuiManipulable root = new GuiManipulable(gui).addMoveHandle(3).enableCursors(true);
-        GuiRectangle bg = new GuiRectangle(root.getContentElement()) {
-            @Override
-            public void renderBackground(GuiRender r, double mx, double my, float pt) {
-                FlatButton.panel(r, xMin(), yMin(), xSize(), ySize()); // #212: the flat window
-            }
-        };
-        Constraints.bind(bg, root.getContentElement());
-        return root;
+        return FlatWindow.root(gui); // #212 / #241: the shared flat window
     }
 
     @Override

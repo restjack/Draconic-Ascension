@@ -162,6 +162,9 @@ DA block screen moves to in #196. Until a screen is moved it keeps section 1. Wo
 
 - A `GadgetView` returns `true` from `flat()`. That swaps the frame, side column, popups, text fields and Settings rows
   for the flat parts below. A screen moves as a whole: no screen mixes bevelled and flat parts.
+- The window itself is flat too (#241): a flat screen returns `FlatWindow.root(gui)` from `createRootElement` (a
+  `GadgetView` does it on `flat()`) and builds its side column with `SideButtons.of(...).flat(true)`, so neither the
+  window nor the side tab uses Brandon's Core's bevelled `background_dynamic`. `FlatWindowTest` checks it.
 - Build every control from the shared parts in `ui/`: `FlatButton`, `SegmentStrip`, `StatusBox.soft` /
   `GadgetView.softStatusBox`, `ListColours`. A screen never draws its own button, pill or frame.
 
@@ -175,7 +178,7 @@ DA block screen moves to in #196. Until a screen is moved it keeps section 1. Wo
 | Tab | Only the open tab has a fill, with a coloured line under it. The others are plain text. | `FlatButton.tab(parent, label, lineColour)` |
 | Mode pill | One rounded pill for choices that exclude each other (Off / In / Out / Both). The picked part is filled: in its channel colour when it has one, else blue `#5568C8` with white text. Thin dividers between the others. Parts that can't be picked are greyed, with the reason in the tooltip. | `SegmentStrip` |
 | Colour swatch | A rounded box in the colour, white edge on hover. | `FlatButton.swatch(parent, rgb)` |
-| Window / popup | Soft rounded panel, 1 px edge, a faint line under the title band, a centred HD close X with a soft red hover. | `FlatButton.frame`, `FlatButton.close` |
+| Window / popup | Soft rounded panel, 1 px edge, a faint line under the title band, a centred HD close X with a soft red hover. | `FlatButton.frame`, `FlatButton.close`; the screen's own window `FlatWindow.root` |
 | Text field | Light field with a soft edge (dark in dark mode). | `FlatButton.field(...)` |
 | Status box | A soft panel tinted toward the state's colour (green Working, gold Waiting, red Stopped), with a thin bar in that colour. Line 1 is the state, line 2 the counts. | `softStatusBox(root, x, y, w, summary, second)` |
 | Card | A group of controls or numbers inside a window: the card fill, rounded, a faint edge; its heading on the top row. | `FlatButton.card(r, x, y, w, h, title)` |
