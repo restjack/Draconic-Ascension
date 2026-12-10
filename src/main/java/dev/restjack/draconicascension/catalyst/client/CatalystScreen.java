@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.catalyst.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import static dev.restjack.draconicascension.gadget.client.GadgetView.good;
 import dev.restjack.draconicascension.ui.FlatWindow;
 import dev.restjack.draconicascension.ui.ListColours;
@@ -314,7 +315,7 @@ final class CatalystScreen extends DaScreen {
 
         private void say(Component c) {
             flash = c;
-            flashUntil = System.currentTimeMillis() + StatusBox.FLASH_MS; // #159: the shared timer
+            flashUntil = ScreenClock.millis() + StatusBox.FLASH_MS; // #159: the shared timer
         }
 
         private void click() {
@@ -486,7 +487,7 @@ final class CatalystScreen extends DaScreen {
 
         /** #211: line 1 the state (or a click's message for 2 s, wrapped over both lines when long), line 2 the counts. */
         private List<Component> statusLines() {
-            if (flash != null && System.currentTimeMillis() < flashUntil) return List.of(flash);
+            if (flash != null && ScreenClock.millis() < flashUntil) return List.of(flash);
             if (!loaded) return List.of(TOOLKIT.translate("loading"));
             return List.of(headLine(), countsLine());
         }
@@ -801,7 +802,7 @@ final class CatalystScreen extends DaScreen {
                 double[][] xy = layout();
                 long max = 1;
                 for (JsonElement e : CatalystLogic.links(s)) max = Math.max(max, Math.abs(e.getAsJsonArray().get(2).getAsLong()));
-                double time = (System.currentTimeMillis() % 100000) / 1000.0;
+                double time = (ScreenClock.millis() % 100000) / 1000.0;
 
                 if (s.has("fl")) for (JsonElement e : s.getAsJsonArray("fl")) {
                     JsonArray f = e.getAsJsonArray();

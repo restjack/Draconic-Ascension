@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.vault.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import dev.restjack.draconicascension.ui.CreativeTier;
 import dev.restjack.draconicascension.ui.UiSounds;
 import dev.restjack.draconicascension.ui.UiIcons;
@@ -146,7 +147,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
 
     /** A click's answer: a pop-up hint and the status line (whichever the player shows). */
     void show(Component c) {
-        messages.addFirst(new Message(c, System.currentTimeMillis()));
+        messages.addFirst(new Message(c, ScreenClock.millis()));
         while (messages.size() > 4) messages.removeLast();
     }
 
@@ -169,7 +170,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
     /** The newest message still on screen (pop-ups and the status line both keep it about 2 s, #160). */
     @Nullable Message latest(long keepMs) {
         Message m = messages.peekFirst();
-        return m != null && System.currentTimeMillis() - m.at() < keepMs ? m : null;
+        return m != null && ScreenClock.millis() - m.at() < keepMs ? m : null;
     }
 
     // ------------------------------------------------------------------ layout
@@ -206,7 +207,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         this.gui = gui;
         menu = access.getMenu();
         menu.craftShown = craft;
-        if (System.currentTimeMillis() < reopenSettingsUntil) {
+        if (ScreenClock.millis() < reopenSettingsUntil) {
             reopenSettingsUntil = 0;
             settings = true;
             menu.gridHidden = true;
@@ -727,7 +728,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
             Message m = latest(StatusBox.FLASH_MS); // #167: the shared time, so it goes with the status line's message
             if (m == null && !VaultClientConfig.statusLine()) { // #176: no status line, so the 8-block warning stays up here
                 var warn = terminalWarning();
-                if (warn != null) m = new Message(Component.literal(warningText(warn)), System.currentTimeMillis());
+                if (warn != null) m = new Message(Component.literal(warningText(warn)), ScreenClock.millis());
             }
             if (m == null) return;
             // #207, #250: a long message takes up to three lines (growing up); past that the third ends in "..."
@@ -744,7 +745,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
             int tw = 0;
             for (int i = 0; i < n; i++) tw = Math.max(tw, cut != null && i == n - 1 ? r.font().width(cut) : r.font().width(lines.get(i)));
             tw += 14;
-            long age = System.currentTimeMillis() - m.at();
+            long age = ScreenClock.millis() - m.at();
             int a = StatusBox.fadeAlpha(age);
             double tx = x + (w - tw) / 2, th = h + (n - 1) * 10, ty = y - (n - 1) * 10;
             if (a < 30) return;

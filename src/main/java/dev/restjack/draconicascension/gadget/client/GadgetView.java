@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import com.brandon3055.brandonscore.BCConfig;
 import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.UiIcons;
@@ -426,12 +427,12 @@ public abstract class GadgetView implements GuiProvider {
 
     void say(Component message) {
         flash = message;
-        flashAt = System.currentTimeMillis();
+        flashAt = ScreenClock.millis();
         flashUntil = flashAt + StatusBox.FLASH_MS; // #160: the shared timer
     }
 
     Component flashOr(Component normal) {
-        if (flash != null && System.currentTimeMillis() < flashUntil) return flash;
+        if (flash != null && ScreenClock.millis() < flashUntil) return flash;
         return loaded ? normal : Component.translatable("screen.draconicascension.gadget.loading");
     }
 

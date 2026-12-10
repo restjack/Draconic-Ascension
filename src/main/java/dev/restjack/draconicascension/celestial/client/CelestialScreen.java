@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.celestial.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import dev.restjack.draconicascension.ui.FlatWindow;
 import dev.restjack.draconicascension.ui.Plural;
 import dev.restjack.draconicascension.ui.ListColours;
@@ -89,7 +90,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
 
     private void show(Supplier<Component> c) {
         flash = c;
-        flashUntil = System.currentTimeMillis() + dev.restjack.draconicascension.ui.StatusBox.FLASH_MS; // #161: the shared timer
+        flashUntil = ScreenClock.millis() + dev.restjack.draconicascension.ui.StatusBox.FLASH_MS; // #161: the shared timer
     }
 
     /** Local message now; the server's reply replaces it when it comes. */
@@ -474,7 +475,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
      * a running skip, the wait or Ready, each in its state colour with its icon (#102). The owner is in Info (#213).
      */
     private Component statusTop() {
-        long now = System.currentTimeMillis();
+        long now = ScreenClock.millis();
         int seq = tile.statusSeq.get();
         if (seq != lastSeq) {
             if (lastSeq != -1) serverUntil = now + 8000;

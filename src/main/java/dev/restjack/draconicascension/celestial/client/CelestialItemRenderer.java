@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.celestial.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import com.brandon3055.brandonscore.api.TimeKeeper;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.serialization.Codec;
@@ -42,7 +43,7 @@ public record CelestialItemRenderer(int tier) implements SpecialModelRenderer<Fl
 
     @Override
     public Float extractArgument(ItemStack stack) {
-        return (TimeKeeper.getClientTick() * CelestialLook.IDLE) % 360F;
+        return (ScreenClock.ticks(TimeKeeper.getClientTick()) * CelestialLook.IDLE) % 360F;
     }
 
     @Override

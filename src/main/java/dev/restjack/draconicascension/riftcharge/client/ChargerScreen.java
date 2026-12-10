@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.riftcharge.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import dev.restjack.draconicascension.ui.FlatWindow;
 import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.StatusBox;
@@ -466,7 +467,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
 
     private void reset() {
         if (!editable()) return;
-        long now = System.currentTimeMillis();
+        long now = ScreenClock.millis();
         if (now - resetArmed > 3000) {
             resetArmed = now;
             say("reset_confirm");
@@ -574,7 +575,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
     private void cardRevoke(JsonObject r) {
         if (!editable()) return;
         String u = r.get("u").getAsString();
-        long now = System.currentTimeMillis();
+        long now = ScreenClock.millis();
         if (!u.equals(revokeArmed) || now - revokeAt > 3000) {
             revokeArmed = u;
             revokeAt = now;
@@ -796,7 +797,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
             String prio = Integer.toString(r.get("p").getAsInt());
             render.drawString(prio, px + 7 - font.width(prio) / 2.0, y + 5, prc, false);
             double rx = right - X_W;
-            boolean armed = key.equals(revokeArmed) && System.currentTimeMillis() - revokeAt <= 3000;
+            boolean armed = key.equals(revokeArmed) && ScreenClock.millis() - revokeAt <= 3000;
             FlatButton.cross(render, rx + 2, y + 5.5, 7, armed || (hover && zone == 3) ? ListColours.on(BAD) : ListColours.dim());
         }
     }

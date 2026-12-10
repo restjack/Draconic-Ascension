@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.riftcharge.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import dev.restjack.draconicascension.gadget.client.GadgetView;
 import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.Texts;
@@ -123,16 +124,16 @@ final class RiftUi {
 
         void show(Component c) {
             text = c;
-            at = System.currentTimeMillis();
+            at = ScreenClock.millis();
             until = at + 2000;
         }
 
         Component get() {
-            return System.currentTimeMillis() < until ? text : null;
+            return ScreenClock.millis() < until ? text : null;
         }
 
         long age() {
-            return System.currentTimeMillis() - at;
+            return ScreenClock.millis() - at;
         }
     }
 }

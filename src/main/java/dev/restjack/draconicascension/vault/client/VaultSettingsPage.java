@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.vault.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.ChannelList;
@@ -217,7 +218,7 @@ final class VaultSettingsPage {
         int[] c = pending.clone();
         pending = null;
         palette = -1;
-        VaultScreen.reopenSettingsUntil = System.currentTimeMillis() + 5000;
+        VaultScreen.reopenSettingsUntil = ScreenClock.millis() + 5000;
         s.menu.sendPacketToServer(VaultMenu.PKT_COLOURS, b -> {
             for (int v : c) b.writeByte(v);
         });
@@ -233,7 +234,7 @@ final class VaultSettingsPage {
             s.show(tr("scope.same", VaultNetwork.scopeName(VaultKey.Scope.of(to))));
             return;
         }
-        VaultScreen.reopenSettingsUntil = System.currentTimeMillis() + 5000;
+        VaultScreen.reopenSettingsUntil = ScreenClock.millis() + 5000;
         s.menu.sendPacketToServer(VaultMenu.PKT_SCOPE, b -> b.writeByte(to));
         s.show(tr("scope.sent", VaultNetwork.scopeName(VaultKey.Scope.of(to))));
     }
@@ -1125,16 +1126,16 @@ final class VaultSettingsPage {
                 });
                 s.show(tr("paste.sent"));
             });
-            boolean confirming = System.currentTimeMillis() - resetAsked < 3000;
+            boolean confirming = ScreenClock.millis() - resetAsked < 3000;
             MutableComponent label = tr(confirming ? "reset.confirm" : "reset");
             double rw = r.font().width(label) + 10;
             pill(x + w - 3 - rw, y, label, true, true, () -> List.of(tr("reset"), tr("reset.info").withStyle(ChatFormatting.GRAY)), b -> {
-                if (System.currentTimeMillis() - resetAsked < 3000) {
+                if (ScreenClock.millis() - resetAsked < 3000) {
                     resetAsked = 0;
                     s.menu.sendPacketToServer(VaultMenu.PKT_RESET, p -> {});
                     s.show(tr("reset.sent"));
                 } else {
-                    resetAsked = System.currentTimeMillis();
+                    resetAsked = ScreenClock.millis();
                     s.show(tr("reset.ask"));
                 }
             });

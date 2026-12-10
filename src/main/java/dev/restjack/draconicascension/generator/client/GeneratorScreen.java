@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.generator.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import dev.restjack.draconicascension.ui.FlatSlots;
 import dev.restjack.draconicascension.ui.FlatWindow;
 import dev.restjack.draconicascension.ui.ListColours;
@@ -87,7 +88,7 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
 
     private void show(Supplier<Component> c) {
         flash = c;
-        flashUntil = System.currentTimeMillis() + dev.restjack.draconicascension.ui.StatusBox.FLASH_MS; // #161: the shared timer
+        flashUntil = ScreenClock.millis() + dev.restjack.draconicascension.ui.StatusBox.FLASH_MS; // #161: the shared timer
     }
 
     private static String key(String k) {
@@ -279,7 +280,7 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
 
     /** #212: the status row: a click's message for 2 s, else the state line. */
     private Component statusRow() {
-        if (flash != null && System.currentTimeMillis() < flashUntil) return flash.get();
+        if (flash != null && ScreenClock.millis() < flashUntil) return flash.get();
         return stateLine();
     }
 

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.ward.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import dev.restjack.draconicascension.ui.SidePanel;
 
 import com.google.gson.JsonArray;
@@ -99,7 +100,7 @@ public final class WardShots {
     private static void flash(Screen screen, Component c) {
         Object view = ScreenExport.getField(screen, WardScreen.class, "view");
         ScreenExport.setField(view, VIEW, "flash", c);
-        ScreenExport.setField(view, VIEW, "flashUntil", System.currentTimeMillis() + 60_000);
+        ScreenExport.setField(view, VIEW, "flashUntil", ScreenClock.millis() + 60_000);
     }
 
     // ------------------------------------------------------------------ sample world

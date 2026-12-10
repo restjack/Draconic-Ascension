@@ -15,6 +15,7 @@ import dev.restjack.draconicascension.export.client.HiddenExportWindow;
 import dev.restjack.draconicascension.monitor.CoreMonitorGui;
 import dev.restjack.draconicascension.monitor.CoreMonitorLogic;
 import dev.restjack.draconicascension.monitor.ExportComponents;
+import dev.restjack.draconicascension.ui.ScreenClock;
 import dev.restjack.draconicascension.ui.SidePanel;
 import dev.restjack.draconicascension.monitor.CoreMonitorMenu;
 import dev.restjack.draconicascension.monitor.TileCoreMonitor;
@@ -113,6 +114,7 @@ public final class ScreenExport {
         Path request = dir.resolve("screen-export.request");
         if (!Files.exists(request)) return;
         active = true;
+        ScreenClock.fix(true); // #282: screen animations stand still, so every run draws the same frame
         hang = ExportWindow.hang(System.getenv(ExportWindow.HANG_ENV), name -> Files.exists(dir.resolve(name)));
         try {
             List<String> only = new java.util.ArrayList<>(ExportFilter.prefixes(Files.readAllLines(request)));
@@ -223,9 +225,14 @@ public final class ScreenExport {
             if (screen.width != w || screen.height != h) screen.init(w, h);
             // Brandon's Core draws items through item(owner = mc.player, ...), which needs a player with a level.
             mc.player = standInPlayer();
+            int bcTicks = com.brandon3055.brandonscore.client.BCClientEventHandler.elapsedTicks;
+            var timeSource = net.minecraft.util.Util.timeSource;
             try {
-                screen.extractRenderStateWithTooltipAndSubtitles(event.getGuiGraphics(), -1000, -1000, event.getPartialTick());
+                pinLibraryClocks();
+                screen.extractRenderStateWithTooltipAndSubtitles(event.getGuiGraphics(), -1000, -1000, ScreenClock.partialTick(event.getPartialTick()));
             } finally {
+                com.brandon3055.brandonscore.client.BCClientEventHandler.elapsedTicks = bcTicks;
+                net.minecraft.util.Util.timeSource = timeSource;
                 mc.player = null;
                 freezePanorama(mc);
             }
@@ -243,6 +250,17 @@ public final class ScreenExport {
     private static void freezePanorama(Minecraft mc) {
         var gui = mc.gameRenderer.getGameRenderState().guiRenderState;
         if (gui.panoramaRenderState != null) gui.panoramaRenderState = new net.minecraft.client.renderer.state.gui.PanoramaRenderState(PANORAMA_SPIN);
+    }
+
+    /**
+     * #282: the clocks that library code reads while a screen draws, set to {@link ScreenClock}'s fixed values for the
+     * draw only (the caller puts them back): Brandon's Core's tick counter (the energy bar's moving shine) and
+     * Minecraft's {@code Util.getMillis} (scrolling long text, the text cursor). Our own code reads {@link ScreenClock}.
+     */
+    private static void pinLibraryClocks() {
+        com.brandon3055.brandonscore.client.BCClientEventHandler.elapsedTicks = ScreenClock.ticks(0);
+        long nanos = ScreenClock.millis() * 1_000_000L;
+        net.minecraft.util.Util.timeSource = () -> nanos;
     }
 
     /**
@@ -400,6 +418,7 @@ public final class ScreenExport {
 
     private static void finish() {
         active = false;
+        ScreenClock.fix(false);
         done = true;
         screen = null;
         try {

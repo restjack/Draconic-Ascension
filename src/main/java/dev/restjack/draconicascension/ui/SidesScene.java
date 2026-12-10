@@ -115,7 +115,7 @@ public final class SidesScene {
 
     /** SidesNet's answer (client handler). */
     public static void receive(SidesNet.Answer a) {
-        BITS.put(key(a.pos(), a.flow()), new Bits(a.bits(), System.currentTimeMillis()));
+        BITS.put(key(a.pos(), a.flow()), new Bits(a.bits(), ScreenClock.millis()));
     }
 
     private static long key(BlockPos p, int flow) {
@@ -124,7 +124,7 @@ public final class SidesScene {
 
     /** The neighbour storage bits, or -1 while not known; asks the server about once a second. */
     private int bits(BlockPos p) {
-        long k = key(p, flowOf.get().ordinal()), now = System.currentTimeMillis();
+        long k = key(p, flowOf.get().ordinal()), now = ScreenClock.millis();
         Long asked = ASKED.get(k);
         if (asked == null || now - asked > 1000) {
             ASKED.put(k, now);
@@ -180,7 +180,7 @@ public final class SidesScene {
         Level level = mc.level;
         BlockPos p = pos.get();
         if (level == null || p == null) return;
-        long now = System.currentTimeMillis();
+        long now = ScreenClock.millis();
         if (!started) {
             started = true;
             view.front(SidesPicker.towardViewer());
@@ -387,7 +387,7 @@ public final class SidesScene {
     }
 
     private static void markLearnt() {
-        if (hintGoneAt < 0) hintGoneAt = System.currentTimeMillis();
+        if (hintGoneAt < 0) hintGoneAt = ScreenClock.millis();
     }
 
     /** A rect with its corners cut by one pixel (reads as rounded at GUI scale). */
@@ -532,7 +532,7 @@ public final class SidesScene {
     void pointAt(int w) {
         if (w == listSide) return;
         listSide = w;
-        if (w >= 0 && ScreenConfig.sidesFollow() && !view.faces(w)) view.lookAt(w, System.currentTimeMillis());
+        if (w >= 0 && ScreenConfig.sidesFollow() && !view.faces(w)) view.lookAt(w, ScreenClock.millis());
     }
 
     /** A tooltip for the corner buttons, else null. */
@@ -587,7 +587,7 @@ public final class SidesScene {
             dragged = true;
             markLearnt();
         }
-        if (dragged) view.drag(mx - lastX, my - lastY, System.currentTimeMillis());
+        if (dragged) view.drag(mx - lastX, my - lastY, ScreenClock.millis());
         lastX = mx;
         lastY = my;
     }
@@ -599,7 +599,7 @@ public final class SidesScene {
         boolean wasDrag = dragged;
         dragged = false;
         if (wasDrag) {
-            view.letGo(System.currentTimeMillis());
+            view.letGo(ScreenClock.millis());
             return -1;
         }
         int w = sideUnder(mx, my);

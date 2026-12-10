@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.rift.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import com.brandon3055.brandonscore.api.TimeKeeper;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.restjack.draconicascension.client.RoundTables;
@@ -51,7 +52,7 @@ public class RiftRenderer implements BlockEntityRenderer<RiftCrystalTile, RiftRe
     public void extractRenderState(RiftCrystalTile tile, State s, float partialTicks, Vec3 cameraPosition, ModelFeatureRenderer.CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(tile, s, partialTicks, cameraPosition, breakProgress);
         BlockPos pos = tile.getBlockPos();
-        s.time = TimeKeeper.getClientTick() + partialTicks;
+        s.time = ScreenClock.ticks(TimeKeeper.getClientTick()) + partialTicks;
         s.colour = tile.colour();
         s.online = tile.online() && tile.channel() != null;
         if (tile.isVoid()) {

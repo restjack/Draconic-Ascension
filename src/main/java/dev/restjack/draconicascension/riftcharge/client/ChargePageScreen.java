@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.riftcharge.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import dev.restjack.draconicascension.ui.FlatWindow;
 import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.ui.FlatButton;
@@ -353,7 +354,7 @@ final class ChargePageScreen extends DaScreen {
 
         private void revoke() {
             if (!ready()) return;
-            long now = System.currentTimeMillis();
+            long now = ScreenClock.millis();
             if (now - revokeArmed > 3000) {
                 revokeArmed = now;
                 flash.show(TOOLKIT.translate("msg.revoke_confirm").withStyle(ChatFormatting.GOLD));

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.solar.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import com.brandon3055.brandonscore.api.TimeKeeper;
 import com.brandon3055.brandonscore.client.render.ExtractedModel;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -38,7 +39,7 @@ public record SolarItemRenderer(SolarModel model, int tier) implements SpecialMo
     @Override
     public ExtractedModel extractArgument(ItemStack stack) {
         ExtractedModel.Capture capture = new ExtractedModel.Capture();
-        float time = TimeKeeper.getClientTick();
+        float time = ScreenClock.ticks(TimeKeeper.getClientTick());
         int links = SolarLogic.links(tier);
         model.emit(capture, tier, 25, time * SolarRenderer.RING_SPEED, links, 0, time, 0); // #97: gems dim and no glow, as a fresh placed crystal
         return capture.finish();

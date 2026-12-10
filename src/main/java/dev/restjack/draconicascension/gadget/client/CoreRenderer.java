@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import codechicken.lib.colour.Colour;
 import codechicken.lib.math.MathHelper;
 import codechicken.lib.render.CCModel;
@@ -87,7 +88,7 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
         long max = tile.energy.getMaxOPStored();
         s.fill = max <= 0 ? 0 : (float) Math.min(1, (double) tile.energy.getOPStored() / max);
         s.tier = tile.tier();
-        s.time = TimeKeeper.getClientTick() + partialTicks;
+        s.time = ScreenClock.ticks(TimeKeeper.getClientTick()) + partialTicks;
         s.radius = 0.10F + 0.14F * s.fill;
         var player = Minecraft.getInstance().player;
         double d = player == null ? 0 : player.distanceToSqr(tile.getBlockPos().getCenter());

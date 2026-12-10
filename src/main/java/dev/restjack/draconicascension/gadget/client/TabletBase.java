@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import dev.restjack.draconicascension.ScreenPlaceholders;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.StatusState;
@@ -152,15 +153,15 @@ abstract class TabletBase extends GadgetView {
 
     /** Ticks of cooldown left, counted down here between replies. */
     long cooldown() {
-        long cd = l("cd") - (System.currentTimeMillis() - flashBase) / 50;
+        long cd = l("cd") - (ScreenClock.millis() - flashBase) / 50;
         return Math.max(0, cd);
     }
 
-    private long flashBase = System.currentTimeMillis();
+    private long flashBase = ScreenClock.millis();
 
     @Override
     void onReceive() {
-        flashBase = System.currentTimeMillis();
+        flashBase = ScreenClock.millis();
         TabletClient.remember(tid, s);
         boolean answered = waitFor >= 0 && i("ack") >= waitFor;
         if (s.has("err")) {

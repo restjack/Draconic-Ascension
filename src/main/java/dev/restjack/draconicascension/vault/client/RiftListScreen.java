@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.vault.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.compat.JadeLines;
 import dev.restjack.draconicascension.ui.KeyHints;
@@ -120,7 +121,7 @@ public final class RiftListScreen implements GuiProvider {
     /** A click's answer (style rule: every click shows a message). */
     void say(Component c) {
         message = c;
-        messageAt = System.currentTimeMillis();
+        messageAt = ScreenClock.millis();
     }
 
     boolean terminal() {
@@ -367,7 +368,7 @@ public final class RiftListScreen implements GuiProvider {
         @Override
         protected void draw(GuiRender r, double x, double y, double w, double h) {
             Font font = r.font();
-            if (armed != null && System.currentTimeMillis() - armedAt > 4000) armed = null;
+            if (armed != null && ScreenClock.millis() - armedAt > 4000) armed = null;
             // #196: the flat window; the tablet's gold or the terminal's blue as a line along the top
             dev.restjack.draconicascension.ui.FlatButton.panel(r, x, y, w, h);
             r.rect(x + 3, y + 1, w - 6, 2, acc());
@@ -616,7 +617,7 @@ public final class RiftListScreen implements GuiProvider {
         /** The pop-up hint: the last click's answer for about 2 s, centred over the list's foot. Takes no clicks. */
         private void drawToast(GuiRender r, Font font, double cx, double ty) {
             if (message == null) return;
-            long age = System.currentTimeMillis() - messageAt;
+            long age = ScreenClock.millis() - messageAt;
             if (age > StatusBox.FLASH_MS) return; // #167: the shared time
             String s = VaultPanel.fit(font, message.getString(), CW - 16);
             int tw = font.width(s) + 12;
@@ -817,7 +818,7 @@ public final class RiftListScreen implements GuiProvider {
                 return;
             }
             armed = ch;
-            armedAt = System.currentTimeMillis();
+            armedAt = ScreenClock.millis();
             say(tr("unpair.arm", label(row)).withStyle(ChatFormatting.YELLOW));
         }
 

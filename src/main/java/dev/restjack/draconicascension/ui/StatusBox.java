@@ -60,7 +60,7 @@ public final class StatusBox {
     /** Shows a click's message on the top line for {@link #FLASH_MS}. */
     public void say(Component message) {
         flash = message;
-        flashUntil = System.currentTimeMillis() + FLASH_MS;
+        flashUntil = ScreenClock.millis() + FLASH_MS;
     }
 
     /**
@@ -133,7 +133,7 @@ public final class StatusBox {
 
     /** The top line now: the last click's message while it lasts, else the state. */
     public Component top(Component state) {
-        return flash != null && System.currentTimeMillis() < flashUntil ? flash : state;
+        return flash != null && ScreenClock.millis() < flashUntil ? flash : state;
     }
 
     /** Draws the box with one line ({@code second} null) or two; long lines are trimmed (show the full text in a tooltip when {@link #hovered}). */

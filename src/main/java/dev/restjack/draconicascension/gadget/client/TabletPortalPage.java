@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.UiSounds;
@@ -89,8 +90,8 @@ final class TabletPortalPage {
                 }
                 var mc = net.minecraft.client.Minecraft.getInstance();
                 String here = mc.level == null ? "" : mc.level.dimension().identifier().toString();
-                if (!js(p, "d").equals(here) && v.b("confirm") && js(p, "why").isEmpty() && System.currentTimeMillis() - crossArmed > 3000) {
-                    crossArmed = System.currentTimeMillis();
+                if (!js(p, "d").equals(here) && v.b("confirm") && js(p, "why").isEmpty() && ScreenClock.millis() - crossArmed > 3000) {
+                    crossArmed = ScreenClock.millis();
                     v.say(v.tr("msg.confirm_cross", js(p, "n")).withStyle(ChatFormatting.GOLD));
                     return;
                 }

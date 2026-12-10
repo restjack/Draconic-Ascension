@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import dev.restjack.draconicascension.ui.ScrollMark;
 import dev.restjack.draconicascension.ui.UiSounds;
 import dev.restjack.draconicascension.ui.KeyHints;
@@ -208,7 +209,7 @@ final class PedestalPortalsPage {
             }
             if (button != 0) return false;
             UiSounds.Client.click();
-            long now = System.currentTimeMillis();
+            long now = ScreenClock.millis();
             boolean twice = slot == lastClickRow && now - lastClickAt < 350;
             lastClickRow = slot;
             lastClickAt = now;

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.catalyst.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
@@ -382,7 +383,7 @@ public final class NetworkMapScreen extends DaScreen {
 
         private void say(Component c) {
             flash = c;
-            flashUntil = System.currentTimeMillis() + StatusBox.FLASH_MS;
+            flashUntil = ScreenClock.millis() + StatusBox.FLASH_MS;
         }
 
         private static void click() {
@@ -541,7 +542,7 @@ public final class NetworkMapScreen extends DaScreen {
 
         /** Status line 1: the picked network's state, as the Monitor says it (problems, warnings, working). */
         private Component statusTop() {
-            if (flash != null && System.currentTimeMillis() < flashUntil) return flash;
+            if (flash != null && ScreenClock.millis() < flashUntil) return flash;
             if (!loaded) return ScreenKit.loading();
             if (!err.isEmpty()) return StatusBox.paint(TOOLKIT.translate("err." + err), StatusState.STOPPED);
             if (mons().isEmpty()) return StatusBox.paint(TOOLKIT.translate("sum.empty"), StatusState.WAITING); // #246
@@ -781,7 +782,7 @@ public final class NetworkMapScreen extends DaScreen {
                 JsonArray links = links();
                 long max = 1;
                 for (JsonElement e : links) max = Math.max(max, Math.abs(e.getAsJsonArray().get(2).getAsLong()));
-                double time = (System.currentTimeMillis() % 100000) / 1000.0;
+                double time = (ScreenClock.millis() % 100000) / 1000.0;
                 for (int li = 0; li < links.size(); li++) {
                     JsonArray l = links.get(li).getAsJsonArray();
                     int a = l.get(0).getAsInt(), b = l.get(1).getAsInt();

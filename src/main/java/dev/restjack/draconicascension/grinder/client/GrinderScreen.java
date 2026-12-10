@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.grinder.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import dev.restjack.draconicascension.ui.FlatWindow;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
@@ -145,7 +146,7 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
 
     private void show(Supplier<Component> c) {
         flash = c;
-        flashUntil = System.currentTimeMillis() + StatusBox.FLASH_MS; // #161: the shared timer
+        flashUntil = ScreenClock.millis() + StatusBox.FLASH_MS; // #161: the shared timer
     }
 
     private static Component on(boolean v) {
@@ -153,11 +154,11 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
     }
 
     private int[] rad() {
-        return pendingRad != null && System.currentTimeMillis() < pendingUntil ? pendingRad.clone() : tile.radius();
+        return pendingRad != null && ScreenClock.millis() < pendingUntil ? pendingRad.clone() : tile.radius();
     }
 
     private int[] off() {
-        return pendingOff != null && System.currentTimeMillis() < pendingUntil ? pendingOff.clone() : tile.offset();
+        return pendingOff != null && ScreenClock.millis() < pendingUntil ? pendingOff.clone() : tile.offset();
     }
 
     /** "11x11x11": blocks across on X, Y, Z. */
@@ -323,7 +324,7 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
 
     /** #213: status line 1: a click's message for 2.5 s, else the state in its colour with its icon (#101, #102). */
     private Component statusTop() {
-        if (flash != null && System.currentTimeMillis() < flashUntil) return flash.get();
+        if (flash != null && ScreenClock.millis() < flashUntil) return flash.get();
         int st = tile.status.get();
         return StatusBox.paint(TOOLKIT.translate("state." + GrinderLogic.stateKey(st)), GrinderLogic.statusState(st));
     }
@@ -382,7 +383,7 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
         public void store(int[] radius, int[] offset) {
             pendingRad = radius.clone();
             pendingOff = offset.clone();
-            pendingUntil = System.currentTimeMillis() + PENDING_MS;
+            pendingUntil = ScreenClock.millis() + PENDING_MS;
         }
 
         @Override

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.solar.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import dev.restjack.draconicascension.ui.FlatWindow;
 import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.Texts;
@@ -354,11 +355,11 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
 
         void show(Component c) {
             text = c;
-            until = System.currentTimeMillis() + dev.restjack.draconicascension.ui.StatusBox.FLASH_MS; // #160: the shared timer
+            until = ScreenClock.millis() + dev.restjack.draconicascension.ui.StatusBox.FLASH_MS; // #160: the shared timer
         }
 
         Component get() {
-            return System.currentTimeMillis() < until ? text : null;
+            return ScreenClock.millis() < until ? text : null;
         }
     }
 

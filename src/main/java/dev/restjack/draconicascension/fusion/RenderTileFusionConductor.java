@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.fusion;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import codechicken.lib.colour.Colour;
 import codechicken.lib.math.MathHelper;
 import codechicken.lib.render.CCModel;
@@ -108,7 +109,7 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
     @Override
     public void extractRenderState(TileFusionConductor tile, State state, float partialTicks, Vec3 cameraPosition, ModelFeatureRenderer.CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(tile, state, partialTicks, cameraPosition, breakProgress);
-        float time = ClientEventHandler.elapsedTicks + partialTicks;
+        float time = ScreenClock.ticks(ClientEventHandler.elapsedTicks) + partialTicks;
         float bob = (float) Math.sin(time / 20F) * 0.04F;
         BlockPos pos = tile.getBlockPos();
 

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.catalyst.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import dev.restjack.draconicascension.ui.Feedback;
 import com.brandon3055.brandonscore.api.TimeKeeper;
 import com.brandon3055.brandonscore.client.render.ExtractedModel;
@@ -72,7 +73,7 @@ public class CatalystRenderer implements BlockEntityRenderer<CatalystTile, Catal
                                    ModelFeatureRenderer.CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(tile, state, partialTicks, cameraPosition, breakProgress);
         BlockPos pos = tile.getBlockPos();
-        float time = TimeKeeper.getClientTick() + partialTicks;
+        float time = ScreenClock.ticks(TimeKeeper.getClientTick()) + partialTicks;
         var player = Minecraft.getInstance().player;
         double d = player == null ? 0 : player.distanceToSqr(pos.getCenter());
         float far = dev.restjack.draconicascension.client.CrystalCache.far(d);
