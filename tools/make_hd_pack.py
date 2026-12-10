@@ -30,6 +30,7 @@ SCRIPTS = [
     ("make_fusion_conductor_mockups.py", ["ship"]),
     ("make_chaos_art_mockups.py", ["ship"]),
     ("make_machine_art.py", []),
+    ("make_hd_extras.py", []),  # HD only: simple hand-made 16x textures
 ]
 MOD_TEX = os.path.join(H.MOD_ASSETS, "textures")
 HD_TEX = os.path.join(H.HD_ASSETS, "textures")
