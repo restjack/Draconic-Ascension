@@ -37,6 +37,7 @@ import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.catalyst.CatalystBlock;
 import dev.restjack.draconicascension.catalyst.CatalystLogic;
 import dev.restjack.draconicascension.catalyst.CatalystTile;
+import dev.restjack.draconicascension.catalyst.CatalystTip;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import dev.restjack.draconicascension.ui.UiSounds;
 import net.minecraft.ChatFormatting;
@@ -290,7 +291,7 @@ final class CatalystScreen extends DaScreen {
             } else if (tab == 2) {
                 JsonArray m = CatalystLogic.machines(s);
                 for (int i = 0; i < m.size(); i++) {
-                    if (problemsOnly && m.get(i).getAsJsonObject().get("s").getAsInt() == CatalystLogic.OK) continue;
+                    if (problemsOnly && CatalystLogic.num(m.get(i).getAsJsonObject(), "s") == CatalystLogic.OK) continue;
                     keys.add(i);
                 }
             } else if (tab == 3) {
@@ -454,11 +455,11 @@ final class CatalystScreen extends DaScreen {
 
         /** A rate, OP/t only (#99, #113). */
         private static String flow(long opt) {
-            return (opt < 0 ? "-" : "") + NumberFormat.opt(Math.abs(opt));
+            return CatalystTip.flow(opt);
         }
 
         private static String amount(long op) {
-            return NumberFormat.shortNum(Math.max(0, op));
+            return CatalystTip.amount(op);
         }
 
         /** #211: the details box: the picked crystal's lines, else the network totals (one line each, so nothing wraps into a cut). */
@@ -521,9 +522,9 @@ final class CatalystScreen extends DaScreen {
 
         /** Status line 2 (#211): the counts (the header is the title only); a cut-off network says so instead. */
         private Component countsLine() {
-            if (!CatalystLogic.isLimited(s) && s.has("trunc") && s.get("trunc").getAsBoolean()) return TOOLKIT.translate("sum.trunc", s.get("cap").getAsInt());
-            int crystals = CatalystLogic.isLimited(s) ? s.get("nn").getAsInt() : Math.max(0, CatalystLogic.nodes(s).size() - 1);
-            int machines = CatalystLogic.isLimited(s) ? s.get("nm").getAsInt() : CatalystLogic.machines(s).size();
+            if (!CatalystLogic.isLimited(s) && s.has("trunc") && s.get("trunc").getAsBoolean()) return TOOLKIT.translate("sum.trunc", CatalystLogic.num(s, "cap"));
+            int crystals = CatalystLogic.isLimited(s) ? (int) CatalystLogic.num(s, "nn") : Math.max(0, CatalystLogic.nodes(s).size() - 1);
+            int machines = CatalystLogic.isLimited(s) ? (int) CatalystLogic.num(s, "nm") : CatalystLogic.machines(s).size();
             return TOOLKIT.translate("sum.counts", count("crystals", crystals), count("machines", machines));
         }
 
@@ -534,7 +535,6 @@ final class CatalystScreen extends DaScreen {
 
         private Component nodeLine(int i, int line, boolean panel) {
             JsonObject n = CatalystLogic.node(s, i);
-            String k = CatalystLogic.kind(n);
             switch (line) {
                 case 0: {
                     // #242: in the details box the name takes the box's text colour and the position its grey (were
@@ -544,34 +544,16 @@ final class CatalystScreen extends DaScreen {
                     c.append(panel ? at.withColor(ListColours.dim() & 0xFFFFFF) : at.withStyle(ChatFormatting.GRAY));
                     return panel ? c : c.withStyle(ChatFormatting.WHITE);
                 }
-                case 1: {
-                    if (k.equals(CatalystLogic.UNLOADED)) return TOOLKIT.translate("node.unloaded");
-                    if (k.equals(CatalystLogic.CAT)) return TOOLKIT.translate("node.cat");
-                    MutableComponent c = TOOLKIT.translate("node.charge", (int) Math.round(CatalystLogic.fill(n) * 100),
-                            amount(n.get("e").getAsLong()), amount(n.get("m").getAsLong()));
-                    if (n.has("links")) c.append("  ").append(TOOLKIT.translate("node.links", n.get("links").getAsInt(), n.get("max").getAsInt(), n.get("range").getAsInt()));
-                    return c;
-                }
-                case 2: {
-                    if (k.equals(CatalystLogic.UNLOADED) || k.equals(CatalystLogic.CAT)) return Component.empty();
-                    if (k.equals(CatalystLogic.CORE)) return TOOLKIT.translate("node.core", n.get("tier").getAsInt());
-                    return TOOLKIT.translate("node.flow", flow(CatalystLogic.linkIn(s, i)), flow(CatalystLogic.linkOut(s, i)));
-                }
                 default: {
-                    // line 4: what this kind of crystal does beyond its links (own line so nothing gets cut)
-                    if (k.equals(CatalystLogic.IO) && n.has("ext")) {
-                        long ext = n.get("ext").getAsLong();
-                        String on = n.has("on") ? I18n.get(n.get("on").getAsString()) : "?";
-                        return TOOLKIT.translate(ext >= 0 ? "node.from_block" : "node.to_block", flow(Math.abs(ext)), on);
+                    // #271: lines 1 to 3 come from CatalystTip, which guards every field (a missing one shows "?")
+                    MutableComponent c = Component.empty();
+                    for (CatalystTip.Part part : CatalystTip.line(s, i, line)) {
+                        if (!c.getSiblings().isEmpty()) c.append("  ");
+                        Object[] args = part.args().clone();
+                        for (int a = 0; a < args.length; a++) if (args[a] instanceof CatalystTip.Lang l) args[a] = I18n.get(l.key());
+                        c.append(TOOLKIT.translate(part.key(), args));
                     }
-                    if (k.equals(CatalystLogic.FIELD)) return TOOLKIT.translate("node.field",
-                            n.get("powered").getAsInt(), n.get("found").getAsInt(), n.get("limit").getAsInt(), flow(n.get("per").getAsLong()));
-                    if (k.equals(CatalystLogic.WARD)) return TOOLKIT.translate("node.ward", n.get("chunks").getAsInt(), flow(n.get("draw").getAsLong()));
-                    if (k.equals(CatalystLogic.WIRELESS)) {
-                        long count = CatalystLogic.machines(s).asList().stream().filter(e -> e.getAsJsonObject().get("via").getAsInt() == i).count();
-                        return TOOLKIT.translate("node.wireless", count);
-                    }
-                    return Component.empty();
+                    return c;
                 }
             }
         }
@@ -580,7 +562,7 @@ final class CatalystScreen extends DaScreen {
             String k = CatalystLogic.kind(n);
             if (k.equals(CatalystLogic.UNLOADED)) return I18n.get("screen.draconicascension.crystal_catalyst.kind.unl");
             if (k.equals(CatalystLogic.CORE)) return I18n.get("screen.draconicascension.crystal_catalyst.kind.core");
-            return n.has("name") ? I18n.get(n.get("name").getAsString()) : k;
+            return n.get("name") instanceof com.google.gson.JsonPrimitive p && p.isString() ? I18n.get(p.getAsString()) : k;
         }
 
         /** Short full-size graph label for a node's kind. */
@@ -589,7 +571,7 @@ final class CatalystScreen extends DaScreen {
         }
 
         private static String machineName(JsonObject m) {
-            return m.has("k") ? I18n.get(m.get("k").getAsString()) : I18n.get("screen.draconicascension.crystal_catalyst.kind.unl");
+            return m.get("k") instanceof com.google.gson.JsonPrimitive p && p.isString() ? I18n.get(p.getAsString()) : I18n.get("screen.draconicascension.crystal_catalyst.kind.unl");
         }
 
         private static int fillColour(double f) {
@@ -603,7 +585,7 @@ final class CatalystScreen extends DaScreen {
             if (k.equals(CatalystLogic.CAT)) return GOOD;
             if (k.equals(CatalystLogic.FIELD)) return 0xFF2FD6C8;
             if (k.equals(CatalystLogic.WARD)) return 0xFFFF6FB0;
-            int t = n.has("tier") ? n.get("tier").getAsInt() : 0;
+            int t = (int) CatalystLogic.num(n, "tier");
             return dev.restjack.draconicascension.ui.TierColours.argb(t); // #251: the shared tier palette
         }
 
@@ -808,7 +790,7 @@ final class CatalystScreen extends DaScreen {
                 if (nodes.size() != columns.length) return;
                 double[][] xy = layout();
                 long max = 1;
-                for (JsonElement e : s.getAsJsonArray("l")) max = Math.max(max, Math.abs(e.getAsJsonArray().get(2).getAsLong()));
+                for (JsonElement e : CatalystLogic.links(s)) max = Math.max(max, Math.abs(e.getAsJsonArray().get(2).getAsLong()));
                 double time = (System.currentTimeMillis() % 100000) / 1000.0;
 
                 if (s.has("fl")) for (JsonElement e : s.getAsJsonArray("fl")) {
@@ -816,7 +798,7 @@ final class CatalystScreen extends DaScreen {
                     double[] a = xy[f.get(0).getAsInt()], b = xy[f.get(1).getAsInt()];
                     dashed(render, a[0], a[1], b[0], b[1], TOUCH, 3, 3);
                 }
-                for (JsonElement e : s.getAsJsonArray("l")) {
+                for (JsonElement e : CatalystLogic.links(s)) {
                     JsonArray l = e.getAsJsonArray();
                     int a = l.get(0).getAsInt(), b = l.get(1).getAsInt();
                     long f = l.get(2).getAsLong();
@@ -844,7 +826,7 @@ final class CatalystScreen extends DaScreen {
                     boolean dim = problemsOnly && !problemNodes.contains(i);
                     int size = k.equals(CatalystLogic.CORE) ? 9 : 7;
                     if (isMouseOver() && Math.abs(mouseX - x) <= 6 && Math.abs(mouseY - y) <= 6) hover = i;
-                    int edge = nodeColour(n), fillC = k.equals(CatalystLogic.IO) ? (n.has("out") && n.get("out").getAsBoolean() ? 0xFFFFB347 : 0xFF4FA3FF) : ListColours.bg(); // #242: was a fixed near-black
+                    int edge = nodeColour(n), fillC = k.equals(CatalystLogic.IO) ? (n.get("out") instanceof com.google.gson.JsonPrimitive o && o.isBoolean() && o.getAsBoolean() ? 0xFFFFB347 : 0xFF4FA3FF) : ListColours.bg(); // #242: was a fixed near-black
                     if (dim) {
                         edge = (edge & 0xFFFFFF) | 0x60000000;
                         fillC = (fillC & 0xFFFFFF) | 0x60000000;
@@ -974,7 +956,7 @@ final class CatalystScreen extends DaScreen {
                 if (tab == 1) return key;
                 if (tab == 2) {
                     JsonArray m = CatalystLogic.machines(s);
-                    return key < m.size() ? m.get(key).getAsJsonObject().get("via").getAsInt() : -1;
+                    return key < m.size() ? CatalystLogic.via(m.get(key).getAsJsonObject()) : -1;
                 }
                 return key < alerts.size() ? alerts.get(key).node() : -1;
             }
@@ -1014,13 +996,12 @@ final class CatalystScreen extends DaScreen {
                     JsonArray ms = CatalystLogic.machines(s);
                     if (key >= ms.size()) return List.of();
                     JsonObject m = ms.get(key).getAsJsonObject();
-                    JsonArray p = m.getAsJsonArray("p");
-                    int via = m.get("via").getAsInt();
+                    int via = CatalystLogic.via(m);
                     return List.of(Component.literal(machineName(m)).withStyle(ChatFormatting.AQUA),
-                            TOOLKIT.translate("tip.at", p.get(0).getAsInt() + " " + p.get(1).getAsInt() + " " + p.get(2).getAsInt()).withStyle(ChatFormatting.GRAY),
+                            TOOLKIT.translate("tip.at", CatalystLogic.pos(m)).withStyle(ChatFormatting.GRAY),
                             TOOLKIT.translate("tip.via", via >= 0 && via < CatalystLogic.nodes(s).size() ? name(CatalystLogic.node(s, via)) : "?").withStyle(ChatFormatting.GRAY),
-                            TOOLKIT.translate("tip.machine", flow(m.get("f").getAsLong()), flow(m.get("cap").getAsLong())).withStyle(ChatFormatting.GRAY),
-                            machineStateText(m.get("s").getAsInt()));
+                            TOOLKIT.translate("tip.machine", flow(CatalystLogic.num(m, "f")), flow(CatalystLogic.num(m, "cap"))).withStyle(ChatFormatting.GRAY),
+                            machineStateText((int) CatalystLogic.num(m, "s")));
                 }
                 int n = node();
                 if (n < 0) return List.of();
@@ -1117,17 +1098,17 @@ final class CatalystScreen extends DaScreen {
                 JsonArray ms = CatalystLogic.machines(s);
                 if (key >= ms.size()) return;
                 JsonObject m = ms.get(key).getAsJsonObject();
-                int st = m.get("s").getAsInt();
+                int st = (int) CatalystLogic.num(m, "s");
                 String state = I18n.get("screen.draconicascension.crystal_catalyst.state." + st);
                 // #243: a state word has its state's icon in front (never colour alone, #102); Idle / Unloaded stay grey
                 StatusState mst = CatalystLogic.machineState(st);
                 if (mst != null) state = StatusBox.prefixed(state, mst);
                 double[] c = machineCols(w);
-                int via = m.get("via").getAsInt();
+                int via = CatalystLogic.via(m);
                 boolean hasVia = via >= 0 && via < CatalystLogic.nodes(s).size();
                 if (hasVia) render.rect(x + 3, y + 2, 6, 6, nodeColour(CatalystLogic.node(s, via)));
                 render.drawString(fit(font, machineName(m), (int) (c[0] - 16)), x + 12, y + 1, text(), false);
-                String gets = shortFlow(m.get("f").getAsLong());
+                String gets = shortFlow(CatalystLogic.num(m, "f"));
                 render.drawString(gets, x + c[1] - font.width(gets), y + 1, accent(VALUE), false);
                 render.drawString(fit(font, state, (int) (w - 3 - c[2])), x + c[2], y + 1, mst == null ? dim() : accent(StatusBox.onList(mst)), false);
                 if (hasVia) {

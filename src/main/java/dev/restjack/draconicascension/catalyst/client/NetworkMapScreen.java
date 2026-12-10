@@ -252,7 +252,7 @@ public final class NetworkMapScreen extends DaScreen {
             map = msg;
             JsonObject row = picked();
             if (row != null) {
-                pickDim = row.get("dim").getAsString();
+                pickDim = str(row, "dim");
                 pickPos = pos(row);
                 String key = pickDim + " " + pickPos[0] + " " + pickPos[1] + " " + pickPos[2];
                 if (!key.equals(fittedTo) && row.has("n")) {
@@ -286,9 +286,15 @@ public final class NetworkMapScreen extends DaScreen {
             return row != null && row.has("l") ? row.getAsJsonArray("l") : new JsonArray();
         }
 
+        /** The block position; 0 0 0 when missing or short (#271: a missing field never crashes the screen). */
         private static int[] pos(JsonObject o) {
+            if (!hasPos(o)) return new int[3];
             JsonArray p = o.getAsJsonArray("p");
             return new int[]{p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt()};
+        }
+
+        private static boolean hasPos(JsonObject o) {
+            return o != null && o.get("p") instanceof JsonArray p && p.size() >= 3;
         }
 
         /** Node positions as [x, z] pairs for the frame. */
@@ -297,7 +303,7 @@ public final class NetworkMapScreen extends DaScreen {
             int[][] out = new int[n.size()][];
             for (int i = 0; i < n.size(); i++) {
                 JsonObject o = n.get(i).getAsJsonObject();
-                if (o.has("p")) out[i] = new int[]{pos(o)[0], pos(o)[2]};
+                if (hasPos(o)) out[i] = new int[]{pos(o)[0], pos(o)[2]};
             }
             return out;
         }
@@ -330,7 +336,7 @@ public final class NetworkMapScreen extends DaScreen {
                 JsonArray m = mons();
                 String dim = null;
                 for (int i = 0; i < m.size(); i++) {
-                    String d = m.get(i).getAsJsonObject().get("dim").getAsString();
+                    String d = str(m.get(i).getAsJsonObject(), "dim");
                     if (!d.equals(dim)) keys.add(-(i + 1));
                     dim = d;
                     keys.add(i);
@@ -354,7 +360,7 @@ public final class NetworkMapScreen extends DaScreen {
 
         private void pickMonitor(int i) {
             JsonObject row = mons().get(i).getAsJsonObject();
-            pickDim = row.get("dim").getAsString();
+            pickDim = str(row, "dim");
             pickPos = pos(row);
             map.addProperty("sel", i); // shows at once; the server's answer brings its network
             node = -1;
@@ -396,24 +402,25 @@ public final class NetworkMapScreen extends DaScreen {
             JsonArray n = CatalystLogic.nodes(row);
             if (row.has("al")) for (JsonElement e : row.getAsJsonArray("al")) {
                 JsonObject a = e.getAsJsonObject();
-                JsonArray args = a.getAsJsonArray("a");
+                JsonArray args = a.get("a") instanceof JsonArray x ? x : new JsonArray();
                 Object[] parts = new Object[args.size()];
                 for (int i = 0; i < parts.length; i++) {
                     String s = args.get(i).getAsString();
                     parts[i] = s.contains(".") && I18n.exists(s) ? I18n.get(s) : s;
                 }
-                int i = a.get("i").getAsInt();
-                out.add(new Warn(a.get("s").getAsInt(), i, Component.translatable(CAT + "alert." + a.get("k").getAsString(), parts), whereNode(n, i)));
+                int i = CatalystLogic.has(a, "i") ? (int) num(a, "i") : -1;
+                out.add(new Warn((int) num(a, "s"), i, Component.translatable(CAT + "alert." + str(a, "k"), parts), whereNode(n, i)));
             }
             JsonArray l = links();
             if (row.has("lw")) for (JsonElement e : row.getAsJsonArray("lw")) {
                 JsonObject w = e.getAsJsonObject();
-                String k = w.get("k").getAsString();
+                String k = str(w, "k");
                 if (k.equals(NetworkMap.LINK_UNLOADED)) continue; // the Monitor's own "chunk not loaded" alert says it
-                int li = w.get("i").getAsInt();
+                int li = CatalystLogic.has(w, "i") ? (int) num(w, "i") : -1;
                 if (li < 0 || li >= l.size()) continue;
                 int a = l.get(li).getAsJsonArray().get(0).getAsInt(), b = l.get(li).getAsJsonArray().get(1).getAsInt();
-                MutableComponent words = TOOLKIT.translate("link." + k, name(n.get(a).getAsJsonObject()), name(n.get(b).getAsJsonObject()), w.get("len").getAsInt());
+                if (a < 0 || a >= n.size() || b < 0 || b >= n.size()) continue;
+                MutableComponent words = TOOLKIT.translate("link." + k, name(n.get(a).getAsJsonObject()), name(n.get(b).getAsJsonObject()), num(w, "len"));
                 out.add(new Warn(CatalystLogic.WARN, a, words, whereNode(n, a)));
             }
             out.sort((x, y) -> Integer.compare(y.severity(), x.severity()));
@@ -433,7 +440,7 @@ public final class NetworkMapScreen extends DaScreen {
             if (row == null || !row.has("lw")) return null;
             for (JsonElement e : row.getAsJsonArray("lw")) {
                 JsonObject w = e.getAsJsonObject();
-                if (w.get("i").getAsInt() == li) return w.get("k").getAsString();
+                if (CatalystLogic.has(w, "i") && num(w, "i") == li) return str(w, "k");
             }
             return null;
         }
@@ -505,7 +512,7 @@ public final class NetworkMapScreen extends DaScreen {
             if (k.equals(CatalystLogic.UNLOADED)) return I18n.get(CAT + "kind.unl");
             if (k.equals(CatalystLogic.CORE)) return I18n.get(CAT + "kind.core");
             if (k.equals(CatalystLogic.CAT)) return I18n.get("block.draconicascension.crystal_catalyst");
-            if (n.has("name")) return I18n.get(n.get("name").getAsString());
+            if (!str(n, "name").isEmpty()) return I18n.get(str(n, "name"));
             return I18n.get(CAT + "tag." + k);
         }
 
@@ -513,8 +520,13 @@ public final class NetworkMapScreen extends DaScreen {
             return (opt < 0 ? "-" : "") + NumberFormat.opt(Math.abs(opt));
         }
 
+        /** A text field, or "" when missing (#271). */
+        private static String str(JsonObject o, String k) {
+            return o != null && o.get(k) instanceof com.google.gson.JsonPrimitive p && p.isString() ? p.getAsString() : "";
+        }
+
         private static long num(JsonObject o, String k) {
-            return o != null && o.has(k) ? o.get(k).getAsLong() : 0;
+            return CatalystLogic.num(o, k);
         }
 
         private StatusState state(JsonObject row) {
@@ -573,7 +585,7 @@ public final class NetworkMapScreen extends DaScreen {
             if (node >= 0 && node < n.size()) {
                 JsonObject o = n.get(node).getAsJsonObject();
                 String kind = CatalystLogic.kind(o);
-                String tier = o.has("tier") && !kind.equals(CatalystLogic.CAT) && !kind.equals(CatalystLogic.CORE) ? tierName(o.get("tier").getAsInt()) : "";
+                String tier = o.has("tier") && !kind.equals(CatalystLogic.CAT) && !kind.equals(CatalystLogic.CORE) ? tierName((int) num(o, "tier")) : "";
                 // #246: the tier once ("Draconic Energy Relay Crystal", not "... · Draconic")
                 rows.add(StatRows.row(TOOLKIT.translate("card.crystal"), Component.literal(NetworkMapText.withTier(name(o), tier))));
                 if (o.has("m") && num(o, "m") > 0) rows.add(StatRows.row(TOOLKIT.translate("card.charge"), Component.literal(
@@ -581,7 +593,7 @@ public final class NetworkMapScreen extends DaScreen {
                 else rows.add(StatRows.row(TOOLKIT.translate("card.where"), Component.literal(CatalystLogic.pos(o))));
                 rows.add(StatRows.row(TOOLKIT.translate("card.flow"), Component.literal(flow(CatalystLogic.linkIn(row, node)) + " / " + flow(CatalystLogic.linkOut(row, node))),
                         ListColours.on(VALUE)));
-                rows.add(StatRows.row(TOOLKIT.translate("card.range"), o.has("rng") ? TOOLKIT.translate("card.blocks", o.get("rng").getAsInt()) : Component.literal("-")));
+                rows.add(StatRows.row(TOOLKIT.translate("card.range"), o.has("rng") ? TOOLKIT.translate("card.blocks", num(o, "rng")) : Component.literal("-")));
                 return rows;
             }
             rows.add(StatRows.row(TOOLKIT.translate("card.monitor"), Component.literal(where(row))));
@@ -627,7 +639,7 @@ public final class NetworkMapScreen extends DaScreen {
 
         private String locateDim() {
             JsonObject row = picked();
-            return row == null ? "" : row.get("dim").getAsString();
+            return row == null ? "" : str(row, "dim");
         }
 
         /** The picked crystal, else the Monitor itself; null for nothing picked or an unloaded node. */
@@ -673,7 +685,7 @@ public final class NetworkMapScreen extends DaScreen {
             if (k.equals(CatalystLogic.CAT)) return GOOD;
             if (k.equals(CatalystLogic.FIELD)) return 0xFF2FD6C8;
             if (k.equals(CatalystLogic.WARD)) return WARD;
-            int t = n.has("tier") ? n.get("tier").getAsInt() : 0;
+            int t = (int) num(n, "tier");
             return dev.restjack.draconicascension.ui.TierColours.argb(t); // #251: the shared tier palette
         }
 
@@ -800,7 +812,7 @@ public final class NetworkMapScreen extends DaScreen {
                     // #242: a crystal is hollow in the map's own fill (was a fixed near-black, black squares on the light map)
                     r.borderRect(x - size / 2.0, y - size / 2.0, size, size, 1.5, k.equals(CatalystLogic.CAT) ? edge : ListColours.bg(), edge);
                     if (n.has("f")) {
-                        double f = n.get("f").getAsInt() / 1000.0;
+                        double f = num(n, "f") / 1000.0;
                         r.rect(x - 6, y + size / 2.0 + 1.5, 12, 1.5, 0xFF333333);
                         r.rect(x - 6, y + size / 2.0 + 1.5, 12 * f, 1.5, fillColour(f));
                     }
@@ -826,7 +838,7 @@ public final class NetworkMapScreen extends DaScreen {
                 List<Component> t = new ArrayList<>();
                 t.add(Component.literal(name(n)).withStyle(ChatFormatting.AQUA));
                 t.add(TOOLKIT.translate("tip.at", CatalystLogic.pos(n)).withStyle(ChatFormatting.GRAY));
-                if (n.has("f")) t.add(TOOLKIT.translate("tip.charge", NumberFormat.percent(n.get("f").getAsInt() / 10.0)).withStyle(ChatFormatting.GRAY));
+                if (n.has("f")) t.add(TOOLKIT.translate("tip.charge", NumberFormat.percent(num(n, "f") / 10.0)).withStyle(ChatFormatting.GRAY));
                 t.add(TOOLKIT.translate("tip.flow", flow(CatalystLogic.linkIn(row, hover)), flow(CatalystLogic.linkOut(row, hover))).withStyle(ChatFormatting.GRAY));
                 for (Warn w : warnings()) if (w.node() == hover) t.add(warnText(w));
                 return t;
@@ -903,7 +915,7 @@ public final class NetworkMapScreen extends DaScreen {
             private List<Component> tip() {
                 JsonObject row = row();
                 if (row == null) return List.of();
-                String dim = row.get("dim").getAsString();
+                String dim = str(row, "dim");
                 if (key < 0) {
                     int n = map.has("dims") && map.getAsJsonObject("dims").has(dim) ? map.getAsJsonObject("dims").get(dim).getAsInt() : 0;
                     return List.of(Component.literal(dimName(dim)), TOOLKIT.translate("row.dim", n).withStyle(ChatFormatting.GRAY));
@@ -940,7 +952,7 @@ public final class NetworkMapScreen extends DaScreen {
                 Font font = r.font();
                 double x = xMin(), y = yMin(), w = xSize();
                 if (key < 0) {
-                    r.drawString(Texts.trim(font, dimName(row.get("dim").getAsString()), (int) w - 6), x + 3, y + 2, ListColours.dim(), false);
+                    r.drawString(Texts.trim(font, dimName(str(row, "dim")), (int) w - 6), x + 3, y + 2, ListColours.dim(), false);
                     r.rect(x + 2, y + HEAD_ROW - 1, w - 4, 1, 0x40000000 | (ListColours.edge() & 0xFFFFFF));
                     return;
                 }

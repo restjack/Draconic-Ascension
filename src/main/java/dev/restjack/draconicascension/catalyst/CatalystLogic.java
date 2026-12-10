@@ -3,6 +3,7 @@ package dev.restjack.draconicascension.catalyst;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.RedstoneOutput;
 import dev.restjack.draconicascension.ui.StatusState;
@@ -75,12 +76,29 @@ public final class CatalystLogic {
         return nodes(s).get(i).getAsJsonObject();
     }
 
+    /** The node's kind; {@link #OTHER} when the field is missing (#271: a missing field never crashes a reader). */
     public static String kind(JsonObject node) {
-        return node.get("k").getAsString();
+        return node.get("k") instanceof JsonPrimitive p && p.isString() ? p.getAsString() : OTHER;
     }
 
-    private static long num(JsonObject o, String key) {
-        return o.has(key) ? o.get(key).getAsLong() : 0;
+    /** A number field, or 0 when it is missing or not a number (#271). */
+    public static long num(JsonObject o, String key) {
+        return has(o, key) ? o.get(key).getAsLong() : 0;
+    }
+
+    /** True when the field is there and is a number (#271). */
+    public static boolean has(JsonObject o, String key) {
+        return o != null && o.get(key) instanceof JsonPrimitive p && p.isNumber();
+    }
+
+    /** The node a machine row hangs on ({@code via}), -1 when missing (#271). */
+    public static int via(JsonObject machine) {
+        return has(machine, "via") ? (int) num(machine, "via") : -1;
+    }
+
+    /** The link list ({@code l}), empty when missing. */
+    public static JsonArray links(JsonObject s) {
+        return s.get("l") instanceof JsonArray a ? a : new JsonArray();
     }
 
     /** True for nodes that hold a buffer worth counting (crystals and the core, not the Catalyst or unloaded ones). */
@@ -126,7 +144,7 @@ public final class CatalystLogic {
     /** OP/t flowing out of node i (positive) over its crystal links, minus what flows in. */
     public static long linkNet(JsonObject s, int i) {
         long net = 0;
-        for (JsonElement e : s.getAsJsonArray("l")) {
+        for (JsonElement e : links(s)) {
             JsonArray l = e.getAsJsonArray();
             if (l.get(0).getAsInt() == i) net += l.get(2).getAsLong();
             else if (l.get(1).getAsInt() == i) net -= l.get(2).getAsLong();
@@ -137,7 +155,7 @@ public final class CatalystLogic {
     /** OP/t flowing into node i over its crystal links (only the incoming side). */
     public static long linkIn(JsonObject s, int i) {
         long in = 0;
-        for (JsonElement e : s.getAsJsonArray("l")) {
+        for (JsonElement e : links(s)) {
             JsonArray l = e.getAsJsonArray();
             long f = l.get(2).getAsLong();
             if (l.get(1).getAsInt() == i && f > 0) in += f;
@@ -149,7 +167,7 @@ public final class CatalystLogic {
     /** OP/t flowing out of node i over its crystal links (only the outgoing side). */
     public static long linkOut(JsonObject s, int i) {
         long out = 0;
-        for (JsonElement e : s.getAsJsonArray("l")) {
+        for (JsonElement e : links(s)) {
             JsonArray l = e.getAsJsonArray();
             long f = l.get(2).getAsLong();
             if (l.get(0).getAsInt() == i && f > 0) out += f;
@@ -180,10 +198,10 @@ public final class CatalystLogic {
         int[] capped = new int[nodes.size()], listed = new int[nodes.size()];
         for (JsonElement e : machines(s)) {
             JsonObject m = e.getAsJsonObject();
-            int via = m.get("via").getAsInt();
+            int via = via(m);
             if (via < 0 || via >= nodes.size()) continue;
             listed[via]++;
-            if (m.get("s").getAsInt() == CAPPED) capped[via]++;
+            if (has(m, "s") && num(m, "s") == CAPPED) capped[via]++;
         }
         for (int i = 0; i < nodes.size(); i++) {
             JsonObject n = nodes.get(i).getAsJsonObject();
@@ -222,14 +240,14 @@ public final class CatalystLogic {
         String k = kind(n);
         if (k.equals(WARD)) return true;
         if (k.equals(FIELD) || k.equals(WIRELESS)) {
-            for (JsonElement e : machines(s)) if (e.getAsJsonObject().get("via").getAsInt() == i) return true;
+            for (JsonElement e : machines(s)) if (via(e.getAsJsonObject()) == i) return true;
             return false;
         }
         return linkOut(s, i) > 0 || k.equals(RELAY);
     }
 
     public static String pos(JsonObject node) {
-        JsonArray p = node.getAsJsonArray("p");
+        if (!(node.get("p") instanceof JsonArray p) || p.size() < 3) return "?";
         return p.get(0).getAsInt() + " " + p.get(1).getAsInt() + " " + p.get(2).getAsInt();
     }
 
@@ -309,7 +327,7 @@ public final class CatalystLogic {
         int n = nodes.size();
         List<List<Integer>> adj = new ArrayList<>();
         for (int i = 0; i < n; i++) adj.add(new ArrayList<>());
-        for (JsonElement e : s.getAsJsonArray("l")) {
+        for (JsonElement e : links(s)) {
             JsonArray l = e.getAsJsonArray();
             int a = l.get(0).getAsInt(), b = l.get(1).getAsInt();
             adj.get(a).add(b);

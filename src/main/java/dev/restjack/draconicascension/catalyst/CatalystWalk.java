@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.catalyst;
 
+import com.brandon3055.draconicevolution.api.energy.ICrystalLink;
 import com.brandon3055.draconicevolution.blocks.energynet.EnergyCrystal;
 import com.brandon3055.draconicevolution.blocks.energynet.tileentity.TileCrystalBase;
 import com.brandon3055.draconicevolution.blocks.energynet.tileentity.TileCrystalDirectIO;
@@ -159,8 +160,10 @@ final class CatalystWalk {
         };
         else kind = OTHER;
         n.addProperty("k", kind);
-        if (be instanceof TileCrystalBase c) {
-            n.addProperty("tier", c.getTier());
+        if (be instanceof TileCrystalBase c) n.addProperty("tier", c.getTier());
+        // #271: DA blocks that take crystal links but are no crystal (Charger, Magnet, Pedestal, Mob Grinder through
+        // CrystalPort) come in as "other"; they have a buffer and links too, so they send the same numbers
+        if (be instanceof ICrystalLink c) {
             n.addProperty("e", c.getEnergyStored());
             n.addProperty("m", c.getMaxEnergyStored());
             n.addProperty("links", c.getLinks().size());
