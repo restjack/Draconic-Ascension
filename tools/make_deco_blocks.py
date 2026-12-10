@@ -523,6 +523,14 @@ def mode_states(keys, lit, off, signal):
     return out
 
 
+def mode_item(id_, default, lit, off):
+    """#222: the item shows the look it places with no signal: its own mode (block_state component), else `default`."""
+    look = {m: {"type": "minecraft:model", "model": off if m == "with_signal" else lit} for m in MODES}
+    write_json(os.path.join(A, "items", id_ + ".json"), {"model": {
+        "type": "minecraft:select", "property": "minecraft:block_state", "block_state_property": "mode",
+        "cases": [{"when": m, "model": look[m]} for m in MODES], "fallback": look[default]}})
+
+
 def mode_loot(id_, default):
     """#129: the dropped item keeps a redstone mode that is not the block's default (so plain ones still stack)."""
     path = os.path.join(D, MOD, "loot_table", "blocks", id_ + ".json")
@@ -576,7 +584,7 @@ def lamp(t):
     unlit = model(i, {"all": off}, parent="minecraft:block/cube_all")
     states = {"variants": mode_states("", {"model": lit}, {"model": unlit}, "lit")}  # LIT still means "gets a signal"
     blockstate(i, states)
-    item(i, unlit)  # placed with no signal it is off
+    mode_item(i, "with_signal", lit, unlit)  # placed with no signal it is off, unless the item keeps another mode
     loot(i)
     mode_loot(i, "with_signal")
     tag("block", "mineable/pickaxe", i)
@@ -584,7 +592,8 @@ def lamp(t):
     # the old inverted lamp (#129): a hidden block of the same class, Without signal; its item keeps the lit look
     v = ids(t)["inv_lamp"]
     blockstate(v, states)
-    hidden(v, lit)
+    hidden(v, None)
+    mode_item(v, "without_signal", lit, unlit)
 
 
 def lantern(t):
