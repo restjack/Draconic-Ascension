@@ -26,7 +26,8 @@ public final class VoidShareGameTests {
         return List.of(
                 new DAGameTests.Test("rift_voids_share_a_relay", DAGameTests.AIR_5x4x5, 100, VoidShareGameTests::fourUnlimited),
                 new DAGameTests.Test("rift_voids_share_with_capped_and_crystal", DAGameTests.AIR_5x4x5, 200, VoidShareGameTests::mixed),
-                new DAGameTests.Test("rift_channel_voids_take_turns", DAGameTests.AIR_5x4x5, 200, VoidShareGameTests::channelTurns));
+                new DAGameTests.Test("rift_channel_voids_take_turns", DAGameTests.AIR_5x4x5, 200, VoidShareGameTests::channelTurns),
+                new DAGameTests.Test("rift_lowest_first_voids_share", DAGameTests.AIR_5x4x5, 300, VoidShareGameTests::lowestFirst));
     }
 
     private static final BlockPos RELAY = new BlockPos(2, 1, 2);
@@ -159,6 +160,49 @@ public final class VoidShareGameTests {
             long min = Arrays.stream(got).min().orElse(0), max = Arrays.stream(got).max().orElse(0);
             h.assertTrue(min > 0, "every void on the channel eats: " + Arrays.toString(got));
             h.assertTrue(max - min <= tick, "they take turns, none more than a tick ahead: " + Arrays.toString(got));
+            RiftEngine.INSTANCE.delete(ch, "gametest");
+        });
+    }
+
+    /**
+     * #306: Lowest % first with 2 Unlimited voids and 2 Drake output crystals on one channel, fed by a Creative Rift
+     * Crystal. A void's fill was about 0 (its buffer is 2.3E), so the voids went first every tick and took the whole
+     * creative rate: the Drake outputs never filled. Now a void takes a share-sized bite first and counts as full: the
+     * Drake outputs fill, and both voids still eat.
+     */
+    static void lowestFirst(GameTestHelper h) {
+        FakePlayer p = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "da-test-void-lowest"));
+        String[] why = new String[1];
+        RiftChannel ch = RiftEngine.INSTANCE.create(p, "da-test-void-lowest", false, why);
+        if (ch == null) {
+            h.fail("could not make a channel: " + why[0]);
+            return;
+        }
+        ch.balance = RiftLogic.BAL_LOWEST;
+        h.setBlock(RELAY, RiftContent.CRYSTALS.get(RiftLogic.CREATIVE).get());
+        RiftCrystalTile source = h.getBlockEntity(RELAY, RiftCrystalTile.class);
+        source.riftClaim(p);
+        source.setChannel(ch.id, p);
+        List<RiftCrystalTile> voids = new ArrayList<>(), outs = new ArrayList<>();
+        for (int i = 0; i < CORNERS.length; i++) {
+            RiftCrystalTile c;
+            if (i % 2 == 0) {
+                c = voidAt(h, CORNERS[i], 0);
+                voids.add(c);
+            } else {
+                h.setBlock(CORNERS[i], RiftContent.CRYSTALS.get(RiftLogic.DRAKE).get());
+                c = h.getBlockEntity(CORNERS[i], RiftCrystalTile.class);
+                c.setMode(RiftLogic.MODE_OUT);
+                outs.add(c);
+            }
+            c.riftClaim(p);
+            c.setChannel(ch.id, p);
+        }
+        h.succeedWhen(() -> {
+            double[] fill = outs.stream().mapToDouble(RiftCrystalTile::fill).toArray();
+            long[] got = voids.stream().mapToLong(VoidShareGameTests::ate).toArray();
+            h.assertTrue(Arrays.stream(fill).allMatch(f -> f >= 0.999), "the Drake outputs fill: " + Arrays.toString(fill));
+            h.assertTrue(Arrays.stream(got).allMatch(x -> x > 0), "both voids eat: " + Arrays.toString(got));
             RiftEngine.INSTANCE.delete(ch, "gametest");
         });
     }

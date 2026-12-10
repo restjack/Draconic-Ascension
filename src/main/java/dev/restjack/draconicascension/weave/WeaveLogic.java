@@ -135,7 +135,8 @@ public final class WeaveLogic {
 
     /**
      * The order an In card tries its ends: highest priority first, nearest first within a priority; with round-robin
-     * each priority's ends start one further along every move ({@code turn}), so they share.
+     * each priority's ends start one further along every move ({@code turn}), so they take turns. #305: without
+     * round-robin, {@link #spread} shares a move within each priority first and uses this order for the rest.
      */
     public static <T> java.util.List<T> order(java.util.List<T> ends, java.util.function.ToIntFunction<T> priority,
                                               java.util.function.ToDoubleFunction<T> distSq, boolean roundRobin, int turn) {
@@ -153,6 +154,60 @@ public final class WeaveLogic {
             i = j;
         }
         return out;
+    }
+
+    /** #305: one end's part of a move: gives up to {@code limit}, returns what went. */
+    @FunctionalInterface
+    public interface Give<T> {
+        long give(T end, long limit);
+    }
+
+    /** #305: rounds of equal shares within one priority before the rest goes nearest first (as RiftLogic's Fill evenly). */
+    public static final int SHARE_ROUNDS = 4;
+
+    /**
+     * #305: hands one move's {@code budget} to the ends in {@code order} (from {@link #order}); returns what went. Highest
+     * priority first, as before. Within one priority each end first gets an equal share, a few rounds (an end that takes
+     * less than its share is done for this move), then the rest goes nearest first. Before, the nearest end was offered
+     * the whole move, so one that never fills (an Unlimited void) took it all every move. With round-robin, each end in
+     * turn is offered the rest, as before. Never gives more than {@code budget} in all.
+     */
+    public static <T> long spread(java.util.List<T> order, java.util.function.ToIntFunction<T> priority, long budget, boolean roundRobin, Give<T> give) {
+        long moved = 0;
+        if (roundRobin) {
+            for (T e : order) {
+                if (moved >= budget) break;
+                moved += Math.max(0, give.give(e, budget - moved));
+            }
+            return moved;
+        }
+        int i = 0;
+        while (i < order.size() && moved < budget) {
+            int j = i, p = priority.applyAsInt(order.get(i));
+            while (j < order.size() && priority.applyAsInt(order.get(j)) == p) j++;
+            java.util.List<T> open = new java.util.ArrayList<>(order.subList(i, j));
+            for (int round = 0; round < SHARE_ROUNDS && open.size() > 1 && moved < budget; round++) {
+                long share = Math.max(1, (budget - moved) / open.size());
+                java.util.List<T> still = new java.util.ArrayList<>(open.size());
+                for (T e : open) {
+                    if (moved >= budget) {
+                        still.add(e);
+                        continue;
+                    }
+                    long offer = Math.min(share, budget - moved), n = Math.max(0, give.give(e, offer));
+                    moved += n;
+                    if (n >= offer) still.add(e);
+                }
+                open = still;
+            }
+            // what is left: nearest first, among the ends that took every share
+            for (T e : open) {
+                if (moved >= budget) break;
+                moved += Math.max(0, give.give(e, budget - moved));
+            }
+            i = j;
+        }
+        return moved;
     }
 
     /** How much a Stock end still takes: up to {@code stock} of what its filter lets in, counting what it holds. */

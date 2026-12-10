@@ -116,6 +116,32 @@ class RiftLogicTest {
         assertConserved(src, low, 0);
     }
 
+    /** #306: under Lowest % first a void (fill about 0) takes a share, then counts as full: normal outputs fill too. */
+    @Test
+    void lowestFirstVoidsTakeAShare() {
+        End c = at("o", 0, CREATIVE);
+        List<Source> src = List.of(new Source(1, c, 1_000_000));
+        long unlimited = 1_000_000_000_000L;
+        List<Sink> snk = List.of(new Sink(2, c, unlimited, 0, false, 0, true), new Sink(3, c, unlimited, 0, false, 0, true),
+                new Sink(4, c, 100_000, 0, false, 0.5), new Sink(5, c, 100_000, 0, false, 0.2));
+        Plan p = plan(src, snk, BAL_LOWEST, 0, List.of(), F);
+        long[] r = p.received();
+        assertEquals(100_000, r[2], "a normal output fills");
+        assertEquals(100_000, r[3], "the other normal output fills");
+        assertTrue(r[0] >= 250_000 && r[1] >= 250_000, "both voids eat at least their share: " + r[0] + " / " + r[1]);
+        assertEquals(1_000_000, r[0] + r[1] + r[2] + r[3] + p.fees(), "the whole supply is used, once");
+        assertConserved(src, p, 0);
+        // short supply: each void stops at its share, the emptiest normal output gets the rest
+        src = List.of(new Source(1, c, 1_000));
+        snk = List.of(new Sink(2, c, unlimited, 0, false, 0, true), new Sink(3, c, unlimited, 0, false, 0, true),
+                new Sink(4, c, 1_000, 0, false, 0.5), new Sink(5, c, 1_000, 0, false, 0.2));
+        p = plan(src, snk, BAL_LOWEST, 0, List.of(), F);
+        r = p.received();
+        assertTrue(r[0] <= 250 && r[1] <= 250, "voids stop at a share: " + r[0] + " / " + r[1]);
+        assertTrue(r[3] >= 500, "the emptiest normal output gets the rest: " + r[3]);
+        assertConserved(src, p, 0);
+    }
+
     @Test
     void roundRobinRotates() {
         List<Source> src = List.of(new Source(1, at("o", 0, DRACONIC), 110));
