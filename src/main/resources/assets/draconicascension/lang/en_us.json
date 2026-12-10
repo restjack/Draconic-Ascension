@@ -2709,7 +2709,7 @@
   "screen.draconicascension.sensor.filter.scroll.info": "Scrolls the filter list.",
   "screen.draconicascension.sensor.filter.row.p": "Player entry",
   "screen.draconicascension.sensor.filter.row.e": "Mob entry",
-  "screen.draconicascension.sensor.filter.row.i": "Dropped item entry",
+  "screen.draconicascension.sensor.filter.row.i": "Dropped item",
   "screen.draconicascension.sensor.filter.remove_x": "remove it (on the x)",
   "screen.draconicascension.sensor.seen": "Seen (last 5)",
   "screen.draconicascension.sensor.seen.info": "The last names a scan with a signal found, newest first. Kept until the server restarts.",

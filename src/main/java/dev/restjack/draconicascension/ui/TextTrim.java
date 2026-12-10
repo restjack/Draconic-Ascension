@@ -25,6 +25,15 @@ public final class TextTrim {
         return t;
     }
 
+    /**
+     * #280: {@code head} trimmed so that it and {@code tail} after it fit in {@code width} pixels together: the tail
+     * (a time, a count) stays whole and the head (a name) takes the "...". A tail wider than {@code width} alone leaves
+     * "..." for the head. ("Rotten Flesh  4 s ago" read "Rotten Flesh  4 s a...".)
+     */
+    public static String trimHead(ToIntFunction<String> widthOf, String head, String tail, int width) {
+        return trim(widthOf, head, width - (tail == null ? 0 : widthOf.applyAsInt(tail)));
+    }
+
     /** True when the text is wider than {@code width} pixels, so {@link #trim} cuts it. */
     public static boolean trimmed(ToIntFunction<String> widthOf, String text, int width) {
         return text != null && widthOf.applyAsInt(text) > width;

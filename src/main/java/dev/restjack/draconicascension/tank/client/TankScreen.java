@@ -87,6 +87,8 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
     /** #210: the line under the open page tab (the tank's blue). */
     private static final int TAB_LINE = 0xFF3A8FB7;
     private static final int W = 280, H = 236, PAGE_X = 5, PAGE_Y = 30, PAGE_W = W - 52, PAGE_H = 96, ROW = 18;
+    /** #280: the fluid list sits this far inside the page box; the slot columns start level with its first row. */
+    static final int LIST_INSET = 2, SLOT_Y = PAGE_Y + LIST_INSET;
     private static final String[] PAGES = {"fluids", "channel", "filter"};
     private static final String[] SCOPES = {"public", "team", "personal"};
     private static final String[] MODES = {"normal", "drain", "cauldron"};
@@ -267,24 +269,25 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
         buildFilter(pageBox(root, 2));
 
         // Slots: bucket In and Out (#259: a faint bucket while empty); the upgrade slot (the shared Upgrade art) and the card
-        // slots in the column beside them, its top in line with the page box. A slot the tier lacks is drawn locked.
+        // slots in the column beside them. A slot the tier lacks is drawn locked. #280: both columns start at SLOT_Y, in line
+        // with the first fluid row (they sat 2 px above it, at the page box's top), and keep the rows' 18 px step.
         int sx = W - 44;
         FlatSlots flatSlots = FlatSlots.under(root);
-        at(new GhostBucket(root, TankTile.SLOT_IN), root, sx, PAGE_Y, 18, 18);
-        at(new GhostBucket(root, TankTile.SLOT_OUT), root, sx, PAGE_Y + 26, 18, 18);
+        at(new GhostBucket(root, TankTile.SLOT_IN), root, sx, SLOT_Y, 18, 18);
+        at(new GhostBucket(root, TankTile.SLOT_OUT), root, sx, SLOT_Y + 26, 18, 18);
         GuiSlots in = flatSlots.add(GuiSlots.singleSlot(root, screenAccess, menu.bucketIn));
         in.setTooltip(() -> List.of(tr("slot.in"), tr("slot.in.info").withStyle(ChatFormatting.GRAY)));
-        Constraints.placeInside(in, root, Constraints.LayoutPos.TOP_LEFT, sx, PAGE_Y);
+        Constraints.placeInside(in, root, Constraints.LayoutPos.TOP_LEFT, sx, SLOT_Y);
         GuiSlots out = flatSlots.add(GuiSlots.singleSlot(root, screenAccess, menu.bucketOut));
         out.setTooltip(() -> List.of(tr("slot.out"), tr("slot.out.info").withStyle(ChatFormatting.GRAY)));
-        Constraints.placeInside(out, root, Constraints.LayoutPos.TOP_LEFT, sx, PAGE_Y + 26);
+        Constraints.placeInside(out, root, Constraints.LayoutPos.TOP_LEFT, sx, SLOT_Y + 26);
         for (int k = 0; k < 1 + TankLogic.CARD_SLOTS; k++) {
             int slot = TankTile.SLOT_UPGRADE + k;
             GuiSlots g = flatSlots.add(GuiSlots.singleSlot(root, screenAccess, menu.extra, k));
             if (k == 0) g.setEmptyIcon(FieldCrystalClient.TEX.get(SlotRole.UPGRADE.icon()));
             g.setEnabled(() -> tile.slotUsable(slot)).setTooltip(() -> slotTip(slot));
-            Constraints.placeInside(g, root, Constraints.LayoutPos.TOP_LEFT, sx + 20, PAGE_Y + k * 18);
-            at(new LockedSlot(root), root, sx + 20, PAGE_Y + k * 18, 18, 18).setEnabled(() -> !tile.slotUsable(slot)).setTooltip(() -> slotTip(slot));
+            Constraints.placeInside(g, root, Constraints.LayoutPos.TOP_LEFT, sx + 20, SLOT_Y + k * ROW);
+            at(new LockedSlot(root), root, sx + 20, SLOT_Y + k * ROW, 18, 18).setEnabled(() -> !tile.slotUsable(slot)).setTooltip(() -> slotTip(slot));
         }
 
         var playInv = GuiSlots.player(root, screenAccess, menu.main, menu.hotBar);
@@ -360,7 +363,7 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
     // ------------------------------------------------------------------ Fluids page
 
     private void buildFluids(GuiElement<?> box) {
-        FluidList list = at(new FluidList(box), box, 2, 2, PAGE_W - 4, PAGE_H - 4);
+        FluidList list = at(new FluidList(box), box, LIST_INSET, LIST_INSET, PAGE_W - 2 * LIST_INSET, PAGE_H - 2 * LIST_INSET);
         // #259: the shared 2 px flat scroll bar at the list's right edge (was a 1 px line drawn by hand)
         FlatButton.Bar bar = FlatButton.scrollBar(box, Axis.Y);
         at(bar.container(), box, PAGE_W - 6, 2, 4, PAGE_H - 4);
@@ -972,8 +975,9 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
     private Component statusRow() {
         if (flash != null && System.currentTimeMillis() < flashUntil) return flash.get();
         MutableComponent row = StatusBox.paint(Component.literal(StatusBox.prefixed(tr("status." + statusKey()).getString(), statusState())), statusState());
-        if (linked()) row.append(Component.literal("  \u00b7  " + (v().has("name") ? v().get("name").getAsString() : "") + "  "
-                + tr("tanks", num("members", 1)).getString()).withColor(ListColours.dim() & 0xFFFFFF));
+        // #280: the channel words in the box's text colour (the list grey did not read on the green tint)
+        if (linked()) row.append(StatusBox.detail(Component.literal("  \u00b7  " + (v().has("name") ? v().get("name").getAsString() : "") + "  "
+                + tr("tanks", num("members", 1)).getString())));
         return row;
     }
 

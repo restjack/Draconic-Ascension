@@ -55,6 +55,32 @@ class TextTrimTest {
     }
 
     @Test
+    void trimHeadKeepsTheTailWhole() {
+        // #280: the Sensor's Seen row, "Rotten Flesh  4 s ago" in 108 px: the name takes the "...", the time stays whole
+        String tail = "  4 s ago";
+        for (var font : List.<ToIntFunction<String>>of(FontWidths::pixel, FontWidths::smooth)) {
+            for (int w = font.applyAsInt(tail + TextTrim.ELLIPSIS); w <= 140; w++) {
+                String head = TextTrim.trimHead(font, "Rotten Flesh", tail, w);
+                assertTrue(font.applyAsInt(head + tail) <= w, w + ": " + head + tail);
+            }
+        }
+        assertEquals("Zombie", TextTrim.trimHead(FONT, "Zombie", "  2 s ago", 108), "a name that fits is left alone");
+        assertEquals("...", TextTrim.trimHead(FONT, "Zombie", "  2 s ago", 20), "a tail too wide alone leaves the cut mark");
+        assertEquals("Zombie", TextTrim.trimHead(FONT, "Zombie", null, 108));
+    }
+
+    @Test
+    void sensorFilterKindWordsFitTheirRow() {
+        // #280: the filter row's second line has 87 px (list box 105, row 103, less 16 for the cross); "Dropped item entry" was cut
+        Path lang = Path.of("src/main/resources/assets/draconicascension/lang/en_us.json");
+        var json = com.google.gson.JsonParser.parseString(assertDoesNotThrow(() -> Files.readString(lang))).getAsJsonObject();
+        for (String k : List.of("p", "e", "i")) {
+            String word = json.get("screen.draconicascension.sensor.filter.row." + k).getAsString();
+            assertTrue(FontWidths.widest(word) <= 87, word + " is " + FontWidths.widest(word) + " px");
+        }
+    }
+
+    @Test
     void takesTheLongestStartThatFits() {
         // "Cobblestone" in 40 px: "..." is 6, so 34 px of name: "Cobble" is 33, "Cobbles" 39
         assertEquals("Cobble...", TextTrim.trim(FONT, "Cobblestone", 40));
