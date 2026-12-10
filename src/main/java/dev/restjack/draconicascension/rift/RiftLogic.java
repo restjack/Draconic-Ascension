@@ -348,6 +348,29 @@ public final class RiftLogic {
         };
     }
 
+    /**
+     * #12: the fees of a channel a Chaotic Rift Nexus links ({@code linked}): any two ends in different dimensions reach
+     * each other at every tier, and pay the normal cross-dimension fee (never the Dimensional Upgrade's factor). Pairs in
+     * one dimension keep their reach and fee. {@code linked} false is {@link #fees(Tuning, boolean, int)}.
+     */
+    public static Fees fees(Tuning t, boolean surge, int purpose, boolean linked) {
+        if (!linked) return fees(t, surge, purpose);
+        return new Fees() {
+            public double pct(End a, End b) { return a.dim.equals(b.dim) ? feePct(t, a, b, purpose, surge) : linkedCrossPct(t, a, b, purpose, surge); }
+            public long flat(End a, End b) { return flatFee(t, a, b); }
+            public boolean reaches(End a, End b) { return !a.dim.equals(b.dim) || RiftLogic.reaches(t, a, b); }
+            public int model() { return t.feeModel(); }
+        };
+    }
+
+    /** #12: a cross-dimension pair's fee while a Nexus links its channel: the cross fee and tier factor, no upgrade factor. */
+    public static double linkedCrossPct(Tuning t, End a, End b, int purpose, boolean surge) {
+        if (a.tier == CREATIVE || b.tier == CREATIVE) return 0;
+        double pct = t.feeCrossPct() * t.tierMult(a.tier, b.tier);
+        if (surge || a.surge || b.surge) pct += t.surgeFeePct();
+        return pct * t.purposeMult()[clamp(purpose, 0, t.purposeMult().length - 1)];
+    }
+
     /** Senders of one kind (crystals or stores) while a tick is planned. */
     private record Pool(List<End> ends, int[] ids, long[] left, boolean stores) {
         static Pool ofSources(List<Source> s) {

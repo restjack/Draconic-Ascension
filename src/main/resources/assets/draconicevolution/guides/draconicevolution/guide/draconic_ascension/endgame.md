@@ -17,6 +17,7 @@ What Draconic Ascension adds to Draconic's **Endgame** section, and what it chan
 | [Respawn the Chaos Guardian](../endgame/guardian_respawn.md) | - | Four Chaos Summoning Crystals regrow a beaten island's Chaos Crystal | `guardianRespawn` (on) |
 | [Chaos Crop](../endgame/chaos_crop.md) | - | Grow Chaos Shards with Mystical Agriculture: Chaos Seeds, Chaos Crux, Chaos Planter Feeder | `chaosCrop` (on) |
 | [Watching the Reactor](../endgame/reactor_monitor.md) | - | A Monitor shows a reactor's field, temperature and state, rings alarms and gives redstone | `machines` (on) |
+| [Rift Nexus](../endgame/rift_nexus.md) | Chaotic | Links its owner's Rift power, Vaults and Tanks across every dimension, for a large OP upkeep | `riftNexus` (**off**) |
 
 ## Changes to Draconic
 

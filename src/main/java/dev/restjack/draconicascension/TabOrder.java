@@ -24,7 +24,7 @@ public final class TabOrder {
     /** Families (as {@link JeiInfo#family} names them) per group, in tab order. */
     private static final List<List<String>> FAMILIES = List.of(
             // power: wireless power, stores, makers, then the network tools and chargers
-            List.of("rift_crystal", "rift_dimensional_upgrade", "compact_energy_core", "compact_generator",
+            List.of("rift_crystal", "rift_dimensional_upgrade", "rift_nexus", "compact_energy_core", "compact_generator",
                     "solar_crystal", "field_crystal", "crystal_catalyst", "core_monitor", "rift_charger", "rift_link_card"),
             // machines
             List.of("fusion_conductor", "injector_kit", "mob_grinder", "soul_spawner", "soul_spawner_kit", "celestial_manipulator", "sensor", "ward_crystal",

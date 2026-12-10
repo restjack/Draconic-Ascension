@@ -773,6 +773,7 @@ public final class RiftListScreen implements GuiProvider {
                 // a tank has no remote screen: a click shows its details here
             } else if (ok(row)) {
                 if (terminal()) l.add(tr("tip.open.terminal", NumberFormat.full(l(state, "use"))).withStyle(ChatFormatting.AQUA));
+                else if (b(row, "nexus")) l.add(tr("tip.open.nexus", NumberFormat.full(l(row, "cost"))).withStyle(ChatFormatting.AQUA)); // #12
                 else if (otherDim(row)) l.add(tr("tip.open_x", NumberFormat.full(l(row, "cost")), l(state, "costx")).withStyle(ChatFormatting.AQUA));
                 else l.add(tr("tip.open", NumberFormat.full(l(row, "cost"))).withStyle(ChatFormatting.AQUA));
             } else l.add(whyLong(row).withStyle(ChatFormatting.RED));
