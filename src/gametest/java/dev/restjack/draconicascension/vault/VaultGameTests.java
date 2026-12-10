@@ -86,7 +86,9 @@ public final class VaultGameTests {
                 // #186: the screen title's "double" follows the block, not the channel
                 new DAGameTests.Test("vault_title_single_fresh", air, 100, VaultGameTests::titleSingleFresh),
                 new DAGameTests.Test("vault_title_single_once_double", air, 100, VaultGameTests::titleSingleOnceDouble),
-                new DAGameTests.Test("vault_title_real_double", air, 100, VaultGameTests::titleRealDouble));
+                new DAGameTests.Test("vault_title_real_double", air, 100, VaultGameTests::titleRealDouble),
+                // #297: Shift + drag, the server side of a batch of shift-clicks
+                new DAGameTests.Test("vault_shift_drag_batch", air, 100, VaultGameTests::shiftDragBatch));
     }
 
     // ------------------------------------------------------------------ helpers
@@ -1061,6 +1063,59 @@ public final class VaultGameTests {
         h.assertValueEqual(titleSuffix(p, first), "tier_title.double", "title end of the first half");
         h.assertValueEqual(titleSuffix(p, second), "tier_title.double", "title end of the second half");
         h.assertValueEqual(slotsNote(p, first), "slots.double", "doubled-slots note of the first half");
+        h.succeed();
+    }
+
+    /**
+     * #297: one Shift + drag batch, as the screen sends it. Every slot moves as a single shift-click would: two player
+     * stacks and a hotbar stack go in, a vault slot of 200 dirt (Stack card) gives one normal stack even though the drag
+     * sent it twice, a pinned slot still gives to the hand; the crafting grid, an unknown slot and a negative one are
+     * skipped. Nothing is made or lost.
+     */
+    static void shiftDragBatch(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        BlockPos vaultPos = new BlockPos(2, 1, 2);
+        VaultTile t = placeFresh(h, p, vaultPos);
+        p.setPos(h.absolutePos(vaultPos).getCenter().add(0, 1, 0));
+        VaultStorage st = storage(h, t.channelId());
+        card(st, 0, new ItemStack(RiftVaults.cardItem(VaultCards.Card.stack(VaultLogic.DRAKE))));
+        ItemResource dirt = ItemResource.of(Items.DIRT), stone = ItemResource.of(Items.STONE), cobble = ItemResource.of(Items.COBBLESTONE),
+                sand = ItemResource.of(Items.SAND);
+        try (Transaction tx = Transaction.openRoot()) {
+            h.assertValueEqual(st.insert(0, dirt, 200, tx), 200, "dirt in slot 1");
+            h.assertValueEqual(st.insert(3, stone, 10, tx), 10, "stone in slot 4");
+            tx.commit();
+        }
+        h.assertTrue(st.setPinned(3, true), "pin refused");
+        var inv = p.getInventory();
+        inv.clearContent();
+        inv.setItem(9, new ItemStack(Items.COBBLESTONE, 32));
+        inv.setItem(10, new ItemStack(Items.COBBLESTONE, 16));
+        inv.setItem(0, new ItemStack(Items.SAND, 5));
+        VaultMenu menu = new VaultMenu(1, inv, st, t, true, t.key().tier());
+        p.containerMenu = menu;
+        menu.craftSlots.setItem(0, new ItemStack(Items.STICK, 3));
+        java.util.function.IntUnaryOperator playerSlot = i -> {
+            for (var s : menu.slots) if (menu.playerIndex(s) == i) return menu.slots.indexOf(s);
+            throw new IllegalStateException("no menu slot for inventory slot " + i);
+        };
+        java.util.function.IntUnaryOperator vaultSlot = i -> {
+            for (var s : menu.slots) if (s instanceof VaultSlot vs && vs.channelSlot == i) return menu.slots.indexOf(s);
+            throw new IllegalStateException("no menu slot for vault slot " + i);
+        };
+        int craft0 = menu.slots.indexOf(menu.craft.slots().get(0));
+        menu.quickMoves(p, new int[]{playerSlot.applyAsInt(9), playerSlot.applyAsInt(9), playerSlot.applyAsInt(10), playerSlot.applyAsInt(0),
+                vaultSlot.applyAsInt(0), vaultSlot.applyAsInt(0), vaultSlot.applyAsInt(3), craft0, 9999, -3});
+        Map<ItemResource, Long> c = contents(st);
+        h.assertValueEqual(count(c, cobble), 48L, "cobble in the vault");
+        h.assertValueEqual(count(c, sand), 5L, "sand from the hotbar in the vault");
+        h.assertValueEqual(st.count(0), 136, "vault slot 1 sent twice gives one stack");
+        h.assertValueEqual(count(c, stone), 0L, "the pinned slot gives to the hand");
+        h.assertValueEqual(inv.countItem(Items.DIRT), 64, "dirt in the player's inventory");
+        h.assertValueEqual(inv.countItem(Items.STONE), 10, "stone in the player's inventory");
+        h.assertValueEqual(inv.countItem(Items.COBBLESTONE) + inv.countItem(Items.SAND), 0, "player stacks left behind");
+        h.assertValueEqual(menu.craftSlots.getItem(0).getCount(), 3, "the crafting grid is not part of a drag");
+        menu.craftSlots.clearContent();
         h.succeed();
     }
 }
