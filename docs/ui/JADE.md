@@ -59,5 +59,6 @@ neither column below, so a new block gets a provider or a reason here.
 | Pedestal Portal | `PedestalPortalBlock` | lives a few seconds; Jade shows its name |
 | Energy Trim | `EnergyTrimBlock` | decoration, no state |
 | Polished Stone, Rift Rune Stone (#71) | `JoiningBlock` | decoration; the joined sides only change the look |
+| Crystal Fence Gate (#311) | `CrystalGateBlock` | decoration; up / down only join stacked gates into one look |
 | Chaos crop | `ChaosCropBlock` | Mystical Agriculture's crop; the Chaos Crux and planter lines give its progress |
 | Bricks, tiles, chiseled, stairs, slabs, walls, fences, gates | vanilla classes | decoration, no state |
