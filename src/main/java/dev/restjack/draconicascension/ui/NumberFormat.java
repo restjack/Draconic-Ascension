@@ -44,12 +44,12 @@ public final class NumberFormat {
     }
 
     /**
-     * #205, #236: an item count small enough for its slot: the most exact form that fits in {@code room} px as
+     * #205, #236, #277: an item count small enough for its slot: the most exact form that fits in {@code room} px as
      * {@code width} measures, never rounded up (cut down). In order: the number as it is ("64"); 3, 2, then 1 digits
      * with k / M / G ... ("1.5k", "85k", "1M"); then a part of the next step up, 2 then 1 digits (".2k" for 256,
-     * ".6M" for 654,321). With Minecraft's font in an 18 px room (a slot count with no shadow): 0-999 as they are,
-     * 1,000-9,999 "1k" to "9k", 10k-99k "10k" to "99k", then ".1M" to ".9M", "1M" ... When nothing fits, the most exact
-     * form (a little wider). The exact number is in the slot's tooltip.
+     * ".6M" for 654,321). With Minecraft's font in a 17 px room (a slot count with vanilla's shadow, #277): 0-99 as
+     * they are, 100-999 ".1k" to ".9k", 1,000-9,999 "1k" to "9k", 10k-99k "10k" to "99k", then ".1M" to ".9M", "1M" ...
+     * When nothing fits, the most exact form (a little wider). The exact number is in the slot's tooltip.
      */
     public static String slotCount(long v, java.util.function.ToIntFunction<String> width, int room) {
         String plain = Long.toString(v);
