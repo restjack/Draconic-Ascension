@@ -83,7 +83,7 @@ class WordingTest {
         List<String> bad = new ArrayList<>();
         for (Map.Entry<String, JsonElement> e : l.entrySet()) {
             String k = e.getKey();
-            if (!k.endsWith(Plural.ONE) || k.endsWith("msg.filter_one")) continue; // filter_one: one filter picked, not a count
+            if (!k.endsWith(Plural.ONE)) continue;
             String plain = k.substring(0, k.length() - Plural.ONE.length());
             if (!l.has(plain)) bad.add(k + ": no " + plain);
             else if (count(l.get(plain).getAsString()) != count(e.getValue().getAsString())) bad.add(k + ": not the same arguments as " + plain);
@@ -119,6 +119,30 @@ class WordingTest {
         assertTrue(src("gadget/client/PedestalPointsPage.java").contains("Plural.key(\"count\""));
         assertTrue(src("gadget/client/WeaveView.java").contains("Plural.key(\"sum.net\""));
         assertTrue(src("gadget/client/TabletSettingsPage.java").contains("Plural.key(\"tier.line\""));
+    }
+
+    /** #269: the Rift list's filter messages say "1 channel", not "1 channels". */
+    @Test
+    void riftListFilterMessagesArePlural() throws IOException {
+        JsonObject l = lang();
+        String p = "screen.draconicascension.rift_list.msg.";
+        for (String k : new String[]{"filter_all", "filter_scope"}) {
+            assertTrue(l.get(p + k).getAsString().endsWith("channels"), k);
+            assertTrue(l.get(p + k + Plural.ONE).getAsString().matches(".*\\bchannel\\b(?!s).*"), k + Plural.ONE);
+        }
+        assertFalse(l.has(p + "filter_one"), "the old key that read \"1 channels\"");
+        String list = src("vault/client/RiftListScreen.java");
+        assertTrue(list.contains("tr(Plural.key(\"msg.filter_all\", n), n)"));
+        assertTrue(list.contains("tr(Plural.key(\"msg.filter_scope\", n), n, lab)"));
+    }
+
+    /** #269: the Rift Crystal network page's full place names the dimension ("Overworld"), not its raw path. */
+    @Test
+    void riftNetworkPlaceNamesTheDimension() throws IOException {
+        String rift = src("rift/client/RiftScreen.java");
+        assertTrue(rift.contains("return RiftListLogic.dimName(m.get(\"d\").getAsString()) + \" \""));
+        assertEquals("Overworld", dev.restjack.draconicascension.vault.RiftListLogic.dimName("minecraft:overworld"));
+        assertEquals("The Nether", dev.restjack.draconicascension.vault.RiftListLogic.dimName("minecraft:the_nether"));
     }
 
     // ------------------------------------------------------------------ units
@@ -195,6 +219,17 @@ class WordingTest {
     void noFixedHotkeyNames() throws IOException {
         List<String> bad = scan(FIXED_KEY, true);
         assertTrue(bad.isEmpty(), "show a rebindable key as bound (getTranslatedKeyMessage), not \"Alt+T\" (#255): " + bad);
+    }
+
+    /** #269: a JEI page can't show the bound key, so it names the key and its default, never a bare "Alt+V". */
+    @Test
+    void jeiTabletPageNamesTheKeyAndItsDefault() throws IOException {
+        String v = lang().get("jei.draconicascension.info.rift_tablet").getAsString();
+        assertTrue(v.contains("the Vault Tablet key, Alt+V by default"), v);
+        Matcher m = FIXED_KEY.matcher(v);
+        int n = 0;
+        while (m.find()) n++;
+        assertEquals(1, n, "Alt+V once, with \"by default\"");
     }
 
     @Test

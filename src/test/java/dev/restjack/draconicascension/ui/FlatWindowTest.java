@@ -27,7 +27,7 @@ class FlatWindowTest {
     private static final Pattern SIDE = Pattern.compile("SideButtons\\.of\\([^;]*;");
     private static final String BEVEL = "\"background_dynamic\"", FLAT_ROOT = "FlatWindow.root(";
     /** Flat screens another job is still moving; each must still be bevelled, so the entry is dropped once it moves. */
-    private static final List<String> PENDING = List.of("tank/client/TankScreen.java");
+    private static final List<String> PENDING = List.of();
 
     private static Map<String, String> sources() throws IOException {
         Map<String, String> m = new TreeMap<>();

@@ -796,7 +796,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
             provider.receive(msg);
         }
 
-        /** #237: item counts on the flat slots, dark on the light theme ({@link SlotCount}). */
+        /** #236, #237: item counts on the flat slots, shadow straight down, dark on the light theme ({@link SlotCount}). */
         @Override
         protected void renderSlotContents(net.minecraft.client.gui.GuiGraphicsExtractor graphics, net.minecraft.world.item.ItemStack stack,
                                           net.minecraft.world.inventory.Slot slot, @org.jetbrains.annotations.Nullable String count) {
