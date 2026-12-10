@@ -55,6 +55,8 @@ public final class SidePanel {
     private boolean open;
     private SidePanel other;
     private Consumer<Component> say = c -> {};
+    /** #197: the flat frame and close X (Weave screens first). */
+    private boolean flat;
 
     private SidePanel(String nameKey) {
         this.nameKey = nameKey;
@@ -63,6 +65,12 @@ public final class SidePanel {
     /** A window called {@code ui.draconicascension.side.<name>} ("settings" or "info"). */
     public static SidePanel create(String name) {
         return new SidePanel(P + name);
+    }
+
+    /** Draws this window in the flat style (#197). */
+    public SidePanel flat(boolean flat) {
+        this.flat = flat;
+        return this;
     }
 
     /** Settings and Info of one screen: opening one closes the other. */
@@ -101,8 +109,9 @@ public final class SidePanel {
         shade.setOpaque(true).setEnabled(() -> open);
         Constraints.bind(shade, root);
 
-        GuiRectangle win = new GuiRectangle(root).setOpaque(true)
+        GuiElement<?> win = flat ? new FlatFrame(root) : new GuiRectangle(root)
                 .shadedRect(Palette.BG::accentLight, Palette.BG::accentDark, Palette.BG::fill);
+        win.setOpaque(true);
         win.setEnabled(() -> open);
         win.constrain(LEFT, dynamic(() -> root.xMin() + Math.round((root.xSize() - w) / 2)))
                 .constrain(TOP, dynamic(() -> root.yMin() + Math.round((root.ySize() - h) / 2)))
@@ -110,7 +119,7 @@ public final class SidePanel {
         new GuiText(win, () -> Component.translatable(nameKey)).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT)
                 .constrain(LEFT, relative(win.get(LEFT), 5)).constrain(TOP, relative(win.get(TOP), 4))
                 .constrain(WIDTH, literal(w - 24)).constrain(HEIGHT, literal(9));
-        GuiButton x = tk.createFlat3DButton(win, () -> UiFont.pixel("x"))
+        GuiButton x = (flat ? FlatButton.close(win) : tk.createFlat3DButton(win, () -> UiFont.pixel("x")))
                 .setTooltip(() -> List.of(Component.translatable(P + "close"))).onPress(this::close);
         x.constrain(RIGHT, relative(win.get(RIGHT), -3)).constrain(TOP, relative(win.get(TOP), 3))
                 .constrain(WIDTH, literal(10)).constrain(HEIGHT, literal(10));
@@ -126,6 +135,25 @@ public final class SidePanel {
     /** A small heading ("Look", "Permissions") at (x, y). */
     public static void heading(GuiElement<?> body, double x, double y, double w, Component text) {
         place(new GuiText(body, () -> text).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT), body, x, y, w, 9);
+    }
+
+    /** #199: a heading with a thin line under it (flat Settings windows). */
+    public static void flatHeading(GuiElement<?> body, double x, double y, double w, Component text) {
+        heading(body, x, y, w, text);
+        place(new GuiRectangle(body).fill(FlatButton::divider), body, x, y + 10, w, 1);
+    }
+
+    /** #199: the light / dark row as a flat button with the HD half-moon icon. */
+    public static void flatThemeRow(GuiElement<?> body, double x, double y, Consumer<Component> say) {
+        Supplier<Component> next = () -> Component.translatable(BCConfig.darkMode ? "screen.draconicascension.theme.light" : "screen.draconicascension.theme.dark");
+        GuiButton b = FlatButton.icon(body, () -> FlatButton.hdSprite("theme"))
+                .setTooltip(() -> List.of(Component.translatable(P + "theme"), next.get().copy().withStyle(ChatFormatting.GRAY)))
+                .onPress(() -> {
+                    say.accept(next.get());
+                    BCConfig.modifyClientProperty("darkMode", e -> e.setBoolean(!BCConfig.darkMode));
+                });
+        place(b, body, x, y, 16, 16);
+        label(body, x + 20, y + 4, Component.translatable(P + "theme"));
     }
 
     /** The light / dark theme row every Settings window has: one theme for every screen (Brandon's Core's). */
@@ -198,8 +226,20 @@ public final class SidePanel {
                     r.drawString(part, xMin(), y, colour.getAsInt(), false);
                     y += 10;
                 }
-                y += 3;
+                y += c.getStyle().isBold() ? 1 : 3; // #203: a heading sits close to its paragraph
             }
+        }
+    }
+
+    /** The flat frame (#197): title band 16 px. */
+    private static final class FlatFrame extends GuiElement<FlatFrame> implements BackgroundRender {
+        FlatFrame(@NotNull GuiParent<?> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+            FlatButton.frame(r, xMin(), yMin(), xSize(), ySize(), 16);
         }
     }
 

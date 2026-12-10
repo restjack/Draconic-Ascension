@@ -273,9 +273,11 @@ public final class SidesScene {
             seg(r, cx, cy, new double[]{-2.5, fy, k + 0.5}, new double[]{2.5, fy, k + 0.5}, col, 1);
         }
         int text = dark ? 0xB0FFFFFF : 0xC0202020;
+        int there = present();
         for (int w = SideFrame.NORTH; w <= SideFrame.EAST; w++) {
             int[] d = SceneView.dir(w);
-            label(r, cx, cy, d[0] * 2.25, fy, d[2] * 2.25, SidesPicker.worldLetter(w), text);
+            double out = (there & 1 << w) != 0 ? 2.9 : 2.25; // #194: past a neighbour, not on it
+            label(r, cx, cy, d[0] * out, fy, d[2] * out, SidesPicker.worldLetter(w), text);
         }
         if (picker.selecting()) return; // #187: "You" read as a label of the block there; the select views leave it out
         int[] f = SceneView.dir(view.front());
@@ -463,7 +465,8 @@ public final class SidesScene {
     // ------------------------------------------------------------------ corner bar
 
     /** Reset, fit, neighbours, beams, follow. */
-    private static final UiIcons[] BTN_ICON = {UiIcons.RESET, UiIcons.FIT, UiIcons.SIDES, UiIcons.BEAMS, UiIcons.FOLLOW};
+    /** #195: HD corner icons (tools/make_hd_icons.py), 20 px drawn at 10. */
+    private static final String[] BTN_ICON = {"corner_reset", "corner_fit", "corner_neighbours", "corner_beams", "corner_follow"};
     private static final String[] BTN_KEY = {"reset", "fit", "neighbours", "beams", "follow"};
 
     /** The bar: x, y, width, height. */
@@ -507,10 +510,9 @@ public final class SidesScene {
         for (int i = 0; i < BUTTONS; i++) {
             double[] b = button(i);
             boolean toggle = i >= B_NEIGHBOURS, on = on(i);
-            if (on) pill(r, b[0], b[1], BTN, BTN, 0xC07A4FC0);
+            if (on) pill(r, b[0], b[1], BTN, BTN, 0xFF5568C8);
             if (hv == i) pill(r, b[0], b[1], BTN, BTN, 0x50FFFFFF);
-            r.texRect(dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient.TEX.get(BTN_ICON[i].sprite()), b[0] + 1, b[1] + 1, BTN - 2, BTN - 2,
-                    !toggle || on ? 0xFFFFFFFF : 0x90FFFFFF);
+            r.texRect(FlatButton.hdSprite(BTN_ICON[i]), b[0] + 1, b[1] + 1, BTN - 2, BTN - 2, !toggle || on ? 0xFFFFFFFF : 0xB0FFFFFF);
         }
     }
 

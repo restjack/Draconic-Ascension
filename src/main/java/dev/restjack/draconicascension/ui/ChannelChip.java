@@ -14,7 +14,7 @@ import java.util.function.Supplier;
 
 /**
  * A channel colour chip: a box in the colour with an arrow, pointing down for In (into the network) or up for
- * Out (out of it) (#187). The arrow is black on a light colour and white on a dark one. Hover: a white frame. A click runs
+ * Out (out of it) (#187). The arrow is black on a light colour and white on a dark one. Hover: a white edge (#202). A click runs
  * the chip's action (a Weave side opens its colour strip). Client only, Brandon's Core.
  */
 public final class ChannelChip extends GuiElement<ChannelChip> implements BackgroundRender {
@@ -34,10 +34,11 @@ public final class ChannelChip extends GuiElement<ChannelChip> implements Backgr
     @Override
     public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
         int c = rgb.getAsInt() & 0xFFFFFF;
-        r.borderRect(xMin(), yMin(), xSize(), ySize(), 1, 0xFF000000 | c, 0xFF000000);
-        r.rect(xMin() + 1, yMin() + 1, xSize() - 2, 1, 0x50FFFFFF);
-        arrow(r, xMin() + xSize() / 2.0, yMin() + ySize() / 2.0, in.getAsBoolean(), SidesScene.ink(c));
-        if (isMouseOver()) r.borderRect(xMin() - 1, yMin() - 1, xSize() + 2, ySize() + 2, 1, 0, 0xFFFFFFFF);
+        // #202: a rounded swatch with a darker edge (white under the mouse) and a sharp HD arrow
+        FlatButton.rounded(r, xMin(), yMin(), xSize(), ySize(), 0xFF000000 | c, isMouseOver() ? 0xFFFFFFFF : FlatButton.darker(0xFF000000 | c));
+        r.rect(xMin() + 2, yMin() + 1, xSize() - 4, 1, 0x40FFFFFF);
+        (in.getAsBoolean() ? FlatButton.ARROW_DOWN : FlatButton.ARROW_UP)
+                .draw(r, Math.round(xMin() + (xSize() - 8) / 2.0), Math.round(yMin() + (ySize() - 8) / 2.0), SidesScene.ink(c));
     }
 
     /** A 7 px wide arrow centred at (cx, cy): down for In, up for Out. */

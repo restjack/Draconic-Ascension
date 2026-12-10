@@ -160,7 +160,9 @@ public abstract class GadgetView implements GuiProvider {
         SidePanel settings = SidePanel.create("settings"), info = SidePanel.create("info");
         settingsPanel = settings;
         SidePanel.pair(settings, info);
-        SideButtons side = SideButtons.of(tk, root, width(), 16);
+        settings.flat(flat());
+        info.flat(flat());
+        SideButtons side = SideButtons.of(tk, root, width(), 16).flat(flat());
         sideButtons(side);
         if (settingsIsTab()) side.settings(this::onSettingsTab, () -> {
             if (info.isOpen()) info.toggle();
@@ -193,6 +195,11 @@ public abstract class GadgetView implements GuiProvider {
 
     int infoHeight() {
         return INFO_H;
+    }
+
+    /** #194: this view uses the flat look (frames, side column, Settings rows); the Weave screens first. */
+    boolean flat() {
+        return false;
     }
 
     /** The view's side buttons above Settings and Info, in the house order: Sides, Redstone, Locate, block actions. */
@@ -232,6 +239,11 @@ public abstract class GadgetView implements GuiProvider {
 
     /** The Settings window: "Look" and the light / dark row; a view adds its rows under them (y = 30 on) and grows {@link #settingsHeight}. */
     void settings(GuiElement<?> body) {
+        if (flat()) {
+            SidePanel.flatHeading(body, 0, 0, SETTINGS_W - 10, Component.translatable("ui.draconicascension.side.look"));
+            SidePanel.flatThemeRow(body, 0, 13, this::say);
+            return;
+        }
         SidePanel.heading(body, 0, 0, SETTINGS_W - 10, Component.translatable("ui.draconicascension.side.look"));
         SidePanel.themeRow(tk, body, 0, 12, this::say);
     }

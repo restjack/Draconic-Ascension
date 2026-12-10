@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.ui;
 
+import com.brandon3055.brandonscore.BCConfig;
 import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
@@ -53,14 +54,28 @@ public final class SideButtons {
     private final int x, top;
     /** The buttons top down; a hidden one takes no place (no hole in the column). */
     private final List<Button> buttons = new java.util.ArrayList<>();
+    /** #198: flat buttons on a flat tab (Weave screens first). */
+    private boolean flat;
 
     private SideButtons(GuiElement<?> root, int windowW, int top) {
         this.root = root;
         this.top = top;
         this.x = windowW - INSET + PAD;
         GuiTexture tab = new GuiTexture(root, BCGuiTextures.themedGetter("background_dynamic")).dynamicTexture();
-        tab.constrain(LEFT, relative(root.get(LEFT), windowW - INSET)).constrain(TOP, relative(root.get(TOP), top))
+        tab.setEnabled(() -> !flat);
+        FlatTab ft = new FlatTab(root);
+        ft.setEnabled(() -> flat);
+        for (GuiElement<?> t : List.<GuiElement<?>>of(tab, ft)) t.constrain(LEFT, relative(root.get(LEFT), windowW - INSET)).constrain(TOP, relative(root.get(TOP), top))
                 .constrain(WIDTH, literal(TAB_W)).constrain(HEIGHT, dynamic(() -> (double) shown(buttons.size()) * STEP - 1 + 2 * PAD));
+    }
+
+    /**
+     * #198: flat rounded buttons. A window button (Settings, Info) is filled in the accent colour while its window is
+     * open; a view toggle (Network view) gets a bar on its left edge, so the two never look the same.
+     */
+    public SideButtons flat(boolean flat) {
+        this.flat = flat;
+        return this;
     }
 
     /**
@@ -90,16 +105,21 @@ public final class SideButtons {
 
     /** The shared Settings button: lit while the Settings page shows. */
     public GuiElement<?> settings(Supplier<Boolean> open, Runnable click) {
-        return add(() -> FieldCrystalClient.TEX.get(SETTINGS_ICON), SETTINGS_TINT, open,
+        return window(add(() -> FieldCrystalClient.TEX.get(SETTINGS_ICON), SETTINGS_TINT, open,
                 () -> List.of(Component.translatable("ui.draconicascension.side.settings"),
-                        Component.translatable("ui.draconicascension.side.settings.info").withStyle(ChatFormatting.GRAY)), click, click);
+                        Component.translatable("ui.draconicascension.side.settings.info").withStyle(ChatFormatting.GRAY)), click, click));
     }
 
     /** The shared Info button: lit while the Info page shows. */
     public GuiElement<?> info(Supplier<Boolean> open, Runnable click) {
-        return toggle(UiIcons.Client.getter(UiIcons.INFO), open,
+        return window(toggle(() -> flat ? FlatButton.hdSprite("info") : UiIcons.Client.material(UiIcons.INFO), open,
                 () -> List.of(Component.translatable("ui.draconicascension.side.info"),
-                        Component.translatable("ui.draconicascension.side.info.info").withStyle(ChatFormatting.GRAY)), click);
+                        Component.translatable("ui.draconicascension.side.info.info").withStyle(ChatFormatting.GRAY)), click));
+    }
+
+    private static GuiElement<?> window(GuiElement<?> b) {
+        ((Button) b).window = true;
+        return b;
     }
 
     private GuiElement<?> add(Supplier<Material> icon, Supplier<Boolean> lit, Supplier<List<Component>> tip, Runnable click, Runnable back) {
@@ -107,7 +127,7 @@ public final class SideButtons {
     }
 
     private GuiElement<?> add(Supplier<Material> icon, int tint, Supplier<Boolean> lit, Supplier<List<Component>> tip, Runnable click, Runnable back) {
-        Button b = new Button(root, icon, tint, lit, click, back);
+        Button b = new Button(root, icon, tint, lit, click, back, () -> flat);
         int index = buttons.size();
         buttons.add(b);
         b.setTooltip(tip);
@@ -123,6 +143,19 @@ public final class SideButtons {
         return k;
     }
 
+    /** The flat tab behind the column (#198). */
+    private static final class FlatTab extends GuiElement<FlatTab> implements BackgroundRender {
+        FlatTab(@NotNull GuiParent<?> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+            boolean dark = BCConfig.darkMode;
+            FlatButton.rounded(r, xMin(), yMin(), xSize(), ySize(), dark ? 0xFF2C2E38 : 0xFFD6D9E4, dark ? 0xFF5C6072 : 0xFF8E93AE);
+        }
+    }
+
     /** One button: vanilla's button sprite (lighter on hover), the icon at 12 px, the lit edge. */
     private static final class Button extends GuiElement<Button> implements BackgroundRender {
         private final Supplier<Material> icon;
@@ -130,9 +163,13 @@ public final class SideButtons {
         private final Supplier<Boolean> lit;
         private final Runnable click, back;
         private int litColour = LIT;
+        private boolean window;
 
-        Button(@NotNull GuiParent<?> parent, Supplier<Material> icon, int tint, Supplier<Boolean> lit, Runnable click, Runnable back) {
+        private final Supplier<Boolean> flat;
+
+        Button(@NotNull GuiParent<?> parent, Supplier<Material> icon, int tint, Supplier<Boolean> lit, Runnable click, Runnable back, Supplier<Boolean> flat) {
             super(parent);
+            this.flat = flat;
             this.icon = icon;
             this.tint = tint;
             this.lit = lit;
@@ -144,6 +181,14 @@ public final class SideButtons {
         public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
             int x = (int) xMin(), y = (int) yMin();
             boolean on = lit.get();
+            if (flat.get()) {
+                boolean hover = isMouseOver(), dark = BCConfig.darkMode;
+                int fill = window && on ? (hover ? 0xFF6276D6 : 0xFF5568C8) : hover ? (dark ? 0xFF474A5A : 0xFFFAFBFE) : (dark ? 0xFF3A3C4A : 0xFFEBEDF4);
+                FlatButton.rounded(r, x, y, SIZE, SIZE, fill, window && on ? 0xFF3F50A8 : (dark ? 0xFF5C6072 : 0xFF8E93AE));
+                if (on && !window) r.rect(x + 1, y + 3, 2, SIZE - 6, litColour);
+                r.texRect(icon.get(), x + 3.0, y + 3.0, 12.0, 12.0, window && on && tint == SETTINGS_TINT ? 0xFFFFFFFF : tint);
+                return;
+            }
             r.withExtraction(() -> r.guiGraphicsWrapper().blitSprite(RenderPipelines.GUI_TEXTURED, isMouseOver() || on ? BUTTON_HOVER : BUTTON, x, y, SIZE, SIZE));
             if (on) r.borderRect(x, y, SIZE, SIZE, 1, 0, litColour);
             r.texRect(icon.get(), x + 3.0, y + 3.0, 12.0, 12.0, tint);

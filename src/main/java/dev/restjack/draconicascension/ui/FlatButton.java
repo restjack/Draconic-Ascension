@@ -43,6 +43,15 @@ public final class FlatButton {
         return b;
     }
 
+    /** As {@link #create}, with a small caret after the label: the button opens a list (Speed). */
+    public static GuiButton menu(@NotNull GuiElement<?> parent, Supplier<Component> label, @Nullable Glyph glyph) {
+        GuiButton b = new GuiButton(parent);
+        Face face = new Face(b, label, glyph, null, null);
+        face.caret = true;
+        Constraints.bind(face, b);
+        return b;
+    }
+
     /** An icon button (a 16 px sprite drawn at {@code iconSize}). */
     public static GuiButton icon(@NotNull GuiElement<?> parent, Supplier<Material> icon) {
         GuiButton b = new GuiButton(parent);
@@ -98,6 +107,7 @@ public final class FlatButton {
         private final @Nullable Glyph glyph;
         private final @Nullable Supplier<Material> icon;
         private final @Nullable IntSupplier line;
+        private boolean caret;
 
         Face(@NotNull GuiParent<?> parent, @Nullable Supplier<Component> label, @Nullable Glyph glyph, @Nullable Supplier<Material> icon,
              @Nullable IntSupplier line) {
@@ -133,43 +143,137 @@ public final class FlatButton {
             if (label == null) return;
             Font f = UiFont.current();
             Component c = label.get();
-            int room = (int) w - 6 - (glyph != null ? GLYPH_W : 0);
+            int extra = (glyph != null ? GLYPH_W : 0) + (caret ? GLYPH_W - 1 : 0);
+            int room = (int) w - 6 - extra;
             double tw = Math.min(room, f.width(c));
-            double total = tw + (glyph != null ? GLYPH_W : 0), tx = x + (w - total) / 2.0, ty = y + (h - 8) / 2.0 - (line != null ? 1 : 0);
+            double total = tw + extra, tx = x + (w - total) / 2.0, ty = y + (h - 8) / 2.0 - (line != null ? 1 : 0);
             if (glyph != null) {
                 glyph.draw(r, tx, ty, textCol);
                 tx += GLYPH_W;
             }
             if (f.width(c) > room) r.drawString(Texts.trim(f, c.getString(), room), tx, ty, textCol, false);
             else r.drawString(c, tx, ty, textCol, false); // keeps the label's own colours ("1 on" in green)
+            if (caret) CARET.draw(r, tx + tw + 1, ty, textCol);
         }
     }
 
-    // ------------------------------------------------------------------ glyphs (own pixel art, drawn with rects)
+    // ------------------------------------------------------------------ glyphs (#195: HD sprites, tinted to the text colour)
 
-    /** A funnel (Filter). */
-    public static final Glyph FUNNEL = (r, x, y, c) -> {
-        r.rect(x, y + 1, 7, 1, c);
-        r.rect(x + 1, y + 2, 5, 1, c);
-        r.rect(x + 2, y + 3, 3, 1, c);
-        r.rect(x + 3, y + 4, 1, 3, c);
-    };
+    /** A glyph from {@code textures/gui/ui/hd/<name>.png} (16 px, drawn at 8: sharp at GUI scale 2), tinted. */
+    public static Glyph hd(String name) {
+        return (r, x, y, c) -> r.texRect(hdSprite(name), x, y, 8, 8, c);
+    }
 
-    /** A gauge: an arc and a needle (Speed). */
-    public static final Glyph GAUGE = (r, x, y, c) -> {
-        r.rect(x + 2, y + 1, 3, 1, c);
-        r.rect(x + 1, y + 2, 1, 1, c);
-        r.rect(x + 5, y + 2, 1, 1, c);
-        r.rect(x, y + 3, 1, 3, c);
-        r.rect(x + 6, y + 3, 1, 3, c);
-        r.rect(x + 3, y + 4, 1, 2, c);
-        r.rect(x + 4, y + 3, 1, 1, c);
-    };
+    /** An HD sprite ({@code tools/make_hd_icons.py}). */
+    public static Material hdSprite(String name) {
+        return dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient.TEX.get("ui/hd/" + name);
+    }
 
-    /** Three dots (More). */
-    public static final Glyph DOTS = (r, x, y, c) -> {
-        r.rect(x, y + 4, 1.5, 1.5, c);
-        r.rect(x + 2.75, y + 4, 1.5, 1.5, c);
-        r.rect(x + 5.5, y + 4, 1.5, 1.5, c);
-    };
+    public static final Glyph FUNNEL = hd("funnel"), GAUGE = hd("gauge"), DOTS = hd("dots"), CARET = hd("caret"),
+            ARROW_DOWN = hd("arrow_down"), ARROW_UP = hd("arrow_up");
+
+    // ------------------------------------------------------------------ more flat parts (#197, #199, #200)
+
+    /** A colour swatch button: a rounded box in {@code rgb} (RGB), a white edge on hover. */
+    public static GuiButton swatch(@NotNull GuiElement<?> parent, IntSupplier rgb) {
+        GuiButton b = new GuiButton(parent);
+        Constraints.bind(new Swatch(b, rgb), b);
+        return b;
+    }
+
+    /** The close X of a flat window: a centred HD cross, a soft red fill on hover. */
+    public static GuiButton close(@NotNull GuiElement<?> parent) {
+        GuiButton b = new GuiButton(parent);
+        Constraints.bind(new CloseFace(b), b);
+        return b;
+    }
+
+    /** A flat window: soft rounded panel, 1 px edge, a faint line under the {@code title}-px title band. */
+    public static void frame(GuiRender r, double x, double y, double w, double h, int title) {
+        boolean dark = BCConfig.darkMode;
+        r.rect(x + 1, y + 2, w, h, 0x30000000); // soft shadow
+        rounded(r, x, y, w, h, dark ? 0xFF2C2E38 : 0xFFE4E6EE, dark ? 0xFF5C6072 : 0xFF8E93AE);
+        r.rect(x + 2, y + 1, w - 4, title - 1, dark ? 0xFF353844 : 0xFFF2F3F8);
+        r.rect(x + 1, y + title, w - 2, 1, dark ? 0xFF474A5A : 0xFFC9CCDA);
+    }
+
+    /** A thin divider line (Settings sections). */
+    public static int divider() {
+        return BCConfig.darkMode ? 0xFF474A5A : 0xFFC9CCDA;
+    }
+
+    /**
+     * A light text field (#200): rounded, soft edge, a blue edge while typing, {@code hint} in grey when empty. Same
+     * record as Brandon's Core's {@code createTextField}; place its container.
+     */
+    public static com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField.TextField field(
+            com.brandon3055.brandonscore.client.gui.GuiToolkit tk, @NotNull GuiElement<?> parent, @Nullable Supplier<Component> hint) {
+        FieldBack back = new FieldBack(parent);
+        var tf = tk.createTextField(parent);
+        tf.container().rectangle(() -> 0, () -> 0);
+        Constraints.bind(back, tf.container());
+        back.field = tf.field();
+        tf.field().setTextColor(() -> text(true));
+        if (hint != null) tf.field().setSuggestion(hint).setSuggestionColour(() -> BCConfig.darkMode ? 0xFF7C7F8E : 0xFF9A9EB0);
+        return tf;
+    }
+
+    private static final class FieldBack extends GuiElement<FieldBack> implements BackgroundRender {
+        com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField field;
+
+        FieldBack(@NotNull GuiParent<?> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+            boolean dark = BCConfig.darkMode, focus = field != null && field.isFocused();
+            int fill = dark ? 0xFF22242C : 0xFFFAFBFE;
+            int edge = focus ? 0xFF5568C8 : isMouseOver() ? (dark ? 0xFF7C8096 : 0xFF6E7390) : edge();
+            rounded(r, xMin(), yMin(), xSize(), ySize(), fill, edge);
+        }
+    }
+
+    private static final class Swatch extends GuiElement<Swatch> implements BackgroundRender {
+        private final GuiButton b;
+        private final IntSupplier rgb;
+
+        Swatch(@NotNull GuiParent<?> parent, IntSupplier rgb) {
+            super(parent);
+            this.b = (GuiButton) parent;
+            this.rgb = rgb;
+        }
+
+        @Override
+        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+            int c = 0xFF000000 | rgb.getAsInt();
+            boolean hover = !b.isDisabled() && b.isMouseOver();
+            rounded(r, xMin(), yMin(), xSize(), ySize(), c, hover ? (BCConfig.darkMode ? 0xFFFFFFFF : 0xFF2E3142) : darker(c));
+            r.rect(xMin() + 2, yMin() + 1, xSize() - 4, 1, 0x40FFFFFF);
+        }
+    }
+
+    /** {@code argb} at 60 % brightness (a swatch's or a picked segment's edge). */
+    public static int darker(int argb) {
+        int rr = (int) (((argb >> 16) & 255) * 0.6), g = (int) (((argb >> 8) & 255) * 0.6), bb = (int) ((argb & 255) * 0.6);
+        return 0xFF000000 | rr << 16 | g << 8 | bb;
+    }
+
+    private static final class CloseFace extends GuiElement<CloseFace> implements BackgroundRender {
+        private final GuiButton b;
+
+        CloseFace(@NotNull GuiParent<?> parent) {
+            super(parent);
+            this.b = (GuiButton) parent;
+        }
+
+        @Override
+        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+            boolean hover = b.isMouseOver();
+            if (hover) rounded(r, xMin(), yMin(), xSize(), ySize(), 0xFFD8403A, 0);
+            double s = 7;
+            int col = hover ? 0xFFFFFFFF : text(true);
+            r.texRect(hdSprite("close"), Math.round(xMin() + (xSize() - s) / 2.0), Math.round(yMin() + (ySize() - s) / 2.0), s, s, col);
+        }
+    }
 }
