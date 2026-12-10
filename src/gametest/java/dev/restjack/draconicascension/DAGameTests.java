@@ -103,6 +103,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.vault.CreativeVaultGameTests.tests()); // issue #181
             list.addAll(dev.restjack.draconicascension.vault.VaultWeaveGameTests.tests()); // Weave I/O as the vault owner's hand
             list.addAll(dev.restjack.draconicascension.monitor.ExportComponentsGameTests.tests()); // issue #226
+            list.addAll(dev.restjack.draconicascension.perf.PerfGameTests.tests()); // issue #223
             all = List.copyOf(list);
         }
         return all;
@@ -124,8 +125,10 @@ public final class DAGameTests {
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(id("default"));
         for (Test t : all()) {
             var function = ResourceKey.create(Registries.TEST_FUNCTION, id(t.name()));
+            // #223: each perf_ benchmark gets an environment of its own, so it runs in a batch of its own (no test shares its ticks)
+            Holder<TestEnvironmentDefinition<?>> e = t.name().startsWith("perf_") ? event.registerEnvironment(id(t.name())) : env;
             event.registerTest(id(t.name()), new FunctionGameTestInstance(function,
-                    new TestData<>(env, id(t.structure()), t.maxTicks(), 0, true)));
+                    new TestData<>(e, id(t.structure()), t.maxTicks(), 0, true)));
         }
     }
 }

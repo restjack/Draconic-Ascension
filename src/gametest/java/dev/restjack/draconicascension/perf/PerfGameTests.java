@@ -1,0 +1,216 @@
+package dev.restjack.draconicascension.perf;
+
+import com.mojang.authlib.GameProfile;
+import dev.restjack.draconicascension.DAGameTests;
+import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.rift.RiftChannel;
+import dev.restjack.draconicascension.rift.RiftContent;
+import dev.restjack.draconicascension.rift.RiftCrystalTile;
+import dev.restjack.draconicascension.rift.RiftEngine;
+import dev.restjack.draconicascension.rift.RiftLogic;
+import dev.restjack.draconicascension.weave.Weave;
+import dev.restjack.draconicascension.weave.WeaveTile;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.neoforged.neoforge.common.util.FakePlayer;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Supplier;
+
+/**
+ * Performance pass (#223): stress scenes that measure DA's server cost on the real tick, and guard the gains.
+ * <ol>
+ *   <li>{@code perf_every_block_idle}: a few of every DA block that has a block entity, placed and left alone.</li>
+ *   <li>{@code perf_rift_channel}: one Creative Rift Crystal feeding 99 Drake crystals on one channel.</li>
+ *   <li>{@code perf_weave_clock}: 64 Weave I/Os in one network; a redstone clock on the first one, a lamp on each.</li>
+ * </ol>
+ * Each scene counts sync packets and block updates for a window, then times the tiles' own tick. The numbers go to
+ * the log ("DA-PERF") and to {@code da-perf.txt} in the GameTest server's folder. Each test has an environment of its
+ * own (named after the test), so it runs in a batch of its own and no other test shares its ticks.
+ */
+public final class PerfGameTests {
+    private PerfGameTests() {}
+
+    static final int WARM = 60, COUNT = 100, TIME = 60;
+
+    public static List<DAGameTests.Test> tests() {
+        int max = WARM + COUNT + TIME + 80;
+        return List.of(
+                new DAGameTests.Test("perf_every_block_idle", DAGameTests.AIR_32x4x32, max, PerfGameTests::everyBlock),
+                new DAGameTests.Test("perf_rift_channel", DAGameTests.AIR_32x4x32, max, PerfGameTests::riftChannel),
+                new DAGameTests.Test("perf_weave_clock", DAGameTests.AIR_32x4x32, max, PerfGameTests::weaveClock));
+    }
+
+    // ------------------------------------------------------------------ scenes
+
+    /** Every DA block with a block entity, a few each, on a stone floor, two blocks apart. */
+    static void everyBlock(GameTestHelper h) {
+        floor(h);
+        List<Block> types = new ArrayList<>();
+        for (Block b : BuiltInRegistries.BLOCK) {
+            if (!BuiltInRegistries.BLOCK.getKey(b).getNamespace().equals(DraconicAscension.MODID)) continue;
+            if (b.defaultBlockState().hasBlockEntity()) types.add(b);
+        }
+        int each = Math.max(1, Math.min(6, 256 / Math.max(1, types.size())));
+        Map<String, List<BlockEntity>> groups = new LinkedHashMap<>();
+        int spot = 0;
+        for (Block b : types) {
+            String name = BuiltInRegistries.BLOCK.getKey(b).getPath();
+            for (int k = 0; k < each && spot < 256; k++, spot++) {
+                BlockPos at = new BlockPos(1 + (spot % 16) * 2, 1, 1 + (spot / 16) * 2);
+                h.setBlock(at, b);
+                BlockEntity be = h.getLevel().getBlockEntity(h.absolutePos(at));
+                if (be != null) groups.computeIfAbsent(name, n -> new ArrayList<>()).add(be);
+            }
+        }
+        run(h, "every_block_idle", () -> groups, null, w -> {
+            // #223 guard: an idle block sends no sync packet a tick (Soul Spawners and Celestial Manipulators sent one
+            // a tick before ManagedBytes); one a second is the most a block that shows a clock may send
+            for (String g : groups.keySet()) {
+                double perSecond = w.syncPackets(g) / (w.ticks() / 20.0) / w.tiles(g);
+                h.assertTrue(perSecond <= 1.0, g + " sends " + perSecond + " sync packets a second while idle");
+            }
+        });
+    }
+
+    /** One Creative Rift Crystal (Send) and 99 Drake crystals (Receive) on one channel. */
+    static void riftChannel(GameTestHelper h) {
+        floor(h);
+        FakePlayer p = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "da-test-perf"));
+        String[] why = new String[1];
+        RiftChannel ch = RiftEngine.INSTANCE.create(p, "da-test-perf-rift", false, why);
+        if (ch == null) {
+            h.fail("could not make a channel: " + why[0]);
+            return;
+        }
+        List<BlockEntity> crystals = new ArrayList<>();
+        for (int i = 0; i < 100; i++) {
+            BlockPos at = new BlockPos(1 + (i % 10) * 3, 1, 1 + (i / 10) * 3);
+            h.setBlock(at, RiftContent.CRYSTALS.get(i == 0 ? RiftLogic.CREATIVE : RiftLogic.DRAKE).get());
+            RiftCrystalTile t = h.getBlockEntity(at, RiftCrystalTile.class);
+            t.riftClaim(p);
+            t.setChannel(ch.id, p);
+            t.setMode(i == 0 ? RiftLogic.MODE_IN : RiftLogic.MODE_OUT);
+            crystals.add(t);
+        }
+        Map<String, List<BlockEntity>> groups = new LinkedHashMap<>();
+        groups.put("rift_crystal", crystals);
+        run(h, "rift_channel", () -> groups, null, w -> {
+            long online = crystals.stream().filter(b -> ((RiftCrystalTile) b).online()).count();
+            note(String.format("DA-PERF rift_channel: %d of %d crystals online, status of the first sink: %s%n", online, crystals.size(),
+                    ((RiftCrystalTile) crystals.get(1)).status()));
+        });
+    }
+
+    /**
+     * 64 Weave I/Os (Drake) linked in a chain, so one network. The first one reads red from its east side, where a
+     * redstone block comes and goes every 4 ticks; every I/O gives red out of its west side into a lamp.
+     */
+    static void weaveClock(GameTestHelper h) {
+        floor(h);
+        int red = DyeColor.RED.getId();
+        List<BlockEntity> ios = new ArrayList<>();
+        WeaveTile last = null;
+        for (int i = 0; i < 64; i++) {
+            BlockPos at = new BlockPos(2 + (i % 8) * 4, 1, 1 + (i / 8) * 4);
+            h.setBlock(at, Weave.IOS.get(0).get());
+            WeaveTile t = h.getBlockEntity(at, WeaveTile.class);
+            h.setBlock(at.west(), Blocks.REDSTONE_LAMP);
+            t.sideForTest(Direction.WEST, true, red);
+            if (i == 0) t.sideForTest(Direction.EAST, false, red);
+            if (last != null) last.linkForTest(t);
+            last = t;
+            ios.add(t);
+        }
+        BlockPos clock = new BlockPos(3, 1, 1);
+        int[] tick = {0};
+        long[] passes = new long[2];
+        Map<String, List<BlockEntity>> groups = new LinkedHashMap<>();
+        groups.put("weave_io", ios);
+        run(h, "weave_clock", () -> groups, () -> {
+            if (tick[0] == WARM) passes[0] = dev.restjack.draconicascension.weave.WeaveNet.passes(); // the count window starts
+            if (tick[0] == WARM + COUNT) passes[1] = dev.restjack.draconicascension.weave.WeaveNet.passes(); // and ends
+            if (tick[0]++ % 4 == 0) h.setBlock(clock, (tick[0] / 4) % 2 == 0 ? Blocks.AIR : Blocks.REDSTONE_BLOCK);
+        }, w -> {
+            long n = passes[1] - passes[0], flips = COUNT / 4;
+            note(String.format("DA-PERF weave_clock: %d network passes for %d clock flips (%.1f a flip)%n", n, flips, (double) n / flips));
+            // #223 guard: one pass for the flip, one when the lamps answer (64 before the fix); a little room for timing
+            h.assertTrue(n <= flips * 3, "Weave network passes " + n + " for " + flips + " flips: members are recomputing one by one again");
+        });
+    }
+
+    // ------------------------------------------------------------------ the runner
+
+    private static void floor(GameTestHelper h) {
+        for (int x = 0; x < 32; x++) for (int z = 0; z < 32; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+    }
+
+    /**
+     * Warms up, counts for {@link #COUNT} ticks, times for {@link #TIME} ticks, writes the numbers and hands the
+     * count window to {@code guard} (the per-fix checks).
+     */
+    static void run(GameTestHelper h, String label, Supplier<Map<String, List<BlockEntity>>> groups, Runnable eachTick,
+            java.util.function.Consumer<PerfBench.Window> guard) {
+        Runnable each = eachTick == null ? () -> {} : eachTick;
+        BlockPos min = h.absolutePos(BlockPos.ZERO), max = h.absolutePos(new BlockPos(31, 3, 31));
+        BlockPos lo = new BlockPos(Math.min(min.getX(), max.getX()), 0, Math.min(min.getZ(), max.getZ()));
+        BlockPos hi = new BlockPos(Math.max(min.getX(), max.getX()), 0, Math.max(min.getZ(), max.getZ()));
+        PerfBench.Window[] counted = new PerfBench.Window[1];
+        h.startSequence()
+                .thenExecuteFor(WARM, each)
+                .thenExecute(() -> PerfBench.start(label, h.getLevel(), groups.get(), lo, hi))
+                .thenExecuteFor(COUNT, each)
+                .thenExecute(() -> counted[0] = PerfBench.stop())
+                .thenExecute(() -> PerfBench.startTiming(label, h.getLevel(), groups.get(), lo, hi))
+                .thenExecuteFor(TIME, () -> {
+                    each.run();
+                    PerfBench.timeTicks();
+                })
+                .thenExecute(() -> {
+                    PerfBench.Window timed = PerfBench.stop();
+                    h.assertTrue(counted[0] != null && timed != null, "another test took the perf bench (perf tests must run alone)");
+                    report(counted[0], timed);
+                    guard.accept(counted[0]);
+                })
+                .thenSucceed();
+    }
+
+    private static void report(PerfBench.Window c, PerfBench.Window t) {
+        StringBuilder sb = new StringBuilder();
+        double secs = c.ticks() / 20.0;
+        sb.append(String.format("DA-PERF scene %s: %d ticks counted; level tick median %.3f ms, mean %.3f ms, max %.3f ms; server tick median %.3f ms, mean %.3f ms%n",
+                c.label, c.ticks(), c.medianLevelMs(), c.meanLevelMs(), c.maxLevelMs(), c.medianServerMs(), c.meanServerMs()));
+        sb.append(String.format("DA-PERF %s total: %d sync packets/s, %d block updates/s%n", c.label,
+                Math.round(c.totalSync() / secs), Math.round(c.totalUpdates() / secs)));
+        for (String g : c.groups.keySet()) {
+            int n = c.tiles(g);
+            sb.append(String.format("DA-PERF %s | %s | tiles %d | tick %.0f ns/tile | sync %.2f /tile/s | updates %.2f /tile/s%n",
+                    c.label, g, n, t.tickNs(g), c.syncPackets(g) / secs / n, c.blockUpdates(g) / secs / n));
+        }
+        note(sb.toString());
+    }
+
+    /** One more result line for the log and {@code da-perf.txt}. */
+    static void note(String text) {
+        DraconicAscension.LOG.info("\n{}", text);
+        try {
+            Files.writeString(Path.of("da-perf.txt"), text, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        } catch (IOException e) {
+            DraconicAscension.LOG.warn("could not write da-perf.txt: {}", e.toString());
+        }
+    }
+}
