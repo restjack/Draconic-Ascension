@@ -85,29 +85,10 @@ class LangUnusedTest {
     }
 
     /**
-     * Older keys this search finds no use for, left by jobs before #272 (outside #292's scope, so not removed here). Kept so
-     * the test passes; a follow-up checks each by hand and removes it from here and from en_us.json.
+     * Older keys this search finds no use for, waiting for a check by hand. #292 left a list here; #307 checked each one and
+     * removed them all from en_us.json, so it is empty. Keep it empty: a dead key goes from en_us.json instead.
      */
-    private static final Map<String, String> LEFT = left();
-
-    private static Map<String, String> left() {
-        Map<String, String> a = new LinkedHashMap<>();
-        for (String k : List.of("default_max.short", "summary.area", "summary.arcs", "summary.list"))
-            a.put("screen.draconicascension.field_crystal." + k, "last use gone in #211 / the gadget Jade job");
-        a.put("screen.draconicascension.ward_crystal.draw.more", "last use gone in #211 (tools/make_ward_assets.py still writes it)");
-        for (String k : List.of("selected", "select", "info_click"))
-            a.put("screen.draconicascension.gadget." + k, "last use gone in #120 / #86");
-        for (String k : List.of("compact_core", "rift_magnet", "dislocator_pedestal", "dislocator_tablet"))
-            a.put("screen.draconicascension." + k, "a bare screen prefix; the gadget screens take the block's name as title. Check BrandonsCore doesn't read it");
-        for (String k : List.of("range.short", "range.value", "max_range", "summary.items", "summary.xp", "summary.claims", "summary.filter"))
-            a.put("screen.draconicascension.rift_magnet." + k, "last use gone with the Magnet's area box / #210");
-        for (String k : List.of("done", "prev", "next", "msg.no_lower", "msg.no_higher", "info.tip"))
-            a.put("screen.draconicascension.core_monitor." + k, "last use gone in #212 / #86");
-        a.put("msg.draconicascension.sensor.not_owner", "no code use since the Teams job; TeamWordingTest still reads its words");
-        for (String k : List.of("dislocator_pedestal.state.idle", "dislocator_pedestal.picture", "dislocator_tablet.charge", "dislocator_tablet.picture"))
-            a.put("screen.draconicascension." + k, "last use gone in #212 / #214 / job 08");
-        return a;
-    }
+    private static final Map<String, String> LEFT = Map.of();
 
     private record Pkg(Set<String> strings, Set<String> prefixes, Set<String> rests, Set<String> joined) {}
 

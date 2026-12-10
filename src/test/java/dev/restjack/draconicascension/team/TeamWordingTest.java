@@ -38,7 +38,7 @@ class TeamWordingTest {
         for (String k : List.of("screen.draconicascension.rift_magnet.msg.locked", "screen.draconicascension.compact_core.msg.locked",
                 "screen.draconicascension.field_crystal.msg.locked", "screen.draconicascension.sensor.msg.locked",
                 "screen.draconicascension.dislocator_pedestal.msg.no_edit", "msg.draconicascension.dislocator_pedestal.not_owner",
-                "msg.draconicascension.dislocator_tablet.sync_no_edit", "msg.draconicascension.sensor.not_owner"))
+                "msg.draconicascension.dislocator_tablet.sync_no_edit"))
             assertEquals(team, l.get(k).getAsString(), k);
         String owners = String.format(team.replace("%s", "%1$s"), "the owner");
         for (String k : List.of("screen.draconicascension.crystal_catalyst.msg.locked", "screen.draconicascension.rift_charger.err.no_edit",
