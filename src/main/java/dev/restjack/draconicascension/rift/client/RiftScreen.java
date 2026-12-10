@@ -502,6 +502,7 @@ final class RiftScreen extends DaScreen {
             tf.setTextState(TextState.create(get, set));
             // the hint only inside an empty, unfocused field (BC draws a suggestion after any text, like a completion)
             tf.setSuggestion(() -> tf.getValue().isEmpty() && !tf.isFocused() ? tr(hint) : Component.empty());
+            tf.setSuggestionColour(FlatButton::hint); // #235: the shared hint grey
             f.container().setTooltip(tip);
             fields.add(tf);
             return tf;

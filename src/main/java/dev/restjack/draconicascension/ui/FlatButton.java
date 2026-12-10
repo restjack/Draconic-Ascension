@@ -315,6 +315,11 @@ public final class FlatButton {
         }
     }
 
+    /** #235: a text field's grey hint (placeholder), drawn without a shadow. */
+    public static int hint() {
+        return BCConfig.darkMode ? 0xFF7C7F8E : 0xFF9A9EB0;
+    }
+
     /** A thin divider line (Settings sections). */
     public static int divider() {
         return BCConfig.darkMode ? 0xFF474A5A : 0xFFC9CCDA;
@@ -330,7 +335,7 @@ public final class FlatButton {
     public static com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField.TextField field(
             com.brandon3055.brandonscore.client.gui.GuiToolkit tk, @NotNull GuiElement<?> parent, @Nullable Supplier<Component> hint) {
         var tf = flatten(tk.createTextField(parent));
-        if (hint != null) tf.field().setSuggestion(hint).setSuggestionColour(() -> BCConfig.darkMode ? 0xFF7C7F8E : 0xFF9A9EB0);
+        if (hint != null) tf.field().setSuggestion(hint);
         return tf;
     }
 
@@ -350,6 +355,7 @@ public final class FlatButton {
         back.adoptChild(tf.field()); // #229: the plate holds the field, so the value draws on top
         back.field = tf.field();
         tf.field().setTextColor(() -> text(true));
+        tf.field().setSuggestionColour(FlatButton::hint).setSuggestionShadow(false); // #235: a soft grey hint, no shadow
         return tf;
     }
 
