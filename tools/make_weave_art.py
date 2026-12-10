@@ -10,12 +10,18 @@ Usage: python -I tools/make_weave_art.py
   them, the floating diamond and the beams.
 - Items: the block model plus a static red diamond (weave_gem), since block entity renderers don't draw in inventories.
 No Draconic Evolution or Brandon's Core texture or model is read.
+
+HD resource pack (#78): --scale 2 draws the four kinds of block texture at 32x into src/hdpack (textures only): smooth
+disc, ring and spokes, round sockets on the HD slab top, a cut gem. No Pillow needed.
 """
 import json
 import math
 import os
+import sys
 
-from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hdkit as H  # noqa: E402  (also lets PIL imports work without Pillow)
+from PIL import Image  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.join(HERE, "..", "src", "main", "resources", "assets", "draconicascension")
@@ -137,7 +143,76 @@ def write(rel, data):
         f.write("\n")
 
 
+# ------------------------------------------------------------------ HD (#78)
+def emitter_side_hd(colour, s):
+    c = H.Canvas(16, 16, s)
+    c.metal(STEEL, "weave-side", amp=0.05)
+    c.rect(0, 6, 15, 6, STEEL_LIGHT)
+    c.rect(0, 7, 15, 8, colour)
+    c.rect(0, 9, 15, 9, STEEL_DARK)
+    if s > 1:
+        Y0, Y1 = c.span(7, 8)
+        for X in range(c.W):
+            c.put(X, Y0, H.mix(colour, (255, 255, 255), 0.4))
+            c.put(X, Y1 - 1, H.shade(colour, 0.7))
+            c.put(X, c.span(6, 6)[0], H.mix(STEEL_LIGHT, (255, 255, 255), 0.3))
+    return c
+
+
+def emitter_top_hd(s):
+    c = H.Canvas(16, 16, s)
+    c.metal(STEEL, "weave-top", amp=0.05)
+    c.bevel(0, 0, 15, 15, STEEL_LIGHT, STEEL_DARK, width=s)
+    cx = cy = 8.0
+    c.disc(cx, cy, 7.2, DISC)
+    c.ring(cx, cy, 5.2, 6.4, RED)
+    c.ring(cx, cy, 5.9, 6.4, H.shade(RED, 0.75))  # the ring's shaded outer half
+    c.disc(cx, cy, 5.2, DISC)
+    for k in range(8):  # eight spokes
+        a = math.radians(k * 45)
+        c.line(cx + 2.2 * math.cos(a), cy + 2.2 * math.sin(a), cx + 5.0 * math.cos(a), cy + 5.0 * math.sin(a), 0.9, RED_DARK)
+    c.disc(cx, cy, 2.0, RED)
+    c.disc(cx - 0.4, cy - 0.4, 0.9, H.mix(RED, (255, 255, 255), 0.45))
+    return c
+
+
+def io_top_hd(tier, s):
+    import make_slab_assets as SL
+    c = SL.top_hd(TIERS.index(tier) + 1, SL.TIERS[tier], s)
+    for u in ALONG:
+        for (x, y) in [(u, 1), (14, u), (15 - u, 14), (1, 15 - u)]:
+            c.disc(x + 0.5, y + 0.5, 0.62, (16, 14, 20, 255))
+            c.ring(x + 0.5, y + 0.5, 0.5, 0.72, (88, 88, 100, 200))  # a lit socket edge
+    return c
+
+
+def gem_hd(s):
+    c = H.Canvas(16, 16, s)
+
+    def band(u, v, old):
+        t = ((u + v) % 6) / 6  # the 16x bands, with a soft facet edge
+        if t < 1 / 6:
+            return H.mix((210, 24, 40), (255, 90, 100), 1 - abs(t * 6 - 0.5) * 1.2)
+        return (210, 24, 40) if t < 0.5 else (150, 12, 26)
+    c.fn(band)
+    return c
+
+
+def hd(scale):
+    """The Weave block textures at scale (2 = 32x) into the HD pack source (#78)."""
+    import make_slab_assets as SL
+    tex = H.tex_dir(scale, "block")
+    emitter_top_hd(scale).save(os.path.join(tex, "weave_emitter_top.png"))
+    gem_hd(scale).save(os.path.join(tex, "weave_gem.png"))
+    for tier in TIERS:
+        emitter_side_hd(SL.TIERS[tier], scale).save(os.path.join(tex, f"weave_emitter_side_{tier}.png"))
+        io_top_hd(tier, scale).save(os.path.join(tex, f"weave_io_top_{tier}.png"))
+
+
 def main():
+    scale = H.scale_arg()
+    if scale > 1:
+        return hd(scale)
     save(emitter_top(), "weave_emitter_top")
     save(gem(), "weave_gem")
     for tier in TIERS:

@@ -7,10 +7,18 @@ Writes, for each tier (drake, wyvern, draconic, chaotic):
   models/block/<tier>_solar_crystal.json         Field Crystal slab, tier side strip, solar top
   blockstates/, items/ (block model + the solar_crystal special renderer), loot_table/blocks/, recipe/solar_crystal/
 The renderer adds the gimbal, the cored crystal and the corner gems; see SolarModel.
+
+HD resource pack (#78): --scale 2 draws the solar tops at 32x into src/hdpack (textures only) on the HD slab steel from
+make_slab_assets.py: cells with a fine busbar grid and a diagonal sheen, a bevelled cross and socket. No Pillow needed.
 """
 import json
+import math
 import os
-from PIL import Image
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hdkit as H  # noqa: E402  (also lets PIL imports work without Pillow)
+from PIL import Image  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RES = os.path.join(HERE, "..", "src", "main", "resources")
@@ -65,7 +73,45 @@ def save_json(path, data):
         f.write("\n")
 
 
+def solar_top_hd(colour, s):
+    """solar_top() at scale s (#78): the same quadrants, cross and socket with real cell detail."""
+    import make_slab_assets as SL
+    c = SL.steel_hd(s, "solar")
+    dark, mid, light = shade(colour, 0.28), shade(colour, 0.45), shade(colour, 0.75)
+
+    def cell(u, v, old):
+        qx, qy = (u - 2) % 7, (v - 2) % 7  # position inside a 5 x 5 quadrant (quadrants at 2 and 9)
+        if qx < 0.5 or qy < 0.5 or qx > 4.5 or qy > 4.5:
+            return H.rgba(mid)  # quadrant frame
+        sheen = 0.5 + 0.5 * math.cos((u + v) * math.pi / 2)  # the 16x diagonal lines, as a soft sheen
+        col = H.mix(dark, light, 0.12 + 0.7 * sheen ** 8)
+        if abs(qx % 1.0 - 0.5) < 0.5 / s * 0.9 or abs(qy % 2.0 - 1.0) < 0.5 / s * 0.9:
+            col = H.mix(col, mid, 0.6)  # fine busbar grid
+        return col
+    c.fn(cell, 2, 2, 13, 13)
+    c.rect(7, 2, 8, 13, RIM)  # the cross between the quadrants
+    c.rect(2, 7, 13, 8, RIM)
+    c.metal(RIM, "solar-cross", amp=0.05, box=(7, 2, 8, 13))
+    c.metal(RIM, "solar-cross2", amp=0.05, box=(2, 7, 13, 8))
+    for q in (2, 9):
+        for r in (2, 9):
+            c.bevel(q, r, q + 4, r + 4, H.shade(mid, 0.7), H.shade(light, 1.1))  # cells sit a little lower
+    c.rect(6, 6, 9, 9, RECESS)
+    c.rect(7, 7, 8, 8, SCREEN)
+    c.bevel(6, 6, 9, 9, H.shade(RECESS, 0.6), H.shade(RIM, 0.9))
+    return c
+
+
+def hd(scale):
+    """Solar tops at scale (2 = 32x) into the HD pack source (#78)."""
+    for tier, colour in TIERS.items():
+        solar_top_hd(colour, scale).save(H.tex_dir(scale, "block", f"solar_crystal_top_{tier}.png"))
+
+
 def main():
+    scale = H.scale_arg()
+    if scale > 1:
+        return hd(scale)
     base = Image.open(os.path.join(ASSETS, "textures", "block", "field_crystal_bottom.png")).convert("RGBA")
     for i, (tier, colour) in enumerate(TIERS.items()):
         name = f"{tier}_solar_crystal"

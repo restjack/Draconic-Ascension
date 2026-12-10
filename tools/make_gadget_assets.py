@@ -17,10 +17,15 @@ shipped files; the Drake magnet textures differ by a few pixels (hand-made, kept
   --json-only   write only the json files; needs no PIL (Pillow)
 Textures and icons need PIL. Run tools/make_block_bases.py afterwards if a new slab block was added.
 Set ICON_SHEET=path.png to also write a contact sheet of the icons on both button faces (not shipped; needs PIL).
+HD resource pack (#78): --scale 2 draws only the Rift Magnet block textures at 32x into src/hdpack (always written, no
+Pillow needed): bevelled frame, a shaded horseshoe with red / silver poles, lit indicator studs.
 """
 import json
 import os
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hdkit as H  # noqa: E402  (also lets PIL imports work without Pillow)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -408,6 +413,52 @@ def magnet_texture(tier, part):
     return img
 
 
+def magnet_texture_hd(tier, part, s):
+    """magnet_texture() at scale s (#78): same layout, real detail."""
+    c = H.Canvas(16, 16, s)
+    body = (0x2E, 0x2E, 0x36)
+    c.metal(body, "magnet-" + part, amp=0.06)
+    c.fn(lambda u, v, old: H.shade(old, 1.12) if int((u + v) * s) % (5 * s) == 0 else None, 2, 2, 13, 13)
+    rim_l, rim_d = (0x6C, 0x6C, 0x78), (0x40, 0x40, 0x4A)
+    for (x0, y0, x1, y1) in ((1, 1, 14, 1), (1, 2, 1, 14), (2, 14, 14, 14), (14, 2, 14, 13)):
+        c.fn(lambda u, v, old: H.shade(rim_l if u + v < 16 else rim_d, 1 + (H.hash01("mr", int(u * s), int(v * s)) - .5) * .1),
+             x0, y0, x1, y1)
+    c.frame(0, 0, 15, 15, (0x16, 0x16, 0x1C))
+    if s > 1:
+        c.bevel(1, 1, 14, 14, H.mix(rim_l, (255, 255, 255), 0.3), H.shade(rim_d, 0.8))
+        c.bevel(2, 2, 13, 13, H.shade(body, 0.7), H.shade(body, 1.3))
+    col = TIER_RGB[tier]
+    if part == "top":
+        cx = cy = 8.0
+        arc = lambda u, v: 2.5 <= ((u - cx) ** 2 + (v - cy) ** 2) ** 0.5 <= 4.4
+        c.shape(lambda u, v: arc(u, v) and v <= 9.0, H.shade(col, 0.6), (3, 3, 13, 13))  # horseshoe shadow edge
+        c.shape(lambda u, v: 2.8 <= ((u - cx) ** 2 + (v - cy) ** 2) ** 0.5 <= 4.1 and v <= 9.0, col, (3, 3, 13, 13))
+        c.shape(lambda u, v: 3.2 <= ((u - cx + .3) ** 2 + (v - cy + .3) ** 2) ** 0.5 <= 3.6 and v <= 8.0,
+                H.mix(col, (255, 255, 255), 0.45), (3, 3, 13, 13))
+        for x0, pole in ((cx - 4.4, (0xE8, 0x2A, 0x2A)), (cx + 2.5, (0xC0, 0xC0, 0xCC))):  # the two poles
+            c.shape(lambda u, v, x0=x0: x0 <= u <= x0 + 1.9 and 9.0 < v <= 11.8, H.shade(pole, 0.65), (3, 8, 13, 13))
+            c.shape(lambda u, v, x0=x0: x0 + 0.25 <= u <= x0 + 1.65 and 9.0 < v <= 11.5, pole, (3, 8, 13, 13))
+            c.shape(lambda u, v, x0=x0: x0 + 0.35 <= u <= x0 + 0.8 and 9.2 < v <= 11.3, H.mix(pole, (255, 255, 255), .5),
+                    (3, 8, 13, 13))
+    else:
+        c.rect(2, 5, 13, 5, col)
+        c.rect(2, 6, 13, 6, mix(col, (0, 0, 0), 0.4))
+        if s > 1:
+            X0, X1 = c.span(2, 13)
+            for X in range(X0, X1):
+                c.put(X, c.span(5, 5)[0], H.mix(col, (255, 255, 255), 0.4))
+        for x in (4, 8, 11):
+            c.gem(x + 0.5, 10.5, 0.6, mix(col, (0xFF, 0xFF, 0xFF), 0.5))
+    return c
+
+
+def hd(scale):
+    """Rift Magnet block textures at scale (2 = 32x) into the HD pack source (#78)."""
+    for tier in TIERS:
+        for part in ("side", "top"):
+            magnet_texture_hd(tier, part, scale).save(H.tex_dir(scale, "block", f"rift_magnet_{part}_{tier}.png"))
+
+
 def write_json(path, data):
     if not should_write(path):
         return
@@ -440,6 +491,9 @@ def core_model(tier):
 
 
 def main():
+    scale = H.scale_arg()
+    if scale > 1:
+        return hd(scale)
     if not JSON_ONLY:
         Image, fi = pil()
         gui = os.path.join(ASSETS, "textures", "gui", "gadget")
