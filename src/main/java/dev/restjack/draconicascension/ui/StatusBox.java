@@ -121,9 +121,28 @@ public final class StatusBox {
         this.h = second == null ? ONE_LINE : TWO_LINES;
         Panel.subBox(g, x, y, w, h);
         Component top = top(state);
-        int colour = top.getStyle().getColor() == null ? Palette.SubItem.text() : 0xFF000000 | top.getStyle().getColor().getValue();
+        int colour = top.getStyle().getColor() == null ? TextInk.box() : 0xFF000000 | top.getStyle().getColor().getValue();
         g.text(font, Texts.trim(font, top.getString(), w - 6), x + 3, y + 3, colour, false);
-        if (second != null) g.text(font, Texts.trim(font, second.getString(), w - 6), x + 3, y + 13, Palette.SubItem.text(), false);
+        if (second != null) g.text(font, Texts.trim(font, second.getString(), w - 6), x + 3, y + 13, TextInk.box(), false);
+    }
+
+    /**
+     * #231: the flat look's status box ({@link #soft}) for a plain vanilla screen: one line ({@code second} null) or two,
+     * tinted by the top line's colour, text 6 px in, long lines trimmed (show the full text in a tooltip when
+     * {@link #hovered}). Same flash and hover as {@link #draw(GuiGraphicsExtractor, Font, int, int, int, Component, Component)}.
+     */
+    public void drawFlat(GuiGraphicsExtractor g, Font font, int x, int y, int w, Component state, @Nullable Component second) {
+        this.x = x;
+        this.y = y;
+        this.w = w;
+        this.h = second == null ? ONE_LINE : TWO_LINES;
+        Component top = top(state);
+        int tint = SoftStatus.tint(top);
+        soft(com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender.convert(g), x, y, w, h, tint);
+        int colour = top.getStyle().getColor() == null ? TextInk.box() : 0xFF000000 | top.getStyle().getColor().getValue();
+        int ty = second == null ? y + (h - 8) / 2 : y + 3;
+        g.text(font, Texts.trim(font, top.getString(), w - 9), x + 6, ty, colour, false);
+        if (second != null) g.text(font, Texts.trim(font, second.getString(), w - 9), x + 6, y + 13, TextInk.box(), false);
     }
 
     /** As {@link #draw(GuiGraphicsExtractor, Font, int, int, int, Component, Component)}, the state line in its state's colour. */
