@@ -162,7 +162,9 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
         SidePanel.flatHeading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
         SidePanel.flatThemeRow(sb, 0, 13, this::show);
         // #204: the Info window grows to its text in both fonts
-        info.info(TOOLKIT, root, 200, 36, this::infoLines, com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.BG::text, this::show);
+        // #256: what it does, its numbers (a stats card) and the Guide button
+        info.stats(this::infoStats).guide("compact_generator")
+                .info(TOOLKIT, root, 200, 0, this::infoLines, com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.BG::text, this::show);
     }
 
     private static <E extends GuiElement<?>> E place(E e, GuiElement<?> root, double x, double y, double w, double h) {
@@ -171,23 +173,19 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
         return e;
     }
 
-    /** The Info window: what it makes and burns, and the comparator (#212: moved here from the main page). */
+    /** The Info window's text (#256): what it does, then what the comparator reads. */
     private List<Component> infoLines() {
-        int t = tile.tier();
-        return List.of(
-                line("info.normal", Component.literal(NumberFormat.opt(modeOutput(tile.tuning(), t, NORMAL)))),
-                line("info.fuel", TOOLKIT.translate("per_fuel.value", NumberFormat.decimal(tile.tuning().opPerBurnTick()[t]))), // #254: the card's unit
-                line("info.kind", TOOLKIT.translate(burnsFluid(t) ? "info.kind.fluid" : "info.kind.solid")),
-                line("info.comparator", Component.literal(Integer.toString(tile.comparator()))),
-                TOOLKIT.translate("info.comparator.info"));
+        return List.of(Component.translatable("tooltip.draconicascension.compact_generator.what"), TOOLKIT.translate("info.comparator.info"));
     }
 
-    /**
-     * "Label: value" for the Info window. #209: the label in the window's text colour and the value in the value colour
-     * made readable on the light theme ({@code ListColours.on}); they were gold and pale grey on light grey.
-     */
-    private static Component line(String label, Component value) {
-        return TOOLKIT.translate(label).append(": ").append(value.copy().withColor(ListColours.value() & 0xFFFFFF));
+    /** The Info window's numbers (#256: a stats card): what it makes and burns, and the comparator (#212: moved here from the main page). */
+    private List<StatRows.Row> infoStats() {
+        int t = tile.tier();
+        return List.of(
+                StatRows.row(TOOLKIT.translate("info.normal"), Component.literal(NumberFormat.opt(modeOutput(tile.tuning(), t, NORMAL)))),
+                StatRows.row(TOOLKIT.translate("info.fuel"), TOOLKIT.translate("per_fuel.value", NumberFormat.decimal(tile.tuning().opPerBurnTick()[t]))), // #254: the card's unit
+                StatRows.row(TOOLKIT.translate("info.kind"), TOOLKIT.translate(burnsFluid(t) ? "info.kind.fluid" : "info.kind.solid")),
+                StatRows.row(TOOLKIT.translate("info.comparator"), Component.literal(Integer.toString(tile.comparator()))));
     }
 
     // ------------------------------------------------------------------ sides

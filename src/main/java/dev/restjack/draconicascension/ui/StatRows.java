@@ -47,18 +47,25 @@ public final class StatRows extends GuiElement<StatRows> implements BackgroundRe
 
     /** The card's height for {@code n} rows. */
     public static int height(int n) {
-        return 4 + n * ROW + 2;
+        return InfoHeight.stats(n);
     }
 
     @Override
     public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
-        double x = xMin(), y = yMin(), w = xSize();
-        FlatButton.card(r, x, y, w, ySize());
+        draw(r, xMin(), yMin(), xSize(), ySize(), rows.get());
+    }
+
+    /**
+     * Draws a stats card of {@code rows} at ({@code x}, {@code y}), {@code w} x {@code h}; rows past the bottom are left
+     * out. #256: the Info window ({@link SidePanel#info}) draws its numbers with this, under its text, inside its scroll.
+     */
+    public static void draw(GuiRender r, double x, double y, double w, double h, List<Row> rows) {
+        FlatButton.card(r, x, y, w, h);
         Font f = UiFont.current();
         int room = (int) w - 10;
-        double ry = y + 4;
-        for (Row row : rows.get()) {
-            if (ry + 8 > yMax()) return;
+        double ry = y + 4, bottom = y + h;
+        for (Row row : rows) {
+            if (ry + 8 > bottom) return;
             int colour = row.colour() == 0 ? FlatButton.text(true) : row.colour();
             String value = row.value() == null ? "" : row.value().getString();
             int vw = f.width(value);

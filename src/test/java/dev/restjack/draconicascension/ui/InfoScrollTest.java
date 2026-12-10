@@ -77,9 +77,13 @@ class InfoScrollTest {
     /**
      * One Info window: its export name, the text width ({@code w - 8}), its least text room ({@code minH}) and its
      * paragraphs, longest case. A paragraph spec: a lang key (a short key gets the screen's prefix); "a|b" the longer of
-     * two; "a+b" joined by a space; "@key" a "Label: value" line; "!" in front: a bold heading.
+     * two; "a+b" joined by a space; "@key" a "Label: value" line; "!" in front: a bold heading. #256: {@code stats}, the rows
+     * of the stats card under the text; every window has the Guide row under the part that scrolls.
      */
-    private record Info(String name, int textW, int minH, String prefix, List<String> paras) {
+    private record Info(String name, int textW, int minH, String prefix, List<String> paras, int stats) {
+        Info(String name, int textW, int minH, String prefix, List<String> paras) {
+            this(name, textW, minH, prefix, paras, 0);
+        }
     }
 
     private static final String S = "screen.draconicascension.";
@@ -89,18 +93,16 @@ class InfoScrollTest {
                     "info.owner|info.no_owner", "info.cc")),
             new Info("rift_tank", 202, 56, S + "rift_tank.", List.of("@info.cards", "@info.rate", "@info.dims+info.dims.yes|info.dims+info.dims.no",
                     "@info.energy", "@info.owner")),
-            new Info("compact_generator", 192, 36, S + "compact_generator.", List.of("@info.normal", "@info.fuel",
-                    "@info.kind+info.kind.fluid|@info.kind+info.kind.solid", "@info.comparator", "info.comparator.info")),
+            new Info("compact_generator", 192, 0, S + "compact_generator.", List.of("tooltip.draconicascension.compact_generator.what",
+                    "info.comparator.info"), 4),
             new Info("mob_grinder", 192, 56, S + "mob_grinder.", List.of("@info.zone", "@info.looting", "@info.speed+info.speed.value",
                     "@info.cost", "@info.tank")),
             new Info("solar_crystal", 232, 136, S + "solar_crystal.", List.of("@info.owner", "@info.peak", "@info.links", "links.help1",
                     "links.help2", "sides.order", "sides.order1", "sides.order2", "sides.order3")),
             new Info("rift_nexus", 212, 44, S + "rift_nexus.", List.of("@info.owner", "@info.upkeep", "@info.resume+info.resume.value",
                     "info.power", "info.vaults", "info.tanks", "info.safe", "info.chunk")),
-            new Info("celestial_manipulator", 212, 44, S + "celestial.", List.of("@info.owner", "@info.rule+rule.anyone|@info.rule+rule.team|@info.rule+rule.op",
-                    "@info.weather", "@info.skip+info.skip.value")),
-            new Info("fusion_conductor", 192, 44, S + "fusion_conductor.", List.of("@stats.crafts", "@stats.energy", "@stats.average",
-                    "@stats.owner", "speed")),
+            new Info("celestial_manipulator", 212, 0, S + "celestial.", List.of("info.what"), 5),
+            new Info("fusion_conductor", 192, 0, S + "fusion_conductor.", List.of("info.what"), 5),
             new Info("field_crystal", 232, 152, S + "field_crystal.", List.of("tooltip.draconicascension.field_crystal.what",
                     "tooltip.draconicascension.field_crystal.how", "tooltip.draconicascension.field_crystal.stats", "info.list", "info.max",
                     "info.locate", "info.life")),
@@ -123,8 +125,8 @@ class InfoScrollTest {
             new Info("tablet_wheel", 232, 124, S + "dislocator_tablet.", List.of("wheel.info")),
             new Info("sensor", 232, 124, S + "sensor.", List.of("tooltip.draconicascension.sensor.what",
                     "info.tier.0|info.tier.1|info.tier.2|info.tier.3", "info.edit", "tooltip.draconicascension.sensor.upgrade")),
-            new Info("compact_core", 232, 124, S + "compact_core.", List.of("tooltip.draconicascension.compact_core.what", "info.faces",
-                    "info.break", "tooltip.draconicascension.compact_core.upgrade")),
+            new Info("compact_core", 232, 0, S + "compact_core.", List.of("tooltip.draconicascension.compact_core.what", "info.faces",
+                    "info.break", "tooltip.draconicascension.compact_core.upgrade"), 2),
             new Info("rift_magnet", 232, 124, S + "rift_magnet.", List.of("tooltip.draconicascension.rift_magnet.what", "info.power",
                     "info.throw", "info.break", "info.claims|info.claims_off", "tooltip.draconicascension.rift_magnet.upgrade")),
             new Info("weave_io", 280, 206, S + "weave.", List.of("info.h.sides+info.io|info.h.sides+info.tap", "info.h.redstone+info.redstone",
@@ -134,12 +136,12 @@ class InfoScrollTest {
 
     @Test
     void everyInfoTextFitsOrScrollsInThePixelFont() {
-        int window = InfoScroll.window(Integer.MAX_VALUE, SCREEN), room = window - TITLE - EDGE;
+        int window = InfoScroll.window(Integer.MAX_VALUE, SCREEN), room = window - TITLE - EDGE - InfoHeight.GUIDE;
         List<String> bad = new ArrayList<>(), scrolls = new ArrayList<>();
         for (Info info : INFOS) {
             int need = need(info);
-            int asked = TITLE + EDGE + Math.max(info.minH(), need);
-            int h = InfoScroll.window(asked, SCREEN), body = h - TITLE - EDGE;
+            int asked = TITLE + EDGE + Math.max(info.minH(), need) + InfoHeight.GUIDE; // #256: the Guide row under the text
+            int h = InfoScroll.window(asked, SCREEN), body = h - TITLE - EDGE - InfoHeight.GUIDE;
             int max = InfoScroll.maxScroll(need, body);
             if (h > SCREEN - 2 * InfoScroll.EDGE) bad.add(info.name() + ": window " + h + " px is taller than the screen");
             if (body + max < need) bad.add(info.name() + ": " + need + " px of text, " + body + " px room, scrolls only " + max);
@@ -153,7 +155,10 @@ class InfoScrollTest {
         System.out.println("#232 Info windows that scroll at 240 px (pixel font, text/room): " + scrolls);
     }
 
-    /** The text's height as SidePanel lays it out: pixel-font rows of 10 px, 3 px between paragraphs, 1 after a heading. */
+    /**
+     * The scrolling part's height as SidePanel lays it out: pixel-font rows of 10 px, 3 px between paragraphs, 1 after a
+     * heading, then the stats card (#256).
+     */
     private static int need(Info info) {
         int[] rows = new int[info.paras().size()];
         boolean[] bold = new boolean[rows.length];
@@ -168,7 +173,7 @@ class InfoScrollTest {
             }
             rows[i] = most;
         }
-        return InfoHeight.text(rows, bold);
+        return InfoHeight.content(InfoHeight.text(rows, bold), info.stats());
     }
 
     private static String text(String prefix, String spec) {

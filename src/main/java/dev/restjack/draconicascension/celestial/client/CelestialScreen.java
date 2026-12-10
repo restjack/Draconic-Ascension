@@ -30,6 +30,7 @@ import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import dev.restjack.draconicascension.ui.SidePanel;
+import dev.restjack.draconicascension.ui.StatRows;
 import dev.restjack.draconicascension.celestial.CelestialMenu;
 import dev.restjack.draconicascension.celestial.CelestialTile;
 import net.minecraft.ChatFormatting;
@@ -241,12 +242,15 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
         SidePanel.flatToggleRow(sb, 0, permY + 13, tile.ownerOnly::get,
                 () -> setting(CelestialTile.SET_OWNER_ONLY, tile.ownerOnly.get() ? 0 : 1, onOff("owner_only", !tile.ownerOnly.get())), tr("owner_only"),
                 () -> switchTip("owner_only", tile.ownerOnly.get()));
-        // #204 / #209: sized to its text; gold labels made readable on the light theme, values in the window's colour
-        info.info(TOOLKIT, root, 220, 44, () -> List.of(
-                line("info.owner", Component.literal(tile.ownerName.get().isEmpty() ? "-" : tile.ownerName.get())),
-                line("info.rule", tr("rule." + RULE_NAMES[tile.rule()].toLowerCase(java.util.Locale.ROOT))),
-                line("info.weather", Component.literal(NumberFormat.shortNum(tile.tuning().weatherCost()[t]) + " / " + NumberFormat.op(tile.tuning().stormCost()[t]))),
-                line("info.skip", tr(Plural.key("info.skip.value", tile.tuning().maxDays()[t]), tile.tuning().opPerSkippedTick()[t], tile.tuning().maxDays()[t]))), () -> Palette.BG.text(), this::show);
+        // #256: Info holds what it does, its numbers (a stats card) and the Guide button; #204: sized to its parts
+        info.stats(() -> List.of(
+                StatRows.row(tr("info.owner"), Component.literal(tile.ownerName.get().isEmpty() ? "-" : tile.ownerName.get())),
+                StatRows.row(tr("info.rule"), tr("rule." + RULE_NAMES[tile.rule()].toLowerCase(java.util.Locale.ROOT))),
+                StatRows.row(tr("info.weather"), Component.literal(NumberFormat.shortNum(tile.tuning().weatherCost()[t]) + " / " + NumberFormat.op(tile.tuning().stormCost()[t]))),
+                StatRows.row(tr("info.skip.tick"), Component.literal(NumberFormat.op(tile.tuning().opPerSkippedTick()[t]))),
+                StatRows.row(tr("info.skip.most"), tr(Plural.key("info.skip.days", tile.tuning().maxDays()[t]), tile.tuning().maxDays()[t]))))
+                .guide("celestial_manipulator")
+                .info(TOOLKIT, root, 220, 0, () -> List.of(tr("info.what")), () -> Palette.BG.text(), this::show);
     }
 
     /** #213 layout: the weather lock and time speed strips' widths, the status box's height (two rows). */
@@ -262,11 +266,6 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
     private static List<Component> switchTip(String key, boolean on) {
         return List.of(tr(key), dev.restjack.draconicascension.ui.StatusBox.word(tr(on ? "on" : "off"), StatusState.on(on)),
                 tr(key + ".info").withStyle(ChatFormatting.GRAY));
-    }
-
-    /** "Label: value" for the Info window: #209, the label gold through {@code ListColours.on}, the value in the window's colour. */
-    private static Component line(String label, Component value) {
-        return Component.empty().append(tr(label).withColor(ListColours.on(GOLD) & 0xFFFFFF)).append(": ").append(value);
     }
 
     // ------------------------------------------------------------------ controls
