@@ -8,6 +8,7 @@ import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.restjack.draconicascension.DAContent;
 import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.export.ExportCrop;
 import dev.restjack.draconicascension.export.ExportFilter;
 import dev.restjack.draconicascension.export.ExportWindow;
 import dev.restjack.draconicascension.export.client.HiddenExportWindow;
@@ -46,6 +47,10 @@ import java.util.function.Supplier;
  * title screen on sample data (no world, no player, no server; packets to the server are dropped). Each shot is cropped
  * to the screen's window plus a 4 GUI pixel margin and saved as {@code screen-export/<name>.png}; then it deletes the
  * request and quits. With {@code tools/run_client_export.py --hidden} the window stays hidden ({@link HiddenExportWindow}).
+ * #282: an open Settings or Info window that grows past the screen's window is in the picture too ({@link ExportCrop});
+ * the title panorama behind the shots stands still, so two runs of one build give the same PNGs; and with
+ * {@code --hang} (dev, {@link ExportWindow#HANG_ENV}) the export stops on purpose before the first shot, to show the
+ * script's watchdog ends it.
  * A non-empty request file lists name prefixes, one per line, to export only those shots
  * ({@link ExportFilter}). With {@code shape-export.request} there too, the shape export runs first, then this one.
  * <p>
@@ -79,7 +84,9 @@ public final class ScreenExport {
             "dev.restjack.draconicascension.nexus.client.NexusShots",
     };
     private static final int WARMUP = 30, PER_SHOT = 10, TAIL = 30, MARGIN = 4;
-    private static boolean active, done;
+    /** #282: the panorama's fixed turn (degrees) behind every shot, so the background is the same in every run. */
+    private static final float PANORAMA_SPIN = 0F;
+    private static boolean active, done, hang;
     private static final List<Shot> shots = new ArrayList<>();
     private static Screen screen;
     private static Supplier<Screen> made;
@@ -106,6 +113,7 @@ public final class ScreenExport {
         Path request = dir.resolve("screen-export.request");
         if (!Files.exists(request)) return;
         active = true;
+        hang = ExportWindow.hang(System.getenv(ExportWindow.HANG_ENV), name -> Files.exists(dir.resolve(name)));
         try {
             List<String> only = new java.util.ArrayList<>(ExportFilter.prefixes(Files.readAllLines(request)));
             // #196: variant lines (dev only): "theme=dark|light", "font=pixel|smooth", "scale=N"; the rest are prefixes
@@ -219,10 +227,36 @@ public final class ScreenExport {
                 screen.extractRenderStateWithTooltipAndSubtitles(event.getGuiGraphics(), -1000, -1000, event.getPartialTick());
             } finally {
                 mc.player = null;
+                freezePanorama(mc);
             }
         } catch (Throwable e) {
             DraconicAscension.LOG.error("Screen export: {} failed to draw", index < shots.size() ? shots.get(index).name() : "?", e);
             screen = null;
+        }
+    }
+
+    /**
+     * #282: the panorama turns with real time, so its angle differed from run to run (and hidden vs visible). If the
+     * screen drew it this frame, it is drawn at {@link #PANORAMA_SPIN} instead. Export only: this runs from the export's
+     * draw hook.
+     */
+    private static void freezePanorama(Minecraft mc) {
+        var gui = mc.gameRenderer.getGameRenderState().guiRenderState;
+        if (gui.panoramaRenderState != null) gui.panoramaRenderState = new net.minecraft.client.renderer.state.gui.PanoramaRenderState(PANORAMA_SPIN);
+    }
+
+    /**
+     * #282 watchdog test ({@code run_client_export.py --hang --stall 30}): the render thread stops here for good, so the
+     * log stands still and the script must kill the game. Only with {@link ExportWindow#HANG_ENV} and a request file.
+     */
+    private static void hangOnPurpose() {
+        DraconicAscension.LOG.warn("Screen export: hanging on purpose ({} is set); the watchdog should stop the game", ExportWindow.HANG_ENV);
+        while (true) {
+            try {
+                Thread.sleep(1000);
+            } catch (InterruptedException e) {
+                // keep hanging: only the watchdog ends this run
+            }
         }
     }
 
@@ -231,6 +265,7 @@ public final class ScreenExport {
         if (!active || Minecraft.getInstance().getOverlay() != null) return; // wait out the loading overlay
         int f = ++frame - WARMUP;
         if (f < 0) return;
+        if (hang) hangOnPurpose();
         int i = f / PER_SHOT, k = f % PER_SHOT;
         if (i >= shots.size()) {
             screen = null;
@@ -270,26 +305,24 @@ public final class ScreenExport {
         Minecraft mc = Minecraft.getInstance();
         int scale = (int) mc.getWindow().getGuiScale();
         ModularGui gui = gui(s);
-        int x0, y0, x1, y1;
+        int[] px;
         if (gui != null) {
+            // #86: a side-button tab sticks out on the right; #282: an open Settings / Info window may grow past the root
             GuiElement<?> root = gui.getRoot();
-            x0 = (int) Math.round((root.xMin() - MARGIN) * scale);
-            y0 = (int) Math.round((root.yMin() - MARGIN) * scale);
-            // #86: a side-button tab sticks out on the right; take the widest shown child so it is in the picture
-            double right = root.xMax();
-            for (GuiElement<?> c : root.getChildren()) if (c.isEnabled() && c.xMax() <= root.xMax() + 40) right = Math.max(right, c.xMax());
-            x1 = (int) Math.round((right + MARGIN) * scale);
-            y1 = (int) Math.round((root.yMax() + MARGIN) * scale);
+            List<ExportCrop.Box> shown = new ArrayList<>(), windows = new ArrayList<>();
+            for (GuiElement<?> c : root.getChildren()) if (c.isEnabled()) shown.add(box(c));
+            openWindows(root, windows);
+            px = ExportCrop.pixels(ExportCrop.area(box(root), shown, windows), MARGIN, scale, Integer.MAX_VALUE, Integer.MAX_VALUE);
         } else {
-            x0 = y0 = 0;
-            x1 = y1 = Integer.MAX_VALUE;
+            px = new int[]{0, 0, Integer.MAX_VALUE, Integer.MAX_VALUE};
         }
+        int x0 = px[0], y0 = px[1], x1 = px[2], y1 = px[3];
         Path out = dir.resolve("screen-export").resolve(name + ".png");
-        writeButtons(name, s, gui, scale, Math.max(0, x0), Math.max(0, y0));
+        writeButtons(name, s, gui, scale, x0, y0);
         // the main render target is an offscreen texture (1280x720 here, also in a hidden run, #274), not the window
         Screenshot.takeScreenshot(mc.getMainRenderTarget(), image -> {
             try (NativeImage full = image) {
-                int ax = Math.max(0, x0), ay = Math.max(0, y0), bx = Math.min(full.getWidth(), x1), by = Math.min(full.getHeight(), y1);
+                int ax = x0, ay = y0, bx = Math.min(full.getWidth(), x1), by = Math.min(full.getHeight(), y1);
                 try (NativeImage crop = new NativeImage(bx - ax, by - ay, false)) {
                     for (int y = ay; y < by; y++) for (int x = ax; x < bx; x++) crop.setPixel(x - ax, y - ay, full.getPixel(x, y));
                     crop.writeToFile(out);
@@ -299,6 +332,19 @@ public final class ScreenExport {
                 DraconicAscension.LOG.error("Screen export: could not write {}", out, e);
             }
         });
+    }
+
+    private static ExportCrop.Box box(GuiElement<?> e) {
+        return new ExportCrop.Box(e.xMin(), e.yMin(), e.xMax(), e.yMax());
+    }
+
+    /** #282: every open Settings / Info window ({@link SidePanel#isExportWindow}) under {@code e}, shown parts only. */
+    private static void openWindows(GuiElement<?> e, List<ExportCrop.Box> out) {
+        for (GuiElement<?> c : e.getChildren()) {
+            if (!c.isEnabled()) continue;
+            if (SidePanel.isExportWindow(c)) out.add(box(c));
+            openWindows(c, out);
+        }
     }
 
     /**
