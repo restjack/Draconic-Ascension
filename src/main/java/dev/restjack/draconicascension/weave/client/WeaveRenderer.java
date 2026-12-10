@@ -12,6 +12,7 @@ import dev.restjack.draconicascension.LookConfig;
 import dev.restjack.draconicascension.weave.WeaveConfig;
 import dev.restjack.draconicascension.weave.WeaveLinkChannels;
 import dev.restjack.draconicascension.weave.WeaveLogic;
+import dev.restjack.draconicascension.weave.WeaveTapBlock;
 import dev.restjack.draconicascension.weave.WeaveTile;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -41,7 +42,7 @@ import java.util.List;
  * ({@link StatusGlow}) shows a colour is on.
  */
 public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRenderer.State> {
-    private static final float EMITTER_TOP = 6.5F / 16F, GIRDLE_Y = 13.5F / 16F, R = 4F / 16F, CROWN = 2F / 16F, PAVILION = 4F / 16F;
+    private static final float EMITTER_TOP = 6.5F / 16F, GIRDLE_Y = WeaveGemPoint.GIRDLE_Y, R = 4F / 16F, CROWN = 2F / 16F, PAVILION = 4F / 16F;
     private static final int SEG = 8, RUBY = 0xFF2030, RUBY_DARK = 0x4A0810, SOCKET = 0x2A2A30;
     /** Gem centre half size for the core glow. */
     private static final float GLOW_R = 0.11F;
@@ -50,11 +51,12 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
 
     public static class State extends BlockEntityRenderState {
         boolean io, on;
-        /** #185: a Weave Tap's facing side (its gem is in the baked model; only its beams are drawn here), or -1. */
+        /** #185: a Weave Tap's facing side (its small gem and beams are drawn here), or -1. */
         int tap = -1;
         int lit, cards, colours, beamColour, glow;
         final int[] sideCol = new int[6];
         float time;
+        /** #217: each beam's far end, on the linked crystal's gem ({@link WeaveGemPoint}), from this block's corner. */
         final List<Vec3> beams = new ArrayList<>();
         /** #188: each beam's strands (type, colour, flags triples, "ab" from this crystal), or null for the plain beam. */
         final List<int[]> strands = new ArrayList<>();
@@ -96,7 +98,8 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         boolean binder = player != null && dev.restjack.draconicascension.weave.WeaveStrands.holdsBinder(player); // link lines only with the Binder in hand
         if (binder) for (BlockPos p : tile.links())
             if (p.asLong() > me.asLong()) { // each beam drawn once, from the lower block, so "ab" is from here
-                s.beams.add(new Vec3(p.getX() - me.getX(), p.getY() - me.getY(), p.getZ() - me.getZ()));
+                float[] e = WeaveGemPoint.beamEnd(p.getX() - me.getX(), p.getY() - me.getY(), p.getZ() - me.getZ(), tapSideAt(tile, p));
+                s.beams.add(new Vec3(e[0], e[1], e[2]));
                 s.strands.add(WeaveStrandsClient.on(me, p));
             }
         s.threads.clear();
@@ -110,12 +113,21 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         s.pick = WeaveStrandsClient.picked(me);
     }
 
+    /** #217: the facing of the Weave Tap at {@code p}, or -1 for a Relay, an I/O or a block not loaded. */
+    private static int tapSideAt(WeaveTile tile, BlockPos p) {
+        if (tile.getLevel() == null) return -1;
+        var st = tile.getLevel().getBlockState(p);
+        return st.getBlock() instanceof WeaveTapBlock && st.hasProperty(WeaveTapBlock.FACING) ? st.getValue(WeaveTapBlock.FACING).ordinal() : -1;
+    }
+
     @Override
     public void submit(State s, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
         float t = s.time;
+        float[] g = WeaveGemPoint.of(s.tap); // #217: beams and threads start on the gem, for every crystal
         if (s.tap >= 0) {
-            tapGem(s, poseStack, collector, t);
-            tapBeams(s, poseStack, collector, camera, t);
+            tapGem(s, poseStack, collector, t, g);
+            beams(s, poseStack, collector, camera, t, g[0], g[1], g[2]);
+            threads(s, poseStack, collector, t, g[0], g[1], g[2]);
             return;
         }
         float bob = (float) Math.sin(t * 0.06) * 0.5F / 16F;
@@ -144,8 +156,8 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
             collector.submitCustomGeometry(poseStack, LookGeo.GLOW, (p, vc) -> sideMarks(vc, p, s));
         }
 
-        beams(s, poseStack, collector, camera, t, 0.5F, GIRDLE_Y, 0.5F);
-        threads(s, poseStack, collector, t, 0.5F, GIRDLE_Y, 0.5F);
+        beams(s, poseStack, collector, camera, t, g[0], g[1], g[2]);
+        threads(s, poseStack, collector, t, g[0], g[1], g[2]);
     }
 
     /**
@@ -179,7 +191,7 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         collector.submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (p, vc) -> {
             for (int i = 0; i < s.beams.size(); i++) {
                 Vec3 b = s.beams.get(i);
-                float ex = (float) b.x + 0.5F, ey = (float) b.y + GIRDLE_Y, ez = (float) b.z + 0.5F;
+                float ex = (float) b.x, ey = (float) b.y, ez = (float) b.z; // already on the far gem (#217)
                 int[] st = s.strands.get(i);
                 if (st == null) continue; // the link's channels haven't come from the server yet: no placeholder line (it flashed red first)
                 WeaveStrandGeo.spiral(vc, p, x, y, z, ex, ey, ez, st, s.moving ? t : 0, RUBY_DARK); // option C: the candy-stripe tube
@@ -187,32 +199,24 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         });
     }
 
-    /** #185: a Tap's beams start at its small gem, which sits toward the block it faces. */
-    /** Half the I/O's diamond, over the Tap's small emitter: its point toward the block the Tap sits on. */
-    private static final float TAP_GEM_SCALE = 0.5F, TAP_GEM_OFF = 2.5F / 16F;
-
-    /** The Tap's gem (its baked model has none): the I/O's red round brilliant at half size, turning, glowing when on. */
-    private static void tapGem(State s, PoseStack poseStack, SubmitNodeCollector collector, float t) {
+    /**
+     * The Tap's gem (its baked model has none): the I/O's red round brilliant at half size, over the Tap's small
+     * emitter, its point toward the block the Tap sits on, turning, glowing when on. Its girdle is at {@code g}
+     * ({@link WeaveGemPoint}), where the Tap's beams and threads start (#185, #217).
+     */
+    private static void tapGem(State s, PoseStack poseStack, SubmitNodeCollector collector, float t, float[] g) {
         net.minecraft.core.Direction d = net.minecraft.core.Direction.values()[s.tap];
         float glow = s.on ? 0.85F + 0.15F * (float) Math.sin(t * 0.2) : 1F;
         int light = s.on ? LookGeo.FULL_BRIGHT : 0x00A000A0;
         poseStack.pushPose();
-        poseStack.translate(0.5F + d.getStepX() * TAP_GEM_OFF, 0.5F + d.getStepY() * TAP_GEM_OFF, 0.5F + d.getStepZ() * TAP_GEM_OFF);
+        poseStack.translate(g[0], g[1], g[2]);
         poseStack.mulPose(d.getOpposite().getRotation()); // local up = away from the block it sits on
         poseStack.mulPose(Axis.YP.rotationDegrees(t * 0.8F));
-        poseStack.scale(TAP_GEM_SCALE, TAP_GEM_SCALE, TAP_GEM_SCALE);
-        poseStack.translate(0, PAVILION / 2, 0); // centre the gem (girdle above the middle) where the old cube was
+        poseStack.scale(WeaveGemPoint.TAP_GEM_SCALE, WeaveGemPoint.TAP_GEM_SCALE, WeaveGemPoint.TAP_GEM_SCALE);
         collector.submitCustomGeometry(poseStack, s.on ? LookGeo.GLOW : LookGeo.METAL, (p, vc) -> diamond(vc, p, RUBY, s.on ? glow : 1F, light));
         int edge = LookGeo.argb(LookGeo.mix(RUBY, 0xFFFFFF, s.on ? 0.55F : 0.3F), 0.9F);
         collector.submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (p, vc) -> edges(vc, p, edge));
         poseStack.popPose();
-    }
-
-    private static void tapBeams(State s, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera, float t) {
-        net.minecraft.core.Direction d = net.minecraft.core.Direction.values()[s.tap];
-        float off = TAP_GEM_OFF; // from the gem
-        beams(s, poseStack, collector, camera, t, 0.5F + d.getStepX() * off, 0.5F + d.getStepY() * off, 0.5F + d.getStepZ() * off);
-        threads(s, poseStack, collector, t, 0.5F + d.getStepX() * off, 0.5F + d.getStepY() * off, 0.5F + d.getStepZ() * off);
     }
 
     /**
