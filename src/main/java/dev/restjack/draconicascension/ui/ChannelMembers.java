@@ -161,7 +161,9 @@ public final class ChannelMembers {
             int role = ChannelList.num(o, "r", ChannelRoles.BLOCKED);
             String shown = ChannelList.tr("role." + ChannelRoles.shown(role, k == 0)).getString();
             // a long role word is trimmed; the tooltip names the role in full (#177)
-            ChannelList.drawRight(r, r.font(), shown, x + w - ROLE_W - 2, y + 2, ROLE_W, role == ChannelRoles.BLOCKED ? ListColours.on(BAD) : ListColours.value());
+            // #210: each role its own colour (ChannelRoles.colour); a row a click just set to Remove stays red
+            int c = ChannelRoles.colour(k == 0 || role != ChannelRoles.REMOVE ? role : ChannelRoles.BLOCKED);
+            ChannelList.drawRight(r, r.font(), shown, x + w - ROLE_W - 2, y + 2, ROLE_W, c == 0 ? ListColours.text() : ListColours.on(c));
         }
     }
 

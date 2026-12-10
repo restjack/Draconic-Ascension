@@ -178,7 +178,22 @@ class ScreenTextFitTest {
             fits(bad, charger + c + ".short", dev.restjack.draconicascension.riftcharge.ChargeLogic.cardState(c), 58);
         for (String st : new String[]{"active", "standby", "offline", "no_power", "out_of_range", "not_carried", "refused"})
             fits(bad, page + st + ".short", dev.restjack.draconicascension.riftcharge.ChargeLogic.pageState(st), 60);
+        // #210: standby draws the grey idle mark instead of the hourglass
+        String idle = LANG.get(page + "icon.idle").getAsString() + " " + LANG.get(page + "standby.short").getAsString();
+        if (Math.max(FontWidths.pixel(idle), FontWidths.smooth(idle)) > 60) bad.add("\"" + idle + "\" is wider than 60 px");
         assertEquals(List.of(), bad);
+    }
+
+    /** #210: the Charging page's column heads fit over their columns (state 60, names 180 with a two-digit count, P/B 18, priority 16). */
+    @Test
+    void chargingPageColumnHeadsFit() {
+        String p = "screen.draconicascension.rift_page.";
+        String[][] heads = {{"col.state", "60"}, {"head", "180"}, {"col.pb", "18"}, {"col.prio", "16"}};
+        for (String[] h : heads) {
+            String text = LANG.get(p + h[0]).getAsString().replace("%s", "99");
+            int w = Math.max(FontWidths.pixel(text), FontWidths.smooth(text));
+            assertTrue(w <= Integer.parseInt(h[1]), "\"" + text + "\" is " + w + " px, room " + h[1]);
+        }
     }
 
     /**

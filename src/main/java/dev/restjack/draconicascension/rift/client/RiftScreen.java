@@ -466,6 +466,13 @@ final class RiftScreen extends DaScreen {
             return b;
         }
 
+        /** A flat word button, 11 px high, level with a line of text (#210). */
+        private GuiButton textAction(GuiElement<?> parent, double x, double y, double w, Supplier<Component> word, Runnable press, Supplier<List<Component>> tip) {
+            GuiButton b = FlatButton.create(parent, word).setTooltip(tip).onPress(press, GuiButton.LEFT_CLICK);
+            place(b, parent, x, y, w, 11);
+            return b;
+        }
+
         private Label label(GuiElement<?> parent, double x, double y, double w, Supplier<Component> text, IntSupplier colour, int align) {
             return place(new Label(parent, text, colour, align, 1F), parent, x, y, w, 9);
         }
@@ -876,6 +883,8 @@ final class RiftScreen extends DaScreen {
 
         private Component totals() {
             if (!hasChannel()) return tr("no_channel");
+            // #210: the status box's line 2 already shows this crystal's channel In / Out: say only the fees here
+            if (flowInStatus()) return tr("totals.fees", NumberFormat.shortNum(l("fees")));
             return tr("totals.line", NumberFormat.shortNum(l("fin")), NumberFormat.shortNum(l("fout")), NumberFormat.shortNum(l("fees")));
         }
 
@@ -1413,7 +1422,8 @@ final class RiftScreen extends DaScreen {
             // Void mode: intake limit, live numbers, resets
             GuiElement<?> v = new GuiRectangle(page).setEnabled(this::isVoid);
             Constraints.bind(v, page);
-            label(v, 24, 58, 200, () -> tr("void.cap", capText(l("vcap"))), () -> Palette.BG.text(), 0)
+            // #210: the label only; the limit shows in the box beside it (and on the picked preset)
+            label(v, 24, 58, 200, () -> tr("void.cap.tip"), () -> Palette.BG.text(), 0)
                     .setTooltip(() -> List.of(tr("void.cap.tip"), tr(ChatFormatting.GRAY, "void.cap.info1"), tr(ChatFormatting.GRAY, "void.cap.info2")));
             // the typed value: the shared number box (#88), "2.5M", "10k", "Unlimited"
             numberBox(v, 226, 56, () -> RiftLogic.VOID_INPUT, () -> l("vcap"), this::capShort, this::voidTyped,
@@ -1439,8 +1449,9 @@ final class RiftScreen extends DaScreen {
             label(box, 4, 27, 237, () -> tr("void.peak", NumberFormat.shortNum(l("vpeak"))), ListColours::text, 0);
             label(box, 4, 38.5, 237, () -> tr("void.total", NumberFormat.shortNum(l("vtotal"))), ListColours::text, 0);
             label(box, 4, 50, 237, () -> tr("void.cmp", i("cmpOut")), ListColours::dim, 0);
-            action(v, 273, 117, "void_rpeak", () -> resetVoid("vpeak"), () -> List.of(tr("void.rpeak"), tr(ChatFormatting.GRAY, "void.rpeak.info")));
-            action(v, 273, 140, "void_rtotal", () -> resetVoid("vtotal"), () -> List.of(tr("void.rtotal"), tr(ChatFormatting.GRAY, "void.rtotal.info")));
+            // #210: flat "Reset" word buttons level with the Peak and Total lines (were two unlabelled icons with red marks)
+            textAction(v, 273, 94 + 26, 34, () -> tr("reset"), () -> resetVoid("vpeak"), () -> List.of(tr("void.rpeak"), tr(ChatFormatting.GRAY, "void.rpeak.info")));
+            textAction(v, 273, 94 + 37.5, 34, () -> tr("reset"), () -> resetVoid("vtotal"), () -> List.of(tr("void.rtotal"), tr(ChatFormatting.GRAY, "void.rtotal.info")));
             for (int k = 1; k <= 4; k++) {
                 int line = k;
                 label(v, 24, 160 + (k - 1) * 11, 283, () -> tr("void.foot" + line), ListColours::dim, 0);
@@ -1532,12 +1543,18 @@ final class RiftScreen extends DaScreen {
             return Component.literal(line);
         }
 
+        /** Does the status box's line 2 show the channel's In / Out (a Rift Crystal on a channel, not a void)? #210 */
+        private boolean flowInStatus() {
+            return !isVoid() && kind() == RiftLogic.KIND_CRYSTAL && hasChannel();
+        }
+
         private List<String> summaryParts() {
             List<String> w = new ArrayList<>();
             if (isVoid()) {
-                w.add(str("void.short", capText(l("vcap"))));
+                // #210: not on the Void page, where the limit box and the presets already show it
+                if (tab != VOID) w.add(str("void.short", capText(l("vcap"))));
                 w.add(str("void.now", NumberFormat.shortNum(l("vlast"))));
-            } else if (kind() == RiftLogic.KIND_CRYSTAL && hasChannel()) {
+            } else if (flowInStatus()) {
                 w.add(t("chn"));
                 w.add(Component.translatable("ui.draconicascension.flow", NumberFormat.shortNum(l("fin")), NumberFormat.shortNum(l("fout"))).getString());
                 if (l("lim") > 0) w.add(str("rate", NumberFormat.shortNum(l("lim")), NumberFormat.shortNum(tierCap())));
