@@ -12,6 +12,7 @@ import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.ui.SidePanel;
+import dev.restjack.draconicascension.ui.StatRows;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.BoxArea;
@@ -287,8 +288,9 @@ final class FieldCrystalScreen extends DaScreen {
                     TOOLKIT.translate("toggle.arcs"), () -> List.of(TOOLKIT.translate("toggle.arcs"), onOff(flag("arcs")), TOOLKIT.translate("toggle.arcs.info").withStyle(ChatFormatting.GRAY)));
             SidePanel.flatToggleRow(sb, 0, 13 + 2 * SidePanel.ROW, () -> flag("area"), () -> toggle("area"),
                     TOOLKIT.translate("toggle.area"), () -> List.of(TOOLKIT.translate("toggle.area"), onOff(flag("area")), TOOLKIT.translate("toggle.area.info").withStyle(ChatFormatting.GRAY)));
-            // #204: the Info window grows to its text in both fonts (the pixel font cut the last paragraph)
-            info.guide("field_crystal").info(TOOLKIT, root, 240, 152, () -> infoTip().subList(1, infoTip().size()), () -> Palette.BG.text(), this::say);
+            // #204: the Info window grows to its parts in both fonts (the pixel font cut the last paragraph); #272: the tier's
+            // numbers in a stats card under the text
+            info.stats(this::infoStats).guide("field_crystal").info(TOOLKIT, root, 240, 0, () -> infoTip().subList(1, infoTip().size()), () -> Palette.BG.text(), this::say);
 
             gui.onTick(this::tick);
             send("get");
@@ -363,17 +365,23 @@ final class FieldCrystalScreen extends DaScreen {
         }
 
         private List<Component> infoTip() {
-            int t = tier();
             // #209: the accent lines through ListColours.on, so they read on the light theme's window too
             return List.of(title(),
                     Component.translatable("tooltip.draconicascension.field_crystal.what").withStyle(st -> st.withColor(ListColours.on(0xFF55FFFF) & 0xFFFFFF)),
                     Component.translatable("tooltip.draconicascension.field_crystal.how").withStyle(ChatFormatting.GRAY),
-                    Component.translatable(dev.restjack.draconicascension.ui.Plural.key("tooltip.draconicascension.field_crystal.stats", FieldLogic.links(t)), NumberFormat.shortNum(FieldLogic.perMachineMax(t)),
-                            FieldLogic.machineMax(t), 2 * FieldLogic.radiusMax(t) + 1, FieldLogic.links(t)).withStyle(st -> st.withColor(ListColours.on(0xFFFFAA00) & 0xFFFFFF)),
                     TOOLKIT.translate("info.list").withStyle(ChatFormatting.GRAY),
                     TOOLKIT.translate("info.max").withStyle(ChatFormatting.GRAY),
                     TOOLKIT.translate("info.locate").withStyle(ChatFormatting.GRAY),
                     TOOLKIT.translate("info.life").withStyle(ChatFormatting.GRAY));
+        }
+
+        /** #272: the Info window's numbers, a stats card: the tier's most per machine, machines, widest area and links (was one gold line). */
+        private List<StatRows.Row> infoStats() {
+            int t = tier();
+            return List.of(StatRows.row(TOOLKIT.translate("info.row.per_machine"), TOOLKIT.translate("info.row.per_machine.value", NumberFormat.shortNum(FieldLogic.perMachineMax(t)))),
+                    StatRows.row(TOOLKIT.translate("info.row.machines"), Component.literal(String.valueOf(FieldLogic.machineMax(t)))),
+                    StatRows.row(TOOLKIT.translate("info.row.area"), TOOLKIT.translate("info.row.area.value", 2 * FieldLogic.radiusMax(t) + 1)),
+                    StatRows.row(TOOLKIT.translate("info.row.links"), Component.literal(String.valueOf(FieldLogic.links(t)))));
         }
 
         private Component statusLine() {

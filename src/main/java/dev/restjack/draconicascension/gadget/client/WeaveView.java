@@ -28,6 +28,7 @@ import dev.restjack.draconicascension.ui.SegmentStrip;
 import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.ui.SideControl;
 import dev.restjack.draconicascension.ui.SidePanel;
+import dev.restjack.draconicascension.ui.StatRows;
 import dev.restjack.draconicascension.ui.SidesIso;
 import dev.restjack.draconicascension.ui.SidesNet;
 import dev.restjack.draconicascension.ui.SidesPicker;
@@ -1522,7 +1523,6 @@ final class WeaveView extends GadgetView {
         List<Component> t = new ArrayList<>(List.of(title()));
         if (!io) {
             t.add(tk.translate("info.relay").withStyle(ChatFormatting.GRAY));
-            t.add(tk.translate("info.numbers", i("lmax"), i("range"), i("cols")).withStyle(ChatFormatting.GRAY));
         } else {
             // #203: each paragraph starts with a bold heading
             t.add(para("sides", tk.translate(isTap() ? "info.tap" : "info.io")));
@@ -1531,12 +1531,26 @@ final class WeaveView extends GadgetView {
             t.add(para("fluids", tk.translate("info.fluids")));
             t.add(para("energy", tk.translate("info.energy", WeaveCard.energyRate(i("epm"), WeaveSides.MAX))));
             t.add(para("speed", tk.translate("info.speed", WeaveCard.rate(false, i("t"), WeaveSides.MAX), WeaveCard.rate(true, i("t"), WeaveSides.MAX))));
-            t.add(para("numbers", Component.empty().append(tk.translate("info.numbers", i("lmax"), i("range"), i("cols"))).append(" ")
-                    .append(tk.translate("info.numbers.io", i("rmax"), i("rrange")))));
             t.add(para("threads", tk.translate("info.threads")));
         }
-        t.add(tk.translate("info.owner", str("owner").isEmpty() ? "-" : str("owner")).withStyle(ChatFormatting.DARK_GRAY));
+        // #272: the numbers (links, threads, colours, owner) are the stats card's rows (infoStats)
         return t;
+    }
+
+    @Override
+    boolean hasInfoStats() {
+        return true;
+    }
+
+    /** #272: the Info window's numbers, a stats card (they were a "Numbers" paragraph and an owner line): links, threads, colours, owner. */
+    @Override
+    List<StatRows.Row> infoStats() {
+        List<StatRows.Row> rows = new ArrayList<>();
+        rows.add(StatRows.row(tk.translate("info.row.links"), tk.translate("info.row.reach", i("lmax"), i("range"))));
+        if (io()) rows.add(StatRows.row(tk.translate("info.row.threads"), tk.translate("info.row.reach", i("rmax"), i("rrange"))));
+        rows.add(StatRows.row(tk.translate("info.row.colours"), Component.literal(String.valueOf(i("cols")))));
+        rows.add(StatRows.row(tk.translate("info.row.owner"), Component.literal(str("owner").isEmpty() ? "-" : str("owner"))));
+        return rows;
     }
 
     /** Line 1: the state, always ("Working: Red items in · Cyan fluid out" or why it waits). */

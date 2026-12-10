@@ -6,6 +6,7 @@ import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.ui.SidePanel;
+import dev.restjack.draconicascension.ui.StatRows;
 import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.FlatWindow;
 import dev.restjack.draconicascension.ui.ListColours;
@@ -224,7 +225,8 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         SidePanel.label(sb, 0, 66, tr("bg"));
         buildLook((W - SET_W) / 2 + 4, (H - setH) / 2 + SidePanel.TITLE);
         // #123 / #212: Info (what it does, quick start, owner, computers) in the shared window that grows to its text (#204)
-        infoWin.guide("core_monitor").info(TOOLKIT, root, 260, 56, this::infoLines, com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.BG::text, c -> say(GOOD, c));
+        // #272: the screen's size and the owner in a stats card under the text
+        infoWin.stats(this::infoStats).guide("core_monitor").info(TOOLKIT, root, 260, 0, this::infoLines, com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.BG::text, c -> say(GOOD, c));
     }
 
     /** Locate the core: the shared eye (#91), 30 s, click again to stop, waypoint in chat. */
@@ -1026,16 +1028,22 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
 
     // ### Info (#123; #212: the shared Info window, it grows to its text, #204)
 
-    /** What it does, quick start, the screen's size, the owner and computers. */
+    /** What it does, quick start, who may change it and computers (#272: the screen's size and the owner moved to {@link #infoStats}). */
     private List<Component> infoLines() {
-        int[] size = screenSize();
         return List.of(
                 tr("info.what").withStyle(s -> s.withBold(true)),
                 tr("info.more"),
                 tr("info.start"),
-                tr("info.size", size[0], size[1]), // #159: was in the header
-                tile.owner.isNull() ? tr("info.no_owner") : tr("info.owner", tile.ownerName.get()),
+                tile.owner.isNull() ? tr("info.no_owner") : tr("info.who"),
                 tr("info.cc"));
+    }
+
+    /** #272: the Info window's numbers, a stats card: the screen's size (#159: was in the header) and the owner. */
+    private List<StatRows.Row> infoStats() {
+        int[] size = screenSize();
+        return List.of(
+                StatRows.row(tr("info.row.screen"), tr("info.row.screen.value", size[0], size[1])),
+                StatRows.row(tr("info.row.owner"), tile.owner.isNull() ? tr("info.row.no_owner") : Component.literal(tile.ownerName.get())));
     }
 
     private boolean coreLit() {

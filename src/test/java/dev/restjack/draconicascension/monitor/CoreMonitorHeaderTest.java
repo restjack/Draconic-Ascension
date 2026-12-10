@@ -20,9 +20,10 @@ class CoreMonitorHeaderTest {
     void headerIsTheTitleOnly() throws IOException {
         JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
         assertEquals("Monitor", lang.get(P + "title").getAsString());
-        assertTrue(lang.get(P + "info.size").getAsString().contains("%s×%s"), "the size line has width and height");
+        assertTrue(lang.get(P + "info.row.screen.value").getAsString().contains("%s×%s"), "the size row has width and height");
         String gui = Files.readString(GUI);
         assertTrue(gui.contains("tr(\"title\")"), "the header has no size args");
-        assertTrue(gui.contains("tr(\"info.size\", size[0], size[1])"), "the Info page shows the size");
+        // #272: a row of the Info window's stats card
+        assertTrue(gui.contains("tr(\"info.row.screen.value\", size[0], size[1])"), "the Info page shows the size");
     }
 }

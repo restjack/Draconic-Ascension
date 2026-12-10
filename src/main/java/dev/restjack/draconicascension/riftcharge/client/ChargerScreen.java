@@ -41,6 +41,7 @@ import dev.restjack.draconicascension.ui.FlatSlots;
 import dev.restjack.draconicascension.ui.SoftStatus;
 import dev.restjack.draconicascension.ui.SlotCount;
 import dev.restjack.draconicascension.ui.SidePanel;
+import dev.restjack.draconicascension.ui.StatRows;
 import dev.restjack.draconicascension.ui.SegmentStrip;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import dev.restjack.draconicascension.riftcharge.ChargeLogic;
@@ -244,8 +245,9 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
             place(button(TOOLKIT, sb, () -> UiIcons.RESET.sprite(), () -> areaBox.reset(), () -> areaBox.reset(), () -> areaBox.resetTip()), sb, 36, 141, 16, 16);
             SidePanel.label(sb, 58, 145, TOOLKIT.translate("area.tools"));
         }
-        // #204: the Info window grows to its text in both fonts (it cut the last paragraph)
-        infoWin.guide("rift_charger").info(TOOLKIT, root, 240, 106, () -> infoTip().subList(1, infoTip().size()), () -> Palette.BG.text(), flash::show);
+        // #204: the Info window grows to its parts in both fonts (it cut the last paragraph); #272: the tier's numbers in a
+        // stats card under the text
+        infoWin.stats(this::infoStats).guide("rift_charger").info(TOOLKIT, root, 240, 0, () -> infoTip().subList(1, infoTip().size()), () -> Palette.BG.text(), flash::show);
 
         gui.onTick(() -> {
             if (++poll >= 10) {
@@ -668,12 +670,24 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         List<Component> out = new ArrayList<>();
         out.add(tile == null ? Component.empty() : tile.getBlockState().getBlock().getName());
         out.add(TOOLKIT.translate("info.pad").withStyle(ChatFormatting.GRAY));
-        if (t >= ChargeLogic.WYVERN) out.add(TOOLKIT.translate("info.area", integer("rmax")).withStyle(ChatFormatting.GRAY));
-        if (t >= ChargeLogic.DRACONIC) out.add(TOOLKIT.translate("info.cards_" + ChargeLogic.TIER_NAMES[t], integer("ccap"), NumberFormat.shortNum(lng("cupk")))
-                .withStyle(ChatFormatting.GRAY));
+        // #272: these two lines lost their numbers to the stats card (infoStats)
+        if (t >= ChargeLogic.WYVERN) out.add(TOOLKIT.translate("info.area.text").withStyle(ChatFormatting.GRAY));
+        if (t >= ChargeLogic.DRACONIC) out.add(TOOLKIT.translate("info.cards_" + ChargeLogic.TIER_NAMES[t] + ".text").withStyle(ChatFormatting.GRAY));
         out.add(TOOLKIT.translate("info.fee").withStyle(ChatFormatting.GRAY));
         out.add(TOOLKIT.translate("info.others", ChargeClient.pageKeyName()).withStyle(ChatFormatting.DARK_GRAY)); // #255: the bound key
         return out;
+    }
+
+    /** #272: the Info window's numbers, a stats card: the area's reach (Wyvern up), how many Link Cards and their upkeep (Draconic up). */
+    private List<StatRows.Row> infoStats() {
+        int t = tier();
+        List<StatRows.Row> rows = new ArrayList<>();
+        if (t >= ChargeLogic.WYVERN) rows.add(StatRows.row(TOOLKIT.translate("info.row.area"), TOOLKIT.translate("info.row.area.value", integer("rmax"))));
+        if (t >= ChargeLogic.DRACONIC) {
+            rows.add(StatRows.row(TOOLKIT.translate("info.row.cards"), Component.literal(String.valueOf(integer("ccap")))));
+            rows.add(StatRows.row(TOOLKIT.translate("info.row.upkeep"), TOOLKIT.translate("info.row.upkeep.value", NumberFormat.shortNum(lng("cupk")))));
+        }
+        return rows;
     }
 
     // ------------------------------------------------------------------ card row

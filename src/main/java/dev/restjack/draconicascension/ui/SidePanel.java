@@ -305,8 +305,11 @@ public final class SidePanel {
                 .constrain(WIDTH, literal(100)).constrain(HEIGHT, literal(9));
     }
 
-    /** #256: asks the server to open {@code page}; says so on the screen's status line. */
-    private static void openGuide(String page, Consumer<Component> say) {
+    /**
+     * #256: asks the server to open {@code page}; says so on the screen's status line. #272: public, so a screen's own
+     * Guide button (the Rift screens' Info page) takes the same path ({@link GuideNet}).
+     */
+    public static void openGuide(String page, Consumer<Component> say) {
         var conn = net.minecraft.client.Minecraft.getInstance().getConnection();
         if (conn != null && conn.hasChannel(GuideNet.Open.TYPE)) {
             net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new GuideNet.Open(page));

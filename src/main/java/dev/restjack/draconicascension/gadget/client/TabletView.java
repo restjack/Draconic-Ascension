@@ -7,6 +7,7 @@ import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.pedestal.PedestalList;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.StatRows;
 import dev.restjack.draconicascension.tablet.TabletService;
 import dev.restjack.draconicascension.tablet.client.TabletClient;
 import net.minecraft.ChatFormatting;
@@ -180,6 +181,17 @@ public final class TabletView extends TabletBase {
                 tr("info.sync"),
                 tr("info.cost"),
                 tr("charge.info"),
-                tr("cd.line").append(tr("cd.info", NumberFormat.seconds(i("cdmax"))))); // #254: with its "Cooldown:" label
+                tr("info.cd")); // #272: the cooldown's length is the stats card's row (infoStats)
+    }
+
+    @Override
+    boolean hasInfoStats() {
+        return true;
+    }
+
+    /** #272: the Info window's numbers, a stats card: the cooldown after each portal (was "Cooldown: 30 s after ..." in the text). */
+    @Override
+    List<StatRows.Row> infoStats() {
+        return List.of(StatRows.row(tr("info.row.cd"), tr("info.row.cd.value", NumberFormat.seconds(i("cdmax")))));
     }
 }
