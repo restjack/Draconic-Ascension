@@ -558,10 +558,11 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         paint(8, 48, 140, 40, T_CONTROL, (r, x, y, w, h, hov) -> {
             boolean on = tile.coreActive.get(), live = tile.loaded.get();
             StatusState st = !tile.isLinked() || !on ? StatusState.STOPPED : !live ? StatusState.WAITING : StatusState.WORKING;
-            StatusBox.soft(r, x, y, w, h, !tile.isLinked() || !live ? 0x6A6A78 : on ? 0x8800FF : 0xFF5555);
+            int tint = !tile.isLinked() || !live ? 0x6A6A78 : on ? 0x8800FF : 0xFF5555;
+            StatusBox.soft(r, x, y, w, h, tint);
             String word = StatusBox.prefixed(tr(!tile.isLinked() ? "card.unlinked" : !live ? notSeen("card.unloaded", "card.not_built") : on ? "card.active" : "card.inactive").getString(), st);
             int ww = font().width(word);
-            str(r, word, x + w - 5 - ww, y + 5, StatusBox.argb(st));
+            str(r, word, x + w - 5 - ww, y + 5, StatusBox.softColour(StatusBox.argb(st), tint)); // #283: reads on the tinted card
             str(r, fit(tr("card.tier", tile.tier.get()).getString(), w - ww - 16), x + 7, y + 5, cardText());
             long net = tile.input.get() - tile.output.get();
             String state = tr(!tile.isLinked() ? "card.link_first" : !live ? notSeen("card.last_values", "card.no_core") : on ? "card.running" : "card.stopped").getString();

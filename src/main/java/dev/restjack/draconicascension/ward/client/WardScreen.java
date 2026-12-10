@@ -2418,7 +2418,9 @@ final class WardScreen extends DaScreen {
             public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
                 Component top = statusLine();
                 var c = top.getStyle().getColor();
-                StatusBox.soft(r, xMin(), yMin(), xSize(), ySize(), c == null ? -1 : c.getValue());
+                int tint = c == null ? -1 : c.getValue();
+                StatusBox.soft(r, xMin(), yMin(), xSize(), ySize(), tint);
+                top = StatusBox.softText(top, tint); // #283: state colours read on the tinted fill
                 Font font = r.font();
                 int text = Palette.SubItem.text();
                 List<FormattedCharSequence> lines = font.split(top, STATUS_ROOM);

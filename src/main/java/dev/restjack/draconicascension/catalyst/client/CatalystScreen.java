@@ -228,7 +228,9 @@ final class CatalystScreen extends DaScreen {
             // Status box (#211: soft, on every tab): line 1 the state (a click's message for 2 s), line 2 the counts
             GuiElement<?> status = new SoftStatus(root);
             place(status, root, 5, STATUS_Y, W - 10, 24);
-            place(new Lines(status, this::statusLines, Palette.SubItem::text, 2, 10), status, StatusBox.SOFT_TEXT_X, 3, StatusBox.softTextW(W - 10), 20);
+            // #283: colours on the tinted box lifted until they read
+            place(new Lines(status, () -> statusLines().stream().map(l -> (Component) StatusBox.softText(l, statusRgb())).toList(), Palette.SubItem::text, 2, 10),
+                    status, StatusBox.SOFT_TEXT_X, 3, StatusBox.softTextW(W - 10), 20);
 
             // last: the Settings and Info windows lie over everything
             GuiElement<?> sb = settings.attach(TOOLKIT, root, 200, SidePanel.TITLE + 13 + 2 * SidePanel.ROW + 4, this::say);
