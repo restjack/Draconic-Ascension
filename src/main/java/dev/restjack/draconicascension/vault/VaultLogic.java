@@ -34,6 +34,12 @@ public final class VaultLogic {
      * this is a corrupt entry, never a reason to grow the channel (a huge index would run the server out of memory).
      */
     public static final int MAX_SLOTS = 4096;
+    /**
+     * Creative Vault (#181): the stack multiplier of a channel with a Creative Vault loaded. 2^24, so 64 x it (2^30)
+     * still fits an int; a slot then holds about a billion (the model's cap), shown as ∞. Counts are ints already, so
+     * neither the save nor the channel's byte budget grows.
+     */
+    public static final int CREATIVE_MULT = 1 << 24;
 
     /** Whether a slot index read from a channel file is one the channel may have. */
     public static boolean savedSlotOk(int slot) {

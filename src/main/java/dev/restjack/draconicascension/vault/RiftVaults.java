@@ -80,6 +80,8 @@ public final class RiftVaults {
 
     public static final List<DeferredHolder<Block, VaultBlock>> BLOCKS = new ArrayList<>();
     public static final List<DeferredHolder<Item, VaultItem>> ITEMS = new ArrayList<>();
+    /** Creative Vault (#181): a Chaotic vault whose channel holds an endless count per slot. Not in BLOCKS (index = tier). */
+    public static final DeferredHolder<Block, VaultBlock> CREATIVE;
     /** Index = the tier the kit makes (1 Wyvern, 2 Draconic, 3 Chaotic); index 0 is null. */
     public static final List<DeferredHolder<Item, VaultKitItem>> KITS = new ArrayList<>();
 
@@ -95,6 +97,13 @@ public final class RiftVaults {
             ITEMS.add(ITEM_REG.register(name, id -> new VaultItem(block.get(),
                     new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix().rarity(rarity[t]))));
         }
+        String creativeName = dev.restjack.draconicascension.ui.CreativeTier.id("rift_vault");
+        CREATIVE = BLOCK_REG.register(creativeName, id -> new VaultBlock(BlockBehaviour.Properties.of()
+                .setId(ResourceKey.create(Registries.BLOCK, id)).mapColor(MapColor.COLOR_PURPLE).sound(SoundType.METAL)
+                .strength(BreakTimes.Table.MACHINE.hardness(BreakTimes.CREATIVE), BreakTimes.vaultResistance()).noOcclusion().requiresCorrectToolForDrops(),
+                VaultLogic.CHAOTIC, true));
+        ITEMS.add(ITEM_REG.register(creativeName, id -> new VaultItem(CREATIVE.get(),
+                new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix().rarity(Rarity.EPIC))));
         KITS.add(null);
         for (int tier = 1; tier < VaultLogic.TIERS; tier++) {
             int t = tier;
@@ -144,7 +153,7 @@ public final class RiftVaults {
             id -> new ColourKeyItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).stacksTo(16)));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<VaultTile>> TILE = TILES.register("rift_vault",
-            () -> new BlockEntityType<>(VaultTile::new, BLOCKS.stream().map(DeferredHolder::get).toArray(Block[]::new)));
+            () -> new BlockEntityType<>(VaultTile::new, java.util.stream.Stream.concat(BLOCKS.stream(), java.util.stream.Stream.of(CREATIVE)).map(DeferredHolder::get).toArray(Block[]::new)));
 
     public static final DeferredHolder<MenuType<?>, MenuType<VaultMenu>> MENU = MENUS.register("rift_vault",
             () -> IMenuTypeExtension.create(VaultMenu::new));

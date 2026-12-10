@@ -31,7 +31,8 @@ public final class CreativeTierGameTests {
 
     /** Every Creative block #181 adds (the Creative Rift Crystal came with #128). */
     static final List<String> IDS = List.of("creative_compact_generator", "creative_compact_energy_core", "creative_solar_crystal", "creative_rift_charger", "creative_mob_grinder", "creative_field_crystal",
-            "creative_ward_crystal", "creative_celestial_manipulator", "creative_dislocator_pedestal");
+            "creative_ward_crystal", "creative_celestial_manipulator", "creative_dislocator_pedestal",
+            "creative_rift_vault");
 
     public static List<DAGameTests.Test> tests() {
         return List.of(

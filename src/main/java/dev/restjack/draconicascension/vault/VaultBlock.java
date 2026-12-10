@@ -40,10 +40,20 @@ public class VaultBlock extends EntityBlockBCore {
             Direction.NORTH, Block.box(1, 0, 0, 15, 14, 15), Direction.SOUTH, Block.box(1, 0, 1, 15, 14, 16),
             Direction.WEST, Block.box(0, 0, 1, 15, 14, 15), Direction.EAST, Block.box(1, 0, 1, 16, 14, 15));
     public final int tier;
+    /**
+     * Creative Vault (#181): a Chaotic vault on the Chaotic channels; while one is loaded its channel holds an endless
+     * count per slot ({@link VaultLogic#CREATIVE_MULT}, shown as ∞). Slots and saved data stay as they are.
+     */
+    public final boolean creative;
 
     public VaultBlock(Properties properties, int tier) {
+        this(properties, tier, false);
+    }
+
+    public VaultBlock(Properties properties, int tier, boolean creative) {
         super(properties);
         this.tier = tier;
+        this.creative = creative;
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(TYPE, ChestType.SINGLE));
         setMobResistant();
         setExplosionResistant();
@@ -173,6 +183,7 @@ public class VaultBlock extends EntityBlockBCore {
         VaultConfig.Tuning u = VaultConfig.tuning();
         tooltip.add(Component.translatable("tooltip.draconicascension.rift_vault.what").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.draconicascension.rift_vault.stats", u.slots(tier), u.cardSlots(tier)).withStyle(ChatFormatting.GOLD));
+        if (creative) dev.restjack.draconicascension.ui.CreativeTier.tooltip(tooltip, "rift_vault");
         var saved = stack.get(RiftVaults.VAULT_DATA.get());
         VaultKey key = saved == null ? null : VaultKey.parse(saved.copyTag().getStringOr("key", ""), tier);
         if (key != null) {

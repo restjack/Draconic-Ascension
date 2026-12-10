@@ -442,6 +442,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         String fill = VaultLogic.fillText(v.used(), v.slots());
         // #176: the no-card line has no multiplier (it showed a stray "· 1" and lost the fill)
         if (v.mult() <= 1) return tr("fill.bar.no_card", v.used(), v.slots(), NumberFormat.full(64L), fill);
+        if (v.mult() >= VaultLogic.CREATIVE_MULT) return tr("fill.bar.creative", v.used(), v.slots(), fill); // #181: Creative Vault
         return tr("fill.bar", v.used(), v.slots(), NumberFormat.full(64L * v.mult()), NumberFormat.full(v.mult()), fill);
     }
 

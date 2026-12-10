@@ -96,6 +96,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.ui.SidesNetGameTests.tests()); // issue #182
             list.addAll(dev.restjack.draconicascension.spawner.SpawnerGameTests.tests()); // issue #16
             list.addAll(dev.restjack.draconicascension.ui.CreativeTierGameTests.tests()); // issue #181
+            list.addAll(dev.restjack.draconicascension.vault.CreativeVaultGameTests.tests()); // issue #181
             all = List.copyOf(list);
         }
         return all;

@@ -269,6 +269,10 @@
       "required": false
     },
     {
+      "id": "draconicascension:creative_rift_vault",
+      "required": false
+    },
+    {
       "id": "draconicascension:rift_terminal",
       "required": false
     },
