@@ -4,8 +4,8 @@ import dev.restjack.draconicascension.ui.ScrollMark;
 import dev.restjack.draconicascension.ui.UiSounds;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.KeyHints;
+import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.NumberFormat;
-import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
@@ -32,9 +32,12 @@ import static dev.restjack.draconicascension.gadget.client.PedestalBase.js;
  * point's details on the right: the picture box (job 08: the far side's picture, or the icon while there is none),
  * where it is, the cost, a name field, Spot (click: next spot, right-click: back, shift-click: off its spot),
  * favourite, icon, Remove (click twice), Open, Locate and Refresh (a new picture on the next visit).
+ * <p>
+ * #214 (#196): flat parts, 18 px rows, the picked row lilac with a green bar; the point's buttons are greyed until a point
+ * is picked; an empty library says how points get in (the status box already says there are none).
  */
 final class PedestalPointsPage {
-    private static final int ROW_H = 13, ROWS = 10, DX = 125, DW = 163;
+    private static final int ROW_H = PointText.ROW, ROWS = 7, DX = 125, DW = 163;
     private final PedestalView v;
     private String selId = "";
     private JsonObject sel;
@@ -71,15 +74,17 @@ final class PedestalPointsPage {
         }
         nameField = v.field(page, DX, 52, DW, PedestalTile.NAME_MAX, () -> nameEdit, t -> nameEdit = t, "rename_hint", v.tip("rename"));
         nameField.setEnterPressed(this::rename);
-        GadgetView.place(v.textButton(page, this::spotText, () -> spot(GadgetView.shift() ? 0 : 1), () -> spot(-1), this::spotTip), page, DX, 68, 56, 14);
+        java.util.function.Supplier<Boolean> none = () -> sel == null; // #214: nothing to act on until a point is picked
+        GadgetView.place(v.textButton(page, this::spotText, () -> spot(GadgetView.shift() ? 0 : 1), () -> spot(-1), this::spotTip).setDisabled(none), page, DX, 68, 56, 14);
         GadgetView.place(v.toggle(page, () -> UiIcons.FAV.sprite(), this::fav, () -> sel != null && jb(sel, "fav"),
-                () -> List.of(v.tr("fav"), GadgetView.onOff(sel != null && jb(sel, "fav")), v.tr("fav.info").withStyle(ChatFormatting.GRAY))), page, DX + 58, 67, 16, 16);
-        GadgetView.place(v.textButton(page, () -> v.tr("icon"), () -> icon(false), () -> icon(true), this::iconTip), page, DX + 76, 68, 40, 14);
-        GadgetView.place(v.textButton(page, () -> v.tr(armed() ? "remove.sure" : "remove").withStyle(armed() ? ChatFormatting.RED : ChatFormatting.RESET),
-                this::remove, null, v.tip("remove")), page, DX + 119, 68, 44, 14);
-        GadgetView.place(v.textButton(page, () -> v.tr("open"), this::open, null, v.tip("open.point")), page, DX, 86, 52, 14);
-        GadgetView.place(v.textButton(page, () -> v.tr("locate"), () -> v.locate(sel), null, () -> v.locateTip(sel)), page, DX + 55, 86, 52, 14);
-        GadgetView.place(v.textButton(page, this::refreshText, () -> PictureBox.refresh(v, v.str("pid"), sel), null, this::refreshTip),
+                () -> List.of(v.tr("fav"), GadgetView.onOff(sel != null && jb(sel, "fav")), v.tr("fav.info").withStyle(ChatFormatting.GRAY))).setDisabled(none),
+                page, DX + 58, 67, 16, 16);
+        GadgetView.place(v.textButton(page, () -> v.tr("icon"), () -> icon(false), () -> icon(true), this::iconTip).setDisabled(none), page, DX + 76, 68, 40, 14);
+        GadgetView.place(v.textButton(page, () -> armed() ? v.tr("remove.sure").withStyle(GadgetView.good(false)) : v.tr("remove"),
+                this::remove, null, v.tip("remove")).setDisabled(none), page, DX + 119, 68, 44, 14);
+        GadgetView.place(v.textButton(page, () -> v.tr("open"), this::open, null, v.tip("open.point")).setDisabled(none), page, DX, 86, 52, 14);
+        GadgetView.place(v.textButton(page, () -> v.tr("locate"), () -> v.locate(sel), null, () -> v.locateTip(sel)).setDisabled(none), page, DX + 55, 86, 52, 14);
+        GadgetView.place(v.textButton(page, this::refreshText, () -> PictureBox.refresh(v, v.str("pid"), sel), null, this::refreshTip).setDisabled(none),
                 page, DX + 110, 86, 53, 14);
         for (int k = 0; k < 3; k++) {
             int line = k;
@@ -310,9 +315,9 @@ final class PedestalPointsPage {
     // ------------------------------------------------------------------ text
 
     private Component info(int line) {
-        if (sel == null) return line == 0 ? v.tr(v.loaded ? "pick_point.hint" : "rows.loading").withStyle(ChatFormatting.GRAY) : Component.empty();
+        if (sel == null) return line == 0 ? PointText.dim(v.tr(v.loaded ? "pick_point.hint" : "rows.loading")) : Component.empty();
         return switch (line) {
-            case 0 -> Component.literal((jb(sel, "fav") ? "★" : "") + js(sel, "n")).withStyle(ChatFormatting.GOLD);
+            case 0 -> PointText.on(Component.literal((jb(sel, "fav") ? "★" : "") + js(sel, "n")), ChatFormatting.GOLD); // #209
             case 1 -> Component.literal(ji(sel, "px") + " " + ji(sel, "py") + " " + ji(sel, "pz"));
             case 2 -> v.dimName(js(sel, "d")).copy().append(" · ").append(js(sel, "far"));
             case 3 -> v.tr("cost.short", NumberFormat.shortNum(jl(sel, "c")));
@@ -324,14 +329,14 @@ final class PedestalPointsPage {
         if (sel == null) return Component.empty();
         return switch (line) {
             case 0 -> v.pointReady(sel).copy().append(" · ").append(js(sel, "why").isEmpty() ? v.eta(jl(sel, "eta")) : Component.empty());
-            case 1 -> jb(sel, "ped") ? v.tr("two_way.short").withStyle(ChatFormatting.LIGHT_PURPLE) : Component.empty();
-            default -> v.tr("landing.short").withStyle(ChatFormatting.GRAY);
+            case 1 -> jb(sel, "ped") ? PointText.on(v.tr("two_way.short"), ChatFormatting.LIGHT_PURPLE) : Component.empty();
+            default -> PointText.dim(v.tr("landing.short"));
         };
     }
 
     private Component refreshText() {
         boolean on = sel != null && PointPicture.refreshing(js(sel, "id"));
-        return PictureBox.tr("refresh").withStyle(on ? ChatFormatting.YELLOW : ChatFormatting.RESET);
+        return on ? PointText.on(PictureBox.tr("refresh"), ChatFormatting.GOLD) : PictureBox.tr("refresh");
     }
 
     private List<Component> refreshTip() {
@@ -354,6 +359,7 @@ final class PedestalPointsPage {
 
         private JsonObject rowAt(double my) {
             int k = (int) Math.floor((my - yMin() - 1) / ROW_H);
+            if (my < yMin() + 1) return null;
             List<JsonObject> lib = lib();
             int idx = scroll + k;
             return k < 0 || k >= ROWS || idx >= lib.size() ? null : lib.get(idx);
@@ -415,27 +421,32 @@ final class PedestalPointsPage {
         @Override
         public void renderBackground(GuiRender r, double mx, double my, float pt) {
             double x = xMin(), y = yMin();
-            int text = Palette.Slot.text(), dim = GadgetView.dim();
+            int dim = ListColours.dim();
             List<JsonObject> lib = lib();
             if (lib.isEmpty()) {
-                r.drawString(v.tr(!v.loaded || !v.s.has("lib") ? "rows.loading" : v.i("np") == 0 ? "lib.empty.short" : "rows.none").getString(), x + 4, y + 4, dim, false);
+                boolean none = v.loaded && v.s.has("lib") && v.i("np") == 0;
+                if (none) { // #214 audit: how points get in (the status box already says there are none)
+                    r.drawWordWrap(v.tr("portals.empty.info"), x + 4, y + 4, (int) xSize() - 8, dim);
+                    return;
+                }
+                r.drawString(v.tr(!v.loaded || !v.s.has("lib") ? "rows.loading" : "rows.none").getString(), x + 4, y + PointText.ROW_TEXT, dim, false);
                 return;
             }
             scroll = Math.max(0, Math.min(scroll, Math.max(0, lib.size() - ROWS)));
             JsonObject hover = isMouseOver() ? rowAt(my) : null;
             for (int k = 0; k < ROWS && scroll + k < lib.size(); k++) {
                 JsonObject p = lib.get(scroll + k);
-                double ry = y + 1 + k * ROW_H;
-                if (js(p, "id").equals(selId)) r.rect(x + 1, ry, xSize() - 2, ROW_H, 0x50A060FF);
-                if (p == hover) r.rect(x + 1, ry, xSize() - 2, ROW_H, 0x25FFFFFF);
-                r.renderItem(v.icon(p), x + 2, ry + 1.5, 10);
+                double ry = y + 1 + k * ROW_H, ty = ry + PointText.ROW_TEXT;
+                boolean picked = js(p, "id").equals(selId);
+                int text = PointText.row(r, x + 1, ry, xSize() - 2, ROW_H, picked, p == hover);
+                r.renderItem(v.icon(p), x + 4, ry + 4, 10);
                 int sp = ji(p, "s");
                 String spot = sp >= 0 ? "#" + (sp + 1) : "";
                 int sw = r.font().width(spot);
-                PedestalBase.drawTrim(r, (jb(p, "fav") ? "★" : "") + js(p, "n"), x + 14, ry + 3, 102 - sw - (sw > 0 ? 3 : 0), text);
-                if (sw > 0) r.drawString(spot, x + 117 - sw, ry + 3, 0xFFFFE080, false);
+                PedestalBase.drawTrim(r, (jb(p, "fav") ? "★" : "") + js(p, "n"), x + 17, ty, 99 - sw - (sw > 0 ? 3 : 0), text);
+                if (sw > 0) r.drawString(spot, x + 116 - sw, ty, picked ? ListColours.pickedDim() : ListColours.on(0xFFFFE080), false);
             }
-            ScrollMark.draw(r, x + xSize() - 2, y + 1, 1, ROW_H, ROWS, lib.size(), scroll); // #179: shared scroll mark
+            ScrollMark.drawFlat(r, x + xSize() - 3, y + 1, ROW_H, ROWS, lib.size(), scroll); // #214: the flat mark
         }
     }
 }

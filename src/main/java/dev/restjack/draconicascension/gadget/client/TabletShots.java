@@ -5,6 +5,8 @@ import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.monitor.client.ScreenExport;
 import dev.restjack.draconicascension.pedestal.PedestalList;
 import dev.restjack.draconicascension.tablet.TabletService;
+import dev.restjack.draconicascension.ui.SidePanel;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
@@ -33,7 +35,40 @@ public final class TabletShots {
                 page("tablet_points_drake", TabletView.POINTS, 0),
                 wheel("tablet_wheel_wyvern", 1, true),
                 wheel("tablet_wheel_draconic", 2, true),
-                wheel("tablet_wheel_nofav", 1, false));
+                wheel("tablet_wheel_nofav", 1, false),
+                // #214: the Info window, no points at all, and the cooldown running (the #209 lines)
+                new ScreenExport.Shot("tablet_info", SidePanel.exportOpen("info", () -> screen(TabletView.POINTS, 2)), s -> fill(s, 2, TabletView.POINTS, o -> {})),
+                new ScreenExport.Shot("tablet_points_empty", () -> screen(TabletView.POINTS, 2), s -> fill(s, 2, TabletView.POINTS, TabletShots::empty)),
+                new ScreenExport.Shot("tablet_portal_cooldown", () -> screen(TabletView.PORTAL, 3), s -> fill(s, 3, TabletView.PORTAL, o -> o.addProperty("cd", 4800L))),
+                new ScreenExport.Shot("tablet_wheel_empty", () -> new GadgetScreen(new TabletWheelView(TID)), s -> {
+                    JsonObject o = state(1, TabletService.TAB_WHEEL, true);
+                    empty(o);
+                    ((GadgetScreen) s).receive(o);
+                }));
+    }
+
+    private static Screen screen(int tab, int tier) {
+        GadgetScreen s = new GadgetScreen(new TabletView(TID, tab));
+        s.getModularGui().setGuiTitle(Component.translatable("item.draconicascension." + TIERS[tier] + "_dislocator_tablet"));
+        return s;
+    }
+
+    private static void fill(Screen screen, int tier, int tab, java.util.function.Consumer<JsonObject> change) {
+        TabletView v = (TabletView) ((GadgetScreen) screen).view();
+        v.selId = UUID.nameUUIDFromBytes(POINTS[0].name().getBytes()).toString();
+        JsonObject o = state(tier, tab == TabletView.POINTS ? TabletService.TAB_POINTS : TabletService.TAB_PORTAL, true);
+        change.accept(o);
+        ((GadgetScreen) screen).receive(o);
+    }
+
+    /** #214: a new tablet: no points, nothing active, no home. */
+    private static void empty(JsonObject o) {
+        for (String k : new String[]{"lib", "wheel", "sel", "rec", "back", "home"}) o.remove(k);
+        o.add("lib", new JsonArray());
+        o.add("wheel", new JsonArray());
+        o.addProperty("np", 0);
+        o.addProperty("nf", 0);
+        o.addProperty("act", 0);
     }
 
     private static ScreenExport.Shot page(String name, int tab, int tier) {

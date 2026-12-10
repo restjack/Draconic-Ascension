@@ -117,7 +117,26 @@ class ScreenTextFitTest {
             new Spot("screen.draconicascension.crystal_catalyst.head.charge", 44, "Network Monitor Charge head"),
             new Spot("screen.draconicascension.crystal_catalyst.head.in", 46, "Network Monitor In head"),
             new Spot("screen.draconicascension.crystal_catalyst.head.out", 50, "Network Monitor Out head"),
-            new Spot("screen.draconicascension.crystal_catalyst.head.gets", 50, "Network Monitor Gets head"));
+            new Spot("screen.draconicascension.crystal_catalyst.head.gets", 50, "Network Monitor Gets head"),
+            // #214: Portal Pedestal Portals page State column (STATE_W 60), "Who can use it" label (92 px) and pill (168 px, three
+            // parts, 3 px a side)
+            new Spot("screen.draconicascension.dislocator_pedestal.state.idle", 60, "Pedestal State column"),
+            new Spot("screen.draconicascension.dislocator_pedestal.state.empty", 60, "Pedestal State column"),
+            new Spot("screen.draconicascension.dislocator_pedestal.state.return", 60, "Pedestal State column"),
+            new Spot("screen.draconicascension.dislocator_pedestal.state.back", 60, "Pedestal State column"),
+            new Spot("screen.draconicascension.dislocator_pedestal.state.loading", 60, "Pedestal State column"),
+            new Spot("screen.draconicascension.dislocator_pedestal.state.closing", 60, "Pedestal State column"),
+            new Spot("screen.draconicascension.dislocator_pedestal.state.low", 60, "Pedestal State column"),
+            new Spot("screen.draconicascension.dislocator_pedestal.state.held", 60, "Pedestal State column"),
+            new Spot("screen.draconicascension.dislocator_pedestal.state.ready", 60, "Pedestal State column"),
+            new Spot("screen.draconicascension.dislocator_pedestal.state.no_power", 60, "Pedestal State column"),
+            new Spot("screen.draconicascension.dislocator_pedestal.state.cross", 60, "Pedestal State column"),
+            new Spot("screen.draconicascension.dislocator_pedestal.toggle.access", 92, "Pedestal Who can use it label"),
+            new Spot("screen.draconicascension.dislocator_pedestal.access.private", 50, "Pedestal Who can use it pill"),
+            new Spot("screen.draconicascension.dislocator_pedestal.access.team", 50, "Pedestal Who can use it pill"),
+            new Spot("screen.draconicascension.dislocator_pedestal.access.public", 50, "Pedestal Who can use it pill"),
+            // #214 (#207): the tablet Settings tier line with its marks (288 px)
+            new Spot("screen.draconicascension.dislocator_tablet.tier.line2", 288, "Tablet Settings tier line"));
 
     @Test
     void fixedWidthTextsFitInBothLooks() {
@@ -180,6 +199,47 @@ class ScreenTextFitTest {
         String text = LANG.get(state.icon()).getAsString() + " " + LANG.get(key).getAsString();
         int w = Math.max(FontWidths.pixel(text), FontWidths.smooth(text));
         if (w > room) bad.add("\"" + text + "\" (" + key + ") is " + w + " px, room " + room);
+    }
+
+    /** #214: the word tabs (text + 10 px, 2 px apart) fit the 288 px page width in both looks. */
+    @Test
+    void wordTabsFitTheTopRow() {
+        String[][] tabs = {
+                {"screen.draconicascension.dislocator_pedestal.tab.", "portals", "points", "add", "power", "settings"},
+                {"screen.draconicascension.dislocator_tablet.tab.", "points", "capture", "portal", "settings"}};
+        for (String[] t : tabs) {
+            int px = 0, sm = 0;
+            for (int k = 1; k < t.length; k++) {
+                String text = LANG.get(t[0] + t[k]).getAsString();
+                px += FontWidths.pixel(text) + 12;
+                sm += FontWidths.smooth(text) + 12;
+            }
+            assertTrue(Math.max(px, sm) <= 288, t[0] + ": " + px + " px pixel / " + sm + " px smooth");
+        }
+    }
+
+    /** #214: the tablet's Quick wheel key line with the grave key's name (178 px, before the Controls button). */
+    @Test
+    void graveKeyLineFits() {
+        String t = "screen.draconicascension.dislocator_tablet.";
+        String text = LANG.get(t + "key.wheel").getAsString().replace("%s", LANG.get(t + "key.grave").getAsString());
+        assertTrue(FontWidths.widest(text) <= 178, text + ": " + FontWidths.widest(text));
+    }
+
+    /** #214 (#207): the wheel's middle (50 px, two lines) shows these without "...". */
+    @Test
+    void wheelCentreWordsFitInTwoLines() {
+        List<String> bad = new ArrayList<>();
+        for (String key : new String[]{"screen.draconicascension.dislocator_tablet.err.no_cross_dim",
+                "screen.draconicascension.dislocator_tablet.wheel.empty", "screen.draconicascension.dislocator_tablet.wheel.cancel",
+                "screen.draconicascension.dislocator_pedestal.wheel.empty_spot", "screen.draconicascension.dislocator_pedestal.wheel.add",
+                "screen.draconicascension.dislocator_pedestal.wheel.cross", "screen.draconicascension.dislocator_pedestal.wheel.cancel"}) {
+            String text = LANG.get(key).getAsString();
+            for (java.util.function.ToIntFunction<String> font : List.<java.util.function.ToIntFunction<String>>of(FontWidths::pixel, FontWidths::smooth))
+                for (String line : TextTrim.twoLines(font, text, 50))
+                    if (line.endsWith(TextTrim.ELLIPSIS)) bad.add(key + ": " + line);
+        }
+        assertEquals(List.of(), bad);
     }
 
     /** The smooth widths come from the real font: plain text is narrower than the pixel font's, icons fall back. */

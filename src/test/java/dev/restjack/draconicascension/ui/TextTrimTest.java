@@ -111,6 +111,40 @@ class TextTrimTest {
         assertEquals(List.of(), bad, "use ui.Texts.trim instead of plainSubstrByWidth");
     }
 
+    @Test
+    void twoLinesKeepsTextThatFits() {
+        assertArrayEquals(new String[]{"Farm"}, TextTrim.twoLines(FONT, "Farm", 46));
+        assertArrayEquals(new String[]{""}, TextTrim.twoLines(FONT, "", 46));
+    }
+
+    @Test
+    void twoLinesBreaksAtTheBestGap() {
+        // #214 (#207): the wheel's "Main Ba..." and "Needs Dra..." now wrap on a word gap
+        // the wheel's middle gives 50 px ("Draconic+" is 50)
+        String[] l = TextTrim.twoLines(FONT, "Needs Draconic+", 50);
+        assertArrayEquals(new String[]{"Needs", "Draconic+"}, l);
+        l = TextTrim.twoLines(FONT, "Ocean Monument", 46);
+        assertEquals("Ocean", l[0]);
+        assertEquals(2, l.length);
+        for (String s : l) assertTrue(FONT.applyAsInt(s) <= 46, s);
+    }
+
+    @Test
+    void twoLinesTrimsTheSecondLineOnly() {
+        String[] l = TextTrim.twoLines(FONT, "Main Base far away over the hills", 40);
+        assertEquals(2, l.length);
+        assertFalse(l[0].endsWith(TextTrim.ELLIPSIS));
+        assertTrue(l[1].endsWith(TextTrim.ELLIPSIS));
+        for (String s : l) assertTrue(FONT.applyAsInt(s) <= 40, s);
+    }
+
+    @Test
+    void oneLongWordIsTrimmedOnOneLine() {
+        String[] l = TextTrim.twoLines(FONT, "Supercalifragilistic", 40);
+        assertEquals(1, l.length);
+        assertTrue(l[0].endsWith(TextTrim.ELLIPSIS));
+    }
+
     /** #213: the flat entity filter's text buttons drop Brandon's Core's "[ ]". */
     @Test
     void unbracketDropsTheBrackets() {

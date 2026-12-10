@@ -26,8 +26,6 @@ import java.util.List;
  */
 public final class PedestalWheelView extends PedestalBase {
     private static final int W = 300, H = 236, CX = W / 2, CY = 104; // wide enough for the status lines
-    /** Job 08: the picture in the centre disc (radius 26), with the cost line under it. */
-    static final int PIC_W = 40, PIC_H = 26;
     private RadialWheel wheel;
 
     PedestalWheelView(BlockPos pos) {
@@ -97,7 +95,11 @@ public final class PedestalWheelView extends PedestalBase {
         int colour = 0xFFFFFFFF;
         if (hover.ring() == WheelGeo.OUTER_RING) {
             JsonObject p = slotPoint(hover.index());
-            if (p != null) {
+            if (p == null) {
+                // #214 audit: an empty wedge says what it is and where to fill it
+                line = tr("wheel.empty_spot").getString();
+                colour = 0xFFA0A0AC;
+            } else {
                 icon = icon(p);
                 pic = PointPicture.get(str("pid"), js(p, "id"));
                 int st = slotState(hover.index());
@@ -126,16 +128,7 @@ public final class PedestalWheelView extends PedestalBase {
             line = tr("wheel.add").getString();
             colour = 0xFFFFD040;
         }
-        if (pic != null) {
-            PointPicture.draw(r, pic, cx - PIC_W / 2.0, cy - 17, PIC_W, PIC_H); // job 08: the far side in the middle
-            if (!line.isEmpty()) r.drawCenteredString(trim(r.font(), line, PIC_W - 4), cx, cy + 10, colour, true);
-            return;
-        }
-        if (!icon.isEmpty()) r.renderItem(icon, cx - 8, cy - 13);
-        if (!line.isEmpty()) {
-            String t = trim(r.font(), line, 2 * WheelGeo.HUB - 4);
-            r.drawCenteredString(t, cx, icon.isEmpty() ? cy - 4 : cy + 5, colour, true);
-        }
+        PointText.centre(r, cx, cy, pic, icon, line, colour); // #214: the same middle as the tablet's wheel
     }
 
     @Override

@@ -600,7 +600,7 @@ final class VaultSettingsPage {
             VaultMenu.View v = s.view();
             boolean pub = v.scopeEnum() == VaultKey.Scope.PUBLIC;
             if (cardOpen >= 0 && c.card(cardOpen).isEmpty()) cardOpen = -1;
-            Component hint = pub ? tr("cards.public") : tr("cards.info", c.sockets(), VaultLogic.MAX_CARDS, dev.restjack.draconicascension.vault.RiftVaults.tierName(s.tier()));
+            Component hint = pub ? tr("cards.public") : tr("cards.info", c.sockets(), VaultLogic.MAX_CARDS, s.tierName()); // #215
             double hx = x + 7 + VaultLogic.MAX_CARDS * 26 + 4;
             int hintLines = lines(r.font(), hint, (int) (x + w - 7 - hx));
             double row = Math.max(26, hintLines * 10 + 4);

@@ -52,7 +52,7 @@ public final class CatalystShots {
         ScreenExport.setField(view, VIEW, "flash", null);
     }
 
-    private static JsonObject snapshot() {
+    static JsonObject snapshot() { // also the Network Map's sample (NetworkMapShots, #10)
         JsonObject s = new JsonObject();
         s.addProperty("cap", 256);
         s.addProperty("trunc", false);

@@ -45,7 +45,7 @@ The colours come in a fixed order: red, blue, green, yellow (Drake), then purple
 
 ## Sides
 
-- Open the I/O and pick a tab: **Items**, **Fluids** or **Redstone** (each says how many sides use it). The 3D view and the list beside it show only that tab.
+- Open the I/O and pick a tab: **Items**, **Fluids**, **Energy** or **Redstone** (each says how many sides use it). The 3D view and the list beside it show only that tab.
 - Each side has a mode: **Off**, **In** (takes from the block into the network), **Out** (gives to the block from the network) or **Both**. In and Out each have their own colour, so a Both side can send on red and take on blue. A side whose block can't take the type is greyed out ("A chest has no fluids").
 - The 3D view paints each face in its colour, with arrows in for In and out for Out (a Both face is split corner to corner). Drag to turn it, click a face to pick that side.
 - Click a colour chip to change it: 16 colours, a white dot on the ones used on the network, the colours above your tier locked. **Same as linked** takes the colour a matching end elsewhere uses.
@@ -78,11 +78,24 @@ A **Weave Tap** is a small crystal you place against one block, like Draconic's 
 
 A move happens every 10 ticks (twice a second): each In end moves up to 8 / 16 / 32 / 64 items, or 1 / 4 / 16 / 64 B, by the tier of its I/O. It fills the ends with the highest **priority** first (-9 to 9), the nearest first among equals; with **round-robin** it shares between them. An end never gives back to its own block, and ends that are full or unloaded are skipped. The panel under the 3D view shows a picked side's or thread's options: the **face** (opens the block in 3D: click the face to use), round-robin, priority, the Stock amount and the **filter** (Off, Allow or Deny; the + button adds the held item, its mod or a tag, or for fluids the fluid in a held bucket or tank; click an entry to remove it; Shift-click the filter button to clear it). XP is the `c:experience` fluid: a fluid side or thread moves it out of a Mob Grinder or Rift Magnet.
 
+## Moving energy
+
+The **Energy** tab moves DE's OP (or Forge Energy; 1 OP = 1 FE) the same way: an In side takes it from a generator or an energy core, an Out side gives it to machines on the same colour, by priority, nearest first or taking turns, at its speed. Per move (every 10 ticks) at Max: 20,000 / 160,000 / 1,280,000 / 10,240,000 OP by tier (Drake to Chaotic). Energy has no filter and no Keep. Draconic's own crystals still move energy best over long distances; the Weave is handy where a machine already has an I/O or Tap.
+
+## Designs
+
+A **design** is a crystal's whole setup: every side's modes, colours, filters, speeds, priority and Keep amounts, its redstone options, its threads and the colour names. Sneak-click a Weave I/O or Tap with the **Crystal Binder** to copy its design (it also saves the crystal for linking, as before); the Binder's tooltip names it. Then open another I/O or Tap, **Settings**, **Paste**. **Keep my colours** (beside Paste) keeps the colours already picked on the new crystal; off, it takes the design's.
+
+- An I/O's sides go on the same sides (north stays north). A Tap's design goes front to front onto another Tap, and its threads turn with it.
+- Threads are made only where the same block sits at the same spot from the new crystal, within its reach and thread count; the others are left out (the message says how many). The crystal's own threads stay.
+- Colour names fill only colours the new network has not named. The network name never changes.
+- Sneak + right-click the air with the Binder clears it (the design too).
+
 ## The screen
 
 At the top the **network name** (every crystal on the network shows it) and the **Links** button (its tooltip lists the linked crystals and how far they are). Then the tabs, the 3D view, the six sides and the picked side's rows. The status box always says what the I/O does ("Working: Red items in · Cyan fluid out") or why it waits.
 
-On the right edge: **Alerts** lists what can't work (click it to go there), **Network** shows every colour in use (what sends it and what takes it, on every crystal) and the threads in the view's place (click a thread to edit it, click a colour to name it), **Settings** has the **comparator colour** and the owner lock, and **Info** explains it all.
+On the right edge: **Alerts** lists what can't work (click it to go there), **Network** shows every colour in use (what sends it and what takes it, on every crystal) and the threads in the view's place (click a thread to edit it, click a colour to name it), **Settings** has the **comparator colour**, the owner lock and the **Design** buttons, and **Info** explains it all.
 
 ## Good to know
 
@@ -93,7 +106,7 @@ On the right edge: **Alerts** lists what can't work (click it to go there), **Ne
 - Status glow: the crystal keeps its colour; a glow in its core is steady while any colour is on and gone when all are off. It uses no power, so it never pulses amber.
 - The owner, their team or an op can change it; Jade shows strangers values, not names.
 - With CC: Tweaked it is a read-only peripheral `weave_crystal`: `getChannels`, `getChannel`, `getNames`, `getNetworkName`, `getTier`.
-- Server owners: the tier numbers and the clock guard are in the `[weave]` section of `config/draconicascension-server.toml` (an old `draconicascension-weave.toml` moves in by itself).
+- Server owners: the tier numbers (energy per move too) and the clock guard are in the `[weave]` section of `config/draconicascension-server.toml` (an old `draconicascension-weave.toml` moves in by itself).
 
 ## Recipes
 

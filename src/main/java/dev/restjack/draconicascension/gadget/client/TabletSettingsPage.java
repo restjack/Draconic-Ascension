@@ -1,7 +1,7 @@
 package dev.restjack.draconicascension.gadget.client;
 
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
-import dev.restjack.draconicascension.ui.UiIcons;
+import dev.restjack.draconicascension.ui.ListColours;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.pedestal.PedestalList;
@@ -42,23 +42,21 @@ final class TabletSettingsPage {
         GadgetView.place(v.textButton(page, () -> v.tr("unlink"), this::unlink, null, v.tip("unlink")), page, 64, 13, 40, 14);
         GadgetView.place(v.label(page, this::syncedLine, Align.LEFT).setTooltip(this::linkTip), page, 108, 16, 288 - 108, 9); // #65: ends at the page edge (was 198 wide)
 
+        // #214 audit: flat switches with their names, like the pedestal's Settings page
         toggle(page, 0, TOGGLE_Y, "autosync", "autosync");
         toggle(page, COL2, TOGGLE_Y, "confirm", "confirm");
         toggle(page, 0, TOGGLE_Y + ROW, "pets", "pets");
-        GadgetView.place(v.toggle(page, () -> "capture", this::pictures, this::picturesOn, v.toggleTip("pictures", this::picturesOn)),
-                page, COL2, TOGGLE_Y + ROW, 16, 16);
-        GadgetView.place(v.label(page, () -> v.tr("toggle.pictures"), Align.LEFT).setTooltip(v.toggleTip("pictures", this::picturesOn)),
-                page, COL2 + 20, TOGGLE_Y + ROW + 4, 124, 9);
+        SidePanel.flatToggleRow(page, COL2, TOGGLE_Y + ROW, this::picturesOn, this::pictures, v.tr("toggle.pictures"), v.toggleTip("pictures", this::picturesOn));
         // #167: the light / dark row, the same one every Settings window has (the side Settings button opens this page)
-        SidePanel.themeRow(v.tk, page, 0, TOGGLE_Y + 2 * ROW, v::say);
+        SidePanel.flatThemeRow(page, 0, TOGGLE_Y + 2 * ROW, v::say);
 
         v.box(page, 0, KEYS_Y, 288, 46).setTooltip(v.tip("keys"));
         KeyMapping[] keys = {TabletClient.WHEEL, TabletClient.OPEN, TabletClient.BACK, TabletClient.HOME};
         String[] names = {"key.wheel", "key.open", "key.back", "key.home"};
         for (int k = 0; k < 4; k++) {
             int i = k;
-            GadgetView.place(v.label(page, () -> v.tr(names[i], keys[i].getTranslatedKeyMessage()), Align.LEFT)
-                    .setTooltip(() -> List.of(v.tr(names[i], keys[i].getTranslatedKeyMessage()), v.tr(names[i] + ".info").withStyle(ChatFormatting.GRAY))),
+            GadgetView.place(v.label(page, () -> v.tr(names[i], keyName(keys[i])), Align.LEFT).setTextColour(ListColours::text)
+                    .setTooltip(() -> List.of(v.tr(names[i], keyName(keys[i])), v.tr(names[i] + ".info").withStyle(ChatFormatting.GRAY))),
                     page, 4, KEYS_Y + 3 + k * 10, 178, 9); // #65: stops before the Controls button at x 184 (was 196)
         }
         GadgetView.place(v.textButton(page, () -> v.tr("controls"), this::controls, null, v.tip("controls")), page, 184, KEYS_Y + 16, 100, 14);
@@ -69,16 +67,16 @@ final class TabletSettingsPage {
     }
 
     private void toggle(GuiElement<?> page, int x, int y, String key, String action) {
-        GadgetView.place(v.toggle(page, () -> icon(key), () -> flip(key, action), () -> v.b(key), v.toggleTip(key, () -> v.b(key))), page, x, y, 16, 16);
-        GadgetView.place(v.label(page, () -> v.tr("toggle." + key), Align.LEFT).setTooltip(v.toggleTip(key, () -> v.b(key))), page, x + 20, y + 4, 128, 9);
+        SidePanel.flatToggleRow(page, x, y, () -> v.b(key), () -> flip(key, action), v.tr("toggle." + key), v.toggleTip(key, () -> v.b(key)));
     }
 
-    private static String icon(String key) {
-        return switch (key) {
-            case "autosync" -> UiIcons.REFRESH.sprite();
-            case "confirm" -> UiIcons.TAB_PORTALS.sprite();
-            default -> "pets";
-        };
+    /**
+     * #214 audit: a key's name as the player reads it. The grave key's own name is a lone "`", so it says where the key
+     * is too.
+     */
+    private Component keyName(KeyMapping key) {
+        if (key.saveString().equals("key.keyboard.grave.accent")) return v.tr("key.grave");
+        return key.getTranslatedKeyMessage();
     }
 
     private void flip(String key, String action) {
@@ -138,7 +136,7 @@ final class TabletSettingsPage {
 
     private Component linkLine() {
         JsonObject l = v.obj("link");
-        if (l == null) return v.tr(v.b("linkGone") ? "link.gone" : "link.none").withStyle(ChatFormatting.GRAY);
+        if (l == null) return PointText.dim(v.tr(v.b("linkGone") ? "link.gone" : "link.none"));
         String name = js(l, "n").isEmpty() ? v.tr("link.unnamed", js(l, "owner")).getString() : js(l, "n");
         String tier = Component.translatable("screen.draconicascension.dislocator_tablet.tier." + TabletLogic.TIER_NAMES[TabletLogic.tier(ji(l, "tier"))]).getString();
         return v.tr("link", name, tier, PedestalList.dimLetter(js(l, "d")), ji(l, "px"), ji(l, "pz"));
@@ -146,7 +144,7 @@ final class TabletSettingsPage {
 
     private Component syncedLine() {
         JsonObject l = v.obj("link");
-        if (l == null) return v.tr("synced.never").withStyle(ChatFormatting.GRAY);
+        if (l == null) return PointText.dim(v.tr("synced.never"));
         long ago = v.l("syncedAgo");
         Component when = ago < 0 ? v.tr("synced.not_yet") : v.tr("synced.ago", PedestalList.ago(ago));
         return v.tr("synced.line", when, v.i("np"));
@@ -171,8 +169,8 @@ final class TabletSettingsPage {
         var mc = Minecraft.getInstance();
         String where = mc.player == null ? "" : TabletClient.where(mc.player, v.tid);
         if (where.isEmpty()) where = v.str("worn");
-        if (where.equals("worn")) return v.tr("worn.charm").withStyle(GadgetView.good(true));
-        return v.tr(v.b("curios") ? "worn.held" : "worn.no_curios").withStyle(ChatFormatting.GRAY);
+        if (where.equals("worn")) return PointText.on(v.tr("worn.charm"), ChatFormatting.GREEN); // #209: readable on light
+        return PointText.dim(v.tr(v.b("curios") ? "worn.held" : "worn.no_curios"));
     }
 
     private List<Component> wornTip() {
@@ -190,7 +188,12 @@ final class TabletSettingsPage {
     }
 
     private Component tierLine2() {
-        return v.tr("tier.line2", v.tr(v.b("cross") ? "yes" : "no"), v.tr(v.b("recall") ? "yes" : "no"), v.tr(v.b("party") ? "yes" : "no"));
+        // #207: ✔ / ✖ marks, not "yes" / "no" words, so "Party portal" is no longer cut at the end
+        return v.tr("tier.line2", mark(v.b("cross")), mark(v.b("recall")), mark(v.b("party")));
+    }
+
+    private static Component mark(boolean on) {
+        return PointText.on(Component.literal(on ? "✔" : "✖"), on ? ChatFormatting.GREEN : ChatFormatting.RED);
     }
 
     private List<Component> tierTip() {

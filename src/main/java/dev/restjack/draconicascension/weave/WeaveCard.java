@@ -37,6 +37,8 @@ import java.util.function.Consumer;
  */
 public class WeaveCard extends Item {
     public static final String REDSTONE = "redstone", ITEM = "item", FLUID = "fluid";
+    /** #81: the energy type's kind (sides and threads only; there is no energy card item). */
+    public static final String ENERGY = "energy";
     public final String type;
 
     /** Moves items or fluids (#69), not redstone power. */
@@ -236,9 +238,26 @@ public class WeaveCard extends Item {
                 amount(fluid, WeaveSides.perSecond(fluid, tier, speed)));
     }
 
-    /** #187: "Items", "Fluids", "Redstone" for a type. */
+    /** #187: "Items", "Fluids", "Redstone" (#81: "Energy") for a type. */
     public static Component typeName(int type) {
-        return Component.translatable("screen.draconicascension.weave.tab." + (type == WeaveSides.ITEMS ? "items" : type == WeaveSides.FLUIDS ? "fluids" : "redstone"));
+        return Component.translatable("screen.draconicascension.weave.tab." + (type == WeaveSides.ITEMS ? "items" : type == WeaveSides.FLUIDS ? "fluids"
+                : type == WeaveSides.ENERGY ? "energy" : "redstone"));
+    }
+
+    /** #81: "20,000 OP" per move. */
+    public static Component energyAmount(long n) {
+        return Component.translatable("screen.draconicascension.weave.unit.energy", dev.restjack.draconicascension.ui.NumberFormat.full(n));
+    }
+
+    /** #81: "20,000 OP/10 ticks" for an energy end ({@code base}: the crystal's energy per move at Max). */
+    public static Component energyRate(int base, int speed) {
+        return Component.translatable("screen.draconicascension.weave.rate", energyAmount(WeaveSides.perMoveEnergy(base, speed)));
+    }
+
+    /** #81: "20,000 OP / 10 ticks · 40,000 OP/s". */
+    public static Component energyRateFull(int base, int speed) {
+        int n = WeaveSides.perMoveEnergy(base, speed);
+        return Component.translatable("screen.draconicascension.weave.rate.full", energyAmount(n), energyAmount((long) n * WeaveSides.MOVES_PER_SECOND));
     }
 
     public static Component colourName(int dye) {

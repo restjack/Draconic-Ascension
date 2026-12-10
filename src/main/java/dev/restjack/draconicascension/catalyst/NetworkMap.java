@@ -23,6 +23,11 @@ import java.util.Set;
  * for a cut-down snapshot. The selected row also has {@code n} (nodes: {@code k} kind, {@code p}, {@code f} fill
  * 0..1000), {@code l} (links [a, b, OP/t]) and {@code al} (alerts: {@code s} severity, {@code i} node, {@code k} key,
  * {@code a} arguments as text). {@code more} = Monitors past the cap; {@code dims} = dimensions with a count each.
+ * <p>
+ * Slice 3 (the Map screen): the picked row is found by its place ({@link #find}); {@code sel} = its row number (-1 for
+ * none). Selected nodes also carry {@code name} (lang key), {@code e m} (charge) and {@code rng} (link range), and the
+ * row carries {@code lw}: link warnings ({@code i} link, {@code k} "unl" into an unloaded chunk, "other" to a block that
+ * is no crystal, "range" longer than both ends' range).
  */
 public final class NetworkMap {
     private NetworkMap() {}
@@ -39,6 +44,9 @@ public final class NetworkMap {
 
     /** Where the player stands, for the sort. */
     public record Viewer(String dim, double x, double y, double z) {}
+
+    /** Link warning kinds ({@code lw}). */
+    public static final String LINK_UNLOADED = "unl", LINK_OTHER = "other", LINK_RANGE = "range";
 
     /** The rows in map order: the viewer's dimension first, then nearest, then by dimension and position. */
     public static List<Entry> sorted(List<Entry> entries, Viewer v) {
@@ -72,6 +80,42 @@ public final class NetworkMap {
         o.add("dims", dims);
         o.addProperty("more", Math.max(0, rows.size() - MAX_MONITORS));
         return o;
+    }
+
+    /**
+     * The summary with the row at {@code dim} / {@code x y z} picked (found after sorting); no such row, or a null
+     * {@code dim}, picks the first row. {@code sel} says which row it is (-1 when there are none).
+     */
+    public static JsonObject summary(List<Entry> entries, Viewer v, String dim, int x, int y, int z) {
+        List<Entry> rows = sorted(entries, v);
+        int i = Math.max(0, find(rows, dim, x, y, z));
+        if (i >= MAX_MONITORS || rows.isEmpty()) i = rows.isEmpty() ? -1 : 0;
+        JsonObject o = summary(rows, v, i);
+        o.addProperty("sel", i);
+        return o;
+    }
+
+    /** Row number of the Monitor at {@code dim} / {@code x y z} in {@code rows}, or -1. */
+    public static int find(List<Entry> rows, String dim, int x, int y, int z) {
+        if (dim == null) return -1;
+        for (int i = 0; i < rows.size(); i++) {
+            Entry e = rows.get(i);
+            if (e.dim().equals(dim) && e.x() == x && e.y() == y && e.z() == z) return i;
+        }
+        return -1;
+    }
+
+    /** A chunk as one long (x high, z low), as {@link #chunks} and the Ward shading send them. */
+    public static long chunk(int cx, int cz) {
+        return ((long) cx << 32) | (cz & 0xFFFFFFFFL);
+    }
+
+    public static int chunkX(long packed) {
+        return (int) (packed >> 32);
+    }
+
+    public static int chunkZ(long packed) {
+        return (int) packed;
     }
 
     /** One Monitor's row; {@code detail} adds what the map draws for it. */
@@ -109,8 +153,7 @@ public final class NetworkMap {
         for (JsonElement e : CatalystLogic.nodes(s)) {
             JsonArray p = e.getAsJsonObject().getAsJsonArray("p");
             if (p == null) continue;
-            long cx = p.get(0).getAsInt() >> 4, cz = p.get(2).getAsInt() >> 4;
-            out.add((cx << 32) | (cz & 0xFFFFFFFFL));
+            out.add(chunk(p.get(0).getAsInt() >> 4, p.get(2).getAsInt() >> 4));
         }
         return out;
     }
@@ -126,6 +169,8 @@ public final class NetworkMap {
             d.add("p", node.get("p"));
             if (CatalystLogic.counts(node)) d.addProperty("f", (int) Math.round(CatalystLogic.fill(node) * 1000));
             if (node.has("tier")) d.add("tier", node.get("tier"));
+            for (String k : new String[]{"name", "e", "m"}) if (node.has(k)) d.add(k, node.get(k));
+            if (node.has("range")) d.add("rng", node.get("range"));
             outNodes.add(d);
         }
         r.add("n", outNodes);
@@ -135,6 +180,7 @@ public final class NetworkMap {
             if (l.get(0).getAsInt() < n && l.get(1).getAsInt() < n) links.add(l);
         }
         r.add("l", links);
+        r.add("lw", linkWarnings(nodes, links));
         JsonArray al = new JsonArray();
         for (CatalystLogic.Alert a : CatalystLogic.alerts(s)) {
             if (a.node() >= n) continue;
@@ -149,5 +195,45 @@ public final class NetworkMap {
         }
         r.add("al", al);
         if (nodes.size() > n) r.addProperty("cut", nodes.size() - n);
+    }
+
+    /**
+     * Warnings for links (slice 3): into an unloaded chunk or onto a block that is no crystal ("broken"), and links longer
+     * than both ends' range. Draconic refuses a link out of range when it is made, so "range" shows only after a change
+     * (a crystal swapped for a lower tier). {@code links} are the ones the map draws; {@code i} is the link's place there.
+     */
+    static JsonArray linkWarnings(JsonArray nodes, JsonArray links) {
+        JsonArray out = new JsonArray();
+        for (int i = 0; i < links.size(); i++) {
+            JsonArray l = links.get(i).getAsJsonArray();
+            JsonObject a = nodes.get(l.get(0).getAsInt()).getAsJsonObject(), b = nodes.get(l.get(1).getAsInt()).getAsJsonObject();
+            String ka = CatalystLogic.kind(a), kb = CatalystLogic.kind(b);
+            String k = null;
+            if (ka.equals(CatalystLogic.UNLOADED) || kb.equals(CatalystLogic.UNLOADED)) k = LINK_UNLOADED;
+            else if (ka.equals(CatalystLogic.OTHER) || kb.equals(CatalystLogic.OTHER)) k = LINK_OTHER;
+            else {
+                int range = Math.max(range(a), range(b));
+                double len = length(a, b);
+                if (range > 0 && len > range + 0.5) k = LINK_RANGE;
+            }
+            if (k == null) continue;
+            JsonObject w = new JsonObject();
+            w.addProperty("i", i);
+            w.addProperty("k", k);
+            w.addProperty("len", (int) Math.round(length(a, b)));
+            out.add(w);
+        }
+        return out;
+    }
+
+    private static int range(JsonObject n) {
+        return n.has("range") ? n.get("range").getAsInt() : 0;
+    }
+
+    /** Distance between two nodes' blocks. */
+    static double length(JsonObject a, JsonObject b) {
+        JsonArray p = a.getAsJsonArray("p"), q = b.getAsJsonArray("p");
+        double dx = p.get(0).getAsInt() - q.get(0).getAsInt(), dy = p.get(1).getAsInt() - q.get(1).getAsInt(), dz = p.get(2).getAsInt() - q.get(2).getAsInt();
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 }
