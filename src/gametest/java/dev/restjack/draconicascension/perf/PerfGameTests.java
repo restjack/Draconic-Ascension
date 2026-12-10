@@ -35,7 +35,8 @@ import java.util.function.Supplier;
  * Performance pass (#223): stress scenes that measure DA's server cost on the real tick, and guard the gains.
  * <ol>
  *   <li>{@code perf_every_block_idle}: a few of every DA block that has a block entity, placed and left alone.</li>
- *   <li>{@code perf_rift_channel}: one Creative Rift Crystal feeding 99 Drake crystals on one channel.</li>
+ *   <li>{@code perf_rift_channel}: one Creative Rift Crystal feeding 99 Drake crystals on one channel
+ *       ({@code perf_rift_channel_600}: 599, #267).</li>
  *   <li>{@code perf_weave_clock}: 64 Weave I/Os in one network; a redstone clock on the first one, a lamp on each.</li>
  * </ol>
  * Each scene counts sync packets and block updates for a window, then times the tiles' own tick. The numbers go to
@@ -51,7 +52,8 @@ public final class PerfGameTests {
         int max = WARM + COUNT + TIME + 80;
         return List.of(
                 new DAGameTests.Test("perf_every_block_idle", DAGameTests.AIR_32x4x32, max, PerfGameTests::everyBlock),
-                new DAGameTests.Test("perf_rift_channel", DAGameTests.AIR_32x4x32, max, PerfGameTests::riftChannel),
+                new DAGameTests.Test("perf_rift_channel", DAGameTests.AIR_32x4x32, max, h -> riftChannel(h, 100)),
+                new DAGameTests.Test("perf_rift_channel_600", DAGameTests.AIR_32x4x32, max, h -> riftChannel(h, 600)), // #267
                 new DAGameTests.Test("perf_weave_clock", DAGameTests.AIR_32x4x32, max, PerfGameTests::weaveClock));
     }
 
@@ -87,8 +89,11 @@ public final class PerfGameTests {
         });
     }
 
-    /** One Creative Rift Crystal (Send) and 99 Drake crystals (Receive) on one channel. */
-    static void riftChannel(GameTestHelper h) {
+    /**
+     * One Creative Rift Crystal (Send) and {@code n - 1} Drake crystals (Receive) on one channel. 100: three blocks
+     * apart; more (#267, the per-second peer scan): side by side, 30 to a row.
+     */
+    static void riftChannel(GameTestHelper h, int n) {
         floor(h);
         FakePlayer p = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "da-test-perf"));
         String[] why = new String[1];
@@ -98,8 +103,8 @@ public final class PerfGameTests {
             return;
         }
         List<BlockEntity> crystals = new ArrayList<>();
-        for (int i = 0; i < 100; i++) {
-            BlockPos at = new BlockPos(1 + (i % 10) * 3, 1, 1 + (i / 10) * 3);
+        for (int i = 0; i < n; i++) {
+            BlockPos at = n <= 100 ? new BlockPos(1 + (i % 10) * 3, 1, 1 + (i / 10) * 3) : new BlockPos(1 + i % 30, 1, 1 + i / 30);
             h.setBlock(at, RiftContent.CRYSTALS.get(i == 0 ? RiftLogic.CREATIVE : RiftLogic.DRAKE).get());
             RiftCrystalTile t = h.getBlockEntity(at, RiftCrystalTile.class);
             t.riftClaim(p);
@@ -109,11 +114,55 @@ public final class PerfGameTests {
         }
         Map<String, List<BlockEntity>> groups = new LinkedHashMap<>();
         groups.put("rift_crystal", crystals);
-        run(h, "rift_channel", () -> groups, null, w -> {
+        run(h, n <= 100 ? "rift_channel" : "rift_channel_" + n, () -> groups, null, w -> {
             long online = crystals.stream().filter(b -> ((RiftCrystalTile) b).online()).count();
             note(String.format("DA-PERF rift_channel: %d of %d crystals online, status of the first sink: %s%n", online, crystals.size(),
                     ((RiftCrystalTile) crystals.get(1)).status()));
+            int marked = secondCost(h, crystals, ch);
+            // #267 guard: an idle channel (every sink full) changes nothing a second, so no crystal marks its chunk
+            h.assertValueEqual(marked, 0, "idle crystals that marked their chunk for saving in one second");
         });
+    }
+
+    /**
+     * #267: the per-second work of every crystal on the channel, called directly (median of 7 rounds after a warm-up):
+     * the whole {@code second()}, the peer scan alone, and how many crystals' {@code second()} marked their chunk for
+     * saving (every crystal before #267: setChanged every second, which also told the comparator neighbours). Returns that count.
+     */
+    static int secondCost(GameTestHelper h, List<BlockEntity> crystals, RiftChannel ch) {
+        try {
+            var second = RiftCrystalTile.class.getDeclaredMethod("second", net.minecraft.server.level.ServerLevel.class);
+            var peers = RiftCrystalTile.class.getDeclaredMethod("peers", net.minecraft.server.level.ServerLevel.class, RiftChannel.class);
+            second.setAccessible(true);
+            peers.setAccessible(true);
+            var sl = h.getLevel();
+            long[] secNs = new long[8], scanNs = new long[8];
+            int marked = 0;
+            for (int r = 0; r < 8; r++) {
+                int m = 0;
+                for (BlockEntity be : crystals) {
+                    var chunk = sl.getChunkAt(be.getBlockPos());
+                    chunk.tryMarkSaved();
+                    long t0 = System.nanoTime();
+                    second.invoke(be, sl);
+                    secNs[r] += System.nanoTime() - t0;
+                    if (chunk.isUnsaved()) m++;
+                }
+                long t0 = System.nanoTime();
+                for (BlockEntity be : crystals) peers.invoke(be, sl, ch);
+                scanNs[r] = System.nanoTime() - t0;
+                marked = m;
+            }
+            long[] a = java.util.Arrays.copyOfRange(secNs, 1, 8), b = java.util.Arrays.copyOfRange(scanNs, 1, 8);
+            java.util.Arrays.sort(a);
+            java.util.Arrays.sort(b);
+            note(String.format("DA-PERF rift_channel %d crystals: one second of every crystal %.3f ms (%.0f ns each), peer scan %.3f ms; "
+                    + "%d of %d marked their chunk in the last round%n", crystals.size(), a[3] / 1e6, (double) a[3] / crystals.size(), b[3] / 1e6, marked, crystals.size()));
+            return marked;
+        } catch (ReflectiveOperationException e) {
+            h.fail("could not reach RiftCrystalTile.second / peers: " + e);
+            return -1;
+        }
     }
 
     /**

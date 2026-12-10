@@ -28,6 +28,8 @@ public class ChaosFeederTile extends TileBCore {
     /** Game time the planter last wanted power for Chaos Seeds, and last got it (Jade, particles). */
     public long lastAsk = Long.MIN_VALUE, lastFed = Long.MIN_VALUE;
     private int lastComparator = -1;
+    /** #266: game time it last had power for a tick (light hold; not saved). */
+    private long lastPowered = Long.MIN_VALUE;
 
     public ChaosFeederTile(BlockPos pos, BlockState state) {
         super(ChaosCrop.FEEDER_TILE.get(), pos, state);
@@ -46,7 +48,9 @@ public class ChaosFeederTile extends TileBCore {
         if (opStorage.getMaxOPStored() != u.feederBuffer()) opStorage.setCapacity(Math.max(u.feederBuffer(), opStorage.getOPStored())).setMaxReceive(u.feederBuffer());
         if (Math.floorMod(now + worldPosition.hashCode(), 20) == 0) updateClaim();
         if (now % 10 == 0) {
-            setPowered(CropLogic.hasPower(opStorage.getOPStored(), u.opPerTick()));
+            boolean p = CropLogic.hasPower(opStorage.getOPStored(), u.opPerTick());
+            if (p) lastPowered = now;
+            setPowered(CropLogic.lightOn(p, now, lastPowered));
             int c = comparator();
             if (c != lastComparator) {
                 lastComparator = c;

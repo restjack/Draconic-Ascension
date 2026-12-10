@@ -43,7 +43,8 @@ public final class DecoGameTests {
                 new DAGameTests.Test("deco_energy_trim_joins", DAGameTests.AIR_5x4x5, 40, DecoGameTests::trimJoins),
                 new DAGameTests.Test("deco_trophy_pedestal_holds_and_drops", DAGameTests.AIR_5x4x5, 40, DecoGameTests::pedestal),
                 new DAGameTests.Test("deco_trophy_pedestal_old_save_claimed", DAGameTests.AIR_5x4x5, 40, DecoGameTests::pedestalOldSave),
-                new DAGameTests.Test("deco_trophy_pedestal_placer_owns", DAGameTests.AIR_5x4x5, 40, DecoGameTests::pedestalPlacerOwns));
+                new DAGameTests.Test("deco_trophy_pedestal_placer_owns", DAGameTests.AIR_5x4x5, 40, DecoGameTests::pedestalPlacerOwns),
+                new DAGameTests.Test("deco_always_on_lights_skip_clock_writes", DAGameTests.AIR_5x4x5, 80, DecoGameTests::alwaysOnClock));
     }
 
     /** A crystal light glows at 14 and goes dark (0) while a redstone block is next to it. */
@@ -182,6 +183,58 @@ public final class DecoGameTests {
                 helper.assertTrue(helper.getBlockState(lamps[i]).getLightEmission() == 15 * withSignal[i], "lamp " + modes[i] + " with a signal");
                 helper.assertTrue(helper.getBlockState(lanterns[i]).getLightEmission() == 15 * withSignal[i], "lantern " + modes[i] + " with a signal");
             }
+        });
+    }
+
+    /**
+     * #264: a redstone clock next to an Always-on light and lantern writes no block state (each write remeshes the
+     * section); a light and a lantern in the other modes still follow every flip. A mode change reads the signal again.
+     */
+    static void alwaysOnClock(GameTestHelper helper) {
+        BlockPos clock = new BlockPos(2, 2, 2);
+        BlockPos lightOn = clock.west(), lanternOn = clock.north(), lightWithout = clock.east(), lanternWith = clock.south();
+        BlockPos[] watched = {lightOn, lanternOn, lightWithout, lanternWith};
+        helper.setBlock(clock.below(), Blocks.STONE);
+        for (BlockPos p : watched) helper.setBlock(p.below(), Blocks.STONE);
+        BlockState light = Deco.LIGHTS.get(1).get().defaultBlockState().setValue(CrystalLightBlock.FACING, Direction.UP);
+        BlockState lantern = Deco.LANTERNS.get(1).get().defaultBlockState();
+        helper.setBlock(lightOn, light.setValue(LightMode.MODE, LightMode.ALWAYS_ON));
+        helper.setBlock(lanternOn, lantern.setValue(LightMode.MODE, LightMode.ALWAYS_ON));
+        helper.setBlock(lightWithout, light.setValue(LightMode.MODE, LightMode.WITHOUT_SIGNAL));
+        helper.setBlock(lanternWith, lantern.setValue(LightMode.MODE, LightMode.WITH_SIGNAL));
+        BlockState[] last = new BlockState[watched.length];
+        int[] writes = new int[watched.length], tick = {0}, flips = {0};
+        for (int i = 0; i < watched.length; i++) last[i] = helper.getBlockState(watched[i]);
+        helper.onEachTick(() -> {
+            int t = tick[0]++;
+            if (t < 40 && t % 2 == 0) { // a clock: on 2 ticks, off 2 ticks, 20 flips
+                helper.setBlock(clock, (t / 2) % 2 == 0 ? Blocks.REDSTONE_BLOCK : Blocks.AIR);
+                flips[0]++;
+            }
+            for (int i = 0; i < watched.length; i++) {
+                BlockState s = helper.getBlockState(watched[i]);
+                if (s != last[i]) writes[i]++;
+                last[i] = s;
+            }
+        });
+        helper.runAfterDelay(50, () -> {
+            helper.assertValueEqual(flips[0], 20, "clock flips");
+            helper.assertValueEqual(writes[0], 0, "block state writes of the Always-on light");
+            helper.assertValueEqual(writes[1], 0, "block state writes of the Always-on lantern");
+            helper.assertValueEqual(writes[2], 20, "block state writes of the Without-signal light");
+            helper.assertValueEqual(writes[3], 20, "block state writes of the With-signal lantern");
+            helper.assertTrue(helper.getBlockState(lightOn).getLightEmission() == 14, "the Always-on light stays lit");
+            helper.assertTrue(helper.getBlockState(lanternOn).getLightEmission() == 15, "the Always-on lantern stays lit");
+            // the signal comes on while Always on (not stored), then a mode change reads it
+            helper.setBlock(clock, Blocks.REDSTONE_BLOCK);
+            helper.assertTrue(!helper.getBlockState(lightOn).getValue(CrystalLightBlock.POWERED), "Always on stores no signal");
+            LightMode.set(helper.getLevel(), helper.absolutePos(lightOn), LightMode.WITHOUT_SIGNAL);
+            LightMode.set(helper.getLevel(), helper.absolutePos(lanternOn), LightMode.WITH_SIGNAL);
+            helper.assertTrue(helper.getBlockState(lightOn).getValue(CrystalLightBlock.POWERED), "mode change reads the light's signal");
+            helper.assertTrue(helper.getBlockState(lightOn).getLightEmission() == 0, "Without signal, with a signal: dark");
+            helper.assertTrue(helper.getBlockState(lanternOn).getValue(PillarLanternBlock.POWERED), "mode change reads the lantern's signal");
+            helper.assertTrue(helper.getBlockState(lanternOn).getLightEmission() == 15, "With signal, with a signal: lit");
+            helper.succeed();
         });
     }
 
