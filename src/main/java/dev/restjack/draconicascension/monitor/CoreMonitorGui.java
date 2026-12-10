@@ -431,7 +431,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
      * way: body top-left at (x, y) in the window. Their heading and label are the window's own (SidePanel).
      */
     private void buildLook(int x, int y) {
-        nameField = input(x, y + 48, 130, T_SETTINGS, 0xFFE8E6F0, tile.name.get(), 32, () -> tip(tr("name"), tr("name.info")));
+        nameField = input(x, y + 48, 130, T_SETTINGS, tile.name.get(), 32, () -> tip(tr("name"), tr("name.info")));
         click(x + 136, y + 47, 40, 14, T_SETTINGS, (r, bx, by, w, h, hov) -> button(r, bx, by, w, h, tr("save").getString(), false, hov, false), () -> {
             sendLook(nameField.getValue().trim(), -1, -1);
             good("msg.saved_look");
@@ -1184,9 +1184,8 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         Constraints.placeInside(strip, root, Constraints.LayoutPos.TOP_LEFT, x, y);
     }
 
-    private GuiTextField input(int x, int y, int w, int onTab, int colour, String value, int maxLength, Supplier<List<Component>> tooltip) {
-        var f = GuiTextField.create(root, 0xFF0B0710, 0xFF1E1E1E, colour | 0xFF000000); // alpha byte required, or the text is invisible
-        FlatButton.flatten(f); // #212: the flat field
+    private GuiTextField input(int x, int y, int w, int onTab, String value, int maxLength, Supplier<List<Component>> tooltip) {
+        var f = FlatButton.flatField(root); // #212: the flat field; #283: no unused colours
         f.container().setEnabled(visible(onTab));
         f.container().setTooltip(tooltip);
         f.field().setMaxLength(maxLength).setTextState(TextState.simpleState(value));
@@ -1252,8 +1251,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
                 return t;
             });
         }
-        var f = GuiTextField.create(root, 0xFF0B0710, 0xFF1E1E1E, 0xFFFFFF55);
-        FlatButton.flatten(f); // #212: the flat field
+        var f = FlatButton.flatField(root); // #212: the flat field; #283: no unused colours
         f.container().setEnabled(visible(onTab));
         f.container().setTooltip(() -> {
             List<Component> t = tip(name, info);

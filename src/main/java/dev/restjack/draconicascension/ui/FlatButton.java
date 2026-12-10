@@ -377,6 +377,15 @@ public final class FlatButton {
         return tf;
     }
 
+    /**
+     * #283: a new flat text field on {@code parent}: Brandon's Core's {@code GuiTextField.create}, then {@link #flatten}.
+     * flatten sets the plate, the text colour and the shadow, so the colours {@code create} asks for are never seen;
+     * they are given here once (the text colour needs its alpha byte) instead of at every call.
+     */
+    public static com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField.TextField flatField(GuiElement<?> parent) {
+        return FlatButton.flatten(com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField.create(parent, 0, 0, 0xFF000000 | text(true)));
+    }
+
     private static final class FieldBack extends GuiElement<FieldBack> implements BackgroundRender {
         com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField field;
 
