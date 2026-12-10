@@ -128,14 +128,21 @@ public final class CreativeTierGameTests {
         h.succeedWhen(() -> h.assertTrue(core.storeStored() > 0, "the core in its box got OP with nothing linked in"));
     }
 
-    /** With nothing linked in, the Creative Ward Crystal's buffer stays full. */
+    /**
+     * With nothing linked in, the Creative Ward Crystal's buffer stays full. #308: checked after every tick for more
+     * than a second, so the tick the ward pays its second (any phase: its timer starts from its position) is always seen.
+     */
     static void ward(GameTestHelper h) {
         var w = place(h, new BlockPos(2, 1, 2), dev.restjack.draconicascension.ward.WardCrystals.CREATIVE.get(), dev.restjack.draconicascension.ward.WardCrystalTile.class);
         h.assertTrue(w.creative() && w.getTier() == CreativeTier.TIER, "creative, on Chaotic numbers");
-        h.runAfterDelay(25, () -> {
-            h.assertTrue(w.getMaxEnergyStored() > 0 && w.getEnergyStored() == w.getMaxEnergyStored(), "buffer full with no power, got " + w.getEnergyStored() + " / " + w.getMaxEnergyStored());
-            h.succeed();
-        });
+        for (int t = 1; t <= 25; t++) {
+            int tick = t;
+            h.runAfterDelay(tick, () -> {
+                h.assertTrue(w.getMaxEnergyStored() > 0 && w.getEnergyStored() == w.getMaxEnergyStored(),
+                        "buffer full with no power, got " + w.getEnergyStored() + " / " + w.getMaxEnergyStored());
+                if (tick == 25) h.succeed();
+            });
+        }
     }
 
     /** With no power source the Creative Celestial Manipulator's buffer is full, so every action can run. */
