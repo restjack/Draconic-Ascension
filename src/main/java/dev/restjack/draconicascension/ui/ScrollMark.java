@@ -38,4 +38,13 @@ public final class ScrollMark {
         double[] p = place(shown * rowH, shown, total, scroll);
         if (p != null) r.rect(x, top + p[0], width, p[1], COLOUR);
     }
+
+    /**
+     * #214 (#196): the mark in the flat look (style guide 1b "Lists"): a 2 px bar in the flat edge colour, no
+     * track, so it reads on both themes' list boxes. {@code x} is the bar's left edge. Nothing when all rows fit.
+     */
+    public static void drawFlat(GuiRender r, double x, double top, double rowH, int shown, int total, int scroll) {
+        double[] p = place(shown * rowH, shown, total, scroll);
+        if (p != null) r.rect(x, top + p[0], 2, p[1], FlatButton.edge());
+    }
 }

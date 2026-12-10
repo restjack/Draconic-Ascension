@@ -32,7 +32,60 @@ public final class GadgetShots {
                 new ScreenExport.Shot("rift_magnet_info", SidePanel.exportOpen("info", GadgetShots::magnet), s -> ((GadgetScreen) s).receive(magnetState())),
                 new ScreenExport.Shot("compact_core_info", SidePanel.exportOpen("info", GadgetShots::core), s -> ((GadgetScreen) s).receive(coreState())),
                 // #212: the flat Settings window
-                new ScreenExport.Shot("compact_core_settings", SidePanel.exportOpen("settings", GadgetShots::core), s -> ((GadgetScreen) s).receive(coreState())));
+                new ScreenExport.Shot("compact_core_settings", SidePanel.exportOpen("settings", GadgetShots::core), s -> ((GadgetScreen) s).receive(coreState())),
+                // #214: the Weave Relay's flat page (its links), with no links, and its windows
+                new ScreenExport.Shot("weave_relay_main", GadgetShots::relay, s -> ((GadgetScreen) s).receive(relayState(true))),
+                new ScreenExport.Shot("weave_relay_empty", GadgetShots::relay, s -> ((GadgetScreen) s).receive(relayState(false))),
+                new ScreenExport.Shot("weave_relay_settings", SidePanel.exportOpen("settings", GadgetShots::relay), s -> ((GadgetScreen) s).receive(relayState(true))),
+                new ScreenExport.Shot("weave_relay_info", SidePanel.exportOpen("info", GadgetShots::relay), s -> ((GadgetScreen) s).receive(relayState(true))));
+    }
+
+    private static final BlockPos RELAY = new BlockPos(122, 64, -330);
+
+    private static Screen relay() {
+        GadgetScreen s = new GadgetScreen(new WeaveView(RELAY));
+        s.getModularGui().setGuiTitle(Component.translatable("block.draconicascension.draconic_weave_relay"));
+        return s;
+    }
+
+    /** #214: a Draconic Relay with six links (one not loaded, one to a crystal that is gone) or none, in {@code WeaveTile.screenState}'s format. */
+    private static JsonObject relayState(boolean links) {
+        JsonObject o = dev.restjack.draconicascension.ScreenPlaceholders.weave(0);
+        o.addProperty("x", RELAY.getX());
+        o.addProperty("y", RELAY.getY());
+        o.addProperty("z", RELAY.getZ());
+        o.addProperty("t", 2);
+        o.addProperty("io", false);
+        o.addProperty("own", true);
+        o.addProperty("all", true);
+        o.addProperty("owner", "Player");
+        o.addProperty("name", "Base wiring");
+        o.addProperty("lmax", 8);
+        o.addProperty("range", 64);
+        o.addProperty("net", links ? 6 : 1);
+        JsonArray lk = new JsonArray();
+        if (links) {
+            lk.add(link(12, true, true, "block.draconicascension.draconic_weave_io", "Sorting room", "128, 64, -330"));
+            lk.add(link(20, true, true, "block.draconicascension.draconic_weave_io", "", "102, 64, -330"));
+            lk.add(link(31, true, true, "block.draconicascension.wyvern_weave_relay", "Farm line", "122, 70, -299"));
+            lk.add(link(48, true, true, "block.draconicascension.draconic_weave_tap", "Furnace stack", "122, 60, -378"));
+            lk.add(link(60, true, false, "", "", "182, 64, -330")); // not loaded
+            lk.add(link(9, false, true, "", "", "122, 64, -321")); // the crystal is gone
+        }
+        o.add("lk", lk);
+        o.addProperty("links", lk.size());
+        return o;
+    }
+
+    private static JsonObject link(int d, boolean ok, boolean loaded, String block, String name, String pos) {
+        JsonObject l = new JsonObject();
+        l.addProperty("d", d);
+        l.addProperty("ok", ok);
+        l.addProperty("loaded", loaded);
+        l.addProperty("b", block);
+        l.addProperty("n", name);
+        l.addProperty("p", pos);
+        return l;
     }
 
     /** The title normally comes from the block in the world; there is none here, so set it before init builds the heading. */

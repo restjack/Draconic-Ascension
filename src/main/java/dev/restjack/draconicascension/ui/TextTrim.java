@@ -93,4 +93,24 @@ public final class TextTrim {
         }
         return lines;
     }
+
+    /**
+     * #214 (#207): a short name in at most two lines of {@code width} pixels (the wheel's segments and centre): the text
+     * whole when it fits on one line; else split at the word gap that best fills the first line, the second line
+     * trimmed with "..." if it is still too wide. A single word that does not fit is trimmed on one line. Returns one or
+     * two lines. Plain Java ({@code TextTrimTest}).
+     */
+    public static String[] twoLines(ToIntFunction<String> widthOf, String text, int width) {
+        if (text == null || text.isEmpty()) return new String[]{text == null ? "" : text};
+        if (widthOf.applyAsInt(text) <= width) return new String[]{text};
+        String best = null;
+        for (int at = text.indexOf(' '); at > 0; at = text.indexOf(' ', at + 1)) {
+            String first = text.substring(0, at).stripTrailing();
+            if (widthOf.applyAsInt(first) > width) break;
+            best = first;
+        }
+        if (best == null) return new String[]{trim(widthOf, text, width)};
+        String rest = text.substring(best.length()).strip();
+        return new String[]{best, trim(widthOf, rest, width)};
+    }
 }

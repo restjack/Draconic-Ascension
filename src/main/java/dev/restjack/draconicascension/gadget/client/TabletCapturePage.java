@@ -1,6 +1,8 @@
 package dev.restjack.draconicascension.gadget.client;
 
 import dev.restjack.draconicascension.ui.KeyHints;
+import dev.restjack.draconicascension.ui.ListColours;
+import dev.restjack.draconicascension.ui.SidePanel;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
@@ -40,18 +42,15 @@ final class TabletCapturePage {
         GadgetView.place(new View(page).setTooltip(this::viewTip), page, 0, 0, 140, 96);
         GadgetView.place(v.label(page, this::hereLine, Align.LEFT).setTooltip(this::hereTip), page, 0, 100, 140, 9);
         GadgetView.place(v.label(page, this::biomeLine, Align.LEFT).setTooltip(this::hereTip), page, 0, 111, 140, 9);
-        GadgetView.place(v.label(page, () -> v.tr("capture.saves").withStyle(ChatFormatting.GRAY), Align.LEFT)
+        GadgetView.place(v.label(page, () -> PointText.dim(v.tr("capture.saves")), Align.LEFT)
                 .setTooltip(() -> List.of(v.tr("capture.saves"), v.tr("capture.saves.info").withStyle(ChatFormatting.GRAY))), page, 0, 124, 140, 9);
 
         v.field(page, RX, 0, RW, TabletLogic.NAME_MAX, () -> name, t -> name = t, "capture.name_hint", v.tip("capture.name"));
         GadgetView.place(v.cycleButton(page, () -> "hand", () -> icon(true), () -> icon(false), this::iconTip), page, RX, 18, 16, 16);
         GadgetView.place(v.label(page, this::iconLine, Align.LEFT).setTooltip(this::iconTip), page, RX + 20, 22, RW - 20, 9);
-        GadgetView.place(v.toggle(page, () -> "active", this::active, () -> activeOn, v.toggleTip("capture.active", () -> activeOn)), page, RX, 38, 16, 16);
-        GadgetView.place(v.label(page, () -> v.tr("toggle.capture.active").append(": ").append(GadgetView.onOff(activeOn)), Align.LEFT)
-                .setTooltip(v.toggleTip("capture.active", () -> activeOn)), page, RX + 20, 42, RW - 20, 9);
-        GadgetView.place(v.toggle(page, () -> "home", this::home, () -> makeHome, v.toggleTip("capture.home", () -> makeHome)), page, RX, 58, 16, 16);
-        GadgetView.place(v.label(page, () -> v.tr("toggle.capture.home").append(": ").append(GadgetView.onOff(makeHome)), Align.LEFT)
-                .setTooltip(v.toggleTip("capture.home", () -> makeHome)), page, RX + 20, 62, RW - 20, 9);
+        // #214 audit: flat switches with their names, no "On" / "Off" words
+        SidePanel.flatToggleRow(page, RX, 38, () -> activeOn, this::active, v.tr("toggle.capture.active"), v.toggleTip("capture.active", () -> activeOn));
+        SidePanel.flatToggleRow(page, RX, 58, () -> makeHome, this::home, v.tr("toggle.capture.home"), v.toggleTip("capture.home", () -> makeHome));
         GadgetView.place(v.textButton(page, () -> v.tr("capture.go"), this::capture, null, v.tip("capture.go")), page, RX, 78, RW, 24);
         GadgetView.place(v.label(page, this::resultLine, Align.LEFT).setTooltip(v.tip("capture.result")), page, RX, 106, RW, 9);
         GadgetView.place(v.textButton(page, () -> v.tr("retake"), this::retake, null, v.tip("retake")), page, RX, 122, RW, 20);
@@ -180,7 +179,7 @@ final class TabletCapturePage {
 
     private Component hereLine() {
         JsonObject h = here();
-        if (!h.has("d")) return v.tr("rows.loading").withStyle(ChatFormatting.GRAY);
+        if (!h.has("d")) return PointText.dim(v.tr("rows.loading"));
         return v.tr("capture.here", PedestalList.dimLetter(js(h, "d")), ji(h, "x"), ji(h, "y"), ji(h, "z"));
     }
 
@@ -201,7 +200,7 @@ final class TabletCapturePage {
     }
 
     private Component iconLine() {
-        if (!useIcon) return v.tr("capture.icon.auto").withStyle(ChatFormatting.GRAY);
+        if (!useIcon) return PointText.dim(v.tr("capture.icon.auto"));
         ItemStack hand = TabletPointsPage.otherHand(v.tid);
         return hand.isEmpty() ? v.tr("capture.icon.empty").withStyle(GadgetView.good(false)) : v.tr("capture.icon.hand", hand.getHoverName());
     }
@@ -215,8 +214,8 @@ final class TabletCapturePage {
         int max = v.i("actMax"), n = v.i("act");
         String m = max == 0 ? "∞" : String.valueOf(max);
         if (activeOn && room()) return v.tr("capture.will_active", n + 1, m).withStyle(GadgetView.good(true));
-        if (!room()) return v.tr("capture.will_full", n).withStyle(ChatFormatting.YELLOW);
-        return v.tr("capture.will_saved").withStyle(ChatFormatting.GRAY);
+        if (!room()) return PointText.on(v.tr("capture.will_full", n), ChatFormatting.GOLD); // #209: readable on light
+        return PointText.dim(v.tr("capture.will_saved"));
     }
 
     /** The view box: the picture of the point last captured or retaken here; else the dimension's icon and a hint. */
@@ -237,7 +236,7 @@ final class TabletCapturePage {
             if (d.isEmpty()) return;
             r.renderItem(PointText.stack(PedestalList.defaultIcon(d, -1)), xMin() + 54, yMin() + 22, 32);
             String hint = !v.lastPicture.isEmpty() && PointPicture.taking(v.lastPicture) ? "view.taking" : "view.hint";
-            r.drawCenteredString(v.tr(hint).getString(), xMin() + 70, yMin() + 72, 0xFF909090, false);
+            r.drawCenteredString(v.tr(hint).getString(), xMin() + 70, yMin() + 72, ListColours.dim(), false); // #209: both themes
         }
     }
 }

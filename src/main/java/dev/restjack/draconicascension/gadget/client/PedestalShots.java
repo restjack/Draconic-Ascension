@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.monitor.client.ScreenExport;
 import dev.restjack.draconicascension.pedestal.PedestalList;
+import dev.restjack.draconicascension.ui.SidePanel;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -15,7 +16,7 @@ import java.util.UUID;
 /**
  * Screen export shots (dev only, see {@link ScreenExport}) for the Portal Pedestal (job 06): the five pages
  * at Wyvern, the wheel at Drake, Draconic and Chaotic, the wheel in One portal mode, and an empty Wyvern pedestal's
- * Portals page and wheel (#84). Sample state in the format
+ * Portals page and wheel (#84), and the Info window (#214). Sample state in the format
  * {@code PedestalTile.screenState} sends.
  */
 public final class PedestalShots {
@@ -38,7 +39,16 @@ public final class PedestalShots {
                 wheel("pedestal_wheel_chaotic", 3, false),
                 wheel("pedestal_wheel_one", 1, true),
                 empty("pedestal_portals_empty", true),
-                empty("pedestal_wheel_empty", false));
+                empty("pedestal_wheel_empty", false),
+                // #214: the Info window (the computer functions moved there from Settings)
+                new ScreenExport.Shot("pedestal_info", SidePanel.exportOpen("info", () -> screen(PedestalView.PORTALS)),
+                        s -> ((GadgetScreen) s).receive(state(1, false, PedestalView.PORTALS))));
+    }
+
+    private static Screen screen(int tab) {
+        GadgetScreen s = new GadgetScreen(new PedestalView(AT, tab));
+        s.getModularGui().setGuiTitle(Component.translatable("block.draconicascension.wyvern_dislocator_pedestal"));
+        return s;
     }
 
     /** #84: a fresh Wyvern pedestal with no point, on the Portals page or the wheel ("Right-click me with a Dislocator ..."). */
@@ -69,11 +79,7 @@ public final class PedestalShots {
     }
 
     private static ScreenExport.Shot page(String name, int tab) {
-        return new ScreenExport.Shot(name, () -> {
-            GadgetScreen s = new GadgetScreen(new PedestalView(AT, tab));
-            s.getModularGui().setGuiTitle(Component.translatable("block.draconicascension.wyvern_dislocator_pedestal"));
-            return s;
-        }, s -> ((GadgetScreen) s).receive(state(1, false, tab)));
+        return new ScreenExport.Shot(name, () -> screen(tab), s -> ((GadgetScreen) s).receive(state(1, false, tab)));
     }
 
     private static ScreenExport.Shot wheel(String name, int tier, boolean one) {

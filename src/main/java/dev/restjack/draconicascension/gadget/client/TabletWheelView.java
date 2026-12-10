@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.StatusState;
+import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.Feedback;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.NumberFormat;
@@ -170,9 +172,14 @@ public final class TabletWheelView extends TabletBase {
         WheelGeoHit h = hover();
         if (h.outer >= 0) {
             JsonObject p = pageList().get(h.outer);
-            return Component.literal((jb(p, "fav") ? "★ " : "") + js(p, "n")).append(" · ").append(readyText(p));
+            // #214 audit: the state icon in front (ready, cooldown, or ✖ and why it cannot open), not the favourite star
+            String why = js(p, "why");
+            StatusState st = why.isEmpty() ? StatusState.WORKING : why.equals("cooldown") ? StatusState.WAITING : StatusState.STOPPED;
+            Component state = why.isEmpty() ? tk.translate("state.ready") : why.equals("cooldown")
+                    ? tk.translate("cd.wait", NumberFormat.durationTicks(cooldown())) : whyText(why);
+            return StatusBox.paint(Component.literal(js(p, "n") + " · ").append(state), st);
         }
-        if (all().isEmpty()) return tr(i("act") == 0 ? "wheel.no_active" : "wheel.empty").withStyle(ChatFormatting.GRAY);
+        if (all().isEmpty()) return StatusBox.paint(tr(i("act") == 0 ? "wheel.no_active" : "wheel.empty"), StatusState.WAITING);
         return tr("wheel.hint", page + 1, pages());
     }
 
@@ -326,18 +333,13 @@ public final class TabletWheelView extends TabletBase {
                     colour = 0xFFFFD040;
                 }
             } else if (hover.ring() == dev.restjack.draconicascension.pedestal.WheelGeo.CENTRE) line = tr("wheel.cancel").getString();
+            else if (hover.ring() == dev.restjack.draconicascension.pedestal.WheelGeo.OUTER_RING) {
+                // #214 audit: an empty wedge says what it is
+                line = tr("wheel.empty").getString();
+                colour = 0xFFA0A0AC;
+            }
             PointPicture.Pic pic = p == null || hover.ring() != dev.restjack.draconicascension.pedestal.WheelGeo.OUTER_RING ? null : PointPicture.get(tid, js(p, "id"));
-            if (pic != null) {
-                // job 08: the far side in the middle, the cost or reason under it
-                PointPicture.draw(r, pic, cx - PedestalWheelView.PIC_W / 2.0, cy - 17, PedestalWheelView.PIC_W, PedestalWheelView.PIC_H);
-                if (!line.isEmpty()) r.drawCenteredString(PointText.trim(r.font(), line, PedestalWheelView.PIC_W - 4), cx, cy + 10, colour, true);
-                return;
-            }
-            if (!icon.isEmpty()) r.renderItem(icon, cx - 8, cy - 13);
-            if (!line.isEmpty()) {
-                String t = PointText.trim(r.font(), line, 2 * dev.restjack.draconicascension.pedestal.WheelGeo.HUB - 4);
-                r.drawCenteredString(t, cx, icon.isEmpty() ? cy - 4 : cy + 5, colour, true);
-            }
+            PointText.centre(r, cx, cy, pic, icon, line, colour); // #214: the same middle as the pedestal's wheel
         }
     }
 

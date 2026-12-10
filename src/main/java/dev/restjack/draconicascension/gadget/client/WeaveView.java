@@ -23,6 +23,7 @@ import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.ScrollMark;
 import dev.restjack.draconicascension.ui.SegmentStrip;
 import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.ui.SideControl;
@@ -163,11 +164,11 @@ final class WeaveView extends GadgetView {
         // the top row: the tabs, then Links (the network's name is in Settings)
         GuiButton links = FlatButton.create(root, () -> tk.translate("links", i("links"), i("lmax"))).setTooltip(this::linksTip)
                 .onPress(this::flipNet).setToggleMode(() -> netView);
-        place(links, root, W - 6 - 64, TOP, 64, 15);
+        place(links, root, W - 6 - 64, TOP, 64, 15).setEnabled(this::io);
 
-        // Relay: what it is, in the view's place
-        place(label(root, () -> tk.translate("relay.what"), Align.LEFT).setEnabled(() -> !io()), root, 6, VY, W - 12, 9);
-        place(label(root, () -> tk.translate("relay.what2"), Align.LEFT).setEnabled(() -> !io()), root, 6, VY + 11, W - 12, 9);
+        // #214: a Relay has nothing to set here: what it does, then its links as a flat list (the Links button only
+        // opened an empty Network view on a Relay)
+        place(new RelayLinks(root), root, 6, TOP, W - 12, H - 28 - 4 - TOP).setEnabled(() -> !io());
 
         tabs(root);
         // the 3D view, the side list, or the Network view
@@ -1715,6 +1716,70 @@ final class WeaveView extends GadgetView {
     }
 
     /** Network view: the colours in use (left; click one to name it) and the threads (right, #189; click one to pick it in the list). */
+    /**
+     * #214: a Relay's page (style guide 1b, the flat look): the heading with the link count, what a Relay does, and its
+     * links in a flat list of 18 px rows (the linked crystal, how far, its name; red when the link can't carry), with
+     * the range under it.
+     */
+    private final class RelayLinks extends GuiElement<RelayLinks> implements BackgroundRender {
+        static final int HEAD_H = 13, TEXT_Y = 17, BOX_Y = 42, RH = 18, SHOWN_ROWS = 7;
+        private int scroll;
+
+        RelayLinks(@NotNull GuiParent<?> parent) {
+            super(parent);
+            setTooltip(WeaveView.this::linksTip);
+        }
+
+        private List<JsonObject> links() {
+            List<JsonObject> l = new ArrayList<>();
+            if (s.has("lk")) for (JsonElement e : s.getAsJsonArray("lk")) l.add(e.getAsJsonObject());
+            return l;
+        }
+
+        @Override
+        public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+            if (!isMouseOver()) return false;
+            scroll = Math.max(0, Math.min(Math.max(0, links().size() - SHOWN_ROWS), scroll - (int) Math.signum(sy)));
+            return true;
+        }
+
+        @Override
+        public void renderBackground(GuiRender r, double mx, double my, float pt) {
+            double x = xMin(), y = yMin(), w = xSize();
+            int text = FlatButton.text(true);
+            r.drawString(tk.translate("links", i("links"), i("lmax")).getString(), x + 2, y + 4, text, false);
+            r.rect(x, y + HEAD_H + 1, w, 1, FlatButton.divider());
+            r.drawWordWrap(tk.translate("relay.what"), x + 2, y + TEXT_Y + 2, (int) w - 4, text);
+            double by = y + BOX_Y, bh = SHOWN_ROWS * RH + 2;
+            FlatButton.rounded(r, x, by, w, bh, ListColours.bg(), ListColours.edge());
+            List<JsonObject> l = links();
+            int dim = ListColours.dim();
+            if (l.isEmpty()) {
+                r.drawString(tk.translate("links.none").getString(), x + 4, by + 1 + PointText.ROW_TEXT, ListColours.on(0xFFFFD040), false);
+                r.drawWordWrap(tk.translate("relay.link_how"), x + 4, by + 1 + RH + 2, (int) w - 8, dim);
+            } else {
+                scroll = Math.max(0, Math.min(scroll, Math.max(0, l.size() - SHOWN_ROWS)));
+                for (int k = 0; k < SHOWN_ROWS && scroll + k < l.size(); k++) {
+                    JsonObject o = l.get(scroll + k);
+                    double ry = by + 1 + k * RH, ty = ry + PointText.ROW_TEXT;
+                    boolean ok = o.get("ok").getAsBoolean();
+                    String b = o.get("b").getAsString(), n = o.get("n").getAsString();
+                    String name = b.isEmpty() ? tk.translate(o.get("loaded").getAsBoolean() ? "links.gone" : "links.unloaded").getString()
+                            : Component.translatable(b).getString();
+                    int colour = ok ? ListColours.text() : ListColours.on(0xFFFF6060);
+                    String far = tk.translate("relay.dist", o.get("d").getAsInt()).getString();
+                    int fw = r.font().width(far);
+                    PointText.drawTrim(r, name, x + 6, ty, 130, colour);
+                    if (!n.isEmpty()) PointText.drawTrim(r, "\"" + n + "\"", x + 140, ty, w - 140 - fw - 12, dim);
+                    r.drawString(far, x + w - 8 - fw, ty, dim, false);
+                    if (k > 0) r.rect(x + 4, ry, w - 8, 1, (ListColours.edge() & 0xFFFFFF) | 0x40000000);
+                }
+                ScrollMark.drawFlat(r, x + w - 3, by + 1, RH, SHOWN_ROWS, l.size(), scroll);
+            }
+            r.drawString(Texts.trim(r.font(), tk.translate("relay.range", i("range")).getString(), (int) w - 4), x + 2, by + bh + 4, dim, false);
+        }
+    }
+
     private final class NetView extends GuiElement<NetView> implements BackgroundRender {
         static final int ROW_C = 10, ROW_K = 12, HEAD = 11;
         private double mx = -1, my = -1;

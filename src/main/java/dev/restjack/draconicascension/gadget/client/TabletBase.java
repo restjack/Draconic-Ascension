@@ -49,6 +49,12 @@ abstract class TabletBase extends GadgetView {
 
     abstract int viewTab();
 
+    /** #214 (#196): the flat look (style guide 1b) for the screen and the wheel's status box. */
+    @Override
+    boolean flat() {
+        return true;
+    }
+
     @Override
     JsonObject placeholder() {
         return ScreenPlaceholders.tablet();
@@ -240,7 +246,7 @@ abstract class TabletBase extends GadgetView {
     /** "⟳ ready" or "⟳ 12 s". */
     Component cooldownText() {
         long cd = cooldown();
-        return cd <= 0 ? tk.translate("cd.ready").withStyle(good(true)) : tk.translate("cd.wait", NumberFormat.durationTicks(cd)).withStyle(ChatFormatting.YELLOW);
+        return cd <= 0 ? tk.translate("cd.ready").withStyle(good(true)) : PointText.on(tk.translate("cd.wait", NumberFormat.durationTicks(cd)), ChatFormatting.GOLD); // #209: readable on light
     }
 
     /** Ready, or why it can't open (a point row, the Back / home object). */

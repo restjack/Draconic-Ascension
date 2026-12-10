@@ -1,10 +1,11 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.FlatButton;
+import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.UiSounds;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
-import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
@@ -29,7 +30,7 @@ import static dev.restjack.draconicascension.gadget.client.PointText.js;
  * in front of you, facing you.
  */
 final class TabletPortalPage {
-    private static final int OPEN = 0, BACK = 1, HOME = 2, PARTY = 3, CW = 141, CH = 40, WELL_Y = 88, ROW_H = 14;
+    private static final int OPEN = 0, BACK = 1, HOME = 2, PARTY = 3, CW = 141, CH = 36, WELL_Y = 80, ROW_H = PointText.ROW;
     private static final String[] ICONS = {UiIcons.TAB_PORTALS.sprite(), UiIcons.BACK.sprite(), "gadget/home", "gadget/party"};
     private final TabletView v;
     private long crossArmed;
@@ -41,11 +42,10 @@ final class TabletPortalPage {
     void build(GuiElement<?> page) {
         for (int k = 0; k < 4; k++) {
             int x = (k % 2) * (CW + 6), y = (k / 2) * (CH + 4);
-            v.box(page, x, y, CW, CH);
             GadgetView.place(new Card(page, k), page, x, y, CW, CH);
         }
-        v.box(page, 0, WELL_Y, 288, 3 * ROW_H + 4);
-        GadgetView.place(new Well(page), page, 0, WELL_Y, 288, 3 * ROW_H + 4);
+        v.box(page, 0, WELL_Y, 288, 3 * ROW_H + 2);
+        GadgetView.place(new Well(page), page, 0, WELL_Y, 288, 3 * ROW_H + 2);
         GadgetView.place(v.label(page, this::cooldownLine, Align.LEFT).setTooltip(() -> List.of(v.tr("cd"),
                 v.tr("cd.info", NumberFormat.seconds(v.i("cdmax"))).withStyle(ChatFormatting.GRAY))), page, 0, 146, 220, 9);
         GadgetView.place(v.textButton(page, () -> v.tr("closeall"), v::closeAll, null, v.tip("closeall")), page, 224, 142, 64, 14);
@@ -132,7 +132,7 @@ final class TabletPortalPage {
         if (p == null) return Component.empty();
         long c = jl(p, "c");
         if (card == PARTY) c = (long) Math.ceil(c * (v.s.has("pmult") ? v.s.get("pmult").getAsDouble() : 2.0));
-        return v.tr("cost", NumberFormat.full(c)).withStyle(ChatFormatting.GRAY);
+        return v.tr("cost", NumberFormat.full(c));
     }
 
     /** The third line: ready, or why not (in grey). */
@@ -140,21 +140,21 @@ final class TabletPortalPage {
         switch (card) {
             case OPEN -> {
                 JsonObject p = target();
-                return p == null ? v.tr("card.open.hint").withStyle(ChatFormatting.DARK_GRAY) : v.readyText(p);
+                return p == null ? v.tr("card.open.hint") : PointText.onList(v.readyText(p));
             }
             case BACK -> {
                 JsonObject b = v.obj("back");
-                return b == null ? v.tr("err.no_back").withStyle(ChatFormatting.DARK_GRAY) : v.readyText(b);
+                return b == null ? v.tr("err.no_back") : PointText.onList(v.readyText(b));
             }
             case HOME -> {
-                if (!v.b("recall")) return v.tr("err.no_recall").withStyle(ChatFormatting.DARK_GRAY);
+                if (!v.b("recall")) return v.tr("err.no_recall");
                 JsonObject r = v.obj("rec");
-                return r == null ? v.tr("err.no_home").withStyle(ChatFormatting.DARK_GRAY) : v.readyText(r);
+                return r == null ? v.tr("err.no_home") : PointText.onList(v.readyText(r));
             }
             default -> {
-                if (!v.b("party")) return v.tr("err.no_party").withStyle(ChatFormatting.DARK_GRAY);
+                if (!v.b("party")) return v.tr("err.no_party");
                 JsonObject p = target();
-                return p == null ? v.tr("card.open.hint").withStyle(ChatFormatting.DARK_GRAY) : v.readyText(p);
+                return p == null ? v.tr("card.open.hint") : PointText.onList(v.readyText(p));
             }
         }
     }
@@ -187,11 +187,12 @@ final class TabletPortalPage {
     }
 
     private Component cooldownLine() {
-        return v.tr("cd.line").append(v.cooldownText()).append(v.tr("cd.after", NumberFormat.seconds(v.i("cdmax"))).withStyle(ChatFormatting.GRAY));
+        // #209: the wait in gold and the rest in grey, both readable on the light theme
+        return v.tr("cd.line").append(v.cooldownText()).append(PointText.dim(v.tr("cd.after", NumberFormat.seconds(v.i("cdmax")))));
     }
 
     private Component rulesLine() {
-        return v.tr("rules.line", v.open().size(), v.i("max"), NumberFormat.duration(v.i("secs"))).withStyle(ChatFormatting.GRAY);
+        return PointText.dim(v.tr("rules.line", v.open().size(), v.i("max"), NumberFormat.duration(v.i("secs"))));
     }
 
     // ------------------------------------------------------------------ elements
@@ -217,15 +218,17 @@ final class TabletPortalPage {
 
         @Override
         public void renderBackground(GuiRender r, double mx, double my, float pt) {
+            // #214 (#196): a flat button face; #209: a card that can't open greys its title (the Party portal card
+            // without the upgrade), the cost and the reason in the greyed text colour
             double x = xMin(), y = yMin();
             boolean can = can(card);
-            if (isMouseOver()) r.rect(x + 1, y + 1, xSize() - 2, ySize() - 2, 0x25FFFFFF);
+            int text = FlatButton.face(r, x, y, xSize(), ySize(), isMouseOver(), false, can);
             r.texRect(FieldCrystalClient.TEX.get(ICONS[card]), x + 4, y + 4, 16, 16);
             if (!can) r.rect(x + 4, y + 4, 16, 16, UiIcons.OFF_DIM);
-            int text = Palette.Slot.text();
-            PointText.drawTrim(r, title(card), x + 24, y + 4, CW - 28, can ? text : 0xFF909090);
-            PointText.drawTrim(r, costLine(card), x + 24, y + 15, CW - 28, 0xFFB0B0B0);
-            PointText.drawTrim(r, whyLine(card), x + 24, y + 26, CW - 28, 0xFFB0B0B0);
+            int grey = FlatButton.text(false);
+            PointText.drawTrim(r, title(card), x + 24, y + 3, CW - 28, text);
+            PointText.drawTrim(r, costLine(card), x + 24, y + 13, CW - 28, grey);
+            PointText.drawTrim(r, whyLine(card), x + 24, y + 23, CW - 28, grey);
         }
     }
 
@@ -237,7 +240,7 @@ final class TabletPortalPage {
         }
 
         private JsonObject rowAt(double my) {
-            int k = (int) Math.floor((my - yMin() - 2) / ROW_H);
+            int k = (int) Math.floor((my - yMin() - 1) / ROW_H);
             List<JsonObject> open = v.open();
             return k < 0 || k >= Math.min(3, open.size()) ? null : open.get(k);
         }
@@ -252,9 +255,9 @@ final class TabletPortalPage {
 
         private Component state(JsonObject o) {
             return switch (ji(o, "st")) {
-                case TabletPortals.LOADING -> v.tr("state.loading").withStyle(ChatFormatting.YELLOW);
-                case TabletPortals.OPEN -> v.tr("state.open", NumberFormat.duration(ji(o, "left"))).withStyle(GadgetView.good(true));
-                default -> v.tr("state.closing").withStyle(ChatFormatting.GRAY);
+                case TabletPortals.LOADING -> PointText.on(v.tr("state.loading"), ChatFormatting.GOLD); // #209: both themes
+                case TabletPortals.OPEN -> PointText.on(v.tr("state.open", NumberFormat.duration(ji(o, "left"))), ChatFormatting.GREEN);
+                default -> PointText.dim(v.tr("state.closing"));
             };
         }
 
@@ -275,18 +278,19 @@ final class TabletPortalPage {
             double x = xMin(), y = yMin();
             List<JsonObject> open = v.open();
             if (open.isEmpty()) {
-                r.drawString(v.tr("well.empty").getString(), x + 4, y + 5, 0xFF909090, false);
+                r.drawString(v.tr("well.empty").getString(), x + 4, y + 1 + PointText.ROW_TEXT, ListColours.dim(), false);
                 return;
             }
+            // #214 (#196): 18 px flat rows, the flat close cross
             JsonObject hover = isMouseOver() ? rowAt(my) : null;
             for (int k = 0; k < Math.min(3, open.size()); k++) {
                 JsonObject o = open.get(k);
-                double ry = y + 2 + k * ROW_H;
-                if (o == hover) r.rect(x + 1, ry, xSize() - 2, ROW_H, 0x25FFFFFF);
-                if (PointText.jb(o, "party")) r.texRect(FieldCrystalClient.TEX.get("gadget/party"), x + 3, ry + 1, 12, 12);
-                PointText.drawTrim(r, js(o, "n"), x + 18, ry + 3, 162, Palette.Slot.text());
-                PointText.drawTrim(r, state(o), x + 186, ry + 3, 80, 0xFFFFFFFF);
-                r.drawString("✕", x + 274, ry + 3, o == hover ? 0xFFFF6060 : 0xFFB04040, false);
+                double ry = y + 1 + k * ROW_H, ty = ry + PointText.ROW_TEXT;
+                int text = PointText.row(r, x + 1, ry, xSize() - 2, ROW_H, false, o == hover);
+                if (PointText.jb(o, "party")) r.texRect(FieldCrystalClient.TEX.get("gadget/party"), x + 3, ry + 3, 12, 12);
+                PointText.drawTrim(r, js(o, "n"), x + 18, ty, 162, text);
+                PointText.drawTrim(r, state(o), x + 186, ty, 80, text);
+                FlatButton.cross(r, x + 273, ry + 4, 10, o == hover ? ListColours.on(0xFFFF6060) : ListColours.dim());
             }
         }
     }

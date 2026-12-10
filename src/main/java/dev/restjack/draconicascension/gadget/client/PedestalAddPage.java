@@ -4,9 +4,10 @@ import dev.restjack.draconicascension.ui.ScrollMark;
 import dev.restjack.draconicascension.ui.UiSounds;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.KeyHints;
+import dev.restjack.draconicascension.ui.FlatButton;
+import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.NumberFormat;
-import com.brandon3055.brandonscore.client.BCGuiTextures;
-import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
+import dev.restjack.draconicascension.ui.SidePanel;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
@@ -31,9 +32,12 @@ import static dev.restjack.draconicascension.gadget.client.PedestalBase.js;
  * Add points page: click the Dislocator slot to pick a Dislocator you carry (it never leaves your inventory; right-click
  * clears), tick which of its locations to add (new ones start ticked), press Add. Bottom row: Listed for my team and
  * Add team pedestals, and Tablet sync at the right end (job 07).
+ * <p>
+ * #214 (#196): a flat slot, flat tick boxes (blue with a white tick, never a black square with a red corner), 18 px rows,
+ * the "Listed for my team" switch with its name, a flat Sync button.
  */
 final class PedestalAddPage {
-    private static final int LIST_Y = 21, HEAD = 11, ROW_H = 13, ROWS = 9;
+    private static final int LIST_Y = 21, HEAD = 13, ROW_H = PointText.ROW, ROWS = 6;
     private final PedestalView v;
     private final Set<Integer> picks = new TreeSet<>();
     private String picksFor = "";
@@ -45,19 +49,17 @@ final class PedestalAddPage {
 
     void build(GuiElement<?> page) {
         GadgetView.place(new DisSlot(page), page, 0, 1, 18, 18);
-        GadgetView.place(v.label(page, this::line1, Align.LEFT).setTooltip(this::slotTip), page, 22, 1, 220, 9);
-        GadgetView.place(v.label(page, this::line2, Align.LEFT).setTooltip(this::slotTip), page, 22, 11, 220, 9);
+        GadgetView.place(v.label(page, this::line1, Align.LEFT).setTooltip(this::slotTip), page, 22, 1, 202, 9); // #214: stops before the Add button
+        GadgetView.place(v.label(page, this::line2, Align.LEFT).setTooltip(this::slotTip), page, 22, 11, 202, 9);
         GadgetView.place(v.textButton(page, () -> v.tr("import"), this::importPicked, null, v.tip("import")), page, 228, 3, 60, 14);
         v.box(page, 0, LIST_Y, 288, HEAD + ROWS * ROW_H + 1);
         GadgetView.place(new Ticks(page), page, 0, LIST_Y, 288, HEAD + ROWS * ROW_H + 1);
-        GadgetView.place(v.toggle(page, () -> UiIcons.SCOPE_TEAM.sprite(), this::listed, () -> v.b("listed"), v.toggleTip("listed", () -> v.b("listed"))), page, 0, 152, 16, 16);
-        GadgetView.place(v.label(page, () -> v.tr("toggle.listed").append(": ").append(GadgetView.onOff(v.b("listed"))), Align.LEFT)
-                .setTooltip(v.toggleTip("listed", () -> v.b("listed"))), page, 20, 156, 136, 9);
-        GadgetView.place(v.textButton(page, () -> v.tr("addteam"), this::addTeam, null, v.tip("addteam")), page, 142, 153, 120, 14);
-        // job 07: Tablet sync (the tablet you carry: both ways, and this becomes its home pedestal)
-        var sync = v.tk.createFlat3DButton(page, null).setTooltip(this::syncTip).onPress(this::sync);
-        GadgetView.place(sync, page, 266, 152, 22, 14);
-        GadgetView.place(new com.brandon3055.brandonscore.client.gui.modular.elements.GuiTexture(sync, GadgetView.icon(() -> UiIcons.REFRESH.sprite())), sync, 5, 1, 12, 12);
+        // #214: the switch and its name (style guide 1b "Switch"; the On / Off word is the switch itself)
+        SidePanel.flatToggleRow(page, 0, 150, () -> v.b("listed"), this::listed, v.tr("toggle.listed"), v.toggleTip("listed", () -> v.b("listed")));
+        GadgetView.place(v.textButton(page, () -> v.tr("addteam"), this::addTeam, null, v.tip("addteam")), page, 142, 151, 120, 14);
+        // job 07: Tablet sync (the tablet you carry: both ways, and this becomes its home pedestal); #214: a flat icon button
+        GadgetView.place(FlatButton.icon(page, GadgetView.icon(() -> UiIcons.REFRESH.sprite())).setTooltip(this::syncTip).onPress(this::sync),
+                page, 266, 150, 22, 16);
     }
 
     private JsonObject tablet() {
@@ -178,13 +180,13 @@ final class PedestalAddPage {
 
     private Component line1() {
         JsonObject d = picked();
-        if (d == null) return v.tr(carried().isEmpty() ? "dis.carry" : "dis.click").withStyle(ChatFormatting.GRAY);
+        if (d == null) return PointText.dim(v.tr(carried().isEmpty() ? "dis.carry" : "dis.click"));
         return Component.literal(js(d, "n")).withStyle(GadgetView.value());
     }
 
     private Component line2() {
         JsonObject d = picked();
-        if (d == null) return v.tr("dis.kept").withStyle(ChatFormatting.GRAY);
+        if (d == null) return PointText.dim(v.tr("dis.kept"));
         List<JsonObject> l = list();
         int dup = 0;
         for (JsonObject p : l) if (jb(p, "dup")) dup++;
@@ -220,10 +222,10 @@ final class PedestalAddPage {
 
         @Override
         public void renderBackground(GuiRender r, double mx, double my, float pt) {
-            r.texRect(BCGuiTextures.getThemed("slot"), xMin(), yMin(), 18, 18);
+            FlatButton.slot(r, xMin(), yMin()); // #214: the flat slot
             JsonObject d = picked();
             if (d != null) r.renderItem(v.stack(js(d, "id")), xMin() + 1, yMin() + 1);
-            if (isMouseOver()) r.rect(xMin() + 1, yMin() + 1, 16, 16, 0x40FFFFFF);
+            if (isMouseOver()) r.rect(xMin() + 1, yMin() + 1, 16, 16, ListColours.hover());
         }
     }
 
@@ -289,41 +291,41 @@ final class PedestalAddPage {
             return true;
         }
 
-        private void box(GuiRender r, double x, double y, boolean on) {
-            r.borderRect(x, y, 8, 8, 1, on ? 0xFF40C040 : 0xFF404040, 0xFFA0A0A0);
-            if (!on) r.rect(x + 5, y + 5, 3, 3, 0xFFD03030);
+        /** #214: the flat tick box (blue with a white tick; the light field box when not ticked). */
+        private void box(GuiRender r, double x, double y, boolean on, boolean hover) {
+            FlatButton.checkBox(r, x, y, 9, on, hover, true);
         }
 
         @Override
         public void renderBackground(GuiRender r, double mx, double my, float pt) {
             double x = xMin(), y = yMin();
-            int text = Palette.Slot.text(), dim = GadgetView.dim();
+            int dim = ListColours.dim();
             List<JsonObject> l = list();
-            box(r, x + 3, y + 1, !l.isEmpty() && picks.size() == l.size());
-            r.drawString(v.tr("col.name").getString(), x + 16, y + 1, dim, false);
-            r.drawString(v.tr("col.place").getString(), x + 168, y + 1, dim, false);
-            r.drawString(v.tr("col.cost").getString(), x + 242, y + 1, dim, false);
-            r.rect(x + 2, y + HEAD - 1, xSize() - 4, 1, 0x40FFFFFF);
+            int at = isMouseOver() ? rowAt(my) : -1;
+            box(r, x + 4, y + 2, !l.isEmpty() && picks.size() == l.size(), at == -2);
+            r.drawString(v.tr("col.name").getString(), x + 18, y + 3, dim, false);
+            r.drawString(v.tr("col.place").getString(), x + 168, y + 3, dim, false);
+            r.drawString(v.tr("col.cost").getString(), x + 242, y + 3, dim, false);
+            PointText.headLine(r, x + 2, y + HEAD - 1, xSize() - 4);
             if (l.isEmpty()) {
                 String key = v.disInv < 0 ? "ticks.pick_first" : v.s.has("dl") ? "dis.empty_list" : "rows.loading";
-                r.drawString(v.tr(key).getString(), x + 4, y + HEAD + 3, dim, false);
+                r.drawString(v.tr(key).getString(), x + 4, y + HEAD + PointText.ROW_TEXT, dim, false);
                 return;
             }
             scroll = Math.max(0, Math.min(scroll, Math.max(0, l.size() - ROWS)));
-            int hover = isMouseOver() ? rowAt(my) : -1;
             for (int k = 0; k < ROWS && scroll + k < l.size(); k++) {
                 int idx = scroll + k;
                 JsonObject p = l.get(idx);
-                double ry = y + HEAD + k * ROW_H;
-                if (idx == hover) r.rect(x + 1, ry, xSize() - 2, ROW_H, 0x25FFFFFF);
-                box(r, x + 3, ry + 2.5, picks.contains(idx));
+                double ry = y + HEAD + k * ROW_H, ty = ry + PointText.ROW_TEXT;
+                int text = PointText.row(r, x + 1, ry, xSize() - 2, ROW_H, false, idx == at);
+                box(r, x + 4, ry + 4.5, picks.contains(idx), idx == at);
                 int c = jb(p, "dup") ? dim : text;
-                PedestalBase.drawTrim(r, js(p, "n"), x + 16, ry + 3, 150, c);
+                PedestalBase.drawTrim(r, js(p, "n"), x + 18, ty, 148, c);
                 String place = (js(p, "d").equals(v.str("dim")) ? "" : PedestalList.dimLetter(js(p, "d")) + " ") + ji(p, "px") + " " + ji(p, "py") + " " + ji(p, "pz");
-                PedestalBase.drawTrim(r, place, x + 168, ry + 3, 89, c);
-                PedestalBase.drawTrim(r, NumberFormat.shortNum(jl(p, "c")), x + 242, ry + 3, 43, c);
+                PedestalBase.drawTrim(r, place, x + 168, ty, 72, c);
+                PedestalBase.drawTrim(r, NumberFormat.shortNum(jl(p, "c")), x + 242, ty, 40, c);
             }
-            ScrollMark.draw(r, x + xSize() - 3, y + HEAD, 2, ROW_H, ROWS, l.size(), scroll); // #179: shared scroll mark
+            ScrollMark.drawFlat(r, x + xSize() - 4, y + HEAD, ROW_H, ROWS, l.size(), scroll); // #214: the flat mark
         }
     }
 }
