@@ -11,7 +11,10 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
 
-/** Decorative blocks that connect (issue #71): groups join, tiers never mix, lanterns stack, the switch turns it off. */
+/**
+ * Decorative blocks that connect (issue #71): groups join, tiers never mix, lanterns stack, the switch turns it off;
+ * the concave block of an L gets an inside corner (#221).
+ */
 public final class DecoJoinGameTests {
     private DecoJoinGameTests() {}
 
@@ -20,7 +23,8 @@ public final class DecoJoinGameTests {
                 new DAGameTests.Test("deco_join_lamps_into_one", DAGameTests.AIR_5x4x5, 40, DecoJoinGameTests::lamps),
                 new DAGameTests.Test("deco_join_rune_and_polished_panels", DAGameTests.AIR_5x4x5, 40, DecoJoinGameTests::panels),
                 new DAGameTests.Test("deco_join_lanterns_stack", DAGameTests.AIR_5x4x5, 60, DecoJoinGameTests::lanterns),
-                new DAGameTests.Test("deco_join_switch_off", DAGameTests.AIR_5x4x5, 40, DecoJoinGameTests::switchOff));
+                new DAGameTests.Test("deco_join_switch_off", DAGameTests.AIR_5x4x5, 40, DecoJoinGameTests::switchOff),
+                new DAGameTests.Test("deco_join_inside_corner_of_l", DAGameTests.AIR_5x4x5, 40, DecoJoinGameTests::insideCorner));
     }
 
     private static Block block(String id) {
@@ -116,6 +120,53 @@ public final class DecoJoinGameTests {
         }
         helper.setBlock(a.above(), lamp);
         expect(helper, a.above(), "down", "switch on again: a new lamp joins");
+        helper.succeed();
+    }
+
+    /** The inside-corner quarter pairs of the block at {@code pos}, as "y_east_north ..." (#221). */
+    private static String corners(GameTestHelper helper, BlockPos pos) {
+        int c = JoinSides.innerCorners(helper.getBlockState(pos), helper.getLevel(), helper.absolutePos(pos));
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < DecoJoin.PAIRS.size(); i++)
+            if ((c & 1 << i) != 0) out.append(out.isEmpty() ? "" : " ").append(DecoJoin.PAIRS.get(i).modelName());
+        return out.toString();
+    }
+
+    private static void expectCorners(GameTestHelper helper, BlockPos pos, String want, String what) {
+        String got = corners(helper, pos);
+        helper.assertTrue(got.equals(want), what + ": inside corners '" + got + "', want '" + want + "'");
+    }
+
+    /**
+     * #221: an L of three blocks. On the floor (x east, z south): the corner block is joined north and east, the
+     * diagonal north-east is empty, so the north-east quarter of its top (and bottom) face is the inside corner; the
+     * two arm blocks have none. Lamps (normal and old inverted), rune stone and polished stone, in several tiers; a
+     * standing wall L too. Another tier on the diagonal still leaves the corner; the same block there closes it.
+     */
+    static void insideCorner(GameTestHelper helper) {
+        List<String> blocks = List.of("drake_rift_lamp", "wyvern_inverted_rift_lamp", "draconic_rift_rune_stone", "polished_chaotic_stone");
+        List<BlockPos> corners = List.of(new BlockPos(0, 1, 1), new BlockPos(3, 1, 1), new BlockPos(0, 1, 4), new BlockPos(3, 1, 4));
+        for (int n = 0; n < blocks.size(); n++) {
+            Block b = block(blocks.get(n));
+            BlockPos corner = corners.get(n), north = corner.north(), east = corner.east();
+            for (BlockPos p : List.of(north, corner, east)) helper.setBlock(p, b);
+            expect(helper, corner, "north east", blocks.get(n) + " corner block");
+            expectCorners(helper, corner, "y_east_north", blocks.get(n) + " corner block");
+            expectCorners(helper, north, "", blocks.get(n) + " north arm");
+            expectCorners(helper, east, "", blocks.get(n) + " east arm");
+        }
+        // the Drake lamp L: a Wyvern lamp on the diagonal leaves the corner, a Drake lamp there closes it (a 2 x 2)
+        BlockPos corner = new BlockPos(0, 1, 1);
+        helper.setBlock(corner.north().east(), block("wyvern_rift_lamp"));
+        expectCorners(helper, corner, "y_east_north", "another tier on the diagonal");
+        helper.setBlock(corner.north().east(), block("drake_rift_lamp"));
+        expectCorners(helper, corner, "", "the diagonal filled");
+        // a wall L (front faces north / south): corner at the bottom, arms up and east
+        Block wall = block("draconic_rift_lamp");
+        BlockPos w = new BlockPos(2, 2, 2);
+        for (BlockPos p : List.of(w, w.above(), w.west())) helper.setBlock(p, wall);
+        expect(helper, w, "up west", "wall corner block");
+        expectCorners(helper, w, "z_west_up", "wall corner block");
         helper.succeed();
     }
 }

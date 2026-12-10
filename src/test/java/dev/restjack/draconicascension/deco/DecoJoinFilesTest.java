@@ -274,6 +274,43 @@ class DecoJoinFilesTest {
         }
     }
 
+    /**
+     * #221: the inside-corner quarter models the client model loads (deco.client.InnerCornerModel): for every joining
+     * block, look and quarter pair, a model with exactly that quarter of both faces of the axis, drawing the "_i"
+     * piece (lamps lit and unlit, polished stone; the rune stone only its frame), and the texture exists at 16x.
+     */
+    @Test
+    void insideCornerModels() throws IOException {
+        for (String t : DecoIds.TIERS) {
+            var id = DecoIds.ids(t);
+            Map<String, List<String>> looks = new LinkedHashMap<>();
+            looks.put(id.get("lamp") + "/on/", List.of("join/lamp_base_" + t + "_i", "join/lamp_glow_" + t + "_i*"));
+            looks.put(id.get("lamp") + "/off/", List.of("join/lamp_off_" + t + "_i"));
+            looks.put(id.get("rune") + "/", List.of("join/rune_frame_" + t + "_i"));
+            looks.put(id.get("polished") + "/", List.of("join/polished_" + t + "_i"));
+            for (var look : looks.entrySet()) {
+                for (DecoJoin.Pair pair : DecoJoin.PAIRS) {
+                    JsonArray parts = new JsonArray();
+                    JsonObject part = new JsonObject(), apply = new JsonObject();
+                    apply.addProperty("model", MOD + "block/deco/join/" + look.getKey() + pair.modelName() + "_i");
+                    part.add("apply", apply);
+                    parts.add(part);
+                    Map<String, List<String>> got = quarters(parts, Map.of());
+                    List<String> want = look.getValue().stream().map(r -> MOD + "block/deco/" + r).toList();
+                    Side[] faces = switch (pair.axis()) {
+                        case "y" -> new Side[]{Side.DOWN, Side.UP};
+                        case "z" -> new Side[]{Side.NORTH, Side.SOUTH};
+                        default -> new Side[]{Side.WEST, Side.EAST};
+                    };
+                    assertEquals(2, got.size(), look.getKey() + pair.modelName() + ": the quarter on both faces only");
+                    for (Side face : faces) assertEquals(want, got.get(face + " " + pair.du() + " " + pair.dv()), look.getKey() + pair.modelName() + " " + face);
+                }
+                for (String ref : look.getValue())
+                    assertTrue(Files.exists(ASSETS.resolve("textures/block/deco/" + ref.replace("*", "") + ".png")), ref);
+            }
+        }
+    }
+
     /** The evaluator itself. */
     @Test
     void conditionsWork() {

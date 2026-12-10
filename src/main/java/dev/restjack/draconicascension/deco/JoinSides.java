@@ -55,6 +55,30 @@ public final class JoinSides {
         return state;
     }
 
+    /** The joined sides of {@code state} as a {@link DecoJoin} mask (0 for a block without the side properties). */
+    public static int mask(BlockState state) {
+        if (!state.hasProperty(PROPS.get(Direction.UP))) return 0;
+        int mask = 0;
+        for (DecoJoin.Side side : DecoJoin.Side.values())
+            if (state.getValue(PROPS.get(direction(side)))) mask |= side.bit();
+        return mask;
+    }
+
+    public static Direction direction(DecoJoin.Side side) {
+        return Direction.values()[side.ordinal()]; // the same order: down, up, north, south, west, east
+    }
+
+    /**
+     * #221: the inside corners of the block at {@code pos} ({@link DecoJoin#innerCorners}): the diagonal counts when
+     * the very same block sits there. Read by the client model while it builds the chunk mesh, so nothing is stored.
+     */
+    public static int innerCorners(BlockState state, BlockGetter level, BlockPos pos) {
+        int mask = mask(state);
+        if (Integer.bitCount(mask) < 2) return 0;
+        return DecoJoin.innerCorners(mask, (du, dv) ->
+                level.getBlockState(pos.relative(direction(du)).relative(direction(dv))).getBlock() == state.getBlock());
+    }
+
     /** One side again after the neighbour there changed. */
     public static BlockState update(BlockState state, Direction dir, BlockState neighbour) {
         return state.setValue(PROPS.get(dir), joins(state, neighbour));

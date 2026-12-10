@@ -88,7 +88,10 @@ the corner follows.
 `_i` texture takes, for each pixel of a quarter, the edge piece whose edge is nearer (u or v), so the two edge trims
 meet in a mitred inside corner and the middle stays as it was. Lamps (on and off, normal and inverted), polished
 stone, and the rune stone's frame, in every tier. Models: one quarter-pair model per corner and look
-(`models/block/deco/join/<block>/..._i`), loaded as standalone models.
+(`models/block/deco/join/<block>/..._i`), loaded as standalone models. Preview:
+`inner-corners-16x.png`, `inner-corners-32x.png`, `inner-corners-64x.png` (per tier: the lit lamp without inside
+corners, then with them: lit lamp, unlit lamp, rune stone, polished stone); `a-lamps.png`, `a-rune.png` and
+`a-polished.png` show it on their L shape too.
 
 ### Picked for the owner
 
@@ -103,8 +106,10 @@ stone, and the rune stone's frame, in every tier. Models: one quarter-pair model
 ### Scope of this job
 
 - [x] Plan
-- [ ] `DecoJoin.innerCorners` rule and unit tests
-- [ ] Inside-corner textures (16x, 32x, 64x) and quarter models; preview `inner-corners-<size>x.png`
-- [ ] Client model wrapper (lamps, inverted lamps, rune stone, polished stone; every tier)
-- [ ] GameTest: an L shape, the concave-corner block reports the inside corner, the others none
-- [ ] Owner's in-game look (left for the owner)
+- [x] `DecoJoin.innerCorners` rule and unit tests (`DecoJoinTest`, `DecoJoinFilesTest.insideCornerModels`)
+- [x] Inside-corner textures (16x, 32x, 64x) and quarter models; preview `inner-corners-<size>x.png`
+- [x] Client model wrapper (lamps, inverted lamps, rune stone, polished stone; every tier)
+- [x] GameTest `deco_join_inside_corner_of_l`: L shapes on the floor and on a wall, the concave-corner block has the
+      inside corner, the arms none; another tier on the diagonal leaves it, the same block closes it
+- [ ] Owner's in-game look (left for the owner): L and stepped groups of each block, lit and unlit lamps, on floors,
+      walls and ceilings; breaking and placing the diagonal block updates the corner
