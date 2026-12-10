@@ -165,6 +165,18 @@ Chaotic core comes back if one was in DE's spawner. It costs OP where DE's is fr
 | DA's own mob block list | `blockedMobs` (ids or `modid:*`), empty by default | Only DE's list; a tag |
 | Switch default | Still off until the in-game test | On now |
 
+## Done in part 2
+
+- Creative Soul Spawner (`creative_soul_spawner`): block, item, loot, placeholder model (the Chaotic slab with the
+  Creative rift texture), pickaxe tag, break times, lang, guide and wiki lines. Not on the kit ladder; carries no OP on
+  its item.
+- Fusion upgrade recipes `soul_spawner/draconic_soul_spawner` and `soul_spawner/chaotic_soul_spawner` (behind the
+  switch), `SoulSpawners.SpawnerItem` carries the data.
+- `blockedMobs` in `[soulSpawner]`, `SpawnerLogic.blockedByServer`.
+- Tests: `SpawnerLogicTest` (balance rules, block list, lang keys), GameTests `soul_spawner_nearby_cap`,
+  `soul_spawner_tick_budget`, `soul_spawner_creative_needs_no_power`, `soul_spawner_fusion_upgrade_keeps_data`, and the
+  Creative id in `CreativeTierGameTests`.
+
 ## Left after part 2 (for the issue)
 
 - [ ] In-game test (kit swaps, fusion upgrade, rates, caps, redstone, break and place, Ward, Creative spawner), then the switch on.

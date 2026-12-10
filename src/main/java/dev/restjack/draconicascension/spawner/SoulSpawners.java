@@ -3,12 +3,15 @@ package dev.restjack.draconicascension.spawner;
 import com.brandon3055.brandonscore.blocks.ItemBlockBCore;
 import com.brandon3055.brandonscore.capability.CapabilityOP;
 import com.brandon3055.brandonscore.lib.IRSSwitchable;
+import com.brandon3055.draconicevolution.api.crafting.IFusionDataTransfer;
+import com.brandon3055.draconicevolution.api.crafting.IFusionInventory;
 import com.brandon3055.draconicevolution.init.DEContent;
 import dev.restjack.draconicascension.ui.BreakTimes;
 import dev.restjack.draconicascension.ui.Feedback;
 import dev.restjack.draconicascension.ui.KeyHints;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -63,7 +66,8 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * <p>
  * The kit ladder: the Wyvern kit takes DE's spawner of any core tier (DE's core comes back, the soul and DE's redstone
  * rule stay); the Draconic kit takes the Wyvern Soul Spawner, the Chaotic kit the Draconic one (soul, OP, redstone mode
- * and owner stay).
+ * and owner stay). A Soul Spawner in the inventory goes up by fusion: the lower one as catalyst, the next kit as the
+ * ingredient ({@link SpawnerItem}, part 2). The Creative Soul Spawner (#181 pattern) sits next to the tiers, not on the ladder.
  */
 public final class SoulSpawners {
     private SoulSpawners() {}
@@ -78,9 +82,12 @@ public final class SoulSpawners {
             () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
 
     public static final List<DeferredHolder<Block, SoulSpawnerBlock>> BLOCK_LIST = new ArrayList<>();
-    public static final List<DeferredHolder<Item, ItemBlockBCore>> ITEM_LIST = new ArrayList<>();
+    /** Tier items (index = tier), then the Creative one. */
+    public static final List<DeferredHolder<Item, SpawnerItem>> ITEM_LIST = new ArrayList<>();
     /** Kits by the tier they make: 0 Wyvern, 1 Draconic, 2 Chaotic. */
     public static final List<DeferredHolder<Item, Kit>> KITS = new ArrayList<>();
+    /** Creative Soul Spawner (#16 part 2, #181 pattern): Chaotic numbers, no OP. Not in BLOCK_LIST (index = tier). */
+    public static final DeferredHolder<Block, SoulSpawnerBlock> CREATIVE;
 
     static {
         Rarity[] rarity = {Rarity.UNCOMMON, Rarity.RARE, Rarity.EPIC};
@@ -93,15 +100,45 @@ public final class SoulSpawners {
                     .noOcclusion().requiresCorrectToolForDrops()
                     .lightLevel(s -> s.getValue(SoulSpawnerBlock.ACTIVE) ? 7 : 0), t));
             BLOCK_LIST.add(block);
-            ITEM_LIST.add(ITEMS.register(name, id -> new ItemBlockBCore(block.get(),
+            ITEM_LIST.add(ITEMS.register(name, id -> new SpawnerItem(block.get(),
                     new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix().rarity(rarity[t]))));
             KITS.add(ITEMS.register(name + "_kit", id -> new Kit(new Item.Properties()
                     .setId(ResourceKey.create(Registries.ITEM, id)).rarity(rarity[t]), t)));
         }
+        String name = dev.restjack.draconicascension.ui.CreativeTier.id("soul_spawner");
+        CREATIVE = BLOCKS.register(name, id -> new SoulSpawnerBlock(BlockBehaviour.Properties.of()
+                .setId(ResourceKey.create(Registries.BLOCK, id)).mapColor(MapColor.COLOR_GRAY).sound(SoundType.METAL)
+                .strength(BreakTimes.Table.MACHINE.hardness(BreakTimes.CREATIVE), BreakTimes.Table.MACHINE.resistance(BreakTimes.CREATIVE))
+                .noOcclusion().requiresCorrectToolForDrops()
+                .lightLevel(s -> s.getValue(SoulSpawnerBlock.ACTIVE) ? 7 : 0), SpawnerLogic.CHAOTIC, true));
+        ITEM_LIST.add(ITEMS.register(name, id -> new SpawnerItem(CREATIVE.get(),
+                new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix().rarity(Rarity.EPIC))));
+    }
+
+    /**
+     * The Soul Spawner block item. The fusion upgrade (the lower Soul Spawner as catalyst, the next kit as ingredient)
+     * copies its soul, OP, redstone mode and count onto the result, as a kit in place does.
+     */
+    public static final class SpawnerItem extends ItemBlockBCore implements IFusionDataTransfer {
+        SpawnerItem(Block block, Item.Properties properties) {
+            super(block, properties);
+        }
+
+        @Override
+        public void transferIngredientData(ItemStack result, IFusionInventory inv, HolderLookup.Provider provider) {
+            carry(inv.getCatalystStack(), result);
+        }
+    }
+
+    /** Copies a Soul Spawner item's saved data (soul, OP, settings) onto another; nothing when it has none. */
+    public static void carry(ItemStack from, ItemStack to) {
+        CustomData d = from.get(SPAWNER_DATA.get());
+        if (d != null) to.set(SPAWNER_DATA.get(), d);
     }
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SoulSpawnerTile>> TILE = TILES.register("soul_spawner",
-            () -> new BlockEntityType<>(SoulSpawnerTile::new, BLOCK_LIST.stream().map(DeferredHolder::get).toArray(Block[]::new)));
+            () -> new BlockEntityType<>(SoulSpawnerTile::new, java.util.stream.Stream.concat(BLOCK_LIST.stream(), java.util.stream.Stream.of(CREATIVE))
+                    .map(DeferredHolder::get).toArray(Block[]::new)));
 
     public static void register(IEventBus modBus, ModContainer container) {
         modBus.addListener(ModConfigEvent.Loading.class, SpawnerConfig::onConfig);

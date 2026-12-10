@@ -46,6 +46,35 @@ class SpawnerLogicTest {
         assertTrue(mobsPerSecond(D.minDelay()[0], D.maxDelay()[0], D.perSpawn()[0]) > mobsPerSecond(25, 100, 12));
     }
 
+    /** Part 2 balance rules: each tier beats the one below, a batch fits under the local cap, cables are never the limit. */
+    @Test
+    void tiersClimbAndPowerInputIsNeverTheLimit() {
+        for (int t = 1; t < TIERS; t++)
+            assertTrue(mobsPerSecond(D.minDelay()[t], D.maxDelay()[t], D.perSpawn()[t]) > mobsPerSecond(D.minDelay()[t - 1], D.maxDelay()[t - 1], D.perSpawn()[t - 1]),
+                    TIER_NAMES[t] + " is not faster than the tier below");
+        for (int t = 0; t < TIERS; t++) {
+            assertTrue(D.localCap()[t] >= D.perSpawn()[t] * 2, TIER_NAMES[t] + ": the local cap holds two batches");
+            // a 40 health mob (an Enderman) at full speed: OP a tick needed, against the input per tick
+            double opPerTick = mobsPerSecond(D.minDelay()[t], D.maxDelay()[t], D.perSpawn()[t]) * spawnCost(40F, D.opPerHealth()[t]) / 20.0;
+            assertTrue(opPerTick * 10 < D.input()[t], TIER_NAMES[t] + ": needs " + opPerTick + " OP/t, takes in " + D.input()[t]);
+            // the buffer holds at least one full batch of 100 health mobs
+            assertTrue(D.buffer()[t] >= D.perSpawn()[t] * spawnCost(100F, D.opPerHealth()[t]), TIER_NAMES[t] + ": buffer below one batch");
+        }
+    }
+
+    @Test
+    void serverBlockList() {
+        assertFalse(blockedByServer("minecraft:zombie", java.util.List.of()));
+        assertTrue(blockedByServer("minecraft:wither", java.util.List.of("minecraft:wither")));
+        assertTrue(blockedByServer("minecraft:wither", java.util.List.of(" Minecraft:Wither ")), "case and spaces");
+        assertTrue(blockedByServer("minecraft:wither", java.util.List.of("wither")), "no namespace means minecraft");
+        assertFalse(blockedByServer("minecraft:wither_skeleton", java.util.List.of("minecraft:wither")), "whole ids only");
+        assertTrue(blockedByServer("somemod:ghost", java.util.List.of("somemod:*")), "a whole mod");
+        assertFalse(blockedByServer("othermod:ghost", java.util.List.of("somemod:*")));
+        assertTrue(blockedByServer("minecraft:pig", java.util.List.of("minecraft:*")));
+        assertFalse(blockedByServer("minecraft:pig", java.util.Arrays.asList("", "  ", null)), "blank entries are skipped");
+    }
+
     @Test
     void opIsHalfTheGrindersPerHealthCost() {
         GrinderLogic.Tuning g = GrinderLogic.Tuning.DEFAULT;
@@ -184,6 +213,9 @@ class SpawnerLogicTest {
         for (int s = ST_NO_SOUL; s <= ST_BLOCKED; s++)
             assertTrue(lang.contains("\"screen.draconicascension.soul_spawner.state." + stateKey(s) + "\""), stateKey(s));
         for (String why : new String[]{"already", "too_low"}) assertTrue(lang.contains("\"msg.draconicascension.soul_spawner_kit." + why + "\""), why);
+        assertTrue(lang.contains("\"block.draconicascension.creative_soul_spawner\""), "Creative block name");
+        assertTrue(lang.contains("\"tooltip.draconicascension.creative.soul_spawner\""), "Creative tooltip");
+        assertTrue(lang.contains("\"tooltip.draconicascension.soul_spawner.power_free\""), "Creative power line");
         for (String t : TIER_NAMES) {
             assertTrue(lang.contains("\"block.draconicascension." + t + "_soul_spawner\""), t);
             assertTrue(lang.contains("\"item.draconicascension." + t + "_soul_spawner_kit\""), t);
