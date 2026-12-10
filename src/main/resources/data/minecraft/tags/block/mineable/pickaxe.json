@@ -217,6 +217,10 @@
       "required": false
     },
     {
+      "id": "draconicascension:creative_mob_grinder",
+      "required": false
+    },
+    {
       "id": "draconicascension:drake_dislocator_pedestal",
       "required": false
     },

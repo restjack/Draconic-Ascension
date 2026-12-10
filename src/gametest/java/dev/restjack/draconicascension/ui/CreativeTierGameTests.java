@@ -30,7 +30,7 @@ public final class CreativeTierGameTests {
     private CreativeTierGameTests() {}
 
     /** Every Creative block #181 adds (the Creative Rift Crystal came with #128). */
-    static final List<String> IDS = List.of("creative_compact_generator", "creative_compact_energy_core", "creative_solar_crystal", "creative_rift_charger");
+    static final List<String> IDS = List.of("creative_compact_generator", "creative_compact_energy_core", "creative_solar_crystal", "creative_rift_charger", "creative_mob_grinder");
 
     public static List<DAGameTests.Test> tests() {
         return List.of(
@@ -38,7 +38,8 @@ public final class CreativeTierGameTests {
                 new DAGameTests.Test("creative_generator_needs_no_fuel", DAGameTests.AIR_5x4x5, 60, CreativeTierGameTests::generator),
                 new DAGameTests.Test("creative_core_never_empty_or_full", DAGameTests.AIR_5x4x5, 40, CreativeTierGameTests::core),
                 new DAGameTests.Test("creative_solar_full_under_a_roof", DAGameTests.AIR_5x4x5, 60, CreativeTierGameTests::solar),
-                new DAGameTests.Test("creative_charger_charges_with_no_power", DAGameTests.AIR_5x4x5, 60, CreativeTierGameTests::charger));
+                new DAGameTests.Test("creative_charger_charges_with_no_power", DAGameTests.AIR_5x4x5, 60, CreativeTierGameTests::charger),
+                new DAGameTests.Test("creative_grinder_needs_no_power", DAGameTests.AIR_5x4x5, 40, CreativeTierGameTests::grinder));
     }
 
     private static <T extends net.minecraft.world.level.block.entity.BlockEntity> T place(GameTestHelper h, BlockPos pos, Block block, Class<T> tile) {
@@ -99,6 +100,14 @@ public final class CreativeTierGameTests {
             h.assertTrue(e != null && e.getOPStored() > 0, "the sword got OP");
             h.assertTrue(c.opStorage.getOPStored() == 0, "with nothing in the buffer");
         });
+    }
+
+    /** With no power source the Creative grinder's buffer is full (it never stops for power). */
+    static void grinder(GameTestHelper h) {
+        var g = place(h, new BlockPos(2, 1, 2), dev.restjack.draconicascension.grinder.MobGrinders.CREATIVE.get(), dev.restjack.draconicascension.grinder.MobGrinderTile.class);
+        h.assertTrue(g.creative() && g.tier() == dev.restjack.draconicascension.grinder.GrinderLogic.CHAOTIC, "creative, on Chaotic numbers");
+        h.succeedWhen(() -> h.assertTrue(g.opStorage.getOPStored() > 0 && g.opStorage.getOPStored() == g.opStorage.getMaxOPStored(),
+                "buffer full with no power, got " + g.opStorage.getOPStored()));
     }
 
     /** With no fuel at all the Creative generator's buffer is full and it fills a core on its Out side. */
