@@ -31,7 +31,8 @@ import java.util.function.Consumer;
 /**
  * Dev screen export (see {@link ScreenExport}): the Mob Grinder screen on each tier, running with a sample entity filter
  * (hostile mobs, not creepers, not tamed), a sword and a capacitor; then the Draconic one with the filter in its large
- * view. Filter nodes are normally added by the server, so the sample builds them in place.
+ * view, and (#296) with a known and an unknown mob id typed in. Filter nodes are normally added by the server, so the
+ * sample builds them in place.
  */
 public final class GrinderShots {
     private GrinderShots() {}
@@ -47,6 +48,8 @@ public final class GrinderShots {
                 new Shot("mob_grinder_draconic", () -> screen(GrinderLogic.DRACONIC, false), s -> {}),
                 new Shot("mob_grinder_chaotic", () -> screen(GrinderLogic.CHAOTIC, false), s -> {}),
                 new Shot("mob_grinder_filter", () -> screen(GrinderLogic.DRACONIC, true), s -> {}),
+                // #296: a known and an unknown mob id typed in, for the green / red id colour on both themes (#209)
+                new Shot("mob_grinder_filter_ids", () -> screen(GrinderLogic.DRACONIC, true, false, GrinderShots::idFilter), s -> {}),
                 new Shot("mob_grinder_settings", SidePanel.exportOpen("settings", () -> screen(GrinderLogic.DRACONIC, false)), s -> {}),
                 new Shot("mob_grinder_info", SidePanel.exportOpen("info", () -> screen(GrinderLogic.DRACONIC, false)), s -> {}),
                 new Shot("mob_grinder_zone", () -> screen(GrinderLogic.DRACONIC, false, true), s -> {})); // #213: the zone page
@@ -57,6 +60,10 @@ public final class GrinderShots {
     }
 
     private static Screen screen(int t, boolean largeFilter, boolean zonePage) {
+        return screen(t, largeFilter, zonePage, GrinderShots::sampleFilter);
+    }
+
+    private static Screen screen(int t, boolean largeFilter, boolean zonePage, Consumer<EntityFilter> filter) {
         var block = MobGrinders.BLOCK_LIST.get(t).get();
         MobGrinderTile tile = new MobGrinderTile(POS, block.defaultBlockState()) {
             @Override
@@ -74,7 +81,7 @@ public final class GrinderShots {
         tile.opStorage.modifyEnergyStored(Math.round(tile.opStorage.getMaxOPStored() * FULL[t]));
         tile.items.setStackInSlot(MobGrinderTile.WEAPON_SLOT, new ItemStack(t == GrinderLogic.CHAOTIC ? Items.NETHERITE_SWORD : Items.DIAMOND_SWORD));
         tile.items.setStackInSlot(MobGrinderTile.CHARGE_SLOT, new ItemStack(t == GrinderLogic.WYVERN ? DEContent.CAPACITOR_WYVERN.get() : DEContent.CAPACITOR_DRACONIC.get()));
-        sampleFilter(tile.entityFilter);
+        filter.accept(tile.entityFilter);
         Inventory inv = ScreenExport.noPlayerInventory();
         GrinderScreen.Screen s = new GrinderScreen.Screen(new GrinderMenu(0, inv, tile), inv, block.getName());
         if (largeFilter) {
@@ -97,6 +104,17 @@ public final class GrinderShots {
         ScreenExport.setField(creeper, FilterEntity.class, "whitelistEntity", false);
         FilterTamed tamed = (FilterTamed) add(f, FilterType.TAMED);
         ScreenExport.setField(tamed, FilterTamed.class, "whitelistTamed", false);
+    }
+
+    /** #296: a mob id the game knows (shown green) and a mistyped one it doesn't (shown red). */
+    static final String KNOWN_ID = "minecraft:creeper", UNKNOWN_ID = "minecraft:creper";
+
+    /** #296: two mob id nodes, one known and one unknown, as if typed into the filter. */
+    private static void idFilter(EntityFilter f) {
+        FilterEntity known = (FilterEntity) add(f, FilterType.ENTITY_TYPE);
+        ScreenExport.setField(known, FilterEntity.class, "entityName", KNOWN_ID);
+        FilterEntity unknown = (FilterEntity) add(f, FilterType.ENTITY_TYPE);
+        ScreenExport.setField(unknown, FilterEntity.class, "entityName", UNKNOWN_ID);
     }
 
     /** What FilterGroup.addNode does on the server, without its server-side check. */
