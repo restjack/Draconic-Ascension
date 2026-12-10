@@ -32,7 +32,8 @@ public final class NetworkMapGameTests {
 
     public static List<DAGameTests.Test> tests() {
         return List.of(new DAGameTests.Test("network_map_lists_team_monitors", DAGameTests.AIR_5x4x5, 200, NetworkMapGameTests::listsTeamMonitors),
-                new DAGameTests.Test("network_map_answers_tablet_holders", DAGameTests.AIR_5x4x5, 200, NetworkMapGameTests::answersTabletHolders));
+                new DAGameTests.Test("network_map_answers_tablet_holders", DAGameTests.AIR_5x4x5, 200, NetworkMapGameTests::answersTabletHolders),
+                new DAGameTests.Test("network_map_port_blocks_take_links", DAGameTests.AIR_5x4x5, 20, NetworkMapGameTests::portBlocksTakeLinks));
     }
 
     private static ServerPlayer fake(GameTestHelper h, String role, boolean op) {
@@ -82,6 +83,24 @@ public final class NetworkMapGameTests {
             d.parties.remove(leader);
             d.partyNames.remove(leader);
         });
+    }
+
+    /**
+     * #273: a Rift Charger (a CrystalPort block) comes into the snapshot as kind "other" flagged {@code port}, so a link
+     * to it is no warning; a chest next to it gets no flag.
+     */
+    static void portBlocksTakeLinks(GameTestHelper h) {
+        BlockPos rel = new BlockPos(2, 1, 2), chest = new BlockPos(1, 1, 2);
+        h.setBlock(rel, dev.restjack.draconicascension.riftcharge.RiftCharge.BLOCK_LIST.get(0).get());
+        h.setBlock(chest, Blocks.CHEST);
+        JsonObject charger = CatalystWalk.node(h.absolutePos(rel), h.getLevel().getBlockEntity(h.absolutePos(rel)));
+        h.assertValueEqual(CatalystLogic.kind(charger), CatalystLogic.OTHER, "the Charger stays kind other");
+        h.assertTrue(charger.has(CatalystLogic.PORT) && CatalystLogic.takesLinks(charger), "the Charger takes links");
+        h.assertTrue(charger.has("max") && charger.has("range"), "with its link numbers");
+        JsonObject plain = CatalystWalk.node(h.absolutePos(chest), h.getLevel().getBlockEntity(h.absolutePos(chest)));
+        h.assertValueEqual(CatalystLogic.kind(plain), CatalystLogic.OTHER, "a chest is kind other");
+        h.assertTrue(!plain.has(CatalystLogic.PORT) && !CatalystLogic.takesLinks(plain), "no flag on a chest: a link to it warns");
+        h.succeed();
     }
 
     /**

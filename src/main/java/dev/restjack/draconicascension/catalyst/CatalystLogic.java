@@ -26,6 +26,11 @@ public final class CatalystLogic {
 
     public static final String CAT = "cat", RELAY = "relay", IO = "io", WIRELESS = "wireless", FIELD = "field", WARD = "ward", CORE = "core",
             UNLOADED = "unl", OTHER = "other";
+    /**
+     * Node flag (#273): a block of kind {@link #OTHER} that takes crystal links (DA blocks on a CrystalPort: Charger,
+     * Magnet, Pedestal, Mob Grinder; or a crystal type DA does not know). Missing on real non-link blocks.
+     */
+    public static final String PORT = "port";
     /** Machine states. */
     public static final int OK = 0, CAPPED = 1, UNPOWERED = 2, IDLE = 3, FULL = 4, UNLOADED_M = 5;
     /** Alert severities. */
@@ -99,6 +104,17 @@ public final class CatalystLogic {
     /** The link list ({@code l}), empty when missing. */
     public static JsonArray links(JsonObject s) {
         return s.get("l") instanceof JsonArray a ? a : new JsonArray();
+    }
+
+    /**
+     * True when the block can hold crystal links (#273): every crystal kind, the Monitor and the core, and an
+     * {@link #OTHER} block flagged {@link #PORT}. False for unloaded ones (nothing is known) and plain other blocks.
+     */
+    public static boolean takesLinks(JsonObject node) {
+        String k = kind(node);
+        if (k.equals(UNLOADED)) return false;
+        if (!k.equals(OTHER)) return true;
+        return node.get(PORT) instanceof JsonPrimitive p && p.isBoolean() && p.getAsBoolean();
     }
 
     /** True for nodes that hold a buffer worth counting (crystals and the core, not the Catalyst or unloaded ones). */

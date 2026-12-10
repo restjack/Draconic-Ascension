@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -24,7 +25,8 @@ class CatalystTipTest {
     /**
      * Every kind CatalystWalk can send, as it sends them:
      * 0 cat, 1 relay, 2 io (in), 3 io (out), 4 field, 5 wireless, 6 ward, 7 unl, 8 core, 9 other (a DA block on a
-     * CrystalPort: Charger, Magnet, Pedestal, Mob Grinder), 10 other (a crystal type DA does not know),
+     * CrystalPort: Charger, Magnet, Pedestal, Mob Grinder), 10 other (a crystal type DA does not know); both carry
+     * "port" (#273),
      * then the bare ones: 11 other with nothing, 12 a relay with nothing, 13 io / 14 field / 15 ward / 16 wireless /
      * 17 core with nothing, 18 no kind at all.
      */
@@ -41,8 +43,8 @@ class CatalystTipTest {
                   {"k":"ward","p":[6,0,0],"tier":1,"e":900,"m":1000,"links":1,"max":2,"range":16,"st":0,"draw":40,"chunks":9,"sec":300},
                   {"k":"unl","p":[7,0,0]},
                   {"k":"core","p":[-5,0,0],"tier":5,"unlimited":false,"e":1000000000,"m":4000000000},
-                  {"k":"other","p":[9,0,0],"e":5000,"m":10000,"links":1,"max":4,"range":32,"name":"block.draconicascension.rift_charger"},
-                  {"k":"other","p":[10,0,0],"tier":0,"e":1,"m":2,"links":0,"max":1,"range":8,"name":"block.othermod.crystal"},
+                  {"k":"other","p":[9,0,0],"e":5000,"m":10000,"links":1,"max":4,"range":32,"port":true,"name":"block.draconicascension.rift_charger"},
+                  {"k":"other","p":[10,0,0],"tier":0,"e":1,"m":2,"links":0,"max":1,"range":8,"port":true,"name":"block.othermod.crystal"},
                   {"k":"other","p":[11,0,0]},
                   {"k":"relay","p":[12,0,0]},
                   {"k":"io","p":[13,0,0]},
@@ -135,6 +137,26 @@ class CatalystTipTest {
         // a wrong type is read as missing
         JsonObject odd = JsonParser.parseString("{\"n\":[{\"k\":\"relay\",\"e\":\"x\",\"m\":null}]}").getAsJsonObject();
         assertEquals(List.of(List.of("node.flow")), CatalystTip.lines(odd, 0).stream().map(CatalystTipTest::keys).toList());
+    }
+
+    /** #273: which nodes can hold crystal links; the Network Map only warns on links to the others. */
+    @Test
+    void takesLinks() {
+        JsonObject s = sample();
+        List<Integer> yes = new ArrayList<>();
+        for (int i = 0; i < CatalystLogic.nodes(s).size(); i++) if (CatalystLogic.takesLinks(CatalystLogic.node(s, i))) yes.add(i);
+        // every crystal kind, the Monitor, the core and both flagged "other" nodes; not unloaded (7), bare other (11), no kind (18)
+        assertEquals(List.of(0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 13, 14, 15, 16, 17), yes);
+        // a wrong type is read as missing
+        assertFalse(CatalystLogic.takesLinks(JsonParser.parseString("{\"k\":\"other\",\"port\":\"yes\"}").getAsJsonObject()));
+        assertFalse(CatalystLogic.takesLinks(JsonParser.parseString("{\"k\":\"other\",\"port\":false}").getAsJsonObject()));
+        // the flag changes nothing else: same totals, alerts and buffers as without it
+        JsonObject bare = sample();
+        for (int i : new int[]{9, 10}) CatalystLogic.node(bare, i).remove(CatalystLogic.PORT);
+        assertEquals(CatalystLogic.totals(bare), CatalystLogic.totals(s));
+        assertEquals(CatalystLogic.alerts(bare).stream().map(CatalystLogic.Alert::key).toList(),
+                CatalystLogic.alerts(s).stream().map(CatalystLogic.Alert::key).toList());
+        assertFalse(CatalystLogic.counts(CatalystLogic.node(s, 9)), "still not counted as a crystal buffer");
     }
 
     private static List<String> keys(List<CatalystTip.Part> line) {
