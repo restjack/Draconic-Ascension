@@ -1,6 +1,9 @@
 package dev.restjack.draconicascension.celestial.client;
 
 import dev.restjack.draconicascension.ui.ListColours;
+import dev.restjack.draconicascension.ui.FlatButton;
+import dev.restjack.draconicascension.ui.SegmentStrip;
+import dev.restjack.draconicascension.ui.SoftStatus;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.UiIcons;
@@ -13,7 +16,6 @@ import dev.restjack.draconicascension.ui.DaContainerScreen;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiRectangle;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTexture;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
@@ -55,6 +57,11 @@ import static dev.restjack.draconicascension.celestial.CelestialLogic.*;
  * (Draconic+); time speed (Chaotic). Energy bar on the left, a stats box on the right, the status box at the bottom.
  * Action icons are DA's own, from the shared sheet ({@code UiIcons.celestial}, #174; were Draconic Evolution's). The Team lock and Chat toggles stay in the Options group
  * until the side buttons (#86) take them: Team lock to Permissions, Chat to Settings.
+ * <p>
+ * #213 (#196): the flat look (style guide 1b): flat icon buttons (the picked blue while their skip runs, greyed when they
+ * can't run now; the tooltip says why), flat Stop, days and redstone action, word strips for the weather lock and time
+ * speed, a flat stats box, the soft status box (the state, then the clock and weather), flat Settings (switch rows) and
+ * an Info window sized to its text. The Creative manipulator's no-cooldown rule (#193) is the server's; nothing here.
  */
 public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.celestial");
@@ -115,9 +122,9 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
         int t = tile.tier();
 
         // #86 / #100: title only in the header; Redstone, Settings and Info in the side column
-        SidePanel settings = SidePanel.create("settings"), info = SidePanel.create("info");
+        SidePanel settings = SidePanel.create("settings").flat(true), info = SidePanel.create("info").flat(true);
         SidePanel.pair(settings, info);
-        SideButtons side = SideButtons.of(TOOLKIT, root, W, 16);
+        SideButtons side = SideButtons.of(TOOLKIT, root, W, 16).flat(true);
         side.button(() -> {
                     String sp = RS.choice(tile.rsModeIndex()).sprite();
                     return FieldCrystalClient.TEX.get(sp == null ? UiIcons.REDSTONE.sprite() : sp);
@@ -136,7 +143,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
         for (int a = CLEAR; a <= STORM; a++) actionButton(root, a, 24 + a * 20, 28);
         label(root, "row.skip", 90, 18, 140);
         for (int a = SUNRISE; a <= SKIP_DAYS; a++) actionButton(root, a, 90 + (a - SUNRISE) * 20, 28);
-        GuiButton stop = TOOLKIT.createFlat3DButton(root, () -> tr("stop"))
+        GuiButton stop = FlatButton.create(root, () -> tr("stop"))
                 .setTooltip(() -> List.of(tr("stop"), tr("stop.info").withStyle(ChatFormatting.GRAY)))
                 .onPress(() -> {
                     tile.sendPacketToServer(out -> out.writeByte(CelestialTile.STOP), CelestialTile.PKT_ACTION);
@@ -153,7 +160,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
         // days: the shared number steps and typed box (#88), 1 to the tier's max
         GuiButton less = smallButton(root, "-", () -> daysTip("days.less", -1, t), () -> stepDays(-1, t));
         place(less, root, 24, ROW2 + 10, 14, 16);
-        var daysBox = NumberBox.create(TOOLKIT, root, () -> daysSpec(t), () -> tile.pickedDays(), Long::toString, typed -> typedDays(typed));
+        var daysBox = FlatButton.flatten(NumberBox.create(TOOLKIT, root, () -> daysSpec(t), () -> tile.pickedDays(), Long::toString, typed -> typedDays(typed)));
         place(daysBox.container(), root, 39, ROW2 + 10, 32, 16);
         daysBox.container().setTooltip(() -> {
             List<Component> tip = new ArrayList<>(List.of(tr("days"), tr("days.info", tile.tuning().maxDays()[t]).withStyle(ChatFormatting.GRAY)));
@@ -165,31 +172,36 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
 
         // #86: the redstone mode is in the side column; the action a pulse does stays here
         label(root, "rs.action", 92, ROW2, 90);
-        GuiButton rsAct = TOOLKIT.createIconButton(root, 16, () -> UiIcons.Client.material(UiIcons.celestial(tile.rsActionIndex())));
-        rsAct.setTooltip(() -> withNext(tile.rsModeIndex() == RS_PULSE
+        // #213: a flat icon button, the action's name beside it (grey while the redstone mode is not Pulse)
+        GuiButton rsAct = FlatButton.icon(root, () -> UiIcons.Client.material(UiIcons.celestial(tile.rsActionIndex())));
+        Supplier<List<Component>> rsTip = () -> withNext(tile.rsModeIndex() == RS_PULSE
                         ? List.of(tr("rs.action"), CelestialTile.label(tile.rsActionIndex()).copy().withStyle(ChatFormatting.GOLD))
                         : List.of(tr("rs.action"), CelestialTile.label(tile.rsActionIndex()).copy().withStyle(ChatFormatting.GOLD),
-                                tr("rs.action.unused").withStyle(ChatFormatting.GRAY))))
-                .onPress(() -> {
+                                tr("rs.action.unused").withStyle(ChatFormatting.GRAY)));
+        rsAct.setTooltip(rsTip).onPress(() -> {
                     int next = (tile.rsActionIndex() + 1) % ACTIONS;
                     setting(CelestialTile.SET_RS_ACTION, next, tr("rs.action").append(": ").append(CelestialTile.label(next).copy().withStyle(ChatFormatting.GOLD)));
                 });
         place(rsAct, root, 92, ROW2 + 10, 16, 16);
-        UiIcons.Client.offLook(rsAct, () -> tile.rsModeIndex() != RS_PULSE);
+        TextBox rsName = new TextBox(root, () -> CelestialTile.label(tile.rsActionIndex()).getString(),
+                () -> tile.rsModeIndex() == RS_PULSE ? ListColours.text() : ListColours.dim());
+        rsName.setTooltip(rsTip);
+        place(rsName, root, 112, ROW2 + 14, 76, 9);
 
         // #86: Team lock and Chat notice moved to Settings
 
         // Row 3: weather lock (Draconic+).
         label(root, hasLock(t) ? "row.lock" : "row.lock.locked", 24, ROW3, 164);
         if (hasLock(t)) {
-            for (int i = 0; i < LOCK_KEYS.length; i++) {
-                int l = i;
-                GuiButton b = radio(root, () -> tr("lock." + LOCK_KEYS[l]), () -> tile.lockIndex() == l,
-                        () -> List.of(tr("lock"), tr("lock." + LOCK_KEYS[l]).withStyle(ChatFormatting.GOLD),
-                                tr(l == LOCK_OFF ? "lock.off.info" : "lock.on.info", NumberFormat.shortNum(tile.tuning().lockPerTick()[t])).withStyle(ChatFormatting.GRAY)),
-                        () -> setting(CelestialTile.SET_LOCK, l, tr("lock").append(": ").append(tr("lock." + LOCK_KEYS[l]).withStyle(ChatFormatting.GOLD))));
-                place(b, root, 24 + i * 41, ROW3 + 10, 40, 14);
-            }
+            // #213: a word strip (pick one), in place of four radio buttons
+            List<Supplier<Component>> words = new ArrayList<>();
+            for (String k : LOCK_KEYS) words.add(() -> tr("lock." + k));
+            SegmentStrip lock = new SegmentStrip(root, words, () -> tile.lockIndex(),
+                    l -> setting(CelestialTile.SET_LOCK, l, tr("lock").append(": ").append(tr("lock." + LOCK_KEYS[l]).withStyle(ChatFormatting.GOLD))),
+                    l -> picked(List.of(tr("lock"), tr("lock." + LOCK_KEYS[l]).withStyle(ChatFormatting.GOLD),
+                            tr(l == LOCK_OFF ? "lock.off.info" : "lock.on.info", NumberFormat.shortNum(tile.tuning().lockPerTick()[t])).withStyle(ChatFormatting.GRAY)),
+                            tile.lockIndex() == l));
+            place(lock, root, 24, ROW3 + 10, LOCK_STRIP_W, 14);
         }
 
         // Row 4: time speed (Chaotic).
@@ -197,49 +209,69 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
         int row4 = hasLock(t) ? ROW3 + 30 : ROW3 + 14;
         label(root, hasSpeed(t) ? "row.speed" : "row.speed.locked", 24, row4, 164);
         if (hasSpeed(t)) {
-            for (int i = 0; i < RATES.length; i++) {
-                int s = i;
-                GuiButton b = radio(root, () -> Component.literal(RATE_LABELS[s]), () -> tile.speedIndex() == s,
-                        () -> List.of(tr("speed"), Component.literal(RATE_LABELS[s] + "x").withStyle(ChatFormatting.GOLD),
-                                tr(s == NORMAL_RATE ? "speed.normal.info" : s == 0 ? "speed.stop.info" : "speed.info",
-                                        NumberFormat.shortNum(speedCost(tile.tuning(), s))).withStyle(ChatFormatting.GRAY),
-                                tr("speed.crops").withStyle(ChatFormatting.DARK_GRAY)),
-                        () -> setting(CelestialTile.SET_SPEED, s, tr("speed").append(": ").append(Component.literal(RATE_LABELS[s] + "x").withStyle(ChatFormatting.GOLD))));
-                place(b, root, 24 + i * 23, row4 + 10, 22, 14);
-            }
+            List<Supplier<Component>> words = new ArrayList<>();
+            for (String label : RATE_LABELS) words.add(() -> Component.literal(label));
+            SegmentStrip speed = new SegmentStrip(root, words, () -> tile.speedIndex(),
+                    s -> setting(CelestialTile.SET_SPEED, s, tr("speed").append(": ").append(Component.literal(RATE_LABELS[s] + "x").withStyle(ChatFormatting.GOLD))),
+                    s -> picked(List.of(tr("speed"), Component.literal(RATE_LABELS[s] + "x").withStyle(ChatFormatting.GOLD),
+                            tr(s == NORMAL_RATE ? "speed.normal.info" : s == 0 ? "speed.stop.info" : "speed.info",
+                                    NumberFormat.shortNum(speedCost(tile.tuning(), s))).withStyle(ChatFormatting.GRAY),
+                            tr("speed.crops").withStyle(ChatFormatting.GRAY)), tile.speedIndex() == s));
+            place(speed, root, 24, row4 + 10, SPEED_STRIP_W, 14);
         }
 
         // Stats box (right) and status box (bottom).
-        StatsBox stats = new StatsBox(root);
-        stats.setTooltip(() -> List.of(tr("stats"), tr("stats.info").withStyle(ChatFormatting.GRAY), tr("stats.comparator").withStyle(ChatFormatting.GRAY)));
+        // #213: a flat box of wrapped lines; the comparator moved to its tooltip
+        GuiElement<?> stats = FlatButton.box(root);
+        stats.setTooltip(() -> List.of(tr("stats"), tr("stats.info").withStyle(ChatFormatting.GRAY),
+                tr("stat.comparator", tile.comparator()).withStyle(ChatFormatting.GOLD), tr("stats.comparator").withStyle(ChatFormatting.GRAY)));
         place(stats, root, 191, ROW3, 102, 66);
-        StatusBox status = new StatusBox(root);
-        status.setTooltip(() -> List.of(tr("status"), tr("status.info").withStyle(ChatFormatting.GRAY)));
-        place(status, root, 5, 163, 288, 38);
+        SidePanel.text(stats, 4, 4, 95, 60, this::statLines, ListColours::text);
+        // #213: the soft status box: the state (a click's message, then the server's reply), then the clock and weather
+        GuiElement<?> status = SoftStatus.create(root, this::statusTop, this::clockLine);
+        status.setTooltip(() -> List.of(statusTop(), clockLine(), tr("status.info").withStyle(ChatFormatting.GRAY), tr("hint").withStyle(ChatFormatting.GRAY)));
+        place(status, root, 5, H - 5 - STATUS_H, W - 10, STATUS_H);
 
         // last: the Settings and Info windows lie over everything
-        GuiElement<?> sb = settings.attach(TOOLKIT, root, 170, SidePanel.TITLE + 12 + SidePanel.ROW + 4 + 12 + SidePanel.ROW + 4 + 12 + SidePanel.ROW + 4, this::show);
-        SidePanel.heading(sb, 0, 0, 160, Component.translatable("ui.draconicascension.side.look"));
-        SidePanel.themeRow(TOOLKIT, sb, 0, 12, this::show);
-        SidePanel.heading(sb, 0, 34, 160, tr("row.options"));
-        place(toggle(sb, "notice", tile.notice::get, () -> setting(CelestialTile.SET_NOTICE, tile.notice.get() ? 0 : 1,
-                onOff("notice", !tile.notice.get()))), sb, 0, 46, 28, 16);
-        SidePanel.label(sb, 32, 50, tr("notice"));
-        SidePanel.heading(sb, 0, 68, 160, Component.translatable("ui.draconicascension.side.permissions"));
-        place(toggle(sb, "owner_only", tile.ownerOnly::get, () -> setting(CelestialTile.SET_OWNER_ONLY, tile.ownerOnly.get() ? 0 : 1,
-                onOff("owner_only", !tile.ownerOnly.get()))), sb, 0, 80, 28, 16);
-        SidePanel.label(sb, 32, 84, tr("owner_only"));
-        GuiElement<?> ib = info.attach(TOOLKIT, root, 220, SidePanel.TITLE + 48, this::show);
-        SidePanel.text(ib, 0, 0, 212, 44, () -> List.of(
+        // #213: flat headings and switch rows
+        int optY = 13 + SidePanel.ROW + 4, permY = optY + 13 + SidePanel.ROW + 4;
+        GuiElement<?> sb = settings.attach(TOOLKIT, root, 170, SidePanel.TITLE + permY + 13 + SidePanel.ROW + 4, this::show);
+        SidePanel.flatHeading(sb, 0, 0, 160, Component.translatable("ui.draconicascension.side.look"));
+        SidePanel.flatThemeRow(sb, 0, 13, this::show);
+        SidePanel.flatHeading(sb, 0, optY, 160, tr("row.options"));
+        SidePanel.flatToggleRow(sb, 0, optY + 13, tile.notice::get,
+                () -> setting(CelestialTile.SET_NOTICE, tile.notice.get() ? 0 : 1, onOff("notice", !tile.notice.get())), tr("notice"),
+                () -> switchTip("notice", tile.notice.get()));
+        SidePanel.flatHeading(sb, 0, permY, 160, Component.translatable("ui.draconicascension.side.permissions"));
+        SidePanel.flatToggleRow(sb, 0, permY + 13, tile.ownerOnly::get,
+                () -> setting(CelestialTile.SET_OWNER_ONLY, tile.ownerOnly.get() ? 0 : 1, onOff("owner_only", !tile.ownerOnly.get())), tr("owner_only"),
+                () -> switchTip("owner_only", tile.ownerOnly.get()));
+        // #204 / #209: sized to its text; gold labels made readable on the light theme, values in the window's colour
+        info.info(TOOLKIT, root, 220, 44, () -> List.of(
                 line("info.owner", Component.literal(tile.ownerName.get().isEmpty() ? "-" : tile.ownerName.get())),
                 line("info.rule", tr("rule." + RULE_NAMES[tile.rule()].toLowerCase(java.util.Locale.ROOT))),
                 line("info.weather", Component.literal(NumberFormat.shortNum(tile.tuning().weatherCost()[t]) + " / " + NumberFormat.op(tile.tuning().stormCost()[t]))),
-                line("info.skip", tr("info.skip.value", tile.tuning().opPerSkippedTick()[t], tile.tuning().maxDays()[t]))), () -> Palette.BG.text());
+                line("info.skip", tr("info.skip.value", tile.tuning().opPerSkippedTick()[t], tile.tuning().maxDays()[t]))), () -> Palette.BG.text(), this::show);
     }
 
-    /** "Label: value", gold and grey, for the Info window. */
+    /** #213 layout: the weather lock and time speed strips' widths, the status box's height (two rows). */
+    static final int LOCK_STRIP_W = 164, SPEED_STRIP_W = 164, STATUS_H = 24;
+
+    /** A strip part's tooltip ends in "Picked" or "Click to pick". */
+    private static List<Component> picked(List<Component> tip, boolean on) {
+        List<Component> l = new ArrayList<>(tip);
+        l.add(tr(on ? "picked" : "pick").withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GRAY));
+        return l;
+    }
+
+    private static List<Component> switchTip(String key, boolean on) {
+        return List.of(tr(key), dev.restjack.draconicascension.ui.StatusBox.word(tr(on ? "on" : "off"), StatusState.on(on)),
+                tr(key + ".info").withStyle(ChatFormatting.GRAY));
+    }
+
+    /** "Label: value" for the Info window: #209, the label gold through {@code ListColours.on}, the value in the window's colour. */
     private static Component line(String label, Component value) {
-        return tr(label).withStyle(ChatFormatting.GOLD).append(": ").append(value.copy().withStyle(ChatFormatting.GRAY));
+        return Component.empty().append(tr(label).withColor(ListColours.on(GOLD) & 0xFFFFFF)).append(": ").append(value);
     }
 
     // ------------------------------------------------------------------ controls
@@ -311,50 +343,24 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
     }
 
     private static GuiButton smallButton(GuiElement<?> root, String text, Supplier<List<Component>> tip, Runnable press) {
-        return TOOLKIT.createFlat3DButton(root, () -> dev.restjack.draconicascension.ui.UiFont.pixel(text)).setTooltip(tip).onPress(press);
+        return FlatButton.create(root, () -> dev.restjack.draconicascension.ui.UiFont.pixel(text)).setTooltip(tip).onPress(press);
     }
 
-    /** On/off toggle: green when on, grey with a red corner when off. */
-    private static GuiButton toggle(GuiElement<?> root, String key, Supplier<Boolean> state, Runnable press) {
-        GuiButton b = TOOLKIT.createFlat3DButton(root, () -> tr(key + ".short"))
-                .setTooltip(() -> List.of(tr(key), dev.restjack.draconicascension.ui.StatusBox.word(tr(state.get() ? "on" : "off"), StatusState.on(state.get())),
-                        tr(key + ".info").withStyle(ChatFormatting.GRAY)))
-                .onPress(press).setToggleMode(state);
-        marks(b, state);
-        return b;
-    }
-
-    /** Pick-one button: picked = green, others grey with a red corner. */
-    private static GuiButton radio(GuiElement<?> root, Supplier<Component> text, Supplier<Boolean> picked, Supplier<List<Component>> tip, Runnable press) {
-        GuiButton b = TOOLKIT.createFlat3DButton(root, text).setTooltip(() -> {
-            List<Component> l = new ArrayList<>(tip.get());
-            l.add(tr(picked.get() ? "picked" : "pick").withStyle(picked.get() ? ChatFormatting.GREEN : ChatFormatting.GRAY));
-            return l;
-        }).onPress(press).setToggleMode(picked);
-        marks(b, picked);
-        return b;
-    }
-
-    /** The house on / off look for a worded button (#115). */
-    private static void marks(GuiButton b, Supplier<Boolean> on) {
-        UiIcons.Client.wordLook(b, on);
-    }
-
-    /** 18 px action icon (DA's sheet, #174): blue while it runs, red corner when it can't run now (tooltip says why). */
+    /**
+     * 18 px action icon (DA's sheet, #174). #213: a flat icon button, the picked blue while its skip runs, greyed when it
+     * can't run now (the tooltip says why, in red).
+     */
     private void actionButton(GuiElement<?> root, int action, int x, int y) {
-        GuiButton b = TOOLKIT.createIconButton(root, 18, UiIcons.Client.getter(UiIcons.celestial(action)));
+        Supplier<Boolean> running = () -> tile.active.get() && tile.runAction.get() == action;
+        GuiButton b = FlatButton.icon(root, UiIcons.Client.getter(UiIcons.celestial(action)));
         b.setTooltip(() -> tooltip(action)).setTooltipDelay(0)
+                .setToggleMode(running)
+                .setDisabled(() -> !running.get() && why(action) != null)
                 .onPress(() -> {
                     tile.sendPacketToServer(out -> out.writeByte(action), CelestialTile.PKT_ACTION);
                     sent(tr("sent", CelestialTile.label(action)));
                 });
         place(b, root, x, y, 18, 18);
-        new GuiRectangle(b).fill(0x7040A0FF).setEnabled(() -> tile.active.get() && tile.runAction.get() == action)
-                .constrain(LEFT, relative(b.get(LEFT), 1)).constrain(TOP, relative(b.get(TOP), 1))
-                .constrain(RIGHT, relative(b.get(RIGHT), -1)).constrain(BOTTOM, relative(b.get(BOTTOM), -1));
-        new GuiRectangle(b).fill(0xFFD03030).setEnabled(() -> why(action) != null && !(tile.active.get() && tile.runAction.get() == action))
-                .constrain(RIGHT, relative(b.get(RIGHT), -1)).constrain(BOTTOM, relative(b.get(BOTTOM), -1))
-                .constrain(WIDTH, literal(4)).constrain(HEIGHT, literal(4));
     }
 
     /** Why an action can't start now (client view; the server checks again), or null. */
@@ -396,7 +402,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
     /** One line of text (labels, the days value). */
     private class TextBox extends Panel {
         private final Supplier<String> text;
-        private final int colour;
+        private final java.util.function.IntSupplier colour;
         private final boolean centred;
 
         TextBox(@NotNull GuiParent<?> parent, Supplier<String> text, int colour) {
@@ -404,6 +410,15 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
         }
 
         TextBox(@NotNull GuiParent<?> parent, Supplier<String> text, int colour, boolean centred) {
+            this(parent, text, () -> ListColours.on(colour), centred);
+        }
+
+        /** #213: a colour asked each frame (already for the theme). */
+        TextBox(@NotNull GuiParent<?> parent, Supplier<String> text, java.util.function.IntSupplier colour) {
+            this(parent, text, colour, false);
+        }
+
+        private TextBox(@NotNull GuiParent<?> parent, Supplier<String> text, java.util.function.IntSupplier colour, boolean centred) {
             super(parent);
             this.text = text;
             this.colour = colour;
@@ -417,123 +432,86 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
             double y = yMin() + Math.max(0, (ySize() - 8) / 2);
             if (ySize() > 10) r.borderRect(xMin(), yMin(), xSize(), ySize(), 1, ListColours.bg(), ListColours.edge());
             double x = ySize() > 10 || centred ? xMin() + (xSize() - font.width(s)) / 2 : xMin();
-            r.drawString(s, x, y, ListColours.on(colour), false);
+            r.drawString(s, x, y, colour.getAsInt(), false);
         }
     }
 
-    /** Time, weather, stored OP, weather lock, time speed, cooldown. */
-    private class StatsBox extends Panel {
-        StatsBox(@NotNull GuiParent<?> parent) {
-            super(parent);
-        }
-
-        @Override
-        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
-            double x = xMin(), y = yMin(), w = xSize();
-            r.borderRect(x, y, w, ySize(), 1, ListColours.bg(), ListColours.edge());
-            Font font = r.font();
-            int tw = (int) w - 6;
-            long time = tile.getLevel() == null ? 0 : tile.getLevel().getOverworldClockTime();
-            String weather = tr(tile.raining.get() && tile.thundering.get() ? "word.storm" : tile.raining.get() ? "word.rain" : "word.clear").getString();
-            r.drawString(fit(font, clock(time) + "  " + weather, tw), x + 3, y + 3, ListColours.text(), false);
-            r.drawString(fit(font, NumberFormat.op(tile.opStorage.getOPStored()), tw), x + 3, y + 13, ListColours.on(GOLD), false);
-            int t = tile.tier();
-            int ls = tile.lockState.get(), ss = tile.speedState.get();
-            // "Weather lock" in full (#122): one name on the screen, Jade and the guide
-            String lock = hasLock(t) ? tr("stat.lock", tr("lock." + LOCK_KEYS[tile.lockIndex()])).getString() : tr("stat.lock.none").getString();
-            r.drawString(fit(font, lock, tw), x + 3, y + 23, ListColours.on(stateColour(ls)), false);
-            String sp = hasSpeed(t) ? tr("stat.speed", RATE_LABELS[tile.speedIndex()] + "x").getString()
-                    : tr("stat.world_speed", RATE_LABELS[rateIndex(tile.worldRate.get())] + "x").getString();
-            r.drawString(fit(font, sp, tw), x + 3, y + 33, hasSpeed(t) ? ListColours.on(stateColour(ss)) : ListColours.dim(), false);
-            int cd = tile.cooldown.get();
-            // a running skip shows here (and in the status box and Jade), not on the comparator (#122)
-            String ready = tile.active.get() ? tr("stat.running").getString()
-                    : cd > 0 ? tr("stat.cooldown", NumberFormat.duration(cd)).getString() : tr("stat.ready").getString();
-            r.drawString(fit(font, ready, tw), x + 3, y + 43, ListColours.on(tile.active.get() ? AQUA : cd > 0 ? GOLD : GREEN), false);
-            r.drawString(fit(font, tr("stat.comparator", tile.comparator()).getString(), tw), x + 3, y + 53, ListColours.dim(), false);
-        }
-
-        private int stateColour(int s) {
-            return switch (s) {
-                case CelestialTile.ST_ON -> GREEN;
-                case CelestialTile.ST_NO_POWER, CelestialTile.ST_HELD, CelestialTile.ST_DISABLED -> RED;
-                case CelestialTile.ST_CYCLE_OFF -> GOLD;
-                default -> ListColours.DARK_DIM;
-            };
-        }
+    /** Stats box lines (#213): stored OP, weather lock, time speed, a running skip or the cooldown, each in its colour. */
+    private List<Component> statLines() {
+        int t = tile.tier();
+        int ls = tile.lockState.get(), ss = tile.speedState.get();
+        // "Weather lock" in full (#122): one name on the screen, Jade and the guide
+        MutableComponent lock = hasLock(t) ? tr("stat.lock", tr("lock." + LOCK_KEYS[tile.lockIndex()])) : tr("stat.lock.none");
+        MutableComponent sp = hasSpeed(t) ? tr("stat.speed", RATE_LABELS[tile.speedIndex()] + "x")
+                : tr("stat.world_speed", RATE_LABELS[rateIndex(tile.worldRate.get())] + "x");
+        int cd = tile.cooldown.get();
+        // a running skip shows here (and in the status box and Jade), not on the comparator (#122)
+        MutableComponent ready = tile.active.get() ? tr("stat.running") : cd > 0 ? tr("stat.cooldown", NumberFormat.duration(cd)) : tr("stat.ready");
+        return List.of(
+                Component.literal(NumberFormat.op(tile.opStorage.getOPStored())).withColor(rgb(GOLD)),
+                lock.withColor(rgb(stateColour(ls))),
+                hasSpeed(t) ? sp.withColor(rgb(stateColour(ss))) : sp.withColor(ListColours.dim() & 0xFFFFFF),
+                ready.withColor(rgb(tile.active.get() ? AQUA : cd > 0 ? GOLD : GREEN)));
     }
 
-    /** A click's message, then the server's reply (8 s), else a summary; a second line says what holds the lock / speed. */
-    private class StatusBox extends Panel {
-        StatusBox(@NotNull GuiParent<?> parent) {
-            super(parent);
-        }
+    /** An accent for the theme ({@code ListColours.on}) as the RGB a text colour takes. */
+    private static int rgb(int argb) {
+        return ListColours.on(argb) & 0xFFFFFF;
+    }
 
-        @Override
-        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
-            double x = xMin(), y = yMin(), w = xSize();
-            r.borderRect(x, y, w, ySize(), 1, ListColours.bg(), ListColours.edge());
-            Font font = r.font();
-            int tw = (int) w - 6;
-            long now = System.currentTimeMillis();
-            int seq = tile.statusSeq.get();
-            if (seq != lastSeq) {
-                if (lastSeq != -1) serverUntil = now + 8000;
-                lastSeq = seq;
-            }
-            Component main;
-            int colour = ListColours.text();
-            boolean answered = seqAtClick != -1 && seq != seqAtClick;
-            if (tile.status.get() != null && now < serverUntil && (answered || flash == null || now >= flashUntil)) {
-                main = tile.status.get();
-            } else if (flash != null && now < flashUntil) {
-                main = flash.get();
-            } else {
-                main = tr("ready", tile.ownerName.get().isEmpty() ? "-" : tile.ownerName.get());
-                colour = ListColours.dim();
-            }
-            List<String> lines = wrap(font, main.getString(), tw);
-            for (int i = 0; i < Math.min(2, lines.size()); i++) r.drawString(lines.get(i), x + 3, y + 3 + i * 10, colour, false);
-            StatusState state = stateOf();
-            // state only (#101): the toggles' summary line went, the buttons show them
-            // #102: a coloured state line starts with the state's icon
-            r.drawString(fit(font, state == null ? stateLine() : dev.restjack.draconicascension.ui.StatusBox.prefixed(stateLine(), state), tw), x + 3, y + 25,
-                    state == null ? ListColours.dim() : dev.restjack.draconicascension.ui.StatusBox.argb(state), false);
-        }
+    private static int stateColour(int s) {
+        return switch (s) {
+            case CelestialTile.ST_ON -> GREEN;
+            case CelestialTile.ST_NO_POWER, CelestialTile.ST_HELD, CelestialTile.ST_DISABLED -> RED;
+            case CelestialTile.ST_CYCLE_OFF -> GOLD;
+            default -> ListColours.DARK_DIM;
+        };
+    }
 
-        /** #101: what holds the lock / speed back, as a status colour; null when nothing does (the hint line stays grey). */
-        private StatusState stateOf() {
-            int ls = tile.lockState.get(), ss = tile.speedState.get();
-            if (ls == CelestialTile.ST_HELD || ss == CelestialTile.ST_HELD) return StatusState.WAITING;
-            if (ls == CelestialTile.ST_NO_POWER || ss == CelestialTile.ST_NO_POWER || ss == CelestialTile.ST_CYCLE_OFF
-                    || ls == CelestialTile.ST_DISABLED || ss == CelestialTile.ST_DISABLED) return StatusState.STOPPED;
-            return null;
-        }
+    /** Status line 2 (#213): the clock and the weather (they were the stats box's first line). */
+    private Component clockLine() {
+        long time = tile.getLevel() == null ? 0 : tile.getLevel().getOverworldClockTime();
+        return Component.literal(clock(time) + "  ").append(tr(tile.raining.get() && tile.thundering.get() ? "word.storm"
+                : tile.raining.get() ? "word.rain" : "word.clear"));
+    }
 
-        private String stateLine() {
-            int ls = tile.lockState.get(), ss = tile.speedState.get();
-            if (ls == CelestialTile.ST_HELD || ss == CelestialTile.ST_HELD) return tr("held", tile.heldBy.get().replace('|', ' ')).getString();
-            if (ls == CelestialTile.ST_NO_POWER || ss == CelestialTile.ST_NO_POWER) return tr("no_power").getString();
-            if (ss == CelestialTile.ST_CYCLE_OFF) return tr("cycle_off").getString();
-            if (ls == CelestialTile.ST_DISABLED || ss == CelestialTile.ST_DISABLED) return tr("disabled").getString();
-            return tr("hint").getString();
+    /**
+     * Status line 1: a click's message, then the server's reply (8 s); else what holds the lock / speed back (#101), else
+     * a running skip, the wait or Ready, each in its state colour with its icon (#102). The owner is in Info (#213).
+     */
+    private Component statusTop() {
+        long now = System.currentTimeMillis();
+        int seq = tile.statusSeq.get();
+        if (seq != lastSeq) {
+            if (lastSeq != -1) serverUntil = now + 8000;
+            lastSeq = seq;
         }
+        boolean answered = seqAtClick != -1 && seq != seqAtClick;
+        if (tile.status.get() != null && now < serverUntil && (answered || flash == null || now >= flashUntil)) return tile.status.get();
+        if (flash != null && now < flashUntil) return flash.get();
+        StatusState state = stateOf();
+        if (state != null) return dev.restjack.draconicascension.ui.StatusBox.paint(stateLine(), state);
+        int cd = tile.cooldown.get();
+        if (tile.active.get()) return dev.restjack.draconicascension.ui.StatusBox.paint(tr("stat.running"), StatusState.WORKING);
+        if (cd > 0) return dev.restjack.draconicascension.ui.StatusBox.paint(tr("stat.cooldown", NumberFormat.duration(cd)), StatusState.WAITING);
+        return dev.restjack.draconicascension.ui.StatusBox.paint(tr("stat.ready"), StatusState.WORKING);
+    }
 
-        private List<String> wrap(Font font, String s, int w) {
-            List<String> out = new ArrayList<>();
-            StringBuilder line = new StringBuilder();
-            for (String word : s.split(" ")) {
-                String next = line.isEmpty() ? word : line + " " + word;
-                if (font.width(next) > w && !line.isEmpty()) {
-                    out.add(line.toString());
-                    line = new StringBuilder(word);
-                } else line = new StringBuilder(next);
-            }
-            if (!line.isEmpty()) out.add(line.toString());
-            if (out.size() > 2) out.set(1, fit(font, out.get(1) + " " + String.join(" ", out.subList(2, out.size())), w));
-            for (int i = 0; i < out.size(); i++) out.set(i, fit(font, out.get(i), w));
-            return out;
-        }
+    /** #101: what holds the lock / speed back, as a status colour; null when nothing does. */
+    private StatusState stateOf() {
+        int ls = tile.lockState.get(), ss = tile.speedState.get();
+        if (ls == CelestialTile.ST_HELD || ss == CelestialTile.ST_HELD) return StatusState.WAITING;
+        if (ls == CelestialTile.ST_NO_POWER || ss == CelestialTile.ST_NO_POWER || ss == CelestialTile.ST_CYCLE_OFF
+                || ls == CelestialTile.ST_DISABLED || ss == CelestialTile.ST_DISABLED) return StatusState.STOPPED;
+        return null;
+    }
+
+    private Component stateLine() {
+        int ls = tile.lockState.get(), ss = tile.speedState.get();
+        if (ls == CelestialTile.ST_HELD || ss == CelestialTile.ST_HELD) return tr("held", tile.heldBy.get().replace('|', ' '));
+        if (ls == CelestialTile.ST_NO_POWER || ss == CelestialTile.ST_NO_POWER) return tr("no_power");
+        if (ss == CelestialTile.ST_CYCLE_OFF) return tr("cycle_off");
+        return tr("disabled");
     }
 
     public static class Screen extends DaContainerScreen<CelestialMenu> {

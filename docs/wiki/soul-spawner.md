@@ -23,15 +23,18 @@ The same tier Mob Grinder kills faster (5 / 13.3 / 40 a second) and pays twice t
 
 - **Kits:** a Soul Spawner Kit swaps a placed spawner for the next tier in place. The Wyvern kit takes Draconic's
   Stabilized Spawner with any core (the core comes back, the soul stays); the Draconic and Chaotic kits take the Soul
-  Spawner one tier below (soul, OP and redstone setting stay).
+  Spawner one tier below (soul, OP and redstone setting stay). A Soul Spawner item goes up in the Fusion Crafter too:
+  the spawner as the catalyst, the next kit as the ingredient (soul, OP and settings carried).
 - **The soul:** right-click with a Mob Soul (the old one comes back) or a spawn egg; sneak + right-click with an empty
   hand takes it out. A broken Soul Spawner keeps its soul and OP on the item.
 - **Limits:** it waits while its own mob is near (the spawn area plus 4 blocks), while 100 mobs of any kind are within
   16 blocks, and when all Soul Spawners in the dimension made 200 mobs this tick. Ward Crystals set to block spawners
   and claim mods stop it. Draconic's soul blacklist or whitelist and its boss rule apply. Mobs are kept from
-  despawning for 30 s.
+  despawning for 30 s. Server owners can block mobs for the Soul Spawners only (`blockedMobs`).
 - **Redstone:** a signal stops it, as Draconic's spawner.
 - **Jade:** state, OP, soul, next spawn, mobs made, redstone.
+- **Creative Soul Spawner:** for testing (creative tab only, no recipe). Chaotic numbers, needs no power; the limits
+  still apply.
 
 ## Recipes
 
@@ -42,6 +45,8 @@ Fusion, off by default (to turn them on: `/da feature soulSpawner on`, or `soulS
 - **Draconic kit:** Draconic Core catalyst; Draconic Core, 2 Awakened Draconium Blocks, 2 Ghast Tears, Nether Star.
   128M OP.
 - **Chaotic kit:** Chaotic Core catalyst; Chaotic Core, 4 Large Chaos Fragments, Nether Star. 512M OP.
+- **Upgrade a carried spawner:** Wyvern Soul Spawner catalyst + Draconic kit, 1M OP; Draconic Soul Spawner catalyst +
+  Chaotic kit, 4M OP.
 
 ## Config
 
@@ -54,6 +59,7 @@ Fusion, off by default (to turn them on: `/da feature soulSpawner on`, or `soulS
 | `maxSpawnsPerTick` | `200` | Most mobs all Soul Spawners in one dimension make in a tick |
 | `obeyMobCap` | `false` | Also stop at the dimension's natural mob cap |
 | `keepSeconds` | `30` | Seconds a spawned mob is kept from despawning |
+| `blockedMobs` | `[]` | Mobs they never make: ids (`"minecraft:wither"`) or a whole mod (`"somemod:*"`); on top of Draconic's `spawnerList` |
 | `<tier>.minDelayTicks` / `maxDelayTicks` | 40-80 / 20-40 / 10-30 | Wait between spawns |
 | `<tier>.mobsPerSpawn` | 12 / 16 / 24 | Mobs a spawn |
 | `<tier>.localCap` | 36 / 48 / 72 | Waits at this many of its own mob nearby |

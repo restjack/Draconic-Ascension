@@ -8,6 +8,7 @@ item_ids:
   - draconicascension:wyvern_soul_spawner
   - draconicascension:draconic_soul_spawner
   - draconicascension:chaotic_soul_spawner
+  - draconicascension:creative_soul_spawner
   - draconicascension:wyvern_soul_spawner_kit
   - draconicascension:draconic_soul_spawner_kit
   - draconicascension:chaotic_soul_spawner_kit
@@ -36,6 +37,11 @@ A **Soul Spawner Kit** turns a placed spawner into the next tier without breakin
 <Recipe id="draconicascension:soul_spawner/draconic_soul_spawner_kit" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:soul_spawner/chaotic_soul_spawner_kit" fallbackText="This recipe is switched off on this server." />
 
+A Soul Spawner you carry goes up in the **Fusion Crafter** too: put it in the middle (it keeps its soul, OP and settings) and the next kit on an injector.
+
+<Recipe id="draconicascension:soul_spawner/draconic_soul_spawner" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:soul_spawner/chaotic_soul_spawner" fallbackText="This recipe is switched off on this server." />
+
 ## The soul
 
 Right-click with a **Mob Soul** to put it in (the soul inside comes back to you), or with a **spawn egg** to set its mob. Sneak + right-click with an empty hand takes the soul out. Broken, the spawner keeps its soul and OP on the item: nothing is lost (Draconic's spawner loses its soul when broken).
@@ -50,9 +56,13 @@ A mob costs the OP per health point times its health (at least 5 points), so a z
 - It waits while 100 mobs of any kind are within 16 blocks, so mobs nobody kills don't pile up.
 - All Soul Spawners in a dimension make at most 200 mobs in one tick; the rest wait a tick.
 - Ward Crystals set to block spawners, and claim mods, stop it in their area.
-- Draconic's soul blacklist (or whitelist) and its boss rule apply.
+- Draconic's soul blacklist (or whitelist) and its boss rule apply. Server owners can also block mobs for the Soul Spawners only with `blockedMobs`.
 - Mobs it makes are kept from despawning for 30 seconds, as Draconic's.
 
 A redstone signal stops it, as Draconic's spawner. Jade shows its state, OP, soul, the next spawn and how many mobs it made.
 
 Server owners: every number is in `[soulSpawner]` in `config/draconicascension-server.toml`; players see the server's numbers. `obeyMobCap = true` also stops it at the dimension's natural mob cap.
+
+## Creative Soul Spawner
+
+For testing: creative tab only, no recipe. It runs on the Chaotic numbers and needs no power. The limits above still apply. No kit takes it.

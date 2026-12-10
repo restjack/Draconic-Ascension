@@ -167,7 +167,7 @@ public final class VaultShots {
         // Front, Back, Left, Right, Top, Bottom
         int[] sides = {VaultLogic.EXTRACT, VaultLogic.INSERT, VaultLogic.BOTH, VaultLogic.INSERT, VaultLogic.INSERT, VaultLogic.OFF};
         VaultMenu.View view = new VaultMenu.View(1, 14, 11, 1, "Base storage", "Dragon Riders", tier, slots, used, total, sides, dev.restjack.draconicascension.vault.VaultSides.NORTH,
-                true, "Builder", true, false, false, false, mult, VaultLogic.DEFAULT_CARD_SLOTS[tier], false, false);
+                true, "Builder", true, false, false, false, mult, VaultLogic.DEFAULT_CARD_SLOTS[tier], false, false, false);
         Inventory inv = ScreenExport.noPlayerInventory();
         VaultMenu menu = VaultMenu.sample(inv, CHANNEL, slots, mult, tier, atBlock, view);
         for (int i = 0; i < content.size(); i++) if (!content.get(i).isEmpty()) menu.vault.getSlot(i).set(content.get(i));

@@ -48,10 +48,15 @@ public final class GrinderShots {
                 new Shot("mob_grinder_chaotic", () -> screen(GrinderLogic.CHAOTIC, false), s -> {}),
                 new Shot("mob_grinder_filter", () -> screen(GrinderLogic.DRACONIC, true), s -> {}),
                 new Shot("mob_grinder_settings", SidePanel.exportOpen("settings", () -> screen(GrinderLogic.DRACONIC, false)), s -> {}),
-                new Shot("mob_grinder_info", SidePanel.exportOpen("info", () -> screen(GrinderLogic.DRACONIC, false)), s -> {}));
+                new Shot("mob_grinder_info", SidePanel.exportOpen("info", () -> screen(GrinderLogic.DRACONIC, false)), s -> {}),
+                new Shot("mob_grinder_zone", () -> screen(GrinderLogic.DRACONIC, false, true), s -> {})); // #213: the zone page
     }
 
     private static Screen screen(int t, boolean largeFilter) {
+        return screen(t, largeFilter, false);
+    }
+
+    private static Screen screen(int t, boolean largeFilter, boolean zonePage) {
         var block = MobGrinders.BLOCK_LIST.get(t).get();
         MobGrinderTile tile = new MobGrinderTile(POS, block.defaultBlockState()) {
             @Override
@@ -75,6 +80,10 @@ public final class GrinderShots {
         if (largeFilter) {
             Object provider = ScreenExport.getField(s.getModularGui(), ModularGui.class, "provider");
             ScreenExport.setField(provider, GrinderScreen.class, "largeView", true);
+        }
+        if (zonePage) {
+            Object provider = ScreenExport.getField(s.getModularGui(), ModularGui.class, "provider");
+            ScreenExport.setField(provider, GrinderScreen.class, "zonePage", true);
         }
         return s;
     }

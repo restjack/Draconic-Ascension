@@ -3,6 +3,10 @@
 Status: **plan only, for the owner's review.** No code is built for this yet. The owner picks an option (A, B or C
 below) and answers the "Picked for the owner" table, then the build goes slice by slice.
 
+> **Note (#215):** since #189 the wireless cards are gone: they became **Weave Threads**, made with the Crystal Binder
+> (an old card clicked on an I/O makes a thread; cards in saves load as threads). This plan is kept as it was written,
+> so "cards" and "wireless" below mean the Weave before #189.
+
 ## Goal
 
 The owner's model (LaserIO-like):
