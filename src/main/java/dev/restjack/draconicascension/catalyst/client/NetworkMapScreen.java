@@ -212,7 +212,7 @@ public final class NetworkMapScreen extends DaScreen {
             GuiElement<?> sb = settings.attach(TOOLKIT, root, 200, SidePanel.TITLE + 13 + SidePanel.ROW + 4, this::say);
             SidePanel.flatHeading(sb, 0, 0, 190, Component.translatable("ui.draconicascension.side.look"));
             SidePanel.flatThemeRow(sb, 0, 13, this::say);
-            info.info(TOOLKIT, root, 240, 120, this::infoLines, Palette.BG::text, this::say);
+            info.guide("network_map").info(TOOLKIT, root, 240, 120, this::infoLines, Palette.BG::text, this::say);
 
             ask();
             refresh();

@@ -187,7 +187,7 @@ DA block screen moves to in #196. Until a screen is moved it keeps section 1. Wo
 | List or info box | A rounded box in the `ListColours` fill and edge. | `FlatButton.box(parent)` |
 | Switch | An on / off switch (blue with the knob right when on); in Settings with its name beside it. Every on / off setting in a flat Settings window is this switch, never a 16 px icon toggle (#248; `SettingsSwitchTest`). A pick-one there is a `SegmentStrip` with a name before it (who may use it, comparator output). | `FlatButton.switchButton`, `SidePanel.flatToggleRow` |
 | Tick box | Blue with a white tick when ticked, a light field box when not (never a black square). | `FlatButton.checkBox` |
-| Info window | Grows to its text in both fonts, so nothing is cut (#204): past the block window up to the screen's height; text still taller scrolls with the flat bar and the mouse wheel (#232). | `SidePanel#info`, `InfoScroll` |
+| Info window | Three parts (#256): what the block does (the text), its numbers (a stats card under the text, `SidePanel#stats`), and a **Guide** row at the bottom (the guide icon and "Guide"; opens the block's page in the Draconic guide, `SidePanel#guide`, pages in `GuidePages`). Grows to its text and card in both fonts, so nothing is cut (#204): past the block window up to the screen's height; what is still taller scrolls with the flat bar and the mouse wheel (#232); the Guide row stays put. `InfoPartsTest` checks every Info window has the Guide button. | `SidePanel#info`, `InfoScroll`, `GuidePages`, `GuideNet` |
 | List row | A clickable row of a pick list: picked lavender with the green bar, hover grey, grey text when it can't be picked (#213). | `FlatRow.create` |
 | Progress bar | A thin sunken track with a rounded fill (a craft's progress under the status box, #213). | `FlatBar.create` |
 | Entity filter | Brandon's Core's filter in the list colours, plain text buttons, mob ids green / red for both themes (#213). | `FlatEntityFilter.skin` |
@@ -519,9 +519,11 @@ item's name, never the slot's label.
   "3 h". `durationTicks` takes ticks and rounds up, so a countdown never shows "0 s" while it runs. `seconds` is for
   short settings in ticks: "0.25 s", "2.5 s". Lang lines take the whole time as one `%s` ("Cooldown: %s"), never
   "%s s". A time of day stays "09:24". `DurationGuardTest` fails on a hand-rolled time in code or lang.
-- Item counts on slots (#236, #237): `ui/SlotCount`. At most 17 px in Minecraft's font, so the counts of two slots keep a
-  1 px gap; a wider count is cut down, never rounded up: "256" shows ".2k", "85,156" "85k", "654,321" ".6M". The tooltip
-  has the exact number. On the light theme the count is dark text with a light shadow; the dark theme keeps the white one.
+- Item counts on slots (#236, #237): `ui/SlotCount`. A 1 px shadow straight down, never to the side (white with a dark
+  shadow on dark, dark text with a light shadow on light), so a count reads over dark and light items, can take 18 px in
+  Minecraft's font, and the counts of two slots still keep a 1 px gap: 0-999 show in full ("999").
+  From 1,000 a count is cut down, never rounded up: "1,999" shows "1k", "85,156" "85k", "654,321" ".6M". The tooltip
+  has the exact number.
 - Percent: "45%".
 - Counts (#254): never "link(s)". A lang line with a count has a plain key ("%s links") and an `_one` key ("%s link"),
   picked with `ui/Plural.key(key, n)`; no English "s" added in code. A line with two counts names them instead

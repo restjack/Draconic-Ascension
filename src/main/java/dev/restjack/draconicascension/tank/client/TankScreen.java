@@ -321,7 +321,7 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
                 });
         overflowMenu(overflowPop.attach(TOOLKIT, root, () -> tr("overflow.title", overflowRow + 1)));
         // #204: the Info window grows to its text in both fonts
-        info.info(TOOLKIT, root, 210, 56, this::infoLines, com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.BG::text, this::show);
+        info.guide("rift_tank").info(TOOLKIT, root, 210, 56, this::infoLines, com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.BG::text, this::show);
     }
 
     /** "Auto", or the shown slot's fluid ("Lava"), trimmed to the button. */

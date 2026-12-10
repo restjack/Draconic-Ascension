@@ -14,6 +14,7 @@ import dev.restjack.draconicascension.ui.StatusState;
 import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.ui.SidePanel;
+import dev.restjack.draconicascension.ui.StatRows;
 import dev.restjack.draconicascension.ui.SlotRole;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.FlatBar;
@@ -219,23 +220,21 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
         GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 13 + SidePanel.ROW + 4, flash::show);
         SidePanel.flatHeading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
         SidePanel.flatThemeRow(sb, 0, 13, flash::show);
-        // #204 / #209: sized to its text; labels in gold made readable on the light theme, values in the window's colour
-        info.info(TOOLKIT, root, 200, 44, () -> List.of(
-                stat("stats.crafts", String.valueOf(tile.crafts.get())),
-                stat("stats.energy", NumberFormat.op(tile.energyUsed.get())),
-                stat("stats.average", tile.crafts.get() == 0 ? "-" : NumberFormat.op(tile.energyUsed.get() / tile.crafts.get())),
-                stat("stats.owner", tile.ownerName.get().isEmpty() ? "-" : tile.ownerName.get()),
-                speedLine(tile)), Palette.BG::text, flash::show);
+        // #256: what it does, its numbers (a stats card) and the Guide button; #204: sized to its parts
+        info.stats(() -> List.of(
+                StatRows.row(TOOLKIT.translate("stats.crafts"), Component.literal(String.valueOf(tile.crafts.get()))),
+                StatRows.row(TOOLKIT.translate("stats.energy"), Component.literal(NumberFormat.op(tile.energyUsed.get()))),
+                StatRows.row(TOOLKIT.translate("stats.average"), Component.literal(tile.crafts.get() == 0 ? "-" : NumberFormat.op(tile.energyUsed.get() / tile.crafts.get()))),
+                StatRows.row(TOOLKIT.translate("stats.owner"), Component.literal(tile.ownerName.get().isEmpty() ? "-" : tile.ownerName.get())),
+                StatRows.row(TOOLKIT.translate("stats.speed"), TOOLKIT.translate("stats.speed.value", TileFusionConductor.speed(tile.tier()),
+                        TileFusionConductor.trim(TileFusionConductor.energyFactor(tile.tier()))))))
+                .guide("fusion_conductor")
+                .info(TOOLKIT, root, 200, 0, () -> List.of(TOOLKIT.translate("info.what")), Palette.BG::text, flash::show);
     }
 
     private static void place(GuiElement<?> e, GuiElement<?> root, double x, double y, double w, double h) {
         e.constrain(LEFT, relative(root.get(LEFT), x)).constrain(TOP, relative(root.get(TOP), y))
                 .constrain(WIDTH, literal(w)).constrain(HEIGHT, literal(h));
-    }
-
-    /** "Label: value" for the Info window: #209, the label gold through {@code ListColours.on}, the value in the window's text colour. */
-    private static Component stat(String label, String value) {
-        return Component.empty().append(TOOLKIT.translate(label).withColor(ListColours.on(0xFFFFAA00) & 0xFFFFFF)).append(": ").append(value);
     }
 
     /**

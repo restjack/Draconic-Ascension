@@ -183,7 +183,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             flash.show(DEToggles.onOff(key("beams"), !tile.beams.get()));
         }, TOOLKIT.translate("beams"), () -> List.of(TOOLKIT.translate("beams"), DEToggles.onOff(key("beams"), tile.beams.get()),
                 TOOLKIT.translate("beams.info").withStyle(ChatFormatting.GRAY)));
-        info.info(TOOLKIT, root, 240, 136, this::infoLines, () -> Palette.BG.text(), flash::show); // #204: sized to its text
+        info.guide("solar_crystal").info(TOOLKIT, root, 240, 136, this::infoLines, () -> Palette.BG.text(), flash::show); // #204: sized to its text
     }
 
     /**

@@ -301,7 +301,7 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
         }, TOOLKIT.translate("show_area"), () -> List.of(TOOLKIT.translate("show_area").append(": ").append(on(tile.showArea.get())),
                 TOOLKIT.translate("show_area.info").withStyle(ChatFormatting.GRAY)));
         // #204 / #209: sized to its text; gold labels made readable on the light theme, values in the window's colour
-        info.info(TOOLKIT, root, 200, 56, this::infoLines, Palette.BG::text, this::show);
+        info.guide("mob_grinder").info(TOOLKIT, root, 200, 56, this::infoLines, Palette.BG::text, this::show);
     }
 
     /** Info window (#86): zone, looting, speed, cost per health, tank. */

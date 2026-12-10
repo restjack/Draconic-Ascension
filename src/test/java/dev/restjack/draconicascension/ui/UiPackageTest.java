@@ -26,7 +26,7 @@ class UiPackageTest {
     private static final List<String> PLAIN = List.of("NumberFormat", "BreakTimes", "KeyHints", "SavedSettings", "RedstoneControl", "NumberInput",
             "TextTrim", "FilterList", "XpMath", "LocateWaypoint", "MessageStyle", "StatusState", "StatusLine", "ChannelRoles", "ChannelRows", "ChannelJoin",
             "SideControl", "SideFrame", "SidesIso", "SlotRole", "RedstoneOutput", "Alerts", "CommandHelp", "SideSelect",
-            "InfoHeight", "InfoScroll", "TierColours", "GlyphSprites");
+            "InfoHeight", "InfoScroll", "TierColours", "GlyphSprites", "GuidePages");
     /** The starting classes #144 asks for (one per part); later parts add to the package, not to this list. */
     private static final List<String> PARTS = List.of("SideButtons", "Header", "StatusBox", "SidesPicker", "NumberInput",
             "RedstoneControl", "RedstoneOutput", "NumberFormat", "LocateButton", "BoxPicker", "FilterEditor", "XpPanel",

@@ -97,7 +97,7 @@ public class NexusScreen extends ContainerGuiProvider<NexusMenu> {
         GuiElement<?> sb = settings.attach(TOOLKIT, root, 170, SidePanel.TITLE + 13 + SidePanel.ROW + 4, this::show);
         SidePanel.flatHeading(sb, 0, 0, 160, Component.translatable("ui.draconicascension.side.look"));
         SidePanel.flatThemeRow(sb, 0, 13, this::show);
-        info.info(TOOLKIT, root, 220, 44, this::infoLines, () -> Palette.BG.text(), this::show);
+        info.guide("rift_nexus").info(TOOLKIT, root, 220, 44, this::infoLines, () -> Palette.BG.text(), this::show);
     }
 
     private void toggleLink() {
