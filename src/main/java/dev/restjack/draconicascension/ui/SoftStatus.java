@@ -18,6 +18,9 @@ import java.util.function.Supplier;
  * (Rift Crystal, Rift Charger, charging page, Rift Tank). Line 1 is the state (its colour tints the box), line 2 the
  * counts; a line 1 too long for one row wraps onto row 2 and line 2 then shows in the tooltip only. Text 6 px in, full
  * size. The caller places it (24 px high for two lines, 14 for one) and sets its tooltip.
+ * <p>
+ * #213: a box taller than two lines (34 px: three, 44: four) lets line 1 wrap onto more rows, with line 2 on the row after
+ * it while there is room; a line 1 that still does not fit ends in "..." (the caller's tooltip shows it whole).
  */
 public final class SoftStatus extends GuiElement<SoftStatus> implements BackgroundRender {
     private final Supplier<Component> top, second;
@@ -46,6 +49,11 @@ public final class SoftStatus extends GuiElement<SoftStatus> implements Backgrou
         StatusBox.soft(r, xMin(), yMin(), xSize(), ySize(), tint(t));
         int colour = Palette.SubItem.text(), w = (int) xSize() - 9;
         double x = xMin() + 6;
+        int rows = (int) ((ySize() - 4) / 10);
+        if (rows > 2) {
+            drawRows(r, t, rows, colour, w, x);
+            return;
+        }
         boolean two = ySize() >= StatusBox.TWO_LINES;
         double y = yMin() + (two ? 3 : (ySize() - 8) / 2.0);
         List<FormattedCharSequence> lines = r.font().split(t, w);
@@ -57,5 +65,32 @@ public final class SoftStatus extends GuiElement<SoftStatus> implements Backgrou
         }
         r.drawString(lines.get(0), x, y, colour, false);
         r.drawString(lines.get(1), x, y + 10, colour, false);
+    }
+
+    /** #213: {@code rows} rows: line 1 wrapped, then line 2 if a row is left; the last row of a longer line 1 trimmed. */
+    private void drawRows(GuiRender r, Component t, int rows, int colour, int w, double x) {
+        List<FormattedCharSequence> lines = r.font().split(t, w);
+        Component sec = second.get();
+        boolean hasSecond = !sec.getString().isEmpty();
+        double y = yMin() + 3;
+        if (lines.size() <= rows - (hasSecond ? 1 : 0)) {
+            for (FormattedCharSequence l : lines) {
+                r.drawString(l, x, y, colour, false);
+                y += 10;
+            }
+            if (hasSecond) r.drawString(Texts.trim(r.font(), sec, w), x, y, colour, false);
+            return;
+        }
+        for (int i = 0; i < rows - 1; i++) r.drawString(lines.get(i), x, y + 10 * i, colour, false);
+        StringBuilder rest = new StringBuilder();
+        for (int i = rows - 1; i < lines.size(); i++) {
+            lines.get(i).accept((idx, style, cp) -> {
+                rest.appendCodePoint(cp);
+                return true;
+            });
+            rest.append(' ');
+        }
+        int c = SoftStatus.tint(t);
+        r.drawString(Texts.trim(r.font(), rest.toString().strip(), w), x, y + 10 * (rows - 1), c < 0 ? colour : 0xFF000000 | c, false);
     }
 }

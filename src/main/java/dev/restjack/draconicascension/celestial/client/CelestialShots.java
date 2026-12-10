@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.celestial.client;
 
+import dev.restjack.draconicascension.ui.SidePanel;
 import codechicken.lib.data.MCDataOutput;
 import dev.restjack.draconicascension.celestial.CelestialMenu;
 import dev.restjack.draconicascension.celestial.CelestialTile;
@@ -34,6 +35,9 @@ public final class CelestialShots {
             int tier = t;
             list.add(new Shot("celestial_manipulator_" + TIER_NAMES[t], () -> screen(tier), s -> {}));
         }
+        // #213: the flat Settings (switch rows) and Info windows
+        list.add(new Shot("celestial_manipulator_settings", SidePanel.exportOpen("settings", () -> screen(CHAOTIC)), s -> {}));
+        list.add(new Shot("celestial_manipulator_info", SidePanel.exportOpen("info", () -> screen(CHAOTIC)), s -> {}));
         return list;
     }
 

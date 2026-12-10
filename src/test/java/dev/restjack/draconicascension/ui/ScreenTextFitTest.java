@@ -40,14 +40,9 @@ class ScreenTextFitTest {
             new Spot("screen.draconicascension.field_crystal.head.stored", 70, "Field Crystal list head"),
             new Spot("screen.draconicascension.field_crystal.head.max", 42, "Field Crystal list head"),
             new Spot("screen.draconicascension.field_crystal.head.last", 32, "Field Crystal list head"),
-            // Celestial Manipulator: Stop (40 px button), weather lock radios (40 px), option toggles (28 px)
+            // Celestial Manipulator: Stop (40 px button); #213: the weather lock is a word strip (stripsFit), the option
+            // toggles are Settings switch rows (their names trim at the window's edge)
             new Spot("screen.draconicascension.celestial.stop", 40 - BUTTON_PAD, "Celestial Stop button"),
-            new Spot("screen.draconicascension.celestial.lock.off", 40 - BUTTON_PAD, "Celestial weather lock"),
-            new Spot("screen.draconicascension.celestial.lock.clear", 40 - BUTTON_PAD, "Celestial weather lock"),
-            new Spot("screen.draconicascension.celestial.lock.rain", 40 - BUTTON_PAD, "Celestial weather lock"),
-            new Spot("screen.draconicascension.celestial.lock.storm", 40 - BUTTON_PAD, "Celestial weather lock"),
-            new Spot("screen.draconicascension.celestial.owner_only.short", 28 - BUTTON_PAD, "Celestial option toggle"),
-            new Spot("screen.draconicascension.celestial.notice.short", 28 - BUTTON_PAD, "Celestial option toggle"),
             // Mob Grinder: Zone / Filter (36 px), Reset area (60 px)
             new Spot("screen.draconicascension.mob_grinder.zone.button", 36 - BUTTON_PAD, "Mob Grinder Zone button"),
             new Spot("screen.draconicascension.mob_grinder.zone.filter", 36 - BUTTON_PAD, "Mob Grinder Zone button"),
@@ -130,6 +125,34 @@ class ScreenTextFitTest {
         for (String st : new String[]{"active", "standby", "offline", "no_power", "out_of_range", "not_carried", "refused"})
             fits(bad, page + st + ".short", dev.restjack.draconicascension.riftcharge.ChargeLogic.pageState(st), 60);
         assertEquals(List.of(), bad);
+    }
+
+    /**
+     * #213: word strips ({@link SegmentStrip}) squeeze their parts to the strip's width; each word with its margins must fit
+     * without that squeeze in both looks: the Celestial Manipulator's weather lock strip (164 px, {@code LOCK_STRIP_W}) and
+     * the Fusion Conductor's "1 item" / "Stack" strip (the switch columns' 121 px).
+     */
+    @Test
+    void stripsFit() {
+        List<String> bad = new ArrayList<>();
+        String c = "screen.draconicascension.celestial.lock.", f = "screen.draconicascension.fusion_conductor.word.inj.";
+        strip(bad, "Celestial weather lock", 164, c + "off", c + "clear", c + "rain", c + "storm");
+        strip(bad, "Fusion injector strip", 121, f + "single", f + "stack");
+        assertEquals(List.of(), bad);
+    }
+
+    /** {@code SegmentStrip.PAD}: the space on each side of a strip's word (the test classpath has no client classes). */
+    private static final int STRIP_PAD = 3;
+
+    private static void strip(List<String> bad, String where, int room, String... keys) {
+        int px = 0, sm = 0;
+        for (String k : keys) {
+            assertTrue(LANG.has(k), "missing " + k);
+            String t = LANG.get(k).getAsString();
+            px += FontWidths.pixel(t) + 2 * STRIP_PAD;
+            sm += FontWidths.smooth(t) + 2 * STRIP_PAD;
+        }
+        if (Math.max(px, sm) > room) bad.add(where + " is " + px + " px pixel / " + sm + " px smooth, room " + room);
     }
 
     private static void fits(List<String> bad, String key, StatusState state, int room) {
