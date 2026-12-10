@@ -167,8 +167,7 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
         SidePanel.flatHeading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
         SidePanel.flatThemeRow(sb, 0, 13, this::show);
         // #204: the Info window grows to its text in both fonts
-        GuiElement<?> ib = info.attach(TOOLKIT, root, 200, () -> SidePanel.windowHeight(infoLines(), 192, SidePanel.TITLE + 40), this::show);
-        SidePanel.textFill(ib, this::infoLines, com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.BG::text);
+        info.info(TOOLKIT, root, 200, 36, this::infoLines, com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.BG::text, this::show);
     }
 
     private static <E extends GuiElement<?>> E place(E e, GuiElement<?> root, double x, double y, double w, double h) {
