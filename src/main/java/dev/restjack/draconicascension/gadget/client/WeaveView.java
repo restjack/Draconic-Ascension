@@ -1541,7 +1541,7 @@ final class WeaveView extends GadgetView {
         if (!io()) {
             int links = i("links");
             return links == 0 ? StatusBox.paint(tk.translate("st.no_links"), StatusState.WAITING)
-                    : StatusBox.paint(tk.translate("st.relay", i("net")), StatusState.WORKING);
+                    : StatusBox.paint(tk.translate("st.relay"), StatusState.WORKING);
         }
         int bad = 0, prot = 0, held = 0;
         Component lone = null, vault = null;
@@ -1565,7 +1565,7 @@ final class WeaveView extends GadgetView {
                 else if (lone == null && gb(o, "lone")) lone = tk.translate("st.lone", p, dirName(1 - d));
             }
         }
-        if (bad > 0) return StatusBox.paint(tk.translate(prot >= bad ? "st.protected" : "st.stopped", bad), StatusState.STOPPED);
+        if (bad > 0) return StatusBox.paint(tk.translate(dev.restjack.draconicascension.ui.Plural.key(prot >= bad ? "st.protected" : "st.stopped", bad), bad), StatusState.STOPPED);
         if (held > 0) return StatusBox.paint(tk.translate("st.held", held), StatusState.WAITING);
         if (parts.isEmpty()) return StatusBox.paint(tk.translate("st.off"), StatusState.WAITING);
         int links = i("links") == 0 && b("pair") ? 1 : i("links"); // #69: an In / Out pair in this I/O needs no link
@@ -1576,8 +1576,9 @@ final class WeaveView extends GadgetView {
     }
 
     private Component second() {
-        Component net = tk.translate("sum.net", i("links"), i("lmax"), i("net"));
-        if (!io()) return net;
+        // #239: a Relay's heading already reads "Links 6/8", so its second line only counts the network's crystals
+        if (!io()) return tk.translate(dev.restjack.draconicascension.ui.Plural.key("sum.net.relay", i("net")), i("net"));
+        Component net = tk.translate(dev.restjack.draconicascension.ui.Plural.key("sum.net", i("net")), i("links"), i("lmax"), i("net"));
         return Component.empty().append(net).append(" · ").append(tk.translate("sum.threads", threadCount(), i("rmax")).withStyle(value()));
     }
 
@@ -1720,10 +1721,13 @@ final class WeaveView extends GadgetView {
      * #214: a Relay's page (style guide 1b, the flat look): the heading with the link count, what a Relay does, and its
      * links in a flat list of 18 px rows (the linked crystal, how far, its name; red when the link can't carry), with
      * the range under it.
+     * <p>
+     * #239: the description and the range line wrap to as many lines as they need and the list moves down under the
+     * description ({@link RelayLayout}); with taller text the list shows fewer rows and scrolls.
      */
     private final class RelayLinks extends GuiElement<RelayLinks> implements BackgroundRender {
-        static final int HEAD_H = 13, TEXT_Y = 17, BOX_Y = 42, RH = 18, SHOWN_ROWS = 7;
-        private int scroll;
+        static final int HEAD_H = RelayLayout.HEAD_H, TEXT_Y = RelayLayout.TEXT_Y, RH = RelayLayout.RH;
+        private int scroll, shown = RelayLayout.MAX_ROWS;
 
         RelayLinks(@NotNull GuiParent<?> parent) {
             super(parent);
@@ -1739,7 +1743,7 @@ final class WeaveView extends GadgetView {
         @Override
         public boolean mouseScrolled(double mx, double my, double sx, double sy) {
             if (!isMouseOver()) return false;
-            scroll = Math.max(0, Math.min(Math.max(0, links().size() - SHOWN_ROWS), scroll - (int) Math.signum(sy)));
+            scroll = Math.max(0, Math.min(Math.max(0, links().size() - shown), scroll - (int) Math.signum(sy)));
             return true;
         }
 
@@ -1749,8 +1753,11 @@ final class WeaveView extends GadgetView {
             int text = FlatButton.text(true);
             r.drawString(tk.translate("links", i("links"), i("lmax")).getString(), x + 2, y + 4, text, false);
             r.rect(x, y + HEAD_H + 1, w, 1, FlatButton.divider());
-            r.drawWordWrap(tk.translate("relay.what"), x + 2, y + TEXT_Y + 2, (int) w - 4, text);
-            double by = y + BOX_Y, bh = SHOWN_ROWS * RH + 2;
+            Component what = tk.translate("relay.what"), range = tk.translate("relay.range", i("range"));
+            int descLines = r.font().split(what, (int) w - 4).size(), rangeLines = r.font().split(range, (int) w - 4).size();
+            shown = RelayLayout.rows((int) ySize(), descLines, rangeLines);
+            r.drawWordWrap(what, x + 2, y + TEXT_Y + 2, (int) w - 4, text);
+            double by = y + RelayLayout.boxY(descLines), bh = RelayLayout.boxH(shown);
             FlatButton.rounded(r, x, by, w, bh, ListColours.bg(), ListColours.edge());
             List<JsonObject> l = links();
             int dim = ListColours.dim();
@@ -1758,8 +1765,8 @@ final class WeaveView extends GadgetView {
                 r.drawString(tk.translate("links.none").getString(), x + 4, by + 1 + PointText.ROW_TEXT, ListColours.on(0xFFFFD040), false);
                 r.drawWordWrap(tk.translate("relay.link_how"), x + 4, by + 1 + RH + 2, (int) w - 8, dim);
             } else {
-                scroll = Math.max(0, Math.min(scroll, Math.max(0, l.size() - SHOWN_ROWS)));
-                for (int k = 0; k < SHOWN_ROWS && scroll + k < l.size(); k++) {
+                scroll = Math.max(0, Math.min(scroll, Math.max(0, l.size() - shown)));
+                for (int k = 0; k < shown && scroll + k < l.size(); k++) {
                     JsonObject o = l.get(scroll + k);
                     double ry = by + 1 + k * RH, ty = ry + PointText.ROW_TEXT;
                     boolean ok = o.get("ok").getAsBoolean();
@@ -1774,9 +1781,9 @@ final class WeaveView extends GadgetView {
                     r.drawString(far, x + w - 8 - fw, ty, dim, false);
                     if (k > 0) r.rect(x + 4, ry, w - 8, 1, (ListColours.edge() & 0xFFFFFF) | 0x40000000);
                 }
-                ScrollMark.drawFlat(r, x + w - 3, by + 1, RH, SHOWN_ROWS, l.size(), scroll);
+                ScrollMark.drawFlat(r, x + w - 3, by + 1, RH, shown, l.size(), scroll);
             }
-            r.drawString(Texts.trim(r.font(), tk.translate("relay.range", i("range")).getString(), (int) w - 4), x + 2, by + bh + 4, dim, false);
+            r.drawWordWrap(range, x + 2, y + RelayLayout.rangeY(descLines, shown), (int) w - 4, dim); // #239: wraps, not trimmed
         }
     }
 

@@ -183,9 +183,10 @@ abstract class PedestalBase extends GadgetView {
         if (st == PedestalTile.LOADING) return StatusBox.paint(tk.translate("state.loading"), StatusState.WAITING);
         if (st == PedestalTile.CLOSING) return tk.translate("state.closing");
         if (st == PedestalTile.OPEN) {
-            if (jb(o, "warn")) return tk.translate("state.low").withStyle(good(false));
+            // #243: a state word has its state's icon in front (never colour alone, #102); Low power! = waiting (still open)
+            if (jb(o, "warn")) return StatusBox.paint(tk.translate("state.low"), StatusState.WAITING);
             int left = ji(o, "left");
-            return left < 0 ? tk.translate("state.held").withStyle(good(true)) : tk.translate("state.open", NumberFormat.duration(left)).withStyle(good(true));
+            return StatusBox.paint(left < 0 ? tk.translate("state.held") : tk.translate("state.open", NumberFormat.duration(left)), StatusState.WORKING);
         }
         if (p == null) return PointText.dim(tk.translate("state.empty"));
         return pointReady(p);
@@ -193,10 +194,11 @@ abstract class PedestalBase extends GadgetView {
 
     /** Can this point open now: Ready, ~N s, No power, Draconic+. */
     Component pointReady(JsonObject p) {
-        if (js(p, "why").equals("no_cross_dim")) return tk.translate("state.cross").withStyle(good(false));
+        // #243: each with its state's icon (never colour alone, #102)
+        if (js(p, "why").equals("no_cross_dim")) return StatusBox.paint(tk.translate("state.cross"), StatusState.STOPPED);
         long eta = jl(p, "eta");
-        if (eta == 0) return tk.translate("state.ready").withStyle(good(true));
-        if (eta < 0) return tk.translate("state.no_power").withStyle(good(false));
+        if (eta == 0) return StatusBox.paint(tk.translate("state.ready"), StatusState.WORKING);
+        if (eta < 0) return StatusBox.paint(tk.translate("state.no_power"), StatusState.STOPPED);
         return StatusBox.paint(tk.translate("state.wait", NumberFormat.durationShort(eta)), StatusState.WAITING);
     }
 
@@ -426,7 +428,7 @@ abstract class PedestalBase extends GadgetView {
         boolean answered = waitFor >= 0 && i("ack") >= waitFor;
         if (s.has("err")) {
             String err = s.get("err").getAsString();
-            if (err.startsWith("added_team:")) say("added_team", err.substring(11));
+            if (err.startsWith("added_team:")) say(dev.restjack.draconicascension.ui.Plural.key("added_team", count(err.substring(11))), err.substring(11));
             else if (err.startsWith("info:")) info(err.substring(5));
             else if (err.startsWith("spot_blocked:")) {
                 // job 14: "spot_blocked:<spot>:<x y z>", the first cell in the way
@@ -443,14 +445,23 @@ abstract class PedestalBase extends GadgetView {
         }
     }
 
+    /** #254: a count sent as text, for its plural key (0 when it is not a number). */
+    private static long count(String s) {
+        try {
+            return Long.parseLong(s.trim());
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
     /** "info:..." answers: good news with numbers. */
     void info(String what) {
         String[] parts = what.split(":", -1);
         switch (parts[0]) {
-            case "imported" -> say("imported", parts.length > 1 ? parts[1] : "0", parts.length > 2 ? parts[2] : "0");
+            case "imported" -> say(dev.restjack.draconicascension.ui.Plural.key("imported", count(parts.length > 1 ? parts[1] : "0")), parts.length > 1 ? parts[1] : "0", parts.length > 2 ? parts[2] : "0");
             case "cap_in" -> say("cap_in", what.length() > 7 ? what.substring(7) : "");
             case "cap_out" -> say("cap_out");
-            case "opened_all" -> say("opened_all", parts.length > 1 ? parts[1] : "0");
+            case "opened_all" -> say(dev.restjack.draconicascension.ui.Plural.key("opened_all", count(parts.length > 1 ? parts[1] : "0")), parts.length > 1 ? parts[1] : "0");
             case "tsync" -> say("tsync", parts.length > 1 ? parts[1] : "0", parts.length > 2 ? parts[2] : "0", parts.length > 3 ? parts[3] : "0");
             default -> say(tk.translate("msg." + parts[0]));
         }

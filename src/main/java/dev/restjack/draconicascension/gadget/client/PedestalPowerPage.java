@@ -70,7 +70,7 @@ final class PedestalPowerPage {
         return List.of(
                 StatRows.row(v.tr("pw.buffer"), Component.literal(NumberFormat.shortNum(v.l("e")) + " / " + NumberFormat.op(v.l("m")) + " ("
                         + PedestalHistory.percent(v.l("e"), v.l("m")) + "%)"), ListColours.value()),
-                StatRows.row(v.tr("pw.crystal"), v.tr("pw.crystal.value", NumberFormat.opt(crystal), v.i("links"))),
+                StatRows.row(v.tr("pw.crystal"), v.tr(dev.restjack.draconicascension.ui.Plural.key("pw.crystal.value", v.i("links")), NumberFormat.opt(crystal), v.i("links"))),
                 StatRows.row(v.tr("pw.rift.row"), Component.literal(NumberFormat.opt(rift))),
                 StatRows.row(v.tr("pw.battery.row"), Component.literal(NumberFormat.opt(cap))));
     }

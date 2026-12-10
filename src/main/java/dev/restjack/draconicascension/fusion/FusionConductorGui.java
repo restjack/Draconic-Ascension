@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.fusion;
 
+import dev.restjack.draconicascension.ui.FlatWindow;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.RedstoneButton;
@@ -24,7 +25,6 @@ import dev.restjack.draconicascension.ui.SoftStatus;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import com.brandon3055.draconicevolution.client.gui.*; // was in this fork package before the split
 
-import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
@@ -77,10 +77,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
 
     @Override
     public GuiElement<?> createRootElement(ModularGui gui) {
-        GuiManipulable root = new GuiManipulable(gui).addMoveHandle(3).enableCursors(true);
-        GuiTexture bg = new GuiTexture(root.getContentElement(), BCGuiTextures.themedGetter("background_dynamic")).dynamicTexture();
-        Constraints.bind(bg, root.getContentElement());
-        return root;
+        return FlatWindow.root(gui); // #241: the flat window (style guide 1b)
     }
 
     @Override

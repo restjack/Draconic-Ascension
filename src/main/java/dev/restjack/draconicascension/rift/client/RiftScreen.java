@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.rift.client;
 
 import static dev.restjack.draconicascension.gadget.client.GadgetView.good;
+import dev.restjack.draconicascension.ui.FlatWindow;
 import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.UiIcons;
@@ -12,7 +13,6 @@ import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.StatusState;
 import com.brandon3055.brandonscore.BCConfig;
-import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
@@ -20,10 +20,8 @@ import dev.restjack.draconicascension.ui.DaScreen;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiList;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiRectangle;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTexture;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiProvider;
@@ -46,6 +44,7 @@ import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.SegmentStrip;
 import dev.restjack.draconicascension.ui.SoftStatus;
+import dev.restjack.draconicascension.ui.StatRows;
 import dev.restjack.draconicascension.ui.SidesPopup;
 import dev.restjack.draconicascension.rift.RiftLogic;
 import dev.restjack.draconicascension.rift.RiftNode;
@@ -299,10 +298,7 @@ final class RiftScreen extends DaScreen {
 
         @Override
         public GuiElement<?> createRootElement(ModularGui gui) {
-            GuiManipulable root = new GuiManipulable(gui).addMoveHandle(3).enableCursors(true);
-            GuiTexture bg = new GuiTexture(root.getContentElement(), BCGuiTextures.themedGetter("background_dynamic")).dynamicTexture();
-            Constraints.bind(bg, root.getContentElement());
-            return root;
+            return FlatWindow.root(gui); // #241: the flat window (style guide 1b)
         }
 
         @Override
@@ -859,11 +855,10 @@ final class RiftScreen extends DaScreen {
             label(page, 24, 45, 283, () -> hasChannel() ? tr("totals.line2", NumberFormat.shortNum(l("cs")), NumberFormat.shortNum(l("cc")), i("online"), i("members")) : Component.empty(),
                     () -> Palette.BG.text(), 0).setTooltip(totalsTip);
             String[] cols = {"ncol.where", "ncol.what", "ncol.in", "ncol.out", "ncol.state"};
-            // row x + 15 / 106 / 156 / 188 / 218 (see NetRow), rows start 1 px inside the list
-            double[] cx = {40, 131, 181, 213, 243}, cw = {88, 48, 30, 30, 53};
+            // #238: the same columns as NetRow (NetColumns), rows start 1 px inside the list
             for (int k = 0; k < cols.length; k++) {
                 int c = k;
-                label(page, cx[k], 56, cw[k], () -> tr(cols[c]), () -> Palette.BG.text(), c == 2 || c == 3 ? 2 : 0);
+                label(page, NetColumns.headerX(k), 56, NetColumns.w(k), () -> tr(cols[c]), () -> Palette.BG.text(), c == NetColumns.IN || c == NetColumns.OUT ? 2 : 0);
             }
             netRows = list(page, 24, 66, 273, 90, (parent, k) -> new NetRow(parent, k), () -> tr(loaded ? (hasChannel() ? "net.none" : "no_channel") : "loading"));
             para(page, 24, 158, 283, 1, () -> tr("net.foot"), ListColours::dim);
@@ -995,15 +990,15 @@ final class RiftScreen extends DaScreen {
                 Font font = r.font();
                 int text = m.get("mine").getAsBoolean() ? ListColours.value() : ListColours.text();
                 // only a 5-digit x and z together overflow the place column; then it is trimmed (the tooltip has it all)
-                drawTrim(r, font, whereShort(m), x + 15, y + 2, 88, text, 0);
-                drawFit(r, font, whatShort(m), x + 106, y + 2, 48, text, 0);
-                drawFit(r, font, m.has("in") ? NumberFormat.shortNum(m.get("in").getAsLong()) : "—", x + 156, y + 2, 30, ListColours.on(IN_C), 2);
-                drawFit(r, font, m.has("out") ? NumberFormat.shortNum(m.get("out").getAsLong()) : "—", x + 188, y + 2, 30, ListColours.on(OUT_C), 2);
+                drawTrim(r, font, whereShort(m), x + NetColumns.x(NetColumns.WHERE), y + 2, NetColumns.w(NetColumns.WHERE), text, 0);
+                drawFit(r, font, whatShort(m), x + NetColumns.x(NetColumns.WHAT), y + 2, NetColumns.w(NetColumns.WHAT), text, 0);
+                drawFit(r, font, m.has("in") ? NumberFormat.shortNum(m.get("in").getAsLong()) : "—", x + NetColumns.x(NetColumns.IN), y + 2, NetColumns.w(NetColumns.IN), ListColours.on(IN_C), 2);
+                drawFit(r, font, m.has("out") ? NumberFormat.shortNum(m.get("out").getAsLong()) : "—", x + NetColumns.x(NetColumns.OUT), y + 2, NetColumns.w(NetColumns.OUT), ListColours.on(OUT_C), 2);
                 boolean ld = m.get("ld").getAsBoolean(), on = m.get("on").getAsBoolean(), en = m.get("en").getAsBoolean();
                 // #210: the state word with its icon (#102), not only a colour
                 StatusState state = !en || !ld ? StatusState.WAITING : on ? StatusState.WORKING : StatusState.STOPPED;
                 String st = StatusBox.prefixed(!en ? str("state.off") : !ld ? str("state.unloaded") : on ? str("state.online") : str("state.offline"), state);
-                drawFit(r, font, st, x + 218, y + 2, 53, StatusBox.onList(state), 0);
+                drawFit(r, font, st, x + NetColumns.x(NetColumns.STATE), y + 2, NetColumns.w(NetColumns.STATE), StatusBox.onList(state), 0);
             }
         }
 
@@ -1304,32 +1299,29 @@ final class RiftScreen extends DaScreen {
         private void buildAbout(GuiElement<?> page, double x, double y) {
             label(page, x, y, 157, () -> tr("about"), () -> Palette.BG.text(), 0)
                     .setTooltip(() -> List.of(tr("about"), tr(ChatFormatting.GRAY, "about.info")));
-            GuiRectangle info = box(page, x, y + 12, 157, 92); // 8 lines; as wide as the Flow box so the fee line fits
-            info.setTooltip(() -> List.of(tr("about"), tr(ChatFormatting.GRAY, "about.info"), tr(ChatFormatting.GRAY, "about.owner", t("own"))));
-            for (int k = 0; k < 8; k++) {
-                int line = k;
-                // only the owner's name (last line) can be too long: trimmed, full in the tooltip
-                label(info, 4, 3 + k * 10.5, 149, () -> aboutLine(line), () -> line == 0 ? ListColours.text() : ListColours.dim(), 0).trim();
-            }
+            // #254: a StatRows card (name left, value right), as wide as the Flow box so the fee fits; only the owner's
+            // name can be too long: it shows whole in the tooltip
+            place(StatRows.create(page, this::aboutRows).setTooltip(() -> List.of(tr("about"), tr(ChatFormatting.GRAY, "about.info"),
+                    tr(ChatFormatting.GRAY, "about.owner.line", t("own")))), page, x, y + 12, 157, StatRows.height(8));
         }
 
-        private Component aboutLine(int k) {
+        private List<StatRows.Row> aboutRows() {
             JsonObject t = tu();
             int tier = i("tier");
-            if (!t.has("range")) return Component.empty();
+            if (!t.has("range")) return List.of();
             int range = t.getAsJsonArray("range").get(Math.min(tier, 4)).getAsInt();
             boolean cross = t.getAsJsonArray("cross").get(Math.min(tier, 4)).getAsBoolean() || b("up");
-            return switch (k) {
-                case 0 -> tr("about.tier", str("tier." + tier));
-                case 1 -> tr("about.rate", NumberFormat.shortNum(tierCap()));
-                case 2 -> range == RiftLogic.RANGE_ANY ? tr("about.range_any") : range == RiftLogic.RANGE_DIM ? tr("about.range_dim") : tr("about.range", range);
-                case 3 -> tr(cross ? "about.cross" : "about.no_cross");
-                case 4 -> tr("about.fee", feeLine());
-                case 5 -> tr("about.tierfee", t.has("tfee") ? RiftLogic.pct(100 * t.getAsJsonArray("tfee").get(Math.min(tier, 4)).getAsDouble()) : "100");
-                case 6 -> tr("about.buffer", NumberFormat.shortNum(l("m")));
-                case 7 -> tr("about.owner", t("own"));
-                default -> Component.empty();
-            };
+            String tierFee = t.has("tfee") ? RiftLogic.pct(100 * t.getAsJsonArray("tfee").get(Math.min(tier, 4)).getAsDouble()) : "100";
+            return List.of(
+                    StatRows.row(tr("about.tier"), Component.literal(str("tier." + tier))),
+                    StatRows.row(tr("about.rate"), Component.literal(NumberFormat.opt(tierCap()))),
+                    StatRows.row(tr("about.range"), range == RiftLogic.RANGE_ANY ? tr("about.range_any")
+                            : range == RiftLogic.RANGE_DIM ? tr("about.range_dim") : tr("about.range.blocks", range)),
+                    StatRows.row(tr("about.cross"), tr(cross ? "about.cross.yes" : "about.cross.no")),
+                    StatRows.row(tr("about.fee"), Component.literal(feeLine())),
+                    StatRows.row(tr("about.tierfee"), Component.literal(tierFee + "%")),
+                    StatRows.row(tr("about.buffer"), Component.literal(NumberFormat.op(l("m")))),
+                    StatRows.row(tr("about.owner"), Component.literal(t("own"))));
         }
 
         private Component surgeNow() {

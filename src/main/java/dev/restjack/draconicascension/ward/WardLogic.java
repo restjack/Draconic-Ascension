@@ -118,7 +118,7 @@ public final class WardLogic {
                 case WITHOUT_SIGNAL -> "off2";
                 default -> "off3";
             });
-            default -> refused > 0 ? StatusLine.of(state, SUM + "cap", refused, serverCap) : StatusLine.of(state, SUM + "run", warded, budget, blocked);
+            default -> refused > 0 ? StatusLine.of(state, dev.restjack.draconicascension.ui.Plural.key(SUM + "cap", refused), refused, serverCap) : StatusLine.of(state, SUM + "run", warded, budget, blocked);
         };
     }
 

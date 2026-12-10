@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.riftcharge.client;
 
+import dev.restjack.draconicascension.ui.FlatWindow;
 import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.SoftStatus;
@@ -9,14 +10,12 @@ import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.StatusState;
 import dev.restjack.draconicascension.ui.NumberFormat;
-import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
 import dev.restjack.draconicascension.ui.DaScreen;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiList;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiRectangle;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiText;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField;
@@ -137,10 +136,7 @@ final class ChargePageScreen extends DaScreen {
 
         @Override
         public GuiElement<?> createRootElement(ModularGui gui) {
-            GuiManipulable root = new GuiManipulable(gui).addMoveHandle(3).enableCursors(true);
-            GuiTexture bg = new GuiTexture(root.getContentElement(), BCGuiTextures.themedGetter("background_dynamic")).dynamicTexture();
-            Constraints.bind(bg, root.getContentElement());
-            return root;
+            return FlatWindow.root(gui); // #241: the flat window (style guide 1b)
         }
 
         @Override
@@ -456,7 +452,7 @@ final class ChargePageScreen extends DaScreen {
                     .append("  ").append(TOOLKIT.translate(skipping() ? "summary.skip" : "summary.batteries").withStyle(good(!skipping())))
                     .append("  ").append(integer("below") >= 100 ? TOOLKIT.translate("summary.always") : TOOLKIT.translate("summary.below", integer("below")).withStyle(value()));
             int n = pins().size();
-            if (n > 0) c.append("  ").append(TOOLKIT.translate("summary.pinned", n).withStyle(ChatFormatting.GOLD));
+            if (n > 0) c.append("  ").append(TOOLKIT.translate("summary.pinned", n).withColor(pinText(com.brandon3055.brandonscore.BCConfig.darkMode) & 0xFFFFFF)); // #242
             return c;
         }
 
@@ -615,7 +611,7 @@ final class ChargePageScreen extends DaScreen {
                         }
                     }
                     if (!on || (!pins.isEmpty() && !pinned)) render.rect(x + 1, y + 1, 16, 16, UiIcons.OFF_DIM);
-                    if (pinned) render.borderRect(x, y, 18, 18, 1, 0, 0xFFFFD77A);
+                    if (pinned) render.borderRect(x, y, 18, 18, 1, 0, pinFrame(com.brandon3055.brandonscore.BCConfig.darkMode)); // #242: darker on light
                     if (mouseX >= x && mouseX < x + 18 && mouseY >= y && mouseY < y + 18) render.rect(x + 1, y + 1, 16, 16, 0x40FFFFFF);
                 }
                 if (!bool(s, "curios")) render.drawString(RiftUi.fit(font, TOOLKIT.translate("grid.no_curios").getString(), 90),

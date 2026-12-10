@@ -1,15 +1,12 @@
 package dev.restjack.draconicascension.catalyst.client;
 
-import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiList;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiText;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTexture;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiProvider;
@@ -27,6 +24,7 @@ import dev.restjack.draconicascension.catalyst.NetworkMapNet;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import dev.restjack.draconicascension.ui.DaScreen;
 import dev.restjack.draconicascension.ui.FlatButton;
+import dev.restjack.draconicascension.ui.FlatWindow;
 import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
@@ -136,10 +134,7 @@ public final class NetworkMapScreen extends DaScreen {
 
         @Override
         public GuiElement<?> createRootElement(ModularGui gui) {
-            GuiManipulable root = new GuiManipulable(gui).addMoveHandle(3).enableCursors(true);
-            GuiTexture bg = new GuiTexture(root.getContentElement(), BCGuiTextures.themedGetter("background_dynamic")).dynamicTexture();
-            Constraints.bind(bg, root.getContentElement());
-            return root;
+            return FlatWindow.root(gui); // #241: the flat window (style guide 1b)
         }
 
         @Override
@@ -785,7 +780,8 @@ public final class NetworkMapScreen extends DaScreen {
                     int size = k.equals(CatalystLogic.CORE) || k.equals(CatalystLogic.CAT) ? 9 : 7;
                     if (i == node || i == hover) r.rect(x - size / 2.0 - 2, y - size / 2.0 - 2, size + 4, size + 4, i == node ? FlatButton.ON : ListColours.text());
                     int edge = nodeColour(n);
-                    r.borderRect(x - size / 2.0, y - size / 2.0, size, size, 1.5, k.equals(CatalystLogic.CAT) ? edge : 0xFF15171A, edge);
+                    // #242: a crystal is hollow in the map's own fill (was a fixed near-black, black squares on the light map)
+                    r.borderRect(x - size / 2.0, y - size / 2.0, size, size, 1.5, k.equals(CatalystLogic.CAT) ? edge : ListColours.bg(), edge);
                     if (n.has("f")) {
                         double f = n.get("f").getAsInt() / 1000.0;
                         r.rect(x - 6, y + size / 2.0 + 1.5, 12, 1.5, 0xFF333333);

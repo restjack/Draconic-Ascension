@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.celestial.client;
 
+import dev.restjack.draconicascension.ui.FlatWindow;
+import dev.restjack.draconicascension.ui.Plural;
 import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.SegmentStrip;
@@ -9,16 +11,12 @@ import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.StatusState;
-import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
 import dev.restjack.draconicascension.ui.DaContainerScreen;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTexture;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
-import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerGuiProvider;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerScreenAccess;
@@ -81,10 +79,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
 
     @Override
     public GuiElement<?> createRootElement(ModularGui gui) {
-        GuiManipulable root = new GuiManipulable(gui).addMoveHandle(3).enableCursors(true);
-        GuiTexture bg = new GuiTexture(root.getContentElement(), BCGuiTextures.themedGetter("background_dynamic")).dynamicTexture();
-        Constraints.bind(bg, root.getContentElement());
-        return root;
+        return FlatWindow.root(gui); // #241: the flat window (style guide 1b)
     }
 
     private void show(Component c) {
@@ -163,7 +158,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
         var daysBox = FlatButton.flatten(NumberBox.create(TOOLKIT, root, () -> daysSpec(t), () -> tile.pickedDays(), Long::toString, typed -> typedDays(typed)));
         place(daysBox.container(), root, 39, ROW2 + 10, 32, 16);
         daysBox.container().setTooltip(() -> {
-            List<Component> tip = new ArrayList<>(List.of(tr("days"), tr("days.info", tile.tuning().maxDays()[t]).withStyle(ChatFormatting.GRAY)));
+            List<Component> tip = new ArrayList<>(List.of(tr("days"), tr(Plural.key("days.info", tile.tuning().maxDays()[t]), tile.tuning().maxDays()[t]).withStyle(ChatFormatting.GRAY)));
             tip.addAll(ScreenKit.hints(NumberInput.typeHints()));
             return tip;
         });
@@ -251,7 +246,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
                 line("info.owner", Component.literal(tile.ownerName.get().isEmpty() ? "-" : tile.ownerName.get())),
                 line("info.rule", tr("rule." + RULE_NAMES[tile.rule()].toLowerCase(java.util.Locale.ROOT))),
                 line("info.weather", Component.literal(NumberFormat.shortNum(tile.tuning().weatherCost()[t]) + " / " + NumberFormat.op(tile.tuning().stormCost()[t]))),
-                line("info.skip", tr("info.skip.value", tile.tuning().opPerSkippedTick()[t], tile.tuning().maxDays()[t]))), () -> Palette.BG.text(), this::show);
+                line("info.skip", tr(Plural.key("info.skip.value", tile.tuning().maxDays()[t]), tile.tuning().opPerSkippedTick()[t], tile.tuning().maxDays()[t]))), () -> Palette.BG.text(), this::show);
     }
 
     /** #213 layout: the weather lock and time speed strips' widths, the status box's height (two rows). */
@@ -286,7 +281,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
     }
 
     private List<Component> daysTip(String name, int dir, int t) {
-        List<Component> tip = new ArrayList<>(List.of(tr(name), tr("days.info", tile.tuning().maxDays()[t]).withStyle(ChatFormatting.GRAY)));
+        List<Component> tip = new ArrayList<>(List.of(tr(name), tr(Plural.key("days.info", tile.tuning().maxDays()[t]), tile.tuning().maxDays()[t]).withStyle(ChatFormatting.GRAY)));
         tip.addAll(ScreenKit.hints(daysSpec(t).hints(dir)));
         return tip;
     }
@@ -378,7 +373,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
     private List<Component> tooltip(int action) {
         List<Component> list = new ArrayList<>();
         list.add(CelestialTile.label(action));
-        if (action == SKIP_DAYS) list.add(tr("skip_days", tile.pickedDays()).withStyle(ChatFormatting.GRAY));
+        if (action == SKIP_DAYS) list.add(tr(Plural.key("skip_days", tile.pickedDays()), tile.pickedDays()).withStyle(ChatFormatting.GRAY));
         if (tile.rsModeIndex() == RS_STRENGTH) list.add(tr("strength.cell", strengthFor(action)).withStyle(ChatFormatting.GRAY));
         list.add(tr("cost", NumberFormat.shortNum(tile.costOf(action))).withStyle(ChatFormatting.GOLD));
         if (!isWeather(action)) list.add(tr("takes", NumberFormat.duration(skipSeconds(tile.tuning(), tile.tier(), tile.skipLength(action)))).withStyle(ChatFormatting.GRAY));

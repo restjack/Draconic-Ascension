@@ -74,7 +74,7 @@ public final class CoreMonitorLogic {
         // #175: the core's chunk is loaded but no core stands at the linked spot; added at the end (ordinals)
         NOT_BUILT("screen.draconicascension.core_monitor.word.not_built", StatusState.STOPPED);
 
-        /** Lang key of the shown word ("CHARGING"). */
+        /** Lang key of the shown word on the wall display ("CHARGING"). */
         public final String key;
         /** Green / amber / red (#101). */
         public final StatusState state;
@@ -82,6 +82,11 @@ public final class CoreMonitorLogic {
         Word(String key, StatusState state) {
             this.key = key;
             this.state = state;
+        }
+
+        /** #254: lang key of the same word in sentence case ("Charging"), for the Monitor's screen; capitals stay on the wall. */
+        public String screenKey() {
+            return key.replace(".word.", ".screen_word.");
         }
 
         /** A word the small screen puts in its header instead of the name (something to look at). */

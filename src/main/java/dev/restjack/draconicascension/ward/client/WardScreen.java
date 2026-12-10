@@ -2,6 +2,7 @@ package dev.restjack.draconicascension.ward.client;
 
 import static dev.restjack.draconicascension.gadget.client.GadgetView.good;
 import dev.restjack.draconicascension.ScreenPlaceholders;
+import dev.restjack.draconicascension.ui.FlatWindow;
 import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.team.TeamRules;
@@ -11,7 +12,6 @@ import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.StatusState;
 import com.brandon3055.brandonscore.BCConfig;
-import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
@@ -19,10 +19,8 @@ import dev.restjack.draconicascension.ui.DaScreen;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiList;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiRectangle;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTexture;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiProvider;
@@ -337,10 +335,7 @@ final class WardScreen extends DaScreen {
 
         @Override
         public GuiElement<?> createRootElement(ModularGui gui) {
-            GuiManipulable root = new GuiManipulable(gui).addMoveHandle(3).enableCursors(true);
-            GuiTexture bg = new GuiTexture(root.getContentElement(), BCGuiTextures.themedGetter("background_dynamic")).dynamicTexture();
-            Constraints.bind(bg, root.getContentElement());
-            return root;
+            return FlatWindow.root(gui); // #241: the flat window (style guide 1b)
         }
 
         @Override
@@ -706,6 +701,11 @@ final class WardScreen extends DaScreen {
             return str("ostate." + WardLogic.clamp(st, 0, 3));
         }
 
+        /** #243: the Wards list's short state word ("Low" for Low power) with the state's icon in front, so it fits its column. */
+        private static String stateWordShort(int st) {
+            return StatusBox.prefixed(str("ostate.short." + WardLogic.clamp(st, 0, 3)), WardLogic.statusState(st, false));
+        }
+
         /** "Draconic Ward Crystal at 120, 64, -30", or "another team's ward" (no position for other teams). */
         private String otherName(JsonObject o) {
             return mine(o) ? str("other.named", tierOf(o), at(o)) : str("other.private");
@@ -849,7 +849,7 @@ final class WardScreen extends DaScreen {
             String tn = tierName();
             boolean ok = false;
             if (!WardLogic.inRange(dx, dz, range())) {
-                say("bad", "msg.out_of_range", tn, range(), range() == 1 ? "" : "s", 2 * range() + 1, 2 * range() + 1);
+                say("bad", dev.restjack.draconicascension.ui.Plural.key("msg.out_of_range", range()), tn, range(), 2 * range() + 1, 2 * range() + 1);
                 return;
             }
             if (claimKind(dx, dz) == 2 && dragAdd && dragTool != 2 && tu.respectClaims()) {
@@ -1410,7 +1410,7 @@ final class WardScreen extends DaScreen {
         private Component spawnSummary() {
             if (listMode() == WardLogic.LIST_ALLOW) {
                 int n = s.getAsJsonArray("mobs").size();
-                return tr("sum.allow", n, n == 1 ? "" : "s");
+                return tr(dev.restjack.draconicascension.ui.Plural.key("sum.allow", n), n);
             }
             String h = str(has(WardLogic.HOSTILE) ? "sum.h_blocked" : "sum.h_allowed"), p = str(has(WardLogic.PASSIVE) ? "sum.p_blocked" : "sum.p_allowed");
             String l = listMode() == WardLogic.LIST_DENY ? str("sum.denied", s.getAsJsonArray("mobs").size()) : str("sum.list_off");
@@ -1803,9 +1803,10 @@ final class WardScreen extends DaScreen {
             GuiElement<?> n = FlatButton.box(page);
             place(n, page, 158, 152, 135, 52);
             n.setTooltip(() -> List.of(tr("net"), tr(ChatFormatting.GRAY, "net.info1"), tr(ChatFormatting.GRAY, "net.info2")));
-            label(n, 3, 3, 129, () -> tr("linked", s.get("links").getAsInt(), s.get("links").getAsInt() == 1 ? "" : "s"), ListColours::text, 0);
+            label(n, 3, 3, 129, () -> tr(dev.restjack.draconicascension.ui.Plural.key("linked", s.get("links").getAsInt()), s.get("links").getAsInt()), ListColours::text, 0);
             label(n, 3, 13, 129, () -> tr("net_in", NumberFormat.shortNum(s.get("in").getAsLong())), () -> s.get("in").getAsLong() > 0 ? ListColours.dim() : ListColours.on(0xFFFF6060), 0);
-            label(n, 3, 25, 129, () -> tr("state." + st()), this::stateColour, 0); // #111: no bold (smears in the smooth font)
+            // #111: no bold (smears in the smooth font); #243: the state's icon in front, in its colour for the list box
+            label(n, 3, 25, 129, () -> Component.literal(StatusBox.prefixed(str("state." + st()), runState())), () -> StatusBox.onList(runState()), 0);
             label(n, 3, 37, 129, () -> tr("integrations"), ListColours::dim, 0);
         }
 
@@ -1813,13 +1814,9 @@ final class WardScreen extends DaScreen {
             return r.rate().equals("flat") ? str("flat") : r.rate();
         }
 
-        private int stateColour() {
-            return switch (st()) {
-                // #111: the theme's colours (the bright ones were lost on the light theme)
-                case WardLogic.RUN -> th("good");
-                case WardLogic.LOW -> th("amber");
-                default -> th("bad");
-            };
+        /** #243: the run state as a status state (Running = working, Low power = waiting, No power / Off = stopped). */
+        private StatusState runState() {
+            return WardLogic.statusState(st(), false);
         }
 
         private int secondsLeft() {
@@ -1864,7 +1861,7 @@ final class WardScreen extends DaScreen {
 
             // columns match WardRow (row x = frame x + 1 = 25)
             String[] cols = {"wcol.pos", "wcol.tier", "wcol.chunks", "wcol.draw", "wcol.state"};
-            double[] cx = {40, 99, 141, 189, 230}, cw = {56, 44, 44, 35, 49};
+            double[] cx = {40, 99, 137, 183, 222}, cw = {56, 44, 44, 35, 57}; // #243: Status wider for its icon
             for (int i = 0; i < cols.length; i++) {
                 int c = i;
                 label(page, cx[i], 36, cw[i], () -> tr(cols[c]), () -> Palette.BG.text(), c == 2 || c == 3 ? 2 : 0);
@@ -1914,7 +1911,7 @@ final class WardScreen extends DaScreen {
                 chunks += e.getAsJsonObject().get("n").getAsInt();
                 draw += e.getAsJsonObject().get("d").getAsLong();
             }
-            return tr("wtotals", a.size(), a.size() == 1 ? "" : "s", chunks, NumberFormat.shortNum(draw));
+            return tr(dev.restjack.draconicascension.ui.Plural.key("wtotals", a.size()), a.size(), chunks, NumberFormat.shortNum(draw));
         }
 
         private void copy() {
@@ -1972,7 +1969,7 @@ final class WardScreen extends DaScreen {
                 l.add(tr(ChatFormatting.LIGHT_PURPLE, "other.named", tierOf(o), at(o)));
                 l.add(tr(ChatFormatting.GRAY, "wrow.owner", o.get("o").getAsString()));
                 l.add(tr(ChatFormatting.GRAY, "wrow.use", o.get("n").getAsInt(), o.get("b").getAsInt(), NumberFormat.shortNum(o.get("d").getAsLong())));
-                l.add(Component.literal(stateWord(o.get("st").getAsInt())).withStyle(WardLogic.pays(o.get("st").getAsInt()) ? ChatFormatting.GREEN : ChatFormatting.RED));
+                l.add(StatusBox.paint(Component.literal(stateWord(o.get("st").getAsInt())), WardLogic.statusState(o.get("st").getAsInt(), false))); // #243
                 if (o.get("self").getAsBoolean()) l.add(tr(ChatFormatting.YELLOW, "wrow.self"));
                 else l.addAll(ScreenKit.hints(LocateButton.hint(lit(o))));
                 return l;
@@ -2001,9 +1998,10 @@ final class WardScreen extends DaScreen {
                 drawFit(r, font, o.get("x").getAsInt() + ", " + o.get("z").getAsInt(), x + 15, y + 2, 56, text, 0);
                 drawFit(r, font, tierOf(o), x + 74, y + 2, 44, text, 0);
                 int n = o.get("n").getAsInt(), b = o.get("b").getAsInt();
-                drawFit(r, font, n + "/" + b, x + 116, y + 2, 44, n >= b ? th("amber") : text, 2);
-                drawFit(r, font, NumberFormat.shortNum(o.get("d").getAsLong()), x + 164, y + 2, 35, text, 2);
-                drawFit(r, font, stateWord(st), x + 205, y + 2, 49, st == WardLogic.RUN ? th("good") : st == WardLogic.LOW ? th("amber") : th("bad"), 0);
+                drawFit(r, font, n + "/" + b, x + 112, y + 2, 44, n >= b ? th("amber") : text, 2);
+                drawFit(r, font, NumberFormat.shortNum(o.get("d").getAsLong()), x + 158, y + 2, 35, text, 2);
+                // #243: the state's icon in front of a short word (never colour alone, #102); the full word is in the tooltip
+                drawFit(r, font, stateWordShort(st), x + 197, y + 2, 57, StatusBox.onList(WardLogic.statusState(st, false)), 0);
             }
         }
 
@@ -2048,7 +2046,9 @@ final class WardScreen extends DaScreen {
             place(n, page, 24, 139, 269, 65);
             n.setTooltip(() -> List.of(tr("life.paid"), tr(ChatFormatting.GRAY, "life.paid.info1"), tr(ChatFormatting.GRAY, "life.paid.info2")));
             label(n, 3, 3, 263, () -> tr("life.last", life().get("aired").getAsInt(), life().get("fed").getAsInt()), ListColours::text, 0);
-            label(n, 3, 13, 263, () -> running() ? tr("life.running") : tr("life.stopped"), () -> running() ? th("good") : th("bad"), 0);
+            // #243: the state's icon in front (never colour alone, #102)
+            label(n, 3, 13, 263, () -> Component.literal(StatusBox.prefixed(str(running() ? "life.running" : "life.stopped"), StatusState.on(running()))),
+                    () -> StatusBox.onList(StatusState.on(running())), 0);
             place(new Wrap(n, () -> List.of(tr("life.paid.info1"), tr("life.paid.info2")), ListColours::dim, 10), n, 3, 24, 263, 39);
         }
 

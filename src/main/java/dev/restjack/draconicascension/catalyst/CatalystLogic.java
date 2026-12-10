@@ -284,6 +284,19 @@ public final class CatalystLogic {
         return severity >= BAD ? StatusState.STOPPED : severity == WARN ? StatusState.WAITING : null;
     }
 
+    /**
+     * #243: the state a machine's row shows with its word (never colour alone, #102): OK and Full = working, Capped =
+     * waiting (it gets less than it could take), No power = stopped. Idle and Unloaded are no state (null, a grey word).
+     */
+    public static StatusState machineState(int s) {
+        return switch (s) {
+            case OK, FULL -> StatusState.WORKING;
+            case CAPPED -> StatusState.WAITING;
+            case UNPOWERED -> StatusState.STOPPED;
+            default -> null;
+        };
+    }
+
     // -------------------------------------------------------------------------------------- graph layout
 
     /**
