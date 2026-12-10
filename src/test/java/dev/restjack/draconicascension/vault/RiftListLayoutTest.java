@@ -175,7 +175,8 @@ class RiftListLayoutTest {
     void clickMessagesFitThePopUp() {
         String name = "W".repeat(12);
         String[] msgs = {tr("msg.search"), tr("msg.sort_open"), tr("msg.sort_closed"), tr("msg.sorted", tr("sort.dist")),
-                tr("msg.sorted_rev", tr("sort.dist")), tr("msg.filter_all", 999), tr("msg.filter_one", lang("vault.draconicascension.scope.personal"), 999),
+                tr("msg.sorted_rev", tr("sort.dist")), tr("msg.filter_all", 999), tr("msg.filter_all_one", 1), tr("msg.filter_scope", 999, lang("vault.draconicascension.scope.personal")),
+                tr("msg.filter_scope_one", 1, lang("vault.draconicascension.scope.personal")),
                 tr("msg.filter_none", lang("vault.draconicascension.scope.personal")), tr("msg.label_cleared"), tr("msg.rename_cancelled"),
                 tr("msg.opening", name), tr("msg.pinned", name), tr("msg.unpinned", name), tr("msg.unpaired", name), tr("msg.menu", name),
                 tr("msg.menu_closed"), tr("msg.label_saved", name), tr("scroll"), tr("unpair.arm", name)};
