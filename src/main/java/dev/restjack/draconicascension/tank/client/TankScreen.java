@@ -1,16 +1,13 @@
 package dev.restjack.draconicascension.tank.client;
 
 import com.brandon3055.brandonscore.BCConfig;
-import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiFluidTank;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiSlots;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiText;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTexture;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
@@ -45,6 +42,7 @@ import dev.restjack.draconicascension.ui.FlatSlots;
 import dev.restjack.draconicascension.ui.SlotRole;
 import dev.restjack.draconicascension.ui.SoftStatus;
 import dev.restjack.draconicascension.ui.SideControl;
+import dev.restjack.draconicascension.ui.FlatWindow;
 import dev.restjack.draconicascension.ui.SidePanel;
 import dev.restjack.draconicascension.ui.SidesNet;
 import dev.restjack.draconicascension.ui.SidesPicker;
@@ -107,10 +105,8 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
 
     @Override
     public GuiElement<?> createRootElement(ModularGui gui) {
-        GuiManipulable root = new GuiManipulable(gui).addMoveHandle(3).enableCursors(true);
-        GuiTexture bg = new GuiTexture(root.getContentElement(), BCGuiTextures.themedGetter("background_dynamic")).dynamicTexture();
-        Constraints.bind(bg, root.getContentElement());
-        return root;
+        // #270 (#241): the flat window, not Brandon's Core's bevelled frame; the side column already has the flat tab
+        return FlatWindow.root(gui);
     }
 
     // ------------------------------------------------------------------ view and actions
@@ -303,10 +299,11 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
         GuiElement<?> sb = settings.attach(TOOLKIT, root, 170, SidePanel.TITLE + 13 + SidePanel.ROW * 3 + 4 + 13 + SidePanel.ROW * 2, this::show);
         SidePanel.flatHeading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
         SidePanel.flatThemeRow(sb, 0, 13, this::show);
-        button(sb, 0, 13 + SidePanel.ROW + 2, 140, () -> tr(flag("slosh") ? "slosh.on" : "slosh.off"),
-                () -> List.of(tr("slosh"), tr("slosh.info").withStyle(ChatFormatting.GRAY)), () -> setting("slosh", 1), null);
-        button(sb, 0, 13 + SidePanel.ROW * 2 + 2, 140, () -> tr(flag("beam") ? "beam.on" : "beam.off"),
-                () -> List.of(tr("beam"), tr("beam.info").withStyle(ChatFormatting.GRAY)), () -> setting("beam", 1), null);
+        // #270 (#248): Sounds and Beams are flat switches with their name, as on every flat Settings window
+        SidePanel.flatToggleRow(sb, 0, 13 + SidePanel.ROW, () -> flag("slosh"), () -> setting("slosh", 1), tr("slosh"),
+                () -> List.of(tr(flag("slosh") ? "slosh.on" : "slosh.off"), tr("slosh.info").withStyle(ChatFormatting.GRAY)));
+        SidePanel.flatToggleRow(sb, 0, 13 + SidePanel.ROW * 2, () -> flag("beam"), () -> setting("beam", 1), tr("beam"),
+                () -> List.of(tr(flag("beam") ? "beam.on" : "beam.off"), tr("beam.info").withStyle(ChatFormatting.GRAY)));
         // #259: what the tank shows and the unit, as labelled rows (they sat unlabelled in the tab row)
         int ty = 13 + SidePanel.ROW * 3 + 4;
         SidePanel.flatHeading(sb, 0, ty, 160, tr("settings.fluids"));
