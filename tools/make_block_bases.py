@@ -14,7 +14,7 @@ Writes textures/block/<family>_bottom_<tier>.png and points each model's "bottom
 
 HD resource pack (#78): --scale 2 draws the crystal bases at 32x into src/hdpack (textures only, models untouched), on
 the HD slab steel from make_slab_assets.py, with real bevels, round bolts and a cut gem. No Pillow needed. The Vault
-sheets' bases are part of the Vault sheets (hand-drawn), not drawn here at HD.
+sheets' bases are redrawn at HD with the rest of each Vault sheet by make_hd_handdrawn.py.
 """
 import json
 import os

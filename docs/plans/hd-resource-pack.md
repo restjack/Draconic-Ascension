@@ -1,7 +1,7 @@
 # DA HD resource pack (#78)
 
 Status: first slice built (222fa19); second slice (the decorative blocks, and a 64x pack beside the 32x one) built
-in the next job (see "Done" and "Left"). The owner said go on 2026-12-10 and asked the builder to
+in the next job; slice 3 (every DA block texture in both packs) built in the finish job (see "Done" and "Left"). The owner said go on 2026-12-10 and asked the builder to
 pick the suggested answers. Follow-up to #70 (own art for every block) and #66 (bases with resource packs).
 
 ## Goal
@@ -86,6 +86,38 @@ Picked for the owner in slice 2 (easy to change, all in `tools/deco_hd.py`):
 - **Which pack to recommend**: 32x for most players (closest to 16x DE and vanilla, small); 64x for players who use a
   64x pack for the rest of their game.
 
+## Slice 3: finish (every DA block texture in both packs)
+
+The owner said "Finish 78" on 2026-12-10 and to pick the suggested answers. Scope of this job:
+
+1. **Core Monitor** (`core_monitor/*`, 2): `make_slab_assets.py --scale N` writes them (the #216 code already draws
+   them at any scale).
+2. **Hand-drawn textures** get script drawers in a new `tools/make_hd_handdrawn.py` (HD only; the 16x files stay as
+   they are): each one reads its own 16x file pixel by pixel for its colours and shapes and redraws it at 32x and 64x
+   with the same layout, colours and parts:
+   - Advanced Dislocator Pedestal (`pedestal/*`, 17): column and gauge (lit tier strips, slots, gauge window), foot,
+     plate side, top (corner pads, the glowing ring round the dark core, the purple flecks). The model UVs read single
+     rows (the trim strip on row 4, the plate side rows 0.5 to 2), so every band stays on its 16x row.
+   - Pedestal halo (32 x 32): the same glow formula as `make_crystal_shapes.py`, worked out per real pixel.
+   - Vault sheets (`rift_vault/*`, 12): the 64 x 64 chest-style sheets keep their exact UV layout (every face at the
+     same place times the scale). Each face is redrawn from the 16x sheet, colour region by colour region, with
+     brushed grain on the steel and a lit / shaded edge on each region; the double sheets are cut from the HD single
+     by the same rule as at 16x (`make_vault_gui.double_block`), the particle texture likewise.
+   Side-by-side previews (16x scaled up / 32x / 64x) go in `docs/mockups/hd-handdrawn/`.
+3. **HdPackTest**: every 16x block texture (`textures/block/**`) must have a 32x and a 64x version. Exception list:
+   empty (nothing was found that cannot be drawn).
+4. **en_us.json**: the two lines with a `\u00b7` escape now use a literal `·` like the rest of the file, so a full
+   16x run of `make_deco_blocks.py` completes (its 16x output stays pixel- and byte-identical).
+5. **compact_core_inner at 64x**: the thin swirl lines get their 32x weight (`hdkit.fine()`).
+
+Picked for the owner in slice 3:
+
+- **Vault sheets**: redrawn per colour region of the 16x sheet (same pixel-art shapes, real grain and bevels), not
+  new round shapes, so the emblem and brackets of each tier stay exactly as approved. Other option: new round
+  emblems per tier (a new look the owner would need to approve).
+- **Hard alpha** on all the new HD textures (as at 16x), so render layers stay the same.
+- **Pedestal ring**: a smooth round ring where the 16x one is an 8 x 8 pixel octagon, same size and colours.
+
 ## Picked for the owner
 
 - **Size**: 32x. Twice the detail, still pixel art, so DA blocks don't look out of place beside 16x DE and vanilla
@@ -126,14 +158,22 @@ Picked for the owner in slice 2 (easy to change, all in `tools/deco_hd.py`):
 - [x] `HdPackTest` for both packs; the animation test now needs animated textures, same frame count and `.mcmeta`;
       new tests: every deco texture is in both packs, both packs have the same files, deco HD keeps hard alpha
 
+- [x] Slice 3: every 16x block texture is in both packs. Core Monitor from `make_slab_assets.py --scale`; Pedestal
+      (17), Pedestal halo and Vault sheets (12) from the new `tools/make_hd_handdrawn.py`, which redraws each from its
+      own 16x file (same layout, colours and parts; Vault UVs exact; double sheets cut by the 16x rule, checked to give
+      the shipped 16x doubles at scale 1). Previews: `docs/mockups/hd-handdrawn/` (16x / 32x / 64x side by side)
+- [x] `HdPackTest`: every block texture in both packs (exception list `NOT_IN_PACK`, empty); hard alpha now checked
+      on every block texture, not only deco (the Mob Grinder eyes overlay had soft edges at HD: fixed in
+      `make_machine_art.py`)
+- [x] `en_us.json`: the two `\u00b7` lines use a literal `·`; a full 16x run of `make_deco_blocks.py` completes, its
+      16x output pixel-identical and its JSON byte-identical (checked)
+- [x] `compact_core_inner` at 64x: the swirl lines are drawn a little wider in noise terms so they keep their 32x
+      weight (32x and 16x unchanged)
+
 ## Left (for the issue)
 
-- [ ] Hand-drawn pieces with no script (PC hub art job), at 32x and 64x: Advanced Dislocator Pedestal (`pedestal/*`,
-      17), Core Monitor (`core_monitor/*`, 2), Pedestal halo, Vault sheets (`rift_vault/*`, 12, with their bases);
-      Drake gear icons are items, outside this block pack. (The #216 job is redrawing core_monitor at 16x; its HD
-      version can follow from that script.)
-- [ ] In-game look of the deco blocks with each pack on (glow layers line up, joined lamps / stone / rune frames
-      seamless, animations run)
+- [ ] In-game look of both packs: deco glow layers and joined blocks, the Pedestal (strips, gauge window, top ring),
+      the Vault single and double (lid, latch, base, gems), the Core Monitor
 - [ ] In-game check of every block with the pack on, next to DE with and without a DE HD pack
 - [ ] Small mismatches next to popular packs (#66): none found in the owner's check; fix in the pack if any show up
 - [ ] Release the zips beside the jar (owner's call)

@@ -23,9 +23,9 @@ import org.junit.jupiter.api.Test;
  * Gradle's hdPack / hdPack64 tasks. For each pack: the pack.mcmeta format, that every HD file replaces a real 16x file
  * at the same path, that every HD texture is exactly the pack's scale times its 16x source in both directions (so strips
  * and sheets keep their layout), that animated textures keep their frame count and carry the 16x .mcmeta (a frame
- * width / height scaled), that every decorative block texture is in the pack, and that the decorative textures keep
- * hard alpha where the 16x ones have it (the game picks the render layer from it). The textures come from
- * tools/make_hd_pack.py.
+ * width / height scaled), that every 16x block texture (textures/block/**, the decorative ones too) is in both packs
+ * (exceptions only through {@link #NOT_IN_PACK}, empty since the finish slice), and that block textures keep hard alpha
+ * where the 16x ones have it (the game picks the render layer from it). The textures come from tools/make_hd_pack.py.
  */
 class HdPackTest {
     /** A pack source folder and its scale over the mod's 16x (tools/hdkit.py PACK_SCALES / pack_dir). */
@@ -42,6 +42,12 @@ class HdPackTest {
     private static final List<Pack> PACKS = List.of(new Pack(Path.of("src/hdpack"), 2), new Pack(Path.of("src/hdpack64"), 4));
     private static final Path MOD_ASSETS = Path.of("src/main/resources/assets");
     private static final String DECO = "draconicascension/textures/block/deco/";
+    private static final String BLOCK = "draconicascension/textures/block/";
+    /**
+     * 16x block textures allowed to stay out of the HD packs, as paths under textures/block/, each with the reason it
+     * cannot be drawn at HD. Empty: every DA block texture has a script drawer (tools/make_hd_pack.py lists them).
+     */
+    private static final List<String> NOT_IN_PACK = List.of();
     /**
      * Resource pack format of Minecraft 26.1.2: "pack_version": {"resource_major": 84, "resource_minor": 0} in the
      * 26.1.2 client jar's version.json. Change it together with minecraft_version.
@@ -166,6 +172,28 @@ class HdPackTest {
     }
 
     @Test
+    void everyBlockTextureIsInBothPacks() throws IOException {
+        List<String> bad = new ArrayList<>();
+        List<Path> block;
+        try (Stream<Path> s = Files.walk(MOD_ASSETS.resolve(BLOCK))) {
+            block = s.filter(f -> f.toString().endsWith(".png")).sorted().toList();
+        }
+        assertTrue(block.size() > 300, "expected all of DA's block textures, found " + block.size());
+        for (String skip : NOT_IN_PACK) {
+            assertTrue(Files.exists(MOD_ASSETS.resolve(BLOCK + skip)), "NOT_IN_PACK lists a texture that is gone: " + skip);
+        }
+        for (Pack p : PACKS) {
+            for (Path src : block) {
+                String rel = MOD_ASSETS.relativize(src).toString().replace('\\', '/');
+                if (!NOT_IN_PACK.contains(rel.substring(BLOCK.length())) && !Files.exists(p.assets().resolve(rel))) {
+                    bad.add(p.name() + ": no HD " + rel + " (draw it in a tools/ script run by make_hd_pack.py)");
+                }
+            }
+        }
+        assertTrue(bad.isEmpty(), String.join("\n", bad));
+    }
+
+    @Test
     void everyDecorativeTextureIsInThePack() throws IOException {
         List<String> bad = new ArrayList<>();
         List<Path> deco;
@@ -185,12 +213,12 @@ class HdPackTest {
     }
 
     @Test
-    void decorativeTexturesKeepHardAlpha() throws IOException {
+    void blockTexturesKeepHardAlpha() throws IOException {
         List<String> bad = new ArrayList<>();
         for (Pack p : PACKS) {
             for (Path hd : hdFiles(p)) {
                 String rel = rel(p, hd);
-                if (!rel.startsWith(DECO) || !rel.endsWith(".png")) continue;
+                if (!rel.startsWith(BLOCK) || !rel.endsWith(".png")) continue;
                 if (hardAlpha(ImageIO.read(MOD_ASSETS.resolve(rel).toFile())) && !hardAlpha(ImageIO.read(hd.toFile()))) {
                     bad.add(p.name() + " " + rel + ": has see-through edges, the 16x one is opaque / cut out only");
                 }

@@ -828,6 +828,8 @@ def grinder_a_hd(t, on, s):
     top.disc(8, 8, 1.3, H.shade(ACCENT[t], 0.6))
     top.disc(8, 8, 1.0, ACCENT[t])
     top.disc(7.7, 7.7, 0.35, H.mix(ACCENT[t], (255, 255, 255), 0.5))
+    # eyes.png is a cut-out overlay on the block model at 16x: keep its alpha 0 / 255 so the render layer stays the same
+    eyes.px = [p[:3] + ((255 if p[3] >= 128 else 0),) for p in eyes.px]
     return dict(side=side, front=front, top=top, eyes=eyes)
 
 

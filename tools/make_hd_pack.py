@@ -34,6 +34,7 @@ SCRIPTS = [
     ("make_chaos_art_mockups.py", ["ship"]),
     ("make_machine_art.py", []),
     ("make_hd_extras.py", []),  # HD only: simple hand-made 16x textures
+    ("make_hd_handdrawn.py", []),  # HD only: Pedestal, Pedestal halo, Vault sheets (hand-drawn at 16x)
     ("make_deco_blocks.py", []),  # decorative blocks (deco_hd.py), then make_deco_connect cuts the joined pieces
 ]
 MOD_TEX = os.path.join(H.MOD_ASSETS, "textures")

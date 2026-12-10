@@ -222,7 +222,8 @@ def core_inner(s=1):
             m = 0.65 * a + 0.35 * b
             if s > 1:  # a third, finer octave: detail the 16x texture has no room for
                 m = 0.9 * m + 0.1 * value_noise(x, y, 2 * s // 2 or 1, w // (2 * s // 2 or 1), 23)
-            vein = 1 - smooth(abs(m - 0.5) / 0.06)
+            # vein half-width in noise units; at 64x a little wider so the lines keep their 32x weight on screen (#78)
+            vein = 1 - smooth(abs(m - 0.5) / (0.06 if H.fine(s) == 1 else 0.06 + 0.012 * H.fine(s)))
             g = 150 + 80 * m + 60 * vein
             px[y][x] = (g, g, g, 255)
     return px

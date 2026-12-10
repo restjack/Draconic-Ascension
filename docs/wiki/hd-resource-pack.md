@@ -41,12 +41,12 @@ Rift and Solar Crystals, Crystal Catalyst, Compact Energy Core, Rift Magnet, Rif
 tops, the Crystal Weave, the Rift Magnet, the Rift Tank, the Vault Terminal, the Rift Meter and creative bases, the
 Rift portal rim and beams, the Fusion Conductor, the Compact Core sphere, the Chaos Crux, Chaos Crystal and summoning
 base, the Compact Generator, Mob Grinder (and its sword) and Celestial Manipulator, the gadget frame and tier plates,
-and the Draconic Sensor's eye, and every decorative block (the stone set, rune stones, energy trims, crystal lights in
+and the Draconic Sensor's eye, the Advanced Dislocator Pedestal and its halo, the Core Monitor, the Rift Vaults (single
+and double), and every decorative block (the stone set, rune stones, energy trims, crystal lights in
 all shapes and the rainbow one, Rift lamps, lanterns, fences, walls, gates and trophy pedestals), with their joined
 looks and animations.
 
-Not yet (16x in both packs): the Advanced Dislocator Pedestal, the Core Monitor, the Pedestal halo and the Vaults.
-Screens and items stay 16x.
+That is every DA block texture. Screens and items stay 16x.
 
 ## For builders: making the pack
 
@@ -55,7 +55,10 @@ Screens and items stay 16x.
   `--scale 2` or `--scale 4` builds one pack; `--check` only checks.
 - Each texture script takes `--scale N` (2 = 32x, 4 = 64x) and writes into that pack's source instead of the mod
   assets. The decorative blocks: `make_deco_blocks.py --scale N` (drawing in `tools/deco_hd.py`), which runs
-  `make_deco_connect.py --scale N` to cut the joined pieces from the HD textures.
+  `make_deco_connect.py --scale N` to cut the joined pieces from the HD textures. The textures that were drawn by
+  hand at 16x (Pedestal, Pedestal halo, Vaults) are redrawn at HD by `make_hd_handdrawn.py` from their own 16x files;
+  `--preview` writes side-by-side sheets to `docs/mockups/hd-handdrawn/`.
 - `gradlew hdPack hdPack64` (also part of `assemble` / `build`) zip the packs to `build/libs/` next to the jar.
 - `HdPackTest` checks both packs: `pack.mcmeta`, that each HD texture replaces a real 16x texture at the same path, the
-  exact 2x / 4x size, the animation frames and files, and that every decorative texture is in.
+  exact 2x / 4x size, the animation frames and files, that every block texture is in both packs and that cut-out
+  textures keep hard alpha.
