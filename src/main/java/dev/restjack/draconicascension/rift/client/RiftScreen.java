@@ -49,6 +49,7 @@ import dev.restjack.draconicascension.ui.StatRows;
 import dev.restjack.draconicascension.ui.SidesPopup;
 import dev.restjack.draconicascension.rift.RiftLogic;
 import dev.restjack.draconicascension.rift.RiftNode;
+import dev.restjack.draconicascension.vault.RiftListLogic;
 import dev.restjack.draconicascension.ui.UiSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -880,10 +881,9 @@ final class RiftScreen extends DaScreen {
             return k < l.size() ? l.get(k).getAsJsonObject() : null;
         }
 
+        /** "Overworld 12 64 -30": the full place, the dimension named as in the Rift list (#269), not its raw path. */
         private static String where(JsonObject m) {
-            String d = m.get("d").getAsString();
-            d = d.substring(d.indexOf(':') + 1);
-            return d + " " + m.get("x").getAsInt() + " " + m.get("y").getAsInt() + " " + m.get("z").getAsInt();
+            return RiftListLogic.dimName(m.get("d").getAsString()) + " " + m.get("x").getAsInt() + " " + m.get("y").getAsInt() + " " + m.get("z").getAsInt();
         }
 
         /** "OW 17 4": the dimension shortened, x and z only; the full place is in the row's tooltip. */
