@@ -34,11 +34,12 @@ class InfoScrollTest {
     // ------------------------------------------------------------------ the layout logic
 
     @Test
-    void aWindowThatFitsTheBlockWindowKeepsItsHeightAndPlace() {
-        // before #232: min(asked, block window), centred on the block window
-        for (int asked : new int[]{60, 120, 166, 200}) {
+    void aWindowThatFitsTheBlockWindowIsCentredUnderItsTitle() {
+        // #275: centred in the block window under its title band (it was centred on the whole block window)
+        int band = InfoScroll.BAND;
+        for (int asked : new int[]{60, 120, 166, 200 - band}) {
             assertEquals(asked, InfoScroll.window(asked, SCREEN));
-            assertEquals((int) (20 + Math.round((200.0 - asked) / 2)), InfoScroll.top(20, 200, asked, SCREEN));
+            assertEquals((int) (20 + band + Math.round((200.0 - band - asked) / 2)), InfoScroll.top(20, 200, asked, SCREEN));
         }
     }
 
@@ -48,8 +49,33 @@ class InfoScrollTest {
         assertEquals(220, InfoScroll.window(220, SCREEN), "taller than the block window, but fits the screen: no scroll");
         int h = InfoScroll.window(400, SCREEN);
         assertEquals(InfoScroll.EDGE, InfoScroll.top(20, 200, h, SCREEN), "moved up so the bottom stays on the screen");
-        assertEquals(20, InfoScroll.top(40, 180, 220, 300), "centred on the block window when the screen has room");
+        assertEquals(40 + InfoScroll.BAND, InfoScroll.top(40, 180, 220, 300), "under the title band when the screen has room");
         assertEquals(300 - InfoScroll.EDGE - 220, InfoScroll.top(100, 180, 220, 300), "a low block window: kept on the screen");
+    }
+
+    /**
+     * #275: an Info box never covers the block window's title band (Weave Relay and Compact Core Info did), whenever the
+     * screen has room for it below the band. Swept over block windows, Info heights and screens.
+     */
+    @Test
+    void theInfoBoxNeverCoversTheTitleBand() {
+        List<String> bad = new ArrayList<>();
+        for (int screen : new int[]{240, 270, 360, 480})
+            for (int rootH = 120; rootH <= screen; rootH += 7)
+                for (int rootTop = 0; rootTop + rootH <= screen; rootTop += 11)
+                    for (int asked = 30; asked <= 600; asked += 9) {
+                        int h = InfoScroll.window(asked, screen), top = InfoScroll.top(rootTop, rootH, h, screen);
+                        if (top < 0 || top + h > screen) bad.add("off the screen: " + screen + "/" + rootTop + "/" + rootH + "/" + h);
+                        else if (rootTop + InfoScroll.BAND + h <= screen - InfoScroll.EDGE && top < rootTop + InfoScroll.BAND)
+                            bad.add("covers the title: screen " + screen + " block " + rootTop + "+" + rootH + " box " + top + "+" + h);
+                    }
+        assertEquals(List.of(), bad.subList(0, Math.min(5, bad.size())));
+    }
+
+    /** #275: the band covers Brandon's Core's heading (4 px down, 8 px high): the Info box's top edge is under it. */
+    @Test
+    void theBandCoversTheHeading() {
+        assertTrue(InfoScroll.BAND >= 4 + 8, "the band must be under the heading's text");
     }
 
     @Test
@@ -116,7 +142,7 @@ class InfoScrollTest {
                     "info.flow", "info.comparator", "sum.red", "sum.hint", "key.info",
                     "ui.draconicascension.key.right_click+tooltip.draconicascension.crystal_catalyst.use",
                     "ui.draconicascension.key.sneak_right_click+tooltip.draconicascension.crystal_catalyst.use.sneak")),
-            // Gadget views: 232 px of text, at least 124 (GadgetView.INFO_H); Weave 280 x 206 (W - 20, H - TITLE - 16)
+            // Gadget views: 232 px of text, at least 124 (GadgetView.INFO_H); Weave 280 px, no least height (#275)
             new Info("pedestal", 232, 124, S + "dislocator_pedestal.", List.of("tooltip.draconicascension.dislocator_pedestal.what",
                     "info.start", "info.power", "info.add", "info.open", "info.keys", "computer", "computer.info")),
             new Info("pedestal_wheel", 232, 124, S + "dislocator_pedestal.", List.of("wheel.info")),
@@ -129,10 +155,10 @@ class InfoScrollTest {
                     "info.break", "tooltip.draconicascension.compact_core.upgrade"), 2),
             new Info("rift_magnet", 232, 124, S + "rift_magnet.", List.of("tooltip.draconicascension.rift_magnet.what", "info.power",
                     "info.throw", "info.break", "info.claims|info.claims_off", "tooltip.draconicascension.rift_magnet.upgrade")),
-            new Info("weave_io", 280, 206, S + "weave.", List.of("info.h.sides+info.io|info.h.sides+info.tap", "info.h.redstone+info.redstone",
+            new Info("weave_io", 280, 0, S + "weave.", List.of("info.h.sides+info.io|info.h.sides+info.tap", "info.h.redstone+info.redstone",
                     "info.h.items+info.items", "info.h.fluids+info.fluids", "info.h.energy+info.energy", "info.h.speed+info.speed",
                     "info.h.numbers+info.numbers+info.numbers.io", "info.h.threads+info.threads", "info.owner")),
-            new Info("weave_relay", 280, 206, S + "weave.", List.of("info.relay", "info.numbers", "info.owner")));
+            new Info("weave_relay", 280, 0, S + "weave.", List.of("info.relay", "info.numbers", "info.owner")));
 
     @Test
     void everyInfoTextFitsOrScrollsInThePixelFont() {
