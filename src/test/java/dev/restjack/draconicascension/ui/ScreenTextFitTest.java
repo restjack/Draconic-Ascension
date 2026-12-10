@@ -117,6 +117,12 @@ class ScreenTextFitTest {
             new Spot("screen.draconicascension.core_monitor.lim.in", 84, "Monitor rate limit name"),
             new Spot("screen.draconicascension.core_monitor.lim.out", 84, "Monitor rate limit name"),
             new Spot("screen.draconicascension.core_monitor.preview", 134, "Monitor tier preview heading"),
+            // #278: the Monitor Stats page's four card labels (card (282 - 28) / 4 = 63.5 px, 3 px a side); they trim, but
+            // "Average 1 h" was cut to "Average..." in the pixel font, so they must fit whole
+            new Spot("screen.draconicascension.core_monitor.stats.avg", 57, "Monitor Stats card label"),
+            new Spot("screen.draconicascension.core_monitor.stats.peak_in", 57, "Monitor Stats card label"),
+            new Spot("screen.draconicascension.core_monitor.stats.peak_out", 57, "Monitor Stats card label"),
+            new Spot("screen.draconicascension.core_monitor.stats.low", 57, "Monitor Stats card label"),
             // Crystal Network Monitor (#211): the number columns' heads
             new Spot("screen.draconicascension.crystal_catalyst.head.charge", 44, "Network Monitor Charge head"),
             new Spot("screen.draconicascension.crystal_catalyst.head.in", 46, "Network Monitor In head"),

@@ -16,7 +16,8 @@ import java.util.function.Supplier;
 /**
  * #210 (#196): the soft status box (style guide 1b, {@link StatusBox#soft}) for screens that are not a {@code GadgetView}
  * (Rift Crystal, Rift Charger, charging page, Rift Tank). Line 1 is the state (its colour tints the box), line 2 the
- * counts; a line 1 too long for one row wraps onto row 2 and line 2 then shows in the tooltip only. Text 6 px in, full
+ * counts; a line 1 too long for one row wraps onto row 2 and line 2 then shows in the tooltip only. Text
+ * {@link StatusBox#SOFT_TEXT_X} in, full
  * size. The caller places it (24 px high for two lines, 14 for one) and sets its tooltip.
  * <p>
  * #213: a box taller than two lines (34 px: three, 44: four) lets line 1 wrap onto more rows, with line 2 on the row after
@@ -47,8 +48,8 @@ public final class SoftStatus extends GuiElement<SoftStatus> implements Backgrou
     public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
         Component t = top.get();
         StatusBox.soft(r, xMin(), yMin(), xSize(), ySize(), tint(t));
-        int colour = Palette.SubItem.text(), w = (int) xSize() - 9;
-        double x = xMin() + 6;
+        int colour = Palette.SubItem.text(), w = StatusBox.softTextW(xSize());
+        double x = xMin() + StatusBox.SOFT_TEXT_X;
         int rows = (int) ((ySize() - 4) / 10);
         if (rows > 2) {
             drawRows(r, t, rows, colour, w, x);
