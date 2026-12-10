@@ -1,7 +1,6 @@
 package dev.restjack.draconicascension.catalyst.client;
 
 import dev.restjack.draconicascension.ui.Feedback;
-import codechicken.lib.math.MathHelper;
 import com.brandon3055.brandonscore.api.TimeKeeper;
 import com.brandon3055.brandonscore.client.render.ExtractedModel;
 import com.google.gson.JsonArray;
@@ -76,7 +75,7 @@ public class CatalystRenderer implements BlockEntityRenderer<CatalystTile, Catal
         float time = TimeKeeper.getClientTick() + partialTicks;
         var player = Minecraft.getInstance().player;
         double d = player == null ? 0 : player.distanceToSqr(pos.getCenter());
-        float far = (float) MathHelper.clip((d - 5) / 4096, 0, 1);
+        float far = dev.restjack.draconicascension.client.CrystalCache.far(d);
         if (RenderLod.within(d, RenderLod.CATALYST_MODEL)) {
             state.crystal = model.crystal(far);
             state.crystalMat = CatalystModel.crystalPose(time);
