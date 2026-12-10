@@ -117,7 +117,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
         side.button(() -> FieldCrystalClient.TEX.get(rsMode().sprite()), () -> RedstoneButton.tooltip(rsMode()), () -> cycleRs(1), () -> cycleRs(-1));
         BlockPos self = tile.getBlockPos();
         side.toggle(() -> FieldCrystalClient.TEX.get(LocateButton.ICON), () -> LocateButton.isOn(self),
-                () -> LocateButton.tooltip(LocateButton.isOn(self), TOOLKIT.translate("locate.links", tile.getLinks().size()).withStyle(ChatFormatting.LIGHT_PURPLE)),
+                () -> LocateButton.tooltip(LocateButton.isOn(self), TOOLKIT.translate(dev.restjack.draconicascension.ui.Plural.key("locate.links", tile.getLinks().size()), tile.getLinks().size()).withStyle(ChatFormatting.LIGHT_PURPLE)),
                 this::locate);
         side.settings(settings::isOpen, settings::toggle);
         side.info(info::isOpen, info::toggle);

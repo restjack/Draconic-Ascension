@@ -119,7 +119,7 @@ public class TabletItem extends Item implements IFusionDataTransfer, IDEEquipmen
                 TabletLogic.portalsAtOnce(t, tier)).withStyle(ChatFormatting.LIGHT_PURPLE));
         UUID id = id(stack);
         int n = id == null ? -1 : clientPointCount.applyAsInt(id);
-        if (n >= 0) tip.accept(Component.translatable(k + "points", n).withStyle(ChatFormatting.GRAY));
+        if (n >= 0) tip.accept(Component.translatable(dev.restjack.draconicascension.ui.Plural.key(k + "points", n), n).withStyle(ChatFormatting.GRAY));
         tip.accept(Component.translatable(TabletLogic.crossDim(t, tier) ? k + "dim_yes" : k + "dim_no").withStyle(ChatFormatting.GRAY));
         if (TabletLogic.recall(t, tier) || TabletLogic.party(t, tier))
             tip.accept(Component.translatable(TabletLogic.party(t, tier) ? k + "extras_party" : k + "extras_recall").withStyle(ChatFormatting.GRAY));

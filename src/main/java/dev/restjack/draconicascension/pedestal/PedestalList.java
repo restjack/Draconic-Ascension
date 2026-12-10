@@ -82,12 +82,15 @@ public final class PedestalList {
         return lastUsed <= 0 ? -1 : Math.max(0, now - lastUsed);
     }
 
-    /** One letter for a dimension: O (overworld), N (Nether), E (End), else the first letter of its name. */
+    /**
+     * A short tag for a dimension: OW (overworld; a lone "O" reads as zero in the pixel font, #254, same as the Rift
+     * network page), N (Nether), E (End), else the first letter of its name.
+     */
     public static String dimLetter(String dim) {
         if (dim == null || dim.isEmpty()) return "?";
         String path = dim.substring(dim.indexOf(':') + 1);
         return switch (path) {
-            case "overworld" -> "O";
+            case "overworld" -> "OW";
             case "the_nether" -> "N";
             case "the_end" -> "E";
             default -> path.isEmpty() ? "?" : path.substring(0, 1).toUpperCase(Locale.ROOT);
