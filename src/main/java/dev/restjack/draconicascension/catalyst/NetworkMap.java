@@ -19,7 +19,7 @@ import java.util.Set;
  * <p>
  * Summary shape: {@code mons} = one row per Monitor, your dimension first, then nearest: {@code dim}, {@code p} [x,y,z],
  * {@code ss} status id ({@link StatusState}, or "none" before the first walk), {@code ts tc tin tout} totals,
- * {@code nn nm nw nb lk} counts, {@code ch} chunks its crystals stand in, {@code age} ticks since its walk, {@code lim}
+ * {@code nn nm nw nb lk} counts ({@code nw} adds the counted link warnings, #279), {@code ch} chunks its crystals stand in, {@code age} ticks since its walk, {@code lim}
  * for a cut-down snapshot. The selected row also has {@code n} (nodes: {@code k} kind, {@code p}, {@code f} fill
  * 0..1000), {@code l} (links [a, b, OP/t]) and {@code al} (alerts: {@code s} severity, {@code i} node, {@code k} key,
  * {@code a} arguments as text). {@code more} = Monitors past the cap; {@code dims} = dimensions with a count each.
@@ -143,8 +143,36 @@ public final class NetworkMap {
             return r;
         }
         r.addProperty("ch", chunks(s).size());
+        // #279: the map's one count also holds the link warnings its Warnings tab lists, so the row, the status line and
+        // the tab badge agree; a network whose only warning is a link reads waiting, not working
+        long lw = countedLinkWarnings(s);
+        if (lw > 0) {
+            r.addProperty("nw", r.get("nw").getAsLong() + lw);
+            if (StatusState.WORKING.id.equals(r.get(StatusState.JSON).getAsString())) r.addProperty(StatusState.JSON, StatusState.WAITING.id);
+        }
         if (detail) detail(r, s);
         return r;
+    }
+
+    /**
+     * #279: does this link warning kind count as a warning? A link into an unloaded chunk does not: the Monitor's own
+     * grey "chunk not loaded" note says it, and notes are not counted (the Warnings tab leaves the link row out).
+     */
+    public static boolean countedLink(String kind) {
+        return !LINK_UNLOADED.equals(kind);
+    }
+
+    /** #279: link warnings that count, over the whole snapshot (every row, not just the picked one). */
+    static long countedLinkWarnings(JsonObject s) {
+        JsonArray nodes = CatalystLogic.nodes(s), links = new JsonArray();
+        for (JsonElement e : CatalystLogic.links(s)) {
+            JsonArray l = e.getAsJsonArray();
+            int a = l.get(0).getAsInt(), b = l.get(1).getAsInt();
+            if (a >= 0 && a < nodes.size() && b >= 0 && b < nodes.size()) links.add(l);
+        }
+        long n = 0;
+        for (JsonElement w : linkWarnings(nodes, links)) if (countedLink(w.getAsJsonObject().get("k").getAsString())) n++;
+        return n;
     }
 
     /** Chunks (packed x, z) the network's crystals stand in, the Monitor included; unloaded neighbours count too. */

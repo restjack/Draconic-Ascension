@@ -40,6 +40,18 @@ public final class StatusBox {
     }
     /** Box height with one or two lines of text. */
     public static final int ONE_LINE = 14, TWO_LINES = 24;
+    /** {@link #soft}: the state bar on the left, its x and width inside the box. */
+    public static final int BAR_X = 2, BAR_W = 2;
+    /**
+     * #280: where the text starts in a {@link #soft} box: 3 px clear of the state bar (it was 6, 2 px clear, and the bar
+     * read as touching the state's icon). Text is {@link #softTextW} wide.
+     */
+    public static final int SOFT_TEXT_X = BAR_X + BAR_W + 3;
+
+    /** #280: the text width in a {@link #soft} box {@code w} wide: from {@link #SOFT_TEXT_X} to 3 px short of the right edge. */
+    public static int softTextW(double w) {
+        return (int) w - SOFT_TEXT_X - 3;
+    }
 
     private @Nullable Component flash;
     private long flashUntil;
@@ -139,7 +151,7 @@ public final class StatusBox {
 
     /**
      * #231: the flat look's status box ({@link #soft}) for a plain vanilla screen: one line ({@code second} null) or two,
-     * tinted by the top line's colour, text 6 px in, long lines trimmed (show the full text in a tooltip when
+     * tinted by the top line's colour, text {@link #SOFT_TEXT_X} in, long lines trimmed (show the full text in a tooltip when
      * {@link #hovered}). Same flash and hover as {@link #draw(GuiGraphicsExtractor, Font, int, int, int, Component, Component)}.
      */
     public void drawFlat(GuiGraphicsExtractor g, Font font, int x, int y, int w, Component state, @Nullable Component second) {
@@ -152,8 +164,8 @@ public final class StatusBox {
         soft(com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender.convert(g), x, y, w, h, tint);
         int colour = top.getStyle().getColor() == null ? TextInk.box() : 0xFF000000 | top.getStyle().getColor().getValue();
         int ty = second == null ? y + (h - 8) / 2 : y + 3;
-        g.text(font, Texts.trim(font, top.getString(), w - 9), x + 6, ty, colour, false);
-        if (second != null) g.text(font, Texts.trim(font, second.getString(), w - 9), x + 6, y + 13, TextInk.box(), false);
+        g.text(font, Texts.trim(font, top.getString(), softTextW(w)), x + SOFT_TEXT_X, ty, colour, false);
+        if (second != null) g.text(font, Texts.trim(font, second.getString(), softTextW(w)), x + SOFT_TEXT_X, y + 13, TextInk.box(), false);
     }
 
     /** As {@link #draw(GuiGraphicsExtractor, Font, int, int, int, Component, Component)}, the state line in its state's colour. */
@@ -163,20 +175,23 @@ public final class StatusBox {
 
     /**
      * A soft status panel (Weave screens): the theme's box colour tinted a little toward the state's colour {@code rgb}
-     * (-1: no tint), rounded corners, a faint edge and a 2 px bar in the state's colour on the left. Text goes 6 px in.
+     * (-1: no tint), rounded corners, a faint edge and a 2 px bar in the state's colour on the left. Text goes
+     * {@link #SOFT_TEXT_X} in, {@link #softTextW} wide.
+     * <p>
+     * #280: plain words after the state on the state line take {@link #detail}, not a list grey (it did not read on the tint).
      */
     public static void soft(com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender r, double x, double y, double w, double h, int rgb) {
         int base = Palette.SubItem.fill();
-        int fill = rgb < 0 ? base : mix(base, rgb, 0.14), edge = rgb < 0 ? mix(base, 0x000000, 0.2) : mix(base, rgb, 0.35);
-        FlatButton.rounded(r, x, y, w, h, fill, edge);
-        if (rgb >= 0) r.rect(x + 2, y + 3, 2, h - 6, 0xFF000000 | rgb);
+        FlatButton.rounded(r, x, y, w, h, SoftTint.fill(base, rgb), SoftTint.edge(base, rgb));
+        if (rgb >= 0) r.rect(x + BAR_X, y + 3, BAR_W, h - 6, 0xFF000000 | rgb);
     }
 
-    private static int mix(int a, int b, double f) {
-        int r = (int) Math.round((a >> 16 & 255) * (1 - f) + (b >> 16 & 255) * f);
-        int g = (int) Math.round((a >> 8 & 255) * (1 - f) + (b >> 8 & 255) * f);
-        int bl = (int) Math.round((a & 255) * (1 - f) + (b & 255) * f);
-        return 0xFF000000 | r << 16 | g << 8 | bl;
+    /**
+     * #280: plain words after the state on a {@link #soft} box's state line ("\u00b7 Main Store 3 tanks"), in the box's
+     * own text colour, as line 2: a list grey does not read on the tinted fill ({@link SoftTint}).
+     */
+    public static MutableComponent detail(Component words) {
+        return words.copy().withColor(Palette.SubItem.text() & 0xFFFFFF);
     }
 
     /** Is the mouse over the box as last drawn. */

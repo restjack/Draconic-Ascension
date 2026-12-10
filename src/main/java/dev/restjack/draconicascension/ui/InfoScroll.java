@@ -4,7 +4,7 @@ package dev.restjack.draconicascension.ui;
  * #232 (#204): plain-Java layout of an Info window ({@link SidePanel#info}) whose text can be taller than the room. The
  * window grows to its text, past the block window up to the screen's height (less {@link #EDGE} px each side); what is
  * still too tall scrolls, with the flat scroll bar and the mouse wheel (one {@link InfoHeight#ROW} a notch). A window that
- * fits its block window keeps the height and place it always had (centred on the block window).
+ * fits its block window is centred on it under the block window's title band (#275).
  */
 public final class InfoScroll {
     private InfoScroll() {}
@@ -18,13 +18,20 @@ public final class InfoScroll {
     }
 
     /**
-     * The window's top: centred on the block window ({@code rootTop}, {@code rootH}) as before; a window taller than the
-     * block window is moved so it stays on the screen.
+     * #275: the block window's title band, kept clear by the Info window: Brandon's Core's heading sits 4 px down and is
+     * 8 px high, then a 2 px gap.
+     */
+    public static final int BAND = 14;
+
+    /**
+     * The window's top: centred on the block window ({@code rootTop}, {@code rootH}) under its title band ({@link #BAND},
+     * #275: it used to be centred on the whole block window, so a tall Info box covered the title). A window taller than
+     * the room under the band starts right under the band, and is moved up only as far as it must to stay on the screen.
      */
     public static int top(double rootTop, double rootH, int h, int screen) {
-        int centred = (int) (rootTop + Math.round((rootH - h) / 2));
-        if (h <= rootH) return centred;
-        return Math.max(Math.min(EDGE, screen - h), Math.min(centred, screen - EDGE - h));
+        double below = rootTop + BAND, room = rootH - BAND;
+        if (h <= room) return (int) (below + Math.round((room - h) / 2));
+        return Math.max(Math.min(EDGE, screen - h), Math.min((int) below, screen - EDGE - h));
     }
 
     /** How far the text can scroll: the part of {@code need} px of text that does not fit {@code room} px; 0 when it fits. */
