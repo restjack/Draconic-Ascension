@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.weave;
 
+import com.brandon3055.brandonscore.api.power.IOPStorage;
+import com.brandon3055.brandonscore.utils.EnergyUtils;
 import dev.restjack.draconicascension.ui.FilterList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -41,6 +43,7 @@ final class WeaveMover {
 
     /** Moves for one In card or side direction; returns how much went (items, or mB). #187: at its own speed. */
     static int move(ServerLevel level, WeaveTile from, WeaveTile.Slot in, List<WeaveTile> net) {
+        if (in.energy()) return (int) Math.min(Integer.MAX_VALUE, energy(level, from, in, net)); // #81
         boolean fluid = in.fluid();
         int budget = WeaveSides.perMove(fluid, from.tier(), in.pace()); // #189: a thread at most at the thread speed; #190: a fluid at least a bucket
         return fluid ? run(level, Capabilities.Fluid.BLOCK, from, in, net, budget) : run(level, Capabilities.Item.BLOCK, from, in, net, budget);
@@ -96,6 +99,71 @@ final class WeaveMover {
         }
         if (moved > 0) in.turn++;
         return moved;
+    }
+
+    /**
+     * #81: an energy In end: takes energy from its block's face (DE's OP, or Forge Energy through Brandon's Core) and
+     * gives it to the energy Out ends of its colour, in {@link WeaveLogic#order}, each at its own speed. No filter and
+     * no Stock. Returns what moved.
+     */
+    private static long energy(ServerLevel level, WeaveTile from, WeaveTile.Slot in, List<WeaveTile> net) {
+        if (!level.isLoaded(in.at)) return 0;
+        IOPStorage source = storage(level, in.at, Direction.values()[in.face]);
+        if (source == null) return 0;
+        long budget = WeaveSides.perMoveEnergy(WeaveConfig.energyPerMove(from.tier(), from.creative()), in.pace());
+        List<End> ends = new java.util.ArrayList<>();
+        for (WeaveTile t : net) {
+            if (t.isRemoved() || !t.io()) continue;
+            for (WeaveTile.Slot sl : t.movers())
+                if (sl.energy() && !sl.takes() && sl.s.colour() == in.s.colour() && !sl.at.equals(in.at) && !t.gone(sl)) ends.add(new End(t, sl));
+        }
+        if (ends.isEmpty()) return 0;
+        BlockPos origin = from.getBlockPos();
+        List<End> order = WeaveLogic.order(ends, e -> e.card().flow.priority(), e -> e.io().getBlockPos().distSqr(origin), in.flow.roundRobin(), in.turn);
+        long moved = 0;
+        for (End e : order) {
+            if (moved >= budget) break;
+            if (!level.isLoaded(e.pos())) continue;
+            IOPStorage dest = storage(level, e.pos(), e.face());
+            if (dest == null || dest == source) continue;
+            WeaveTile.Slot out = e.card();
+            long limit = budget - moved;
+            boolean paced = out.pace() != WeaveSides.MAX;
+            if (paced) {
+                long win = Math.floorDiv(level.getGameTime(), WeaveLogic.MOVE_TICKS);
+                if (out.gotWin != win) {
+                    out.gotWin = win;
+                    out.got = 0;
+                }
+                limit = Math.min(limit, WeaveSides.perMoveEnergy(WeaveConfig.energyPerMove(e.io().tier(), e.io().creative()), out.pace()) - (long) out.got);
+            }
+            if (limit <= 0) continue;
+            long n = transfer(source, dest, limit);
+            if (n > 0) {
+                moved += n;
+                if (paced) out.got = (int) Math.min(Integer.MAX_VALUE, out.got + n);
+            }
+        }
+        if (moved > 0) in.turn++;
+        return moved;
+    }
+
+    /** #81: up to {@code limit} from {@code from} to {@code to}: what both can do, tried first, then done. */
+    static long transfer(IOPStorage from, IOPStorage to, long limit) {
+        long can = from.extractOP(limit, true);
+        if (can <= 0) return 0;
+        long room = to.receiveOP(can, true);
+        if (room <= 0) return 0;
+        long got = from.extractOP(room, false);
+        long put = to.receiveOP(got, false);
+        if (put < got) from.receiveOP(got - put, false); // the rest goes back
+        return put;
+    }
+
+    /** #81: the energy storage on {@code face} of the block at {@code pos} (OP, or Forge Energy seen as OP), or null. */
+    private static @Nullable IOPStorage storage(ServerLevel level, BlockPos pos, Direction face) {
+        var be = level.getBlockEntity(pos);
+        return be == null ? null : EnergyUtils.getStorage(be, face);
     }
 
     /**

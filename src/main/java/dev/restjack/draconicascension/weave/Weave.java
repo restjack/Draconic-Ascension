@@ -61,6 +61,9 @@ public final class Weave {
     /** #189: a thread's settings copied onto a Crystal Binder; new threads made with it take them. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> THREAD_CLIP = DATA.register("weave_thread_clip",
             () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
+    /** #81: a Weave I/O's or Tap's whole setup (a design, {@link WeaveTile#copyDesign}) on a Crystal Binder, for Paste in another crystal's screen. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> DESIGN = DATA.register("weave_design",
+            () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
 
     /** Index = tier; RELAYS then IOS. */
     public static final List<DeferredHolder<Block, WeaveBlock>> RELAYS = new ArrayList<>(), IOS = new ArrayList<>();
@@ -162,7 +165,8 @@ public final class Weave {
     /**
      * Sneak-click a Weave crystal: save it on the binder. Then click another Weave crystal to link (or unlink) them, or
      * (#189) any other block's face to make a Weave Thread to it. Sneak-click a face that has a thread from the saved
-     * crystal to copy its settings: new threads then take them (one click per furnace). Sneak-clicking anything else
+     * crystal to copy its settings: new threads then take them (one click per furnace). #81: sneak-clicking a Weave I/O or
+     * Tap also copies its design (Paste is in the other crystal's Settings window). Sneak-clicking anything else
      * gives the binder back to Draconic (its crystals, energy cores).
      */
     static final BinderClickGuard CLICK_GUARD = new BinderClickGuard();
@@ -196,8 +200,16 @@ public final class Weave {
             }
             stack.set(BINDER.get(), GlobalPos.of(level.dimension(), e.getPos().immutable()));
             stack.remove(ItemData.BINDER_POS);
-            if (e.getEntity() instanceof ServerPlayer sp) Feedback.bar(sp, Feedback.Kind.DONE, "msg.draconicascension.weave.saved");
             cancel(e);
+            if (!(e.getEntity() instanceof ServerPlayer sp)) return;
+            // #81: an I/O or Tap also puts its design on the Binder (a held click copies once)
+            if (!CLICK_GUARD.firstClick(sp.getUUID(), e.getPos().asLong(), level.getGameTime())) return; // a held click
+            var design = ((WeaveTile) be).copyDesign(sp);
+            if (design != null) {
+                putDesign(stack, design);
+                Feedback.bar(sp, Feedback.Kind.DONE, "msg.draconicascension.weave.design.saved",
+                        design.getIntOr("ns", 0), design.getIntOr("nt", 0));
+            } else Feedback.bar(sp, Feedback.Kind.DONE, "msg.draconicascension.weave.saved");
             return;
         }
         GlobalPos bound = stack.get(BINDER.get());
@@ -225,11 +237,46 @@ public final class Weave {
     /** Sneak + right-click in the air clears the saved Weave crystal (Draconic clears its own the same way). */
     static void binderAir(PlayerInteractEvent.RightClickItem e) {
         ItemStack stack = e.getItemStack();
-        if (e.getEntity().isShiftKeyDown() && stack.getItem() instanceof ICrystalBinder && (stack.has(BINDER.get()) || stack.has(THREAD_CLIP.get()))) {
+        if (e.getEntity().isShiftKeyDown() && stack.getItem() instanceof ICrystalBinder
+                && (stack.has(BINDER.get()) || stack.has(THREAD_CLIP.get()) || stack.has(DESIGN.get()))) {
             stack.remove(BINDER.get());
             stack.remove(THREAD_CLIP.get()); // #189: the copied thread too
+            stack.remove(DESIGN.get()); // #81: and the design
             if (e.getEntity() instanceof ServerPlayer sp) Feedback.bar(sp, Feedback.Kind.ROW, "msg.draconicascension.weave.cleared");
         }
+    }
+
+    // ------------------------------------------------------------------ designs (#81)
+
+    /** Puts {@code design} on the Binder, keeping its "keep my colours" toggle. */
+    static void putDesign(ItemStack binder, net.minecraft.nbt.CompoundTag design) {
+        design.putBoolean("keep", keepColours(binder));
+        binder.set(DESIGN.get(), CustomData.of(design));
+    }
+
+    /** The Binder's "keep my colours" toggle (off without a design). */
+    static boolean keepColours(ItemStack binder) {
+        CustomData d = binder.get(DESIGN.get());
+        return d != null && d.copyTag().getBooleanOr("keep", false);
+    }
+
+    /** The design on a Binder, or null. */
+    static @org.jetbrains.annotations.Nullable net.minecraft.nbt.CompoundTag design(ItemStack binder) {
+        CustomData d = binder.get(DESIGN.get());
+        return d == null ? null : d.copyTag();
+    }
+
+    /**
+     * The player's Crystal Binder for the screen's design buttons: one in either hand, else the first in the inventory.
+     * With {@code withDesign} only a Binder that holds a design counts. Empty when there is none.
+     */
+    static ItemStack binderOf(net.minecraft.world.entity.player.Player p, boolean withDesign) {
+        java.util.function.Predicate<ItemStack> ok = s -> s.getItem() instanceof ICrystalBinder && (!withDesign || s.has(DESIGN.get()));
+        if (ok.test(p.getMainHandItem())) return p.getMainHandItem();
+        if (ok.test(p.getOffhandItem())) return p.getOffhandItem();
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) if (ok.test(inv.getItem(i))) return inv.getItem(i);
+        return ItemStack.EMPTY;
     }
 
     private static void cancel(PlayerInteractEvent.RightClickBlock e) {

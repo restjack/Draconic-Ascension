@@ -89,7 +89,7 @@ public class DAJadeWeave implements IWailaPlugin {
                 shown++;
                 Component from = Component.translatable(r[i] == 1 ? "jade.draconicascension.weave.from.tap" : "jade.draconicascension.weave.from.io");
                 Component line = Component.translatable(k + "thread.on", from, WeaveCard.colourName(Math.clamp(r[i + 3], 0, 15)),
-                        WeaveCard.typeName(Math.clamp(r[i + 1], 0, 2)), Component.translatable("screen.draconicascension.weave." + (r[i + 2] == WeaveSides.OUT ? "in" : "out")),
+                        WeaveCard.typeName(Math.clamp(r[i + 1], 0, WeaveSides.TYPES - 1)), Component.translatable("screen.draconicascension.weave." + (r[i + 2] == WeaveSides.OUT ? "in" : "out")),
                         Component.translatable("weave.draconicascension.face." + Math.clamp(r[i + 4], 0, 5)));
                 if (r[i + 5] != 0) line = Component.translatable(k + (r[i + 5] == 2 ? "protected" : "broken"), line); // #192: 2 protected
                 tooltip.add(line.copy().withStyle(r[i + 5] != 0 ? ChatFormatting.RED : JadeLines.FLOW_COLOUR));
@@ -115,6 +115,7 @@ public class DAJadeWeave implements IWailaPlugin {
             tag.putInt("net", t.netSize());
             tag.putIntArray("ch", t.channels());
             tag.putInt("tier", t.tier());
+            tag.putInt("epm", dev.restjack.draconicascension.weave.WeaveConfig.energyPerMove(t.tier(), t.creative())); // #81
             // #187: each side direction that is on: type, side, dir, colour, value, broken, held, speed
             tag.putIntArray("parts", t.sideParts().stream().flatMapToInt(java.util.Arrays::stream).toArray());
             // #189: each thread end that is on: type, thread, dir, colour, value, broken, speed, face, dx, dy, dz
@@ -158,13 +159,14 @@ public class DAJadeWeave implements IWailaPlugin {
             tooltip.add(Component.translatable(k + "links", f.getIntOr("links", 0), f.getIntOr("net", 1)).withStyle(ChatFormatting.GRAY));
             links(tooltip, accessor, f.getIntArray("lk").orElse(new int[0]));
             int tier = f.getIntOr("tier", 0);
+            int epm = f.getIntOr("epm", dev.restjack.draconicascension.weave.WeaveConfig.energyPerMove(tier, false)); // #81
             // #187: each side direction that is on ("North: Red items In · 64 items/10 ticks"), in the same colours
             int[] pt = f.getIntArray("parts").orElse(new int[0]);
             for (int i = 0; i + 7 < pt.length; i += 8) {
-                int type = Math.clamp(pt[i], 0, 2);
+                int type = Math.clamp(pt[i], 0, WeaveSides.TYPES - 1);
                 boolean red = type == WeaveSides.REDSTONE;
                 Component value = red ? Component.translatable(k + "power", pt[i + 4])
-                        : WeaveCard.rate(type == WeaveSides.FLUIDS, tier, pt[i + 7]);
+                        : type == WeaveSides.ENERGY ? WeaveCard.energyRate(epm, pt[i + 7]) : WeaveCard.rate(type == WeaveSides.FLUIDS, tier, pt[i + 7]);
                 Component line = Component.translatable(k + "side", WeaveCard.targetName(Math.clamp(pt[i + 1], 0, 5)), WeaveCard.colourName(pt[i + 3]),
                         WeaveCard.typeName(type), Component.translatable("screen.draconicascension.weave." + (pt[i + 2] == WeaveSides.OUT ? "out" : "in")), value);
                 if (pt[i + 5] == 1) line = Component.translatable(k + "broken", line);
@@ -177,12 +179,13 @@ public class DAJadeWeave implements IWailaPlugin {
             int[] th = f.getIntArray("th").orElse(new int[0]);
             net.minecraft.nbt.ListTag thb = f.getListOrEmpty("thb");
             for (int i = 0, j = 0; i + 10 < th.length; i += 11, j++) {
-                int type = Math.clamp(th[i], 0, 2);
+                int type = Math.clamp(th[i], 0, WeaveSides.TYPES - 1);
                 boolean red = type == WeaveSides.REDSTONE;
                 String b = thb.getStringOr(j, "");
                 Component where = Component.translatable("msg.draconicascension.weave.thread.where",
                         b.isEmpty() ? Component.translatable(k + "link.far") : Component.translatable(b), Component.translatable("weave.draconicascension.face." + Math.clamp(th[i + 7], 0, 5)));
-                Component value = red ? Component.translatable(k + "power", th[i + 4]) : WeaveCard.rate(type == WeaveSides.FLUIDS, tier, th[i + 6]);
+                Component value = red ? Component.translatable(k + "power", th[i + 4])
+                        : type == WeaveSides.ENERGY ? WeaveCard.energyRate(epm, th[i + 6]) : WeaveCard.rate(type == WeaveSides.FLUIDS, tier, th[i + 6]);
                 Component line = Component.translatable(k + "thread", where, WeaveCard.colourName(th[i + 3]), WeaveCard.typeName(type),
                         Component.translatable("screen.draconicascension.weave." + (th[i + 2] == WeaveSides.OUT ? "out" : "in")), value);
                 if (th[i + 5] != 0) line = Component.translatable(k + (th[i + 5] == 2 ? "protected" : "broken"), line); // #192: 2 protected
@@ -218,7 +221,7 @@ public class DAJadeWeave implements IWailaPlugin {
                 int dist = (int) Math.round(Math.sqrt(p.distSqr(accessor.getPosition())));
                 List<Component> ch = new ArrayList<>();
                 for (int j = 0; j < n && i + 6 + 3 * j < lk.length; j++) {
-                    int type = Math.clamp(lk[i + 4 + 3 * j], 0, 2), dye = Math.clamp(lk[i + 5 + 3 * j], 0, 15), fl = lk[i + 6 + 3 * j];
+                    int type = Math.clamp(lk[i + 4 + 3 * j], 0, WeaveSides.TYPES - 1), dye = Math.clamp(lk[i + 5 + 3 * j], 0, 15), fl = lk[i + 6 + 3 * j];
                     if (j == LINK_CHANNELS) {
                         ch.add(Component.translatable(k + "link.more", n - j));
                         break;
