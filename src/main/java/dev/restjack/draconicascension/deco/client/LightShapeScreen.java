@@ -7,8 +7,10 @@ import dev.restjack.draconicascension.deco.LightShapes;
 import dev.restjack.draconicascension.ui.UiSounds;
 import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.Header;
+import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.Panel;
 import dev.restjack.draconicascension.ui.RedstoneButton;
+import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.TextInk;
 import net.minecraft.ChatFormatting;
@@ -123,7 +125,7 @@ public class LightShapeScreen extends Screen {
         }
         g.blit(Identifier.fromNamespaceAndPath(dev.restjack.draconicascension.DraconicAscension.MODID, "textures/gui/" + mode.control.sprite() + ".png"),
                 mx0 + 1, my0 + 1, mx0 + 17, my0 + 17, 0F, 1F, 0F, 1F);
-        g.text(font, dev.restjack.draconicascension.ui.Texts.trim(font, mode.said(), MODE_W - 23), mx0 + 21, my0 + (MODE_H - 8) / 2, TextInk.opaque(modeInk), false);
+        g.text(font, dev.restjack.draconicascension.ui.Texts.trim(font, modeLine(mode), MODE_W - 23), mx0 + 21, my0 + (MODE_H - 8) / 2, TextInk.opaque(modeInk), false);
         if (modeHover)
             g.setComponentTooltipForNextFrame(font, RedstoneButton.tooltip(mode.control,
                     Component.translatable("screen.draconicascension.light_shape.mode.info")), mouseX, mouseY);
@@ -133,6 +135,19 @@ public class LightShapeScreen extends Screen {
             g.setComponentTooltipForNextFrame(font, List.of(Component.translatable("screen.draconicascension.gadget.status"), status.top(state),
                     Component.translatable("screen.draconicascension.light_shape.hint").withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
     }
+
+    /**
+     * #290: "Redstone: Without signal" on the mode button: the word in gold on the dark theme, darkened until it reads on
+     * the light one ({@link ListColours#on}); plain gold was about 1.9:1 on the light button. The action bar and the item
+     * tooltip keep {@link LightMode#said()} (dark backgrounds).
+     */
+    static Component modeLine(LightMode mode) {
+        return Component.translatable(RedstoneControl.LINE,
+                Component.translatable(mode.control.key()).withColor(ListColours.on(MODE_GOLD) & 0xFFFFFF));
+    }
+
+    /** The mode word's colour on the dark theme: vanilla gold, as {@link LightMode#said()}. */
+    static final int MODE_GOLD = 0xFFFFAA00;
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {

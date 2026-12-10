@@ -782,11 +782,18 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
             StatusState state = ChargeLogic.cardState(st);
             String word = StatusBox.prefixed(TOOLKIT.translate("card." + st + ".short").getString(), state);
             render.drawString(fit(font, word, WORD_W), x + 4, ty, StatusBox.onList(state), false);
-            // only the player name may shorten (full name in the tooltip); code and rate always show whole
-            String tail = "  " + r.get("code").getAsString() + "  " + NumberFormat.opt(r.get("last").getAsLong() / 20);
+            // only the player name may shorten (full name in the tooltip); code and rate always show whole. #207: a name
+            // that would be cut beside them goes on a line of its own, with the code and rate on the second line
+            String tail = r.get("code").getAsString() + "  " + NumberFormat.opt(r.get("last").getAsLong() / 20);
             double tx = x + 4 + WORD_W + 4;
-            String text = fit(font, r.get("who").getAsString(), (int) (right - PB_X - 4 - tx) - font.width(tail)) + tail;
-            render.drawString(text, tx, ty, ListColours.text(), false);
+            int room = (int) (right - PB_X - 4 - tx);
+            String who = r.get("who").getAsString();
+            if (RiftUi.oneLine(font, who, "  " + tail, room))
+                render.drawString(who + "  " + tail, tx, ty, ListColours.text(), false);
+            else {
+                render.drawString(fit(font, who, room), tx, y + RiftUi.LINE1, ListColours.text(), false);
+                render.drawString(fit(font, tail, room), tx, y + RiftUi.LINE2, ListColours.text(), false);
+            }
             // #210: P / B and the priority as small flat buttons (P picked blue); the revoke cross grey until pointed at or armed
             double pb = right - PB_X;
             boolean pri = bool(r, "pri");

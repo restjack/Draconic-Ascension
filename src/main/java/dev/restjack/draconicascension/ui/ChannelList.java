@@ -199,10 +199,12 @@ public final class ChannelList {
     /**
      * #85: the "Joined" badge with its tick, right-aligned to {@code right} on the 12 px row at {@code y};
      * returns its width. Drawn before the name, so the name and owner columns shrink by it on that row only.
+     * {@code word} false (#207): the tick alone, for a name that would be trimmed beside the word; the green bar and
+     * the tick still mark the row, and its tooltip says it is the joined channel.
      */
-    private static int badge(GuiRender r, Font font, double right, double y) {
-        String text = tr("joined").getString();
-        int w = 3 + 5 + 2 + font.width(text) + 3;
+    private static int badge(GuiRender r, Font font, double right, double y, boolean word) {
+        String text = word ? tr("joined").getString() : "";
+        int w = word ? badgeWidth(font) : 3 + 5 + 3;
         double x = right - w;
         r.rect(x, y + 1, w, 10, JOINED_BG);
         // the tick: a 5 x 4 pixel check mark
@@ -212,8 +214,13 @@ public final class ChannelList {
         r.rect(tx + 2, ty + 2, 1, 1, JOINED);
         r.rect(tx + 3, ty + 1, 1, 1, JOINED);
         r.rect(tx + 4, ty, 1, 1, JOINED);
-        r.drawString(text, x + 10, y + 2, JOINED_TEXT, false);
+        if (word) r.drawString(text, x + 10, y + 2, JOINED_TEXT, false);
         return w;
+    }
+
+    /** The full "Joined" badge's width (tick and word). */
+    private static int badgeWidth(Font font) {
+        return 3 + 5 + 2 + font.width(tr("joined").getString()) + 3;
     }
 
     /** One line of dim text (the empty list's note). */
@@ -291,7 +298,7 @@ public final class ChannelList {
             // #85: the joined row's own marker: a green bar at the left and a tick-and-"Joined" badge (see badge())
             if (cur) r.rect(x, y, 1, ySize(), JOINED);
             if (none(c)) {
-                int bw = cur ? badge(r, font, x + w - 3, y) : 0;
+                int bw = cur ? badge(r, font, x + w - 3, y, true) : 0;
                 r.drawString(Texts.trim(font, tr("none").getString(), (int) w - 18 - bw), x + 15, y + 2, cur ? ListColours.value() : ListColours.dim(), false);
                 return;
             }
@@ -305,9 +312,12 @@ public final class ChannelList {
             int nameW = ow > 0 ? names - ow - 6 : names;
             if (cur) {
                 // #85: the badge takes its room from the owner column (names stay in line with the other rows); when
-                // that is too narrow the owner is left out on this row (it is in the tooltip) and the name gives way
-                int bw = badge(r, font, x + 15 + names, y) + 2;
-                if (ow > 0 && ow - bw >= 20) ow -= bw;
+                // that is too narrow the owner is left out on this row (it is in the tooltip) and the name gives way.
+                // #207: a name that would still be trimmed beside the word keeps its room: the badge shows the tick only
+                String name = str(c, ChannelRows.NAME);
+                boolean word = (ow > 0 && ow - badgeWidth(font) - 2 >= 20) || font.width(name) <= names - badgeWidth(font) - 2;
+                int bw = badge(r, font, x + 15 + names, y, word) + 2;
+                if (word && ow > 0 && ow - bw >= 20) ow -= bw;
                 else {
                     ow = 0;
                     nameW = names - bw;
