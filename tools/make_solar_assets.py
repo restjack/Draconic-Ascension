@@ -8,6 +8,7 @@ Writes, for each tier (drake, wyvern, draconic, chaotic):
   blockstates/, items/ (block model + the solar_crystal special renderer), loot_table/blocks/, recipe/solar_crystal/
 The renderer adds the gimbal, the cored crystal and the corner gems; see SolarModel.
 
+The base is DA's slab steel from make_slab_assets.py (it used to read field_crystal_bottom.png, no longer shipped; #216).
 HD resource pack (#78): --scale 2 draws the solar tops at 32x into src/hdpack (textures only) on the HD slab steel from
 make_slab_assets.py: cells with a fine busbar grid and a diagonal sheen, a bevelled cross and socket. No Pillow needed.
 """
@@ -39,6 +40,7 @@ INGREDIENTS = [
     [DE + "chaotic_core", DE + "chaos_shard", DE + "draconic_energy_core", "minecraft:nether_star", DE + "chaotic_core", DE + "chaos_shard", DE + "draconic_energy_core"],
 ]
 COND = [{"type": "neoforge:mod_loaded", "modid": "draconicevolution"}]
+RECIPE_COND = COND + [{"type": "draconicascension:config", "key": "solarCrystal"}]  # the solarCrystal feature switch
 
 
 def shade(c, k):
@@ -112,13 +114,15 @@ def main():
     scale = H.scale_arg()
     if scale > 1:
         return hd(scale)
-    base = Image.open(os.path.join(ASSETS, "textures", "block", "field_crystal_bottom.png")).convert("RGBA")
+    import make_slab_assets as SL
+    base = SL.to_image(SL.steel_hd(1, "slab-top"))  # DA's own slab steel with its rim, no strip (#216)
     for i, (tier, colour) in enumerate(TIERS.items()):
         name = f"{tier}_solar_crystal"
         solar_top(base, colour).save(os.path.join(ASSETS, "textures", "block", f"solar_crystal_top_{tier}.png"))
         save_json(os.path.join(ASSETS, "models", "block", f"{name}.json"), {
             "parent": "draconicascension:block/field_crystal",
-            "textures": {"side": f"draconicascension:block/field_crystal_side_{tier}", "top": f"draconicascension:block/solar_crystal_top_{tier}"}})
+            "textures": {"side": f"draconicascension:block/field_crystal_side_{tier}", "top": f"draconicascension:block/solar_crystal_top_{tier}",
+                         "bottom": f"draconicascension:block/crystal_bottom_{tier}"}})  # make_block_bases.py
         save_json(os.path.join(ASSETS, "blockstates", f"{name}.json"), {"variants": {"": {"model": f"draconicascension:block/{name}"}}})
         save_json(os.path.join(ASSETS, "items", f"{name}.json"), {"model": {"type": "minecraft:composite", "models": [
             {"type": "minecraft:model", "model": f"draconicascension:block/{name}"},
@@ -126,11 +130,13 @@ def main():
         save_json(os.path.join(DATA, "loot_table", "blocks", f"{name}.json"), {
             "neoforge:conditions": COND, "type": "minecraft:block",
             "pools": [{"bonus_rolls": 0.0, "conditions": [{"condition": "minecraft:survives_explosion"}],
-                       "entries": [{"type": "minecraft:item", "name": f"draconicascension:{name}"}], "rolls": 1.0}],
+                       "entries": [{"type": "minecraft:item", "functions": [{  # keeps the crystal's settings
+                           "function": "minecraft:copy_components", "include": ["draconicascension:solar_crystal_settings"],
+                           "source": "block_entity"}], "name": f"draconicascension:{name}"}], "rolls": 1.0}],
             "random_sequence": f"draconicascension:blocks/{name}"})
         catalyst = DE + "basic_relay_crystal" if i == 0 else f"draconicascension:{list(TIERS)[i - 1]}_solar_crystal"
         save_json(os.path.join(DATA, "recipe", "solar_crystal", f"{name}.json"), {
-            "neoforge:conditions": COND, "type": "draconicevolution:fusion_crafting", "catalyst": catalyst,
+            "neoforge:conditions": RECIPE_COND, "type": "draconicevolution:fusion_crafting", "catalyst": catalyst,
             "ingredients": [{"consume": True, "ingredient": x} for x in INGREDIENTS[i]],
             "result": {"count": 1, "id": f"draconicascension:{name}"}, "techLevel": TECH[i], "totalEnergy": ENERGY[i]})
 
