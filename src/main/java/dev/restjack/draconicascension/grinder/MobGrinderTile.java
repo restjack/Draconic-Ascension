@@ -511,14 +511,14 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
             }
         }
         if (!run) {
-            status.set(st);
+            dev.restjack.draconicascension.ManagedBytes.set(status, st);
             return;
         }
         if (coolDown > 0) {
             coolDown--;
             return;
         }
-        status.set(strike(sl, u));
+        dev.restjack.draconicascension.ManagedBytes.set(status, strike(sl, u));
     }
 
     private void clientTick() {
