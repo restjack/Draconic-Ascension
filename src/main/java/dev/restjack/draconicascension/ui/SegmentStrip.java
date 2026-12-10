@@ -16,17 +16,19 @@ import java.util.function.Supplier;
 
 /**
  * A row of joined buttons where one is picked (Off / In / Out / Both; Allow / Deny / Off; Nearest / Take
- * turns) (#187). Each part is as wide as its word plus a margin; the picked one is purple, as a pressed button. The same
- * colours in both themes (they are buttons, white text on grey or purple). Client only, Brandon's Core.
+ * turns) (#187). Each part is as wide as its word plus a margin; the picked one is purple, as a pressed button. Client
+ * only, Brandon's Core.
  * <p>
  * #189: {@link #usable} greys out parts that can't be picked (a Weave Thread's redstone Out); their tooltip says why.
+ * <p>
+ * #240: the unpicked parts follow the theme: fill, hover, edge, dividers and text come from {@link FlatButton}'s theme
+ * colours, so the pill is no light island in a dark window. The picked part stays blue (or its channel colour).
  */
 public final class SegmentStrip extends GuiElement<SegmentStrip> implements BackgroundRender {
     /** The space on each side of a word. */
     public static final int PAD = 3;
-    /** A flat light pill: soft edge, thin dividers, the picked part filled in a calm blue with white text. */
-    private static final int EDGE = 0xFF8E93AE, FILL = 0xFFF1F2F8, DIVIDE = 0xFFC9CCDD, HOVER = 0xFFDCE0F6,
-            ON = 0xFF5568C8, ON_EDGE = 0xFF3F50A8, TEXT = 0xFF2E3142, TEXT_OFF = 0xFFA4A7B6;
+    /** The picked part: filled in a calm blue with white text (a flat button's "on" colours). */
+    private static final int ON = FlatButton.ON, ON_EDGE = FlatButton.ON_EDGE;
 
     private final List<Supplier<Component>> words;
     private final IntSupplier picked;
@@ -118,13 +120,16 @@ public final class SegmentStrip extends GuiElement<SegmentStrip> implements Back
                             java.util.function.IntPredicate usable, int rgb) {
         double total = widthOf(f, words), scale = total > 0 ? w0 / total : 1;
         int onFill = rgb < 0 ? ON : 0xFF000000 | rgb, onEdge = rgb < 0 ? ON_EDGE : darker(onFill), onText = rgb < 0 ? 0xFFFFFFFF : SidesScene.ink(rgb);
+        // #240: the theme's colours (light or dark), read each frame so a theme switch shows at once
+        int edge = FlatButton.edge(), fill = FlatButton.fill(false, false), hoverFill = FlatButton.fill(true, false),
+                divide = FlatButton.divider(), text = FlatButton.text(true), textOff = FlatButton.text(false);
         double x = x0;
-        // the pill: an edge with its corners cut, a light fill inside
-        r.rect(x0 + 1, y0, w0 - 2, 1, EDGE);
-        r.rect(x0 + 1, y0 + h0 - 1, w0 - 2, 1, EDGE);
-        r.rect(x0, y0 + 1, 1, h0 - 2, EDGE);
-        r.rect(x0 + w0 - 1, y0 + 1, 1, h0 - 2, EDGE);
-        r.rect(x0 + 1, y0 + 1, w0 - 2, h0 - 2, FILL);
+        // the pill: an edge with its corners cut, a button fill inside
+        r.rect(x0 + 1, y0, w0 - 2, 1, edge);
+        r.rect(x0 + 1, y0 + h0 - 1, w0 - 2, 1, edge);
+        r.rect(x0, y0 + 1, 1, h0 - 2, edge);
+        r.rect(x0 + w0 - 1, y0 + 1, 1, h0 - 2, edge);
+        r.rect(x0 + 1, y0 + 1, w0 - 2, h0 - 2, fill);
         for (int k = 0; k < words.size(); k++) {
             Component word = words.get(k);
             double w = (f.width(word) + 2 * PAD) * scale;
@@ -133,9 +138,9 @@ public final class SegmentStrip extends GuiElement<SegmentStrip> implements Back
             if (on) {
                 r.rect(sx, y0 + 1, sw, h0 - 2, onEdge); // a darker edge, so a light colour (white, yellow) still reads
                 r.rect(sx + 1, y0 + 2, sw - 2, h0 - 4, onFill);
-            } else if (k == hover && ok) r.rect(sx, y0 + 1, sw, h0 - 2, HOVER);
-            if (!last && k != sel && k + 1 != sel) r.rect(x + w - 0.5, y0 + 3, 1, h0 - 6, DIVIDE);
-            int col = on ? onText : ok ? TEXT : TEXT_OFF;
+            } else if (k == hover && ok) r.rect(sx, y0 + 1, sw, h0 - 2, hoverFill);
+            if (!last && k != sel && k + 1 != sel) r.rect(x + w - 0.5, y0 + 3, 1, h0 - 6, divide);
+            int col = on ? onText : ok ? text : textOff;
             r.drawString(word.getString(), x + (w - f.width(word)) / 2.0, y0 + (h0 - 8) / 2.0, col, false); // no shadow: smooth text stays crisp
             x += w;
         }
