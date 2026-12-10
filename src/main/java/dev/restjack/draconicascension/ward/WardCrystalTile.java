@@ -769,7 +769,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         return owner;
     }
 
-    /** Issue #14: ops, the owner, and the owner's team when sharing is Team and the owner lock is off. */
+    /** Issue #14: ops, the owner, and the owner's team when the scope is Team and the owner lock is off. */
     public boolean canEdit(ServerPlayer p) {
         var who = TeamAccess.who(owner, p); // #135: the shared check
         if (who.op()) return true;
@@ -791,7 +791,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         return canEdit(p);
     }
 
-    /** The refusal line: the owner's team when sharing lets the team edit, else the owner alone (issue #14; #161 also on a break). */
+    /** The refusal line: the owner's team when the scope lets the team edit, else the owner alone (issue #14; #161 also on a break). */
     @Override
     public Component refusal() {
         return share == WardLogic.SHARE_TEAM_EDIT && !ownerLock ? TeamAccess.blocked(ownerName) : TeamAccess.blockedPersonal(ownerName);
@@ -1141,7 +1141,8 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
             case "red" -> redstone = RedstoneControl.STANDARD.step(redstone, msg.get("d").getAsInt());
             case "share" -> {
                 if (owner != null && !owner.equals(player.getUUID()) && !gm) return "owner_only"; // issue #14: ops too
-                share = Math.floorMod(share + msg.get("d").getAsInt(), 3);
+                // #252: the picked Scope (Personal or Team; Public is never offered and saves as Personal)
+                share = WardLogic.share(dev.restjack.draconicascension.team.TeamRules.Scope.of(msg.get("v").getAsInt()));
             }
             case "lock" -> {
                 if (owner != null && !owner.equals(player.getUUID()) && !gm) return "owner_only"; // issue #14: ops too

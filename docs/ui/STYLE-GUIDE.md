@@ -198,6 +198,8 @@ Light mode (dark mode in brackets). Use the code's constants rather than typing 
 - Picked / on: `#5568C8`, edge `#3F50A8`, white text. A part tied to a channel takes the channel's colour instead, with text in
   black or white, whichever reads better (`SidesScene.ink`).
 - No pure black outlines and no bevel shading on flat parts.
+- Text drawn with vanilla calls (`g.text`) takes its theme colour from `TextInk` (#231): Brandon's Core's `Palette` text
+  colours have no alpha, and vanilla skips text with alpha 0. `TextInkTest` checks it.
 
 ### Spacing and layout
 
@@ -287,7 +289,7 @@ rule 4). Every button and tab, screen by screen, and the block-only icons that s
 | Chat waypoint | `ui/waypoint` | | part of Locate (#91); the Ward's JourneyMap option keeps `ward_crystal/jm` |
 | Take XP / take levels | `ui/xp`, `ui/xp_level` | `gadget/take_xp`, `take_level` | XP panel (#125) uses word buttons **Take** / **Store** since #125 |
 | Graph | `ui/graph` | `rift/graph` | a chart over time |
-| Scope: Public / Team / Personal | `ui/scope_public`, `ui/scope_team`, `ui/scope_personal` | `rift/vis_*`, `rift_charge/accept_0..2`, `ward_crystal/share_0..1` | `UiIcons.scope(0 / 1 / 2)`; the Ward's "Team views" keeps `share_2` |
+| Scope: Public / Team / Personal | `ui/scope_public`, `ui/scope_team`, `ui/scope_personal` | `rift/vis_*`, `rift_charge/accept_0..2`, `ward_crystal/share_0..1` | `UiIcons.scope(0 / 1 / 2)`; the Ward's old "Team views" art `share_2` is kept but unused (#252) |
 | Battery slot / Upgrade slot | `ui/slot_battery`, `ui/slot_upgrade` | unlabelled grid icon | slot background, `SlotRole` (#112 done, #124) |
 
 ### Tab types
@@ -478,7 +480,8 @@ face: next state; right-click: back. Where there is room the list of the six sid
 | **Owner lock** | on: only the owner and operators may change it, even with team sharing (Ward Crystal, Crystal Weave) |
 | **Operator** / **op** | a player with permission level 2; passes settings everywhere, use only where the block says so |
 
-Same three scope words on vaults, Rift channels, the Rift Charger, Ward sharing and the Portal Pedestal (#130).
+Same three scope words on vaults, Rift channels, the Rift Charger, the Ward and the Portal Pedestal (#130). The Ward's
+label is **Scope** too; it says who may change it (anyone may look), so Public is greyed there (#252).
 Stop using "Private" (the `/rift set ... visibility` command takes `personal`; `private` still works, #135).
 Who counts as team, ally or op, and every block's rules: [TEAMS.md](TEAMS.md) (#135).
 
