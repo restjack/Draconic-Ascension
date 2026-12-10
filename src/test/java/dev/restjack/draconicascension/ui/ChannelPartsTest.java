@@ -34,6 +34,17 @@ class ChannelPartsTest {
         assertEquals("remove", ChannelRoles.shown(0, false), "a row a click just removed");
     }
 
+    /** #210: Owner, Manager, Member and Blocked each have their own colour on the member list (not one cyan). */
+    @Test
+    void eachRoleHasItsOwnColour() {
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        for (int r : new int[]{ChannelRoles.OWNER, ChannelRoles.MANAGER, ChannelRoles.MEMBER, ChannelRoles.BLOCKED})
+            assertTrue(seen.add(ChannelRoles.colour(r)), "two roles share a colour: " + ChannelRoles.key(r));
+        assertEquals(ListColours.VALUE, ChannelRoles.colour(ChannelRoles.MANAGER), "managers keep the list's value colour");
+        assertEquals(0, ChannelRoles.colour(ChannelRoles.MEMBER), "members use the plain list text");
+        assertEquals(ChannelRoles.BLOCKED_COLOUR, ChannelRoles.colour(9), "out of range reads as Blocked");
+    }
+
     @Test
     void channelRowHasTheSharedKeys() {
         UUID id = UUID.fromString("00000000-0000-4000-8000-000000000093");

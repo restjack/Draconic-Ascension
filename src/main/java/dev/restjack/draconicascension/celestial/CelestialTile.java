@@ -166,7 +166,7 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
         Tuning u = tuning();
         if (opStorage.getMaxOPStored() != u.buffer()[tier]) opStorage.setCapacity(Math.max(u.buffer()[tier], opStorage.getOPStored()));
         if (opStorage.maxReceive() != opStorage.getMaxOPStored()) opStorage.setMaxReceive(opStorage.getMaxOPStored());
-        if (creative) opStorage.modifyEnergyStored(opStorage.getMaxOPStored() - opStorage.getOPStored()); // #181: no power needed
+        topUp();
 
         boolean on = CelestialConfig.enabled();
         if (active.get()) {
@@ -175,6 +175,7 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
         }
         tickLock(sl, u, on);
         tickSpeed(sl, u, on);
+        topUp(); // #310: refills after the lock, speed and warp payments too, so no one sees it short until the next tick
 
         if (onInterval(20)) {
             raining.set(sl.getWeatherData().isRaining());
@@ -190,6 +191,11 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
                 level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
             }
         }
+    }
+
+    /** Creative (#181): the buffer is full, so nothing costs power. */
+    private void topUp() {
+        if (creative) opStorage.modifyEnergyStored(opStorage.getMaxOPStored() - opStorage.getOPStored());
     }
 
     private void clientEffects() {
@@ -407,6 +413,7 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
         cooldown.set(cooldownLeft());
         if (isWeather(action)) {
             opStorage.modifyEnergyStored(-cost);
+            topUp(); // #310: a button press pays between ticks; Creative is full again at once
             boolean rain = action != CLEAR, storm = action == STORM;
             int time = (10 * 60 * 20) + sl.getRandom().nextInt(20 * 60 * 20);
             var weather = sl.getWeatherData();

@@ -5,15 +5,19 @@ package dev.restjack.draconicascension.weave;
  * Plain Java so the rules can be unit-tested: which design side goes on which target side, how a Tap's design turns
  * with the Tap, and which colour a pasted end gets ("keep my colours").
  * <p>
- * Sides are world side ordinals (down, up, north, south, west, east). A Weave I/O has no facing, so its sides paste to
- * the same world sides. A Tap's one side is its front: Tap to Tap goes front to front, and when both face sideways the
- * threads turn with it.
+ * Sides are world side ordinals (down, up, north, south, west, east). A Tap's one side is its front: Tap to Tap goes
+ * front to front, and when both face sideways the threads turn with it.
+ * <p>
+ * #319: a Weave I/O has no facing, so the player's is used instead. The design keeps the way the player faced when it
+ * was copied ({@code pf}); a paste turns it by the quarter turns from that to the way the player faces now, sides and
+ * threads alike. Only the four flat sides turn: up stays up and down stays down. A design without {@code pf} (copied
+ * before #319, version 1) turns 0 and pastes to the same world sides, as before.
  */
 public final class WeaveDesign {
     private WeaveDesign() {}
 
     /** Save version of a design (in the tag as {@code v}). */
-    public static final int VERSION = 1;
+    public static final int VERSION = 2; // 2 (#319): adds the player's facing at copy, pf
     /** Horizontal sides in clockwise order, seen from above: north, east, south, west. */
     private static final int[] RING = {2, 5, 3, 4};
     /** Not a side (a target side the design leaves as it is). */
@@ -48,36 +52,58 @@ public final class WeaveDesign {
     }
 
     /**
+     * #319: quarter turns clockwise from the player's facing at copy ({@code copyFacing}) to the facing at paste. 0 when
+     * either is not a flat side (an old design without one, or no player).
+     */
+    public static int playerTurns(int copyFacing, int pasteFacing) {
+        return turns(copyFacing, pasteFacing);
+    }
+
+    /** {@link #sideMap(boolean, int, boolean, int, int, int)} with no player turn. */
+    public static int[] sideMap(boolean fromTap, int fromFacing, boolean toTap, int toFacing, int used) {
+        return sideMap(fromTap, fromFacing, toTap, toFacing, used, 0);
+    }
+
+    /**
      * Which design side goes on each target side: {@code map[target]} is the design's side, or {@link #NONE} to leave
-     * the target side as it is. {@code used}: bit per design side that has anything on.
+     * the target side as it is. {@code used}: bit per design side that has anything on. {@code turns}: the player turn
+     * ({@link #playerTurns}), used whenever an I/O is on either end; Tap to Tap goes by the Taps' own facings.
      * <ul>
-     *     <li>I/O to I/O: every side to the same side (all six are replaced).</li>
+     *     <li>I/O to I/O: every side to the same side, turned (all six are replaced).</li>
      *     <li>Tap to Tap: front to front.</li>
-     *     <li>Tap to I/O: the Tap's side to the same world side of the I/O; the other five stay.</li>
-     *     <li>I/O to Tap: the I/O side that matches the Tap's facing when it is in use, else the I/O's only side in
-     *     use, else nothing.</li>
+     *     <li>Tap to I/O: the Tap's side to the same world side of the I/O, turned; the other five stay.</li>
+     *     <li>I/O to Tap: the I/O side that matches the Tap's facing (turned back) when it is in use, else the I/O's
+     *     only side in use, else nothing.</li>
      * </ul>
      */
-    public static int[] sideMap(boolean fromTap, int fromFacing, boolean toTap, int toFacing, int used) {
+    public static int[] sideMap(boolean fromTap, int fromFacing, boolean toTap, int toFacing, int used, int turns) {
         int[] map = new int[6];
         java.util.Arrays.fill(map, NONE);
         if (!fromTap && !toTap) {
-            for (int i = 0; i < 6; i++) map[i] = i;
+            for (int i = 0; i < 6; i++) map[turnSide(i, turns)] = i;
         } else if (fromTap && toTap) {
             map[toFacing] = fromFacing;
         } else if (fromTap) {
-            map[fromFacing] = fromFacing;
-        } else if ((used >> toFacing & 1) != 0) {
-            map[toFacing] = toFacing;
-        } else if (Integer.bitCount(used & 63) == 1) {
-            map[toFacing] = Integer.numberOfTrailingZeros(used);
+            map[turnSide(fromFacing, turns)] = fromFacing;
+        } else {
+            int match = turnSide(toFacing, -turns);
+            if ((used >> match & 1) != 0) map[toFacing] = match;
+            else if (Integer.bitCount(used & 63) == 1) map[toFacing] = Integer.numberOfTrailingZeros(used);
         }
         return map;
     }
 
-    /** Quarter turns for the threads: only Tap to Tap with both facing sideways turns them. */
+    /** {@link #threadTurns(boolean, int, boolean, int, int)} with no player turn. */
     public static int threadTurns(boolean fromTap, int fromFacing, boolean toTap, int toFacing) {
-        return fromTap && toTap ? turns(fromFacing, toFacing) : 0;
+        return threadTurns(fromTap, fromFacing, toTap, toFacing, 0);
+    }
+
+    /**
+     * Quarter turns for the threads and the side parts' faces: Tap to Tap turns by the Taps' facings (when both face
+     * sideways); with an I/O on either end, by the player turn {@code turns} (#319).
+     */
+    public static int threadTurns(boolean fromTap, int fromFacing, boolean toTap, int toFacing, int turns) {
+        return fromTap && toTap ? turns(fromFacing, toFacing) : Math.floorMod(turns, 4);
     }
 
     /**

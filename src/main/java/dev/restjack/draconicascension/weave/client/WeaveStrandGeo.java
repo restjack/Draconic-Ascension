@@ -5,7 +5,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.restjack.draconicascension.client.LineGeo;
 import dev.restjack.draconicascension.gadget.client.LookGeo;
 import dev.restjack.draconicascension.weave.WeaveLinkChannels;
-import dev.restjack.draconicascension.weave.WeaveSides;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -15,8 +14,8 @@ import net.minecraft.world.item.DyeColor;
 
 /**
  * The Binder strands on a Weave link (#188, mockup v6): one thin line per channel crossing the link, side by side,
- * in the channel's colour. Items are dashed, fluids wavy, redstone a dotted glow. The dashes, waves and dots move
- * from the In end to the Out end (still when the channel goes both ways, or with "Moving dashes" off). At most
+ * in the channel's colour. Items are dashed, fluids wavy, energy a zigzag spark, redstone a dotted glow
+ * ({@link WeaveStrandLook}, #321). The dashes, waves, zigzags, sparks and dots move from the In end to the Out end (still when the channel goes both ways, or with "Moving dashes" off). At most
  * {@link WeaveLinkChannels#MAX_DRAWN}; the rest show as "+N" over the link.
  */
 final class WeaveStrandGeo {
@@ -25,6 +24,8 @@ final class WeaveStrandGeo {
     /** Space between strands, dash and gap, wave length and height, all in blocks; speed in blocks per tick. */
     private static final float GAP = 0.07F, DASH = 0.32F, DASH_GAP = 0.2F, WAVE = 0.5F, WAVE_H = 0.025F, DOT = 0.05F, DOT_GAP = 0.18F,
             SPEED = 0.04F;
+    /** #321: energy's zigzag length and height, and its sparks' length and gap, in blocks. */
+    private static final float ZIG = 0.3F, ZIG_H = 0.03F, SPARK = 0.08F, SPARK_GAP = 0.45F;
 
     /** Draws the strands {@code st} (type, colour, flags triples) from (x0, y0, z0) to (x1, y1, z1); {@code t}: client ticks, 0 for still. */
     static void strands(VertexConsumer vc, PoseStack.Pose p, float x0, float y0, float z0, float x1, float y1, float z1, int[] st, float t) {
@@ -47,11 +48,13 @@ final class WeaveStrandGeo {
             float sx = x0 + ux * off, sy = y0 + uy * off, sz = z0 + uz * off;
             int rgb = DyeColor.byId(Math.clamp(dye, 0, 15)).getTextureDiffuseColor() & 0xFFFFFF;
             // moving from In to Out: +t along the link for a→b, -t for b→a, still both ways
-            float shift = flags == 1 ? t * SPEED : flags == 2 ? -t * SPEED : 0;
+            WeaveStrandLook.Look look = WeaveStrandLook.of(type);
+            float speed = SPEED * WeaveStrandLook.speed(look);
+            float shift = flags == 1 ? t * speed : flags == 2 ? -t * speed : 0;
             Seg seg = (a, b, col, w) -> LineGeo.line(vc, p, sx + dx * a, sy + dy * a, sz + dz * a, sx + dx * b, sy + dy * b, sz + dz * b, col, w);
-            if (type == WeaveSides.ITEMS) {
+            if (look == WeaveStrandLook.Look.DASHES) {
                 dashes(seg, len, DASH, DASH_GAP, shift, LookGeo.argb(rgb, 0.95F), 2.5F);
-            } else if (type == WeaveSides.FLUIDS) {
+            } else if (look == WeaveStrandLook.Look.WAVE) {
                 int col = LookGeo.argb(rgb, 0.95F);
                 int steps = Math.max(8, (int) (len / WAVE * 8));
                 float px = sx, py = sy, pz = sz;
@@ -63,6 +66,19 @@ final class WeaveStrandGeo {
                     py = qy;
                     pz = qz;
                 }
+            } else if (look == WeaveStrandLook.Look.ZIGZAG) { // #321: energy, a lightning line in the colour, bright sparks on it
+                int col = LookGeo.argb(LookGeo.mix(rgb, 0xFFFFFF, 0.2F), 0.95F);
+                int steps = Math.max(8, (int) (len / ZIG * 8));
+                float px = sx, py = sy, pz = sz;
+                for (int k = 1; k <= steps; k++) {
+                    float a = len * k / steps, w = k == steps ? 0 : WeaveStrandLook.zig(a - shift, ZIG) * ZIG_H; // ends on the point
+                    float qx = sx + dx * a + vx * w, qy = sy + dy * a + vy * w, qz = sz + dz * a + vz * w;
+                    LineGeo.line(vc, p, px, py, pz, qx, qy, qz, col, 2F);
+                    px = qx;
+                    py = qy;
+                    pz = qz;
+                }
+                dashes(seg, len, SPARK, SPARK_GAP, shift, LookGeo.argb(LookGeo.mix(rgb, 0xFFFFFF, 0.7F), 1F), 4F);
             } else {
                 seg.line(0, len, LookGeo.argb(rgb, 0.3F), 4.5F); // the glow
                 dashes(seg, len, DOT, DOT_GAP, shift, LookGeo.argb(LookGeo.mix(rgb, 0xFFFFFF, 0.35F), 1F), 3F);
@@ -77,7 +93,7 @@ final class WeaveStrandGeo {
      * A link while the Binder is held (option C, "candy stripe on a glass tube"): a soft glass tube with two stripes
      * winding round it, each changing colour every {@link #BAND} through the link's channels, turning from the In end
      * to the Out end (the way most channels go; still when they go both ways, or with "Moving dashes" off). Every
-     * channel shows, whatever how many. {@code st}: type, colour, flags triples; empty: an idle tube only.
+     * channel shows, whatever how many. #321: an energy channel's bands flicker toward white. {@code st}: type, colour, flags triples; empty: an idle tube only.
      */
     static void spiral(VertexConsumer vc, PoseStack.Pose p, float x0, float y0, float z0, float x1, float y1, float z1, int[] st, float t, int idle) {
         float lx = x1 - x0, ly = y1 - y0, lz = z1 - z0, len = (float) Math.sqrt(lx * lx + ly * ly + lz * lz);
@@ -116,7 +132,9 @@ final class WeaveStrandGeo {
                 if (k > 0) {
                     float mid = a - len / steps / 2;
                     int ch = Math.floorMod((int) Math.floor((mid - shift) / BAND) + 2 * h, n);
-                    LineGeo.line(vc, p, pxp, pyp, pzp, qx, qy, qz, LookGeo.argb(rgb[ch], 0.95F), 2.5F);
+                    float white = WeaveStrandLook.bandWhite(st[ch * 3], t); // #321: an energy band flickers toward white
+                    int c = white > 0 ? LookGeo.mix(rgb[ch], 0xFFFFFF, white) : rgb[ch];
+                    LineGeo.line(vc, p, pxp, pyp, pzp, qx, qy, qz, LookGeo.argb(c, 0.95F), 2.5F);
                 }
                 pxp = qx;
                 pyp = qy;
