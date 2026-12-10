@@ -44,7 +44,8 @@ public final class RiftCrystalGameTests {
                 new DAGameTests.Test("rift_old_creative_crystal_stays_source", DAGameTests.AIR_5x4x5, 40, RiftCrystalGameTests::oldCreativeSource),
                 new DAGameTests.Test("rift_old_void_item_places_creative_void", DAGameTests.AIR_5x4x5, 40, RiftCrystalGameTests::oldVoidItem),
                 new DAGameTests.Test("rift_creative_source_void_switch", DAGameTests.AIR_5x4x5, 40, RiftCrystalGameTests::sourceVoidSwitch),
-                new DAGameTests.Test("rift_old_slot_items_drop", DAGameTests.AIR_5x4x5, 60, RiftCrystalGameTests::oldSlots));
+                new DAGameTests.Test("rift_old_slot_items_drop", DAGameTests.AIR_5x4x5, 60, RiftCrystalGameTests::oldSlots),
+                new DAGameTests.Test("rift_comparator_follows_buffer", DAGameTests.AIR_5x4x5, 120, RiftCrystalGameTests::comparatorFollows));
     }
 
     private static final BlockPos AT = new BlockPos(2, 1, 2);
@@ -57,6 +58,25 @@ public final class RiftCrystalGameTests {
         h.setBlock(AT, Blocks.AIR);
         h.setBlock(AT, RiftContent.CRYSTALS.get(tier).get());
         return h.getBlockEntity(AT, RiftCrystalTile.class);
+    }
+
+    /**
+     * #267: the crystal tells a comparator only when its reading changes (no longer every second): a comparator next to
+     * it still goes up when the buffer fills and back to 0 when it empties.
+     */
+    static void comparatorFollows(GameTestHelper h) {
+        RiftCrystalTile r = fresh(h);
+        BlockPos cmp = AT.south();
+        h.setBlock(cmp.below(), Blocks.STONE);
+        h.setBlock(cmp, Blocks.COMPARATOR.defaultBlockState().setValue(net.minecraft.world.level.block.ComparatorBlock.FACING, Direction.NORTH));
+        java.util.function.IntSupplier out = () -> h.getBlockEntity(cmp, net.minecraft.world.level.block.entity.ComparatorBlockEntity.class).getOutputSignal();
+        h.startSequence()
+                .thenExecuteAfter(25, () -> h.assertValueEqual(out.getAsInt(), 0, "comparator with an empty crystal"))
+                .thenExecute(() -> ((com.brandon3055.brandonscore.api.power.OPStorage) r.cap(null)).modifyEnergyStored(r.cap(null).getMaxOPStored() / 2))
+                .thenWaitUntil(() -> h.assertTrue(out.getAsInt() == r.comparator() && out.getAsInt() > 0, "comparator reads the half full crystal: " + out.getAsInt()))
+                .thenExecute(() -> ((com.brandon3055.brandonscore.api.power.OPStorage) r.cap(null)).modifyEnergyStored(-r.storedOP()))
+                .thenWaitUntil(() -> h.assertValueEqual(out.getAsInt(), 0, "comparator after the crystal emptied"))
+                .thenSucceed();
     }
 
     private static final long OLD_CAP = 2_500_000L, OLD_TOTAL = 48_300_000_000L, OLD_PEAK = 9_870_000L;
