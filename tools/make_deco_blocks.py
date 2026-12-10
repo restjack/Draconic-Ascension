@@ -765,15 +765,15 @@ def write_lang():
     lang[f"tooltip.{MOD}.deco.pedestal"] = "Use with an item to show it. Use with an empty hand to take it back."
     # JEI Information pages, one per family (compat/JeiInfo.family: the building set shares "deco_stone")
     info = {
-        "deco_stone": "Decorative stone in the four tier colours. Polished stone is the base: make bricks, tiles, chiseled stone, stairs and slabs from it in the crafting grid or the stonecutter.",
+        "deco_stone": "Decorative stone in the four tier colours. Polished stone is the base: make bricks, tiles, chiseled stone, stairs and slabs from it in the crafting grid or the stonecutter. Polished stone next to the same polished stone joins into one big panel.",
         "crystal_wall": "A decorative wall with a glowing crystal on each post. Gives light 7.",
         "crystal_fence": "A heavy stone fence with glowing crystal bands. Gives light 7.",
         "crystal_fence_gate": "A stone fence gate. Opens and closes like a wooden one.",
-        "rift_rune_stone": "Stone with glowing Rift veins and a slow pulse. Gives light 6.",
+        "rift_rune_stone": "Stone with glowing Rift veins and a slow pulse. Gives light 6. Rune stone next to the same rune stone joins into one framed panel.",
         "energy_trim": "A thin glowing strip for floors, walls and ceilings. Strips on the same face join up. You can walk through it. Gives light 7.",
         "crystal_light": "A crystal that glows like a torch (light 14). Place it on any face. 36 shapes and a redstone mode: sneak + use it in your hand, or sneak + use a placed light with an empty hand. The mode starts as Without signal (a signal turns it off); With signal and Always on are the others.",
-        "rift_lamp": "Works like a Redstone Lamp: light 15 while it gets a redstone signal. Sneak + use with an empty hand to change the redstone mode: With signal (at first), Without signal or Always on.",
-        "crystal_lantern": "A crystal lantern (light 15). Stands on a block or hangs under one. Sneak + use with an empty hand to change the redstone mode: Always on (at first), With signal or Without signal.",
+        "rift_lamp": "Works like a Redstone Lamp: light 15 while it gets a redstone signal. Sneak + use with an empty hand to change the redstone mode: With signal (at first), Without signal or Always on. Lamps next to the same lamp join into one big lamp.",
+        "crystal_lantern": "A crystal lantern (light 15). Stands on a block or hangs under one. Lanterns of the same tier stack into a taller pillar. Sneak + use with an empty hand to change the redstone mode: Always on (at first), With signal or Without signal.",
         "trophy_pedestal": "Shows one item floating over it. Use it with an item to put the item on, with an empty hand to take it back. A comparator reads 15 while it holds something.",
     }
     for fam, text in info.items():
@@ -800,3 +800,5 @@ if __name__ == "__main__":
     write_tags()
     write_lang()
     print("wrote %d files" % len(written))
+    import make_deco_connect  # #71: the joined looks replace the plain blockstates of the lamp, rune stone, polished stone, lantern
+    make_deco_connect.main()

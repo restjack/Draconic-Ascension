@@ -87,7 +87,7 @@ public final class Deco {
             MapColor colour = COLOUR[i];
             Supplier<BlockBehaviour.Properties> stone = () -> BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE)
                     .strength(2F, 6F).sound(SoundType.DEEPSLATE_BRICKS);
-            var polished = block(id.get("polished"), p -> new Block(p), stone, null);
+            var polished = block(id.get("polished"), JoiningBlock::new, stone, null); // #71: joins into panels
             var bricks = block(id.get("bricks"), p -> new Block(p), stone, null);
             var tiles = block(id.get("tiles"), p -> new Block(p), stone, null);
             block(id.get("chiseled"), p -> new Block(p), stone, null);
@@ -101,7 +101,7 @@ public final class Deco {
             block(id.get("fence"), FenceBlock::new, () -> stone.get().forceSolidOn().lightLevel(s -> 7), null);
             block(id.get("gate"), p -> new FenceGateBlock(p, SoundEvents.IRON_TRAPDOOR_OPEN, SoundEvents.IRON_TRAPDOOR_CLOSE),
                     () -> stone.get().forceSolidOn(), null);
-            block(id.get("rune"), p -> new Block(p), () -> stone.get().mapColor(colour).lightLevel(s -> 6), null);
+            block(id.get("rune"), JoiningBlock::new, () -> stone.get().mapColor(colour).lightLevel(s -> 6), null);
             TRIMS.add(block(id.get("trim"), EnergyTrimBlock::new, () -> BlockBehaviour.Properties.of().mapColor(colour)
                     .strength(0.5F).noCollision().sound(SoundType.METAL).lightLevel(s -> 7).pushReaction(PushReaction.DESTROY), "trim"));
             LIGHTS.add(light(id.get("light"), colour, LightMode.WITHOUT_SIGNAL, "light"));

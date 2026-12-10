@@ -150,19 +150,16 @@ class DecoFilesTest {
     void everyLightHasItsModes() throws IOException {
         for (String t : DecoIds.TIERS) {
             var id = DecoIds.ids(t);
-            for (String lamp : List.of(id.get("lamp"), id.get("inv_lamp"))) {
-                String states = read(ASSETS.resolve("blockstates/" + lamp + ".json"));
-                assertTrue(states.contains("\"mode=always_on\""), lamp);
-                for (String mode : List.of("with_signal", "without_signal"))
-                    for (String lit : List.of("false", "true"))
-                        assertTrue(states.contains("\"mode=" + mode + ",lit=" + lit + "\""), lamp + " " + mode + " " + lit);
-            }
+            // #71: the lamps are multipart now (lit and off looks per mode and signal): DecoJoinFilesTest checks every state
+            for (String lamp : List.of(id.get("lamp"), id.get("inv_lamp")))
+                assertTrue(read(ASSETS.resolve("blockstates/" + lamp + ".json")).contains("\"mode\": \"always_on\""), lamp);
             String lantern = read(ASSETS.resolve("blockstates/" + id.get("lantern") + ".json"));
             for (String h : List.of("false", "true")) {
-                assertTrue(lantern.contains("\"hanging=" + h + ",mode=always_on\""), "lantern " + h);
+                String end = h.equals("false") ? ",down=false,up=false\"" : "\""; // #71: standing lanterns also key their pillar sides
+                assertTrue(lantern.contains("\"hanging=" + h + ",mode=always_on" + end), "lantern " + h);
                 for (String mode : List.of("with_signal", "without_signal"))
                     for (String pw : List.of("false", "true"))
-                        assertTrue(lantern.contains("\"hanging=" + h + ",mode=" + mode + ",powered=" + pw + "\""), "lantern " + h + " " + mode + " " + pw);
+                        assertTrue(lantern.contains("\"hanging=" + h + ",mode=" + mode + ",powered=" + pw + end), "lantern " + h + " " + mode + " " + pw);
             }
             for (String fam : List.of("light", "lamp", "lantern")) {
                 String loot = read(DATA.resolve("draconicascension/loot_table/blocks/" + id.get(fam) + ".json"));
