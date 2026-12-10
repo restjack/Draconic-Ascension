@@ -24,6 +24,24 @@ public final class ChannelRoles {
         return CYCLE[Math.floorMod(at + (back ? -1 : 1), CYCLE.length)];
     }
 
+    /**
+     * #210: each role's own colour on the member list (dark-theme ARGB; the list darkens it for the light theme with
+     * {@code ListColours.on}), so Owner, Manager and Member no longer share one cyan: owner gold, manager the list's
+     * value aqua ({@code ListColours.VALUE}), member 0 for the list's plain text, blocked red. The role word is always
+     * there too, so colour is never the only sign.
+     */
+    public static final int OWNER_COLOUR = 0xFFFFD75F, MANAGER_COLOUR = 0xFF7FD8FF, MEMBER_COLOUR = 0, BLOCKED_COLOUR = 0xFFFF6060;
+
+    /** The colour of a role number ({@link #OWNER_COLOUR} ...); 0 means the list's plain text. Out of range reads as Blocked. */
+    public static int colour(int role) {
+        return switch (role) {
+            case OWNER -> OWNER_COLOUR;
+            case MANAGER -> MANAGER_COLOUR;
+            case MEMBER -> MEMBER_COLOUR;
+            default -> BLOCKED_COLOUR;
+        };
+    }
+
     /** The lang key end of a role number; out of range reads as Blocked (the safe one). */
     public static String key(int role) {
         return KEYS[role >= 0 && role < KEYS.length ? role : BLOCKED];
