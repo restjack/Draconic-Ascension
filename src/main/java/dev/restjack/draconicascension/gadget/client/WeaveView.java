@@ -1690,13 +1690,14 @@ final class WeaveView extends GadgetView {
                     // one line: the side, then why it can't ("Empty", "Grass Block · no items"), both centred in the row
                     r.drawString(WeaveCard.targetName(sd).getString(), xMin() + 4, y + 5, text, false);
                     r.drawString(Texts.trim(r.font(), shortCant(sd, type).getString(), (int) xSize() - STRIP_X - 2), xMin() + STRIP_X, y + 5, dimc, false);
-                } else if (gs(sideObj(sd), "b").isEmpty() && !picked) { // #194: "Empty" on one line, as on the Items and Fluids tabs
-                    r.drawString(WeaveCard.targetName(sd).getString(), xMin() + 4, y + 5, text, false);
-                    r.drawString(tk.translate("row.empty").getString(), xMin() + STRIP_X, y + 5, dimc, false);
+                } else if (SideRowLayout.lines(false, type == REDSTONE, true, gs(sideObj(sd), "b").isEmpty()) == 1) {
+                    // #289: one line on every Redstone row, picked or not (the block is in the row tooltip and the line
+                    // under the list); #194: an empty side reads "Empty" on one line (under the strip on Redstone)
+                    r.drawString(WeaveCard.targetName(sd).getString(), xMin() + 4, y + SideRowLayout.ONE_Y, text, false);
+                    if (type != REDSTONE) r.drawString(tk.translate("row.empty").getString(), xMin() + STRIP_X, y + SideRowLayout.ONE_Y, dimc, false);
                 } else {
-                    Component under = gs(sideObj(sd), "b").isEmpty() ? tk.translate("row.empty") : blockName(sideObj(sd));
-                    r.drawString(WeaveCard.targetName(sd).getString(), xMin() + 4, y + 1, text, false);
-                    r.drawString(Texts.trim(r.font(), under.getString(), STRIP_X - 6), xMin() + 4, y + 10, dimc, false);
+                    r.drawString(WeaveCard.targetName(sd).getString(), xMin() + 4, y + SideRowLayout.TOP_Y, text, false);
+                    r.drawString(Texts.trim(r.font(), blockName(sideObj(sd)).getString(), STRIP_X - 6), xMin() + 4, y + SideRowLayout.UNDER_Y, dimc, false);
                 }
             }
             int n = rows().size();
