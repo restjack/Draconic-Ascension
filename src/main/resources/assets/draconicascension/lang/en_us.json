@@ -2135,7 +2135,7 @@
   "screen.draconicascension.core_monitor.stats.per_tick": "Throughput / tick",
   "screen.draconicascension.core_monitor.stats.no_history": "Needs the core's rate history switch",
   "screen.draconicascension.core_monitor.stats.collecting": "Collecting... (first point after a minute)",
-  "screen.draconicascension.core_monitor.stats.avg": "Average 1 h",
+  "screen.draconicascension.core_monitor.stats.avg": "Avg 1 h",
   "screen.draconicascension.core_monitor.stats.peak_in": "Peak in",
   "screen.draconicascension.core_monitor.stats.peak_out": "Peak out",
   "screen.draconicascension.core_monitor.stats.low": "Low 24 h",
