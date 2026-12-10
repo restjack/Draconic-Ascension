@@ -183,7 +183,7 @@ DA block screen moves to in #196. Until a screen is moved it keeps section 1. Wo
 | List or info box | A rounded box in the `ListColours` fill and edge. | `FlatButton.box(parent)` |
 | Switch | An on / off switch (blue with the knob right when on); in Settings with its name beside it. | `FlatButton.switchButton`, `SidePanel.flatToggleRow` |
 | Tick box | Blue with a white tick when ticked, a light field box when not (never a black square). | `FlatButton.checkBox` |
-| Info window | Grows to its text in both fonts, so nothing is cut (#204). | `SidePanel#info` |
+| Info window | Grows to its text in both fonts, so nothing is cut (#204): past the block window up to the screen's height; text still taller scrolls with the flat bar and the mouse wheel (#232). | `SidePanel#info`, `InfoScroll` |
 | List row | A clickable row of a pick list: picked lavender with the green bar, hover grey, grey text when it can't be picked (#213). | `FlatRow.create` |
 | Progress bar | A thin sunken track with a rounded fill (a craft's progress under the status box, #213). | `FlatBar.create` |
 | Entity filter | Brandon's Core's filter in the list colours, plain text buttons, mob ids green / red for both themes (#213). | `FlatEntityFilter.skin` |
