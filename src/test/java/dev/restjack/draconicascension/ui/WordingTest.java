@@ -151,14 +151,14 @@ class WordingTest {
 
     @Test
     void ratesSayOpPerT() throws IOException {
-        List<String> bad = scan(Pattern.compile("(?i)OP/tick|OP per tick"), false);
-        assertTrue(bad.isEmpty(), "a rate is \"OP/t\" everywhere (#99, #254): " + bad);
+        List<String> bad = scan(Pattern.compile("(?i)(?:OP|RF|\\{E})/tick|(?:OP|RF|\\{E}) per tick"), false);
+        assertTrue(bad.isEmpty(), "a rate is \"{E/t}\" (RF/t or OP/t, #301) everywhere (#99, #254): " + bad);
     }
 
     @Test
     void fuelValueHasOneUnit() throws IOException {
         JsonObject l = lang();
-        assertEquals("%s OP/t", l.get("screen.draconicascension.compact_generator.per_fuel.value").getAsString());
+        assertEquals("%s {E/t}", l.get("screen.draconicascension.compact_generator.per_fuel.value").getAsString());
         String gen = src("generator/client/GeneratorScreen.java");
         assertTrue(gen.contains("StatRows.row(TOOLKIT.translate(\"info.fuel\"), TOOLKIT.translate(\"per_fuel.value\""), "the Info line uses the card's unit");
     }

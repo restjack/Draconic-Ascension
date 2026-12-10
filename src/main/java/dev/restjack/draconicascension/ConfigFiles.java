@@ -74,7 +74,8 @@ public final class ConfigFiles {
             ScreenConfig.class,
             dev.restjack.draconicascension.vault.VaultClientConfig.class,
             dev.restjack.draconicascension.picture.PictureConfig.class,
-            LookConfig.class);
+            LookConfig.class,
+            UnitConfig.class); // #301
 
     /** Loads each class (its static code adds its section to the builder), then builds the file. */
     private static ModConfigSpec build(ModConfigSpec.Builder builder, Class<?>... parts) {

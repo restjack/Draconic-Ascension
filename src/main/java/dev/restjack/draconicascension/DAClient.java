@@ -43,6 +43,7 @@ public final class DAClient {
 
     static void register(IEventBus modBus) {
         AutoJoin.register(); // test instances: open a set world from the title screen
+        dev.restjack.draconicascension.client.EnergyLanguage.register(); // RF or OP in DA's text (#301)
         dev.restjack.draconicascension.ui.DAKeys.register(modBus); // one "Draconic Ascension" group in Controls (#130)
         dev.restjack.draconicascension.client.AuroraShader.register(modBus); // DA's crystal shader (#174)
         // job 17: the server's pedestal, tablet and chaos crop numbers, kept while playing on it

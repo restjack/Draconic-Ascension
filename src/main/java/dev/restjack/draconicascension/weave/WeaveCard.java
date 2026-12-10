@@ -244,17 +244,17 @@ public class WeaveCard extends Item {
                 : type == WeaveSides.ENERGY ? "energy" : "redstone"));
     }
 
-    /** #81: "20,000 OP" per move. */
+    /** #81: "20,000 RF" per move (the unit from the lang token, #301). */
     public static Component energyAmount(long n) {
         return Component.translatable("screen.draconicascension.weave.unit.energy", dev.restjack.draconicascension.ui.NumberFormat.full(n));
     }
 
-    /** #81: "20,000 OP/10 ticks" for an energy end ({@code base}: the crystal's energy per move at Max). */
+    /** #81: "20,000 RF/10 ticks" for an energy end ({@code base}: the crystal's energy per move at Max). */
     public static Component energyRate(int base, int speed) {
         return Component.translatable("screen.draconicascension.weave.rate", energyAmount(WeaveSides.perMoveEnergy(base, speed)));
     }
 
-    /** #81: "20,000 OP / 10 ticks · 40,000 OP/s". */
+    /** #81: "20,000 RF / 10 ticks · 40,000 RF/s". */
     public static Component energyRateFull(int base, int speed) {
         int n = WeaveSides.perMoveEnergy(base, speed);
         return Component.translatable("screen.draconicascension.weave.rate.full", energyAmount(n), energyAmount((long) n * WeaveSides.MOVES_PER_SECOND));

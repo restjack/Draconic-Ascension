@@ -7,16 +7,18 @@ import java.util.Locale;
 
 /**
  * Number format (#99): up to 3 significant digits with k / M / G / T / P / E (999, 1.2k, 4.1k, 1.25M), the full value
- * with commas in the tooltip, OP for amounts and OP/t for rates. Rules: STYLE-GUIDE section 3, "Numbers and units".
- * Plain Java (no client classes): Jade, chat and the server use it too.
+ * with commas in the tooltip, the energy unit for amounts and the unit per tick for rates. Rules: STYLE-GUIDE section 3,
+ * "Numbers and units". Plain Java (no client classes): Jade, chat and the server use it too.
  * <p>
  * This is the one formatter for DA's own text; the old per-block helpers (num, shortNum, shortNumber, sn, ...) are gone.
+ * <p>
+ * #301: the energy unit is the player's choice, RF (default) or OP ({@link EnergyUnit}); this class holds the one
+ * current unit. The client sets it from its config ({@code client.EnergyLanguage}); a dedicated server keeps the default,
+ * so server code sends numbers and lang tokens, not finished unit text.
  */
 public final class NumberFormat {
-    /** Energy amount unit. */
-    public static final String OP = "OP";
-    /** Energy rate unit (per tick). Never OP/s, RF or FE in DA's own text. */
-    public static final String OPT = "OP/t";
+    /** The energy unit of this game: the client's choice, the default elsewhere (#301). */
+    private static volatile EnergyUnit unit = EnergyUnit.DEFAULT;
 
     /** k = thousand, M = million, G, T, P; E only because a long reaches 9.2E. */
     private static final String[] SUFFIX = {"", "k", "M", "G", "T", "P", "E"};
@@ -83,24 +85,49 @@ public final class NumberFormat {
         return String.format(Locale.ROOT, "%,d", v);
     }
 
-    /** Short energy amount: "1.2M OP". */
+    /** The current energy unit (#301). */
+    public static EnergyUnit unit() {
+        return unit;
+    }
+
+    /** Sets the energy unit (the client's config, #301); null gives the default. */
+    public static void setUnit(EnergyUnit u) {
+        unit = u == null ? EnergyUnit.DEFAULT : u;
+    }
+
+    /** The amount unit: "RF" or "OP" (#301). */
+    public static String amountUnit() {
+        return unit.amount();
+    }
+
+    /** The rate unit: "RF/t" or "OP/t" (#301). */
+    public static String rateUnit() {
+        return unit.rate();
+    }
+
+    /** {@code text} with its lang unit tokens ({@link EnergyUnit}) swapped for the current unit. */
+    public static String expand(String text) {
+        return unit.expand(text);
+    }
+
+    /** Short energy amount: "1.2M RF". */
     public static String op(long v) {
-        return shortNum(v) + " " + OP;
+        return shortNum(v) + " " + unit.amount();
     }
 
-    /** Short energy rate: "4.1k OP/t". */
+    /** Short energy rate: "4.1k RF/t". */
     public static String opt(long v) {
-        return shortNum(v) + " " + OPT;
+        return shortNum(v) + " " + unit.rate();
     }
 
-    /** Full energy amount for tooltips: "4,100 OP". */
+    /** Full energy amount for tooltips: "4,100 RF". */
     public static String fullOp(long v) {
-        return full(v) + " " + OP;
+        return full(v) + " " + unit.amount();
     }
 
-    /** Full energy rate for tooltips: "4,100 OP/t". */
+    /** Full energy rate for tooltips: "4,100 RF/t". */
     public static String fullOpt(long v) {
-        return full(v) + " " + OPT;
+        return full(v) + " " + unit.rate();
     }
 
     /**

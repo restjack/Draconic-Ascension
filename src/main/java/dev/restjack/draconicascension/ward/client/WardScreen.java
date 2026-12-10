@@ -1792,7 +1792,7 @@ final class WardScreen extends DaScreen {
             f.setTooltip(() -> List.of(tr("ptable"), tr(ChatFormatting.GRAY, "ptable.info1"), tr(ChatFormatting.GRAY, "ptable.info2")));
             label(f, 4, 3, 130, () -> tr("col.item"), ListColours::dim, 0);
             label(f, 136, 3, 69, () -> tr("col.rate"), ListColours::dim, 2);
-            label(f, 208, 3, 57, () -> Component.literal("OP/t"), ListColours::dim, 2);
+            label(f, 208, 3, 57, () -> Component.literal(NumberFormat.rateUnit()), ListColours::dim, 2);
             for (int i = 0; i < 9; i++) {
                 int row = i;
                 Supplier<Boolean> has = () -> row < rows().size();

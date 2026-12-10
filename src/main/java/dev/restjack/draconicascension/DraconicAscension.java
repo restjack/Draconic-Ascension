@@ -36,6 +36,10 @@ public final class DraconicAscension {
         Installer.setup(container, FMLPaths.GAMEDIR.get(), FMLPaths.CONFIGDIR.get()); // audit L33: packInstaller
         Installer.run(FMLPaths.GAMEDIR.get());
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) -> Installer.applyDraconicRuntime());
+        // #301: a dedicated server's own strings (its console) fill DA's energy unit tokens with the default unit
+        NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) -> {
+            if (FMLEnvironment.getDist() == Dist.DEDICATED_SERVER) dev.restjack.draconicascension.ui.UnitLanguage.apply(dev.restjack.draconicascension.ui.EnergyUnit.DEFAULT);
+        });
         Retrogen.register(NeoForge.EVENT_BUS);
         LoadMigrations.register(NeoForge.EVENT_BUS); // removed blocks load as their new form (#145)
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> NetRate.SERVER.forget(e.getEntity().getUUID()));

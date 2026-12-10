@@ -870,7 +870,7 @@ public final class RiftLogic {
      * "Unlimited", "inf", "∞" and "max" mean no limit. Steps of 1k OP/t.
      */
     public static final dev.restjack.draconicascension.ui.NumberInput VOID_INPUT =
-            dev.restjack.draconicascension.ui.NumberInput.numbers(0, VOID_UNLIMITED).unit(1_000).suffix(" OP/t").unlimited(0);
+            dev.restjack.draconicascension.ui.NumberInput.numbers(0, VOID_UNLIMITED).unit(1_000).suffix(" " + dev.restjack.draconicascension.ui.EnergyUnit.RATE_TOKEN).unlimited(0);
 
     /** The limit a typed value sets: -1 when it can't be read or is below 0; at or past the unlimited size, Unlimited (0). */
     public static long voidCapOf(dev.restjack.draconicascension.ui.NumberInput.Typed t) {

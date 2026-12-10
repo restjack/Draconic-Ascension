@@ -125,7 +125,7 @@ public class NexusScreen extends ContainerGuiProvider<NexusMenu> {
         Component covers = tile.ownerName.get().isEmpty() ? tr("covers.nobody")
                 : team.isEmpty() ? Component.literal(tile.ownerName.get()) : tr("covers.team", tile.ownerName.get(), team);
         return List.of(
-                StatRows.row(tr("stat.upkeep"), Component.literal(NumberFormat.shortNum(t.upkeep()) + " OP/t"), rgb(GOLD)),
+                StatRows.row(tr("stat.upkeep"), Component.literal(NumberFormat.opt(t.upkeep())), rgb(GOLD)),
                 StatRows.row(tr("stat.lasts"), Component.literal(lasts())),
                 StatRows.row(tr("stat.covers"), covers),
                 StatRows.row(tr("stat.power"), Component.literal(Integer.toString(tile.powerChannels.get()))),
@@ -174,7 +174,7 @@ public class NexusScreen extends ContainerGuiProvider<NexusMenu> {
         NexusLogic.Tuning t = tile.tuning();
         return List.of(
                 StatRows.row(tr("info.owner"), Component.literal(tile.ownerName.get().isEmpty() ? "-" : tile.ownerName.get())),
-                StatRows.row(tr("info.upkeep"), Component.literal(NumberFormat.shortNum(t.upkeep()) + " OP/t")),
+                StatRows.row(tr("info.upkeep"), Component.literal(NumberFormat.opt(t.upkeep()))),
                 StatRows.row(tr("info.restart"), tr("info.restart.value", NumberFormat.duration(t.resumeSeconds()))));
     }
 
