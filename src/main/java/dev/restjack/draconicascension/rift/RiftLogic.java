@@ -415,10 +415,10 @@ public final class RiftLogic {
         List<Integer> main = new ArrayList<>(), over = new ArrayList<>();
         for (int i = 0; i < sinks.size(); i++) (sinks.get(i).overflow ? over : main).add(i);
         serve(order(main, sinks, balance, rr), balance, sinks, src, got, moves, fees);
-        serve(order(over, sinks, BAL_PRIORITY, 0), BAL_PRIORITY, sinks, src, got, moves, fees);
+        serve(order(over, sinks, BAL_PRIORITY, rr), BAL_PRIORITY, sinks, src, got, moves, fees);
         // store power only after every crystal source is used up
         serve(order(main, sinks, balance, rr), balance, sinks, st, got, moves, fees);
-        serve(order(over, sinks, BAL_PRIORITY, 0), BAL_PRIORITY, sinks, st, got, moves, fees);
+        serve(order(over, sinks, BAL_PRIORITY, rr), BAL_PRIORITY, sinks, st, got, moves, fees);
         // what is left fills the stores the sources reach
         long[] storeIn = fillStores(stores, src, moves, fees);
         long[] taken = new long[sources.size()];
@@ -432,8 +432,12 @@ public final class RiftLogic {
     private static List<Integer> order(List<Integer> idx, List<Sink> sinks, int balance, int rr) {
         List<Integer> o = new ArrayList<>(idx);
         switch (balance) {
-            // higher priority first (#89); a tie goes by the engine's list order, which the player can't set
-            case BAL_PRIORITY -> o.sort(Comparator.comparingInt((Integer i) -> -sinks.get(i).priority).thenComparingInt(i -> sinks.get(i).id));
+            // higher priority first (#89); equal priorities take turns, one further along every tick (#302: before, the
+            // engine's list order decided, so an Unlimited void always went first and its equals never got power)
+            case BAL_PRIORITY -> {
+                o.sort(Comparator.comparingInt((Integer i) -> -sinks.get(i).priority).thenComparingInt(i -> sinks.get(i).id));
+                rotateTies(o, i -> sinks.get(i).priority, rr);
+            }
             case BAL_LOWEST -> o.sort(Comparator.comparingDouble((Integer i) -> sinks.get(i).fill).thenComparingInt(i -> sinks.get(i).id));
             case BAL_RR -> {
                 o.sort(Comparator.comparingInt(i -> sinks.get(i).id));
@@ -442,6 +446,17 @@ public final class RiftLogic {
             default -> o.sort(Comparator.comparingInt(i -> sinks.get(i).id));
         }
         return o;
+    }
+
+    /** #302: each run of equal keys in {@code o} (already sorted) starts {@code rr} further along, so equals take turns. */
+    static void rotateTies(List<Integer> o, java.util.function.IntUnaryOperator key, int rr) {
+        int i = 0;
+        while (i < o.size()) {
+            int j = i, k = key.applyAsInt(o.get(i));
+            while (j < o.size() && key.applyAsInt(o.get(j)) == k) j++;
+            if (j - i > 1) java.util.Collections.rotate(o.subList(i, j), -Math.floorMod(rr, j - i));
+            i = j;
+        }
     }
 
     private static void serve(List<Integer> order, int balance, List<Sink> sinks, Pool pool, long[] got, List<Move> moves, Fees fees) {
@@ -813,6 +828,35 @@ public final class RiftLogic {
         if (intake <= 0) return 0;
         if (cap > 0) return comparator(intake, cap);
         return clamp(1 + (int) (Math.log10(intake) * 14 / 9), 1, 15);
+    }
+
+    /**
+     * #302: a void's share of what a Draconic crystal holds, when {@code left} open voids (this one included) still come
+     * after it in that crystal's link order this pass. Equal shares (rounded up); the last void takes the rest.
+     */
+    public static long voidShare(long have, int left) {
+        if (have <= 0) return 0;
+        if (left <= 1) return have;
+        return have / left + (have % left == 0 ? 0 : 1);
+    }
+
+    /**
+     * #302: the capacity a void shows Draconic's balance loop (with 0 stored) so that one pass sends it exactly
+     * {@code x}. DE sends an empty output crystal {@code (int) (capacity / 2.1)} (TileCrystalBase.balanceTransfer,
+     * capped by the sender's own buffer), so the capacity is about 2.1 x. {@code x} stops at the int DE moves.
+     */
+    public static long deCapacityFor(long x) {
+        if (x <= 0) return 1;
+        x = Math.min(x, Integer.MAX_VALUE - 1L);
+        long m = (long) Math.ceil(x * 2.1);
+        while (m > 1 && deSends(m - 1) >= x) m--;
+        while (deSends(m) < x) m++;
+        return m;
+    }
+
+    /** What DE's balance pass sends an empty output crystal of this capacity (before the sender's buffer caps it). */
+    public static long deSends(long capacity) {
+        return (int) ((1.0 * (double) capacity) / 2.1);
     }
 
     /** Adds without wrapping past Long.MAX_VALUE (total destroyed). */

@@ -306,6 +306,89 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
         super.balanceLinkedDevices();
     }
 
+    // ------------------------------------------------------------------ #302: voids share a relay
+
+    /**
+     * #302: what a void shows Draconic's balance loop. Its real buffer (Unlimited: Long.MAX_VALUE / 4, emptied every
+     * tick) always looked empty, so the first void in a relay's link order took the relay's whole buffer each tick and
+     * the others got nothing. Now it shows a buffer sized so that DE's pass sends it its share (see {@link #deIntake}):
+     * 0 stored of {@link RiftLogic#deCapacityFor}, or 1 of 1 (full) when it takes nothing more. Server only; the real
+     * buffer ({@link #bufferStored}) is unchanged and still what the void destroys.
+     */
+    @Override
+    public long getEnergyStored() {
+        if (!deView()) return super.getEnergyStored();
+        return deIntake() > 0 ? 0 : 1;
+    }
+
+    @Override
+    public long getMaxEnergyStored() {
+        if (!deView()) return super.getMaxEnergyStored();
+        return RiftLogic.deCapacityFor(deIntake());
+    }
+
+    private boolean deView() {
+        return isVoid() && level instanceof ServerLevel;
+    }
+
+    /** The real buffer, for readers that are not DE's balance loop (Network Map). */
+    public long bufferStored() { return stored(); }
+    public long bufferCapacity() { return cap(); }
+
+    /** #302: how much more this void takes this tick (its intake limit left; Unlimited: practically all). */
+    public long voidRoom() {
+        return isVoid() ? RiftLogic.voidAccept(voidCap, stored(), Long.MAX_VALUE) : 0;
+    }
+
+    /** A void that takes Draconic power right now (on, and room left under its limit). */
+    private boolean voidOpen() {
+        return isVoid() && balanceMode() == 0 && voidRoom() > 0;
+    }
+
+    private long deTick = Long.MIN_VALUE, deKey, deLast;
+
+    /**
+     * #302: the void's share this pass. For each crystal linked to it (the sender is one of them; DE does not say which),
+     * what that crystal holds split over the open voids from this one to the end of its link order, the order DE's
+     * pass walks; the largest of those, within the void's room. So 4 voids on a relay take 1/4, 1/3, 1/2 and all of
+     * what is left: equal shares, the relay emptied as before. Kept for the rest of a pass (same tick, same numbers).
+     */
+    private long deIntake() {
+        if (balanceMode() != 0) return 0;
+        long room = voidRoom();
+        if (room <= 0) return 0;
+        List<ICrystalLink> from = new ArrayList<>();
+        long key = room;
+        for (BlockPos p : getLinks()) {
+            if (!LoadedLookup.isLoaded(level, p) || !(LoadedLookup.blockEntity(level, p) instanceof ICrystalLink c)) continue;
+            if (c instanceof RiftCrystalTile r && r.isVoid()) continue;
+            long have = c.getEnergyStored();
+            if (have <= 0) continue;
+            from.add(c);
+            key = key * 31 + have;
+        }
+        long now = level.getGameTime();
+        if (now == deTick && key == deKey) return deLast;
+        long best = 0;
+        for (ICrystalLink c : from) best = Math.max(best, RiftLogic.voidShare(c.getEnergyStored(), openVoidsFrom(c.getLinks())));
+        deTick = now;
+        deKey = key;
+        deLast = Math.min(room, best);
+        return deLast;
+    }
+
+    /** Open voids in {@code links} from this one to the end (this one counts), at least 1. */
+    private int openVoidsFrom(List<BlockPos> links) {
+        int me = links.indexOf(worldPosition);
+        if (me < 0) return 1;
+        int n = 0;
+        for (int i = me; i < links.size(); i++) {
+            BlockPos p = links.get(i);
+            if (LoadedLookup.isLoaded(level, p) && LoadedLookup.blockEntity(level, p) instanceof RiftCrystalTile r && r.voidOpen()) n++;
+        }
+        return Math.max(1, n);
+    }
+
     /**
      * #18: an input crystal refuses a Draconic network that draws from blocks in another team's FTB claim. Walks the
      * network (loaded crystals only, never loads a chunk), finds every block a Wireless or Direct I/O crystal takes from.

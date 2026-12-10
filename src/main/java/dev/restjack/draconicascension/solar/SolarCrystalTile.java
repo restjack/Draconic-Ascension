@@ -156,7 +156,9 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, d
                     return;
                 }
                 if (!(be instanceof SolarCrystalTile) && avail > 0) {
-                    long room = link.getMaxEnergyStored() - link.getEnergyStored();
+                    // #302: a void shows DE a buffer sized for DE's own pass; its real room is its intake limit left
+                    long room = link instanceof dev.restjack.draconicascension.rift.RiftCrystalTile v && v.isVoid() ? v.voidRoom()
+                            : link.getMaxEnergyStored() - link.getEnergyStored();
                     gave = Math.max(0, Math.min(avail / left, room));
                     if (gave > 0) {
                         link.modifyEnergyStored(gave);
