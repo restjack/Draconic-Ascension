@@ -350,6 +350,16 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         dirty = true;
     }
 
+    /** #223: a network pass ({@link WeaveNet#recompute}) has just read this crystal; no pass of its own is needed. */
+    void clearDirty() {
+        dirty = false;
+    }
+
+    /** #223 tests: waiting to recompute its network. */
+    public boolean dirtyForTest() {
+        return dirty;
+    }
+
     // ------------------------------------------------------------------ tick
 
     @Override
