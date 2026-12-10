@@ -29,6 +29,7 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Position;
 import dev.restjack.draconicascension.vault.RiftVaults;
 import dev.restjack.draconicascension.vault.VaultClientConfig;
 import dev.restjack.draconicascension.vault.VaultDragMove;
+import dev.restjack.draconicascension.vault.VaultWheelGuard;
 import dev.restjack.draconicascension.vault.VaultInventoryOps;
 import dev.restjack.draconicascension.vault.VaultKey;
 import dev.restjack.draconicascension.vault.VaultLayout;
@@ -115,6 +116,8 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
     private Input input;
     /** #297: the Shift + drag under way (the {@link Screen} feeds it). */
     final VaultDragMove drag = new VaultDragMove();
+    /** #304: slots another mod (Mouse Tweaks' wheel tweak) clicked on the current scroll; the wheel move skips them. */
+    final VaultWheelGuard wheel = new VaultWheelGuard();
     private double dragX, dragY;
 
     record Message(Component text, long at) {}
@@ -740,8 +743,12 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
 
         @Override
         protected List<Component> defaultTip() {
-            return List.of(tr("status"), current().copy().withStyle(ChatFormatting.WHITE), tr("status.info").withStyle(ChatFormatting.GRAY),
-                    tr("hint.marks").withStyle(ChatFormatting.DARK_GRAY));
+            List<Component> tip = new ArrayList<>(List.of(tr("status"), current().copy().withStyle(ChatFormatting.WHITE)));
+            // #304: the hint line has no room for #297's shortcuts (it is cut at every window width already): the tooltip names them
+            if (latest(StatusBox.FLASH_MS) == null && !settings) tip.add(tr("hint.more").withStyle(ChatFormatting.WHITE));
+            tip.add(tr("status.info").withStyle(ChatFormatting.GRAY));
+            tip.add(tr("hint.marks").withStyle(ChatFormatting.DARK_GRAY));
+            return tip;
         }
 
         @Override
@@ -973,6 +980,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
             Minecraft mc = Minecraft.getInstance();
             Slot s = hoveredSlot();
             if (!mc.hasShiftDown() && s != null && (s instanceof VaultSlot || playerSlot(s))) {
+                if (wheel.handled(s.index)) return true; // #304: another mod's wheel tweak already moved this slot
                 int idx = menu.slots.indexOf(s);
                 boolean up = scrollY > 0;
                 menu.sendPacketToServer(VaultMenu.PKT_WHEEL, p -> p.writeVarInt(idx).writeBoolean(up));
@@ -1079,6 +1087,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
          */
         @Override
         protected void slotClicked(Slot slot, int slotId, int buttonNum, net.minecraft.world.inventory.ContainerInput containerInput) {
+            if (slot != null) vault.wheel.clicked(slot.index); // #304: a wheel move on this scroll skips the slot
             if (containerInput == net.minecraft.world.inventory.ContainerInput.QUICK_MOVE && slot != null && !vault.drag.foreignClick(slot.index)) return;
             super.slotClicked(slot, slotId, buttonNum, containerInput);
         }
