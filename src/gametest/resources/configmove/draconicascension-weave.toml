@@ -1,6 +1,6 @@
 #Crystal Weave: Weave Relays and Weave I/Os carry redstone channels between crystals.
 #Changes apply when the file is saved, also while the game runs, unless an option says otherwise.
-#The tier limits are checked when a link is made, a card is put in or a colour is picked: what is already set up stays.
+#The tier limits are checked when a link or thread is made or a colour is picked: what is already set up stays.
 [weave]
 	#Clock guard: an Out card whose output would change more than this many times in one second is held until the next second (0 = off).
 	# Default: 10
@@ -12,7 +12,8 @@
 		# Default: 4
 		# Range: 1 ~ 16
 		colours = 4
-		#Wireless Weave Cards a Weave I/O holds (each reads one block further away).
+		#Weave Threads a Weave I/O or Tap may have (#189: each joins it to one face of a block further away; made with the Crystal Binder).
+		#The key kept its old name from the Wireless Cards.
 		# Default: 2
 		# Range: 0 ~ 32
 		wirelessCards = 2
@@ -24,7 +25,7 @@
 		# Default: 16
 		# Range: 4 ~ 256
 		range = 16
-		#Farthest block a wireless card in the I/O can read, in blocks.
+		#Farthest block a Weave Thread reaches from its I/O or Tap, in blocks.
 		# Default: 8
 		# Range: 1 ~ 64
 		remoteRange = 8
@@ -34,7 +35,8 @@
 		# Default: 8
 		# Range: 1 ~ 16
 		colours = 8
-		#Wireless Weave Cards a Weave I/O holds (each reads one block further away).
+		#Weave Threads a Weave I/O or Tap may have (#189: each joins it to one face of a block further away; made with the Crystal Binder).
+		#The key kept its old name from the Wireless Cards.
 		# Default: 4
 		# Range: 0 ~ 32
 		wirelessCards = 4
@@ -46,7 +48,7 @@
 		# Default: 32
 		# Range: 4 ~ 256
 		range = 32
-		#Farthest block a wireless card in the I/O can read, in blocks.
+		#Farthest block a Weave Thread reaches from its I/O or Tap, in blocks.
 		# Default: 12
 		# Range: 1 ~ 64
 		remoteRange = 12
@@ -56,7 +58,8 @@
 		# Default: 16
 		# Range: 1 ~ 16
 		colours = 16
-		#Wireless Weave Cards a Weave I/O holds (each reads one block further away).
+		#Weave Threads a Weave I/O or Tap may have (#189: each joins it to one face of a block further away; made with the Crystal Binder).
+		#The key kept its old name from the Wireless Cards.
 		# Default: 8
 		# Range: 0 ~ 32
 		wirelessCards = 8
@@ -68,7 +71,7 @@
 		# Default: 64
 		# Range: 4 ~ 256
 		range = 64
-		#Farthest block a wireless card in the I/O can read, in blocks.
+		#Farthest block a Weave Thread reaches from its I/O or Tap, in blocks.
 		# Default: 16
 		# Range: 1 ~ 64
 		remoteRange = 16
@@ -78,7 +81,8 @@
 		# Default: 16
 		# Range: 1 ~ 16
 		colours = 16
-		#Wireless Weave Cards a Weave I/O holds (each reads one block further away).
+		#Weave Threads a Weave I/O or Tap may have (#189: each joins it to one face of a block further away; made with the Crystal Binder).
+		#The key kept its old name from the Wireless Cards.
 		# Default: 16
 		# Range: 0 ~ 32
 		wirelessCards = 16
@@ -90,7 +94,7 @@
 		# Default: 128
 		# Range: 4 ~ 256
 		range = 128
-		#Farthest block a wireless card in the I/O can read, in blocks.
+		#Farthest block a Weave Thread reaches from its I/O or Tap, in blocks.
 		# Default: 24
 		# Range: 1 ~ 64
 		remoteRange = 24

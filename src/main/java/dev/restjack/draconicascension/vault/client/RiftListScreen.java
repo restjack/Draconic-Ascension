@@ -207,8 +207,10 @@ public final class RiftListScreen implements GuiProvider {
         return !b(r, "lost") && !r.has("dist");
     }
 
+    /** The row's tier word; #215: "Creative" while a Creative Vault is on the channel. */
     static String tierName(JsonObject r) {
-        return Component.translatable("vault.draconicascension.tier." + VaultLogic.TIER_NAMES[tier(r)]).getString();
+        return dev.restjack.draconicascension.ui.CreativeTier.tierName(b(r, "creative"),
+                Component.translatable("vault.draconicascension.tier." + VaultLogic.TIER_NAMES[tier(r)])).getString();
     }
 
     static String scopeName(String scope) {
