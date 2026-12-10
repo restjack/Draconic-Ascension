@@ -6,8 +6,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * #236: every item count a slot can show fits {@link SlotCount#ROOM} in Minecraft's font (counts are always drawn with
- * it, whatever the screen's text look), so two counts side by side keep at least a 1 px gap. Counts have no shadow, so
- * 0-999 show in full.
+ * it, whatever the screen's text look), so two counts side by side keep at least a 1 px gap. The shadow falls straight
+ * down and takes no width, so 0-999 show in full.
  */
 class SlotCountTest {
     /** The most a Rift Vault slot holds: the largest stack card the server config allows (65,536) times 64. */
@@ -38,6 +38,14 @@ class SlotCountTest {
         assertEquals(1, SlotCount.gap(SlotCount.ROOM));
         assertEquals(0, SlotCount.gap(SlotCount.ROOM + 1), "a count 1 px wider than the room touches the next one");
         assertEquals(SlotCount.ROOM, FontWidths.pixel("999"), "the room is the widest 3-digit count");
+    }
+
+    @Test
+    void theShadowTakesNoWidth() {
+        assertEquals(0, SlotCount.SHADOW_DX, "a sideways shadow fills the 1 px gap");
+        assertEquals(1, SlotCount.SHADOW_DY);
+        assertNotEquals(SlotCount.DARK_INK, SlotCount.DARK_SHADOW);
+        assertNotEquals(SlotCount.LIGHT_INK, SlotCount.LIGHT_SHADOW);
     }
 
     @Test
