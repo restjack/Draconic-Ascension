@@ -6,6 +6,10 @@ import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.ui.SidePanel;
+import dev.restjack.draconicascension.ui.FlatButton;
+import dev.restjack.draconicascension.ui.ListColours;
+import dev.restjack.draconicascension.ui.SegmentStrip;
+import dev.restjack.draconicascension.ui.SoftStatus;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import dev.restjack.draconicascension.ui.NumberFormat;
@@ -85,8 +89,15 @@ import static com.brandon3055.brandonscore.BCConfig.darkMode;
  * comparator and "Alarms work" (the Rift Meter's redstone control).
  * <p>
  * Side column (#86): Redstone (the Redstone page, out of the tab row), Locate the core, Settings (theme, and since #167
- * the "Name and background" box that was on the Display page), Info (the Info page). 298 x 236, so with the side tab it fits the smallest scaled screen (320 x 240). Every control has a tooltip.
+ * the "Name and background" box that was on the Display page), Info (the Info window since #212). 298 x 236, so with the side tab it fits the smallest scaled screen (320 x 240). Every control has a tooltip.
  * Everything is painted here (no BC textures): {@link #paint} adds a drawn element, {@link #click} a clickable one.
+ * <p>
+ * #212 (#196): the flat look (style guide 1b), drawn with the shared flat parts: the flat window ({@code FlatButton.panel})
+ * with the title centred, the flat side column and Settings window, flat tabs ({@code FlatButton.tab}), cards
+ * ({@code FlatButton.card}), switches for on / off rows, a {@link SegmentStrip} for each pick-one row (unit, graph,
+ * background, stats range), flat buttons ({@code FlatButton.face}) for actions and the vertical pick-one lists, flat
+ * fields, and the soft status box ({@link SoftStatus}: the state first, then where). Info is the shared Info window
+ * that grows to its text (#204), not a page. The big Activate / Deactivate button is a "Core on" switch.
  */
 public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     private static final int W = 298, H = 236, PYLON_ROWS = 6;
@@ -98,7 +109,9 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     /** Not a tab: an element with this "tab" shows while the Settings window is open (#167). */
     private static final int T_SETTINGS = 100;
     /** The Settings window (#167: theme, then name and background): width and body height. */
-    private static final int SET_W = 190, SET_BODY = 86;
+    private static final int SET_W = 190, SET_BODY = 92;
+    /** #212: the line under the open tab (the monitor's purple). */
+    private static final int TAB_LINE = 0xFF8800FF;
     private static final String[] RANGE_SHORT = {"5m", "1h", "24h"};
     /** Levels in percent (warn, alarm, ETA target, reserve): steps 1 / 10 / 100 / 1000, clamped to 0-100. */
     private static final NumberInput PERCENT = NumberInput.numbers(0, 100);
@@ -106,7 +119,6 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     private static final NumberInput RATE = NumberInput.numbers(0, Long.MAX_VALUE).unit(1000).suffix(" OP/t").unlimited(0);
     private static final int GOOD = 0xFF55FF55, BAD = 0xFFFF5555, AMBER = 0xFFFFAA00;
     private static int tab = 0; // remembered while the game runs
-    private static boolean info; // the Info page is open (over the tabs)
     private static int statRange = 0;
     /** #107: kind bits for {@link #forKinds} (1 << watch). */
     private static final int K_CORE = 1, K_COMPACT = 2, K_RIFT = 4, K_REACTOR = 8, K_CORES = K_CORE | K_COMPACT, K_ALL = 15;
@@ -120,7 +132,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     private Pending flowBelow;
 
     private TileCoreMonitor tile;
-    private SidePanel settings;
+    private SidePanel settings, infoWin;
     private ModularGui gui;
     private GuiElement<?> root;
     private int previewTier = -1, ticks;
@@ -129,7 +141,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     private Pending warn, alarm, target, limIn, limOut, reserve;
     private final List<GuiTextField> fields = new ArrayList<>();
     private GuiTextField focused;
-    private String flash;
+    private Component flash;
     private int flashCol;
     private long flashUntil;
 
@@ -145,7 +157,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         GuiRectangle bg = new GuiRectangle(root.getContentElement()) {
             @Override
             public void renderBackground(GuiRender r, double mx, double my, float pt) {
-                panel(r, xMin(), yMin(), xSize(), ySize());
+                FlatButton.panel(r, xMin(), yMin(), xSize(), ySize()); // #212: the flat window
             }
         };
         Constraints.bind(bg, root.getContentElement());
@@ -157,31 +169,32 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         tile = access.getMenu().tile;
         this.gui = gui;
         gui.initStandardGui(W, H);
-        gui.setGuiTitle(Component.translatable("block.draconicascension.core_monitor"));
+        gui.setGuiTitle(tr("title"));
         gui.renderScreenBackground(true);
         root = gui.getRoot();
 
-        // #159: the header is the title only (#100 rule); the panel size moved to the Info page.
-        paint(8, 6, 220, 10, -1, (r, x, y, w, h, hov) -> r.drawString(tr("title").withStyle(s -> s.withBold(true)), x, y, head(), false));
+        // #159: the header is the title only (#100 rule); the panel size moved to Info. #212: centred, as every screen's
+        TOOLKIT.createHeading(root, gui.getGuiTitle(), true);
         // #86: Redstone, Locate, Settings and Info in the side column (the "i" and Done buttons went; Esc closes)
-        settings = SidePanel.create("settings");
-        SideButtons side = SideButtons.of(TOOLKIT, root, W, 16);
+        // #212: the flat column; Info is the shared Info window (it was a page over the tabs)
+        settings = SidePanel.create("settings").flat(true);
+        infoWin = SidePanel.create("info").flat(true);
+        SidePanel.pair(settings, infoWin);
+        SideButtons side = SideButtons.of(TOOLKIT, root, W, 16).flat(true);
         side.toggle(UiIcons.Client.getter(UiIcons.REDSTONE), () -> shown(T_REDSTONE),
-                () -> tip(tr("tab.redstone"), tr("tab.redstone.info")), () -> {
+                () -> tip(tr("tab.redstone"), tr("tab.redstone.info"), tr("hint.redstone")), () -> {
                     boolean back = shown(T_REDSTONE);
                     tab = back ? T_DISPLAY : T_REDSTONE;
-                    info = false;
                     good("msg.tab", tabName(tab));
                 });
         side.toggle(() -> FieldCrystalClient.TEX.get(LocateButton.ICON), this::coreLit, () -> LocateButton.tooltip(coreLit(), tr("locate.info")), this::locateCore);
         side.settings(settings::isOpen, settings::toggle);
-        side.info(() -> info, () -> {
-            info = !info;
-            if (settings.isOpen()) settings.toggle();
-            say(GOOD, Component.translatable(info ? "screen.draconicascension.info.open" : "screen.draconicascension.info.closed"));
-        });
-        paint(8, H - 30, W - 16, 24, -1, this::statusBox)
-                .setTooltip(() -> tip(tr("status"), tr("status.link1"), tr("status.link2"), tr("status.info")));
+        side.info(infoWin::isOpen, infoWin::toggle);
+        // #212: the soft status box: line 1 the state (or a click's message for 2 s), line 2 where it is
+        SoftStatus box = SoftStatus.create(root, this::statusTop, () -> Component.literal(status().second()));
+        box.setTooltip(() -> tip(tr("status"), status().top(), Component.literal(status().second()), tr("status.link1"), tr("status.link2"), tr("status.info")));
+        Constraints.size(box, W - 16, 24);
+        Constraints.placeInside(box, root, Constraints.LayoutPos.TOP_LEFT, 8, H - 30);
         buildTabs();
 
         buildDisplay();
@@ -190,7 +203,6 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         buildAlerts();
         buildRedstone();
         buildStats();
-        buildInfo();
 
         gui.onTick(() -> {
             if (!tabOk(tab)) tab = T_DISPLAY; // #107: the kind changed (a page this kind has not)
@@ -209,15 +221,18 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         if (tab == T_PYLONS) requestPylons();
         if (tab == T_STATS) requestStats();
         requestChannels();
-        // last: the Settings window lies over everything
+        // last: the Settings and Info windows lie over everything
         int setH = SidePanel.TITLE + SET_BODY + 4;
         GuiElement<?> sb = settings.attach(TOOLKIT, root, SET_W, setH, c -> say(GOOD, c));
-        SidePanel.heading(sb, 0, 0, SET_W - 10, Component.translatable("ui.draconicascension.side.look"));
-        SidePanel.themeRow(TOOLKIT, sb, 0, 12, c -> say(GOOD, c));
+        SidePanel.flatHeading(sb, 0, 0, SET_W - 10, Component.translatable("ui.draconicascension.side.look"));
+        SidePanel.flatThemeRow(sb, 0, 13, c -> say(GOOD, c));
         // #167: name and background, built after the window so they lie on it (same place as SidePanel's centred window)
-        SidePanel.heading(sb, 0, 34, SET_W - 10, tr("look"));
-        SidePanel.label(sb, 0, 64, tr("bg"));
+        SidePanel.flatHeading(sb, 0, 34, SET_W - 10, tr("look"));
+        SidePanel.label(sb, 0, 66, tr("bg"));
         buildLook((W - SET_W) / 2 + 4, (H - setH) / 2 + SidePanel.TITLE);
+        // #123 / #212: Info (what it does, quick start, owner, computers) in the shared window that grows to its text (#204)
+        GuiElement<?> ib = infoWin.attach(TOOLKIT, root, 260, () -> SidePanel.windowHeight(infoLines(), 252, SidePanel.TITLE + 60), c -> say(GOOD, c));
+        SidePanel.textFill(ib, this::infoLines, com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.BG::text);
     }
 
     /** Locate the core: the shared eye (#91), 30 s, click again to stop, waypoint in chat. */
@@ -242,7 +257,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     }
 
     private void say(int colour, Component message) {
-        flash = message.getString();
+        flash = message.copy();
         flashCol = colour;
         flashUntil = System.currentTimeMillis() + StatusBox.FLASH_MS; // #148: the shared 2 s (was 4 s)
     }
@@ -274,52 +289,46 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         return p.getX() + " " + p.getY() + " " + p.getZ();
     }
 
-    private int linkColour() {
-        boolean linked = tile.isLinked(), live = tile.loaded.get();
-        if (linked && live && tile.ringing.get()) return 0xFFFF5555;
-        return !linked ? 0xFFFF5555 : !live ? 0xFF6A6A78 : !tile.coreActive.get() || !tile.stabilizersOk.get() ? 0xFFFF5555 : 0xFF8800FF;
+    /** #212: the status box's two lines: the state (its icon and colour) and where; {@code state} tints the box. */
+    private record Status(Component top, String second) {}
+
+    /** Line 1 (the state, or a click's message for 2 s): a good message plain, a problem in its state's colour and icon. */
+    private Component statusTop() {
+        if (flash != null && System.currentTimeMillis() < flashUntil)
+            return flashCol == BAD ? StatusBox.paint(flash, StatusState.STOPPED) : flashCol == AMBER ? StatusBox.paint(flash, StatusState.WAITING) : flash;
+        return status().top();
     }
 
-    /** Line 1: what this monitor is linked to, the state's icon in front (#102). Line 2: the last click's message for 2 s, else a hint for the tab. */
-    private void statusBox(GuiRender r, double x, double y, double w, double h, boolean hov) {
-        card(r, x, y, w, h, linkColour());
-        String line;
-        StatusState state; // #101: linked and loaded = working, unloaded = waiting, not linked = stopped
-        if (tile.switchedOff()) {
-            line = tr("disabled").getString();
-            state = StatusState.STOPPED;
-        } else if (tile.watchesRift()) { // #107: the channel, its state word, members online
+    /**
+     * Line 1: what this monitor watches and its state, the state's icon in front (#102); line 2: where (#212: state
+     * first; the place was on line 1 and the tab's hint on line 2).
+     */
+    private Status status() {
+        if (tile.switchedOff()) return new Status(StatusBox.paint(tr("disabled"), StatusState.STOPPED), "");
+        if (tile.watchesRift()) { // #107: the channel and its state word, then members online
+            if (!tile.isLinked()) return new Status(StatusBox.paint(tr("link.rift_none"), StatusState.STOPPED), "");
             CoreMonitorLogic.Word kw = tile.word();
-            line = !tile.isLinked() ? tr("link.rift_none").getString()
-                    : tr("link.rift", tile.riftName.get().isEmpty() ? "?" : tile.riftName.get(), Component.translatable(kw.key), tile.online.get(), tile.members.get()).getString();
-            state = !tile.isLinked() ? StatusState.STOPPED : kw.state;
-        } else if (!tile.isLinked()) {
-            line = tr("link.none").getString();
-            state = StatusState.STOPPED;
-        } else {
-            boolean live = tile.loaded.get();
-            String dim = tile.linkDim.get();
-            dim = dim.substring(dim.indexOf(':') + 1).replace("the_", "");
-            line = tile.watchesReactor() // #15
-                    ? tr("link.reactor", coords(tile.linkPos.get()), dim, tr(live ? "link.loaded" : notSeen("link.unloaded", "link.not_built")), Component.translatable(tile.word().key)).getString()
-                    : tile.watch() == CoreMonitorLogic.WATCH_COMPACT
-                    ? tr("link.compact", tierName(tile), coords(tile.linkPos.get()), dim, tr(live ? "link.loaded" : notSeen("link.unloaded", "link.not_built"))).getString()
-                    : tr("link.line", tile.tier.get(), coords(tile.linkPos.get()), dim, tr(live ? "link.loaded" : notSeen("link.unloaded", "link.not_built"))).getString();
-            state = !live ? StatusState.WAITING : tile.watchesReactor() ? tile.word().state : StatusState.WORKING;
+            return new Status(StatusBox.paint(tr("status.rift", tile.riftName.get().isEmpty() ? "?" : tile.riftName.get(), Component.translatable(kw.key)), kw.state),
+                    tr("status.members", tile.online.get(), tile.members.get()).getString());
         }
-        str(r, fit(StatusBox.prefixed(line, state), w - 10), x + 5, y + 3, StatusBox.argb(state));
-        boolean showFlash = flash != null && System.currentTimeMillis() < flashUntil;
-        str(r, fit(showFlash ? flash : footer(), w - 10), x + 5, y + 13, showFlash ? flashCol : 0xFFAAAAAA);
+        if (!tile.isLinked()) return new Status(StatusBox.paint(tr("link.none"), StatusState.STOPPED), "");
+        boolean live = tile.loaded.get();
+        String dim = tile.linkDim.get();
+        dim = dim.substring(dim.indexOf(':') + 1).replace("the_", "");
+        Component seen = tr(live ? "link.loaded" : notSeen("link.unloaded", "link.not_built"));
+        // #101: linked and loaded = working, unloaded = waiting, not linked = stopped
+        StatusState state = !live ? StatusState.WAITING : tile.watchesReactor() ? tile.word().state : StatusState.WORKING;
+        Component top = tile.watchesReactor() // #15
+                ? tr("status.reactor", Component.translatable(tile.word().key), seen)
+                : tile.watch() == CoreMonitorLogic.WATCH_COMPACT ? tr("status.compact", tierName(tile), seen)
+                : tr("status.core", tile.tier.get(), seen);
+        return new Status(StatusBox.paint(top, state), tr("status.at", coords(tile.linkPos.get()), dim).getString());
     }
 
-    private String footer() {
-        return tr(info ? "hint.info" : "hint." + TABS[tab]).getString();
-    }
-
-    /** True while the page {@code t} is the one on screen (its tab picked and the Info page closed); T_SETTINGS: the Settings window is open. */
+    /** True while the page {@code t} is the one on screen (its tab picked); T_SETTINGS: the Settings window is open. */
     private boolean shown(int t) {
         if (t == T_SETTINGS) return settings != null && settings.isOpen();
-        return tab == t && !info && tabOk(t);
+        return tab == t && tabOk(t);
     }
 
     /** #107: Pylons and Stats are Energy Core pages; every kind has the rest. */
@@ -357,47 +366,26 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     private void buildTabs() {
         forKinds(K_CORE, () -> buildTabRow(true));
         forKinds(K_COMPACT | K_RIFT | K_REACTOR, () -> buildTabRow(false));
-        // the line under the tabs, broken under the active one
-        paint(8, 32, W - 16, 1, -1, (r, lx, ly, w, h, hov) -> {
-            int cx = 8;
-            for (int i = 0; i < TABS.length; i++) {
-                if (i == T_REDSTONE || !tabOk(i)) continue;
-                int tw = tabWidth(i);
-                if (shown(i)) {
-                    r.fill(lx, ly, root.xMin() + cx, ly + 1, outline());
-                    r.fill(root.xMin() + cx + tw, ly, lx + w, ly + 1, outline());
-                    return;
-                }
-                cx += tw + 2;
-            }
-            r.fill(lx, ly, lx + w, ly + 1, outline()); // Info page: an unbroken line
-        });
+        // #212: a thin line under the flat tabs
+        paint(8, 33, W - 16, 1, -1, (r, lx, ly, w, h, hov) -> r.rect(lx, ly, w, 1, FlatButton.divider()));
     }
 
-    /** One tab row: every page ({@code core}) or the pages a Compact Core and a Rift channel have (#107). */
+    /** One tab row: every page ({@code core}) or the pages a Compact Core and a Rift channel have (#107). #212: flat tabs. */
     private void buildTabRow(boolean core) {
         int x = 8;
         for (int i = 0; i < TABS.length; i++) {
             if (i == T_REDSTONE) continue; // #86: the side column's Redstone button opens it
             if (!core && (i == T_PYLONS || i == T_STATS)) continue;
-            int t = i, tw = tabWidth(i), tx = x;
-            click(tx, 19, tw, 14, -1, (r, bx, by, w, h, hov) -> {
-                boolean on = shown(t);
-                if (on) {
-                    r.fill(bx, by, bx + w, by + h, outline());
-                    r.fill(bx + 1, by + 1, bx + w - 1, by + h + 1, panelBg());
-                } else {
-                    r.fill(bx, by + 1, bx + w, by + h, outline());
-                    r.fill(bx + 1, by + 2, bx + w - 1, by + h - 1, hov ? lighten(btn()) : btn());
-                }
-                str(r, tabName(t), bx + 6, by + (on ? 3 : 4), on ? head() : 0xFFE8E8E8);
-            }, () -> {
+            int t = i, tw = tabWidth(i);
+            GuiButton b = FlatButton.tab(root, () -> tr("tab." + TABS[t]), () -> TAB_LINE).setToggleMode(() -> shown(t)).onPress(() -> {
                 tab = t;
-                info = false;
                 good("msg.tab", tabName(t));
                 if (t == T_PYLONS) requestPylons();
                 if (t == T_STATS) requestStats();
-            }).setTooltip(() -> tip(tr("tab." + TABS[t]), tr("tab." + TABS[t] + ".info")));
+            }).setTooltip(() -> tip(tr("tab." + TABS[t]), tr("tab." + TABS[t] + ".info"), tr("hint." + TABS[t])));
+            if (kindMask != 0) b.setEnabled(visible(-1));
+            Constraints.size(b, tw, 15);
+            Constraints.placeInside(b, root, Constraints.LayoutPos.TOP_LEFT, x, 18);
             x += tw + 2;
         }
     }
@@ -428,21 +416,21 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         }
 
         // Unit: a player choice (owner, from #99): Mine / OP / RF / FE / J; new monitors start on OP
-        // two rows since the side column (#86) took the width
-        paint(160, 36, 130, 39, T_DISPLAY, (r, x, y, w, h, hov) -> fieldset(r, x, y, w, h, tr("unit").getString()));
+        // #212: one pill per pick-one row (was radio dots over two rows)
+        paint(160, 36, 130, 31, T_DISPLAY, (r, x, y, w, h, hov) -> fieldset(r, x, y, w, h, tr("unit").getString()));
         String[] units = {tr("unit.mine").getString(), "OP", "RF", "FE", "J"};
-        radios(166, 48, T_DISPLAY, tr("unit").getString(), "unit.info", units, 0, 3, () -> clamp(tile.unit.get(), 4), i -> sendLook(null, i, -1));
-        radios(166, 60, T_DISPLAY, tr("unit").getString(), "unit.info", units, 3, 5, () -> clamp(tile.unit.get(), 4), i -> sendLook(null, i, -1));
+        strip(166, 49, 118, T_DISPLAY, tr("unit").getString(), "unit.info", units, () -> clamp(tile.unit.get(), 4), i -> sendLook(null, i, -1));
 
-        paint(160, 79, 130, 28, T_DISPLAY, (r, x, y, w, h, hov) -> fieldset(r, x, y, w, h, tr("graph").getString()));
-        radios(166, 91, T_DISPLAY, tr("graph").getString(), "graph.info", new String[]{tr("graph.0").getString(), tr("graph.1").getString(), tr("graph.2").getString()},
+        paint(160, 71, 130, 31, T_DISPLAY, (r, x, y, w, h, hov) -> fieldset(r, x, y, w, h, tr("graph").getString()));
+        strip(166, 84, 118, T_DISPLAY, tr("graph").getString(), "graph.info", new String[]{tr("graph.0").getString(), tr("graph.1").getString(), tr("graph.2").getString()},
                 () -> clamp(tile.screenRange.get(), 2), i -> tile.sendPacketToServer(o -> o.writeByte(i), TileCoreMonitor.MSG_SCREEN_RANGE));
 
-        paint(160, 111, 130, 28, T_DISPLAY, (r, x, y, w, h, hov) -> {
+        // #207: "full / empty" had 38 px beside the stepper; it starts right after the stepper now
+        paint(160, 106, 130, 31, T_DISPLAY, (r, x, y, w, h, hov) -> {
             fieldset(r, x, y, w, h, tr("target").getString());
-            str(r, fit(target.value() == 0 ? tr("target.none").getString() : "%", w - 92), x + 92, y + 13, muted());
+            str(r, fit(target.value() == 0 ? tr("target.none").getString() : "%", w - 62), x + 62, y + 16, muted());
         });
-        target = stepper(166, 123, 52, T_DISPLAY, PERCENT, () -> tile.target.get(), v -> Long.toString(v), v -> sendLook(null, -1, -1),
+        target = stepper(166, 119, 52, T_DISPLAY, PERCENT, () -> tile.target.get(), v -> Long.toString(v), v -> sendLook(null, -1, -1),
                 tr("target"), tr("target.info1"), tr("target.info2"));
 
     }
@@ -452,12 +440,12 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
      * way: body top-left at (x, y) in the window. Their heading and label are the window's own (SidePanel).
      */
     private void buildLook(int x, int y) {
-        nameField = input(x, y + 47, 130, T_SETTINGS, 0xFFE8E6F0, tile.name.get(), 32, () -> tip(tr("name"), tr("name.info")));
-        click(x + 136, y + 46, 40, 14, T_SETTINGS, (r, bx, by, w, h, hov) -> button(r, bx, by, w, h, tr("save").getString(), btn(), hov, false), () -> {
+        nameField = input(x, y + 48, 130, T_SETTINGS, 0xFFE8E6F0, tile.name.get(), 32, () -> tip(tr("name"), tr("name.info")));
+        click(x + 136, y + 47, 40, 14, T_SETTINGS, (r, bx, by, w, h, hov) -> button(r, bx, by, w, h, tr("save").getString(), false, hov, false), () -> {
             sendLook(nameField.getValue().trim(), -1, -1);
             good("msg.saved_look");
         }).setTooltip(() -> tip(tr("save_look"), tr("save_look.info")));
-        radios(x, y + 75, T_SETTINGS, tr("bg").getString(), "bg.info", new String[]{tr("bg.0").getString(), "75%", "50%"},
+        strip(x, y + 78, 120, T_SETTINGS, tr("bg").getString(), "bg.info", new String[]{tr("bg.0").getString(), "75%", "50%"},
                 () -> clamp(tile.bgAlpha.get(), 2), i -> sendLook(null, -1, i));
     }
 
@@ -482,7 +470,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         // every core kind (and a reactor, #15): watch a Rift channel instead (#107)
         forKinds(K_CORES | K_REACTOR, () -> {
             paint(8, 116, 140, 10, T_CONTROL, (r, x, y, w, h, hov) -> str(r, tr("rift.heading").getString(), x, y, head()));
-            click(8, 128, 140, 16, T_CONTROL, (r, x, y, w, h, hov) -> button(r, x, y, w, h, tr("rift.watch").getString(), btn(), hov, false),
+            click(8, 128, 140, 16, T_CONTROL, (r, x, y, w, h, hov) -> button(r, x, y, w, h, tr("rift.watch").getString(), false, hov, false),
                     this::pickChannel).setTooltip(() -> tip(tr("rift.watch"), tr("rift.watch.info"), tr("rift.not_member")));
         });
     }
@@ -494,12 +482,12 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         paint(8, 48, 140, 52, T_CONTROL, (r, x, y, w, h, hov) -> {
             boolean live = tile.loaded.get();
             card(r, x, y, w, h, !tile.isLinked() ? 0xFFFF5555 : !live ? 0xFF6A6A78 : 0xFF8800FF);
-            str(r, fit(tile.isLinked() ? tr("compact.tier_line", tierName(tile)).getString() : tr("card.unlinked").getString(), w - 10), x + 5, y + 5, 0xFF55FFFF);
+            str(r, fit(tile.isLinked() ? tr("compact.tier_line", tierName(tile)).getString() : tr("card.unlinked").getString(), w - 12), x + 7, y + 5, cardText());
             if (!tile.isLinked()) return;
             long net = tile.input.get() - tile.output.get();
-            str(r, fit(tr("card.stored", NumberFormat.shortNum(tile.toUnit(tile.stored.get())), NumberFormat.shortNum(tile.toUnit(tile.capacity.get())), tile.unitName()).getString(), w - 10), x + 5, y + 17, 0xFFAAAAAA);
-            str(r, fit(tr("card.net", signed(net), tile.unitName()).getString(), w - 10), x + 5, y + 28, 0xFFAAAAAA);
-            str(r, fit(tr(live ? "card.running" : "card.last_values").getString(), w - 10), x + 5, y + 39, 0xFFAAAAAA);
+            str(r, fit(tr("card.stored", NumberFormat.shortNum(tile.toUnit(tile.stored.get())), NumberFormat.shortNum(tile.toUnit(tile.capacity.get())), tile.unitName()).getString(), w - 12), x + 7, y + 17, cardText());
+            str(r, fit(tr("card.net", signed(net), tile.unitName()).getString(), w - 12), x + 7, y + 28, cardText());
+            str(r, fit(tr(live ? "card.running" : "card.last_values").getString(), w - 12), x + 7, y + 39, cardText());
         }).setTooltip(() -> tip(tr("compact_core"), tr("compact.info")));
         paint(156, 36, 134, 80, T_CONTROL, (r, x, y, w, h, hov) -> r.drawWordWrap(tr("compact.link"), x, y, (int) w, muted()));
     }
@@ -512,15 +500,15 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             CoreMonitorLogic.Word word = tile.word();
             card(r, x, y, w, h, !tile.isLinked() ? 0xFFFF5555 : !live ? 0xFF6A6A78 : word.state == StatusState.STOPPED ? 0xFFFF5555 : 0xFF8800FF);
             if (!tile.isLinked()) {
-                r.drawWordWrap(tr("card.unlinked"), x + 5, y + 5, (int) w - 10, 0xFFFF5555);
+                r.drawWordWrap(Component.literal(StatusBox.prefixed(tr("card.unlinked").getString(), StatusState.STOPPED)), x + 7, y + 5, (int) w - 12, StatusBox.argb(StatusState.STOPPED));
                 return;
             }
             ReactorReading rd = tile.reactorNow();
-            str(r, fit(StatusBox.prefixed(Component.translatable(word.key).getString(), word.state), w - 10), x + 5, y + 4, StatusBox.argb(word.state));
-            str(r, fit(tr("reactor.card.temp", ReactorWatch.temp(rd.temperature())).getString(), w - 10), x + 5, y + 15, 0xFFAAAAAA);
-            str(r, fit(tr("reactor.card.field", NumberFormat.percent(rd.fieldPct()), NumberFormat.percent(rd.saturationPct())).getString(), w - 10), x + 5, y + 26, 0xFFAAAAAA);
-            str(r, fit(tr("reactor.card.fuel", NumberFormat.percent(rd.fuelPct())).getString(), w - 10), x + 5, y + 37, 0xFFAAAAAA);
-            str(r, fit(tr(live ? "reactor.card.net" : "card.last_values", signed(rd.net()), tile.unitName()).getString(), w - 10), x + 5, y + 48, 0xFFAAAAAA);
+            str(r, fit(StatusBox.prefixed(Component.translatable(word.key).getString(), word.state), w - 12), x + 7, y + 4, StatusBox.argb(word.state));
+            str(r, fit(tr("reactor.card.temp", ReactorWatch.temp(rd.temperature())).getString(), w - 12), x + 7, y + 15, cardText());
+            str(r, fit(tr("reactor.card.field", NumberFormat.percent(rd.fieldPct()), NumberFormat.percent(rd.saturationPct())).getString(), w - 12), x + 7, y + 26, cardText());
+            str(r, fit(tr("reactor.card.fuel", NumberFormat.percent(rd.fuelPct())).getString(), w - 12), x + 7, y + 37, cardText());
+            str(r, fit(tr(live ? "reactor.card.net" : "card.last_values", signed(rd.net()), tile.unitName()).getString(), w - 12), x + 7, y + 48, cardText());
         }).setTooltip(() -> tip(tr("reactor.heading"), tr("reactor.card.info")));
         paint(156, 36, 134, 150, T_CONTROL, (r, x, y, w, h, hov) -> {
             int ly = (int) y;
@@ -538,17 +526,17 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             CoreMonitorLogic.Word word = tile.word();
             card(r, x, y, w, h, !linked ? 0xFFFF5555 : 0xFF000000 | tile.riftColour.get());
             String name = !linked ? tr("rift.none").getString() : tile.riftName.get().isEmpty() ? tr("rift.gone").getString() : tile.riftName.get();
-            str(r, fit(name, w - 10), x + 5, y + 5, !linked ? 0xFFFF5555 : 0xFF000000 | tile.riftColour.get());
+            str(r, fit(name, w - 12), x + 7, y + 5, cardText()); // #209: the channel's colour is the card's tint and bar
             if (!linked) {
-                r.drawWordWrap(tr("rift.pick_hint"), x + 5, y + 17, (int) w - 10, 0xFFAAAAAA);
+                r.drawWordWrap(tr("rift.pick_hint"), x + 7, y + 17, (int) w - 12, cardText());
                 return;
             }
-            str(r, fit(StatusBox.prefixed(Component.translatable(word.key).getString(), word.state), w - 10), x + 5, y + 16, StatusBox.argb(word.state));
-            str(r, fit(tr("rift.members", tile.online.get(), tile.members.get()).getString(), w - 10), x + 5, y + 27, 0xFFAAAAAA);
-            str(r, fit(tr("card.stored", NumberFormat.shortNum(tile.toUnit(tile.stored.get())), NumberFormat.shortNum(tile.toUnit(tile.capacity.get())), tile.unitName()).getString(), w - 10), x + 5, y + 38, 0xFFAAAAAA);
-            str(r, fit(tr("rift.flow", NumberFormat.shortNum(tile.toUnit(tile.input.get())), NumberFormat.shortNum(tile.toUnit(tile.output.get())), tile.unitName()).getString(), w - 10), x + 5, y + 49, 0xFFAAAAAA);
+            str(r, fit(StatusBox.prefixed(Component.translatable(word.key).getString(), word.state), w - 12), x + 7, y + 16, StatusBox.argb(word.state));
+            str(r, fit(tr("rift.members", tile.online.get(), tile.members.get()).getString(), w - 12), x + 7, y + 27, cardText());
+            str(r, fit(tr("card.stored", NumberFormat.shortNum(tile.toUnit(tile.stored.get())), NumberFormat.shortNum(tile.toUnit(tile.capacity.get())), tile.unitName()).getString(), w - 12), x + 7, y + 38, cardText());
+            str(r, fit(tr("rift.flow", NumberFormat.shortNum(tile.toUnit(tile.input.get())), NumberFormat.shortNum(tile.toUnit(tile.output.get())), tile.unitName()).getString(), w - 12), x + 7, y + 49, cardText());
         }).setTooltip(() -> tip(tr("rift.heading"), tr("rift.card.info"), tr("rift.not_member")));
-        click(8, 114, 140, 16, T_CONTROL, (r, x, y, w, h, hov) -> button(r, x, y, w, h, tr(tile.isLinked() ? "rift.change" : "rift.pick").getString(), btn(), hov, false),
+        click(8, 114, 140, 16, T_CONTROL, (r, x, y, w, h, hov) -> button(r, x, y, w, h, tr(tile.isLinked() ? "rift.change" : "rift.pick").getString(), false, hov, false),
                 this::pickChannel).setTooltip(() -> tip(tr(tile.isLinked() ? "rift.change" : "rift.pick"), tr("rift.watch.info")));
         paint(156, 36, 134, 120, T_CONTROL, (r, x, y, w, h, hov) -> {
             int ly = (int) y;
@@ -574,26 +562,26 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     }
 
     private void buildCoreControl() {
-        paint(8, 36, 120, 10, T_CONTROL, (r, x, y, w, h, hov) -> str(r, tr("power").getString(), x, y, head()));
-        // #86: Locate the core is in the side column
+        paint(8, 36, 140, 10, T_CONTROL, (r, x, y, w, h, hov) -> str(r, tr("power").getString(), x, y, head()));
+        // #86: Locate the core is in the side column. #212: a soft card tinted by the core's state, the word with its icon
         paint(8, 48, 140, 40, T_CONTROL, (r, x, y, w, h, hov) -> {
             boolean on = tile.coreActive.get(), live = tile.loaded.get();
-            r.fill(x, y, x + w, y + h, !tile.isLinked() || !live ? 0xFF6A6A78 : on ? 0xFF8800FF : 0xFFFF5555);
-            r.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFF0B0710);
-            String word = tr(!tile.isLinked() ? "card.unlinked" : !live ? notSeen("card.unloaded", "card.not_built") : on ? "card.active" : "card.inactive").getString();
+            StatusState st = !tile.isLinked() || !on ? StatusState.STOPPED : !live ? StatusState.WAITING : StatusState.WORKING;
+            StatusBox.soft(r, x, y, w, h, !tile.isLinked() || !live ? 0x6A6A78 : on ? 0x8800FF : 0xFF5555);
+            String word = StatusBox.prefixed(tr(!tile.isLinked() ? "card.unlinked" : !live ? notSeen("card.unloaded", "card.not_built") : on ? "card.active" : "card.inactive").getString(), st);
             int ww = font().width(word);
-            str(r, word, x + w - 5 - ww, y + 5, !tile.isLinked() || !on ? 0xFFFF5555 : !live ? 0xFFAAAAAA : 0xFF55FF55);
-            str(r, fit(tr("card.tier", tile.tier.get()).getString(), w - ww - 14), x + 5, y + 5, 0xFF55FFFF);
+            str(r, word, x + w - 5 - ww, y + 5, StatusBox.argb(st));
+            str(r, fit(tr("card.tier", tile.tier.get()).getString(), w - ww - 16), x + 7, y + 5, cardText());
             long net = tile.input.get() - tile.output.get();
             String state = tr(!tile.isLinked() ? "card.link_first" : !live ? notSeen("card.last_values", "card.no_core") : on ? "card.running" : "card.stopped").getString();
             String amount = !tile.isLinked() ? "" : on
                     ? tr("card.net", signed(net), tile.unitName()).getString()
                     : tr("card.kept", NumberFormat.shortNum(tile.toUnit(tile.stored.get())), tile.unitName()).getString();
-            str(r, fit(state, w - 10), x + 5, y + 16, 0xFFAAAAAA);
-            str(r, fit(amount, w - 10), x + 5, y + 27, 0xFFAAAAAA);
+            str(r, fit(state, w - 12), x + 7, y + 16, cardText());
+            str(r, fit(amount, w - 12), x + 7, y + 27, cardText());
         }).setTooltip(() -> tip(tr("power"), tr("power.info")));
-        click(8, 92, 140, 18, T_CONTROL, (r, x, y, w, h, hov) -> button(r, x, y, w, h, tr(tile.coreActive.get() ? "deactivate" : "activate").getString(),
-                        tile.coreActive.get() ? 0xFF8B3A3A : 0xFF3A7A3A, hov, !tile.isLinked() || !tile.loaded.get()),
+        // #212: a "Core on" switch (was a big red "Deactivate core" button for a normal on / off)
+        click(8, 92, 140, 14, T_CONTROL, (r, x, y, w, h, hov) -> check(r, x, y, w, h, tr("core_on").getString(), tile.coreActive.get(), hov, false),
                 () -> {
                     if (!tile.isLinked()) bad("msg.no_link");
                     else if (!tile.loaded.get()) bad(notSeen("msg.not_loaded", "msg.not_built"));
@@ -601,67 +589,55 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
                         good(tile.coreActive.get() ? "msg.deactivating" : "msg.activating");
                         tile.sendPacketToServer(o -> {}, TileCoreMonitor.MSG_TOGGLE_CORE);
                     }
-                }).setTooltip(() -> tip(tr(tile.coreActive.get() ? "deactivate" : "activate"),
+                }).setTooltip(() -> tipState(tr("core_on"), onOff(tile.coreActive.get()), tr(tile.coreActive.get() ? "deactivate" : "activate"),
                 tr("toggle.info1"), tr("toggle.info2"), tr("toggle.info3")));
 
-        // next tier preview
-        paint(156, 36, 84, 10, T_CONTROL, (r, x, y, w, h, hov) -> str(r, fit(tr("preview").getString(), w), x, y, head()));
-        click(242, 33, 13, 13, T_CONTROL, (r, x, y, w, h, hov) -> button(r, x, y, w, h, "<", btn(), hov, preview() <= 1), () -> {
-            if (preview() <= 1) amber("msg.no_lower");
-            else {
-                previewTier = Math.max(1, preview() - 1);
-                good("msg.preview", previewTier);
-            }
-        }).setTooltip(() -> tip(tr("prev")));
-        paint(255, 36, 22, 10, T_CONTROL, (r, x, y, w, h, hov) -> { String s = "T" + preview(); str(r, s, x + (w - font().width(s)) / 2, y, text()); });
-        click(277, 33, 13, 13, T_CONTROL, (r, x, y, w, h, hov) -> button(r, x, y, w, h, ">", btn(), hov, preview() >= TileEnergyCore.MAX_TIER), () -> {
-            if (preview() >= TileEnergyCore.MAX_TIER) amber("msg.no_higher");
-            else {
-                previewTier = Math.min(TileEnergyCore.MAX_TIER, preview() + 1);
-                good("msg.preview", previewTier);
-            }
-        }).setTooltip(() -> tip(tr("next")));
+        // next tier preview: #212 / #207: the heading has the whole width (the < T > arrows went: click a tier below)
+        paint(156, 36, 134, 10, T_CONTROL, (r, x, y, w, h, hov) -> str(r, fit(tr("preview").getString(), w), x, y, head()));
         paint(156, 50, 65, 36, T_CONTROL, (r, x, y, w, h, hov) -> {
             int cur = Math.max(1, tile.tier.get());
-            card(r, x, y, w, h, 0xFF8800FF);
-            str(r, tr("tier_now", cur).getString(), x + 4, y + 4, 0xFFAAAAAA);
-            str(r, fit(capText(cur), w - 8), x + 4, y + 15, 0xFFFFAA00);
-            str(r, fit(tr("blocks", total(blockCounts(cur))).getString(), w - 8), x + 4, y + 26, 0xFFAAAAAA);
+            FlatButton.card(r, x, y, w, h);
+            str(r, fit(tr("tier_now", cur).getString(), w - 8), x + 4, y + 4, muted());
+            str(r, fit(capText(cur), w - 8), x + 4, y + 15, ListColours.on(0xFFFFAA00));
+            str(r, fit(tr("blocks", total(blockCounts(cur))).getString(), w - 8), x + 4, y + 26, muted());
         });
         paint(225, 50, 65, 36, T_CONTROL, (r, x, y, w, h, hov) -> {
             int t = preview(), cur = Math.max(1, tile.tier.get());
-            card(r, x, y, w, h, t == cur ? 0xFF8800FF : 0xFF55FF55);
-            str(r, tr("tier_n", t).getString(), x + 4, y + 4, 0xFFAAAAAA);
-            str(r, fit(capText(t), w - 8), x + 4, y + 15, 0xFF55FF55);
+            FlatButton.card(r, x, y, w, h);
+            str(r, fit(tr("tier_n", t).getString(), w - 8), x + 4, y + 4, muted());
+            str(r, fit(capText(t), w - 8), x + 4, y + 15, ListColours.on(0xFF55FF55));
             long cap = capacity(t), now = capacity(cur);
             String ratio = (cap < 0 ? tr("ratio.unlimited") : now <= 0 || t == cur ? tr("ratio.current") : cap >= now
                     ? tr("ratio.times", NumberFormat.decimal(cap / (double) now)) : tr("ratio.percent", String.format(Locale.ROOT, "%.0f", cap * 100D / now))).getString();
-            str(r, fit(ratio, w - 8), x + 4, y + 26, 0xFFAAAAAA);
+            str(r, fit(ratio, w - 8), x + 4, y + 26, muted());
         });
         paint(156, 90, 134, 48, T_CONTROL, (r, x, y, w, h, hov) -> {
-            r.fill(x, y, x + w, y + h, fieldCol());
-            r.fill(x + 1, y + 1, x + w - 1, y + h - 1, subBg());
+            FlatButton.card(r, x, y, w, h);
             int t = preview();
-            str(r, tr("needs", t).getString(), x + 5, y + 4, head());
+            str(r, fit(tr("needs", t).getString(), w - 10), x + 5, y + 4, head());
             int row = 0;
             for (var e : blockCounts(t).entrySet()) {
                 if (row == 2) break;
                 String amount = Integer.toString(e.getValue());
                 int aw = font().width(amount);
-                str(r, amount, x + w - 5 - aw, y + 15 + row * 10, darkMode ? 0xFF55FF55 : 0xFF2F6B2F);
+                str(r, amount, x + w - 5 - aw, y + 15 + row * 10, ListColours.on(0xFF55FF55));
                 str(r, fit(e.getKey().getName().getString(), w - aw - 16), x + 5, y + 15 + row * 10, text());
                 row++;
             }
-            str(r, stabilizers(t), x + 5, y + 15 + row * 10, text());
+            str(r, fit(stabilizers(t), w - 10), x + 5, y + 15 + row * 10, text());
         }).setTooltip(this::needsTip);
         paint(156, 142, 134, 10, T_CONTROL, (r, x, y, w, h, hov) -> str(r, tr("all_tiers").getString(), x, y, head()));
         for (int i = 0; i < TileEnergyCore.MAX_TIER; i++) {
             int t = i + 1;
+            // #212: flat cells, the current tier picked blue, the previewed one lilac
             click(156 + (i % 2) * 68, 152 + (i / 2) * 12, 66, 11, T_CONTROL, (r, x, y, w, h, hov) -> {
-                int cur = Math.max(1, tile.tier.get());
-                int bg = t == cur ? 0xFF8800FF : t == preview() ? 0xFF2F6B2F : hov ? lighten(subBg()) : subBg();
-                r.fill(x, y, x + w, y + h, bg);
-                str(r, fit("T" + t + " · " + shortCap(t), w - 6), x + 3, y + 2, t == cur || t == preview() ? 0xFFFFFFFF : text());
+                int cur = Math.max(1, tile.tier.get()), c;
+                if (t == cur || t != preview()) c = FlatButton.face(r, x, y, w, h, hov, t == cur, true);
+                else {
+                    FlatButton.rounded(r, x, y, w, h, ListColours.picked(), FlatButton.ON_EDGE);
+                    c = ListColours.pickedText();
+                }
+                str(r, fit("T" + t + " · " + shortCap(t), w - 6), x + 3, y + (h - 8) / 2, c);
             }, () -> {
                 previewTier = t;
                 good("msg.preview", t);
@@ -703,9 +679,10 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         return c < 0 ? tr("unlimited").getString() : NumberFormat.shortNum(tile.toUnit(c)) + " " + tile.unitName();
     }
 
+    /** #207: "∞" for an unlimited tier in the small tier cells ("Unlimited" was cut to "Unlimit..."); the tooltip says it in words. */
     private String shortCap(int tier) {
         long c = capacity(tier);
-        return c < 0 ? tr("unlimited").getString() : NumberFormat.shortNum(tile.toUnit(c));
+        return c < 0 ? "\u221e" : NumberFormat.shortNum(tile.toUnit(c));
     }
 
     private static int total(Map<Block, Integer> m) {
@@ -744,34 +721,37 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     }
 
     private void buildPylons() {
-        paint(8, 36, W - 16, 128, T_PYLONS, (r, x, y, w, h, hov) -> {
+        // #212: a flat card; 18 px rows (style guide 1b); "N more" on the heading row
+        paint(8, 36, W - 16, 130, T_PYLONS, (r, x, y, w, h, hov) -> {
             fieldset(r, x, y, w, h, tr("pylons").getString());
             if (tile.clientPylons.isEmpty()) {
-                str(r, tr(tile.loaded.get() ? "pylons.none" : notSeen("pylons.unloaded", "pylons.not_built")).getString(), x + 6, y + 14, muted());
+                str(r, fit(tr(tile.loaded.get() ? "pylons.none" : notSeen("pylons.unloaded", "pylons.not_built")).getString(), w - 12), x + 6, y + 16, muted());
             } else if (tile.clientPylons.size() > PYLON_ROWS) {
-                str(r, tr("pylons.more", tile.clientPylons.size() - PYLON_ROWS).getString(), x + 6, y + h - 11, muted());
+                String more = tr("pylons.more", tile.clientPylons.size() - PYLON_ROWS).getString();
+                str(r, more, x + w - 6 - font().width(more), y + 3, muted());
             }
         });
         int rowW = W - 28;
         for (int i = 0; i < PYLON_ROWS; i++) {
-            int row = i, ry = 48 + i * 17;
-            paint(14, ry, rowW, 16, T_PYLONS, (r, x, y, w, h, hov) -> {
+            int row = i, ry = 48 + i * 18;
+            paint(14, ry, rowW, 18, T_PYLONS, (r, x, y, w, h, hov) -> {
                 var p = pylon(row);
                 if (p == null) return;
-                card(r, x, y, w, h, p.input() ? 0xFF3A7A3A : 0xFF8B3A3A);
-                String rate = (p.input() ? "+" : "-") + NumberFormat.shortNum(tile.toUnit(p.rate())) + "/t";
+                if (row > 0) r.rect(x, y, w, 1, FlatButton.divider());
+                // #212: "0/t" for a pylon that moves nothing (was "-0/t"); the sign says the way, the colour only helps
+                String rate = (p.rate() == 0 ? "" : p.input() ? "+" : "-") + NumberFormat.shortNum(tile.toUnit(p.rate())) + "/t";
                 int rw = font().width(rate);
-                str(r, rate, x + w - 66 - rw, y + 4, p.rate() == 0 ? 0xFFAAAAAA : p.input() ? 0xFF55FF55 : 0xFFFF5555);
-                str(r, fit(coords(p.pos()), w - 76 - rw), x + 5, y + 4, 0xFFE8E6F0);
+                str(r, rate, x + w - 80 - rw, y + 5, p.rate() == 0 ? muted() : ListColours.on(p.input() ? 0xFF55FF55 : 0xFFFF5555));
+                str(r, fit(coords(p.pos()), w - 90 - rw), x + 4, y + 5, text());
             }).setTooltip(() -> {
                 var p = pylon(row);
                 return p == null ? List.of() : tip(tr("pylon_at", coords(p.pos())), tr(p.input() ? "pylon.input" : "pylon.output"));
             });
-            GuiButton pinBtn = click(14 + rowW - 62, ry + 1, 14, 14, T_PYLONS, (r, x, y, w, h, hov) -> {
+            GuiButton pinBtn = click(14 + rowW - 74, ry + 2, 16, 14, T_PYLONS, (r, x, y, w, h, hov) -> {
                 var p = pylon(row);
                 if (p == null) return;
-                button(r, x, y, w, h, "", LocateButton.isOn(tile.linkDim.get(), p.pos()) ? LocateButton.LIT_BG : btn(), hov, false);
-                r.texRect(dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient.TEX.get(LocateButton.ICON_SMALL), x + 3, y + 3, 8, 8);
+                button(r, x, y, w, h, "", LocateButton.isOn(tile.linkDim.get(), p.pos()), hov, false);
+                r.texRect(dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient.TEX.get(LocateButton.ICON_SMALL), x + 4, y + 3, 8, 8);
             }, () -> {
                 var p = pylon(row);
                 if (p == null) {
@@ -787,10 +767,12 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
                 return LocateButton.tooltip(p != null && LocateButton.isOn(tile.linkDim.get(), p.pos()));
             });
             pinBtn.setEnabled(() -> shown(T_PYLONS) && pylon(row) != null);
-            GuiButton flipBtn = click(14 + rowW - 46, ry + 1, 44, 14, T_PYLONS, (r, x, y, w, h, hov) -> {
+            // #212: an In | Out pill, the pylon's way picked (was an all-caps INPUT / OUTPUT button that read as a state)
+            List<Component> ways = List.of(tr("pylon.in"), tr("pylon.out"));
+            GuiButton flipBtn = click(14 + rowW - 54, ry + 2, 52, 14, T_PYLONS, (r, x, y, w, h, hov) -> {
                 var p = pylon(row);
                 if (p == null) return;
-                button(r, x, y, w, h, tr(p.input() ? "pylon.input" : "pylon.output").getString(), p.input() ? 0xFF3A7A3A : 0xFF8B3A3A, hov, false);
+                SegmentStrip.draw(r, font(), x, y, w, h, ways, p.input() ? 0 : 1, hov ? (p.input() ? 1 : 0) : -1, k -> true, -1);
             }, () -> {
                 var p = pylon(row);
                 if (p == null) {
@@ -805,17 +787,18 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         }
 
         // Rate limits: the shared number steps (#88), steps of 1k OP/t; each change goes to the core at once
-        paint(8, 167, W - 16, 35, T_PYLONS, (r, x, y, w, h, hov) -> {
+        // #208 / #207: each name sits above its stepper (they touched the "-" buttons) and the steppers are wide enough for "Unlimited"
+        paint(8, 168, W - 16, 36, T_PYLONS, (r, x, y, w, h, hov) -> {
             fieldset(r, x, y, w, h, tr("lim").getString());
-            str(r, tr("lim.in").getString(), x + 6, y + 15, text());
-            str(r, tr("lim.out").getString(), x + 88, y + 15, text());
-            str(r, tr("lim.reserve").getString(), x + 178, y + 15, text());
+            str(r, fit(tr("lim.in").getString(), 84), x + 6, y + 13, muted());
+            str(r, fit(tr("lim.out").getString(), 84), x + 98, y + 13, muted());
+            str(r, fit(tr("lim.reserve").getString(), 84), x + 190, y + 13, muted());
         }).setTooltip(() -> tip(tr("lim"), tr("lim.info1"), tr("lim.info2")));
-        limIn = stepper(34, 181, 58, T_PYLONS, RATE, () -> tile.limIn.get(), this::rateText, v -> sendLimits(),
+        limIn = stepper(14, 190, 84, T_PYLONS, RATE, () -> tile.limIn.get(), this::rateText, v -> sendLimits(),
                 tr("lim.in.tip"), tr("lim.info1"), tr("lim.info2"));
-        limOut = stepper(124, 181, 58, T_PYLONS, RATE, () -> tile.limOut.get(), this::rateText, v -> sendLimits(),
+        limOut = stepper(106, 190, 84, T_PYLONS, RATE, () -> tile.limOut.get(), this::rateText, v -> sendLimits(),
                 tr("lim.out.tip"), tr("lim.info1"), tr("lim.info2"));
-        reserve = stepper(238, 181, 48, T_PYLONS, PERCENT, () -> tile.limReserve.get(), v -> Long.toString(v), v -> sendLimits(),
+        reserve = stepper(198, 190, 84, T_PYLONS, PERCENT, () -> tile.limReserve.get(), v -> Long.toString(v), v -> sendLimits(),
                 tr("lim.reserve.tip"), tr("lim.reserve.info"));
     }
 
@@ -863,7 +846,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
                 tile.sendPacketToServer(o -> { o.writeInt(bits); o.writeByte(tile.redstoneMode.get()); }, TileCoreMonitor.MSG_ALERTS);
                 say(GOOD, Component.translatable(turningOn ? Alerts.MSG_ON : Alerts.MSG_OFF, name));
             }).setTooltip(() -> tipState(Component.literal(name), onOff(Alerts.on(tile.alerts.get(), c)), Component.translatable(c.info())));
-            click(114, y - 1, 34, 12, T_ALERTS, (r, x, yy, w, h, hov) -> button(r, x, yy, w, h, Component.translatable(Alerts.TEST).getString(), btn(), hov, !tile.isLinked()), () -> {
+            click(114, y - 1, 34, 12, T_ALERTS, (r, x, yy, w, h, hov) -> button(r, x, yy, w, h, Component.translatable(Alerts.TEST).getString(), false, hov, !tile.isLinked()), () -> {
                 if (!tile.isLinked()) {
                     bad("msg.no_link");
                     return;
@@ -1000,12 +983,16 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
                 say(GOOD, RedstoneOutputPicker.said(o));
             }).setTooltip(() -> RedstoneOutputPicker.rowTooltip(o, out.load(tile.redstoneMode.get()) == code, tr("redstone.panels")));
         }
+        // #207: the lines flow and wrap (the panels line was cut); #212: the signal in the value colour, not red
         paint(160, 36, 130, 84, T_REDSTONE, (r, x, y, w, h, hov) -> {
             RedstoneOutput.Option now = out.option(tile.redstoneMode.get());
             fieldset(r, x, y, w, h, RedstoneOutputPicker.word(now).getString());
-            r.drawWordWrap(Component.translatable(now.info()), x + 6, y + 12, (int) w - 12, text());
-            str(r, RedstoneOutputPicker.now(tile.signalFrom(tile)).getString(), x + 6, y + h - 24, 0xFFFF5555);
-            str(r, fit(tr("redstone.panels").getString(), w - 12), x + 6, y + h - 13, muted());
+            int ly = (int) y + 13, tw = (int) w - 12;
+            Component info = Component.translatable(now.info());
+            r.drawWordWrap(info, x + 6, ly, tw, text());
+            ly += font().wordWrapHeight(info, tw) + 3;
+            str(r, fit(RedstoneOutputPicker.now(tile.signalFrom(tile)).getString(), tw), x + 6, ly, ListColours.value());
+            r.drawWordWrap(tr("redstone.panels"), x + 6, ly + 12, tw, muted());
         });
 
         // "Alarm works" (the Rift Meter's redstone control, now every kind's, #107)
@@ -1044,30 +1031,18 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         });
     }
 
-    // ### Info page (#123; the Info side button of #86 takes it over)
+    // ### Info (#123; #212: the shared Info window, it grows to its text, #204)
 
-    private void buildInfo() {
-        paint(8, 36, W - 16, 166, -1, (r, x, y, w, h, hov) -> {
-            if (!info) return;
-            fieldset(r, x, y, w, h, tr("info").getString());
-            int ly = (int) y + 12;
-            int[] size = screenSize();
-            Component[] lines = {
-                    tr("info.what").withStyle(s -> s.withBold(true)),
-                    tr("info.more"),
-                    tr("info.start"),
-                    tr("info.size", size[0], size[1]), // #159: was in the header
-                    tile.owner.isNull() ? tr("info.no_owner") : tr("info.owner", tile.ownerName.get()),
-                    tr("info.cc")};
-            // #167: the gaps shrink so the text stays inside the box (it reached the bottom edge)
-            int[] heights = new int[lines.length];
-            for (int i = 0; i < lines.length; i++) heights[i] = font().wordWrapHeight(lines[i], (int) w - 12);
-            int gap = CoreMonitorLogic.infoGap(heights, (int) (y + h) - 4 - ly, 4);
-            for (int i = 0; i < lines.length; i++) {
-                r.drawWordWrap(lines[i], x + 6, ly, (int) w - 12, text());
-                ly += heights[i] + gap;
-            }
-        });
+    /** What it does, quick start, the screen's size, the owner and computers. */
+    private List<Component> infoLines() {
+        int[] size = screenSize();
+        return List.of(
+                tr("info.what").withStyle(s -> s.withBold(true)),
+                tr("info.more"),
+                tr("info.start"),
+                tr("info.size", size[0], size[1]), // #159: was in the header
+                tile.owner.isNull() ? tr("info.no_owner") : tr("info.owner", tile.ownerName.get()),
+                tr("info.cc"));
     }
 
     private boolean coreLit() {
@@ -1082,42 +1057,38 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
 
     private void buildStats() {
         paint(8, 36, W - 16, 166, T_STATS, this::statsPanel);
-        for (int i = 0; i < 3; i++) {
-            int rg = i;
-            click(W - 20 - (3 - i) * 26, 56, 24, 12, T_STATS, (r, x, y, w, h, hov) -> {
-                boolean on = statRange == rg;
-                r.fill(x, y, x + w, y + h, on ? 0xFF3A3A48 : hov ? 0xFF2A2A34 : 0xFF1C1C22);
-                if (on) r.fill(x, y + h - 1, x + w, y + h, 0xFF8800FF);
-                String s = RANGE_SHORT[rg];
-                str(r, s, x + (w - font().width(s)) / 2, y + 2, on ? 0xFFFFFFFF : 0xFF9A9AA8);
-            }, () -> {
-                statRange = rg;
-                good("msg.range", RANGE_SHORT[rg]);
-            }).setTooltip(() -> tip(tr("range", RANGE_SHORT[rg]), tr("range.info")));
-        }
+        // #212: the range as one pill (was a third tab style)
+        String[] ranges = RANGE_SHORT;
+        List<Supplier<Component>> words = new ArrayList<>();
+        for (String rg : ranges) words.add(() -> Component.literal(rg));
+        SegmentStrip strip = new SegmentStrip(root, words, () -> statRange, rg -> {
+            statRange = rg;
+            good("msg.range", RANGE_SHORT[rg]);
+        }, rg -> tip(tr("range", RANGE_SHORT[rg]), tr("range.info")));
+        strip.setEnabled(visible(T_STATS));
+        Constraints.size(strip, 78, 13);
+        Constraints.placeInside(strip, root, Constraints.LayoutPos.TOP_LEFT, W - 20 - 78, 56);
     }
 
+    /** #212: the stats page on a flat card in both themes (it was a dark slab on the light theme). */
     private void statsPanel(GuiRender r, double x, double y, double w, double h, boolean hov) {
-        r.fill(x, y, x + w, y + h, 0xFF2B2B33);
-        r.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFF17171C);
+        FlatButton.card(r, x, y, w, h);
         boolean live = tile.loaded.get();
         long net = tile.input.get() - tile.output.get();
         String unit = tile.unitName();
         String flow = tr("stats.flow").getString();
-        str(r, flow, x + 8, y + 7, 0xFFFFFFFF);
-        str(r, tr("stats.tier", tile.tier.get()).getString(), x + 8 + font().width(flow), y + 7, 0xFF9A9AA8);
-        String badge = "● " + tr(live ? "stats.live" : "stats.offline").getString();
-        int bw = font().width(badge) + 8;
-        r.fill(x + w - 8 - bw, y + 5, x + w - 8, y + 17, live ? 0xFF16331F : 0xFF33161A);
-        str(r, badge, x + w - 4 - bw, y + 7, live ? 0xFF55FF77 : 0xFFFF5555);
+        str(r, flow, x + 8, y + 7, head());
+        str(r, tr("stats.tier", tile.tier.get()).getString(), x + 8 + font().width(flow), y + 7, muted());
+        StatusState ls = live ? StatusState.WORKING : StatusState.STOPPED;
+        String badge = StatusBox.prefixed(tr(live ? "stats.live" : "stats.offline").getString(), ls);
+        str(r, badge, x + w - 8 - font().width(badge), y + 7, StatusBox.argb(ls));
         String big = signed(net) + " " + unit + "/t";
-        str(r, big, x + 8, y + 22, net > 0 ? 0xFF55FF55 : net < 0 ? 0xFFFF5555 : 0xFFAAAAAA);
-        str(r, tr("stats.per_tick").getString(), x + 8 + font().width(big) + 8, y + 22, 0xFF6A6A78);
+        str(r, big, x + 8, y + 22, net == 0 ? muted() : ListColours.on(net > 0 ? 0xFF55FF55 : 0xFFFF5555));
+        str(r, tr("stats.per_tick").getString(), x + 8 + font().width(big) + 8, y + 22, muted());
 
-        // chart
+        // chart: the list box colours
         double cx = x + 46, cy = y + 38, cw = w - 54, ch = 78;
-        r.fill(cx - 1, cy - 1, cx + cw + 1, cy + ch + 1, 0xFF2B2B33);
-        r.fill(cx, cy, cx + cw, cy + ch, 0xFF101014);
+        FlatButton.rounded(r, cx - 1, cy - 1, cw + 2, ch + 2, ListColours.bg(), ListColours.edge());
         long[] d = tile.statSeries[statRange];
         long maxPos = 0, maxNeg = 0;
         for (long v : d) { maxPos = Math.max(maxPos, v); maxNeg = Math.max(maxNeg, -v); }
@@ -1126,15 +1097,15 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         double zero = cy + ch * top / (double) (top + bottom);
         for (int g = 0; g <= 4; g++) {
             double gy = cy + ch * g / 4D;
-            r.fill(cx, gy, cx + cw, gy + 1, 0xFF22222A);
+            if (g > 0 && g < 4) r.fill(cx + 1, gy, cx + cw - 1, gy + 1, FlatButton.divider() & 0x60FFFFFF);
             long v = top - (top + bottom) * g / 4;
             String lab = NumberFormat.shortNum(tile.toUnit(v));
-            str(r, lab, cx - 4 - font().width(lab), gy - 4, 0xFF6A6A78);
+            str(r, lab, cx - 4 - font().width(lab), gy - 4, muted());
         }
-        r.fill(cx, zero, cx + cw, zero + 1, 0xFF4A4A58);
+        r.fill(cx + 1, zero, cx + cw - 1, zero + 1, ListColours.dim());
         if (d.length == 0) {
             String msg = tr(statRange == 0 ? "stats.no_history" : "stats.collecting").getString();
-            str(r, msg, cx + (cw - font().width(msg)) / 2, cy + ch / 2 - 12, 0xFF9A9AA8);
+            str(r, msg, cx + (cw - font().width(msg)) / 2, cy + ch / 2 - 12, ListColours.dim());
         } else {
             int slots = 60, n = Math.min(slots, d.length);
             double bwid = cw / slots;
@@ -1146,9 +1117,9 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
                 else if (v < 0) r.fill(bx + 0.5, zero + 1, bx + bwid - 0.5, zero + 1 + bh, 0xFFFF4D4D);
             }
         }
-        str(r, "-" + RANGE_SHORT[statRange], cx, cy + ch + 3, 0xFF6A6A78);
+        str(r, "-" + RANGE_SHORT[statRange], cx, cy + ch + 3, muted());
         String nowWord = tr("stats.now").getString();
-        str(r, nowWord, cx + cw - font().width(nowWord), cy + ch + 3, 0xFF6A6A78);
+        str(r, nowWord, cx + cw - font().width(nowWord), cy + ch + 3, muted());
 
         // cards
         boolean none = tile.statMinutes == 0;
@@ -1159,10 +1130,9 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         double cardW = (w - 16 - 3 * 4) / 4, cardY = y + h - 34;
         for (int i = 0; i < 4; i++) {
             double kx = x + 8 + i * (cardW + 4);
-            r.fill(kx, cardY, kx + cardW, cardY + 26, 0xFF2B2B33);
-            r.fill(kx + 1, cardY + 1, kx + cardW - 1, cardY + 25, 0xFF1F1F26);
-            str(r, labels[i], kx + 3, cardY + 4, 0xFF9A9AA8);
-            str(r, fit(values[i], cardW - 6), kx + 3, cardY + 15, 0xFFFFFFFF);
+            FlatButton.rounded(r, kx, cardY, cardW, 26, FlatButton.panelFill(), FlatButton.divider());
+            str(r, fit(labels[i], cardW - 6), kx + 3, cardY + 4, muted());
+            str(r, fit(values[i], cardW - 6), kx + 3, cardY + 15, text());
         }
     }
 
@@ -1203,28 +1173,27 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         return b;
     }
 
-    /** One row of radio buttons; each reports "Group: choice" and has a tooltip with the group's info line. */
-    private void radios(int x, int y, int onTab, String group, String infoKey, String[] labels, IntSupplier selected, IntConsumer onPick) {
-        radios(x, y, onTab, group, infoKey, labels, 0, labels.length, selected, onPick);
-    }
-
-    /** Radios {@code from} (incl.) to {@code to} (excl.) of {@code labels} on one row: a long group spans two rows. */
-    private void radios(int x, int y, int onTab, String group, String infoKey, String[] labels, int from, int to, IntSupplier selected, IntConsumer onPick) {
-        int cx = x;
-        for (int i = from; i < to; i++) {
-            int idx = i, w = font().width(labels[i]) + 12;
-            click(cx, y, w, 10, onTab, (r, bx, by, bw, bh, hov) -> check(r, bx, by, bw, bh, labels[idx], selected.getAsInt() == idx, hov, true), () -> {
-                onPick.accept(idx);
-                good("msg.pick", group, labels[idx]);
-            }).setTooltip(() -> tipState(Component.literal(group + ": " + labels[idx]),
-                    tr(selected.getAsInt() == idx ? "selected" : "select").withStyle(selected.getAsInt() == idx ? ChatFormatting.GREEN : ChatFormatting.GOLD),
-                    tr(infoKey)));
-            cx += w + 3;
-        }
+    /**
+     * #212: a pick-one row as one pill ({@link SegmentStrip}; was radio dots): each part reports "Group: choice" and has
+     * a tooltip with the group's info line.
+     */
+    private void strip(int x, int y, int w, int onTab, String group, String infoKey, String[] labels, IntSupplier selected, IntConsumer onPick) {
+        List<Supplier<Component>> words = new ArrayList<>();
+        for (String l : labels) words.add(() -> Component.literal(l));
+        SegmentStrip strip = new SegmentStrip(root, words, selected, idx -> {
+            onPick.accept(idx);
+            good("msg.pick", group, labels[idx]);
+        }, idx -> tipState(Component.literal(group + ": " + labels[idx]),
+                tr(selected.getAsInt() == idx ? "selected" : "select").withStyle(selected.getAsInt() == idx ? ChatFormatting.GREEN : ChatFormatting.GOLD),
+                tr(infoKey)));
+        if (onTab >= 0 || kindMask != 0) strip.setEnabled(visible(onTab));
+        Constraints.size(strip, w, 13);
+        Constraints.placeInside(strip, root, Constraints.LayoutPos.TOP_LEFT, x, y);
     }
 
     private GuiTextField input(int x, int y, int w, int onTab, int colour, String value, int maxLength, Supplier<List<Component>> tooltip) {
         var f = GuiTextField.create(root, 0xFF0B0710, 0xFF1E1E1E, colour | 0xFF000000); // alpha byte required, or the text is invisible
+        FlatButton.flatten(f); // #212: the flat field
         f.container().setEnabled(visible(onTab));
         f.container().setTooltip(tooltip);
         f.field().setMaxLength(maxLength).setTextState(TextState.simpleState(value));
@@ -1276,7 +1245,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         };
         for (int dir : new int[]{-1, 1}) {
             int bx = dir < 0 ? x : x + w - 12;
-            click(bx, y, 12, 12, onTab, (r, xx, yy, ww, hh, hov) -> button(r, xx, yy, ww, hh, dir < 0 ? "-" : "+", btn(), hov, false), () -> {
+            click(bx, y, 12, 12, onTab, (r, xx, yy, ww, hh, hov) -> button(r, xx, yy, ww, hh, dir < 0 ? "-" : "+", false, hov, false), () -> {
                 long now = p.value(), next = spec.next(now, dir, NumberBox.shift(), NumberBox.ctrl());
                 if (next == now) {
                     amber("msg.at_limit", shownText.apply(now));
@@ -1291,6 +1260,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             });
         }
         var f = GuiTextField.create(root, 0xFF0B0710, 0xFF1E1E1E, 0xFFFFFF55);
+        FlatButton.flatten(f); // #212: the flat field
         f.container().setEnabled(visible(onTab));
         f.container().setTooltip(() -> {
             List<Component> t = tip(name, info);
@@ -1325,16 +1295,15 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         return p;
     }
 
-    // ### Drawing helpers (mockup colours; dark variants follow BC's theme)
+    // ### Drawing helpers (#212: the shared flat parts, both themes)
 
-    private static int panelBg() { return darkMode ? 0xFF2B2B33 : 0xFFC6C6C6; }
-    private static int outline() { return 0xFF1E1E1E; }
-    private static int text() { return darkMode ? 0xFFE0E0E0 : 0xFF303030; }
-    private static int head() { return darkMode ? 0xFFEDE6FF : 0xFF3F3F3F; }
-    private static int muted() { return darkMode ? 0xFF9A9AA8 : 0xFF4A4A4A; }
-    private static int fieldCol() { return darkMode ? 0xFF55555F : 0xFF8B8B8B; }
-    private static int btn() { return darkMode ? 0xFF4A4A56 : 0xFF8B8B8B; }
-    private static int subBg() { return darkMode ? 0xFF22222A : 0xFFD6D6D6; }
+    /** Text on the flat window and its cards. */
+    private static int text() { return FlatButton.text(true); }
+    /** Headings (the same colour as text; the card's own heading row sets it apart). */
+    private static int head() { return FlatButton.text(true); }
+    private static int muted() { return ListColours.dim(); }
+    /** Text on a soft (state-tinted) card. */
+    private static int cardText() { return com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.SubItem.text(); }
 
     private static Font font() {
         return dev.restjack.draconicascension.ui.UiFont.current();
@@ -1357,88 +1326,41 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         return (op > 0 ? "+" : "") + NumberFormat.shortNum(tile.toUnit(op));
     }
 
-    private static int mixCol(int a, int b, float t) {
-        int r = (int) (((a >> 16) & 255) * (1 - t) + ((b >> 16) & 255) * t);
-        int g = (int) (((a >> 8) & 255) * (1 - t) + ((b >> 8) & 255) * t);
-        int bl = (int) ((a & 255) * (1 - t) + (b & 255) * t);
-        return 0xFF000000 | r << 16 | g << 8 | bl;
-    }
-
-    private static int lighten(int c) { return mixCol(c, 0xFFFFFF, 0.22F); }
-    private static int darken(int c) { return mixCol(c, 0x000000, 0.35F); }
-
-    /** The window: dark outline, grey body, light top-left and dark bottom-right bevel. */
-    private static void panel(GuiRender r, double x, double y, double w, double h) {
-        r.fill(x, y, x + w, y + h, outline());
-        r.fill(x + 1, y + 1, x + w - 1, y + h - 1, panelBg());
-        int hi = darkMode ? 0xFF45454F : 0xFFFFFFFF, lo = darkMode ? 0xFF17171C : 0xFF555555;
-        r.fill(x + 1, y + 1, x + w - 1, y + 3, hi);
-        r.fill(x + 1, y + 3, x + 3, y + h - 1, hi);
-        r.fill(x + 3, y + h - 3, x + w - 1, y + h - 1, lo);
-        r.fill(x + w - 3, y + 3, x + w - 1, y + h - 3, lo);
-    }
-
-    /** A grey-bordered box with its title sitting in the top line, like an HTML fieldset. */
+    /** A group of controls: a flat card with its heading on its top row (was a bevelled "fieldset" box). */
     private static void fieldset(GuiRender r, double x, double y, double w, double h, String legend) {
-        double top = y + 4;
-        int c = fieldCol();
-        r.fill(x, top, x + w, top + 1, c);
-        r.fill(x, y + h - 1, x + w, y + h, c);
-        r.fill(x, top, x + 1, y + h, c);
-        r.fill(x + w - 1, top, x + w, y + h, c);
-        int tw = font().width(legend);
-        r.fill(x + 5, y, x + 11 + tw, y + 9, panelBg());
-        str(r, legend, x + 8, y, head());
+        FlatButton.card(r, x, y, w, h, legend);
     }
 
-    private static void button(GuiRender r, double x, double y, double w, double h, String label, int bg, boolean hover, boolean disabled) {
-        int base = disabled ? (darkMode ? 0xFF33333A : 0xFFA6A6A6) : hover ? lighten(bg) : bg;
-        r.fill(x, y, x + w, y + h, outline());
-        r.fill(x + 1, y + 1, x + w - 1, y + h - 1, base);
-        r.fill(x + 1, y + 1, x + w - 1, y + 2, lighten(base));
-        r.fill(x + 1, y + 2, x + 2, y + h - 1, lighten(base));
-        r.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, darken(base));
-        r.fill(x + w - 2, y + 2, x + w - 1, y + h - 2, darken(base));
+    /** A flat button ({@code on}: the picked blue); a one-character label (- + < >) stays in the pixel font (#79). */
+    private static void button(GuiRender r, double x, double y, double w, double h, String label, boolean on, boolean hover, boolean disabled) {
+        int c = FlatButton.face(r, x, y, w, h, hover, on, !disabled);
         if (label.isEmpty()) return;
-        if (label.length() == 1) { // #79: a one-character icon label (- + < >) stays in the pixel font
+        if (label.length() == 1) {
             var icon = dev.restjack.draconicascension.ui.UiFont.pixel(label);
-            r.drawString(icon, x + (w - font().width(icon)) / 2, y + (h - 8) / 2, disabled ? 0xFF7A7A7A : 0xFFFFFFFF, false);
+            r.drawString(icon, x + (w - font().width(icon)) / 2, y + (h - 8) / 2, c, false);
             return;
         }
         String l = fit(label, w - 6);
-        str(r, l, x + (w - font().width(l)) / 2, y + (h - 8) / 2, disabled ? 0xFF7A7A7A : 0xFFFFFFFF);
+        str(r, l, x + (w - font().width(l)) / 2, y + (h - 8) / 2, c);
     }
 
     /**
-     * Toggle box (or radio button) with its label. Toggle: green when on; grey with a red corner when off (like Field
-     * Crystal and DE's toggles). Radio: a green dot when picked.
+     * #212: an on / off row is a switch ({@code FlatButton.switchBox}) and its name; a pick-one row in a list ({@code radio})
+     * is a flat button, the picked one filled blue (were square boxes and radio dots).
      */
     private static void check(GuiRender r, double x, double y, double w, double h, String label, boolean on, boolean hover, boolean radio) {
-        double by = y + (h - 8) / 2;
         if (radio) {
-            r.fill(x, by, x + 8, by + 8, hover ? 0xFFFFFFFF : outline());
-            r.fill(x + 1, by + 1, x + 7, by + 7, darkMode ? 0xFF15151A : 0xFFFFFFFF);
-            if (on) r.fill(x + 2, by + 2, x + 6, by + 6, 0xFF40C040);
-            int bg = panelBg(); // round it off a little
-            r.fill(x, by, x + 1, by + 1, bg);
-            r.fill(x + 7, by, x + 8, by + 1, bg);
-            r.fill(x, by + 7, x + 1, by + 8, bg);
-            r.fill(x + 7, by + 7, x + 8, by + 8, bg);
-        } else if (on) {
-            r.fill(x, by, x + 8, by + 8, hover ? 0xFFFFFFFF : 0xFF2E8C2E);
-            r.fill(x + 1, by + 1, x + 7, by + 7, 0xFF40C040);
-        } else {
-            r.fill(x, by, x + 8, by + 8, hover ? 0xFFFFFFFF : outline());
-            r.fill(x + 1, by + 1, x + 7, by + 7, 0xFF6A6A6A);
-            r.fill(x + 4, by + 4, x + 7, by + 7, 0xFFD03030);
+            int c = FlatButton.face(r, x, y, w, h, hover, on, true);
+            str(r, fit(label, w - 10), x + 5, y + (h - 8) / 2, c);
+            return;
         }
-        str(r, fit(label, w - 12), x + 11, y + (h - 8) / 2, text());
+        FlatButton.switchBox(r, x, y + (h - FlatButton.SWITCH_H) / 2, on, hover);
+        str(r, fit(label, w - FlatButton.SWITCH_W - 4), x + FlatButton.SWITCH_W + 4, y + (h - 8) / 2, text());
     }
 
-    /** Dark card with a coloured border (status boxes, pylon rows, tier cards). */
+    /** A soft card tinted toward {@code border}'s colour, with its bar (status-like cards: link, Compact Core, reactor, channel). */
     private static void card(GuiRender r, double x, double y, double w, double h, int border) {
-        r.fill(x, y, x + w, y + h, border);
-        r.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFF0B0710);
+        StatusBox.soft(r, x, y, w, h, border & 0xFFFFFF);
     }
 
     /** Width x height of the screen this panel draws (same scan as the renderer). */
