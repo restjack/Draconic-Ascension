@@ -2658,7 +2658,7 @@
   "screen.draconicascension.sensor.watch.close": "close the list",
   "screen.draconicascension.sensor.watch.pick": "watch this",
   "screen.draconicascension.sensor.watch.picked": "Watching this now",
-  "screen.draconicascension.sensor.watch.locked": "%s: opens at %s",
+  "screen.draconicascension.sensor.watch.locked": "%s: %s+",
   "screen.draconicascension.sensor.watch.locked.info": "Opens at the %s tier",
   "screen.draconicascension.sensor.tier.drake": "Drake",
   "screen.draconicascension.sensor.tier.wyvern": "Wyvern",

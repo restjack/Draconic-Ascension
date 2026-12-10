@@ -35,13 +35,13 @@ neither column below, so a new block gets a provider or a reason here.
 | Portal Pedestal (4 tiers) | `PedestalBlock` | `DAJadePedestal` | stored, portals, points, hold; details: Use, channel, owner |
 | Chaos Summoning Crystal | `SummoningCrystalBlock` | `DAJadeSummoning` | state, crystals |
 | Vault (4 tiers) | `VaultBlock` | `DAJadeVault` | key, size, fill, Push / Pull power while its port is open (#178: the card on Cable and working here; a cable or a crystal fills it); details: sides, filter, how power gets in, owner |
-| Vault Terminal | `RiftTerminalBlock` | `DAJadeTerminal` (#138) | state ("Ready" / "No power"), stored |
+| Vault Terminal | `RiftTerminalBlock` | `DAJadeTerminal` (#138) | state ("Ready" / "No power"), stored. #299: runs after Jade's own lines, like `DAJadeTank`, so Jade's FE bar is taken out (`JadeWordsTest`) |
 | Rift Tank | `TankBlock` | `DAJadeTank` (#11) | channel colours and fill, or "Not linked"; stored OP (Jade's own bars show the fluids). #284: runs after Jade's own lines, like `RiftJade`, so Jade's FE bar is taken out (`JadeWordsTest`) |
 | Chaotic Rift Nexus | `NexusBlock` | `DAJadeNexus` (#12) | state line (Linked / Paused / Standby / Off, with its icon), stored OP, upkeep while linked; details: owner |
 | Solar Crystal (4 tiers) | `SolarCrystalBlock` | `DAJadeSolar` | state (#138: now first), stored, output, comparator, redstone (#162) |
 | Crystal Network Monitor | `CatalystBlock` | `DAJadeCatalyst` | state with counts, stored, flow, redstone output |
-| Field Crystal (4 tiers) | `FieldCrystalBlock` | `DAJadeCrystals` (#138) | state ("Powering 3 of 5 machines"), stored, redstone; details: owner |
-| Ward Crystal (4 tiers) | `WardCrystalBlock` | `DAJadeCrystals` (#138) | state ("Running (4 / 9 chunks warded, ...)"), stored, redstone; details: owner |
+| Field Crystal (4 tiers) | `FieldCrystalBlock` | `DAJadeCrystals` (#138) | state ("Powering 3 of 5 machines"), stored, redstone; details: owner. #299: runs after Jade's own lines, like `DAJadeTank`, so Jade's FE bar is taken out (`JadeWordsTest`) |
+| Ward Crystal (4 tiers) | `WardCrystalBlock` | `DAJadeCrystals` (#138) | state ("Running (4 / 9 chunks warded, ...)"), stored, redstone; details: owner. #299: runs after Jade's own lines, like `DAJadeTank`, so Jade's FE bar is taken out (`JadeWordsTest`) |
 | Rift Crystal, Creative Rift Crystal | `RiftCrystalBlock` | `RiftJade` | channel, state, mode, sides, flow, buffer, alarm, Void, surge, redstone (#162); details: channel totals, owner |
 | Rift Meter (hidden since #107; an old one turns into a Monitor when its chunk loads) | `RiftDeviceBlock` | `RiftJade` | channel, state, alarm, redstone (#162); details: owner |
 | Rift Charger (4 tiers) | `ChargerBlock` | `ChargeJade` | cards, channel, last second, upkeep; details: owner |

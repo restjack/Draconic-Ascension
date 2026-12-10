@@ -475,13 +475,13 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         paint(8, 36, 140, 10, T_CONTROL, (r, x, y, w, h, hov) -> str(r, tr("compact_core").getString(), x, y, head()));
         paint(8, 48, 140, 52, T_CONTROL, (r, x, y, w, h, hov) -> {
             boolean live = tile.loaded.get();
-            card(r, x, y, w, h, !tile.isLinked() ? 0xFFFF5555 : !live ? 0xFF6A6A78 : 0xFF8800FF);
-            str(r, fit(tile.isLinked() ? tr("compact.tier_line", tierName(tile)).getString() : tr("card.unlinked").getString(), w - 12), x + 7, y + 5, cardText());
+            int tint = card(r, x, y, w, h, !tile.isLinked() ? CoreMonitorLogic.CARD_BAD : !live ? CoreMonitorLogic.CARD_IDLE : CoreMonitorLogic.CARD_ACTIVE);
+            str(r, fit(tile.isLinked() ? tr("compact.tier_line", tierName(tile)).getString() : tr("card.unlinked").getString(), w - 12), x + 7, y + 5, cardText(tint));
             if (!tile.isLinked()) return;
             long net = tile.input.get() - tile.output.get();
-            str(r, fit(tr("card.stored", NumberFormat.shortNum(tile.toUnit(tile.stored.get())), NumberFormat.shortNum(tile.toUnit(tile.capacity.get())), tile.unitName()).getString(), w - 12), x + 7, y + 17, cardText());
-            str(r, fit(tr("card.net", signed(net), tile.unitName()).getString(), w - 12), x + 7, y + 28, cardText());
-            str(r, fit(tr(live ? "card.running" : "card.last_values").getString(), w - 12), x + 7, y + 39, cardText());
+            str(r, fit(tr("card.stored", NumberFormat.shortNum(tile.toUnit(tile.stored.get())), NumberFormat.shortNum(tile.toUnit(tile.capacity.get())), tile.unitName()).getString(), w - 12), x + 7, y + 17, cardText(tint));
+            str(r, fit(tr("card.net", signed(net), tile.unitName()).getString(), w - 12), x + 7, y + 28, cardText(tint));
+            str(r, fit(tr(live ? "card.running" : "card.last_values").getString(), w - 12), x + 7, y + 39, cardText(tint));
         }).setTooltip(() -> tip(tr("compact_core"), tr("compact.info")));
         paint(156, 36, 134, 80, T_CONTROL, (r, x, y, w, h, hov) -> r.drawWordWrap(tr("compact.link"), x, y, (int) w, muted()));
     }
@@ -492,17 +492,18 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         paint(8, 48, 140, 64, T_CONTROL, (r, x, y, w, h, hov) -> {
             boolean live = tile.loaded.get();
             CoreMonitorLogic.Word word = tile.word();
-            card(r, x, y, w, h, !tile.isLinked() ? 0xFFFF5555 : !live ? 0xFF6A6A78 : word.state == StatusState.STOPPED ? 0xFFFF5555 : 0xFF8800FF);
+            int tint = card(r, x, y, w, h, !tile.isLinked() || live && word.state == StatusState.STOPPED ? CoreMonitorLogic.CARD_BAD
+                    : !live ? CoreMonitorLogic.CARD_IDLE : CoreMonitorLogic.CARD_ACTIVE);
             if (!tile.isLinked()) {
-                r.drawWordWrap(Component.literal(StatusBox.prefixed(tr("card.unlinked").getString(), StatusState.STOPPED)), x + 7, y + 5, (int) w - 12, StatusBox.argb(StatusState.STOPPED));
+                r.drawWordWrap(Component.literal(StatusBox.prefixed(tr("card.unlinked").getString(), StatusState.STOPPED)), x + 7, y + 5, (int) w - 12, cardWord(StatusState.STOPPED, tint));
                 return;
             }
             ReactorReading rd = tile.reactorNow();
-            str(r, fit(StatusBox.prefixed(Component.translatable(word.screenKey()).getString(), word.state), w - 12), x + 7, y + 4, StatusBox.argb(word.state));
-            str(r, fit(tr("reactor.card.temp", ReactorWatch.temp(rd.temperature())).getString(), w - 12), x + 7, y + 15, cardText());
-            str(r, fit(tr("reactor.card.field", NumberFormat.percent(rd.fieldPct()), NumberFormat.percent(rd.saturationPct())).getString(), w - 12), x + 7, y + 26, cardText());
-            str(r, fit(tr("reactor.card.fuel", NumberFormat.percent(rd.fuelPct())).getString(), w - 12), x + 7, y + 37, cardText());
-            str(r, fit(tr(live ? "reactor.card.net" : "card.last_values", signed(rd.net()), tile.unitName()).getString(), w - 12), x + 7, y + 48, cardText());
+            str(r, fit(StatusBox.prefixed(Component.translatable(word.screenKey()).getString(), word.state), w - 12), x + 7, y + 4, cardWord(word.state, tint));
+            str(r, fit(tr("reactor.card.temp", ReactorWatch.temp(rd.temperature())).getString(), w - 12), x + 7, y + 15, cardText(tint));
+            str(r, fit(tr("reactor.card.field", NumberFormat.percent(rd.fieldPct()), NumberFormat.percent(rd.saturationPct())).getString(), w - 12), x + 7, y + 26, cardText(tint));
+            str(r, fit(tr("reactor.card.fuel", NumberFormat.percent(rd.fuelPct())).getString(), w - 12), x + 7, y + 37, cardText(tint));
+            str(r, fit(tr(live ? "reactor.card.net" : "card.last_values", signed(rd.net()), tile.unitName()).getString(), w - 12), x + 7, y + 48, cardText(tint));
         }).setTooltip(() -> tip(tr("reactor.heading"), tr("reactor.card.info")));
         paint(156, 36, 134, 150, T_CONTROL, (r, x, y, w, h, hov) -> {
             int ly = (int) y;
@@ -518,17 +519,17 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         paint(8, 48, 140, 62, T_CONTROL, (r, x, y, w, h, hov) -> {
             boolean linked = tile.isLinked();
             CoreMonitorLogic.Word word = tile.word();
-            card(r, x, y, w, h, !linked ? 0xFFFF5555 : 0xFF000000 | tile.riftColour.get());
+            int tint = card(r, x, y, w, h, !linked ? CoreMonitorLogic.CARD_BAD : tile.riftColour.get());
             String name = !linked ? tr("rift.none").getString() : tile.riftName.get().isEmpty() ? tr("rift.gone").getString() : tile.riftName.get();
-            str(r, fit(name, w - 12), x + 7, y + 5, cardText()); // #209: the channel's colour is the card's tint and bar
+            str(r, fit(name, w - 12), x + 7, y + 5, cardText(tint)); // #209: the channel's colour is the card's tint and bar
             if (!linked) {
-                r.drawWordWrap(tr("rift.pick_hint"), x + 7, y + 17, (int) w - 12, cardText());
+                r.drawWordWrap(tr("rift.pick_hint"), x + 7, y + 17, (int) w - 12, cardText(tint));
                 return;
             }
-            str(r, fit(StatusBox.prefixed(Component.translatable(word.screenKey()).getString(), word.state), w - 12), x + 7, y + 16, StatusBox.argb(word.state));
-            str(r, fit(tr("rift.members", tile.online.get(), tile.members.get()).getString(), w - 12), x + 7, y + 27, cardText());
-            str(r, fit(tr("card.stored", NumberFormat.shortNum(tile.toUnit(tile.stored.get())), NumberFormat.shortNum(tile.toUnit(tile.capacity.get())), tile.unitName()).getString(), w - 12), x + 7, y + 38, cardText());
-            str(r, fit(tr("rift.flow", NumberFormat.shortNum(tile.toUnit(tile.input.get())), NumberFormat.shortNum(tile.toUnit(tile.output.get())), tile.unitName()).getString(), w - 12), x + 7, y + 49, cardText());
+            str(r, fit(StatusBox.prefixed(Component.translatable(word.screenKey()).getString(), word.state), w - 12), x + 7, y + 16, cardWord(word.state, tint));
+            str(r, fit(tr("rift.members", tile.online.get(), tile.members.get()).getString(), w - 12), x + 7, y + 27, cardText(tint));
+            str(r, fit(tr("card.stored", NumberFormat.shortNum(tile.toUnit(tile.stored.get())), NumberFormat.shortNum(tile.toUnit(tile.capacity.get())), tile.unitName()).getString(), w - 12), x + 7, y + 38, cardText(tint));
+            str(r, fit(tr("rift.flow", NumberFormat.shortNum(tile.toUnit(tile.input.get())), NumberFormat.shortNum(tile.toUnit(tile.output.get())), tile.unitName()).getString(), w - 12), x + 7, y + 49, cardText(tint));
         }).setTooltip(() -> tip(tr("rift.heading"), tr("rift.card.info"), tr("rift.not_member")));
         click(8, 114, 140, 16, T_CONTROL, (r, x, y, w, h, hov) -> button(r, x, y, w, h, tr(tile.isLinked() ? "rift.change" : "rift.pick").getString(), false, hov, false),
                 this::pickChannel).setTooltip(() -> tip(tr(tile.isLinked() ? "rift.change" : "rift.pick"), tr("rift.watch.info")));
@@ -561,19 +562,18 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         paint(8, 48, 140, 40, T_CONTROL, (r, x, y, w, h, hov) -> {
             boolean on = tile.coreActive.get(), live = tile.loaded.get();
             StatusState st = !tile.isLinked() || !on ? StatusState.STOPPED : !live ? StatusState.WAITING : StatusState.WORKING;
-            int tint = !tile.isLinked() || !live ? 0x6A6A78 : on ? 0x8800FF : 0xFF5555;
-            StatusBox.soft(r, x, y, w, h, tint);
+            int tint = card(r, x, y, w, h, !tile.isLinked() || !live ? CoreMonitorLogic.CARD_IDLE : on ? CoreMonitorLogic.CARD_ACTIVE : CoreMonitorLogic.CARD_BAD);
             String word = StatusBox.prefixed(tr(!tile.isLinked() ? "card.unlinked" : !live ? notSeen("card.unloaded", "card.not_built") : on ? "card.active" : "card.inactive").getString(), st);
             int ww = font().width(word);
-            str(r, word, x + w - 5 - ww, y + 5, StatusBox.softColour(StatusBox.argb(st), tint)); // #283: reads on the tinted card
-            str(r, fit(tr("card.tier", tile.tier.get()).getString(), w - ww - 16), x + 7, y + 5, cardText());
+            str(r, word, x + w - 5 - ww, y + 5, cardWord(st, tint)); // #283: reads on the tinted card
+            str(r, fit(tr("card.tier", tile.tier.get()).getString(), w - ww - 16), x + 7, y + 5, cardText(tint));
             long net = tile.input.get() - tile.output.get();
             String state = tr(!tile.isLinked() ? "card.link_first" : !live ? notSeen("card.last_values", "card.no_core") : on ? "card.running" : "card.stopped").getString();
             String amount = !tile.isLinked() ? "" : on
                     ? tr("card.net", signed(net), tile.unitName()).getString()
                     : tr("card.kept", NumberFormat.shortNum(tile.toUnit(tile.stored.get())), tile.unitName()).getString();
-            str(r, fit(state, w - 12), x + 7, y + 16, cardText());
-            str(r, fit(amount, w - 12), x + 7, y + 27, cardText());
+            str(r, fit(state, w - 12), x + 7, y + 16, cardText(tint));
+            str(r, fit(amount, w - 12), x + 7, y + 27, cardText(tint));
         }).setTooltip(() -> tip(tr("power"), tr("power.info")));
         // #212: a "Core on" switch (was a big red "Deactivate core" button for a normal on / off)
         click(8, 92, 140, 14, T_CONTROL, (r, x, y, w, h, hov) -> check(r, x, y, w, h, tr("core_on").getString(), tile.coreActive.get(), hov, false),
@@ -829,6 +829,9 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
 
     // ### Alerts (#123: the shared alert model, a TEST per way)
 
+    /** #207: an alert way's name (switch and word) and its Test button; together they end at x 148 as before. */
+    static final int ALERT_NAME_W = 102, ALERT_TEST_W = 30;
+
     private void buildAlerts() {
         paint(8, ALERTS_Y, 146, ALERTS_H, T_ALERTS, (r, x, y, w, h, hov) -> fieldset(r, x, y, w, h, tr("alerts.by").getString()));
         Alerts.Channel[] ways = Alerts.Channel.values();
@@ -836,13 +839,14 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             Alerts.Channel c = ways[i];
             int y = ALERT_ROW_Y + i * PICK_STEP;
             String name = Component.translatable(c.key()).getString();
-            click(14, y, 98, PICK_H, T_ALERTS, (r, x, yy, w, h, hov) -> check(r, x, yy, w, h, name, Alerts.on(tile.alerts.get(), c), hov, false), () -> {
+            // #207: the name gets 102 px and Test 30 px (were 98 and 34), so "Also to my team" shows whole in both fonts
+            click(14, y, ALERT_NAME_W, PICK_H, T_ALERTS, (r, x, yy, w, h, hov) -> check(r, x, yy, w, h, name, Alerts.on(tile.alerts.get(), c), hov, false), () -> {
                 boolean turningOn = !Alerts.on(tile.alerts.get(), c);
                 int bits = Alerts.toggle(tile.alerts.get(), c);
                 tile.sendPacketToServer(o -> { o.writeInt(bits); o.writeByte(tile.redstoneMode.get()); }, TileCoreMonitor.MSG_ALERTS);
                 say(GOOD, Component.translatable(turningOn ? Alerts.MSG_ON : Alerts.MSG_OFF, name));
             }).setTooltip(() -> tipState(Component.literal(name), onOff(Alerts.on(tile.alerts.get(), c)), Component.translatable(c.info())));
-            click(114, y, 34, PICK_H, T_ALERTS, (r, x, yy, w, h, hov) -> button(r, x, yy, w, h, Component.translatable(Alerts.TEST).getString(), false, hov, !tile.isLinked()), () -> {
+            click(14 + ALERT_NAME_W + 2, y, ALERT_TEST_W, PICK_H, T_ALERTS, (r, x, yy, w, h, hov) -> button(r, x, yy, w, h, Component.translatable(Alerts.TEST).getString(), false, hov, !tile.isLinked()), () -> {
                 if (!tile.isLinked()) {
                     bad("msg.no_link");
                     return;
@@ -1302,8 +1306,10 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     /** Headings (the same colour as text; the card's own heading row sets it apart). */
     private static int head() { return FlatButton.text(true); }
     private static int muted() { return ListColours.dim(); }
-    /** Text on a soft (state-tinted) card. */
-    private static int cardText() { return com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.SubItem.text(); }
+    /** Text on a soft card tinted toward {@code tint} (#291: lifted until it reads, as the state words). */
+    private static int cardText(int tint) { return StatusBox.softColour(com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.SubItem.text(), tint); }
+    /** #291: a state word on a soft card tinted toward {@code tint}, in its state's colour lifted until it reads (#283). */
+    private static int cardWord(StatusState state, int tint) { return StatusBox.softColour(StatusBox.argb(state), tint); }
 
     private static Font font() {
         return dev.restjack.draconicascension.ui.UiFont.current();
@@ -1359,8 +1365,10 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     }
 
     /** A soft card tinted toward {@code border}'s colour, with its bar (status-like cards: link, Compact Core, reactor, channel). */
-    private static void card(GuiRender r, double x, double y, double w, double h, int border) {
+    /** A soft card tinted toward {@code border}; returns the tint (0xRRGGBB) for {@link #cardText} and {@link #cardWord}. */
+    private static int card(GuiRender r, double x, double y, double w, double h, int border) {
         StatusBox.soft(r, x, y, w, h, border & 0xFFFFFF);
+        return border & 0xFFFFFF;
     }
 
     /** Width x height of the screen this panel draws (same scan as the renderer). */

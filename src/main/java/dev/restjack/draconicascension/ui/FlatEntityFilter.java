@@ -78,6 +78,21 @@ public final class FlatEntityFilter {
         }
     }
 
+    /** #290: a text field's flat box, drawn before the field it holds (so under the value and the hint). */
+    private static final class FieldPlate extends GuiElement<FieldPlate> implements BackgroundRender {
+        private final GuiTextField field;
+
+        FieldPlate(@NotNull GuiParent<?> parent, GuiTextField field) {
+            super(parent);
+            this.field = field;
+        }
+
+        @Override
+        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+            FlatButton.fieldBox(r, xMin(), yMin(), xSize(), ySize(), field.isFocused(), isMouseOver()); // the shared flat field box
+        }
+    }
+
     /** Restyles the parts Brandon's Core makes with fixed colours, once each, as they appear. */
     private static final class Restyler extends GuiElement<Restyler> {
         private final GuiEntityFilter filter;
@@ -108,8 +123,17 @@ public final class FlatEntityFilter {
                 FilterType type = typeOf(f);
                 f.setTextColor(() -> fieldColour(f, type));
                 f.setSuggestionColour(ListColours::dim).setSuggestionShadow(false); // #235
+                // #290: Brandon's Core's back is the field's child, so it draws after the field: see-through there, but our
+                // solid box covered the typed id and the grey hint (only a smooth-font descender showed under it, the
+                // "stray dot"). The box is now a plate that holds the field, so it draws first (as FlatButton.flatten, #229).
                 for (GuiElement<?> back : f.getChildren())
-                    if (back instanceof GuiRectangle rect) rect.fill(() -> BCConfig.darkMode ? 0xFF22242C : 0xFFFAFBFE).border(FlatButton::edge);
+                    if (back instanceof GuiRectangle rect) rect.fill(() -> 0).border(() -> 0);
+                if (f.getParent() instanceof GuiElement<?> holder) {
+                    FieldPlate plate = new FieldPlate(holder, f);
+                    Constraints.bind(plate, f, 0, -1, 0, 0);
+                    plate.adoptChild(f);
+                    done.add(plate);
+                }
             } else if (c instanceof GuiButton b && b.getLabel() != null && "...".equals(b.getLabel().getText().getString())) {
                 for (GuiElement<?> back : b.getChildren())
                     if (back instanceof GuiRectangle rect) rect.fill(() -> FlatButton.fill(b.isMouseOver(), b.isPressed())).border(FlatButton::edge);

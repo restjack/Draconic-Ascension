@@ -10,6 +10,10 @@ package dev.restjack.draconicascension.ui;
  * the box's centre in the middle. Sides are {@link SideFrame} relative sides. A wide box (a double vault) passes its
  * half width {@code hw} (Left to Right) as {@link #DOUBLE}.
  * <p>
+ * #208: a side's name sits clear of its arrow. The name's place depends on its width ({@link #label(int, double, double)}):
+ * it starts {@link #TIP} + {@link #NAME_GAP} past the arrow's outer end, kept inside the drawing; if that pushes it back
+ * toward the box, the arrow ends short of the name ({@link #arrow(int, double, double)}). {@code SidesIsoTest} checks the gap.
+ * <p>
  * Plain Java (no Minecraft classes).
  */
 public final class SidesIso {
@@ -22,8 +26,15 @@ public final class SidesIso {
 
     /** Half the box's width along its Left-Right axis: a single block, and a double (run 2g: one long box). */
     public static final double SINGLE = 0.5, DOUBLE = 1.0;
-    /** Arrow from {@link #ARROW_FROM} to {@link #ARROW_TO} block lengths out of the face; the name a bit further. */
-    public static final double ARROW_FROM = 0.45, ARROW_TO = 0.95, LABEL_AT = 1.2;
+    /** Arrow from {@link #ARROW_FROM} to {@link #ARROW_TO} block lengths out of the face; the name past it (#208). */
+    public static final double ARROW_FROM = 0.45, ARROW_TO = 0.95;
+    /**
+     * #208: half the size (pixels) of what sits at an arrow's outer end (an Off side's cross, an Out head's tip), and the
+     * gap (pixels) kept between that and a name's backing.
+     */
+    public static final double TIP = 4, NAME_GAP = 1;
+    /** #208: the text width the overloads without one use (a short letter). */
+    public static final double LETTER_W = 6;
     private static final double EX_X = 0.866, EX_Y = 0.5, EZ_X = -0.866, EZ_Y = 0.5;
 
     /** Pixels per block length. */
@@ -92,36 +103,77 @@ public final class SidesIso {
         return arrow(rel, SINGLE);
     }
 
-    /** {x0, y0, x1, y1}: the arrow's inner end (at the box) and outer end. */
     public double[] arrow(int rel, double hw) {
-        double[] c = centre(rel, hw), n = normal(rel);
-        return new double[]{c[0] + n[0] * scale * ARROW_FROM, c[1] + n[1] * scale * ARROW_FROM,
-                c[0] + n[0] * scale * ARROW_TO, c[1] + n[1] * scale * ARROW_TO};
+        return arrow(rel, hw, LETTER_W);
+    }
+
+    /**
+     * {x0, y0, x1, y1}: the arrow's inner end (at the box) and outer end. #208: the outer end stops {@link #TIP} +
+     * {@link #NAME_GAP} short of the side's name ({@code textW} wide, placed by {@link #label(int, double, double)}),
+     * but the arrow keeps at least its head's length.
+     */
+    public double[] arrow(int rel, double hw, double textW) {
+        double[] c = centre(rel, hw), n = normal(rel), l = label(rel, hw, textW), h = nameHalf(textW);
+        double from = scale * ARROW_FROM, to = scale * ARROW_TO;
+        while (to - 0.25 >= from + head() && !clears(c[0] + n[0] * to, c[1] + n[1] * to, l, h)) to -= 0.25;
+        return new double[]{c[0] + n[0] * from, c[1] + n[1] * from, c[0] + n[0] * to, c[1] + n[1] * to};
     }
 
     public double[] label(int rel) {
         return label(rel, SINGLE);
     }
 
-    /** Where the side's name goes (its centre). */
     public double[] label(int rel, double hw) {
-        double[] c = centre(rel, hw), n = normal(rel);
-        return new double[]{c[0] + n[0] * scale * LABEL_AT, c[1] + n[1] * scale * LABEL_AT};
+        return label(rel, hw, LETTER_W);
+    }
+
+    /**
+     * Where the side's name ({@code textW} pixels wide) goes (its centre). #208: just past the arrow's full outer end, so
+     * its backing clears the end by {@link #TIP} + {@link #NAME_GAP}, then kept inside the drawing.
+     */
+    public double[] label(int rel, double hw, double textW) {
+        double[] c = centre(rel, hw), n = normal(rel), h = nameHalf(textW);
+        double t = scale * ARROW_TO + clearance(n, h);
+        return new double[]{Math.max(h[0], Math.min(size - h[0], c[0] + n[0] * t)), Math.max(h[1], Math.min(size - h[1], c[1] + n[1] * t))};
+    }
+
+    /** #208: half the width and height of a name's backing: the text plus 1 px each side, 10 px tall (as SidesPicker draws it). */
+    public static double[] nameHalf(double textW) {
+        return new double[]{textW / 2 + 1, 5};
+    }
+
+    /** #208: does the arrow end at ({@code x}, {@code y}) clear a name centred at {@code l} with half size {@code h}? */
+    public static boolean clears(double x, double y, double[] l, double[] h) {
+        return Math.abs(x - l[0]) >= h[0] + TIP + NAME_GAP - 1e-9 || Math.abs(y - l[1]) >= h[1] + TIP + NAME_GAP - 1e-9;
+    }
+
+    /** How far past a point a name with half size {@code h} must sit along {@code n} to clear it. */
+    private static double clearance(double[] n, double[] h) {
+        double t = Double.MAX_VALUE;
+        if (Math.abs(n[0]) > 1e-9) t = Math.min(t, (h[0] + TIP + NAME_GAP) / Math.abs(n[0]));
+        if (Math.abs(n[1]) > 1e-9) t = Math.min(t, (h[1] + TIP + NAME_GAP) / Math.abs(n[1]));
+        return t;
     }
 
     public int pick(double x, double y) {
         return pick(x, y, SINGLE);
     }
 
+    public int pick(double x, double y, double hw) {
+        return pick(x, y, hw, null);
+    }
+
     /**
      * The side a click at ({@code x}, {@code y}) picks: the nearest arrow (its line or its name) within
-     * {@link #pickRange}, else the visible face under it (Top, Front, Right), else -1.
+     * {@link #pickRange}, else the visible face under it (Top, Front, Right), else -1. {@code textW}: each side's name
+     * width as drawn (by relative side; null: {@link #LETTER_W}).
      */
-    public int pick(double x, double y, double hw) {
+    public int pick(double x, double y, double hw, double[] textW) {
         int best = -1;
         double bestD = pickRange();
         for (int r = 0; r < SideFrame.COUNT; r++) {
-            double[] a = arrow(r, hw), l = label(r, hw);
+            double tw = textW == null ? LETTER_W : textW[r];
+            double[] a = arrow(r, hw, tw), l = label(r, hw, tw);
             double d = Math.min(segment(x, y, a[0], a[1], a[2], a[3]), Math.hypot(x - l[0], y - l[1]));
             if (d < bestD) {
                 bestD = d;

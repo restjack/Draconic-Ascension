@@ -100,7 +100,7 @@ No look change in any of them: the same vertices, colours, UVs, light and timing
   spans the injectors only while it powers them (`ConductorBox`). It used to be the whole injector range all the time.
   It still skips section occlusion (one setting for every Conductor, needed for the beams); the frustum now culls it.
 
-## Follow-ups done (#264, #266, #267)
+## Follow-ups done (#264, #266, #267, #293, #294)
 
 - **#264, Always-on lamps:** the Crystal Light and Pillar Lantern in Always on no longer write `POWERED` when a
   neighbour changes; a mode change reads the signal again. Guard: `deco_always_on_lights_skip_clock_writes` (a clock
@@ -121,3 +121,12 @@ No look change in any of them: the same vertices, colours, UVs, light and timing
 | Rift channel, 600 crystals | per-second work of all crystals | 2.2-2.7 ms | 2.1-2.2 ms |
 | Rift channel, 600 crystals | peer scan of all crystals, a second | 0.59-0.67 ms | 0.64-0.73 ms (unchanged) |
 | Rift channel, 100 crystals | per-second work of all crystals; peer scan | 0.48-0.63 ms; 0.12-0.13 ms | 0.32-0.47 ms; 0.11-0.17 ms |
+
+- **#293, Rift Lamp in Always on:** like #264, it no longer writes `LIT` on redstone changes (nor on a turn-off tick queued
+  before the mode change); a mode change reads the signal again (`LightMode.set` also sets `LIT`). Guard: the same
+  GameTest, with an Always-on lamp (0 writes; 1 before) and a With-signal lamp on the clock.
+- **#294, per-frame allocations left after #262:** the Fusion Conductor's beams and arcs work in plain doubles into
+  two scratch arrays (`ConductorBeams`; it made about twenty CCL Vector3s a beam piece); the Pedestal's claw table is
+  built once; the Field and Ward crystals place their crystal with `SocketCrystalPose` (CCL's steps on a scratch array,
+  no Matrix4, PoseStack or Vector3s a frame). No look change: GameTests `socket_crystal_pose_matches_ccl` and
+  `fusion_beam_math_matches_ccl` run the old code on the real CCL and the new code, and compare the floats bit for bit.

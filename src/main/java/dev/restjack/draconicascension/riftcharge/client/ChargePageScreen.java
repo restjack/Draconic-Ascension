@@ -719,11 +719,18 @@ final class ChargePageScreen extends DaScreen {
                 StatusState state = ChargeLogic.pageState(st);
                 String word = StatusBox.prefixed(TOOLKIT.translate("status." + st.toLowerCase(Locale.ROOT) + ".short").getString(), state);
                 render.drawString(RiftUi.fit(font, word, WORD_W), x + 14, ty, StatusBox.onList(state), false);
-                // name · owner · where: only the names may shorten (both in full in the tooltip, with the dimension)
-                String where = "  " + (r.has("x") ? at(r) : TOOLKIT.translate("hidden_short").getString());
+                // name · owner · where: only the names may shorten (both in full in the tooltip, with the dimension).
+                // #207: when the names would be cut beside the place, the place goes on a second line
+                String where = r.has("x") ? at(r) : TOOLKIT.translate("hidden_short").getString();
                 double tx = x + 14 + WORD_W + 1;
-                String names = nameAndOwner(font, name(r), r.get("owner").getAsString(), (int) (right - PB_X - 4 - tx) - font.width(where));
-                render.drawString(names + where, tx, ty, lit ? ListColours.on(VALUE) : ListColours.text(), false);
+                int room = (int) (right - PB_X - 4 - tx), colour = lit ? ListColours.on(VALUE) : ListColours.text();
+                String name = name(r), owner = r.get("owner").getAsString();
+                if (RiftUi.oneLine(font, name + "  " + owner, "  " + where, room))
+                    render.drawString(name + "  " + owner + "  " + where, tx, ty, colour, false);
+                else {
+                    render.drawString(nameAndOwner(font, name, owner, room), tx, y + RiftUi.LINE1, colour, false);
+                    render.drawString(RiftUi.fit(font, where, room), tx, y + RiftUi.LINE2, colour, false);
+                }
                 // P/B and priority: small flat buttons (#210), P picked blue
                 double pb = right - PB_X;
                 boolean pri = bool(r, "pri");

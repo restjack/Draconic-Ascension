@@ -126,6 +126,8 @@ public final class SidesPicker {
     private final boolean relativeSides;
     private IntSupplier facing = () -> SideFrame.SOUTH;
     private SidesIso iso = SidesIso.VAULT;
+    /** #208: each relative side's name width on the last flat drawing (the arrows and clicks follow it). */
+    private final double[] nameW = {SidesIso.LETTER_W, SidesIso.LETTER_W, SidesIso.LETTER_W, SidesIso.LETTER_W, SidesIso.LETTER_W, SidesIso.LETTER_W};
     private DoubleSupplier halfWidth = () -> SidesIso.SINGLE;
     private Look look = Look.theme(0xFF7A7A8A);
 
@@ -399,6 +401,8 @@ public final class SidesPicker {
             scene.draw(r, x, y, sq, mx, my);
         } else {
             double hw = halfWidth.getAsDouble();
+            // #208: each name's width first: the arrows end short of the names
+            for (int rel = 0; rel < SideFrame.COUNT; rel++) nameW[rel] = r.font().width(labelText(rel));
             look.box().paint(r, dx, dy, iso, hw);
             for (int pass = 0; pass < 2; pass++)
                 for (int rel = 0; rel < SideFrame.COUNT; rel++)
@@ -462,7 +466,7 @@ public final class SidesPicker {
 
     /** One side's arrow: In points into the block, Out away, Both both ways, Off a cross. Hidden sides are dashed. */
     private void arrow(GuiRender r, int rel, SideControl.Mode mode, double hw) {
-        double[] a = iso.arrow(rel, hw), n = SidesIso.normal(rel);
+        double[] a = iso.arrow(rel, hw, nameW[rel]), n = SidesIso.normal(rel);
         int col = mode.colour;
         boolean dashed = SideFrame.hidden(rel);
         if (mode == SideControl.Mode.OFF) {
@@ -476,12 +480,17 @@ public final class SidesPicker {
 
     /** One side's name at its arrow's end, on a small backing in the list colour so a crossing line stays under it. */
     private void label(GuiRender r, int rel, double hw) {
-        double[] l = iso.label(rel, hw);
-        int side = sideAt(rel);
-        String name = iso.shortNames() ? letter(side) : name(side).getString();
-        double w = r.font().width(name), lx = dx + l[0] - w / 2.0, ly = dy + l[1] - 4;
+        String name = labelText(rel);
+        double[] l = iso.label(rel, hw, nameW[rel]);
+        double w = nameW[rel], lx = dx + l[0] - w / 2.0, ly = dy + l[1] - 4;
         r.rect(lx - 1, ly - 1, w + 2, 10, (look.row().getAsInt() & 0x00FFFFFF) | 0xC0000000);
         r.drawString(name, lx, ly, look.text().getAsInt(), false);
+    }
+
+    /** The name shown at a relative side's arrow: the word, or its letter on a small drawing. */
+    private String labelText(int rel) {
+        int side = sideAt(rel);
+        return iso.shortNames() ? letter(side) : name(side).getString();
     }
 
     /** A 2 px line made of small squares (Brandon's renderer has no lines); dashed: 3 on, 2 off. */
@@ -561,7 +570,7 @@ public final class SidesPicker {
         }
         double fx = mx - dx, fy = my - dy;
         if (!sceneOn && fx >= 0 && fx < iso.size && fy >= 0 && fy < iso.size) {
-            int rel = iso.pick(fx, fy, halfWidth.getAsDouble());
+            int rel = iso.pick(fx, fy, halfWidth.getAsDouble(), nameW);
             return rel < 0 ? -1 : sideAt(rel);
         }
         if (drawn == Layout.FULL) {
