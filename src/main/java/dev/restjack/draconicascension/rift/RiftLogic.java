@@ -236,9 +236,14 @@ public final class RiftLogic {
 
     /**
      * A receiver this tick: how much it can take (free buffer, within its rate), priority (higher first), overflow (#28:
-     * only gets what is left), fill fraction for "lowest % first".
+     * only gets what is left), fill fraction for "lowest % first". {@code isVoid}: a Creative Rift Crystal in Void mode
+     * (#306: under Lowest % first it takes a share, then counts as full).
      */
-    public record Sink(int id, End end, long want, int priority, boolean overflow, double fill) {}
+    public record Sink(int id, End end, long want, int priority, boolean overflow, double fill, boolean isVoid) {
+        public Sink(int id, End end, long want, int priority, boolean overflow, double fill) {
+            this(id, end, want, priority, overflow, fill, false);
+        }
+    }
 
     /**
      * Whether a crystal's priority changes anything right now (#89), for its screen. Priority only orders the channel's
@@ -481,9 +486,36 @@ public final class RiftLogic {
             }
             return;
         }
+        if (balance == BAL_LOWEST && order.stream().anyMatch(i -> sinks.get(i).isVoid)) {
+            lowestWithVoids(order, sinks, pool, got, moves, fees);
+            return;
+        }
         for (int i : order) {
             Sink k = sinks.get(i);
             got[i] += drain(k.end, k.id, i, k.want - got[i], pool, moves, fees);
+        }
+    }
+
+    /**
+     * #306: Lowest % first with voids. A void empties every tick, so its fill is always about 0 and it was served first,
+     * taking the whole supply (an Unlimited void wants the creative rate). As #302 did for a Draconic relay, a void now
+     * sees a buffer the size of its share: the supply split over the outputs still open. It takes that share and then
+     * counts as full: the other outputs are served by fill as before, and what they leave goes to the voids. Each output
+     * still gets at most what it wants and each sender gives at most what it has, so nothing is lost or made up.
+     */
+    private static void lowestWithVoids(List<Integer> order, List<Sink> sinks, Pool pool, long[] got, List<Move> moves, Fees fees) {
+        List<Integer> open = new ArrayList<>();
+        for (int i : order) if (sinks.get(i).want - got[i] > 0) open.add(i);
+        if (open.isEmpty()) return;
+        long share = voidShare(reachableSupply(open, sinks, pool, fees), open.size());
+        for (int i : open) {
+            Sink k = sinks.get(i);
+            long want = k.want - got[i];
+            got[i] += drain(k.end, k.id, i, k.isVoid ? Math.min(share, want) : want, pool, moves, fees);
+        }
+        for (int i : open) {
+            Sink k = sinks.get(i);
+            if (k.isVoid) got[i] += drain(k.end, k.id, i, k.want - got[i], pool, moves, fees);
         }
     }
 

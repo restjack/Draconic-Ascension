@@ -215,7 +215,7 @@ public final class RiftEngine implements RiftApi.RiftChannels {
             }
             long w = c.want();
             if (c.isSink() && w > 0) {
-                sinks.add(new RiftLogic.Sink(i, e, w, c.priority(), c.overflow(), c.fill()));
+                sinks.add(new RiftLogic.Sink(i, e, w, c.priority(), c.overflow(), c.fill(), c.isVoid()));
                 snkTiles.add(c);
             }
         }
@@ -432,7 +432,7 @@ public final class RiftEngine implements RiftApi.RiftChannels {
         List<RiftLogic.Sink> sinks = new ArrayList<>();
         for (int i = 0; i < snk.size(); i++) {
             RiftCrystalTile c = snk.get(i);
-            sinks.add(new RiftLogic.Sink(i, c.end(), c.want(), c.priority(), c.overflow(), c.fill()));
+            sinks.add(new RiftLogic.Sink(i, c.end(), c.want(), c.priority(), c.overflow(), c.fill(), c.isVoid()));
         }
         // the caller sends from where it is, as a crystal would: reach, the cross-dimension rule and each pair's fee, for
         // the sinks and the stores alike (was: straight into them, no reach, no fee; the M3 rules for RiftApi.feed)

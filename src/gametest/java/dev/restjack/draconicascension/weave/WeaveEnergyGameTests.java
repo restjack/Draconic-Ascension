@@ -30,7 +30,7 @@ public final class WeaveEnergyGameTests {
     }
 
     /** A Chaotic core filled with 50M OP on its Out sides, or an empty one on its In sides. */
-    private static CompactCoreTile core(GameTestHelper h, BlockPos at, boolean full) {
+    static CompactCoreTile core(GameTestHelper h, BlockPos at, boolean full) {
         h.setBlock(at, Gadgets.CORES.get(3).get());
         CompactCoreTile t = h.getBlockEntity(at, CompactCoreTile.class);
         CompoundTag s = new CompoundTag();

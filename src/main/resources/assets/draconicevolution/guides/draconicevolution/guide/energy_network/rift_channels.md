@@ -14,7 +14,7 @@ Roles: **Owner**, **Manager** and **Member**. Managers change the name, colour, 
 
 Moving a block to another channel (join, create or leave) needs the block's owner, their team or an op. A manager can still change a member's settings and switch it on or off, but can't take someone else's crystal off the channel.
 
-**Balancing**: Priority, Round-robin, Fill evenly or Lowest % first; an **Overflow** output only gets what is left.
+**Balancing**: Priority, Round-robin, Fill evenly or Lowest % first; an **Overflow** output only gets what is left. A void (a Creative Rift Crystal in Void mode) always looks empty, so under Lowest % first it takes an equal share first and gets the rest only after the other outputs.
 
 **Priority** (-99 to 99, on each crystal's Flow page) sets the order outputs are filled in: **higher numbers first**; equal numbers take turns, one each tick. It counts only with Priority balancing, and always among Overflow outputs. Inputs ignore it.
 
