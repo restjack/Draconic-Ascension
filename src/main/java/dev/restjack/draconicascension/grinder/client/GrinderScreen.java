@@ -12,6 +12,7 @@ import dev.restjack.draconicascension.ui.SidesPicker;
 import dev.restjack.draconicascension.ui.SidesPopup;
 import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.ui.SidePanel;
+import dev.restjack.draconicascension.ui.StatRows;
 import dev.restjack.draconicascension.ui.SlotRole;
 import dev.restjack.draconicascension.ui.XpPanel;
 import dev.restjack.draconicascension.ui.FlatButton;
@@ -300,24 +301,24 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
             show(() -> TOOLKIT.translate("show_area").append(": ").append(on(tile.showArea.get())));
         }, TOOLKIT.translate("show_area"), () -> List.of(TOOLKIT.translate("show_area").append(": ").append(on(tile.showArea.get())),
                 TOOLKIT.translate("show_area.info").withStyle(ChatFormatting.GRAY)));
-        // #204 / #209: sized to its text; gold labels made readable on the light theme, values in the window's colour
-        info.guide("mob_grinder").info(TOOLKIT, root, 200, 56, this::infoLines, Palette.BG::text, this::show);
+        // #272: what it does, then its numbers in a stats card (they were gold "Label: value" lines); #204: sized to its parts
+        info.stats(this::infoStats).guide("mob_grinder").info(TOOLKIT, root, 200, 0, this::infoLines, Palette.BG::text, this::show);
     }
 
-    /** Info window (#86): zone, looting, speed, cost per health, tank. */
+    /** Info window's text (#272): what it does (the block tooltip's line). */
     private List<Component> infoLines() {
+        return List.of(Component.translatable("tooltip.draconicascension.mob_grinder.what"));
+    }
+
+    /** Info window's numbers (#86; #272: a stats card): zone, looting, speed, cost per health, tank. */
+    private List<StatRows.Row> infoStats() {
         int w = GrinderLogic.zoneWidth(tile.maxSize());
         return List.of(
-                line("info.zone", Component.literal(w + "x" + w + "x" + w)),
-                line("info.looting", Component.literal(GrinderLogic.roman(tile.looting()))),
-                line("info.speed", TOOLKIT.translate("info.speed.value", NumberFormat.seconds(tile.tuning().interval()[tile.tier()]), tile.tuning().perStrike()[tile.tier()])),
-                line("info.cost", Component.literal(NumberFormat.fullOp(tile.opPerHealth()))),
-                line("info.tank", Component.literal(NumberFormat.full(tile.tankSize()))));
-    }
-
-    /** "Label: value": #209, the label gold through {@code ListColours.on}, the value in the window's text colour. */
-    private static Component line(String label, Component value) {
-        return Component.empty().append(TOOLKIT.translate(label).withColor(ListColours.on(GOLD) & 0xFFFFFF)).append(": ").append(value);
+                StatRows.row(TOOLKIT.translate("info.zone"), Component.literal(w + "x" + w + "x" + w)),
+                StatRows.row(TOOLKIT.translate("info.looting"), Component.literal(GrinderLogic.roman(tile.looting()))),
+                StatRows.row(TOOLKIT.translate("info.speed"), TOOLKIT.translate("info.speed.value", NumberFormat.seconds(tile.tuning().interval()[tile.tier()]), tile.tuning().perStrike()[tile.tier()])),
+                StatRows.row(TOOLKIT.translate("info.cost"), Component.literal(NumberFormat.fullOp(tile.opPerHealth()))),
+                StatRows.row(TOOLKIT.translate("info.tank"), Component.literal(NumberFormat.full(tile.tankSize()))));
     }
 
     /** #213: status line 1: a click's message for 2.5 s, else the state in its colour with its icon (#101, #102). */

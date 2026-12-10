@@ -309,9 +309,6 @@ public final class RiftUi {
             case "get", "net", "chan" -> {
                 return null;
             }
-            case "help" -> {
-                return RiftHelp.open(p, msg.has("page") ? msg.get("page").getAsString() : "rift") ? null : new Reply("help_none");
-            }
             case "create" -> {
                 if (!move(n, p)) return new Reply("no_move");
                 String[] why = new String[1];

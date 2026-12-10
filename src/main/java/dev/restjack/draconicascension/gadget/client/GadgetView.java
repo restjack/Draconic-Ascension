@@ -359,16 +359,19 @@ public abstract class GadgetView implements GuiProvider {
     GuiElement<?> softStatusBox(GuiElement<?> root, int x, int y, int w, Supplier<Component> summary, Supplier<Component> second) {
         Supplier<Component> top = () -> clickMessages() ? flashOr(summary.get()) : loaded ? summary.get()
                 : Component.translatable("screen.draconicascension.gadget.loading");
-        SoftPanel status = new SoftPanel(root, () -> {
+        java.util.function.IntSupplier tint = () -> {
             var c = top.get().getStyle().getColor();
             return c == null ? -1 : c.getValue();
-        });
+        };
+        SoftPanel status = new SoftPanel(root, tint);
         status.setTooltip(() -> List.of(Component.translatable("screen.draconicascension.gadget.status"), top.get(), second.get(),
                 Component.translatable("screen.draconicascension.gadget.status.info").withStyle(ChatFormatting.GRAY)));
         place(status, root, x, y, w, 24);
-        place(new GuiText(status, top).setTextColour(Palette.SubItem::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true), status,
-                StatusBox.SOFT_TEXT_X, 3, StatusBox.softTextW(w), 9);
-        place(new GuiText(status, second).setTextColour(Palette.SubItem::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
+        // #283: state colours lifted until they read on the tinted fill
+        place(new GuiText(status, () -> StatusBox.softText(top.get(), tint.getAsInt())).setTextColour(Palette.SubItem::text).setShadow(false)
+                .setAlignment(Align.LEFT).setTrim(true), status, StatusBox.SOFT_TEXT_X, 3, StatusBox.softTextW(w), 9);
+        place(new GuiText(status, () -> StatusBox.softText(second.get(), tint.getAsInt())).setTextColour(Palette.SubItem::text).setShadow(false)
+                .setAlignment(Align.LEFT).setTrim(true),
                 status, StatusBox.SOFT_TEXT_X, 13, StatusBox.softTextW(w), 9);
         return status;
     }

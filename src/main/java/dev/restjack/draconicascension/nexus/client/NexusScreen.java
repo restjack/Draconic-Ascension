@@ -97,7 +97,8 @@ public class NexusScreen extends ContainerGuiProvider<NexusMenu> {
         GuiElement<?> sb = settings.attach(TOOLKIT, root, 170, SidePanel.TITLE + 13 + SidePanel.ROW + 4, this::show);
         SidePanel.flatHeading(sb, 0, 0, 160, Component.translatable("ui.draconicascension.side.look"));
         SidePanel.flatThemeRow(sb, 0, 13, this::show);
-        info.guide("rift_nexus").info(TOOLKIT, root, 220, 44, this::infoLines, () -> Palette.BG.text(), this::show);
+        // #272: the numbers (owner, upkeep, when it starts again) in a stats card under the text
+        info.stats(this::infoStats).guide("rift_nexus").info(TOOLKIT, root, 220, 0, this::infoLines, () -> Palette.BG.text(), this::show);
     }
 
     private void toggleLink() {
@@ -156,13 +157,9 @@ public class NexusScreen extends ContainerGuiProvider<NexusMenu> {
         return StatusBox.paint(tr("state." + NexusLogic.stateKey(s), NumberFormat.shortNum(NexusLogic.needed(tile.tuning(), false))), NexusLogic.statusState(s));
     }
 
-    /** Info window: owner, upkeep, the resume rule, what it links and what happens when it stops. */
+    /** Info window's text: what it links and what happens when it stops (#272: the numbers moved to {@link #infoStats}). */
     List<Component> infoLines() {
-        NexusLogic.Tuning t = tile.tuning();
         List<Component> l = new ArrayList<>();
-        l.add(line("info.owner", Component.literal(tile.ownerName.get().isEmpty() ? "-" : tile.ownerName.get())));
-        l.add(line("info.upkeep", Component.literal(NumberFormat.shortNum(t.upkeep()) + " OP/t")));
-        l.add(line("info.resume", tr("info.resume.value", NumberFormat.duration(t.resumeSeconds()))));
         l.add(tr("info.power"));
         l.add(tr("info.vaults"));
         l.add(tr("info.tanks"));
@@ -171,8 +168,13 @@ public class NexusScreen extends ContainerGuiProvider<NexusMenu> {
         return l;
     }
 
-    private static Component line(String label, Component value) {
-        return Component.empty().append(tr(label).withColor(rgb(GOLD))).append(": ").append(value);
+    /** #272: the Info window's numbers, a stats card: owner, upkeep and how much upkeep it needs to start again. */
+    List<StatRows.Row> infoStats() {
+        NexusLogic.Tuning t = tile.tuning();
+        return List.of(
+                StatRows.row(tr("info.owner"), Component.literal(tile.ownerName.get().isEmpty() ? "-" : tile.ownerName.get())),
+                StatRows.row(tr("info.upkeep"), Component.literal(NumberFormat.shortNum(t.upkeep()) + " OP/t")),
+                StatRows.row(tr("info.restart"), tr("info.restart.value", NumberFormat.duration(t.resumeSeconds()))));
     }
 
     public static class Screen extends DaContainerScreen<NexusMenu> {

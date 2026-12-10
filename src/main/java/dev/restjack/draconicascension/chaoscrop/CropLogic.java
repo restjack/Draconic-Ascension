@@ -130,6 +130,17 @@ public final class CropLogic {
         return stored >= opPerTick;
     }
 
+    /** #266: game ticks the Crux / Feeder light stays on after it last had power (so it doesn't flap near the threshold). */
+    public static final int LIGHT_HOLD = 40;
+
+    /**
+     * #266: whether the Crux / Feeder light is on: it has power now, or had it less than {@link #LIGHT_HOLD} ticks ago
+     * ({@code lastPowered}: game time it last had power, {@link Long#MIN_VALUE} for never since load).
+     */
+    public static boolean lightOn(boolean hasPower, long now, long lastPowered) {
+        return hasPower || (lastPowered != Long.MIN_VALUE && now - lastPowered < LIGHT_HOLD);
+    }
+
     /** Comparator: 0 empty, 1..15 by buffer fill. */
     public static int comparator(long stored, long cap) {
         if (stored <= 0 || cap <= 0) return 0;

@@ -6,7 +6,7 @@ import dev.restjack.draconicascension.ui.UiIcons;
  * #276: the columns of the portal lists, as plain numbers so a test checks them (as {@code NetColumns} does for the Rift
  * network list, #268).
  * <p>
- * Pedestal Portals list (#207, #214): #, icon, Name, Far, State. State holds its longest words with the state's icon
+ * Pedestal Portals list (#207, #214): #, icon, Name, Far, State. # holds "20" (#283), State holds its longest words with the state's icon
  * ("✖ Draconic+", "⌛ Low power!") in the pixel font too, so Name gave 8 px and Far moved left; State ends
  * before the scroll mark. Each text column keeps at least 2 px to the next.
  * <p>
@@ -18,9 +18,14 @@ final class PortalColumns {
 
     public static final int N = 0, ICON = 1, NAME = 2, FAR = 3, STATE = 4;
     /** Left x of each Pedestal Portals column inside the list (the header uses the same). */
-    static final int[] X = {4, 13, 27, 94, 126};
-    /** Width of each: the icon is 10 px; Name ends 3 px before Far, Far 2 px before State. */
-    static final int[] W = {9, 10, 64, 30, 67};
+    static final int[] X = {4, 17, 29, 94, 126};
+    /**
+     * Width of each: # holds a two-digit spot ("20", 12 px; #283: '10' ran into the icon), the icon is 10 px; Name ends
+     * 3 px before Far, Far 2 px before State.
+     */
+    static final int[] W = {12, 10, 62, 30, 67};
+    /** The most spots a pedestal can have (PedestalLogic.MAX_SPOTS), so the widest spot number. */
+    static final int MAX_SPOT = 20;
     /** The list's width, and where its scroll mark starts (2 px wide, 4 px in from the right). */
     static final int LIST_W = 199, MARK_X = LIST_W - 4;
 

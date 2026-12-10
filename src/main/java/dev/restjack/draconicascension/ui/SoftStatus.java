@@ -47,12 +47,14 @@ public final class SoftStatus extends GuiElement<SoftStatus> implements Backgrou
     @Override
     public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
         Component t = top.get();
-        StatusBox.soft(r, xMin(), yMin(), xSize(), ySize(), tint(t));
+        int tint = tint(t);
+        StatusBox.soft(r, xMin(), yMin(), xSize(), ySize(), tint);
+        t = StatusBox.softText(t, tint); // #283: state colours read on the tinted fill
         int colour = Palette.SubItem.text(), w = StatusBox.softTextW(xSize());
         double x = xMin() + StatusBox.SOFT_TEXT_X;
         int rows = (int) ((ySize() - 4) / 10);
         if (rows > 2) {
-            drawRows(r, t, rows, colour, w, x);
+            drawRows(r, t, tint, rows, colour, w, x);
             return;
         }
         boolean two = ySize() >= StatusBox.TWO_LINES;
@@ -61,7 +63,7 @@ public final class SoftStatus extends GuiElement<SoftStatus> implements Backgrou
         if (lines.isEmpty()) return;
         if (!two || lines.size() == 1) {
             r.drawString(lines.size() == 1 ? lines.get(0) : Texts.trim(r.font(), t, w).getVisualOrderText(), x, y, colour, false);
-            if (two) r.drawString(Texts.trim(r.font(), second.get(), w), x, y + 10, colour, false);
+            if (two) r.drawString(Texts.trim(r.font(), StatusBox.softText(second.get(), tint), w), x, y + 10, colour, false);
             return;
         }
         r.drawString(lines.get(0), x, y, colour, false);
@@ -69,9 +71,9 @@ public final class SoftStatus extends GuiElement<SoftStatus> implements Backgrou
     }
 
     /** #213: {@code rows} rows: line 1 wrapped, then line 2 if a row is left; the last row of a longer line 1 trimmed. */
-    private void drawRows(GuiRender r, Component t, int rows, int colour, int w, double x) {
+    private void drawRows(GuiRender r, Component t, int tint, int rows, int colour, int w, double x) {
         List<FormattedCharSequence> lines = r.font().split(t, w);
-        Component sec = second.get();
+        Component sec = StatusBox.softText(second.get(), tint);
         boolean hasSecond = !sec.getString().isEmpty();
         double y = yMin() + 3;
         if (lines.size() <= rows - (hasSecond ? 1 : 0)) {
@@ -91,7 +93,6 @@ public final class SoftStatus extends GuiElement<SoftStatus> implements Backgrou
             });
             rest.append(' ');
         }
-        int c = SoftStatus.tint(t);
-        r.drawString(Texts.trim(r.font(), rest.toString().strip(), w), x, y + 10 * (rows - 1), c < 0 ? colour : 0xFF000000 | c, false);
+        r.drawString(Texts.trim(r.font(), rest.toString().strip(), w), x, y + 10 * (rows - 1), tint < 0 ? colour : StatusBox.softColour(tint, tint), false);
     }
 }

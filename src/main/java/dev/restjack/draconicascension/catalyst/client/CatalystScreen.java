@@ -9,6 +9,7 @@ import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.ui.SidePanel;
+import dev.restjack.draconicascension.ui.StatRows;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.RedstoneOutputPicker;
 import dev.restjack.draconicascension.ui.StatusBox;
@@ -228,7 +229,9 @@ final class CatalystScreen extends DaScreen {
             // Status box (#211: soft, on every tab): line 1 the state (a click's message for 2 s), line 2 the counts
             GuiElement<?> status = new SoftStatus(root);
             place(status, root, 5, STATUS_Y, W - 10, 24);
-            place(new Lines(status, this::statusLines, Palette.SubItem::text, 2, 10), status, StatusBox.SOFT_TEXT_X, 3, StatusBox.softTextW(W - 10), 20);
+            // #283: colours on the tinted box lifted until they read
+            place(new Lines(status, () -> statusLines().stream().map(l -> (Component) StatusBox.softText(l, statusRgb())).toList(), Palette.SubItem::text, 2, 10),
+                    status, StatusBox.SOFT_TEXT_X, 3, StatusBox.softTextW(W - 10), 20);
 
             // last: the Settings and Info windows lie over everything
             GuiElement<?> sb = settings.attach(TOOLKIT, root, 200, SidePanel.TITLE + 13 + 2 * SidePanel.ROW + 4, this::say);
@@ -236,7 +239,8 @@ final class CatalystScreen extends DaScreen {
             SidePanel.flatThemeRow(sb, 0, 13, this::say);
             SidePanel.flatToggleRow(sb, 0, 13 + SidePanel.ROW, () -> CatalystClient.overlayOn(pos), this::toggleOverlay,
                     TOOLKIT.translate("toggle.overlay"), this::overlayTip);
-            info.guide("crystal_catalyst").info(TOOLKIT, root, 240, 120, () -> {
+            // #272: the redstone output and comparator now in a stats card under the text
+            info.stats(this::infoStats).guide("crystal_catalyst").info(TOOLKIT, root, 240, 0, () -> {
                 List<Component> tip = infoTip();
                 return tip.subList(1, tip.size());
             }, Palette.BG::text, this::say);
@@ -423,13 +427,19 @@ final class CatalystScreen extends DaScreen {
                     Component.translatable("tooltip.draconicascension.crystal_catalyst.what").withStyle(ChatFormatting.GRAY),
                     TOOLKIT.translate("info.flow").withStyle(ChatFormatting.GRAY),
                     TOOLKIT.translate("info.comparator").withStyle(ChatFormatting.GRAY)));
-            // #211: the redstone output and the click hint moved here from the status box (they are settings and help, not state)
-            if (loaded) t.add(TOOLKIT.translate("sum.red", RedstoneOutputPicker.word(CatalystLogic.OUTPUT.option(red())),
-                    s.has("cmp") ? s.get("cmp").getAsInt() : 0).withStyle(ChatFormatting.GRAY));
+            // #211: the redstone output and the click hint moved here from the status box (they are settings and help, not
+            // state); #272: the redstone output is a row of the stats card ({@link #infoStats})
             t.add(TOOLKIT.translate("sum.hint").withStyle(ChatFormatting.GRAY));
             t.add(TOOLKIT.translate("key.info").withStyle(ChatFormatting.GRAY));
             t.addAll(ScreenKit.panelHints(CatalystBlock.USE_HINTS)); // #242: shown in the Info window, not a tooltip
             return t;
+        }
+
+        /** #272: the Info window's numbers, a stats card (once the server has answered): the redstone output and the comparator now. */
+        private List<StatRows.Row> infoStats() {
+            if (!loaded) return List.of();
+            return List.of(StatRows.row(TOOLKIT.translate("info.row.red"), RedstoneOutputPicker.word(CatalystLogic.OUTPUT.option(red()))),
+                    StatRows.row(TOOLKIT.translate("info.row.comparator"), Component.literal(String.valueOf(s.has("cmp") ? s.get("cmp").getAsInt() : 0))));
         }
 
         /** #243: a machine's state word for its tooltip: the state's icon and colour, grey when it is no state (Idle). */

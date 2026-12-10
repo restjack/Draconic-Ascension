@@ -67,6 +67,9 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
     private String status = "no_channel", engineNote = "", lastHud = "";
     private long tickSent, tickGot, secSent, secGot, lastSent, lastGot, faceIn, faceOut, secFaceIn, secFaceOut;
     private int timer, dry;
+    /** #267: what {@link #second} last marked for saving, and the comparator value it last told the neighbours (not saved). */
+    private long[] lastSaved;
+    private int lastComparator = -1;
     /** M4: seconds since load (not saved, so the first second after a load always checks claims and wards). */
     private int claimCheck;
     /**
@@ -522,8 +525,24 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
             peers.addAll(pe);
             updateBlock();
         }
-        level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
-        setChanged();
+        // #267: mark the chunk for saving only when a saved run value changed, and tell comparators only when the
+        // comparator value changed (setChanged did both, plus a second comparator update, every second)
+        long[] now = savedRunState();
+        if (!java.util.Arrays.equals(now, lastSaved)) {
+            lastSaved = now;
+            level.blockEntityChanged(worldPosition);
+        }
+        int cmp = comparator();
+        if (cmp != lastComparator) {
+            lastComparator = cmp;
+            level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+        }
+    }
+
+    /** #267: the run values {@link #writeExtraNBT} saves that {@link #second} (and the ticks before it) can change. */
+    private long[] savedRunState() {
+        return new long[] {stored(), online ? 1 : 0, status.hashCode(), lastSent, lastGot, faceIn, faceOut, loadedChunk ? 1 : 0,
+                surge, surgeCooldown, voidTotal, voidPeak, voidLast, colour, icon, flowLevel, peers.hashCode(), peers.size()};
     }
 
     /** Same-channel members within 48 blocks: the link beams (#61) run to them. Only the lower position draws a pair. */

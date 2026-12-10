@@ -33,6 +33,8 @@ public class ChaosCruxTile extends TileBCore {
 
     private long lastTick = Long.MIN_VALUE;
     private int lastComparator = -1;
+    /** #266: game time it last had power for a tick (light hold; not saved). */
+    private long lastPowered = Long.MIN_VALUE;
 
     public ChaosCruxTile(BlockPos pos, BlockState state) {
         super(ChaosCrop.CRUX_TILE.get(), pos, state);
@@ -57,7 +59,9 @@ public class ChaosCruxTile extends TileBCore {
         status = st;
 
         if (now % 10 == 0) {
-            setPowered(hasPower(opStorage.getOPStored(), u.opPerTick()));
+            boolean p = hasPower(opStorage.getOPStored(), u.opPerTick());
+            if (p) lastPowered = now;
+            setPowered(lightOn(p, now, lastPowered));
             int c = comparator();
             if (c != lastComparator) {
                 lastComparator = c;

@@ -66,7 +66,7 @@ unless the "Who" column says otherwise.
 | `RiftCrystalTile` | placed again with its settings (rejoined / pick a channel); Reset; someone else's block | Chat; Bar | Done / Notice; Done; Fail | `rift.restored`, `rift.restored_no_channel`, `rift.reset` |
 | `RiftContent` | someone else's Rift block | Bar | Fail | `access.*` |
 | `RiftItems` | Dimensional upgrade used | Bar | Done; Notice (not needed, already); Fail (not yours) | `rift.upgrade_*`, `rift.no_edit` |
-| `RiftHelp` | "?" pressed without GuideME | Chat "[Guide]" | Notice | `guide_missing` |
+| `GuideBook` (via `GuideNet`) | a Guide button (every Info window, the Rift screens' Info page, #256 / #272) pressed without GuideME | Chat "[Guide]" | Notice | `guide_missing` |
 | `RiftCommands` | party invite / joined, to the other player | Chat | Notice | `command.draconicascension.rift.party_invite`, `.party_added` |
 | `ChargerTile` | Link Card paired / refused / full; placed again; someone else's charger | Bar; Chat (restored) | Done; Fail | `rift_charger.*`, `rift_card.not_yours` |
 | `LinkCard` | card bound (code) / re-bound; card info; not yours | Chat "[Link Card]"; Bar | Done / Notice; Info; Fail | `rift_card.*` |

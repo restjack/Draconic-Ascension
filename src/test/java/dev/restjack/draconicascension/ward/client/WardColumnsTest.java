@@ -42,6 +42,16 @@ class WardColumnsTest {
         assertEquals(40, WardColumns.headerX(WardColumns.POS), "the Position header did not move");
     }
 
+    /** #283: the scroll bar sits inside the list frame, and Status ends at least 2 px before it. */
+    @Test
+    void scrollBarSitsInsideTheFrame() {
+        assertTrue(WardColumns.BAR_X > WardColumns.FRAME_X && WardColumns.BAR_X + WardColumns.BAR_W < WardColumns.FRAME_X + WardColumns.FRAME_W,
+                "the bar is inside the frame");
+        assertEquals(WardColumns.FRAME_X + 1, WardColumns.ROW_LEFT);
+        int end = WardColumns.x(WardColumns.STATE) + WardColumns.w(WardColumns.STATE);
+        assertTrue(WardColumns.BAR_ROW_X - end >= 2, "Status ends " + (WardColumns.BAR_ROW_X - end) + " px before the bar");
+    }
+
     /** Every tier word fits Tier, the default biggest budget fits Chunks, a big draw fits OP/t; headers fit too. */
     @Test
     void columnsHoldTheirWordsInBothFonts() throws IOException {

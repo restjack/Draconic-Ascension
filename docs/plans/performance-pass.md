@@ -99,3 +99,25 @@ No look change in any of them: the same vertices, colours, UVs, light and timing
 - **#265 Fusion Conductor box.** Its render box is its own block (a quarter block over, for the arcs and ring), and
   spans the injectors only while it powers them (`ConductorBox`). It used to be the whole injector range all the time.
   It still skips section occlusion (one setting for every Conductor, needed for the beams); the frustum now culls it.
+
+## Follow-ups done (#264, #266, #267)
+
+- **#264, Always-on lamps:** the Crystal Light and Pillar Lantern in Always on no longer write `POWERED` when a
+  neighbour changes; a mode change reads the signal again. Guard: `deco_always_on_lights_skip_clock_writes` (a clock
+  flipping 20 times: 0 state writes in Always on, 20 in the other modes; before, 20 in every mode).
+- **#266, Chaos Crux / Feeder light:** the light stays on 40 ticks (`CropLogic.LIGHT_HOLD`) after the last power
+  check that had power, so a buffer hovering at `opPerTick` no longer flips it every 10 ticks. Guard:
+  `chaos_light_holds_near_threshold` (power on and off at every check for 100 ticks: one write on, one write off).
+  The Soul Spawner's `ACTIVE` flapping stays with #227.
+- **#267, Rift Crystal per second:** `perf_rift_channel_600` (one Creative and 599 Drake crystals on one channel)
+  also calls each crystal's per-second work directly. The peer scan stays about 1 us a crystal at 100 and at 600
+  (it stops after 8 peers), so the O(N²) scan was left as it is. What changed: the per-second `setChanged` and the
+  extra comparator update now only happen when a saved value or the comparator reading changed.
+
+| Scene | Number | Before | After |
+|---|---|---|---|
+| Rift channel, 600 crystals | crystals that mark their chunk for saving, a second (idle) | 600 | 0 |
+| Rift channel, 600 crystals | comparator neighbour updates a second (idle; by code: 2 a crystal) | 1200 | 0 |
+| Rift channel, 600 crystals | per-second work of all crystals | 2.2-2.7 ms | 2.1-2.2 ms |
+| Rift channel, 600 crystals | peer scan of all crystals, a second | 0.59-0.67 ms | 0.64-0.73 ms (unchanged) |
+| Rift channel, 100 crystals | per-second work of all crystals; peer scan | 0.48-0.63 ms; 0.12-0.13 ms | 0.32-0.47 ms; 0.11-0.17 ms |

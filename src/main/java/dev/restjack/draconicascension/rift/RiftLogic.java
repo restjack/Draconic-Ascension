@@ -17,14 +17,6 @@ import java.util.UUID;
  */
 public final class RiftLogic {
 
-    /** The "?" button's help pages (#22), in Draconic's GuideME guide (#82). */
-    private static final List<String> HELP_PAGES = List.of("rift_crystal", "rift_channels", "rift_network"); // #107: the Rift Meter page went (the Monitor page)
-
-    /** The GuideME page path for a help page name; unknown names fall back to the Rift Crystal page. */
-    public static String helpPagePath(String page) {
-        return "energy_network/" + (HELP_PAGES.contains(page) ? page : "rift_crystal") + ".md";
-    }
-
     private RiftLogic() {}
 
     /**
