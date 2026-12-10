@@ -748,11 +748,20 @@ def fences(t):
             el((-0.01, 2 + dy, 6.99), (2, 14 + dy, 9.01), "#top", oy=-dy), el((14, 2 + dy, 6.99), (16.01, 14 + dy, 9.01), "#top", oy=-dy)])
         ms["open" + wall_] = model(gate + wall_ + "_open", texs, [
             el((0, 2 + dy, 7), (2, 14 + dy, 16), "#gate", oy=-dy), el((14, 2 + dy, 7), (16, 14 + dy, 16), "#gate", oy=-dy)])
+    for wall_, dy in (("", 0), ("_wall", -3)):  # #311: the pieces of a stack of gates
+        for piece in ("bottom", "middle", "top"):
+            ms[f"closed{wall_}_{piece}"] = model(f"{gate}{wall_}_{piece}", texs, gate_stack(piece, dy, False))
+            ms[f"open{wall_}_{piece}"] = model(f"{gate}{wall_}_open_{piece}", texs, gate_stack(piece, dy, True))
     van = json.load(open(VANILLA["oak_fence_gate"]))
-    for v in van["variants"].values():
+    variants = {}
+    for key, v in van["variants"].items():
         m = v["model"].split("/")[-1].replace("oak_fence_gate", "")
-        v["model"] = ms[("open" if m.endswith("_open") else "closed") + ("_wall" if "_wall" in m else "")]
-    blockstate(gate, van)
+        base = ("open" if m.endswith("_open") else "closed") + ("_wall" if "_wall" in m else "")
+        for down in ("false", "true"):
+            for up in ("false", "true"):
+                piece = {("false", "false"): "", ("false", "true"): "_bottom", ("true", "true"): "_middle", ("true", "false"): "_top"}[(down, up)]
+                variants[f"{key},down={down},up={up}"] = dict(v, model=ms[base + piece])
+    blockstate(gate, {"variants": variants})
     item(gate, ms["closed"])
     loot(gate)
     tag("block", "mineable/pickaxe", gate), tag("block", "fence_gates", gate), tag("item", "fence_gates", gate)
@@ -760,6 +769,66 @@ def fences(t):
     P = f"{MOD}:{i['polished']}"
     shaped(fence, ["SAS", "SAS"], {"S": P, "A": "minecraft:amethyst_shard"}, fence, 3)
     shaped(gate, ["ASA", "ASA"], {"S": P, "A": "minecraft:amethyst_shard"}, gate)
+
+
+# #311: rows of the gate texture (fence_gate_<tier>): a light frame line on row 2, the tier strip on row 8, a dark frame
+# line on row 13; rows 9..12 are plain panel. A single gate shows rows 2..13 from y 2 to 14.
+GATE_FILL = (9, 13)
+
+
+def gate_rows(piece, dy):
+    """The (y1, y2, v at the top) runs of one gate of a stack, bottom to top, in the gate's own block (dy: -3 in a
+    wall). The bottom gate drops its top frame line and reaches the block's top; the top gate drops its bottom line
+    and reaches down to the block's bottom; a middle one drops both. The gap is filled with plain panel rows, so the
+    stack reads as one gate with no frame line between."""
+    lo, hi = 2 + dy, 14 + dy
+    body = {"bottom": (lo, hi - 1, 3), "top": (lo + 1, hi, 2), "middle": (lo + 1, hi - 1, 3)}[piece]
+    runs = []
+    if piece in ("top", "middle"):
+        runs += fill_rows(0, body[0])
+    runs.append(body)
+    if piece in ("bottom", "middle"):
+        runs += fill_rows(body[1], 16)
+    return runs
+
+
+def fill_rows(y1, y2):
+    """Plain panel rows from y1 to y2, at most 4 at a time (no stretched pixels)."""
+    out = []
+    while y2 - y1 > 0:
+        h = min(GATE_FILL[1] - GATE_FILL[0], y2 - y1)
+        out.append((y1, y1 + h, GATE_FILL[0]))
+        y1 += h
+    return out
+
+
+def gate_stack(piece, dy, open_):
+    """#311: one gate of a stack (bottom, middle or top), closed or open, from the gate texture's own rows (UVs only)."""
+    runs = gate_rows(piece, dy)
+    top_free, bottom_free = piece == "bottom" or piece == "middle", piece == "top" or piece == "middle"
+    els = []
+
+    def panel(x1, z1, x2, z2):
+        for n, (y1, y2, v) in enumerate(runs):
+            vb = v + (y2 - y1)
+            uvs = {"north": [16 - x2, v, 16 - x1, vb], "south": [x1, v, x2, vb], "west": [z1, v, z2, vb], "east": [16 - z2, v, 16 - z1, vb]}
+            if n == len(runs) - 1 and not top_free:
+                uvs["up"] = [x1, z1, x2, z2]
+            if n == 0 and not bottom_free:
+                uvs["down"] = [x1, 16 - z2, x2, 16 - z1]
+            els.append(elu((x1, y1, z1), (x2, y2, z2), "#gate", uvs))
+
+    if open_:
+        panel(0, 7, 2, 16)
+        panel(14, 7, 16, 16)
+    else:
+        panel(2, 7, 14, 9)
+        y1 = 0 if bottom_free else 2 + dy
+        y2 = 16 if top_free else 14 + dy
+        faces = tuple(f for f in FACES if not (f == "up" and top_free) and not (f == "down" and bottom_free))
+        els.append(el((-0.01, y1, 6.99), (2, y2, 9.01), "#top", faces=faces, oy=-dy))
+        els.append(el((14, y1, 6.99), (16.01, y2, 9.01), "#top", faces=faces, oy=-dy))
+    return els
 
 
 def pedestal(t):
@@ -858,7 +927,7 @@ def write_lang():
         "deco_stone": "Decorative stone in the four tier colours. Polished stone is the base: make bricks, tiles, chiseled stone, stairs and slabs from it in the crafting grid or the stonecutter. Polished stone next to the same polished stone joins into one big panel.",
         "crystal_wall": "A decorative wall with a glowing crystal on each post. Gives light 7.",
         "crystal_fence": "A heavy stone fence with glowing crystal bands. Gives light 7.",
-        "crystal_fence_gate": "A stone fence gate. Opens and closes like a wooden one.",
+        "crystal_fence_gate": "A stone fence gate. Opens and closes like a wooden one. Two gates of the same tier stacked in a doorway join into one tall gate that opens and closes as one.",
         "rift_rune_stone": "Stone with glowing Rift veins and a slow pulse. Gives light 6. Rune stone next to the same rune stone joins into one framed panel.",
         "energy_trim": "A thin glowing strip for floors, walls and ceilings. Strips on the same face join up, and a strip that meets one on the next wall or over a block edge bends round the corner. You can walk through it. Gives light 7.",
         "crystal_light": "A crystal that glows like a torch (light 14). Place it on any face. 36 shapes and a redstone mode: sneak + use it in your hand, or sneak + use a placed light with an empty hand. The mode starts as Without signal (a signal turns it off); With signal and Always on are the others.",

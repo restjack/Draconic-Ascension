@@ -4443,7 +4443,7 @@
   "jei.draconicascension.info.deco_stone": "Decorative stone in the four tier colours. Polished stone is the base: make bricks, tiles, chiseled stone, stairs and slabs from it in the crafting grid or the stonecutter. Polished stone next to the same polished stone joins into one big panel.",
   "jei.draconicascension.info.crystal_wall": "A decorative wall with a glowing crystal on each post. Gives light 7.",
   "jei.draconicascension.info.crystal_fence": "A heavy stone fence with glowing crystal bands. Gives light 7.",
-  "jei.draconicascension.info.crystal_fence_gate": "A stone fence gate. Opens and closes like a wooden one.",
+  "jei.draconicascension.info.crystal_fence_gate": "A stone fence gate. Opens and closes like a wooden one. Two gates of the same tier stacked in a doorway join into one tall gate that opens and closes as one.",
   "jei.draconicascension.info.rift_rune_stone": "Stone with glowing Rift veins and a slow pulse. Gives light 6. Rune stone next to the same rune stone joins into one framed panel.",
   "jei.draconicascension.info.energy_trim": "A thin glowing strip for floors, walls and ceilings. Strips on the same face join up, and a strip that meets one on the next wall or over a block edge bends round the corner. You can walk through it. Gives light 7.",
   "jei.draconicascension.info.crystal_light": "A crystal that glows like a torch (light 14). Place it on any face. 36 shapes and a redstone mode: sneak + use it in your hand, or sneak + use a placed light with an empty hand. The mode starts as Without signal (a signal turns it off); With signal and Always on are the others.",

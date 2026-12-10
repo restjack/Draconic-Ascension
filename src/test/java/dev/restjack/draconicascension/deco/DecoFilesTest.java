@@ -125,6 +125,33 @@ class DecoFilesTest {
             }
     }
 
+    /**
+     * #311: every crystal gate state has a look, including up / down (stacked gates): the single gate's own model when
+     * neither is joined, else the bottom, middle or top piece of the same open / in_wall look; every model exists.
+     */
+    @Test
+    void stackedGatesHaveTheirPieces() throws IOException {
+        for (String t : DecoIds.TIERS) {
+            String gate = DecoIds.ids(t).get("gate");
+            JsonObject variants = JsonParser.parseString(read(ASSETS.resolve("blockstates/" + gate + ".json"))).getAsJsonObject().getAsJsonObject("variants");
+            assertEquals(4 * 2 * 2 * 2 * 2, variants.size(), gate + ": facing, in_wall, open, down, up");
+            for (String facing : List.of("north", "south", "west", "east"))
+                for (String wall : List.of("false", "true"))
+                    for (String open : List.of("false", "true"))
+                        for (String down : List.of("false", "true"))
+                            for (String up : List.of("false", "true")) {
+                                String key = "facing=" + facing + ",in_wall=" + wall + ",open=" + open + ",down=" + down + ",up=" + up;
+                                assertTrue(variants.has(key), gate + " " + key);
+                                String model = variants.getAsJsonObject(key).get("model").getAsString();
+                                String piece = down.equals("true") ? (up.equals("true") ? "_middle" : "_top") : (up.equals("true") ? "_bottom" : "");
+                                String want = "draconicascension:block/deco/" + gate + (wall.equals("true") ? "_wall" : "")
+                                        + (open.equals("true") ? "_open" : "") + piece;
+                                assertEquals(want, model, gate + " " + key);
+                                assertTrue(Files.exists(ASSETS.resolve("models/block/deco/" + model.substring(model.lastIndexOf('/') + 1) + ".json")), model);
+                            }
+        }
+    }
+
     /** Emissive overlays need their own element: the glowing parts of a model carry light_emission 15. */
     @Test
     void glowingPartsAreEmissive() throws IOException {
