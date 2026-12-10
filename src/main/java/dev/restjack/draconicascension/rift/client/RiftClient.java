@@ -19,6 +19,7 @@ public final class RiftClient {
     private RiftClient() {}
 
     public static void register(IEventBus modBus) {
+        dev.restjack.draconicascension.export.client.HiddenExportWindow.register(modBus); // dev tool (#274): idle unless an export runs with --hidden
         ShapeExport.register(); // dev tool, idle unless run/client/shape-export.request exists
         dev.restjack.draconicascension.monitor.client.ScreenExport.register(); // dev tool, idle unless run/client/screen-export.request exists
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> e.registerBlockEntityRenderer(RiftContent.CRYSTAL_TILE.get(), RiftRenderer::new));

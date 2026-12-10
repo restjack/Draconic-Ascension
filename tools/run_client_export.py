@@ -3,6 +3,7 @@
     python tools/run_client_export.py                       # every screen
     python tools/run_client_export.py --only light_shape rift_
     python tools/run_client_export.py --shapes --timeout 900
+    python tools/run_client_export.py --hidden              # window hidden: keep working meanwhile (#274)
     python tools/run_client_export.py --self-test
 
 What it does (docs/EXPORTS.md):
@@ -12,12 +13,17 @@ What it does (docs/EXPORTS.md):
 4. Kills the client (whole process tree) and exits non-zero when the log shows a load error or crash, when the log
    stops moving for --stall seconds, or after --timeout seconds. Exit 0 only if the game quit by itself and the
    request file is gone (the export ran).
+5. --hidden (opt-in, #274): sets DA_EXPORT_HIDDEN=1 for the client, which hides its window right after it is made
+   and draws the shots at 1280x720 offscreen, and turns FML's early loading window off for this run only
+   (run/client/config/fml.toml, put back afterwards), because mod code cannot hide that one. Without --hidden the
+   run is the same as before.
 Set JAVA_HOME to JDK 25 first, or pass --java-home.
 """
-import argparse, glob, os, shutil, subprocess, sys, time
+import argparse, glob, os, re, shutil, subprocess, sys, time
 
 # Jars from libs/ the dev client loads. JEI stays out by default (--extra jei to add it).
 MODS = ["Draconic-Evolution-*.jar", "BrandonsCore-*.jar", "codechickenlib-*.jar", "Quack-*.jar", "Jade-*.jar"]
+HIDDEN_ENV = "DA_EXPORT_HIDDEN"  # read by ExportWindow / HiddenExportWindow in the mod
 FAIL_EXACT = ["Error loading mods", "Missing or unsupported mandatory dependencies", "Crash report saved",
               "---- Minecraft Crash Report ----", "Exception in thread \"Render thread\"", "export failed"]
 
@@ -51,7 +57,28 @@ def kill_tree(proc):
         proc.kill()
 
 
-def main():
+def early_window_off(text):
+    """fml.toml text with FML's early loading window off; text is None when the file does not exist yet."""
+    line = "earlyWindowControl = false"
+    if text is None:
+        return line + "\n"
+    if re.search(r"(?m)^\s*earlyWindowControl\s*=", text):
+        return re.sub(r"(?m)^\s*earlyWindowControl\s*=.*$", line, text)
+    return text + ("" if text.endswith("\n") or text == "" else "\n") + line + "\n"
+
+
+def child_env(hidden, java_home, base):
+    """Environment for gradlew runClient: JAVA_HOME if given, the hidden flag only with --hidden."""
+    env = dict(base)
+    env.pop(HIDDEN_ENV, None)  # a stray variable never turns a visible run hidden
+    if java_home:
+        env["JAVA_HOME"] = java_home
+    if hidden:
+        env[HIDDEN_ENV] = "1"
+    return env
+
+
+def parser():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", nargs="*", default=[], help="name prefixes to export (default: all)")
     ap.add_argument("--shapes", action="store_true", help="shape export too")
@@ -60,8 +87,14 @@ def main():
     ap.add_argument("--stall", type=int, default=240, help="seconds the log may stay unchanged")
     ap.add_argument("--java-home")
     ap.add_argument("--root", help="DA checkout to run (default: the one holding this script)")
+    ap.add_argument("--hidden", action="store_true",
+                    help="keep the game window hidden (no focus steal); shots still 1280x720 (#274)")
     ap.add_argument("--self-test", action="store_true")
-    a = ap.parse_args()
+    return ap
+
+
+def main():
+    a = parser().parse_args()
     if a.self_test:
         return self_test()
 
@@ -90,9 +123,28 @@ def main():
     if a.shapes:
         open(os.path.join(game, "shape-export.request"), "w").close()
 
-    env = dict(os.environ)
-    if a.java_home:
-        env["JAVA_HOME"] = a.java_home
+    env = child_env(a.hidden, a.java_home, os.environ)
+    fml = os.path.join(game, "config", "fml.toml")
+    fml_before = None
+    if a.hidden:
+        fml_before = open(fml, encoding="utf-8").read() if os.path.exists(fml) else None
+        os.makedirs(os.path.dirname(fml), exist_ok=True)
+        with open(fml, "w", encoding="utf-8") as f:
+            f.write(early_window_off(fml_before))
+    try:
+        return run(a, root, game, request, env)
+    finally:
+        if a.hidden:  # put fml.toml back as it was, also after a kill
+            if fml_before is None:
+                if os.path.exists(fml):
+                    os.remove(fml)
+            else:
+                with open(fml, "w", encoding="utf-8") as f:
+                    f.write(fml_before)
+
+
+def run(a, root, game, request, env):
+    """Starts the dev client and watches it (the watchdog). Returns the exit code."""
     gradlew = os.path.join(root, "gradlew.bat" if os.name == "nt" else "gradlew")
     log = os.path.join(game, "logs", "latest.log")
     started = time.time()
@@ -136,7 +188,7 @@ def main():
     if os.path.exists(request):
         print(f"FAILED: the game quit after {took} s but the export did not run (request file still there).")
         return 1
-    print(f"OK in {took} s. Pictures in run/client/screen-export/.")
+    print(f"OK in {took} s{' (hidden)' if a.hidden else ''}. Pictures in run/client/screen-export/.")
     return 0
 
 
@@ -147,6 +199,18 @@ def self_test():
     assert classify("[Render thread/ERROR] Screen export failed at rift_vault") == "fail"
     assert classify("Requires restart") is None
     assert classify("[Render thread/ERROR] Screen export: rift_vault failed") is None  # one shot: keep going
+    # --hidden (#274): opt-in, the visible run stays the default
+    assert parser().parse_args([]).hidden is False
+    assert parser().parse_args(["--hidden", "--only", "rift_"]).hidden is True
+    assert parser().parse_args(["--hidden"]).stall == 240 and parser().parse_args(["--hidden"]).timeout == 1200
+    assert HIDDEN_ENV not in child_env(False, None, {"PATH": "x"})
+    assert HIDDEN_ENV not in child_env(False, None, {HIDDEN_ENV: "1"})  # stray variable dropped
+    assert child_env(True, None, {"PATH": "x"}) == {"PATH": "x", HIDDEN_ENV: "1"}
+    assert child_env(False, "/jdk", {})["JAVA_HOME"] == "/jdk"
+    assert early_window_off(None) == "earlyWindowControl = false\n"
+    assert early_window_off("a = 1\nearlyWindowControl = true\nb = 2\n") == "a = 1\nearlyWindowControl = false\nb = 2\n"
+    assert early_window_off("a = 1") == "a = 1\nearlyWindowControl = false\n"
+    assert early_window_off("") == "earlyWindowControl = false\n"
     print("self-test OK")
     return 0
 
