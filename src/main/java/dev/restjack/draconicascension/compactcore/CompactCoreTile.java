@@ -44,6 +44,8 @@ import java.util.UUID;
  */
 public class CompactCoreTile extends TileBCore implements IInteractTile, com.brandon3055.brandonscore.lib.ITilePlaceListener, GadgetNet.Screen, RiftStore, dev.restjack.draconicascension.team.Owned {
     private final int tier;
+    /** Creative Compact Energy Core (#181): held at half full every tick, so it always gives and always takes. */
+    private final boolean creative;
     public final OPStorage energy;
     private final IOTrackerSelfTimed tracker = new IOTrackerSelfTimed(20);
     private final int[] sides = new int[6];
@@ -61,6 +63,7 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, com.bra
     public CompactCoreTile(BlockPos pos, BlockState state) {
         super(Gadgets.TILE_CORE.get(), pos, state);
         tier = state.getBlock() instanceof CompactCoreBlock b ? b.tier : 0;
+        creative = state.getBlock() instanceof CompactCoreBlock b && b.creative;
         long rate = rate(tier);
         energy = new OPStorage(this, capacity(tier), rate, rate);
         energy.setIOTracker(tracker);
@@ -82,6 +85,16 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, com.bra
         return tier;
     }
 
+    /** Creative Compact Energy Core (#181): endless storage. */
+    public boolean creative() {
+        return creative;
+    }
+
+    /** Creative (#181): back to half full, so the next tick can give and take a whole buffer's worth again. */
+    private void refill() {
+        if (creative) energy.modifyEnergyStored(energy.getMaxOPStored() / 2 - energy.getOPStored());
+    }
+
     /** What cables see on a face; null side (Jade, The One Probe, wrenches) reads the store but moves nothing. */
     public SideHandler handler(Direction side) {
         return side == null ? new SideHandler(energy, () -> CompactCoreLogic.SIDE_OFF) : handlers[side.ordinal()];
@@ -96,7 +109,9 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, com.bra
         if (energy.getMaxOPStored() != cap) energy.setCapacity(Math.max(cap, energy.getOPStored()));
         if (energy.maxReceive() != rate) energy.setMaxTransfer(rate);
         signal = level.hasNeighborSignal(worldPosition);
+        refill();
         if (CompactCoreLogic.outputAllowed(redstone, signal)) push(rate);
+        refill();
         if (++riftTimer >= 20) {
             riftTimer = 0;
             riftSecond();
@@ -159,6 +174,7 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, com.bra
     public long storeExtract(long amount) {
         long t = Math.max(0, Math.min(amount, energy.getOPStored()));
         if (t > 0) energy.modifyEnergyStored(-t);
+        refill();
         return t;
     }
 
@@ -166,6 +182,7 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, com.bra
     public long storeInsert(long amount) {
         long t = Math.max(0, Math.min(amount, storeRoom()));
         if (t > 0) energy.modifyEnergyStored(t);
+        refill();
         return t;
     }
 

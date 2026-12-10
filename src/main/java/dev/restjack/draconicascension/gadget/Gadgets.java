@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.gadget;
 
 import dev.restjack.draconicascension.ui.BreakTimes;
+import dev.restjack.draconicascension.ui.CreativeTier;
 import com.brandon3055.brandonscore.blocks.ItemBlockBCore;
 import com.brandon3055.brandonscore.capability.CapabilityOP;
 import com.brandon3055.draconicevolution.api.crafting.IFusionDataTransfer;
@@ -59,6 +60,8 @@ public final class Gadgets {
     public static final List<DeferredHolder<Block, CompactCoreBlock>> CORES = new ArrayList<>();
     public static final List<DeferredHolder<Block, MagnetBlock>> MAGNETS = new ArrayList<>();
     public static final List<DeferredHolder<Item, GadgetItem>> ITEM_LIST = new ArrayList<>();
+    /** Creative Compact Energy Core (#181): Chaotic numbers, endless storage. Not in CORES (index = tier). */
+    public static final DeferredHolder<Block, CompactCoreBlock> CREATIVE_CORE;
 
     static {
         // Compact Energy Cores on the DA tier scale, 0 Drake to 3 Chaotic (#116); CORES.get(tier). The tier lives in the
@@ -72,6 +75,11 @@ public final class Gadgets {
             CORES.add(cb);
             ITEM_LIST.add(ITEMS.register(core, id -> new GadgetItem(cb.get(), props(id), CORE_DATA)));
         }
+        String creativeCore = CreativeTier.id("compact_energy_core");
+        CREATIVE_CORE = BLOCKS.register(creativeCore, id -> new CompactCoreBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
+                .mapColor(MapColor.COLOR_ORANGE).sound(SoundType.METAL).strength(BreakTimes.Table.MACHINE.hardness(BreakTimes.CREATIVE), BreakTimes.Table.MACHINE.resistance(BreakTimes.CREATIVE)).requiresCorrectToolForDrops()
+                .lightLevel(s -> 2 + 3 * CreativeTier.TIER), CreativeTier.TIER, true));
+        ITEM_LIST.add(ITEMS.register(creativeCore, id -> new GadgetItem(CREATIVE_CORE.get(), props(id).rarity(net.minecraft.world.item.Rarity.EPIC), CORE_DATA)));
         // Rift Magnets on the DA tier scale, 0 Drake to 3 Chaotic (#121); MAGNETS.get(tier). The tier lives in the block id
         // only, so the old Wyvern / Draconic / Chaotic ids keep their tier.
         for (int tier = 0; tier < GadgetConfig.MAGNET_TIERS.length; tier++) {
@@ -90,7 +98,7 @@ public final class Gadgets {
     }
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CompactCoreTile>> TILE_CORE = TILES.register("compact_energy_core",
-            () -> new BlockEntityType<>(CompactCoreTile::new, CORES.stream().map(DeferredHolder::get).toArray(Block[]::new)));
+            () -> new BlockEntityType<>(CompactCoreTile::new, java.util.stream.Stream.concat(CORES.stream(), java.util.stream.Stream.of(CREATIVE_CORE)).map(DeferredHolder::get).toArray(Block[]::new)));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MagnetTile>> TILE_MAGNET = TILES.register("rift_magnet",
             () -> new BlockEntityType<>(MagnetTile::new, MAGNETS.stream().map(DeferredHolder::get).toArray(Block[]::new)));
 

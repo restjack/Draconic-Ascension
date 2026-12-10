@@ -25,12 +25,13 @@ public final class CreativeTierGameTests {
     private CreativeTierGameTests() {}
 
     /** Every Creative block #181 adds (the Creative Rift Crystal came with #128). */
-    static final List<String> IDS = List.of("creative_compact_generator");
+    static final List<String> IDS = List.of("creative_compact_generator", "creative_compact_energy_core");
 
     public static List<DAGameTests.Test> tests() {
         return List.of(
                 new DAGameTests.Test("creative_blocks_registered", DAGameTests.AIR_5x4x5, 20, CreativeTierGameTests::registered),
-                new DAGameTests.Test("creative_generator_needs_no_fuel", DAGameTests.AIR_5x4x5, 60, CreativeTierGameTests::generator));
+                new DAGameTests.Test("creative_generator_needs_no_fuel", DAGameTests.AIR_5x4x5, 60, CreativeTierGameTests::generator),
+                new DAGameTests.Test("creative_core_never_empty_or_full", DAGameTests.AIR_5x4x5, 40, CreativeTierGameTests::core));
     }
 
     private static <T extends net.minecraft.world.level.block.entity.BlockEntity> T place(GameTestHelper h, BlockPos pos, Block block, Class<T> tile) {
@@ -50,6 +51,20 @@ public final class CreativeTierGameTests {
         }
         h.assertTrue(bad.isEmpty(), "missing: " + bad);
         h.succeed();
+    }
+
+    /** The Creative core gives and takes more than it holds and is still half full after the next tick. */
+    static void core(GameTestHelper h) {
+        CompactCoreTile c = place(h, new BlockPos(2, 1, 2), Gadgets.CREATIVE_CORE.get(), CompactCoreTile.class);
+        h.assertTrue(c.creative() && c.tier() == CreativeTier.TIER, "creative, on Chaotic numbers");
+        long cap = c.energy.getMaxOPStored();
+        h.runAfterDelay(2, () -> {
+            h.assertTrue(c.storeExtract(cap) == cap / 2, "gives half its buffer in one go");
+            h.assertTrue(c.storeStored() == cap / 2, "and is half full again at once");
+            h.assertTrue(c.storeInsert(cap) == cap - cap / 2, "takes half its buffer in one go");
+            h.assertTrue(c.storeRoom() == cap - cap / 2, "and has room again at once");
+            h.succeed();
+        });
     }
 
     /** With no fuel at all the Creative generator's buffer is full and it fills a core on its Out side. */

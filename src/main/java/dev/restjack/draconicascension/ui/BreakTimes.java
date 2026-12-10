@@ -106,7 +106,7 @@ public final class BreakTimes {
             new Family("ward_crystal", Table.CRYSTAL, DRAKE, CHAOTIC),
             new Family("solar_crystal", Table.CRYSTAL, DRAKE, CHAOTIC),
             new Family("compact_generator", Table.MACHINE, DRAKE, CREATIVE),
-            new Family("compact_energy_core", Table.MACHINE, DRAKE, CHAOTIC),
+            new Family("compact_energy_core", Table.MACHINE, DRAKE, CREATIVE),
             new Family("rift_magnet", Table.MACHINE, DRAKE, CHAOTIC),
             new Family("mob_grinder", Table.MACHINE, WYVERN, CHAOTIC),
             new Family("soul_spawner", Table.MACHINE, WYVERN, CHAOTIC),

@@ -17,16 +17,25 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import dev.restjack.draconicascension.ui.CreativeTier;
+
 import java.util.List;
 
 /** Energy store ("Orbit Core": slab + floating orb); one block entity type for all four tiers (Drake to Chaotic, #116). */
 public class CompactCoreBlock extends EntityBlockBCore {
     /** DA scale: 0 Drake, 1 Wyvern, 2 Draconic, 3 Chaotic ({@link CompactCoreLogic}); comes from the block id. */
     public final int tier;
+    /** Creative Compact Energy Core (#181): Chaotic numbers, never runs dry and never fills. */
+    public final boolean creative;
 
     public CompactCoreBlock(Properties properties, int tier) {
+        this(properties, tier, false);
+    }
+
+    public CompactCoreBlock(Properties properties, int tier, boolean creative) {
         super(properties);
         this.tier = tier;
+        this.creative = creative;
         setBlockEntity(() -> Gadgets.TILE_CORE.get(), true);
     }
 
@@ -51,16 +60,17 @@ public class CompactCoreBlock extends EntityBlockBCore {
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
         tooltip.add(Component.translatable("tooltip.draconicascension.compact_core.what").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.draconicascension.compact_core.stats", NumberFormat.shortNum(CompactCoreTile.capacity(tier)),
+        if (creative) CreativeTier.tooltip(tooltip, "compact_energy_core");
+        else tooltip.add(Component.translatable("tooltip.draconicascension.compact_core.stats", NumberFormat.shortNum(CompactCoreTile.capacity(tier)),
                 NumberFormat.shortNum(CompactCoreTile.rate(tier))).withStyle(ChatFormatting.GOLD));
         var saved = stack.get(Gadgets.CORE_DATA.get());
-        if (saved != null) {
+        if (saved != null && !creative) {
             long e = saved.copyTag().getLongOr("e", 0L);
             tooltip.add(Component.translatable("tooltip.draconicascension.compact_core.stored", NumberFormat.full(e),
                     NumberFormat.shortNum(CompactCoreTile.capacity(tier))).withStyle(ChatFormatting.AQUA));
             tooltip.add(SavedSettings.line(Component::translatable).withStyle(ChatFormatting.AQUA));
         }
-        if (CompactCoreLogic.canUpgrade(tier)) tooltip.add(Component.translatable("tooltip.draconicascension.compact_core.upgrade").withStyle(ChatFormatting.DARK_GRAY));
+        if (CompactCoreLogic.canUpgrade(tier) && !creative) tooltip.add(Component.translatable("tooltip.draconicascension.compact_core.upgrade").withStyle(ChatFormatting.DARK_GRAY));
         super.appendHoverText(stack, tooltip);
     }
 }

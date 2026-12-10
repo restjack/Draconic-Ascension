@@ -34,9 +34,11 @@ class CompactCoreLogicTest {
         assertEquals(CompactCoreLogic.CHAOTIC, CompactCoreLogic.tierOfId("chaotic_compact_energy_core"));
         assertEquals(CompactCoreLogic.DRAKE, CompactCoreLogic.tierOfId("drake_compact_energy_core"), "Drake is a new id");
         assertEquals(-1, CompactCoreLogic.tierOfId("rift_cell"), "the old Rift Cell is a rename, not a tier");
-        assertEquals(-1, CompactCoreLogic.tierOfId("creative_compact_energy_core"));
+        assertEquals(-1, CompactCoreLogic.tierOfId("creative_compact_energy_core"), "Creative is an extra block, not a tier (#181)");
+        List<String> ids = new java.util.ArrayList<>(CompactCoreLogic.TIER_NAMES.stream().map(t -> t + "_compact_energy_core").toList());
+        ids.add("creative_compact_energy_core");
         assertEquals(BreakTimes.FAMILIES.stream().filter(f -> f.suffix().equals("compact_energy_core")).findFirst().orElseThrow().ids(),
-                CompactCoreLogic.TIER_NAMES.stream().map(t -> t + "_compact_energy_core").toList(), "break table has all four");
+                ids, "break table has all four and Creative");
     }
 
     @Test

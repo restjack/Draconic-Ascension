@@ -129,6 +129,10 @@
       "required": false
     },
     {
+      "id": "draconicascension:creative_compact_energy_core",
+      "required": false
+    },
+    {
       "id": "draconicascension:chaotic_rift_magnet",
       "required": false
     },
