@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.celestial.client;
 
+import dev.restjack.draconicascension.ui.FlatWindow;
 import dev.restjack.draconicascension.ui.Plural;
 import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.FlatButton;
@@ -10,16 +11,12 @@ import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.StatusState;
-import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
 import dev.restjack.draconicascension.ui.DaContainerScreen;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTexture;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
-import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerGuiProvider;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerScreenAccess;
@@ -82,10 +79,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
 
     @Override
     public GuiElement<?> createRootElement(ModularGui gui) {
-        GuiManipulable root = new GuiManipulable(gui).addMoveHandle(3).enableCursors(true);
-        GuiTexture bg = new GuiTexture(root.getContentElement(), BCGuiTextures.themedGetter("background_dynamic")).dynamicTexture();
-        Constraints.bind(bg, root.getContentElement());
-        return root;
+        return FlatWindow.root(gui); // #241: the flat window (style guide 1b)
     }
 
     private void show(Component c) {

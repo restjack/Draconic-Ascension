@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.generator.client;
 
 import dev.restjack.draconicascension.ui.FlatSlots;
+import dev.restjack.draconicascension.ui.FlatWindow;
 import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.SegmentStrip;
 import dev.restjack.draconicascension.ui.SoftStatus;
@@ -17,16 +18,13 @@ import dev.restjack.draconicascension.ui.SidesPopup;
 import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.ui.SidePanel;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
-import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
 import dev.restjack.draconicascension.ui.DaContainerScreen;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiFluidTank;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiSlots;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiText;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTexture;
 import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerGuiProvider;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerScreenAccess;
@@ -68,10 +66,7 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
 
     @Override
     public GuiElement<?> createRootElement(ModularGui gui) {
-        GuiManipulable root = new GuiManipulable(gui).addMoveHandle(3).enableCursors(true);
-        GuiTexture bg = new GuiTexture(root.getContentElement(), BCGuiTextures.themedGetter("background_dynamic")).dynamicTexture();
-        Constraints.bind(bg, root.getContentElement());
-        return root;
+        return FlatWindow.root(gui); // #241: the flat window (style guide 1b)
     }
 
     private void show(Component c) {

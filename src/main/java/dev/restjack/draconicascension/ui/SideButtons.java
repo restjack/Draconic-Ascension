@@ -57,23 +57,35 @@ public final class SideButtons {
     /** #198: flat buttons on a flat tab (Weave screens first). */
     private boolean flat;
 
+    private final int windowW;
+    /** The tab behind the column, made with the first button so it follows {@link #flat} (#241). */
+    private GuiElement<?> tab;
+
     private SideButtons(GuiElement<?> root, int windowW, int top) {
         this.root = root;
         this.top = top;
+        this.windowW = windowW;
         this.x = windowW - INSET + PAD;
-        GuiTexture tab = new GuiTexture(root, BCGuiTextures.themedGetter("background_dynamic")).dynamicTexture();
-        tab.setEnabled(() -> !flat);
-        FlatTab ft = new FlatTab(root);
-        ft.setEnabled(() -> flat);
-        for (GuiElement<?> t : List.<GuiElement<?>>of(tab, ft)) t.constrain(LEFT, relative(root.get(LEFT), windowW - INSET)).constrain(TOP, relative(root.get(TOP), top))
+    }
+
+    /**
+     * #241: the tab, once, before the first button so the buttons lie over it: the flat tab on a flat screen, Brandon's
+     * Core's themed background on a bevelled one. A flat screen has no bevelled part behind its column.
+     */
+    private void makeTab() {
+        if (tab != null) return;
+        tab = flat ? new FlatTab(root) : new GuiTexture(root, BCGuiTextures.themedGetter("background_dynamic")).dynamicTexture();
+        tab.constrain(LEFT, relative(root.get(LEFT), windowW - INSET)).constrain(TOP, relative(root.get(TOP), top))
                 .constrain(WIDTH, literal(TAB_W)).constrain(HEIGHT, dynamic(() -> (double) shown(buttons.size()) * STEP - 1 + 2 * PAD));
     }
 
     /**
      * #198: flat rounded buttons. A window button (Settings, Info) is filled in the accent colour while its window is
-     * open; a view toggle (Network view) gets a bar on its left edge, so the two never look the same.
+     * open; a view toggle (Network view) gets a bar on its left edge, so the two never look the same. Call before the
+     * first button (#241: the tab is made then).
      */
     public SideButtons flat(boolean flat) {
+        if (tab != null && flat != this.flat) throw new IllegalStateException("SideButtons.flat must be set before the first button");
         this.flat = flat;
         return this;
     }
@@ -127,6 +139,7 @@ public final class SideButtons {
     }
 
     private GuiElement<?> add(Supplier<Material> icon, int tint, Supplier<Boolean> lit, Supplier<List<Component>> tip, Runnable click, Runnable back) {
+        makeTab();
         Button b = new Button(root, icon, tint, lit, click, back, () -> flat);
         int index = buttons.size();
         buttons.add(b);
