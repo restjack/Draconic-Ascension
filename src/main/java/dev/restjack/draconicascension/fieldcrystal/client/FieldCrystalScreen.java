@@ -747,7 +747,7 @@ final class FieldCrystalScreen extends DaScreen {
                 Component top = statusLine();
                 var col = top.getStyle().getColor();
                 StatusBox.soft(render, xMin(), yMin(), xSize(), ySize(), col == null ? -1 : col.getValue());
-                if (col != null) top = top.copy().withStyle(st -> st.withColor(ListColours.on(0xFF000000 | col.getValue()) & 0xFFFFFF));
+                top = StatusBox.softText(top, col == null ? -1 : col.getValue()); // #283: reads on the tinted fill (both themes)
                 Font font = render.font();
                 int w = StatusBox.softTextW(xSize());
                 List<FormattedCharSequence> lines = new ArrayList<>(twoLines(font, top, w));

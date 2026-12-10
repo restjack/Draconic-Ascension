@@ -1870,13 +1870,14 @@ final class WardScreen extends DaScreen {
                 label(page, WardColumns.headerX(c), 36, WardColumns.w(c), () -> tr(cols[c]), () -> Palette.BG.text(), WardColumns.right(c) ? 2 : 0);
             }
             GuiElement<?> frame = FlatButton.box(page);
-            place(frame, page, 24, 46, 259, 2 + 12 * 11); // whole rows (#206 style)
+            place(frame, page, WardColumns.FRAME_X, 46, WardColumns.FRAME_W, 2 + 12 * 11); // whole rows (#206 style)
             frame.setTooltip(() -> List.of(tr("wlist"), tr(ChatFormatting.GRAY, "wlist.info1"), tr(ChatFormatting.GRAY, "wlist.info2")));
             wardRows = new GuiList<Integer>(frame).setDisplayBuilder((parent, i) -> new WardRow(parent, i)).setItemSpacing(0);
             Constraints.bind(wardRows, frame, 1);
             label(frame, 4, 6, 250, () -> tr(wl == null ? "loading" : "wlist.none"), ListColours::dim, 0).setEnabled(() -> wardRows.getList().isEmpty());
+            // #283: the flat bar inside the list frame at its right edge, as Ward Spawns (#280); it sat right of the frame
             var scroll = FlatButton.scrollBar(page, Axis.Y);
-            place(scroll.container(), page, 284, 46, 9, 2 + 12 * 11);
+            place(scroll.container(), page, WardColumns.BAR_X, 46, WardColumns.BAR_W, 2 + 12 * 11);
             scroll.slider().setSliderState(wardRows.scrollState()).setScrollableElement(wardRows);
 
             label(page, 24, 183, 200, this::totalsLine, () -> Palette.BG.text(), 0)
@@ -2417,7 +2418,9 @@ final class WardScreen extends DaScreen {
             public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
                 Component top = statusLine();
                 var c = top.getStyle().getColor();
-                StatusBox.soft(r, xMin(), yMin(), xSize(), ySize(), c == null ? -1 : c.getValue());
+                int tint = c == null ? -1 : c.getValue();
+                StatusBox.soft(r, xMin(), yMin(), xSize(), ySize(), tint);
+                top = StatusBox.softText(top, tint); // #283: state colours read on the tinted fill
                 Font font = r.font();
                 int text = Palette.SubItem.text();
                 List<FormattedCharSequence> lines = font.split(top, STATUS_ROOM);

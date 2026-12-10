@@ -55,7 +55,8 @@ the Rift Crystal (owner check 2026-12-08); `tools/button_map.py` maps every scre
 | 6 | **Info** | What the block does, its numbers (reach, rate cap, buffer, fees, tier rate, dimension rule, owner), the Guide button. Replaces the "i", the "?" and Brandon's Core's info panel. The one exception is the Rift Vault: it has no Info button; its Controls card is on its settings page (#130). |
 
 A screen with pages shows Settings and Info as pages (the Rift Crystal); one without opens them as a window over the
-screen. A second click on a lit Settings / Info goes back.
+screen. A second click on a lit Settings / Info goes back. Both windows sit under the block window's title band, never
+over the title (Info #275, Settings #283; `InfoScroll.top`).
 
 ### Tabs
 
@@ -134,7 +135,8 @@ A button that does one thing (Locate, Copy) is a plain icon button, not a toggle
 - Brandon's Core `vanillaScrollBar`; the mouse wheel scrolls the list under the cursor.
 - Dragging a scrollbar gives no status message (Brandon's slider has no click hook; allowed exception in STYLE-CHECK).
 - Flat screens (section 1b, the Rift Vault first) use `FlatButton.scrollBar`: a 2 px bar, no track, dragged like `vanillaScrollBar`,
-  and not drawn while the list fits (#253).
+  and not drawn while the list fits (#253). The bar sits inside its list frame at the right edge (4 px wide, 1 px in), and
+  the rows leave room for it (Ward Spawns #280; Ward Wards and the Rift Charger's paired list #283).
 
 ### Sounds (#140)
 
@@ -179,8 +181,8 @@ DA block screen moves to in #196. Until a screen is moved it keeps section 1. Wo
 | Mode pill | One rounded pill for choices that exclude each other (Off / In / Out / Both). The picked part is filled: in its channel colour when it has one, else blue `#5568C8` with white text. Thin dividers between the others. Parts that can't be picked are greyed, with the reason in the tooltip. | `SegmentStrip` |
 | Colour swatch | A rounded box in the colour, white edge on hover. | `FlatButton.swatch(parent, rgb)` |
 | Window / popup | Soft rounded panel, 1 px edge, a faint line under the title band, a centred HD close X with a soft red hover. | `FlatButton.frame`, `FlatButton.close`; the screen's own window `FlatWindow.root` |
-| Text field | Light field with a soft edge (dark in dark mode). Value in the shared text colour, no shadow (#278). | `FlatButton.field(...)`, or `FlatButton.flatten(...)` for a field made elsewhere |
-| Status box | A soft panel tinted toward the state's colour (green Working, gold Waiting, red Stopped), with a thin bar in that colour. Line 1 is the state, line 2 the counts. Text starts 3 px clear of the bar (`StatusBox.SOFT_TEXT_X`, #280); plain words after the state take the box's text colour (`StatusBox.detail`), not a list grey. | `softStatusBox(root, x, y, w, summary, second)` |
+| Text field | Light field with a soft edge (dark in dark mode). Value in the shared text colour, no shadow (#278). | `FlatButton.field(...)`, `FlatButton.flatField(parent)` for a plain one (#283), or `FlatButton.flatten(...)` for a field made elsewhere |
+| Status box | A soft panel tinted toward the state's colour (green Working, gold Waiting, red Stopped), with a thin bar in that colour. Line 1 is the state, line 2 the counts. Text starts 3 px clear of the bar (`StatusBox.SOFT_TEXT_X`, #280); plain words after the state take the box's text colour (`StatusBox.detail`), not a list grey. Every text on the box reads at 4.5:1 or more (#283): the dark theme's box is a little darker (`SoftTint.DARK_SHADE`), and a state colour that does not read on its tint is drawn lighter (dark theme) or darker (light), same hue (`StatusBox.softText` / `softColour`, `SoftTintTest`); the bar keeps the plain state colour. | `softStatusBox(root, x, y, w, summary, second)` |
 | Card | A group of controls or numbers inside a window: the card fill, rounded, a faint edge; its heading on the top row. | `FlatButton.card(r, x, y, w, h, title)` |
 | Stats card | Numbers as rows: the name on the left in grey, the value on the right, so values line up in both fonts. | `StatRows` (#212) |
 | Lists | `ListColours` background and edge; the picked row lavender with a green bar on its left, hover a light grey. Scroll bar: a 2 px bar in the edge colour, no track. | `ListColours`, section "Scrollbars" |

@@ -162,7 +162,7 @@ public final class StatusBox {
         Component top = top(state);
         int tint = SoftStatus.tint(top);
         soft(com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender.convert(g), x, y, w, h, tint);
-        int colour = top.getStyle().getColor() == null ? TextInk.box() : 0xFF000000 | top.getStyle().getColor().getValue();
+        int colour = top.getStyle().getColor() == null ? TextInk.box() : softColour(top.getStyle().getColor().getValue(), tint); // #283
         int ty = second == null ? y + (h - 8) / 2 : y + 3;
         g.text(font, Texts.trim(font, top.getString(), softTextW(w)), x + SOFT_TEXT_X, ty, colour, false);
         if (second != null) g.text(font, Texts.trim(font, second.getString(), softTextW(w)), x + SOFT_TEXT_X, y + 13, TextInk.box(), false);
@@ -181,7 +181,7 @@ public final class StatusBox {
      * #280: plain words after the state on the state line take {@link #detail}, not a list grey (it did not read on the tint).
      */
     public static void soft(com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender r, double x, double y, double w, double h, int rgb) {
-        int base = Palette.SubItem.fill();
+        int base = SoftTint.base(Palette.SubItem.fill(), BCConfig.darkMode); // #283: a little darker on the dark theme
         FlatButton.rounded(r, x, y, w, h, SoftTint.fill(base, rgb), SoftTint.edge(base, rgb));
         if (rgb >= 0) r.rect(x + BAR_X, y + 3, BAR_W, h - 6, 0xFF000000 | rgb);
     }
@@ -192,6 +192,41 @@ public final class StatusBox {
      */
     public static MutableComponent detail(Component words) {
         return words.copy().withColor(Palette.SubItem.text() & 0xFFFFFF);
+    }
+
+    /** #283: the fill of a {@link #soft} box tinted toward {@code tint} (-1: none) on the current theme. */
+    public static int softFill(int tint) {
+        return SoftTint.fill(SoftTint.base(Palette.SubItem.fill(), BCConfig.darkMode), tint);
+    }
+
+    /**
+     * #283: a text colour (a state's, 0xRRGGBB or 0xAARRGGBB) for a {@link #soft} box tinted toward {@code tint}: lighter
+     * (dark theme) or darker (light) until it reads ({@link SoftTint#text}). The bar keeps the plain colour.
+     */
+    public static int softColour(int colour, int tint) {
+        return SoftTint.text(colour, softFill(tint), BCConfig.darkMode);
+    }
+
+    /**
+     * #283: {@code line} with every colour in it made to read on a {@link #soft} box tinted toward {@code tint}
+     * ({@link #softColour}); text without a colour is left as is. Take the tint from the line before this
+     * ({@link SoftStatus#tint}).
+     */
+    public static MutableComponent softText(Component line, int tint) {
+        boolean dark = BCConfig.darkMode;
+        int fill = softFill(tint);
+        MutableComponent out = Component.empty();
+        line.visit((style, part) -> {
+            var c = style.getColor();
+            out.append(Component.literal(part).withStyle(c == null ? style : style.withColor(SoftTint.text(c.getValue(), fill, dark) & 0xFFFFFF)));
+            return java.util.Optional.empty();
+        }, net.minecraft.network.chat.Style.EMPTY);
+        return out;
+    }
+
+    /** #283: as {@link #softText(Component, int)}, tinted by the line's own colour ({@link SoftStatus#tint}). */
+    public static MutableComponent softText(Component line) {
+        return softText(line, SoftStatus.tint(line));
     }
 
     /** Is the mouse over the box as last drawn. */

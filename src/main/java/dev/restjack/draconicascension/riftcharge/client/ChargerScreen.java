@@ -91,6 +91,11 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
      * {@code H - 7 - 76}). {@code StatusBottomTest} checks the order.
      */
     static final int CHANNEL_Y = 16, AREA_Y = 35, LIST_Y = 73, LIST_H = 40, STATUS_Y = 116, STATUS_H = 24;
+    /**
+     * #283: the paired-cards list's flat scroll bar, inside the frame: 4 px wide, 1 px in from its right edge (as Ward
+     * Spawns, #280). The rows end 1 px before the bar.
+     */
+    static final int LIST_BAR_W = 4, LIST_BAR_IN = 1, LIST_BAR_ROOM = LIST_BAR_W + LIST_BAR_IN + 1;
     /** #248: the Settings window's width (room for the who-may-charge label and its pill on one row). */
     static final int SETTINGS_W = 224;
     /** #248: the who-may-charge label and pill ({@code ScreenTextFitTest} checks the words fit in both fonts). */
@@ -188,14 +193,17 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         frame.constrain(LEFT, relative(root.get(LEFT), 24)).constrain(RIGHT, relative(root.get(RIGHT), -16))
                 .constrain(TOP, relative(root.get(TOP), LIST_Y)).constrain(HEIGHT, literal(LIST_H));
         list = new GuiList<String>(frame).setDisplayBuilder(CardRow::new).setItemSpacing(0);
-        Constraints.bind(list, frame, 1);
+        // #283: the rows end LIST_BAR_ROOM px short of the frame's right edge, clear of the scroll bar inside it
+        list.constrain(LEFT, relative(frame.get(LEFT), 1)).constrain(RIGHT, relative(frame.get(RIGHT), -LIST_BAR_ROOM))
+                .constrain(TOP, relative(frame.get(TOP), 1)).constrain(BOTTOM, relative(frame.get(BOTTOM), -1));
         new GuiText(frame, () -> TOOLKIT.translate(ChargeLogic.canPair(tier()) ? "cards.empty" : "cards.none_" + ChargeLogic.TIER_NAMES[tier()]))
                 .setTextColour(ListColours::dim).setShadow(false).setEnabled(() -> loaded && rows.isEmpty())
                 .constrain(LEFT, relative(frame.get(LEFT), 4)).constrain(RIGHT, relative(frame.get(RIGHT), -4))
                 .constrain(TOP, relative(frame.get(TOP), 6)).constrain(HEIGHT, literal(9));
+        // #283: the flat bar inside the list frame at its right edge, as Ward Spawns (#280); it sat right of the frame
         var scroll = FlatButton.scrollBar(root, Axis.Y);
         scroll.container().constrain(TOP, match(frame.get(TOP))).constrain(BOTTOM, match(frame.get(BOTTOM)))
-                .constrain(LEFT, relative(frame.get(RIGHT), 1)).constrain(WIDTH, literal(10));
+                .constrain(LEFT, relative(frame.get(RIGHT), -(LIST_BAR_W + LIST_BAR_IN))).constrain(WIDTH, literal(LIST_BAR_W));
         scroll.slider().setSliderState(list.scrollState()).setScrollableElement(list);
 
         // Status box (#210): the state first (last click's message, or what it does), then owner · channel; a soft box.

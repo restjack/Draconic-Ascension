@@ -40,6 +40,43 @@ class SoftTintTest {
         assertTrue(ListColours.contrast(ListColours.dim(true), SoftTint.fill(DARK_FILL, 0x55FF55)) < 2);
     }
 
+    /**
+     * #283: every state's colour reads at {@link SoftTint#MIN_TEXT} (4.5:1) on its own tinted box, on both themes (dark was
+     * red 1.9, amber 2.8, green 3.8), and keeps its hue: it only moves toward white (dark) or black (light).
+     */
+    @Test
+    void stateColoursReadOnTheirTintAndKeepTheirHue() {
+        for (boolean dark : new boolean[]{true, false}) {
+            int base = SoftTint.base(dark ? DARK_FILL : LIGHT_FILL, dark), boxText = dark ? DARK_TEXT : LIGHT_TEXT;
+            for (StatusState s : StatusState.values()) {
+                int rgb = s.colour(dark), fill = SoftTint.fill(base, rgb), text = SoftTint.text(rgb, fill, dark);
+                String what = s + (dark ? " dark" : " light");
+                assertTrue(ListColours.contrast(text, fill) >= SoftTint.MIN_TEXT, what + ": " + ListColours.contrast(text, fill));
+                assertEquals(hue(rgb), hue(text), 6, what + ": hue " + Integer.toHexString(rgb) + " -> " + Integer.toHexString(text));
+                assertTrue(ListColours.contrast(boxText, fill) >= SoftTint.MIN_TEXT, what + ": box text " + ListColours.contrast(boxText, fill));
+                assertEquals(0xFF000000, text & 0xFF000000, "opaque");
+            }
+        }
+        // the issue's numbers: the plain state colours on the old dark box
+        assertTrue(ListColours.contrast(0xFF5555, SoftTint.fill(DARK_FILL, 0xFF5555)) < 2);
+        // a colour that already reads is left alone
+        assertEquals(0xFFFFFFFF, SoftTint.text(0xFFFFFF, 0x202020, true));
+    }
+
+    @Test
+    void theDarkBoxIsALittleDarkerTheLightOneIsNot() {
+        assertEquals(0xFF000000 | LIGHT_FILL, SoftTint.base(LIGHT_FILL, false));
+        int dark = SoftTint.base(DARK_FILL, true);
+        assertTrue(ListColours.contrast(dark, 0x000000) < ListColours.contrast(DARK_FILL, 0x000000), "darker");
+        assertEquals(SoftTint.mix(DARK_FILL, 0, SoftTint.DARK_SHADE), dark);
+    }
+
+    /** Hue in degrees (0 to 360) of 0xRRGGBB. */
+    private static double hue(int c) {
+        float[] hsb = java.awt.Color.RGBtoHSB(c >> 16 & 255, c >> 8 & 255, c & 255, null);
+        return hsb[0] * 360;
+    }
+
     /** StatusBox itself, and the Core Monitor's cards, whose text already starts 7 px in ({@code x + 7}). */
     private static final java.util.Set<String> OWN_INSET = java.util.Set.of("StatusBox.java", "CoreMonitorGui.java");
 

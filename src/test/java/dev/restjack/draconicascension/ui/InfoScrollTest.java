@@ -72,6 +72,28 @@ class InfoScrollTest {
         assertEquals(List.of(), bad.subList(0, Math.min(5, bad.size())));
     }
 
+    /**
+     * #283: Settings windows (SidePanel#attach without growth, never taller than the block window) use the same title
+     * band: they never cover the title when the screen has room below it, and stay on the screen.
+     */
+    @Test
+    void aSettingsWindowNeverCoversTheTitleBand() throws IOException {
+        List<String> bad = new ArrayList<>();
+        for (int screen : new int[]{240, 270, 360, 480})
+            for (int rootH = 120; rootH <= screen; rootH += 7)
+                for (int rootTop = 0; rootTop + rootH <= screen; rootTop += 11)
+                    for (int asked = 30; asked <= rootH; asked += 5) {
+                        int top = InfoScroll.top(rootTop, rootH, asked, screen);
+                        if (top < 0 || top + asked > screen) bad.add("off the screen: " + screen + "/" + rootTop + "/" + rootH + "/" + asked);
+                        else if (rootTop + InfoScroll.BAND + asked <= screen - InfoScroll.EDGE && top < rootTop + InfoScroll.BAND)
+                            bad.add("covers the title: screen " + screen + " block " + rootTop + "+" + rootH + " box " + top + "+" + asked);
+                    }
+        assertEquals(List.of(), bad.subList(0, Math.min(5, bad.size())));
+        String src = Files.readString(Path.of("src/main/java/dev/restjack/draconicascension/ui/SidePanel.java"));
+        assertTrue(src.contains("top = () -> InfoScroll.top(root.yMin(), root.ySize(), hs.getAsInt(), screenHeight());"),
+                "SidePanel#attach must place every window (Info and Settings) with InfoScroll.top");
+    }
+
     /** #275: the band covers Brandon's Core's heading (4 px down, 8 px high): the Info box's top edge is under it. */
     @Test
     void theBandCoversTheHeading() {
