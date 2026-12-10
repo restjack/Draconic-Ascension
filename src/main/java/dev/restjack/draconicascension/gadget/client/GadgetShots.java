@@ -29,6 +29,7 @@ public final class GadgetShots {
                 new ScreenExport.Shot("compact_core_main", GadgetShots::core, s -> ((GadgetScreen) s).receive(coreState())),
                 new ScreenExport.Shot("rift_magnet_main", GadgetShots::magnet, s -> ((GadgetScreen) s).receive(magnetState())),
                 new ScreenExport.Shot("rift_magnet_settings", SidePanel.exportOpen("settings", GadgetShots::magnet), s -> ((GadgetScreen) s).receive(magnetState())),
+                new ScreenExport.Shot("rift_magnet_info", SidePanel.exportOpen("info", GadgetShots::magnet), s -> ((GadgetScreen) s).receive(magnetState())),
                 new ScreenExport.Shot("compact_core_info", SidePanel.exportOpen("info", GadgetShots::core), s -> ((GadgetScreen) s).receive(coreState())));
     }
 

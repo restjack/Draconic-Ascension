@@ -86,6 +86,12 @@ public final class ChannelList {
      * right (10 px more). {@code empty} is the text shown while there are no rows.
      */
     public static ChannelList build(GuiToolkit tk, GuiElement<?> page, double x, double y, double w, double h, Supplier<Component> empty, Host host) {
+        return build(tk, page, x, y, w, h, empty, host, false);
+    }
+
+    /** As {@link #build(GuiToolkit, GuiElement, double, double, double, double, Supplier, Host)}; {@code flat}: the flat scroll bar (#210, #196). */
+    public static ChannelList build(GuiToolkit tk, GuiElement<?> page, double x, double y, double w, double h, Supplier<Component> empty, Host host,
+                                    boolean flat) {
         GuiRectangle frame = new GuiRectangle(page).rectangle(ListColours::bg, ListColours::edge);
         place(frame, page, x, y, w, h);
         GuiList<Integer> l = new GuiList<Integer>(frame).setItemSpacing(0);
@@ -93,9 +99,15 @@ public final class ChannelList {
         l.setDisplayBuilder((parent, k) -> cl.new Row(parent, k));
         Constraints.bind(l, frame, 1);
         place(new Note(frame, empty), frame, 4, 6, w - 8, 9).setEnabled(() -> l.getList().isEmpty());
-        var scroll = tk.vanillaScrollBar(page, Axis.Y);
-        place(scroll.container(), page, x + w + 1, y, 9, h);
-        scroll.slider().setSliderState(l.scrollState()).setScrollableElement(l);
+        if (flat) {
+            var bar = FlatButton.scrollBar(page, Axis.Y);
+            place(bar.container(), page, x + w + 1, y, 9, h);
+            bar.slider().setSliderState(l.scrollState()).setScrollableElement(l);
+        } else {
+            var scroll = tk.vanillaScrollBar(page, Axis.Y);
+            place(scroll.container(), page, x + w + 1, y, 9, h);
+            scroll.slider().setSliderState(l.scrollState()).setScrollableElement(l);
+        }
         cl.refresh();
         return cl;
     }

@@ -34,6 +34,9 @@ import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.NumberBox;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.SideButtons;
+import dev.restjack.draconicascension.ui.FlatButton;
+import dev.restjack.draconicascension.ui.FlatSlots;
+import dev.restjack.draconicascension.ui.SoftStatus;
 import dev.restjack.draconicascension.ui.SideControl;
 import dev.restjack.draconicascension.ui.SidePanel;
 import dev.restjack.draconicascension.ui.SidesNet;
@@ -74,6 +77,8 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 public class TankScreen extends ContainerGuiProvider<TankMenu> {
     private static final String P = "screen.draconicascension.rift_tank.";
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.rift_tank");
+    /** #210: the line under the open page tab (the tank's blue). */
+    private static final int TAB_LINE = 0xFF3A8FB7;
     private static final int W = 280, H = 236, PAGE_X = 5, PAGE_Y = 30, PAGE_W = W - 52, PAGE_H = 96, ROW = 18;
     private static final String[] PAGES = {"fluids", "channel", "filter"};
     private static final String[] SCOPES = {"public", "team", "personal"};
@@ -204,7 +209,7 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
             t.addAll(ScreenKit.hints(KeyHints.cycle()));
             return t;
         };
-        GuiButton b = TOOLKIT.createFlat3DButton(p, label).setTooltip(full).onPress(click);
+        GuiButton b = FlatButton.create(p, label).setTooltip(full).onPress(click); // #210: flat
         if (back != null) b.onPress(back, 1);
         return at(b, p, x, y, w, 12);
     }
@@ -226,23 +231,25 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
         GuiElement<?> root = gui.getRoot();
         TOOLKIT.createHeading(root, gui.getGuiTitle(), true);
 
-        SidePanel settings = SidePanel.create("settings"), info = SidePanel.create("info");
+        // #210: the flat look (style guide 1b): side column, windows, buttons, tabs, slots, status box
+        SidePanel settings = SidePanel.create("settings").flat(true), info = SidePanel.create("info").flat(true);
         SidePanel.pair(settings, info);
-        SidesPopup sidesWin = SidesPopup.create();
-        SideButtons side = SideButtons.of(TOOLKIT, root, W, 16);
+        SidesPopup sidesWin = SidesPopup.create().flat(true);
+        SideButtons side = SideButtons.of(TOOLKIT, root, W, 16).flat(true);
         side.toggle(() -> FieldCrystalClient.TEX.get(SidesPopup.ICON), sidesWin::isOpen, () -> sidesWin.tip(sides(), faceCodes()), sidesWin::toggle);
         side.settings(settings::isOpen, settings::toggle);
         side.info(info::isOpen, info::toggle);
 
-        // Page tabs and the unit button.
+        // Page tabs (flat text tabs sitting on the page box, #210) and the unit button.
         for (int p = 0; p < PAGES.length; p++) {
             int pi = p;
-            GuiButton b = button(root, PAGE_X + p * 52, 16, 50, () -> tr("page." + PAGES[pi]), () -> List.of(tr("page." + PAGES[pi]),
-                    tr("page." + PAGES[pi] + ".info").withStyle(ChatFormatting.GRAY)), () -> {
-                page = pi;
-                show(tr("page." + PAGES[pi]));
-            }, null);
-            b.setToggleMode(() -> page == pi);
+            GuiButton b = FlatButton.tab(root, () -> tr("page." + PAGES[pi]), () -> TAB_LINE).setToggleMode(() -> page == pi)
+                    .setTooltip(() -> List.of(tr("page." + PAGES[pi]), tr("page." + PAGES[pi] + ".info").withStyle(ChatFormatting.GRAY)))
+                    .onPress(() -> {
+                        page = pi;
+                        show(tr("page." + PAGES[pi]));
+                    });
+            at(b, root, PAGE_X + p * 52, 15, 50, 15);
         }
         button(root, PAGE_X + 158, 16, 44, this::showLabel, this::showTip, () -> setting("show", 1), () -> setting("show", -1));
         button(root, PAGE_X + PAGE_W - 24, 16, 24, () -> tr("unit." + UNITS[Math.floorMod(num("unit", 1), 3)]),
@@ -255,34 +262,37 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
 
         // Slots: bucket In and Out; the upgrade slot and the card slots in the column beside them.
         int sx = W - 44;
-        GuiSlots in = GuiSlots.singleSlot(root, screenAccess, menu.bucketIn).setSlotTexture(s -> BCGuiTextures.getThemed("slot"));
+        FlatSlots flatSlots = FlatSlots.under(root);
+        GuiSlots in = flatSlots.add(GuiSlots.singleSlot(root, screenAccess, menu.bucketIn));
         in.setTooltip(() -> List.of(tr("slot.in"), tr("slot.in.info").withStyle(ChatFormatting.GRAY)));
         Constraints.placeInside(in, root, Constraints.LayoutPos.TOP_LEFT, sx, PAGE_Y);
-        GuiSlots out = GuiSlots.singleSlot(root, screenAccess, menu.bucketOut).setSlotTexture(s -> BCGuiTextures.getThemed("slot"));
+        GuiSlots out = flatSlots.add(GuiSlots.singleSlot(root, screenAccess, menu.bucketOut));
         out.setTooltip(() -> List.of(tr("slot.out"), tr("slot.out.info").withStyle(ChatFormatting.GRAY)));
         Constraints.placeInside(out, root, Constraints.LayoutPos.TOP_LEFT, sx, PAGE_Y + 26);
-        GuiSlots extra = new GuiSlots(root, screenAccess, menu.extra, 1).setSlotTexture(s -> BCGuiTextures.getThemed("slot"));
+        GuiSlots extra = flatSlots.add(new GuiSlots(root, screenAccess, menu.extra, 1));
         extra.setTooltip(() -> List.of(tr("slot.cards"), tr("slot.upgrade.info").withStyle(ChatFormatting.GRAY),
                 tr("slot.cards.info", num("cards", 1)).withStyle(ChatFormatting.GRAY)));
         Constraints.placeInside(extra, root, Constraints.LayoutPos.TOP_LEFT, sx + 20, PAGE_Y - 4);
 
         var playInv = GuiSlots.player(root, screenAccess, menu.main, menu.hotBar);
-        playInv.stream().forEach(e -> e.setSlotTexture(slot -> BCGuiTextures.getThemed("slot")));
+        playInv.stream().forEach(flatSlots::add);
         Constraints.placeInside(playInv.container(), root, Constraints.LayoutPos.BOTTOM_CENTER, 0, -7);
         TOOLKIT.playerInvTitle(playInv.container());
-        at(new StatusLine(root), root, 5, PAGE_Y + PAGE_H + 2, W - 10, 12);
+        // #210: the soft status box, one row: the state (or a click's message), the channel and its tank count
+        at(SoftStatus.create(root, this::statusRow, null).setTooltip(this::statusTip), root, 5, PAGE_Y + PAGE_H + 1, W - 10, 14);
 
         // last: the windows lie over everything
         sidesWin.attach(TOOLKIT, root, sides(), this::show);
-        GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 12 + SidePanel.ROW * 3 + 4, this::show);
-        SidePanel.heading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
-        SidePanel.themeRow(TOOLKIT, sb, 0, 12, this::show);
-        button(sb, 0, 12 + SidePanel.ROW + 2, 140, () -> tr(flag("slosh") ? "slosh.on" : "slosh.off"),
+        GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 13 + SidePanel.ROW * 3 + 4, this::show);
+        SidePanel.flatHeading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
+        SidePanel.flatThemeRow(sb, 0, 13, this::show);
+        button(sb, 0, 13 + SidePanel.ROW + 2, 140, () -> tr(flag("slosh") ? "slosh.on" : "slosh.off"),
                 () -> List.of(tr("slosh"), tr("slosh.info").withStyle(ChatFormatting.GRAY)), () -> setting("slosh", 1), null);
-        button(sb, 0, 12 + SidePanel.ROW * 2 + 2, 140, () -> tr(flag("beam") ? "beam.on" : "beam.off"),
+        button(sb, 0, 13 + SidePanel.ROW * 2 + 2, 140, () -> tr(flag("beam") ? "beam.on" : "beam.off"),
                 () -> List.of(tr("beam"), tr("beam.info").withStyle(ChatFormatting.GRAY)), () -> setting("beam", 1), null);
-        GuiElement<?> ib = info.attach(TOOLKIT, root, 210, SidePanel.TITLE + 60, this::show);
-        SidePanel.text(ib, 0, 0, 202, 56, this::infoLines, com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.BG::text);
+        // #204: the Info window grows to its text in both fonts
+        GuiElement<?> ib = info.attach(TOOLKIT, root, 210, () -> SidePanel.windowHeight(infoLines(), 202, SidePanel.TITLE + 60), this::show);
+        SidePanel.textFill(ib, this::infoLines, com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.BG::text);
     }
 
     /** "Auto", or the shown slot's fluid ("Lava"), trimmed to the button. */
@@ -354,13 +364,16 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
                     hover = i;
                     hoverCell = mx >= x + w - 15 ? 2 : mx >= x + w - 29 ? 1 : 0;
                 }
-                int back = i == pick ? 0x30FFFFFF : over ? 0x18FFFFFF : 0;
-                if (back != 0) r.rect(x, ry, w, ROW - 1, back);
+                // #210: the picked row lavender with the green bar, hover light grey; flat cells
+                if (i == pick) {
+                    r.rect(x, ry, w, ROW - 1, ListColours.picked());
+                    r.rect(x, ry + 1, 2, ROW - 3, ListColours.pickedBar());
+                } else if (over) r.rect(x, ry, w, ROW - 1, ListColours.hover());
                 Fluid f = fluidOf(s, "f"), lock = fluidOf(s, "lk");
                 Fluid shown = f != Fluids.EMPTY ? f : lock;
-                r.borderRect(x + 1, ry + 1, 16, 16, 1, 0xFF111111, ListColours.edge());
+                FlatButton.slot(r, x, ry);
                 double bx = x + 20, bw = w - 20 - 31;
-                r.rect(bx, ry + 4, bw, 10, 0xFF000000);
+                FlatButton.track(r, bx, ry + 4, bw, 10);
                 long a = s.get("a").getAsLong();
                 if (shown != Fluids.EMPTY) {
                     drawFluid(r, shown, x + 2, ry + 2, 14, 14, f == Fluids.EMPTY ? 0x60 : 0xFF);
@@ -369,11 +382,12 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
                 String text = s.has("raw") ? tr("raw").getString() : fluidName(shown).getString() + "  " + amount(a);
                 r.drawString(Texts.trim(r.font(), text, (int) bw - 4), bx + 3, ry + 5, 0xFFFFFFFF, true);
                 boolean locked = s.has("lk");
-                r.borderRect(x + w - 29, ry + 3, 12, 12, 1, locked ? 0xFF2F6F2F : 0xFF303030, ListColours.edge());
-                r.drawString(locked ? "L" : "-", x + w - 26, ry + 5, 0xFFFFFFFF, false);
+                int lc = FlatButton.face(r, x + w - 29, ry + 3, 12, 12, over && hoverCell == 1, locked, true);
+                r.drawString(locked ? "L" : "-", x + w - 23 - r.font().width(locked ? "L" : "-") / 2.0, ry + 5, lc, false);
                 int of = Math.floorMod(s.get("of").getAsInt(), 3);
-                r.borderRect(x + w - 15, ry + 3, 12, 12, 1, of == 0 ? 0xFF303030 : of == 1 ? 0xFF6F2F2F : 0xFF2F4F7F, ListColours.edge());
-                r.drawString(tr("overflow." + OVERFLOWS[of] + ".short").getString(), x + w - 12, ry + 5, 0xFFFFFFFF, false);
+                int oc = FlatButton.face(r, x + w - 15, ry + 3, 12, 12, over && hoverCell == 2, of != 0, true);
+                String ofw = tr("overflow." + OVERFLOWS[of] + ".short").getString();
+                r.drawString(ofw, x + w - 9 - r.font().width(ofw) / 2.0, ry + 5, oc, false);
             }
             if (slots.size() > visible()) {
                 double th = ySize() * visible() / slots.size();
@@ -531,7 +545,7 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
             public @Nullable Component comparator() {
                 return null;
             }
-        });
+        }, true); // #210: flat
         at(new History(box), box, 116, 50, PAGE_W - 118, 44);
     }
 
@@ -635,7 +649,7 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
                 boolean over = mx >= cx && mx < cx + cw && my >= cy && my < cy + 11;
                 if (over) {
                     hover = i;
-                    r.rect(cx, cy, cw, 11, 0x30FFFFFF);
+                    r.rect(cx, cy, cw, 11, ListColours.hover());
                 }
                 r.drawString(Texts.trim(r.font(), TankFilterCard.describe(l.get(i).getAsString()).getString(), (int) cw - 4),
                         cx + 2, cy + 2, ListColours.text(), false);
@@ -733,7 +747,7 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
 
         @Override
         public void renderBackground(GuiRender r, double mx, double my, float pt) {
-            r.borderRect(xMin(), yMin(), xSize(), ySize(), 1, ListColours.bg(), ListColours.edge());
+            FlatButton.rounded(r, xMin(), yMin(), xSize(), ySize(), FlatButton.cardFill(), FlatButton.edge()); // #210
         }
     }
 
@@ -776,41 +790,43 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
         }
     }
 
-    /** The state and the channel, or a click's message for a moment. */
-    private class StatusLine extends GuiElement<StatusLine> implements BackgroundRender {
-        StatusLine(@NotNull GuiParent<?> parent) {
-            super(parent);
-            setTooltip(() -> List.of(StatusBox.paint(tr("status." + key()), state()), tr("status." + key() + ".info").withStyle(ChatFormatting.GRAY)));
-        }
+    private String statusKey() {
+        return TankLogic.STATUS_KEYS[Math.clamp(num("st", 1), 0, TankLogic.STATUS_KEYS.length - 1)];
+    }
 
-        private String key() {
-            return TankLogic.STATUS_KEYS[Math.clamp(num("st", 1), 0, TankLogic.STATUS_KEYS.length - 1)];
-        }
+    private StatusState statusState() {
+        return TankLogic.statusState(num("st", 1));
+    }
 
-        private StatusState state() {
-            return TankLogic.statusState(num("st", 1));
-        }
+    /** #210: the status row: a click's message for a moment, else the state word (its icon in front) · channel · tank count. */
+    private Component statusRow() {
+        if (flash != null && System.currentTimeMillis() < flashUntil) return flash.get();
+        MutableComponent row = StatusBox.paint(Component.literal(StatusBox.prefixed(tr("status." + statusKey()).getString(), statusState())), statusState());
+        if (linked()) row.append(Component.literal("  \u00b7  " + (v().has("name") ? v().get("name").getAsString() : "") + "  "
+                + tr("tanks", num("members", 1)).getString()).withColor(ListColours.dim() & 0xFFFFFF));
+        return row;
+    }
 
-        @Override
-        public void renderBackground(GuiRender r, double mx, double my, float pt) {
-            double x = xMin(), y = yMin(), w = xSize(), h = ySize();
-            r.borderRect(x, y, w, h, 1, ListColours.bg(), ListColours.edge());
-            if (flash != null && System.currentTimeMillis() < flashUntil) {
-                r.drawString(Texts.trim(r.font(), flash.get().getString(), (int) w - 6), x + 3, y + 2, ListColours.text(), false);
-                return;
-            }
-            String st = StatusBox.prefixed(tr("status." + key()).getString(), state());
-            String right = linked() ? (v().has("name") ? v().get("name").getAsString() : "") + "  " + tr("tanks", num("members", 1)).getString() : "";
-            int rw = r.font().width(right);
-            r.drawString(Texts.trim(r.font(), st, (int) w - 10 - rw), x + 3, y + 2, 0xFF000000 | state().colour(BCConfig.darkMode), false);
-            if (!right.isEmpty()) r.drawString(right, x + w - 3 - rw, y + 2, ListColours.dim(), false);
-        }
+    private List<Component> statusTip() {
+        return List.of(StatusBox.paint(tr("status." + statusKey()), statusState()), tr("status." + statusKey() + ".info").withStyle(ChatFormatting.GRAY));
     }
 
     public static class Screen extends DaContainerScreen<TankMenu> {
+        private final TankScreen view;
+
         public Screen(TankMenu menu, Inventory inv, Component title) {
-            super(menu, inv, new TankScreen());
+            this(menu, inv, title, new TankScreen());
+        }
+
+        private Screen(TankMenu menu, Inventory inv, Component title, TankScreen view) {
+            super(menu, inv, view);
+            this.view = view;
             getModularGui().setGuiTitle(title);
+        }
+
+        /** Screen export (#210): opens page {@code p} (0 Fluids, 1 Channel, 2 Filter). */
+        public void exportPage(int p) {
+            view.page = Math.clamp(p, 0, PAGES.length - 1);
         }
     }
 }

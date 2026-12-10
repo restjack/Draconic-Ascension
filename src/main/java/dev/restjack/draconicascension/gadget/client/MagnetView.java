@@ -2,6 +2,8 @@ package dev.restjack.draconicascension.gadget.client;
 
 import dev.restjack.draconicascension.ScreenPlaceholders;
 import dev.restjack.draconicascension.ui.ListColours;
+import dev.restjack.draconicascension.ui.FlatButton;
+import dev.restjack.draconicascension.ui.SegmentStrip;
 import dev.restjack.draconicascension.ui.SideControl;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.SideFrame;
@@ -51,6 +53,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.NotNull;
@@ -74,6 +77,8 @@ final class MagnetView extends GadgetView {
 
     private GuiList<Integer> list;
     private GuiTextField field;
+    /** The area rows: copy / paste / reset sit in Settings (#210). */
+    private BoxArea area;
     private String text = "";
 
     MagnetView(BlockPos pos) {
@@ -90,6 +95,12 @@ final class MagnetView extends GadgetView {
         return be instanceof MagnetTile;
     }
 
+    /** #210: the flat look (style guide 1b). */
+    @Override
+    boolean flat() {
+        return true;
+    }
+
     @Override int width() { return W; }
     @Override int height() { return H; }
 
@@ -100,7 +111,7 @@ final class MagnetView extends GadgetView {
         place(bar.container(), root, 5, 16, 14, 74);
 
         // area: the shared box rows (#109); the outline shows only with "Show area" on (#166)
-        BoxArea area = BoxArea.build(tk, root, 24, 16, new AreaHost(), () -> tk.translate("box.step"));
+        area = BoxArea.build(tk, root, 24, 16, new AreaHost(), () -> tk.translate("box.step"), true);
 
         // toggles
         place(toggle(root, () -> UiIcons.POWER.sprite(), () -> flip("on"), () -> b("on"), toggleTip("on", () -> b("on"))), root, 24, 53, 16, 16);
@@ -108,13 +119,14 @@ final class MagnetView extends GadgetView {
         place(toggle(root, () -> "xp", () -> flip("xpon"), () -> b("xpon"), toggleTip("xpon", () -> b("xpon"))), root, 60, 53, 16, 16);
         // claims and wards: set by the server config, shown in the status box's settings line (no switch since 1.8.0)
         // #86: Show area moved to Settings, Redstone to the side column
-        for (int m = 0; m < 3; m++) {
-            int mode = m;
-            place(toggle(root, () -> MODE_ICON[mode], () -> setMode(mode), () -> i("fmode") == mode, () -> modeTip(mode)), root, 86 + m * 18, 53, 16, 16);
-        }
+        // #210: the filter mode is a pick-one choice: a pill with words (Off / Allow / Deny), not three toggles
+        List<Supplier<Component>> modeWords = List.of(() -> tk.translate("summary.filter.0"), () -> tk.translate("summary.filter.1"),
+                () -> tk.translate("summary.filter.2"));
+        place(new SegmentStrip(root, modeWords, () -> i("fmode"), this::setMode, this::modeTip), root, 84, 55, 96, 12);
 
-        // tier / stats box
-        GuiRectangle box = tk.shadedBorder(root).fill(Palette.Slot::fill).setTooltip(() -> List.of(tk.translate("stats"),
+        // tier / stats box: a soft card (#210: was a dark slot box, a black slab on the light theme)
+        GuiElement<?> box = new Card(root);
+        box.setTooltip(() -> List.of(tk.translate("stats"),
                 JadeLines.xp(l("xp"), l("xpmax")).withStyle(GadgetView.value()), tk.translate("stats.info", NumberFormat.full(l("pitem")), NumberFormat.full(l("pxp"))).withStyle(ChatFormatting.GRAY)));
         place(box, root, W - 87, 16, 82, 47);
         // #156: no XP line in the box; the XP panel shows the tank, the tooltip says it in the shared XP words
@@ -123,15 +135,13 @@ final class MagnetView extends GadgetView {
                 () -> tk.translate("upkeep", NumberFormat.shortNum(l("upkeep"))),
                 () -> tk.translate("reach", i("rmax")));
         for (int k = 0; k < lines.size(); k++)
-            place(new GuiText(box, lines.get(k)).setTextColour(Palette.Slot::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true), box, 3, 3 + k * 11, 76, 9);
+            place(new GuiText(box, lines.get(k)).setTextColour(() -> FlatButton.text(true)).setShadow(false).setAlignment(Align.LEFT).setTrim(true), box, 4, 4 + k * 11, 74, 9);
 
         // power source
-        GuiButton src = tk.createFlat3DButton(root, this::sourceText).setTooltip(this::sourceTip)
+        // #210: copy / paste / reset of the area moved to Settings; the source button takes the row
+        GuiButton src = FlatButton.create(root, this::sourceText).setTooltip(this::sourceTip)
                 .onPress(this::pickChannel, GuiButton.LEFT_CLICK).onPress(() -> cycleChannel(-1), GuiButton.RIGHT_CLICK);
-        place(src, root, 24, 72, 142, 14);
-        place(iconButton(root, UiIcons.COPY.sprite(), area::copy, area::copyTip), root, 170, 71, 16, 16);
-        place(iconButton(root, UiIcons.PASTE.sprite(), area::paste, area::pasteTip), root, 188, 71, 16, 16);
-        place(iconButton(root, UiIcons.RESET.sprite(), area::reset, area::resetTip), root, 206, 71, 16, 16);
+        place(src, root, 24, 72, 182, 14);
         new GuiRectangle(src).fill(() -> 0xFF000000 | channelColour()).setEnabled(() -> !str("chan").isEmpty())
                 .constrain(LEFT, relative(src.get(LEFT), 3)).constrain(TOP, relative(src.get(TOP), 3))
                 .constrain(WIDTH, literal(8)).constrain(HEIGHT, literal(8));
@@ -141,7 +151,7 @@ final class MagnetView extends GadgetView {
         // filter: text field + add / hand / clear, list in a dark frame
         place(label(root, () -> tk.translate("filter.head", FilterEditor.count(s.getAsJsonArray("filter").size(), MagnetLogic.FILTER_MAX)), Align.LEFT)
                 .setTooltip(() -> List.of(tk.translate("filter"), tk.translate("filter.info").withStyle(ChatFormatting.GRAY))), root, 24, 116, 150, 9);
-        var tf = tk.createTextField(root);
+        var tf = FlatButton.field(tk, root, null);
         place(tf.container(), root, 24, 128, 98, 14);
         tf.container().setTooltip(() -> FilterEditor.typeTip(MagnetLogic.SYNTAX));
         field = tf.field().setMaxLength(MagnetLogic.ENTRY_MAX).setEnterPressed(this::addTyped);
@@ -158,7 +168,7 @@ final class MagnetView extends GadgetView {
                 .setWrap(true).setEnabled(() -> loaded && s.getAsJsonArray("filter").isEmpty())
                 .constrain(LEFT, relative(frame.get(LEFT), 4)).constrain(RIGHT, relative(frame.get(RIGHT), -4))
                 .constrain(TOP, relative(frame.get(TOP), 6)).constrain(HEIGHT, literal(30));
-        var scroll = tk.vanillaScrollBar(root, Axis.Y);
+        var scroll = FlatButton.scrollBar(root, Axis.Y);
         place(scroll.container(), root, 166, 146, 10, H - 151);
         scroll.slider().setSliderState(list.scrollState()).setScrollableElement(list);
         scroll.container().setTooltip(() -> List.of(tk.translate("filter.scroll"), tk.translate("filter.scroll.info").withStyle(ChatFormatting.GRAY)));
@@ -168,8 +178,9 @@ final class MagnetView extends GadgetView {
         place(label(root, () -> tk.translate("faces"), Align.LEFT).setTooltip(() -> List.of(tk.translate("faces"),
                 tk.translate("faces.info").withStyle(ChatFormatting.GRAY))), root, rx, 116, 110, 9);
         // the shared sides picker (#87) opens from the side column; the Out sides here
-        place(label(root, this::outSides, Align.LEFT).setTooltip(() -> List.of(tk.translate("faces"),
-                tk.translate("faces.info").withStyle(ChatFormatting.GRAY))), root, rx, 128, 112, 9);
+        // #210: the side names in full ("Out: Down, West"), wrapped onto a second row, not single letters
+        place(label(root, this::outSides, Align.LEFT).setTrim(false).setWrap(true).setTooltip(() -> List.of(tk.translate("faces"),
+                tk.translate("faces.info").withStyle(ChatFormatting.GRAY))), root, rx, 128, 112, 19);
         // the shared XP panel (#125): Take / Store, Click 1 level, Shift 10, Ctrl all
         XpPanel.build(tk, root, rx, 157, 110, new XpPanel.Host() {
             @Override public long xp() { return l("xp"); }
@@ -178,7 +189,7 @@ final class MagnetView extends GadgetView {
             @Override public void say(Component message) { MagnetView.this.say(message); }
             @Override public void send(int op, int levels) { sendXp(op, levels); }
             @Override public Component comparator() { return XpPanel.comparatorOther(tk.translate("comparator")); }
-        });
+        }, true);
         place(label(root, () -> tk.translate("buffer.head", NumberFormat.full(l("count"))), Align.LEFT)
                 .setTooltip(() -> List.of(tk.translate("buffer"), tk.translate("buffer.info").withStyle(ChatFormatting.GRAY))), root, rx, 190, 112, 9);
         place(iconButton(root, "eject", this::eject, () -> List.of(tk.translate("eject"),
@@ -208,13 +219,19 @@ final class MagnetView extends GadgetView {
 
     @Override
     int settingsHeight() {
-        return super.settingsHeight() + SidePanel.ROW;
+        return super.settingsHeight() + SidePanel.ROW + 16 + SidePanel.ROW;
     }
 
     @Override
     void settings(GuiElement<?> body) {
         super.settings(body);
-        SidePanel.toggleRow(tk, body, 0, 30, icon(() -> UiIcons.AREA.sprite()), () -> b("area"), () -> flip("area"), tk.translate("toggle.area"), toggleTip("area", () -> b("area")));
+        SidePanel.flatToggleRow(body, 0, 30, icon(() -> UiIcons.AREA.sprite()), () -> b("area"), () -> flip("area"), tk.translate("toggle.area"), toggleTip("area", () -> b("area")));
+        // #210: the area's copy / paste / reset (were on the main page)
+        SidePanel.flatHeading(body, 0, 52, SETTINGS_W - 10, tk.translate("area"));
+        place(iconButton(body, UiIcons.COPY.sprite(), () -> area.copy(), () -> area.copyTip()), body, 0, 66, 16, 16);
+        place(iconButton(body, UiIcons.PASTE.sprite(), () -> area.paste(), () -> area.pasteTip()), body, 18, 66, 16, 16);
+        place(iconButton(body, UiIcons.RESET.sprite(), () -> area.reset(), () -> area.resetTip()), body, 36, 66, 16, 16);
+        SidePanel.label(body, 58, 70, tk.translate("area.tools"));
     }
 
     // ------------------------------------------------------------------ state helpers
@@ -275,13 +292,11 @@ final class MagnetView extends GadgetView {
         return StatusBox.paint(words, MagnetLogic.statusState(st)); // #101
     }
 
+    /** #210: line 2 is counts, not the switches again (they show on their buttons): buffer, pulled, and claims only when not checked. */
     private Component settingsLine() {
-        Component c = Component.empty()
-                .append(tk.translate("summary.items").withStyle(good(b("items")))).append("  ")
-                .append(tk.translate("summary.xp").withStyle(good(b("xpon")))).append("  ")
-                .append(tk.translate(b("claimsok") ? "summary.claims" : "summary.claims_off").withStyle(good(b("claimsok")))).append("  ")
-                .append(Component.translatable(RedstoneControl.LINE, RedstoneButton.word(redMode()).withStyle(value()))).append("  ")
-                .append(tk.translate("summary.filter", tk.translate("summary.filter." + i("fmode")).withStyle(value())));
+        MutableComponent c = tk.translate("buffer.head", NumberFormat.full(l("count"))).append(" \u00b7 ")
+                .append(tk.translate("pulled", NumberFormat.shortNum(l("pulled"))));
+        if (!b("claimsok")) c.append(" \u00b7 ").append(tk.translate("summary.claims_off").withStyle(good(false)));
         return c;
     }
 
@@ -312,10 +327,10 @@ final class MagnetView extends GadgetView {
         return c;
     }
 
-    /** "Out: U N" (the sides that push), or "All Off". */
+    /** "Out: Up, North" (the sides that push, #210: full names), or "All Off". */
     private Component outSides() {
         StringBuilder sb = new StringBuilder();
-        for (int w : SideFrame.WORLD_LIST) if (pushOn(w)) sb.append(sb.length() == 0 ? "" : " ").append(SidesPicker.worldLetter(w));
+        for (int w : SideFrame.WORLD_LIST) if (pushOn(w)) sb.append(sb.length() == 0 ? "" : ", ").append(SidesPicker.worldName(w).getString());
         return sb.length() == 0 ? Component.translatable("ui.draconicascension.sides.all_off").withStyle(ChatFormatting.GRAY)
                 : SidesPicker.word(SideControl.Mode.OUT).append(": " + sb);
     }
@@ -668,6 +683,18 @@ final class MagnetView extends GadgetView {
         return FilterEditor.describe(e, MagnetLogic.SYNTAX);
     }
 
+    /** #210: the stats card, a soft card in the flat look (both themes). */
+    private static final class Card extends GuiElement<Card> implements BackgroundRender {
+        Card(@NotNull GuiParent<?> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+            FlatButton.rounded(r, xMin(), yMin(), xSize(), ySize(), FlatButton.cardFill(), FlatButton.divider());
+        }
+    }
+
     /** One filter entry: name, raw id dim on the right, a red × to remove. */
     private final class EntryRow extends GuiElement<EntryRow> implements BackgroundRender {
         private final int idx;
@@ -720,8 +747,9 @@ final class MagnetView extends GadgetView {
             int colour = ListColours.on(FilterEditor.colour(e, MagnetLogic.SYNTAX, ListColours.text()));
             render.drawString(fit(font, describe(e).getString(), (int) (right - x - 16)), x + 3, y + 2,
                     i("fmode") == MagnetLogic.FILTER_OFF ? ListColours.dim() : colour, false);
+            // #210: the flat cross, grey until pointed at (a red × on every row read as errors)
             boolean xHover = hover && onX(mouseX);
-            render.drawString("×", right - 9, y + 2, xHover ? 0xFFFF5050 : 0xFFA03030, false);
+            FlatButton.cross(render, right - 10, y + 2, 7, xHover ? ListColours.on(0xFFFF5050) : ListColours.dim());
         }
     }
 }

@@ -100,6 +100,15 @@ public final class SidePanel {
      * body (4 px inside, under the title) for the content. Call last in the build, so the window lies over everything.
      */
     public GuiElement<?> attach(GuiToolkit tk, GuiElement<?> root, int w, int h, Consumer<Component> say) {
+        return attach(tk, root, w, () -> h, say);
+    }
+
+    /**
+     * #204 / #210: as {@link #attach(GuiToolkit, GuiElement, int, int, Consumer)}, the height asked each frame (an Info
+     * window sized to its text with {@link #textHeight}); never taller than {@code root}.
+     */
+    public GuiElement<?> attach(GuiToolkit tk, GuiElement<?> root, int w, java.util.function.IntSupplier height, Consumer<Component> say) {
+        java.util.function.IntSupplier hs = () -> (int) Math.min(height.getAsInt(), root.ySize());
         this.say = say;
         if (exportOpen != null && nameKey.equals(P + exportOpen)) {
             open = true;
@@ -114,8 +123,8 @@ public final class SidePanel {
         win.setOpaque(true);
         win.setEnabled(() -> open);
         win.constrain(LEFT, dynamic(() -> root.xMin() + Math.round((root.xSize() - w) / 2)))
-                .constrain(TOP, dynamic(() -> root.yMin() + Math.round((root.ySize() - h) / 2)))
-                .constrain(WIDTH, literal(w)).constrain(HEIGHT, literal(h));
+                .constrain(TOP, dynamic(() -> root.yMin() + Math.round((root.ySize() - hs.getAsInt()) / 2)))
+                .constrain(WIDTH, literal(w)).constrain(HEIGHT, dynamic(() -> (double) hs.getAsInt()));
         new GuiText(win, () -> Component.translatable(nameKey)).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT)
                 .constrain(LEFT, relative(win.get(LEFT), 5)).constrain(TOP, relative(win.get(TOP), 4))
                 .constrain(WIDTH, literal(w - 24)).constrain(HEIGHT, literal(9));
@@ -181,6 +190,45 @@ public final class SidePanel {
         UiIcons.Client.toggleLook(b, on, () -> Constraints.bind(new GuiTexture(b, icon), b));
         label(body, x + 20, y + 4, name);
         return b;
+    }
+
+    /**
+     * #210: a switch row in the flat look: a 16 px flat icon button, the picked blue while {@code on}, and its name.
+     */
+    public static GuiButton flatToggleRow(GuiElement<?> body, double x, double y, Supplier<Material> icon, Supplier<Boolean> on,
+                                          Runnable click, Component name, Supplier<List<Component>> tip) {
+        GuiButton b = FlatButton.icon(body, icon).onPress(click).setToggleMode(on).setTooltip(tip);
+        place(b, body, x, y, 16, 16);
+        label(body, x + 20, y + 4, name);
+        return b;
+    }
+
+    /**
+     * #204: the height {@link #text} needs for {@code lines} in {@code w} px with the screen's font (the same steps it
+     * draws with: 10 px a row, 3 px after a paragraph, 1 after a bold heading).
+     */
+    public static int textHeight(List<Component> lines, int w) {
+        net.minecraft.client.gui.Font f = UiFont.current();
+        int[] rows = new int[lines.size()];
+        boolean[] bold = new boolean[lines.size()];
+        for (int i = 0; i < rows.length; i++) {
+            rows[i] = f.split(lines.get(i), w).size();
+            bold[i] = lines.get(i).getStyle().isBold();
+        }
+        return InfoHeight.text(rows, bold);
+    }
+
+    /**
+     * #204: an Info window that grows with its text: the window's height for {@code lines} {@code w} px wide (the title
+     * band and the 4 px edge included), at least {@code min}. Use with the IntSupplier {@link #attach}.
+     */
+    public static int windowHeight(List<Component> lines, int w, int min) {
+        return InfoHeight.window(TITLE, textHeight(lines, w), min);
+    }
+
+    /** #204: {@link #text} filling the whole body (the window sized with {@link #windowHeight}). */
+    public static void textFill(GuiElement<?> body, Supplier<List<Component>> lines, IntSupplier colour) {
+        Constraints.bind(new Lines(body, lines, colour), body);
     }
 
     /** Wrapped lines at full size (never shrunk), each in its own colour; {@code h} is the room it may take. */
