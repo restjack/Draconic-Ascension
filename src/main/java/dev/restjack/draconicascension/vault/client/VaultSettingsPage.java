@@ -147,7 +147,7 @@ final class VaultSettingsPage {
         f.constrain(LEFT, relative(parent.get(LEFT), () -> x.get() + 3)).constrain(TOP, relative(parent.get(TOP), () -> y.get() + 2))
                 .constrain(WIDTH, dynamic(() -> Math.max(10, w.get() - 6))).constrain(HEIGHT, literal(9));
         f.setMaxLength(max).setTextState(TextState.create(get, set)).setSuggestion(() -> tr(hint)).setShadow(false).setTextColor(VaultSkin::text)
-                .setSuggestionColour(() -> com.brandon3055.brandonscore.BCConfig.darkMode ? 0xFF7C7F8E : 0xFF9A9EB0);
+                .setSuggestionColour(dev.restjack.draconicascension.ui.FlatButton::hint).setSuggestionShadow(false); // #235
         f.setTooltip(() -> List.of(tr(hint + ".tip"), tr(hint + ".info").withStyle(ChatFormatting.GRAY)));
         return f;
     }

@@ -31,6 +31,14 @@ public final class ScrollMark {
     }
 
     /**
+     * #253: true when a scroll bar's slider ({@code length} px) fills its {@code track}: everything fits, nothing scrolls,
+     * so {@link FlatButton#scrollBar} draws no bar. Half a pixel of slack for rounding.
+     */
+    public static boolean fits(double length, double track) {
+        return track <= 0 || length >= track - 0.5;
+    }
+
+    /**
      * Draws the mark for a list of {@code shown} rows of {@code rowH} px whose first row is at {@code top}; {@code x} and
      * {@code width} are the mark's column (1 or 2 px at the list's right edge). Nothing when all rows fit.
      */

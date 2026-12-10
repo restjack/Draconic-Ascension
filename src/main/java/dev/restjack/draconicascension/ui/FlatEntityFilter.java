@@ -107,7 +107,7 @@ public final class FlatEntityFilter {
             if (c instanceof GuiTextField f) {
                 FilterType type = typeOf(f);
                 f.setTextColor(() -> fieldColour(f, type));
-                f.setSuggestionColour(ListColours::dim);
+                f.setSuggestionColour(ListColours::dim).setSuggestionShadow(false); // #235
                 for (GuiElement<?> back : f.getChildren())
                     if (back instanceof GuiRectangle rect) rect.fill(() -> BCConfig.darkMode ? 0xFF22242C : 0xFFFAFBFE).border(FlatButton::edge);
             } else if (c instanceof GuiButton b && b.getLabel() != null && "...".equals(b.getLabel().getText().getString())) {

@@ -133,7 +133,8 @@ A button that does one thing (Locate, Copy) is a plain icon button, not a toggle
 
 - Brandon's Core `vanillaScrollBar`; the mouse wheel scrolls the list under the cursor.
 - Dragging a scrollbar gives no status message (Brandon's slider has no click hook; allowed exception in STYLE-CHECK).
-- Flat screens (section 1b, the Rift Vault first) use `FlatButton.scrollBar`: a 2 px bar, no track, dragged like `vanillaScrollBar`.
+- Flat screens (section 1b, the Rift Vault first) use `FlatButton.scrollBar`: a 2 px bar, no track, dragged like `vanillaScrollBar`,
+  and not drawn while the list fits (#253).
 
 ### Sounds (#140)
 
@@ -216,6 +217,8 @@ Light mode (dark mode in brackets). Use the code's constants rather than typing 
 
 - Flat-look icons are HD sprites: 16 px PNGs in `textures/gui/ui/hd/`, drawn at 8 px for glyphs (sharp at GUI scale 2) or
   16 px for icon buttons. Own art only, made by `tools/make_hd_icons.py`: add new ones there, never hand-edit the PNGs.
+- Glyph sprites are white art tinted to the text colour, also on icon buttons (pencil, close, Fit); list a new one in
+  `ui/GlyphSprites` (#234). Coloured icons (info, theme, lock) are drawn as they are.
 - An icon means one thing on every screen (section 2). An icon button always has a tooltip.
 
 ### 3D side view

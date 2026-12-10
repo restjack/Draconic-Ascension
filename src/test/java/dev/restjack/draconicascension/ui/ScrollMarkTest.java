@@ -43,4 +43,14 @@ class ScrollMarkTest {
                 assertEquals(bar, p[1], 1e-9);
             }
     }
+
+    /** #253: the flat scroll bar hides when its slider fills the track. */
+    @Test
+    void flatBarHidesWhenEverythingFits() {
+        assertTrue(ScrollMark.fits(90, 90));
+        assertTrue(ScrollMark.fits(89.6, 90)); // rounding
+        assertTrue(ScrollMark.fits(0, 0)); // not laid out yet
+        assertFalse(ScrollMark.fits(45, 90));
+        assertFalse(ScrollMark.fits(89, 90));
+    }
 }
