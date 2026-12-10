@@ -271,6 +271,12 @@ def rune_veins(t, s, n=16):
              [(branch[0][0] + 0.5, -0.01, len(main))]
              + [(x + 0.5, y + 0.5, len(main) + k) for k, (x, y) in enumerate(branch)]
              + [(branch[-1][0] + 0.5, 16.01, L - 1)]]
+    return draw_veins(lit, s, lines, L, n)
+
+
+def draw_veins(lit, s, lines, L, n=16):
+    """Glowing veins along polylines of (u, v, k) points (16x units; k = the pulse index along the vein), a pulse
+    running along k with a cycle of L, n frames. Shared by the old veins and the joined tile veins (#220)."""
     half = 0.5
 
     def nearest(u, v):

@@ -5,27 +5,60 @@
         "west": "true",
         "north": "false"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_north_u"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_north_u_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_north_u_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_north_u_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_north_u_3"
+        }
+      ]
     },
     {
       "when": {
         "west": "false",
         "north": "true"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_north_v"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_north_v_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_north_v_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_north_v_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_north_v_3"
+        }
+      ]
     },
     {
       "when": {
         "west": "true",
         "north": "true"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_north_m"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_north_m_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_north_m_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_north_m_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_north_m_3"
+        }
+      ]
     },
     {
       "when": {
@@ -57,36 +90,80 @@
           }
         ]
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_north_corner"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_north_corner_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_north_corner_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_north_corner_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_north_corner_3"
+        }
+      ]
     },
     {
       "when": {
         "west": "true",
         "south": "false"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_south_u"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_south_u_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_south_u_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_south_u_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_south_u_3"
+        }
+      ]
     },
     {
       "when": {
         "west": "false",
         "south": "true"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_south_v"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_south_v_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_south_v_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_south_v_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_south_v_3"
+        }
+      ]
     },
     {
       "when": {
         "west": "true",
         "south": "true"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_south_m"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_south_m_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_south_m_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_south_m_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_south_m_3"
+        }
+      ]
     },
     {
       "when": {
@@ -118,36 +195,80 @@
           }
         ]
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_south_corner"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_south_corner_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_south_corner_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_south_corner_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_west_south_corner_3"
+        }
+      ]
     },
     {
       "when": {
         "east": "true",
         "north": "false"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_north_u"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_north_u_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_north_u_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_north_u_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_north_u_3"
+        }
+      ]
     },
     {
       "when": {
         "east": "false",
         "north": "true"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_north_v"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_north_v_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_north_v_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_north_v_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_north_v_3"
+        }
+      ]
     },
     {
       "when": {
         "east": "true",
         "north": "true"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_north_m"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_north_m_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_north_m_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_north_m_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_north_m_3"
+        }
+      ]
     },
     {
       "when": {
@@ -179,36 +300,80 @@
           }
         ]
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_north_corner"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_north_corner_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_north_corner_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_north_corner_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_north_corner_3"
+        }
+      ]
     },
     {
       "when": {
         "east": "true",
         "south": "false"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_south_u"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_south_u_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_south_u_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_south_u_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_south_u_3"
+        }
+      ]
     },
     {
       "when": {
         "east": "false",
         "south": "true"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_south_v"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_south_v_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_south_v_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_south_v_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_south_v_3"
+        }
+      ]
     },
     {
       "when": {
         "east": "true",
         "south": "true"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_south_m"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_south_m_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_south_m_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_south_m_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_south_m_3"
+        }
+      ]
     },
     {
       "when": {
@@ -240,36 +405,80 @@
           }
         ]
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_south_corner"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_south_corner_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_south_corner_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_south_corner_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/y_east_south_corner_3"
+        }
+      ]
     },
     {
       "when": {
         "west": "true",
         "down": "false"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_down_u"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_down_u_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_down_u_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_down_u_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_down_u_3"
+        }
+      ]
     },
     {
       "when": {
         "west": "false",
         "down": "true"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_down_v"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_down_v_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_down_v_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_down_v_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_down_v_3"
+        }
+      ]
     },
     {
       "when": {
         "west": "true",
         "down": "true"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_down_m"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_down_m_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_down_m_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_down_m_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_down_m_3"
+        }
+      ]
     },
     {
       "when": {
@@ -301,36 +510,80 @@
           }
         ]
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_down_corner"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_down_corner_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_down_corner_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_down_corner_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_down_corner_3"
+        }
+      ]
     },
     {
       "when": {
         "west": "true",
         "up": "false"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_up_u"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_up_u_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_up_u_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_up_u_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_up_u_3"
+        }
+      ]
     },
     {
       "when": {
         "west": "false",
         "up": "true"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_up_v"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_up_v_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_up_v_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_up_v_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_up_v_3"
+        }
+      ]
     },
     {
       "when": {
         "west": "true",
         "up": "true"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_up_m"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_up_m_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_up_m_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_up_m_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_up_m_3"
+        }
+      ]
     },
     {
       "when": {
@@ -362,36 +615,80 @@
           }
         ]
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_up_corner"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_up_corner_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_up_corner_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_up_corner_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_west_up_corner_3"
+        }
+      ]
     },
     {
       "when": {
         "east": "true",
         "down": "false"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_down_u"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_down_u_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_down_u_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_down_u_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_down_u_3"
+        }
+      ]
     },
     {
       "when": {
         "east": "false",
         "down": "true"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_down_v"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_down_v_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_down_v_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_down_v_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_down_v_3"
+        }
+      ]
     },
     {
       "when": {
         "east": "true",
         "down": "true"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_down_m"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_down_m_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_down_m_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_down_m_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_down_m_3"
+        }
+      ]
     },
     {
       "when": {
@@ -423,36 +720,80 @@
           }
         ]
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_down_corner"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_down_corner_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_down_corner_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_down_corner_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_down_corner_3"
+        }
+      ]
     },
     {
       "when": {
         "east": "true",
         "up": "false"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_up_u"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_up_u_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_up_u_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_up_u_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_up_u_3"
+        }
+      ]
     },
     {
       "when": {
         "east": "false",
         "up": "true"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_up_v"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_up_v_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_up_v_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_up_v_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_up_v_3"
+        }
+      ]
     },
     {
       "when": {
         "east": "true",
         "up": "true"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_up_m"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_up_m_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_up_m_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_up_m_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_up_m_3"
+        }
+      ]
     },
     {
       "when": {
@@ -484,36 +825,80 @@
           }
         ]
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_up_corner"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_up_corner_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_up_corner_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_up_corner_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/z_east_up_corner_3"
+        }
+      ]
     },
     {
       "when": {
         "north": "true",
         "down": "false"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_down_u"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_down_u_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_down_u_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_down_u_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_down_u_3"
+        }
+      ]
     },
     {
       "when": {
         "north": "false",
         "down": "true"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_down_v"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_down_v_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_down_v_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_down_v_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_down_v_3"
+        }
+      ]
     },
     {
       "when": {
         "north": "true",
         "down": "true"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_down_m"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_down_m_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_down_m_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_down_m_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_down_m_3"
+        }
+      ]
     },
     {
       "when": {
@@ -545,36 +930,80 @@
           }
         ]
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_down_corner"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_down_corner_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_down_corner_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_down_corner_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_down_corner_3"
+        }
+      ]
     },
     {
       "when": {
         "north": "true",
         "up": "false"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_up_u"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_up_u_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_up_u_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_up_u_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_up_u_3"
+        }
+      ]
     },
     {
       "when": {
         "north": "false",
         "up": "true"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_up_v"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_up_v_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_up_v_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_up_v_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_up_v_3"
+        }
+      ]
     },
     {
       "when": {
         "north": "true",
         "up": "true"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_up_m"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_up_m_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_up_m_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_up_m_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_up_m_3"
+        }
+      ]
     },
     {
       "when": {
@@ -606,36 +1035,80 @@
           }
         ]
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_up_corner"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_up_corner_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_up_corner_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_up_corner_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_north_up_corner_3"
+        }
+      ]
     },
     {
       "when": {
         "south": "true",
         "down": "false"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_down_u"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_down_u_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_down_u_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_down_u_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_down_u_3"
+        }
+      ]
     },
     {
       "when": {
         "south": "false",
         "down": "true"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_down_v"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_down_v_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_down_v_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_down_v_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_down_v_3"
+        }
+      ]
     },
     {
       "when": {
         "south": "true",
         "down": "true"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_down_m"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_down_m_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_down_m_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_down_m_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_down_m_3"
+        }
+      ]
     },
     {
       "when": {
@@ -667,36 +1140,80 @@
           }
         ]
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_down_corner"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_down_corner_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_down_corner_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_down_corner_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_down_corner_3"
+        }
+      ]
     },
     {
       "when": {
         "south": "true",
         "up": "false"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_up_u"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_up_u_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_up_u_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_up_u_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_up_u_3"
+        }
+      ]
     },
     {
       "when": {
         "south": "false",
         "up": "true"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_up_v"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_up_v_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_up_v_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_up_v_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_up_v_3"
+        }
+      ]
     },
     {
       "when": {
         "south": "true",
         "up": "true"
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_up_m"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_up_m_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_up_m_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_up_m_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_up_m_3"
+        }
+      ]
     },
     {
       "when": {
@@ -728,9 +1245,20 @@
           }
         ]
       },
-      "apply": {
-        "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_up_corner"
-      }
+      "apply": [
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_up_corner_0"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_up_corner_1"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_up_corner_2"
+        },
+        {
+          "model": "draconicascension:block/deco/join/draconic_rift_rune_stone/x_south_up_corner_3"
+        }
+      ]
     }
   ]
 }

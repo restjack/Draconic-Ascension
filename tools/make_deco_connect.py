@@ -10,7 +10,9 @@ src/main/resources/assets/draconicascension:
   models/block/deco/join/<block>/...    one model per face quarter pair and piece
   blockstates/<block>.json              multipart (lamp, rune stone, polished stone), variants (lantern)
   models/block/deco/<lantern>_stack_*   the lantern pillar pieces
-and docs/mockups/connecting-deco/*.png: the option pictures of docs/plans/connecting-deco.md.
+  textures/block/deco/join/rune_veins_<tier>_<k>.png  the joined rune stone's seamless vein tiles (#220, + .mcmeta)
+and docs/mockups/connecting-deco/*.png: the option pictures of docs/plans/connecting-deco.md,
+and docs/mockups/connecting-deco/rune-field-<size>x.png (#220): a 4 x 4 rune wall per tier, at 16x and in each HD run.
 make_deco_blocks.py runs this at its end, so its plain blockstates never win over the joined ones.
 
 The rule (option A, nine-slice faces; DecoJoin.java is the same rule in Java and DecoJoinFilesTest checks every
@@ -20,7 +22,9 @@ joined, else the old look). Joined along the texture's u: the "u" piece (the tex
 "v". Both: "m" (middle). So a group of any size gets corners at its corners, edges along its edges, a seamless middle.
 """
 import json
+import math
 import os
+import random
 import struct
 import zlib
 
@@ -311,15 +315,126 @@ def lamp(t):
 
 
 def rune(t):
+    """#220: a lone face keeps the old veins; a joined face draws the tile veins (one of TILE_VARIANTS, picked per
+    block by the game's position random: every part lists the variants in the same order with the same weights, and
+    the game seeds every part of a multipart block with the same number, so all quarters of a block pick the same one)."""
     i = ids(t)["rune"]
     stone, veins = tex_ref(f"rune_stone_{t}"), tex_ref(f"rune_veins_{t}")
     corner = rune_frame(t)
-    frame = {"old": None, "corner": save_tex(f"join/rune_frame_{t}", corner), "m": None}
+    frame = {"corner": save_tex(f"join/rune_frame_{t}", corner), "m": None}
     for p in ("u", "v"):
         frame[p] = save_tex(f"join/rune_frame_{t}_{p}", stretch(corner, p))
-    layers = {p: [(stone, 0), (veins, 15), (frame[p], 0)] for p in frame}
-    parts = joined_parts(i, "", layers, stone, lone_differs=True)
+    tiles = [save_anim(f"join/rune_veins_{t}_{k}", f) for k, f in enumerate(tile_veins_16(t))]
+    parts = []
+    for axis, du, dv in pairs():
+        for piece, cond in quarter_conditions(du, dv, True).items():
+            if piece == "old":
+                m = pair_model(f"{i}/{axis}_{du}_{dv}_old", axis, du, dv, [(stone, 0), (veins, 15)], stone)
+                parts.append({"when": cond, "apply": {"model": m}})
+                continue
+            apply = [{"model": pair_model(f"{i}/{axis}_{du}_{dv}_{piece}_{k}", axis, du, dv,
+                                          [(stone, 0), (tile, 15), (frame[piece], 0)], stone)}
+                     for k, tile in enumerate(tiles)]
+            parts.append({"when": cond, "apply": apply})
     write_json(os.path.join(A, "blockstates", i + ".json"), {"multipart": parts})
+
+
+# ---------------------------------------------------------------- #220: rune veins that run on across joined blocks
+# The joined pieces draw a seamless tile instead of the old veins: one vein crosses from the west edge to the east
+# edge, one from the top to the bottom, each leaving a side at the very point where it enters the opposite side (the
+# two start points of this tier's old vein). The variants share those exit points and differ inside (other bends, a
+# short side twig). The glow pulse runs along each vein one pixel per frame with a cycle of 16, so it runs on from
+# block to block too.
+TILE_VARIANTS = 4
+TILE_FRAMES, TILE_FRAMETIME = 16, 2  # the old veins' animation (make_deco_blocks.py)
+TILE_LOW, TILE_HIGH = 2, 13  # the bends stay off the outer two pixels: only the exits touch an edge
+
+
+def tile_exits(t):
+    """(row of the west / east exit, column of the top / bottom exit): the start points of the old vein (the same
+    random as make_deco_mockups.rune C and deco_hd.vein_path)."""
+    r = random.Random("vein" + t)
+    y0 = y = r.randrange(4, 12)
+    for _ in range(16):
+        y = max(1, min(14, y + r.choice((-1, 0, 0, 1))))
+    return y0, r.randrange(5, 10)
+
+
+def bridge(r, start):
+    """16 cells: two at `start`, a random walk inside TILE_LOW..TILE_HIGH, back to `start` for the last two."""
+    out, p = [start, start], start
+    for i in range(2, 14):
+        opts = [p + d for d in (-1, 0, 1) if TILE_LOW <= p + d <= TILE_HIGH and abs(p + d - start) <= 14 - i]
+        p = r.choice(opts)
+        out.append(p)
+    return out + [start, start]
+
+
+def tile_lines(t, k):
+    """Variant k's veins as polylines of (u, v, pulse index) through 16x pixel centres; the first and last point of
+    the two crossing veins lie just past the edge (the HD drawing runs them out to it)."""
+    y0, x0 = tile_exits(t)
+    r = random.Random(f"tile{t}{k}")
+    across = [(x + 0.5, y + 0.5, x) for x, y in enumerate(bridge(r, y0))]
+    down = [(x + 0.5, y + 0.5, y + 8) for y, x in enumerate(bridge(r, x0))]  # + 8: its pulse half a cycle later
+    lines = [[(-0.01, y0 + 0.5, -0.51)] + across + [(16.01, y0 + 0.5, 15.51)],
+             [(x0 + 0.5, -0.01, 7.49)] + down + [(x0 + 0.5, 16.01, 23.51)]]
+    base = across if k % 2 == 0 else down
+    u, v, idx = base[4 + r.randrange(8)]
+    twig = [(u, v, idx)]
+    du, dv = (r.choice((-1, 1)), r.choice((-1, 1)))
+    for n in range(3 + k % 3):
+        if k % 2 == 0:
+            u, v = u + r.choice((0, du)), v + dv
+        else:
+            u, v = u + du, v + r.choice((0, dv))
+        if not (TILE_LOW + 0.5 <= u <= TILE_HIGH + 0.5 and TILE_LOW + 0.5 <= v <= TILE_HIGH + 0.5):
+            break
+        twig.append((u, v, idx + n + 1))
+    if len(twig) > 1:
+        lines.append(twig)
+    return lines
+
+
+def vein_px(t, k, f):
+    """Glow colour of pulse index k in frame f: make_deco_mockups.rune C's pulse, one pixel per frame, cycle 16."""
+    lit = mix(TIER_RGB[t], WHITE, 0.3)
+    d = (k - f) % TILE_FRAMES
+    b = 0.5 + 0.5 * math.exp(-(min(d, TILE_FRAMES - d) ** 2) / 6)
+    return shade(lit, b) + (255,)
+
+
+def tile_veins_16(t):
+    """The 16x tile veins: [variant] -> frames (rows). One pixel per point; the edge stubs draw nothing."""
+    out = []
+    for k in range(TILE_VARIANTS):
+        cells = [p for line in tile_lines(t, k) for p in line if 0 < p[0] < 16 and 0 < p[1] < 16]
+        frames = []
+        for f in range(TILE_FRAMES):
+            rows = [[(0, 0, 0, 0)] * 16 for _ in range(16)]
+            for u, v, idx in cells:
+                rows[int(v)][int(u)] = vein_px(t, idx, f)
+            frames.append(rows)
+        out.append(frames)
+    return out
+
+
+def tile_veins_hd(t, scale):
+    """The tile veins at `scale`, drawn like the old HD veins (deco_hd.draw_veins) along the same lines."""
+    import deco_hd
+    import hdkit as H
+    lit = H.mix(TIER_RGB[t], WHITE, 0.3)
+    return [[[c.px[y * c.W:(y + 1) * c.W] for y in range(c.H)]
+             for c in deco_hd.draw_veins(lit, scale, tile_lines(t, k), TILE_FRAMES, TILE_FRAMES)]
+            for k in range(TILE_VARIANTS)]
+
+
+def save_anim(name, frames):
+    """An animation strip and its .mcmeta (the format make_deco_blocks.save_png writes)."""
+    path = os.path.join(TEXDIR, name + ".png")
+    write_png(path, strip(frames))
+    write_json(path + ".mcmeta", {"animation": {"frametime": TILE_FRAMETIME}})
+    return tex_ref(name)
 
 
 def polished(t):
@@ -468,12 +583,13 @@ def mockups():
               for p in ("old", "corner", "u", "v", "m")}
         rows.append(side_by_side([front(g, lo, scale=2) for g in GROUPS[1:4]]))
     write_png(os.path.join(MOCKUPS, "a-lamps.png"), stack_rows(rows))
-    rune_l = {p: [(tex_ref(f"rune_stone_{t}"), 0), (tex_ref(f"rune_veins_{t}"), 15),
+    rune_l = {p: [(tex_ref(f"rune_stone_{t}"), 0), (tex_ref(f"rune_veins_{t}" if p == "old" else f"join/rune_veins_{t}_0"), 15),
                   (None if p in ("old", "m") else tex_ref(f"join/rune_frame_{t}" + ("" if p == "corner" else "_" + p)), 0)]
               for p in ("old", "corner", "u", "v", "m")}
     write_png(os.path.join(MOCKUPS, "a-rune.png"), side_by_side([front(g, rune_l, lone_differs=True) for g in GROUPS]))
     pol = {p: [(tex_ref(f"polished_{t}") if p in ("old", "corner") else tex_ref(f"join/polished_{t}_{p}"), 0)]
            for p in ("old", "corner", "u", "v", "m")}
+    rune_field(1)
     write_png(os.path.join(MOCKUPS, "a-polished.png"), side_by_side([front(g, pol) for g in GROUPS]))
     write_png(os.path.join(MOCKUPS, "a-lantern.png"), lantern_picture(t))
     # option B: one 2 x 2 picture spread over the group by world position (cut on a 3 x 2 group)
@@ -481,6 +597,47 @@ def mockups():
     write_png(os.path.join(MOCKUPS, "b-lamps.png"), side_by_side([big_tile(base, 2, 2), big_tile(base, 3, 2)]))
     # option C: frame strips only: each block keeps its own ring and glow, the frame opens on joined sides
     write_png(os.path.join(MOCKUPS, "c-lamps.png"), side_by_side([strips_only(base, g) for g in GROUPS[1:4]]))
+
+
+def rune_field(scale, size=4):
+    """#220 preview, rune-field-<16 * scale>x.png: per tier (one row each, drake to chaotic) a size x size wall of
+    joined rune stone (front view, frame 0), then its glow layer alone in frames 0 and 5. Each block shows the variant
+    hash (col, row) picks, as the game's position random would (any pick: the exits match)."""
+    n = 16 * scale
+    disp = max(1, 4 // scale)
+
+    def read(name):
+        return read_png(os.path.join(TEXDIR, name + ".png"))[2]
+    out = []
+    for t in TIERS:
+        stone = read(f"rune_stone_{t}")[:n]
+        frame = {"corner": read(f"join/rune_frame_{t}"), "u": read(f"join/rune_frame_{t}_u"),
+                 "v": read(f"join/rune_frame_{t}_v"), "m": None}
+        tiles = [frames_of(read(f"join/rune_veins_{t}_{k}")) for k in range(TILE_VARIANTS)]
+        pics = []
+        for f, with_stone in ((0, True), (0, False), (5, False)):
+            W = size * n * disp
+            img = [[(0, 0, 0, 255)] * W for _ in range(W)]
+            for r in range(size):
+                for c in range(size):
+                    k = (c * 7 + r * 13 + c * r * 5) % TILE_VARIANTS
+                    j = {"left": c > 0, "right": c < size - 1, "top": r > 0, "bottom": r < size - 1}
+                    for y in range(n):
+                        for x in range(n):
+                            su, sv = ("left" if x < n // 2 else "right"), ("top" if y < n // 2 else "bottom")
+                            p = piece_for(j[su], j[sv], True, True)
+                            px = stone[y][x] if with_stone else (24, 20, 34, 255)
+                            px = over(px, tiles[k][f][y][x])
+                            if with_stone and frame[p] is not None:
+                                px = over(px, frame[p][y][x])
+                            for dy in range(disp):
+                                row = img[(r * n + y) * disp + dy]
+                                for dx in range(disp):
+                                    row[(c * n + x) * disp + dx] = px
+            pics.append(img)
+        out.append(side_by_side(pics))
+    path = os.path.join(MOCKUPS, f"rune-field-{16 * scale}x.png")
+    write_png(path, stack_rows(out))
 
 
 def stack_rows(rows, gap=12, bg=(255, 255, 255, 255)):
@@ -591,7 +748,10 @@ def hd(scale):
         save_tex(f"join/rune_frame_{t}", corner)
         for p in ("u", "v"):
             save_tex(f"join/rune_frame_{t}_{p}", stretch(corner, p))
+        for k, frames in enumerate(tile_veins_hd(t, scale)):
+            save_anim(f"join/rune_veins_{t}_{k}", frames)
         pieces_of(f"polished_{t}", band)
+    rune_field(scale)
     print("make_deco_connect --scale %d: wrote %d files" % (scale, len(written)))
 
 

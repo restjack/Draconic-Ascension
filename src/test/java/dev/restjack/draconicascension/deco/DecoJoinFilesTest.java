@@ -68,11 +68,20 @@ class DecoJoinFilesTest {
 
     /** "face du dv" -> [texture refs, with "*" after a glowing one], from the parts that apply. */
     private static Map<String, List<String>> quarters(JsonArray parts, Map<String, String> state) {
+        return quarters(parts, state, 0);
+    }
+
+    /**
+     * The same, with {@code variant}: the entry a part with a list of models (#220: the rune stone's tile veins)
+     * draws. The game seeds every part of a block with the same number, so equal lists pick the same entry.
+     */
+    private static Map<String, List<String>> quarters(JsonArray parts, Map<String, String> state, int variant) {
         Map<String, List<String>> out = new LinkedHashMap<>();
         for (JsonElement el : parts) {
             JsonObject part = el.getAsJsonObject();
             if (part.has("when") && !matches(part.getAsJsonObject("when"), state)) continue;
-            JsonObject m = model(part.getAsJsonObject("apply").get("model").getAsString());
+            JsonElement apply = part.get("apply");
+            JsonObject m = model((apply.isJsonArray() ? apply.getAsJsonArray().get(variant) : apply).getAsJsonObject().get("model").getAsString());
             JsonObject tex = m.getAsJsonObject("textures");
             for (JsonElement ee : m.getAsJsonArray("elements")) {
                 JsonObject e = ee.getAsJsonObject();
@@ -134,12 +143,16 @@ class DecoJoinFilesTest {
     }
 
     private static void check(String block, List<Map<String, String>> extra, boolean ownFrame, Expect expect) throws IOException {
+        check(block, extra, ownFrame, 0, expect);
+    }
+
+    private static void check(String block, List<Map<String, String>> extra, boolean ownFrame, int variant, Expect expect) throws IOException {
         JsonArray parts = json(ASSETS.resolve("blockstates/" + block + ".json")).getAsJsonArray("multipart");
         for (Map<String, String> x : extra)
             for (int mask = 0; mask < 64; mask++) {
                 Map<String, String> state = state(mask);
                 state.putAll(x);
-                Map<String, List<String>> got = quarters(parts, state);
+                Map<String, List<String>> got = quarters(parts, state, variant);
                 assertEquals(24, got.size(), block + " " + state + ": every face quarter once");
                 for (Side face : Side.values())
                     for (Side du : DecoJoin.axes(face)[0])
@@ -165,20 +178,53 @@ class DecoJoinFilesTest {
                         : List.of(piece("lamp_off_" + t, p)));
     }
 
+    /** The joined rune stone's tile veins come in this many variants (#220, make_deco_connect.TILE_VARIANTS). */
+    static final int RUNE_TILES = 4;
+
+    /** #220: a lone face keeps the old veins; a joined face draws tile variant k (k picked once per block). */
     @Test
     void runeStoneFollowsTheRules() throws IOException {
         for (String t : DecoIds.TIERS)
-            check(DecoIds.ids(t).get("rune"), List.of(Map.of()), false, (p, s) -> {
-                List<String> l = new ArrayList<>(List.of(MOD + "block/deco/rune_stone_" + t, MOD + "block/deco/rune_veins_" + t + "*"));
-                String frame = MOD + "block/deco/join/rune_frame_" + t;
-                switch (p) {
-                    case CORNER -> l.add(frame);
-                    case U -> l.add(frame + "_u");
-                    case V -> l.add(frame + "_v");
-                    default -> { } // the old look and the middle: no frame
+            for (int k = 0; k < RUNE_TILES; k++) {
+                final int variant = k;
+                check(DecoIds.ids(t).get("rune"), List.of(Map.of()), false, variant, (p, s) -> {
+                    List<String> l = new ArrayList<>(List.of(MOD + "block/deco/rune_stone_" + t, MOD + "block/deco/"
+                            + (p == Piece.OLD ? "rune_veins_" + t : "join/rune_veins_" + t + "_" + variant) + "*"));
+                    String frame = MOD + "block/deco/join/rune_frame_" + t;
+                    switch (p) {
+                        case CORNER -> l.add(frame);
+                        case U -> l.add(frame + "_u");
+                        case V -> l.add(frame + "_v");
+                        default -> { } // the old look and the middle: no frame
+                    }
+                    return l;
+                });
+            }
+    }
+
+    /**
+     * #220: every part of a rune stone that lists models lists the tile variants 0..3 in order with the same weight,
+     * so the game's shared seed gives all quarters of one block the same variant (a vein never breaks inside a block).
+     */
+    @Test
+    void runeTileListsAreAlike() throws IOException {
+        for (String t : DecoIds.TIERS) {
+            int lists = 0;
+            for (JsonElement el : json(ASSETS.resolve("blockstates/" + DecoIds.ids(t).get("rune") + ".json")).getAsJsonArray("multipart")) {
+                JsonElement apply = el.getAsJsonObject().get("apply");
+                if (!apply.isJsonArray()) continue;
+                lists++;
+                JsonArray a = apply.getAsJsonArray();
+                assertEquals(RUNE_TILES, a.size(), t + ": one model per tile variant");
+                for (int k = 0; k < a.size(); k++) {
+                    JsonObject v = a.get(k).getAsJsonObject();
+                    assertEquals(1, v.has("weight") ? v.get("weight").getAsInt() : 1, t + ": equal weights");
+                    assertTrue(Files.readString(ASSETS.resolve("models/" + v.get("model").getAsString().substring(MOD.length()) + ".json"))
+                            .contains("block/deco/join/rune_veins_" + t + "_" + k + "\""), t + ": entry " + k + " draws tile " + k);
                 }
-                return l;
-            });
+            }
+            assertEquals(12 * 4, lists, t + ": every joined piece (corner, u, v, middle) of the 12 quarter pairs");
+        }
     }
 
     @Test
