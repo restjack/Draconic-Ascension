@@ -110,7 +110,7 @@ L = {
     S + "share.info3": "Others outside the team can always view",
     S + "share.owner": "Owner: %s",
     S + "lock": "Owner lock", S + "lock.info1": "On: only the owner and operators can change settings or the map", S + "lock.info2": "Overrides team edit",
-    S + "draw": "Current draw", S + "draw.info": "%s OP/t", S + "draw.more": "Full breakdown on the Power page",
+    S + "draw": "Current draw", S + "draw.info": "%s OP/t",
     S + "bar": "Grace buffer", S + "bar.info1": "%s / %s OP", S + "bar.info2": "%s of the current draw (%s OP/t)",
     S + "bar.info3": "Filled from the crystal network first",
     S + "info.1": "Link it to the crystal network with the Crystal Binder.",
