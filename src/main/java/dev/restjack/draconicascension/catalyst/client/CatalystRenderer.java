@@ -366,6 +366,19 @@ public class CatalystRenderer implements BlockEntityRenderer<CatalystTile, Catal
         return 160; // the overlay can span a whole base
     }
 
+    /**
+     * #223: past {@link RenderLod#CATALYST_MODEL} only the overlay draws, so without it the catalyst is skipped there
+     * (it ran its state every frame out to 160 blocks to draw nothing). The model's own gate uses the player's
+     * distance; the margin covers a third-person camera behind the player.
+     */
+    @Override
+    public boolean shouldRender(CatalystTile tile, Vec3 camera) {
+        BlockPos p = tile.getBlockPos();
+        if (CatalystClient.overlayOn(p)) return BlockEntityRenderer.super.shouldRender(tile, camera);
+        NOTED.remove(p); // as the overlay-off frame did
+        return Vec3.atCenterOf(p).closerThan(camera, RenderLod.CATALYST_MODEL + 8);
+    }
+
     @Override
     public AABB getRenderBoundingBox(CatalystTile tile) {
         BlockPos p = tile.getBlockPos();

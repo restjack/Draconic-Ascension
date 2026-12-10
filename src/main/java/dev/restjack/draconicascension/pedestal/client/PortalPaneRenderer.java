@@ -366,6 +366,12 @@ public class PortalPaneRenderer implements BlockEntityRenderer<PedestalPortalTil
         v(vc, p, q[9], q[10], q[11], argb, u0, v0);
     }
 
+    /** #223: only the lead cell draws the whole pane; the other cells skip their state every frame. */
+    @Override
+    public boolean shouldRender(PedestalPortalTile tile, Vec3 camera) {
+        return tile.lead() && BlockEntityRenderer.super.shouldRender(tile, camera);
+    }
+
     @Override
     public AABB getRenderBoundingBox(PedestalPortalTile tile) {
         return tile.lead() ? tile.renderBox() : new AABB(tile.getBlockPos());
