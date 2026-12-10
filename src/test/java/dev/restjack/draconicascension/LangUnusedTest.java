@@ -31,6 +31,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * <li>a package builds it from parts: a prefix string of that package ("screen.draconicascension.weave", also
  *     "screen.draconicascension." + "weave") and a rest string of the same package ("info.owner", or a piece such as
  *     "info.h." or "_on" that the code joins to a name);</li>
+ * <li>an end piece joined after a name ({@code key + ".info"}) counts only when the key without that end is used as well
+ *     (#309: "core_monitor.done.info" stayed after "done" went);</li>
  * <li>a prefix string ending in '.' or '_' is joined straight to a value ({@code "jei.draconicascension.info." + id});</li>
  * <li>it ends in {@code _one} ({@code ui.Plural}) and the key without it is used;</li>
  * <li>it is named by the game from a registry or the config ({@link #REGISTRY}; ConfigLangTest checks the config names).</li>
@@ -131,6 +133,9 @@ class LangUnusedTest {
         assertTrue(used("msg.draconicascension.dislocator_pedestal.opened", pkgs, resources), "PedestalTile.tell prefix + key");
         assertFalse(used("screen.draconicascension.ward_crystal.info.9", pkgs, resources), "a made-up key");
         assertFalse(used("screen.draconicascension.ward_crystal.info.2", pkgs, resources), "Rift's \"info.2\" must not keep the Ward's");
+        assertTrue(used("screen.draconicascension.dislocator_pedestal.rename.info", pkgs, resources), "tr(key + \".info\"), key \"rename\"");
+        assertFalse(used("screen.draconicascension.dislocator_pedestal.made_up.info", pkgs, resources),
+                "#309: a common \".info\" must not keep an .info key whose base key is unused");
     }
 
     private static String allowedKey(String k) {
@@ -151,7 +156,10 @@ class LangUnusedTest {
                 for (int j = 0; j < rest.length(); j++) {
                     char c = rest.charAt(j);
                     if ((c == '.' || c == '_') && p.rests.contains(rest.substring(0, j + 1))) return true; // "info.h." + head
-                    if ((c == '.' || c == '_') && j > 0 && p.rests.contains(rest.substring(j))) return true; // name + ".value"
+                    // name + ".info": only when the key without that end is used too (#309), so a common ".info" in the
+                    // package does not keep a dead "done.info" whose "done" is gone
+                    if ((c == '.' || c == '_') && j > 0 && p.rests.contains(rest.substring(j))
+                            && used(k.substring(0, i + 1 + j), pkgs, resources)) return true;
                 }
             }
         }
