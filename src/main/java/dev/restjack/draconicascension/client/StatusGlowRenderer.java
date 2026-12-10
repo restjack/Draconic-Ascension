@@ -8,6 +8,8 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
@@ -18,7 +20,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * <p>
  * The {@code eyes} type blends by alpha in this Minecraft (not additive), so the halo is white with the glow in its alpha
  * (#219). With the glow in the grey of opaque pixels it drew as a dark / tinted round disc over the crystal.
- * {@code HaloTextureTest} keeps it that way.
+ * {@code HaloTextureTest} keeps it that way. The halo stays centred on the core from every side (#225, {@link HaloQuad}).
  */
 public final class StatusGlowRenderer {
     private StatusGlowRenderer() {}
@@ -32,25 +34,35 @@ public final class StatusGlowRenderer {
     public static void submit(PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera, float x, float y, float z, float r, float front,
                               int argb) {
         if (argb == 0) return;
-        pose.pushPose();
-        pose.translate(x, y, z);
-        pose.mulPose(camera.orientation);
-        pose.translate(0, 0, front); // local +z points back at the camera
-        collector.submitCustomGeometry(pose, HALO, (p, vc) -> {
-            // both windings: the eyes pipeline culls back faces
-            vertex(vc, p, -r, -r, argb, 0, 1);
-            vertex(vc, p, r, -r, argb, 1, 1);
-            vertex(vc, p, r, r, argb, 1, 0);
-            vertex(vc, p, -r, r, argb, 0, 0);
-            vertex(vc, p, -r, -r, argb, 0, 1);
-            vertex(vc, p, -r, r, argb, 0, 0);
-            vertex(vc, p, r, r, argb, 1, 0);
-            vertex(vc, p, r, -r, argb, 1, 1);
-        });
-        pose.popPose();
+        halo(pose, collector, camera, HALO, x, y, z, r, front, argb);
     }
 
-    private static void vertex(VertexConsumer vc, PoseStack.Pose p, float x, float y, int argb, float u, float v) {
-        vc.addVertex(p, x, y, 0).setColor(argb).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(p, 0, 0, 1);
+    /**
+     * A camera-facing halo quad of half size {@code r} in {@code type}, centred on (x, y, z) of {@code pose}'s block space
+     * and moved {@code front} toward the eye along the line to it ({@link HaloQuad}, #225). Every status glow and the Portal
+     * Pedestal orb halo use it, so they stay centred from every side.
+     */
+    public static void halo(PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera, RenderType type, float x, float y, float z,
+                            float r, float front, int argb) {
+        Vector3f core = pose.last().pose().transformPosition(x, y, z, new Vector3f()); // camera-relative: the eye is at 0
+        float[] c = HaloQuad.centre(core.x(), core.y(), core.z(), front);
+        Quaternionf q = camera.orientation;
+        float[][] v = HaloQuad.corners(c, q.x(), q.y(), q.z(), q.w(), r);
+        float[] back = HaloQuad.rotate(0, 0, 1, q.x(), q.y(), q.z(), q.w());
+        collector.submitCustomGeometry(new PoseStack(), type, (p, vc) -> {
+            // symmetric about the centre; both windings: the eyes pipeline culls back faces
+            vertex(vc, v[0], back, argb, 0, 1);
+            vertex(vc, v[1], back, argb, 1, 1);
+            vertex(vc, v[2], back, argb, 1, 0);
+            vertex(vc, v[3], back, argb, 0, 0);
+            vertex(vc, v[0], back, argb, 0, 1);
+            vertex(vc, v[3], back, argb, 0, 0);
+            vertex(vc, v[2], back, argb, 1, 0);
+            vertex(vc, v[1], back, argb, 1, 1);
+        });
+    }
+
+    private static void vertex(VertexConsumer vc, float[] at, float[] n, int argb, float u, float v) {
+        vc.addVertex(at[0], at[1], at[2]).setColor(argb).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(n[0], n[1], n[2]);
     }
 }
