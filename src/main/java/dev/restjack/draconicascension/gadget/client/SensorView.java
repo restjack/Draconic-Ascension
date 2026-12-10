@@ -2,6 +2,9 @@ package dev.restjack.draconicascension.gadget.client;
 
 import dev.restjack.draconicascension.ScreenPlaceholders;
 import dev.restjack.draconicascension.ui.ListColours;
+import dev.restjack.draconicascension.ui.FlatButton;
+import dev.restjack.draconicascension.ui.FlatRow;
+import dev.restjack.draconicascension.ui.SidePanel;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.StatusState;
@@ -10,11 +13,9 @@ import dev.restjack.draconicascension.ui.FilterList;
 import dev.restjack.draconicascension.ui.NumberBox;
 import dev.restjack.draconicascension.ui.NumberInput;
 import dev.restjack.draconicascension.ui.Texts;
-import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiList;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiRectangle;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiText;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
@@ -58,9 +59,18 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * opens are greyed with "opens at ..."), Invert, up to four number rows that follow the watch (#88: -/+ steps and a
  * box to type the value), the entity categories and a stats box. Right (Draconic+): the shared filter editor (#120) and
  * the "Seen" list. Status box across the bottom.
+ * <p>
+ * #213 (#196): the flat look (style guide 1b): flat buttons, fields and boxes, the watch list a titled flat pick list
+ * (lavender picked row, readable locked rows, #209), filter rows 18 px with the kind on a dim second line (#207), no red
+ * output number beside Invert (the status box shows it), and status line 2 the scan timing instead of the Watch / Invert
+ * words again.
  */
 final class SensorView extends GadgetView {
     private static final int W = 298, H = 230, ROW = 11, RX = 176;
+    /** #213: filter list rows (two lines: what, and its kind) and watch list rows, 18 px (style guide 1b). */
+    private static final int LIST_ROW = 18;
+    /** #213: the watch list box: a title row, then one row per watch. */
+    private static final int PICK_Y = 32, PICK_TITLE = 13;
     private static final String[] CAT_ICON = {"players", "hostile", "passive", "ground_items"};
     private static final FilterList.Syntax SYNTAX = FilterList.WORLD.withMax(SensorLogic.FILTER_MAX);
 
@@ -94,18 +104,23 @@ final class SensorView extends GadgetView {
     @Override int width() { return W; }
     @Override int height() { return H; }
 
+    /** #213: the flat look (style guide 1b). */
+    @Override
+    boolean flat() {
+        return true;
+    }
+
     private int tier() { return SensorLogic.tier(i("t")); }
     private int watch() { return SensorLogic.validWatch(tier(), i("w")); }
 
     @Override
     void build(GuiElement<?> root) {
         // watch (opens the list) + invert
-        GuiButton wb = tk.createFlat3DButton(root, () -> tk.translate(picking ? "watch.button.open" : "watch.button", watchName(watch())))
+        // #213: a flat button with a caret (it opens a list); the red output number beside Invert went (the status box shows it)
+        GuiButton wb = FlatButton.menu(root, () -> tk.translate(picking ? "watch.button.open" : "watch.button", watchName(watch())), null)
                 .setTooltip(this::watchTip).onPress(this::toggleList);
-        place(wb, root, 6, 16, 128, 14);
-        place(toggle(root, () -> UiIcons.INVERT.sprite(), this::flipInvert, () -> b("inv"), this::invertTip), root, 138, 15, 16, 16);
-        place(label(root, () -> Component.literal(String.valueOf(i("out"))).withStyle(i("out") > 0 ? ChatFormatting.RED : ChatFormatting.GRAY), Align.CENTER)
-                .setTooltip(this::outTip), root, 156, 19, 14, 9);
+        place(wb, root, 6, 16, 146, 14);
+        place(toggle(root, () -> UiIcons.INVERT.sprite(), this::flipInvert, () -> b("inv"), this::invertTip), root, 154, 15, 16, 16);
 
         // the number rows follow the watch (hidden while the watch list is open)
         para(root, 6, 36, 164, 4, () -> tk.translate("help." + SensorLogic.WATCH_KEYS[watch()]), () -> !picking && SensorLogic.isOnOff(watch()) && watch() != SensorLogic.W_TIME);
@@ -130,33 +145,34 @@ final class SensorView extends GadgetView {
         place(label(root, () -> tk.translate("cats"), Align.LEFT).setEnabled(() -> !picking && SensorLogic.isCount(watch()))
                 .setTooltip(() -> List.of(tk.translate("cats"), tk.translate("cats.info").withStyle(ChatFormatting.GRAY))), root, 80, 104, 90, 9);
 
-        // the watch list: every watch, the ones a higher tier opens greyed (like the Solar Crystal's sealed corners)
-        GuiRectangle pick = new GuiRectangle(root).rectangle(ListColours::bg, ListColours::edge);
+        // the watch list: every watch, the ones a higher tier opens greyed (like the Solar Crystal's sealed corners).
+        // #213: a flat box with its title, rows in the list colours (the picked one lavender, locked ones readable grey)
+        GuiElement<?> pick = FlatButton.box(root);
         pick.setEnabled(() -> picking);
-        place(pick, root, 6, 32, 164, 4 + SensorLogic.WATCH_KEYS.length * 16);
+        place(pick, root, 6, PICK_Y, 164, PICK_TITLE + SensorLogic.WATCH_KEYS.length * LIST_ROW + 3);
+        place(new GuiText(pick, () -> tk.translate("watch")).setTextColour(ListColours::dim).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
+                pick, 6, 3, 152, 9);
         for (int k = 0; k < SensorLogic.WATCH_KEYS.length; k++) {
             int w = k;
-            GuiButton row = tk.createFlat3DButton(root, () -> watchRow(w)).setTooltip(() -> watchRowTip(w)).onPress(() -> pickWatch(w));
+            GuiButton row = FlatRow.create(root, () -> watchRow(w), () -> watch() == w, () -> SensorLogic.allowed(tier(), w))
+                    .setTooltip(() -> watchRowTip(w)).onPress(() -> pickWatch(w));
             row.setEnabled(() -> picking);
-            place(row, root, 8, 34 + k * 16, 160, 14);
-            inset(new GuiRectangle(row).fill(UiIcons.ON_FILL).setEnabled(() -> watch() == w), row);
+            place(row, root, 7, PICK_Y + PICK_TITLE + k * LIST_ROW, 162, LIST_ROW);
         }
 
-        // stats
-        List<Supplier<Component>> lines = List.of(this::nowLine, this::outLine, this::cmpLine, this::areaLine, this::nextLine);
-        GuiRectangle stats = tk.shadedBorder(root).fill(Palette.Slot::fill).setTooltip(() -> statsTip(lines));
-        place(stats, root, 6, 138, 164, 58);
-        for (int k = 0; k < lines.size(); k++)
-            place(new GuiText(stats, lines.get(k)).setTextColour(Palette.Slot::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
-                    stats, 3, 3 + k * 11, 158, 9);
+        // stats: a flat box; #207: the lines wrap instead of trimming ("Comparator: 11 (before Invert)" in the pixel font).
+        // #213 audit: the output signal is in the status box only (it showed three times)
+        List<Supplier<Component>> lines = List.of(this::nowLine, this::cmpLine, this::areaLine);
+        GuiElement<?> stats = FlatButton.box(root).setTooltip(() -> statsTip(lines));
+        place(stats, root, 6, 142, 164, 54);
+        SidePanel.text(stats, 5, 4, 154, 48, () -> {
+            List<Component> out = new ArrayList<>();
+            for (Supplier<Component> l : lines) if (!l.get().getString().isEmpty()) out.add(l.get());
+            return out;
+        }, ListColours::text);
 
         buildRight(root);
         statusBox(root, 6, 200, W - 12, this::summary, this::settingsLine);
-    }
-
-    private static void inset(GuiRectangle r, GuiButton b) {
-        r.constrain(LEFT, relative(b.get(LEFT), 1)).constrain(TOP, relative(b.get(TOP), 1))
-                .constrain(RIGHT, relative(b.get(RIGHT), -1)).constrain(BOTTOM, relative(b.get(BOTTOM), -1));
     }
 
     /** Right column: filter + Seen (Draconic and up), or one line saying so. */
@@ -167,7 +183,7 @@ final class SensorView extends GadgetView {
         place(label(root, () -> tk.translate("filter.head", FilterEditor.count(s.has("fn") ? i("fn") : s.getAsJsonArray("filter").size(), SensorLogic.FILTER_MAX)), Align.LEFT).setEnabled(drac)
                 .setTooltip(() -> List.of(tk.translate("filter"), tk.translate("filter.info").withStyle(ChatFormatting.GRAY),
                         tk.translate("filter.info2").withStyle(ChatFormatting.GRAY))), root, RX, 16, W - RX - 6, 9);
-        var tf = tk.createTextField(root);
+        var tf = FlatButton.field(tk, root, null);
         place(tf.container(), root, RX, 27, 62, 14);
         tf.container().setEnabled(drac);
         tf.container().setTooltip(() -> FilterEditor.typeTip(SYNTAX));
@@ -181,26 +197,27 @@ final class SensorView extends GadgetView {
         place(hand, root, RX + 82, 26, 16, 16);
         place(clear, root, RX + 100, 26, 16, 16);
 
-        GuiRectangle frame = new GuiRectangle(root).rectangle(ListColours::bg, ListColours::edge);
+        // #213: flat list box, rows 18 px (four show), the flat scroll bar
+        GuiElement<?> frame = FlatButton.box(root);
         frame.setEnabled(drac);
-        place(frame, root, RX, 45, 105, 68);
+        place(frame, root, RX, 45, 105, 4 * LIST_ROW + 2);
         list = new GuiList<Integer>(frame).setDisplayBuilder((parent, idx) -> new EntryRow(parent, idx)).setItemSpacing(0);
         Constraints.bind(list, frame, 1);
         new GuiText(frame, () -> tk.translate(seesAll() ? "filter.empty" : "filter.hidden")).setTextColour(ListColours::dim).setShadow(false).setWrap(true)
                 .setEnabled(() -> loaded && s.getAsJsonArray("filter").isEmpty())
                 .constrain(LEFT, relative(frame.get(LEFT), 4)).constrain(RIGHT, relative(frame.get(RIGHT), -4))
                 .constrain(TOP, relative(frame.get(TOP), 6)).constrain(HEIGHT, literal(40));
-        var scroll = tk.vanillaScrollBar(root, Axis.Y);
+        var scroll = FlatButton.scrollBar(root, Axis.Y);
         scroll.container().setEnabled(drac);
-        place(scroll.container(), root, RX + 106, 45, 10, 68);
+        place(scroll.container(), root, RX + 106, 45, 10, 4 * LIST_ROW + 2);
         scroll.slider().setSliderState(list.scrollState()).setScrollableElement(list);
         scroll.container().setTooltip(() -> List.of(tk.translate("filter.scroll"), tk.translate("filter.scroll.info").withStyle(ChatFormatting.GRAY)));
 
         place(label(root, () -> tk.translate("seen"), Align.LEFT).setEnabled(drac)
-                .setTooltip(() -> List.of(tk.translate("seen"), tk.translate("seen.info").withStyle(ChatFormatting.GRAY))), root, RX, 118, W - RX - 6, 9);
-        GuiRectangle sf = new GuiRectangle(root).rectangle(ListColours::bg, ListColours::edge);
+                .setTooltip(() -> List.of(tk.translate("seen"), tk.translate("seen.info").withStyle(ChatFormatting.GRAY))), root, RX, 124, W - RX - 6, 9);
+        GuiElement<?> sf = FlatButton.box(root);
         sf.setEnabled(drac);
-        place(sf, root, RX, 129, W - RX - 6, 57);
+        place(sf, root, RX, 135, W - RX - 6, 61);
         new GuiText(sf, () -> seesAll() ? tk.translate("seen.none") : tk.translate("seen.hidden", i("sn"))).setTextColour(ListColours::dim).setShadow(false).setWrap(true)
                 .setEnabled(() -> loaded && s.getAsJsonArray("seen").isEmpty())
                 .constrain(LEFT, relative(sf.get(LEFT), 4)).constrain(RIGHT, relative(sf.get(RIGHT), -4))
@@ -208,7 +225,7 @@ final class SensorView extends GadgetView {
         for (int k = 0; k < SensorLogic.SEEN_MAX; k++) {
             int row = k;
             place(new GuiText(sf, () -> seenRow(row)).setTextColour(ListColours::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
-                    .setEnabled(() -> row < s.getAsJsonArray("seen").size()).setTooltip(() -> seenTip(row)), sf, 3, 2 + row * ROW, W - RX - 12, 9);
+                    .setEnabled(() -> row < s.getAsJsonArray("seen").size()).setTooltip(() -> seenTip(row)), sf, 4, 4 + row * ROW, W - RX - 14, 9);
         }
     }
 
@@ -227,14 +244,14 @@ final class SensorView extends GadgetView {
         int y = 34 + row * 16;
         Supplier<Boolean> shown = () -> !picking && when.get();
         place(label(root, () -> tk.translate("row." + key), Align.LEFT).setEnabled(shown).setTooltip(() -> rowTip(key, 0, true)), root, 6, y + 3, 62, 9);
-        GuiButton minus = tk.createFlat3DButton(root, () -> dev.restjack.draconicascension.ui.UiFont.pixel("-")).setTooltip(() -> rowTip(key, -1, false)).onPress(() -> adjust(key, -1));
-        GuiButton plus = tk.createFlat3DButton(root, () -> dev.restjack.draconicascension.ui.UiFont.pixel("+")).setTooltip(() -> rowTip(key, 1, false)).onPress(() -> adjust(key, 1));
+        GuiButton minus = FlatButton.create(root, () -> dev.restjack.draconicascension.ui.UiFont.pixel("-")).setTooltip(() -> rowTip(key, -1, false)).onPress(() -> adjust(key, -1));
+        GuiButton plus = FlatButton.create(root, () -> dev.restjack.draconicascension.ui.UiFont.pixel("+")).setTooltip(() -> rowTip(key, 1, false)).onPress(() -> adjust(key, 1));
         minus.setEnabled(shown);
         plus.setEnabled(shown);
         place(minus, root, 70, y, 14, 14);
         place(plus, root, 128, y, 14, 14);
-        var box = NumberBox.create(tk, root, (java.util.function.Function<String, NumberInput.Typed>) t -> read(key, t), () -> number(key), v -> shown(key, v),
-                t -> typed(key, t));
+        var box = FlatButton.flatten(NumberBox.create(tk, root, (java.util.function.Function<String, NumberInput.Typed>) t -> read(key, t), () -> number(key), v -> shown(key, v),
+                t -> typed(key, t)));
         box.container().setEnabled(shown);
         box.container().setTooltip(() -> rowTip(key, 0, true));
         place(box.container(), root, 86, y, 40, 14);
@@ -336,6 +353,8 @@ final class SensorView extends GadgetView {
             Component c = l.get();
             if (!c.getString().isEmpty()) t.add(c.copy().withStyle(ChatFormatting.AQUA));
         }
+        t.add(outLine().copy().withStyle(ChatFormatting.AQUA)); // #213: the output signal, no longer a line in the box
+        t.addAll(outTip().subList(2, outTip().size()));
         return t;
     }
 
@@ -353,11 +372,11 @@ final class SensorView extends GadgetView {
         return t;
     }
 
-    /** "Rain", or a locked one: "Ward entities: opens at Chaotic". */
+    /** "Rain", or a locked one: "Ward entities: opens at Chaotic" (#213: the row draws it in the list grey, #209). */
     private Component watchRow(int w) {
-        // #102: the picked row has a tick as well as its green fill
+        // #102: the picked row has a tick as well as its fill
         if (SensorLogic.allowed(tier(), w)) return watch() == w ? Component.literal("\u2713 ").append(watchName(w)) : watchName(w);
-        return tk.translate("watch.locked", watchName(w), tierName(SensorLogic.watchTier(w))).withStyle(ChatFormatting.DARK_GRAY);
+        return tk.translate("watch.locked", watchName(w), tierName(SensorLogic.watchTier(w)));
     }
 
     private List<Component> watchRowTip(int w) {
@@ -439,7 +458,7 @@ final class SensorView extends GadgetView {
         if (row >= a.size()) return Component.empty();
         JsonObject e = a.get(row).getAsJsonObject();
         return Component.empty().append(SensorTile.seenName(e.get("n").getAsString(), e.get("lit").getAsBoolean()))
-                .append(Component.literal("  ")).append(tk.translate("seen.ago", NumberFormat.durationShort(e.get("ago").getAsLong())).withStyle(ChatFormatting.GRAY));
+                .append(Component.literal("  ")).append(tk.translate("seen.ago", NumberFormat.durationShort(e.get("ago").getAsLong())).withColor(ListColours.dim() & 0xFFFFFF));
     }
 
     private List<Component> seenTip(int row) {
@@ -456,7 +475,8 @@ final class SensorView extends GadgetView {
                 Component.translatable("tooltip.draconicascension.sensor.what").withStyle(ChatFormatting.GRAY),
                 tk.translate("info.tier." + tier()).withStyle(ChatFormatting.GRAY),
                 tk.translate("info.edit").withStyle(ChatFormatting.GRAY)));
-        if (tier() < SensorLogic.CHAOTIC) tip.add(Component.translatable("tooltip.draconicascension.sensor.upgrade").withStyle(ChatFormatting.DARK_GRAY));
+        // #213: grey (the Info window draws it in its own text colour; dark grey was unreadable on the dark window)
+        if (tier() < SensorLogic.CHAOTIC) tip.add(Component.translatable("tooltip.draconicascension.sensor.upgrade").withStyle(ChatFormatting.GRAY));
         return tip;
     }
 
@@ -467,9 +487,9 @@ final class SensorView extends GadgetView {
         return StatusBox.paint(tk.translate("sum", i("out"), valueText()), i("out") > 0 ? StatusState.WORKING : StatusState.WAITING);
     }
 
+    /** Status line 2 (#213 audit: it repeated the Watch and Invert buttons): when it reads next. */
     private Component settingsLine() {
-        return Component.empty().append(tk.translate("summary.watch", watchName(watch())).withStyle(value())).append("  ")
-                .append(tk.translate(b("inv") ? "summary.inv_on" : "summary.inv_off"));
+        return nextLine();
     }
 
     // ------------------------------------------------------------------ actions
@@ -627,6 +647,16 @@ final class SensorView extends GadgetView {
         return FilterEditor.describe(e, SYNTAX);
     }
 
+    /** #207: the entry's name alone ("Steve", "Zombie", "Diamond"): the shared words' argument, else the whole text. */
+    private Component entryName(String e) {
+        Component d = describe(e);
+        if (d.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc && tc.getArgs().length > 0) {
+            Object a = tc.getArgs()[0];
+            return a instanceof Component c ? c : Component.literal(String.valueOf(a));
+        }
+        return d;
+    }
+
     @Override
     void onReceive() {
         refreshList();
@@ -671,7 +701,7 @@ final class SensorView extends GadgetView {
         EntryRow(@NotNull GuiParent<?> parent, int idx) {
             super(parent);
             this.idx = idx;
-            constrain(HEIGHT, literal(ROW));
+            constrain(HEIGHT, literal(LIST_ROW));
             setTooltip(this::tip);
             setTooltipDelay(5);
         }
@@ -712,9 +742,12 @@ final class SensorView extends GadgetView {
             if (hover) render.rect(x, y, xSize(), ySize(), ListColours.hover());
             char k = SensorLogic.kind(e);
             int colour = ListColours.on(k == 'p' ? 0xFF70D0FF : k == 'i' ? 0xFFE0A640 : ListColours.text());
-            render.drawString(fit(font, describe(e).getString(), (int) (right - x - 16)), x + 3, y + 2, colour, false);
+            // #207: two lines in an 18 px row: the name, then its kind dim ("Rotten Flesh" / "Dropped item entry")
+            render.drawString(fit(font, entryName(e).getString(), (int) (right - x - 16)), x + 3, y + 1, colour, false);
+            render.drawString(fit(font, tk.translate("filter.row." + k).getString(), (int) (right - x - 16)), x + 3, y + 10, ListColours.dim(), false);
+            // #213: the flat cross, grey until pointed at (a red x on every row read as errors)
             boolean xHover = hover && onX(mouseX);
-            render.drawString("×", right - 9, y + 2, xHover ? 0xFFFF5050 : 0xFFA03030, false);
+            FlatButton.cross(render, right - 10, y + 5.5, 7, xHover ? ListColours.on(0xFFFF5050) : ListColours.dim());
         }
     }
 }

@@ -1,7 +1,5 @@
 package dev.restjack.draconicascension.grinder.client;
 
-import dev.restjack.draconicascension.gadget.client.GadgetView;
-import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import dev.restjack.draconicascension.ui.BoxArea;
@@ -15,8 +13,12 @@ import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.ui.SidePanel;
 import dev.restjack.draconicascension.ui.SlotRole;
 import dev.restjack.draconicascension.ui.XpPanel;
+import dev.restjack.draconicascension.ui.FlatButton;
+import dev.restjack.draconicascension.ui.FlatEntityFilter;
+import dev.restjack.draconicascension.ui.FlatSlots;
+import dev.restjack.draconicascension.ui.ListColours;
+import dev.restjack.draconicascension.ui.SoftStatus;
 import com.brandon3055.brandonscore.lib.IRSSwitchable;
-import com.brandon3055.brandonscore.BCConfig;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
@@ -31,10 +33,8 @@ import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiItemStack;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiRectangle;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiSlots;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTexture;
-import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerGuiProvider;
@@ -50,7 +50,6 @@ import dev.restjack.draconicascension.grinder.GrinderMenu;
 import dev.restjack.draconicascension.grinder.MobGrinderTile;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.nbt.ByteTag;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.StringTag;
@@ -81,6 +80,11 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * {@link BoxArea}, front-of-face anchor, #126); weapon slot, the Zone button, two toggles and the Rift channel
  * ({@link ChannelPicker}, #93) under it; the XP tank and the tier's stats bottom left; status line and player inventory
  * bottom right. Side column (#86): drop sides ({@link SidesPopup}, #87), Redstone, Settings (theme, Show area), Info.
+ * <p>
+ * #213 (#196): the flat look (style guide 1b): flat slots, buttons and toggles (the picked blue when on), the entity
+ * filter in flat colours for both themes ({@link FlatEntityFilter}, #208 / #209), the window title kept above the big
+ * filter, a soft status box (the state, then the kills) in place of the hint line, the stats box with the tier's numbers,
+ * flat Settings and an Info window sized to its text.
  */
 public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.mob_grinder");
@@ -95,11 +99,10 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
     private static final int W = 298, H = 236;
     /** Width of the left column (XP tank, stats). */
     private static final int LW = 120;
-    /** Box text colours that read on both themes' {@code Palette.SubItem} box (#154, STYLE-GUIDE palette rule). */
-    private static int text() { return Palette.SubItem.text(); }
-    private static int dim() { return GadgetView.dim(); }
-    private static int aqua() { return BCConfig.darkMode ? 0xFF7FE8DE : 0xFF0000AA; }
-    private static int gold() { return BCConfig.darkMode ? 0xFFFFAA00 : 0xFF8A5A00; }
+    /** Stats box accents (dark-theme values), made readable on the light theme through {@code ListColours.on} (#209). */
+    private static final int AQUA = 0xFF7FE8DE, GOLD = 0xFFFFAA00;
+    /** #213: the status box right of the toggle row, above the inventory's title: x, y, height (two rows). */
+    static final int STATUS_X = 140, STATUS_Y = 113, STATUS_H = 24;
 
     private MobGrinderTile tile;
     private Supplier<Component> flash;
@@ -167,28 +170,30 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
         GuiElement<?> root = gui.getRoot();
         TOOLKIT.createHeading(root, gui.getGuiTitle(), true);
 
-        // #86 / #100: title only in the header; Sides, Redstone, Settings and Info in the side column
-        SidePanel settings = SidePanel.create("settings"), info = SidePanel.create("info");
+        // #86 / #100: title only in the header; Sides, Redstone, Settings and Info in the side column (#213: flat)
+        SidePanel settings = SidePanel.create("settings").flat(true), info = SidePanel.create("info").flat(true);
         SidePanel.pair(settings, info);
-        SidesPopup sidesWin = SidesPopup.create();
-        SideButtons side = SideButtons.of(TOOLKIT, root, W, 16);
+        SidesPopup sidesWin = SidesPopup.create().flat(true);
+        SideButtons side = SideButtons.of(TOOLKIT, root, W, 16).flat(true);
         side.toggle(() -> FieldCrystalClient.TEX.get(SidesPopup.ICON), sidesWin::isOpen, () -> sidesWin.tip(sides(), sideCodes()), sidesWin::toggle);
         side.button(() -> FieldCrystalClient.TEX.get(rsMode().sprite()), () -> RedstoneButton.tooltip(rsMode(), TOOLKIT.translate("redstone.info")),
                 () -> cycleRs(1), () -> cycleRs(-1));
         side.settings(settings::isOpen, settings::toggle);
         side.info(info::isOpen, info::toggle);
 
-        // Player inventory bottom right, the status line above it.
+        // Player inventory bottom right (flat slots under every slot of the screen), the status box above it.
+        FlatSlots flatSlots = FlatSlots.under(root);
         var playInv = GuiSlots.player(root, screenAccess, menu.main, menu.hotBar);
-        playInv.stream().forEach(e -> e.setSlotTexture(slot -> BCGuiTextures.getThemed("slot")));
+        playInv.stream().forEach(flatSlots::add);
         Constraints.placeInside(playInv.container(), root, Constraints.LayoutPos.BOTTOM_RIGHT, -5, -7);
         TOOLKIT.playerInvTitle(playInv.container());
-        new StatusLine(root).constrain(LEFT, relative(root.get(LEFT), LW + 10)).constrain(RIGHT, relative(root.get(RIGHT), -5))
-                .constrain(BOTTOM, relative(playInv.container().get(TOP), -12)).constrain(HEIGHT, literal(12));
+        // #213: the soft status box: the state (a click's message for 2.5 s), then the kills
+        SoftStatus.create(root, this::statusTop, this::statusCounts).setTooltip(this::statusTip)
+                .constrain(LEFT, relative(root.get(LEFT), STATUS_X)).constrain(RIGHT, relative(root.get(RIGHT), -5))
+                .constrain(TOP, relative(root.get(TOP), STATUS_Y)).constrain(HEIGHT, literal(STATUS_H));
 
         // Energy bar down the left, the Battery slot under it (#126: the shared slot role, #112 / #124).
-        GuiSlots charge = GuiSlots.singleSlot(root, screenAccess, menu.charge, 0)
-                .setSlotTexture(slot -> BCGuiTextures.getThemed("slot"))
+        GuiSlots charge = flatSlots.add(GuiSlots.singleSlot(root, screenAccess, menu.charge, 0))
                 .setEmptyIcon(FieldCrystalClient.TEX.get(SlotRole.BATTERY.icon()))
                 .setTooltip(() -> List.of(Component.translatable(SlotRole.BATTERY.lineKey(), TOOLKIT.translate("battery")),
                         TOOLKIT.translate("battery.sources").withStyle(ChatFormatting.GOLD),
@@ -203,14 +208,13 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
                 .constrain(WIDTH, literal(14));
 
         // Row under the filter: weapon, zone size, three toggles.
-        GuiSlots weapon = GuiSlots.singleSlot(root, screenAccess, menu.weapon, 0)
-                .setSlotTexture(slot -> BCGuiTextures.getThemed("slot"))
+        GuiSlots weapon = flatSlots.add(GuiSlots.singleSlot(root, screenAccess, menu.weapon, 0))
                 .setEmptyIcon(BCGuiTextures.get("slots/sword"))
                 .setTooltip(() -> List.of(TOOLKIT.translate("weapon"), TOOLKIT.translate("weapon.info", GrinderLogic.roman(tile.looting())).withStyle(ChatFormatting.GRAY)))
                 .constrain(LEFT, relative(root.get(LEFT), 26))
                 .constrain(TOP, relative(root.get(TOP), 113));
         // Zone (#126): opens the zone page (the shared box rows) in place of the filter; again: back to the filter.
-        GuiButton zone = TOOLKIT.createFlat3DButton(root, () -> TOOLKIT.translate(zonePage ? "zone.filter" : "zone.button"))
+        GuiButton zone = FlatButton.create(root, () -> TOOLKIT.translate(zonePage ? "zone.filter" : "zone.button"))
                 .setTooltip(() -> withHints(List.of(TOOLKIT.translate("zone", zoneText()),
                         TOOLKIT.translate("zone.front").withStyle(ChatFormatting.GOLD),
                         TOOLKIT.translate("zone.info").withStyle(ChatFormatting.GRAY)),
@@ -230,12 +234,12 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
         GuiButton pickXp = toggle(root, Items.EXPERIENCE_BOTTLE, tile.collectXp::get, () -> tile.requestSetting(MobGrinderTile.SET_XP, 0), "xp")
                 .constrain(LEFT, relative(pickItems.get(RIGHT), 1)).constrain(TOP, match(zone.get(TOP)));
         // Rift channel (#126 on the shared channel pick page, #93, with its Joined marker, #85)
-        GuiButton chan = TOOLKIT.createFlat3DButton(root, null).setTooltip(this::channelTip)
+        GuiButton chan = FlatButton.icon(root, () -> UiIcons.Client.material(tile.channelShown.get().isEmpty() ? UiIcons.NO_CHANNEL : UiIcons.CHANNEL))
+                .setTooltip(this::channelTip)
                 .onPress(this::pickChannel, GuiButton.LEFT_CLICK)
                 .onPress(() -> setChannel("", ""), GuiButton.RIGHT_CLICK)
                 .constrain(LEFT, relative(pickXp.get(RIGHT), 3)).constrain(TOP, match(zone.get(TOP)))
                 .constrain(WIDTH, literal(16)).constrain(HEIGHT, literal(16));
-        Constraints.bind(new GuiTexture(chan, () -> UiIcons.Client.material(tile.channelShown.get().isEmpty() ? UiIcons.NO_CHANNEL : UiIcons.CHANNEL)), chan);
 
         // XP tank (the shared XP panel, #125), then the stats.
         XpPanel.build(TOOLKIT, root, 5, 136, LW, new XpPanel.Host() {
@@ -244,54 +248,51 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
             @Override public void say(Component message) { show(message); }
             @Override public void send(int op, int levels) { tile.sendPacketToServer(out -> out.writeByte(op).writeInt(levels), MobGrinderTile.PKT_XP); }
             @Override public Component comparator() { return XpPanel.comparatorTank(); }
-        });
+        }, true);
         new StatsBox(root).constrain(LEFT, relative(root.get(LEFT), 5)).constrain(WIDTH, literal(LW))
                 .constrain(TOP, relative(root.get(TOP), 171)).constrain(BOTTOM, relative(root.get(BOTTOM), -7));
 
         // Entity filter (made last so the large view covers everything; its button sits on top of it).
         buildZonePage(root);
-        GuiRectangle filterBG = new GuiRectangle(root)
-                .setOpaque(true)
-                .shadedRect(Palette.Slot::accentDark, Palette.Slot::accentLight, Palette.Slot::fill)
-                .constrain(TOP, relative(root.get(TOP), () -> largeView ? 4D : 16D))
+        // #213: a flat list box; the big view starts under the heading, so the window's title stays in sight
+        GuiElement<?> filterBG = FlatButton.box(root);
+        filterBG.setOpaque(true);
+        filterBG.constrain(TOP, relative(root.get(TOP), 16))
                 .constrain(LEFT, relative(root.get(LEFT), () -> largeView ? 4D : 26D))
                 .constrain(RIGHT, relative(root.get(RIGHT), () -> largeView ? -4D : -5D))
                 .constrain(BOTTOM, relative(root.get(TOP), () -> largeView ? H - 19D : 110D));
         filterBG.setEnabled(() -> !zonePage);
-        GuiEntityFilter filterUI = new GuiEntityFilter(filterBG, tile.entityFilter)
-                .setNodeBgBuilder(e -> new GuiRectangle(e).shadedRect(() -> Palette.Ctrl.accentLight(false), () -> Palette.Ctrl.accentDark(false), () -> Palette.Ctrl.fill(false)))
-                .setTitleTextColour(Palette.Slot::text)
-                .setScrollBarCustomizer(slider -> Constraints.bind(new GuiRectangle(slider).fill(Palette.SubItem::accentDark), slider.getSlider()))
-                .initFilter();
+        GuiEntityFilter filterUI = FlatEntityFilter.skin(new GuiEntityFilter(filterBG, tile.entityFilter));
         Constraints.bind(filterUI, filterBG, 2);
-        GuiButton resize = TOOLKIT.createResizeButton(root)
+        // #213: a flat button with an arrow (up: make it big, down: back to small)
+        GuiButton resize = FlatButton.create(root, null, (r, x, y, c) -> (largeView ? FlatButton.ARROW_DOWN : FlatButton.ARROW_UP).draw(r, x, y, c))
                 .setTooltip(() -> List.of(TOOLKIT.translate(largeView ? "filter.small" : "filter.large"), TOOLKIT.translate("filter.info").withStyle(ChatFormatting.GRAY)))
                 .onPress(() -> {
                     largeView = !largeView;
                     show(TOOLKIT.translate(largeView ? "filter.large.done" : "filter.small.done"));
                 });
         resize.setEnabled(() -> !zonePage);
-        resize.constrain(WIDTH, literal(12)).constrain(HEIGHT, literal(12))
+        resize.constrain(WIDTH, literal(14)).constrain(HEIGHT, literal(14))
                 .constrain(RIGHT, relative(filterBG.get(RIGHT), -2)).constrain(BOTTOM, relative(filterBG.get(BOTTOM), -2));
         // Brandon's Core's filter has no click hook: this sees clicks over it (and passes them on) and names each change.
         Constraints.bind(new FilterWatch(filterBG, resize), filterBG);
         // In the large view the filter covers the normal status line, so a second one shows under it.
-        new StatusLine(root).setEnabled(() -> largeView)
+        SoftStatus.create(root, this::statusTop, null).setTooltip(this::statusTip).setEnabled(() -> largeView)
                 .constrain(LEFT, relative(root.get(LEFT), 4)).constrain(RIGHT, relative(root.get(RIGHT), -4))
-                .constrain(BOTTOM, relative(root.get(BOTTOM), -4)).constrain(HEIGHT, literal(12));
+                .constrain(BOTTOM, relative(root.get(BOTTOM), -4)).constrain(HEIGHT, literal(14));
 
         // last: the windows lie over everything. Drop sides (#126 on the shared sides picker, #87).
         sidesWin.attach(TOOLKIT, root, sides(), this::show);
-        GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 12 + 2 * SidePanel.ROW + 4, this::show);
-        SidePanel.heading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
-        SidePanel.themeRow(TOOLKIT, sb, 0, 12, this::show);
-        SidePanel.toggleRow(TOOLKIT, sb, 0, 30, UiIcons.Client.getter(UiIcons.AREA), tile.showArea::get, () -> {
+        GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 13 + 2 * SidePanel.ROW + 4, this::show);
+        SidePanel.flatHeading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
+        SidePanel.flatThemeRow(sb, 0, 13, this::show);
+        SidePanel.flatToggleRow(sb, 0, 13 + SidePanel.ROW, tile.showArea::get, () -> {
             tile.requestSetting(MobGrinderTile.SET_SHOW_AREA, 0);
             show(() -> TOOLKIT.translate("show_area").append(": ").append(on(tile.showArea.get())));
         }, TOOLKIT.translate("show_area"), () -> List.of(TOOLKIT.translate("show_area").append(": ").append(on(tile.showArea.get())),
                 TOOLKIT.translate("show_area.info").withStyle(ChatFormatting.GRAY)));
-        GuiElement<?> ib = info.attach(TOOLKIT, root, 200, SidePanel.TITLE + 60, this::show);
-        SidePanel.text(ib, 0, 0, 192, 56, this::infoLines, Palette.BG::text);
+        // #204 / #209: sized to its text; gold labels made readable on the light theme, values in the window's colour
+        info.info(TOOLKIT, root, 200, 56, this::infoLines, Palette.BG::text, this::show);
     }
 
     /** Info window (#86): zone, looting, speed, cost per health, tank. */
@@ -305,33 +306,50 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
                 line("info.tank", Component.literal(NumberFormat.full(tile.tankSize()))));
     }
 
-    /** "Label: value", gold and grey. */
+    /** "Label: value": #209, the label gold through {@code ListColours.on}, the value in the window's text colour. */
     private static Component line(String label, Component value) {
-        return TOOLKIT.translate(label).withStyle(ChatFormatting.GOLD).append(": ").append(value.copy().withStyle(ChatFormatting.GRAY));
+        return Component.empty().append(TOOLKIT.translate(label).withColor(ListColours.on(GOLD) & 0xFFFFFF)).append(": ").append(value);
+    }
+
+    /** #213: status line 1: a click's message for 2.5 s, else the state in its colour with its icon (#101, #102). */
+    private Component statusTop() {
+        if (flash != null && System.currentTimeMillis() < flashUntil) return flash.get();
+        int st = tile.status.get();
+        return StatusBox.paint(TOOLKIT.translate("state." + GrinderLogic.stateKey(st)), GrinderLogic.statusState(st));
+    }
+
+    /** #213: status line 2: the kills so far. */
+    private Component statusCounts() {
+        return TOOLKIT.translate("stat.kills", NumberFormat.full(tile.kills.get()));
+    }
+
+    /** The status box's tooltip: both lines in full, then the hint the old line showed when idle. */
+    private List<Component> statusTip() {
+        return List.of(statusTop(), statusCounts(), TOOLKIT.translate("hint").withStyle(ChatFormatting.GRAY));
     }
 
     // ------------------------------------------------------------------ zone page (#126)
 
     /** The zone page over the filter's place: a heading, the shared box rows and Reset. */
     private void buildZonePage(GuiElement<?> root) {
-        GuiRectangle page = new GuiRectangle(root).setOpaque(true)
-                .shadedRect(Palette.Slot::accentDark, Palette.Slot::accentLight, Palette.Slot::fill);
+        GuiElement<?> page = FlatButton.box(root); // #213: the flat list box
+        page.setOpaque(true);
         page.setEnabled(() -> zonePage);
         page.constrain(TOP, relative(root.get(TOP), 16)).constrain(LEFT, relative(root.get(LEFT), 26))
                 .constrain(RIGHT, relative(root.get(RIGHT), -5)).constrain(BOTTOM, relative(root.get(TOP), 110));
         new com.brandon3055.brandonscore.client.gui.modular.elements.GuiText(page, () -> TOOLKIT.translate("zone", zoneText()))
-                .setTextColour(Palette.Slot::text).setShadow(false).setAlignment(com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align.LEFT)
+                .setTextColour(ListColours::text).setShadow(false).setAlignment(com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align.LEFT)
                 .setTooltip(() -> List.of(TOOLKIT.translate("zone", zoneText()), TOOLKIT.translate("zone.front").withStyle(ChatFormatting.GOLD),
                         TOOLKIT.translate("zone.info").withStyle(ChatFormatting.GRAY)))
                 .constrain(LEFT, relative(page.get(LEFT), 5)).constrain(TOP, relative(page.get(TOP), 5))
                 .constrain(WIDTH, literal(W - 41)).constrain(HEIGHT, literal(9));
         new com.brandon3055.brandonscore.client.gui.modular.elements.GuiText(page, () -> TOOLKIT.translate("zone.front"))
-                .setTextColour(() -> dim()).setShadow(false).setAlignment(com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align.LEFT)
+                .setTextColour(ListColours::dim).setShadow(false).setAlignment(com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align.LEFT)
                 .setTooltip(() -> List.of(TOOLKIT.translate("zone.front"), TOOLKIT.translate("zone.info").withStyle(ChatFormatting.GRAY)))
                 .constrain(LEFT, relative(page.get(LEFT), 5)).constrain(TOP, relative(page.get(TOP), 15))
                 .constrain(WIDTH, literal(W - 41)).constrain(HEIGHT, literal(9));
-        BoxArea area = BoxArea.build(TOOLKIT, page, 5, 30, new ZoneHost(), () -> TOOLKIT.translate("zone.note"));
-        GuiButton reset = TOOLKIT.createFlat3DButton(page, () -> TOOLKIT.translate("zone.reset"))
+        BoxArea area = BoxArea.build(TOOLKIT, page, 5, 30, new ZoneHost(), () -> TOOLKIT.translate("zone.note"), true);
+        GuiButton reset = FlatButton.create(page, () -> TOOLKIT.translate("zone.reset"))
                 .setTooltip(() -> List.of(TOOLKIT.translate("zone.reset"), TOOLKIT.translate("zone.reset.info", BoxPicker.size(GrinderLogic.radiusFromSize(tile.maxSize())))
                         .withStyle(ChatFormatting.GRAY)))
                 .onPress(area::reset);
@@ -442,7 +460,8 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
     }
 
     private GuiButton toggle(GuiElement<?> parent, Item icon, Supplier<Boolean> state, Runnable invert, String key) {
-        GuiButton b = TOOLKIT.createFlat3DButton(parent, null)
+        // #213: the flat toggle, the picked blue when on
+        GuiButton b = FlatButton.create(parent, null)
                 .setTooltip(() -> List.of(TOOLKIT.translate(key).append(": ").append(on(state.get())), TOOLKIT.translate(key + ".info").withStyle(ChatFormatting.GRAY)))
                 .onPress(() -> {
                     invert.run();
@@ -450,49 +469,29 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
                 })
                 .setToggleMode(state);
         Constraints.size(b, 16, 16);
-        UiIcons.Client.toggleLook(b, state, () -> Constraints.bind(new GuiItemStack(b, new ItemStack(icon)).enableStackToolTip(false), b, 1));
+        Constraints.bind(new GuiItemStack(b, new ItemStack(icon)).enableStackToolTip(false), b, 1);
         return b;
     }
 
     // ------------------------------------------------------------------ panels
 
-    private abstract static class Panel extends GuiElement<Panel> implements BackgroundRender {
-        Panel(@NotNull GuiParent<?> parent) {
-            super(parent);
-        }
-
-        static String fit(Font font, String s, int w) {
-            return Texts.trim(font, s, w);
-        }
-    }
-
-    /** What it is doing, zone, Looting, speed, cost, kills. */
-    private class StatsBox extends Panel {
+    /** The tier's numbers: zone, Looting, speed and cost (#213: the state and kills moved to the status box). */
+    private class StatsBox extends GuiElement<StatsBox> {
         StatsBox(@NotNull GuiParent<?> parent) {
             super(parent);
             setTooltip(() -> List.of(TOOLKIT.translate("stats"), TOOLKIT.translate("stats.info").withStyle(ChatFormatting.GRAY)));
+            Constraints.bind(FlatButton.box(this), this);
+            SidePanel.text(this, 5, 4, LW - 9, 50, this::lines, ListColours::text);
         }
 
-        @Override
-        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
-            double x = xMin(), y = yMin(), w = xSize();
-            r.borderRect(x, y, w, ySize(), 1, Palette.SubItem.fill(), Palette.SubItem.accentDark());
-            Font font = r.font();
-            int tw = (int) w - 6;
-            int st = tile.status.get();
-            // #101: shared state colours (green working / amber waiting / red stopped), for the current theme
-            // #102: the state's icon in front, so the line does not rest on the colour alone
-            StatusState state = GrinderLogic.statusState(st);
-            r.drawString(fit(font, StatusBox.prefixed(TOOLKIT.translate("state." + GrinderLogic.stateKey(st)).getString(), state), tw), x + 3, y + 3,
-                    StatusBox.argb(state), false);
-            r.drawString(fit(font, TOOLKIT.translate("stat.zone", zoneText()).getString(), tw), x + 3, y + 12, text(), false);
+        private List<Component> lines() {
             int weaponLoot = tile.weaponLooting();
             int loot = GrinderLogic.looting(tile.looting(), weaponLoot);
-            r.drawString(fit(font, TOOLKIT.translate(weaponLoot > tile.looting() ? "stat.looting.weapon" : "stat.looting", GrinderLogic.roman(loot)).getString(), tw),
-                    x + 3, y + 21, aqua(), false);
-            r.drawString(fit(font, TOOLKIT.translate("stat.speed", GrinderLogic.rate(tile.killsPerSecond()), NumberFormat.full(tile.opPerHealth())).getString(), tw),
-                    x + 3, y + 30, gold(), false);
-            r.drawString(fit(font, TOOLKIT.translate("stat.kills", NumberFormat.full(tile.kills.get())).getString(), tw), x + 3, y + 39, dim(), false);
+            return List.of(TOOLKIT.translate("stat.zone", zoneText()),
+                    TOOLKIT.translate(weaponLoot > tile.looting() ? "stat.looting.weapon" : "stat.looting", GrinderLogic.roman(loot))
+                            .withColor(ListColours.on(AQUA) & 0xFFFFFF),
+                    TOOLKIT.translate("stat.speed", GrinderLogic.rate(tile.killsPerSecond()), NumberFormat.full(tile.opPerHealth()))
+                            .withColor(ListColours.on(GOLD) & 0xFFFFFF));
         }
     }
 
@@ -582,22 +581,6 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
             if (f.equals("name")) return type(c.type()).copy().append(": ")
                     .append(v == null || v.isEmpty() ? TOOLKIT.translate("filter.any") : Component.literal(v).withStyle(ChatFormatting.WHITE));
             return TOOLKIT.translate("filter.node_changed", type(c.type()));
-        }
-    }
-
-    /** A click's message for 2.5 s, else a hint. */
-    private class StatusLine extends Panel {
-        StatusLine(@NotNull GuiParent<?> parent) {
-            super(parent);
-        }
-
-        @Override
-        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
-            double x = xMin(), y = yMin(), w = xSize(), h = ySize();
-            r.borderRect(x, y, w, h, 1, Palette.SubItem.fill(), Palette.SubItem.accentDark());
-            boolean live = flash != null && System.currentTimeMillis() < flashUntil;
-            Component c = live ? flash.get() : TOOLKIT.translate("hint");
-            r.drawString(fit(r.font(), c.getString(), (int) w - 6), x + 3, y + 2, live ? text() : dim(), false);
         }
     }
 
