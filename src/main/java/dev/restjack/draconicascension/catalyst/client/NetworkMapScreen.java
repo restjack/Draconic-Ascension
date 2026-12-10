@@ -415,7 +415,7 @@ public final class NetworkMapScreen extends DaScreen {
             if (row.has("lw")) for (JsonElement e : row.getAsJsonArray("lw")) {
                 JsonObject w = e.getAsJsonObject();
                 String k = str(w, "k");
-                if (k.equals(NetworkMap.LINK_UNLOADED)) continue; // the Monitor's own "chunk not loaded" alert says it
+                if (!NetworkMap.countedLink(k)) continue; // the Monitor's own "chunk not loaded" note says it (#279)
                 int li = CatalystLogic.has(w, "i") ? (int) num(w, "i") : -1;
                 if (li < 0 || li >= l.size()) continue;
                 int a = l.get(li).getAsJsonArray().get(0).getAsInt(), b = l.get(li).getAsJsonArray().get(1).getAsInt();
@@ -464,7 +464,9 @@ public final class NetworkMapScreen extends DaScreen {
 
         private Component tabLabel(int t) {
             MutableComponent c = TOOLKIT.translate("tab." + (t == 0 ? "map" : "warnings"));
-            long n = t == 1 ? warnings().stream().filter(w -> w.severity() >= CatalystLogic.WARN).count() : 0;
+            // #279: the same count as the row and the status line (notes are listed, not counted)
+            JsonObject row = picked();
+            long n = t == 1 && row != null && !noData(row) ? NetworkMapText.badge(num(row, "nw"), num(row, "nb")) : 0;
             if (n > 0) c.append(Component.literal(" " + n).withColor(ListColours.on(LOW) & 0xFFFFFF));
             return c;
         }
@@ -969,15 +971,11 @@ public final class NetworkMapScreen extends DaScreen {
                 String second;
                 if (noData(row)) second = I18n.get(K + "row.no_data");
                 else {
-                    // #246: the status line's split ("1 problem · 1 warning"); the warnings drop first when the row is too narrow
+                    // #246 / #279: the status line's split ("1 problem · 1 warning"); icons and numbers when the row is too narrow
                     long ts = num(row, "ts"), tc = num(row, "tc");
-                    second = NumberFormat.percent(tc <= 0 ? 0 : 100.0 * ts / tc);
-                    String all = second;
-                    for (Object[] p : NetworkMapText.countParts(num(row, "nw"), num(row, "nb"))) {
-                        String part = " · " + I18n.get(CAT + p[0], p[1]);
-                        if (all.equals(second) || font.width(all + part) <= w - 8) all += part;
-                    }
-                    second = all;
+                    second = NetworkMapText.rowLine(NumberFormat.percent(tc <= 0 ? 0 : 100.0 * ts / tc), num(row, "nw"), num(row, "nb"),
+                            (key, n) -> I18n.get(CAT + key, n), StatusBox.icon(StatusState.STOPPED), StatusBox.icon(StatusState.WAITING),
+                            font::width, (int) w - 8);
                 }
                 r.drawString(Texts.trim(font, second, (int) w - 8), x + 6, y + 10, dim, false);
             }
