@@ -39,6 +39,15 @@ its own block, so it does not join a plain lamp.
 - **A lone face stays old.** Rune stone has no frame of its own, so a rune face with no joined side in its plane keeps
   the old look; a face that is part of a group gets the frame. Lamps and polished stone already have a frame, so for
   them the corner piece is the old texture.
+- **Rune veins run on (#220)**: a joined rune face draws a seamless vein tile instead of the old veins. One vein
+  crosses west to east, one top to bottom, and each leaves a side at the same point where it enters the opposite side
+  (the start points of the tier's old vein), so veins run from block to block with no grid. Four variants per tier
+  share those exit points and differ inside (bends, a short twig); the game picks one per block from its position
+  random (vanilla weighted models: every quarter part lists the four in the same order, and the game seeds all parts
+  of a block alike, so a block never mixes variants). The glow pulse moves one pixel a frame with a 16-frame cycle, so
+  it runs on across edges too. No new blockstate property; a lone face keeps the old veins. Preview:
+  `rune-field-16x.png`, `rune-field-32x.png`, `rune-field-64x.png` (per tier: a 4 x 4 wall, then the glow alone in
+  frames 0 and 5). `RuneVeinTileTest` checks the exits at 16x, 32x and 64x.
 - **Inner corners**: an L-shaped group has no frame piece in its inside corner (a face only knows its four sides,
   not the diagonal). Fine for panels and walls; noted for the in-game look.
 - **Switch**: `[decorativeBlocks] connect` in `draconicascension-common.toml`, default true. False: new and changed
