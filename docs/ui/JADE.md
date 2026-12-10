@@ -34,7 +34,7 @@ neither column below, so a new block gets a provider or a reason here.
 | Soul Spawner (3 tiers, #16) | `SoulSpawnerBlock` | `DAJadeSpawner` | state (first, coloured), stored, soul mob, next spawn (while running), mobs made, redstone |
 | Portal Pedestal (4 tiers) | `PedestalBlock` | `DAJadePedestal` | stored, portals, points, hold; details: Use, channel, owner |
 | Chaos Summoning Crystal | `SummoningCrystalBlock` | `DAJadeSummoning` | state, crystals |
-| Vault (4 tiers) | `VaultBlock` | `DAJadeVault` | key, size, fill; details: sides, filter, owner |
+| Vault (4 tiers) | `VaultBlock` | `DAJadeVault` | key, size, fill, Push / Pull power while its port is open (#178: the card on Cable and working here; a cable or a crystal fills it); details: sides, filter, how power gets in, owner |
 | Vault Terminal | `RiftTerminalBlock` | `DAJadeTerminal` (#138) | state ("Ready" / "No power"), stored |
 | Rift Tank | `TankBlock` | `DAJadeTank` (#11) | channel colours and fill, or "Not linked"; stored OP (Jade's own bars show the fluids) |
 | Solar Crystal (4 tiers) | `SolarCrystalBlock` | `DAJadeSolar` | state (#138: now first), stored, output, comparator, redstone (#162) |

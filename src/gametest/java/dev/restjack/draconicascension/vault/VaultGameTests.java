@@ -81,6 +81,8 @@ public final class VaultGameTests {
                 new DAGameTests.Test("vault_void_when_full", air, 1200, VaultGameTests::voidWhenFull),
                 new DAGameTests.Test("vault_kit_upgrade_moves_items", air, 100, VaultGameTests::kitUpgrade),
                 new DAGameTests.Test("vault_push_pull_power", air, 400, VaultGameTests::pushPull),
+                // #178: a Draconic wireless crystal fills the Cable port
+                new DAGameTests.Test("vault_crystal_fills_cable_port", air, 600, VaultGameTests::crystalFillsCablePort),
                 // #186: the screen title's "double" follows the block, not the channel
                 new DAGameTests.Test("vault_title_single_fresh", air, 100, VaultGameTests::titleSingleFresh),
                 new DAGameTests.Test("vault_title_single_once_double", air, 100, VaultGameTests::titleSingleOnceDouble),
@@ -935,6 +937,54 @@ public final class VaultGameTests {
                     h.assertValueEqual(t.pushState(), 1, "working");
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * #178: a Draconic wireless crystal linked to the vault fills the Push / Pull card's Cable port, the same port a cable
+     * uses. With no card the binder's link is refused (no port); with the card on Cable it links and the vault's store
+     * fills from the crystal. Set to Rift channel, the port goes and DE drops the link after about 5 seconds (the guide
+     * says so: link after setting Cable).
+     */
+    static void crystalFillsCablePort(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        BlockPos vaultPos = new BlockPos(2, 1, 2), crystalPos = new BlockPos(0, 1, 0);
+        VaultTile t = placeFresh(h, p, vaultPos);
+        ItemStack crystalItem = new ItemStack(com.brandon3055.draconicevolution.init.DEContent.ITEM_BASIC_WIRELESS_CRYSTAL.get());
+        p.setItemInHand(InteractionHand.MAIN_HAND, crystalItem);
+        h.placeAt(p, crystalItem, crystalPos.below(), Direction.UP); // through the item, so the crystal gets its tier's store
+        var crystal = h.getBlockEntity(crystalPos, com.brandon3055.draconicevolution.blocks.energynet.tileentity.TileCrystalWirelessIO.class);
+        BlockPos vaultAbs = h.absolutePos(vaultPos);
+        h.assertTrue(t.energyPort() == null, "no port without a Push / Pull card");
+        crystal.binderUsed(p, vaultAbs, Direction.UP);
+        h.assertFalse(crystal.getReceivers().contains(vaultAbs), Component.literal("linked with no port"));
+
+        VaultStorage st = storage(h, t.channelId());
+        VaultPushPull.Setup cable = VaultPushPull.Setup.DEFAULT.withHere(t.member()).withPower(VaultPushPull.CABLE);
+        ItemStack card = new ItemStack(RiftVaults.cardItem(VaultCards.Card.of(VaultCards.Kind.PUSH_PULL)));
+        card(st, 0, VaultCardItem.withPush(card.copy(), cable));
+        h.assertTrue(t.energyPort() != null, "the port is there with the card on Cable");
+        com.brandon3055.brandonscore.api.power.IOPStorage crystalStore = crystalStore(crystal);
+        h.assertTrue(crystalStore != null && crystalStore.getMaxOPStored() > 0, "the crystal has no store: " + crystalStore);
+        crystalStore.modifyEnergyStored(crystalStore.getMaxOPStored());
+        h.assertTrue(crystal.binderUsed(p, vaultAbs, Direction.UP), "the binder's link was refused with the card on Cable");
+        h.assertTrue(crystal.getReceivers().contains(vaultAbs), "not linked with the card on Cable");
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(t.energy.getOPStored() > 0, "the crystal has not filled the vault yet"))
+                .thenExecute(() -> card(st, 0, VaultCardItem.withPush(card.copy(), cable.withPower(VaultPushPull.RIFT))))
+                .thenExecute(() -> h.assertTrue(t.energyPort() == null, "the port stayed with the card on Rift channel"))
+                .thenWaitUntil(() -> h.assertFalse(crystal.getReceivers().contains(vaultAbs), Component.literal("the crystal still holds the link")))
+                .thenSucceed();
+    }
+
+    /** The crystal's own store: DE keeps it internal (no side shows it), so it is read from the field. */
+    static com.brandon3055.brandonscore.api.power.IOPStorage crystalStore(Object crystal) {
+        try {
+            var f = com.brandon3055.draconicevolution.blocks.energynet.tileentity.TileCrystalBase.class.getDeclaredField("opStorage");
+            f.setAccessible(true);
+            return (com.brandon3055.brandonscore.api.power.IOPStorage) f.get(crystal);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
     }
 
     // ------------------------------------------------------------------ #186: the title's "double"

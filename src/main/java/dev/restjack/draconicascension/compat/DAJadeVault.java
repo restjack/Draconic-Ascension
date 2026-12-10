@@ -29,7 +29,10 @@ import snownee.jade.api.IWailaClientRegistration;
 import snownee.jade.api.IWailaCommonRegistration;
 import snownee.jade.api.config.IPluginConfig;
 
-/** Jade lines for the Rift Vault (job 19): channel name, colours and scope, owner or team, tier, fill, sides. Called from DAJade. */
+/**
+ * Jade lines for the Rift Vault (job 19): channel name, colours and scope, owner or team, tier, fill, the Push / Pull
+ * store while its power port is open (#178), sides. Called from DAJade.
+ */
 final class DAJadeVault {
     private DAJadeVault() {}
 
@@ -74,6 +77,12 @@ final class DAJadeVault {
             if (!v.filter().isEmpty())
                 t.putIntArray("filter", new int[]{v.filter().block ? 1 : 0, v.filter().items.size(), v.filter().chips.size()});
             t.putBoolean("left", key.scope() == VaultKey.Scope.TEAM && !VaultNetwork.ownerMayUse(server, v.owner(), key));
+            // #178: the Push / Pull store while the vault takes power from its port (a cable or a crystal fills it)
+            var port = v.energyPort();
+            if (port != null) {
+                t.putLong("pp_op", port.getOPStored());
+                t.putLong("pp_max", port.getMaxOPStored());
+            }
             data.put(KEY, t);
         }
 
@@ -115,6 +124,9 @@ final class DAJadeVault {
                     t.getIntOr("mult", 1)).withStyle(ChatFormatting.GOLD));
             tooltip.add(Component.translatable("jade.draconicascension.rift_vault.fill", used, slots, VaultLogic.fillText(used, slots),
                     NumberFormat.shortNum(t.getLongOr("items", 0))).withStyle(ChatFormatting.GOLD));
+            boolean port = t.contains("pp_op");
+            if (port) tooltip.add(Component.translatable("jade.draconicascension.rift_vault.push_power", NumberFormat.shortNum(t.getLongOr("pp_op", 0)),
+                    NumberFormat.shortNum(t.getLongOr("pp_max", 0))).withStyle(ChatFormatting.GOLD));
             if (t.getBooleanOr("left", false))
                 tooltip.add(Component.translatable("jade.draconicascension.rift_vault.owner_left").withStyle(ChatFormatting.RED));
             if (accessor.showDetails()) {
@@ -122,6 +134,7 @@ final class DAJadeVault {
                 int[] f = t.getIntArray("filter").orElse(new int[0]);
                 if (f.length == 3) tooltip.add(Component.translatable(f[0] != 0 ? "jade.draconicascension.rift_vault.filter.block"
                         : "jade.draconicascension.rift_vault.filter.allow", f[1], f[2]).withStyle(ChatFormatting.DARK_GRAY));
+                if (port) tooltip.add(Component.translatable("jade.draconicascension.rift_vault.push_power.in").withStyle(ChatFormatting.DARK_GRAY));
                 Component owner = JadeLines.ownerDetail(true, t.getStringOr("owner", ""));
                 if (owner != null) tooltip.add(owner);
             }
