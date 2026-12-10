@@ -60,6 +60,18 @@ class PortalColumnsTest {
         assertTrue(PortalColumns.x(PortalColumns.NAME) >= PortalColumns.x(PortalColumns.ICON) + PortalColumns.w(PortalColumns.ICON) + 2);
     }
 
+    /** #283: a two-digit spot number ('10' was 12 px in a 9 px column) ends before the row icon, in both fonts. */
+    @Test
+    void spotNumberEndsBeforeTheIcon() {
+        assertEquals(dev.restjack.draconicascension.pedestal.PedestalLogic.MAX_SPOTS, PortalColumns.MAX_SPOT);
+        for (int n = 1; n <= PortalColumns.MAX_SPOT; n++) {
+            int w = FontWidths.widest(String.valueOf(n));
+            assertTrue(w <= PortalColumns.w(PortalColumns.N), n + " is " + w + " px");
+        }
+        assertTrue(PortalColumns.x(PortalColumns.ICON) >= PortalColumns.x(PortalColumns.N) + PortalColumns.w(PortalColumns.N) + 1,
+                "the icon starts after the # column");
+    }
+
     /** The well row: icon, name, state and cross in order with gaps; the state words fit; both icons exist. */
     @Test
     void tabletWellRowHasAnIconAndRoomForItsState() throws IOException {

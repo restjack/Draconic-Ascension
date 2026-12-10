@@ -41,6 +41,7 @@ import dev.restjack.draconicascension.ui.FlatSlots;
 import dev.restjack.draconicascension.ui.SoftStatus;
 import dev.restjack.draconicascension.ui.SlotCount;
 import dev.restjack.draconicascension.ui.SidePanel;
+import dev.restjack.draconicascension.ui.StatRows;
 import dev.restjack.draconicascension.ui.SegmentStrip;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import dev.restjack.draconicascension.riftcharge.ChargeLogic;
@@ -91,6 +92,11 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
      * {@code H - 7 - 76}). {@code StatusBottomTest} checks the order.
      */
     static final int CHANNEL_Y = 16, AREA_Y = 35, LIST_Y = 73, LIST_H = 40, STATUS_Y = 116, STATUS_H = 24;
+    /**
+     * #283: the paired-cards list's flat scroll bar, inside the frame: 4 px wide, 1 px in from its right edge (as Ward
+     * Spawns, #280). The rows end 1 px before the bar.
+     */
+    static final int LIST_BAR_W = 4, LIST_BAR_IN = 1, LIST_BAR_ROOM = LIST_BAR_W + LIST_BAR_IN + 1;
     /** #248: the Settings window's width (room for the who-may-charge label and its pill on one row). */
     static final int SETTINGS_W = 224;
     /** #248: the who-may-charge label and pill ({@code ScreenTextFitTest} checks the words fit in both fonts). */
@@ -188,14 +194,17 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         frame.constrain(LEFT, relative(root.get(LEFT), 24)).constrain(RIGHT, relative(root.get(RIGHT), -16))
                 .constrain(TOP, relative(root.get(TOP), LIST_Y)).constrain(HEIGHT, literal(LIST_H));
         list = new GuiList<String>(frame).setDisplayBuilder(CardRow::new).setItemSpacing(0);
-        Constraints.bind(list, frame, 1);
+        // #283: the rows end LIST_BAR_ROOM px short of the frame's right edge, clear of the scroll bar inside it
+        list.constrain(LEFT, relative(frame.get(LEFT), 1)).constrain(RIGHT, relative(frame.get(RIGHT), -LIST_BAR_ROOM))
+                .constrain(TOP, relative(frame.get(TOP), 1)).constrain(BOTTOM, relative(frame.get(BOTTOM), -1));
         new GuiText(frame, () -> TOOLKIT.translate(ChargeLogic.canPair(tier()) ? "cards.empty" : "cards.none_" + ChargeLogic.TIER_NAMES[tier()]))
                 .setTextColour(ListColours::dim).setShadow(false).setEnabled(() -> loaded && rows.isEmpty())
                 .constrain(LEFT, relative(frame.get(LEFT), 4)).constrain(RIGHT, relative(frame.get(RIGHT), -4))
                 .constrain(TOP, relative(frame.get(TOP), 6)).constrain(HEIGHT, literal(9));
+        // #283: the flat bar inside the list frame at its right edge, as Ward Spawns (#280); it sat right of the frame
         var scroll = FlatButton.scrollBar(root, Axis.Y);
         scroll.container().constrain(TOP, match(frame.get(TOP))).constrain(BOTTOM, match(frame.get(BOTTOM)))
-                .constrain(LEFT, relative(frame.get(RIGHT), 1)).constrain(WIDTH, literal(10));
+                .constrain(LEFT, relative(frame.get(RIGHT), -(LIST_BAR_W + LIST_BAR_IN))).constrain(WIDTH, literal(LIST_BAR_W));
         scroll.slider().setSliderState(list.scrollState()).setScrollableElement(list);
 
         // Status box (#210): the state first (last click's message, or what it does), then owner · channel; a soft box.
@@ -236,8 +245,9 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
             place(button(TOOLKIT, sb, () -> UiIcons.RESET.sprite(), () -> areaBox.reset(), () -> areaBox.reset(), () -> areaBox.resetTip()), sb, 36, 141, 16, 16);
             SidePanel.label(sb, 58, 145, TOOLKIT.translate("area.tools"));
         }
-        // #204: the Info window grows to its text in both fonts (it cut the last paragraph)
-        infoWin.guide("rift_charger").info(TOOLKIT, root, 240, 106, () -> infoTip().subList(1, infoTip().size()), () -> Palette.BG.text(), flash::show);
+        // #204: the Info window grows to its parts in both fonts (it cut the last paragraph); #272: the tier's numbers in a
+        // stats card under the text
+        infoWin.stats(this::infoStats).guide("rift_charger").info(TOOLKIT, root, 240, 0, () -> infoTip().subList(1, infoTip().size()), () -> Palette.BG.text(), flash::show);
 
         gui.onTick(() -> {
             if (++poll >= 10) {
@@ -660,12 +670,24 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         List<Component> out = new ArrayList<>();
         out.add(tile == null ? Component.empty() : tile.getBlockState().getBlock().getName());
         out.add(TOOLKIT.translate("info.pad").withStyle(ChatFormatting.GRAY));
-        if (t >= ChargeLogic.WYVERN) out.add(TOOLKIT.translate("info.area", integer("rmax")).withStyle(ChatFormatting.GRAY));
-        if (t >= ChargeLogic.DRACONIC) out.add(TOOLKIT.translate("info.cards_" + ChargeLogic.TIER_NAMES[t], integer("ccap"), NumberFormat.shortNum(lng("cupk")))
-                .withStyle(ChatFormatting.GRAY));
+        // #272: these two lines lost their numbers to the stats card (infoStats)
+        if (t >= ChargeLogic.WYVERN) out.add(TOOLKIT.translate("info.area.text").withStyle(ChatFormatting.GRAY));
+        if (t >= ChargeLogic.DRACONIC) out.add(TOOLKIT.translate("info.cards_" + ChargeLogic.TIER_NAMES[t] + ".text").withStyle(ChatFormatting.GRAY));
         out.add(TOOLKIT.translate("info.fee").withStyle(ChatFormatting.GRAY));
         out.add(TOOLKIT.translate("info.others", ChargeClient.pageKeyName()).withStyle(ChatFormatting.DARK_GRAY)); // #255: the bound key
         return out;
+    }
+
+    /** #272: the Info window's numbers, a stats card: the area's reach (Wyvern up), how many Link Cards and their upkeep (Draconic up). */
+    private List<StatRows.Row> infoStats() {
+        int t = tier();
+        List<StatRows.Row> rows = new ArrayList<>();
+        if (t >= ChargeLogic.WYVERN) rows.add(StatRows.row(TOOLKIT.translate("info.row.area"), TOOLKIT.translate("info.row.area.value", integer("rmax"))));
+        if (t >= ChargeLogic.DRACONIC) {
+            rows.add(StatRows.row(TOOLKIT.translate("info.row.cards"), Component.literal(String.valueOf(integer("ccap")))));
+            rows.add(StatRows.row(TOOLKIT.translate("info.row.upkeep"), TOOLKIT.translate("info.row.upkeep.value", NumberFormat.shortNum(lng("cupk")))));
+        }
+        return rows;
     }
 
     // ------------------------------------------------------------------ card row

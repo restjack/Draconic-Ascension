@@ -68,7 +68,7 @@ class SettingsSwitchTest {
 
     @Test
     void chargerSettingsAreSwitchesAndAPill() throws IOException {
-        String s = between(read("riftcharge/client/ChargerScreen.java"), "settings.attach(", "infoWin.guide(");
+        String s = between(read("riftcharge/client/ChargerScreen.java"), "settings.attach(", "infoWin.stats("); // #272: the Info window starts with its stats card
         assertEquals(2, count(s, "SidePanel.flatToggleRow("), "Show area and Show location are switches");
         assertTrue(s.contains("new SegmentStrip("), "who may charge is a pill");
         for (String old : List.of("UiIcons.scope(", "show_loc", "UiIcons.AREA", "cycleAccept"))

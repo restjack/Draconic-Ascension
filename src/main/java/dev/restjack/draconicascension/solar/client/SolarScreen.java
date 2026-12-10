@@ -30,6 +30,7 @@ import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.ui.SidePanel;
+import dev.restjack.draconicascension.ui.StatRows;
 import dev.restjack.draconicascension.ui.SidesPopup;
 import dev.restjack.draconicascension.ui.SlotRole;
 import dev.restjack.draconicascension.ui.SideControl;
@@ -183,18 +184,13 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             flash.show(DEToggles.onOff(key("beams"), !tile.beams.get()));
         }, TOOLKIT.translate("beams"), () -> List.of(TOOLKIT.translate("beams"), DEToggles.onOff(key("beams"), tile.beams.get()),
                 TOOLKIT.translate("beams.info").withStyle(ChatFormatting.GRAY)));
-        info.guide("solar_crystal").info(TOOLKIT, root, 240, 136, this::infoLines, () -> Palette.BG.text(), flash::show); // #204: sized to its text
+        // #272: the numbers in a stats card under the help text; #204: sized to its parts
+        info.stats(this::infoStats).guide("solar_crystal").info(TOOLKIT, root, 240, 0, this::infoLines, () -> Palette.BG.text(), flash::show);
     }
 
-    /**
-     * Info window (#86): owner, noon output, links, then the help (bind, the order power goes out in). #209: the labels
-     * take the gold through {@code ListColours.on}, the values the window's text colour, so both read on the light theme.
-     */
+    /** Info window's text (#86): the help (bind, the order power goes out in). #272: the numbers moved to {@link #infoStats}. */
     private List<Component> infoLines() {
         List<Component> out = new java.util.ArrayList<>();
-        out.add(label("info.owner").append(Component.literal(tile.ownerName.get().isEmpty() ? "-" : tile.ownerName.get())));
-        out.add(label("info.peak").append(Component.literal(NumberFormat.opt(peak()))));
-        out.add(label("info.links").append(Component.literal(tile.getLinks().size() + " / " + tile.maxLinks())));
         out.add(TOOLKIT.translate("links.help1").withStyle(ChatFormatting.GRAY));
         out.add(TOOLKIT.translate("links.help2").withStyle(ChatFormatting.GRAY));
         out.add(TOOLKIT.translate("sides.order").withStyle(st -> st.withColor(ListColours.on(GOLD) & 0xFFFFFF)));
@@ -202,9 +198,12 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
         return out;
     }
 
-    /** "Owner: " with the label in gold (ListColours.on, #209) and the value in the window's own colour. */
-    private static net.minecraft.network.chat.MutableComponent label(String k) {
-        return Component.empty().append(TOOLKIT.translate(k).withStyle(st -> st.withColor(ListColours.on(GOLD) & 0xFFFFFF))).append(": ");
+    /** #272: the Info window's numbers, a stats card: owner, noon output, links. */
+    private List<StatRows.Row> infoStats() {
+        return List.of(
+                StatRows.row(TOOLKIT.translate("info.owner"), Component.literal(tile.ownerName.get().isEmpty() ? "-" : tile.ownerName.get())),
+                StatRows.row(TOOLKIT.translate("info.peak"), Component.literal(NumberFormat.opt(peak()))),
+                StatRows.row(TOOLKIT.translate("info.links"), Component.literal(tile.getLinks().size() + " / " + tile.maxLinks())));
     }
 
     /** "Upgrade: bigger buffer", the multiplier now, the capacitor table, what Upgrade means (#112, STYLE-GUIDE "Slots"). */
@@ -588,9 +587,11 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
                 for (; line < lines.size() && line < 3; line++) r.drawString(lines.get(line), x + tx, y + 4 + line * 10, text, false);
             } else {
                 // #102: the state's icon starts the line, so it does not rest on the colour alone
-                for (var l : font.split(dev.restjack.draconicascension.ui.StatusBox.paint(TOOLKIT.translate("state." + SolarLogic.STATUS_KEYS[st]), state), tw)) {
+                // #283: the state colour lifted until it reads on the tinted fill
+                Component painted = dev.restjack.draconicascension.ui.StatusBox.softText(dev.restjack.draconicascension.ui.StatusBox.paint(TOOLKIT.translate("state." + SolarLogic.STATUS_KEYS[st]), state), sc & 0xFFFFFF);
+                for (var l : font.split(painted, tw)) {
                     if (line >= 3) break;
-                    r.drawString(l, x + tx, y + 4 + line++ * 10, sc, false);
+                    r.drawString(l, x + tx, y + 4 + line++ * 10, dev.restjack.draconicascension.ui.StatusBox.softColour(sc, sc & 0xFFFFFF), false);
                 }
             }
             // #207: the output wraps rather than trims

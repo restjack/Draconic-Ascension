@@ -44,6 +44,7 @@ import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.SegmentStrip;
 import dev.restjack.draconicascension.ui.SidePanel;
+import dev.restjack.draconicascension.ui.GuidePages;
 import dev.restjack.draconicascension.ui.SoftStatus;
 import dev.restjack.draconicascension.ui.StatRows;
 import dev.restjack.draconicascension.ui.SidesPopup;
@@ -1289,11 +1290,12 @@ final class RiftScreen extends DaScreen {
             if (kind() == RiftLogic.KIND_CRYSTAL) buildAbout(page, 150, 36);
         }
 
+        /**
+         * #272: the Guide button asks through {@link dev.restjack.draconicascension.ui.GuideNet}, as every Info window's does
+         * (it was the Rift message "help"); the button sits on the Info page only, so it opens the Rift Crystal page.
+         */
         private void openGuide() {
-            say("good", "msg.help");
-            JsonObject m = new JsonObject();
-            m.addProperty("page", tab == NETWORK ? "rift_network" : tab == CHANNEL ? "rift_channels" : "rift_crystal");
-            send("help", m);
+            SidePanel.openGuide(GuidePages.page("rift_crystal"), this::say);
         }
 
         /** About this crystal: tier, rate, reach, fees, buffer, owner. #95: alone in the right column now. */

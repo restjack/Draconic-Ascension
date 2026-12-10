@@ -39,6 +39,7 @@ import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.ui.SidePanel;
+import dev.restjack.draconicascension.ui.StatRows;
 import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.SegmentStrip;
 import org.lwjgl.glfw.GLFW;
@@ -379,7 +380,8 @@ final class WardScreen extends DaScreen {
             // last: the Settings and Info windows lie over everything
             GuiElement<?> sb = settings.attach(TOOLKIT, root, 230, SidePanel.TITLE + SETTINGS_H + 4, this::say);
             buildSettings(sb);
-            info.guide("ward_crystal").info(TOOLKIT, root, 240, 132, () -> infoTip().subList(1, infoTip().size()), () -> Palette.BG.text(), this::say);
+            // #272: the tier's numbers in a stats card under the text; sized to its parts
+            info.stats(this::infoStats).guide("ward_crystal").info(TOOLKIT, root, 240, 0, () -> infoTip().subList(1, infoTip().size()), () -> Palette.BG.text(), this::say);
 
             gui.onTick(this::tick);
             send("map");
@@ -1870,13 +1872,14 @@ final class WardScreen extends DaScreen {
                 label(page, WardColumns.headerX(c), 36, WardColumns.w(c), () -> tr(cols[c]), () -> Palette.BG.text(), WardColumns.right(c) ? 2 : 0);
             }
             GuiElement<?> frame = FlatButton.box(page);
-            place(frame, page, 24, 46, 259, 2 + 12 * 11); // whole rows (#206 style)
+            place(frame, page, WardColumns.FRAME_X, 46, WardColumns.FRAME_W, 2 + 12 * 11); // whole rows (#206 style)
             frame.setTooltip(() -> List.of(tr("wlist"), tr(ChatFormatting.GRAY, "wlist.info1"), tr(ChatFormatting.GRAY, "wlist.info2")));
             wardRows = new GuiList<Integer>(frame).setDisplayBuilder((parent, i) -> new WardRow(parent, i)).setItemSpacing(0);
             Constraints.bind(wardRows, frame, 1);
             label(frame, 4, 6, 250, () -> tr(wl == null ? "loading" : "wlist.none"), ListColours::dim, 0).setEnabled(() -> wardRows.getList().isEmpty());
+            // #283: the flat bar inside the list frame at its right edge, as Ward Spawns (#280); it sat right of the frame
             var scroll = FlatButton.scrollBar(page, Axis.Y);
-            place(scroll.container(), page, 284, 46, 9, 2 + 12 * 11);
+            place(scroll.container(), page, WardColumns.BAR_X, 46, WardColumns.BAR_W, 2 + 12 * 11);
             scroll.slider().setSliderState(wardRows.scrollState()).setScrollableElement(wardRows);
 
             label(page, 24, 183, 200, this::totalsLine, () -> Palette.BG.text(), 0)
@@ -2079,10 +2082,18 @@ final class WardScreen extends DaScreen {
                     tr(ChatFormatting.GRAY, "bar.info3"));
         }
 
+        /** The Info window's text (#272: the numbers of info.2 and info.4 moved to {@link #infoStats}). */
         private List<Component> infoTip() {
-            return List.of(title(), tr(ChatFormatting.GRAY, "info.1"), tr(ChatFormatting.GRAY, "info.2", range(), 2 * range() + 1, 2 * range() + 1, budget(), loadCap()),
-                    tr(ChatFormatting.GRAY, "info.3"), tr(ChatFormatting.GRAY, "info.4", NumberFormat.duration(tu.graceSeconds())),
-                    tr(ChatFormatting.GRAY, "info.5"));
+            return List.of(title(), tr(ChatFormatting.GRAY, "info.1"), tr(ChatFormatting.GRAY, "info.3"), tr(ChatFormatting.GRAY, "info.5"));
+        }
+
+        /** #272: the Info window's numbers, a stats card: reach, most chunks, extra loaded, and how long it runs on its buffer. */
+        private List<StatRows.Row> infoStats() {
+            int side = 2 * range() + 1;
+            return List.of(StatRows.row(tr("info.row.reach"), tr("info.row.reach.value", range(), side, side)),
+                    StatRows.row(tr("info.row.budget"), Component.literal(String.valueOf(budget()))),
+                    StatRows.row(tr("info.row.loaded"), Component.literal(String.valueOf(loadCap()))),
+                    StatRows.row(tr("info.row.grace"), Component.literal(NumberFormat.duration(tu.graceSeconds()))));
         }
 
         private RedstoneControl.Mode redMode() {
@@ -2417,7 +2428,9 @@ final class WardScreen extends DaScreen {
             public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
                 Component top = statusLine();
                 var c = top.getStyle().getColor();
-                StatusBox.soft(r, xMin(), yMin(), xSize(), ySize(), c == null ? -1 : c.getValue());
+                int tint = c == null ? -1 : c.getValue();
+                StatusBox.soft(r, xMin(), yMin(), xSize(), ySize(), tint);
+                top = StatusBox.softText(top, tint); // #283: state colours read on the tinted fill
                 Font font = r.font();
                 int text = Palette.SubItem.text();
                 List<FormattedCharSequence> lines = font.split(top, STATUS_ROOM);

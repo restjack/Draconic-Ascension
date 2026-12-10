@@ -106,14 +106,16 @@ class WordingTest {
                 }
             }
         }
-        assertTrue(seen >= 8, "the scan finds the plural keys (" + seen + ")");
+        // #272: 7 (the Field Crystal Info's stats line, one of them, became stats card rows)
+        assertTrue(seen >= 7, "the scan finds the plural keys (" + seen + ")");
         assertTrue(bad.isEmpty(), "missing plural keys: " + bad);
     }
 
     /** The lines the issue names, read in the files that show them. */
     @Test
     void namedLinesUsePluralKeys() throws IOException {
-        assertTrue(src("fieldcrystal/client/FieldCrystalScreen.java").contains("Plural.key(\"tooltip.draconicascension.field_crystal.stats\""));
+        // #272: the Field Crystal's Info shows these numbers as stats card rows now; its item tooltip keeps the line
+        assertTrue(src("fieldcrystal/FieldCrystalBlock.java").contains("Plural.key(\"tooltip.draconicascension.field_crystal.stats\""));
         assertTrue(src("celestial/client/CelestialScreen.java").contains("Plural.key(\"info.skip.days\""));
         assertTrue(src("gadget/client/PedestalPowerPage.java").contains("Plural.key(\"pw.crystal.value\""));
         assertTrue(src("gadget/client/PedestalPointsPage.java").contains("Plural.key(\"count\""));
@@ -198,9 +200,10 @@ class WordingTest {
         assertEquals("E", PedestalList.dimLetter("minecraft:the_end"));
     }
 
+    /** #254: the cooldown has its label; #272: as a stats card row ("Cooldown" | "30 s after each portal"). */
     @Test
     void tabletInfoCooldownHasItsLabel() throws IOException {
-        assertTrue(src("gadget/client/TabletView.java").contains("tr(\"cd.line\").append(tr(\"cd.info\""));
+        assertTrue(src("gadget/client/TabletView.java").contains("StatRows.row(tr(\"info.row.cd\"), tr(\"info.row.cd.value\""));
     }
 
     @Test

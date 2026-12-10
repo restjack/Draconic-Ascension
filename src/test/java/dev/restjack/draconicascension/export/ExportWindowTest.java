@@ -33,6 +33,16 @@ class ExportWindowTest {
     }
 
     @Test
+    void hangIsExportOnly() {
+        assertEquals("DA_EXPORT_HANG", ExportWindow.HANG_ENV);
+        assertTrue(ExportWindow.hang("1", SCREEN::contains));
+        assertTrue(ExportWindow.hang("true", SCREEN::contains));
+        assertFalse(ExportWindow.hang(null, SCREEN::contains), "no flag: the export runs");
+        assertFalse(ExportWindow.hang("0", SCREEN::contains));
+        assertFalse(ExportWindow.hang("1", name -> false), "no request file: normal play never hangs");
+    }
+
+    @Test
     void captureSizeIsFixed() {
         assertEquals(1280, ExportWindow.WIDTH);
         assertEquals(720, ExportWindow.HEIGHT);

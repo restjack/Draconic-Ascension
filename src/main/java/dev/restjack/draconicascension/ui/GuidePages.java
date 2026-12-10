@@ -23,6 +23,7 @@ public final class GuidePages {
             Map.entry("mob_grinder", "machines/mob_grinder_tiers.md"),
             Map.entry("solar_crystal", "energy_network/solar_crystal.md"),
             Map.entry("rift_nexus", "endgame/rift_nexus.md"),
+            Map.entry("rift_crystal", "energy_network/rift_crystal.md"), // #272: the Rift screens' Guide button (all kinds)
             Map.entry("field_crystal", "energy_network/field_crystal.md"),
             Map.entry("ward_crystal", "energy_network/ward_crystal.md"),
             Map.entry("rift_charger", "energy_network/rift_charger.md"),
