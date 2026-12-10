@@ -37,7 +37,8 @@ Upgrade Kit on a placed Drake injector.
 **Build next:**
 1. Store power: the Energy Core with stabilizers, or a Wyvern Compact Energy Core.
 2. Watch your power: a Monitor (a core or a Rift channel, from anywhere, with alarms) and a Crystal Network Monitor
-   (where a crystal network's power goes, with warnings).
+   (where a crystal network's power goes, with warnings). The Portal Tablet's Network Map shows all your Monitors'
+   networks on one map, from anywhere.
 3. Gear: Wyvern tools and Chestpiece with modules; a Soulbound Module keeps a piece when you die.
 4. Automate fusion: a Fusion Conductor on the Fusion Crafting Core.
 5. Reach further: Wyvern Rift Crystals (2,000 blocks), Rift Charger (charges players in an area), Field Crystal.

@@ -29,7 +29,8 @@ public final class ChargerGameTests {
                 new DAGameTests.Test("rift_charger_old_slots_move", DAGameTests.AIR_5x4x5, 60, ChargerGameTests::oldSlots),
                 new DAGameTests.Test("rift_charger_new_slots_stay", DAGameTests.AIR_5x4x5, 40, ChargerGameTests::newSlotsStay),
                 new DAGameTests.Test("rift_charger_discharge_slot_fills_buffer", DAGameTests.AIR_5x4x5, 40, ChargerGameTests::dischargeFills),
-                new DAGameTests.Test("rift_charger_registry_creative_flag", DAGameTests.AIR_5x4x5, 20, ChargerGameTests::registryCreative));
+                new DAGameTests.Test("rift_charger_registry_creative_flag", DAGameTests.AIR_5x4x5, 20, ChargerGameTests::registryCreative),
+                new DAGameTests.Test("link_card_names_creative_charger", DAGameTests.AIR_5x4x5, 20, ChargerGameTests::cardCreative));
     }
 
     private static ChargerTile place(GameTestHelper h, BlockPos pos) {
@@ -117,5 +118,33 @@ public final class ChargerGameTests {
         var tag = ChargerRegistry.Entry.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, c).getOrThrow();
         h.assertTrue(ChargerRegistry.Entry.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag).getOrThrow().creative(), "the Creative flag is saved");
         h.succeed();
+    }
+
+    /** #215: a Link Card paired at a Creative Rift Charger names it Creative; a card from before #215 reads as not Creative. */
+    static void cardCreative(GameTestHelper h) {
+        CompoundTag old = new CompoundTag();
+        old.store("owner", net.minecraft.core.UUIDUtil.CODEC, new java.util.UUID(0, 1));
+        old.putString("name", "x");
+        old.putLong("code", 7);
+        old.putInt("generation", 0);
+        old.putString("at", "minecraft:overworld|0");
+        old.putInt("tier", 3);
+        LinkCard.Data d = LinkCard.Data.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, old).getOrThrow();
+        h.assertTrue(!d.creative(), "an old card reads as not Creative");
+        h.assertTrue(key(LinkCard.where(d)).equals("block.draconicascension.chaotic_rift_charger"), "an old card names the Chaotic charger");
+        LinkCard.Data c = d.pairedAt("minecraft:overworld|0", 3, true);
+        h.assertTrue(key(LinkCard.where(c)).equals("block.draconicascension.creative_rift_charger"), "paired at a Creative charger: Creative");
+        var tag = LinkCard.Data.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, c).getOrThrow();
+        h.assertTrue(LinkCard.Data.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag).getOrThrow().creative(), "the flag is saved");
+        var buf = io.netty.buffer.Unpooled.buffer();
+        LinkCard.Data.STREAM_CODEC.encode(buf, c);
+        h.assertTrue(LinkCard.Data.STREAM_CODEC.decode(buf).equals(c), "the flag goes over the network");
+        h.succeed();
+    }
+
+    /** The charger name inside the "where" line. */
+    private static String key(net.minecraft.network.chat.Component where) {
+        Object[] args = ((net.minecraft.network.chat.contents.TranslatableContents) where.getContents()).getArgs();
+        return ((net.minecraft.network.chat.contents.TranslatableContents) ((net.minecraft.network.chat.Component) args[args.length - 1]).getContents()).getKey();
     }
 }

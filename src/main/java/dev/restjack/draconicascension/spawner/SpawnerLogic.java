@@ -179,6 +179,28 @@ public final class SpawnerLogic {
         return whitelist == list.contains(mobId);
     }
 
+    /**
+     * DA's own list ({@code blockedMobs}, part 2): is this mob id on it? An entry is a mob id ({@code minecraft:wither})
+     * or a whole mod ({@code somemod:*}). Case and spaces around an entry do not matter; blank entries are skipped.
+     */
+    public static boolean blockedByServer(String mobId, java.util.Collection<String> blocked) {
+        String id = mobId.toLowerCase(java.util.Locale.ROOT);
+        int colon = id.indexOf(':');
+        String mod = colon < 0 ? "minecraft" : id.substring(0, colon);
+        if (colon < 0) id = "minecraft:" + id;
+        for (String raw : blocked) {
+            if (raw == null) continue;
+            String e = raw.trim().toLowerCase(java.util.Locale.ROOT);
+            if (e.isEmpty()) continue;
+            if (e.endsWith(":*")) {
+                if (e.substring(0, e.length() - 2).equals(mod)) return true;
+            } else if ((e.indexOf(':') < 0 ? "minecraft:" + e : e).equals(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Boss souls spawn only when DE's {@code allowBossSouls} is on. */
     public static boolean allowedBoss(boolean boss, boolean allowBossSouls) {
         return !boss || allowBossSouls;

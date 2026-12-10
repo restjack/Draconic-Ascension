@@ -7,6 +7,7 @@ import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.Arrays;
+import java.util.List;
 
 import static dev.restjack.draconicascension.spawner.SpawnerLogic.TIERS;
 import static dev.restjack.draconicascension.spawner.SpawnerLogic.TIER_NAMES;
@@ -23,6 +24,7 @@ public final class SpawnerConfig {
     private static final ModConfigSpec.Builder B = ConfigBuilders.SERVER;
     public static final ModConfigSpec.BooleanValue ENABLED, OBEY_MOB_CAP;
     private static final ModConfigSpec.IntValue NEARBY, PER_TICK, KEEP;
+    private static final ModConfigSpec.ConfigValue<List<? extends String>> BLOCKED;
     private static final ModConfigSpec.IntValue[] MIN = new ModConfigSpec.IntValue[TIERS], MAX = new ModConfigSpec.IntValue[TIERS],
             PER_SPAWN = new ModConfigSpec.IntValue[TIERS], LOCAL_CAP = new ModConfigSpec.IntValue[TIERS], OP_PER_HP = new ModConfigSpec.IntValue[TIERS];
     private static final ModConfigSpec.LongValue[] BUFFER = new ModConfigSpec.LongValue[TIERS], INPUT = new ModConfigSpec.LongValue[TIERS];
@@ -41,6 +43,9 @@ public final class SpawnerConfig {
                 "Off by default, as vanilla and Draconic Evolution spawners.").define("obeyMobCap", d.obeyMobCap());
         KEEP = B.comment("Seconds a spawned mob is kept from despawning (Draconic Evolution's spawner: 30).")
                 .defineInRange("keepSeconds", d.keepSeconds(), 0, 3600);
+        BLOCKED = B.comment("Mobs the Soul Spawners never make, on top of Draconic Evolution's spawnerList: mob ids",
+                        "(\"minecraft:wither\") or a whole mod (\"somemod:*\"). Draconic's list also changes which souls drop; this one does not.")
+                .defineListAllowEmpty("blockedMobs", List.of(), () -> "", o -> o instanceof String);
         for (int t = 0; t < TIERS; t++) {
             B.push(TIER_NAMES[t]);
             MIN[t] = B.comment("Shortest wait between spawns, in ticks.").defineInRange("minDelayTicks", d.minDelay()[t], 1, 72_000);
@@ -61,6 +66,12 @@ public final class SpawnerConfig {
     }
 
     private static volatile SpawnerLogic.Tuning tuning = SpawnerLogic.Tuning.DEFAULT;
+    private static volatile List<String> blocked = List.of();
+
+    /** {@code blockedMobs}: DA's own list of mobs the Soul Spawners never make (empty outside a world). */
+    public static List<String> blockedMobs() {
+        return blocked;
+    }
 
     public static SpawnerLogic.Tuning tuning() {
         return tuning;
@@ -73,7 +84,10 @@ public final class SpawnerConfig {
 
     /** Left the world (or the server stopped): back to the defaults until the next world's config loads. */
     static void onUnload(ModConfigEvent e) {
-        if (e.getConfig().getSpec() == ConfigFiles.SERVER) tuning = SpawnerLogic.Tuning.DEFAULT;
+        if (e.getConfig().getSpec() == ConfigFiles.SERVER) {
+            tuning = SpawnerLogic.Tuning.DEFAULT;
+            blocked = List.of();
+        }
     }
 
     static void onConfig(ModConfigEvent e) {
@@ -91,9 +105,10 @@ public final class SpawnerConfig {
             in[t] = INPUT[t].get();
             ignore[t] = IGNORE_RULES[t].get();
         }
+        blocked = List.copyOf(BLOCKED.get().stream().map(String::valueOf).toList());
         tuning = new SpawnerLogic.Tuning(min, max, per, cap, op, buf, in, ignore, NEARBY.get(), PER_TICK.get(), OBEY_MOB_CAP.get(), KEEP.get());
-        DraconicAscension.LOG.info("Soul Spawner config: delay {}-{} ticks x{} mobs, local cap {}, {} OP/HP, buffer {} in {}, nearby cap {}, {} a tick",
+        DraconicAscension.LOG.info("Soul Spawner config: delay {}-{} ticks x{} mobs, local cap {}, {} OP/HP, buffer {} in {}, nearby cap {}, {} a tick, blocked {}",
                 Arrays.toString(min), Arrays.toString(max), Arrays.toString(per), Arrays.toString(cap), Arrays.toString(op),
-                Arrays.toString(buf), Arrays.toString(in), NEARBY.get(), PER_TICK.get());
+                Arrays.toString(buf), Arrays.toString(in), NEARBY.get(), PER_TICK.get(), blocked);
     }
 }

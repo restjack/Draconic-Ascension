@@ -18,6 +18,8 @@ The **Crystal Network Monitor** shows where a Draconic energy network's power go
 
 **Status glow**: the crystal stays green; a glow in its core is steady while it is linked to a network and gone when it is not. It uses no power, so it never pulses amber.
 
+**From afar**: the [Portal Tablet](../equipment/dislocator_tablet.md)'s **Network Map** shows every loaded Monitor of yours and your team, in any dimension, on a map.
+
 Only the owner, their team or an op see the full data. Anyone else gets the totals, the counts and the redstone state: no positions, block names or owner, and no world overlay.
 
 <Recipe id="draconicascension:crystal_catalyst" fallbackText="This recipe is switched off on this server." />

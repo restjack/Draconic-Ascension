@@ -64,6 +64,8 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.weave.WeaveTapGameTests.tests()); // issue #185
             list.addAll(dev.restjack.draconicascension.weave.WeaveThreadGameTests.tests()); // issue #189
             list.addAll(dev.restjack.draconicascension.weave.WeaveSidesGameTests.tests()); // issue #187
+            list.addAll(dev.restjack.draconicascension.weave.WeaveDesignGameTests.tests()); // issue #81 designs
+            list.addAll(dev.restjack.draconicascension.weave.WeaveEnergyGameTests.tests()); // issue #81 energy
             list.addAll(dev.restjack.draconicascension.tank.TankGameTests.tests()); // issue #11
             list.addAll(FeatureCommandGameTests.tests()); // /da feature
             list.addAll(dev.restjack.draconicascension.team.TeamGameTests.tests()); // issue #14

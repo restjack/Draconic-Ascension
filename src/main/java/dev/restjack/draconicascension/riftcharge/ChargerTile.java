@@ -261,7 +261,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
             return;
         }
         if (d == null || !ChargeLogic.cardValid(d.generation(), ChargeData.get(sp).generation())) d = LinkCard.fresh(sp);
-        LinkCard.setOne(sp, hand, d.pairedAt(at(), tier));
+        LinkCard.setOne(sp, hand, d.pairedAt(at(), tier, creative));
         if (mine == null) cards.add(new Paired(sp.getUUID(), sp.getGameProfile().name(), d.code()));
         else {
             mine.code = d.code();

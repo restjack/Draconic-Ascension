@@ -90,3 +90,19 @@ sample channel with vanilla items only:
 | `rift_vault_settings` | Draconic vault, settings tab (sides, export, scope, name, colours, whitelist button) |
 | `rift_vault_whitelist` | Draconic vault, settings tab on the insert whitelist (5 of 18) |
 | `rift_vault_remote` | Wyvern vault opened away from the vault (what the Vault Tablet will show): the settings tab has no controls |
+
+The Network Map (#10, prefix `network_map`) is drawn on the Crystal Network Monitor's sample network, run through the
+real summary code; four Monitors in three dimensions:
+
+| Name | What |
+|---|---|
+| `network_map` | Map tab, the sample network picked: crystals, links, the running dots, crystal and Ward chunks, one link past its range (dashed), one into an unloaded chunk (dotted); the stats card shows the network's totals |
+| `network_map_crystal` | The same with the Draconic relay hub picked: its ring on the map, its numbers on the card |
+| `network_map_warnings` | Warnings tab: the Monitor's alerts and the out-of-range link |
+| `network_map_empty` | No Monitors loaded: the list's empty text |
+| `network_map_no_tablet` | The answer when the player carries no Portal Tablet |
+| `network_map_settings`, `network_map_info` | The Settings and Info windows open |
+
+For the flat-look check (style guide 1b) export them in both themes, both fonts and GUI scale 2 and 3: request lines
+`theme=dark` / `theme=light`, `font=pixel` / `font=smooth`, `scale=2` / `scale=3`, plus the prefix `network_map`
+(eight runs). The Portal Tablet's shots (`tablet_points` and the other `tablet_` pages) show its new Map button in the side column.

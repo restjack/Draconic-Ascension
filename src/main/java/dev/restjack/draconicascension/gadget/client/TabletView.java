@@ -80,6 +80,14 @@ public final class TabletView extends TabletBase {
         return page;
     }
 
+    /** #10: the Network Map, a block action in the side column (its own screen; Esc comes back here). */
+    @Override
+    void sideButtons(dev.restjack.draconicascension.ui.SideButtons side) {
+        side.button(() -> dev.restjack.draconicascension.ui.FlatButton.hdSprite("network"),
+                () -> List.of(tr("map"), tr("map.info").withStyle(ChatFormatting.GRAY)),
+                dev.restjack.draconicascension.catalyst.client.CatalystClient::openMap, null);
+    }
+
     /** #167: the side Settings button opens the Settings tab; a second click goes back to the tab you came from. */
     private int backTab = POINTS;
 

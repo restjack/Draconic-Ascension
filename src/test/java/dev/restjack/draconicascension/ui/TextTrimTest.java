@@ -144,4 +144,15 @@ class TextTrimTest {
         assertEquals(1, l.length);
         assertTrue(l[0].endsWith(TextTrim.ELLIPSIS));
     }
+
+    /** #213: the flat entity filter's text buttons drop Brandon's Core's "[ ]". */
+    @Test
+    void unbracketDropsTheBrackets() {
+        assertEquals("Include Tamable", TextTrim.unbracket("[ Include Tamable ]"));
+        assertEquals("Match All", TextTrim.unbracket(" Match All "));
+        assertEquals("[", TextTrim.unbracket("["));
+        assertEquals("", TextTrim.unbracket("[]"));
+        assertEquals("a [b]", TextTrim.unbracket("a [b]"));
+        assertEquals("", TextTrim.unbracket(null));
+    }
 }

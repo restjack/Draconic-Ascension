@@ -39,6 +39,17 @@ The hotkeys work while the tablet is **held** in either hand or **worn in a char
 - **Portal**: **Open** (the picked point), **Back**, **Recall home** and **Party portal**, each with its cost or why it can't open; the portals you have open now (click one to close it) and **Close all**; the cooldown.
 - **Settings**: the **home pedestal** (Sync now, Unlink), **Auto-sync**, **Ask before crossing** (a trip to another dimension needs a second click on the screen), **Pets and leashed mobs**, and your hotkeys.
 
+## Network Map
+
+The **Map** button in the tablet screen's side column opens the **Network Map**: the networks your [Crystal Network Monitors](../energy_network/crystal_catalyst.md) read, from anywhere, while you carry a Portal Tablet (any tier, in hand, worn or in your inventory).
+
+- **Left**: your and your team's Monitors in loaded chunks, grouped by dimension, yours first, nearest first (up to 32). Each shows its state (✔ working, ⌛ warnings, ✖ problems), its place, charge and warnings. Click one to show its network.
+- **Map**: the network seen from above (north up). Crystals are squares in their tier or kind colour with a charge bar; links are lines as thick as their OP/t, with a dot running the way power flows. Green chunks hold one of its crystals; pink chunks are under one of its Ward Crystals. A dotted link goes into a chunk that is not loaded; a dashed one is broken or longer than its range. The wheel zooms, drag to move, **Fit** shows it all. Click a crystal for its charge, in and out and link range.
+- **Warnings**: the Monitor's alerts and the link warnings. Click one to pick that crystal.
+- **Locate** (side column) shows the picked crystal, or the Monitor, through walls for 30 s.
+
+The numbers are the Monitor's last reading; while the map is open each listed Monitor reads its network every 2 s. The map never reads a network itself, and a Monitor in an unloaded chunk is not listed. Strangers' Monitors never show.
+
 ## Portals
 
 A portal is 1 wide and 2 tall, 2 blocks in front of you, facing you. If something is in the way it tries 3 blocks in front, then 2 blocks to the side. It only opens in air and never replaces a block. It rises from the floor, stays dark until the far side is loaded and checked (safe landing, no other team's claim or locked ward), then stays open 10 s and sinks back. Only you can walk through it; your pets and leashed animals come along when **Pets and leashed mobs** is on. Each trip sets your **Back** point.

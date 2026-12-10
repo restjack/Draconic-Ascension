@@ -14,6 +14,17 @@ public final class TextTrim {
     /** The mark at the end of a trimmed text (STYLE-GUIDE section 1, "Text"). */
     public static final String ELLIPSIS = "...";
 
+    /**
+     * #213: a button word without the "[ ]" Brandon's Core puts round it ("[ Include Tamable ]" reads "Include
+     * Tamable"), trimmed of spaces; other text only trimmed of spaces.
+     */
+    public static String unbracket(String text) {
+        if (text == null) return "";
+        String t = text.strip();
+        if (t.length() >= 2 && t.startsWith("[") && t.endsWith("]")) t = t.substring(1, t.length() - 1).strip();
+        return t;
+    }
+
     /** True when the text is wider than {@code width} pixels, so {@link #trim} cuts it. */
     public static boolean trimmed(ToIntFunction<String> widthOf, String text, int width) {
         return text != null && widthOf.applyAsInt(text) > width;

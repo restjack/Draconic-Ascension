@@ -183,6 +183,10 @@ DA block screen moves to in #196. Until a screen is moved it keeps section 1. Wo
 | Switch | An on / off switch (blue with the knob right when on); in Settings with its name beside it. | `FlatButton.switchButton`, `SidePanel.flatToggleRow` |
 | Tick box | Blue with a white tick when ticked, a light field box when not (never a black square). | `FlatButton.checkBox` |
 | Info window | Grows to its text in both fonts, so nothing is cut (#204). | `SidePanel#info` |
+| List row | A clickable row of a pick list: picked lavender with the green bar, hover grey, grey text when it can't be picked (#213). | `FlatRow.create` |
+| Progress bar | A thin sunken track with a rounded fill (a craft's progress under the status box, #213). | `FlatBar.create` |
+| Entity filter | Brandon's Core's filter in the list colours, plain text buttons, mob ids green / red for both themes (#213). | `FlatEntityFilter.skin` |
+| Tall status box | A 34 px status box lets a long state wrap over two rows, with the counts on the third (#213). | `SoftStatus.create`, 34 px high |
 
 ### Colours
 
@@ -609,11 +613,12 @@ Every block on a Rift channel uses the same channel parts, built from the Rift C
 
 - The **Crystal Network Monitor** (was Crystal Catalyst) is the one place that reads a Draconic crystal network: its
   walk (`CatalystWalk`) is the only one in DA, called only by the Monitor's tile (`NetworkMonitorFilesTest`).
-- Any other view of a network shows a Monitor's data instead of walking the network itself. The Draconic Tablet's
+- Any other view of a network shows a Monitor's data instead of walking the network itself. The Portal Tablet's
   **Network Map** (#10) lists your Monitors and shows their snapshot remotely (`CatalystNet` / `CatalystLogic`, the
   same totals, counts and alerts; strangers get the limited view, audit L6). Server side since #10: `CatalystIndex`
   (loaded Monitors), `CatalystTile.mapState()` (last snapshot, never walks), `NetworkMap` (summary, plain Java),
-  `NetworkMapService` (your and your team's Monitors). The Map page is the next slice (`docs/plans/network-map-and-guide.md`).
+  `NetworkMapService` (your and your team's Monitors). The map is its own flat screen, `NetworkMapScreen`, opened from the
+  Portal Tablet's side column (Map button); view maths in `MapFrame` (`docs/plans/network-map-and-guide.md`).
 - Screen, Jade (`DAJadeCatalyst`) and the redstone output share one status rule, `CatalystLogic.statusState`: not
   linked or a problem alert = stopped, warnings only = waiting, else working. Rates are OP/t only (owner, #113).
 - Alerts: the Alerts page lists live conditions (unpowered / capped machines, empty or low crystals, unloaded chunks,
