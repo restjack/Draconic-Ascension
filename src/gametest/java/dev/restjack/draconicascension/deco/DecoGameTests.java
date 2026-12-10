@@ -38,6 +38,7 @@ public final class DecoGameTests {
                 new DAGameTests.Test("deco_old_inverted_item_places_plain_block", DAGameTests.AIR_5x4x5, 40, DecoGameTests::oldInvertedItem),
                 new DAGameTests.Test("deco_light_modes_with_and_without_signal", DAGameTests.AIR_5x4x5, 40, DecoGameTests::modes),
                 new DAGameTests.Test("deco_lamp_sneak_use_cycles_mode", DAGameTests.AIR_5x4x5, 40, DecoGameTests::sneakCycles),
+                new DAGameTests.Test("deco_lamp_item_looks_like_placed_lamp", DAGameTests.AIR_5x4x5, 40, DecoGameTests::lampItemLook),
                 new DAGameTests.Test("deco_crystal_light_shape_kept", DAGameTests.AIR_5x4x5, 40, DecoGameTests::lightShape),
                 new DAGameTests.Test("deco_energy_trim_joins", DAGameTests.AIR_5x4x5, 40, DecoGameTests::trimJoins),
                 new DAGameTests.Test("deco_trophy_pedestal_holds_and_drops", DAGameTests.AIR_5x4x5, 40, DecoGameTests::pedestal),
@@ -182,6 +183,50 @@ public final class DecoGameTests {
                 helper.assertTrue(helper.getBlockState(lanterns[i]).getLightEmission() == 15 * withSignal[i], "lantern " + modes[i] + " with a signal");
             }
         });
+    }
+
+    /**
+     * #222: every Rift Lamp item (each tier, plain and old inverted; no mode on the item, then each mode) places a lamp
+     * that, with no signal, is lit exactly when the item's model is the lit one (items/<id>.json, picked by the item's
+     * mode the way the client does).
+     */
+    static void lampItemLook(GameTestHelper helper) {
+        FakePlayer p = fake(helper, "lamp-look");
+        BlockPos at = new BlockPos(2, 1, 2);
+        List<net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.block.Block, RiftLampBlock>> all = new java.util.ArrayList<>(Deco.LAMPS);
+        all.addAll(Deco.INVERTED_LAMPS);
+        int checked = 0;
+        for (var holder : all) {
+            String id = holder.getId().getPath();
+            com.google.gson.JsonObject model;
+            try (var in = DecoGameTests.class.getClassLoader().getResourceAsStream("assets/draconicascension/items/" + id + ".json")) {
+                helper.assertTrue(in != null, "item model of " + id + " on the class path");
+                model = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8))
+                        .getAsJsonObject().getAsJsonObject("model");
+            } catch (java.io.IOException e) {
+                throw new RuntimeException(e);
+            }
+            for (int m = -1; m < LightMode.values().length; m++) {
+                ItemStack stack = new ItemStack(holder.get());
+                LightMode mode = m < 0 ? null : LightMode.values()[m];
+                if (mode != null) LightMode.setOnItem(stack, mode);
+                p.setItemInHand(InteractionHand.MAIN_HAND, stack);
+                helper.placeAt(p, stack, at.below(), Direction.UP);
+                BlockState placed = helper.getBlockState(at);
+                helper.assertTrue(placed.getBlock() instanceof RiftLampBlock && !placed.getValue(RedstoneLampBlock.LIT), id + ": placed, no signal");
+                boolean lit = placed.getLightEmission() == 15;
+                com.google.gson.JsonObject pick = model.getAsJsonObject("fallback");
+                if (mode != null)
+                    for (var c : model.getAsJsonArray("cases"))
+                        if (c.getAsJsonObject().get("when").getAsString().equals(mode.getSerializedName())) pick = c.getAsJsonObject().getAsJsonObject("model");
+                boolean itemLit = pick.get("model").getAsString().endsWith("_on");
+                helper.assertTrue(lit == itemLit, id + " (item mode " + mode + "): placed " + (lit ? "lit" : "off") + ", item looks " + (itemLit ? "lit" : "off"));
+                helper.setBlock(at, Blocks.AIR);
+                checked++;
+            }
+        }
+        helper.assertTrue(checked == 32, "4 tiers x 2 lamp kinds x 4 item modes, got " + checked);
+        helper.succeed();
     }
 
     /** #129: sneak + right-click with an empty hand steps a lamp's and a lantern's mode; a plain right-click does not. */
