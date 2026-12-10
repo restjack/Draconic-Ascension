@@ -23,6 +23,11 @@ public final class CoreMonitorLogic {
     public static final int UNIT_MINE = 0, UNIT_OP = 1, UNIT_J = 4;
     /** The unit a newly placed monitor starts with (owner, 2026-12-07: default OP). Old monitors keep their saved one. */
     public static final int UNIT_DEFAULT = UNIT_OP;
+    /**
+     * #291: the soft card tints on the Control page (0xRRGGBB): a working core or reactor, one not loaded, and one
+     * unlinked or stopped. A Rift card takes its channel's colour. {@code SoftTintTest} checks the words on them read.
+     */
+    public static final int CARD_ACTIVE = 0x8800FF, CARD_IDLE = 0x6A6A78, CARD_BAD = 0xFF5555;
     /** Shown unit names; index 0 is replaced by the viewer's own unit. */
     public static final String[] UNITS = {"Mine", "OP", "RF", "FE", "J"};
 

@@ -71,6 +71,49 @@ class SoftTintTest {
         assertEquals(SoftTint.mix(DARK_FILL, 0, SoftTint.DARK_SHADE), dark);
     }
 
+    /**
+     * #291: the Core Monitor's Control cards (core, Compact Core, reactor, Rift channel) and the Ward status box's line 2.
+     * Card words and the state word read at 4.5:1 on every card tint (a Rift card takes any channel colour), and the
+     * Ward's greyed line 2 (the list grey) reads once lifted, where the plain grey did not, and stays a grey.
+     */
+    @Test
+    void coreMonitorCardsAndWardLineTwoRead() {
+        List<Integer> tints = new ArrayList<>(List.of(dev.restjack.draconicascension.monitor.CoreMonitorLogic.CARD_ACTIVE,
+                dev.restjack.draconicascension.monitor.CoreMonitorLogic.CARD_IDLE, dev.restjack.draconicascension.monitor.CoreMonitorLogic.CARD_BAD,
+                0x707080)); // 0x707080: a channel that is gone
+        for (int r = 0; r <= 255; r += 51) for (int g = 0; g <= 255; g += 51) for (int b = 0; b <= 255; b += 51) tints.add(r << 16 | g << 8 | b);
+        for (boolean dark : new boolean[]{true, false}) {
+            int base = SoftTint.base(dark ? DARK_FILL : LIGHT_FILL, dark), boxText = dark ? DARK_TEXT : LIGHT_TEXT;
+            for (int tint : tints) {
+                int fill = SoftTint.fill(base, tint);
+                String what = Integer.toHexString(tint) + (dark ? " dark" : " light");
+                assertTrue(ListColours.contrast(SoftTint.text(boxText, fill, dark), fill) >= SoftTint.MIN_TEXT, what + ": card text");
+                for (StatusState s : StatusState.values())
+                    assertTrue(ListColours.contrast(SoftTint.text(s.colour(dark), fill, dark), fill) >= SoftTint.MIN_TEXT, what + ": " + s);
+            }
+            boolean greyWasLow = false;
+            for (StatusState s : StatusState.values()) {
+                int fill = SoftTint.fill(base, s.colour(dark)), grey = ListColours.on(ListColours.DARK_DIM, dark), lifted = SoftTint.text(grey, fill, dark);
+                greyWasLow |= ListColours.contrast(grey, fill) < SoftTint.MIN_TEXT;
+                assertTrue(ListColours.contrast(lifted, fill) >= SoftTint.MIN_TEXT, s + (dark ? " dark" : " light") + ": Ward line 2");
+                assertTrue((lifted >> 16 & 255) == (lifted & 255) && (lifted >> 8 & 255) == (lifted & 255), "still a grey: " + Integer.toHexString(lifted));
+            }
+            assertTrue(greyWasLow, "the issue's case: the plain list grey was low on " + (dark ? "dark" : "light"));
+        }
+    }
+
+    /** #291: both screens draw those words through {@code StatusBox.softColour}, not the plain colours. */
+    @Test
+    void coreMonitorCardsAndWardLineTwoUseSoftColour() throws IOException {
+        String monitor = Files.readString(Path.of("src/main/java/dev/restjack/draconicascension/monitor/CoreMonitorGui.java"));
+        assertFalse(monitor.contains("cardText()"), "card text takes the card's tint");
+        for (String line : monitor.split("\n"))
+            assertFalse(line.contains("x + 7") && line.contains("StatusBox.argb("), "a card's state word through cardWord: " + line.strip());
+        assertTrue(monitor.contains("StatusBox.softColour(StatusBox.argb(state), tint)"));
+        String ward = Files.readString(Path.of("src/main/java/dev/restjack/draconicascension/ward/client/WardScreen.java"));
+        assertTrue(ward.contains("StatusBox.softColour(running() ? text : ListColours.on(ListColours.DARK_DIM), tint)"));
+    }
+
     /** Hue in degrees (0 to 360) of 0xRRGGBB. */
     private static double hue(int c) {
         float[] hsb = java.awt.Color.RGBtoHSB(c >> 16 & 255, c >> 8 & 255, c & 255, null);
