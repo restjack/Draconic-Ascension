@@ -34,6 +34,25 @@ public final class InfoScroll {
         return Math.max(Math.min(EDGE, screen - h), Math.min((int) below, screen - EDGE - h));
     }
 
+    /**
+     * #208: as {@link #top(double, double, int, int)}, but the window's top edge never cuts one of the rows in
+     * {@code whole} ({y0, y1}: the row's first and last pixel, from the block window's top; null: none). A top edge on
+     * such a row moves up to cover the row wholly, if that stays under the title band; else down to just under the row,
+     * if the window still ends in the block window; else it stays. (Ward Info cut the Wards list's header row in half.)
+     */
+    public static int top(double rootTop, double rootH, int h, int screen, int[][] whole) {
+        int t = top(rootTop, rootH, h, screen);
+        if (whole == null) return t;
+        for (int[] row : whole) {
+            int y0 = (int) Math.round(rootTop) + row[0], y1 = (int) Math.round(rootTop) + row[1];
+            if (t < y0 || t > y1) continue;
+            if (y0 - 1 >= rootTop + BAND) return y0 - 1;
+            if (y1 + 1 + h <= rootTop + rootH) return y1 + 1;
+            return t;
+        }
+        return t;
+    }
+
     /** How far the text can scroll: the part of {@code need} px of text that does not fit {@code room} px; 0 when it fits. */
     public static int maxScroll(int need, int room) {
         return Math.max(0, need - room);

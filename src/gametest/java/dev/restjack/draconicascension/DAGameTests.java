@@ -105,6 +105,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.monitor.ExportComponentsGameTests.tests()); // issue #226
             list.addAll(dev.restjack.draconicascension.perf.PerfGameTests.tests()); // issue #223
             list.addAll(dev.restjack.draconicascension.chaoscrop.ChaosLightGameTests.tests()); // issue #266
+            list.addAll(dev.restjack.draconicascension.client.RenderScratchGameTests.tests()); // issue #294
             all = List.copyOf(list);
         }
         return all;

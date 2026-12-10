@@ -95,7 +95,7 @@ final class WeaveView extends GadgetView {
     /** The view and list: top, size; the list's left and width; a list row; the detail rows. */
     /** The top row (tabs, Links). */
     private static final int TOP = 16;
-    private static final int VY = TOP + 19, VS = 126, SQ = 108, LX = 118, LW = W - 6 - LX, ROW = 18, DY = VY + VS + 4, R1 = DY + 12, R2 = R1 + 17;
+    private static final int VY = TOP + 19, VS = 126, SQ = 108, LX = 118, LW = W - 6 - LX, ROW = SideRowLayout.ROW, DY = VY + VS + 4, R1 = DY + 12, R2 = R1 + 17;
     /** In a list row: the name column, the mode strip and the chips (names get 58 px: "Grass Block" fits). */
     private static final int STRIP_X = 64, STRIP_W = 80, CHIP_X = 146, CHIP_W = 12;
     /** The open tab's line: items, fluids, redstone (by type id). */
@@ -1637,16 +1637,29 @@ final class WeaveView extends GadgetView {
         SideRows(@NotNull GuiParent<?> parent) {
             super(parent);
             setTooltip(() -> {
+                if (footAt(mx, my) && threadCount() == 0) return List.of(tk.translate("threads.none.net", i("rrange"))); // #285
                 int sd = rowAt(mx, my);
                 return sd < 0 ? List.of() : rowTip(sd);
             });
         }
 
         private int rowAt(double x, double y) {
-            int k = (int) Math.floor((y - yMin()) / ROW);
-            if (!isMouseOver() || x < xMin() || x >= xMax() || k < 0 || k >= SHOWN) return -1;
+            int k = placeAt(x, y);
+            if (k < 0) return -1;
             int sd = slotRow(k);
             return isRow(sd) && rowShown(sd) ? sd : -1;
+        }
+
+        /** #285: the mouse is on the threads line. */
+        private boolean footAt(double x, double y) {
+            int k = placeAt(x, y);
+            return k >= 0 && slotRow(k) == HEADER;
+        }
+
+        /** The list place under the mouse, or -1. */
+        private int placeAt(double x, double y) {
+            int k = (int) Math.floor((y - yMin()) / ROW);
+            return !isMouseOver() || x < xMin() || x >= xMax() || k < 0 || k >= SHOWN ? -1 : k;
         }
 
         @Override
@@ -1659,13 +1672,11 @@ final class WeaveView extends GadgetView {
             for (int k = 0; k < SHOWN; k++) {
                 int sd = slotRow(k);
                 double y = yMin() + k * ROW;
-                if (sd == HEADER) { // #189: "Threads 2/4 · reach 12 blocks"
-                    r.rect(xMin() + 2, y, xSize() - 4, 1, ListColours.edge());
-                    // two lines inside the 18 px row (they used to start at y + 4 and ran past the list's bottom)
+                if (sd == HEADER) { // #189: "Threads 2/4 · up to 8 blocks"
+                    // #285: one line with its own room under a rule, clear of the list's bottom edge (the how-to is its tooltip)
+                    r.rect(xMin() + 2, y + SideRowLayout.FOOT_RULE_Y, xSize() - 4, 1, ListColours.edge());
                     r.drawString(Texts.trim(r.font(), tk.translate("threads.head", threadCount(), i("rmax"), i("rrange")).getString(), (int) xSize() - 8),
-                            xMin() + 4, y + 1, ListColours.text(), false);
-                    if (threadCount() == 0) r.drawString(Texts.trim(r.font(), tk.translate("threads.none").getString(), (int) xSize() - 8),
-                            xMin() + 4, y + 10, ListColours.dim(), false);
+                            xMin() + 4, y + SideRowLayout.FOOT_TEXT_Y, ListColours.text(), false);
                     continue;
                 }
                 if (sd == TAP_FACE) { // a Tap: the face its items and fluids use
@@ -1689,13 +1700,14 @@ final class WeaveView extends GadgetView {
                     // one line: the side, then why it can't ("Empty", "Grass Block · no items"), both centred in the row
                     r.drawString(WeaveCard.targetName(sd).getString(), xMin() + 4, y + 5, text, false);
                     r.drawString(Texts.trim(r.font(), shortCant(sd, type).getString(), (int) xSize() - STRIP_X - 2), xMin() + STRIP_X, y + 5, dimc, false);
-                } else if (gs(sideObj(sd), "b").isEmpty() && !picked) { // #194: "Empty" on one line, as on the Items and Fluids tabs
-                    r.drawString(WeaveCard.targetName(sd).getString(), xMin() + 4, y + 5, text, false);
-                    r.drawString(tk.translate("row.empty").getString(), xMin() + STRIP_X, y + 5, dimc, false);
+                } else if (SideRowLayout.lines(false, type == REDSTONE, true, gs(sideObj(sd), "b").isEmpty()) == 1) {
+                    // #289: one line on every Redstone row, picked or not (the block is in the row tooltip and the line
+                    // under the list); #194: an empty side reads "Empty" on one line (under the strip on Redstone)
+                    r.drawString(WeaveCard.targetName(sd).getString(), xMin() + 4, y + SideRowLayout.ONE_Y, text, false);
+                    if (type != REDSTONE) r.drawString(tk.translate("row.empty").getString(), xMin() + STRIP_X, y + SideRowLayout.ONE_Y, dimc, false);
                 } else {
-                    Component under = gs(sideObj(sd), "b").isEmpty() ? tk.translate("row.empty") : blockName(sideObj(sd));
-                    r.drawString(WeaveCard.targetName(sd).getString(), xMin() + 4, y + 1, text, false);
-                    r.drawString(Texts.trim(r.font(), under.getString(), STRIP_X - 6), xMin() + 4, y + 10, dimc, false);
+                    r.drawString(WeaveCard.targetName(sd).getString(), xMin() + 4, y + SideRowLayout.TOP_Y, text, false);
+                    r.drawString(Texts.trim(r.font(), blockName(sideObj(sd)).getString(), STRIP_X - 6), xMin() + 4, y + SideRowLayout.UNDER_Y, dimc, false);
                 }
             }
             int n = rows().size();

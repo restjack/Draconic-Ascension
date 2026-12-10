@@ -98,14 +98,15 @@ public enum LightMode implements StringRepresentable {
     }
 
     /**
-     * Sets a placed light's mode. False when the block has no mode. A block with {@code POWERED} reads its signal again
-     * here (#264: in Always on it skips signal writes, so the stored value may be old).
+     * Sets a placed light's mode. False when the block has no mode. A block with {@code POWERED} or {@code LIT} reads its
+     * signal again here (#264, #293: in Always on it skips signal writes, so the stored value may be old).
      */
     public static boolean set(Level level, BlockPos pos, LightMode mode) {
         BlockState state = level.getBlockState(pos);
         if (!state.hasProperty(MODE)) return false;
         state = state.setValue(MODE, mode);
         if (state.hasProperty(BlockStateProperties.POWERED)) state = state.setValue(BlockStateProperties.POWERED, level.hasNeighborSignal(pos));
+        if (state.hasProperty(BlockStateProperties.LIT)) state = state.setValue(BlockStateProperties.LIT, level.hasNeighborSignal(pos));
         level.setBlock(pos, state, Block.UPDATE_ALL);
         return true;
     }

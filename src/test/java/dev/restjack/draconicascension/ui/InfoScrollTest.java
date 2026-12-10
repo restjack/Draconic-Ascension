@@ -90,8 +90,33 @@ class InfoScrollTest {
                     }
         assertEquals(List.of(), bad.subList(0, Math.min(5, bad.size())));
         String src = Files.readString(Path.of("src/main/java/dev/restjack/draconicascension/ui/SidePanel.java"));
-        assertTrue(src.contains("top = () -> InfoScroll.top(root.yMin(), root.ySize(), hs.getAsInt(), screenHeight());"),
+        assertTrue(src.contains("top = () -> InfoScroll.top(root.yMin(), root.ySize(), hs.getAsInt(), screenHeight(), whole);"),
                 "SidePanel#attach must place every window (Info and Settings) with InfoScroll.top");
+    }
+
+    /**
+     * #208: Ward Info (240 wide, pixel font: 7 text rows, a 4-row stats card and the Guide row, 168 px) sat centred
+     * under the band with its top at 41, cutting the Wards list's header row (y 36 to 44) in half. It now covers the row
+     * wholly (top 35); a window whose top misses the row stays where it was; one that cannot move up goes under the row.
+     */
+    @Test
+    void theTopEdgeNeverCutsAKeptRow() throws IOException {
+        int[][] header = {{36, 44}};
+        int h = SidePanel.TITLE + 4 + InfoHeight.content(InfoHeight.text(new int[]{2, 3, 2}, new boolean[3]), 4) + InfoHeight.GUIDE;
+        assertEquals(168, h);
+        assertEquals(41, InfoScroll.top(0, 236, h, 480), "the export's case: inside the header row");
+        assertEquals(35, InfoScroll.top(0, 236, h, 480, header), "covers the header row");
+        assertEquals(135, InfoScroll.top(100, 236, h, 480, header), "the same, the block window lower on the screen");
+        assertEquals(InfoScroll.top(0, 236, 140, 480), InfoScroll.top(0, 236, 140, 480, header), "a short window misses the row");
+        assertEquals(InfoScroll.top(0, 236, 168, 480), InfoScroll.top(0, 236, 168, 480, null));
+        assertEquals(71, InfoScroll.top(0, 236, 120, 480, new int[][]{{14, 70}}), "no room above the row under the band: the window goes under it");
+        for (int asked = 30; asked <= 222; asked++) {
+            int top = InfoScroll.top(0, 236, asked, 480, header);
+            assertTrue(top < 36 || top > 44, "cuts the header at height " + asked + ": top " + top);
+            assertTrue(top >= InfoScroll.BAND, "under the band at height " + asked);
+        }
+        String ward = Files.readString(Path.of("src/main/java/dev/restjack/draconicascension/ward/client/WardScreen.java"));
+        assertTrue(ward.contains("keepWhole(WARDS_HEADER)"), "Ward Info keeps the Wards list header whole");
     }
 
     /** #275: the band covers Brandon's Core's heading (4 px down, 8 px high): the Info box's top edge is under it. */

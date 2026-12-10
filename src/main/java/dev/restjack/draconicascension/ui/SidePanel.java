@@ -76,6 +76,8 @@ public final class SidePanel {
     private Supplier<List<StatRows.Row>> stats;
     /** #256: the guide page the Info window's Guide button opens ({@link GuidePages}), or null for no button. */
     private String guidePage;
+    /** #208: rows of the block window (first and last pixel from its top) this window's top edge must not cut, or null. */
+    private int[][] whole;
 
     private SidePanel(String nameKey) {
         this.nameKey = nameKey;
@@ -89,6 +91,15 @@ public final class SidePanel {
     /** Draws this window in the flat style (#197). */
     public SidePanel flat(boolean flat) {
         this.flat = flat;
+        return this;
+    }
+
+    /**
+     * #208: rows of the block window ({y0, y1}: first and last pixel from its top) the window's top edge must not cut
+     * in half; it moves to cover the row or to sit under it ({@link InfoScroll#top(double, double, int, int, int[][])}).
+     */
+    public SidePanel keepWhole(int[]... rows) {
+        this.whole = rows;
         return this;
     }
 
@@ -159,7 +170,7 @@ public final class SidePanel {
     private GuiElement<?> attach(GuiToolkit tk, GuiElement<?> root, int w, IntSupplier height, Consumer<Component> say, boolean grow) {
         IntSupplier hs = grow ? () -> InfoScroll.window(height.getAsInt(), screenHeight()) : () -> (int) Math.min(height.getAsInt(), root.ySize());
         // #283: Settings windows sit under the block window's title band too, like Info (#275)
-        java.util.function.DoubleSupplier top = () -> InfoScroll.top(root.yMin(), root.ySize(), hs.getAsInt(), screenHeight());
+        java.util.function.DoubleSupplier top = () -> InfoScroll.top(root.yMin(), root.ySize(), hs.getAsInt(), screenHeight(), whole);
         this.say = say;
         if (exportOpen != null && nameKey.equals(P + exportOpen)) {
             open = true;

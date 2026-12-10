@@ -127,7 +127,7 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
         TileFusionCraftingCore core = tile.getCore();
         if (core != null) arcs(beam, pos, core.isCrafting(), time, CY + bob - 0.22F);
         for (BlockPos target : tile.beamTargets()) {
-            beam(beam, new Vector3(CX, CY + bob, CZ), new Vector3(target.getX() - pos.getX() + 0.5, target.getY() - pos.getY() + 0.5, target.getZ() - pos.getZ() + 0.5), 0.035F, time, 255, 255, 255, 220);
+            beam(beam, CX, CY + bob, CZ, target.getX() - pos.getX() + 0.5, target.getY() - pos.getY() + 0.5, target.getZ() - pos.getZ() + 0.5, 0.035F, time, 220);
         }
         state.effects = capture.finish();
     }
@@ -190,21 +190,14 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
         }
         java.util.Random r = ARC_RANDOM;
         r.setSeed(pos.asLong() * 31L + slot); // #262: one Random reseeded (setSeed gives the same numbers as new Random(seed))
+        double[] pts = ARC_POINTS;
         for (int n = 0; n < count; n++) {
             float[] c = CORNERS[r.nextInt(4)];
-            Vector3 from = new Vector3(CX, tipY, CZ), to = new Vector3(c[0], -0.06, c[1]);
-            Vector3 prev = from;
-            int segs = 8;
-            for (int i = 1; i <= segs; i++) {
-                double t = i / (double) segs;
-                Vector3 p = from.copy().add(to.copy().subtract(from).multiply(t));
-                if (i < segs) {
-                    double amp = Math.sin(Math.PI * t) * 0.18;
-                    p.add((r.nextDouble() - 0.5) * amp, (r.nextDouble() - 0.5) * amp * 0.5, (r.nextDouble() - 0.5) * amp);
-                }
-                beam(b, prev, p, 0.035F, time, 255, 255, 255, 110);
-                beam(b, prev, p, 0.012F, time, 255, 255, 255, 255);
-                prev = p;
+            ConductorBeams.arc(r, CX, tipY, CZ, c[0], -0.06, c[1], pts); // #294: points in one scratch array, no Vector3s
+            for (int i = 1; i <= ConductorBeams.ARC_SEGS; i++) {
+                int a = (i - 1) * 3, e = i * 3;
+                beam(b, pts[a], pts[a + 1], pts[a + 2], pts[e], pts[e + 1], pts[e + 2], 0.035F, time, 110);
+                beam(b, pts[a], pts[a + 1], pts[a + 2], pts[e], pts[e + 1], pts[e + 2], 0.012F, time, 255);
             }
         }
     }
@@ -254,24 +247,15 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
         }
     }
 
-    /** Two crossed quads from a to b with a scrolling beam texture (both sides drawn). */
-    private static void beam(VertexConsumer b, Vector3 from, Vector3 to, float width, float time, int cr, int cg, int cb, int ca) {
-        Vector3 dir = to.copy().subtract(from);
-        double len = dir.mag();
-        if (len < 0.01) return;
-        dir.normalize();
-        Vector3 pa = dir.copy().perpendicular().normalize().multiply(width);
-        Vector3 pb = dir.copy().crossProduct(pa).normalize().multiply(width);
-        float v0 = time / -15F, v1 = v0 + (float) len * 0.2F;
-        for (Vector3 off : new Vector3[]{pa, pb}) {
-            Vector3 a1 = from.copy().add(off), a2 = from.copy().subtract(off), b1 = to.copy().add(off), b2 = to.copy().subtract(off);
-            int[] c = {cr, cg, cb, ca};
-            bv(b, a1, 0, v0, c); bv(b, a2, 1, v0, c); bv(b, b2, 1, v1, c); bv(b, b1, 0, v1, c);
-            bv(b, b1, 0, v1, c); bv(b, b2, 1, v1, c); bv(b, a2, 1, v0, c); bv(b, a1, 0, v0, c);
-        }
-    }
+    /** Arc points and beam vertices (render thread only, extraction; #294). */
+    private static final double[] ARC_POINTS = new double[ConductorBeams.ARC_DOUBLES];
+    private static final float[] BEAM_VERTS = new float[ConductorBeams.BEAM_FLOATS];
 
-    private static void bv(VertexConsumer b, Vector3 p, float u, float v, int[] c) {
-        b.addVertex((float) p.x, (float) p.y, (float) p.z).setColor(c[0], c[1], c[2], c[3]).setUv(u * 0.53F, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LIGHT).setNormal(0, 1, 0);
+    /** Two crossed quads from a to b with a scrolling beam texture (both sides drawn), white with alpha {@code ca}. */
+    private static void beam(VertexConsumer b, double fx, double fy, double fz, double tx, double ty, double tz, float width, float time, int ca) {
+        float[] q = BEAM_VERTS;
+        if (!ConductorBeams.beam(fx, fy, fz, tx, ty, tz, width, time, q)) return;
+        for (int i = 0; i < ConductorBeams.BEAM_FLOATS; i += 5)
+            b.addVertex(q[i], q[i + 1], q[i + 2]).setColor(255, 255, 255, ca).setUv(q[i + 3], q[i + 4]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LIGHT).setNormal(0, 1, 0);
     }
 }

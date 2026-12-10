@@ -47,6 +47,8 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
     static final float PX = 1F / 16F;
     static final float ORB_Y = 1.36F, CLAW = 0.34F, CRYSTAL_Y = 18F / 16F, ITEM_Y = 1.05F, FLOOR_Y = 0.02F;
     static final int RED = 0xFF3030;
+    /** The four claw tips (x, z round the centre), built once (#294: was a new array every frame). Never written. */
+    private static final float[][] CLAWS = {{-CLAW, -CLAW}, {CLAW, -CLAW}, {-CLAW, CLAW}, {CLAW, CLAW}};
     private static final Identifier HALO = Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "textures/block/pedestal_halo.png");
     private static final RenderType HALO_TYPE = RenderTypes.eyes(HALO);
     private static ItemStack dislocator;
@@ -152,10 +154,9 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
         pose.mulPose(Axis.YP.rotationDegrees(s.turn));
 
         // claw tips, each beaming up into the orb
-        float[][] claws = {{-CLAW, -CLAW}, {CLAW, -CLAW}, {-CLAW, CLAW}, {CLAW, CLAW}};
         int tip = LookGeo.argb(c, tipA);
         for (int i = 0; i < 4; i++) {
-            float[] k = claws[i];
+            float[] k = CLAWS[i];
             pose.pushPose();
             pose.translate(k[0], CRYSTAL_Y, k[1]);
             pose.mulPose(Axis.YP.rotationDegrees(t * speed));

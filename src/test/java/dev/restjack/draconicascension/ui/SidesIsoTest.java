@@ -69,6 +69,44 @@ class SidesIsoTest {
         assertEquals(SideFrame.FRONT, iso.pick(c[0] - 15, c[1], SidesIso.DOUBLE), "the long front face");
     }
 
+    /**
+     * #208: the arrows ran into the side names (Solar Crystal Sides, Compact Core). For names from a letter to "Bottom"
+     * (31 px), every arrow's outer end, with the cross or head there ({@link SidesIso#TIP}), clears its name's backing by
+     * {@link SidesIso#NAME_GAP}; the arrow keeps at least its head's length; names stay inside the drawing, off each
+     * other and off the box's visible corners; and a click on a name or an arrow still picks its side.
+     */
+    @Test
+    void arrowsEndShortOfTheirNames() {
+        double[][] widths = {{5, 5, 5, 5, 5, 5}, {27, 27, 21, 21, 11, 23}, {31, 31, 31, 31, 31, 31}};
+        for (SidesIso iso : ALL)
+            for (double hw : iso == SidesIso.VAULT ? new double[]{SidesIso.SINGLE, SidesIso.DOUBLE} : new double[]{SidesIso.SINGLE})
+                for (double[] tw : iso.shortNames() ? new double[][]{widths[0]} : widths) {
+                    double[][] box = new double[SideFrame.COUNT][];
+                    for (int r = 0; r < SideFrame.COUNT; r++) {
+                        String what = SideFrame.NAMES[r] + " at size " + iso.size + ", hw " + hw + ", width " + tw[r];
+                        double[] a = iso.arrow(r, hw, tw[r]), l = iso.label(r, hw, tw[r]), h = SidesIso.nameHalf(tw[r]);
+                        assertTrue(SidesIso.clears(a[2], a[3], l, h), what + ": the arrow runs into its name");
+                        assertTrue(Math.hypot(a[2] - a[0], a[3] - a[1]) >= iso.head() - 1e-9, what + ": the arrow is shorter than its head");
+                        box[r] = new double[]{l[0] - h[0], l[1] - h[1], l[0] + h[0], l[1] + h[1]};
+                        assertTrue(box[r][0] >= -1e-9 && box[r][1] >= -1e-9 && box[r][2] <= iso.size + 1e-9 && box[r][3] <= iso.size + 1e-9, what + ": inside");
+                        for (double x : new double[]{-hw, hw}) for (double y : new double[]{-.5, .5}) for (double z : new double[]{-.5, .5}) {
+                            double[] p = iso.point(x, y, z);
+                            assertFalse(p[0] > box[r][0] && p[0] < box[r][2] && p[1] > box[r][1] && p[1] < box[r][3], what + ": covers a corner of the box");
+                        }
+                        assertEquals(r, iso.pick(l[0], l[1], hw, tw), what + ": a click on the name");
+                        assertEquals(r, iso.pick((a[0] + a[2]) / 2, (a[1] + a[3]) / 2, hw, tw), what + ": a click on the arrow");
+                    }
+                    for (int i = 0; i < SideFrame.COUNT; i++)
+                        for (int j = i + 1; j < SideFrame.COUNT; j++)
+                            assertFalse(box[i][0] < box[j][2] && box[j][0] < box[i][2] && box[i][1] < box[j][3] && box[j][1] < box[i][3],
+                                    SideFrame.NAMES[i] + " and " + SideFrame.NAMES[j] + " overlap at size " + iso.size);
+                }
+        // the export's case: before, the name sat 0.25 block past the arrow's end, inside the name's own backing
+        SidesIso m = SidesIso.MEDIUM;
+        double[] c = m.centre(SideFrame.TOP), h = SidesIso.nameHalf(11);
+        assertFalse(SidesIso.clears(c[0], c[1] - m.scale * SidesIso.ARROW_TO, new double[]{c[0], c[1] - m.scale * 1.2}, h));
+    }
+
     @Test
     void theVisibleFacesAreQuadsAndHiddenOnesAreNot() {
         for (int r = 0; r < SideFrame.COUNT; r++)

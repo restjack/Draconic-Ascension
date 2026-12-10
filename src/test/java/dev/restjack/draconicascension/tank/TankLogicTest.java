@@ -116,4 +116,15 @@ class TankLogicTest {
         assertTrue(TankLogic.alertBad(false, 10, 5));
         assertFalse(TankLogic.alertBad(false, 10, 50));
     }
+
+    @Test
+    void emptyHistorySaysWhy() {
+        // #287: the 1 h box was grey and blank; it now says why
+        assertEquals("not_linked", TankLogic.historyNote(false, new int[0][]));
+        assertEquals("empty", TankLogic.historyNote(true, new int[0][]));
+        assertEquals("empty", TankLogic.historyNote(true, new int[][]{new int[TankLogic.SAMPLES], new int[TankLogic.SAMPLES]}));
+        int[] some = new int[TankLogic.SAMPLES];
+        some[59] = 3;
+        assertNull(TankLogic.historyNote(true, new int[][]{new int[TankLogic.SAMPLES], some}));
+    }
 }

@@ -382,7 +382,8 @@ final class WardScreen extends DaScreen {
             GuiElement<?> sb = settings.attach(TOOLKIT, root, 230, SidePanel.TITLE + SETTINGS_H + 4, this::say);
             buildSettings(sb);
             // #272: the tier's numbers in a stats card under the text; sized to its parts
-            info.stats(this::infoStats).guide("ward_crystal").info(TOOLKIT, root, 240, 0, () -> infoTip().subList(1, infoTip().size()), () -> Palette.BG.text(), this::say);
+            // #208: its top edge cut the Wards list's header row in half; it covers the row instead
+            info.stats(this::infoStats).guide("ward_crystal").keepWhole(WARDS_HEADER).info(TOOLKIT, root, 240, 0, () -> infoTip().subList(1, infoTip().size()), () -> Palette.BG.text(), this::say);
 
             gui.onTick(this::tick);
             send("map");
@@ -390,6 +391,9 @@ final class WardScreen extends DaScreen {
 
         /** Height of the Settings window's rows. */
         private static final int SETTINGS_H = 167;
+        /** #208: the Wards list's header row (y {@link #WARDS_HEADER_Y}, 9 px), first and last pixel: Info's top edge never cuts it. */
+        private static final int WARDS_HEADER_Y = 36;
+        private static final int[] WARDS_HEADER = {WARDS_HEADER_Y, WARDS_HEADER_Y + 8};
 
         /** #211: the seven pages as flat text tabs; the open one is filled with a line under it. */
         private void tabs(GuiElement<?> root) {
@@ -1870,7 +1874,7 @@ final class WardScreen extends DaScreen {
             String[] cols = {"wcol.pos", "wcol.tier", "wcol.chunks", "wcol.draw", "wcol.state"};
             for (int i = 0; i < cols.length; i++) {
                 int c = i;
-                label(page, WardColumns.headerX(c), 36, WardColumns.w(c), () -> tr(cols[c]), () -> Palette.BG.text(), WardColumns.right(c) ? 2 : 0);
+                label(page, WardColumns.headerX(c), WARDS_HEADER_Y, WardColumns.w(c), () -> tr(cols[c]), () -> Palette.BG.text(), WardColumns.right(c) ? 2 : 0);
             }
             GuiElement<?> frame = FlatButton.box(page);
             place(frame, page, WardColumns.FRAME_X, 46, WardColumns.FRAME_W, 2 + 12 * 11); // whole rows (#206 style)
@@ -2440,7 +2444,8 @@ final class WardScreen extends DaScreen {
                     return;
                 }
                 if (!lines.isEmpty()) r.drawString(lines.get(0), xMin() + StatusBox.SOFT_TEXT_X, yMin() + 3, text, false);
-                r.drawString(secondLine(), xMin() + StatusBox.SOFT_TEXT_X, yMin() + 13, running() ? text : ListColours.on(ListColours.DARK_DIM), false);
+                // #291: line 2 greyed when the ward is not running, lifted until it reads on the tint (the list grey did not)
+                r.drawString(secondLine(), xMin() + StatusBox.SOFT_TEXT_X, yMin() + 13, StatusBox.softColour(running() ? text : ListColours.on(ListColours.DARK_DIM), tint), false);
             }
         }
 

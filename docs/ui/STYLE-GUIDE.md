@@ -451,10 +451,14 @@ face: next state; right-click: back. Where there is room the list of the six sid
   (the Vault) use **Front, Back, Left, Right, Top, Bottom** with the compass letter beside it. A block with no front is
   drawn as the player sees it: the side facing the player is the Front of the drawing.
 - Sizes: `SidesIso.VAULT` (112 px, full names), `MEDIUM` (92 px), `SMALL` (66 px, letters only).
+- Each side's name sits clear of its arrow (#208): 5 px past the arrow's end (its cross or head) and inside the
+  drawing; where a wide name is pushed back toward the box, the arrow ends short of it. `SidesIsoTest` checks the gap.
 - No room on a screen: a **Sides** button (`ui/sides`) opens the picker in a window over the screen (`SidesPopup`;
   the Rift Magnet). Its tooltip lists the sides that are not Off.
 - Code: `SideControl` (states, saved ints, words; plain Java), `SideFrame` (world and relative sides), `SidesIso`
-  (the drawing's geometry), `SidesPicker` (drawing, list, legend, tooltip, clicks), `SidesPopup`. Users: Rift Vault,
+  (the drawing's geometry), `SidesPicker` (drawing, list, legend, tooltip, clicks), `SidesPopup`, `SideRowFit` (#288: the
+  list rows' columns; a row's detail starts after the widest name and ends a gap before the "!" column and the widest
+  word, so a long detail is cut with "..." at the same place on every row). Users: Rift Vault,
   Rift Crystal (and the Creative / Void crystal), Compact Energy Core, Solar Crystal, Rift Magnet, Compact Generator (#117, `SidesPopup`).
 - Stop using for a side state: Push, Pull, Input, Output, Push faces, Output faces, "Sends power".
 - **Select mode** (#185, `SidesPicker.select`, plain rules in `SideSelect`): on a block whose sides each hold several
