@@ -180,14 +180,14 @@ DA block screen moves to in #196. Until a screen is moved it keeps section 1. Wo
 | Colour swatch | A rounded box in the colour, white edge on hover. | `FlatButton.swatch(parent, rgb)` |
 | Window / popup | Soft rounded panel, 1 px edge, a faint line under the title band, a centred HD close X with a soft red hover. | `FlatButton.frame`, `FlatButton.close`; the screen's own window `FlatWindow.root` |
 | Text field | Light field with a soft edge (dark in dark mode). Value in the shared text colour, no shadow (#278). | `FlatButton.field(...)`, or `FlatButton.flatten(...)` for a field made elsewhere |
-| Status box | A soft panel tinted toward the state's colour (green Working, gold Waiting, red Stopped), with a thin bar in that colour. Line 1 is the state, line 2 the counts. | `softStatusBox(root, x, y, w, summary, second)` |
+| Status box | A soft panel tinted toward the state's colour (green Working, gold Waiting, red Stopped), with a thin bar in that colour. Line 1 is the state, line 2 the counts. Text starts 3 px clear of the bar (`StatusBox.SOFT_TEXT_X`, #280); plain words after the state take the box's text colour (`StatusBox.detail`), not a list grey. | `softStatusBox(root, x, y, w, summary, second)` |
 | Card | A group of controls or numbers inside a window: the card fill, rounded, a faint edge; its heading on the top row. | `FlatButton.card(r, x, y, w, h, title)` |
 | Stats card | Numbers as rows: the name on the left in grey, the value on the right, so values line up in both fonts. | `StatRows` (#212) |
 | Lists | `ListColours` background and edge; the picked row lavender with a green bar on its left, hover a light grey. Scroll bar: a 2 px bar in the edge colour, no track. | `ListColours`, section "Scrollbars" |
 | List or info box | A rounded box in the `ListColours` fill and edge. | `FlatButton.box(parent)` |
 | Switch | An on / off switch (blue with the knob right when on); in Settings with its name beside it. Every on / off setting in a flat Settings window is this switch, never a 16 px icon toggle (#248; `SettingsSwitchTest`). A pick-one there is a `SegmentStrip` with a name before it (who may use it, comparator output). | `FlatButton.switchButton`, `SidePanel.flatToggleRow` |
 | Tick box | Blue with a white tick when ticked, a light field box when not (never a black square). | `FlatButton.checkBox` |
-| Info window | Three parts (#256): what the block does (the text), its numbers (a stats card under the text, `SidePanel#stats`), and a **Guide** row at the bottom (the guide icon and "Guide"; opens the block's page in the Draconic guide, `SidePanel#guide`, pages in `GuidePages`). Grows to its text and card in both fonts, so nothing is cut (#204): past the block window up to the screen's height; what is still taller scrolls with the flat bar and the mouse wheel (#232); the Guide row stays put. `InfoPartsTest` checks every Info window has the Guide button. | `SidePanel#info`, `InfoScroll`, `GuidePages`, `GuideNet` |
+| Info window | Three parts (#256): what the block does (the text), its numbers (a stats card under the text, `SidePanel#stats`), and a **Guide** row at the bottom (the guide icon and "Guide"; opens the block's page in the Draconic guide, `SidePanel#guide`, pages in `GuidePages`). Grows to its text and card in both fonts, so nothing is cut (#204): past the block window up to the screen's height; what is still taller scrolls with the flat bar and the mouse wheel (#232); the Guide row stays put. Sits under the block window's title band, never over the title (#275, `InfoScroll.BAND`). `InfoPartsTest` checks every Info window has the Guide button and is built by `SidePanel#info`; `InfoScrollTest` checks the box never covers the title. | `SidePanel#info`, `InfoScroll`, `GuidePages`, `GuideNet` |
 | List row | A clickable row of a pick list: picked lavender with the green bar, hover grey, grey text when it can't be picked (#213). | `FlatRow.create` |
 | Progress bar | A thin sunken track with a rounded fill (a craft's progress under the status box, #213). | `FlatBar.create` |
 | Entity filter | Brandon's Core's filter in the list colours, plain text buttons, mob ids green / red for both themes (#213). | `FlatEntityFilter.skin` |
@@ -645,6 +645,11 @@ Every block on a Rift channel uses the same channel parts, built from the Rift C
   Portal Tablet's side column (Map button); view maths in `MapFrame` (`docs/plans/network-map-and-guide.md`).
 - Screen, Jade (`DAJadeCatalyst`) and the redstone output share one status rule, `CatalystLogic.statusState`: not
   linked or a problem alert = stopped, warnings only = waiting, else working. Rates are OP/t only (owner, #113).
+- Network Map counts (#279): a map row, the status line and the Warnings tab badge read one count, the row's
+  `nw` / `nb` (`NetworkMapText.split` / `badge`). On the map, `nw` also holds the link warnings the tab lists (a link to a
+  block that is no crystal, a link out of range), and a network whose only warning is a link reads waiting. Grey notes
+  (a chunk not loaded, a full I/O crystal) are listed but never counted. A narrow row keeps every count as icon and
+  number ("61% · ✖ 1 · ⌛ 2") instead of dropping one (`NetworkMapCountsTest`).
 - Alerts: the Alerts page lists live conditions (unpowered / capped machines, empty or low crystals, unloaded chunks,
   full I/O crystals, Ward Crystals low or down). Chat / toast / sound / team delivery with a TEST, like the Core
   Monitor's, comes with the shared alert model (#123, #107, #96).

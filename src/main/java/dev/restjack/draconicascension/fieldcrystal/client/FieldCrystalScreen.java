@@ -749,10 +749,10 @@ final class FieldCrystalScreen extends DaScreen {
                 StatusBox.soft(render, xMin(), yMin(), xSize(), ySize(), col == null ? -1 : col.getValue());
                 if (col != null) top = top.copy().withStyle(st -> st.withColor(ListColours.on(0xFF000000 | col.getValue()) & 0xFFFFFF));
                 Font font = render.font();
-                int w = (int) xSize() - 9;
+                int w = StatusBox.softTextW(xSize());
                 List<FormattedCharSequence> lines = new ArrayList<>(twoLines(font, top, w));
                 if (lines.size() < 2) lines.addAll(twoLines(font, countsLine(), w).subList(0, 1));
-                for (int i = 0; i < lines.size(); i++) render.drawString(lines.get(i), xMin() + 6, yMin() + 3 + i * 10, Palette.SubItem.text(), false);
+                for (int i = 0; i < lines.size(); i++) render.drawString(lines.get(i), xMin() + StatusBox.SOFT_TEXT_X, yMin() + 3 + i * 10, Palette.SubItem.text(), false);
             }
         }
 

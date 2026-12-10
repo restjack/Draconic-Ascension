@@ -698,10 +698,10 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
             boolean dark = com.brandon3055.brandonscore.BCConfig.darkMode;
             StatusBox.soft(r, x, y, w, h, warn != null ? warn.state().colour(dark) & 0xFFFFFF : -1); // #196: the soft status panel
             if (warn != null) { // #176: the terminal's 8-block warning wins over the hint
-                r.drawString(fit(r.font(), warningText(warn), (int) w - 10), x + 6, y + 2, 0xFF000000 | warn.state().colour(dark), false);
+                r.drawString(fit(r.font(), warningText(warn), dev.restjack.draconicascension.ui.StatusBox.softTextW(w)), x + dev.restjack.draconicascension.ui.StatusBox.SOFT_TEXT_X, y + 2, 0xFF000000 | warn.state().colour(dark), false);
                 return;
             }
-            r.drawString(fit(r.font(), current().getString(), (int) w - 10), x + 6, y + 2, latest(StatusBox.FLASH_MS) != null ? VaultSkin.text() : VaultSkin.dim(), false);
+            r.drawString(fit(r.font(), current().getString(), dev.restjack.draconicascension.ui.StatusBox.softTextW(w)), x + dev.restjack.draconicascension.ui.StatusBox.SOFT_TEXT_X, y + 2, latest(StatusBox.FLASH_MS) != null ? VaultSkin.text() : VaultSkin.dim(), false);
         }
     }
 

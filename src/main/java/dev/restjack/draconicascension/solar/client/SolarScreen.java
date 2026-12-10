@@ -578,25 +578,25 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             int st = SolarLogic.clamp(tile.status.get(), 0, SolarLogic.STATUS_KEYS.length - 1);
             StatusState state = SolarLogic.statusState(st);
             int sc = dev.restjack.draconicascension.ui.StatusBox.argb(state); // #101
-            // #211: the soft status panel, tinted toward the state's colour, text 6 px in
+            // #211: the soft status panel, tinted toward the state's colour; #280: text StatusBox.SOFT_TEXT_X in
             dev.restjack.draconicascension.ui.StatusBox.soft(r, x, y, w, h, sc & 0xFFFFFF);
-            int text = Palette.SubItem.text();
+            int text = Palette.SubItem.text(), tx = dev.restjack.draconicascension.ui.StatusBox.SOFT_TEXT_X, tw = dev.restjack.draconicascension.ui.StatusBox.softTextW(w);
             Component f = flash.get();
             int line = 0;
             if (f != null) {
-                List<net.minecraft.util.FormattedCharSequence> lines = font.split(f, (int) w - 9);
-                for (; line < lines.size() && line < 3; line++) r.drawString(lines.get(line), x + 6, y + 4 + line * 10, text, false);
+                List<net.minecraft.util.FormattedCharSequence> lines = font.split(f, tw);
+                for (; line < lines.size() && line < 3; line++) r.drawString(lines.get(line), x + tx, y + 4 + line * 10, text, false);
             } else {
                 // #102: the state's icon starts the line, so it does not rest on the colour alone
-                for (var l : font.split(dev.restjack.draconicascension.ui.StatusBox.paint(TOOLKIT.translate("state." + SolarLogic.STATUS_KEYS[st]), state), (int) w - 9)) {
+                for (var l : font.split(dev.restjack.draconicascension.ui.StatusBox.paint(TOOLKIT.translate("state." + SolarLogic.STATUS_KEYS[st]), state), tw)) {
                     if (line >= 3) break;
-                    r.drawString(l, x + 6, y + 4 + line++ * 10, sc, false);
+                    r.drawString(l, x + tx, y + 4 + line++ * 10, sc, false);
                 }
             }
             // #207: the output wraps rather than trims
-            for (var l : font.split(TOOLKIT.translate("output", NumberFormat.shortNum(tile.output.get())), (int) w - 9)) {
+            for (var l : font.split(TOOLKIT.translate("output", NumberFormat.shortNum(tile.output.get())), tw)) {
                 if (y + 6 + line * 10 + 9 > y + h) break;
-                r.drawString(l, x + 6, y + 6 + line++ * 10, text, false);
+                r.drawString(l, x + tx, y + 6 + line++ * 10, text, false);
             }
         }
     }
