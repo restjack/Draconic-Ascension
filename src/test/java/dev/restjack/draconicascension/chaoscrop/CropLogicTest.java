@@ -153,4 +153,12 @@ class CropLogicTest {
         assertEquals("15 min", shardTime(0.25));
         assertEquals("1 h 30 min", shardTime(1.5));
     }
+
+    @Test
+    void lightHoldsFortyTicksAfterPower() { // #266
+        assertTrue(lightOn(true, 100, 100));
+        assertFalse(lightOn(false, 100, Long.MIN_VALUE), "never had power since load: off");
+        assertTrue(lightOn(false, 139, 100), "39 ticks after power: still on");
+        assertFalse(lightOn(false, 140, 100), "40 ticks after power: off");
+    }
 }
