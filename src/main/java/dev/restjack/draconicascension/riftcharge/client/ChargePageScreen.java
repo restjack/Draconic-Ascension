@@ -191,9 +191,20 @@ final class ChargePageScreen extends DaScreen {
             place(status, root, 5, 116, W - 10, 24);
 
             // Charger list
+            // #210: column heads over the row's parts (ChargerRow: state at 14, names at 14 + WORD_W + 1, P/B and priority
+            // from the right); the list frame is 5 in and its rows 1 more
+            Supplier<List<Component>> listTip = () -> List.of(TOOLKIT.translate("list"), TOOLKIT.translate("list.info").withStyle(ChatFormatting.GRAY));
+            int rowX = 6, rowRight = W - 17;
+            place(new GuiText(root, TOOLKIT.translate("col.state")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
+                    .setTooltip(listTip), root, rowX + 14, 143, ChargerRow.WORD_W, 9);
             place(new GuiText(root, this::head).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
-                    .setTooltip(() -> List.of(TOOLKIT.translate("list"), TOOLKIT.translate("list.info").withStyle(ChatFormatting.GRAY))),
-                    root, 6, 143, W - 30, 9);
+                    .setTooltip(listTip), root, rowX + 14 + ChargerRow.WORD_W + 1, 143, rowRight - ChargerRow.PB_X - 4 - (rowX + 14 + ChargerRow.WORD_W + 1), 9);
+            place(new GuiText(root, TOOLKIT.translate("col.pb")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.CENTER)
+                    .setTooltip(() -> List.of(TOOLKIT.translate("col.pb.tip"), TOOLKIT.translate("col.pb.info").withStyle(ChatFormatting.GRAY))),
+                    root, rowRight - ChargerRow.PB_X - 2, 143, 18, 9);
+            place(new GuiText(root, TOOLKIT.translate("col.prio")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.CENTER)
+                    .setTooltip(() -> List.of(TOOLKIT.translate("col.prio.tip"), TOOLKIT.translate("tip.prio.info").withStyle(ChatFormatting.GRAY))),
+                    root, rowRight - ChargerRow.PRIO_X - 1, 143, 16, 9);
             GuiRectangle frame = new GuiRectangle(root).rectangle(ListColours::bg, ListColours::edge);
             frame.constrain(LEFT, relative(root.get(LEFT), 5)).constrain(RIGHT, relative(root.get(RIGHT), -16))
                     .constrain(TOP, relative(root.get(TOP), 153)).constrain(BOTTOM, relative(root.get(BOTTOM), -5));
@@ -439,23 +450,30 @@ final class ChargePageScreen extends DaScreen {
             if (flash.get() != null) return flash.get();
             if (!loaded) return TOOLKIT.translate("loading");
             // #101: green = working, amber = waiting, red = stopped
-            if (bool(s, "paused")) return StatusBox.paint(TOOLKIT.translate("sum.paused"), StatusState.STOPPED);
+            // #210: paused is the player's choice and one click undoes it: amber hourglass, not the red cross
+            if (bool(s, "paused")) return StatusBox.paint(TOOLKIT.translate("sum.paused"), ChargeLogic.PAUSED);
             if (!str("lead").isEmpty())
                 return StatusBox.paint(TOOLKIT.translate(bool(s, "leadPrimary") ? "sum.charging" : "sum.backup", str("lead"), NumberFormat.shortNum(s.get("sec").getAsLong() / 20)), StatusState.WORKING);
             if (rows.isEmpty()) return StatusBox.paint(TOOLKIT.translate("sum.no_chargers"), StatusState.WAITING);
             return StatusBox.paint(TOOLKIT.translate("sum.idle"), StatusState.WAITING);
         }
 
-        /** "Order: Armor first  Batteries skipped  Below 80%  2 pinned" */
+        /**
+         * "Armor first · Batteries off · Below 80% · 2 pinned". #210: plain words with " · " between them, as the other
+         * status boxes' line 2 (they ran together in four colours before).
+         */
         private Component summaryLine() {
             MutableComponent c = Component.empty()
-                    .append(TOOLKIT.translate("summary.order", TOOLKIT.translate("order." + ChargeLogic.ORDER_KEYS[Math.floorMod(integer("order"), 4)]).withStyle(value())))
-                    .append("  ").append(TOOLKIT.translate(skipping() ? "summary.skip" : "summary.batteries").withStyle(good(!skipping())))
-                    .append("  ").append(integer("below") >= 100 ? TOOLKIT.translate("summary.always") : TOOLKIT.translate("summary.below", integer("below")).withStyle(value()));
+                    .append(TOOLKIT.translate("summary.order", TOOLKIT.translate("order." + ChargeLogic.ORDER_KEYS[Math.floorMod(integer("order"), 4)])))
+                    .append(SEP).append(TOOLKIT.translate(skipping() ? "summary.skip" : "summary.batteries"))
+                    .append(SEP).append(integer("below") >= 100 ? TOOLKIT.translate("summary.always") : TOOLKIT.translate("summary.below", integer("below")));
             int n = pins().size();
-            if (n > 0) c.append("  ").append(TOOLKIT.translate("summary.pinned", n).withColor(pinText(com.brandon3055.brandonscore.BCConfig.darkMode) & 0xFFFFFF)); // #242
+            if (n > 0) c.append(SEP).append(TOOLKIT.translate("summary.pinned", n));
             return c;
         }
+
+        /** The gap between line 2's parts (#210). */
+        private static final String SEP = " \u00b7 ";
 
         private Component head() {
             return TOOLKIT.translate("head", rows.size());
@@ -627,9 +645,9 @@ final class ChargePageScreen extends DaScreen {
          * P/B mark to switch Primary / Backup, the priority to step it (right-click = down).
          */
         private final class ChargerRow extends GuiElement<ChargerRow> implements BackgroundRender {
-            private static final int PB_X = 34, PRIO_X = 18;
+            static final int PB_X = 34, PRIO_X = 18;
             /** The status word's column, icon included (#179: 50 before the icon; "\u231b No power" is 59 px in the pixel font). */
-            private static final int WORD_W = 60;
+            static final int WORD_W = 60;
             private final String key;
             private double mx;
 
@@ -667,6 +685,12 @@ final class ChargePageScreen extends DaScreen {
                 return true;
             }
 
+            /** The row's state word with its mark in front: the state's icon (#102), or the grey idle mark on standby (#210). */
+            private static String stateWord(String text, String st) {
+                if (!ChargeLogic.pageIdle(st)) return StatusBox.prefixed(text, ChargeLogic.pageState(st));
+                return net.minecraft.client.resources.language.I18n.get(P + "status.icon.idle") + " " + text;
+            }
+
             private boolean lit(JsonObject r) {
                 return r.has("x") && LocateButton.isOn(new BlockPos(r.get("x").getAsInt(), r.get("y").getAsInt(), r.get("z").getAsInt()));
             }
@@ -688,7 +712,8 @@ final class ChargePageScreen extends DaScreen {
                         List<Component> t = new ArrayList<>();
                         t.add(Component.literal(name(r)).withStyle(ChatFormatting.AQUA));
                         StatusState state = ChargeLogic.pageState(st); // #179: the state's icon and colour (#102); tooltips are dark
-                        t.add(Component.literal(StatusBox.prefixed(TOOLKIT.translate("status." + st).getString(), state)).withColor(state.colour(true)));
+                        String word = stateWord(TOOLKIT.translate("status." + st).getString(), st);
+                        t.add(ChargeLogic.pageIdle(st) ? Component.literal(word).withStyle(ChatFormatting.GRAY) : Component.literal(word).withColor(state.colour(true)));
                         t.add(TOOLKIT.translate("status." + st + ".info").withStyle(ChatFormatting.DARK_GRAY));
                         t.add(TOOLKIT.translate("tip.owner", r.get("owner").getAsString()).withStyle(ChatFormatting.GRAY));
                         t.add(r.has("x") ? TOOLKIT.translate("tip.at", at(r), dimName(r.get("dim").getAsString())).withStyle(ChatFormatting.GRAY)
@@ -716,9 +741,9 @@ final class ChargePageScreen extends DaScreen {
                 // eye
                 LocateButton.drawEye(render, x + 2, y + (ROW - 9) / 2.0, lit, hover && zone == 0, r.has("x"));
                 // status word: the shared state word, its icon in front (#179, the #102 rule)
-                StatusState state = ChargeLogic.pageState(st);
-                String word = StatusBox.prefixed(TOOLKIT.translate("status." + st.toLowerCase(Locale.ROOT) + ".short").getString(), state);
-                render.drawString(RiftUi.fit(font, word, WORD_W), x + 14, ty, StatusBox.onList(state), false);
+                // #210: standby has its own grey idle mark, so it no longer shares offline's hourglass
+                String word = stateWord(TOOLKIT.translate("status." + st.toLowerCase(Locale.ROOT) + ".short").getString(), st);
+                render.drawString(RiftUi.fit(font, word, WORD_W), x + 14, ty, ChargeLogic.pageIdle(st) ? ListColours.dim() : StatusBox.onList(ChargeLogic.pageState(st)), false);
                 // name · owner · where: only the names may shorten (both in full in the tooltip, with the dimension).
                 // #207: when the names would be cut beside the place, the place goes on a second line
                 String where = r.has("x") ? at(r) : TOOLKIT.translate("hidden_short").getString();
