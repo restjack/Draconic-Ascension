@@ -25,10 +25,17 @@ import java.util.List;
 public class FieldCrystalBlock extends EntityBlockBCore implements IHudBlock {
     private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 5, 16), Block.box(5, 5, 5, 11, 13, 11));
     public final TechLevel techLevel;
+    /** Creative Field Crystal (#181): Chaotic reach and limits, powers its machines with no power coming in. */
+    public final boolean creative;
 
     public FieldCrystalBlock(Properties properties, TechLevel techLevel) {
+        this(properties, techLevel, false);
+    }
+
+    public FieldCrystalBlock(Properties properties, TechLevel techLevel, boolean creative) {
         super(properties);
         this.techLevel = techLevel;
+        this.creative = creative;
         setBlockEntity(() -> FieldCrystals.TILE.get(), true);
     }
 
@@ -45,6 +52,7 @@ public class FieldCrystalBlock extends EntityBlockBCore implements IHudBlock {
         tooltip.add(Component.translatable("tooltip.draconicascension.field_crystal.stats",
                 NumberFormat.full(FieldLogic.perMachineMax(t)), FieldLogic.machineMax(t),
                 2 * FieldLogic.radiusMax(t) + 1, FieldLogic.links(t)).withStyle(ChatFormatting.DARK_AQUA));
+        if (creative) dev.restjack.draconicascension.ui.CreativeTier.tooltip(tooltip, "field_crystal");
         if (stack.get(FieldCrystals.SETTINGS.get()) != null) tooltip.add(SavedSettings.line(Component::translatable).withStyle(ChatFormatting.AQUA));
         super.appendHoverText(stack, tooltip);
     }

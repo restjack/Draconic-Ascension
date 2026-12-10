@@ -43,6 +43,8 @@ public final class WardCrystals {
 
     public static final List<DeferredHolder<Block, WardCrystalBlock>> BLOCK_LIST = new ArrayList<>();
     public static final List<DeferredHolder<Item, ItemBlockBCore>> ITEM_LIST = new ArrayList<>();
+    /** Creative Ward Crystal (#181): Chaotic range, no power. Not in BLOCK_LIST (index = tier). */
+    public static final DeferredHolder<Block, WardCrystalBlock> CREATIVE;
 
     static {
         for (int tier = 0; tier < 4; tier++) {
@@ -55,6 +57,13 @@ public final class WardCrystals {
             ITEM_LIST.add(ITEMS.register(name, id -> new CrystalItem(block.get(),
                     new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix())));
         }
+        String name = dev.restjack.draconicascension.ui.CreativeTier.id("ward_crystal");
+        CREATIVE = BLOCKS.register(name, id -> new WardCrystalBlock(BlockBehaviour.Properties.of()
+                .setId(ResourceKey.create(Registries.BLOCK, id)).mapColor(MapColor.COLOR_PINK)
+                .strength(BreakTimes.Table.CRYSTAL.hardness(BreakTimes.CREATIVE), BreakTimes.Table.CRYSTAL.resistance(BreakTimes.CREATIVE)).requiresCorrectToolForDrops().noOcclusion().lightLevel(s -> 7),
+                TechLevel.byIndex(dev.restjack.draconicascension.ui.CreativeTier.TIER), true));
+        ITEM_LIST.add(ITEMS.register(name, id -> new CrystalItem(CREATIVE.get(),
+                new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix().rarity(net.minecraft.world.item.Rarity.EPIC))));
     }
 
     private static final DeferredRegister<DataComponentType<?>> DATA = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MODID);
@@ -79,7 +88,7 @@ public final class WardCrystals {
     }
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WardCrystalTile>> TILE = TILES.register("ward_crystal",
-            () -> new BlockEntityType<>(WardCrystalTile::new, BLOCK_LIST.stream().map(DeferredHolder::get).toArray(Block[]::new)));
+            () -> new BlockEntityType<>(WardCrystalTile::new, java.util.stream.Stream.concat(BLOCK_LIST.stream(), java.util.stream.Stream.of(CREATIVE)).map(DeferredHolder::get).toArray(Block[]::new)));
 
     /** Set by the client code: opens the screen for the crystal at this position. No-op on a dedicated server. */
     public static Consumer<BlockPos> openScreen = pos -> {};

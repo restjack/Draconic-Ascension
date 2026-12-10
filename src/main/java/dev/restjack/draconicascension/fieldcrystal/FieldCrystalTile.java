@@ -192,6 +192,7 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
         }
         signal = level.hasNeighborSignal(worldPosition);
         boolean rsStop = !FieldLogic.redstoneAllows(redstoneMode, signal);
+        topUp();
         // Energy is judged once a second (with the scan): the buffer can touch 0 between link inserts every tick.
         if (scanTimer == 0) empty = opStorage.getEnergyStored() <= 0;
         boolean nowBlocked = rsStop || empty;
@@ -202,6 +203,7 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
         }
         if (rsStop) return;
         for (Machine m : powered) {
+            topUp();
             long stored = opStorage.getEnergyStored();
             if (stored <= 0) break;
             if (m.cap <= 0 || m.tile.isRemoved() || !m.storage.canReceive()) continue;
@@ -211,6 +213,16 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
                 m.sent += sent;
             }
         }
+    }
+
+    /** Creative Field Crystal (#181). */
+    public boolean creative() {
+        return getBlockState().getBlock() instanceof FieldCrystalBlock b && b.creative;
+    }
+
+    /** Creative (#181): a full buffer at all times, so it powers its machines with nothing linked in. */
+    private void topUp() {
+        if (creative()) opStorage.modifyEnergyStored(opStorage.getMaxOPStored() - opStorage.getEnergyStored());
     }
 
     private int[] box() {

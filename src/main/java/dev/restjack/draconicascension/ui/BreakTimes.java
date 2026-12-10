@@ -102,8 +102,8 @@ public final class BreakTimes {
     /** Every tiered DA block family, with the table it breaks by. Tests check each block against this. */
     public static final List<Family> FAMILIES = List.of(
             new Family("rift_crystal", Table.CRYSTAL, DRAKE, CREATIVE),
-            new Family("field_crystal", Table.CRYSTAL, DRAKE, CHAOTIC),
-            new Family("ward_crystal", Table.CRYSTAL, DRAKE, CHAOTIC),
+            new Family("field_crystal", Table.CRYSTAL, DRAKE, CREATIVE),
+            new Family("ward_crystal", Table.CRYSTAL, DRAKE, CREATIVE),
             new Family("solar_crystal", Table.CRYSTAL, DRAKE, CREATIVE),
             new Family("compact_generator", Table.MACHINE, DRAKE, CREATIVE),
             new Family("compact_energy_core", Table.MACHINE, DRAKE, CREATIVE),
