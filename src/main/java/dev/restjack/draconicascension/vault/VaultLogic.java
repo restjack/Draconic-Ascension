@@ -64,12 +64,22 @@ public final class VaultLogic {
 
     /**
      * The end of the vault screen's tier title (#186), as a lang key under {@code screen.draconicascension.rift_vault.}:
-     * " · double" only when the opened block is one half of a double vault; " · 2x slots" for a single vault (or a remote
-     * open) on a channel that was once double and so keeps twice the slots; null (nothing) otherwise.
+     * " · double" only when the opened block is one half of a double vault; null (nothing) otherwise. A single vault on a
+     * channel that was once double has no title end (#218: " · 2x slots" was unclear); {@link #slotsNoteKey} says it in
+     * words in the title's and the storage card's tooltips.
      */
-    public static @org.jetbrains.annotations.Nullable String titleSuffixKey(boolean blockDouble, boolean channelDoubled) {
-        if (blockDouble) return "tier_title.double";
-        return channelDoubled ? "tier_title.double_slots" : null;
+    public static @org.jetbrains.annotations.Nullable String titleSuffixKey(boolean blockDouble) {
+        return blockDouble ? "tier_title.double" : null;
+    }
+
+    /**
+     * Why the channel has twice its tier's slots (#218), as a lang key under {@code screen.draconicascension.rift_vault.}
+     * for the title and storage tooltips: "slots.double" at a double vault, "slots.kept" on a channel that was once double
+     * and keeps the extra slots (a single vault or a remote open), null when the slots are not doubled.
+     */
+    public static @org.jetbrains.annotations.Nullable String slotsNoteKey(boolean blockDouble, boolean channelDoubled) {
+        if (blockDouble) return "slots.double";
+        return channelDoubled ? "slots.kept" : null;
     }
 
     // ------------------------------------------------------------------ side I/O

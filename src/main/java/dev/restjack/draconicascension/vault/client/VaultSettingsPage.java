@@ -450,7 +450,13 @@ final class VaultSettingsPage {
             VaultSkin.track(r, bx, by, bw, 6);
             int filled = v.slots() <= 0 ? 0 : (int) Math.max(1, Math.round((bw - 2) * Math.min(1.0, v.used() / (double) v.slots())));
             if (v.used() > 0) r.gradientFillH(bx + 1, by + 1, bx + 1 + filled, by + 5, VaultSkin.accent(s.tier()), VaultSkin.accent2(s.tier()));
-            hit(bx, by - 2, bw, 10, () -> List.of(s.fillLine(), tr("fill.why").withStyle(ChatFormatting.DARK_GRAY)), b -> s.show(s.fillLine()));
+            hit(bx, by - 2, bw, 10, () -> {
+                List<Component> l = new ArrayList<>(List.of(s.fillLine()));
+                var note = s.slotsNote(); // #218: why the slots are doubled, in words
+                if (note != null) l.add(note.withStyle(ChatFormatting.GRAY));
+                l.add(tr("fill.why").withStyle(ChatFormatting.DARK_GRAY));
+                return l;
+            }, b -> s.show(s.fillLine()));
             wrap(r, s.fillLine(), bx, by + 9, (int) bw, VaultSkin.text(), fillLines);
             r.drawString(fit(r.font(), tr("fill.items", NumberFormat.full(v.items())).getString(), (int) bw), bx, by + 9 + fillLines * 10, VaultSkin.dim(), false);
         }
