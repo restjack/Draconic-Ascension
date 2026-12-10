@@ -37,7 +37,10 @@ export it is drawn at a fixed angle, so two runs of one build (hidden or visible
 animations (pulses, flow dots, the energy bar's shine, spins, flash timers) read one clock, `ui/ScreenClock`, which
 stands still while the export runs (and is the real time in play). Screen code must not read `System.currentTimeMillis`,
 `TimeKeeper`, a level's game time or the partial tick directly; `ScreenClockTest` checks this. The export also pins
-Brandon's Core's tick counter and `Util.getMillis` while each screen draws.
+Brandon's Core's tick counter and `Util.getMillis` while each screen draws, keeps `Util.getMillis` fixed until each
+shot's frame is fully drawn (the enchant glint on item icons reads it then), and puts every animated atlas sprite (lava,
+water) back to its first frame before each frame is drawn, since a hidden run does a different number of client ticks
+than a visible one. All of this only runs while the screen export is on (request file found) and a shot is on screen.
 
 **Crop (#282).** Each picture holds the screen's window plus a 4 GUI pixel margin, widened for a side-button tab and
 for any open Settings or Info window (an Info window can grow past the block window, #232).

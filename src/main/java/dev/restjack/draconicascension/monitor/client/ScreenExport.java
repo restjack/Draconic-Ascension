@@ -10,6 +10,7 @@ import dev.restjack.draconicascension.DAContent;
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.export.ExportCrop;
 import dev.restjack.draconicascension.export.ExportFilter;
+import dev.restjack.draconicascension.export.ExportPin;
 import dev.restjack.draconicascension.export.ExportWindow;
 import dev.restjack.draconicascension.export.client.HiddenExportWindow;
 import dev.restjack.draconicascension.monitor.CoreMonitorGui;
@@ -51,7 +52,8 @@ import java.util.function.Supplier;
  * #282: an open Settings or Info window that grows past the screen's window is in the picture too ({@link ExportCrop});
  * the title panorama behind the shots stands still, so two runs of one build give the same PNGs; and with
  * {@code --hang} (dev, {@link ExportWindow#HANG_ENV}) the export stops on purpose before the first shot, to show the
- * script's watchdog ends it.
+ * script's watchdog ends it. While each shot's frame is drawn, Minecraft's millisecond clock stands still (the enchant
+ * glint) and animated atlas sprites (lava, water) are held at their first frame, so every run draws the same pixels.
  * A non-empty request file lists name prefixes, one per line, to export only those shots
  * ({@link ExportFilter}). With {@code shape-export.request} there too, the shape export runs first, then this one.
  * <p>
@@ -93,12 +95,16 @@ public final class ScreenExport {
     private static Supplier<Screen> made;
     private static int frame, index = -1;
     private static Path dir;
+    /** #282: Minecraft's clock, fixed from just before a shot's frame is drawn until just after (see {@link #onFramePre}). */
+    private static final ExportPin<net.minecraft.util.TimeSource.NanoTimeSource> FRAME_TIME =
+            new ExportPin<>(() -> net.minecraft.util.Util.timeSource, t -> net.minecraft.util.Util.timeSource = t);
 
     private ScreenExport() {}
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(ScreenExport::onInit);
         NeoForge.EVENT_BUS.addListener(ScreenExport::onRender);
+        NeoForge.EVENT_BUS.addListener(ScreenExport::onFramePre);
         NeoForge.EVENT_BUS.addListener(ScreenExport::onFrame);
     }
 
@@ -259,8 +265,72 @@ public final class ScreenExport {
      */
     private static void pinLibraryClocks() {
         com.brandon3055.brandonscore.client.BCClientEventHandler.elapsedTicks = ScreenClock.ticks(0);
+        net.minecraft.util.Util.timeSource = fixedTime();
+    }
+
+    /** {@link ScreenClock#millis()} as a Minecraft time source (fixed in export mode). */
+    private static net.minecraft.util.TimeSource.NanoTimeSource fixedTime() {
         long nanos = ScreenClock.millis() * 1_000_000L;
-        net.minecraft.util.Util.timeSource = () -> nanos;
+        return () -> nanos;
+    }
+
+    /**
+     * #282, just before a shot's frame is drawn (the screen's draw list is built by now; the GUI batches are drawn next):
+     * <ul>
+     * <li>Minecraft's clock ({@code Util.timeSource}) is fixed until {@link #onFrame}. The enchant glint's texture matrix
+     * ({@code TextureTransform.setupGlintTexturing}) reads {@code Util.getMillis} when the item batch is drawn, which is
+     * after the per-screen pin in {@link #onRender} is lifted, so the glint moved between runs.</li>
+     * <li>Animated atlas sprites (lava, water) go back to their first frame. They step once per client tick, and a hidden
+     * run does a different number of ticks before each shot than a visible one.</li>
+     * </ul>
+     * Gated by {@link ExportPin#shotFrame}: only while the export runs, a shot's screen is up and no loading overlay is
+     * drawn. Normal play never gets here past that check.
+     */
+    private static void onFramePre(RenderFrameEvent.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!ExportPin.shotFrame(active, screen != null, mc.getOverlay() != null)) return;
+        FRAME_TIME.hold(fixedTime());
+        holdSpriteFrames(mc);
+    }
+
+    private static java.lang.reflect.Field atlasStates, stateFrame, stateSubFrame, stateDirty;
+    private static java.lang.reflect.Method atlasUpload;
+    private static boolean spritesFailed;
+
+    /**
+     * #282: every animated sprite of every texture atlas back to frame 0 (start of its first frame), then drawn into the
+     * atlas, so a shot shows the same lava and water in every run. Vanilla's own fields, reached by reflection; if they
+     * are missing the export logs it once and goes on with moving sprites.
+     */
+    private static void holdSpriteFrames(Minecraft mc) {
+        if (spritesFailed) return;
+        try {
+            if (atlasUpload == null) {
+                Class<?> atlas = net.minecraft.client.renderer.texture.TextureAtlas.class, state = net.minecraft.client.renderer.texture.SpriteContents.AnimationState.class;
+                atlasStates = atlas.getDeclaredField("animatedTexturesStates");
+                stateFrame = state.getDeclaredField("frame");
+                stateSubFrame = state.getDeclaredField("subFrame");
+                stateDirty = state.getDeclaredField("isDirty");
+                java.lang.reflect.Method upload = atlas.getDeclaredMethod("uploadAnimationFrames");
+                for (var a : new java.lang.reflect.AccessibleObject[]{atlasStates, stateFrame, stateSubFrame, stateDirty, upload}) a.setAccessible(true);
+                atlasUpload = upload;
+            }
+            var all = (java.util.Map<?, ?>) getField(mc.getTextureManager(), net.minecraft.client.renderer.texture.TextureManager.class, "byPath");
+            for (Object t : List.copyOf(all.values())) {
+                if (!(t instanceof net.minecraft.client.renderer.texture.TextureAtlas atlas)) continue;
+                List<?> states = (List<?>) atlasStates.get(atlas);
+                if (states.isEmpty()) continue;
+                for (Object s : states) {
+                    stateFrame.setInt(s, 0);
+                    stateSubFrame.setInt(s, 0);
+                    stateDirty.setBoolean(s, true);
+                }
+                atlasUpload.invoke(atlas);
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            spritesFailed = true;
+            DraconicAscension.LOG.error("Screen export: could not hold animated sprites; lava and water may differ between runs", e);
+        }
     }
 
     /**
@@ -280,6 +350,7 @@ public final class ScreenExport {
 
     /** After each finished frame: next shot, a few frames to settle (ticking the GUI), grab and crop the framebuffer. */
     private static void onFrame(RenderFrameEvent.Post event) {
+        FRAME_TIME.release(); // #282: the frame is drawn; Minecraft's clock runs again
         if (!active || Minecraft.getInstance().getOverlay() != null) return; // wait out the loading overlay
         int f = ++frame - WARMUP;
         if (f < 0) return;
@@ -418,6 +489,7 @@ public final class ScreenExport {
 
     private static void finish() {
         active = false;
+        FRAME_TIME.release();
         ScreenClock.fix(false);
         done = true;
         screen = null;
