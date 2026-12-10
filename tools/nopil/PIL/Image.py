@@ -218,9 +218,10 @@ def _over(d, s):
 
 
 def new(mode, size, color=0):
-    if color is None:
-        color = 0
-    c = _norm(mode, color)
+    if color is None or color == 0:
+        c = 0 if mode == "L" else (0,) * _BANDS[mode]  # Pillow: 0 = every band zero (transparent for RGBA)
+    else:
+        c = _norm(mode, color)
     return Image(mode, size, [c] * (size[0] * size[1]))
 
 
