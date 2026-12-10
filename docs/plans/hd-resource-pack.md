@@ -94,9 +94,10 @@ Picked for the owner in slice 2 (easy to change, all in `tools/deco_hd.py`):
 - **Where the pack lives**: `src/hdpack/` beside `src/main`, zipped by Gradle. Other options: a separate repo; built
   only on the PC.
 - **Pack format range**: exactly 84 (26.1.2), as DA only supports 26.1.2. Other option: an open-ended max.
-- **Slab metal**: the 16x Field Crystal slab side is a recolour of DE's Core Monitor side texture (make_slab_assets.py).
-  The HD slab is drawn from scratch in DA's own steel (same layout: light rim, tier strip, socket and pips), so no DE
-  pixels are in the pack. Other option: leave the slab out of the pack until a 16x redraw.
+- **Slab metal**: the HD slab is drawn from scratch in DA's own steel (same layout: light rim, tier strip, socket and
+  pips), so no DE pixels are in the pack. The 16x slab was a recolour of the Core Monitor side texture from the DE
+  fork until #216; since then the same code draws it at scale 1 (make_slab_assets.py), and the machine, base, solar,
+  weave and rift textures built on it follow.
 - **Decorative blocks**: left for after #71 (connecting decorative blocks), which is changing the same scripts now.
 - **Hand-made 16x textures that are only grain or a simple shape** (gadget frame / tier plates, sensor eye, far
   crystal): drawn at HD by a new `make_hd_extras.py` from their own 16x colours. Other option: leave them for the PC.
