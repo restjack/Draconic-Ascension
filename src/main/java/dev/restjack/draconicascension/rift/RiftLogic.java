@@ -815,6 +815,35 @@ public final class RiftLogic {
         return clamp(1 + (int) (Math.log10(intake) * 14 / 9), 1, 15);
     }
 
+    /**
+     * #302: a void's share of what a Draconic crystal holds, when {@code left} open voids (this one included) still come
+     * after it in that crystal's link order this pass. Equal shares (rounded up); the last void takes the rest.
+     */
+    public static long voidShare(long have, int left) {
+        if (have <= 0) return 0;
+        if (left <= 1) return have;
+        return have / left + (have % left == 0 ? 0 : 1);
+    }
+
+    /**
+     * #302: the capacity a void shows Draconic's balance loop (with 0 stored) so that one pass sends it exactly
+     * {@code x}. DE sends an empty output crystal {@code (int) (capacity / 2.1)} (TileCrystalBase.balanceTransfer,
+     * capped by the sender's own buffer), so the capacity is about 2.1 x. {@code x} stops at the int DE moves.
+     */
+    public static long deCapacityFor(long x) {
+        if (x <= 0) return 1;
+        x = Math.min(x, Integer.MAX_VALUE - 1L);
+        long m = (long) Math.ceil(x * 2.1);
+        while (m > 1 && deSends(m - 1) >= x) m--;
+        while (deSends(m) < x) m++;
+        return m;
+    }
+
+    /** What DE's balance pass sends an empty output crystal of this capacity (before the sender's buffer caps it). */
+    public static long deSends(long capacity) {
+        return (int) ((1.0 * (double) capacity) / 2.1);
+    }
+
     /** Adds without wrapping past Long.MAX_VALUE (total destroyed). */
     public static long addCapped(long a, long b) {
         long r = a + b;

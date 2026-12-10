@@ -165,8 +165,14 @@ final class CatalystWalk {
         // #271: DA blocks that take crystal links but are no crystal (Charger, Magnet, Pedestal, Mob Grinder through
         // CrystalPort) come in as "other"; they have a buffer and links too, so they send the same numbers
         if (be instanceof ICrystalLink c) {
-            n.addProperty("e", c.getEnergyStored());
-            n.addProperty("m", c.getMaxEnergyStored());
+            // #302: a void shows DE's balance loop a share-sized buffer; the map keeps its real one
+            if (be instanceof dev.restjack.draconicascension.rift.RiftCrystalTile r && r.isVoid()) {
+                n.addProperty("e", r.bufferStored());
+                n.addProperty("m", r.bufferCapacity());
+            } else {
+                n.addProperty("e", c.getEnergyStored());
+                n.addProperty("m", c.getMaxEnergyStored());
+            }
             n.addProperty("links", c.getLinks().size());
             n.addProperty("max", c.maxLinks());
             n.addProperty("range", c.maxLinkRange());
