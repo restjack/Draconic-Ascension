@@ -290,4 +290,14 @@ class ChargeLogicTest {
         for (String s : new String[]{"ready", "away", "offline"}) assertEquals(StatusState.WAITING, ChargeLogic.cardState(s), s);
         assertEquals(StatusState.STOPPED, ChargeLogic.cardState("refused"));
     }
+
+    /** #210: standby rows get their own grey idle mark (not offline's hourglass); a paused page waits, it is not stopped. */
+    @Test
+    void standbyIsIdleAndPausedWaits() {
+        assertTrue(ChargeLogic.pageIdle("STANDBY"));
+        assertTrue(ChargeLogic.pageIdle("standby"), "the tooltip passes it lower case");
+        for (ChargeService.Status s : ChargeService.Status.values())
+            if (!s.name().equals("STANDBY")) assertFalse(ChargeLogic.pageIdle(s.name()), s.name());
+        assertEquals(StatusState.WAITING, ChargeLogic.PAUSED);
+    }
 }
