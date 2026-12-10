@@ -2,6 +2,8 @@
 
 Usage: python -I tools/make_chaos_art_mockups.py          (mockup sheets)
        python -I tools/make_chaos_art_mockups.py ship     (writes the picked textures into the assets)
+       python -I tools/make_chaos_art_mockups.py ship --scale 2   (HD resource pack, #78: the picked block textures
+                                                                  at 32x into src/hdpack; no Pillow needed)
 Picked (2026-12): Chaos Crux B, Chaos Feeder A (existing deco textures, no new files), Chaos Summoning Crystal B,
 module bases B. Fusion Conductor: on hold.
 Writes docs/mockups/art-chaos/<sheet>.png; "ship" writes the picked textures (see ship()).
@@ -13,10 +15,13 @@ No Draconic Evolution, Brandon's Core or vanilla texture is read: A loads only d
 from scratch. The 3/4 views use the isometric renderer from make_deco_mockups.py.
 """
 import os
+import math
 import random
 import sys
 
-from PIL import Image, ImageDraw, ImageFont
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hdkit as H  # noqa: E402  (also lets PIL imports work without Pillow)
+from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from make_deco_mockups import Scene, C, G, mix, blank, noise, rect, ring, bevel, brackets, GRAPH, WHITE  # noqa: E402
@@ -342,7 +347,99 @@ def ship():
         print("wrote", name)
 
 
-if __name__ == "__main__" and sys.argv[1:] == ["ship"]:
+# ------------------------------------------------------------------ HD (#78): the shipped block textures at scale s
+EDGE = (14, 10, 16)
+
+
+def dark_panel_hd(s, seed, pal=DARK):
+    c = H.Canvas(16, 16, s)
+    c.noise_pick(pal, seed)
+    c.fn(lambda u, v, old: H.shade(old, 1 + (H.hash01(seed, "g", int(u * s), int(v * s)) - 0.5) * 0.08))
+    c.frame(0, 0, 15, 15, EDGE)
+    c.bevel(1, 1, 14, 14, H.shade((40, 30, 42), 1.35), H.shade((40, 30, 42), 0.6), width=s)
+    if s > 1:
+        c.bevel(1, 1, 14, 14, H.shade((40, 30, 42), 1.7), H.shade((40, 30, 42), 0.45))
+    return c
+
+
+def chaos_crystal_hd(s):
+    c = H.Canvas(16, 16, s)
+    c.noise_pick([(16, 9, 14), (21, 11, 18), (13, 7, 11), (26, 12, 20)], "cc")
+
+    def seam(u, v, old):  # the facet seams as thin lines with a faint red edge
+        a = ((u - 0.5) + 2 * (v - 0.5)) % 9
+        b = ((2 * (u - 0.5) - (v - 0.5)) % 11)
+        d = min(a, 9 - a, b, 11 - b)
+        if d < 0.35:
+            return (58, 18, 32)
+        if d < 0.8:
+            return H.mix(old, (40, 12, 22), 0.6)
+        return None
+    c.fn(seam)
+    r = random.Random("ccg")
+    for _ in range(7):
+        x, y = r.randrange(16), r.randrange(16)
+        c.line(x + 0.5, y + 0.5, min(15.5, x + 1.5), y + 0.5, 0.7, (120, 26, 44))
+        c.disc(x + 0.5, y + 0.5, 0.5, CH)
+    for x, y in ((4, 3), (11, 9), (6, 12)):
+        c.gem(x + 0.5, y + 0.5, 0.6, mix(CH, WHITE, 0.6))
+    return c
+
+
+def crux_hd(s):
+    top = dark_panel_hd(s, "ct")
+    top.frame(4, 4, 11, 11, EDGE)
+    cc = chaos_crystal_hd(s)
+    for Y in range(*top.span(5, 10)):
+        for X in range(*top.span(5, 10)):
+            top.put(X, Y, cc.get(X, Y))
+    for k in range(5, 11):  # circuit traces from the gem to the edge
+        for x, y in ((k, 2), (k, 13), (2, k), (13, k)):
+            top.rect(x, y, x, y, (96, 24, 40))
+    top.ring(8, 8, 1.3, 2.1, CH)
+    top.gem(8, 8, 1.15, mix(CH, WHITE, 0.4))
+    for x, y in ((2, 2), (13, 2), (2, 13), (13, 13)):
+        top.gem(x + 0.5, y + 0.5, 0.6, H.shade(CH, 0.9)[:3])
+    side = dark_panel_hd(s, "cs")
+    for x in (4, 11):
+        side.rect(x, 3, x, 12, EDGE)
+    side.fn(lambda u, v, old: H.shade(CH, 0.55 + 0.45 * (0.5 + 0.5 * math.sin((v + u) * 2.1))), 7, 3, 8, 12)
+    side.fn(lambda u, v, old: H.mix(old, WHITE, 0.35) if abs(u - 8) < 0.5 / s + 0.01 else None, 7, 3, 8, 12)
+    side.rect(7, 2, 8, 2, mix(CH, WHITE, 0.5))
+    bot = dark_panel_hd(s, "cb")
+    for x, y in ((3, 3), (12, 3), (3, 12), (12, 12)):
+        bot.bolt(x + 0.5, y + 0.5, 0.65, (90, 80, 96))
+    bot.rect(6, 6, 9, 9, (20, 14, 22))
+    bot.bevel(6, 6, 9, 9, (12, 8, 14), (48, 38, 52))
+    return {"top": top, "side": side, "bottom": bot}
+
+
+def obsidian_base_hd(s):
+    c = H.Canvas(16, 16, s)
+    c.noise_pick([(20, 15, 27), (24, 18, 32), (17, 12, 22), (30, 23, 40)], "ob")
+    for x, y in ((3, 5), (9, 3), (12, 10), (6, 12), (14, 6)):  # glassy flecks
+        c.line(x + 0.2, y + 0.8, x + 0.9, y + 0.2, 0.45, (62, 48, 80))
+    red = (120, 26, 44)
+    for y in (4, 11, 14):
+        c.rect(4, y, 11, y, red)
+    c.rect(4, 4, 4, 11, red)
+    c.rect(11, 4, 11, 11, red)
+    if s > 1:
+        for y in (4, 14):
+            c.rect(4, y, 11, y + 0.5 - 0.5 / s, H.mix(red, (255, 120, 140), 0.35))
+    return c
+
+
+def ship_hd(scale):
+    out = {"chaos_crystal": chaos_crystal_hd(scale), "chaos_summoning_base": obsidian_base_hd(scale)}
+    out.update({f"chaos_crux_{k}": v for k, v in crux_hd(scale).items()})
+    for name, c in out.items():
+        c.save(H.tex_dir(scale, "block", name + ".png"))
+
+
+if __name__ == "__main__" and sys.argv[1:2] == ["ship"] and H.scale_arg() > 1:
+    ship_hd(H.scale_arg())
+elif __name__ == "__main__" and sys.argv[1:] == ["ship"]:
     ship()
 elif __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
