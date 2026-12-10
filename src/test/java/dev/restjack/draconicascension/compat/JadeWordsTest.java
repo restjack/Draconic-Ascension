@@ -332,20 +332,22 @@ class JadeWordsTest {
      */
     @Test
     void energyBarRemovedAfterJadeAddsIt() {
-        // not checked in game yet; they remove the bar the same way (a follow-up, not part of #284)
-        List<String> notYet = List.of("DAJadeCrystals.java", "DAJadeTerminal.java");
+        // #299: the Field / Ward Crystal and Vault Terminal tips are checked too now; a file with two tips (the
+        // crystals) needs a late priority on each
         Pattern priority = Pattern.compile("getDefaultPriority\\(\\)\\s*\\{\\s*return\\s*([\\d_]+)\\s*;");
         List<String> bad = new ArrayList<>();
         int checked = 0;
         for (Map.Entry<Path, String> e : JADE.entrySet()) {
             String name = e.getKey().getFileName().toString(), text = e.getValue();
-            if (!text.contains("UNIVERSAL_ENERGY_STORAGE") || notYet.contains(name)) continue;
+            if (!text.contains("UNIVERSAL_ENERGY_STORAGE")) continue;
             checked++;
+            int tips = text.split("implements IBlockComponentProvider", -1).length - 1, late = 0;
             Matcher m = priority.matcher(text);
-            if (!m.find() || Integer.parseInt(m.group(1).replace("_", "")) <= 1000)
-                bad.add(name + " removes Jade's energy bar but runs before Jade adds it (give the tip a priority over 1000)");
+            while (m.find()) if (Integer.parseInt(m.group(1).replace("_", "")) > 1000) late++;
+            if (late < Math.max(1, tips))
+                bad.add(name + " removes Jade's energy bar but runs before Jade adds it (give each tip a priority over 1000)");
         }
-        assertTrue(checked >= 2, "found only " + checked + " tips that remove the energy bar");
+        assertTrue(checked >= 4, "found only " + checked + " tips that remove the energy bar");
         assertTrue(bad.isEmpty(), String.join("\n", bad));
     }
 
