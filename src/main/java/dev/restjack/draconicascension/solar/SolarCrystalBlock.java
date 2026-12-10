@@ -62,7 +62,7 @@ public class SolarCrystalBlock extends EntityBlockBCore implements IHudBlock {
         tooltip.add(Component.translatable("tooltip.draconicascension.solar_crystal.what").withStyle(ChatFormatting.GRAY));
         if (creative) CreativeTier.tooltip(tooltip, "solar_crystal");
         else {
-            tooltip.add(Component.translatable("tooltip.draconicascension.solar_crystal.stats", NumberFormat.shortNum(u.peak()[t]),
+            tooltip.add(Component.translatable(dev.restjack.draconicascension.ui.Plural.key("tooltip.draconicascension.solar_crystal.stats", SolarLogic.links(t)), NumberFormat.shortNum(u.peak()[t]),
                     SolarLogic.links(t), Math.round(u.nightFloor()[t] * 100)).withStyle(ChatFormatting.GOLD));
             tooltip.add(Component.translatable("tooltip.draconicascension.solar_crystal.where." + t).withStyle(ChatFormatting.DARK_GRAY));
         }

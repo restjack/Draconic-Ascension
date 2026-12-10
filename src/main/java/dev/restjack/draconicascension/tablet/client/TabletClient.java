@@ -52,6 +52,15 @@ public final class TabletClient {
     public static final KeyMapping HOME = new KeyMapping("key.draconicascension.tablet_home", KeyConflictContext.IN_GAME, KeyModifier.ALT,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, CATEGORY);
 
+    /**
+     * A key's name as the player bound it (#255; #214 audit). The grave key's own name is a lone "`", so it says where
+     * the key is too.
+     */
+    public static Component keyName(KeyMapping key) {
+        if (key.saveString().equals("key.keyboard.grave.accent")) return Component.translatable("screen.draconicascension.dislocator_tablet.key.grave");
+        return key.getTranslatedKeyMessage();
+    }
+
     /** The last state seen per tablet: the wheel draws it at once, the tooltip shows the point count. */
     private static final Map<String, JsonObject> LAST = new HashMap<>();
 

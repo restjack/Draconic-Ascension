@@ -93,7 +93,7 @@ public class PedestalBlock extends EntityBlockBCore {
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
         PedestalLogic.Tuning u = PedestalConfig.tuning();
         tooltip.add(Component.translatable("tooltip.draconicascension.dislocator_pedestal.what").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.draconicascension.dislocator_pedestal.stats", u.spots()[tier], u.width()[tier], u.height())
+        tooltip.add(Component.translatable(dev.restjack.draconicascension.ui.Plural.key("tooltip.draconicascension.dislocator_pedestal.stats", u.spots()[tier]), u.spots()[tier], u.width()[tier], u.height())
                 .withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.translatable(PedestalLogic.crossDimAllowed(u, tier) ? "tooltip.draconicascension.dislocator_pedestal.dim_yes"
                 : "tooltip.draconicascension.dislocator_pedestal.dim_no").withStyle(ChatFormatting.DARK_PURPLE));

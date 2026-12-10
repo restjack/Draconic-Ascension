@@ -1001,7 +1001,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
             return -1;
         }
         int n = addPoints(e, add);
-        Feedback.bar(sp, Feedback.Kind.DONE, k + "added", n, add.size() - n);
+        Feedback.bar(sp, Feedback.Kind.DONE, dev.restjack.draconicascension.ui.Plural.key(k + "added", n), n, add.size() - n);
         return n;
     }
 
@@ -1111,7 +1111,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
             dataChanged();
         }
         if (!e.points.isEmpty() && p instanceof ServerPlayer sp)
-            Feedback.chat(sp, getBlockState().getBlock().getName(), Feedback.Kind.DONE, "msg.draconicascension.dislocator_pedestal.restored", e.points.size());
+            Feedback.chat(sp, getBlockState().getBlock().getName(), Feedback.Kind.DONE, dev.restjack.draconicascension.ui.Plural.key("msg.draconicascension.dislocator_pedestal.restored", e.points.size()), e.points.size());
     }
 
     @Override

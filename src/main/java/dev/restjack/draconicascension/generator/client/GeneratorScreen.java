@@ -181,7 +181,7 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
         int t = tile.tier();
         return List.of(
                 line("info.normal", Component.literal(NumberFormat.opt(modeOutput(tile.tuning(), t, NORMAL)))),
-                line("info.fuel", Component.literal(tile.tuning().opPerBurnTick()[t] + " OP")),
+                line("info.fuel", TOOLKIT.translate("per_fuel.value", NumberFormat.decimal(tile.tuning().opPerBurnTick()[t]))), // #254: the card's unit
                 line("info.kind", TOOLKIT.translate(burnsFluid(t) ? "info.kind.fluid" : "info.kind.solid")),
                 line("info.comparator", Component.literal(Integer.toString(tile.comparator()))),
                 TOOLKIT.translate("info.comparator.info"));

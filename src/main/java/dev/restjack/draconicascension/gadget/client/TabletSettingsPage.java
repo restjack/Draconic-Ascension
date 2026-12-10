@@ -70,13 +70,9 @@ final class TabletSettingsPage {
         SidePanel.flatToggleRow(page, x, y, () -> v.b(key), () -> flip(key, action), v.tr("toggle." + key), v.toggleTip(key, () -> v.b(key)));
     }
 
-    /**
-     * #214 audit: a key's name as the player reads it. The grave key's own name is a lone "`", so it says where the key
-     * is too.
-     */
+    /** #214 audit: a key's name as the player reads it (shared with the Info window since #255). */
     private Component keyName(KeyMapping key) {
-        if (key.saveString().equals("key.keyboard.grave.accent")) return v.tr("key.grave");
-        return key.getTranslatedKeyMessage();
+        return TabletClient.keyName(key);
     }
 
     private void flip(String key, String action) {
@@ -157,7 +153,7 @@ final class TabletSettingsPage {
         if (l != null) {
             tip.add(linkLine().copy().withStyle(GadgetView.value()));
             tip.add(v.tr("link.owner", js(l, "owner")).withStyle(ChatFormatting.GRAY));
-            tip.add(v.tr("link.points", ji(l, "np")).withStyle(ChatFormatting.GRAY));
+            tip.add(v.tr(dev.restjack.draconicascension.ui.Plural.key("link.points", ji(l, "np")), ji(l, "np")).withStyle(ChatFormatting.GRAY));
             if (!jb(l, "edit")) tip.add(v.whyText("sync_no_edit").copy().withStyle(GadgetView.good(false)));
             if (!jb(l, "placed")) tip.add(v.tr("link.unplaced").withStyle(ChatFormatting.YELLOW));
         }
@@ -184,7 +180,7 @@ final class TabletSettingsPage {
 
     private Component tierLine() {
         int max = v.i("actMax");
-        return v.tr("tier.line", v.tierName(), max == 0 ? "∞" : String.valueOf(max), v.i("max"), NumberFormat.seconds(v.i("cdmax")));
+        return v.tr(dev.restjack.draconicascension.ui.Plural.key("tier.line", v.i("max")), v.tierName(), max == 0 ? "∞" : String.valueOf(max), v.i("max"), NumberFormat.seconds(v.i("cdmax")));
     }
 
     private Component tierLine2() {

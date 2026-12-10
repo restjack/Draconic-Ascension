@@ -8,6 +8,7 @@ import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.pedestal.PedestalList;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.tablet.TabletService;
+import dev.restjack.draconicascension.tablet.client.TabletClient;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 
@@ -174,11 +175,11 @@ public final class TabletView extends TabletBase {
         // #214: plain lines in the window's text colour; the charge and the cooldown moved here from the top row
         return List.of(title(),
                 Component.translatable("tooltip.draconicascension.dislocator_tablet.what"),
-                tr("info.open"),
+                tr("info.open", TabletClient.OPEN.getTranslatedKeyMessage(), TabletClient.keyName(TabletClient.WHEEL)), // #255: bound keys
                 tr("info.active"),
                 tr("info.sync"),
                 tr("info.cost"),
                 tr("charge.info"),
-                tr("cd.info", NumberFormat.seconds(i("cdmax"))));
+                tr("cd.line").append(tr("cd.info", NumberFormat.seconds(i("cdmax"))))); // #254: with its "Cooldown:" label
     }
 }

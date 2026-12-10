@@ -179,7 +179,7 @@ public final class TabletWheelView extends TabletBase {
                     ? tk.translate("cd.wait", NumberFormat.durationTicks(cooldown())) : whyText(why);
             return StatusBox.paint(Component.literal(js(p, "n") + " · ").append(state), st);
         }
-        if (all().isEmpty()) return StatusBox.paint(tr(i("act") == 0 ? "wheel.no_active" : "wheel.empty"), StatusState.WAITING);
+        if (all().isEmpty()) return StatusBox.paint(i("act") == 0 ? tr("wheel.no_active", TabletClient.OPEN.getTranslatedKeyMessage()) : tr("wheel.empty"), StatusState.WAITING);
         return tr("wheel.hint", page + 1, pages());
     }
 

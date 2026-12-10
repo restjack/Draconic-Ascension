@@ -49,7 +49,7 @@ public class FieldCrystalBlock extends EntityBlockBCore implements IHudBlock {
         int t = techLevel.index;
         tooltip.add(Component.translatable("tooltip.draconicascension.field_crystal.what").withStyle(ChatFormatting.GRAY)); // #110
         tooltip.add(Component.translatable("tooltip.draconicascension.field_crystal.how").withStyle(ChatFormatting.DARK_GRAY));
-        tooltip.add(Component.translatable("tooltip.draconicascension.field_crystal.stats",
+        tooltip.add(Component.translatable(dev.restjack.draconicascension.ui.Plural.key("tooltip.draconicascension.field_crystal.stats", FieldLogic.links(t)),
                 NumberFormat.full(FieldLogic.perMachineMax(t)), FieldLogic.machineMax(t),
                 2 * FieldLogic.radiusMax(t) + 1, FieldLogic.links(t)).withStyle(ChatFormatting.DARK_AQUA));
         if (creative) dev.restjack.draconicascension.ui.CreativeTier.tooltip(tooltip, "field_crystal");

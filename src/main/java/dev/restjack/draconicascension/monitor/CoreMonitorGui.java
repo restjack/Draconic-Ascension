@@ -307,18 +307,17 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         if (tile.watchesRift()) { // #107: the channel and its state word, then members online
             if (!tile.isLinked()) return new Status(StatusBox.paint(tr("link.rift_none"), StatusState.STOPPED), "");
             CoreMonitorLogic.Word kw = tile.word();
-            return new Status(StatusBox.paint(tr("status.rift", tile.riftName.get().isEmpty() ? "?" : tile.riftName.get(), Component.translatable(kw.key)), kw.state),
+            return new Status(StatusBox.paint(tr("status.rift", tile.riftName.get().isEmpty() ? "?" : tile.riftName.get(), Component.translatable(kw.screenKey())), kw.state),
                     tr("status.members", tile.online.get(), tile.members.get()).getString());
         }
         if (!tile.isLinked()) return new Status(StatusBox.paint(tr("link.none"), StatusState.STOPPED), "");
         boolean live = tile.loaded.get();
-        String dim = tile.linkDim.get();
-        dim = dim.substring(dim.indexOf(':') + 1).replace("the_", "");
+        String dim = dev.restjack.draconicascension.vault.RiftListLogic.dimName(tile.linkDim.get()); // #254: "Overworld", not the raw path
         Component seen = tr(live ? "link.loaded" : notSeen("link.unloaded", "link.not_built"));
         // #101: linked and loaded = working, unloaded = waiting, not linked = stopped
         StatusState state = !live ? StatusState.WAITING : tile.watchesReactor() ? tile.word().state : StatusState.WORKING;
         Component top = tile.watchesReactor() // #15
-                ? tr("status.reactor", Component.translatable(tile.word().key), seen)
+                ? tr("status.reactor", Component.translatable(tile.word().screenKey()), seen)
                 : tile.watch() == CoreMonitorLogic.WATCH_COMPACT ? tr("status.compact", tierName(tile), seen)
                 : tr("status.core", tile.tier.get(), seen);
         return new Status(StatusBox.paint(top, state), tr("status.at", coords(tile.linkPos.get()), dim).getString());
@@ -503,7 +502,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
                 return;
             }
             ReactorReading rd = tile.reactorNow();
-            str(r, fit(StatusBox.prefixed(Component.translatable(word.key).getString(), word.state), w - 12), x + 7, y + 4, StatusBox.argb(word.state));
+            str(r, fit(StatusBox.prefixed(Component.translatable(word.screenKey()).getString(), word.state), w - 12), x + 7, y + 4, StatusBox.argb(word.state));
             str(r, fit(tr("reactor.card.temp", ReactorWatch.temp(rd.temperature())).getString(), w - 12), x + 7, y + 15, cardText());
             str(r, fit(tr("reactor.card.field", NumberFormat.percent(rd.fieldPct()), NumberFormat.percent(rd.saturationPct())).getString(), w - 12), x + 7, y + 26, cardText());
             str(r, fit(tr("reactor.card.fuel", NumberFormat.percent(rd.fuelPct())).getString(), w - 12), x + 7, y + 37, cardText());
@@ -530,7 +529,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
                 r.drawWordWrap(tr("rift.pick_hint"), x + 7, y + 17, (int) w - 12, cardText());
                 return;
             }
-            str(r, fit(StatusBox.prefixed(Component.translatable(word.key).getString(), word.state), w - 12), x + 7, y + 16, StatusBox.argb(word.state));
+            str(r, fit(StatusBox.prefixed(Component.translatable(word.screenKey()).getString(), word.state), w - 12), x + 7, y + 16, StatusBox.argb(word.state));
             str(r, fit(tr("rift.members", tile.online.get(), tile.members.get()).getString(), w - 12), x + 7, y + 27, cardText());
             str(r, fit(tr("card.stored", NumberFormat.shortNum(tile.toUnit(tile.stored.get())), NumberFormat.shortNum(tile.toUnit(tile.capacity.get())), tile.unitName()).getString(), w - 12), x + 7, y + 38, cardText());
             str(r, fit(tr("rift.flow", NumberFormat.shortNum(tile.toUnit(tile.input.get())), NumberFormat.shortNum(tile.toUnit(tile.output.get())), tile.unitName()).getString(), w - 12), x + 7, y + 49, cardText());
