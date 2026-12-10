@@ -201,7 +201,7 @@ final class RiftScreen extends DaScreen {
         /** Rate limit: steps of 1k OP/t from 1k up to the tier cap; "Unlimited" or the cap = follow the tier (0). */
         private NumberInput rateSpec() {
             long cap = Math.max(1, tierCap());
-            return NumberInput.numbers(Math.min(1_000, cap), cap).unit(1_000).suffix(" OP/t").unlimited(0);
+            return NumberInput.numbers(Math.min(1_000, cap), cap).unit(1_000).suffix(" " + dev.restjack.draconicascension.ui.EnergyUnit.RATE_TOKEN).unlimited(0);
         }
 
         private static MutableComponent tr(String key, Object... args) {
@@ -1383,7 +1383,7 @@ final class RiftScreen extends DaScreen {
         // ============================================================================================ Creative page: Source / Void (#128)
 
         private String capText(long cap) {
-            return cap <= 0 || cap >= RiftLogic.VOID_UNLIMITED ? str("void.unlimited") : NumberFormat.shortNum(cap) + " OP/t";
+            return cap <= 0 || cap >= RiftLogic.VOID_UNLIMITED ? str("void.unlimited") : NumberFormat.opt(cap);
         }
 
         /** The typed-value box writes the limit without the unit (it is in the tooltip and the line above). */

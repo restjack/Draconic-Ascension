@@ -48,7 +48,7 @@ public final class Features {
             new Feature("crystalWeave", false, "Weave Relays, Weave I/Os and Weave Taps (Drake to Chaotic), Weave Threads."),
             new Feature("riftTank", true, "Rift Tanks (Drake to Chaotic), Fluid Filter Card, Bucket Card."),
             new Feature("soulSpawner", false, "Soul Spawner Kits (Wyvern to Chaotic): Soul Spawners from Draconic Evolution's Stabilized Spawner."),
-            new Feature("riftNexus", false, "Chaotic Rift Nexus: links its owner's Rift power, Vaults and Tanks across dimensions for an OP upkeep. Off also stops placed ones."));
+            new Feature("riftNexus", false, "Chaotic Rift Nexus: links its owner's Rift power, Vaults and Tanks across dimensions for an energy upkeep. Off also stops placed ones."));
 
     private static final Map<String, Feature> BY_KEY = new LinkedHashMap<>();
 

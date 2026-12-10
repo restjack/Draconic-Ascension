@@ -159,6 +159,16 @@ light shape picker) draws its text with Roboto (Apache 2.0, licence in the jar) 
 characters stay pixel. Draconic Evolution's, vanilla's and Jade's text and the Monitor's in-world screen stay pixel.
 Not seen in game in both looks yet.
 
+Issue #301 (2026-12-10), not a feature switch: a client option **Energy unit** (`energyUnit` in `[units]` of
+`config/draconicascension-client.toml`, also in Mods, Draconic Ascension, Config, Units; **RF** by default, or OP). DA's
+own text (screens, Info pages, tooltips, Jade, chat, JEI's info pages, the config screen's option names) shows energy as
+RF, RF/t and RF/s, or with OP as OP, OP/t and OP/s; the numbers stay the same (1:1). Draconic Evolution's own screens,
+the guide pages (part of Draconic's guide) and the config files' comments keep OP; the Core Monitor keeps its own unit
+picker. Lang values write the unit as `{E}` / `{E/t}` / `{E/s}`, filled in as the text is shown, so chat lines from the
+server follow each player's choice (`ui/EnergyUnit`, `ui/UnitLanguage`, `client/EnergyLanguage`, `EnergyUnitTest`).
+A change shows at once; JEI's info pages follow on the next world join. Plan: `docs/plans/energy-unit.md`. Not seen in
+game yet.
+
 Issue #75 (2026-12-08), not a feature switch: ops can read and change any option of the common, server and startup
 config files in game with `/da config list|get|set <file> <path> [<value>]`, also on a dedicated server where the Mods
 list's Config screen can't reach the server's files. The value is checked against the option's type and range, saved,

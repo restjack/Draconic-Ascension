@@ -460,7 +460,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             double rx = x + w - 3, rateRight = rx - RATE_GAP;
             int row = 0;
             String[][] rows = {
-                    {TOOLKIT.translate("f.factor").getString(), TOOLKIT.translate("f.rate").getString(), "OP/t"},
+                    {TOOLKIT.translate("f.factor").getString(), TOOLKIT.translate("f.rate").getString(), NumberFormat.rateUnit()},
                     {TOOLKIT.translate("f.peak").getString(), "", NumberFormat.shortNum(pk)}, // #207: the tier is in the title, not here
                     {TOOLKIT.translate("f.sun").getString(), dark ? "" : d == SolarLogic.DIM_FIXED ? "100%" : NumberFormat.percent(sun * 100), dark ? "-" : NumberFormat.shortNum(Math.round(pk * (d == SolarLogic.DIM_FIXED ? 1 : sun)))},
                     {TOOLKIT.translate("f.weather", TOOLKIT.translate("weather." + weatherWord(wx)).getString()).getString(), "x" + trim(wm), ""},
@@ -513,7 +513,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             r.drawString(TOOLKIT.translate("links.corner").getString(), x + 3, y + 4, ListColours.dim(), false);
             r.drawString(TOOLKIT.translate("links.relay").getString(), x + 46, y + 4, ListColours.dim(), false);
             r.drawString(TOOLKIT.translate("links.dist").getString(), x + 170, y + 4, ListColours.dim(), false);
-            String op = "OP/t";
+            String op = NumberFormat.rateUnit();
             r.drawString(op, x + w - 20 - font.width(op), y + 4, ListColours.dim(), false);
             List<BlockPos> links = tile.getLinks();
             int n = links.size(), max = tile.maxLinks();

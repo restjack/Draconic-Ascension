@@ -119,7 +119,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     /** Levels in percent (warn, alarm, ETA target, reserve): steps 1 / 10 / 100 / 1000, clamped to 0-100. */
     private static final NumberInput PERCENT = NumberInput.numbers(0, 100);
     /** Core rate limits: steps of 1k OP/t; 0 (or "Unlimited") is no limit. */
-    private static final NumberInput RATE = NumberInput.numbers(0, Long.MAX_VALUE).unit(1000).suffix(" OP/t").unlimited(0);
+    private static final NumberInput RATE = NumberInput.numbers(0, Long.MAX_VALUE).unit(1000).suffix(" " + dev.restjack.draconicascension.ui.EnergyUnit.RATE_TOKEN).unlimited(0);
     private static final int GOOD = 0xFF55FF55, BAD = 0xFFFF5555, AMBER = 0xFFFFAA00;
     private static int tab = 0; // remembered while the game runs
     private static int statRange = 0;
@@ -129,7 +129,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     private static final NumberInput TEMP = NumberInput.numbers(0, ReactorWatch.MAX_TEMP).unit(100).suffix(" C").unlimited(0);
     private Pending tempAbove, fuelAbove;
     /** Flow below: steps of 1k OP/t (0 = off), as the Rift Meter's. */
-    private static final NumberInput FLOW = NumberInput.numbers(0, Long.MAX_VALUE).unit(1000).suffix(" OP/t").unlimited(0);
+    private static final NumberInput FLOW = NumberInput.numbers(0, Long.MAX_VALUE).unit(1000).suffix(" " + dev.restjack.draconicascension.ui.EnergyUnit.RATE_TOKEN).unlimited(0);
     /** Kinds the elements being built show for (0 = every kind). */
     private int kindMask;
     private Pending flowBelow;

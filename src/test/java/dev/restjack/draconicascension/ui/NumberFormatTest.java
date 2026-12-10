@@ -50,10 +50,10 @@ class NumberFormatTest {
         assertEquals("999", NumberFormat.full(999));
         assertEquals("4,100", NumberFormat.full(4_100));
         assertEquals("1,250,000", NumberFormat.full(1_250_000));
-        assertEquals("4,100 OP", NumberFormat.fullOp(4_100));
-        assertEquals("4,100 OP/t", NumberFormat.fullOpt(4_100));
-        assertEquals("1.2M OP", NumberFormat.op(1_200_000));
-        assertEquals("4.1k OP/t", NumberFormat.opt(4_100));
+        assertEquals("4,100 RF", NumberFormat.fullOp(4_100)); // RF by default (#301)
+        assertEquals("4,100 RF/t", NumberFormat.fullOpt(4_100));
+        assertEquals("1.2M RF", NumberFormat.op(1_200_000));
+        assertEquals("4.1k RF/t", NumberFormat.opt(4_100));
     }
 
     @Test

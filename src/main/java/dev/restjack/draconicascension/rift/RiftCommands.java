@@ -131,7 +131,7 @@ public final class RiftCommands {
         CommandFeedback.title(c.getSource(), "command.draconicascension.rift.list", d.channels.size());
         for (RiftChannel ch : d.channels.values())
             CommandFeedback.row(c.getSource(), "command.draconicascension.rift.list_row", ch.name, ch.id.toString().substring(0, 8), who(ch),
-                    ch.members.size(), NumberFormat.opt(ch.flowOut));
+                    ch.members.size(), NumberFormat.shortNum(ch.flowOut)); // #301: the unit is in the lang line, filled in on the player's game
         return d.channels.size();
     }
 
@@ -145,8 +145,8 @@ public final class RiftCommands {
         Component bal = Component.translatable(word("screen.draconicascension.rift.bal.", new String[]{"0", "1", "2", "3"}, ch.balance));
         if (ch.team != null) CommandFeedback.row(c.getSource(), "command.draconicascension.rift.show_owner_team", ch.ownerName, ch.teamName, vis, bal);
         else CommandFeedback.row(c.getSource(), "command.draconicascension.rift.show_owner", ch.ownerName, vis, bal);
-        CommandFeedback.row(c.getSource(), "command.draconicascension.rift.show_flow", NumberFormat.opt(ch.flowIn), NumberFormat.opt(ch.flowOut),
-                NumberFormat.opt(ch.feesPaid), NumberFormat.shortNum(st[0]), NumberFormat.op(st[1]));
+        CommandFeedback.row(c.getSource(), "command.draconicascension.rift.show_flow", NumberFormat.shortNum(ch.flowIn), NumberFormat.shortNum(ch.flowOut),
+                NumberFormat.shortNum(ch.feesPaid), NumberFormat.shortNum(st[0]), NumberFormat.shortNum(st[1])); // #301: units in the lang line
         for (RiftChannel.Member m : ch.members.values()) {
             RiftNode n = RiftEngine.INSTANCE.node(ch.id, m.dim, m.pos);
             String state = n == null ? "unloaded" : n.riftOnline() ? "online" : "offline";

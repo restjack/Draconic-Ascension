@@ -87,14 +87,17 @@ public final class NumberInput {
         return new NumberInput(Steps.ITEMS, min, max);
     }
 
-    /** Steps are this many times the table (a unit-aware step: 1000 for "steps of 1k OP/t"). */
+    /** Steps are this many times the table (a unit-aware step: 1000 for "steps of 1k RF/t"). */
     public NumberInput unit(long unit) {
         if (unit < 1) throw new IllegalArgumentException("unit " + unit);
         this.unit = unit;
         return this;
     }
 
-    /** Shown after each step size in the hints: " OP/t" gives "steps of 1k OP/t". */
+    /**
+     * Shown after each step size in the hints: " ticks" gives "steps of 5 ticks". An energy unit is written as its lang
+     * token (#301, {@link EnergyUnit}): " {E/t}" gives "steps of 1k RF/t" (or OP/t, the player's choice).
+     */
     public NumberInput suffix(String suffix) {
         this.suffix = suffix == null ? "" : suffix;
         return this;
@@ -202,9 +205,9 @@ public final class NumberInput {
         return KeyHints.of().click(TYPE);
     }
 
-    /** A step as the hints show it: "1", "16", "1k OP/t". */
+    /** A step as the hints show it: "1", "16", "1k RF/t". */
     public String stepText(long step) {
-        return NumberFormat.shortNum(step) + suffix;
+        return NumberFormat.shortNum(step) + NumberFormat.expand(suffix);
     }
 
     // ------------------------------------------------------------------ long maths that stops at the ends

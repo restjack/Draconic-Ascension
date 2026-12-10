@@ -203,7 +203,7 @@ final class CompactCoreView extends GadgetView {
     /** #256: the Info window's numbers: what this tier holds and the most it moves in and out. */
     @Override
     List<StatRows.Row> infoStats() {
-        return List.of(StatRows.row(tk.translate("info.holds"), Component.literal(NumberFormat.shortNum(l("m")) + " OP")),
+        return List.of(StatRows.row(tk.translate("info.holds"), Component.literal(NumberFormat.op(l("m")))),
                 StatRows.row(tk.translate("row.rate"), Component.literal(NumberFormat.opt(l("rate")))));
     }
 
