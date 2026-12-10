@@ -320,8 +320,12 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
         return l;
     }
 
+    /**
+     * "Cards: 4": #259 / #242 the label in gold through {@code ListColours.on} (as the Solar Crystal's, #209) and the value
+     * in the window's own text colour, so both read on the light theme (were raw GOLD and GRAY, made for dark).
+     */
     private static Component line(String label, Component value) {
-        return tr(label).withStyle(ChatFormatting.GOLD).append(": ").append(value.copy().withStyle(ChatFormatting.GRAY));
+        return Component.empty().append(tr(label).withColor(ListColours.on(0xFFFFAA00) & 0xFFFFFF)).append(": ").append(value.copy());
     }
 
     // ------------------------------------------------------------------ Fluids page
@@ -379,8 +383,10 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
                     drawFluid(r, shown, x + 2, ry + 2, 14, 14, f == Fluids.EMPTY ? 0x60 : 0xFF);
                     if (a > 0) drawFluid(r, shown, bx + 1, ry + 5, (bw - 2) * Math.min(1, a / (double) cap), 8, 0xFF);
                 }
-                String text = s.has("raw") ? tr("raw").getString() : fluidName(shown).getString() + "  " + amount(a);
-                r.drawString(Texts.trim(r.font(), text, (int) bw - 4), bx + 3, ry + 5, 0xFFFFFFFF, true);
+                String text = Texts.trim(r.font(), s.has("raw") ? tr("raw").getString() : fluidName(shown).getString() + "  " + amount(a), (int) bw - 4);
+                // #259: white with a shadow on the fluid fill only; on the empty track the list's text colour, no shadow
+                double fill = shown != Fluids.EMPTY && a > 0 ? (bw - 2) * Math.min(1, a / (double) cap) : 0;
+                drawOnFill(r, text, bx + 3, ry + 5, bx + 1 + fill);
                 boolean locked = s.has("lk");
                 int lc = FlatButton.face(r, x + w - 29, ry + 3, 12, 12, over && hoverCell == 1, locked, true);
                 r.drawString(locked ? "L" : "-", x + w - 23 - r.font().width(locked ? "L" : "-") / 2.0, ry + 5, lc, false);
@@ -393,6 +399,28 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
                 double th = ySize() * visible() / slots.size();
                 r.rect(x + w - 1, y + ySize() * scroll / slots.size(), 1, th, ListColours.dim());
             }
+        }
+
+        /**
+         * #259: a fluid row's words over its bar: the part over the fluid fill (left of {@code fillEnd}) white with a
+         * shadow, the rest in {@code ListColours.text()} with none, so "Empty 0 B" reads on the light track.
+         */
+        private void drawOnFill(GuiRender r, String text, double x, double y, double fillEnd) {
+            int tw = r.font().width(text);
+            if (fillEnd <= x) {
+                r.drawString(text, x, y, ListColours.text(), false);
+                return;
+            }
+            if (fillEnd >= x + tw) {
+                r.drawString(text, x, y, 0xFFFFFFFF, true);
+                return;
+            }
+            r.pushScissorRect(x - 1, y - 1, fillEnd - x + 1, 10);
+            r.drawString(text, x, y, 0xFFFFFFFF, true);
+            r.popScissor();
+            r.pushScissorRect(fillEnd, y - 1, x + tw + 1 - fillEnd, 10);
+            r.drawString(text, x, y, ListColours.text(), false);
+            r.popScissor();
         }
 
         private List<Component> tip() {
