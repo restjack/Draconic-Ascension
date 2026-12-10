@@ -38,7 +38,7 @@ import net.minecraft.world.phys.Vec3;
  *     <li>#24: the surface ripples for a few seconds after fluid went in or out.</li>
  *     <li>#25: a Chaotic tank's fluid shimmers and its surface turns slowly.</li>
  *     <li>#28: while you look at the tank holding a Vault Tablet, a thin beam runs to the other tanks on the channel
- *     nearby (up to 48 blocks; the tank's Tablet beam setting turns it off).</li>
+ *     nearby (up to 48 blocks; the tank's Beams setting turns it off).</li>
  * </ul>
  */
 public class TankRenderer implements BlockEntityRenderer<TankTile, TankRenderer.State> {

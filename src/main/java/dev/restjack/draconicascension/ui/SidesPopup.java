@@ -77,6 +77,17 @@ public final class SidesPopup {
         return new SidesPopup();
     }
 
+    /** Dev screen export only (#258): the next window {@link #attach}ed opens at once. */
+    private static boolean exportOpen;
+
+    /** Dev screen export only (#258): {@code make}, but the screen it builds opens its Sides window. */
+    public static <T> Supplier<T> exportOpen(Supplier<T> make) {
+        return () -> {
+            exportOpen = true;
+            return make.get();
+        };
+    }
+
     private Consumer<Component> say = c -> {};
 
     /** Opens or closes the window. */
@@ -97,6 +108,10 @@ public final class SidesPopup {
     /** Adds the window to {@code root}; call last, so it lies over everything. */
     public void attach(GuiToolkit tk, GuiElement<?> root, SidesPicker picker, Consumer<Component> say) {
         this.say = say;
+        if (exportOpen) {
+            exportOpen = false;
+            open = true;
+        }
         SidesPopup p = this;
         // a dim cover over the whole screen: a click on it closes the window
         Shade shade = new Shade(root, () -> {
