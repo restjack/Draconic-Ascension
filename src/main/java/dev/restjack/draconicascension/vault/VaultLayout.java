@@ -24,8 +24,6 @@ public final class VaultLayout {
             STATUS_H = 12, SCREEN_MARGIN = 4, MIN_ZONE = 270;
     /** Header: one text line; the grid starts below. */
     public static final int TITLE_Y = 6, GRID_Y = 17;
-    /** #205: px an item count may take in its slot (the 18 px cell), so it never runs over the next slot. */
-    public static final int SLOT_COUNT_ROOM = 18;
     public static final int SEARCH_W = 120, SEARCH_H = 12, SEARCH_Y = 3;
     /** Bottom row: 3x9 (54) + 4 + hotbar (18); the crafting 3x3 right of it. */
     public static final int INV_W = 162, INV_H = 76, BOTTOM_H = INV_H, CRAFT_W = 110, CRAFT_H = 96;

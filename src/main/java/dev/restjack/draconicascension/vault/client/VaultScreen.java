@@ -6,6 +6,7 @@ import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.SlotCount;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.UiFont;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
@@ -943,14 +944,14 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         }
 
         /**
-         * #205: a vault slot holds far more than 99 with stack cards; its count is cut to fit the slot ("1M", "85k") so it
-         * never runs over the next slots. The slot's tooltip has the exact number.
+         * #205, #236: a vault slot holds far more than 99 with stack cards; its count is cut to fit the slot ("85k",
+         * ".2k") so it never runs into the next slot's count ({@link SlotCount}). The slot's tooltip has the exact
+         * number.
          */
         @Override
         protected void renderSlotContents(net.minecraft.client.gui.GuiGraphicsExtractor graphics, ItemStack stack, Slot slot, @Nullable String count) {
-            if (count == null && slot instanceof VaultSlot && stack.getCount() >= 1000)
-                count = NumberFormat.slotCount(stack.getCount(), font::width, VaultLayout.SLOT_COUNT_ROOM);
-            super.renderSlotContents(graphics, stack, slot, count);
+            super.renderSlotContents(graphics, stack, slot, "");
+            SlotCount.draw(graphics, SlotCount.font(stack, font), stack, slot.x, slot.y, count);
         }
 
         /** The screen's provider (JEI's drag targets and the screen export use it). */
