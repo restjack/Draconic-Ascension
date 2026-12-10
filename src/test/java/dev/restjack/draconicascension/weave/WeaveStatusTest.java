@@ -36,4 +36,12 @@ class WeaveStatusTest {
         is(WeaveLogic.status(false, 0, 0, 0, 0, 0), StatusState.WAITING, "no_links");
         is(WeaveLogic.status(false, 2, 0, 0, 0, 0), StatusState.WORKING, "working", "0");
     }
+
+    /** #192: a thread stopped by a claim or Ward Crystal says "protected"; any other broken end keeps the plain line. */
+    @Test
+    void protectedThreadsSaySo() {
+        is(WeaveLogic.status(true, 1, 2, 1, 1, 0, 0, 1), StatusState.STOPPED, "protected", "1");
+        is(WeaveLogic.status(true, 1, 3, 2, 1, 0, 0, 1), StatusState.STOPPED, "problem", "2");
+        is(WeaveLogic.status(true, 1, 2, 0, 0, 0, 0, 1), StatusState.WORKING, "working", "1");
+    }
 }

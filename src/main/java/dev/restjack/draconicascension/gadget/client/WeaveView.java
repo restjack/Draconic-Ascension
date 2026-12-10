@@ -1330,7 +1330,7 @@ final class WeaveView extends GadgetView {
     /** Redstone: In "sends on Red while the block is powered"; Out "gives 15 now". */
     private Component redText(int dir) {
         JsonObject d = dir(side, type, dir);
-        if (gb(d, "broken")) return tk.translate("problem.broken").withStyle(good(false));
+        if (gb(d, "broken")) return tk.translate(gb(d, "prot") ? "problem.protected" : "problem.broken").withStyle(good(false)); // #192
         if (gb(d, "held")) return tk.translate("problem.held").withStyle(ChatFormatting.GOLD);
         if (dir == WeaveSides.IN) return tk.translate(gb(d, "inv") ? "red.in.desc.inv" : "red.in.desc", WeaveCard.colourName(gi(d, "c")));
         return tk.translate("red.out.desc", gi(d, "v"));
@@ -1435,7 +1435,8 @@ final class WeaveView extends GadgetView {
                         .withStyle(ChatFormatting.GOLD));
             } else {
                 boolean held = gb(dir(sd, ty, WeaveSides.OUT), "held");
-                t.add(Component.empty().append(where).append(": ").append(tk.translate(held ? "problem.held" : "problem.broken"))
+                boolean prot = gb(dir(sd, ty, WeaveSides.IN), "prot") || gb(dir(sd, ty, WeaveSides.OUT), "prot"); // #192
+                t.add(Component.empty().append(where).append(": ").append(tk.translate(held ? "problem.held" : prot ? "problem.protected" : "problem.broken"))
                         .withStyle(held ? ChatFormatting.GOLD : ChatFormatting.RED));
             }
         }
@@ -1490,7 +1491,7 @@ final class WeaveView extends GadgetView {
             return links == 0 ? StatusBox.paint(tk.translate("st.no_links"), StatusState.WAITING)
                     : StatusBox.paint(tk.translate("st.relay", i("net")), StatusState.WORKING);
         }
-        int bad = 0, held = 0;
+        int bad = 0, prot = 0, held = 0;
         Component lone = null, vault = null;
         List<String> parts = new ArrayList<>();
         List<Integer> all = new ArrayList<>();
@@ -1503,6 +1504,7 @@ final class WeaveView extends GadgetView {
                 if (!WeaveSides.has(m, d)) continue;
                 JsonObject o = dir(sd, t, d);
                 if (gb(o, "broken")) bad++;
+                if (gb(o, "prot")) prot++; // #192
                 if (gb(o, "held")) held++;
                 String p = tk.translate("st.part", colourWord(gi(o, "c")), tk.translate("st.type." + TYPE_IDS[t]), dirName(d).getString()
                         .toLowerCase(Locale.ROOT)).getString();
@@ -1511,7 +1513,7 @@ final class WeaveView extends GadgetView {
                 else if (lone == null && gb(o, "lone")) lone = tk.translate("st.lone", p, dirName(1 - d));
             }
         }
-        if (bad > 0) return StatusBox.paint(tk.translate("st.stopped", bad), StatusState.STOPPED);
+        if (bad > 0) return StatusBox.paint(tk.translate(prot >= bad ? "st.protected" : "st.stopped", bad), StatusState.STOPPED);
         if (held > 0) return StatusBox.paint(tk.translate("st.held", held), StatusState.WAITING);
         if (parts.isEmpty()) return StatusBox.paint(tk.translate("st.off"), StatusState.WAITING);
         int links = i("links") == 0 && b("pair") ? 1 : i("links"); // #69: an In / Out pair in this I/O needs no link
