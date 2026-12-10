@@ -18,7 +18,18 @@ import pngio  # noqa: E402
 
 # script, extra arguments (besides --scale N). Order matters where one script reads another's output.
 SCRIPTS = [
+    ("make_slab_assets.py", []),  # the HD slab steel the next ones build on (drawn, not read from disk)
+    ("make_block_bases.py", []),
+    ("make_solar_assets.py", []),
+    ("make_weave_art.py", []),
+    ("make_gadget_assets.py", []),
     ("make_tank_art.py", []),
+    ("make_rift_remote_assets.py", []),
+    ("make_rift_assets.py", []),
+    ("make_de_leftover_art.py", []),
+    ("make_fusion_conductor_mockups.py", ["ship"]),
+    ("make_chaos_art_mockups.py", ["ship"]),
+    ("make_machine_art.py", []),
 ]
 MOD_TEX = os.path.join(H.MOD_ASSETS, "textures")
 HD_TEX = os.path.join(H.HD_ASSETS, "textures")
@@ -98,7 +109,7 @@ def main():
             if only and not script.startswith(only):
                 continue
             print("--", script)
-            subprocess.run([sys.executable, "-I", os.path.join(HERE, script), "--scale", str(scale)] + extra, check=True)
+            subprocess.run([sys.executable, "-I", os.path.join(HERE, script)] + extra + ["--scale", str(scale)], check=True)
         pack_icon().save(os.path.join(H.HD_PACK, "pack.png"))
         print("animation files copied:", copy_animations())
     bad = check(scale)

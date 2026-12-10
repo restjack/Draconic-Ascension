@@ -158,7 +158,7 @@ def top_hd(pips, colour, s):
 def hd(scale):
     """Slab textures at scale (2 = 32x) into the HD pack source (#78). Drawn from scratch; DE's texture is not read."""
     tex = H.tex_dir(scale, "block")
-    side_hd(None, scale).save(os.path.join(tex, "field_crystal_bottom.png"))
+    # field_crystal_bottom is no longer shipped (crystal_bottom_<tier> from make_block_bases.py replaced it)
     for i, (name, colour) in enumerate(TIERS.items()):
         side_hd(colour, scale).save(os.path.join(tex, f"field_crystal_side_{name}.png"))
         top_hd(i + 1, colour, scale).save(os.path.join(tex, f"field_crystal_top_{name}.png"))

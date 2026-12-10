@@ -14,12 +14,19 @@ Mockup sheets: docs/mockups/art-machines/<block>.png (two options per block, eve
 Models are Minecraft block-model elements (from / to / faces, auto UVs as the game computes them), so the same data
 that the sheets render can be written out as the shipped models once an option is chosen.
 Texture convention while drawing: alpha 254 = emissive (full bright, glows in the sheets), 255 = normal.
+
+HD resource pack (#78): python -I tools/make_machine_art.py --scale 2 draws the shipped Option A textures again at 32x
+into src/hdpack (textures only, models untouched), on the HD slab steel from make_slab_assets.py: bevelled rims, a
+grate with glowing coals, round eye sockets, a turning fan, a shaded orb. No Pillow needed.
 """
 import math
 import os
 import random
+import sys
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hdkit as H  # noqa: E402  (also lets PIL imports work without Pillow)
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.join(HERE, "..", "src", "main", "resources", "assets", "draconicascension")
@@ -707,7 +714,176 @@ def ship():
         item(f"{t}_celestial_manipulator", f"{MOD}:block/celestial/{t}")
 
 
-if __name__ == "__main__":
+# ------------------------------------------------------------------ HD (#78): Option A at scale s
+def a_metal_hd(s, seed):
+    import make_slab_assets as SL
+    return SL.steel_hd(s, "machine-" + seed)
+
+
+def stripe_hd(c, t, y, x0=2, x1=13, colour=None):
+    import make_slab_assets as SL
+    return SL.strip_hd(c, colour or STRIPE[t], row=y, x0=x0, x1=x1)
+
+
+def a_side_hd(t, s):
+    c = a_metal_hd(s, "side")
+    stripe_hd(c, t, 3)
+    for y in (6, 8, 10):  # vents: a dark slot with a lit lower lip and a soft shadow at the top
+        c.rect(3, y, 12, y, HOLE)
+        c.rect(3, y + 1, 12, y + 1, H.shade(RIM_L, 0.85))
+        if s > 1:
+            c.rect(3, y, 12, y - 0.5 + 0.5 / s, H.shade(HOLE, 0.5))
+            c.rect(3, y + 1, 12, y + 1.5 - 0.5 / s, H.mix(RIM_L, (255, 255, 255), 0.25))
+    return c
+
+
+def a_top_hd(t, s, seed):
+    c = a_metal_hd(s, seed)
+    for x, y in ((2, 2), (13, 2), (2, 13), (13, 13)):
+        c.gem(x + 0.5, y + 0.5, 0.7, STRIPE[t])
+    return c
+
+
+def gen_a_hd(t, on, s):
+    side = a_side_hd(t, s)
+    front = a_metal_hd(s, "front")
+    stripe_hd(front, t, 3)
+    front.rect(3, 6, 12, 12, RIM_D)  # furnace mouth: recess, bevel, three grate bars
+    front.rect(4, 7, 11, 12, HOLE)
+    front.rect(3, 5, 12, 5, RIM_L)
+    if s > 1:
+        front.rect(3, 5, 12, 5.5 - 0.5 / s, H.mix(RIM_L, (255, 255, 255), 0.3))
+    fire = H.Canvas(16, 16, s)  # the lit plate in front of the mouth (fire.png), also painted on the front when on
+    hot, warm = (0xFF, 0xE0, 0x80), (0xFF, 0x80, 0x20)
+
+    def flame(u, v, old):
+        k = (v - 7) / 5
+        n = H.hash01("fire" + t, int(u * s), int(v * s))
+        tongue = 0.5 + 0.5 * math.sin(u * 2.3 + v * 0.9 + n * 1.5)
+        col = H.mix(mix(hot, ACCENT[t], 0.25 + 0.5 * (1 - k)), mix(warm, ACCENT[t], 0.4), (1 - tongue) * 0.7)
+        return H.shade(col, 0.85 + 0.3 * tongue * (1 - k))
+    fire.fn(flame, 4, 7, 11, 11)
+    for x in (5, 8, 10):  # the grate bars stay dark in front of the coals
+        fire.rect(x, 7, x, 11, (0, 0, 0, 0))
+    if on:
+        front.paste(fire, 0, 0)
+    for x in (5, 8, 10):  # grate bars, lit on the left edge
+        front.rect(x, 7, x, 12, H.shade(RIM_L, 0.7))
+        if s > 1:
+            front.rect(x, 7, x - 0.5 + 0.5 / s, 12, H.shade(RIM_L, 1.0))
+    front.rect(3, 13, 12, 13, H.shade(RIM_L, 0.8))
+    top = a_top_hd(t, s, "top")
+    top.disc(8, 8, 4.2, RIM_D)  # exhaust: a dark ring and a mesh
+    top.ring(8, 8, 3.7, 4.2, H.shade(RIM_L, 0.7))
+    top.shape(lambda u, v: (int(u * s) + int(v * s)) % (2 if s > 1 else 2) == 0, H.shade(RIM_L, 0.55), (4.8, 4.8, 11.2, 11.2))
+    top.shape(lambda u, v: (u - 8) ** 2 + (v - 8) ** 2 <= 3.2 ** 2 and (int(u * s) + int(v * s)) % 2 == 1, HOLE,
+              (4.8, 4.8, 11.2, 11.2))
+    top.ring(8, 8, 3.2, 3.6, H.shade(RIM_D, 0.7))
+    cap = a_metal_hd(s, "cap")
+    cap.rect(0, 1, 15, 1, ACCENT[t] if on else STRIPE[t])  # the stack is 2 px tall: rows 0-1 show
+    if s > 1:
+        cap.rect(0, 1, 15, 1.5 - 0.5 / s, H.mix(ACCENT[t] if on else STRIPE[t], (255, 255, 255), 0.35))
+    return dict(side=side, front=front, top=top, cap=cap)
+
+
+def grinder_a_hd(t, on, s):
+    side = a_side_hd(t, s)
+    front = a_metal_hd(s, "gfront")
+    stripe_hd(front, t, 3)
+    eyes = H.Canvas(16, 16, s)
+    for cx in (5, 11):
+        front.disc(cx, 8, 2.6, H.shade(RIM_D, 0.8))
+        front.ring(cx, 8, 2.2, 2.6, H.shade(RIM_L, 0.75))
+        front.disc(cx, 8, 1.6, HOLE)
+        eyes.disc(cx, 8, 1.6, H.shade(ACCENT[t], 0.8))  # the lit eye (eyes.png): iris, hot pupil, glint
+        eyes.disc(cx, 8, 1.15, ACCENT[t])
+        eyes.disc(cx, 8, 0.7, mix(ACCENT[t], (255, 230, 200), 0.6))
+        eyes.disc(cx - 0.45, 7.55, 0.3, (255, 255, 255, 230))
+    if on:
+        front.paste(eyes, 0, 0)
+    front.rect(4, 11, 11, 13, HOLE)  # jaw grille
+    for x in range(4, 12, 2):
+        front.rect(x, 11, x, 13, H.shade(RIM_L, 0.8))
+        if s > 1:
+            front.rect(x, 11, x, 11.5 - 0.5 / s, H.mix(RIM_L, (255, 255, 255), 0.2))
+    top = a_top_hd(t, s, "gtop")
+    top.rect(3, 3, 12, 12, RIM_D)
+    top.rect(4, 4, 11, 11, HOLE)
+    top.bevel(3, 3, 12, 12, H.shade(RIM_D, 0.6), H.shade(RIM_L, 0.9))
+    for a in (45, 135):  # fan blades, a static four-arm cross; the renderer's fan spins over it
+        r = math.radians(a)
+        dx, dy = 3.8 * math.cos(r), 3.8 * math.sin(r)
+        top.line(8 - dx, 8 - dy, 8 + dx, 8 + dy, 0.9, H.shade(RIM_L, 0.7))
+    top.disc(8, 8, 1.3, H.shade(ACCENT[t], 0.6))
+    top.disc(8, 8, 1.0, ACCENT[t])
+    top.disc(7.7, 7.7, 0.35, H.mix(ACCENT[t], (255, 255, 255), 0.5))
+    return dict(side=side, front=front, top=top, eyes=eyes)
+
+
+def celestial_a_hd(t, s):
+    post = a_metal_hd(s, "post")
+    post.rect(7, 0, 7, 15, STRIPE[t])
+    if s > 1:
+        post.rect(7, 0, 7.5 - 0.5 / s, 15, H.mix(STRIPE[t], (255, 255, 255), 0.35))
+    ring = a_metal_hd(s, "ring")
+    ring.rect(0, 1, 15, 1, STRIPE[t])  # the ring is 2 px tall: rows 0-1 show
+    if s > 1:
+        ring.rect(0, 1, 15, 1.5 - 0.5 / s, H.mix(STRIPE[t], (255, 255, 255), 0.35))
+    import make_slab_assets as SL
+    plain = H.Canvas(16, 16, s)
+    plain.metal(SL.STEEL, "machine-plain", amp=0.06, streak=0.04)  # a_metal without the rim (the 16x plain has none)
+    orb = H.Canvas(16, 16, s)
+
+    def glow(u, v, old):
+        k = max(0.0, 1 - math.hypot(u - 5, v - 5) / 14)
+        swirl = 0.04 * math.sin(u * 1.7 + v * 1.1)  # faint plasma swirl
+        return mix(ACCENT[t], (255, 255, 255), min(1.0, k * 0.8 + swirl))
+    orb.fn(glow)
+    return dict(post=post, ring=ring, orb=orb, plain=plain)
+
+
+def sword_hd(t, s):
+    """sword() at scale s: same regions (blade u0-4 v0-12, guard u4-8 v0-4, grip u4-8 v4-10, pommel u8-12 v0-4)."""
+    c = H.Canvas(16, 16, s)
+    c.fn(lambda u, v, old: H.mix((0x8A, 0x90, 0x9C), (0xE4, 0xE8, 0xF0), max(0.0, 1 - abs(u - 1.6) / 1.6))
+         if u < 3 else (0x8A, 0x90, 0x9C), 0, 0, 3, 11)  # blade: a polished ridge fading to the edges
+    c.rect(4, 0, 7, 3, STRIPE[t])
+    c.rect(4, 0, 7, 0, ACCENT[t])
+    c.bevel(4, 0, 7, 3, H.mix(STRIPE[t], (255, 255, 255), 0.3), H.shade(STRIPE[t], 0.6))
+    c.fn(lambda u, v, old: (0x3A, 0x2E, 0x2A) if int(u * 2 + v * 2) % 3 else (0x26, 0x20, 0x1E), 4, 4, 7, 9)  # wrap
+    c.rect(8, 0, 11, 3, ACCENT[t])
+    c.bevel(8, 0, 11, 3, H.mix(ACCENT[t], (255, 255, 255), 0.3), H.shade(ACCENT[t], 0.6))
+    c.gem(9.5, 1.5, 0.8, mix(ACCENT[t], (255, 255, 255), 0.6), glow=False)
+    return c
+
+
+def hd(scale):
+    """The shipped machine textures at scale (2 = 32x) into the HD pack source (#78)."""
+    for t in TIERS:
+        g = gen_a_hd(t, False, scale)
+        for k in ("side", "front", "top", "cap"):
+            g[k].save(H.tex_dir(scale, "block", "generator", f"{t}_{k}.png"))
+        lit = gen_a_hd(t, True, scale)["front"]  # fire.png: the lit mouth with its grate bars, as the 16x overlay
+        fire = H.Canvas(16, 16, scale)
+        for Y in range(*fire.span(7, 11)):
+            for X in range(*fire.span(4, 11)):
+                fire.put(X, Y, lit.get(X, Y))
+        fire.save(H.tex_dir(scale, "block", "generator", f"{t}_fire.png"))
+    for t in TIERS[1:]:
+        g = grinder_a_hd(t, False, scale)
+        for k in ("side", "front", "top", "eyes"):
+            g[k].save(H.tex_dir(scale, "block", "grinder", f"{t}_{k}.png"))
+        sword_hd(t, scale).save(H.tex_dir(scale, "block", "grinder", f"sword_{t}.png"))
+        cel = celestial_a_hd(t, scale)
+        for k in ("post", "ring", "orb"):
+            cel[k].save(H.tex_dir(scale, "block", "celestial", f"{t}_{k}.png"))
+        if t == "wyvern":
+            cel["plain"].save(H.tex_dir(scale, "block", "celestial", "metal.png"))
+
+
+if __name__ == "__main__" and H.scale_arg() > 1:
+    hd(H.scale_arg())
+elif __name__ == "__main__":
     ship()
     print("wrote assets")
     if "--mockups" in sys.argv:
