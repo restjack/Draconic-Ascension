@@ -94,6 +94,17 @@ Blocks to build with, in four colour versions: **Drake** (blue), **Wyvern** (pur
 
 <Recipe id="draconicascension:deco/polished_draconic_stone" fallbackText="This recipe is switched off on this server." />
 
+## Blocks that join up
+
+Some blocks join the same block next to them, so a group reads as one larger piece. Only the very same block joins: a Drake block never joins a Wyvern one.
+
+- **Polished Stone:** one big panel, with the edge and the two tier bars running round the outside.
+- **Rift Rune Stone:** a framed panel, with a carved frame in the tier colour round the outside.
+- **Rift Lamp:** one big lamp, with the steel ring round the outside and the glow filling the inside.
+- **Crystal Lantern:** stand a lantern on a lantern of the same tier for a taller pillar.
+
+A server can switch joining off (`[decorativeBlocks] connect` in the common config).
+
 ## Crystal fences and gates
 
 Thick graphite posts with a glowing band and a crystal on top, joined by solid panels. 4 Polished Stone and 2 Amethyst Shards make 3 fences. Light 7.
@@ -105,7 +116,7 @@ Thick graphite posts with a glowing band and a crystal on top, joined by solid p
 - **Crystal Light:** a tier crystal in one of 36 shapes (a cube to start with). Sneak and use it in your hand to pick a shape and redstone mode from a picture list; sneak and use a placed light with an empty hand to change them. Place it on a floor, wall or ceiling like a torch. Light 14. Starts as **Without signal**: a redstone signal turns it off.
 - **Rainbow Crystal Light:** one Crystal Light of each tier make 4. Its colour fades slowly through the rainbow. Same 36 shapes and modes.
 - **Rift Lamp:** a full block with a glowing core that pulses slowly. Starts as **With signal**: on with a redstone signal, like a Redstone Lamp. Light 15.
-- **Crystal Lantern:** a slim glass pillar with a crystal on top. Stands on a block or hangs under one. Light 15. Starts as **Always on**.
+- **Crystal Lantern:** a slim glass pillar with a crystal on top. Stands on a block, on a lantern of the same tier, or hangs under a block. Light 15. Starts as **Always on**.
 
 Every light has a **redstone mode**: **Always on**, **With signal** (lit only with a signal) or **Without signal** (a signal turns it off). Sneak and use a Rift Lamp or Crystal Lantern with an empty hand for the next mode; the Crystal Light has a row for it in its shape screen. Jade shows the mode, and a broken light keeps a mode you changed. The old Inverted Crystal Light and Inverted Rift Lamp are now the plain block in the other mode: placed ones change on their own, and old items still place.
 

@@ -1,0 +1,108 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "draconicascension:block/deco/lamp_base_draconic",
+    "l0": "draconicascension:block/deco/join/lamp_base_draconic_m",
+    "l1": "draconicascension:block/deco/join/lamp_glow_draconic_m"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        8
+      ],
+      "to": [
+        0,
+        8,
+        16
+      ],
+      "faces": {
+        "west": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#l0",
+          "cullface": "west"
+        }
+      }
+    },
+    {
+      "from": [
+        16,
+        0,
+        8
+      ],
+      "to": [
+        16,
+        8,
+        16
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ],
+          "texture": "#l0",
+          "cullface": "east"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        8
+      ],
+      "to": [
+        0,
+        8,
+        16
+      ],
+      "faces": {
+        "west": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#l1",
+          "cullface": "west"
+        }
+      },
+      "light_emission": 15
+    },
+    {
+      "from": [
+        16,
+        0,
+        8
+      ],
+      "to": [
+        16,
+        8,
+        16
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ],
+          "texture": "#l1",
+          "cullface": "east"
+        }
+      },
+      "light_emission": 15
+    }
+  ]
+}

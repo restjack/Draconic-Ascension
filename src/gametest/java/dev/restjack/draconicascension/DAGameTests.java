@@ -54,6 +54,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.vault.RiftRemoteGameTests.tests()); // job 19 part 2
             list.addAll(dev.restjack.draconicascension.grinder.GrinderGameTests.tests());
             list.addAll(dev.restjack.draconicascension.deco.DecoGameTests.tests()); // issue #67
+            list.addAll(dev.restjack.draconicascension.deco.DecoJoinGameTests.tests()); // issue #71
             list.addAll(dev.restjack.draconicascension.advancement.AdvancementGameTests.tests()); // issue #13
             list.addAll(dev.restjack.draconicascension.soulbound.SoulboundGameTests.tests()); // issue #7
             list.addAll(dev.restjack.draconicascension.injector.InjectorKitGameTests.tests()); // issue #6

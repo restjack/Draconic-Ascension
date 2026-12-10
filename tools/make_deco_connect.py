@@ -1,0 +1,564 @@
+"""Decorative blocks that connect (issue #71): the joined looks of the Rift lamp, Rift rune stone, polished stone and
+crystal lantern, in every tier.
+
+Usage: python -I tools/make_deco_connect.py
+Plain Python (no Pillow): reads the textures tools/make_deco_blocks.py wrote and writes, under
+src/main/resources/assets/draconicascension:
+  textures/block/deco/join/*.png        edge and middle pieces cut from each block's own texture (+ .mcmeta)
+  models/block/deco/join/<block>/...    one model per face quarter pair and piece
+  blockstates/<block>.json              multipart (lamp, rune stone, polished stone), variants (lantern)
+  models/block/deco/<lantern>_stack_*   the lantern pillar pieces
+and docs/mockups/connecting-deco/*.png: the option pictures of docs/plans/connecting-deco.md.
+make_deco_blocks.py runs this at its end, so its plain blockstates never win over the joined ones.
+
+The rule (option A, nine-slice faces; DecoJoin.java is the same rule in Java and DecoJoinFilesTest checks every
+blockstate against it): each face is cut in four quarters. A quarter looks at the two sides of the face it touches.
+Neither joined: corner piece (the old texture; the rune stone's frame corner when another side of that face is
+joined, else the old look). Joined along the texture's u: the "u" piece (the texture stretched along u). Along v:
+"v". Both: "m" (middle). So a group of any size gets corners at its corners, edges along its edges, a seamless middle.
+"""
+import json
+import os
+import struct
+import zlib
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, ".."))
+A = os.path.join(ROOT, "src", "main", "resources", "assets", "draconicascension")
+TEXDIR = os.path.join(A, "textures", "block", "deco")
+MOCKUPS = os.path.join(ROOT, "docs", "mockups", "connecting-deco")
+MOD = "draconicascension"
+TIERS = ["drake", "wyvern", "draconic", "chaotic"]
+# the tier colours of tools/make_deco_mockups.py
+TIER_RGB = {"drake": (0x48, 0xB8, 0xFF), "wyvern": (0xA5, 0x64, 0xFF), "draconic": (0xFF, 0x9D, 0x3E), "chaotic": (0xE9, 0x38, 0x51)}
+EDGE = (18, 16, 26)
+WHITE = (255, 255, 255)
+
+written = []
+
+
+# ---------------------------------------------------------------- PNG in and out (plain Python + zlib)
+def read_png(path):
+    """(w, h, rows): rows[y][x] = (r, g, b, a). 8-bit RGBA, RGB, grey or palette, not interlaced."""
+    data = open(path, "rb").read()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n", path
+    i, idat, plte, trns = 8, b"", None, None
+    while i < len(data):
+        n, = struct.unpack(">I", data[i:i + 4])
+        kind, body = data[i + 4:i + 8], data[i + 8:i + 8 + n]
+        i += 12 + n
+        if kind == b"IHDR":
+            w, h, depth, ctype, _, _, inter = struct.unpack(">IIBBBBB", body)
+            assert depth == 8 and inter == 0, path
+        elif kind == b"PLTE":
+            plte = body
+        elif kind == b"tRNS":
+            trns = body
+        elif kind == b"IDAT":
+            idat += body
+    raw = zlib.decompress(idat)
+    ch = {6: 4, 2: 3, 3: 1, 0: 1, 4: 2}[ctype]
+    stride, rows, prev, p = w * ch, [], bytearray(w * ch), 0
+    for _ in range(h):
+        f = raw[p]
+        line = bytearray(raw[p + 1:p + 1 + stride])
+        p += 1 + stride
+        for x in range(stride):
+            a = line[x - ch] if x >= ch else 0
+            b = prev[x]
+            c = prev[x - ch] if x >= ch else 0
+            if f == 1:
+                line[x] = (line[x] + a) & 255
+            elif f == 2:
+                line[x] = (line[x] + b) & 255
+            elif f == 3:
+                line[x] = (line[x] + (a + b) // 2) & 255
+            elif f == 4:
+                pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                line[x] = (line[x] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        prev = line
+        row = []
+        for x in range(w):
+            q = line[x * ch:(x + 1) * ch]
+            if ctype == 6:
+                row.append(tuple(q))
+            elif ctype == 2:
+                row.append(tuple(q) + (255,))
+            elif ctype == 3:
+                j = q[0]
+                row.append(tuple(plte[3 * j:3 * j + 3]) + ((trns[j] if trns and j < len(trns) else 255),))
+            elif ctype == 0:
+                row.append((q[0],) * 3 + (255,))
+            else:
+                row.append((q[0],) * 3 + (q[1],))
+        rows.append(row)
+    return w, h, rows
+
+
+def write_png(path, rows):
+    h, w = len(rows), len(rows[0])
+    raw = bytearray()
+    for row in rows:
+        raw.append(0)
+        for px in row:
+            raw.extend(px)
+
+    def chunk(kind, body):
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body) & 0xFFFFFFFF)
+
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
+                + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b""))
+    written.append(path)
+
+
+def write_json(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(data, f, indent=2)
+        f.write("\n")
+    written.append(path)
+
+
+def frames_of(rows):
+    """A 16 x 16n strip as n frames."""
+    return [rows[i:i + 16] for i in range(0, len(rows), 16)]
+
+
+def strip(frames):
+    return [row for f in frames for row in f]
+
+
+# ---------------------------------------------------------------- pieces cut from a texture
+def stretch(t, piece):
+    """Smooth textures (lamp): the middle column / row / pixel of each half drawn out to the edge."""
+    c = lambda i: 7 if i < 8 else 8  # noqa: E731
+    if piece == "u":
+        return [[t[y][c(x)] for x in range(16)] for y in range(16)]
+    if piece == "v":
+        return [[t[c(y)][x] for x in range(16)] for y in range(16)]
+    return [[t[c(y)][c(x)] for x in range(16)] for y in range(16)]
+
+
+def band(t, piece):
+    """Noisy textures (stone): the middle 8 columns / rows repeated, so the noise stays noise."""
+    b = lambda i: 4 + i % 8  # noqa: E731
+    if piece == "u":
+        return [[t[y][b(x)] for x in range(16)] for y in range(16)]
+    if piece == "v":
+        return [[t[b(y)][x] for x in range(16)] for y in range(16)]
+    return [[t[b(y)][b(x)] for x in range(16)] for y in range(16)]
+
+
+def mix(a, b, k):
+    return tuple(round(a[i] + (b[i] - a[i]) * k) for i in range(3))
+
+
+def shade(c, k):
+    return tuple(max(0, min(255, round(v * k))) for v in c)
+
+
+def rune_frame(t):
+    """The rune stone's carved frame (its corner piece): a dark line, a line in the tier colour, bright corner studs."""
+    a = TIER_RGB[t]
+    rows = [[(0, 0, 0, 0)] * 16 for _ in range(16)]
+    for i in range(16):
+        for x, y in ((i, 0), (i, 15), (0, i), (15, i)):
+            rows[y][x] = EDGE + (255,)
+    for i in range(1, 15):
+        for x, y in ((i, 1), (i, 14), (1, i), (14, i)):
+            rows[y][x] = shade(a, 0.55) + (255,)
+    for x, y in ((1, 1), (14, 1), (1, 14), (14, 14)):
+        rows[y][x] = mix(a, WHITE, 0.35) + (255,)
+    return rows
+
+
+def tex_ref(name):
+    return f"{MOD}:block/deco/{name}"
+
+
+def save_tex(name, rows):
+    write_png(os.path.join(TEXDIR, name + ".png"), rows)
+    return tex_ref(name)
+
+
+def pieces_of(src, cut):
+    """Writes join/<src>_{u,v,m}.png cut from deco/<src>.png (every frame of an animated one). Returns
+    {"old": ref, "corner": ref, "u": ref, "v": ref, "m": ref}."""
+    _, _, rows = read_png(os.path.join(TEXDIR, src + ".png"))
+    meta = os.path.join(TEXDIR, src + ".png.mcmeta")
+    out = {"old": tex_ref(src), "corner": tex_ref(src)}
+    for p in ("u", "v", "m"):
+        name = f"join/{src}_{p}"
+        write_png(os.path.join(TEXDIR, name + ".png"), strip([cut(f, p) for f in frames_of(rows)]))
+        if os.path.exists(meta):
+            with open(meta, encoding="utf-8") as f:
+                text = f.read()
+            with open(os.path.join(TEXDIR, name + ".png.mcmeta"), "w", encoding="utf-8", newline="\n") as f:
+                f.write(text)
+            written.append(os.path.join(TEXDIR, name + ".png.mcmeta"))
+        out[p] = tex_ref(name)
+    return out
+
+
+# ---------------------------------------------------------------- the face quarters
+OPP = {"down": "up", "up": "down", "north": "south", "south": "north", "west": "east", "east": "west"}
+# face normal axis -> (u sides (-, +), v sides (-, +)): vanilla's default UV, u/v in texture space
+#   up/down: u = x, v = z; north/south: u = x, v = y; west/east: u = z, v = y
+AXES = {"y": (("west", "east"), ("north", "south"), ("down", "up")),
+        "z": (("west", "east"), ("down", "up"), ("north", "south")),
+        "x": (("north", "south"), ("down", "up"), ("west", "east"))}
+COORD = {"west": (0, 0), "east": (0, 16), "down": (1, 0), "up": (1, 16), "north": (2, 0), "south": (2, 16)}
+
+
+def pairs():
+    """The twelve quarter pairs: (axis, du, dv). A pair is the same quarter on the two faces of that axis."""
+    for axis, (us, vs, _faces) in AXES.items():
+        for du in us:
+            for dv in vs:
+                yield axis, du, dv
+
+
+def quarter_box(face, du, dv):
+    """The flat box of one face quarter: half the face towards du and towards dv, on the face's own plane."""
+    lo, hi = [0, 0, 0], [16, 16, 16]
+    for d in (du, dv):
+        k, edge = COORD[d]
+        lo[k], hi[k] = (0, 8) if edge == 0 else (8, 16)
+    k, edge = COORD[face]
+    lo[k] = hi[k] = edge
+    return lo, hi
+
+
+def uv_of(f, frm, to):
+    x1, y1, z1 = frm
+    x2, y2, z2 = to
+    return list({"up": (x1, z1, x2, z2), "down": (x1, 16 - z2, x2, 16 - z1), "north": (16 - x2, 16 - y2, 16 - x1, 16 - y1),
+                 "south": (x1, 16 - y2, x2, 16 - y1), "west": (z1, 16 - y2, z2, 16 - y1), "east": (16 - z2, 16 - y2, 16 - z1, 16 - y1)}[f])
+
+
+def pair_model(path, axis, du, dv, layers, particle):
+    """One model: the (du, dv) quarter of both faces of `axis`, one element per face and layer.
+    layers: [(texture ref, light emission)]; a layer with no texture is left out."""
+    faces = AXES[axis][2]
+    textures = {"particle": particle}
+    elements = []
+    for n, (ref, emit) in enumerate(layers):
+        if ref is None:
+            continue
+        textures[f"l{n}"] = ref
+        for face in faces:
+            frm, to = quarter_box(face, du, dv)
+            e = {"from": frm, "to": to, "faces": {face: {"uv": uv_of(face, frm, to), "texture": f"#l{n}", "cullface": face}}}
+            if emit:
+                e["light_emission"] = emit
+            elements.append(e)
+    write_json(os.path.join(A, "models", "block", "deco", "join", path + ".json"),
+               {"parent": "minecraft:block/block", "textures": textures, "elements": elements})
+    return f"{MOD}:block/deco/join/{path}"
+
+
+def quarter_conditions(du, dv, lone_differs):
+    """piece -> multipart condition of one quarter (see the module doc)."""
+    f, t = "false", "true"
+    out = {"u": {du: t, dv: f}, "v": {du: f, dv: t}, "m": {du: t, dv: t}}
+    if lone_differs:
+        out["old"] = {du: f, dv: f, OPP[du]: f, OPP[dv]: f}
+        out["corner"] = {"AND": [{du: f, dv: f}, {"OR": [{OPP[du]: t}, {OPP[dv]: t}]}]}
+    else:
+        out["corner"] = {du: f, dv: f}
+    return out
+
+
+def joined_parts(block_id, look, layers_by_piece, particle, extra=None, lone_differs=False):
+    """Multipart parts for one look: every pair and piece. layers_by_piece: piece -> [(ref, emit)]."""
+    parts = []
+    for axis, du, dv in pairs():
+        for piece, cond in quarter_conditions(du, dv, lone_differs).items():
+            layers = layers_by_piece[piece]
+            if all(ref is None for ref, _ in layers):
+                continue
+            m = pair_model(f"{block_id}/{look}{axis}_{du}_{dv}_{piece}", axis, du, dv, layers, particle)
+            when = cond if extra is None else {"AND": [extra, cond]}
+            parts.append({"when": when, "apply": {"model": m}})
+    return parts
+
+
+LIT = {"OR": [{"mode": "always_on"}, {"mode": "with_signal", "lit": "true"}, {"mode": "without_signal", "lit": "false"}]}
+UNLIT = {"OR": [{"mode": "with_signal", "lit": "false"}, {"mode": "without_signal", "lit": "true"}]}
+
+
+def ids(t):
+    return {"lamp": f"{t}_rift_lamp", "inv_lamp": f"{t}_inverted_rift_lamp", "rune": f"{t}_rift_rune_stone",
+            "polished": f"polished_{t}_stone", "lantern": f"{t}_crystal_lantern"}
+
+
+def lamp(t):
+    i = ids(t)
+    base, glow, off = (pieces_of(f"lamp_{k}_{t}", stretch) for k in ("base", "glow", "off"))
+    on_layers = {p: [(base[p], 0), (glow[p], 15)] for p in base}
+    off_layers = {p: [(off[p], 0)] for p in off}
+    parts = (joined_parts(i["lamp"], "on/", on_layers, base["old"], LIT)
+             + joined_parts(i["lamp"], "off/", off_layers, off["old"], UNLIT))
+    for b in (i["lamp"], i["inv_lamp"]):  # the hidden old inverted lamp is the same class (its own block: joins only its own)
+        write_json(os.path.join(A, "blockstates", b + ".json"), {"multipart": parts})
+
+
+def rune(t):
+    i = ids(t)["rune"]
+    stone, veins = tex_ref(f"rune_stone_{t}"), tex_ref(f"rune_veins_{t}")
+    corner = rune_frame(t)
+    frame = {"old": None, "corner": save_tex(f"join/rune_frame_{t}", corner), "m": None}
+    for p in ("u", "v"):
+        frame[p] = save_tex(f"join/rune_frame_{t}_{p}", stretch(corner, p))
+    layers = {p: [(stone, 0), (veins, 15), (frame[p], 0)] for p in frame}
+    parts = joined_parts(i, "", layers, stone, lone_differs=True)
+    write_json(os.path.join(A, "blockstates", i + ".json"), {"multipart": parts})
+
+
+def polished(t):
+    i = ids(t)["polished"]
+    tex = pieces_of(f"polished_{t}", band)
+    parts = joined_parts(i, "", {p: [(tex[p], 0)] for p in tex}, tex["old"])
+    write_json(os.path.join(A, "blockstates", i + ".json"), {"multipart": parts})
+
+
+# ---------------------------------------------------------------- lantern pillars
+def box_el(frm, to, tex, emit=None):
+    e = {"from": list(frm), "to": list(to), "faces": {}}
+    for f in ("down", "up", "north", "south", "west", "east"):
+        e["faces"][f] = {"uv": [round(v, 3) for v in uv_of(f, frm, to)], "texture": tex}
+    if emit:
+        e["light_emission"] = emit
+    return e
+
+
+def lantern_elements(down, up, emit):
+    """A standing lantern that joins the lantern below (down) and / or above (up): a foot or half a collar at the
+    bottom, the glass, a cap and crystal or half a collar at the top. Neither: the old lantern."""
+    els = [box_el((5, 0, 5), (11, 1, 11), "#metal") if down else box_el((5, 0, 5), (11, 2, 11), "#metal")]
+    g0, g1 = (1 if down else 2), (15 if up else 10)
+    els.append(box_el((6, g0, 6), (10, g1, 10), "#glass", emit))
+    if up:
+        els.append(box_el((5, 15, 5), (11, 16, 11), "#metal"))
+    else:
+        els.append(box_el((5, 10, 5), (11, 12, 11), "#metal"))
+        els.append(box_el((7, 12, 7), (9, 14, 9), "#gem", emit))
+    return els
+
+
+STACK = {"bottom": (False, True), "middle": (True, True), "top": (True, False)}  # piece -> (joined down, joined up)
+MODES = (("always_on", None), ("with_signal", "false"), ("with_signal", "true"), ("without_signal", "false"), ("without_signal", "true"))
+
+
+def lantern(t):
+    i = ids(t)["lantern"]
+    textures = {"metal": tex_ref("graphite_dark"), "glass": tex_ref(f"lantern_glass_{t}"), "gem": tex_ref(f"crystal_{t}"),
+                "particle": tex_ref("graphite_dark")}
+    models = {}
+    for piece, (down, up) in STACK.items():
+        for lit in (True, False):
+            name = f"{i}_stack_{piece}" + ("" if lit else "_off")
+            write_json(os.path.join(A, "models", "block", "deco", name + ".json"),
+                       {"parent": "minecraft:block/block", "textures": textures, "elements": lantern_elements(down, up, 15 if lit else None)})
+            models[(piece, lit)] = f"{MOD}:block/deco/{name}"
+    ref = lambda name: {"model": f"{MOD}:block/deco/{name}"}  # noqa: E731  the old lantern models (make_deco_blocks.py)
+    variants = {}
+    for mode, powered in MODES:
+        key = "mode=" + mode + ("" if powered is None else ",powered=" + powered)
+        lit = mode == "always_on" or (powered == "true") == (mode == "with_signal")
+        # hanging: the old keys (they match every up / down: hanging lanterns never join)
+        variants["hanging=true," + key] = ref(i + "_hanging" + ("" if lit else "_off"))
+        for down in (False, True):
+            for up in (False, True):
+                piece = {(False, False): None, (False, True): "bottom", (True, True): "middle", (True, False): "top"}[(down, up)]
+                variants[f"hanging=false,{key},down={str(down).lower()},up={str(up).lower()}"] = (
+                    ref(i + ("" if lit else "_off")) if piece is None else {"model": models[(piece, lit)]})
+    path = os.path.join(A, "blockstates", i + ".json")
+    write_json(path, {"variants": variants})
+
+
+# ---------------------------------------------------------------- option pictures (docs/mockups/connecting-deco)
+def tex_rows(ref):
+    """First frame of a texture ref."""
+    _, _, rows = read_png(os.path.join(A, "textures", ref.split(":", 1)[1] + ".png"))
+    return rows[:16]
+
+
+def over(dst, src):
+    a = src[3] / 255
+    return tuple(round(dst[i] * (1 - a) + src[i] * a) for i in range(3)) + (255,)
+
+
+def piece_for(ju, jv, other_joined, lone_differs):
+    if ju and jv:
+        return "m"
+    if ju:
+        return "u"
+    if jv:
+        return "v"
+    return "corner" if (other_joined or not lone_differs) else "old"
+
+
+def front(cells, layers_by_piece, lone_differs=False, scale=4):
+    """A front view (north faces) of a wall of blocks: cells = set of (col, row), row 0 at the top."""
+    cols = max(c for c, _ in cells) + 1
+    rows_n = max(r for _, r in cells) + 1
+    cache = {}
+
+    def layer(ref):
+        if ref not in cache:
+            cache[ref] = tex_rows(ref)
+        return cache[ref]
+    W, H = cols * 16 * scale, rows_n * 16 * scale
+    img = [[(40, 38, 48, 255)] * W for _ in range(H)]
+    for (c, r) in cells:
+        # seen from the north, the block to the right on screen is the west one (u = 16 - x on a north face)
+        j = {"left": (c - 1, r) in cells, "right": (c + 1, r) in cells, "top": (c, r - 1) in cells, "bottom": (c, r + 1) in cells}
+        for y in range(16):
+            for x in range(16):
+                su, sv = ("left" if x < 8 else "right"), ("top" if y < 8 else "bottom")
+                ou, ov = ("right" if su == "left" else "left"), ("bottom" if sv == "top" else "top")
+                p = piece_for(j[su], j[sv], j[ou] or j[ov], lone_differs)
+                px = (0, 0, 0, 255)
+                for ref, _ in layers_by_piece[p]:
+                    if ref is not None:
+                        px = over(px, layer(ref)[y][x])
+                for dy in range(scale):
+                    row = img[(r * 16 + y) * scale + dy]
+                    for dx in range(scale):
+                        row[(c * 16 + x) * scale + dx] = px
+    return img
+
+
+def side_by_side(images, gap=12, bg=(255, 255, 255, 255)):
+    H = max(len(i) for i in images)
+    W = sum(len(i[0]) for i in images) + gap * (len(images) - 1)
+    out = [[bg] * W for _ in range(H)]
+    x0 = 0
+    for im in images:
+        for y, row in enumerate(im):
+            out[y][x0:x0 + len(row)] = row
+        x0 += len(im[0]) + gap
+    return out
+
+
+def rect_cells(w, h):
+    return {(c, r) for c in range(w) for r in range(h)}
+
+
+GROUPS = [rect_cells(1, 1), rect_cells(2, 1), rect_cells(2, 2), rect_cells(3, 3), {(0, 0), (0, 1), (1, 1), (2, 1)}]
+
+
+def mockups():
+    t = "drake"
+    lamp_on = {p: [(tex_ref(f"lamp_base_{t}") if p in ("old", "corner") else tex_ref(f"join/lamp_base_{t}_{p}"), 0),
+                   (tex_ref(f"lamp_glow_{t}") if p in ("old", "corner") else tex_ref(f"join/lamp_glow_{t}_{p}"), 15)]
+               for p in ("old", "corner", "u", "v", "m")}
+    rows = [side_by_side([front(g, lamp_on) for g in GROUPS])]
+    for tt in ("wyvern", "draconic", "chaotic"):
+        lo = {p: [(tex_ref(f"lamp_base_{tt}") if p in ("old", "corner") else tex_ref(f"join/lamp_base_{tt}_{p}"), 0),
+                  (tex_ref(f"lamp_glow_{tt}") if p in ("old", "corner") else tex_ref(f"join/lamp_glow_{tt}_{p}"), 15)]
+              for p in ("old", "corner", "u", "v", "m")}
+        rows.append(side_by_side([front(g, lo, scale=2) for g in GROUPS[1:4]]))
+    write_png(os.path.join(MOCKUPS, "a-lamps.png"), stack_rows(rows))
+    rune_l = {p: [(tex_ref(f"rune_stone_{t}"), 0), (tex_ref(f"rune_veins_{t}"), 15),
+                  (None if p in ("old", "m") else tex_ref(f"join/rune_frame_{t}" + ("" if p == "corner" else "_" + p)), 0)]
+              for p in ("old", "corner", "u", "v", "m")}
+    write_png(os.path.join(MOCKUPS, "a-rune.png"), side_by_side([front(g, rune_l, lone_differs=True) for g in GROUPS]))
+    pol = {p: [(tex_ref(f"polished_{t}") if p in ("old", "corner") else tex_ref(f"join/polished_{t}_{p}"), 0)]
+           for p in ("old", "corner", "u", "v", "m")}
+    write_png(os.path.join(MOCKUPS, "a-polished.png"), side_by_side([front(g, pol) for g in GROUPS]))
+    write_png(os.path.join(MOCKUPS, "a-lantern.png"), lantern_picture(t))
+    # option B: one 2 x 2 picture spread over the group by world position (cut on a 3 x 2 group)
+    base = over_rows(tex_rows(tex_ref(f"lamp_base_{t}")), tex_rows(tex_ref(f"lamp_glow_{t}")))
+    write_png(os.path.join(MOCKUPS, "b-lamps.png"), side_by_side([big_tile(base, 2, 2), big_tile(base, 3, 2)]))
+    # option C: frame strips only: each block keeps its own ring and glow, the frame opens on joined sides
+    write_png(os.path.join(MOCKUPS, "c-lamps.png"), side_by_side([strips_only(base, g) for g in GROUPS[1:4]]))
+
+
+def stack_rows(rows, gap=12, bg=(255, 255, 255, 255)):
+    W = max(len(r[0]) for r in rows)
+    out = []
+    for n, r in enumerate(rows):
+        if n:
+            out += [[bg] * W for _ in range(gap)]
+        out += [row + [bg] * (W - len(row)) for row in r]
+    return out
+
+
+def over_rows(a, b):
+    return [[over(a[y][x], b[y][x]) for x in range(16)] for y in range(16)]
+
+
+def big_tile(t, w, h, scale=4):
+    """Option B: the texture drawn at 2 x 2 blocks, each block showing its part (x, y mod 2)."""
+    img = []
+    for y in range(h * 16):
+        row = []
+        for x in range(w * 16):
+            px = t[(y % 32) // 2][(x % 32) // 2]
+            row += [px] * scale
+        img += [row] * scale
+    return img
+
+
+def strips_only(t, cells, scale=4):
+    cols = max(c for c, _ in cells) + 1
+    rows_n = max(r for _, r in cells) + 1
+    img = [[(40, 38, 48, 255)] * (cols * 16 * scale) for _ in range(rows_n * 16 * scale)]
+    for (c, r) in cells:
+        for y in range(16):
+            for x in range(16):
+                sx, sy = x, y
+                if (x < 2 and (c - 1, r) in cells) or (x > 13 and (c + 1, r) in cells):
+                    sx = 7 if x < 8 else 8
+                if (y < 2 and (c, r - 1) in cells) or (y > 13 and (c, r + 1) in cells):
+                    sy = 7 if y < 8 else 8
+                px = t[sy][sx]
+                for dy in range(scale):
+                    row = img[(r * 16 + y) * scale + dy]
+                    for dx in range(scale):
+                        row[(c * 16 + x) * scale + dx] = px
+    return img
+
+
+def lantern_picture(t, scale=6):
+    """Front view of a lone lantern and a pillar of three (north faces of the boxes, nearest drawn last)."""
+    texs = {"#metal": tex_rows(tex_ref("graphite_dark")), "#glass": tex_rows(tex_ref(f"lantern_glass_{t}")),
+            "#gem": tex_rows(tex_ref(f"crystal_{t}"))}
+    stacks = [[(False, False)], [(False, True), (True, True), (True, False)]]
+    pics = []
+    for s in stacks:
+        H = 16 * len(s)
+        img = [[(40, 38, 48, 255)] * (16 * scale) for _ in range(H * scale)]
+        for n, (down, up) in enumerate(s):
+            oy = H - 16 * (n + 1)  # screen row of this block's top
+            for e in sorted(lantern_elements(down, up, 15), key=lambda e: -e["from"][2]):
+                u0, v0, u1, v1 = e["faces"]["north"]["uv"]
+                tx = texs[e["faces"]["north"]["texture"]]
+                for y in range(int(16 - e["to"][1]), int(16 - e["from"][1])):
+                    for x in range(int(16 - e["to"][0]), int(16 - e["from"][0])):
+                        tu = int(u0 + (x - (16 - e["to"][0])))
+                        tv = int(v0 + (y - (16 - e["to"][1])))
+                        px = tx[min(15, tv)][min(15, tu)]
+                        for dy in range(scale):
+                            for dx in range(scale):
+                                img[(oy + y) * scale + dy][x * scale + dx] = px
+        pics.append(img)
+    return side_by_side(pics)
+
+
+def main():
+    for t in TIERS:
+        lamp(t)
+        rune(t)
+        polished(t)
+        lantern(t)
+    mockups()
+    print("make_deco_connect: wrote %d files" % len(written))
+
+
+if __name__ == "__main__":
+    main()

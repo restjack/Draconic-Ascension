@@ -84,6 +84,18 @@ public final class Config {
         B.pop();
     }
 
+    // ------------------------------------------------------------------ Decorative blocks that connect (#71): deco.JoinSides
+    public static final ModConfigSpec.BooleanValue DECO_CONNECT;
+
+    static {
+        B.comment("Decorative blocks: Rift lamps, Rift rune stone and polished stone join the same block next to them into one",
+                "larger piece; crystal lanterns stack into pillars.", ConfigFiles.LIVE).push("decorativeBlocks");
+        DECO_CONNECT = B.comment("true (default): blocks join when they are placed or something next to them changes.",
+                "false: new and changed blocks stay single (the old look). Lanterns already standing on lanterns stay standing.")
+                .define("connect", true);
+        B.pop();
+    }
+
     // ------------------------------------------------------------------ Feature switches (job 15), built from Features.
     /** The [features] values by key (crusherOreRecipes too: it moved in from the top level in #165). */
     private static final Map<String, ModConfigSpec.BooleanValue> FEATURE_VALUES = new LinkedHashMap<>();
