@@ -730,7 +730,10 @@ final class VaultSettingsPage {
             var set = dev.restjack.draconicascension.vault.VaultCardItem.pushSetup(card);
             VaultMenu.Cards c = s.menu.cards;
             label("push.works", kx, y);
-            double sx = kx + 60;
+            // #250: the values start a few px after the widest label ("Rift channel" ran into the channel icon at kx + 60)
+            double sx = kx + dev.restjack.draconicascension.vault.VaultLayout.valueColumn(r.font().width(tr("push.works")),
+                    r.font().width(tr("push.power")), r.font().width(tr("push.channel")));
+            double lw = sx - kx;
             segments(sx, y, new Component[]{tr("push.here"), tr("push.every")}, set.everyVault() ? 1 : 0,
                     new Supplier[]{() -> List.of(tr("push.here"), tr("push.here.info").withStyle(ChatFormatting.GRAY)),
                             () -> List.of(tr("push.every"), tr("push.every.info").withStyle(ChatFormatting.GRAY))}, i -> {
@@ -756,11 +759,11 @@ final class VaultSettingsPage {
                 int cur = at;
                 r.texRect(VaultSkin.tex("icon_power_rift"), sx, y, 12, 12);
                 String shown = name;
-                pill(sx + 14, y, Component.literal(fit(r.font(), name, (int) (iw - 80))), true, false,
+                pill(sx + 14, y, Component.literal(fit(r.font(), name, (int) (iw - lw - 20))), true, false,
                         () -> {
                             // #103: the full channel name when the pill trims it
                             List<Component> tip = new ArrayList<>(List.of(tr("push.channel")));
-                            tip.addAll(Texts.fullIfTrimmed(r.font(), shown, (int) (iw - 80)));
+                            tip.addAll(Texts.fullIfTrimmed(r.font(), shown, (int) (iw - lw - 20)));
                             tip.add(tr("push.channel.info").withStyle(ChatFormatting.GRAY));
                             return withHints(tip, KeyHints.of().click(ChannelList.P_OPEN).rightClick(KeyHints.BACK));
                         },
@@ -791,7 +794,7 @@ final class VaultSettingsPage {
                         });
             } else {
                 r.texRect(VaultSkin.tex("icon_power_cable"), sx, y, 12, 12);
-                r.drawString(fit(r.font(), tr("push.cable.hint").getString(), (int) (iw - 74)), sx + 14, y + 2, VaultSkin.dim(), false); // #178: crystals fill it too
+                r.drawString(fit(r.font(), tr("push.cable.hint").getString(), (int) (iw - lw - 14)), sx + 14, y + 2, VaultSkin.dim(), false); // #178: crystals fill it too
             }
             y += 14;
             String state = !c.hereIsThis() ? tr("push.state.not_here").getString()
@@ -859,7 +862,7 @@ final class VaultSettingsPage {
                 fx += tw + 3;
                 if (fx > kx + iw - 60) break;
             }
-            double fw = Math.min(150, kx + iw - fx);
+            double fw = kx + iw - fx; // #250: the rest of the row, so the hint ("#c:armors, @minecraft ... Enter") is not cut
             if (set.chips().size() < VaultFilter.CHIPS && fw >= 40) {
                 voidChipShown = true;
                 vChipX = fx - xMin();

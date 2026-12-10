@@ -731,11 +731,19 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
                 if (warn != null) m = new Message(Component.literal(warningText(warn)), System.currentTimeMillis());
             }
             if (m == null) return;
-            // #207: a long message takes two lines (growing up), not "..."
-            var lines = r.font().split(m.text(), Math.max(10, (int) w - 16));
-            int n = Math.min(2, lines.size());
+            // #207, #250: a long message takes up to three lines (growing up); past that the third ends in "..."
+            int room = Math.max(10, (int) w - VaultLayout.TOAST_PAD);
+            var lines = r.font().split(m.text(), room);
+            int n = Math.min(VaultLayout.TOAST_LINES, lines.size());
+            String cut = null;
+            if (lines.size() > n) {
+                StringBuilder rest = new StringBuilder();
+                var parts = r.font().getSplitter().splitLines(m.text(), room, net.minecraft.network.chat.Style.EMPTY);
+                for (int i = n - 1; i < parts.size(); i++) rest.append(i > n - 1 ? " " : "").append(parts.get(i).getString());
+                cut = dev.restjack.draconicascension.ui.Texts.trim(r.font(), rest.toString(), room); // the rest is wider than a line: it ends in "..."
+            }
             int tw = 0;
-            for (int i = 0; i < n; i++) tw = Math.max(tw, r.font().width(lines.get(i)));
+            for (int i = 0; i < n; i++) tw = Math.max(tw, cut != null && i == n - 1 ? r.font().width(cut) : r.font().width(lines.get(i)));
             tw += 14;
             long age = System.currentTimeMillis() - m.at();
             int a = StatusBox.fadeAlpha(age);
@@ -744,7 +752,10 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
             // #196: a flat panel with the tier's line at its left
             VaultSkin.popup(r, tx, ty, tw, th);
             r.rect(tx + 2, ty + 3, 2, th - 6, VaultSkin.accent(tier()));
-            for (int i = 0; i < n; i++) r.drawString(lines.get(i), tx + 7, ty + 3 + i * 10, VaultSkin.alpha(VaultSkin.text(), a), false);
+            for (int i = 0; i < n; i++) {
+                if (cut != null && i == n - 1) r.drawString(cut, tx + 7, ty + 3 + i * 10, VaultSkin.alpha(VaultSkin.text(), a), false);
+                else r.drawString(lines.get(i), tx + 7, ty + 3 + i * 10, VaultSkin.alpha(VaultSkin.text(), a), false);
+            }
         }
     }
 
