@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
  * a Draconic Evolution texture, model or OBJ, DE's GUI icons (#174), or at DE's crystal / core shaders, outside the
  * short exemption list below. Since #174 every DA crystal draws with DA's own aurora shader, so no file may use DE's
  * energy-crystal shader any more (not even by import).
+ * Since #216 no tools script may read a DE or Brandon's Core asset either (toolsReadNoDeAssets).
  * The full table and the reasons are in docs/ui/ART-DE-LEFTOVERS.md.
  */
 class OwnArtTest {
@@ -125,6 +126,76 @@ class OwnArtTest {
                 "import com.brandon3055.draconicevolution.client.render.tile.RenderTileEnergyCrystal;",
                 "import static com.brandon3055.draconicevolution.client.DEShaders.ENERGY_CRYSTAL;"))
             assertTrue(DE_CRYSTAL_SHADER_IMPORT.matcher(old).find(), "not caught: " + old);
+    }
+
+    // ------------------------------------------------------------------ tools (#216)
+    private static final Path TOOLS = Path.of("tools");
+
+    /**
+     * A tools script reading a Draconic Evolution or Brandon's Core asset: a checkout folder beside this repo, or a path
+     * into their {@code assets/draconicevolution|brandonscore/textures|models}. Since #216 every DA texture is drawn by
+     * DA's own code; jar names that only load the mods into a client (run_client_export, capture_wiki) are not caught.
+     */
+    private static final List<Pattern> TOOL_PATHS = List.of(
+            Pattern.compile("[\"'](Draconic-Evolution|BrandonsCore)[\"']"),
+            Pattern.compile("assets/(draconicevolution|brandonscore)/(textures|models)/"),
+            Pattern.compile("[\"'](draconicevolution|brandonscore)[\"']\\s*,\\s*[\"'](textures|models)[\"']"));
+
+    /** Tools scripts that may still name a DE path, and why (path relative to tools/). Each entry must still match. */
+    private static final Map<String, String> TOOL_EXEMPT = Map.of(
+            "make_drake_gear_art.py",
+            "#4: reads only WHERE each part of Draconic's equipment OBJ sits on its skin (UV geometry, no pixels), and writes "
+                    + "DA's own Drake skins into the draconicevolution namespace to dress Draconic's held / worn models");
+
+    @Test
+    void toolsReadNoDeAssets() throws IOException {
+        Map<String, List<String>> hits = scanTools();
+        List<String> bad = new ArrayList<>();
+        hits.forEach((file, lines) -> {
+            if (!TOOL_EXEMPT.containsKey(file)) lines.forEach(l -> bad.add("tools/" + file + ":" + l));
+        });
+        assertTrue(bad.isEmpty(), "a tools script reads Draconic Evolution / Brandon's Core assets (#216: no DE pixels in "
+                + "DA art; draw it with tools/hdkit.py, or add a reason to TOOL_EXEMPT):\n" + String.join("\n", bad));
+        TreeSet<String> stale = new TreeSet<>(TOOL_EXEMPT.keySet());
+        stale.removeAll(hits.keySet());
+        assertTrue(stale.isEmpty(), "TOOL_EXEMPT lists scripts that no longer name DE assets; remove them: " + stale);
+    }
+
+    @Test
+    void detectsTheOldToolLines() {
+        // lines like the ones #216 removed from make_slab_assets.py must still be caught if they come back
+        for (String old : List.of(
+                "DE_DIR = os.environ.get(\"DE_DIR\", os.path.join(HERE, \"..\", \"..\", \"Draconic-Evolution\"))",
+                "DE_SIDE = os.path.join(DE_DIR, \"src\", \"main\", \"resources\", \"assets\", \"draconicevolution\", \"textures\", \"block\",",
+                "rel = f\"assets/draconicevolution/models/item/equipment/{name}.obj\"",
+                "p = os.path.join(BC, 'assets', 'brandonscore', 'textures', 'gui', 'button.png')"))
+            assertTrue(TOOL_PATHS.stream().anyMatch(p -> p.matcher(old).find()), "not caught: " + old);
+        for (String fine : List.of(
+                "MODS = [\"Draconic-Evolution-*.jar\", \"BrandonsCore-*.jar\", \"codechickenlib-*.jar\"]",
+                "COND = [{\"type\": \"neoforge:mod_loaded\", \"modid\": \"draconicevolution\"}]",
+                "catalyst = DE + \"basic_relay_crystal\""))
+            assertTrue(TOOL_PATHS.stream().noneMatch(p -> p.matcher(fine).find()), "caught by mistake: " + fine);
+    }
+
+    /** script (relative to tools/) to "line: text" for every line matching {@link #TOOL_PATHS}; # comments are skipped. */
+    private static Map<String, List<String>> scanTools() throws IOException {
+        Map<String, List<String>> out = new TreeMap<>();
+        try (Stream<Path> files = Files.walk(TOOLS)) {
+            for (Path p : files.filter(f -> f.toString().endsWith(".py")).sorted().toList()) {
+                String rel = TOOLS.relativize(p).toString().replace('\\', '/');
+                List<String> lines = Files.readAllLines(p, StandardCharsets.UTF_8);
+                for (int i = 0; i < lines.size(); i++) {
+                    String t = lines.get(i).trim();
+                    if (t.startsWith("#")) continue;
+                    for (Pattern pat : TOOL_PATHS)
+                        if (pat.matcher(t).find()) {
+                            out.computeIfAbsent(rel, k -> new ArrayList<>()).add((i + 1) + ": " + t);
+                            break;
+                        }
+                }
+            }
+        }
+        return out;
     }
 
     /** file (relative to src/main/java) to "line: text" for every code line matching {@link #CODE}; comments are skipped. */

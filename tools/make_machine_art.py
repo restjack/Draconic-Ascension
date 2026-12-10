@@ -87,13 +87,9 @@ RIM_L, RIM_D, HOLE = (0x6C, 0x6C, 0x78), (0x26, 0x26, 0x2E), (0x0B, 0x07, 0x10)
 
 
 def a_metal():
-    """The crystal side's steel: its noisy interior tiled over 16x16, with the light / dark rim."""
-    side = da("field_crystal_side_drake")
-    im = Image.new("RGBA", (16, 16))
-    for y in range(16):
-        for x in range(16):
-            im.putpixel((x, y), side.getpixel((1 + (x + 3 * y) % 14, 1 + (y * 5 + x) % 11)))
-    return im
+    """DA's slab steel without its rim (make_slab_assets.steel_plain at 16x, #216); callers add a_rim."""
+    import make_slab_assets as SL
+    return SL.to_image(SL.steel_plain(1, "machine-a"))
 
 
 def a_rim(im, x0=0, y0=0, x1=15, y1=15):
@@ -184,7 +180,10 @@ def celestial_a(t, on):
     ring = a_metal()
     a_rim(ring)
     hline(ring, 0, 15, 1, C(STRIPE[t]))  # the ring is 2 px tall: rows 0-1 show
-    plain = a_metal()
+    import make_slab_assets as SL
+    plain = H.Canvas(16, 16)
+    plain.metal(SL.STEEL, "machine-plain", amp=0.06, streak=0.04)  # the same plain metal as the HD one
+    plain = SL.to_image(plain)
     orb = Image.new("RGBA", (16, 16))
     for y in range(16):
         for x in range(16):
@@ -699,7 +698,9 @@ def ship():
         write_json(os.path.join(ASSETS, "blockstates", f"{t}_mob_grinder.json"), facing_states("grinder", t))
         item(f"{t}_mob_grinder", f"{MOD}:block/grinder/{t}")
 
-        # Celestial Manipulator: no running state, so the orb always shows lit.
+        # Celestial Manipulator: no running state, so the orb always shows lit. Since #72 the block and the item show
+        # the slab only (<t>_base) and CelestialRenderer draws the crystal pendant; <t> is the classic ring-and-orb
+        # model, used when the client config picks the classic look.
         cel = celestial_a(t, True)
         for k in ("post", "ring", "orb"):
             save(cel[k], "celestial", f"{t}_{k}.png")
@@ -710,8 +711,18 @@ def ship():
         for e in els:
             e["faces"] = {f: ("metal" if k == "plain" else k, uv) for f, (k, uv) in e["faces"].items()}
         write_json(os.path.join(MODELS, "celestial", f"{t}.json"), model_json(els, tx, {len(els) - 1: 15}))
-        write_json(os.path.join(ASSETS, "blockstates", f"{t}_celestial_manipulator.json"), {"variants": {"": {"model": f"{MOD}:block/celestial/{t}"}}})
-        item(f"{t}_celestial_manipulator", f"{MOD}:block/celestial/{t}")
+        base = model_json(els[:1], {k: tx[k] for k in ("wside", "wtop", "bottom")})
+        base["textures"]["particle"] = tx["post"]
+        write_json(os.path.join(MODELS, "celestial", f"{t}_base.json"), base)
+        write_json(os.path.join(ASSETS, "blockstates", f"{t}_celestial_manipulator.json"), {"variants": {"": {"model": f"{MOD}:block/celestial/{t}_base"}}})
+        base_ref = f"{MOD}:block/celestial/{t}_base"
+        write_json(os.path.join(ASSETS, "items", f"{t}_celestial_manipulator.json"), {"model": {
+            "type": "minecraft:condition", "property": f"{MOD}:celestial_classic_look",
+            "on_true": {"type": "minecraft:model", "model": f"{MOD}:block/celestial/{t}"},
+            "on_false": {"type": "minecraft:composite", "models": [
+                {"type": "minecraft:model", "model": base_ref},
+                {"type": "minecraft:special", "base": base_ref,
+                 "model": {"type": f"{MOD}:celestial_pendant", "tier": TIERS.index(t)}}]}}})
 
 
 # ------------------------------------------------------------------ HD (#78): Option A at scale s
