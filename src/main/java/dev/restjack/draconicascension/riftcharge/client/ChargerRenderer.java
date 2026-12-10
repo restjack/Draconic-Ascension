@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.riftcharge.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import com.brandon3055.brandonscore.api.TimeKeeper;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.restjack.draconicascension.gadget.client.LookGeo;
@@ -46,7 +47,7 @@ public class ChargerRenderer implements BlockEntityRenderer<ChargerTile, Charger
         BlockEntityRenderer.super.extractRenderState(tile, s, partialTicks, cameraPosition, breakProgress);
         s.look = look(tile.getBlockState().getBlock());
         s.on = playerOnPad(tile);
-        s.time = TimeKeeper.getClientTick() + partialTicks;
+        s.time = ScreenClock.ticks(TimeKeeper.getClientTick()) + partialTicks;
         areaOutline(tile, s);
     }
 

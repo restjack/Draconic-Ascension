@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.rift.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import static dev.restjack.draconicascension.gadget.client.GadgetView.good;
 import dev.restjack.draconicascension.ui.FlatWindow;
 import dev.restjack.draconicascension.ui.ListColours;
@@ -263,7 +264,7 @@ final class RiftScreen extends DaScreen {
 
         private void say(Component c) {
             flash = c;
-            flashUntil = System.currentTimeMillis() + StatusBox.FLASH_MS; // #159: the shared 2 s (was 5 s)
+            flashUntil = ScreenClock.millis() + StatusBox.FLASH_MS; // #159: the shared 2 s (was 5 s)
         }
 
         private void say(String kind, String key, Object... args) {
@@ -1506,7 +1507,7 @@ final class RiftScreen extends DaScreen {
 
         private Component statusLine() {
             if (!loaded) return tr("loading");
-            if (flash != null && System.currentTimeMillis() < flashUntil) return flash;
+            if (flash != null && ScreenClock.millis() < flashUntil) return flash;
             String st = t("st");
             // #101: the server sends the state next to the reason; a screen export without it maps the code here
             StatusState state = StatusState.of(s.has(StatusState.JSON) ? t(StatusState.JSON) : null, RiftLogic.statusState(st));

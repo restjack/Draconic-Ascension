@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.fieldcrystal.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.fieldcrystal.FieldLogic;
@@ -63,13 +64,13 @@ public final class FieldShots {
         ((FieldCrystalScreen) screen).receive(state(mode));
         Object view = ScreenExport.getField(screen, FieldCrystalScreen.class, "view");
         ScreenExport.setField(view, VIEW, "flash", msg == null ? null : Component.translatable(K + msg));
-        ScreenExport.setField(view, VIEW, "flashUntil", msg == null ? 0L : System.currentTimeMillis() + 60_000);
+        ScreenExport.setField(view, VIEW, "flashUntil", msg == null ? 0L : ScreenClock.millis() + 60_000);
     }
 
     private static void flash(Screen screen, Component c) {
         Object view = ScreenExport.getField(screen, FieldCrystalScreen.class, "view");
         ScreenExport.setField(view, VIEW, "flash", c);
-        ScreenExport.setField(view, VIEW, "flashUntil", System.currentTimeMillis() + 60_000);
+        ScreenExport.setField(view, VIEW, "flashUntil", ScreenClock.millis() + 60_000);
     }
 
     /** Same keys as FieldCrystalTile.screenState(viewer). */

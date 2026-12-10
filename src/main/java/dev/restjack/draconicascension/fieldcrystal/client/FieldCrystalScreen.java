@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.fieldcrystal.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import dev.restjack.draconicascension.gadget.client.GadgetView;
 import dev.restjack.draconicascension.ScreenPlaceholders;
 import dev.restjack.draconicascension.ui.FlatWindow;
@@ -385,7 +386,7 @@ final class FieldCrystalScreen extends DaScreen {
         }
 
         private Component statusLine() {
-            if (flash != null && System.currentTimeMillis() < flashUntil) return flash;
+            if (flash != null && ScreenClock.millis() < flashUntil) return flash;
             if (!loaded) return TOOLKIT.translate("loading");
             // #101: green = working, amber = waiting, red = stopped
             if (s.has("edit") && !s.get("edit").getAsBoolean()) return StatusBox.paint(TOOLKIT.translate("locked", s.get("owner").getAsString()), StatusState.STOPPED);
@@ -513,7 +514,7 @@ final class FieldCrystalScreen extends DaScreen {
 
         private void say(Component c) {
             flash = c;
-            flashAt = System.currentTimeMillis();
+            flashAt = ScreenClock.millis();
             flashUntil = flashAt + StatusBox.FLASH_MS; // #160: the shared timer
         }
 
@@ -523,7 +524,7 @@ final class FieldCrystalScreen extends DaScreen {
             defFocused = focused;
             if (rowEdit != Long.MIN_VALUE && (editField == null || !editField.isFocused())) {
                 // clicked away: cancel, but a control pressed by the same click keeps its own message
-                cancelRowEdit(System.currentTimeMillis() - flashAt > 150);
+                cancelRowEdit(ScreenClock.millis() - flashAt > 150);
             }
         }
 

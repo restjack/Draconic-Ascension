@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.rift.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import com.brandon3055.brandonscore.api.TimeKeeper;
 import com.brandon3055.brandonscore.client.render.ExtractedModel;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -39,7 +40,7 @@ public record RiftItemRenderer(RiftModel model, int tier, boolean voidSink) impl
     public ExtractedModel extractArgument(ItemStack stack) {
         ExtractedModel.Capture capture = new ExtractedModel.Capture();
         int crystal = RiftModel.crystalRgb(tier, voidSink);
-        model.emit(capture, tier, crystal, crystal, true, TimeKeeper.getClientTick(), 0, 0);
+        model.emit(capture, tier, crystal, crystal, true, ScreenClock.ticks(TimeKeeper.getClientTick()), 0, 0);
         return capture.finish();
     }
 

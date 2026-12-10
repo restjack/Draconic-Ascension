@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.vault.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.restjack.draconicascension.vault.VaultBlock;
 import dev.restjack.draconicascension.vault.VaultLogic;
@@ -47,7 +48,7 @@ public class VaultRenderer implements BlockEntityRenderer<VaultTile, VaultRender
         };
         l.tier = tile.tier();
         // the clock in long first, wrapped (run 2d, audit finding 11): a float of a big game time steps in whole ticks
-        long now = tile.getLevel() == null ? 0 : tile.getLevel().getGameTime();
+        long now = tile.getLevel() == null ? 0 : ScreenClock.ticks(tile.getLevel().getGameTime());
         l.time = VaultLogic.lookTime(now, partialTicks);
         l.open = VaultLogic.eased(tile.lidOpenness(now, partialTicks));
         l.key(tile.key());

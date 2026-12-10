@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.weave.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import com.brandon3055.brandonscore.api.TimeKeeper;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -92,7 +93,7 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         s.cards = tile.cardMask();
         for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) s.sideCol[d.ordinal()] = tile.sideColour(d);
         s.colours = WeaveConfig.tuning().colours()[tile.tier()];
-        s.time = TimeKeeper.getClientTick() + partialTicks;
+        s.time = ScreenClock.ticks(TimeKeeper.getClientTick()) + partialTicks;
         s.glow = StatusGlow.argb(StatusGlow.weave(s.on), RUBY, s.time / 20F);
         s.beamColour = -1;
         for (int dye : WeaveLogic.ORDER)

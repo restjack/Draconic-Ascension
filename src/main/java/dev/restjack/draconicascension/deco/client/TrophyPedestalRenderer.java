@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.deco.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.restjack.draconicascension.deco.TrophyPedestalTile;
@@ -44,7 +45,7 @@ public class TrophyPedestalRenderer implements BlockEntityRenderer<TrophyPedesta
             ModelFeatureRenderer.CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(tile, s, partialTicks, cameraPosition, breakProgress);
         s.spin = tile.spins();
-        s.time = (tile.getLevel() == null ? 0 : tile.getLevel().getGameTime() % 24000) + partialTicks;
+        s.time = (tile.getLevel() == null ? 0 : ScreenClock.ticks(tile.getLevel().getGameTime()) % 24000) + partialTicks;
         s.itemLight = tile.getLevel() == null ? s.lightCoords : LevelRenderer.getLightCoords(tile.getLevel(), tile.getBlockPos().above());
         items.updateForTopItem(s.item, tile.item(), ItemDisplayContext.FIXED, tile.getLevel(), null, (int) tile.getBlockPos().asLong());
     }

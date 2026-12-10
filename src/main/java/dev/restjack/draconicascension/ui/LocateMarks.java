@@ -60,7 +60,7 @@ public final class LocateMarks {
 
     private static long now() {
         var level = Minecraft.getInstance().level;
-        return level == null ? 0 : level.getGameTime();
+        return level == null ? 0 : ScreenClock.ticks(level.getGameTime());
     }
 
     /** The dimension the player is in now ("minecraft:overworld"), or "" with no world. */
@@ -102,7 +102,7 @@ public final class LocateMarks {
         MARKS.removeIf(m -> m.until <= t);
         String d = dim();
         PoseStack pose = event.getPoseStack();
-        float partialTicks = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        float partialTicks = ScreenClock.partialTick(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
         Vec3 cam = mc.gameRenderer.getMainCamera().position();
         MultiBufferSource.BufferSource source = mc.renderBuffers().bufferSource();
         float pulse = 0.6F + 0.4F * (float) Math.sin((t + partialTicks) * Math.PI / 15); // 1.5 s

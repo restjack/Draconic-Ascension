@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.ward.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import static dev.restjack.draconicascension.gadget.client.GadgetView.good;
 import dev.restjack.draconicascension.ScreenPlaceholders;
 import dev.restjack.draconicascension.ui.FlatWindow;
@@ -311,7 +312,7 @@ final class WardScreen extends DaScreen {
 
         private void say(Component c) {
             flash = c;
-            flashUntil = System.currentTimeMillis() + StatusBox.FLASH_MS; // #160: the shared 2 s (was 5 s)
+            flashUntil = ScreenClock.millis() + StatusBox.FLASH_MS; // #160: the shared 2 s (was 5 s)
         }
 
         private void say(String kind, String key, Object... args) {
@@ -2130,7 +2131,7 @@ final class WardScreen extends DaScreen {
             Component line = StatusBox.text(WardLogic.status(ps, s.get("refused").getAsInt(), tu.serverLoadedCap(), secondsLeft(), redMode(),
                     warded.size(), budget(), blockedNow()));
             if (ps == WardLogic.LOW || ps == WardLogic.DOWN) return line;
-            if (flash != null && System.currentTimeMillis() < flashUntil) return flash;
+            if (flash != null && ScreenClock.millis() < flashUntil) return flash;
             return line;
         }
 

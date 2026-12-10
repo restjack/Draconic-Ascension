@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.monitor;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.KeyHints;
@@ -253,7 +254,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     private void say(int colour, Component message) {
         flash = message.copy();
         flashCol = colour;
-        flashUntil = System.currentTimeMillis() + StatusBox.FLASH_MS; // #148: the shared 2 s (was 4 s)
+        flashUntil = ScreenClock.millis() + StatusBox.FLASH_MS; // #148: the shared 2 s (was 4 s)
     }
 
     private void good(String key, Object... args) { say(GOOD, tr(key, args)); }
@@ -288,7 +289,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
 
     /** Line 1 (the state, or a click's message for 2 s): a good message plain, a problem in its state's colour and icon. */
     private Component statusTop() {
-        if (flash != null && System.currentTimeMillis() < flashUntil)
+        if (flash != null && ScreenClock.millis() < flashUntil)
             return flashCol == BAD ? StatusBox.paint(flash, StatusState.STOPPED) : flashCol == AMBER ? StatusBox.paint(flash, StatusState.WAITING) : flash;
         return status().top();
     }
@@ -1221,11 +1222,11 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         void put(long v) {
             local = v;
             set = true;
-            until = System.currentTimeMillis() + 3000;
+            until = ScreenClock.millis() + 3000;
         }
 
         void settle() {
-            if (set && (saved.getAsLong() == local || System.currentTimeMillis() > until)) set = false;
+            if (set && (saved.getAsLong() == local || ScreenClock.millis() > until)) set = false;
         }
     }
 

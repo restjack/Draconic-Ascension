@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import dev.restjack.draconicascension.pedestal.PedestalList;
 import dev.restjack.draconicascension.picture.PictureConfig;
@@ -33,7 +34,7 @@ public final class PointPicture {
         long taken = e == null ? 0 : e.taken;
         var level = Minecraft.getInstance().level;
         float tint = e == null || level == null ? 1F : PictureRules.tint(e.sky, e.dark, level.dimensionType().hasSkyLight(), level.getSkyDarken());
-        boolean old = PictureRules.old(taken, System.currentTimeMillis(), PictureConfig.staleDays());
+        boolean old = PictureRules.old(taken, ScreenClock.millis(), PictureConfig.staleDays());
         return new Pic(l.id(), l.w(), l.h(), taken, tint, old);
     }
 
@@ -72,7 +73,7 @@ public final class PointPicture {
 
     /** How long ago, short ("3d"), or "" without a picture. */
     public static String age(@Nullable Pic p) {
-        return p == null || p.taken() <= 0 ? "" : PedestalList.ago(System.currentTimeMillis() - p.taken());
+        return p == null || p.taken() <= 0 ? "" : PedestalList.ago(ScreenClock.millis() - p.taken());
     }
 
     /** The server confirmed a tablet Capture where the player stands: take the first picture now. */

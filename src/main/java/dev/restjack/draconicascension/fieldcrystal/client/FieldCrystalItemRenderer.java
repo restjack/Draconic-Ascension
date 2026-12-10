@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.fieldcrystal.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import com.brandon3055.brandonscore.api.TimeKeeper;
 import com.brandon3055.brandonscore.client.render.ExtractedModel;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -38,7 +39,7 @@ public record FieldCrystalItemRenderer(FieldCrystalModel model, int tier) implem
     @Override
     public ExtractedModel extractArgument(ItemStack stack) {
         ExtractedModel.Capture capture = new ExtractedModel.Capture();
-        model.emit(capture, tier, TimeKeeper.getClientTick(), 0);
+        model.emit(capture, tier, ScreenClock.ticks(TimeKeeper.getClientTick()), 0);
         return capture.finish();
     }
 

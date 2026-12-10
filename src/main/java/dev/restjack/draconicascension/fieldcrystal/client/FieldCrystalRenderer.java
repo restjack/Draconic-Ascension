@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.fieldcrystal.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import com.brandon3055.brandonscore.api.TimeKeeper;
 import com.brandon3055.brandonscore.client.render.ExtractedModel;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -63,7 +64,7 @@ public class FieldCrystalRenderer implements BlockEntityRenderer<FieldCrystalTil
                                    ModelFeatureRenderer.CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(tile, state, partialTicks, cameraPosition, breakProgress);
         BlockPos pos = tile.getBlockPos();
-        float time = TimeKeeper.getClientTick() + partialTicks;
+        float time = ScreenClock.ticks(TimeKeeper.getClientTick()) + partialTicks;
         var player = Minecraft.getInstance().player;
         double dx = (player == null ? 0 : player.getX() - (pos.getX() + 0.5)), dy = (player == null ? 0 : player.getY() - (pos.getY() + 0.5)),
                 dz = (player == null ? 0 : player.getZ() - (pos.getZ() + 0.5));

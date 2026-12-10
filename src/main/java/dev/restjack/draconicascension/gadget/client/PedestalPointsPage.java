@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import dev.restjack.draconicascension.ui.ScrollMark;
 import dev.restjack.draconicascension.ui.UiSounds;
 import dev.restjack.draconicascension.ui.UiIcons;
@@ -129,7 +130,7 @@ final class PedestalPointsPage {
     }
 
     private boolean armed() {
-        return System.currentTimeMillis() - removeArmed < 3000;
+        return ScreenClock.millis() - removeArmed < 3000;
     }
 
     // ------------------------------------------------------------------ actions
@@ -279,7 +280,7 @@ final class PedestalPointsPage {
     private void remove() {
         if (!picked() || !v.editable()) return;
         if (!armed()) {
-            removeArmed = System.currentTimeMillis();
+            removeArmed = ScreenClock.millis();
             v.say("remove.again", js(sel, "n"));
             return;
         }
@@ -415,7 +416,7 @@ final class PedestalPointsPage {
             if (button != 0) return false;
             UiSounds.Client.click();
             int k = (int) Math.floor((my - yMin() - 1) / ROW_H) + scroll;
-            long now = System.currentTimeMillis();
+            long now = ScreenClock.millis();
             boolean twice = k == lastClick && now - lastClickAt < 350 && js(p, "id").equals(selId);
             lastClick = k;
             lastClickAt = now;

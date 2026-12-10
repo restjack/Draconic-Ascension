@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.pedestal.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import com.brandon3055.draconicevolution.init.DEContent;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -92,7 +93,7 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
         s.power = tile.powerState();
         s.stored = tile.storedFraction();
         s.rift = tile.riftLinked();
-        s.time = (tile.getLevel() == null ? 0 : tile.getLevel().getGameTime() % 24000) + partialTicks;
+        s.time = (tile.getLevel() == null ? 0 : ScreenClock.ticks(tile.getLevel().getGameTime()) % 24000) + partialTicks;
         s.turn = 180 - tile.facing().toYRot();
         s.glow = StatusGlow.argb(StatusGlow.pedestal(s.power), LookGeo.LITE[s.tier], s.time / 20F);
         s.spots = tile.clientSpots();

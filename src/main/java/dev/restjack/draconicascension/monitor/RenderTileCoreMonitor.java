@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.monitor;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import com.brandon3055.draconicevolution.client.render.tile.*; // was in this fork package before the split
 
@@ -138,10 +139,10 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
         BlockEntityRenderer.super.extractRenderState(tile, state, partialTicks, cameraPosition, breakProgress);
         Level level = tile.getLevel();
         if (level == null) { state.draw = false; state.ops = List.of(); return; }
-        state.time = level.getGameTime() + partialTicks;
+        state.time = ScreenClock.ticks(level.getGameTime()) + partialTicks;
         state.lightCoords = FULL_BRIGHT;
         Cached c = cache.computeIfAbsent(tile, k -> new Cached());
-        long bucket = level.getGameTime() / REBUILD_TICKS;
+        long bucket = ScreenClock.ticks(level.getGameTime()) / REBUILD_TICKS;
         if (c.bucket != bucket) {
             c.bucket = bucket;
             rebuild(tile, c, state, level);
@@ -367,7 +368,7 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
                     : reactor ? tr(K + "reactor_title")
                     : tr(m >= 3 ? K + "tier_energy_core" : K + "tier_core", t.tier.get());
             if (!live) {
-                long ago = Math.max(0, (level.getGameTime() - t.lastSeen.get()) / 20);
+                long ago = Math.max(0, (ScreenClock.ticks(level.getGameTime()) - t.lastSeen.get()) / 20);
                 // #175: a loaded chunk with no core at the linked spot says "Core not built", not "Core not loaded"
                 eta = t.missing() == CoreMonitorLogic.Missing.NOT_BUILT ? tr(K + "not_built")
                         : t.lastSeen.get() == 0 ? tr(K + "not_loaded") : tr(K + "last_seen", NumberFormat.duration(ago));

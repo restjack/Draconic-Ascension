@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.celestial.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import com.brandon3055.brandonscore.api.TimeKeeper;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.restjack.draconicascension.LookConfig;
@@ -82,7 +83,7 @@ public class CelestialRenderer implements BlockEntityRenderer<CelestialTile, Cel
         BlockEntityRenderer.super.extractRenderState(tile, s, partialTicks, cameraPosition, breakProgress);
         s.tier = tile.getBlockState().getBlock() instanceof CelestialBlock b ? b.tier : CelestialLogic.WYVERN;
         s.look = LookConfig.celestial();
-        float time = TimeKeeper.getClientTick() + partialTicks;
+        float time = ScreenClock.ticks(TimeKeeper.getClientTick()) + partialTicks;
         float dt = tile.renderTime < 0 ? 0 : Math.max(0, Math.min(20, time - tile.renderTime));
         tile.renderTime = time;
         float target = CelestialLook.degreesPerTick(tile.active.get(), tile.lockState.get() == CelestialTile.ST_ON,

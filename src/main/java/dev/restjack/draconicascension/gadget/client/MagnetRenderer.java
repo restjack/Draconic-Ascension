@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import com.brandon3055.brandonscore.api.TimeKeeper;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.restjack.draconicascension.riftmagnet.MagnetTile;
@@ -49,7 +50,7 @@ public class MagnetRenderer implements BlockEntityRenderer<MagnetTile, MagnetRen
         state.on = tile.enabled();
         state.pulses = tile.enabled() && tile.showArea(); // the "Show area" toggle hides the pulses too (owner 2026-11-28)
         state.tier = tile.tier();
-        state.time = TimeKeeper.getClientTick() + partialTicks;
+        state.time = ScreenClock.ticks(TimeKeeper.getClientTick()) + partialTicks;
     }
 
     @Override

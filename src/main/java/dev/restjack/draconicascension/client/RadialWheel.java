@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import dev.restjack.draconicascension.ui.UiSounds;
 import dev.restjack.draconicascension.ui.Texts;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
@@ -230,7 +231,7 @@ public class RadialWheel extends GuiElement<RadialWheel> implements BackgroundRe
     private int fill(int ring, int i, boolean hover) {
         int rgb = model.colour(ring, i) & 0xFFFFFF;
         if (model.glow(ring, i)) {
-            double pulse = 0.75 + 0.25 * Math.sin(System.currentTimeMillis() / 250.0);
+            double pulse = 0.75 + 0.25 * Math.sin(ScreenClock.millis() / 250.0);
             rgb = mix(rgb, 0x60FFE0, 0.45 * pulse);
             return (hover ? 0xF0 : 0xD0) << 24 | rgb;
         }

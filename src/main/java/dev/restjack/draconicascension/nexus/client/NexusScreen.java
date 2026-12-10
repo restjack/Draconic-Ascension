@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.nexus.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
@@ -60,7 +61,7 @@ public class NexusScreen extends ContainerGuiProvider<NexusMenu> {
 
     private void show(Component c) {
         flash = () -> c;
-        flashUntil = System.currentTimeMillis() + StatusBox.FLASH_MS;
+        flashUntil = ScreenClock.millis() + StatusBox.FLASH_MS;
     }
 
     @Override
@@ -144,7 +145,7 @@ public class NexusScreen extends ContainerGuiProvider<NexusMenu> {
 
     /** Status line 1: a click's message, then the server's reply; else the state in its colour with its icon (#101, #102). */
     Component statusTop() {
-        long now = System.currentTimeMillis();
+        long now = ScreenClock.millis();
         int seq = tile.statusSeq.get();
         if (seq != lastSeq) {
             if (lastSeq != -1) serverUntil = now + 8000;

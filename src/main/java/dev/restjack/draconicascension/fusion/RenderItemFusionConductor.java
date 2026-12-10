@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.fusion;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import com.brandon3055.draconicevolution.client.render.item.*; // was in this fork package before the split
 
 import codechicken.lib.render.CCModel;
@@ -19,7 +20,7 @@ public class RenderItemFusionConductor implements DEItemRenderer {
 
     @Override
     public void renderItem(ItemStack stack, ItemDisplayContext context, PoseStack mStack, MultiBufferSource getter, int packedLight, int packedOverlay) {
-        float t = TimeKeeper.getClientTick();
+        float t = ScreenClock.ticks(TimeKeeper.getClientTick());
         RenderTileFusionConductor.body(crystal, getter, t, 0.5F, t * 2F, 0);
     }
 

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.catalyst.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import com.brandon3055.brandonscore.api.TimeKeeper;
 import com.brandon3055.brandonscore.client.render.ExtractedModel;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -31,7 +32,7 @@ public record CatalystItemRenderer(CatalystModel model) implements SpecialModelR
     @Override
     public ExtractedModel extractArgument(ItemStack stack) {
         ExtractedModel.Capture capture = new ExtractedModel.Capture();
-        model.emit(capture, TimeKeeper.getClientTick(), 0);
+        model.emit(capture, ScreenClock.ticks(TimeKeeper.getClientTick()), 0);
         return capture.finish();
     }
 

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.tank.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import com.brandon3055.brandonscore.BCConfig;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
@@ -175,7 +176,7 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
 
     private void show(Component c) {
         flash = () -> c;
-        flashUntil = System.currentTimeMillis() + StatusBox.FLASH_MS;
+        flashUntil = ScreenClock.millis() + StatusBox.FLASH_MS;
     }
 
     private static MutableComponent tr(String k, Object... args) {
@@ -977,7 +978,7 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
 
     /** #210: the status row: a click's message for a moment, else the state word (its icon in front) · channel · tank count. */
     private Component statusRow() {
-        if (flash != null && System.currentTimeMillis() < flashUntil) return flash.get();
+        if (flash != null && ScreenClock.millis() < flashUntil) return flash.get();
         MutableComponent row = StatusBox.paint(Component.literal(StatusBox.prefixed(tr("status." + statusKey()).getString(), statusState())), statusState());
         // #280: the channel words in the box's text colour (the list grey did not read on the green tint)
         if (linked()) row.append(StatusBox.detail(Component.literal("  \u00b7  " + (v().has("name") ? v().get("name").getAsString() : "") + "  "

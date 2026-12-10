@@ -33,7 +33,11 @@ counts while a request file is there (never in normal play). The stall clock sta
 so a slow Gradle start is not a stall (`--timeout` covers that).
 
 **Same pictures every run (#282).** The title panorama behind the shots normally turns with real time; in the screen
-export it is drawn at a fixed angle, so two runs of one build (hidden or visible) give byte-identical PNGs.
+export it is drawn at a fixed angle, so two runs of one build (hidden or visible) give byte-identical PNGs. Screen
+animations (pulses, flow dots, the energy bar's shine, spins, flash timers) read one clock, `ui/ScreenClock`, which
+stands still while the export runs (and is the real time in play). Screen code must not read `System.currentTimeMillis`,
+`TimeKeeper`, a level's game time or the partial tick directly; `ScreenClockTest` checks this. The export also pins
+Brandon's Core's tick counter and `Util.getMillis` while each screen draws.
 
 **Crop (#282).** Each picture holds the screen's window plus a 4 GUI pixel margin, widened for a side-button tab and
 for any open Settings or Info window (an Info window can grow past the block window, #232).

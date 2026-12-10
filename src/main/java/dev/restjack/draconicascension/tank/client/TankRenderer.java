@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.tank.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -69,7 +70,7 @@ public class TankRenderer implements BlockEntityRenderer<TankTile, TankRenderer.
     @Override
     public void extractRenderState(TankTile tile, State s, float partialTicks, Vec3 camera, ModelFeatureRenderer.CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(tile, s, partialTicks, camera, breakProgress);
-        s.time = tile.getLevel() == null ? 0 : (tile.getLevel().getGameTime() % 72_000L) + partialTicks;
+        s.time = tile.getLevel() == null ? 0 : (ScreenClock.ticks(tile.getLevel().getGameTime()) % 72_000L) + partialTicks;
         String raw = tile.look.get();
         // #223: the render state is new every frame, so the parsed look is kept per tank and only read again when it changes
         State look = LOOKS.computeIfAbsent(tile, t -> new State());

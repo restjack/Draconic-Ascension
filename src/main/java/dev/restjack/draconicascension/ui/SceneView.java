@@ -107,7 +107,7 @@ public final class SceneView {
 
     /** Turns by a mouse drag of (dx, dy) pixels. */
     public void drag(double dx, double dy) {
-        drag(dx, dy, System.currentTimeMillis());
+        drag(dx, dy, ScreenClock.millis());
     }
 
     /** As {@link #drag(double, double)} at time {@code now} (ms): also keeps the turn's speed for the glide. */

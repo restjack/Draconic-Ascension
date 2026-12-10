@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.fusion;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import dev.restjack.draconicascension.ui.FlatWindow;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.UiIcons;
@@ -410,11 +411,11 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
 
         void show(Component c) {
             text = c;
-            until = System.currentTimeMillis() + StatusBox.FLASH_MS;
+            until = ScreenClock.millis() + StatusBox.FLASH_MS;
         }
 
         Component get() {
-            return System.currentTimeMillis() < until ? text : null;
+            return ScreenClock.millis() < until ? text : null;
         }
 
         void set(TileFusionConductor tile, int which, boolean on, String key) {

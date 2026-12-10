@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.ScreenClock;
 import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.ScrollMark;
@@ -124,7 +125,7 @@ final class TabletPointsPage {
     }
 
     private boolean armed() {
-        return System.currentTimeMillis() - removeArmed < 3000;
+        return ScreenClock.millis() - removeArmed < 3000;
     }
 
     private boolean picked() {
@@ -273,7 +274,7 @@ final class TabletPointsPage {
     private void remove() {
         if (!picked()) return;
         if (!armed()) {
-            removeArmed = System.currentTimeMillis();
+            removeArmed = ScreenClock.millis();
             v.say("remove.again", js(sel(), "n"));
             return;
         }
@@ -294,8 +295,8 @@ final class TabletPointsPage {
         var mc = Minecraft.getInstance();
         String here = mc.level == null ? "" : mc.level.dimension().identifier().toString();
         boolean cross = !js(p, "d").equals(here);
-        if (cross && v.b("confirm") && js(p, "why").isEmpty() && System.currentTimeMillis() - crossArmed > 3000) {
-            crossArmed = System.currentTimeMillis();
+        if (cross && v.b("confirm") && js(p, "why").isEmpty() && ScreenClock.millis() - crossArmed > 3000) {
+            crossArmed = ScreenClock.millis();
             v.say(v.tr("msg.confirm_cross", js(p, "n")).withStyle(ChatFormatting.GOLD));
             return;
         }
@@ -421,7 +422,7 @@ final class TabletPointsPage {
             }
             if (button != 0) return false;
             int k = indexAt(my) + scroll;
-            long now = System.currentTimeMillis();
+            long now = ScreenClock.millis();
             boolean twice = k == lastClick && now - lastClickAt < 350 && js(p, "id").equals(v.selId);
             lastClick = k;
             lastClickAt = now;
