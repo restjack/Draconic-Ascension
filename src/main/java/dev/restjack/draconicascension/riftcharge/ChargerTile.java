@@ -52,6 +52,8 @@ import java.util.UUID;
  */
 public class ChargerTile extends TileBCore implements MenuProvider, IInteractTile, com.brandon3055.draconicevolution.api.energy.ICrystalLink, dev.restjack.draconicascension.team.Owned {
     public final int tier;
+    /** Creative Rift Charger (#181): pays nothing for what it sends. */
+    public final boolean creative;
     public final ManagedItemHandler items;
     /** Per item slot: {@link ChargeLogic#MODE_CHARGE} or {@link ChargeLogic#MODE_DISCHARGE} (#108, like the Transfuser). */
     final int[] modes = ChargeLogic.defaultModes();
@@ -98,6 +100,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
     public ChargerTile(BlockPos pos, BlockState state) {
         super(RiftCharge.TILE.get(), pos, state);
         tier = state.getBlock() instanceof ChargerBlock b ? b.tier : 0;
+        creative = state.getBlock() instanceof ChargerBlock b && b.creative;
         // four slots, as DE's Energy Transfuser (#108). The old two (charge 0, battery 1) are the first two: an old save's
         // items load in place and are sorted out by migrateOldSlots
         items = new ManagedItemHandler(this, ChargeLogic.SLOTS);
@@ -308,6 +311,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         long cap = Math.min(tierRate - sentTo.getOrDefault(player, 0L),
                 ChargeConfig.get(ChargeConfig.THROUGHPUT[tier]) - sentThisTick);
         if (cap <= 0) return 0;
+        if (creative) return cap; // #181: free, only the rate limits apply
         long have = ChargeLogic.affordable(opStorage.getOPStored(), fee(crossDim));
         if (have < cap) have += ChargeLogic.affordable(channelSupply(ChargeLogic.cost(cap - have, channelExtra(crossDim))), channelExtra(crossDim));
         return Math.min(cap, have);
@@ -320,7 +324,8 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
      */
     long pay(@Nullable UUID player, long amount, boolean crossDim) {
         long done = 0;
-        long fromBuffer = Math.min(amount, ChargeLogic.affordable(opStorage.getOPStored(), fee(crossDim)));
+        long fromBuffer = creative ? 0 : Math.min(amount, ChargeLogic.affordable(opStorage.getOPStored(), fee(crossDim)));
+        if (creative) done = Math.max(0, amount); // #181: nothing taken from the buffer or the channel
         if (fromBuffer > 0) {
             opStorage.modifyEnergyStored(-ChargeLogic.cost(fromBuffer, fee(crossDim)));
             done += fromBuffer;
@@ -341,7 +346,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
 
     /** Power that did not fit the player's items goes back into the buffer (never lost, rule 25). */
     void refund(long amount) {
-        if (amount > 0) opStorage.modifyEnergyStored(Math.min(amount, opStorage.getMaxOPStored() - opStorage.getOPStored()));
+        if (amount > 0 && !creative) opStorage.modifyEnergyStored(Math.min(amount, opStorage.getMaxOPStored() - opStorage.getOPStored()));
     }
 
     /** Delivered to a player this second (ChargeService). */
@@ -372,7 +377,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         port.tick();
         sentThisTick = 0;
         sentTo.clear();
-        upkeepNow = ChargeLogic.upkeep(cards.isEmpty() ? 0 : activeCards(), ChargeConfig.cardUpkeep(tier));
+        upkeepNow = creative ? 0 : ChargeLogic.upkeep(cards.isEmpty() ? 0 : activeCards(), ChargeConfig.cardUpkeep(tier)); // #181: Creative pays no upkeep
         if (upkeepNow > 0) {
             long fromBuffer = Math.min(upkeepNow, opStorage.getOPStored());
             long rest = upkeepNow - fromBuffer;

@@ -67,6 +67,8 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
     public static final int ST_OFF = 0, ST_ON = 1, ST_NO_POWER = 2, ST_HELD = 3, ST_CYCLE_OFF = 4, ST_DISABLED = 5;
 
     private final int tier;
+    /** Creative Celestial Manipulator (#181): the buffer stays full, so nothing costs power. */
+    private final boolean creative;
     public final OPStorage opStorage;
 
     // Run
@@ -103,6 +105,7 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
     public CelestialTile(BlockPos pos, BlockState state) {
         super(Celestials.TILE.get(), pos, state);
         tier = tierOf(state.getBlock() instanceof CelestialBlock b ? b.tier : WYVERN);
+        creative = state.getBlock() instanceof CelestialBlock b && b.creative;
         long buf = tuning().buffer()[tier];
         opStorage = new OPStorage(this, buf, buf, 0);
         capManager.setManaged("energy", CapabilityOP.OP, opStorage).syncContainer();
@@ -111,6 +114,11 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
 
     public int tier() {
         return tier;
+    }
+
+    /** Creative Celestial Manipulator (#181). */
+    public boolean creative() {
+        return creative;
     }
 
     public Tuning tuning() {
@@ -158,6 +166,7 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
         Tuning u = tuning();
         if (opStorage.getMaxOPStored() != u.buffer()[tier]) opStorage.setCapacity(Math.max(u.buffer()[tier], opStorage.getOPStored()));
         if (opStorage.maxReceive() != opStorage.getMaxOPStored()) opStorage.setMaxReceive(opStorage.getMaxOPStored());
+        if (creative) opStorage.modifyEnergyStored(opStorage.getMaxOPStored() - opStorage.getOPStored()); // #181: no power needed
 
         boolean on = CelestialConfig.enabled();
         if (active.get()) {

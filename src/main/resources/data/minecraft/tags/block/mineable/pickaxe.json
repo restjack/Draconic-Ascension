@@ -17,6 +17,10 @@
       "required": false
     },
     {
+      "id": "draconicascension:creative_field_crystal",
+      "required": false
+    },
+    {
       "id": "draconicascension:drake_rift_crystal",
       "required": false
     },
@@ -53,6 +57,10 @@
       "required": false
     },
     {
+      "id": "draconicascension:creative_solar_crystal",
+      "required": false
+    },
+    {
       "id": "draconicascension:rift_meter",
       "required": false
     },
@@ -85,6 +93,10 @@
       "required": false
     },
     {
+      "id": "draconicascension:creative_ward_crystal",
+      "required": false
+    },
+    {
       "id": "draconicascension:drake_rift_charger",
       "required": false
     },
@@ -98,6 +110,10 @@
     },
     {
       "id": "draconicascension:chaotic_rift_charger",
+      "required": false
+    },
+    {
+      "id": "draconicascension:creative_rift_charger",
       "required": false
     },
     {
@@ -129,6 +145,10 @@
       "required": false
     },
     {
+      "id": "draconicascension:creative_compact_energy_core",
+      "required": false
+    },
+    {
       "id": "draconicascension:chaotic_rift_magnet",
       "required": false
     },
@@ -150,6 +170,10 @@
     },
     {
       "id": "draconicascension:chaotic_compact_generator",
+      "required": false
+    },
+    {
+      "id": "draconicascension:creative_compact_generator",
       "required": false
     },
     {
@@ -189,6 +213,10 @@
       "required": false
     },
     {
+      "id": "draconicascension:creative_celestial_manipulator",
+      "required": false
+    },
+    {
       "id": "draconicascension:wyvern_mob_grinder",
       "required": false
     },
@@ -198,6 +226,10 @@
     },
     {
       "id": "draconicascension:chaotic_mob_grinder",
+      "required": false
+    },
+    {
+      "id": "draconicascension:creative_mob_grinder",
       "required": false
     },
     {
@@ -217,6 +249,10 @@
       "required": false
     },
     {
+      "id": "draconicascension:creative_dislocator_pedestal",
+      "required": false
+    },
+    {
       "id": "draconicascension:drake_rift_vault",
       "required": false
     },
@@ -230,6 +266,10 @@
     },
     {
       "id": "draconicascension:chaotic_rift_vault",
+      "required": false
+    },
+    {
+      "id": "draconicascension:creative_rift_vault",
       "required": false
     },
     {
@@ -609,7 +649,15 @@
       "required": false
     },
     {
+      "id": "draconicascension:creative_weave_relay",
+      "required": false
+    },
+    {
       "id": "draconicascension:chaotic_weave_io",
+      "required": false
+    },
+    {
+      "id": "draconicascension:creative_weave_io",
       "required": false
     },
     {

@@ -47,7 +47,7 @@ final class DAJadeGenerator {
             t.putLong("r", g.rate.get());
             t.putInt("mode", g.modeIndex());
             t.putInt("rs", g.getRSMode().index);
-            t.putLong("left", GeneratorLogic.secondsLeft(g.tuning(), g.tier(), g.modeIndex(), g.fuelOnHand()));
+            t.putLong("left", g.creative() ? -1 : GeneratorLogic.secondsLeft(g.tuning(), g.tier(), g.modeIndex(), g.fuelOnHand())); // -1: Creative, #181
             if (GeneratorLogic.burnsFluid(g.tier())) {
                 t.putString("fluid", g.tankFluid() == Fluids.EMPTY ? "" : BuiltInRegistries.FLUID.getKey(g.tankFluid()).toString());
                 t.putInt("mb", g.tankAmountNow());
@@ -71,7 +71,7 @@ final class DAJadeGenerator {
             int mode = GeneratorLogic.clamp(t.getIntOr("mode", GeneratorLogic.NORMAL), 0, 4);
             tooltip.add(Component.translatable("jade.draconicascension.compact_generator.rate", NumberFormat.shortNum(t.getLongOr("r", 0)),
                     Component.translatable("screen.draconicascension.compact_generator.mode." + GeneratorLogic.MODE_KEYS[mode])).withStyle(ChatFormatting.GRAY));
-            tooltip.add(Component.translatable("screen.draconicascension.compact_generator.fuel_left", NumberFormat.duration(t.getLongOr("left", 0))).withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.translatable("screen.draconicascension.compact_generator.fuel_left", t.getLongOr("left", 0) < 0 ? "∞" : NumberFormat.duration(t.getLongOr("left", 0))).withStyle(ChatFormatting.GRAY));
             if (t.contains("mb")) {
                 Identifier id = Identifier.tryParse(t.getStringOr("fluid", ""));
                 var f = id == null ? Fluids.EMPTY : BuiltInRegistries.FLUID.getValue(id);

@@ -51,6 +51,8 @@ public final class RiftCharge {
 
     public static final List<DeferredHolder<Block, ChargerBlock>> BLOCK_LIST = new ArrayList<>();
     public static final List<DeferredHolder<Item, ItemBlockBCore>> ITEM_LIST = new ArrayList<>();
+    /** Creative Rift Charger (#181): Chaotic numbers, charges for free. Not in BLOCK_LIST (index = tier). */
+    public static final DeferredHolder<Block, ChargerBlock> CREATIVE;
 
     static {
         for (int tier = 0; tier < ChargeLogic.TIER_NAMES.length; tier++) {
@@ -63,13 +65,20 @@ public final class RiftCharge {
             ITEM_LIST.add(ITEMS.register(name, id -> new ChargerItem(block.get(),
                     new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix())));
         }
+        String name = dev.restjack.draconicascension.ui.CreativeTier.id("rift_charger");
+        CREATIVE = BLOCKS.register(name, id -> new ChargerBlock(BlockBehaviour.Properties.of()
+                .setId(ResourceKey.create(Registries.BLOCK, id)).mapColor(MapColor.COLOR_PURPLE)
+                .strength(BreakTimes.Table.MACHINE.hardness(BreakTimes.CREATIVE), BreakTimes.Table.MACHINE.resistance(BreakTimes.CREATIVE)).requiresCorrectToolForDrops().lightLevel(s -> 9),
+                dev.restjack.draconicascension.ui.CreativeTier.TIER, true));
+        ITEM_LIST.add(ITEMS.register(name, id -> new ChargerItem(CREATIVE.get(),
+                new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix().rarity(Rarity.EPIC))));
     }
 
     public static final DeferredHolder<Item, LinkCard> LINK_CARD = ITEMS.register("rift_link_card", id -> new LinkCard(
             new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).stacksTo(16).rarity(Rarity.UNCOMMON)));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ChargerTile>> TILE = TILES.register("rift_charger",
-            () -> new BlockEntityType<>(ChargerTile::new, BLOCK_LIST.stream().map(DeferredHolder::get).toArray(Block[]::new)));
+            () -> new BlockEntityType<>(ChargerTile::new, java.util.stream.Stream.concat(BLOCK_LIST.stream(), java.util.stream.Stream.of(CREATIVE)).map(DeferredHolder::get).toArray(Block[]::new)));
     public static final DeferredHolder<MenuType<?>, MenuType<ChargerMenu>> MENU = MENUS.register("rift_charger",
             () -> IMenuTypeExtension.create(ChargerMenu::new));
 

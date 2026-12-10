@@ -242,7 +242,7 @@ final class WardScreen extends DaScreen {
         }
 
         private String tierName() {
-            return str("tier." + tier());
+            return str("tier." + (s.has("cr") ? "creative" : String.valueOf(tier()))); // #181
         }
 
         private int opts() {

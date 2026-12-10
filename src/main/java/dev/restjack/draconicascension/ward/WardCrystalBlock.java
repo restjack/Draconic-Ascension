@@ -27,10 +27,17 @@ import java.util.List;
 public class WardCrystalBlock extends EntityBlockBCore implements IHudBlock {
     private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 5, 16), Block.box(5, 5, 5, 11, 13, 11));
     public final TechLevel techLevel;
+    /** Creative Ward Crystal (#181): Chaotic range and chunk budget, uses no power. */
+    public final boolean creative;
 
     public WardCrystalBlock(Properties properties, TechLevel techLevel) {
+        this(properties, techLevel, false);
+    }
+
+    public WardCrystalBlock(Properties properties, TechLevel techLevel, boolean creative) {
         super(properties);
         this.techLevel = techLevel;
+        this.creative = creative;
         setBlockEntity(() -> WardCrystals.TILE.get(), true);
     }
 
@@ -69,6 +76,7 @@ public class WardCrystalBlock extends EntityBlockBCore implements IHudBlock {
         tooltip.add(Component.translatable("tooltip.draconicascension.ward_crystal.what").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.draconicascension.ward_crystal.stats", 2 * tu.range()[t] + 1, 2 * tu.range()[t] + 1,
                 tu.budget()[t], tu.extraLoaded()[t], NumberFormat.full(tu.scaled(tu.perChunk()))).withStyle(ChatFormatting.LIGHT_PURPLE));
+        if (creative) dev.restjack.draconicascension.ui.CreativeTier.tooltip(tooltip, "ward_crystal");
         var saved = stack.get(WardCrystals.SETTINGS.get());
         if (saved != null) {
             var tag = saved.copyTag();

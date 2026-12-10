@@ -43,6 +43,8 @@ public final class FieldCrystals {
 
     public static final List<DeferredHolder<Block, FieldCrystalBlock>> BLOCK_LIST = new ArrayList<>();
     public static final List<DeferredHolder<Item, Gadgets.GadgetItem>> ITEM_LIST = new ArrayList<>();
+    /** Creative Field Crystal (#181): Chaotic reach, no power needed. Not in BLOCK_LIST (index = tier). */
+    public static final DeferredHolder<Block, FieldCrystalBlock> CREATIVE;
 
     static {
         // Break time: the crystal table (#142), same as DE's own crystal tiers.
@@ -56,10 +58,17 @@ public final class FieldCrystals {
             ITEM_LIST.add(ITEMS.register(name, id -> new Gadgets.GadgetItem(block.get(),
                     new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix(), SETTINGS)));
         }
+        String name = dev.restjack.draconicascension.ui.CreativeTier.id("field_crystal");
+        CREATIVE = BLOCKS.register(name, id -> new FieldCrystalBlock(BlockBehaviour.Properties.of()
+                .setId(ResourceKey.create(Registries.BLOCK, id)).mapColor(MapColor.COLOR_CYAN)
+                .strength(BreakTimes.Table.CRYSTAL.hardness(BreakTimes.CREATIVE), BreakTimes.Table.CRYSTAL.resistance(BreakTimes.CREATIVE)).requiresCorrectToolForDrops().noOcclusion().lightLevel(s -> 7),
+                TechLevel.byIndex(dev.restjack.draconicascension.ui.CreativeTier.TIER), true));
+        ITEM_LIST.add(ITEMS.register(name, id -> new Gadgets.GadgetItem(CREATIVE.get(),
+                new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix().rarity(net.minecraft.world.item.Rarity.EPIC), SETTINGS)));
     }
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FieldCrystalTile>> TILE = TILES.register("field_crystal",
-            () -> new BlockEntityType<>(FieldCrystalTile::new, BLOCK_LIST.stream().map(DeferredHolder::get).toArray(Block[]::new)));
+            () -> new BlockEntityType<>(FieldCrystalTile::new, java.util.stream.Stream.concat(BLOCK_LIST.stream(), java.util.stream.Stream.of(CREATIVE)).map(DeferredHolder::get).toArray(Block[]::new)));
 
     /** Set by the client code: opens the screen for the crystal at this position. No-op on a dedicated server. */
     public static Consumer<BlockPos> openScreen = pos -> {};

@@ -1,0 +1,6 @@
+{
+  "parent": "draconicascension:block/chaotic_weave_io_item",
+  "textures": {
+    "wside": "draconicascension:block/rift/rift_base_side_creative"
+  }
+}

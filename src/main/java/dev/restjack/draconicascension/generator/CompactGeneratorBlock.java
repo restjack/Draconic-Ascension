@@ -18,6 +18,8 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 
+import dev.restjack.draconicascension.ui.CreativeTier;
+
 import java.util.List;
 
 /**
@@ -28,10 +30,17 @@ public class CompactGeneratorBlock extends EntityBlockBCore {
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
     public final int tier;
+    /** Creative Compact Generator (#181): Chaotic numbers, endless output, no fuel. */
+    public final boolean creative;
 
     public CompactGeneratorBlock(Properties properties, int tier) {
+        this(properties, tier, false);
+    }
+
+    public CompactGeneratorBlock(Properties properties, int tier, boolean creative) {
         super(properties);
         this.tier = tier;
+        this.creative = creative;
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(ACTIVE, false));
         setBlockEntity(() -> CompactGenerators.TILE.get(), true);
     }
@@ -65,10 +74,13 @@ public class CompactGeneratorBlock extends EntityBlockBCore {
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
         GeneratorLogic.Tuning u = GeneratorConfig.tuning();
         tooltip.add(Component.translatable("tooltip.draconicascension.compact_generator.what").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.draconicascension.compact_generator.stats",
-                NumberFormat.shortNum(GeneratorLogic.modeOutput(u, tier, GeneratorLogic.NORMAL)), u.opPerBurnTick()[tier]).withStyle(ChatFormatting.GOLD));
-        tooltip.add(Component.translatable(GeneratorLogic.burnsFluid(tier) ? "tooltip.draconicascension.compact_generator.fluid"
-                : "tooltip.draconicascension.compact_generator.solid").withStyle(ChatFormatting.DARK_GRAY));
+        if (creative) CreativeTier.tooltip(tooltip, "compact_generator");
+        else {
+            tooltip.add(Component.translatable("tooltip.draconicascension.compact_generator.stats",
+                    NumberFormat.shortNum(GeneratorLogic.modeOutput(u, tier, GeneratorLogic.NORMAL)), u.opPerBurnTick()[tier]).withStyle(ChatFormatting.GOLD));
+            tooltip.add(Component.translatable(GeneratorLogic.burnsFluid(tier) ? "tooltip.draconicascension.compact_generator.fluid"
+                    : "tooltip.draconicascension.compact_generator.solid").withStyle(ChatFormatting.DARK_GRAY));
+        }
         var saved = stack.get(CompactGenerators.GEN_DATA.get());
         if (saved != null) {
             long e = saved.copyTag().getLongOr("e", 0L);

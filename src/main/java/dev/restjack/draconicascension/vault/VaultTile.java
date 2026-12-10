@@ -95,6 +95,11 @@ public class VaultTile extends TileBCore implements IInteractTile {
         return tier;
     }
 
+    /** Creative Vault (#181): its channel holds an endless count per slot while it is loaded. */
+    public boolean creative() {
+        return getBlockState().getBlock() instanceof VaultBlock b && b.creative;
+    }
+
     public @Nullable VaultKey key() {
         return key;
     }

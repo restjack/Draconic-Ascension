@@ -30,10 +30,17 @@ public class MobGrinderBlock extends EntityBlockBCore {
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
     public final int tier;
+    /** Creative Mob Grinder (#181): Chaotic numbers, runs with no power. */
+    public final boolean creative;
 
     public MobGrinderBlock(Properties properties, int tier) {
+        this(properties, tier, false);
+    }
+
+    public MobGrinderBlock(Properties properties, int tier, boolean creative) {
         super(properties);
         this.tier = tier;
+        this.creative = creative;
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(ACTIVE, false));
         setMobResistant();
         setExplosionResistant();
@@ -72,7 +79,8 @@ public class MobGrinderBlock extends EntityBlockBCore {
         tooltip.add(Component.translatable("tooltip.draconicascension.mob_grinder.what").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.draconicascension.mob_grinder.stats", w + "x" + w + "x" + w,
                 GrinderLogic.roman(u.looting()[tier]), GrinderLogic.rate(GrinderLogic.killsPerSecond(u.interval()[tier], u.perStrike()[tier]))).withStyle(ChatFormatting.GOLD));
-        tooltip.add(Component.translatable("tooltip.draconicascension.mob_grinder.power", NumberFormat.full(u.opPerHealth()[tier]),
+        if (creative) dev.restjack.draconicascension.ui.CreativeTier.tooltip(tooltip, "mob_grinder");
+        else tooltip.add(Component.translatable("tooltip.draconicascension.mob_grinder.power", NumberFormat.full(u.opPerHealth()[tier]),
                 NumberFormat.full(u.xpTank()[tier])).withStyle(ChatFormatting.DARK_GRAY));
         var saved = stack.get(MobGrinders.GRINDER_DATA.get());
         if (saved != null) {

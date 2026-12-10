@@ -65,6 +65,8 @@ public final class Weave {
     /** Index = tier; RELAYS then IOS. */
     public static final List<DeferredHolder<Block, WeaveBlock>> RELAYS = new ArrayList<>(), IOS = new ArrayList<>();
     public static final List<DeferredHolder<Item, ItemBlockBCore>> ITEM_LIST = new ArrayList<>();
+    /** #181: Creative Weave Relay and Weave I/O (Chaotic with the most links, range and threads). Not in RELAYS / IOS (index = tier). */
+    public static final DeferredHolder<Block, WeaveBlock> CREATIVE_RELAY, CREATIVE_IO;
 
     static {
         for (boolean io : new boolean[]{false, true})
@@ -78,6 +80,19 @@ public final class Weave {
                 ITEM_LIST.add(ITEMS.register(name, id -> new ItemBlockBCore(block.get(),
                         new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix())));
             }
+        CREATIVE_RELAY = creative(false);
+        CREATIVE_IO = creative(true);
+    }
+
+    /** #181: a Creative Weave Relay or Weave I/O, breaking like Chaotic. */
+    private static DeferredHolder<Block, WeaveBlock> creative(boolean io) {
+        String name = dev.restjack.draconicascension.ui.CreativeTier.id(io ? "weave_io" : "weave_relay");
+        var block = BLOCKS.register(name, id -> new WeaveBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
+                .mapColor(MapColor.COLOR_RED).sound(SoundType.METAL).strength(BreakTimes.Table.CRYSTAL.hardness(BreakTimes.CREATIVE), BreakTimes.Table.CRYSTAL.resistance(BreakTimes.CREATIVE))
+                .requiresCorrectToolForDrops().noOcclusion().lightLevel(s -> 4), WeaveLogic.CHAOTIC, io, true));
+        ITEM_LIST.add(ITEMS.register(name, id -> new ItemBlockBCore(block.get(),
+                new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix().rarity(net.minecraft.world.item.Rarity.EPIC))));
+        return block;
     }
 
     /** #185: Weave Taps, the small one-sided I/O on a block's face; index = tier. */
@@ -106,7 +121,7 @@ public final class Weave {
             id -> new WeaveCard(WeaveCard.FLUID, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WeaveTile>> TILE = TILES.register("weave_crystal",
-            () -> new BlockEntityType<>(WeaveTile::new, java.util.stream.Stream.of(RELAYS, IOS, TAPS).flatMap(List::stream).map(h -> (Block) h.get()).toArray(Block[]::new)));
+            () -> new BlockEntityType<>(WeaveTile::new, java.util.stream.Stream.concat(java.util.stream.Stream.of(RELAYS, IOS, TAPS).flatMap(List::stream), java.util.stream.Stream.of(CREATIVE_RELAY, CREATIVE_IO)).map(h -> (Block) h.get()).toArray(Block[]::new)));
 
     public static void register(IEventBus modBus, ModContainer container) {
         // #80: the [weave] section is in the server file (ConfigFiles); these keep tuning() up to date

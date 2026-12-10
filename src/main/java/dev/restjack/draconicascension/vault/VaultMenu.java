@@ -1029,7 +1029,7 @@ public class VaultMenu extends ModularGuiContainerMenu {
 
     /** No item loss (run 2g): refused while a slot holds more than {@code newMult} stacks would allow. */
     private @Nullable Component lossCheck(int newMult) {
-        if (newMult >= storage.multiplier()) return null;
+        if (newMult >= storage.multiplier() || VaultNetwork.creativeOn(storage.id)) return null; // #181: a Creative Vault keeps it endless
         int slot = storage.model().overCapacity(newMult);
         if (slot < 0) return null;
         ItemResource k = storage.key(slot);

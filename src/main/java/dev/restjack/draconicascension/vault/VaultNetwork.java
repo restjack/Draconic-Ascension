@@ -160,6 +160,7 @@ public final class VaultNetwork {
         VaultCards.Card[] cards = st.cardKinds();
         int sockets = sockets(ch);
         int mult = VaultCards.multiplier(cards, sockets, u.stackCard());
+        if (creativeOn(ch.id)) mult = Math.max(mult, VaultLogic.CREATIVE_MULT); // #181
         st.resize(slots, mult, u.channelBytes(), u.itemBytes());
         int mask = 0;
         for (int i = 0; i < Math.min(sockets, cards.length); i++) if (cards[i] != null) mask |= 1 << cards[i].kind().ordinal();
@@ -314,16 +315,33 @@ public final class VaultNetwork {
     }
 
     static void loaded(VaultTile tile, UUID id) {
-        if (id != null) LOADED.computeIfAbsent(id, k -> new HashSet<>()).add(tile);
+        if (id == null) return;
+        boolean added = LOADED.computeIfAbsent(id, k -> new HashSet<>()).add(tile);
+        if (added && tile.creative()) refit(id); // #181: the channel goes endless
     }
 
     static void unloaded(VaultTile tile, UUID id) {
         if (id == null) return;
         Set<VaultTile> set = LOADED.get(id);
         if (set != null) {
-            set.remove(tile);
+            boolean removed = set.remove(tile);
             if (set.isEmpty()) LOADED.remove(id);
+            if (removed && tile.creative()) refit(id); // #181: back to its cards; counts over that stay, as with a card taken out
         }
+    }
+
+    /** Creative Vault (#181): a Creative Vault is loaded on this channel, so its slots hold an endless count. */
+    public static boolean creativeOn(UUID id) {
+        Set<VaultTile> set = id == null ? null : LOADED.get(id);
+        if (set != null) for (VaultTile t : set) if (t.creative()) return true;
+        return false;
+    }
+
+    /** New stack size for a channel (#181: a Creative Vault came or went). */
+    private static void refit(UUID id) {
+        VaultData.Channel ch = index == null ? null : index.channel(id);
+        VaultStorage st = STORAGES.get(id);
+        if (ch != null && st != null) fitSize(ch, st);
     }
 
     public static int loadedVaults(UUID id) {

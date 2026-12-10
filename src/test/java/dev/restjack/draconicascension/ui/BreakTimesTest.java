@@ -128,7 +128,7 @@ class BreakTimesTest {
     void familyIdsUseTheTierNames() {
         assertEquals(List.of("drake_sensor", "wyvern_sensor", "draconic_sensor", "chaotic_sensor"),
                 BreakTimes.FAMILIES.stream().filter(f -> f.suffix().equals("sensor")).findFirst().orElseThrow().ids());
-        assertEquals(List.of("wyvern_mob_grinder", "draconic_mob_grinder", "chaotic_mob_grinder"), family("mob_grinder").ids());
+        assertEquals(List.of("wyvern_mob_grinder", "draconic_mob_grinder", "chaotic_mob_grinder", "creative_mob_grinder"), family("mob_grinder").ids()); // #181
     }
 
     @Test

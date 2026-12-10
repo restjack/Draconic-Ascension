@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "active=false,facing=north": {
+      "model": "draconicascension:block/grinder/creative"
+    },
+    "active=true,facing=north": {
+      "model": "draconicascension:block/grinder/creative_on"
+    },
+    "active=false,facing=south": {
+      "model": "draconicascension:block/grinder/creative",
+      "y": 180
+    },
+    "active=true,facing=south": {
+      "model": "draconicascension:block/grinder/creative_on",
+      "y": 180
+    },
+    "active=false,facing=west": {
+      "model": "draconicascension:block/grinder/creative",
+      "y": 270
+    },
+    "active=true,facing=west": {
+      "model": "draconicascension:block/grinder/creative_on",
+      "y": 270
+    },
+    "active=false,facing=east": {
+      "model": "draconicascension:block/grinder/creative",
+      "y": 90
+    },
+    "active=true,facing=east": {
+      "model": "draconicascension:block/grinder/creative_on",
+      "y": 90
+    }
+  }
+}

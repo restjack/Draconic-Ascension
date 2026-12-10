@@ -445,7 +445,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             SolarLogic.Tuning u = tile.tuning();
             int tier = tile.getTier();
             long pk = peak(), t = clock();
-            double sun = SolarLogic.sun(t), floor = u.nightFloor()[tier];
+            double sun = tile.creative() ? 1 : SolarLogic.sun(t), floor = u.nightFloor()[tier]; // #181: Creative sees noon
             boolean sky = tile.sky.get();
             int wx = tile.weather.get(), d = tile.dim.get(), st = tile.status.get();
             double wm = wx == SolarLogic.THUNDER ? u.thunder() : wx == SolarLogic.RAIN ? u.rain() : 1;
@@ -456,7 +456,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             int row = 0;
             String[][] rows = {
                     {TOOLKIT.translate("f.factor").getString(), TOOLKIT.translate("f.rate").getString(), "OP/t"},
-                    {TOOLKIT.translate("f.peak", TOOLKIT.translate("tier." + SolarLogic.TIER_NAMES[tier]).getString()).getString(), "", NumberFormat.shortNum(pk)},
+                    {TOOLKIT.translate("f.peak", TOOLKIT.translate("tier." + (tile.creative() ? "creative" : SolarLogic.TIER_NAMES[tier])).getString()).getString(), "", NumberFormat.shortNum(pk)},
                     {TOOLKIT.translate("f.sun").getString(), dark ? "" : d == SolarLogic.DIM_FIXED ? "100%" : NumberFormat.percent(sun * 100), dark ? "-" : NumberFormat.shortNum(Math.round(pk * (d == SolarLogic.DIM_FIXED ? 1 : sun)))},
                     {TOOLKIT.translate("f.weather", TOOLKIT.translate("weather." + weatherWord(wx)).getString()).getString(), "x" + trim(wm), ""},
                     {TOOLKIT.translate("f.sky").getString(), TOOLKIT.translate(sky ? "f.open" : "f.blocked").getString(), ""},

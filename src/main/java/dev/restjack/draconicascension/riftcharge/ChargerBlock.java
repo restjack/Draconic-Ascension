@@ -16,10 +16,17 @@ import java.util.List;
 /** Rift Charger block, four tiers (Drake, Wyvern, Draconic, Chaotic). "Charge Pad" model (a 4 px pad); all behaviour is in {@link ChargerTile}. */
 public class ChargerBlock extends EntityBlockBCore implements IHudBlock {
     public final int tier;
+    /** Creative Rift Charger (#181): Chaotic numbers, charges for free (no power, no fee, no card upkeep). */
+    public final boolean creative;
 
     public ChargerBlock(Properties properties, int tier) {
+        this(properties, tier, false);
+    }
+
+    public ChargerBlock(Properties properties, int tier, boolean creative) {
         super(properties);
         this.tier = tier;
+        this.creative = creative;
         setBlockEntity(() -> RiftCharge.TILE.get(), true);
     }
 
@@ -36,6 +43,7 @@ public class ChargerBlock extends EntityBlockBCore implements IHudBlock {
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
         String k = "tooltip.draconicascension.rift_charger.";
         tooltip.add(Component.translatable(k + "pad").withStyle(ChatFormatting.GRAY));
+        if (creative) dev.restjack.draconicascension.ui.CreativeTier.tooltip(tooltip, "rift_charger");
         if (tier >= ChargeLogic.WYVERN) tooltip.add(Component.translatable(k + "area", ChargeConfig.areaReach(tier)).withStyle(ChatFormatting.GRAY));
         if (tier >= ChargeLogic.DRACONIC) tooltip.add(Component.translatable(k + "cards." + ChargeLogic.TIER_NAMES[tier], ChargeConfig.cardCap(tier),
                 NumberFormat.shortNum(ChargeConfig.cardUpkeep(tier))).withStyle(ChatFormatting.GRAY));

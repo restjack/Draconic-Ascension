@@ -102,18 +102,18 @@ public final class BreakTimes {
     /** Every tiered DA block family, with the table it breaks by. Tests check each block against this. */
     public static final List<Family> FAMILIES = List.of(
             new Family("rift_crystal", Table.CRYSTAL, DRAKE, CREATIVE),
-            new Family("field_crystal", Table.CRYSTAL, DRAKE, CHAOTIC),
-            new Family("ward_crystal", Table.CRYSTAL, DRAKE, CHAOTIC),
-            new Family("solar_crystal", Table.CRYSTAL, DRAKE, CHAOTIC),
-            new Family("compact_generator", Table.MACHINE, DRAKE, CHAOTIC),
-            new Family("compact_energy_core", Table.MACHINE, DRAKE, CHAOTIC),
+            new Family("field_crystal", Table.CRYSTAL, DRAKE, CREATIVE),
+            new Family("ward_crystal", Table.CRYSTAL, DRAKE, CREATIVE),
+            new Family("solar_crystal", Table.CRYSTAL, DRAKE, CREATIVE),
+            new Family("compact_generator", Table.MACHINE, DRAKE, CREATIVE),
+            new Family("compact_energy_core", Table.MACHINE, DRAKE, CREATIVE),
             new Family("rift_magnet", Table.MACHINE, DRAKE, CHAOTIC),
-            new Family("mob_grinder", Table.MACHINE, WYVERN, CHAOTIC),
+            new Family("mob_grinder", Table.MACHINE, WYVERN, CREATIVE),
             new Family("soul_spawner", Table.MACHINE, WYVERN, CHAOTIC),
-            new Family("celestial_manipulator", Table.MACHINE, WYVERN, CHAOTIC),
-            new Family("dislocator_pedestal", Table.MACHINE, DRAKE, CHAOTIC),
-            new Family("rift_vault", Table.MACHINE, DRAKE, CHAOTIC, true),
-            new Family("rift_charger", Table.MACHINE, DRAKE, CHAOTIC),
+            new Family("celestial_manipulator", Table.MACHINE, WYVERN, CREATIVE),
+            new Family("dislocator_pedestal", Table.MACHINE, DRAKE, CREATIVE),
+            new Family("rift_vault", Table.MACHINE, DRAKE, CREATIVE, true),
+            new Family("rift_charger", Table.MACHINE, DRAKE, CREATIVE),
             new Family("sensor", Table.MACHINE, DRAKE, CHAOTIC));
 
     /** Creative blocks outside the families: break like the Chaotic crystal row. */

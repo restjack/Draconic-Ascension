@@ -69,6 +69,8 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
     private static final int RISE_TICKS = 4, SINK_TICKS = 3, AVG_TICKS = 100, RETURN_TIMEOUT = 40;
 
     public final int tier;
+    /** Creative Portal Pedestal (#181): portals cost no power to open or hold. */
+    public final boolean creative;
     public final OPStorage opStorage;
     public final ManagedItemHandler items = new ManagedItemHandler(this, 1);
     public final ResourceHandler<ItemResource> automation;
@@ -143,6 +145,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
     public PedestalTile(BlockPos pos, BlockState state) {
         super(Pedestals.TILE.get(), pos, state);
         tier = state.getBlock() instanceof PedestalBlock b ? b.tier : 0;
+        creative = state.getBlock() instanceof PedestalBlock b && b.creative;
         long buffer = tuning().buffer();
         opStorage = new OPStorage(this, buffer, buffer, 0);
         port = new CrystalPort(this, opStorage, 1.36); // job 14: DE's relay beam lands on the orb
@@ -431,6 +434,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
 
     /** OP to open a portal to this point from here. */
     public long cost(PedestalPoint p) {
+        if (creative) return 0; // #181
         boolean cross = !p.dim.equals(dim());
         long d = PedestalLogic.distance(worldPosition.getX() + 0.5, worldPosition.getY(), worldPosition.getZ() + 0.5, p.x, p.y, p.z);
         return PedestalLogic.openCost(tuning(), d, cross);
@@ -768,7 +772,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         PedestalTile r = remote(o);
         if (r != null) r.keepReturn(o.remoteId);
         if (e != null && e.hold) {
-            long fee = t.holdOpenPerTick();
+            long fee = creative ? 0 : t.holdOpenPerTick(); // #181: Creative holds for free
             boolean paid = opStorage.getOPStored() >= fee;
             if (paid) opStorage.modifyEnergyStored(-fee);
             int before = o.unpaid;

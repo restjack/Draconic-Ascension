@@ -111,6 +111,8 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
     private static final GameProfile PROFILE = new GameProfile(UUID.fromString("3f1c6a52-8f0e-4c55-9a7e-d4a5e0c3b912"), "Draconic Ascension Grinder");
 
     private final int tier;
+    /** Creative Mob Grinder (#181): the buffer stays full, so it never stops for power. */
+    private final boolean creative;
     public final ManagedItemHandler items = new ManagedItemHandler(this, 2);
     public final OPStorage opStorage;
     public final ResourceHandler<ItemResource> automation;
@@ -171,6 +173,7 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
     public MobGrinderTile(BlockPos pos, BlockState state) {
         super(MobGrinders.TILE.get(), pos, state);
         tier = state.getBlock() instanceof MobGrinderBlock b ? b.tier : GrinderLogic.WYVERN;
+        creative = state.getBlock() instanceof MobGrinderBlock b && b.creative;
         enablePlayerAccessTracking(true);
         GrinderLogic.Tuning u = tuning();
         opStorage = new OPStorage(this, u.buffer()[tier], u.input()[tier], 0);
@@ -250,6 +253,11 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
 
     public int tier() {
         return tier;
+    }
+
+    /** Creative Mob Grinder (#181). */
+    public boolean creative() {
+        return creative;
     }
 
     // ------------------------------------------------------------------ zone box (#126)
@@ -473,6 +481,7 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
         GrinderLogic.Tuning u = tuning();
         if (opStorage.getMaxOPStored() != u.buffer()[tier]) opStorage.setCapacity(Math.max(u.buffer()[tier], opStorage.getOPStored()));
         if (opStorage.maxReceive() != u.input()[tier]) opStorage.setMaxReceive(u.input()[tier]);
+        if (creative) opStorage.modifyEnergyStored(opStorage.getMaxOPStored() - opStorage.getOPStored()); // #181: no power needed
         if (size.get() > maxSize()) size.set(maxSize());
         legacyBox();
         int[] br = radius(), bo = offset();

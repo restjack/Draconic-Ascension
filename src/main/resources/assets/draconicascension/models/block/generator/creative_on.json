@@ -1,0 +1,7 @@
+{
+  "parent": "draconicascension:block/generator/chaotic_on",
+  "textures": {
+    "wside": "draconicascension:block/rift/rift_base_side_creative",
+    "wtop": "draconicascension:block/rift/rift_base_top_creative"
+  }
+}

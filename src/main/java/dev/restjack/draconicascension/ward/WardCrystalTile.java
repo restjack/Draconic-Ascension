@@ -360,6 +360,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
     public void tick() {
         super.tick();
         if (!(level instanceof ServerLevel sl)) return;
+        topUp();
         if (++minuteTicks >= 1200) rollMinute();
         lifeSupport(sl, timer + 1 >= 20);
         if (++timer < 20) return;
@@ -384,6 +385,16 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         return WardLogic.has(opts, WardLogic.LOADING) && tuning().loadingAllowed();
     }
 
+    /** Creative Ward Crystal (#181). */
+    public boolean creative() {
+        return getBlockState().getBlock() instanceof WardCrystalBlock b && b.creative;
+    }
+
+    /** Creative (#181): a full buffer at all times, so the ward never pays from its own power. */
+    private void topUp() {
+        if (creative()) opStorage.modifyEnergyStored(opStorage.getMaxEnergyStored() - opStorage.getEnergyStored());
+    }
+
     /** Keep the buffer at graceSeconds of the current draw. */
     private void refreshPower() {
         draw = currentCost();
@@ -402,6 +413,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
             }
         }
         refreshPower();
+        topUp();
         long pay = draw * 20;
         int before = state;
         state = WardLogic.nextState(tuning(), state, WardLogic.redstoneAllows(redstone, signal), opStorage.getEnergyStored(), opStorage.getMaxEnergyStored(), pay);
@@ -790,6 +802,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         o.addProperty("y", worldPosition.getY());
         o.addProperty("z", worldPosition.getZ());
         o.addProperty("t", getTier());
+        if (creative()) o.addProperty("cr", true); // #181: the screen says Creative
         o.addProperty("cx", cx());
         o.addProperty("cz", cz());
         o.addProperty("bx", worldPosition.getX() & 15);

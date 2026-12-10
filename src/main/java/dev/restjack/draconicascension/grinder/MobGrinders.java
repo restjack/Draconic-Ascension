@@ -59,6 +59,8 @@ public final class MobGrinders {
 
     public static final List<DeferredHolder<Block, MobGrinderBlock>> BLOCK_LIST = new ArrayList<>();
     public static final List<DeferredHolder<Item, GrinderItem>> ITEM_LIST = new ArrayList<>();
+    /** Creative Mob Grinder (#181): the Chaotic grinder's numbers, runs with no power. Not in BLOCK_LIST (index = tier). */
+    public static final DeferredHolder<Block, MobGrinderBlock> CREATIVE;
 
     static {
         Rarity[] rarity = {Rarity.UNCOMMON, Rarity.RARE, Rarity.EPIC};
@@ -72,10 +74,17 @@ public final class MobGrinders {
             ITEM_LIST.add(ITEMS.register(name, id -> new GrinderItem(block.get(),
                     new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix().rarity(rarity[t]))));
         }
+        String name = dev.restjack.draconicascension.ui.CreativeTier.id("mob_grinder");
+        CREATIVE = BLOCKS.register(name, id -> new MobGrinderBlock(BlockBehaviour.Properties.of()
+                .setId(ResourceKey.create(Registries.BLOCK, id)).mapColor(MapColor.COLOR_GRAY).sound(SoundType.METAL)
+                .strength(BreakTimes.Table.MACHINE.hardness(BreakTimes.CREATIVE), BreakTimes.Table.MACHINE.resistance(BreakTimes.CREATIVE)).noOcclusion().requiresCorrectToolForDrops(),
+                GrinderLogic.TIERS - 1, true)); // the grinder's own index: 2 = Chaotic
+        ITEM_LIST.add(ITEMS.register(name, id -> new GrinderItem(CREATIVE.get(),
+                new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix().rarity(Rarity.EPIC))));
     }
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MobGrinderTile>> TILE = TILES.register("mob_grinder",
-            () -> new BlockEntityType<>(MobGrinderTile::new, BLOCK_LIST.stream().map(DeferredHolder::get).toArray(Block[]::new)));
+            () -> new BlockEntityType<>(MobGrinderTile::new, java.util.stream.Stream.concat(BLOCK_LIST.stream(), java.util.stream.Stream.of(CREATIVE)).map(DeferredHolder::get).toArray(Block[]::new)));
 
     public static final DeferredHolder<MenuType<?>, MenuType<GrinderMenu>> MENU = MENUS.register("mob_grinder",
             () -> IMenuTypeExtension.create(GrinderMenu::new));
