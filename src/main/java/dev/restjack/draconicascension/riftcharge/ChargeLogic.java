@@ -391,6 +391,21 @@ public final class ChargeLogic {
     }
 
     /**
+     * #210: a charger on standby is ready and has nothing wrong (another charger leads, or nothing needs power), so its row
+     * on the Charging page shows a grey idle mark instead of the waiting hourglass that offline, no power and too far
+     * use. {@link #pageState} still counts it as waiting where one state is needed.
+     */
+    public static boolean pageIdle(String status) {
+        return status.equalsIgnoreCase("STANDBY");
+    }
+
+    /**
+     * #210: the Charging page's status box state while the player has paused charging: waiting (amber hourglass), not
+     * stopped; nothing is wrong and one click resumes it.
+     */
+    public static final StatusState PAUSED = StatusState.WAITING;
+
+    /**
      * The shared state of a paired card row on the Charger screen ("charging", "ready", "away", "offline", "refused"):
      * charging is working; ready, away and offline wait; refused is stopped.
      */

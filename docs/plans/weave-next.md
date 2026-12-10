@@ -35,9 +35,12 @@ How it is used:
   button instead of a click (see "Picked for the owner").
 - **Keep my colours:** a toggle next to Paste, saved on the Binder's design. Off (default): the pasted ends take the
   design's colours. On: an end that already had a colour picked on the target keeps it; others take the design's.
-- **Sides:** a Weave I/O has no facing, so sides paste to the same world sides. A Tap's one side is "its front": Tap to
-  Tap goes front to front (threads turn with it when both Taps face sideways), Tap to I/O lands on the Tap's world
-  side, I/O to Tap takes the I/O side that matches the Tap's facing (else the I/O's only side in use).
+- **Sides:** a Weave I/O has no facing, so the player's is used (#319): the design keeps the way the player faced at
+  copy, and a paste turns sides and threads by the quarter turns to the way the player faces now (up and down stay).
+  A Tap's one side is "its front": Tap to Tap goes front to front (threads turn with it when both Taps face sideways,
+  the player's facing is not used), Tap to I/O lands on the Tap's world side turned by the player, I/O to Tap takes the
+  I/O side that matches the Tap's facing turned back by the player (else the I/O's only side in use). A design copied
+  before #319 has no facing and pastes to the same world sides, as before.
 - **Threads** go only where the same block sits at the same offset, within the target's reach, thread count and
   protection rules (the Binder's own rules for a new thread). The rest are left out and the action bar says how many.
   The target's own threads stay; one on the same face takes the design's settings.
@@ -92,7 +95,7 @@ a save without it loads as Off).
 | How to paste with the Binder (a plain Binder click on a crystal already links / unlinks) | Sneak-click copies (and saves for linking, as before); **Paste from Binder** button in the target's Settings window | A Binder mode switch (Link / Design); paste on click and move linking to another click |
 | Where "keep my colours" lives | A toggle by the Paste button, saved on the Binder's design | A per-player setting; a second Paste button |
 | What "keep my colours" keeps | Colours the target end already had picked; new ends take the design's | Keep every target colour, give new ends a free colour |
-| Sides of a Weave I/O on paste | Same world sides (it has no facing) | Turn by the player's facing at copy and paste |
+| Sides of a Weave I/O on paste | Turn by the player's facing at copy and paste (#319; was: same world sides) | Same world sides; the target's facing (an I/O has none) |
 | The target's own threads | Kept; a design thread on the same face replaces its settings | Cut threads that are not in the design |
 | Colour names | Fill only colours the target network has not named | Overwrite; never paste names |
 | Energy rates | 20k / 160k / 1.28M / 10.24M OP per move (x2 per second) | DE crystal rates; one rate for all tiers |

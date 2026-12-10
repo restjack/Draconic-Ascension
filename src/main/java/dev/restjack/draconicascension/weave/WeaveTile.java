@@ -1081,6 +1081,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         d.putInt("v", WeaveDesign.VERSION);
         d.putBoolean("tap", tap);
         d.putInt("fc", tap ? tapSide() : -1);
+        d.putInt("pf", facingOf(p)); // #319: the way the player faces, so a paste can turn the design
         d.putString("n", name);
         d.putString("b", getBlockState().getBlock().getDescriptionId());
         ListTag sides = new ListTag();
@@ -1109,6 +1110,11 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         return d;
     }
 
+    /** #319: the flat side {@code p} faces (north, south, west, east), or -1 without a player. */
+    static int facingOf(@Nullable ServerPlayer p) {
+        return p == null ? -1 : p.getDirection().get3DDataValue();
+    }
+
     /** #81: what a paste did: sides with something on, threads pasted, threads left out. */
     public record Pasted(int sides, int threads, int leftOut) {}
 
@@ -1133,15 +1139,22 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
      * #81: a design onto this I/O or Tap. Sides go where {@link WeaveDesign#sideMap} says; threads only where the same
      * block sits at the same offset (turned with a Tap), within reach, the thread count and (with a player) the Binder's
      * protection rules; the rest are left out. {@code keep}: "keep my colours". Colour names only fill unnamed colours.
+     * #319: with an I/O on either end the design turns by the player's facing at copy and now.
      */
     Pasted applyDesign(CompoundTag d, boolean keep, @Nullable ServerPlayer p) {
+        return applyDesign(d, keep, p, facingOf(p));
+    }
+
+    /** {@link #applyDesign(CompoundTag, boolean, ServerPlayer)} with the paste facing given (#319; -1: no turn). */
+    Pasted applyDesign(CompoundTag d, boolean keep, @Nullable ServerPlayer p, int pasteFacing) {
         boolean fromTap = d.getBooleanOr("tap", false);
         int fromFc = Math.clamp(d.getIntOr("fc", 0), 0, 5), toFc = tap ? tapSide() : 0;
         ListTag sides = d.getList("io").orElse(new ListTag());
         int used = 0;
         for (int i = 0; i < Math.min(6, sides.size()); i++) if (anyOn(sides.getCompoundOrEmpty(i))) used |= 1 << i;
-        int[] map = WeaveDesign.sideMap(fromTap, fromFc, tap, toFc, used);
-        int turns = WeaveDesign.threadTurns(fromTap, fromFc, tap, toFc);
+        int pTurns = WeaveDesign.playerTurns(d.getIntOr("pf", -1), pasteFacing); // a design from before #319 has no pf: 0
+        int[] map = WeaveDesign.sideMap(fromTap, fromFc, tap, toFc, used, pTurns);
+        int turns = WeaveDesign.threadTurns(fromTap, fromFc, tap, toFc, pTurns);
         int nSides = 0;
         for (int t = 0; t < 6; t++) {
             int s = map[t];
