@@ -56,6 +56,8 @@ public final class VaultShots {
                 new Shot("rift_vault_settings_end", () -> screen(VaultLogic.CHAOTIC, true, true, VaultShots::filter), s -> scrollSettings((VaultScreen.Screen) s, 1)),
                 new Shot("rift_vault_settings_drake", () -> screen(VaultLogic.DRAKE, true, true), s -> {}),
                 new Shot("rift_vault_remote", () -> screen(VaultLogic.WYVERN, false, true), s -> {}),
+                // #296: the same page scrolled to its Screen card, so the "Channel name in title" row shows (#207)
+                new Shot("rift_vault_remote_title", () -> screen(VaultLogic.WYVERN, false, true), s -> ((VaultScreen.Screen) s).vault().settingsPage().exportShowCard("card.screen")),
                 // #196: the card panels and the Tablet / Terminal list
                 new Shot("rift_vault_settings_void", () -> screen(VaultLogic.DRACONIC, true, true, VaultShots::cards), s -> openCard((VaultScreen.Screen) s, 0)),
                 new Shot("rift_vault_settings_push", () -> screen(VaultLogic.DRACONIC, true, true, VaultShots::cards), s -> openCard((VaultScreen.Screen) s, 1)),

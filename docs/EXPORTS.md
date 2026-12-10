@@ -122,6 +122,18 @@ sample channel with vanilla items only:
 | `rift_vault_settings` | Draconic vault, settings tab (sides, export, scope, name, colours, whitelist button) |
 | `rift_vault_whitelist` | Draconic vault, settings tab on the insert whitelist (5 of 18) |
 | `rift_vault_remote` | Wyvern vault opened away from the vault (what the Vault Tablet will show): the settings tab has no controls |
+| `rift_vault_remote_title` | The same page scrolled to its Screen card, so the "Channel name in title" row shows at GUI scale 2 and 3 (#296). The page scrolls to the card from its own layout, so the shot stays right when cards above it change |
+
+Shots for single checks (#296):
+
+| Name | What |
+|---|---|
+| `mob_grinder_filter_ids` | Draconic Mob Grinder, filter in its large view, with a known mob id (`minecraft:creeper`, green) and a mistyped one (`minecraft:creper`, red) typed in, for the id colour on both themes (#209) |
+| `weave_io_items` | Draconic Weave I/O, Items tab: a Chest on the north side sends items in on red, that side picked; the side list's "Threads 0/8" footer (#285) |
+| `weave_io_redstone` | The same I/O on its Redstone tab: a Redstone Lamp on top takes the blue channel's power, that side picked; the Chest side is greyed (no redstone) |
+
+The Weave I/O's 3D view reads the blocks around it from the world, so at the title screen (no world) it stays empty;
+the side list, the picked side's rows and the status box carry the sample.
 
 The Network Map (#10, prefix `network_map`) is drawn on the Crystal Network Monitor's sample network, run through the
 real summary code; four Monitors in three dimensions:

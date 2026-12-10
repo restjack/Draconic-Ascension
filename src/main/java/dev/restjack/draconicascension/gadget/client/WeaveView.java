@@ -138,6 +138,13 @@ final class WeaveView extends GadgetView {
         return ScreenPlaceholders.weave(DyeColor.RED.getId());
     }
 
+    /** #296, screen export only: open tab {@code tab} with row {@code row} picked, before the sample state comes. */
+    void exportPick(int tab, int row) {
+        type = tab;
+        typeChosen = true;
+        side = row;
+    }
+
     @Override
     boolean stillThere(BlockEntity be) {
         return be instanceof WeaveTile;
