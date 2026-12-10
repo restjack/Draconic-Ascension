@@ -91,8 +91,8 @@ public class DAJadeWeave implements IWailaPlugin {
                 Component line = Component.translatable(k + "thread.on", from, WeaveCard.colourName(Math.clamp(r[i + 3], 0, 15)),
                         WeaveCard.typeName(Math.clamp(r[i + 1], 0, 2)), Component.translatable("screen.draconicascension.weave." + (r[i + 2] == WeaveSides.OUT ? "in" : "out")),
                         Component.translatable("weave.draconicascension.face." + Math.clamp(r[i + 4], 0, 5)));
-                if (r[i + 5] == 1) line = Component.translatable(k + "broken", line);
-                tooltip.add(line.copy().withStyle(r[i + 5] == 1 ? ChatFormatting.RED : JadeLines.FLOW_COLOUR));
+                if (r[i + 5] != 0) line = Component.translatable(k + (r[i + 5] == 2 ? "protected" : "broken"), line); // #192: 2 protected
+                tooltip.add(line.copy().withStyle(r[i + 5] != 0 ? ChatFormatting.RED : JadeLines.FLOW_COLOUR));
             }
         }
 
@@ -185,9 +185,9 @@ public class DAJadeWeave implements IWailaPlugin {
                 Component value = red ? Component.translatable(k + "power", th[i + 4]) : WeaveCard.rate(type == WeaveSides.FLUIDS, tier, th[i + 6]);
                 Component line = Component.translatable(k + "thread", where, WeaveCard.colourName(th[i + 3]), WeaveCard.typeName(type),
                         Component.translatable("screen.draconicascension.weave." + (th[i + 2] == WeaveSides.OUT ? "out" : "in")), value);
-                if (th[i + 5] == 1) line = Component.translatable(k + "broken", line);
+                if (th[i + 5] != 0) line = Component.translatable(k + (th[i + 5] == 2 ? "protected" : "broken"), line); // #192: 2 protected
                 boolean flowing = red ? th[i + 4] > 0 : th[i + 2] == WeaveSides.IN && th[i + 4] > 0;
-                tooltip.add(line.copy().withStyle(th[i + 5] == 1 ? ChatFormatting.RED : flowing ? JadeLines.FLOW_COLOUR : ChatFormatting.GRAY));
+                tooltip.add(line.copy().withStyle(th[i + 5] != 0 ? ChatFormatting.RED : flowing ? JadeLines.FLOW_COLOUR : ChatFormatting.GRAY));
             }
             // 4. modes: the network's name (not a Rift channel, so no channel colour)
             String name = f.getStringOr("name", "");

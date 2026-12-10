@@ -320,7 +320,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         StatusState state = !live ? StatusState.WAITING : tile.watchesReactor() ? tile.word().state : StatusState.WORKING;
         Component top = tile.watchesReactor() // #15
                 ? tr("status.reactor", Component.translatable(tile.word().key), seen)
-                : tile.watch() == CoreMonitorLogic.WATCH_COMPACT ? tr("status.compact", tierName(tile.tier.get()), seen)
+                : tile.watch() == CoreMonitorLogic.WATCH_COMPACT ? tr("status.compact", tierName(tile), seen)
                 : tr("status.core", tile.tier.get(), seen);
         return new Status(StatusBox.paint(top, state), tr("status.at", coords(tile.linkPos.get()), dim).getString());
     }
@@ -355,9 +355,10 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         return () -> (onTab < 0 || shown(onTab)) && (km == 0 || (km & kindBit()) != 0);
     }
 
-    /** "Drake" ... for a Compact Core's tier (0 Drake to 3 Chaotic). */
-    private static String tierName(int t) {
-        return tr("compact.tier." + Math.max(0, Math.min(3, t))).getString();
+    /** "Drake" ... for a Compact Core's tier (0 Drake to 3 Chaotic), or "Creative" for the Creative core (#193). */
+    private static String tierName(TileCoreMonitor tile) {
+        return dev.restjack.draconicascension.ui.CreativeTier.tierName(tile.creativeCore.get(),
+                tr("compact.tier." + Math.max(0, Math.min(3, (int) tile.tier.get())))).getString();
     }
 
     // ### Tabs
@@ -481,7 +482,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         paint(8, 48, 140, 52, T_CONTROL, (r, x, y, w, h, hov) -> {
             boolean live = tile.loaded.get();
             card(r, x, y, w, h, !tile.isLinked() ? 0xFFFF5555 : !live ? 0xFF6A6A78 : 0xFF8800FF);
-            str(r, fit(tile.isLinked() ? tr("compact.tier_line", tierName(tile.tier.get())).getString() : tr("card.unlinked").getString(), w - 12), x + 7, y + 5, cardText());
+            str(r, fit(tile.isLinked() ? tr("compact.tier_line", tierName(tile)).getString() : tr("card.unlinked").getString(), w - 12), x + 7, y + 5, cardText());
             if (!tile.isLinked()) return;
             long net = tile.input.get() - tile.output.get();
             str(r, fit(tr("card.stored", NumberFormat.shortNum(tile.toUnit(tile.stored.get())), NumberFormat.shortNum(tile.toUnit(tile.capacity.get())), tile.unitName()).getString(), w - 12), x + 7, y + 17, cardText());

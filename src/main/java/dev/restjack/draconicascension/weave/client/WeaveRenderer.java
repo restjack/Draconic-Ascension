@@ -163,7 +163,7 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
                 float ex = r[0] + 0.5F + f.getStepX() * 0.52F, ey = r[1] + 0.5F + f.getStepY() * 0.52F, ez = r[2] + 0.5F + f.getStepZ() * 0.52F;
                 if (i == s.pick) LineGeo.line(vc, p, x, y, z, ex, ey, ez, LookGeo.argb(0xFFFFFF, 0.35F + 0.15F * (float) Math.sin(t * 0.25)), 7F);
                 int[] st = java.util.Arrays.copyOfRange(r, 5, r.length);
-                if (r[4] == 1) LineGeo.line(vc, p, x, y, z, ex, ey, ez, LookGeo.argb(0xE03030, 0.9F), 1.5F);
+                if (r[4] != 0) LineGeo.line(vc, p, x, y, z, ex, ey, ez, LookGeo.argb(0xE03030, 0.9F), 1.5F); // broken, or protected (2, #192)
                 else if (st.length < 3) LineGeo.line(vc, p, x, y, z, ex, ey, ez, LookGeo.argb(0x9A9A9A, 0.7F), 1.2F);
                 else WeaveStrandGeo.strands(vc, p, x, y, z, ex, ey, ez, st, s.moving ? t : 0);
             }

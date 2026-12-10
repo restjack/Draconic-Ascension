@@ -117,7 +117,12 @@ class ScreenTextFitTest {
             new Spot("screen.draconicascension.core_monitor.bell", 106, "Monitor bell switch"),
             new Spot("screen.draconicascension.core_monitor.lim.in", 84, "Monitor rate limit name"),
             new Spot("screen.draconicascension.core_monitor.lim.out", 84, "Monitor rate limit name"),
-            new Spot("screen.draconicascension.core_monitor.preview", 134, "Monitor tier preview heading"));
+            new Spot("screen.draconicascension.core_monitor.preview", 134, "Monitor tier preview heading"),
+            // Crystal Network Monitor (#211): the number columns' heads
+            new Spot("screen.draconicascension.crystal_catalyst.head.charge", 44, "Network Monitor Charge head"),
+            new Spot("screen.draconicascension.crystal_catalyst.head.in", 46, "Network Monitor In head"),
+            new Spot("screen.draconicascension.crystal_catalyst.head.out", 50, "Network Monitor Out head"),
+            new Spot("screen.draconicascension.crystal_catalyst.head.gets", 50, "Network Monitor Gets head"));
 
     @Test
     void fixedWidthTextsFitInBothLooks() {

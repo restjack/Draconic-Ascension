@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.catalyst.CatalystLogic;
 import dev.restjack.draconicascension.monitor.client.ScreenExport;
+import dev.restjack.draconicascension.ui.SidePanel;
 import dev.restjack.draconicascension.monitor.client.ScreenExport.Shot;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
@@ -32,16 +33,23 @@ public final class CatalystShots {
         List<Shot> list = new java.util.ArrayList<>();
         for (int t = 0; t < TABS.length; t++) {
             int tab = t;
-            list.add(new Shot("crystal_catalyst_" + TABS[t], make, s -> {
-                ScreenExport.setField(null, VIEW, "tab", tab);
-                ScreenExport.setField(null, VIEW, "problemsOnly", false);
-                ((CatalystScreen) s).receive(POS, snapshot()); // re-runs refreshList for the tab
-                Object view = ScreenExport.getField(s, CatalystScreen.class, "view");
-                ScreenExport.setField(view, VIEW, "selected", tab == 1 ? 6 : -1); // Crystals tab: Field Crystal selected
-                ScreenExport.setField(view, VIEW, "flash", null);
-            }));
+            list.add(new Shot("crystal_catalyst_" + TABS[t], make, s -> show(s, tab, false, tab == 1 ? 6 : -1))); // Crystals tab: Field Crystal picked
         }
+        // #211: the graph with a crystal picked (the details box shows it), Only problems on, the Settings and Info windows
+        list.add(new Shot("crystal_catalyst_graph_picked", make, s -> show(s, 0, false, 2)));
+        list.add(new Shot("crystal_catalyst_problems", make, s -> show(s, 1, true, -1)));
+        list.add(new Shot("crystal_catalyst_settings", SidePanel.exportOpen("settings", make), s -> show(s, 0, false, -1)));
+        list.add(new Shot("crystal_catalyst_info", SidePanel.exportOpen("info", make), s -> show(s, 0, false, -1)));
         return list;
+    }
+
+    private static void show(Screen s, int tab, boolean problems, int selected) {
+        ScreenExport.setField(null, VIEW, "tab", tab);
+        ScreenExport.setField(null, VIEW, "problemsOnly", problems);
+        ((CatalystScreen) s).receive(POS, snapshot()); // re-runs refreshList for the tab
+        Object view = ScreenExport.getField(s, CatalystScreen.class, "view");
+        ScreenExport.setField(view, VIEW, "selected", selected);
+        ScreenExport.setField(view, VIEW, "flash", null);
     }
 
     private static JsonObject snapshot() {

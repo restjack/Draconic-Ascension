@@ -69,6 +69,8 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
     public final ManagedLong input = register(new ManagedLong("input", DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedLong output = register(new ManagedLong("output", DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedByte tier = register(new ManagedByte("tier", DataFlags.SAVE_NBT_SYNC_TILE));
+    /** #193: the linked Compact Core is the Creative one, so the screen says Creative, not Chaotic (old saves: false). */
+    public final ManagedBool creativeCore = register(new ManagedBool("creative_core", DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedBool coreActive = register(new ManagedBool("core_active", DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedBool stabilizersOk = register(new ManagedBool("stabilizers_ok", DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedBool unlimited = register(new ManagedBool("unlimited", DataFlags.SAVE_NBT_SYNC_TILE));
@@ -288,6 +290,7 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
         chunkLoaded.set(true);
         lastSeen.set(level.getGameTime());
         tier.set(core.tier.get());
+        creativeCore.set(false);
         coreActive.set(core.active.get());
         stabilizersOk.set(core.stabilizersValid.get());
         unlimited.set(core.energy.isUnlimited());
@@ -313,6 +316,7 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
         chunkLoaded.set(true);
         lastSeen.set(level.getGameTime());
         tier.set((byte) cc.tier());
+        creativeCore.set(cc.creative());
         coreActive.set(true);
         stabilizersOk.set(true);
         unlimited.set(false);
@@ -338,6 +342,7 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
             watchKind.set((byte) CoreMonitorLogic.WATCH_REACTOR);
         }
         tier.set((byte) 0);
+        creativeCore.set(false);
         coreActive.set(true);
         stabilizersOk.set(true);
         unlimited.set(false);
@@ -403,6 +408,7 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
         riftAccess.set(!c.found() || c.access());
         loaded.set(c.seen());
         tier.set((byte) 0);
+        creativeCore.set(false);
         coreActive.set(true);
         stabilizersOk.set(true);
         unlimited.set(false);

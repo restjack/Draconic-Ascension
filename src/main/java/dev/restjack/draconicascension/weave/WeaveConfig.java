@@ -18,7 +18,9 @@ public final class WeaveConfig {
     private static final ModConfigSpec.IntValue[] COLOURS = new ModConfigSpec.IntValue[4],
             REMOTES = new ModConfigSpec.IntValue[4], LINKS = new ModConfigSpec.IntValue[4], RANGE = new ModConfigSpec.IntValue[4],
             REMOTE_RANGE = new ModConfigSpec.IntValue[4];
-    private static final ModConfigSpec.IntValue CLOCK, THREAD_SPEED;
+    private static final ModConfigSpec.IntValue CLOCK, THREAD_SPEED, THREAD_CHECK;
+    /** #192: default seconds between thread protection checks. */
+    static final int DEFAULT_CHECK_SECONDS = 5;
 
     static {
         WeaveLogic.Tuning d = WeaveLogic.DEFAULT;
@@ -41,21 +43,36 @@ public final class WeaveConfig {
         THREAD_SPEED = B.comment("Fastest speed a Weave Thread moves items and fluids at: 0 Max (as a side), 1 Half, 2 Quarter, 3 Slow.",
                         "Threads are slower than a Tap on the machine by default.")
                 .defineInRange("threadSpeed", d.threadSpeed(), WeaveSides.MAX, WeaveSides.SLOW);
+        THREAD_CHECK = B.comment("Seconds between checks that a Weave Thread's block is not protected (another team's claim or Ward Crystal, #192).",
+                        "A protected thread stops until the next check finds it free. A Ward Crystal turning on or off is seen within a second.")
+                .defineInRange("threadCheckSeconds", DEFAULT_CHECK_SECONDS, 1, 60);
         B.pop();
     }
 
     private static volatile WeaveLogic.Tuning tuning = WeaveLogic.DEFAULT;
+    private static volatile int checkTicks = WeaveThreads.checkTicks(DEFAULT_CHECK_SECONDS);
+
+    /** #192: ticks between thread protection checks. */
+    public static int threadCheckTicks() {
+        return checkTicks;
+    }
 
     public static WeaveLogic.Tuning tuning() {
         return tuning;
     }
 
     static void onConfig(ModConfigEvent e) {
-        if (e.getConfig().getSpec() == ConfigFiles.SERVER && ConfigFiles.SERVER.isLoaded()) tuning = read();
+        if (e.getConfig().getSpec() == ConfigFiles.SERVER && ConfigFiles.SERVER.isLoaded()) {
+            tuning = read();
+            checkTicks = WeaveThreads.checkTicks(THREAD_CHECK.get());
+        }
     }
 
     static void onUnload(ModConfigEvent.Unloading e) {
-        if (e.getConfig().getSpec() == ConfigFiles.SERVER) tuning = WeaveLogic.DEFAULT;
+        if (e.getConfig().getSpec() == ConfigFiles.SERVER) {
+            tuning = WeaveLogic.DEFAULT;
+            checkTicks = WeaveThreads.checkTicks(DEFAULT_CHECK_SECONDS);
+        }
     }
 
     private static WeaveLogic.Tuning read() {

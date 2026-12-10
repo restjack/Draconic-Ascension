@@ -476,7 +476,8 @@ final class ChargePageScreen extends DaScreen {
 
         private static String name(JsonObject r) {
             String n = r.get("name").getAsString();
-            return n.isEmpty() ? Component.translatable("block.draconicascension." + ChargeLogic.TIER_NAMES[r.get("tier").getAsInt()] + "_rift_charger").getString() : n;
+            if (!n.isEmpty()) return n;
+            return Component.translatable(dev.restjack.draconicascension.ui.CreativeTier.blockKey(r.has("cr"), ChargeLogic.TIER_NAMES[r.get("tier").getAsInt()], dev.restjack.draconicascension.riftcharge.RiftCharge.FAMILY)).getString(); // #193
         }
 
         private static String at(JsonObject r) {

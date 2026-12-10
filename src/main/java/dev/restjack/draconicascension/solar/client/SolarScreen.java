@@ -27,6 +27,7 @@ import com.brandon3055.draconicevolution.client.gui.DEToggles;
 import com.brandon3055.draconicevolution.init.DEContent;
 import dev.restjack.draconicascension.compat.JadeLines;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
+import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.ui.SidePanel;
@@ -58,7 +59,8 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 /**
  * Solar Crystal screen (owner's mockup 2026-11-29), Fusion Conductor / Rift Charger style, 316 x 236: energy bar down the
  * left with the Upgrade slot under it ({@link SlotRole}, #112); the tab row (Power, Links, Sides pages only, #112); the
- * page; the player inventory with the status box beside it (state and output only, #101 / #112).
+ * page; the player inventory with the status box beside it (state and output only, #101 / #112). Flat look (#211, STYLE-GUIDE
+ * 1b): text tabs, flat side column, windows, boxes and buttons, a soft status box.
  * <p>
  * Side column (#86): Sides (opens the Sides page), Redstone, Locate, Settings (theme, Beams), Info (numbers and the help
  * text: bind, order). The comparator level is in the energy bar tooltip and in Jade only.
@@ -79,6 +81,8 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
     private static final String[] CORNERS = {"nw", "ne", "se", "sw"};
     /** The sides picker's width on the Sides page (drawing 92, list 96). */
     private static final int SIDES_W = 192;
+    /** Links page (#211): the rows start under the header, 18 px each (style guide 1b), the flat unbind button in each. */
+    private static final int LINK_TOP = 14, LINK_ROW = 18;
 
     /** Page a new screen opens on (the dev screen export sets it per shot). */
     static int startPage;
@@ -108,7 +112,9 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
         // #86 / #100: title only in the header; Sides, Redstone, Locate, Settings and Info in the side column
         SidePanel settings = SidePanel.create("settings"), info = SidePanel.create("info");
         SidePanel.pair(settings, info);
-        SideButtons side = SideButtons.of(TOOLKIT, root, W, 16);
+        settings.flat(true);
+        info.flat(true);
+        SideButtons side = SideButtons.of(TOOLKIT, root, W, 16).flat(true);
         side.toggle(() -> FieldCrystalClient.TEX.get(SidesPopup.ICON), () -> page == 2,
                 () -> List.of(TOOLKIT.translate("page.sides"), TOOLKIT.translate("page.sides.info").withStyle(ChatFormatting.GRAY)),
                 () -> page = page == 2 ? 0 : 2);
@@ -120,27 +126,28 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
         side.settings(settings::isOpen, settings::toggle);
         side.info(info::isOpen, info::toggle);
 
-        // Tab row: pages only (#112).
-        GuiButton[] tabs = {
-                pageButton(root, UiIcons.TAB_POWER, 0, "power"), // the shared Power tab icon (#94)
-                pageButton(root, new ItemStack(DEContent.CRYSTAL_BINDER.get()), 1, "links"),
-        }; // Sides: the side column (#86)
-        for (int i = 0; i < tabs.length; i++)
-            tabs[i].constrain(LEFT, relative(root.get(LEFT), CX + i * 18)).constrain(TOP, relative(heading.get(BOTTOM), 3));
+        // Tab row: pages only (#112), flat text tabs (#211); Sides: the side column (#86)
+        int tx = CX;
+        for (String[] t : new String[][]{{"0", "power"}, {"1", "links"}}) {
+            int w = tabWidth("page." + t[1]);
+            place(pageTab(root, Integer.parseInt(t[0]), t[1]), root, tx, CY - 18, w, 15);
+            tx += w + 2;
+        }
 
         // Pages
         place(new PowerPage(root), root, CX, CY, CW, CH).setEnabled(() -> page == 0);
         place(new LinksPage(root), root, CX, CY, CW, CH).setEnabled(() -> page == 1);
         for (int i = 0; i < 4; i++) {
             int idx = i;
-            GuiButton x = TOOLKIT.createFlat3DButton(root, () -> dev.restjack.draconicascension.ui.UiFont.pixel("x").withStyle(ChatFormatting.RED))
+            // #211: a flat button with the HD cross in each bound row (was an 8 px red square)
+            GuiButton x = FlatButton.icon(root, () -> FlatButton.hdSprite("close"))
                     .setTooltipSingle(TOOLKIT.translate("links.unbind"))
                     .onPress(() -> {
                         tile.sendPacketToServer(out -> out.writeInt(idx), 10); // DE's "break link by index"
                         flash.show(TOOLKIT.translate("links.unbound", corner(idx)));
                     })
                     .setEnabled(() -> page == 1 && idx < tile.getLinks().size());
-            place(x, root, CX + CW - 14, CY + 14 + idx * 12, 10, 10);
+            place(x, root, CX + CW - 15, CY + LINK_TOP + idx * LINK_ROW + 3, 12, 12);
         }
         // Sides page: the shared sides picker (#87) on the left, the order power goes in on the right
         sides().element(root, CX, CY, SIDES_W, SidesPicker.Layout.FULL).setEnabled(() -> page == 2);
@@ -171,32 +178,37 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
         energyBar.container().setTooltip(this::barTip);
         energyBar.bar().setTooltip(this::barTip);
 
-        // last: the Settings and Info windows lie over everything
-        GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 12 + 2 * SidePanel.ROW + 4, flash::show);
-        SidePanel.heading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
-        SidePanel.themeRow(TOOLKIT, sb, 0, 12, flash::show);
-        SidePanel.toggleRow(TOOLKIT, sb, 0, 30, UiIcons.Client.getter(UiIcons.BEAMS), tile.beams::get, () -> {
+        // last: the Settings and Info windows lie over everything (flat, #211)
+        GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 13 + 2 * SidePanel.ROW + 4, flash::show);
+        SidePanel.flatHeading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
+        SidePanel.flatThemeRow(sb, 0, 13, flash::show);
+        SidePanel.flatToggleRow(sb, 0, 13 + SidePanel.ROW, tile.beams::get, () -> {
             tile.sendPacketToServer(out -> {}, SolarCrystalTile.PKT_BEAMS);
             flash.show(DEToggles.onOff(key("beams"), !tile.beams.get()));
-        }, TOOLKIT.translate("beams"), () -> List.of(TOOLKIT.translate("beams"), TOOLKIT.translate("beams.info").withStyle(ChatFormatting.GRAY)));
-        GuiElement<?> ib = info.attach(TOOLKIT, root, 240, SidePanel.TITLE + 140, flash::show);
-        SidePanel.text(ib, 0, 0, 232, 136, this::infoLines, () -> Palette.BG.text());
+        }, TOOLKIT.translate("beams"), () -> List.of(TOOLKIT.translate("beams"), DEToggles.onOff(key("beams"), tile.beams.get()),
+                TOOLKIT.translate("beams.info").withStyle(ChatFormatting.GRAY)));
+        info.info(TOOLKIT, root, 240, 136, this::infoLines, () -> Palette.BG.text(), flash::show); // #204: sized to its text
     }
 
-    /** Info window (#86): owner, noon output, links, then the help (bind, the order power goes out in). */
+    /**
+     * Info window (#86): owner, noon output, links, then the help (bind, the order power goes out in). #209: the labels
+     * take the gold through {@code ListColours.on}, the values the window's text colour, so both read on the light theme.
+     */
     private List<Component> infoLines() {
         List<Component> out = new java.util.ArrayList<>();
-        out.add(TOOLKIT.translate("info.owner").withStyle(ChatFormatting.GOLD).append(": ")
-                .append(Component.literal(tile.ownerName.get().isEmpty() ? "-" : tile.ownerName.get()).withStyle(ChatFormatting.GRAY)));
-        out.add(TOOLKIT.translate("info.peak").withStyle(ChatFormatting.GOLD).append(": ")
-                .append(Component.literal(NumberFormat.opt(peak())).withStyle(ChatFormatting.GRAY)));
-        out.add(TOOLKIT.translate("info.links").withStyle(ChatFormatting.GOLD).append(": ")
-                .append(Component.literal(tile.getLinks().size() + " / " + tile.maxLinks()).withStyle(ChatFormatting.GRAY)));
+        out.add(label("info.owner").append(Component.literal(tile.ownerName.get().isEmpty() ? "-" : tile.ownerName.get())));
+        out.add(label("info.peak").append(Component.literal(NumberFormat.opt(peak()))));
+        out.add(label("info.links").append(Component.literal(tile.getLinks().size() + " / " + tile.maxLinks())));
         out.add(TOOLKIT.translate("links.help1").withStyle(ChatFormatting.GRAY));
         out.add(TOOLKIT.translate("links.help2").withStyle(ChatFormatting.GRAY));
-        out.add(TOOLKIT.translate("sides.order").withStyle(ChatFormatting.GOLD));
+        out.add(TOOLKIT.translate("sides.order").withStyle(st -> st.withColor(ListColours.on(GOLD) & 0xFFFFFF)));
         for (String k : new String[]{"sides.order1", "sides.order2", "sides.order3"}) out.add(TOOLKIT.translate(k).withStyle(ChatFormatting.GRAY));
         return out;
+    }
+
+    /** "Owner: " with the label in gold (ListColours.on, #209) and the value in the window's own colour. */
+    private static net.minecraft.network.chat.MutableComponent label(String k) {
+        return Component.empty().append(TOOLKIT.translate(k).withStyle(st -> st.withColor(ListColours.on(GOLD) & 0xFFFFFF))).append(": ");
     }
 
     /** "Upgrade: bigger buffer", the multiplier now, the capacitor table, what Upgrade means (#112, STYLE-GUIDE "Slots"). */
@@ -290,21 +302,19 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
         return l == null ? 6000 : l.getOverworldClockTime();
     }
 
-    /** A page tab. A tab click puts no page name in the status box (#112: state only); the lit tab shows the page. */
-    private GuiButton pageButton(GuiElement<?> root, ItemStack icon, int p, String name) {
-        return DEToggles.toggle(root, icon, () -> page = p, () -> page == p, key("page." + name));
+    /**
+     * A page tab (#211: a flat text tab, the open one filled with the blue line under it). A tab click puts no page name
+     * in the status box (#112: state only); the open tab shows the page.
+     */
+    private GuiButton pageTab(GuiElement<?> root, int p, String name) {
+        String k = key("page." + name);
+        return FlatButton.tab(root, () -> Component.translatable(k), () -> FlatButton.ON).onPress(() -> page = p).setToggleMode(() -> page == p)
+                .setTooltip(() -> List.of(Component.translatable(k), Component.translatable(k + ".info").withStyle(ChatFormatting.GRAY)));
     }
 
-    /** A page tab with a shared tab icon (#94), in the same look and tooltip as the item tabs. */
-    private GuiButton pageButton(GuiElement<?> root, UiIcons icon, int p, String name) {
-        Supplier<Boolean> on = () -> page == p;
-        String k = key("page." + name);
-        GuiButton b = TOOLKIT.createFlat3DButton(root, null).onPress(() -> page = p).setToggleMode(on)
-                .setTooltip(() -> List.of(Component.translatable(k), Component.translatable(on.get() ? "gui.draconicevolution.toggle.on" : "gui.draconicevolution.toggle.off")
-                        .withStyle(on.get() ? ChatFormatting.GREEN : ChatFormatting.RED), Component.translatable(k + ".info").withStyle(ChatFormatting.GRAY)));
-        Constraints.size(b, 16, 16);
-        UiIcons.Client.toggleLook(b, on, () -> Constraints.bind(new GuiTexture(b, UiIcons.Client.getter(icon)), b));
-        return b;
+    /** A tab's width: its word in the wider font (the pixel one) and 5 px a side. */
+    private static int tabWidth(String k) {
+        return dev.restjack.draconicascension.ui.UiFont.current().width(TOOLKIT.translate(k)) + 10;
     }
 
     private RedstoneControl.Mode rsMode() {
@@ -365,7 +375,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
         }
 
         void box(GuiRender r, double x, double y, double w, double h) {
-            r.borderRect(x, y, w, h, 1, ListColours.bg(), ListColours.edge());
+            FlatButton.rounded(r, x, y, w, h, ListColours.bg(), ListColours.edge()); // #211: the flat list box
         }
     }
 
@@ -387,16 +397,15 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             boolean day = SolarLogic.isDay(t);
             double sun = SolarLogic.sun(t), ph = SolarLogic.phase(t);
             // the sky picture stays dark in both themes, so its text keeps the dark-theme colours (#177)
-            r.borderRect(x, y, w, h, 1, day ? (sun > 0.2 ? SKY_DAY : SKY_LOW) : SKY_NIGHT, ListColours.DARK_EDGE);
+            FlatButton.rounded(r, x, y, w, h, day ? (sun > 0.2 ? SKY_DAY : SKY_LOW) : SKY_NIGHT, ListColours.DARK_EDGE);
             Font font = r.font();
-            r.drawString(SolarLogic.clock(t) + "  " + TOOLKIT.translate("weather." + weatherWord(tile.weather.get())).getString(), x + 3, y + 3, ListColours.DARK_TEXT, false);
+            // #211 audit: the clock only; the weather is a row of the factor table
+            r.drawString(SolarLogic.clock(t), x + 3, y + 3, ListColours.DARK_TEXT, false);
             String sp = day ? TOOLKIT.translate("dial.sun", Math.round(sun * 100)).getString() : TOOLKIT.translate("dial.night").getString();
             r.drawString(sp, x + w - 3 - font.width(sp), y + 3, AQUA, false);
             String left = TOOLKIT.translate(day ? "dial.sunset" : "dial.sunrise", NumberFormat.durationTicks(SolarLogic.ticksLeft(t))).getString();
             r.drawString(left, x + 3, y + 13, day ? GOLD : PURPLE, false);
-            String len = TOOLKIT.translate(day ? "dial.of_day" : "dial.of_night", NumberFormat.durationTicks(SolarLogic.DAY)).getString();
-            // The day length only when it fits next to the countdown (#146: "9 min 59 s" is longer than "9:59").
-            if (font.width(left) + font.width(len) + 10 <= w) r.drawString(len, x + w - 3 - font.width(len), y + 13, ListColours.DARK_DIM, false);
+            // #211 audit: no "/ 10 min" day length after the countdown any more ("Sunset in 5 min / 10 min" read like a fraction)
 
             // Arc: horizon at hy, the sun (or moon) rides a half ellipse; the part already travelled is coloured.
             double cx = x + w / 2, hy = y + h - 26, rx = w / 2 - 10, ry = hy - (y + 26);
@@ -456,7 +465,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             int row = 0;
             String[][] rows = {
                     {TOOLKIT.translate("f.factor").getString(), TOOLKIT.translate("f.rate").getString(), "OP/t"},
-                    {TOOLKIT.translate("f.peak", TOOLKIT.translate("tier." + (tile.creative() ? "creative" : SolarLogic.TIER_NAMES[tier])).getString()).getString(), "", NumberFormat.shortNum(pk)},
+                    {TOOLKIT.translate("f.peak").getString(), "", NumberFormat.shortNum(pk)}, // #207: the tier is in the title, not here
                     {TOOLKIT.translate("f.sun").getString(), dark ? "" : d == SolarLogic.DIM_FIXED ? "100%" : NumberFormat.percent(sun * 100), dark ? "-" : NumberFormat.shortNum(Math.round(pk * (d == SolarLogic.DIM_FIXED ? 1 : sun)))},
                     {TOOLKIT.translate("f.weather", TOOLKIT.translate("weather." + weatherWord(wx)).getString()).getString(), "x" + trim(wm), ""},
                     {TOOLKIT.translate("f.sky").getString(), TOOLKIT.translate(sky ? "f.open" : "f.blocked").getString(), ""},
@@ -484,7 +493,9 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             String rest = "~" + NumberFormat.op(rest());
             String rl = TOOLKIT.translate(SolarLogic.isDay(t) ? "f.rest_day" : "f.rest_night").getString();
             r.drawString(rl, x + 3, ty + 10, ListColours.dim(), false);
-            r.drawString(rest, rx - font.width(rest), ty + 10, ListColours.on(GOLD), false);
+            // #208: the amount never runs into its label; when both don't fit on one row it takes the next one
+            double restY = font.width(rl) + 6 + font.width(rest) <= w - 6 ? ty + 10 : ty + 19;
+            r.drawString(rest, rx - font.width(rest), restY, ListColours.on(GOLD), false);
         }
 
         private String trim(double v) {
@@ -502,17 +513,18 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
         public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
             double x = xMin(), y = yMin(), w = xSize();
             Font font = r.font();
-            box(r, x, y, w, 64);
-            r.drawString(TOOLKIT.translate("links.corner").getString(), x + 3, y + 3, ListColours.dim(), false);
-            r.drawString(TOOLKIT.translate("links.relay").getString(), x + 46, y + 3, ListColours.dim(), false);
-            r.drawString(TOOLKIT.translate("links.dist").getString(), x + 170, y + 3, ListColours.dim(), false);
+            box(r, x, y, w, LINK_TOP + 4 * LINK_ROW + 2);
+            r.drawString(TOOLKIT.translate("links.corner").getString(), x + 3, y + 4, ListColours.dim(), false);
+            r.drawString(TOOLKIT.translate("links.relay").getString(), x + 46, y + 4, ListColours.dim(), false);
+            r.drawString(TOOLKIT.translate("links.dist").getString(), x + 170, y + 4, ListColours.dim(), false);
             String op = "OP/t";
-            r.drawString(op, x + w - 20 - font.width(op), y + 3, ListColours.dim(), false);
+            r.drawString(op, x + w - 20 - font.width(op), y + 4, ListColours.dim(), false);
             List<BlockPos> links = tile.getLinks();
             int n = links.size(), max = tile.maxLinks();
             long each = n == 0 ? 0 : tile.toLinks.get() / n;
             for (int i = 0; i < 4; i++) {
-                double ty = y + 16 + i * 12;
+                double ty = y + LINK_TOP + i * LINK_ROW + 5;
+                if (i > 0) r.rect(x + 2, ty - 5, w - 4, 1, (ListColours.edge() & 0xFFFFFF) | 0x60000000); // a faint row divider
                 if (i < n) {
                     BlockPos p = links.get(i);
                     Level l = tile.getLevel();
@@ -531,7 +543,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
                 }
             }
             // #112: the bind help moved to the info panel (Info, #86)
-            r.drawString(TOOLKIT.translate("links.sent", NumberFormat.shortNum(tile.toLinks.get())).getString(), x + 1, y + 70, Palette.BG.text(), false);
+            r.drawString(TOOLKIT.translate("links.sent", NumberFormat.shortNum(tile.toLinks.get())).getString(), x + 1, y + LINK_TOP + 4 * LINK_ROW + 6, Palette.BG.text(), false);
         }
     }
 
@@ -566,25 +578,30 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
         @Override
         public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
             double x = xMin(), y = yMin(), w = xSize(), h = ySize();
-            box(r, x, y, w, h);
             Font font = r.font();
             int st = SolarLogic.clamp(tile.status.get(), 0, SolarLogic.STATUS_KEYS.length - 1);
             StatusState state = SolarLogic.statusState(st);
             int sc = dev.restjack.draconicascension.ui.StatusBox.argb(state); // #101
+            // #211: the soft status panel, tinted toward the state's colour, text 6 px in
+            dev.restjack.draconicascension.ui.StatusBox.soft(r, x, y, w, h, sc & 0xFFFFFF);
+            int text = Palette.SubItem.text();
             Component f = flash.get();
             int line = 0;
             if (f != null) {
-                List<net.minecraft.util.FormattedCharSequence> lines = font.split(f, (int) w - 6);
-                for (; line < lines.size() && line < 2; line++) r.drawString(lines.get(line), x + 3, y + 3 + line * 9, ListColours.text(), false);
+                List<net.minecraft.util.FormattedCharSequence> lines = font.split(f, (int) w - 9);
+                for (; line < lines.size() && line < 3; line++) r.drawString(lines.get(line), x + 6, y + 4 + line * 10, text, false);
             } else {
                 // #102: the state's icon starts the line, so it does not rest on the colour alone
-                for (var l : font.split(dev.restjack.draconicascension.ui.StatusBox.paint(TOOLKIT.translate("state." + SolarLogic.STATUS_KEYS[st]), state), (int) w - 6)) {
-                    if (line >= 2) break;
-                    r.drawString(l, x + 3, y + 3 + line++ * 9, sc, false);
+                for (var l : font.split(dev.restjack.draconicascension.ui.StatusBox.paint(TOOLKIT.translate("state." + SolarLogic.STATUS_KEYS[st]), state), (int) w - 9)) {
+                    if (line >= 3) break;
+                    r.drawString(l, x + 6, y + 4 + line++ * 10, sc, false);
                 }
             }
-            r.drawString(fit(font, TOOLKIT.translate("output", NumberFormat.shortNum(tile.output.get())).getString(), (int) w - 6),
-                    x + 3, y + 5 + line * 9, ListColours.on(AQUA), false);
+            // #207: the output wraps rather than trims
+            for (var l : font.split(TOOLKIT.translate("output", NumberFormat.shortNum(tile.output.get())), (int) w - 9)) {
+                if (y + 6 + line * 10 + 9 > y + h) break;
+                r.drawString(l, x + 6, y + 6 + line++ * 10, text, false);
+            }
         }
     }
 

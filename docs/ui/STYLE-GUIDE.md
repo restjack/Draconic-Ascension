@@ -179,6 +179,10 @@ DA block screen moves to in #196. Until a screen is moved it keeps section 1. Wo
 | Card | A group of controls or numbers inside a window: the card fill, rounded, a faint edge; its heading on the top row. | `FlatButton.card(r, x, y, w, h, title)` |
 | Stats card | Numbers as rows: the name on the left in grey, the value on the right, so values line up in both fonts. | `StatRows` (#212) |
 | Lists | `ListColours` background and edge; the picked row lavender with a green bar on its left, hover a light grey. Scroll bar: a 2 px bar in the edge colour, no track. | `ListColours`, section "Scrollbars" |
+| List or info box | A rounded box in the `ListColours` fill and edge. | `FlatButton.box(parent)` |
+| Switch | An on / off switch (blue with the knob right when on); in Settings with its name beside it. | `FlatButton.switchButton`, `SidePanel.flatToggleRow` |
+| Tick box | Blue with a white tick when ticked, a light field box when not (never a black square). | `FlatButton.checkBox` |
+| Info window | Grows to its text in both fonts, so nothing is cut (#204). | `SidePanel#info` |
 
 ### Colours
 

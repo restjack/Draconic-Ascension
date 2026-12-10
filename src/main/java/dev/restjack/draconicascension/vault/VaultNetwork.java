@@ -532,7 +532,13 @@ public final class VaultNetwork {
 
     /** The tier with the colours, for labels everywhere (run 2g): "Drake Red/Red/Blue". */
     public static MutableComponent tierColours(VaultKey key) {
-        return Component.translatable("vault.draconicascension.tier_colours", RiftVaults.tierName(key.tier()), colours(key));
+        return tierColours(key, false);
+    }
+
+    /** #193: as {@link #tierColours(VaultKey)}, with "Creative" for the tier when {@code creative} (a Creative Vault on it). */
+    public static MutableComponent tierColours(VaultKey key, boolean creative) {
+        return Component.translatable("vault.draconicascension.tier_colours",
+                dev.restjack.draconicascension.ui.CreativeTier.tierName(creative, RiftVaults.tierName(key.tier())), colours(key));
     }
 
     // ------------------------------------------------------------------ re-key with a confirm step
