@@ -414,6 +414,17 @@ public final class SidesPicker {
         if (layout == Layout.FULL) {
             double lx = x + sq + 4, lw = ow - sq - 4;
             int[] order = order();
+            // #288: one set of columns for every row (widest name, widest word, a "!" column when a row warns), so a long
+            // detail is cut alike on each row and the "!" keeps a gap to it
+            int widestName = 0, widestWord = 0;
+            boolean anyWarn = false;
+            for (int side : order) {
+                widestName = Math.max(widestName, r.font().width(name(side).getString()));
+                anyWarn |= warns(side);
+            }
+            for (SideControl.Mode m : control.modes()) widestWord = Math.max(widestWord, r.font().width(host.word(m).getString()));
+            int warnW = r.font().width("!");
+            SideRowFit.Columns cols = SideRowFit.of((int) lw, 10, widestName, widestWord, warnW, anyWarn);
             for (int k = 0; k < order.length; k++) {
                 int side = order[k];
                 SideControl.Mode m = mode(side);
@@ -428,16 +439,15 @@ public final class SidesPicker {
                 int wordW = r.font().width(word);
                 String nm = name(side).getString();
                 r.drawString(nm, lx + 10, ry + 2, look.text().getAsInt(), false);
-                double after = lx + 12 + r.font().width(nm);
                 String extra = compass(side);
                 if (extra == null) {
                     Component d = host.detail(side);
                     extra = d == null ? null : d.getString();
                 }
-                int room = (int) (lx + lw - 6 - wordW - after);
-                if (extra != null && room > 8) r.drawString(Texts.trim(r.font(), extra, room), after, ry + 2, look.dim().getAsInt(), false);
-                r.drawString(word, lx + lw - 3 - wordW, ry + 2, m.colour, false);
-                if (warns(side)) r.drawString("!", lx + lw - 7 - wordW - r.font().width("!"), ry + 2, 0xFFE65A4A, false);
+                if (extra != null && cols.detailW() > 8)
+                    r.drawString(Texts.trim(r.font(), extra, cols.detailW()), lx + cols.detailX(), ry + 2, look.dim().getAsInt(), false);
+                r.drawString(word, lx + lw - SideRowFit.GAP - wordW, ry + 2, m.colour, false);
+                if (warns(side)) r.drawString("!", lx + cols.warnX(), ry + 2, 0xFFE65A4A, false);
             }
             gx = lx;
             gy = y + 4 + 6 * ROW + 2;

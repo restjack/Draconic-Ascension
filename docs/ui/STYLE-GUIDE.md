@@ -456,7 +456,9 @@ face: next state; right-click: back. Where there is room the list of the six sid
 - No room on a screen: a **Sides** button (`ui/sides`) opens the picker in a window over the screen (`SidesPopup`;
   the Rift Magnet). Its tooltip lists the sides that are not Off.
 - Code: `SideControl` (states, saved ints, words; plain Java), `SideFrame` (world and relative sides), `SidesIso`
-  (the drawing's geometry), `SidesPicker` (drawing, list, legend, tooltip, clicks), `SidesPopup`. Users: Rift Vault,
+  (the drawing's geometry), `SidesPicker` (drawing, list, legend, tooltip, clicks), `SidesPopup`, `SideRowFit` (#288: the
+  list rows' columns; a row's detail starts after the widest name and ends a gap before the "!" column and the widest
+  word, so a long detail is cut with "..." at the same place on every row). Users: Rift Vault,
   Rift Crystal (and the Creative / Void crystal), Compact Energy Core, Solar Crystal, Rift Magnet, Compact Generator (#117, `SidesPopup`).
 - Stop using for a side state: Push, Pull, Input, Output, Push faces, Output faces, "Sends power".
 - **Select mode** (#185, `SidesPicker.select`, plain rules in `SideSelect`): on a block whose sides each hold several
