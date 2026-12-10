@@ -14,10 +14,17 @@ public final class WardColumns {
     public static final int POS = 0, TIER = 1, CHUNKS = 2, DRAW = 3, STATE = 4;
     /** Left x of each column inside a row (the Locate eye sits left of Position). */
     static final int[] X = {15, 73, 119, 163, 198};
-    /** Width of each column. */
-    static final int[] W = {56, 44, 42, 30, 57};
+    /** Width of each column (#283: Status 53, so it ends 2 px before the scroll bar inside the frame). */
+    static final int[] W = {56, 44, 42, 30, 53};
     /** A row's width (the 259 px list, less its 1 px edges) and its left edge from the page's left. */
     static final int ROW_W = 257, ROW_LEFT = 25;
+    /** The list frame's left x and width on the page. */
+    static final int FRAME_X = 24, FRAME_W = 259;
+    /**
+     * #283: the flat scroll bar sits inside the list frame at its right edge (4 px wide, 1 px in), as Ward Spawns since
+     * #280; it sat right of the frame, by the side buttons. Its x on the page, and in a row.
+     */
+    static final int BAR_X = FRAME_X + FRAME_W - 5, BAR_W = 4, BAR_ROW_X = BAR_X - ROW_LEFT;
     /** The gap between OP/t's right-aligned numbers and Status's words (style guide 1b: 4 to 6 px between groups). */
     static final int DRAW_STATE_GAP = 5;
 
