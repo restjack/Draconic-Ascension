@@ -4161,6 +4161,7 @@
   "screen.draconicascension.rift_vault.status": "Status",
   "screen.draconicascension.rift_vault.status.info": "What your last click did. Turn it on or off in Settings, Screen.",
   "screen.draconicascension.rift_vault.hint": "Shift-click: a stack · Ctrl+Shift-click: all of it · Scroll: one item · Alt-click: lock a slot",
+  "screen.draconicascension.rift_vault.hint.more": "Shift + drag: move many stacks · Middle-click the grid: sort",
   "screen.draconicascension.rift_vault.hint.marks": "Gold corner: slot memory. Stripes: pinned. Padlock: locked slot.",
   "screen.draconicascension.rift_vault.hint.settings": "Hover a control for help",
   "screen.draconicascension.rift_vault.title.info": "Every vault with the same scope and colours opens these items.",
