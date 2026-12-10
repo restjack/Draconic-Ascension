@@ -403,6 +403,8 @@ public final class SidesPicker {
             for (int pass = 0; pass < 2; pass++)
                 for (int rel = 0; rel < SideFrame.COUNT; rel++)
                     if (SideFrame.hidden(rel) == (pass == 0)) arrow(r, rel, mode(sideAt(rel)), hw);
+            // #208 (#211): the names last, so no arrow line strikes through them
+            for (int rel = 0; rel < SideFrame.COUNT; rel++) label(r, rel, hw);
         }
         double gx, gy;
         if (layout == Layout.FULL) {
@@ -450,7 +452,7 @@ public final class SidesPicker {
 
     /** One side's arrow: In points into the block, Out away, Both both ways, Off a cross. Hidden sides are dashed. */
     private void arrow(GuiRender r, int rel, SideControl.Mode mode, double hw) {
-        double[] a = iso.arrow(rel, hw), n = SidesIso.normal(rel), l = iso.label(rel, hw);
+        double[] a = iso.arrow(rel, hw), n = SidesIso.normal(rel);
         int col = mode.colour;
         boolean dashed = SideFrame.hidden(rel);
         if (mode == SideControl.Mode.OFF) {
@@ -460,9 +462,16 @@ public final class SidesPicker {
             if (mode.in()) head(r, dx + a[0], dy + a[1], -n[0], -n[1], col);
             if (mode.out()) head(r, dx + a[2], dy + a[3], n[0], n[1], col);
         }
+    }
+
+    /** One side's name at its arrow's end, on a small backing in the list colour so a crossing line stays under it. */
+    private void label(GuiRender r, int rel, double hw) {
+        double[] l = iso.label(rel, hw);
         int side = sideAt(rel);
         String name = iso.shortNames() ? letter(side) : name(side).getString();
-        r.drawString(name, dx + l[0] - r.font().width(name) / 2.0, dy + l[1] - 4, look.text().getAsInt(), false);
+        double w = r.font().width(name), lx = dx + l[0] - w / 2.0, ly = dy + l[1] - 4;
+        r.rect(lx - 1, ly - 1, w + 2, 10, (look.row().getAsInt() & 0x00FFFFFF) | 0xC0000000);
+        r.drawString(name, lx, ly, look.text().getAsInt(), false);
     }
 
     /** A 2 px line made of small squares (Brandon's renderer has no lines); dashed: 3 on, 2 off. */

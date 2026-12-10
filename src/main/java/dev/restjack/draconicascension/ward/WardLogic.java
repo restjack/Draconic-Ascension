@@ -276,7 +276,8 @@ public final class WardLogic {
     public static List<Row> costRows(Tuning t, int chunks, double units, int opts, int extraLoaded) {
         List<Row> rows = new ArrayList<>();
         long per = t.scaled(t.perChunk());
-        rows.add(new Row("chunks", chunks + " × " + NumberFormat.full(per), Math.round(units * per)));
+        // #211: every count row reads "count × price" in the same short numbers ("63 × 1k", "1 × 2k", "2 × 20k")
+        rows.add(new Row("chunks", chunks + " × " + NumberFormat.shortNum(per), Math.round(units * per)));
         surcharge(rows, opts, PASSIVE, "passive", t.passivePct(), units, per);
         surcharge(rows, opts, TP_LEAVE, "tp_leave", t.tpLeavePct(), units, per);
         surcharge(rows, opts, TP_ENTER, "tp_enter", t.tpEnterPct(), units, per);
@@ -284,7 +285,7 @@ public final class WardLogic {
         surcharge(rows, opts, GRIEF_PICK, "grief_pick", t.griefPickPct(), units, per);
         surcharge(rows, opts, GRIEF_BLAST, "grief_blast", t.griefBlastPct(), units, per);
         boolean loading = has(opts, LOADING) && t.loadingAllowed();
-        if (loading) rows.add(new Row("own_load", "flat", t.scaled(t.ownChunkLoad())));
+        if (loading) rows.add(new Row("own_load", "1 × " + NumberFormat.shortNum(t.scaled(t.ownChunkLoad())), t.scaled(t.ownChunkLoad())));
         if (loading && extraLoaded > 0)
             rows.add(new Row("extra_load", extraLoaded + " × " + NumberFormat.shortNum(t.scaled(t.extraChunkLoad())), extraLoaded * t.scaled(t.extraChunkLoad())));
         return rows;

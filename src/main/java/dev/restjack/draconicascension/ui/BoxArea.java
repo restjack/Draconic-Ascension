@@ -82,6 +82,8 @@ public final class BoxArea {
     private final GuiToolkit tk;
     private final Host host;
     private final Supplier<Component> note;
+    /** #210: flat -/+ buttons and number boxes (style guide 1b). */
+    private boolean flat;
 
     private BoxArea(GuiToolkit tk, Host host, Supplier<Component> note) {
         this.tk = tk;
@@ -94,7 +96,13 @@ public final class BoxArea {
      * row tooltips (e.g. "A smaller box costs less upkeep."), or null.
      */
     public static BoxArea build(GuiToolkit tk, GuiElement<?> root, int x, int y, Host host, Supplier<Component> note) {
+        return build(tk, root, x, y, host, note, false);
+    }
+
+    /** As {@link #build(GuiToolkit, GuiElement, int, int, Host, Supplier)}; {@code flat}: the flat look (#210, #196). */
+    public static BoxArea build(GuiToolkit tk, GuiElement<?> root, int x, int y, Host host, Supplier<Component> note, boolean flat) {
         BoxArea area = new BoxArea(tk, host, note);
+        area.flat = flat;
         for (int a = 0; a < 3; a++) {
             int axis = a;
             place(new GuiText(root, () -> Component.literal(BoxPicker.AXES[axis] + "  " + BoxPicker.width(host.radius()[axis])))
@@ -125,15 +133,21 @@ public final class BoxArea {
                 .setTooltip(() -> rowTip(radius, false)), root, x, y + 2, 20, 9);
         for (int a = 0; a < 3; a++) {
             int axis = a, ax = x + 22 + a * 56;
-            place(tk.createFlat3DButton(root, () -> UiFont.pixel("-")).setTooltip(() -> rowTip(radius, false))
+            place(stepButton(root, "-").setTooltip(() -> rowTip(radius, false))
                     .onPress(() -> step(radius, axis, -1)), root, ax, y, 12, 12);
             var box = NumberBox.create(tk, root, () -> spec(radius), () -> (radius ? host.radius() : host.offset())[axis], Long::toString,
                     t -> typed(radius, axis, t));
+            if (flat) FlatButton.flatten(box);
             place(box.container(), root, ax + 13, y, 26, 12);
             box.container().setTooltip(() -> rowTip(radius, true));
-            place(tk.createFlat3DButton(root, () -> UiFont.pixel("+")).setTooltip(() -> rowTip(radius, false))
+            place(stepButton(root, "+").setTooltip(() -> rowTip(radius, false))
                     .onPress(() -> step(radius, axis, 1)), root, ax + 40, y, 12, 12);
         }
+    }
+
+    /** A 12 px "-" or "+" step button: flat (#210) or Brandon's Core's. */
+    private com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton stepButton(GuiElement<?> root, String sign) {
+        return flat ? FlatButton.create(root, () -> Component.literal(sign)) : tk.createFlat3DButton(root, () -> UiFont.pixel(sign));
     }
 
     // ------------------------------------------------------------------ words

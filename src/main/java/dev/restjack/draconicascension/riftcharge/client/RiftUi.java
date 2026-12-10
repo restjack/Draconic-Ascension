@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.riftcharge.client;
 
 import dev.restjack.draconicascension.gadget.client.GadgetView;
+import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.UiIcons;
 import com.brandon3055.brandonscore.BCConfig;
@@ -25,8 +26,8 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Const
 import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoParam.*;
 
 /**
- * Shared pieces of the two Rift charging screens, in the Fusion Conductor / Field Crystal style: 16 px icon toggles
- * (green when on; dimmed with a red corner when off), cycle buttons (click next, right-click back), a 2 s status flash,
+ * Shared pieces of the two Rift charging screens, in the flat look (#210, style guide 1b): 16 px flat icon toggles
+ * (the picked blue when on), cycle buttons (click next, right-click back), a 2 s status flash,
  * and our own icons from textures/gui/rift_charge/ (tools/make_rift_charge_icons.py) through DA's BC GUI atlas.
  */
 final class RiftUi {
@@ -51,12 +52,10 @@ final class RiftUi {
         return FieldCrystalClient.TEX.get(name.contains("/") ? name : "rift_charge/" + name);
     }
 
-    /** 16 px toggle: green with the icon when on; dimmed icon plus a red corner when off. */
+    /** 16 px flat toggle (#210): the picked blue with the icon when on, the plain flat button when off. */
     static GuiButton toggle(GuiToolkit kit, GuiElement<?> parent, Supplier<String> icon, Runnable press, Supplier<Boolean> state,
                             Supplier<List<Component>> tip) {
-        GuiButton button = kit.createFlat3DButton(parent, null).onPress(press).setToggleMode(state).setTooltip(tip);
-        UiIcons.Client.toggleLook(button, state, () -> Constraints.bind(new GuiTexture(button, icon(icon)), button));
-        return button;
+        return FlatButton.icon(parent, icon(icon)).onPress(press).setToggleMode(state).setTooltip(tip);
     }
 
     private static void inset(GuiRectangle r, GuiButton b) {
@@ -66,11 +65,9 @@ final class RiftUi {
 
     /** Plain icon button: click = {@code next}, right-click = {@code back}. */
     static GuiButton button(GuiToolkit kit, GuiElement<?> parent, Supplier<String> icon, Runnable next, Runnable back, Supplier<List<Component>> tip) {
-        GuiButton b = kit.createFlat3DButton(parent, null).setTooltip(tip)
+        return FlatButton.icon(parent, icon(icon)).setTooltip(tip) // #210: flat
                 .onPress(next, GuiButton.LEFT_CLICK)
                 .onPress(back, GuiButton.RIGHT_CLICK);
-        Constraints.bind(new GuiTexture(b, icon(icon)), b);
-        return b;
     }
 
     /** Green / red for both themes: the shared {@link GadgetView#good} (#176). */

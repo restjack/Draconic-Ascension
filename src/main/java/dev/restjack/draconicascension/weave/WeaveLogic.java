@@ -158,6 +158,15 @@ public final class WeaveLogic {
 
     /** {@code lone}: item / fluid ends with nothing on the Weave to pair with (an In with no Out of its colour, or back). */
     public static StatusLine status(boolean io, int links, int used, int broken, int held, int lone, int coloursOn) {
+        return status(io, links, used, broken, 0, held, lone, coloursOn);
+    }
+
+    /**
+     * #192: {@code guarded}: how many of the {@code broken} ends stopped because their thread's block is protected
+     * (another team's claim or Ward Crystal). When every stopped end is protected the line says so.
+     */
+    public static StatusLine status(boolean io, int links, int used, int broken, int guarded, int held, int lone, int coloursOn) {
+        if (broken > 0 && guarded >= broken) return StatusLine.of(StatusState.STOPPED, SUM + "protected", broken);
         if (broken > 0) return StatusLine.of(StatusState.STOPPED, SUM + "problem", broken);
         if (held > 0) return StatusLine.of(StatusState.WAITING, SUM + "held", held);
         if (io && used == 0) return StatusLine.of(StatusState.WAITING, SUM + "no_sides");

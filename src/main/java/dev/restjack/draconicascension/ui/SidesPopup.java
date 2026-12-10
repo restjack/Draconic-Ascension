@@ -43,8 +43,16 @@ public final class SidesPopup {
     private static final int SCENE = 150;
 
     private boolean open;
+    /** #210: the flat frame and close X (style guide 1b). */
+    private boolean flat;
 
     private SidesPopup() {}
+
+    /** Draws the window in the flat look (#210, #196); set before {@link #attach}. */
+    public SidesPopup flat(boolean flat) {
+        this.flat = flat;
+        return this;
+    }
 
     /**
      * Adds the 16 px button at (x, y) in {@code root} and the window (hidden until the button is clicked).
@@ -100,8 +108,9 @@ public final class SidesPopup {
 
         if (picker.hasScene()) picker.sceneSize(SCENE); // the 3D view (#182) gets a bigger square here
         int pw = picker.square() + 4 + LIST_W + 8, ph = 14 + picker.height(SidesPicker.Layout.FULL) + 4;
-        GuiRectangle win = new GuiRectangle(root).setOpaque(true)
+        GuiElement<?> win = flat ? new FlatFrame(root) : new GuiRectangle(root)
                 .shadedRect(Palette.BG::accentLight, Palette.BG::accentDark, Palette.BG::fill);
+        win.setOpaque(true);
         win.setEnabled(() -> p.open);
         win.constrain(LEFT, dynamic(() -> root.xMin() + Math.round((root.xSize() - pw) / 2)))
                 .constrain(TOP, dynamic(() -> root.yMin() + Math.round((root.ySize() - ph) / 2)))
@@ -109,7 +118,7 @@ public final class SidesPopup {
         new GuiText(win, () -> Component.translatable(SideControl.LABEL)).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT)
                 .constrain(LEFT, relative(win.get(LEFT), 5)).constrain(TOP, relative(win.get(TOP), 4))
                 .constrain(WIDTH, literal(pw - 24)).constrain(HEIGHT, literal(9));
-        GuiButton close = tk.createFlat3DButton(win, () -> UiFont.pixel("x")).setTooltip(() -> List.of(Component.translatable(P + "close")))
+        GuiButton close = (flat ? FlatButton.close(win) : tk.createFlat3DButton(win, () -> UiFont.pixel("x"))).setTooltip(() -> List.of(Component.translatable(P + "close")))
                 .onPress(() -> {
                     p.open = false;
                     say.accept(Component.translatable(P + "closed"));
@@ -157,6 +166,18 @@ public final class SidesPopup {
             if (!isMouseOver()) return false;
             onClick.run();
             return true;
+        }
+    }
+
+    /** #210: the flat frame (title band 13 px). */
+    private static final class FlatFrame extends GuiElement<FlatFrame> implements com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender {
+        FlatFrame(@org.jetbrains.annotations.NotNull com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent<?> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void renderBackground(com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender r, double mouseX, double mouseY, float partialTicks) {
+            FlatButton.frame(r, xMin(), yMin(), xSize(), ySize(), 13);
         }
     }
 }

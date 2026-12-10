@@ -55,4 +55,31 @@ public final class TextTrim {
         right = Math.min(right, total - Math.min(minLeft, needLeft));
         return Math.max(0, right);
     }
+
+    /**
+     * #204: how many lines {@code text} takes when wrapped at word gaps to {@code width} pixels (a word wider than the
+     * line is broken), the way the game's font splits a paragraph. Plain Java, so tests can check that a window's text
+     * fits in both fonts.
+     */
+    public static int lineCount(ToIntFunction<String> widthOf, String text, int width) {
+        if (text == null || text.isEmpty()) return 1;
+        int lines = 1;
+        String line = "";
+        for (String word : text.split(" ", -1)) {
+            String next = line.isEmpty() ? word : line + " " + word;
+            if (widthOf.applyAsInt(next) <= width) {
+                line = next;
+                continue;
+            }
+            if (!line.isEmpty()) lines++;
+            line = word;
+            while (widthOf.applyAsInt(line) > width && line.length() > 1) { // a word longer than the line
+                int cut = line.length() - 1;
+                while (cut > 1 && widthOf.applyAsInt(line.substring(0, cut)) > width) cut--;
+                line = line.substring(cut);
+                lines++;
+            }
+        }
+        return lines;
+    }
 }

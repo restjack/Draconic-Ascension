@@ -177,6 +177,10 @@ DA block screen moves to in #196. Until a screen is moved it keeps section 1. Wo
 | Text field | Light field with a soft edge (dark in dark mode). | `FlatButton.field(...)` |
 | Status box | A soft panel tinted toward the state's colour (green Working, gold Waiting, red Stopped), with a thin bar in that colour. Line 1 is the state, line 2 the counts. | `softStatusBox(root, x, y, w, summary, second)` |
 | Lists | `ListColours` background and edge; the picked row lavender with a green bar on its left, hover a light grey. Scroll bar: a 2 px bar in the edge colour, no track. | `ListColours`, section "Scrollbars" |
+| List or info box | A rounded box in the `ListColours` fill and edge. | `FlatButton.box(parent)` |
+| Switch | An on / off switch (blue with the knob right when on); in Settings with its name beside it. | `FlatButton.switchButton`, `SidePanel.flatToggleRow` |
+| Tick box | Blue with a white tick when ticked, a light field box when not (never a black square). | `FlatButton.checkBox` |
+| Info window | Grows to its text in both fonts, so nothing is cut (#204). | `SidePanel#info` |
 
 ### Colours
 

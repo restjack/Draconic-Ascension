@@ -422,6 +422,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         netIn = lastAfter < 0 ? 0 : Math.max(0, (before0 - lastAfter) / 20);
         if (WardLogic.pays(state)) opStorage.modifyEnergyStored(-pay);
         lastAfter = opStorage.getEnergyStored();
+        if (WardLogic.pays(before) != active()) WardIndex.changed(); // #192: Weave Threads check again
         if (!active()) clearDone = false;
         int stoppedBefore = stoppedSeconds;
         stoppedSeconds = active() ? 0 : (int) Math.min(Integer.MAX_VALUE - 1L, stoppedSeconds + 1L);
