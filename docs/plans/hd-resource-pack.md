@@ -86,6 +86,38 @@ Picked for the owner in slice 2 (easy to change, all in `tools/deco_hd.py`):
 - **Which pack to recommend**: 32x for most players (closest to 16x DE and vanilla, small); 64x for players who use a
   64x pack for the rest of their game.
 
+## Slice 3: finish (every DA block texture in both packs)
+
+The owner said "Finish 78" on 2026-12-10 and to pick the suggested answers. Scope of this job:
+
+1. **Core Monitor** (`core_monitor/*`, 2): `make_slab_assets.py --scale N` writes them (the #216 code already draws
+   them at any scale).
+2. **Hand-drawn textures** get script drawers in a new `tools/make_hd_handdrawn.py` (HD only; the 16x files stay as
+   they are): each one reads its own 16x file pixel by pixel for its colours and shapes and redraws it at 32x and 64x
+   with the same layout, colours and parts:
+   - Advanced Dislocator Pedestal (`pedestal/*`, 17): column and gauge (lit tier strips, slots, gauge window), foot,
+     plate side, top (corner pads, the glowing ring round the dark core, the purple flecks). The model UVs read single
+     rows (the trim strip on row 4, the plate side rows 0.5 to 2), so every band stays on its 16x row.
+   - Pedestal halo (32 x 32): the same glow formula as `make_crystal_shapes.py`, worked out per real pixel.
+   - Vault sheets (`rift_vault/*`, 12): the 64 x 64 chest-style sheets keep their exact UV layout (every face at the
+     same place times the scale). Each face is redrawn from the 16x sheet, colour region by colour region, with
+     brushed grain on the steel and a lit / shaded edge on each region; the double sheets are cut from the HD single
+     by the same rule as at 16x (`make_vault_gui.double_block`), the particle texture likewise.
+   Side-by-side previews (16x scaled up / 32x / 64x) go in `docs/mockups/hd-handdrawn/`.
+3. **HdPackTest**: every 16x block texture (`textures/block/**`) must have a 32x and a 64x version. Exception list:
+   empty (nothing was found that cannot be drawn).
+4. **en_us.json**: the two lines with a `\u00b7` escape now use a literal `·` like the rest of the file, so a full
+   16x run of `make_deco_blocks.py` completes (its 16x output stays pixel- and byte-identical).
+5. **compact_core_inner at 64x**: the thin swirl lines get their 32x weight (`hdkit.fine()`).
+
+Picked for the owner in slice 3:
+
+- **Vault sheets**: redrawn per colour region of the 16x sheet (same pixel-art shapes, real grain and bevels), not
+  new round shapes, so the emblem and brackets of each tier stay exactly as approved. Other option: new round
+  emblems per tier (a new look the owner would need to approve).
+- **Hard alpha** on all the new HD textures (as at 16x), so render layers stay the same.
+- **Pedestal ring**: a smooth round ring where the 16x one is an 8 x 8 pixel octagon, same size and colours.
+
 ## Picked for the owner
 
 - **Size**: 32x. Twice the detail, still pixel art, so DA blocks don't look out of place beside 16x DE and vanilla
