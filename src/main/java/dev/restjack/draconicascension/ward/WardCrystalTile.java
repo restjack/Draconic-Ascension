@@ -364,10 +364,12 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         topUp();
         if (++minuteTicks >= 1200) rollMinute();
         lifeSupport(sl, timer + 1 >= 20);
-        if (++timer < 20) return;
-        timer = 0;
-        signal = level.hasNeighborSignal(worldPosition);
-        second(sl);
+        if (++timer >= 20) {
+            timer = 0;
+            signal = level.hasNeighborSignal(worldPosition);
+            second(sl);
+        }
+        topUp(); // #308: Creative refills after this tick's payments too, so no one sees it a second short
     }
 
     private long currentCost() {
