@@ -42,8 +42,8 @@ import java.util.List;
  * ({@link StatusGlow}) shows a colour is on.
  */
 public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRenderer.State> {
-    private static final float EMITTER_TOP = 6.5F / 16F, GIRDLE_Y = WeaveGemPoint.GIRDLE_Y, R = 4F / 16F, CROWN = 2F / 16F, PAVILION = 4F / 16F;
-    private static final int SEG = 8, RUBY = 0xFF2030, RUBY_DARK = 0x4A0810, SOCKET = 0x2A2A30;
+    private static final float EMITTER_TOP = 6.5F / 16F, GIRDLE_Y = WeaveGemPoint.GIRDLE_Y, R = WeaveGemGeo.R, PAVILION = WeaveGemGeo.PAVILION;
+    private static final int RUBY = 0xFF2030, RUBY_DARK = 0x4A0810, SOCKET = 0x2A2A30;
     /** Gem centre half size for the core glow. */
     private static final float GLOW_R = 0.11F;
 
@@ -221,24 +221,18 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
 
     /**
      * Round brilliant: octagonal table, crown down to the girdle, pavilion to a point. Each facet gets its own shade
-     * (lit from one side of the gem, so the shades turn with it) so the facets read apart even when it glows.
+     * (lit from one side of the gem, so the shades turn with it) so the facets read apart even when it glows. The
+     * corners and shades are built once ({@link WeaveGemGeo}, #261); only the colour is worked out here.
      */
     private static void diamond(VertexConsumer vc, PoseStack.Pose p, int rgb, float alpha, int light) {
-        float table = R * 0.55F;
         int top = LookGeo.argb(LookGeo.mix(rgb, 0xFFFFFF, 0.2F), alpha);
-        for (int i = 0; i < SEG; i++) {
-            double a0 = Math.PI * 2 * i / SEG, a1 = Math.PI * 2 * (i + 1) / SEG;
-            float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
-            float cm = (float) Math.cos((a0 + a1) / 2), sm = (float) Math.sin((a0 + a1) / 2);
-            float facing = 0.5F + 0.5F * (float) Math.cos((a0 + a1) / 2 - 0.8), alt = (i & 1) == 0 ? 0.08F : -0.08F;
-            int crown = shade(rgb, alpha, 0.55F + 0.45F * facing + alt);
-            int pav = shade(rgb, alpha, 0.3F + 0.4F * facing - alt);
-            // table (a fan of thin quads to the centre)
-            quad(vc, p, top, light, 0, 1, 0, 0, CROWN, 0, 0, CROWN, 0, c1 * table, CROWN, s1 * table, c0 * table, CROWN, s0 * table);
-            // crown facet
-            quad(vc, p, crown, light, cm * 0.7F, 0.7F, sm * 0.7F, c0 * table, CROWN, s0 * table, c1 * table, CROWN, s1 * table, c1 * R, 0, s1 * R, c0 * R, 0, s0 * R);
-            // pavilion facet
-            quad(vc, p, pav, light, cm * 0.6F, -0.8F, sm * 0.6F, c0 * R, 0, s0 * R, c1 * R, 0, s1 * R, 0, -PAVILION, 0, 0, -PAVILION, 0);
+        float[] q = WeaveGemGeo.QUADS, n = WeaveGemGeo.NORMALS;
+        for (int i = 0; i < WeaveGemGeo.SEG; i++) {
+            int crown = shade(rgb, alpha, WeaveGemGeo.CROWN_SHADE[i]);
+            int pav = shade(rgb, alpha, WeaveGemGeo.PAVILION_SHADE[i]);
+            quad(vc, p, top, light, n, i * 9, q, i * 36);           // table
+            quad(vc, p, crown, light, n, i * 9 + 3, q, i * 36 + 12); // crown facet
+            quad(vc, p, pav, light, n, i * 9 + 6, q, i * 36 + 24);   // pavilion facet
         }
     }
 
@@ -248,17 +242,10 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         return LookGeo.argb(c, alpha);
     }
 
-    /** Thin light lines on the girdle, the table and every facet edge. */
+    /** Thin light lines on the girdle, the table and every facet edge ({@link WeaveGemGeo#EDGES}). */
     private static void edges(VertexConsumer vc, PoseStack.Pose p, int argb) {
-        float table = R * 0.55F, w = 1.2F;
-        for (int i = 0; i < SEG; i++) {
-            double a0 = Math.PI * 2 * i / SEG, a1 = Math.PI * 2 * (i + 1) / SEG;
-            float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
-            LineGeo.line(vc, p, c0 * R, 0, s0 * R, c1 * R, 0, s1 * R, argb, w);                         // girdle
-            LineGeo.line(vc, p, c0 * table, CROWN, s0 * table, c1 * table, CROWN, s1 * table, argb, w); // table
-            LineGeo.line(vc, p, c0 * table, CROWN, s0 * table, c0 * R, 0, s0 * R, argb, w);             // crown
-            LineGeo.line(vc, p, c0 * R, 0, s0 * R, 0, -PAVILION, 0, argb, w);                           // pavilion
-        }
+        float[] e = WeaveGemGeo.EDGES;
+        for (int k = 0; k < e.length; k += 6) LineGeo.line(vc, p, e[k], e[k + 1], e[k + 2], e[k + 3], e[k + 4], e[k + 5], argb, 1.2F);
     }
 
     /** A small plate in the side's colour on each slab side that is In or Out (bright while that colour is on). */
@@ -299,10 +286,11 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         }
     }
 
-    private static void quad(VertexConsumer vc, PoseStack.Pose p, int argb, int light, float nx, float ny, float nz, float... q) {
+    /** One quad: normal at n[no..no+2], corners at q[qo..qo+11]. */
+    private static void quad(VertexConsumer vc, PoseStack.Pose p, int argb, int light, float[] n, int no, float[] q, int qo) {
         for (int i = 0; i < 4; i++)
-            vc.addVertex(p, q[i * 3], q[i * 3 + 1], q[i * 3 + 2]).setColor(argb).setUv(0.5F, 0.5F).setOverlay(OverlayTexture.NO_OVERLAY)
-                    .setLight(light).setNormal(p, nx, ny, nz);
+            vc.addVertex(p, q[qo + i * 3], q[qo + i * 3 + 1], q[qo + i * 3 + 2]).setColor(argb).setUv(0.5F, 0.5F).setOverlay(OverlayTexture.NO_OVERLAY)
+                    .setLight(light).setNormal(p, n[no], n[no + 1], n[no + 2]);
     }
 
     @Override

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.client;
 
+import codechicken.lib.vec.Matrix4;
 import com.brandon3055.brandonscore.client.render.ExtractedModel;
 import com.brandon3055.brandonscore.client.shader.ShaderDraw;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -7,6 +8,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 
 import java.util.ArrayList;
@@ -102,5 +104,31 @@ public final class CachedGeo {
         pose.mulPose(mat);
         model.submit(pose, collector);
         pose.popPose();
+    }
+
+    /**
+     * CCL's {@code Matrix4.toMatrix4f()} written into {@code dest} instead of a new matrix: the same values set in the
+     * same order on a fresh identity, so the result is the one the old call gave (#261).
+     */
+    public static Matrix4f toMatrix4f(Matrix4 m, Matrix4f dest) {
+        dest.identity();
+        dest.m00((float) m.m00);
+        dest.m01((float) m.m01);
+        dest.m02((float) m.m02);
+        dest.m03((float) m.m03);
+        dest.m10((float) m.m10);
+        dest.m11((float) m.m11);
+        dest.m12((float) m.m12);
+        dest.m13((float) m.m13);
+        dest.m20((float) m.m20);
+        dest.m21((float) m.m21);
+        dest.m22((float) m.m22);
+        dest.m23((float) m.m23);
+        dest.m30((float) m.m30);
+        dest.m31((float) m.m31);
+        dest.m32((float) m.m32);
+        dest.m33((float) m.m33);
+        dest.transpose();
+        return dest;
     }
 }

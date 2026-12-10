@@ -46,19 +46,6 @@ public class GrinderRenderer implements BlockEntityRenderer<MobGrinderTile, Grin
 
     public GrinderRenderer(BlockEntityRendererProvider.Context context) {}
 
-    /**
-     * The sword's boxes in its own frame (block units: blade along +y with the tip up, flat across z, the pommel at
-     * y -0.51), each {x0, y0, z0, x1, y1, z1, u0, v0, u1, v1}: every side face shows the part's texture region (pixels),
-     * its top edge up the sword. Regions are drawn by tools/make_machine_art.py.
-     */
-    private static final double[][] PARTS = {
-            {-0.02, -0.51, -0.03, 0.02, -0.46, 0.03, 8, 0, 12, 4},       // pommel
-            {-0.015, -0.46, -0.02, 0.015, -0.30, 0.02, 4, 4, 8, 10},     // grip
-            {-0.025, -0.30, -0.13, 0.025, -0.24, 0.13, 4, 0, 8, 4},      // guard
-            {-0.012, -0.24, -0.045, 0.012, 0.28, 0.045, 0, 2, 4, 12},    // blade
-            {-0.008, 0.28, -0.022, 0.008, 0.33, 0.022, 0, 0, 4, 2},      // tip
-    };
-
     public static class State extends BlockEntityRenderState {
         boolean valid;
         Direction facing = Direction.NORTH;
@@ -135,35 +122,29 @@ public class GrinderRenderer implements BlockEntityRenderer<MobGrinderTile, Grin
             list = list.with(new Rotation(Math.atan2(to.x, to.z) + Math.PI, 0, 1, 0).at(hand));
             list = list.with(new Translation(to.multiply(out)));
         }
-        for (double[] p : PARTS) box(pose, vertices, light, list, p);
+        mesh(pose, vertices, light, list);
     }
 
-    /** One box of the sword, both windings (thin parts are seen from either side). */
-    private static void box(PoseStack.Pose pose, VertexConsumer vc, int light, Transformation t, double[] p) {
-        double x0 = p[0], y0 = p[1], z0 = p[2], x1 = p[3], y1 = p[4], z1 = p[5];
-        float u0 = (float) p[6] / 16F, v0 = (float) p[7] / 16F, u1 = (float) p[8] / 16F, v1 = (float) p[9] / 16F;
-        // each face: top-left, top-right, bottom-right, bottom-left as seen from outside, then its normal
-        double[][][] faces = {
-                {{x0, y1, z0}, {x1, y1, z0}, {x1, y0, z0}, {x0, y0, z0}, {0, 0, -1}},
-                {{x1, y1, z1}, {x0, y1, z1}, {x0, y0, z1}, {x1, y0, z1}, {0, 0, 1}},
-                {{x0, y1, z1}, {x0, y1, z0}, {x0, y0, z0}, {x0, y0, z1}, {-1, 0, 0}},
-                {{x1, y1, z0}, {x1, y1, z1}, {x1, y0, z1}, {x1, y0, z0}, {1, 0, 0}},
-                {{x0, y1, z1}, {x1, y1, z1}, {x1, y1, z0}, {x0, y1, z0}, {0, 1, 0}},
-                {{x0, y0, z0}, {x1, y0, z0}, {x1, y0, z1}, {x0, y0, z1}, {0, -1, 0}},
-        };
-        float[][] uv = {{u0, v0}, {u1, v0}, {u1, v1}, {u0, v1}};
-        for (double[][] f : faces) {
-            Vector3 n = new Vector3(f[4][0], f[4][1], f[4][2]);
+    // Scratch for mesh(): used at once, on the render thread only (the game's draw or the shape export).
+    private static final Vector3 CORNER = new Vector3(), NORMAL = new Vector3();
+
+    /**
+     * The sword's boxes ({@link SwordMesh}, built once, #261), both windings (thin parts are seen from either side), each
+     * corner moved by {@code t} as before.
+     */
+    private static void mesh(PoseStack.Pose pose, VertexConsumer vc, int light, Transformation t) {
+        double[] pos = SwordMesh.POS, nrm = SwordMesh.NORMAL;
+        float[] uv = SwordMesh.UV;
+        for (int f = 0; f < SwordMesh.FACES; f++) {
+            Vector3 n = NORMAL.set(nrm[f * 3], nrm[f * 3 + 1], nrm[f * 3 + 2]);
             t.applyN(n);
-            for (int side = 0; side < 2; side++) {
-                float s = side == 0 ? 1F : -1F;
-                for (int k = 0; k < 4; k++) {
-                    int c = side == 0 ? k : 3 - k;
-                    Vector3 v = new Vector3(f[c][0], f[c][1], f[c][2]);
-                    t.apply(v);
-                    vc.addVertex(pose, (float) v.x, (float) v.y, (float) v.z).setColor(-1).setUv(uv[c][0], uv[c][1])
-                            .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, s * (float) n.x, s * (float) n.y, s * (float) n.z);
-                }
+            for (int j = 0; j < 8; j++) {
+                int c = f * 8 + j;
+                float s = j < 4 ? 1F : -1F;
+                Vector3 v = CORNER.set(pos[c * 3], pos[c * 3 + 1], pos[c * 3 + 2]);
+                t.apply(v);
+                vc.addVertex(pose, (float) v.x, (float) v.y, (float) v.z).setColor(-1).setUv(uv[c * 2], uv[c * 2 + 1])
+                        .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, s * (float) n.x, s * (float) n.y, s * (float) n.z);
             }
         }
     }

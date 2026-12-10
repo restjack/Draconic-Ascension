@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.client.RoundTables;
 import dev.restjack.draconicascension.client.StatusGlow;
 import dev.restjack.draconicascension.client.StatusGlowRenderer;
 import dev.restjack.draconicascension.gadget.client.LookGeo;
@@ -265,12 +266,14 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
         vc.addVertex(p, x, y, z).setColor(argb).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LookGeo.FULL_BRIGHT).setNormal(p, 0, 1, 0);
     }
 
+    /** #261: the floor ring's sin / cos, built once ({@link RoundTables}) instead of three times a frame. */
+    private static final float[] FLOOR_RING = RoundTables.indexed(64);
+
     /** A flat ring on the floor with its colour running from inner to outer edge (64 segments). */
     private static void annulus(VertexConsumer vc, PoseStack.Pose p, float r0, float r1, int in, int outC) {
-        int seg = 64;
-        for (int i = 0; i < seg; i++) {
-            double a0 = i * Math.PI * 2 / seg, a1 = (i + 1) * Math.PI * 2 / seg;
-            float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
+        float[] t = FLOOR_RING;
+        for (int o = 0; o < t.length; o += RoundTables.STRIDE) {
+            float c0 = t[o], s0 = t[o + 1], c1 = t[o + 2], s1 = t[o + 3];
             vertex(vc, p, c0 * r0, FLOOR_Y, s0 * r0, in, 0.5F, 0.5F);
             vertex(vc, p, c0 * r1, FLOOR_Y, s0 * r1, outC, 0.5F, 0.5F);
             vertex(vc, p, c1 * r1, FLOOR_Y, s1 * r1, outC, 0.5F, 0.5F);

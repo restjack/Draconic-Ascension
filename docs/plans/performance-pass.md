@@ -79,3 +79,14 @@ range as the other crystals.
 - [ ] In-game FPS and frame time before / after in a stress world (owner's PC)
 - [ ] Follow-up issues from the report (shader draw batching, prebuilt geometry, per-frame allocations, light
       flapping, Always-on lamps, Weave view distance)
+
+## Follow-ups built (branch `ui/261-render-geo`)
+
+No look change in any of them: the same vertices, colours, UVs, light and timing.
+
+- **#261 prebuilt geometry.** The Solar Crystal block (core, shell, gems, posts, gimbal rings) is captured once and
+  placed through the pose, like the Field and Ward crystals; it used to run the crystal through CCL six times a frame
+  (about 2.7k vertex objects). The Weave gem (`WeaveGemGeo`), the Grinder sword (`SwordMesh`), the gadget band and
+  orb (`LookGeo`, used by the Pedestal), the Pedestal floor ring and the Rift starfield fan read tables built once
+  (`RoundTables`) instead of working out sin / cos every frame. Unit tests build each shape the old way and the new
+  way and compare them float for float.

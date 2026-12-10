@@ -81,7 +81,7 @@ public final class CrystalCache {
     }
 
     /**
-     * The item paths (and the Solar block, which is not cached): binds {@code ccrs} for a crystal drawn through
+     * The item paths: binds {@code ccrs} for a crystal drawn through
      * {@code mat}, aurora or fallback by the same rule as {@link #crystal}. Draw it next with
      * {@code DEModelEmission.render(crystal, ccrs, mat)}; set {@code ccrs.baseColour = -1} after.
      */
