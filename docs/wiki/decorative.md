@@ -50,7 +50,7 @@ items still place it. You can no longer craft them.
 | Block | Recipe | Light | Notes |
 |---|---|---|---|
 | Rift Rune Stone | 8 Polished Stone around an Ender Pearl: 8 | 6 | Glowing cracks with a pulse running through them |
-| Energy Trim | 2 Glass Panes, the tier part, 2 Polished Stone Slabs, Redstone: 16 | 7 | A 2 px strip with a flowing line. Floors, walls, ceilings; strips on the same face join. No collision |
+| Energy Trim | 2 Glass Panes, the tier part, 2 Polished Stone Slabs, Redstone: 16 | 7 | A 2 px strip with a flowing line. Floors, walls, ceilings; strips on the same face join, and strips on two walls that meet bend round the inside corner (same tier only). No collision |
 
 ## Trophy Pedestal
 

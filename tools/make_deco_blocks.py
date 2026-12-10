@@ -366,12 +366,77 @@ def trim(t):
             world = rotate(VEC[local], rot)
             parts.append({"when": {"facing": facing, world: "true"}, "apply": {"model": m, **rot}})
     blockstate(i, {"multipart": parts})
+    trim_corners(i, texs)
     inv = model(i + "_inventory", texs, [el((4, 0, 0), (12, 2, 16), "#base"), el((7, 2, 0), (9, 2.25, 16), "#flow", emit=15, faces=glow_faces)])
     item(i, inv)
     loot(i)
     tag("block", "mineable/pickaxe", i)
     shaped(i, ["GMG", "SRS"], {"G": "minecraft:glass_pane", "M": MATERIAL[t], "S": f"{MOD}:{ids(t)['polished_slab']}",
                                "R": "minecraft:redstone"}, i, 16)
+
+
+def elu(frm, to, tex, uvs, emit=0):
+    """One model element with the given UV per face ({face: [u1, v1, u2, v2]}); faces left out are not drawn."""
+    e = {"from": list(frm), "to": list(to), "faces": {f: {"uv": [round(v, 3) for v in uv], "texture": tex} for f, uv in uvs.items()}}
+    if emit:
+        e["light_emission"] = emit
+    return e
+
+
+# The floor model's side -> (x, z) of a point given for the south side: south is +z; the others turn it about the centre
+TURN = {"south": lambda x, z: (x, z), "north": lambda x, z: (16 - x, 16 - z),
+        "east": lambda x, z: (z, 16 - x), "west": lambda x, z: (16 - z, x)}
+# The face a south-side face becomes on the other sides (same turn)
+FACE_TURN = {"south": {}, "north": {"north": "south", "south": "north", "west": "east", "east": "west"},
+             "east": {"south": "east", "east": "north", "north": "west", "west": "south"},
+             "west": {"south": "west", "west": "north", "north": "east", "east": "south"}}
+
+
+def turned(side, els):
+    """Elements drawn for the south side, turned onto `side` about the block's up axis. Side faces keep their UVs (they
+    turn with their face); top and bottom faces take the turned spot of the texture, which is the same design because the
+    trim's plate and flow are plus-shaped."""
+    out = []
+    for e in els:
+        (x1, z1), (x2, z2) = TURN[side](e["from"][0], e["from"][2]), TURN[side](e["to"][0], e["to"][2])
+        n = {"from": [round(min(x1, x2), 4), e["from"][1], round(min(z1, z2), 4)],
+             "to": [round(max(x1, x2), 4), e["to"][1], round(max(z1, z2), 4)],
+             "faces": {FACE_TURN[side].get(f, f): face for f, face in e["faces"].items()}}
+        for f in ("up", "down"):  # top and bottom: the same spot of the plus-shaped (turn-symmetric) texture, turned
+            if f in n["faces"]:
+                u1, v1, u2, v2 = n["faces"][f]["uv"]
+                pts = [TURN[side](u, v if f == "up" else 16 - v) for u, v in ((u1, v1), (u2, v2))]
+                us = [p[0] for p in pts]
+                vs = [p[1] if f == "up" else 16 - p[1] for p in pts]
+                n["faces"][f] = dict(n["faces"][f], uv=[round(min(us), 3), round(min(vs), 3), round(max(us), 3), round(max(vs), 3)])
+        if "light_emission" in e:
+            n["light_emission"] = e["light_emission"]
+        out.append(n)
+    return out
+
+
+def trim_bend():
+    """#295: the inside-corner bend for the south side of the floor model: the 8 px plate climbs the wall at that side
+    from the arm (2 px) to the top of the block, the glowing line runs up its face. The plate reuses the trim plate's
+    arm rows (12..15 and 0..3, no centre node), the line the flow's outer half (packets run away from the floor)."""
+    els = []
+    for y1, y2, v in ((2, 6, 12), (6, 10, 0), (10, 14, 12), (14, 16, 0)):
+        vb = v + (y2 - y1)
+        uvs = {"north": [4, v, 12, vb], "south": [4, v, 12, vb], "west": [14, v, 16, vb], "east": [0, v, 2, vb]}
+        if y2 == 16:
+            uvs["up"] = [4, 14, 12, 16]
+        els.append(elu((4, y1, 14), (12, y2, 16), "#base", uvs))
+    for y1, y2 in ((2.25, 9.125), (9.125, 16)):
+        els.append(elu((7, y1, 13.75), (9, y2, 14), "#flow", {"north": [7, 16, 9, 9.125], "west": [7, 16, 7.25, 9.125],
+                                                              "east": [8.75, 16, 9, 9.125]}, emit=15))
+    return els
+
+
+def trim_corners(i, texs):
+    """The corner pieces TrimCornerModel adds (turned per facing like the multipart): per floor-model side the bend
+    (#295). The plain arm it adds with them is the multipart's own arm model."""
+    for side in ("north", "south", "west", "east"):
+        model(f"{i}_bend_{side}", texs, turned(side, trim_bend()))
 
 
 # ---------------------------------------------------------------- crystal light shapes (round 3, 2026-12-06)
@@ -773,7 +838,7 @@ def write_lang():
     for key, label, _make in SHAPES:
         lang[f"shape.{MOD}.light.{key}"] = label.split(": ", 1)[1] if ": " in label else label.split(". ", 1)[1]
     lang[f"tooltip.{MOD}.deco.inv_lamp"] = "Old item: places a Rift Lamp."
-    lang[f"tooltip.{MOD}.deco.trim"] = "Place on floors, walls or ceilings. Joins up with the trim next to it."
+    lang[f"tooltip.{MOD}.deco.trim"] = "Place on floors, walls or ceilings. Joins up with the trim next to it, round corners too."
     lang[f"tooltip.{MOD}.deco.pedestal"] = "Use with an item to show it. Use with an empty hand to take it back."
     # JEI Information pages, one per family (compat/JeiInfo.family: the building set shares "deco_stone")
     info = {
@@ -782,7 +847,7 @@ def write_lang():
         "crystal_fence": "A heavy stone fence with glowing crystal bands. Gives light 7.",
         "crystal_fence_gate": "A stone fence gate. Opens and closes like a wooden one.",
         "rift_rune_stone": "Stone with glowing Rift veins and a slow pulse. Gives light 6. Rune stone next to the same rune stone joins into one framed panel.",
-        "energy_trim": "A thin glowing strip for floors, walls and ceilings. Strips on the same face join up. You can walk through it. Gives light 7.",
+        "energy_trim": "A thin glowing strip for floors, walls and ceilings. Strips on the same face join up, and a strip that meets one on the next wall bends round the corner. You can walk through it. Gives light 7.",
         "crystal_light": "A crystal that glows like a torch (light 14). Place it on any face. 36 shapes and a redstone mode: sneak + use it in your hand, or sneak + use a placed light with an empty hand. The mode starts as Without signal (a signal turns it off); With signal and Always on are the others.",
         "rift_lamp": "Works like a Redstone Lamp: light 15 while it gets a redstone signal. Sneak + use with an empty hand to change the redstone mode: With signal (at first), Without signal or Always on. Lamps next to the same lamp join into one big lamp.",
         "crystal_lantern": "A crystal lantern (light 15). Stands on a block or hangs under one. Lanterns of the same tier stack into a taller pillar. Sneak + use with an empty hand to change the redstone mode: Always on (at first), With signal or Without signal.",

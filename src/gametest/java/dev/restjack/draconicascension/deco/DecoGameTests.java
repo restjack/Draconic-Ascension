@@ -41,6 +41,7 @@ public final class DecoGameTests {
                 new DAGameTests.Test("deco_lamp_item_looks_like_placed_lamp", DAGameTests.AIR_5x4x5, 40, DecoGameTests::lampItemLook),
                 new DAGameTests.Test("deco_crystal_light_shape_kept", DAGameTests.AIR_5x4x5, 40, DecoGameTests::lightShape),
                 new DAGameTests.Test("deco_energy_trim_joins", DAGameTests.AIR_5x4x5, 40, DecoGameTests::trimJoins),
+                new DAGameTests.Test("deco_energy_trim_inside_corner", DAGameTests.AIR_5x4x5, 40, DecoGameTests::trimInsideCorner),
                 new DAGameTests.Test("deco_trophy_pedestal_holds_and_drops", DAGameTests.AIR_5x4x5, 40, DecoGameTests::pedestal),
                 new DAGameTests.Test("deco_trophy_pedestal_old_save_claimed", DAGameTests.AIR_5x4x5, 40, DecoGameTests::pedestalOldSave),
                 new DAGameTests.Test("deco_trophy_pedestal_placer_owns", DAGameTests.AIR_5x4x5, 40, DecoGameTests::pedestalPlacerOwns),
@@ -354,6 +355,35 @@ public final class DecoGameTests {
             helper.assertBlockPresent(Blocks.AIR, b);
             helper.assertTrue(!helper.getBlockState(a).getValue(PipeBlock.EAST), "the trim left alone no longer joins east");
         });
+    }
+
+    /**
+     * #295: a floor trim against a wall and a wall trim one block up join into one bend: the floor trim bends up (inside
+     * corner), the wall trim's arm runs down to it. A wall trim of another tier does not join.
+     */
+    static void trimInsideCorner(GameTestHelper helper) {
+        BlockPos floor = new BlockPos(2, 2, 2), wall = floor.above();
+        helper.setBlock(floor.below(), Blocks.STONE);
+        helper.setBlock(floor.south(), Blocks.STONE);
+        helper.setBlock(wall.south(), Blocks.STONE);
+        EnergyTrimBlock trim = Deco.TRIMS.get(2).get(), other = Deco.TRIMS.get(3).get();
+        helper.setBlock(floor, trim.defaultBlockState());
+        helper.setBlock(wall, trim.connect(trim.defaultBlockState().setValue(EnergyTrimBlock.FACING, Direction.NORTH),
+                helper.getLevel(), helper.absolutePos(wall)));
+        var level = helper.getLevel();
+        helper.assertTrue(EnergyTrimBlock.kind(helper.getBlockState(floor), level, helper.absolutePos(floor), Direction.SOUTH) == TrimJoin.Kind.INNER,
+                "the floor trim bends up the wall");
+        helper.assertTrue(EnergyTrimBlock.kind(helper.getBlockState(floor), level, helper.absolutePos(floor), Direction.NORTH) == TrimJoin.Kind.NONE,
+                "only on the wall side");
+        helper.assertTrue(helper.getBlockState(wall).getValue(PipeBlock.DOWN), "the wall trim's arm runs down to the bend");
+        helper.assertTrue(helper.getBlockState(wall).getLightEmission() == 7 && helper.getBlockState(floor).getLightEmission() == 7, "light 7 as before");
+        helper.assertTrue(helper.getBlockState(floor).getCollisionShape(level, helper.absolutePos(floor)).isEmpty(), "still walk-through");
+        helper.setBlock(wall, other.defaultBlockState().setValue(EnergyTrimBlock.FACING, Direction.NORTH));
+        helper.assertTrue(EnergyTrimBlock.kind(helper.getBlockState(floor), level, helper.absolutePos(floor), Direction.SOUTH) == TrimJoin.Kind.NONE,
+                "another tier does not bend");
+        helper.assertTrue(!other.connect(helper.getBlockState(wall), level, helper.absolutePos(wall)).getValue(PipeBlock.DOWN),
+                "nor join down");
+        helper.succeed();
     }
 
     /** A pedestal keeps the item it was given, and drops it when broken. */

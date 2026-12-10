@@ -28,6 +28,10 @@ import java.util.Map;
  * Energy trim: a 2 px strip with a glowing line, on any face (floor, wall, ceiling). {@link #FACING} points away from
  * the block it sits on. The four side properties in the trim's plane join it to trim next to it on the same face, like
  * redstone dust; the other two stay false.
+ * <p>
+ * #295: a side is also joined when the trim next to it is the floor (or wall) half of an inside corner whose facing
+ * points back at this one, and the bend of an inside corner is drawn by the client model from {@link TrimJoin}. Only
+ * the very same block (same tier) joins.
  */
 public class EnergyTrimBlock extends Block {
     public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
@@ -41,16 +45,34 @@ public class EnergyTrimBlock extends Block {
         registerDefaultState(s);
     }
 
-    /** True when the two trims sit on the same face and so can join. */
-    static boolean joins(BlockState self, BlockState other) {
-        return other.getBlock() instanceof EnergyTrimBlock && other.getValue(FACING) == self.getValue(FACING);
+    /** True when {@code other}, at the {@code dir} side of {@code self}, draws a joined arm there ({@link TrimJoin#flat}). */
+    static boolean joins(BlockState self, Direction dir, BlockState other) {
+        return other.getBlock() == self.getBlock()
+                && TrimJoin.flat(side(self.getValue(FACING)), side(dir), side(other.getValue(FACING)));
+    }
+
+    /** The {@link DecoJoin.Side} of a direction (the same order). */
+    public static DecoJoin.Side side(Direction d) {
+        return DecoJoin.Side.values()[d.ordinal()];
+    }
+
+    /**
+     * #295: how each side of the trim at {@code pos} joins, by {@link TrimJoin#kind}: only the very same block counts.
+     * The client model reads this while it builds the chunk mesh.
+     */
+    public static TrimJoin.Kind kind(BlockState state, BlockGetter level, BlockPos pos, Direction dir) {
+        Block block = state.getBlock();
+        return TrimJoin.kind(side(state.getValue(FACING)), side(dir), (dx, dy, dz) -> {
+            BlockState there = level.getBlockState(pos.offset(dx, dy, dz));
+            return there.getBlock() == block ? side(there.getValue(FACING)) : null;
+        });
     }
 
     /** This state with every in-plane side worked out from the neighbours. */
     BlockState connect(BlockState state, BlockGetter level, BlockPos pos) {
         Direction facing = state.getValue(FACING);
         for (Direction d : Direction.values())
-            state = state.setValue(SIDES.get(d), d.getAxis() != facing.getAxis() && joins(state, level.getBlockState(pos.relative(d))));
+            state = state.setValue(SIDES.get(d), d.getAxis() != facing.getAxis() && joins(state, d, level.getBlockState(pos.relative(d))));
         return state;
     }
 
@@ -72,7 +94,7 @@ public class EnergyTrimBlock extends Block {
         Direction facing = state.getValue(FACING);
         if (dir == facing.getOpposite() && !state.canSurvive(level, pos)) return Blocks.AIR.defaultBlockState();
         if (dir.getAxis() == facing.getAxis()) return state;
-        return state.setValue(SIDES.get(dir), joins(state, neighbour));
+        return state.setValue(SIDES.get(dir), joins(state, dir, neighbour));
     }
 
     @Override
