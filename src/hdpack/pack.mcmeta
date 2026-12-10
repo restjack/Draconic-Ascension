@@ -1,0 +1,13 @@
+{
+  "pack": {
+    "description": "Draconic Ascension HD (32x): optional block textures",
+    "min_format": [
+      84,
+      0
+    ],
+    "max_format": [
+      84,
+      0
+    ]
+  }
+}

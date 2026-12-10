@@ -11,13 +11,19 @@ Every base is drawn from the block's own side texture, so it keeps that block's 
   - tier-coloured corner brackets, the same shape the tops use
   - a recessed centre plate with four bolts and a small tier-coloured gem
 Writes textures/block/<family>_bottom_<tier>.png and points each model's "bottom" texture at it.
+
+HD resource pack (#78): --scale 2 draws the crystal bases at 32x into src/hdpack (textures only, models untouched), on
+the HD slab steel from make_slab_assets.py, with real bevels, round bolts and a cut gem. No Pillow needed. The Vault
+sheets' bases are part of the Vault sheets (hand-drawn), not drawn here at HD.
 """
 import json
 import os
 import random
 import sys
 
-from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hdkit as H  # noqa: E402  (also lets PIL imports work without Pillow)
+from PIL import Image  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.join(HERE, "..", "src", "main", "resources", "assets", "draconicascension")
@@ -138,7 +144,54 @@ def vault_bases(sheet):
         print(f"rift_vault/{t}: base at (14, 19), trim #{'%02X%02X%02X' % accent}, double rebuilt")
 
 
+def draw_hd(tier, s):
+    """draw() at scale s for the crystal slab (#78): same layout, drawn on DA's HD slab steel."""
+    import make_slab_assets as SL
+    base = SL.STEEL
+    c = SL.steel_hd(s, "base-" + str(tier))
+    dark, light = H.shade(base, 0.45), H.shade(base, 1.35)
+    accent = TIER[tier]
+    c.frame(0, 0, 15, 15, dark)  # rim
+    c.bevel(1, 1, 14, 14, light, H.shade(base, 0.7), width=s)  # bevel: light top-left, dark bottom-right
+    if s > 1:
+        c.bevel(1, 1, 14, 14, H.mix(light, (255, 255, 255), 0.3), H.shade(base, 0.55))
+    for cx, cy, dx, dy in ((2, 2, 1, 1), (13, 2, -1, 1), (2, 13, 1, -1), (13, 13, -1, -1)):  # corner brackets
+        x0, x1 = sorted((cx, cx + dx * 2))
+        y0, y1 = sorted((cy, cy + dy * 2))
+        c.rect(x0, cy, x1, cy, accent)
+        c.rect(cx, y0, cx, y1, accent)
+        if s > 1:  # a lit edge on each bracket arm
+            X0, X1 = c.span(x0, x1)
+            for X in range(X0, X1):
+                c.put(X, c.span(cy, cy)[0], H.mix(accent, (255, 255, 255), 0.35))
+    a, b = 4, 11
+    c.frame(a, a, b, b, dark)  # recessed plate: dark rim, flat dark fill, lit lower-right lip
+    c.metal(H.shade(base, 0.7), seed="base-plate", amp=0.05, box=(a + 1, a + 1, b - 1, b - 1))
+    c.rect(a + 1, b, b, b, H.shade(base, 1.2))
+    c.rect(b, a + 1, b, b, H.shade(base, 1.2))
+    if s > 1:
+        c.bevel(a + 1, a + 1, b - 1, b - 1, H.shade(base, 0.5), H.shade(base, 0.85))  # inner shadow of the recess
+        for x, y in ((a + 1.5, a + 1.5), (b - 0.5, a + 1.5), (a + 1.5, b - 0.5), (b - 0.5, b - 0.5)):
+            c.bolt(x, y, 0.42, H.shade(base, 1.25))
+    # a round setting and a cut gem (the 16x one is an L-shaped setting and a 2 x 2 gem)
+    c.ring(a + 4, a + 4, 1.05, 1.5, H.shade(base, 0.45))
+    c.gem(a + 4, a + 4, 1.0, accent)
+    return c
+
+
+def hd(scale):
+    """Crystal bases at scale (2 = 32x) into the HD pack source (#78)."""
+    tex = H.tex_dir(scale, "block")
+    for fam, (side_pat, tiers, models) in FAMILIES.items():
+        for t in tiers:
+            draw_hd(t, scale).save(os.path.join(tex, f"{fam}_bottom_{t}.png"))
+    draw_hd(None, scale).save(os.path.join(tex, f"{NEUTRAL[0]}_bottom.png"))
+
+
 def main():
+    scale = H.scale_arg()
+    if scale > 1:
+        return hd(scale)
     sheet = []
     for fam, (side_pat, tiers, models) in FAMILIES.items():
         for t in tiers:

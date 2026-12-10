@@ -1,6 +1,8 @@
 """DA's own art for the last Draconic Evolution textures, models and crystal shader on DA blocks (issue #70 leftovers).
 
 Usage: python -I tools/make_de_leftover_art.py
+       python -I tools/make_de_leftover_art.py --scale 2   (HD resource pack, #78: the five textures at twice the size
+                                                           into src/hdpack, drawn again with finer detail; no OBJ, no preview)
 
 Writes (every pixel and vertex is drawn here from shapes and colour maths; no DE, Brandon's Core or vanilla file is read):
   assets/draconicascension/textures/block/rift_rim.png                  16x16  Rift portal rim (was DE's draconium_block)
@@ -22,7 +24,11 @@ Texture shapes follow the renderers:
 import math
 import os
 import struct
+import sys
 import zlib
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hdkit as H  # noqa: E402  (scale option and HD pack paths, #78)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, "src", "main", "resources", "assets", "draconicascension")
@@ -89,8 +95,10 @@ def value_noise(x, y, cell, wrap_x, seed):
 
 # ---------------------------------------------------------------------- textures
 
-def rift_rim():
+def rift_rim(s=1):
     """Dark violet panel: brushed rows, light top bevel, dark bottom bevel, a small glowing rune slot in the middle."""
+    if s > 1:
+        return rift_rim_hd(s)
     base = (0x4E, 0x34, 0x7A)
     px = blank(16, 16)
     for y in range(16):
@@ -111,9 +119,31 @@ def rift_rim():
     return px
 
 
-def rift_beam():
+def rift_rim_hd(s):
+    """rift_rim() at scale s (#78): finer brushing, a two-step bevel, a rune slot with a soft glow."""
+    base = (0x4E, 0x34, 0x7A)
+    c = H.Canvas(16, 16, s)
+    c.fn(lambda u, v, old: H.shade(base, 1.0 + (0.06 if int(v * s) % 3 == 0 else 0)
+                                   + (hash01(7, int(u * s), int(v * s)) - 0.5) * 0.12))
+    c.rect(0, 0, 15, 0, (0x9A, 0x7C, 0xD0))
+    c.rect(0, 1, 15, 1, (0x72, 0x55, 0xA8))
+    c.rect(0, 14, 15, 14, (0x34, 0x22, 0x55))
+    c.rect(0, 15, 15, 15, (0x22, 0x16, 0x3A))
+    c.rect(0, 0, 15, 0.5 - 0.5 / s, (0xB8, 0xA0, 0xE4))  # bright top edge line
+    c.rect(0, 15.5, 15, 15, (0x18, 0x10, 0x2A))
+    c.shape(lambda u, v: abs(v - 8) < 1.6 and 4 < u < 12, (0xA0, 0x70, 0xF0, 50), (3, 6, 13, 10))  # glow
+    c.rect(5, 7, 10, 7, (0xD8, 0xB0, 0xFF))
+    c.rect(5, 8, 10, 8, (0x8E, 0x5C, 0xD8))
+    c.rect(5, 7, 10, 7 - 0.5 + 0.5 / s, (0xF4, 0xE4, 0xFF))
+    for x in (3, 12):
+        c.disc(x + 0.5, 7.6, 0.6, (0xC0, 0x98, 0xF0))
+        c.disc(x + 0.35, 7.45, 0.25, (0xF0, 0xE0, 0xFF))
+    return [c.px[y * c.W:(y + 1) * c.W] for y in range(c.H)]
+
+
+def rift_beam(s=1):
     """Right half: soft beam across u 0.5..1 with brighter streaks along v. Corner 0..0.53: round end glow."""
-    n = 32
+    n = 32 * s
     px = blank(n, n, (0, 0, 0, 255))
     for y in range(n):
         for x in range(n // 2, n):
@@ -124,20 +154,20 @@ def rift_beam():
             v = 255 * core * streak
             px[y][x] = (v, v, v, 255)
     c = 0.265 * n
-    for y in range(17):
-        for x in range(17):
+    for y in range(17 * s):
+        for x in range(17 * s):
             r = math.hypot(x + 0.5 - c, y + 0.5 - c) / c
             v = 255 * (1 - smooth(r)) ** 1.4
             px[y][x] = (v, v, v, 255)
     return px
 
 
-def fusion_crystal():
+def fusion_crystal(s=1):
     """Ice-white facet: soft translucent fill, bright edges, a thin chevron glyph near the middle, faint frost speckle.
 
     crystal.obj gives every triangle (0,0) (1,0) (0.5,1); CCL's OBJParser flips v, so in the image the base runs
     along the bottom row and the point is at the top middle. Drawn base-up below, then flipped."""
-    n = 32
+    n = 32 * s
     px = blank(n, n)
     ice, edge, glyph = (0xD8, 0xF0, 0xFF), (0xFF, 0xFF, 0xFF), (0x9C, 0xE8, 0xFF)
     for y in range(n):
@@ -149,6 +179,8 @@ def fusion_crystal():
             d_top = v
             d = min(d_side * 0.9, d_top)
             frost = (hash01(11, x, y) - 0.5) * 18
+            if s > 1:  # finer frost: a soft sparkle grain at the real resolution
+                frost += (hash01(13, x, y) > 0.97) * 30
             if d <= 0.06:
                 a = 235
                 c = edge
@@ -157,6 +189,8 @@ def fusion_crystal():
                 a = 200 - 70 * t
                 c = tuple(ice[i] + (edge[i] - ice[i]) * (1 - t) * 0.5 + frost for i in range(3))
             px[y][x] = c + (a,)
+    if s > 1:
+        return fusion_glyph_hd(px, n, s, glyph)[::-1]
     # chevron glyph: a "V" opening upward, centre of the facet
     for i in range(7):
         for (gx, gy) in ((12 + i, 10 + i // 2), (19 - i, 10 + i // 2)):
@@ -167,31 +201,43 @@ def fusion_crystal():
     return px[::-1]
 
 
-def core_inner():
+def fusion_glyph_hd(px, n, s, glyph):
+    """The chevron at scale s: two smooth strokes and the bar, anti-aliased (same place as the 16x pixels)."""
+    c = H.Canvas(n // s, n // s, s)
+    c.px = [p for row in px for p in row]
+    c.line(12.5, 10.25, 18.5, 13.25, 1.0, glyph + (255,))
+    c.line(19.5, 10.25, 13.5, 13.25, 1.0, glyph + (255,))
+    c.line(14.5, 18.5, 17.5, 18.5, 1.0, glyph + (230,))
+    return [c.px[y * c.W:(y + 1) * c.W] for y in range(c.H)]
+
+
+def core_inner(s=1):
     """Pale plasma: two octaves of wrapping noise with bright vein lines where the noise crosses its middle."""
-    w, h = 64, 32
+    w, h = 64 * s, 32 * s
     px = blank(w, h)
     for y in range(h):
         for x in range(w):
-            a = value_noise(x, y, 8, w // 8, 21)
-            b = value_noise(x, y, 4, w // 4, 22)
+            a = value_noise(x, y, 8 * s, w // (8 * s), 21)
+            b = value_noise(x, y, 4 * s, w // (4 * s), 22)
             m = 0.65 * a + 0.35 * b
+            if s > 1:  # a third, finer octave: detail the 16x texture has no room for
+                m = 0.9 * m + 0.1 * value_noise(x, y, 2 * s // 2 or 1, w // (2 * s // 2 or 1), 23)
             vein = 1 - smooth(abs(m - 0.5) / 0.06)
             g = 150 + 80 * m + 60 * vein
             px[y][x] = (g, g, g, 255)
     return px
 
 
-def core_shell():
+def core_shell(scale=1):
     """White swirl bands with see-through gaps, and a few bright sparks; alpha carries the pattern."""
-    w, h = 64, 32
+    w, h = 64 * scale, 32 * scale
     px = blank(w, h)
     for y in range(h):
         for x in range(w):
             u, v = x / w, y / h
             s = math.sin(2 * math.pi * (3 * u + 1.5 * v) + 2.2 * math.sin(2 * math.pi * v))
             band = smooth((s - 0.1) / 0.8)
-            spark = 1 if hash01(31, x, y) > 0.985 else 0
+            spark = 1 if hash01(31, x // scale, y // scale) > 0.985 and (x % scale, y % scale) == (0, 0) else 0
             a = 30 + 150 * band + 70 * spark
             g = 205 + 50 * max(band, spark)
             px[y][x] = (g, g, g, a)
@@ -245,7 +291,18 @@ def preview(textures):
     return sheet
 
 
+def hd(scale):
+    """The five textures at scale (2 = 32x) into the HD pack source (#78)."""
+    tex = H.tex_dir(scale, "block")
+    for name, f in (("rift_rim", rift_rim), ("rift_beam", rift_beam), ("fusion_conductor_crystal", fusion_crystal),
+                    ("compact_core_inner", core_inner), ("compact_core_shell", core_shell)):
+        write_png(os.path.join(tex, name + ".png"), f(scale))
+
+
 def main():
+    scale = H.scale_arg()
+    if scale > 1:
+        return hd(scale)
     made = {
         "rift_rim": rift_rim(),
         "rift_beam": rift_beam(),

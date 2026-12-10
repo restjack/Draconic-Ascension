@@ -3,6 +3,8 @@
 
 Usage: python -I tools/make_fusion_conductor_mockups.py          (mockup sheets)
        python -I tools/make_fusion_conductor_mockups.py ship     (the picked set into the assets)
+       python -I tools/make_fusion_conductor_mockups.py ship --scale 2   (HD resource pack, #78: the picked set at 32x
+                                                                         into src/hdpack; no Pillow needed)
 The owner picked set 6, Runes, in game (2026-12); the other nine stay as mockups only.
 Writes docs/mockups/art-chaos/fusion/<n>_<name>.png and overview.png.
 The sheets are mockups; only "ship" writes assets. Every texture is drawn here from scratch; no DE, Brandon's Core or vanilla file is read.
@@ -11,11 +13,14 @@ Texture shapes follow the renderer: ring 16x16 (wrapped round the band), beam 32
 (columns 0-16) scrolling along v, particle 16x16. The crystal (DE's model + shader, untouched) is a stand-in sketch.
 """
 import math
+import math
 import os
 import random
 import sys
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hdkit as H  # noqa: E402  (also lets PIL imports work without Pillow)
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "docs", "mockups", "art-chaos", "fusion")
@@ -345,7 +350,72 @@ def ship():
     print("shipped Runes")
 
 
-if __name__ == "__main__" and sys.argv[1:] == ["ship"]:
+# ------------------------------------------------------------------ HD (#78): set 6 (Runes) at scale s
+RUNE = (110, 235, 255)
+# the three set6() glyphs as strokes between logical pixel centres (the same pixels, joined)
+RUNE_STROKES = [[((1, 5), (1, 9)), ((1, 7), (2, 7)), ((2, 7), (3, 5)), ((2, 7), (3, 9))],
+                [((6, 5), (8, 7)), ((8, 7), (6, 9)), ((8, 5), (8, 5)), ((8, 9), (8, 9))],
+                [((11, 5), (13, 5)), ((12, 5), (12, 9)), ((11, 9), (13, 9))]]
+
+
+def ring_hd(s):
+    base = (44, 39, 60)
+    c = H.Canvas(16, 16, s)
+    c.fn(lambda u, v, old: H.shade(base, 1.0 + (0.05 if int(v) % 4 == 1 else 0) - (0.07 if int(v) % 4 == 3 else 0)
+                                   + (H.hash01("fc-ring", int(u * s), int(v * s)) - 0.5) * 0.12))
+    c.rect(0, 0, 15, 0, sc(base, 1.5))
+    c.rect(0, 15, 15, 15, sc(base, 0.55))
+    c.rect(0, 0, 15, 0.5 - 0.5 / s, sc(base, 1.9))
+    for glyph in RUNE_STROKES:
+        for (a, b) in glyph:  # soft glow, then the bright stroke, then a white-hot core line
+            c.line(a[0] + 0.5, a[1] + 0.5, b[0] + 0.5, b[1] + 0.5, 1.9, RUNE + (60,))
+    for glyph in RUNE_STROKES:
+        for (a, b) in glyph:
+            c.line(a[0] + 0.5, a[1] + 0.5, b[0] + 0.5, b[1] + 0.5, 0.95, RUNE + (255,))
+            c.line(a[0] + 0.5, a[1] + 0.5, b[0] + 0.5, b[1] + 0.5, 0.35, mix(RUNE, W, 0.6) + (255,))
+    return c
+
+
+def beam_hd(s, core=(230, 255, 255), edge=(60, 220, 255), falloff=1.6, bands=0.15, width=8.0):
+    """beam() at scale s: the same profile over u 0-0.53, smooth across, with finer bands along v."""
+    c = H.Canvas(32, 32, s)
+
+    def f(u, v, old):
+        if u >= 17:
+            return None
+        d = min(1.0, abs(u - 0.5 - 8) / width)
+        a = max(0, round(255 * (1 - d) ** falloff))
+        col = mix(core, edge, min(1, d * 1.7))
+        k = 1.0 - bands * (0.5 + 0.5 * math.cos(math.pi * v / 3))  # the 3 px bands, smoothed
+        return sc(col, k) + (a,)
+    c.fn(f)
+    return c
+
+
+def particle_hd(s):
+    pal = [(44, 39, 60), (36, 32, 50), (47, 42, 63)]
+    c = H.Canvas(16, 16, s)
+    c.fn(lambda u, v, old: H.shade(pal[(int(u + v) // 3 + int(u - v) // 5) % 3],
+                                   1 + (H.hash01("fc-p", int(u * s), int(v * s)) - 0.5) * 0.1))
+    r = random.Random("6")
+    for _ in range(5):  # the same glints as facets()
+        c.disc(r.randrange(16) + 0.5, r.randrange(16) + 0.5, 0.45, mix(pal[0], W, 0.6))
+    for (x, y) in ((4.5, 4), (10.5, 11)):  # the two spark pairs, as short glowing dashes
+        c.line(x - 0.4, y + 0.5, x + 1.4, y + 0.5, 1.2, RUNE + (90,))
+        c.line(x - 0.2, y + 0.5, x + 1.2, y + 0.5, 0.6, mix(RUNE, W, 0.3) + (255,))
+    return c
+
+
+def ship_hd(scale):
+    out = H.tex_dir(scale, "block")
+    ring_hd(scale).save(os.path.join(out, "fusion_conductor_ring.png"))
+    beam_hd(scale).save(os.path.join(out, "fusion_conductor_beam.png"))
+    particle_hd(scale).save(os.path.join(out, "fusion_conductor_particle.png"))
+
+
+if __name__ == "__main__" and sys.argv[1:2] == ["ship"] and H.scale_arg() > 1:
+    ship_hd(H.scale_arg())
+elif __name__ == "__main__" and sys.argv[1:] == ["ship"]:
     ship()
 elif __name__ == "__main__":
     main()

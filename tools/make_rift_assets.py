@@ -6,10 +6,16 @@ GUI icons use the make_ward_icons.py method: a 12x12 map placed at (2, 2) on a t
 empty pixel 4-touching a coloured one gets the dark outline. Items are 16x16 maps with the same outline step. Block
 textures are opaque: 16x16 overlays ('.' = keep) on the Field Crystal steel panel, read from field_crystal_side_chaotic.png.
 The creative base textures are the chaotic Field Crystal ones with the red accent recoloured to a rainbow.
+HD resource pack (#78): --scale 2 draws the shipped block textures (rift_meter_*, creative bases) at 32x into src/hdpack
+on the HD slab steel (make_slab_assets.py): lit bars, round lamps, bevelled frames. No Pillow needed.
 """
 import colorsys
 import os
-from PIL import Image
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hdkit as H  # noqa: E402  (also lets PIL imports work without Pillow)
+from PIL import Image  # noqa: E402
 
 PAL = {
     "P": "#a850ff", "p": "#5a2a9a",  # rift violet
@@ -1321,7 +1327,70 @@ def creative(block_dir, name):
     return img
 
 
+# ------------------------------------------------------------------ HD (#78)
+HD_BLOCKS = ("rift_meter_side", "rift_meter_front", "rift_meter_top")  # the BLOCKS maps that ship
+LAMPS, EDGE_DARK, EDGE_LIGHT = set("GYRk"), "h", "H"
+
+
+def draw_block_hd(m, s):
+    """draw_block() at scale s on the HD slab steel: bars get a lit top line, lamps are round, frame lines are bevels."""
+    import make_slab_assets as SL
+    c = SL.steel_hd(s, "rift-block")
+    rows = rows_of(m, 16)
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch == "." or ch in LAMPS:
+                continue
+            col = rgb(PAL[ch])[:3]
+            c.rect(x, y, x, y, col)
+            if s > 1 and ch in "Tt" and (y == 0 or rows[y - 1][x] != ch):  # top of a bar: a bright line
+                X0, X1 = c.span(x, x)
+                for X in range(X0, X1):
+                    c.put(X, c.span(y, y)[0], H.mix(col, (255, 255, 255), 0.45))
+            if s > 1 and ch == "X":  # screen: faint scan lines
+                for Y in range(*c.span(y, y)):
+                    if Y % 3 == 0:
+                        for X in range(*c.span(x, x)):
+                            c.put(X, Y, H.mix(col, (40, 30, 60), 0.6))
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch in LAMPS:
+                c.gem(x + 0.5, y + 0.5, 0.55, rgb(PAL[ch])[:3])
+    return c
+
+
+def rainbow(u, v):
+    r, g, b = colorsys.hsv_to_rgb(((u + v - 1) / 26.0 + 0.83) % 1.0, 0.85, 1.0)
+    return (int(r * 255), int(g * 255), int(b * 255))
+
+
+def creative_hd(kind, s):
+    """The chaotic slab side / top with its accent as a smooth rainbow (the 16x one steps per pixel)."""
+    import make_slab_assets as SL
+    if kind == "side":
+        c = SL.side_hd(ACCENT, s)
+        c.fn(lambda u, v, old: H.mix(rainbow(u, v), old, 0.0) if old[:3] == ACCENT else
+             (H.mix(rainbow(u, v), old[:3], 0.2) if abs(v - SL.STRIP_ROW - 0.5) < 0.5 and 2 <= u < 14 else None))
+        return c
+    c = SL.top_hd(0, ACCENT, s)
+    for x, y in SL.PIPS:
+        c.gem(x + 0.5, y + 0.5, 0.75, rainbow(x + 0.5, y + 0.5))
+    return c
+
+
+def hd(scale):
+    """The shipped Rift block textures at scale (2 = 32x) into the HD pack source (#78)."""
+    out = H.tex_dir(scale, "block", "rift")
+    for name in HD_BLOCKS:
+        draw_block_hd(BLOCKS[name], scale).save(os.path.join(out, name + ".png"))
+    creative_hd("side", scale).save(os.path.join(out, "rift_base_side_creative.png"))
+    creative_hd("top", scale).save(os.path.join(out, "rift_base_top_creative.png"))
+
+
 def main():
+    scale = H.scale_arg()
+    if scale > 1:
+        return hd(scale)
     here = os.path.dirname(os.path.abspath(__file__))
     tex = os.path.join(here, "..", "src", "main", "resources", "assets", "draconicascension", "textures")
     gui_dir, block_dir, rift_block_dir, item_dir = (os.path.join(tex, "gui", "rift"), os.path.join(tex, "block"),
