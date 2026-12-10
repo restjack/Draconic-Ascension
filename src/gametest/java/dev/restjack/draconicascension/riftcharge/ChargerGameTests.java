@@ -28,7 +28,8 @@ public final class ChargerGameTests {
         return List.of(
                 new DAGameTests.Test("rift_charger_old_slots_move", DAGameTests.AIR_5x4x5, 60, ChargerGameTests::oldSlots),
                 new DAGameTests.Test("rift_charger_new_slots_stay", DAGameTests.AIR_5x4x5, 40, ChargerGameTests::newSlotsStay),
-                new DAGameTests.Test("rift_charger_discharge_slot_fills_buffer", DAGameTests.AIR_5x4x5, 40, ChargerGameTests::dischargeFills));
+                new DAGameTests.Test("rift_charger_discharge_slot_fills_buffer", DAGameTests.AIR_5x4x5, 40, ChargerGameTests::dischargeFills),
+                new DAGameTests.Test("rift_charger_registry_creative_flag", DAGameTests.AIR_5x4x5, 20, ChargerGameTests::registryCreative));
     }
 
     private static ChargerTile place(GameTestHelper h, BlockPos pos) {
@@ -99,5 +100,22 @@ public final class ChargerGameTests {
             h.assertTrue(tile.opStorage.getOPStored() > 0, "the buffer filled from the discharge slot");
             h.assertTrue(EnergyUtils.getEnergyStored(tile.items.getStackInSlot(3)) < had, "the sword lost that power");
         });
+    }
+
+    /**
+     * #193: the charging page's saved charger list keeps the Creative flag (so an offline Creative charger is named
+     * Creative), and an entry saved before the flag still loads, as not Creative.
+     */
+    static void registryCreative(GameTestHelper h) {
+        CompoundTag old = new CompoundTag();
+        old.putString("at", "minecraft:overworld|0");
+        old.store("owner", net.minecraft.core.UUIDUtil.CODEC, new java.util.UUID(0, 1));
+        old.putInt("tier", 3);
+        ChargerRegistry.Entry e = ChargerRegistry.Entry.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, old).getOrThrow();
+        h.assertTrue(e.tier() == 3 && !e.creative(), "an old entry loads as a Chaotic charger");
+        ChargerRegistry.Entry c = new ChargerRegistry.Entry("minecraft:overworld|0", new java.util.UUID(0, 1), "", "", 3, false, true, 0, true);
+        var tag = ChargerRegistry.Entry.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, c).getOrThrow();
+        h.assertTrue(ChargerRegistry.Entry.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag).getOrThrow().creative(), "the Creative flag is saved");
+        h.succeed();
     }
 }

@@ -192,6 +192,19 @@ public final class CelestialLogic {
      * Seconds of cooldown left (rounded up) for a run started at {@code lastRun}; 0 when none is set. A saved time ahead
      * of {@code now} (a world copied from elsewhere) counts as a fresh start, never as a longer wait.
      */
+    /**
+     * #193: the cooldown seconds a block waits. The Creative Celestial Manipulator has none (a creative / admin block,
+     * like its free power), and it never starts the shared Chaotic one either: see {@link #startsCooldown}.
+     */
+    public static int cooldownSeconds(boolean creative, int tierSecs) {
+        return creative ? 0 : tierSecs;
+    }
+
+    /** #193: whether a run stamps the tier's saved last-run time. A Creative run doesn't, so Chaotic blocks never wait on it. */
+    public static boolean startsCooldown(boolean creative) {
+        return !creative;
+    }
+
     public static int cooldownLeft(int secs, long now, long lastRun) {
         if (secs <= 0) return 0;
         long since = now - lastRun;

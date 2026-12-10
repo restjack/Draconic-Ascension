@@ -22,9 +22,12 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * broken charger removes its own. Version field for future changes (rule 25).
  */
 public final class ChargerRegistry extends SavedData {
-    /** One charger as a card owner sees it. {@code at} = "dimension|packed pos" (the key). */
+    /**
+     * One charger as a card owner sees it. {@code at} = "dimension|packed pos" (the key). {@code creative}: a Creative
+     * Rift Charger (#193), so the page names it Creative; saves from before it read as false.
+     */
     public record Entry(String at, UUID chargerOwner, String ownerName, String name, int tier, boolean showLocation,
-                        boolean primary, int priority) {
+                        boolean primary, int priority, boolean creative) {
         static final Codec<Entry> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.fieldOf("at").forGetter(Entry::at),
                 UUIDUtil.CODEC.fieldOf("owner").forGetter(Entry::chargerOwner),
@@ -33,7 +36,8 @@ public final class ChargerRegistry extends SavedData {
                 Codec.INT.optionalFieldOf("tier", 0).forGetter(Entry::tier),
                 Codec.BOOL.optionalFieldOf("show", false).forGetter(Entry::showLocation),
                 Codec.BOOL.optionalFieldOf("primary", true).forGetter(Entry::primary),
-                Codec.INT.optionalFieldOf("priority", 0).forGetter(Entry::priority)).apply(i, Entry::new));
+                Codec.INT.optionalFieldOf("priority", 0).forGetter(Entry::priority),
+                Codec.BOOL.optionalFieldOf("creative", false).forGetter(Entry::creative)).apply(i, Entry::new));
     }
 
     private static final Codec<ChargerRegistry> CODEC = RecordCodecBuilder.create(i -> i.group(

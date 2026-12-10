@@ -230,7 +230,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         if (!(level instanceof ServerLevel sl)) return;
         Map<UUID, ChargerRegistry.Entry> map = new HashMap<>();
         for (Paired c : cards)
-            map.put(c.owner, new ChargerRegistry.Entry(at(), owner == null ? c.owner : owner, ownerName, name, tier, showLocation, c.primary, c.priority));
+            map.put(c.owner, new ChargerRegistry.Entry(at(), owner == null ? c.owner : owner, ownerName, name, tier, showLocation, c.primary, c.priority, creative));
         ChargerRegistry.get(sl.getServer()).put(at(), map);
     }
 

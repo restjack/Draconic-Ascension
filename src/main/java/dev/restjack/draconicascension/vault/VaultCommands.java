@@ -183,7 +183,7 @@ final class VaultCommands {
         MutableComponent row = Component.literal("  [" + ch.shortId() + "] ").withStyle(ChatFormatting.DARK_GRAY)
                 .append(VaultNetwork.channelName(ch).withStyle(ChatFormatting.WHITE))
                 .append(Component.literal(" ").append(VaultNetwork.scopeName(ch.key.scope())).append(" " + owner + " ").withStyle(ChatFormatting.GRAY))
-                .append(VaultNetwork.tierColours(ch.key).withStyle(ChatFormatting.AQUA))
+                .append(VaultNetwork.tierColours(ch.key, VaultNetwork.creativeOn(ch.id)).withStyle(ChatFormatting.AQUA)) // #193
                 .append(Component.translatable(ch.doubled ? "command.draconicascension.rift_vault.row_double" : "command.draconicascension.rift_vault.row",
                         NumberFormat.full(items(s, ch)), ch.members.size()).withStyle(ChatFormatting.GRAY));
         if (VaultNetwork.broken(ch.id)) row.append(Component.translatable("command.draconicascension.rift_vault.row_locked").withStyle(ChatFormatting.RED));

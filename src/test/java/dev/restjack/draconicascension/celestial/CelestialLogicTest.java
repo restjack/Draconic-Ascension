@@ -238,4 +238,16 @@ class CelestialLogicTest {
         loadLastRun(into, null);
         assertArrayEquals(new long[] {1, 2, 3, 4}, into);
     }
+
+    /** #193: the Creative Manipulator has no cooldown and never starts the shared Chaotic one. */
+    @Test
+    void creativeHasNoCooldown() {
+        assertEquals(0, cooldownSeconds(true, 40));
+        assertEquals(40, cooldownSeconds(false, 40));
+        long now = 1_000;
+        assertEquals(0, cooldownLeft(cooldownSeconds(true, 40), now, now), "Creative never waits, even right after a Chaotic run");
+        assertEquals(40, cooldownLeft(cooldownSeconds(false, 40), now, now), "a Chaotic block still waits");
+        assertFalse(startsCooldown(true), "a Creative run leaves the saved Chaotic time alone");
+        assertTrue(startsCooldown(false));
+    }
 }

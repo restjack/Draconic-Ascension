@@ -46,7 +46,9 @@ public final class CreativeTierGameTests {
                 new DAGameTests.Test("creative_ward_needs_no_power", DAGameTests.AIR_5x4x5, 60, CreativeTierGameTests::ward),
                 new DAGameTests.Test("creative_celestial_needs_no_power", DAGameTests.AIR_5x4x5, 40, CreativeTierGameTests::celestial),
                 new DAGameTests.Test("creative_pedestal_portals_free", DAGameTests.AIR_5x4x5, 20, CreativeTierGameTests::pedestal),
-                new DAGameTests.Test("creative_weave_crystals_flagged", DAGameTests.AIR_5x4x5, 20, CreativeTierGameTests::weave));
+                new DAGameTests.Test("creative_weave_crystals_flagged", DAGameTests.AIR_5x4x5, 20, CreativeTierGameTests::weave),
+                new DAGameTests.Test("creative_labels_say_creative", DAGameTests.AIR_5x4x5, 20, CreativeTierGameTests::labels),
+                new DAGameTests.Test("creative_celestial_no_cooldown", DAGameTests.AIR_5x4x5, 20, CreativeTierGameTests::celestialCooldown));
     }
 
     private static <T extends net.minecraft.world.level.block.entity.BlockEntity> T place(GameTestHelper h, BlockPos pos, Block block, Class<T> tile) {
@@ -167,6 +169,40 @@ public final class CreativeTierGameTests {
         h.assertTrue(io.creative() && io.io() && io.tier() == CreativeTier.TIER, "Creative Weave I/O");
         var plain = place(h, new BlockPos(1, 1, 3), dev.restjack.draconicascension.weave.Weave.RELAYS.get(3).get(), dev.restjack.draconicascension.weave.WeaveTile.class);
         h.assertTrue(!plain.creative(), "a Chaotic relay is not creative");
+        h.succeed();
+    }
+
+    /** #193: the shared tier name says Creative for a Creative block, and a Creative ward's copied settings say so too. */
+    static void labels(GameTestHelper h) {
+        net.minecraft.network.chat.Component chaotic = net.minecraft.network.chat.Component.literal("Chaotic");
+        h.assertTrue(CreativeTier.tierName(true, chaotic).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
+                && t.getKey().equals(CreativeTier.NAME_KEY), "a Creative block is named Creative");
+        h.assertTrue(CreativeTier.tierName(false, chaotic) == chaotic, "any other block keeps its tier name");
+        h.assertTrue(CreativeTier.tierKey("tier.", true, 3).equals("tier.creative") && CreativeTier.tierKey("tier.", false, 3).equals("tier.3"), "screen tier keys");
+        h.assertTrue(CreativeTier.blockKey(true, "chaotic", "ward_crystal").equals("block.draconicascension.creative_ward_crystal")
+                && CreativeTier.blockKey(false, "drake", "ward_crystal").equals("block.draconicascension.drake_ward_crystal"), "block name keys");
+        for (String family : List.of("rift_charger", "ward_crystal"))
+            h.assertTrue(BuiltInRegistries.BLOCK.containsKey(Identifier.fromNamespaceAndPath(MODID, CreativeTier.blockKey(true, "chaotic", family).substring("block.draconicascension.".length()))),
+                    "the Creative name key names a real block: " + family);
+        var w = place(h, new BlockPos(1, 1, 1), dev.restjack.draconicascension.ward.WardCrystals.CREATIVE.get(), dev.restjack.draconicascension.ward.WardCrystalTile.class);
+        var plain = place(h, new BlockPos(3, 1, 3), dev.restjack.draconicascension.ward.WardCrystals.BLOCK_LIST.get(3).get(), dev.restjack.draconicascension.ward.WardCrystalTile.class);
+        h.assertTrue(w.settingsTag().getBooleanOr("creative", false), "a Creative ward's settings say Creative");
+        h.assertTrue(!plain.settingsTag().contains("creative"), "a Chaotic ward's settings carry no Creative flag");
+        h.succeed();
+    }
+
+    /** #193: a Chaotic run's saved time never makes the Creative Celestial Manipulator wait. */
+    static void celestialCooldown(GameTestHelper h) {
+        var c = place(h, new BlockPos(2, 1, 2), dev.restjack.draconicascension.celestial.Celestials.CREATIVE.get(), dev.restjack.draconicascension.celestial.CelestialTile.class);
+        var data = dev.restjack.draconicascension.celestial.CelestialData.get(h.getLevel().getServer());
+        int t = dev.restjack.draconicascension.celestial.CelestialLogic.CHAOTIC;
+        long before = data.lastRun[t];
+        data.lastRun[t] = h.getLevel().getServer().overworld().getGameTime(); // as if a Chaotic block just ran
+        try {
+            h.assertTrue(c.cooldownLeft() == 0, "Creative has no cooldown, got " + c.cooldownLeft());
+        } finally {
+            data.lastRun[t] = before; // the shared saved time is put back as it was
+        }
         h.succeed();
     }
 

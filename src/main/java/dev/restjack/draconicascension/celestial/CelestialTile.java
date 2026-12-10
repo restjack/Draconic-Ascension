@@ -340,7 +340,8 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
 
     public int cooldownLeft() {
         if (!(level instanceof ServerLevel sl)) return cooldown.get();
-        return CelestialLogic.cooldownLeft(tuning().cooldownSeconds()[tier], now(sl.getServer()), CelestialData.get(sl.getServer()).lastRun[tier]);
+        return CelestialLogic.cooldownLeft(CelestialLogic.cooldownSeconds(creative, tuning().cooldownSeconds()[tier]), // #193: Creative has none
+                now(sl.getServer()), CelestialData.get(sl.getServer()).lastRun[tier]);
     }
 
     /**
@@ -397,9 +398,12 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
         runAction.set((byte) action);
         runBy.set(by);
         // The cooldown starts now, not at the finish, so a second block can't start while this one warps.
-        CelestialData data = CelestialData.get(sl.getServer());
-        data.lastRun[tier] = now(sl.getServer());
-        data.changed();
+        // #193: a Creative run leaves the shared Chaotic time alone (saved data keeps its shape).
+        if (CelestialLogic.startsCooldown(creative)) {
+            CelestialData data = CelestialData.get(sl.getServer());
+            data.lastRun[tier] = now(sl.getServer());
+            data.changed();
+        }
         cooldown.set(cooldownLeft());
         if (isWeather(action)) {
             opStorage.modifyEnergyStored(-cost);

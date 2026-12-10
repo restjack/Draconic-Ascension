@@ -402,6 +402,7 @@ public final class ChargeService {
         }
         r.addProperty("name", t != null ? t.name : e.name());
         r.addProperty("tier", t != null ? t.tier : e.tier());
+        if (t != null ? t.creative : e.creative()) r.addProperty("cr", true); // #193: the page names it Creative
         r.addProperty("owner", t != null ? t.ownerName : e.ownerName());
         Status status;
         if (t == null) {
