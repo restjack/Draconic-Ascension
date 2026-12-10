@@ -4,6 +4,7 @@
     python tools/run_client_export.py --only light_shape rift_
     python tools/run_client_export.py --shapes --timeout 900
     python tools/run_client_export.py --hidden              # window hidden: keep working meanwhile (#274)
+    python tools/run_client_export.py --hang --stall 30     # dev: hang on purpose, the watchdog must stop it (#282)
     python tools/run_client_export.py --self-test
 
 What it does (docs/EXPORTS.md):
@@ -17,6 +18,9 @@ What it does (docs/EXPORTS.md):
    and draws the shots at 1280x720 offscreen, and turns FML's early loading window off for this run only
    (run/client/config/fml.toml, put back afterwards), because mod code cannot hide that one. Without --hidden the
    run is the same as before.
+6. --hang (dev only, #282): sets DA_EXPORT_HANG=1, so the screen export stops on purpose before its first shot. With
+   --stall 30 the watchdog must kill the game about 30 s later and the script exits 1 ("log unchanged"). The stall clock
+   starts when the run's log first appears, so a slow Gradle start is not taken for a stall.
 Set JAVA_HOME to JDK 25 first, or pass --java-home.
 """
 import argparse, glob, os, re, shutil, subprocess, sys, time
@@ -24,6 +28,7 @@ import argparse, glob, os, re, shutil, subprocess, sys, time
 # Jars from libs/ the dev client loads. JEI stays out by default (--extra jei to add it).
 MODS = ["Draconic-Evolution-*.jar", "BrandonsCore-*.jar", "codechickenlib-*.jar", "Quack-*.jar", "Jade-*.jar"]
 HIDDEN_ENV = "DA_EXPORT_HIDDEN"  # read by ExportWindow / HiddenExportWindow in the mod
+HANG_ENV = "DA_EXPORT_HANG"  # read by ExportWindow / ScreenExport: hang on purpose, a watchdog test (#282)
 FAIL_EXACT = ["Error loading mods", "Missing or unsupported mandatory dependencies", "Crash report saved",
               "---- Minecraft Crash Report ----", "Exception in thread \"Render thread\"", "export failed"]
 
@@ -67,15 +72,25 @@ def early_window_off(text):
     return text + ("" if text.endswith("\n") or text == "" else "\n") + line + "\n"
 
 
-def child_env(hidden, java_home, base):
-    """Environment for gradlew runClient: JAVA_HOME if given, the hidden flag only with --hidden."""
+def child_env(hidden, java_home, base, hang=False):
+    """Environment for gradlew runClient: JAVA_HOME if given, the hidden flag only with --hidden, the hang flag only
+    with --hang."""
     env = dict(base)
     env.pop(HIDDEN_ENV, None)  # a stray variable never turns a visible run hidden
+    env.pop(HANG_ENV, None)  # nor makes a run hang
     if java_home:
         env["JAVA_HOME"] = java_home
     if hidden:
         env[HIDDEN_ENV] = "1"
+    if hang:
+        env[HANG_ENV] = "1"
     return env
+
+
+def stalled(now, started, moved, log_seen, stall):
+    """True when the run's log has stood still for stall seconds. Before the log first appears (Gradle still starting)
+    it is never a stall; --timeout covers that part."""
+    return log_seen and now - moved > stall and now - started > stall
 
 
 def parser():
@@ -89,6 +104,8 @@ def parser():
     ap.add_argument("--root", help="DA checkout to run (default: the one holding this script)")
     ap.add_argument("--hidden", action="store_true",
                     help="keep the game window hidden (no focus steal); shots still 1280x720 (#274)")
+    ap.add_argument("--hang", action="store_true",
+                    help="dev only: the export hangs on purpose, to show the watchdog stops it (use with --stall 30) (#282)")
     ap.add_argument("--self-test", action="store_true")
     return ap
 
@@ -123,7 +140,7 @@ def main():
     if a.shapes:
         open(os.path.join(game, "shape-export.request"), "w").close()
 
-    env = child_env(a.hidden, a.java_home, os.environ)
+    env = child_env(a.hidden, a.java_home, os.environ, a.hang)
     fml = os.path.join(game, "config", "fml.toml")
     fml_before = None
     if a.hidden:
@@ -149,13 +166,15 @@ def run(a, root, game, request, env):
     log = os.path.join(game, "logs", "latest.log")
     started = time.time()
     proc = subprocess.Popen([gradlew, "runClient", "--no-daemon", "-q"], cwd=root, env=env)
-    size, moved, seen = -1, time.time(), 0
+    size, moved, seen, log_seen = -1, time.time(), 0, False
     reason = None
     shot_errors = []  # one shot failing doesn't stop the export: listed at the end
     while proc.poll() is None:
         time.sleep(5)
         now = time.time()
         if os.path.exists(log) and os.path.getmtime(log) >= started:
+            if not log_seen:
+                log_seen, moved = True, now
             with open(log, encoding="utf-8", errors="replace") as f:
                 lines = f.read().splitlines()
             for line in lines[seen:]:
@@ -168,9 +187,7 @@ def run(a, root, game, request, env):
             cur = os.path.getsize(log)
             if cur != size:
                 size, moved = cur, now
-        else:
-            moved = max(moved, started)  # still building: the stall clock starts with the log
-        if reason is None and now - moved > a.stall and now - started > a.stall:
+        if reason is None and stalled(now, started, moved, log_seen, a.stall):
             reason = f"log unchanged for {a.stall} s (stuck)"
         if reason is None and now - started > a.timeout:
             reason = f"over {a.timeout} s"
@@ -207,6 +224,18 @@ def self_test():
     assert HIDDEN_ENV not in child_env(False, None, {HIDDEN_ENV: "1"})  # stray variable dropped
     assert child_env(True, None, {"PATH": "x"}) == {"PATH": "x", HIDDEN_ENV: "1"}
     assert child_env(False, "/jdk", {})["JAVA_HOME"] == "/jdk"
+    # --hang (#282): dev only, off by default, a stray variable dropped
+    assert parser().parse_args([]).hang is False
+    assert parser().parse_args(["--hang", "--stall", "30"]).hang is True
+    assert parser().parse_args(["--hang", "--stall", "30"]).stall == 30
+    assert HANG_ENV not in child_env(False, None, {HANG_ENV: "1"})
+    assert child_env(False, None, {}, hang=True) == {HANG_ENV: "1"}
+    assert child_env(True, None, {}, hang=True) == {HIDDEN_ENV: "1", HANG_ENV: "1"}
+    # the stall clock (#282): no stall before the log appears, then after stall s of no change
+    assert not stalled(100, 0, 0, False, 30)  # Gradle still starting
+    assert not stalled(100, 0, 80, True, 30)  # log moved 20 s ago
+    assert stalled(100, 0, 60, True, 30)  # log still for 40 s
+    assert not stalled(20, 0, -50, True, 30)  # run younger than stall
     assert early_window_off(None) == "earlyWindowControl = false\n"
     assert early_window_off("a = 1\nearlyWindowControl = true\nb = 2\n") == "a = 1\nearlyWindowControl = false\nb = 2\n"
     assert early_window_off("a = 1") == "a = 1\nearlyWindowControl = false\n"
