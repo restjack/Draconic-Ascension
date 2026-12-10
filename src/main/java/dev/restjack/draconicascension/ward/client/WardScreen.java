@@ -849,7 +849,7 @@ final class WardScreen extends DaScreen {
             String tn = tierName();
             boolean ok = false;
             if (!WardLogic.inRange(dx, dz, range())) {
-                say("bad", "msg.out_of_range", tn, range(), range() == 1 ? "" : "s", 2 * range() + 1, 2 * range() + 1);
+                say("bad", dev.restjack.draconicascension.ui.Plural.key("msg.out_of_range", range()), tn, range(), 2 * range() + 1, 2 * range() + 1);
                 return;
             }
             if (claimKind(dx, dz) == 2 && dragAdd && dragTool != 2 && tu.respectClaims()) {
@@ -1410,7 +1410,7 @@ final class WardScreen extends DaScreen {
         private Component spawnSummary() {
             if (listMode() == WardLogic.LIST_ALLOW) {
                 int n = s.getAsJsonArray("mobs").size();
-                return tr("sum.allow", n, n == 1 ? "" : "s");
+                return tr(dev.restjack.draconicascension.ui.Plural.key("sum.allow", n), n);
             }
             String h = str(has(WardLogic.HOSTILE) ? "sum.h_blocked" : "sum.h_allowed"), p = str(has(WardLogic.PASSIVE) ? "sum.p_blocked" : "sum.p_allowed");
             String l = listMode() == WardLogic.LIST_DENY ? str("sum.denied", s.getAsJsonArray("mobs").size()) : str("sum.list_off");
@@ -1803,7 +1803,7 @@ final class WardScreen extends DaScreen {
             GuiElement<?> n = FlatButton.box(page);
             place(n, page, 158, 152, 135, 52);
             n.setTooltip(() -> List.of(tr("net"), tr(ChatFormatting.GRAY, "net.info1"), tr(ChatFormatting.GRAY, "net.info2")));
-            label(n, 3, 3, 129, () -> tr("linked", s.get("links").getAsInt(), s.get("links").getAsInt() == 1 ? "" : "s"), ListColours::text, 0);
+            label(n, 3, 3, 129, () -> tr(dev.restjack.draconicascension.ui.Plural.key("linked", s.get("links").getAsInt()), s.get("links").getAsInt()), ListColours::text, 0);
             label(n, 3, 13, 129, () -> tr("net_in", NumberFormat.shortNum(s.get("in").getAsLong())), () -> s.get("in").getAsLong() > 0 ? ListColours.dim() : ListColours.on(0xFFFF6060), 0);
             label(n, 3, 25, 129, () -> tr("state." + st()), this::stateColour, 0); // #111: no bold (smears in the smooth font)
             label(n, 3, 37, 129, () -> tr("integrations"), ListColours::dim, 0);
@@ -1914,7 +1914,7 @@ final class WardScreen extends DaScreen {
                 chunks += e.getAsJsonObject().get("n").getAsInt();
                 draw += e.getAsJsonObject().get("d").getAsLong();
             }
-            return tr("wtotals", a.size(), a.size() == 1 ? "" : "s", chunks, NumberFormat.shortNum(draw));
+            return tr(dev.restjack.draconicascension.ui.Plural.key("wtotals", a.size()), a.size(), chunks, NumberFormat.shortNum(draw));
         }
 
         private void copy() {

@@ -372,7 +372,7 @@ final class FieldCrystalScreen extends DaScreen {
             return List.of(title(),
                     Component.translatable("tooltip.draconicascension.field_crystal.what").withStyle(st -> st.withColor(ListColours.on(0xFF55FFFF) & 0xFFFFFF)),
                     Component.translatable("tooltip.draconicascension.field_crystal.how").withStyle(ChatFormatting.GRAY),
-                    Component.translatable("tooltip.draconicascension.field_crystal.stats", NumberFormat.shortNum(FieldLogic.perMachineMax(t)),
+                    Component.translatable(dev.restjack.draconicascension.ui.Plural.key("tooltip.draconicascension.field_crystal.stats", FieldLogic.links(t)), NumberFormat.shortNum(FieldLogic.perMachineMax(t)),
                             FieldLogic.machineMax(t), 2 * FieldLogic.radiusMax(t) + 1, FieldLogic.links(t)).withStyle(st -> st.withColor(ListColours.on(0xFFFFAA00) & 0xFFFFFF)),
                     TOOLKIT.translate("info.list").withStyle(ChatFormatting.GRAY),
                     TOOLKIT.translate("info.max").withStyle(ChatFormatting.GRAY),

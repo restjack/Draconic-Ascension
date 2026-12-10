@@ -46,6 +46,7 @@ import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.SegmentStrip;
 import dev.restjack.draconicascension.ui.SoftStatus;
+import dev.restjack.draconicascension.ui.StatRows;
 import dev.restjack.draconicascension.ui.SidesPopup;
 import dev.restjack.draconicascension.rift.RiftLogic;
 import dev.restjack.draconicascension.rift.RiftNode;
@@ -1304,32 +1305,29 @@ final class RiftScreen extends DaScreen {
         private void buildAbout(GuiElement<?> page, double x, double y) {
             label(page, x, y, 157, () -> tr("about"), () -> Palette.BG.text(), 0)
                     .setTooltip(() -> List.of(tr("about"), tr(ChatFormatting.GRAY, "about.info")));
-            GuiRectangle info = box(page, x, y + 12, 157, 92); // 8 lines; as wide as the Flow box so the fee line fits
-            info.setTooltip(() -> List.of(tr("about"), tr(ChatFormatting.GRAY, "about.info"), tr(ChatFormatting.GRAY, "about.owner", t("own"))));
-            for (int k = 0; k < 8; k++) {
-                int line = k;
-                // only the owner's name (last line) can be too long: trimmed, full in the tooltip
-                label(info, 4, 3 + k * 10.5, 149, () -> aboutLine(line), () -> line == 0 ? ListColours.text() : ListColours.dim(), 0).trim();
-            }
+            // #254: a StatRows card (name left, value right), as wide as the Flow box so the fee fits; only the owner's
+            // name can be too long: it shows whole in the tooltip
+            place(StatRows.create(page, this::aboutRows).setTooltip(() -> List.of(tr("about"), tr(ChatFormatting.GRAY, "about.info"),
+                    tr(ChatFormatting.GRAY, "about.owner.line", t("own")))), page, x, y + 12, 157, StatRows.height(8));
         }
 
-        private Component aboutLine(int k) {
+        private List<StatRows.Row> aboutRows() {
             JsonObject t = tu();
             int tier = i("tier");
-            if (!t.has("range")) return Component.empty();
+            if (!t.has("range")) return List.of();
             int range = t.getAsJsonArray("range").get(Math.min(tier, 4)).getAsInt();
             boolean cross = t.getAsJsonArray("cross").get(Math.min(tier, 4)).getAsBoolean() || b("up");
-            return switch (k) {
-                case 0 -> tr("about.tier", str("tier." + tier));
-                case 1 -> tr("about.rate", NumberFormat.shortNum(tierCap()));
-                case 2 -> range == RiftLogic.RANGE_ANY ? tr("about.range_any") : range == RiftLogic.RANGE_DIM ? tr("about.range_dim") : tr("about.range", range);
-                case 3 -> tr(cross ? "about.cross" : "about.no_cross");
-                case 4 -> tr("about.fee", feeLine());
-                case 5 -> tr("about.tierfee", t.has("tfee") ? RiftLogic.pct(100 * t.getAsJsonArray("tfee").get(Math.min(tier, 4)).getAsDouble()) : "100");
-                case 6 -> tr("about.buffer", NumberFormat.shortNum(l("m")));
-                case 7 -> tr("about.owner", t("own"));
-                default -> Component.empty();
-            };
+            String tierFee = t.has("tfee") ? RiftLogic.pct(100 * t.getAsJsonArray("tfee").get(Math.min(tier, 4)).getAsDouble()) : "100";
+            return List.of(
+                    StatRows.row(tr("about.tier"), Component.literal(str("tier." + tier))),
+                    StatRows.row(tr("about.rate"), Component.literal(NumberFormat.opt(tierCap()))),
+                    StatRows.row(tr("about.range"), range == RiftLogic.RANGE_ANY ? tr("about.range_any")
+                            : range == RiftLogic.RANGE_DIM ? tr("about.range_dim") : tr("about.range.blocks", range)),
+                    StatRows.row(tr("about.cross"), tr(cross ? "about.cross.yes" : "about.cross.no")),
+                    StatRows.row(tr("about.fee"), Component.literal(feeLine())),
+                    StatRows.row(tr("about.tierfee"), Component.literal(tierFee + "%")),
+                    StatRows.row(tr("about.buffer"), Component.literal(NumberFormat.op(l("m")))),
+                    StatRows.row(tr("about.owner"), Component.literal(t("own"))));
         }
 
         private Component surgeNow() {

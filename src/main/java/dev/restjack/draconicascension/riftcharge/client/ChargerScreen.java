@@ -647,7 +647,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         if (t >= ChargeLogic.DRACONIC) out.add(TOOLKIT.translate("info.cards_" + ChargeLogic.TIER_NAMES[t], integer("ccap"), NumberFormat.shortNum(lng("cupk")))
                 .withStyle(ChatFormatting.GRAY));
         out.add(TOOLKIT.translate("info.fee").withStyle(ChatFormatting.GRAY));
-        out.add(TOOLKIT.translate("info.others").withStyle(ChatFormatting.DARK_GRAY));
+        out.add(TOOLKIT.translate("info.others", ChargeClient.pageKeyName()).withStyle(ChatFormatting.DARK_GRAY)); // #255: the bound key
         return out;
     }
 
