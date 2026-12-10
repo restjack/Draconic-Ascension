@@ -151,6 +151,81 @@ Every screen with any item slot shows the player inventory (owner rule 3). Never
 
 ---
 
+## 1b. Flat look (Weave screens; every screen in #196)
+
+The Weave I/O, Tap and Relay screens use a flat look in place of Brandon's Core's raised bevels. It is the look every
+DA block screen moves to in #196. Until a screen is moved it keeps section 1. Worked example: `gadget/client/WeaveView.java`.
+
+### Turning it on
+
+- A `GadgetView` returns `true` from `flat()`. That swaps the frame, side column, popups, text fields and Settings rows
+  for the flat parts below. A screen moves as a whole: no screen mixes bevelled and flat parts.
+- Build every control from the shared parts in `ui/`: `FlatButton`, `SegmentStrip`, `StatusBox.soft` /
+  `GadgetView.softStatusBox`, `ListColours`. A screen never draws its own button, pill or frame.
+
+### Parts
+
+| Part | Use | Code |
+|------|-----|------|
+| Button | Fill with 2 px rounded corners (one cut pixel and a step) and a 1 px edge. Lighter on hover, darker while pressed. Label centred, full size, no shadow. | `FlatButton.create(parent, label)` |
+| Button with icon | A 7 px HD glyph in front of the label: funnel for Filter, gauge for Speed, dots for More, a caret after the label when it opens a list. | `FlatButton.create(parent, label, FlatButton.FUNNEL)`, `FlatButton.menu(...)` |
+| Icon button | One 16 px HD sprite, nothing else: side column, corner bars. Always with a tooltip naming it. | `FlatButton.icon(parent, () -> FlatButton.hdSprite("info"))` |
+| Tab | Only the open tab has a fill, with a coloured line under it. The others are plain text. | `FlatButton.tab(parent, label, lineColour)` |
+| Mode pill | One rounded pill for choices that exclude each other (Off / In / Out / Both). The picked part is filled: in its channel colour when it has one, else blue `#5568C8` with white text. Thin dividers between the others. Parts that can't be picked are greyed, with the reason in the tooltip. | `SegmentStrip` |
+| Colour swatch | A rounded box in the colour, white edge on hover. | `FlatButton.swatch(parent, rgb)` |
+| Window / popup | Soft rounded panel, 1 px edge, a faint line under the title band, a centred HD close X with a soft red hover. | `FlatButton.frame`, `FlatButton.close` |
+| Text field | Light field with a soft edge (dark in dark mode). | `FlatButton.field(...)` |
+| Status box | A soft panel tinted toward the state's colour (green Working, gold Waiting, red Stopped), with a thin bar in that colour. Line 1 is the state, line 2 the counts. | `softStatusBox(root, x, y, w, summary, second)` |
+| Lists | `ListColours` background and edge; the picked row lavender with a green bar on its left, hover a light grey. Scroll bar: a 2 px bar in the edge colour, no track. | `ListColours`, section "Scrollbars" |
+
+### Colours
+
+Light mode (dark mode in brackets). Use the code's constants rather than typing these values.
+
+- Button fill `#EBEDF4` (`#3A3C4A`), hover `#FAFBFE` (`#474A5A`), pressed `#D3D6E4` (`#2A2C36`), edge `#8E93AE` (`#5C6072`).
+- Text `#2E3142` (`#E8E9F0`); greyed `#A4A7B6` (`#7C7F8E`).
+- Picked / on: `#5568C8`, edge `#3F50A8`, white text. A part tied to a channel takes the channel's colour instead, with text in
+  black or white, whichever reads better (`SidesScene.ink`).
+- No pure black outlines and no bevel shading on flat parts.
+
+### Spacing and layout
+
+- One grid: 4–6 px between groups, 2 px between parts of one group (a pill and its chips).
+- List rows 18 px or more. Two lines (a name over a dim second line) only when both say something. An empty side is
+  one line: "Up", then a dim "Empty". A block that can't take the type reads "Grass Block · no items". Never repeat a word
+  on a row ("nothing … nothing").
+- Make the window taller rather than scroll a short fixed list (the Weave screen is 240 px so all six sides fit).
+- Text stays full size (section 1, "Text"). Rows and buttons grow to fit their words; text never shrinks to fit.
+- The block-wide settings (name, look, comparator colour, lock) live in the Settings window, not on the main page. The main
+  page is for what the player changes often.
+
+### Icons
+
+- Flat-look icons are HD sprites: 16 px PNGs in `textures/gui/ui/hd/`, drawn at 8 px for glyphs (sharp at GUI scale 2) or
+  16 px for icon buttons. Own art only, made by `tools/make_hd_icons.py`: add new ones there, never hand-edit the PNGs.
+- An icon means one thing on every screen (section 2). An icon button always has a tooltip.
+
+### 3D side view
+
+- Starts at a 3/4 view and fits the block and its six neighbours. The neighbours are a little dimmer than the block.
+- Hovering a face lightens it and names it ("East · Chest"). The picked face glows in its channel colour; no dashed debug boxes.
+- The view does not move by itself. Turning it to the row under the mouse is off by default; a corner button turns it on.
+  Clicking a row may turn the view to that side, smoothly.
+- Corner buttons sit in one small bar with HD icons and tooltips: Reset view, Show neighbours, Fit, Follow the list.
+- Compass letters (N / E / S / W) stay clear of the corner buttons. The "Drag to turn · click a face" hint fades after
+  the first drag or click.
+
+### Moving a screen (#196 checklist)
+
+1. Return `true` from `flat()`. Swap every `tk.createFlat3DButton` / bevelled toggle for `FlatButton`, and mode buttons for
+   a `SegmentStrip`.
+2. Status box becomes `softStatusBox`; Settings rows, fields and popups come from `flat()` for free.
+3. Lay out on the grid above; move block-wide settings into the Settings window.
+4. Check both themes (light / dark), both fonts (smooth and pixel), GUI scale 2 and 3: nothing clipped, nothing trimmed
+   that has room.
+5. Run the tests (`SmoothTextTest`, `ScreenTextFitTest`, `LangKeysTest`, the KeyHints check), then an in-game look; tick
+   the screen on #196.
+
 ## 2. Icons
 
 One sprite per action and per tab type, in **one shared sheet** (#115, #94, done): `textures/gui/ui/<name>.png`, made
