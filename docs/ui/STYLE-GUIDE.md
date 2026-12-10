@@ -197,6 +197,8 @@ Light mode (dark mode in brackets). Use the code's constants rather than typing 
 - Picked / on: `#5568C8`, edge `#3F50A8`, white text. A part tied to a channel takes the channel's colour instead, with text in
   black or white, whichever reads better (`SidesScene.ink`).
 - No pure black outlines and no bevel shading on flat parts.
+- Text drawn with vanilla calls (`g.text`) takes its theme colour from `TextInk` (#231): Brandon's Core's `Palette` text
+  colours have no alpha, and vanilla skips text with alpha 0. `TextInkTest` checks it.
 
 ### Spacing and layout
 
