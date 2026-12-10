@@ -22,6 +22,9 @@ import snownee.jade.api.config.IPluginConfig;
 /**
  * Jade lines for the Field Crystal and the Ward Crystal (#138): the screen's status line, stored, redstone, and the
  * owner with details. Both are Draconic network crystals with the same lines in the same order. Called from DAJade.
+ * <p>
+ * #299: both tips run after Jade's own energy line (as the Rift Tank's, #284), so they can take that FE bar out; they
+ * ran first before, and the energy likely showed twice.
  */
 final class DAJadeCrystals {
     private DAJadeCrystals() {}
@@ -86,6 +89,12 @@ final class DAJadeCrystals {
 
         @Override
         public Identifier getUid() { return FIELD; }
+
+        /** #299: after Jade's own energy line (priority 1000), so it can be taken out (as #284). */
+        @Override
+        public int getDefaultPriority() {
+            return 10_000;
+        }
     }
 
     enum WardTip implements IBlockComponentProvider {
@@ -98,6 +107,12 @@ final class DAJadeCrystals {
 
         @Override
         public Identifier getUid() { return WARD; }
+
+        /** #299: after Jade's own energy line (priority 1000), so it can be taken out (as #284). */
+        @Override
+        public int getDefaultPriority() {
+            return 10_000;
+        }
     }
 
     /** State, stored, redstone, owner (details): the same for both crystals. */
