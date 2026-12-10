@@ -3,8 +3,8 @@ package dev.restjack.draconicascension.gadget.client;
 import dev.restjack.draconicascension.ui.ScrollMark;
 import dev.restjack.draconicascension.ui.UiSounds;
 import dev.restjack.draconicascension.ui.KeyHints;
+import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.LocateButton;
-import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Supplier;
 
 import static dev.restjack.draconicascension.gadget.client.PedestalBase.jb;
 import static dev.restjack.draconicascension.gadget.client.PedestalBase.jl;
@@ -29,9 +30,15 @@ import static dev.restjack.draconicascension.gadget.client.PedestalBase.js;
  * point there), Back and Close all under it; on the right the tier's spots as rows (search, sort) with Open, Close and
  * Locate. Click a row to select it, double-click opens, right-click locates, drag onto the ring moves or swaps. With
  * no point at all (#84) the list shows an Advanced Dislocator and "Right-click me with a Dislocator to add its points".
+ * <p>
+ * #214 (#196): flat boxes and buttons, 18 px rows with the picked row lilac and a green bar; the columns are #, Name,
+ * Far and State (#207: the State column has room for "Draconic+"; when it was last used is in the row's tooltip).
  */
 final class PedestalPortalsPage {
-    private static final int LIST_X = 89, LIST_Y = 16, LIST_W = 199, ROW_Y = 12, ROW_H = 13, ROWS = 9;
+    private static final int LIST_X = 89, LIST_Y = 16, LIST_W = 199, ROW_Y = 13, ROW_H = PointText.ROW, ROWS = 6,
+            LIST_H = ROW_Y + ROWS * ROW_H + 2, BTN_Y = LIST_Y + LIST_H + 4;
+    /** Column starts in a row: number, icon, name, far, state (62 px: "Draconic+", "Low power!" in both fonts). */
+    private static final int COL_N = 4, COL_ICON = 13, COL_NAME = 27, COL_FAR = 102, COL_STATE = 134, STATE_W = 60;
     private static final double RING_SCALE = 0.42;
     private final PedestalView v;
     private RadialWheel ring;
@@ -53,8 +60,8 @@ final class PedestalPortalsPage {
         GadgetView.place(v.textButton(page, () -> v.tr("back"), v::openBack, null, v::backTip), page, 0, 90, 84, 14);
         GadgetView.place(v.textButton(page, () -> v.tr("openall"), v::openAll, null, v.tip("openall")), page, 0, 106, 84, 14);
         GadgetView.place(v.textButton(page, () -> v.tr("closeall"), v::closeAll, null, v.tip("closeall")), page, 0, 122, 84, 14);
-        GadgetView.place(v.label(page, () -> v.tr("ring.hint"), com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align.LEFT)
-                .setTooltip(v.tip("ring.hint")), page, 0, 140, 84, 9);
+        GadgetView.place(v.label(page, () -> PointText.dim(v.tr("ring.hint")), com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align.LEFT)
+                .setTooltip(v.tip("ring.hint")), page, 0, 140, 84, 9); // #209: readable grey on the light theme
 
         v.field(page, LIST_X, 0, 132, 32, () -> query, q -> {
             query = q;
@@ -62,13 +69,15 @@ final class PedestalPortalsPage {
         }, "search", v.tip("search"));
         GadgetView.place(v.textButton(page, () -> v.tr("sort.btn", v.tr("sort." + PedestalList.SORT_KEYS[sort])), () -> sort(1), () -> sort(-1), this::sortTip),
                 page, 226, 0, 62, 13);
-        v.box(page, LIST_X, LIST_Y, LIST_W, ROW_Y + ROWS * ROW_H + 3);
-        GadgetView.place(new Rows(page), page, LIST_X, LIST_Y, LIST_W, ROW_Y + ROWS * ROW_H + 3);
+        v.box(page, LIST_X, LIST_Y, LIST_W, LIST_H);
+        GadgetView.place(new Rows(page), page, LIST_X, LIST_Y, LIST_W, LIST_H);
 
-        GadgetView.place(v.textButton(page, () -> v.tr("open"), () -> withSel(v::openSlot), null, v.tip("open")), page, LIST_X, 152, 64, 14);
-        GadgetView.place(v.textButton(page, () -> v.tr("close"), () -> withSel(v::closeSlot), null, v.tip("close")), page, 156, 152, 64, 14);
+        // #214: greyed while no row is picked
+        Supplier<Boolean> none = () -> sel < 0 || sel >= v.slotCount();
+        GadgetView.place(v.textButton(page, () -> v.tr("open"), () -> withSel(v::openSlot), null, v.tip("open")).setDisabled(none), page, LIST_X, BTN_Y, 64, 14);
+        GadgetView.place(v.textButton(page, () -> v.tr("close"), () -> withSel(v::closeSlot), null, v.tip("close")).setDisabled(none), page, 156, BTN_Y, 64, 14);
         GadgetView.place(v.textButton(page, () -> v.tr("locate"), () -> withSel(i -> v.locate(v.slotPoint(i))), null,
-                () -> v.locateTip(sel >= 0 && sel < v.slotCount() ? v.slotPoint(sel) : null)), page, 223, 152, 65, 14);
+                () -> v.locateTip(sel >= 0 && sel < v.slotCount() ? v.slotPoint(sel) : null)).setDisabled(none), page, 223, BTN_Y, 65, 14);
     }
 
     private void withSel(java.util.function.IntConsumer action) {
@@ -144,8 +153,8 @@ final class PedestalPortalsPage {
 
         private int rowAt(double mx, double my) {
             if (mx < xMin() || mx > xMax()) return -1;
-            int k = (int) Math.floor((my - yMin() - ROW_Y - 1) / ROW_H);
-            if (my < yMin() + ROW_Y + 1 || k < 0 || k >= ROWS) return -1;
+            int k = (int) Math.floor((my - yMin() - ROW_Y) / ROW_H);
+            if (my < yMin() + ROW_Y || k < 0 || k >= ROWS) return -1;
             List<Integer> rows = rows();
             int idx = scroll + k;
             return idx < rows.size() ? rows.get(idx) : -1;
@@ -181,7 +190,7 @@ final class PedestalPortalsPage {
         @Override
         public boolean mouseClicked(double mx, double my, int button) {
             if (!isMouseOver()) return false;
-            if (my < yMin() + ROW_Y + 1) {
+            if (my < yMin() + ROW_Y) {
                 v.say("cols_click");
                 return true;
             }
@@ -254,49 +263,47 @@ final class PedestalPortalsPage {
         @Override
         public void renderBackground(GuiRender r, double mx, double my, float pt) {
             double x = xMin(), y = yMin();
-            int text = Palette.Slot.text(), dim = GadgetView.dim();
-            r.drawString(v.tr("col.n").getString(), x + 3, y + 2, dim, false);
-            r.drawString(v.tr("col.name").getString(), x + 25, y + 2, dim, false);
-            r.drawString(v.tr("col.far").getString(), x + 87, y + 2, dim, false);
-            r.drawString(v.tr("col.used").getString(), x + 120, y + 2, dim, false);
-            r.drawString(v.tr("col.state").getString(), x + 150, y + 2, dim, false);
-            r.rect(x + 2, y + ROW_Y - 1, xSize() - 4, 1, 0x40FFFFFF);
+            int dim = ListColours.dim();
+            r.drawString(v.tr("col.n").getString(), x + COL_N, y + 3, dim, false);
+            r.drawString(v.tr("col.name").getString(), x + COL_NAME, y + 3, dim, false);
+            r.drawString(v.tr("col.far").getString(), x + COL_FAR, y + 3, dim, false);
+            r.drawString(v.tr("col.state").getString(), x + COL_STATE, y + 3, dim, false);
+            PointText.headLine(r, x + 2, y + ROW_Y - 1, xSize() - 4);
             if (v.noPoints() && query.isBlank()) { // #84: an empty pedestal shows the way instead of empty rows
                 r.renderItem(new net.minecraft.world.item.ItemStack(com.brandon3055.draconicevolution.init.DEContent.DISLOCATOR_ADVANCED.get()),
                         x + 6, y + ROW_Y + 6);
-                r.drawWordWrap(v.tr("sum.no_points"), x + 28, y + ROW_Y + 6, (int) xSize() - 34, 0xFFFFD040);
+                r.drawWordWrap(v.tr("sum.no_points"), x + 28, y + ROW_Y + 6, (int) xSize() - 34, ListColours.on(0xFFFFD040));
                 r.drawWordWrap(v.tr("portals.empty.info"), x + 28, y + ROW_Y + 30, (int) xSize() - 34, dim);
                 return;
             }
             List<Integer> rows = rows();
             if (rows.isEmpty()) {
-                r.drawString(v.tr(v.slotCount() == 0 ? "rows.loading" : "rows.none").getString(), x + 4, y + ROW_Y + 3, dim, false);
+                r.drawString(v.tr(v.slotCount() == 0 ? "rows.loading" : "rows.none").getString(), x + 4, y + ROW_Y + PointText.ROW_TEXT, dim, false);
                 return;
             }
             scroll = Math.max(0, Math.min(scroll, Math.max(0, rows.size() - ROWS)));
             int hover = isMouseOver() ? rowAt(mx, my) : -1;
             for (int k = 0; k < ROWS && scroll + k < rows.size(); k++) {
                 int slot = rows.get(scroll + k);
-                double ry = y + ROW_Y + 1 + k * ROW_H;
-                if (slot == sel) r.rect(x + 1, ry, xSize() - 2, ROW_H, 0x50A060FF);
-                if (slot == hover) r.rect(x + 1, ry, xSize() - 2, ROW_H, 0x25FFFFFF);
-                if (v.slotState(slot) >= 0) r.rect(x + 1, ry, 2, ROW_H, 0xFF60FFE0);
+                double ry = y + ROW_Y + k * ROW_H, ty = ry + PointText.ROW_TEXT;
+                boolean picked = slot == sel;
+                int text = PointText.row(r, x + 1, ry, xSize() - 2, ROW_H, picked, slot == hover);
+                if (!picked && v.slotState(slot) >= 0) r.rect(x + 1, ry, 2, ROW_H, ListColours.on(0xFF60FFE0)); // open now
                 JsonObject p = v.slotPoint(slot);
-                r.drawString(String.valueOf(slot + 1), x + 3, ry + 3, 0xFFFFE080, false);
+                r.drawString(String.valueOf(slot + 1), x + COL_N, ty, picked ? ListColours.pickedDim() : ListColours.on(0xFFFFE080), false);
                 if (p == null) {
-                    r.drawString(v.tr("empty").getString(), x + 25, ry + 3, dim, false);
+                    r.drawString(v.tr("empty").getString(), x + COL_NAME, ty, PointText.dim(picked), false);
                     continue;
                 }
-                r.renderItem(v.icon(p), x + 13, ry + 1.5, 10);
+                r.renderItem(v.icon(p), x + COL_ICON, ry + 4, 10);
                 String name = (jb(p, "fav") ? "★" : "") + js(p, "n") + (jb(p, "ped") ? "↔" : "");
-                PedestalBase.drawTrim(r, name, x + 25, ry + 3, 61, text);
-                PedestalBase.drawTrim(r, js(p, "far"), x + 87, ry + 3, 31, text);
-                PedestalBase.drawTrim(r, PedestalList.ago(jl(p, "u")), x + 120, ry + 3, 29, text); // "59 min" fits (#146)
-                boolean located = v.located(p);
-                PedestalBase.drawTrim(r, v.slotStateText(slot), x + 150, ry + 3, 46, text);
-                if (located) r.texRect(GadgetView.icon(() -> LocateButton.ICON_SMALL).get(), x + 17, ry + 5, 8, 8); // located in the world now (#91)
+                PedestalBase.drawTrim(r, name, x + COL_NAME, ty, COL_FAR - COL_NAME - 3, text);
+                PedestalBase.drawTrim(r, js(p, "far"), x + COL_FAR, ty, COL_STATE - COL_FAR - 2, text);
+                Component state = v.slotStateText(slot);
+                PedestalBase.drawTrim(r, picked ? Component.literal(state.getString()) : state, x + COL_STATE, ty, STATE_W, text);
+                if (v.located(p)) r.texRect(GadgetView.icon(() -> LocateButton.ICON_SMALL).get(), x + COL_ICON + 4, ry + 9, 8, 8); // located in the world now (#91)
             }
-            ScrollMark.draw(r, x + xSize() - 3, y + ROW_Y + 1, 2, ROW_H, ROWS, rows.size(), scroll); // #179: shared scroll mark
+            ScrollMark.drawFlat(r, x + xSize() - 4, y + ROW_Y, ROW_H, ROWS, rows.size(), scroll); // #214: the flat mark
             if (dragging && dragFrom >= 0) {
                 JsonObject p = v.slotPoint(dragFrom);
                 String t = js(p, "n");

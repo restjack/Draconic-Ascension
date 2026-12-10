@@ -1,13 +1,14 @@
 package dev.restjack.draconicascension.gadget.client;
 
-import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
-import dev.restjack.draconicascension.ui.UiIcons;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiRectangle;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField;
 import com.brandon3055.brandonscore.client.gui.modular.lib.TextState;
-import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
 import com.google.gson.JsonObject;
+import dev.restjack.draconicascension.ui.FlatButton;
+import dev.restjack.draconicascension.ui.UiFont;
+import dev.restjack.draconicascension.ui.SideButtons;
+import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.pedestal.PedestalList;
 import dev.restjack.draconicascension.pedestal.PedestalTile;
 import net.minecraft.ChatFormatting;
@@ -26,13 +27,14 @@ import java.util.function.Supplier;
  * and Settings; one status box for every page. Sneak + right-click the pedestal (or Manage / Tab on the wheel) opens it.
  * The pages are built by {@link PedestalPortalsPage}, {@link PedestalPointsPage}, {@link PedestalAddPage},
  * {@link PedestalPowerPage} and {@link PedestalSettingsPage}.
+ * <p>
+ * #214 (#196): the flat look (style guide 1b): text tabs (the open one filled, a blue line under it) in place of the
+ * icon toggles with their red corners, flat boxes, fields and buttons, a soft status box, 18 px list rows.
  */
 public final class PedestalView extends PedestalBase {
     static final int W = 298, H = 236, PAGE_X = 5, PAGE_Y = 36, PAGE_W = 288, PAGE_H = 168;
     static final int PORTALS = 0, POINTS = 1, ADD = 2, POWER = 3, SETTINGS = 4;
     static final String[] TAB_KEYS = {"portals", "points", "add", "power", "settings"};
-    private static final String[] TAB_ICONS = {UiIcons.TAB_PORTALS.sprite(), UiIcons.TAB_POINTS.sprite(), UiIcons.ADD.sprite(),
-            UiIcons.TAB_POWER.sprite(), UiIcons.SETTINGS.sprite()};
     private static final int[] SERVER_TAB = {PedestalTile.TAB_PORTALS, PedestalTile.TAB_POINTS, PedestalTile.TAB_ADD, PedestalTile.TAB_POWER, PedestalTile.TAB_SETTINGS};
 
     int tab;
@@ -78,21 +80,35 @@ public final class PedestalView extends PedestalBase {
 
     @Override
     void build(GuiElement<?> root) {
-        for (int k = 0; k < TAB_KEYS.length; k++) {
-            int t = k;
-            place(toggle(root, () -> TAB_ICONS[t], () -> pick(t), () -> tab == t,
-                    () -> List.of(tr("tab." + TAB_KEYS[t]), tr("tab." + TAB_KEYS[t] + ".info").withStyle(ChatFormatting.GRAY))),
-                    root, PAGE_X + k * 18, 16, 16, 16);
-        }
-        place(label(root, () -> tr("tab." + TAB_KEYS[tab]), Align.LEFT)
-                .setTooltip(() -> List.of(tr("tab." + TAB_KEYS[tab]), tr("tab." + TAB_KEYS[tab] + ".info").withStyle(ChatFormatting.GRAY))),
-                root, PAGE_X + 5 * 18 + 4, 20, 150, 9);
+        tabs(root, TAB_KEYS, () -> tab, this::pick);
         portals.build(page(root, PORTALS));
         points.build(page(root, POINTS));
         add.build(page(root, ADD));
         power.build(page(root, POWER));
         settings.build(page(root, SETTINGS));
         statusBox(root, PAGE_X, 208, PAGE_W, this::summary, this::powerLine);
+    }
+
+    /**
+     * #214: the flat text tabs (style guide 1b "Tab"), each as wide as its word in the screen's font and 5 px a side; the
+     * open one has the fill and the blue line. Shared with the tablet's screen.
+     */
+    static void tabs(GadgetView v, GuiElement<?> root, String[] keys, java.util.function.IntSupplier open, java.util.function.IntConsumer pick) {
+        int x = PAGE_X;
+        for (int k = 0; k < keys.length; k++) {
+            int t = k;
+            String key = keys[k];
+            int w = UiFont.current().width(v.tk.translate("tab." + key)) + 10;
+            GuiButton b = FlatButton.tab(root, () -> v.tk.translate("tab." + key), () -> FlatButton.ON).onPress(() -> pick.accept(t))
+                    .setToggleMode(() -> open.getAsInt() == t)
+                    .setTooltip(() -> List.of(v.tk.translate("tab." + key), v.tk.translate("tab." + key + ".info").withStyle(ChatFormatting.GRAY)));
+            place(b, root, x, 16, w, 15);
+            x += w + 2;
+        }
+    }
+
+    private void tabs(GuiElement<?> root, String[] keys, java.util.function.IntSupplier open, java.util.function.IntConsumer pick) {
+        tabs(this, root, keys, open, pick);
     }
 
     /** A page: the full page area, shown only while its tab is picked. */
@@ -128,29 +144,39 @@ public final class PedestalView extends PedestalBase {
 
     // ------------------------------------------------------------------ shared building blocks for the pages
 
-    GuiRectangle box(GuiElement<?> page, int x, int y, int w, int h) {
-        GuiRectangle r = tk.shadedBorder(page).fill(Palette.Slot::fill);
-        place(r, page, x, y, w, h);
-        return r;
+    /** #214: a flat list or info box ({@link FlatButton#box}). */
+    GuiElement<?> box(GuiElement<?> page, int x, int y, int w, int h) {
+        return place(FlatButton.box(page), page, x, y, w, h);
     }
 
     GuiTextField field(GuiElement<?> page, int x, int y, int w, int max, Supplier<String> get, Consumer<String> set, String hint,
                        Supplier<List<Component>> tip) {
-        var f = tk.createTextField(page);
-        place(f.container(), page, x, y, w, 13);
-        GuiTextField tf = f.field().setMaxLength(max);
-        tf.setTextState(TextState.create(get, set));
-        tf.setSuggestion(() -> tf.getValue().isEmpty() && !tf.isFocused() ? tr(hint) : Component.empty());
-        f.container().setTooltip(tip);
+        GuiTextField tf = field(this, page, x, y, w, max, get, set, hint, tip);
         fields.add(tf);
         return tf;
     }
 
-    /** A plain text button: click and right-click, with a tooltip. */
-    com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton textButton(GuiElement<?> page, Supplier<Component> text, Runnable click,
-                                                                                    Runnable right, Supplier<List<Component>> tip) {
-        var b = tk.createFlat3DButton(page, text).setTooltip(tip).onPress(click, com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton.LEFT_CLICK);
-        if (right != null) b.onPress(right, com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton.RIGHT_CLICK);
+    /** #214: a flat text field ({@link FlatButton#field}), its hint in grey while it is empty and not being typed in. Shared with the tablet. */
+    static GuiTextField field(GadgetView v, GuiElement<?> page, int x, int y, int w, int max, Supplier<String> get, Consumer<String> set, String hint,
+                              Supplier<List<Component>> tip) {
+        GuiTextField[] tf = new GuiTextField[1];
+        var f = FlatButton.field(v.tk, page, () -> tf[0] != null && (tf[0].isFocused() || !tf[0].getValue().isEmpty()) ? Component.empty() : v.tk.translate(hint));
+        place(f.container(), page, x, y, w, 13);
+        tf[0] = f.field().setMaxLength(max);
+        tf[0].setTextState(TextState.create(get, set));
+        f.container().setTooltip(tip);
+        return tf[0];
+    }
+
+    /** A plain text button (#214: flat): click and right-click, with a tooltip. */
+    GuiButton textButton(GuiElement<?> page, Supplier<Component> text, Runnable click, Runnable right, Supplier<List<Component>> tip) {
+        return button(page, text, click, right, tip);
+    }
+
+    /** #214: a flat text button ({@link FlatButton#create}): click and right-click, with a tooltip. Shared with the tablet. */
+    static GuiButton button(GuiElement<?> page, Supplier<Component> text, Runnable click, Runnable right, Supplier<List<Component>> tip) {
+        GuiButton b = FlatButton.create(page, text).setTooltip(tip).onPress(click, GuiButton.LEFT_CLICK);
+        if (right != null) b.onPress(right, GuiButton.RIGHT_CLICK);
         return b;
     }
 
@@ -195,14 +221,24 @@ public final class PedestalView extends PedestalBase {
         portals.tick();
     }
 
+    /** #214: the redstone output moved off the Settings page to the side column (nothing to set: hover for what it gives). */
+    @Override
+    void sideButtons(SideButtons side) {
+        side.button(icon(() -> UiIcons.REDSTONE.sprite()), settings::redTip, () -> say("redstone_click"), () -> say("redstone_click"));
+    }
+
     @Override
     List<Component> infoTip() {
+        // #209: the window's own text colour, the quick start heading in gold made readable on the light theme
         return List.of(title(),
-                Component.translatable("tooltip.draconicascension.dislocator_pedestal.what").withStyle(ChatFormatting.GRAY),
-                tr("info.start").withStyle(ChatFormatting.GOLD), // #124: quick start, 1. power it, 2. add points, 3. open a portal
-                tr("info.power").withStyle(ChatFormatting.GRAY),
-                tr("info.add").withStyle(ChatFormatting.GRAY),
-                tr("info.open").withStyle(ChatFormatting.GRAY),
-                tr("info.keys").withStyle(ChatFormatting.GRAY));
+                Component.translatable("tooltip.draconicascension.dislocator_pedestal.what"),
+                PointText.on(tr("info.start"), ChatFormatting.GOLD), // #124: quick start, 1. power it, 2. add points, 3. open a portal
+                tr("info.power"),
+                tr("info.add"),
+                tr("info.open"),
+                tr("info.keys"),
+                // #214: the computer functions, from the old Settings group
+                tr("computer"),
+                tr("computer.info"));
     }
 }

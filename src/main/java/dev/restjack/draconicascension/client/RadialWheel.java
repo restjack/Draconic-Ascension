@@ -45,6 +45,11 @@ public class RadialWheel extends GuiElement<RadialWheel> implements BackgroundRe
         /** The segment's name (shortened by the wheel to fit; the tooltip has it in full). */
         String label(int ring, int i);
 
+        /** #214: the label's colour (an empty spot's "(empty)" in grey). */
+        default int labelColour(int ring, int i) {
+            return 0xFFFFFFFF;
+        }
+
         /** Small number drawn near the rim (spot number), or "" for none. */
         default String number(int ring, int i) {
             return "";
@@ -269,14 +274,14 @@ public class RadialWheel extends GuiElement<RadialWheel> implements BackgroundRe
         // the room a label has: the arc at this radius, less a little
         double room = Math.min(90, 2 * Math.PI * radius * scale / Math.max(1, n) - 6);
         boolean showText = mode > 0 && !text.isEmpty();
-        double iconY = showText ? y - 13 : y - 8;
+        // #214 (#207): a name that does not fit the arc takes a second line ("Main" / "Base") instead of "Main Ba..."
+        String[] lines = showText ? Texts.twoLines(font, text, room) : new String[0];
+        double iconY = lines.length == 2 ? y - 17 : showText ? y - 13 : y - 8;
         Material sprite = model.sprite(ring, i);
         if (sprite != null) r.texRect(sprite, x - 8, iconY, 16, 16);
         else if (icon != null && !icon.isEmpty()) r.renderItem(icon, x - 8, iconY);
-        if (showText) {
-            text = Texts.trim(font, text, room);
-            r.drawCenteredString(text, x, y + 4, 0xFFFFFFFF, true);
-        }
+        for (int k = 0; k < lines.length; k++)
+            r.drawCenteredString(lines[k], x, y + (lines.length == 2 ? 0 : 4) + k * 9, model.labelColour(ring, i), true);
         if (!num.isEmpty()) {
             double nr = (ring == WheelGeo.OUTER_RING ? WheelGeo.OUTER - 7 : WheelGeo.INNER - 5) * scale;
             // toward the segment's trailing edge, so a centred name never runs into it

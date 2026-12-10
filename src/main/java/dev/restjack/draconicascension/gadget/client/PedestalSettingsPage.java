@@ -1,12 +1,9 @@
 package dev.restjack.draconicascension.gadget.client;
 
-import dev.restjack.draconicascension.ui.KeyHints;
-import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.NumberFormat;
-import dev.restjack.draconicascension.ui.RedstoneOutput;
 import dev.restjack.draconicascension.ui.RedstoneOutputPicker;
+import dev.restjack.draconicascension.ui.SegmentStrip;
 import dev.restjack.draconicascension.ui.SidePanel;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
@@ -21,15 +18,17 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * Settings page in three groups (#124), two columns each. <b>Settings</b>: One portal, Hold open, Pets and leashed mobs,
- * "Show pictures" (job 08, this player's own choice, kept on their computer), the light / dark theme (#167: the side
- * Settings button opens this page, so there is one Settings) and the pedestal's name (Enter saves).
- * <b>Permissions</b>: Who can use it, Listed for my team, the owner line. <b>Redstone and computers</b>: info buttons
- * (what the pedestal does, no setting). The Settings and Permissions groups are the split #86 moves behind the side
- * buttons.
+ * Settings page (#124), two groups. <b>Settings</b>: One portal, Hold open, Pets and leashed mobs, "Show pictures" (job 08,
+ * this player's own choice, kept on their computer), the light / dark theme (#167: the side Settings button opens this
+ * page, so there is one Settings) and the pedestal's name (Enter saves). <b>Permissions</b>: Who can use it, Listed for
+ * my team, the owner line.
+ * <p>
+ * #214 (#196): flat switches with their names (no "On" / "Off" words), "Who can use it" as a pill (Personal / Team /
+ * Public), flat headings. The old "Redstone and computers" group had nothing to set: the redstone output is the side
+ * column's Redstone button now, and the computer functions are in Info.
  */
 final class PedestalSettingsPage {
-    private static final int COL_B = 147, CELL_W = 141;
+    private static final int COL_B = 147, ROW = 18;
     private final PedestalView v;
     private String nameEdit = "";
     private boolean nameTouched;
@@ -40,57 +39,42 @@ final class PedestalSettingsPage {
     }
 
     void build(GuiElement<?> page) {
-        // #124: three groups with a heading each. Settings and Permissions are the split #86 will move behind the side
-        // buttons; until then they stay on this page.
-        heading(page, 0, "group.settings");
-        cell(page, 0, 11, v.toggle(page, () -> "push", () -> edit("one"), () -> v.b("one"), v.toggleTip("one", () -> v.b("one"))),
-                () -> state("toggle.one", v.b("one")), v.toggleTip("one", () -> v.b("one")));
-        cell(page, COL_B, 11, v.toggle(page, () -> UiIcons.POWER.sprite(), () -> edit("hold"), () -> v.b("hold"), this::holdTip),
-                () -> state("toggle.hold", v.b("hold")), this::holdTip);
-        cell(page, 0, 29, v.toggle(page, () -> "pets", () -> edit("pets"), () -> v.b("pets"), this::petsTip),
-                () -> state("toggle.pets", v.b("pets")), this::petsTip);
-        cell(page, COL_B, 29, v.toggle(page, () -> "capture", this::pictures, this::picturesOn, v.toggleTip("pictures", this::picturesOn)),
-                () -> state("toggle.pictures", picturesOn()), v.toggleTip("pictures", this::picturesOn));
+        SidePanel.flatHeading(page, 0, 0, 288, v.tr("group.settings"));
+        int y = 13;
+        SidePanel.flatToggleRow(page, 0, y, () -> v.b("one"), () -> edit("one"), v.tr("toggle.one"), v.toggleTip("one", () -> v.b("one")));
+        SidePanel.flatToggleRow(page, COL_B, y, () -> v.b("hold"), () -> edit("hold"), v.tr("toggle.hold"), this::holdTip);
+        y += ROW;
+        SidePanel.flatToggleRow(page, 0, y, () -> v.b("pets"), () -> edit("pets"), v.tr("toggle.pets"), this::petsTip);
+        SidePanel.flatToggleRow(page, COL_B, y, this::picturesOn, this::pictures, v.tr("toggle.pictures"), v.toggleTip("pictures", this::picturesOn));
+        y += ROW;
         // #167: the light / dark row, the same one every Settings window has
-        SidePanel.themeRow(v.tk, page, 0, 47, v::say);
-        GadgetView.place(v.label(page, () -> v.tr("pname"), Align.LEFT).setTooltip(v.tip("pname")), page, 0, 68, 80, 9);
-        nameField = v.field(page, 84, 65, 204, PedestalTile.NAME_MAX, () -> nameEdit, t -> {
+        SidePanel.flatThemeRow(page, 0, y, v::say);
+        y += 20;
+        GadgetView.place(v.label(page, () -> v.tr("pname"), Align.LEFT).setTooltip(v.tip("pname")), page, 0, y + 3, 80, 9);
+        nameField = v.field(page, 84, y, 204, PedestalTile.NAME_MAX, () -> nameEdit, t -> {
             nameEdit = t;
             nameTouched = true;
         }, "pname.hint", v.tip("pname"));
         nameField.setEnterPressed(this::saveName);
 
-        heading(page, 83, "group.permissions");
-        cell(page, 0, 94, v.cycleButton(page, () -> "claims", () -> access(1), () -> access(-1), this::accessTip),
-                () -> v.tr("toggle.access").append(": ").append(v.tr("access." + accessKey()).withStyle(ChatFormatting.GOLD)), this::accessTip);
-        cell(page, COL_B, 94, v.toggle(page, () -> UiIcons.SCOPE_TEAM.sprite(), () -> edit("listed"), () -> v.b("listed"), v.toggleTip("listed", () -> v.b("listed"))),
-                () -> state("toggle.listed", v.b("listed")), v.toggleTip("listed", () -> v.b("listed")));
-        GadgetView.place(v.label(page, this::ownerLine, Align.LEFT).setTooltip(this::ownerTip), page, 0, 114, 288, 9);
-
-        heading(page, 128, "group.info");
-        // #148: the shared redstone output words; the pedestal has nothing to set
-        Supplier<List<Component>> redTip = () -> RedstoneOutputPicker.fixed(PedestalLogic.OUTPUT_NOW, v.tr("redstone.cmp"));
-        cell(page, 0, 139, v.iconButton(page, UiIcons.REDSTONE.sprite(), () -> v.say("redstone_click"), redTip),
-                () -> Component.translatable(RedstoneOutput.LABEL), redTip);
-        cell(page, COL_B, 139, v.iconButton(page, "computer", () -> v.say("computer_click"), v.tip("computer")),
-                () -> v.tr("computer"), v.tip("computer"));
-        GadgetView.place(v.label(page, () -> v.tr("settings.hint").withStyle(ChatFormatting.GRAY), Align.LEFT).setTooltip(this::ownerTip), page, 0, 158, 288, 9);
+        y = 86;
+        SidePanel.flatHeading(page, 0, y, 288, v.tr("group.permissions"));
+        y += 13;
+        // #214 audit: a pick-one of three is a pill, not a cycling icon
+        GadgetView.place(v.label(page, () -> v.tr("toggle.access"), Align.LEFT).setTooltip(this::accessTip), page, 0, y + 4, 92, 9);
+        List<Supplier<Component>> words = new ArrayList<>();
+        for (String k : PedestalLogic.ACCESS_KEYS) words.add(() -> v.tr("access." + k));
+        GadgetView.place(new SegmentStrip(page, words, () -> Math.floorMod(v.i("access"), 3), this::setAccess, k -> accessTip()), page, 96, y + 2, 168, 13);
+        y += ROW;
+        SidePanel.flatToggleRow(page, 0, y, () -> v.b("listed"), () -> edit("listed"), v.tr("toggle.listed"), v.toggleTip("listed", () -> v.b("listed")));
+        y += ROW;
+        GadgetView.place(v.label(page, this::ownerLine, Align.LEFT).setTooltip(this::ownerTip), page, 0, y + 2, 288, 9);
+        GadgetView.place(v.label(page, () -> PointText.dim(v.tr("settings.hint")), Align.LEFT).setTooltip(this::ownerTip), page, 0, y + 16, 288, 9);
     }
 
-    /** A group's heading (#124): its name in gold over a thin line, with what the group holds in the tooltip. */
-    private void heading(GuiElement<?> page, int y, String key) {
-        GadgetView.place(v.label(page, () -> v.tr(key).withStyle(ChatFormatting.GOLD), Align.LEFT).setTooltip(v.tip(key)), page, 0, y, 288, 9);
-        GadgetView.place(new com.brandon3055.brandonscore.client.gui.modular.elements.GuiRectangle(page).fill(0x40FFFFFF), page, 0, y + 9, 288, 1);
-    }
-
-    /** One cell: a 16 px button and its label (both with the same tooltip). */
-    private void cell(GuiElement<?> page, int x, int y, GuiButton button, Supplier<Component> text, Supplier<List<Component>> tip) {
-        GadgetView.place(button, page, x, y, 16, 16);
-        GadgetView.place(v.label(page, text, Align.LEFT).setTooltip(tip), page, x + 20, y + 4, CELL_W - 20, 9);
-    }
-
-    private Component state(String key, boolean on) {
-        return v.tr(key).append(": ").append(GadgetView.onOff(on));
+    /** #214: the side column's Redstone button: what the pedestal gives out (#148: the shared words; nothing to set). */
+    List<Component> redTip() {
+        return RedstoneOutputPicker.fixed(PedestalLogic.OUTPUT_NOW, v.tr("redstone.cmp"));
     }
 
     /** Fill the name field from the server until the player types in it. */
@@ -123,12 +107,15 @@ final class PedestalSettingsPage {
         return PedestalLogic.ACCESS_KEYS[Math.floorMod(v.i("access"), 3)];
     }
 
-    private void access(int d) {
+    /** A click on the pill. The server takes one step ("d" below 0: back), so send the one step to the picked word. */
+    private void setAccess(int to) {
         if (!v.editable()) return;
+        int d = Math.floorMod(to - Math.floorMod(v.i("access"), 3), 3);
+        if (d == 0) return;
         JsonObject m = new JsonObject();
-        m.addProperty("d", d);
+        m.addProperty("d", d == 1 ? 1 : -1);
         v.send("access", m);
-        v.say("access", v.tr("access." + PedestalLogic.ACCESS_KEYS[Math.floorMod(v.i("access") + d, 3)]));
+        v.say("access", v.tr("access." + PedestalLogic.ACCESS_KEYS[to]));
     }
 
     private void saveName() {
@@ -148,8 +135,8 @@ final class PedestalSettingsPage {
     }
 
     private List<Component> accessTip() {
-        return GadgetView.withHints(List.of(v.tr("toggle.access"), v.tr("access." + accessKey()).withStyle(ChatFormatting.GOLD),
-                v.tr("toggle.access.info").withStyle(ChatFormatting.GRAY)), KeyHints.cycle());
+        return List.of(v.tr("toggle.access"), PointText.on(v.tr("access." + accessKey()), ChatFormatting.GOLD),
+                PointText.dim(v.tr("toggle.access.info")));
     }
 
     private List<Component> petsTip() {

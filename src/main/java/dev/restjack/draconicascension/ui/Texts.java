@@ -23,6 +23,11 @@ public final class Texts {
         return TextTrim.trim(font::width, text, width);
     }
 
+    /** #214 (#207): a short name in one or two lines of {@code width} pixels ({@link TextTrim#twoLines}). */
+    public static String[] twoLines(Font font, String text, double width) {
+        return TextTrim.twoLines(font::width, text, (int) Math.floor(width));
+    }
+
     /** {@link #trim(Font, String, int)} for layouts measured in doubles (rounded down, so it never overflows). */
     public static String trim(Font font, String text, double width) {
         return trim(font, text, (int) Math.floor(width));

@@ -4,9 +4,10 @@ import dev.restjack.draconicascension.ui.ChannelList;
 import dev.restjack.draconicascension.ui.ChannelPicker;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.FlatButton;
+import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.SlotRole;
-import com.brandon3055.brandonscore.client.BCGuiTextures;
-import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
+import dev.restjack.draconicascension.ui.StatRows;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
@@ -29,6 +30,9 @@ import static dev.restjack.draconicascension.gadget.client.PedestalBase.js;
  * Power page: the buffer, crystal / cable and Rift / Battery input shown apart (both feed at once), the Rift channel
  * picker, the Battery slot ({@link SlotRole#BATTERY}, #124: the item is drained to power the pedestal; click an empty slot: your fullest OP item goes in; click a full one: it comes out; hoppers
  * still work), what openings cost, and the last 60 s.
+ * <p>
+ * #214 (#196): the numbers are a stats card ({@link StatRows}: names left, values right), a flat slot, the costs on a
+ * flat box, the graph on the list box with its colours readable on both themes.
  */
 final class PedestalPowerPage {
     private final PedestalView v;
@@ -41,36 +45,40 @@ final class PedestalPowerPage {
         var bar = v.tk.createEnergyBar(page, null);
         bar.bar().setEnergy(() -> v.l("e")).setCapacity(() -> Math.max(1L, v.l("m")));
         GadgetView.place(bar.container(), page, 0, 2, 14, 164);
-        String[] lines = {"pw.buffer", "pw.crystal", "pw.rift"};
-        for (int k = 0; k < 3; k++) {
-            int line = k;
-            GadgetView.place(v.label(page, () -> line(line), Align.LEFT).setTooltip(v.tip(lines[line])), page, 20, 2 + k * 10, 268, 9);
-        }
+        // #214: a stats card, names left and values right
+        GadgetView.place(StatRows.create(page, this::rows).setTooltip(this::rowsTip), page, 20, 0, 268, StatRows.height(4));
         GuiButton ch = v.textButton(page, this::chanText, this::pickChannel, () -> cycleChannel(-1), this::chanTip);
-        GadgetView.place(ch, page, 20, 36, 150, 14);
-        GadgetView.place(new CapSlot(page), page, 176, 34, 18, 18);
-        GadgetView.place(v.label(page, this::capLine, Align.LEFT).setTooltip(this::capTip), page, 198, 35, 90, 9);
-        GadgetView.place(v.label(page, () -> v.tr(v.b("cap") ? "cap.click_out" : "cap.click_in").withStyle(ChatFormatting.GRAY), Align.LEFT)
-                .setTooltip(this::capTip), page, 198, 45, 108, 9);
-        v.box(page, 20, 56, 268, 44).setTooltip(v.tip("costs"));
+        GadgetView.place(ch, page, 20, 52, 150, 14);
+        GadgetView.place(new CapSlot(page), page, 176, 50, 18, 18);
+        GadgetView.place(v.label(page, this::capLine, Align.LEFT).setTooltip(this::capTip), page, 198, 50, 90, 9);
+        GadgetView.place(v.label(page, () -> PointText.dim(v.tr(v.b("cap") ? "cap.click_out" : "cap.click_in")), Align.LEFT)
+                .setTooltip(this::capTip), page, 198, 60, 90, 9);
+        v.box(page, 20, 72, 268, 44).setTooltip(v.tip("costs"));
         for (int k = 0; k < 4; k++) {
             int line = k;
-            GadgetView.place(new com.brandon3055.brandonscore.client.gui.modular.elements.GuiText(page, () -> cost(line)).setTextColour(Palette.Slot::text)
-                    .setShadow(false).setAlignment(Align.LEFT).setTrim(true).setTooltip(v.tip("costs")), page, 24, 59 + k * 10, 260, 9);
+            GadgetView.place(new com.brandon3055.brandonscore.client.gui.modular.elements.GuiText(page, () -> cost(line)).setTextColour(ListColours::text)
+                    .setShadow(false).setAlignment(Align.LEFT).setTrim(true).setTooltip(v.tip("costs")), page, 25, 75 + k * 10, 258, 9);
         }
-        GadgetView.place(new Graph(page), page, 20, 104, 268, 62);
+        GadgetView.place(new Graph(page), page, 20, 120, 268, 46);
     }
 
     // ------------------------------------------------------------------ text
 
-    private Component line(int k) {
+    /** #214: the stats card's rows: the buffer, crystal and cable, Rift, Battery. */
+    private List<StatRows.Row> rows() {
         long in = v.l("in"), rift = v.l("inr"), cap = v.l("inc"), crystal = Math.max(0, in - rift - cap);
-        return switch (k) {
-            case 0 -> v.tr("pw.buffer.line", NumberFormat.shortNum(v.l("e")), NumberFormat.shortNum(v.l("m")),
-                    PedestalHistory.percent(v.l("e"), v.l("m"))).withStyle(GadgetView.value());
-            case 1 -> v.tr("pw.crystal.line", NumberFormat.shortNum(crystal), v.i("links"));
-            default -> v.tr("pw.rift.line", NumberFormat.shortNum(rift), NumberFormat.shortNum(cap));
-        };
+        return List.of(
+                StatRows.row(v.tr("pw.buffer"), Component.literal(NumberFormat.shortNum(v.l("e")) + " / " + NumberFormat.op(v.l("m")) + " ("
+                        + PedestalHistory.percent(v.l("e"), v.l("m")) + "%)"), ListColours.value()),
+                StatRows.row(v.tr("pw.crystal"), v.tr("pw.crystal.value", NumberFormat.opt(crystal), v.i("links"))),
+                StatRows.row(v.tr("pw.rift.row"), Component.literal(NumberFormat.opt(rift))),
+                StatRows.row(v.tr("pw.battery.row"), Component.literal(NumberFormat.opt(cap))));
+    }
+
+    private List<Component> rowsTip() {
+        return List.of(v.tr("pw.buffer"), v.tr("pw.buffer.info").withStyle(ChatFormatting.GRAY),
+                v.tr("pw.crystal"), v.tr("pw.crystal.info").withStyle(ChatFormatting.GRAY),
+                v.tr("pw.rift"), v.tr("pw.rift.info").withStyle(ChatFormatting.GRAY));
     }
 
     private Component cost(int k) {
@@ -181,7 +189,7 @@ final class PedestalPowerPage {
 
         @Override
         public void renderBackground(GuiRender r, double mx, double my, float pt) {
-            r.texRect(BCGuiTextures.getThemed("slot"), xMin(), yMin(), 18, 18);
+            FlatButton.slot(r, xMin(), yMin()); // #214: the flat slot
             JsonObject c = capItem();
             if (c == null) r.texRect(GadgetView.icon(SlotRole.BATTERY::icon).get(), xMin() + 1, yMin() + 1, 16, 16); // the shared Battery icon (#124)
             if (c != null) {
@@ -192,7 +200,7 @@ final class PedestalPowerPage {
                     r.rect(xMin() + 2, yMin() + 15, Math.max(1, 14 * Math.min(1, e / (double) m)), 1, 0xFF55E055);
                 }
             }
-            if (isMouseOver()) r.rect(xMin() + 1, yMin() + 1, 16, 16, 0x40FFFFFF);
+            if (isMouseOver()) r.rect(xMin() + 1, yMin() + 1, 16, 16, ListColours.hover());
         }
     }
 
@@ -206,10 +214,11 @@ final class PedestalPowerPage {
         @Override
         public void renderBackground(GuiRender r, double mx, double my, float pt) {
             double x = xMin(), y = yMin(), w = xSize(), h = ySize();
-            r.borderRect(x, y, w, h, 1, Palette.Slot.fill(), 0xFF505050);
+            FlatButton.track(r, x, y, w, h); // #214: the list box colours, rounded
             JsonArray hi = v.arr("hi"), hp = v.arr("hp");
             int n = Math.min(hi.size(), hp.size());
-            int dim = GadgetView.dim();
+            int dim = ListColours.dim();
+            int line = ListColours.on(0xFF40E0F0), bars = ListColours.on(0xFF9050E0); // #209: readable on the light box
             if (n == 0 || v.i("hn") == 0) {
                 r.drawString(v.tr(v.loaded ? "graph.wait" : "rows.loading").getString(), x + 4, y + 4, dim, false);
                 return;
@@ -220,16 +229,16 @@ final class PedestalPowerPage {
             int first = n - Math.min(n, v.i("hn"));
             for (int k = first; k < n; k++) {
                 double bh = top * hi.get(k).getAsLong() / max;
-                if (bh > 0) r.rect(x + 2 + k * colW, base - bh, Math.max(1, colW - 0.5), bh, 0xFF9050E0);
+                if (bh > 0) r.rect(x + 2 + k * colW, base - bh, Math.max(1, colW - 0.5), bh, bars);
             }
             for (int k = Math.max(first, 1); k < n; k++) {
                 double y0 = base - top * hp.get(k - 1).getAsInt() / 100.0, y1 = base - top * hp.get(k).getAsInt() / 100.0;
                 double x0 = x + 2 + (k - 0.5) * colW;
-                r.rect(x0, Math.min(y0, y1), colW, Math.max(1, Math.abs(y1 - y0)), 0xFF40E0F0);
+                r.rect(x0, Math.min(y0, y1), colW, Math.max(1, Math.abs(y1 - y0)), line);
             }
-            r.drawString(v.tr("graph.scale", NumberFormat.shortNum(max)).getString(), x + 3, y + 2, 0xFFB090F0, false);
+            r.drawString(v.tr("graph.scale", NumberFormat.shortNum(max)).getString(), x + 4, y + 3, ListColours.on(0xFFB090F0), false);
             String span = v.tr("graph.span").getString();
-            r.drawString(span, x + w - 3 - r.font().width(span), y + 2, 0xFF40E0F0, false);
+            r.drawString(span, x + w - 4 - r.font().width(span), y + 3, line, false);
         }
     }
 }
