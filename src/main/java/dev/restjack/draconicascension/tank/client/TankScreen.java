@@ -259,10 +259,9 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
             int pi = p;
             GuiButton b = FlatButton.tab(root, () -> tr("page." + PAGES[pi]), () -> TAB_LINE).setToggleMode(() -> page == pi)
                     .setTooltip(() -> List.of(tr("page." + PAGES[pi]), tr("page." + PAGES[pi] + ".info").withStyle(ChatFormatting.GRAY)))
-                    .onPress(() -> {
-                        page = pi;
-                        show(tr("page." + PAGES[pi]));
-                    });
+                    // #286: no click message: it put the grey page name over the state (red "Not linked" and its
+                    // stripe) for 2 s; the status box holds the state only (style guide, "Status box"), the tab shows the page
+                    .onPress(() -> page = pi);
             at(b, root, PAGE_X + p * 52, 15, 50, 15);
         }
 
