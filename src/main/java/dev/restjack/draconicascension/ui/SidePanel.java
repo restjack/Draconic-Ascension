@@ -54,6 +54,14 @@ public final class SidePanel {
         };
     }
 
+    /** #282 dev screen export only: the windows built while it runs, so each picture is cropped to hold the open ones. */
+    private static final java.util.Set<GuiElement<?>> EXPORT_WINDOWS = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+    /** #282 dev screen export only: true for a Settings or Info window built while the export runs. */
+    public static boolean isExportWindow(GuiElement<?> e) {
+        return EXPORT_WINDOWS.contains(e);
+    }
+
     private final String nameKey;
     private boolean open;
     private SidePanel other;
@@ -163,6 +171,7 @@ public final class SidePanel {
         GuiElement<?> win = flat ? new FlatFrame(root) : new GuiRectangle(root)
                 .shadedRect(Palette.BG::accentLight, Palette.BG::accentDark, Palette.BG::fill);
         window = win;
+        if (dev.restjack.draconicascension.monitor.client.ScreenExport.running()) EXPORT_WINDOWS.add(win);
         win.setOpaque(true);
         win.setEnabled(() -> open);
         win.constrain(LEFT, dynamic(() -> root.xMin() + Math.round((root.xSize() - w) / 2)))
