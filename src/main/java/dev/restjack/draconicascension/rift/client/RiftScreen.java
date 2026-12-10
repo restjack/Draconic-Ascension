@@ -325,8 +325,8 @@ final class RiftScreen extends DaScreen {
                             NumberFormat.duration(tu().has("sSec") ? tu().get("sSec").getAsInt() : 0)), tr(ChatFormatting.GRAY, "surge.info2", tu().has("sFee") ? RiftLogic.pct(tu().get("sFee").getAsDouble()) : "0",
                             NumberFormat.duration(tu().has("sCd") ? tu().get("sCd").getAsInt() : 0)), surgeNow()), this::surge)
                     .setEnabled(() -> !isVoid());
-            side.settings(() -> tab == SETTINGS, () -> openPage(SETTINGS, "settings"));
-            side.info(() -> tab == INFO, () -> openPage(INFO, "info.page"));
+            side.settings(() -> tab == SETTINGS, () -> openPage(SETTINGS));
+            side.info(() -> tab == INFO, () -> openPage(INFO));
 
             var bar = TOOLKIT.createEnergyBar(root, null);
             bar.bar().setEnergy(() -> l("e")).setCapacity(() -> Math.max(1L, l("m")));
@@ -348,7 +348,8 @@ final class RiftScreen extends DaScreen {
                     fields.forEach(f -> f.setFocus(false));
                     lastTab = tb;
                     deleteArmed = false;
-                    say("good", "msg.page", str("tab." + tabKeys[tb]));
+                    // #300: no click message: it put "Page: X" over the state for 2 s; the status box holds the state
+                    // only (style guide, "Status box"; as the Rift Tank, #286), the tab shows the page
                     send(pageName());
                 }).setTooltip(() -> List.of(tr("tab." + tabKeys[tb]), tr(ChatFormatting.GRAY, "tab." + tabKeys[tb] + ".info")));
                 btn.setEnabled(() -> tabs().contains(tb));
@@ -383,7 +384,7 @@ final class RiftScreen extends DaScreen {
         /** A side button's page (#86): Settings or Info; a second click goes back to the page you came from. */
         private int backTab = LINK;
 
-        private void openPage(int which, String nameKey) {
+        private void openPage(int which) {
             fields.forEach(f -> f.setFocus(false));
             deleteArmed = false;
             if (tab == which) {
@@ -392,7 +393,7 @@ final class RiftScreen extends DaScreen {
                 if (tab != SETTINGS && tab != INFO) backTab = tab;
                 tab = which;
             }
-            say("good", "msg.page", str(tab == which ? nameKey : "tab." + TAB_KEYS[tab]));
+            // #300: no "Page: X" message here either (the side button shows its page as pressed)
             send(pageName());
         }
 
