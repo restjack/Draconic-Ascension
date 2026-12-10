@@ -23,6 +23,11 @@ public final class Texts {
         return TextTrim.trim(font::width, text, width);
     }
 
+    /** #280: {@code head} trimmed so {@code tail} after it stays whole within {@code width} ({@link TextTrim#trimHead}). */
+    public static String trimHead(Font font, String head, String tail, int width) {
+        return TextTrim.trimHead(font::width, head, tail, width);
+    }
+
     /** #214 (#207): a short name in one or two lines of {@code width} pixels ({@link TextTrim#twoLines}). */
     public static String[] twoLines(Font font, String text, double width) {
         return TextTrim.twoLines(font::width, text, (int) Math.floor(width));

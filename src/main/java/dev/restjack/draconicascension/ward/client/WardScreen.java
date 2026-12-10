@@ -1356,6 +1356,8 @@ final class WardScreen extends DaScreen {
 
         /** #206: mob list rows; the list box is a whole number of them tall. */
         private static final int MOB_ROW = 12, MOB_ROWS = 9;
+        /** #280: room the numbers column leaves at the row's right for the scroll bar inside the frame. */
+        private static final int MOB_BAR_ROOM = 4;
 
         private void buildSpawns(GuiElement<?> root) {
             GuiElement<?> page = page(root, () -> tab == 1);
@@ -1395,15 +1397,17 @@ final class WardScreen extends DaScreen {
             twoLine(page, ex + 22, 54, 293 - ex - 22, () -> tr("egg.label"), () -> Palette.BG.text()).setTooltip(eggTip);
 
             plain(page, 150, 78, 50, "col.type");
-            label(page, 210, 78, 72, () -> tr("col.blocked"), () -> Palette.BG.text(), 2);
+            label(page, 210, 78, 72 - MOB_BAR_ROOM, () -> tr("col.blocked"), () -> Palette.BG.text(), 2);
 
             GuiElement<?> frame = FlatButton.box(page);
             place(frame, page, 24, 90, 259, 2 + MOB_ROW * MOB_ROWS); // #206: whole rows, no half row at the bottom
             mobList = new GuiList<String>(frame).setDisplayBuilder((parent, id) -> new MobRow(parent, id)).setItemSpacing(0);
             Constraints.bind(mobList, frame, 1);
             place(new Wrap(frame, () -> List.of(tr("no_match", searchText)), ListColours::dim, 9), frame, 4, 6, 250, 18).setEnabled(() -> mobList.getList().isEmpty());
+            // #280: the flat bar inside the list frame at its right edge (as the Rift Tank's list, #259); it sat 7 px right
+            // of the frame, by the side buttons
             var scroll = FlatButton.scrollBar(page, Axis.Y);
-            place(scroll.container(), page, 284, 90, 9, 2 + MOB_ROW * MOB_ROWS);
+            place(scroll.container(), page, 24 + 259 - 5, 90, 4, 2 + MOB_ROW * MOB_ROWS);
             scroll.slider().setSliderState(mobList.scrollState()).setScrollableElement(mobList);
         }
 
@@ -1546,7 +1550,7 @@ final class WardScreen extends DaScreen {
                 drawFit(r, font, typeName(id), x + 26, y + 2, 98, ListColours.text(), 0);
                 drawFit(r, font, groupName(id), x + 126, y + 2, 58, ListColours.dim(), 0);
                 double rate = running() && blockedHere(id) ? mobRate(id) : 0;
-                drawFit(r, font, rate > 0 ? NumberFormat.decimal(rate) : "—", x + 186, y + 2, right - x - 190, rate > 0 ? ListColours.value() : ListColours.dim(), 2);
+                drawFit(r, font, rate > 0 ? NumberFormat.decimal(rate) : "—", x + 186, y + 2, right - x - 190 - MOB_BAR_ROOM, rate > 0 ? ListColours.value() : ListColours.dim(), 2);
             }
         }
 
@@ -1859,12 +1863,11 @@ final class WardScreen extends DaScreen {
             GuiElement<?> page = page(root, () -> tab == 5);
             // #86: copy / paste / pattern / reset moved to the Settings window; the list starts at the top
 
-            // columns match WardRow (row x = frame x + 1 = 25)
+            // columns match WardRow (row x = frame x + 1 = 25); #276: WardColumns keeps them apart
             String[] cols = {"wcol.pos", "wcol.tier", "wcol.chunks", "wcol.draw", "wcol.state"};
-            double[] cx = {40, 99, 137, 183, 222}, cw = {56, 44, 44, 35, 57}; // #243: Status wider for its icon
             for (int i = 0; i < cols.length; i++) {
                 int c = i;
-                label(page, cx[i], 36, cw[i], () -> tr(cols[c]), () -> Palette.BG.text(), c == 2 || c == 3 ? 2 : 0);
+                label(page, WardColumns.headerX(c), 36, WardColumns.w(c), () -> tr(cols[c]), () -> Palette.BG.text(), WardColumns.right(c) ? 2 : 0);
             }
             GuiElement<?> frame = FlatButton.box(page);
             place(frame, page, 24, 46, 259, 2 + 12 * 11); // whole rows (#206 style)
@@ -1995,13 +1998,15 @@ final class WardScreen extends DaScreen {
                 Font font = r.font();
                 int text = self ? ListColours.value() : ListColours.text(), st = o.get("st").getAsInt();
                 // x, z only (the full position with y is in the tooltip) so it fits without shrinking
-                drawFit(r, font, o.get("x").getAsInt() + ", " + o.get("z").getAsInt(), x + 15, y + 2, 56, text, 0);
-                drawFit(r, font, tierOf(o), x + 74, y + 2, 44, text, 0);
+                // #276: the columns from WardColumns (every one at least 2 px from the next)
+                drawFit(r, font, o.get("x").getAsInt() + ", " + o.get("z").getAsInt(), x + WardColumns.x(WardColumns.POS), y + 2, WardColumns.w(WardColumns.POS), text, 0);
+                drawFit(r, font, tierOf(o), x + WardColumns.x(WardColumns.TIER), y + 2, WardColumns.w(WardColumns.TIER), text, 0);
                 int n = o.get("n").getAsInt(), b = o.get("b").getAsInt();
-                drawFit(r, font, n + "/" + b, x + 112, y + 2, 44, n >= b ? th("amber") : text, 2);
-                drawFit(r, font, NumberFormat.shortNum(o.get("d").getAsLong()), x + 158, y + 2, 35, text, 2);
+                drawFit(r, font, n + "/" + b, x + WardColumns.x(WardColumns.CHUNKS), y + 2, WardColumns.w(WardColumns.CHUNKS), n >= b ? th("amber") : text, 2);
+                drawFit(r, font, NumberFormat.shortNum(o.get("d").getAsLong()), x + WardColumns.x(WardColumns.DRAW), y + 2, WardColumns.w(WardColumns.DRAW), text, 2);
                 // #243: the state's icon in front of a short word (never colour alone, #102); the full word is in the tooltip
-                drawFit(r, font, stateWordShort(st), x + 197, y + 2, 57, StatusBox.onList(WardLogic.statusState(st, false)), 0);
+                drawFit(r, font, stateWordShort(st), x + WardColumns.x(WardColumns.STATE), y + 2, WardColumns.w(WardColumns.STATE),
+                        StatusBox.onList(WardLogic.statusState(st, false)), 0);
             }
         }
 
@@ -2136,8 +2141,8 @@ final class WardScreen extends DaScreen {
             return Component.literal(line);
         }
 
-        /** Text room in the status box (283 wide, text 6 px in, 3 px from the right). */
-        private static final int STATUS_ROOM = 274;
+        /** Text room in the status box (283 wide, text StatusBox.SOFT_TEXT_X in, 3 px from the right; #280). */
+        private static final int STATUS_ROOM = 283 - StatusBox.SOFT_TEXT_X - 3;
 
         /** "On: Hostile · Deny list · TP lock ...": what is switched on, for the status box's tooltip. */
         private Component settingsLine() {
@@ -2417,11 +2422,11 @@ final class WardScreen extends DaScreen {
                 int text = Palette.SubItem.text();
                 List<FormattedCharSequence> lines = font.split(top, STATUS_ROOM);
                 if (lines.size() > 1) {
-                    for (int i = 0; i < 2; i++) r.drawString(lines.get(i), xMin() + 6, yMin() + 3 + i * 10, text, false);
+                    for (int i = 0; i < 2; i++) r.drawString(lines.get(i), xMin() + StatusBox.SOFT_TEXT_X, yMin() + 3 + i * 10, text, false);
                     return;
                 }
-                if (!lines.isEmpty()) r.drawString(lines.get(0), xMin() + 6, yMin() + 3, text, false);
-                r.drawString(secondLine(), xMin() + 6, yMin() + 13, running() ? text : ListColours.on(ListColours.DARK_DIM), false);
+                if (!lines.isEmpty()) r.drawString(lines.get(0), xMin() + StatusBox.SOFT_TEXT_X, yMin() + 3, text, false);
+                r.drawString(secondLine(), xMin() + StatusBox.SOFT_TEXT_X, yMin() + 13, running() ? text : ListColours.on(ListColours.DARK_DIM), false);
             }
         }
 
