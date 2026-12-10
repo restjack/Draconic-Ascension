@@ -1,6 +1,6 @@
 # Performance pass (#223)
 
-Status: **in progress** on branch `ui/223-perf-pass`. Server side measured on the build server; client side audited
+Status: **built** on branch `ui/223-perf-pass` (server fixes measured; client fixes not seen in game yet). Server side measured on the build server; client side audited
 from the code (the build server has no display, so no FPS there). The owner's PC session measures FPS in game.
 
 ## How it is measured
@@ -37,6 +37,21 @@ Not in this job (follow-up issues, texts in the report): batching DA's shader dr
 geometry for the Solar Crystal, Weave gem, Grinder and Pedestal, beam and halo allocations, light flapping of the
 Soul Spawner and Chaos Crux (parked features #227 and the crop), and the Always-on lamps' redundant state writes (deco).
 
+## Results (build server, GameTest server, no players)
+
+| Scene | Number | Before | After |
+|---|---|---|---|
+| every DA block idle (2 each) | sync packets a second, all blocks | 360 | 0 |
+| every DA block idle | Soul Spawner / Celestial Manipulator, packets a second each | 20 / 20-40 | 0 / 0 |
+| Weave clock (64 I/Os) | network passes per clock flip | 65 | 2 |
+| Weave clock | level tick mean / worst | 4.48 / 23.9 ms | 0.69-0.75 / 3.6-4.5 ms |
+| Weave clock | one I/O's tick | 66 us | 6-7 us |
+| Rift channel (100 crystals) | level tick median; one crystal's tick | 0.16-0.23 ms; about 1 us | unchanged (not a hot spot) |
+
+Client fixes (no FPS on the build server): Rift Tank look parsed once instead of every frame; Tank, Weave and Magnet
+render boxes only big while their beams / area show; Catalyst and portal panes skip frames they draw nothing in;
+the crystals' far look now shows past `animatedRange`.
+
 ## Picked for the owner
 
 - **Range of the animated crystal look:** picked 48 blocks (client config `animatedRange`, 16 to 64). Other options:
@@ -50,7 +65,17 @@ When it is built it should be a still model by default: a baked block model (no 
 hall of them costs nothing per frame. An animated look, if wanted, is an option that uses the same far look and
 range as the other crystals.
 
+## Done in this job
+
+- [x] Stress scenes and counters on the server (`perf_*` GameTests), before / after numbers above
+- [x] Idle sync packets (ManagedBytes), guarded
+- [x] Weave recompute storm, guarded
+- [x] Rift Tank look parse per frame; Tank, Weave, Magnet render boxes
+- [x] Catalyst and portal pane frames with nothing to draw
+- [x] Crystal far look past `animatedRange` (48)
+
 ## Left after this job
 
-- [ ] In-game FPS and frame time before / after in a stress world (owner's PC).
-- [ ] Follow-up issues from the report (batching, prebuilt geometry, allocations, light flapping, lamps).
+- [ ] In-game FPS and frame time before / after in a stress world (owner's PC)
+- [ ] Follow-up issues from the report (shader draw batching, prebuilt geometry, per-frame allocations, light
+      flapping, Always-on lamps, Weave view distance)
