@@ -64,7 +64,7 @@ A **thread** carries a crystal's work straight into one face of a block that doe
 - a furnace's top gets items **Out** (its input), its bottom items **In** (takes the smelted items), a side items Out with a fuel filter (coal and charcoal);
 - another block with items: items In; a tank: fluids Out; a lever, button or sensor: redstone In.
 
-It takes the colour a thread to the same kind of block and face already uses, so a row of furnaces shares one colour; else the colour of an opposite end on the network; else a free one. Click more faces to add more threads (the Binder keeps the crystal). Scroll on a threaded face while holding the Binder to step its mode (Off, In, Out). Sneak-click a threaded face to copy its settings, then click another face to paste them.
+It takes the colour a thread to the same kind of block and face already uses, so a row of furnaces shares one colour; else the colour of an opposite end on the network; else a free one. Click more faces to add more threads (the Binder keeps the crystal). Scroll on a threaded face while holding the Binder to step its mode (Off, In, Out); sneak-scroll steps its colour. Or look at the crystal: sneak-scroll picks one of its threads (its line glows), and scroll steps that thread's mode. Sneak-click a threaded face to copy its settings, then click another face to paste them.
 
 A thread can't give redstone power: a lamp or door needs the crystal next to it. Threads move at most at **Half** speed (server owners can change that). In the screen the threads are the rows under the six sides, with the block's name, face and distance; set them like a side, or remove one with its **Cut** button. If the block is broken or replaced the thread turns red; click the face with the Binder again to fix it.
 

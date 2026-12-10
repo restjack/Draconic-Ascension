@@ -171,7 +171,10 @@ public final class WeaveStrands {
 
     // ------------------------------------------------------------------ sync to Binder holders
 
-    /** #189: the Binder's mouse wheel on a threaded face: step its mode ({@code colour} false) or its colour, by {@code d}. */
+    /**
+     * #189: the Binder's mouse wheel on a threaded face: step its mode ({@code colour} false) or its colour, by {@code d}.
+     * #191: {@code face} {@link #PICKED} + k: on the crystal at {@code pos}, its thread k ({@code d} 0: show it only).
+     */
     public record Scroll(BlockPos pos, int face, int d, boolean colour) implements CustomPacketPayload {
         public static final Type<Scroll> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "weave_thread_scroll"));
         static final StreamCodec<RegistryFriendlyByteBuf, Scroll> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, Scroll::pos,
@@ -225,17 +228,27 @@ public final class WeaveStrands {
         PacketDistributor.sendToPlayer(sp, new Down(near(level, sp.blockPosition()).toString()));
     }
 
-    /** #189: the scroll from a Binder holder: the first I/O or Tap with a thread on that face, within reach of the player. */
+    /** #191: a {@link Scroll} face of this or more means thread (face - PICKED) of the crystal at its pos. */
+    public static final int PICKED = 6;
+
+    /**
+     * #189: the scroll from a Binder holder: the first I/O or Tap with a thread on that face, within reach of the player.
+     * #191: on a crystal ({@code face} {@link #PICKED} + k): thread k of that crystal, {@code d} 0 only shows it.
+     */
     static void scroll(ServerPlayer sp, Scroll s) {
-        if (!holdsBinder(sp) || s.face() < 0 || s.face() > 5 || !sp.isWithinBlockInteractionRange(s.pos(), 1)) return;
+        if (!holdsBinder(sp) || s.face() < 0 || s.face() > PICKED + 256 || !sp.isWithinBlockInteractionRange(s.pos(), 1)) return;
         Level level = sp.level();
-        for (BlockPos io : WeaveNet.watchers(level, s.pos())) {
+        net.minecraft.network.chat.Component line = null;
+        if (s.face() >= PICKED) {
+            if (level.isLoaded(s.pos()) && level.getBlockEntity(s.pos()) instanceof WeaveTile t)
+                line = t.scrollPicked(sp, s.face() - PICKED, Integer.signum(s.d()));
+        } else for (BlockPos io : WeaveNet.watchers(level, s.pos())) {
             if (!level.isLoaded(io) || !(level.getBlockEntity(io) instanceof WeaveTile t) || t.threadOn(s.pos(), s.face()) == null) continue;
-            net.minecraft.network.chat.Component line = t.scrollThread(sp, s.pos(), s.face(), s.d() < 0 ? -1 : 1, s.colour());
-            if (line != null) dev.restjack.draconicascension.ui.Feedback.bar(sp, dev.restjack.draconicascension.ui.Feedback.Kind.ROW,
-                    "msg.draconicascension.weave.thread.line", line);
-            return;
+            line = t.scrollThread(sp, s.pos(), s.face(), s.d() < 0 ? -1 : 1, s.colour());
+            break;
         }
+        if (line != null) dev.restjack.draconicascension.ui.Feedback.bar(sp, dev.restjack.draconicascension.ui.Feedback.Kind.ROW,
+                "msg.draconicascension.weave.thread.line", line);
     }
 
     static void forgetPlayer(UUID id) {

@@ -668,7 +668,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
             return;
         }
         if (!p.mayBuild() || !level.mayInteract(p, at) || level instanceof ServerLevel sl
-                && dev.restjack.draconicascension.pedestal.PedestalTravel.blocked(sl, at, p.getUUID(), true, false)) {
+                && (dev.restjack.draconicascension.pedestal.PedestalTravel.blocked(sl, at, p.getUUID(), true, false) || foreignWard(sl, at, p))) {
             tell(p, "thread.protected", Feedback.Kind.FAIL, faceLabel(at, face.ordinal()));
             return;
         }
@@ -729,6 +729,16 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         sound(true);
     }
 
+    /**
+     * #189: the block sits in a chunk an active Ward Crystal guards for someone who is not the player, their team or an
+     * FTB ally (the Rift Magnet's rule, #14 / #135): no thread reaches into it.
+     */
+    static boolean foreignWard(ServerLevel level, BlockPos at, ServerPlayer p) {
+        for (dev.restjack.draconicascension.ward.WardCrystalTile w : dev.restjack.draconicascension.ward.WardIndex.at(level, at.getX() >> 4, at.getZ() >> 4))
+            if (w.active() && !TeamAccess.who(w.owner(), p).friend()) return true;
+        return false;
+    }
+
     /** #189: a thread's settings, for the Binder's copy: each type's two directions, as a side saves them. */
     @Nullable CompoundTag copyThread(BlockPos at, int face) {
         WeaveThread th = threadOn(at, face);
@@ -776,20 +786,40 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     @Nullable Component scrollThread(ServerPlayer p, BlockPos at, int face, int d, boolean colour) {
         WeaveThread th = threadOn(at, face);
         if (th == null) return null;
+        int type = stepThread(p, th, d, colour);
+        return type < 0 ? null : threadLine(th, type);
+    }
+
+    /**
+     * #191: scroll with the Binder on the crystal itself. The player picks thread {@code k} with sneak-scroll (the pick
+     * stays on the client); plain scroll steps its mode as {@link #scrollThread} does on its face. {@code d} 0 only
+     * shows it. Returns "Thread 2/4 · Furnace (top) · Items In · Red", or null when nothing changed.
+     */
+    @Nullable Component scrollPicked(ServerPlayer p, int k, int d) {
+        if (!io || k < 0 || k >= threads.size()) return null;
+        WeaveThread th = threads.get(k);
+        int type = d == 0 ? scrollType(th) : stepThread(p, th, d, false);
+        return type < 0 ? null : pickLine(k, th, type);
+    }
+
+    /** The type scroll changes on a thread: the first that is on (items, fluids, redstone), else the one its block offers. */
+    private int scrollType(WeaveThread th) {
+        for (int t : new int[]{WeaveSides.ITEMS, WeaveSides.FLUIDS, WeaveSides.REDSTONE}) if (th.mode(t) != WeaveSides.OFF) return t;
+        WeaveThreads.End e = level.isLoaded(th.at) ? WeaveThreads.smart(offers(th.at, Direction.values()[th.face]), th.face) : WeaveThreads.NOTHING;
+        return e.type() < 0 ? WeaveSides.ITEMS : e.type();
+    }
+
+    /** One scroll step on thread {@code th}: its mode, or (sneak on its face) its colour. Returns the type changed, or -1 when nothing changed. */
+    private int stepThread(ServerPlayer p, WeaveThread th, int d, boolean colour) {
         if (!mayEdit(p)) {
             TeamAccess.tellBlocked(p, ownerName);
-            return null;
+            return -1;
         }
-        int type = -1;
-        for (int t : new int[]{WeaveSides.ITEMS, WeaveSides.FLUIDS, WeaveSides.REDSTONE}) if (type < 0 && th.mode(t) != WeaveSides.OFF) type = t;
-        if (type < 0) {
-            WeaveThreads.End e = level.isLoaded(at) ? WeaveThreads.smart(offers(at, Direction.values()[face]), face) : WeaveThreads.NOTHING;
-            type = e.type() < 0 ? WeaveSides.ITEMS : e.type();
-        }
+        int type = scrollType(th);
         int row = 6 + threads.indexOf(th);
         if (colour) {
             int m = th.mode(type);
-            if (m == WeaveSides.OFF) return null;
+            if (m == WeaveSides.OFF) return -1;
             Slot sl = th.parts[type][WeaveSides.hasIn(m) ? WeaveSides.IN : WeaveSides.OUT];
             int c = WeaveLogic.nextColour(tuning(), tier, sl.s.colour(), d);
             sl.cset = true;
@@ -798,7 +828,20 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
                 changed();
             } else setSlot(sl, sl.s.with(sl.s.target(), sl.s.out(), c));
         } else setMode(type, row, WeaveThreads.scrollMode(type, th.mode(type), d));
-        return threadLine(th, type);
+        return type;
+    }
+
+    /** #191: "Thread 2/4 · Furnace (top) · Items In · Red", or "... · Items Off". */
+    private Component pickLine(int k, WeaveThread th, int type) {
+        int m = th.mode(type);
+        Component state;
+        if (m == WeaveSides.OFF) state = Component.translatable("msg.draconicascension.weave.thread.off", WeaveCard.typeName(type));
+        else {
+            Slot sl = th.parts[type][WeaveSides.hasIn(m) ? WeaveSides.IN : WeaveSides.OUT];
+            state = Component.translatable("msg.draconicascension.weave.thread.pick.on", WeaveCard.typeName(type),
+                    Component.translatable("screen.draconicascension.weave." + (sl.dir == WeaveSides.OUT ? "out" : "in")), colourLabel(sl.s.colour()));
+        }
+        return Component.translatable("msg.draconicascension.weave.thread.pick", k + 1, threads.size(), faceLabel(th.at, th.face), state);
     }
 
     /** "Furnace (top): Items Out on Raw ore", or "...: Items Off". */
