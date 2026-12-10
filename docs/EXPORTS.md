@@ -98,7 +98,7 @@ sample channel with vanilla items only:
 |---|---|
 | `rift_vault_drake` | Drake vault (60 slots), opened at the vault: the grid with two kept slots (gold corner, one an empty ghost) and a no-sort slot (blue corner) |
 | `rift_vault_chaotic` | Chaotic vault (180 slots, stacks x8), scrolled two rows down |
-| `rift_vault_search` | Wyvern vault with the search `@minecraft #logs`: slots that don't match are dimmed |
+| `rift_vault_search` | Wyvern vault with the search `@mine log` (#281: no `#tag`, tags need a world): the logs show, the rest is dimmed (light wash on the light theme) |
 | `rift_vault_craft` | Draconic vault with the crafting 3x3 shown in place of the channel box |
 | `rift_vault_settings` | Draconic vault, settings tab (sides, export, scope, name, colours, whitelist button) |
 | `rift_vault_whitelist` | Draconic vault, settings tab on the insert whitelist (5 of 18) |

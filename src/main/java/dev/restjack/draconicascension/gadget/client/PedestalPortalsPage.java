@@ -35,10 +35,12 @@ import static dev.restjack.draconicascension.gadget.client.PedestalBase.js;
  * Far and State (#207: the State column has room for "Draconic+"; when it was last used is in the row's tooltip).
  */
 final class PedestalPortalsPage {
-    private static final int LIST_X = 89, LIST_Y = 16, LIST_W = 199, ROW_Y = 13, ROW_H = PointText.ROW, ROWS = 6,
+    private static final int LIST_X = 89, LIST_Y = 16, LIST_W = PortalColumns.LIST_W, ROW_Y = 13, ROW_H = PointText.ROW, ROWS = 6,
             LIST_H = ROW_Y + ROWS * ROW_H + 2, BTN_Y = LIST_Y + LIST_H + 4;
-    /** Column starts in a row: number, icon, name, far, state (62 px: "Draconic+", "Low power!" in both fonts). */
-    private static final int COL_N = 4, COL_ICON = 13, COL_NAME = 27, COL_FAR = 102, COL_STATE = 134, STATE_W = 60;
+    /** Column starts in a row: number, icon, name, far, state (#276: {@link PortalColumns}, State holds its words with the icon). */
+    private static final int COL_N = PortalColumns.x(PortalColumns.N), COL_ICON = PortalColumns.x(PortalColumns.ICON),
+            COL_NAME = PortalColumns.x(PortalColumns.NAME), COL_FAR = PortalColumns.x(PortalColumns.FAR),
+            COL_STATE = PortalColumns.x(PortalColumns.STATE);
     private static final double RING_SCALE = 0.42;
     private final PedestalView v;
     private RadialWheel ring;
@@ -297,10 +299,10 @@ final class PedestalPortalsPage {
                 }
                 r.renderItem(v.icon(p), x + COL_ICON, ry + 4, 10);
                 String name = (jb(p, "fav") ? "★" : "") + js(p, "n") + (jb(p, "ped") ? "↔" : "");
-                PedestalBase.drawTrim(r, name, x + COL_NAME, ty, COL_FAR - COL_NAME - 3, text);
-                PedestalBase.drawTrim(r, js(p, "far"), x + COL_FAR, ty, COL_STATE - COL_FAR - 2, text);
+                PedestalBase.drawTrim(r, name, x + COL_NAME, ty, PortalColumns.w(PortalColumns.NAME), text);
+                PedestalBase.drawTrim(r, js(p, "far"), x + COL_FAR, ty, PortalColumns.w(PortalColumns.FAR), text);
                 Component state = v.slotStateText(slot);
-                PedestalBase.drawTrim(r, picked ? Component.literal(state.getString()) : state, x + COL_STATE, ty, STATE_W, text);
+                PedestalBase.drawTrim(r, picked ? Component.literal(state.getString()) : state, x + COL_STATE, ty, PortalColumns.w(PortalColumns.STATE), text);
                 if (v.located(p)) r.texRect(GadgetView.icon(() -> LocateButton.ICON_SMALL).get(), x + COL_ICON + 4, ry + 9, 8, 8); // located in the world now (#91)
             }
             ScrollMark.drawFlat(r, x + xSize() - 4, y + ROW_Y, ROW_H, ROWS, rows.size(), scroll); // #214: the flat mark

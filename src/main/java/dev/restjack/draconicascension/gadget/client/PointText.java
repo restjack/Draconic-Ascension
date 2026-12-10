@@ -95,10 +95,9 @@ final class PointText {
         r.drawString(trim(r.font(), text, w), x, y, colour, false);
     }
 
+    /** #276: a trimmed component keeps its colour ({@link Texts#trim(Font, Component, int)}), so a state stays red. */
     static void drawTrim(GuiRender r, Component text, double x, double y, double w, int colour) {
-        Font font = r.font();
-        if (font.width(text) <= w) r.drawString(text, x, y, colour, false);
-        else drawTrim(r, text.getString(), x, y, w, colour);
+        r.drawString(Texts.trim(r.font(), text, (int) Math.floor(w)), x, y, colour, false);
     }
 
     // ------------------------------------------------------------------ #214: the flat look (style guide 1b)

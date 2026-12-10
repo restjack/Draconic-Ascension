@@ -26,6 +26,13 @@ import java.util.UUID;
 public final class VaultShots {
     private VaultShots() {}
 
+    /**
+     * #281: the search shot's query: a mod part and a word, so the sample's logs show bright and the rest dimmed. No
+     * {@code #tag} part: tags come from the server's data, so at the title screen (no world) a tag matches nothing and
+     * the shot showed "0 found" with every slot dimmed. Short, so it shows in full next to the "N found" count.
+     */
+    public static final String SEARCH = "@mine log";
+
     private static final UUID CHANNEL = new UUID(0x5241_4654_5641_554CL, 0x1L);
 
     public static List<Shot> shots() {
@@ -36,7 +43,7 @@ public final class VaultShots {
                 new Shot("rift_vault_chaotic", () -> screen(VaultLogic.CHAOTIC, true, false), s -> {}),
                 // the fallback: laid out for a 480 x 270 window (GUI scale 4 at 1080p), so Chaotic drops to 15 columns and scrolls
                 new Shot("rift_vault_chaotic_small", () -> small(screen(VaultLogic.CHAOTIC, true, false)), s -> {}),
-                new Shot("rift_vault_search", () -> screen(VaultLogic.WYVERN, true, false, s -> s.vault().setQuery("@minecraft #logs")), s -> {}),
+                new Shot("rift_vault_search", () -> screen(VaultLogic.WYVERN, true, false, s -> s.vault().setQuery(SEARCH)), s -> {}),
                 new Shot("rift_vault_craft", () -> screen(VaultLogic.DRACONIC, true, false, VaultShots::craft), s -> {}),
                 // run 2f: the sort menu, pin mode with a pop-up, the settings page at the top, the middle and the bottom
                 new Shot("rift_vault_sort_menu", () -> screen(VaultLogic.DRACONIC, true, false, s -> s.vault().sortMenu = true), s -> {}),

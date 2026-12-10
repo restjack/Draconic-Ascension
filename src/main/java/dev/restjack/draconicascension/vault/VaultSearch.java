@@ -14,6 +14,9 @@ import java.util.Locale;
  * </ul>
  * Every part must match (so {@code @minecraft #logs oak} is oak logs from vanilla). Case does not matter; parts are
  * matched as "contains". An empty query matches everything.
+ * <p>
+ * #281: tags come from the server's data, so a {@code #} part matches nothing where no world is loaded (the screen
+ * export at the title screen). The "N found" count ({@link #count}) counts slots that hold a matching item.
  */
 public final class VaultSearch {
     private VaultSearch() {}
@@ -66,6 +69,16 @@ public final class VaultSearch {
             }
             return true;
         }
+    }
+
+    /**
+     * #281: the "N found" count: how many of {@code slots} slots hold an item ({@code filled}) that matches
+     * ({@code matches}). An empty slot kept for an item can match (it shows bright) but is not counted: it holds nothing.
+     */
+    public static int count(int slots, java.util.function.IntPredicate filled, java.util.function.IntPredicate matches) {
+        int n = 0;
+        for (int i = 0; i < slots; i++) if (filled.test(i) && matches.test(i)) n++;
+        return n;
     }
 
     public static final Query EMPTY = new Query(List.of(), List.of(), List.of());
