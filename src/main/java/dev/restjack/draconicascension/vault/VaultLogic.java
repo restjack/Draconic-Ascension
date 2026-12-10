@@ -46,6 +46,16 @@ public final class VaultLogic {
         return slot >= 0 && slot < MAX_SLOTS;
     }
 
+    /**
+     * #297: does a middle click sort the vault? Over the grid only (not the settings page). In creative a middle click
+     * on an item picks it (vanilla), and with an item on the cursor it spreads copies: there only an empty spot with
+     * nothing held sorts. In survival the middle click does nothing else, so it sorts anywhere over the grid.
+     */
+    public static boolean middleClickSorts(boolean overGrid, boolean settingsOpen, boolean creative, boolean overItem, boolean holding) {
+        if (!overGrid || settingsOpen) return false;
+        return !creative || !overItem && !holding;
+    }
+
     public static int tier(int t) {
         return Math.max(0, Math.min(TIERS - 1, t));
     }
