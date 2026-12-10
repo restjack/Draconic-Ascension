@@ -19,7 +19,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * #248: every on / off setting in a flat Settings window is the flat switch ({@code SidePanel.flatToggleRow}), and a
  * pick-one there is a {@code SegmentStrip}. The 16 px icon form of the row is gone, and the Rift Charger, Rift Magnet
- * and Rift Crystal Settings use the switch. The charger's text says "paired", as the rest of the Link Card text.
+ * and Rift Crystal Settings use the switch, and so does the Rift Tank (#270). The charger's text says "paired", as the
+ * rest of the Link Card text.
  * Source checks: the test classpath has no Brandon's Core.
  */
 class SettingsSwitchTest {
@@ -89,6 +90,19 @@ class SettingsSwitchTest {
         assertTrue(s.contains("strip(page,"), "the comparator output is a pill");
         for (String old : List.of("toggle(page", "cycle(page", "UiIcons.BEAMS", "chunk_load"))
             assertFalse(s.contains(old), "the Rift Crystal's Settings still use " + old);
+    }
+
+    /** #270: the Rift Tank's Sounds and Beams are switches; #259's In the tank and Unit rows stay. */
+    @Test
+    void tankSettingsAreSwitches() throws IOException {
+        String s = between(read("tank/client/TankScreen.java"), "settings.attach(", "overflowMenu(");
+        assertEquals(2, count(s, "SidePanel.flatToggleRow("), "Sounds and Beams are switches");
+        for (String k : List.of("tr(\"slosh\")", "tr(\"beam\")"))
+            assertTrue(s.contains(k), "the switch has its name: " + k);
+        for (String old : List.of("button(sb, 0,", "\"slosh.on\" : \"slosh.off\"),\n", "\"beam.on\" : \"beam.off\"),\n"))
+            assertFalse(s.contains(old), "the Rift Tank's Settings still use a word button: " + old);
+        for (String keep : List.of("tr(\"show.row\")", "tr(\"unit\")", "tr(\"settings.fluids\")"))
+            assertTrue(s.contains(keep), "the #259 row is still there: " + keep);
     }
 
     /** One word for a Link Card's tie to a charger: "paired" (52 uses), not "bound" (2 on the charger, 2026-12-10). */
