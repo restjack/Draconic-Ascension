@@ -44,6 +44,7 @@ import dev.restjack.draconicascension.ui.SoftStatus;
 import dev.restjack.draconicascension.ui.SideControl;
 import dev.restjack.draconicascension.ui.FlatWindow;
 import dev.restjack.draconicascension.ui.SidePanel;
+import dev.restjack.draconicascension.ui.StatRows;
 import dev.restjack.draconicascension.ui.SidesNet;
 import dev.restjack.draconicascension.ui.SidesPicker;
 import dev.restjack.draconicascension.ui.SidesPopup;
@@ -323,8 +324,8 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
                     show(tr("msg.unit"));
                 });
         overflowMenu(overflowPop.attach(TOOLKIT, root, () -> tr("overflow.title", overflowRow + 1)));
-        // #204: the Info window grows to its text in both fonts
-        info.guide("rift_tank").info(TOOLKIT, root, 210, 56, this::infoLines, com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.BG::text, this::show);
+        // #204: the Info window grows to its parts in both fonts; #272: what it does, then its numbers in a stats card
+        info.stats(this::infoStats).guide("rift_tank").info(TOOLKIT, root, 210, 0, this::infoLines, com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.BG::text, this::show);
     }
 
     /** "Auto", or the shown slot's fluid ("Lava"), trimmed to the button. */
@@ -342,22 +343,25 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
         return List.of(tr("show"), (sh <= 0 ? tr("show.auto.info") : tr("show.slot.info", sh)).withStyle(ChatFormatting.GRAY));
     }
 
+    /** #272: the Info window's text, what the tank does (the block tooltip's line). */
     private List<Component> infoLines() {
-        List<Component> l = new ArrayList<>();
-        l.add(line("info.cards", Component.literal(String.valueOf(num("cards", 1)))));
-        l.add(line("info.rate", Component.literal(NumberFormat.full(num("maxrate", 0)) + " mB/t")));
-        l.add(line("info.dims", tr(flag("crosses") ? "info.dims.yes" : "info.dims.no", num("cost", 0))));
-        l.add(line("info.energy", Component.literal(NumberFormat.shortNum(big("op")) + " / " + NumberFormat.op(Math.max(1, big("opcap"))))));
-        l.add(line("info.owner", Component.literal(v().has("own") ? v().get("own").getAsString() : "")));
-        return l;
+        return List.of(Component.translatable("tooltip.draconicascension.rift_tank.what"));
     }
 
     /**
-     * "Cards: 4": #259 / #242 the label in gold through {@code ListColours.on} (as the Solar Crystal's, #209) and the value
-     * in the window's own text colour, so both read on the light theme (were raw GOLD and GRAY, made for dark).
+     * #272: the Info window's numbers, a stats card (they were gold "Label: value" lines, #259 / #242): card slots, the
+     * most per side, the dimensions it reaches (and the fee away from home when it reaches all), channel energy, owner.
      */
-    private static Component line(String label, Component value) {
-        return Component.empty().append(tr(label).withColor(ListColours.on(0xFFFFAA00) & 0xFFFFFF)).append(": ").append(value.copy());
+    private List<StatRows.Row> infoStats() {
+        List<StatRows.Row> l = new ArrayList<>();
+        l.add(StatRows.row(tr("info.cards"), Component.literal(String.valueOf(num("cards", 1)))));
+        l.add(StatRows.row(tr("info.rate"), Component.literal(NumberFormat.full(num("maxrate", 0)) + " mB/t")));
+        boolean all = flag("crosses");
+        l.add(StatRows.row(tr("info.dims"), tr(all ? "info.dims.all" : "info.dims.no")));
+        if (all) l.add(StatRows.row(tr("info.fee"), tr("info.fee.value", num("cost", 0))));
+        l.add(StatRows.row(tr("info.energy"), Component.literal(NumberFormat.shortNum(big("op")) + " / " + NumberFormat.op(Math.max(1, big("opcap"))))));
+        l.add(StatRows.row(tr("info.owner"), Component.literal(v().has("own") ? v().get("own").getAsString() : "-")));
+        return l;
     }
 
     // ------------------------------------------------------------------ Fluids page
