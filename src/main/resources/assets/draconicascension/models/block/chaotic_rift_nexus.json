@@ -1,0 +1,8 @@
+{
+  "parent": "draconicascension:block/deco/chaotic_rift_rune_stone",
+  "textures": {
+    "stone": "draconicascension:block/deco/polished_chaotic",
+    "veins": "draconicascension:block/deco/rune_veins_chaotic",
+    "particle": "draconicascension:block/deco/polished_chaotic"
+  }
+}

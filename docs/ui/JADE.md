@@ -37,6 +37,7 @@ neither column below, so a new block gets a provider or a reason here.
 | Vault (4 tiers) | `VaultBlock` | `DAJadeVault` | key, size, fill, Push / Pull power while its port is open (#178: the card on Cable and working here; a cable or a crystal fills it); details: sides, filter, how power gets in, owner |
 | Vault Terminal | `RiftTerminalBlock` | `DAJadeTerminal` (#138) | state ("Ready" / "No power"), stored |
 | Rift Tank | `TankBlock` | `DAJadeTank` (#11) | channel colours and fill, or "Not linked"; stored OP (Jade's own bars show the fluids) |
+| Chaotic Rift Nexus | `NexusBlock` | `DAJadeNexus` (#12) | state line (Linked / Paused / Standby / Off, with its icon), stored OP, upkeep while linked; details: owner |
 | Solar Crystal (4 tiers) | `SolarCrystalBlock` | `DAJadeSolar` | state (#138: now first), stored, output, comparator, redstone (#162) |
 | Crystal Network Monitor | `CatalystBlock` | `DAJadeCatalyst` | state with counts, stored, flow, redstone output |
 | Field Crystal (4 tiers) | `FieldCrystalBlock` | `DAJadeCrystals` (#138) | state ("Powering 3 of 5 machines"), stored, redstone; details: owner |
@@ -57,5 +58,6 @@ neither column below, so a new block gets a provider or a reason here.
 |---|---|---|
 | Pedestal Portal | `PedestalPortalBlock` | lives a few seconds; Jade shows its name |
 | Energy Trim | `EnergyTrimBlock` | decoration, no state |
+| Polished Stone, Rift Rune Stone (#71) | `JoiningBlock` | decoration; the joined sides only change the look |
 | Chaos crop | `ChaosCropBlock` | Mystical Agriculture's crop; the Chaos Crux and planter lines give its progress |
-| Stone, bricks, tiles, chiseled, stairs, slabs, walls, fences, gates, Rift Rune Stone | vanilla classes | decoration, no state |
+| Bricks, tiles, chiseled, stairs, slabs, walls, fences, gates | vanilla classes | decoration, no state |

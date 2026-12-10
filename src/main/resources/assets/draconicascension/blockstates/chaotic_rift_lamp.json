@@ -1,19 +1,2548 @@
 {
-  "variants": {
-    "mode=always_on": {
-      "model": "draconicascension:block/deco/chaotic_rift_lamp_on"
+  "multipart": [
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "west": "true",
+            "north": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/y_west_north_u"
+      }
     },
-    "mode=with_signal,lit=false": {
-      "model": "draconicascension:block/deco/chaotic_rift_lamp"
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "west": "false",
+            "north": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/y_west_north_v"
+      }
     },
-    "mode=with_signal,lit=true": {
-      "model": "draconicascension:block/deco/chaotic_rift_lamp_on"
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "west": "true",
+            "north": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/y_west_north_m"
+      }
     },
-    "mode=without_signal,lit=false": {
-      "model": "draconicascension:block/deco/chaotic_rift_lamp_on"
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "west": "false",
+            "north": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/y_west_north_corner"
+      }
     },
-    "mode=without_signal,lit=true": {
-      "model": "draconicascension:block/deco/chaotic_rift_lamp"
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "west": "true",
+            "south": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/y_west_south_u"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "west": "false",
+            "south": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/y_west_south_v"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "west": "true",
+            "south": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/y_west_south_m"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "west": "false",
+            "south": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/y_west_south_corner"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "east": "true",
+            "north": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/y_east_north_u"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "east": "false",
+            "north": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/y_east_north_v"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "east": "true",
+            "north": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/y_east_north_m"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "east": "false",
+            "north": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/y_east_north_corner"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "east": "true",
+            "south": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/y_east_south_u"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "east": "false",
+            "south": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/y_east_south_v"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "east": "true",
+            "south": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/y_east_south_m"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "east": "false",
+            "south": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/y_east_south_corner"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "west": "true",
+            "down": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/z_west_down_u"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "west": "false",
+            "down": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/z_west_down_v"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "west": "true",
+            "down": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/z_west_down_m"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "west": "false",
+            "down": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/z_west_down_corner"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "west": "true",
+            "up": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/z_west_up_u"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "west": "false",
+            "up": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/z_west_up_v"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "west": "true",
+            "up": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/z_west_up_m"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "west": "false",
+            "up": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/z_west_up_corner"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "east": "true",
+            "down": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/z_east_down_u"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "east": "false",
+            "down": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/z_east_down_v"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "east": "true",
+            "down": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/z_east_down_m"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "east": "false",
+            "down": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/z_east_down_corner"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "east": "true",
+            "up": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/z_east_up_u"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "east": "false",
+            "up": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/z_east_up_v"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "east": "true",
+            "up": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/z_east_up_m"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "east": "false",
+            "up": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/z_east_up_corner"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "north": "true",
+            "down": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/x_north_down_u"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "north": "false",
+            "down": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/x_north_down_v"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "north": "true",
+            "down": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/x_north_down_m"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "north": "false",
+            "down": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/x_north_down_corner"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "north": "true",
+            "up": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/x_north_up_u"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "north": "false",
+            "up": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/x_north_up_v"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "north": "true",
+            "up": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/x_north_up_m"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "north": "false",
+            "up": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/x_north_up_corner"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "south": "true",
+            "down": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/x_south_down_u"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "south": "false",
+            "down": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/x_south_down_v"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "south": "true",
+            "down": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/x_south_down_m"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "south": "false",
+            "down": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/x_south_down_corner"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "south": "true",
+            "up": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/x_south_up_u"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "south": "false",
+            "up": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/x_south_up_v"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "south": "true",
+            "up": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/x_south_up_m"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "always_on"
+              },
+              {
+                "mode": "with_signal",
+                "lit": "true"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "false"
+              }
+            ]
+          },
+          {
+            "south": "false",
+            "up": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/on/x_south_up_corner"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "west": "true",
+            "north": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/y_west_north_u"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "west": "false",
+            "north": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/y_west_north_v"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "west": "true",
+            "north": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/y_west_north_m"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "west": "false",
+            "north": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/y_west_north_corner"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "west": "true",
+            "south": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/y_west_south_u"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "west": "false",
+            "south": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/y_west_south_v"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "west": "true",
+            "south": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/y_west_south_m"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "west": "false",
+            "south": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/y_west_south_corner"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "east": "true",
+            "north": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/y_east_north_u"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "east": "false",
+            "north": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/y_east_north_v"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "east": "true",
+            "north": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/y_east_north_m"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "east": "false",
+            "north": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/y_east_north_corner"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "east": "true",
+            "south": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/y_east_south_u"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "east": "false",
+            "south": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/y_east_south_v"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "east": "true",
+            "south": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/y_east_south_m"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "east": "false",
+            "south": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/y_east_south_corner"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "west": "true",
+            "down": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/z_west_down_u"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "west": "false",
+            "down": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/z_west_down_v"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "west": "true",
+            "down": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/z_west_down_m"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "west": "false",
+            "down": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/z_west_down_corner"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "west": "true",
+            "up": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/z_west_up_u"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "west": "false",
+            "up": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/z_west_up_v"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "west": "true",
+            "up": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/z_west_up_m"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "west": "false",
+            "up": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/z_west_up_corner"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "east": "true",
+            "down": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/z_east_down_u"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "east": "false",
+            "down": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/z_east_down_v"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "east": "true",
+            "down": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/z_east_down_m"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "east": "false",
+            "down": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/z_east_down_corner"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "east": "true",
+            "up": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/z_east_up_u"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "east": "false",
+            "up": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/z_east_up_v"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "east": "true",
+            "up": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/z_east_up_m"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "east": "false",
+            "up": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/z_east_up_corner"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "north": "true",
+            "down": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/x_north_down_u"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "north": "false",
+            "down": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/x_north_down_v"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "north": "true",
+            "down": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/x_north_down_m"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "north": "false",
+            "down": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/x_north_down_corner"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "north": "true",
+            "up": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/x_north_up_u"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "north": "false",
+            "up": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/x_north_up_v"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "north": "true",
+            "up": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/x_north_up_m"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "north": "false",
+            "up": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/x_north_up_corner"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "south": "true",
+            "down": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/x_south_down_u"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "south": "false",
+            "down": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/x_south_down_v"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "south": "true",
+            "down": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/x_south_down_m"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "south": "false",
+            "down": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/x_south_down_corner"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "south": "true",
+            "up": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/x_south_up_u"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "south": "false",
+            "up": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/x_south_up_v"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "south": "true",
+            "up": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/x_south_up_m"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "OR": [
+              {
+                "mode": "with_signal",
+                "lit": "false"
+              },
+              {
+                "mode": "without_signal",
+                "lit": "true"
+              }
+            ]
+          },
+          {
+            "south": "false",
+            "up": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_rift_lamp/off/x_south_up_corner"
+      }
     }
-  }
+  ]
 }

@@ -288,6 +288,19 @@ public final class RiftRemote {
                 .append(" ").append(tile.channelName()), tb.pairs.size(), VaultConfig.remote().pairs(tier));
     }
 
+    /**
+     * #12: does a Chaotic Rift Nexus link this vault channel for this player (the vaults of another dimension count as
+     * this one's)? Personal and Team channels by their key's owner or team, Public ones by the player.
+     */
+    static boolean linked(ServerPlayer p, VaultData.Channel ch) {
+        return ch != null && dev.restjack.draconicascension.nexus.NexusLinks.coversKey(p.level().getServer(), ch.key, p.getUUID());
+    }
+
+    /** #12: the channel's vaults count as in the player's dimension: they are, or a Nexus links them. */
+    static boolean near(ServerPlayer p, VaultData.Channel ch, Where w) {
+        return w.sameDim() || w.anyVault() && linked(p, ch);
+    }
+
     static Where where(ServerPlayer p, VaultData.Channel ch) {
         return where(p, ch.members);
     }
@@ -382,9 +395,11 @@ public final class RiftRemote {
                 JsonObject row = row(ch, pr.channel().channel);
                 if (ch != null) {
                     Where w = where(p, ch);
-                    String why = RiftTabletLogic.tabletRefusal(t, tier, VaultNetwork.mayUse(p, ch.key), w.anyVault(), w.sameDim(), w.distance(), rangeCard(ch), stored);
+                    boolean near = near(p, ch, w); // #12: a Rift Nexus link counts another dimension as this one
+                    String why = RiftTabletLogic.tabletRefusal(t, tier, VaultNetwork.mayUse(p, ch.key), w.anyVault(), near, w.sameDim() ? w.distance() : 0, rangeCard(ch), stored);
                     row.addProperty("why", why == null ? "" : why);
-                    row.addProperty("cost", RiftTabletLogic.cost(t, w.sameDim() || !w.anyVault()));
+                    row.addProperty("cost", RiftTabletLogic.cost(t, near || !w.anyVault()));
+                    if (near && !w.sameDim()) row.addProperty("nexus", true);
                     row.addProperty("dim", w.dimension());
                     if (w.sameDim()) row.addProperty("dist", (long) w.distance());
                 } else row.addProperty("why", "gone");
@@ -419,7 +434,7 @@ public final class RiftRemote {
             for (VaultData.Channel ch : index.all()) {
                 if (!visible(s, p, ch.key) || ch.members.isEmpty() && ch.items == 0) continue;
                 JsonObject row = row(ch, ch.id);
-                String why = RiftTabletLogic.terminalRefusal(t, VaultNetwork.mayUse(p, ch.key), inDimension(ch, dim), term.energy.getOPStored());
+                String why = RiftTabletLogic.terminalRefusal(t, VaultNetwork.mayUse(p, ch.key), inDimension(ch, dim) || linked(p, ch), term.energy.getOPStored());
                 row.addProperty("why", why == null ? "" : why);
                 Where w = where(p, ch);
                 row.addProperty("dim", w.dimension());
@@ -535,12 +550,13 @@ public final class RiftRemote {
             RiftTabletData.Tablet tb = RiftTabletData.get(s).tablet(src.tablet.id);
             if (tb.pair(chId) == null && !(ch.orphan() && listed(s, p, ch.key))) return false;
             Where w = where(p, ch);
-            cost = RiftTabletLogic.cost(t, w.sameDim() || !w.anyVault());
-            why = RiftTabletLogic.tabletRefusal(t, tier(src.tablet.stack), may, w.anyVault(), w.sameDim(), w.distance(), rangeCard(ch),
+            boolean near = near(p, ch, w); // #12
+            cost = RiftTabletLogic.cost(t, near || !w.anyVault());
+            why = RiftTabletLogic.tabletRefusal(t, tier(src.tablet.stack), may, w.anyVault(), near, w.sameDim() ? w.distance() : 0, rangeCard(ch),
                     TabletEnergy.stored(src.tablet.stack));
         } else if (src.terminal != null) {
             if (!visible(s, p, ch.key)) return false;
-            why = RiftTabletLogic.terminalRefusal(t, may, inDimension(ch, src.terminal.getLevel().dimension().identifier().toString()),
+            why = RiftTabletLogic.terminalRefusal(t, may, inDimension(ch, src.terminal.getLevel().dimension().identifier().toString()) || linked(p, ch),
                     src.terminal.energy.getOPStored());
         } else return false;
         if (why != null) {

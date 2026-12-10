@@ -217,6 +217,10 @@
       "required": false
     },
     {
+      "id": "draconicascension:chaotic_rift_nexus",
+      "required": false
+    },
+    {
       "id": "draconicascension:wyvern_mob_grinder",
       "required": false
     },

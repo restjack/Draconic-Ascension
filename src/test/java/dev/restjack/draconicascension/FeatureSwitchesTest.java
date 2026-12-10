@@ -45,6 +45,7 @@ class FeatureSwitchesTest {
             Map.entry("scythe", List.of("scythe")), Map.entry("rift_vault", List.of("riftVault")),
             Map.entry("deco", List.of("decorative")), Map.entry("crystal_weave", List.of("crystalWeave")),
             Map.entry("rift_tank", List.of("riftTank")), Map.entry("soul_spawner", List.of("soulSpawner")),
+            Map.entry("rift_nexus", List.of("riftNexus")), // #12
             // a recipe fix, not a feature (owner 2026-11-30)
             Map.entry("mysticalagriculture", List.of()));
 
@@ -66,7 +67,8 @@ class FeatureSwitchesTest {
             Map.entry("machines/decorative_blocks", List.of("decorative")),
             Map.entry("machines/crystal_weave", List.of("crystalWeave")),
             Map.entry("machines/rift_tank", List.of("riftTank")),
-            Map.entry("machines/soul_spawner_tiers", List.of("soulSpawner")));
+            Map.entry("machines/soul_spawner_tiers", List.of("soulSpawner")),
+            Map.entry("endgame/rift_nexus", List.of("riftNexus")));
 
     /** The keys a recipe must carry, worked out from where it lives. Fails for a recipe no rule covers. */
     private static List<String> expectedKeys(String rel) {
@@ -105,7 +107,7 @@ class FeatureSwitchesTest {
 
     @Test
     void tableIsAsDecided() {
-        assertEquals(26, Features.ALL.size());
+        assertEquals(27, Features.ALL.size());
         Set<String> on = new HashSet<>();
         for (Features.Feature f : Features.ALL) if (f.defaultOn()) on.add(f.key());
         assertEquals(Set.of("rift", "riftCharging", "gadgets", "fieldCrystal", "wardCrystal", "machines", "solarCrystal",

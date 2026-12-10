@@ -54,6 +54,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.vault.RiftRemoteGameTests.tests()); // job 19 part 2
             list.addAll(dev.restjack.draconicascension.grinder.GrinderGameTests.tests());
             list.addAll(dev.restjack.draconicascension.deco.DecoGameTests.tests()); // issue #67
+            list.addAll(dev.restjack.draconicascension.deco.DecoJoinGameTests.tests()); // issue #71
             list.addAll(dev.restjack.draconicascension.advancement.AdvancementGameTests.tests()); // issue #13
             list.addAll(dev.restjack.draconicascension.soulbound.SoulboundGameTests.tests()); // issue #7
             list.addAll(dev.restjack.draconicascension.injector.InjectorKitGameTests.tests()); // issue #6
@@ -67,6 +68,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.weave.WeaveDesignGameTests.tests()); // issue #81 designs
             list.addAll(dev.restjack.draconicascension.weave.WeaveEnergyGameTests.tests()); // issue #81 energy
             list.addAll(dev.restjack.draconicascension.tank.TankGameTests.tests()); // issue #11
+            list.addAll(dev.restjack.draconicascension.nexus.NexusGameTests.tests()); // issue #12
             list.addAll(FeatureCommandGameTests.tests()); // /da feature
             list.addAll(dev.restjack.draconicascension.team.TeamGameTests.tests()); // issue #14
             list.addAll(MigrationGameTests.tests()); // issue #145
