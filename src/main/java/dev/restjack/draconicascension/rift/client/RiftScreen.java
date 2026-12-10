@@ -43,6 +43,9 @@ import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.ui.SideControl;
 import dev.restjack.draconicascension.ui.SidesPicker;
 import dev.restjack.draconicascension.ui.SideButtons;
+import dev.restjack.draconicascension.ui.FlatButton;
+import dev.restjack.draconicascension.ui.SegmentStrip;
+import dev.restjack.draconicascension.ui.SoftStatus;
 import dev.restjack.draconicascension.ui.SidesPopup;
 import dev.restjack.draconicascension.rift.RiftLogic;
 import dev.restjack.draconicascension.rift.RiftNode;
@@ -309,9 +312,9 @@ final class RiftScreen extends DaScreen {
             TOOLKIT.createHeading(root, gui.getGuiTitle(), true);
 
             // #86 / #100: the header is the title only; theme, info and the guide moved to the side buttons' pages
-            SideButtons side = SideButtons.of(TOOLKIT, root, W, 16);
+            SideButtons side = SideButtons.of(TOOLKIT, root, W, 16).flat(true); // #210: the flat look (style guide 1b)
             boolean crystal = kind() == RiftLogic.KIND_CRYSTAL;
-            SidesPopup sidesWin = crystal ? SidesPopup.create() : null;
+            SidesPopup sidesWin = crystal ? SidesPopup.create().flat(true) : null;
             if (crystal) side.toggle(() -> FieldCrystalClient.TEX.get(SidesPopup.ICON), sidesWin::isOpen, () -> sidesWin.tip(sides(), faceCodes()), sidesWin::toggle);
             if (crystal) side.button(() -> FieldCrystalClient.TEX.get(redMode().sprite()), () -> RedstoneButton.tooltip(redMode(), tr("red.signal", onOff(b("sig")).getString())),
                     () -> cycleRed(1), () -> cycleRed(-1));
@@ -333,27 +336,29 @@ final class RiftScreen extends DaScreen {
             // #94: shared tab types (Flow, Network, Channel); Link, Device and Creative are this screen's own pages.
             // #171: slot 4 (the old Extras tab, #86) has no button; #172: nor slot 5 (the Meter's Device page). The slot
             // numbers stay so saved pages keep their place.
-            String[] tabIcons = {"tab_link", UiIcons.TAB_FLOW.sprite(), UiIcons.TAB_NETWORK.sprite(), UiIcons.TAB_CHANNEL.sprite(), null, null, "tab_void"};
+            // #210: text tabs with a line under the open one (were icon toggles with the red off corner)
             String[] tabKeys = TAB_KEYS;
             for (int k = 0; k < 7; k++) {
-                if (tabIcons[k] == null) continue;
+                if (k == 4 || k == 5) continue; // #171 / #172: no Extras or Device page
                 int tb = k;
-                // the slot follows the order of this screen's tabs
-                GuiButton btn = toggle(root, 0, 16, () -> tabIcons[tb], () -> tab == tb, () -> {
+                GuiButton btn = FlatButton.tab(root, () -> tr("tab." + tabKeys[tb]), () -> TAB_LINE).setToggleMode(() -> tab == tb).onPress(() -> {
                     tab = tb;
                     fields.forEach(f -> f.setFocus(false));
                     lastTab = tb;
                     deleteArmed = false;
                     say("good", "msg.page", str("tab." + tabKeys[tb]));
                     send(pageName());
-                }, () -> List.of(tr("tab." + tabKeys[tb]), tr(ChatFormatting.GRAY, "tab." + tabKeys[tb] + ".info")));
+                }).setTooltip(() -> List.of(tr("tab." + tabKeys[tb]), tr(ChatFormatting.GRAY, "tab." + tabKeys[tb] + ".info")));
                 btn.setEnabled(() -> tabs().contains(tb));
-                btn.constrain(LEFT, dynamic(() -> root.xMin() + 24 - SHIFT + 18 * Math.max(0, tabs().indexOf(tb))));
+                // the slot follows the order of this screen's tabs
+                btn.constrain(LEFT, dynamic(() -> root.xMin() + 24 - SHIFT + tabX(tabs().indexOf(tb)))).constrain(TOP, relative(root.get(TOP), 16))
+                        .constrain(WIDTH, dynamic(() -> (double) tabW(tb))).constrain(HEIGHT, literal(15));
             }
-            // channel chip next to the tabs (it starts after the last tab: a Creative crystal in Source mode has six)
+            // channel chip after the tabs: the sigil and the name only (#210: the in / out numbers are on the Network page)
             GuiElement<?> chip = new Chip(root);
-            chip.constrain(LEFT, dynamic(() -> root.xMin() + 30 - SHIFT + 18 * tabs().size())).constrain(TOP, relative(root.get(TOP), 16))
+            chip.constrain(LEFT, dynamic(() -> root.xMin() + 30 - SHIFT + tabX(tabs().size()))).constrain(TOP, relative(root.get(TOP), 16))
                     .constrain(RIGHT, relative(root.get(RIGHT), -5)).constrain(HEIGHT, literal(16));
+            chip.setEnabled(() -> W - 5 - (30 - SHIFT + tabX(tabs().size())) >= 40);
 
             buildLink(root);
             buildSides(root);
@@ -363,11 +368,11 @@ final class RiftScreen extends DaScreen {
             buildInfo(root);
             buildVoid(root);
 
-            GuiRectangle status = new GuiRectangle(root).shadedRect(Palette.SubItem::accentLight, Palette.SubItem::accentDark, Palette.SubItem::fill);
+            // #210: the soft status box (state first, its colour tints the box); a long state wraps onto line 2
+            GuiElement<?> status = SoftStatus.create(root, this::statusLine, this::summaryLine);
             place(status, root, 24 - SHIFT, 208, 283, 24);
             status.setTooltip(() -> List.of(tr("status"), statusLine(), Component.literal(String.join(" · ", summaryParts())).withStyle(ChatFormatting.GRAY),
                     tr(ChatFormatting.DARK_GRAY, "status.info1"), tr(ChatFormatting.DARK_GRAY, "status.info2")));
-            place(new StatusText(status), status, 3, 3, 277, 19);
             // last, so its window lies over everything (#87)
             if (sidesWin != null) sidesWin.attach(TOOLKIT, root, sides(), c -> say(c.copy().withColor(th("good") & 0xFFFFFF)));
             send(pageName());
@@ -410,19 +415,34 @@ final class RiftScreen extends DaScreen {
             };
         }
 
-        /** 16 px toggle like the Conductor's: green with the icon when on; dimmed icon plus a red corner when off. */
-        private GuiButton toggle(GuiElement<?> parent, double x, double y, Supplier<String> icon, Supplier<Boolean> state, Runnable press, Supplier<List<Component>> tip) {
-            return toggle(parent, x, y, 16, state, press, tip, b -> Constraints.bind(new GuiTexture(b, icon(icon)), b));
+        /** The open tab's line: the Rift purple. */
+        private static final int TAB_LINE = 0xFF7A4FB8;
+
+        /** #210: a tab's width: its word plus 6 px each side. */
+        private static int tabW(int tb) {
+            return dev.restjack.draconicascension.ui.UiFont.current().width(tr("tab." + TAB_KEYS[tb])) + 12;
         }
 
-        /** The same toggle look around any content (an icon, or a short text for a pick-one choice). */
-        private GuiButton toggle(GuiElement<?> parent, double x, double y, double w, Supplier<Boolean> state, Runnable press, Supplier<List<Component>> tip,
-                                 java.util.function.Consumer<GuiButton> content) {
-            GuiButton button = TOOLKIT.createFlat3DButton(parent, null).onPress(press).setToggleMode(state);
+        /** #210: the left edge of the {@code n}-th shown tab (2 px apart). */
+        private int tabX(int n) {
+            int x = 0;
+            List<Integer> t = tabs();
+            for (int k = 0; k < n && k < t.size(); k++) x += tabW(t.get(k)) + 2;
+            return x;
+        }
+
+        /** #210: a 16 px flat icon toggle: the picked blue with the icon when on, the plain button when off. */
+        private GuiButton toggle(GuiElement<?> parent, double x, double y, Supplier<String> icon, Supplier<Boolean> state, Runnable press, Supplier<List<Component>> tip) {
+            GuiButton button = FlatButton.icon(parent, icon(icon)).onPress(press).setToggleMode(state);
             button.setTooltip(tip);
-            place(button, parent, x, y, w, 16);
-            UiIcons.Client.toggleLook(button, state, () -> content.accept(button));
+            place(button, parent, x, y, 16, 16);
             return button;
+        }
+
+        /** #210: a pick-one row as one flat pill ({@link SegmentStrip}) with words. */
+        private SegmentStrip strip(GuiElement<?> parent, double x, double y, double w, List<Supplier<Component>> words, java.util.function.IntSupplier picked,
+                                   java.util.function.IntConsumer pick, java.util.function.IntFunction<List<Component>> tip) {
+            return place(new SegmentStrip(parent, words, picked, pick, tip), parent, x, y, w, 14);
         }
 
         private static void inset(GuiRectangle r, GuiButton b) {
@@ -432,16 +452,14 @@ final class RiftScreen extends DaScreen {
 
         /** Plain button whose icon shows the mode: click = next, right-click = back. */
         private GuiButton cycle(GuiElement<?> parent, double x, double y, Supplier<String> icon, Runnable next, Runnable back, Supplier<List<Component>> tip) {
-            GuiButton b = TOOLKIT.createFlat3DButton(parent, null).setTooltip(tip).onPress(next, GuiButton.LEFT_CLICK).onPress(back, GuiButton.RIGHT_CLICK);
+            GuiButton b = FlatButton.icon(parent, icon(icon)).setTooltip(tip).onPress(next, GuiButton.LEFT_CLICK).onPress(back, GuiButton.RIGHT_CLICK);
             place(b, parent, x, y, 16, 16);
-            Constraints.bind(new GuiTexture(b, icon(icon)), b);
             return b;
         }
 
         private GuiButton action(GuiElement<?> parent, double x, double y, String icon, Runnable press, Supplier<List<Component>> tip) {
-            GuiButton b = TOOLKIT.createFlat3DButton(parent, null).setTooltip(tip).onPress(press, GuiButton.LEFT_CLICK).onPress(press, GuiButton.RIGHT_CLICK);
+            GuiButton b = FlatButton.icon(parent, icon(() -> icon)).setTooltip(tip).onPress(press, GuiButton.LEFT_CLICK).onPress(press, GuiButton.RIGHT_CLICK);
             place(b, parent, x, y, 16, 16);
-            Constraints.bind(new GuiTexture(b, icon(() -> icon)), b);
             return b;
         }
 
@@ -478,13 +496,12 @@ final class RiftScreen extends DaScreen {
 
         private GuiTextField field(GuiElement<?> page, double x, double y, double w, Supplier<String> get, java.util.function.Consumer<String> set, String hint,
                                    Supplier<List<Component>> tip) {
-            var f = TOOLKIT.createTextField(page);
+            var f = FlatButton.field(TOOLKIT, page, null); // #210: the flat field
             place(f.container(), page, x, y, w, 13);
             GuiTextField tf = f.field().setMaxLength(32);
             tf.setTextState(TextState.create(get, set));
             // the hint only inside an empty, unfocused field (BC draws a suggestion after any text, like a completion)
             tf.setSuggestion(() -> tf.getValue().isEmpty() && !tf.isFocused() ? tr(hint) : Component.empty());
-            tf.setTextColor(0xFFE8E8E8);
             f.container().setTooltip(tip);
             fields.add(tf);
             return tf;
@@ -493,9 +510,8 @@ final class RiftScreen extends DaScreen {
         /** A typed-value box (#88) in this screen's field look; it joins {@link #fields} like the other text fields. */
         private void numberBox(GuiElement<?> page, double x, double y, Supplier<NumberInput> spec, java.util.function.LongSupplier current,
                                java.util.function.LongFunction<String> shown, java.util.function.Consumer<NumberInput.Typed> apply, Supplier<List<Component>> tip) {
-            var f = NumberBox.create(TOOLKIT, page, spec, current, shown, apply);
+            var f = FlatButton.flatten(NumberBox.create(TOOLKIT, page, spec, current, shown, apply)); // #210
             place(f.container(), page, x, y, 56, 13);
-            f.field().setTextColor(0xFFE8E8E8);
             f.container().setTooltip(tip);
             fields.add(f.field());
         }
@@ -505,7 +521,7 @@ final class RiftScreen extends DaScreen {
             GuiList<T> l = new GuiList<T>(frame).setDisplayBuilder(rows).setItemSpacing(0);
             Constraints.bind(l, frame, 1);
             label(frame, 4, 6, w - 8, empty, ListColours::dim, 0).setEnabled(() -> l.getList().isEmpty());
-            var scroll = TOOLKIT.vanillaScrollBar(page, Axis.Y);
+            var scroll = FlatButton.scrollBar(page, Axis.Y); // #210: the flat 2 px bar
             place(scroll.container(), page, x + w + 1, y, 9, h);
             scroll.slider().setSliderState(l.scrollState()).setScrollableElement(l);
             return l;
@@ -539,7 +555,7 @@ final class RiftScreen extends DaScreen {
                 public void pick(JsonObject c) {
                     join(c);
                 }
-            });
+            }, true);
 
             GuiRectangle cur = box(page, 212, 36, 95, 54);
             // a long channel / owner name is trimmed here; the tooltip has it in full
@@ -547,23 +563,22 @@ final class RiftScreen extends DaScreen {
                     ? List.of(tr("current"), Component.literal(t("chn")).withColor(i("chc")), tr(ChatFormatting.GRAY, "by", t("team").isEmpty() ? t("cho") : t("team")),
                     tr(ChatFormatting.GRAY, "current.info"))
                     : List.of(tr("current"), tr(ChatFormatting.GRAY, "current.info")));
-            label(cur, 4, 3, 87, () -> hasChannel() ? Component.literal(t("chn")).withColor(i("chc")) : tr("no_channel"), () -> hasChannel() ? 0xFFFFFFFF : ListColours.dim(), 0).trim();
+            // #209: the channel's colour as text reads on the light list box too
+            label(cur, 4, 3, 87, () -> hasChannel() ? Component.literal(t("chn")).withColor(ListColours.on(0xFF000000 | i("chc")) & 0xFFFFFF) : tr("no_channel"), () -> hasChannel() ? ListColours.text() : ListColours.dim(), 0).trim();
             small(cur, 4, 13, 87, () -> hasChannel() ? tr("by", t("team").isEmpty() ? t("cho") : t("team")) : tr("pick_left"), ListColours::dim).trim();
             small(cur, 4, 23, 87, () -> hasChannel() ? tr("role_is", str("role." + ROLE_KEYS[role().ordinal()])) : tr("pick_left2"), ListColours::dim);
             small(cur, 4, 33, 87, () -> hasChannel() ? tr("crystals_n", i("online"), i("members")) : Component.empty(), ListColours::dim);
             small(cur, 4, 43, 87, () -> hasChannel() ? tr("vis." + i("vis")) : Component.empty(), ListColours::dim);
 
             // mode (crystals): in / out / both, then leave and rename right beside them
-            for (int m = 0; m < 3; m++) {
-                int md = m;
-                toggle(page, 212 + m * 18, 94, () -> MODE_ICON[md], () -> i("mode") == md, () -> setMode(md),
-                        () -> List.of(tr("mode." + md), tr(ChatFormatting.GRAY, "mode." + md + ".info"), tr(ChatFormatting.DARK_GRAY, "mode.need")))
-                        .setEnabled(() -> kind() == RiftLogic.KIND_CRYSTAL && !isVoid());
-            }
-            // #85: the button says what it does, with the name ("Leave MyNetwork")
-            action(page, 266, 94, UiIcons.LEAVE.sprite(), this::leave, () -> List.of(hasChannel() ? tr("leave.named", t("chn")) : tr("leave"), tr(ChatFormatting.GRAY, "leave.info"),
+            // #210: a pick-one choice, so one pill with words (In / Out / In/out), not three toggles
+            strip(page, 212, 94, 95, List.of(() -> tr("mode_word.0"), () -> tr("mode_word.1"), () -> tr("mode_word.2")), () -> i("mode"), this::setMode,
+                    md -> List.of(tr("mode." + md), tr(ChatFormatting.GRAY, "mode." + md + ".info"), tr(ChatFormatting.DARK_GRAY, "mode.need")))
+                    .setEnabled(() -> kind() == RiftLogic.KIND_CRYSTAL && !isVoid());
+            // #85: the button says what it does, with the name ("Leave MyNetwork"); #210: on the buttons row under the field
+            action(page, 271, 142, UiIcons.LEAVE.sprite(), this::leave, () -> List.of(hasChannel() ? tr("leave.named", t("chn")) : tr("leave"), tr(ChatFormatting.GRAY, "leave.info"),
                     hasChannel() ? Component.empty() : tr(ChatFormatting.RED, "needs_channel"))).setDisabled(() -> !hasChannel());
-            action(page, 284, 94, UiIcons.RENAME.sprite(), this::goRename, () -> List.of(tr("rename"), tr(ChatFormatting.GRAY, "rename.go"),
+            action(page, 289, 142, UiIcons.RENAME.sprite(), this::goRename, () -> List.of(tr("rename"), tr(ChatFormatting.GRAY, "rename.go"),
                     hasChannel() ? Component.empty() : tr(ChatFormatting.RED, "needs_channel"))).setDisabled(() -> !hasChannel());
 
             label(page, 212, 115, 95, () -> tr("new_channel"), () -> Palette.BG.text(), 0);
@@ -643,7 +658,9 @@ final class RiftScreen extends DaScreen {
         private void buildSides(GuiElement<?> root) {
             GuiElement<?> page = page(root, SIDES);
             int x = 24;
-            label(page, x, 36, 120, () -> tr("rate", s.has("lim") && l("lim") > 0 ? NumberFormat.shortNum(l("lim")) : tr("rate.cap").getString(), NumberFormat.shortNum(tierCap())), () -> Palette.BG.text(), 0)
+            // #210: "Rate 2M / max 8M", or "Rate: tier max 8M" (was "Rate cap (cap 8M OP/t)")
+            label(page, x, 36, 120, () -> s.has("lim") && l("lim") > 0 ? tr("rate", NumberFormat.shortNum(l("lim")), NumberFormat.shortNum(tierCap()))
+                    : tr("rate.tier", NumberFormat.shortNum(tierCap())), () -> Palette.BG.text(), 0)
                     .setTooltip(() -> List.of(tr("rate.tip"), tr(ChatFormatting.GRAY, "rate.info1", NumberFormat.shortNum(tierCap())), tr(ChatFormatting.GRAY, "rate.info2")));
             action(page, x, 48, UiIcons.MINUS.sprite(), () -> rate(-1), () -> withHints(List.of(tr("rate.down"), tr(ChatFormatting.GRAY, "rate.down.info")), rateSpec().hints(-1)));
             action(page, x + 18, 48, UiIcons.PLUS.sprite(), () -> rate(1), () -> withHints(List.of(tr("rate.up"), tr(ChatFormatting.GRAY, "rate.up.info")), rateSpec().hints(1)));
@@ -841,8 +858,8 @@ final class RiftScreen extends DaScreen {
             label(page, 24, 45, 283, () -> hasChannel() ? tr("totals.line2", NumberFormat.shortNum(l("cs")), NumberFormat.shortNum(l("cc")), i("online"), i("members")) : Component.empty(),
                     () -> Palette.BG.text(), 0).setTooltip(totalsTip);
             String[] cols = {"ncol.where", "ncol.what", "ncol.in", "ncol.out", "ncol.state"};
-            // row x + 15 / 106 / 156 / 188 / 222 (see NetRow), rows start 1 px inside the list
-            double[] cx = {40, 131, 181, 213, 247}, cw = {88, 48, 30, 30, 48};
+            // row x + 15 / 106 / 156 / 188 / 218 (see NetRow), rows start 1 px inside the list
+            double[] cx = {40, 131, 181, 213, 243}, cw = {88, 48, 30, 30, 53};
             for (int k = 0; k < cols.length; k++) {
                 int c = k;
                 label(page, cx[k], 56, cw[k], () -> tr(cols[c]), () -> Palette.BG.text(), c == 2 || c == 3 ? 2 : 0);
@@ -982,8 +999,10 @@ final class RiftScreen extends DaScreen {
                 drawFit(r, font, m.has("in") ? NumberFormat.shortNum(m.get("in").getAsLong()) : "—", x + 156, y + 2, 30, ListColours.on(IN_C), 2);
                 drawFit(r, font, m.has("out") ? NumberFormat.shortNum(m.get("out").getAsLong()) : "—", x + 188, y + 2, 30, ListColours.on(OUT_C), 2);
                 boolean ld = m.get("ld").getAsBoolean(), on = m.get("on").getAsBoolean(), en = m.get("en").getAsBoolean();
-                String st = !en ? str("state.off") : !ld ? str("state.unloaded") : on ? str("state.online") : str("state.offline");
-                drawFit(r, font, st, x + 222, y + 2, 48, !en ? th("amber") : on ? th("good") : th("bad"), 0);
+                // #210: the state word with its icon (#102), not only a colour
+                StatusState state = !en || !ld ? StatusState.WAITING : on ? StatusState.WORKING : StatusState.STOPPED;
+                String st = StatusBox.prefixed(!en ? str("state.off") : !ld ? str("state.unloaded") : on ? str("state.online") : str("state.offline"), state);
+                drawFit(r, font, st, x + 218, y + 2, 53, StatusBox.onList(state), 0);
             }
         }
 
@@ -1090,7 +1109,7 @@ final class RiftScreen extends DaScreen {
                             View.this.say("good", "msg.role_sending", o.get("n").getAsString(), str(nr == 0 ? "role.remove" : "role." + ROLE_KEYS[nr]));
                             send("role", m);
                         }
-                    });
+                    }, true);
         }
 
         /** Channel buttons are grey without a channel or for non-managers, and their tooltip says why. */
@@ -1236,14 +1255,13 @@ final class RiftScreen extends DaScreen {
 
             label(page, 24, 72, 283, () -> tr("look"), () -> Palette.BG.text(), 0);
             // a 16 px button like the others, with Brandon's Core's theme icon; one theme for every screen
-            GuiButton theme = TOOLKIT.createFlat3DButton(page, null)
+            GuiButton theme = FlatButton.icon(page, () -> FlatButton.hdSprite("theme")) // #210: the flat theme button
                     .setTooltip(() -> List.of(tr("theme"), Component.translatable(BCConfig.darkMode ? "screen.draconicascension.theme.light" : "screen.draconicascension.theme.dark").withStyle(ChatFormatting.GRAY)))
                     .onPress(() -> {
                         say(Component.translatable(BCConfig.darkMode ? "screen.draconicascension.theme.light" : "screen.draconicascension.theme.dark").withColor(th("good") & 0xFFFFFF));
                         BCConfig.modifyClientProperty("darkMode", e -> e.setBoolean(!BCConfig.darkMode));
                     });
             place(theme, page, 24, 84, 16, 16);
-            Constraints.bind(new GuiTexture(theme, BCGuiTextures.themedGetter("theme")), theme, 2);
             small(page, 44, 88, 70, () -> tr("theme"), () -> Palette.BG.text());
             if (crystal) {
                 toggle(page, 120, 84, () -> UiIcons.BEAMS.sprite(), () -> b("beam"), () -> flip("beam", "beam"),
@@ -1382,23 +1400,17 @@ final class RiftScreen extends DaScreen {
             // the switch: a pick-one choice (like radio buttons), so it uses the toggle look
             label(page, 24, 40, 60, () -> tr("creative.mode"), () -> Palette.BG.text(), 0)
                     .setTooltip(() -> List.of(tr("creative.mode"), tr(ChatFormatting.GRAY, "creative.mode.info")));
+            // #210: Source / Void is a pick-one choice: one pill with the two words
             String[] kinds = {"source", "void"};
-            for (int k = 0; k < 2; k++) {
-                boolean toVoid = k == 1;
-                String kind = kinds[k];
-                toggle(page, 86 + k * 62, 36, 60, () -> isVoid() == toVoid, () -> setVoid(toVoid),
-                        () -> withHints(List.of(tr("creative." + kind), onOff(isVoid() == toVoid), tr(ChatFormatting.GRAY, "creative." + kind + ".info1"),
-                                tr(ChatFormatting.GRAY, "creative." + kind + ".info2")), KeyHints.of().click(P + "creative.pick")),
-                        b -> place(new Label(b, () -> tr("creative." + kind), () -> 0xFFFFFFFF, 1, 1F), b, 0, 4, 60, 9));
-            }
+            strip(page, 86, 37, 124, List.of(() -> tr("creative.source"), () -> tr("creative.void")), () -> isVoid() ? 1 : 0, k -> setVoid(k == 1),
+                    k -> withHints(List.of(tr("creative." + kinds[k]), onOff(isVoid() == (k == 1)), tr(ChatFormatting.GRAY, "creative." + kinds[k] + ".info1"),
+                            tr(ChatFormatting.GRAY, "creative." + kinds[k] + ".info2")), KeyHints.of().click(P + "creative.pick")));
 
-            // Source mode: what it does
+            // Source mode: what it does, wrapped at full size (#207: the third line was cut with "...")
             GuiElement<?> source = new GuiRectangle(page).setEnabled(() -> !isVoid());
             Constraints.bind(source, page);
-            for (int k = 1; k <= 3; k++) {
-                int line = k;
-                label(source, 24, 62 + (k - 1) * 11, 283, () -> tr("creative.source.foot" + line), ListColours::dim, 0);
-            }
+            para(source, 24, 62, 283, 6, () -> tr("creative.source.foot1").append(" ").append(tr("creative.source.foot2")).append(" ")
+                    .append(tr("creative.source.foot3")), ListColours::dim);
 
             // Void mode: intake limit, live numbers, resets
             GuiElement<?> v = new GuiRectangle(page).setEnabled(this::isVoid);
@@ -1410,14 +1422,17 @@ final class RiftScreen extends DaScreen {
                     () -> withHints(List.of(tr("void.type.tip"), tr(ChatFormatting.GRAY, "void.type.info")), NumberInput.typeHints()));
             action(v, 291, 54, UiIcons.RESET.sprite(), this::reset, () -> List.of(tr("reset"), tr(ChatFormatting.GRAY, "void.reset.info")));
             // presets: a pick-one choice too: the one in use green, the others grey + red corner
-            for (int k = 0; k < RiftLogic.VOID_PRESETS.length; k++) {
-                long val = RiftLogic.VOID_PRESETS[k];
-                int kk = k;
-                toggle(v, 24 + k * 35.5, 72, 33, () -> l("vcap") == val, () -> setVoidCap(val),
-                        () -> kk == 7 ? List.of(tr("void.preset", capText(val)), onOff(l("vcap") == val), tr(ChatFormatting.GRAY, "void.preset.inf"))
-                                : withHints(List.of(tr("void.preset", capText(val)), onOff(l("vcap") == val)), KeyHints.of().click(P + "void.preset.info")),
-                        b -> place(new Label(b, () -> Component.literal(VOID_LABEL[kk]), () -> 0xFFFFFFFF, 1, 1F), b, 0, 4, 33, 9));
-            }
+            // #210: the presets are one pick-one pill; none picked while a typed limit is in use
+            List<Supplier<Component>> presetWords = new ArrayList<>();
+            for (String w : VOID_LABEL) presetWords.add(() -> Component.literal(w));
+            strip(v, 24, 73, 283, presetWords, () -> {
+                for (int k = 0; k < RiftLogic.VOID_PRESETS.length; k++) if (l("vcap") == RiftLogic.VOID_PRESETS[k]) return k;
+                return -1;
+            }, k -> setVoidCap(RiftLogic.VOID_PRESETS[k]), kk -> {
+                long val = RiftLogic.VOID_PRESETS[kk];
+                return kk == 7 ? List.of(tr("void.preset", capText(val)), onOff(l("vcap") == val), tr(ChatFormatting.GRAY, "void.preset.inf"))
+                        : withHints(List.of(tr("void.preset", capText(val)), onOff(l("vcap") == val)), KeyHints.of().click(P + "void.preset.info"));
+            });
 
             GuiRectangle box = box(v, 24, 94, 245, 62);
             box.setTooltip(() -> List.of(tr("void.stats"), tr(ChatFormatting.GRAY, "void.stats.info")));
@@ -1500,19 +1515,20 @@ final class RiftScreen extends DaScreen {
             // #101: the server sends the state next to the reason; a screen export without it maps the code here
             StatusState state = StatusState.of(s.has(StatusState.JSON) ? t(StatusState.JSON) : null, RiftLogic.statusState(st));
             if (st.equals("no_channel") && tab == LINK) return StatusBox.paint(tr("pick_here"), state);
+            if (creative() && !isVoid() && st.equals("running")) return StatusBox.paint(tr("source_running"), state); // #210: it makes power
             return StatusBox.paint(Component.translatable("hud.draconicascension.rift.status." + st), state);
         }
 
         /**
-         * The status box's bottom line, at full size: as many parts as fit, in this order (the channel name is in the chip
-         * at the top). The tooltip has every part.
+         * The status box's bottom line, at full size: as many parts as fit, in this order. The tooltip has every part.
+         * #210: counts, not the switches again (mode, chunk loading: they show on their own controls).
          */
         private Component summaryLine() {
             Font font = dev.restjack.draconicascension.ui.UiFont.current();
             String line = "";
             for (String p : summaryParts()) {
                 String next = line.isEmpty() ? p : line + " · " + p;
-                if (font.width(next) > 277) break;
+                if (font.width(next) > 274) break;
                 line = next;
             }
             return Component.literal(line);
@@ -1523,32 +1539,17 @@ final class RiftScreen extends DaScreen {
             if (isVoid()) {
                 w.add(str("void.short", capText(l("vcap"))));
                 w.add(str("void.now", NumberFormat.shortNum(l("vlast"))));
-            } else if (kind() == RiftLogic.KIND_CRYSTAL) {
-                w.add(str("mode." + i("mode")));
-                w.add(l("lim") > 0 ? NumberFormat.shortNum(l("lim")) + " OP/t" : str("rate.cap") + " " + NumberFormat.shortNum(tierCap()) + " OP/t");
-                if (b("load")) w.add(str("w.loaded"));
+            } else if (kind() == RiftLogic.KIND_CRYSTAL && hasChannel()) {
+                w.add(t("chn"));
+                w.add(Component.translatable("ui.draconicascension.flow", NumberFormat.shortNum(l("fin")), NumberFormat.shortNum(l("fout"))).getString());
+                if (l("lim") > 0) w.add(str("rate", NumberFormat.shortNum(l("lim")), NumberFormat.shortNum(tierCap())));
             }
             if (hasChannel()) w.add(str("role." + ROLE_KEYS[role().ordinal()]));
             if (w.isEmpty()) w.add(str("no_channel"));
             return w;
         }
 
-        /** Top: the last click or what the block is doing; bottom: the summary. A status too long for one line wraps onto both. */
-        private final class StatusText extends GuiElement<StatusText> implements BackgroundRender {
-            StatusText(@NotNull GuiParent<?> parent) {
-                super(parent);
-            }
-
-            @Override
-            public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
-                int colour = Palette.SubItem.text();
-                var lines = r.font().split(statusLine(), (int) xSize());
-                for (int k = 0; k < lines.size() && k < 2; k++) r.drawString(lines.get(k), xMin(), yMin() + k * 10, colour, false);
-                if (lines.size() < 2) r.drawString(summaryLine(), xMin(), yMin() + 10, colour, false);
-            }
-        }
-
-        /** The channel chip next to the tabs: sigil in colour + name + flow. */
+        /** The channel chip next to the tabs: sigil in colour + name (#210: the flow went to the status box's line 2). */
         private final class Chip extends GuiElement<Chip> implements BackgroundRender {
             Chip(@NotNull GuiParent<?> parent) {
                 super(parent);
@@ -1564,11 +1565,8 @@ final class RiftScreen extends DaScreen {
                     return;
                 }
                 r.texRect(FieldCrystalClient.TEX.get("rift/sigil_" + i("chi")), x, y, 16, 16, 0xFF000000 | i("chc"));
-                // flow at full size on the right; the name gets the rest (trimmed if long, full in the tooltip)
-                String flow = "▲" + NumberFormat.shortNum(l("fin")) + " ▼" + NumberFormat.shortNum(l("fout"));
-                int fw = r.font().width(flow);
-                r.drawString(flow, x + xSize() - fw, y + 4, Palette.BG.text(), false);
-                drawTrim(r, r.font(), t("chn"), x + 19, y + 4, xSize() - 19 - fw - 6, 0xFF000000 | i("chc"), 0);
+                // #210: the name only (the flow is on the Network page), in a colour that reads on both themes (#209)
+                drawTrim(r, r.font(), t("chn"), x + 19, y + 4, xSize() - 19, ListColours.on(0xFF000000 | i("chc")), 0);
             }
         }
 

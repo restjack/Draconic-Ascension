@@ -75,14 +75,20 @@ public final class XpPanel {
 
     /** Builds the panel at (x, y), {@code w} wide, inside {@code root}. */
     public static GuiElement<?> build(GuiToolkit tk, GuiElement<?> root, int x, int y, int w, Host host) {
+        return build(tk, root, x, y, w, host, false);
+    }
+
+    /** As {@link #build(GuiToolkit, GuiElement, int, int, int, Host)}; {@code flat}: flat buttons on a soft card (#210, #196). */
+    public static GuiElement<?> build(GuiToolkit tk, GuiElement<?> root, int x, int y, int w, Host host, boolean flat) {
         XpPanel p = new XpPanel(host);
         Box box = new Box(root, host);
+        box.flat = flat;
         box.setTooltip(p::tankTip);
         place(box, root, x, y, w, H);
         int bw = (w - 9) / 2;
-        place(tk.createFlat3DButton(box, () -> tr("take")).setTooltip(() -> p.buttonTip(true))
+        place((flat ? FlatButton.create(box, () -> tr("take")) : tk.createFlat3DButton(box, () -> tr("take"))).setTooltip(() -> p.buttonTip(true))
                 .onPress(() -> p.click(XpMath.TAKE)), box, 3, 18, bw, 12);
-        place(tk.createFlat3DButton(box, () -> tr("store")).setTooltip(() -> p.buttonTip(false))
+        place((flat ? FlatButton.create(box, () -> tr("store")) : tk.createFlat3DButton(box, () -> tr("store"))).setTooltip(() -> p.buttonTip(false))
                 .onPress(() -> p.click(XpMath.STORE)), box, 6 + bw, 18, w - 9 - bw, 12);
         return box;
     }
@@ -170,6 +176,7 @@ public final class XpPanel {
     /** The box: "Lv 30" left, points right, the tank bar under them. The two buttons are its children. */
     private static final class Box extends GuiElement<Box> implements BackgroundRender {
         private final Host host;
+        private boolean flat;
 
         Box(@NotNull GuiParent<?> parent, Host host) {
             super(parent);
@@ -179,15 +186,18 @@ public final class XpPanel {
         @Override
         public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
             double x = xMin(), y = yMin(), w = xSize();
-            r.borderRect(x, y, w, ySize(), 1, Palette.SubItem.fill(), Palette.SubItem.accentDark());
+            if (flat) FlatButton.rounded(r, x, y, w, ySize(), FlatButton.cardFill(), FlatButton.divider());
+            else r.borderRect(x, y, w, ySize(), 1, Palette.SubItem.fill(), Palette.SubItem.accentDark());
             Font font = r.font();
             long xp = host.xp(), tank = host.tank();
             String left = tr("lv", NumberFormat.shortNum(XpMath.wholeLevels(xp))).getString();
             int room = (int) w - 12 - font.width(left);
             String right = Texts.trim(font, NumberFormat.shortNum(xp) + " / " + NumberFormat.shortNum(tank), room);
-            r.drawString(left, x + 3, y + 3, Palette.SubItem.text(), false);
-            r.drawString(right, x + w - 3 - font.width(right), y + 3, Palette.SubItem.text(), false);
-            r.rect(x + 3, y + 12, w - 6, 4, TRACK);
+            int text = flat ? FlatButton.text(true) : Palette.SubItem.text();
+            r.drawString(left, x + 3, y + 3, text, false);
+            r.drawString(right, x + w - 3 - font.width(right), y + 3, text, false);
+            if (flat) FlatButton.track(r, x + 3, y + 12, w - 6, 4);
+            else r.rect(x + 3, y + 12, w - 6, 4, TRACK);
             r.rect(x + 4, y + 13, (w - 8) * XpMath.fill(xp, tank), 2, BAR);
         }
     }
