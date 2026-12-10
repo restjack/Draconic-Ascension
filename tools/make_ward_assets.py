@@ -114,9 +114,7 @@ L = {
     S + "bar": "Grace buffer", S + "bar.info1": "%s / %s OP", S + "bar.info2": "%s of the current draw (%s OP/t)",
     S + "bar.info3": "Filled from the crystal network first",
     S + "info.1": "Link it to the crystal network with the Crystal Binder.",
-    S + "info.2": "Reach %s chunks (%sx%s), up to %s chunks, %s extra loaded.",
     S + "info.3": "Bosses, spawners, spawn eggs, breeding, commands, tamed and named mobs are never touched unless you choose.",
-    S + "info.4": "Runs %s on its own buffer when power runs low.",
     S + "status": "Status", S + "status.info1": "Last action, or a summary when idle", S + "status.info2": "Second line: what is switched on",
     # map page
     S + "limits": "Tier limits", S + "limits.reach": "Reach %s chunks around the crystal (%sx%s)",

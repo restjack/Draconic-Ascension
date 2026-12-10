@@ -15,7 +15,7 @@ item_ids:
 
 # Rift Crystal
 
-A **Rift Crystal** moves power wirelessly over a **channel**; every member is listed on the [Network page](rift_network.md). Tiers: **Drake** (cheap, short reach), **Wyvern** (2,000 blocks), **Draconic** (whole dimension), **Chaotic** (anywhere, any dimension) and **Creative**.
+A **Rift Crystal** moves power wirelessly over a **channel** (who may join and how power is shared: [Rift Channels](rift_channels.md)); every member is listed on the [Network page](rift_network.md). Tiers: **Drake** (cheap, short reach), **Wyvern** (2,000 blocks), **Draconic** (whole dimension), **Chaotic** (anywhere, any dimension) and **Creative**.
 
 Right-click it. On **Link** pick or make a channel and choose **Input** (sends into the channel), **Output** (takes from it) or **Send + Receive**. Only the crystal's owner, their team or an op can move it to another channel.
 
