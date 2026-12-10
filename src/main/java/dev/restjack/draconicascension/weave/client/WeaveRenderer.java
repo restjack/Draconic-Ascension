@@ -27,7 +27,6 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -49,6 +48,8 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
 
     public WeaveRenderer(BlockEntityRendererProvider.Context context) {}
 
+    private static final float[] NO_BEAMS = new float[0];
+
     public static class State extends BlockEntityRenderState {
         boolean io, on;
         /** #185: a Weave Tap's facing side (its small gem and beams are drawn here), or -1. */
@@ -56,12 +57,21 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         int lit, cards, colours, beamColour, glow;
         final int[] sideCol = new int[6];
         float time;
-        /** #217: each beam's far end, on the linked crystal's gem ({@link WeaveGemPoint}), from this block's corner. */
-        final List<Vec3> beams = new ArrayList<>();
+        /**
+         * #217: each beam's far end, on the linked crystal's gem ({@link WeaveGemPoint}), from this block's corner: x, y, z
+         * per beam, {@link #beamCount} of them. #262: plain floats, made only while beams show (a render state is new each
+         * frame, so it used to make three lists and a vector per beam every frame).
+         */
+        float[] beams = NO_BEAMS;
+        int beamCount;
         /** #188: each beam's strands (type, colour, flags triples, "ab" from this crystal), or null for the plain beam. */
-        final List<int[]> strands = new ArrayList<>();
-        /** #189: the threads while the player holds the Binder: {x, y, z, face, broken, strands...} relative to this crystal. */
-        final List<int[]> threads = new ArrayList<>();
+        int[][] strands;
+        /**
+         * #189: the threads while the player holds the Binder, as the client has them: {x, y, z, face, broken, strands...}
+         * in world space; draw them from {@link #origin}. #262: the client's own (never changed) list, not a copy.
+         */
+        List<int[]> threads = List.of();
+        BlockPos origin = BlockPos.ZERO;
         /** #191: the thread picked with sneak-scroll while the player looks at this crystal, or -1. */
         int pick = -1;
         boolean moving;
@@ -90,8 +100,6 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
                 s.beamColour = DyeColor.byId(dye).getTextureDiffuseColor() & 0xFFFFFF;
                 break;
             }
-        s.beams.clear();
-        s.strands.clear();
         s.moving = LookConfig.movingDashes();
         BlockPos me = tile.getBlockPos();
         var player = net.minecraft.client.Minecraft.getInstance().player;
@@ -99,17 +107,18 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         if (binder) for (BlockPos p : tile.links())
             if (p.asLong() > me.asLong()) { // each beam drawn once, from the lower block, so "ab" is from here
                 float[] e = WeaveGemPoint.beamEnd(p.getX() - me.getX(), p.getY() - me.getY(), p.getZ() - me.getZ(), tapSideAt(tile, p));
-                s.beams.add(new Vec3(e[0], e[1], e[2]));
-                s.strands.add(WeaveStrandsClient.on(me, p));
+                if (s.beams == NO_BEAMS) {
+                    int n = tile.links().size();
+                    s.beams = new float[n * 3];
+                    s.strands = new int[n][];
+                }
+                s.beams[s.beamCount * 3] = e[0];
+                s.beams[s.beamCount * 3 + 1] = e[1];
+                s.beams[s.beamCount * 3 + 2] = e[2];
+                s.strands[s.beamCount++] = WeaveStrandsClient.on(me, p);
             }
-        s.threads.clear();
-        for (int[] r : WeaveStrandsClient.threads(me)) { // #189
-            int[] c = r.clone();
-            c[0] -= me.getX();
-            c[1] -= me.getY();
-            c[2] -= me.getZ();
-            s.threads.add(c);
-        }
+        s.threads = WeaveStrandsClient.threads(me); // #189
+        s.origin = me;
         s.pick = WeaveStrandsClient.picked(me);
     }
 
@@ -171,13 +180,14 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         collector.submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (p, vc) -> {
             for (int i = 0; i < s.threads.size(); i++) {
                 int[] r = s.threads.get(i);
+                int rx = r[0] - s.origin.getX(), ry = r[1] - s.origin.getY(), rz = r[2] - s.origin.getZ();
                 net.minecraft.core.Direction f = net.minecraft.core.Direction.values()[Math.clamp(r[3], 0, 5)];
-                float ex = r[0] + 0.5F + f.getStepX() * 0.52F, ey = r[1] + 0.5F + f.getStepY() * 0.52F, ez = r[2] + 0.5F + f.getStepZ() * 0.52F;
+                float ex = rx + 0.5F + f.getStepX() * 0.52F, ey = ry + 0.5F + f.getStepY() * 0.52F, ez = rz + 0.5F + f.getStepZ() * 0.52F;
                 if (i == s.pick) LineGeo.line(vc, p, x, y, z, ex, ey, ez, LookGeo.argb(0xFFFFFF, 0.35F + 0.15F * (float) Math.sin(t * 0.25)), 7F);
-                int[] st = java.util.Arrays.copyOfRange(r, 5, r.length);
+                int strandInts = r.length - 5; // the strands start at r[5]
                 if (r[4] != 0) LineGeo.line(vc, p, x, y, z, ex, ey, ez, LookGeo.argb(0xE03030, 0.9F), 1.5F); // broken, or protected (2, #192)
-                else if (st.length < 3) LineGeo.line(vc, p, x, y, z, ex, ey, ez, LookGeo.argb(0x9A9A9A, 0.7F), 1.2F);
-                else WeaveStrandGeo.strands(vc, p, x, y, z, ex, ey, ez, st, s.moving ? t : 0);
+                else if (strandInts < 3) LineGeo.line(vc, p, x, y, z, ex, ey, ez, LookGeo.argb(0x9A9A9A, 0.7F), 1.2F);
+                else WeaveStrandGeo.strands(vc, p, x, y, z, ex, ey, ez, r, 5, s.moving ? t : 0);
             }
         });
     }
@@ -187,12 +197,11 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
      * player holds a Crystal Binder (#188), one strand per channel crossing the link.
      */
     private static void beams(State s, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera, float t, float x, float y, float z) {
-        if (s.beams.isEmpty()) return;
+        if (s.beamCount == 0) return;
         collector.submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (p, vc) -> {
-            for (int i = 0; i < s.beams.size(); i++) {
-                Vec3 b = s.beams.get(i);
-                float ex = (float) b.x, ey = (float) b.y, ez = (float) b.z; // already on the far gem (#217)
-                int[] st = s.strands.get(i);
+            for (int i = 0; i < s.beamCount; i++) {
+                float ex = s.beams[i * 3], ey = s.beams[i * 3 + 1], ez = s.beams[i * 3 + 2]; // already on the far gem (#217)
+                int[] st = s.strands[i];
                 if (st == null) continue; // the link's channels haven't come from the server yet: no placeholder line (it flashed red first)
                 WeaveStrandGeo.spiral(vc, p, x, y, z, ex, ey, ez, st, s.moving ? t : 0, RUBY_DARK); // option C: the candy-stripe tube
             }

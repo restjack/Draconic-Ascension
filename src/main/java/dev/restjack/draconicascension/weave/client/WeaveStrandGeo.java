@@ -28,6 +28,11 @@ final class WeaveStrandGeo {
 
     /** Draws the strands {@code st} (type, colour, flags triples) from (x0, y0, z0) to (x1, y1, z1); {@code t}: client ticks, 0 for still. */
     static void strands(VertexConsumer vc, PoseStack.Pose p, float x0, float y0, float z0, float x1, float y1, float z1, int[] st, float t) {
+        strands(vc, p, x0, y0, z0, x1, y1, z1, st, 0, t);
+    }
+
+    /** {@link #strands} with the triples starting at {@code st[from]} (#262: a thread row's strands, without copying them out). */
+    static void strands(VertexConsumer vc, PoseStack.Pose p, float x0, float y0, float z0, float x1, float y1, float z1, int[] st, int from, float t) {
         float lx = x1 - x0, ly = y1 - y0, lz = z1 - z0, len = (float) Math.sqrt(lx * lx + ly * ly + lz * lz);
         if (len < 1e-3F) return;
         final float dx = lx / len, dy = ly / len, dz = lz / len;
@@ -35,9 +40,9 @@ final class WeaveStrandGeo {
         float ul = (float) Math.sqrt(dz * dz + dx * dx);
         final float ux = ul < 1e-3F ? 1 : -dz / ul, uy = 0, uz = ul < 1e-3F ? 0 : dx / ul;
         float vx = dy * uz - dz * uy, vy = dz * ux - dx * uz, vz = dx * uy - dy * ux;
-        int n = Math.min(st.length / 3, WeaveLinkChannels.MAX_DRAWN);
+        int n = Math.min((st.length - from) / 3, WeaveLinkChannels.MAX_DRAWN);
         for (int i = 0; i < n; i++) {
-            int type = st[i * 3], dye = st[i * 3 + 1], flags = st[i * 3 + 2];
+            int type = st[from + i * 3], dye = st[from + i * 3 + 1], flags = st[from + i * 3 + 2];
             float off = (i - (n - 1) / 2F) * GAP;
             float sx = x0 + ux * off, sy = y0 + uy * off, sz = z0 + uz * off;
             int rgb = DyeColor.byId(Math.clamp(dye, 0, 15)).getTextureDiffuseColor() & 0xFFFFFF;

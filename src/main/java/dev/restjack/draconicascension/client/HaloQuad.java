@@ -40,4 +40,40 @@ public final class HaloQuad {
         float tx = 2 * (qy * z - qz * y), ty = 2 * (qz * x - qx * z), tz = 2 * (qx * y - qy * x);
         return new float[]{x + qw * tx + (qy * tz - qz * ty), y + qw * ty + (qz * tx - qx * tz), z + qw * tz + (qx * ty - qy * tx)};
     }
+
+    /** Floats {@link #quad} writes: the 4 corners (x, y, z each), then the quad's back normal. */
+    public static final int QUAD_FLOATS = 15;
+
+    /**
+     * #262: {@link #centre}, {@link #corners} and the back normal ({@link #rotate} of (0, 0, 1)) in one go, written into
+     * {@code out} ({@value #QUAD_FLOATS} floats) instead of the eight small arrays those make. The same maths, step for
+     * step, so the same floats ({@code HaloQuadTest}).
+     */
+    public static float[] quad(float x, float y, float z, float front, float qx, float qy, float qz, float qw, float r, float[] out) {
+        float dist = (float) Math.sqrt(x * x + y * y + z * z);
+        float k = front != 0 && dist > Math.abs(front) + 1.0E-3F ? 1 - front / dist : 1;
+        float cx = x * k, cy = y * k, cz = z * k;
+        rotate(-r, -r, 0, qx, qy, qz, qw, cx, cy, cz, out, 0);
+        rotate(r, -r, 0, qx, qy, qz, qw, cx, cy, cz, out, 3);
+        rotate(r, r, 0, qx, qy, qz, qw, cx, cy, cz, out, 6);
+        rotate(-r, r, 0, qx, qy, qz, qw, cx, cy, cz, out, 9);
+        rotateTo(0, 0, 1, qx, qy, qz, qw, out, 12);
+        return out;
+    }
+
+    /** {@link #rotate} of (x, y, z), plus (ax, ay, az) (added as {@link #corners} adds the centre), into out[at..at+2]. */
+    private static void rotate(float x, float y, float z, float qx, float qy, float qz, float qw, float ax, float ay, float az, float[] out, int at) {
+        float tx = 2 * (qy * z - qz * y), ty = 2 * (qz * x - qx * z), tz = 2 * (qx * y - qy * x);
+        out[at] = ax + (x + qw * tx + (qy * tz - qz * ty));
+        out[at + 1] = ay + (y + qw * ty + (qz * tx - qx * tz));
+        out[at + 2] = az + (z + qw * tz + (qx * ty - qy * tx));
+    }
+
+    /** {@link #rotate} of (x, y, z) into out[at..at+2]. */
+    private static void rotateTo(float x, float y, float z, float qx, float qy, float qz, float qw, float[] out, int at) {
+        float tx = 2 * (qy * z - qz * y), ty = 2 * (qz * x - qx * z), tz = 2 * (qx * y - qy * x);
+        out[at] = x + qw * tx + (qy * tz - qz * ty);
+        out[at + 1] = y + qw * ty + (qz * tx - qx * tz);
+        out[at + 2] = z + qw * tz + (qx * ty - qy * tx);
+    }
 }

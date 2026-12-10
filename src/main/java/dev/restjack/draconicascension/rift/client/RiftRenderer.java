@@ -31,6 +31,7 @@ public class RiftRenderer implements BlockEntityRenderer<RiftCrystalTile, RiftRe
     private final RiftModel model = new RiftModel(false);
     /** #261: the starfield fan's sin / cos (24 segments), built once ({@link RoundTables}) instead of every frame. */
     private static final float[] FAN = RoundTables.stepped(24);
+    private static final org.joml.Matrix4f PORTAL = new org.joml.Matrix4f();
 
     public RiftRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -73,7 +74,7 @@ public class RiftRenderer implements BlockEntityRenderer<RiftCrystalTile, RiftRe
         // the portal's starfield (vanilla End-portal type) in the tilted, turning portal plane; the model draws the rim and tint
         float pr = RiftModel.portalR(s.tier) * 0.9F;
         pose.pushPose();
-        pose.mulPose(RiftModel.portalMatrix(s.tier, s.time));
+        pose.mulPose(RiftModel.portalMatrix(s.tier, s.time, PORTAL)); // #262: scratch, copied into the pose here
         collector.submitCustomGeometry(pose, RenderTypes.endPortal(), (p, vc) -> {
             float[] t = FAN;
             for (int o = 0; o < t.length; o += RoundTables.STRIDE) {

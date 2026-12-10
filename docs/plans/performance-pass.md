@@ -90,3 +90,9 @@ No look change in any of them: the same vertices, colours, UVs, light and timing
   orb (`LookGeo`, used by the Pedestal), the Pedestal floor ring and the Rift starfield fan read tables built once
   (`RoundTables`) instead of working out sin / cos every frame. Unit tests build each shape the old way and the new
   way and compare them float for float.
+- **#262 per-frame allocations.** The status glow writes its quad into one array (it made a PoseStack, a vector and
+  seven arrays per crystal); Rift beams reuse their vectors and key their beams by long, not a string per peer; the Rift
+  frame looks its parts up by tier with no key records and places them through one scratch matrix; Weave render states
+  keep beam ends as floats and use the client's thread list as it is; the Charge Pad's look is worked out once per
+  block; the Fusion Conductor's arcs reseed one Random; the Vault reuses its "shut" and "open" boxed lid values.
+  The Vault inlays still draw past 24 blocks: that is the approved look, so it stays.

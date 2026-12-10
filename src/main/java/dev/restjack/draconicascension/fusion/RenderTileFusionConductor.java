@@ -159,6 +159,9 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
      * a slot draws the same arc instead of a new one each frame. Idle: one arc for 3 ticks every 36 ticks. Crafting: two
      * arcs, a new shape every 1.5 ticks.
      */
+    /** Arc shapes (render thread only, extraction). */
+    private static final java.util.Random ARC_RANDOM = new java.util.Random();
+
     private static void arcs(VertexConsumer b, BlockPos pos, boolean crafting, float time, float tipY) {
         long slot;
         int count;
@@ -170,7 +173,8 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
             slot = (long) (time / 36F);
             count = 1;
         }
-        java.util.Random r = new java.util.Random(pos.asLong() * 31L + slot);
+        java.util.Random r = ARC_RANDOM;
+        r.setSeed(pos.asLong() * 31L + slot); // #262: one Random reseeded (setSeed gives the same numbers as new Random(seed))
         for (int n = 0; n < count; n++) {
             float[] c = CORNERS[r.nextInt(4)];
             Vector3 from = new Vector3(CX, tipY, CZ), to = new Vector3(c[0], -0.06, c[1]);

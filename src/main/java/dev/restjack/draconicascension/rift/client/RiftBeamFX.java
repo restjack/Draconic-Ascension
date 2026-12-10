@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.rift.client;
 
 import codechicken.lib.math.MathHelper;
+import codechicken.lib.vec.Quat;
 import codechicken.lib.vec.Vector3;
 import com.brandon3055.draconicevolution.client.render.effect.CrystalFXBase;
 import com.brandon3055.draconicevolution.client.render.effect.CrystalFXRenderer;
@@ -17,8 +18,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -69,28 +70,43 @@ public final class RiftBeamFX extends CrystalFXBase<RiftCrystalTile> {
         powerLevel = (float) MathHelper.approachExp(powerLevel, fxState, 0.1);
     }
 
+    // #262: scratch for render(), reused every frame (it drew with about 25 new vectors a beam). Each is used at once, on
+    // the render thread; the maths is the old copy() chain step for step, so the beam is the same.
+    private final Vector3 source = new Vector3(), target = new Vector3(), dir = new Vector3(), a = new Vector3(), bb = new Vector3(),
+            c = new Vector3(), d = new Vector3(), o = new Vector3(), axis = new Vector3(), p1 = new Vector3(), p2 = new Vector3(),
+            p3 = new Vector3(), p4 = new Vector3(), span = new Vector3();
+    private final Vector3[] sides = {a, bb, c, d};
+    private final Quat turn = new Quat();
+
     @Override
     public void render(VertexConsumer buffer, Camera camera, float partialTicks) {
         if (from == null || powerLevel <= 0.01F) return;
         float scale = width * powerLevel;
         Vec3 view = camera.position();
-        Vector3 source = from.copy().subtract(view.x, view.y, view.z);
-        Vector3 target = to.copy().subtract(view.x, view.y, view.z);
-        Vector3 dir = source.copy().subtract(target).normalize();
-        Vector3 a = dir.copy().perpendicular().normalize();
-        Vector3 bb = dir.copy().crossProduct(a);
-        Vector3 c = bb.copy().rotate(45 * MathHelper.torad, dir).normalize();
-        Vector3 d = bb.copy().rotate(-45 * MathHelper.torad, dir).normalize();
-        float dist = 0.2F * (float) source.copy().subtract(target).mag();
+        source.set(from).subtract(view.x, view.y, view.z);
+        target.set(to).subtract(view.x, view.y, view.z);
+        dir.set(source).subtract(target).normalize();
+        a.set(dir).perpendicular().normalize();
+        bb.set(dir).crossProduct(a);
+        turned(c, 45 * MathHelper.torad);
+        turned(d, -45 * MathHelper.torad);
+        float dist = 0.2F * (float) span.set(source).subtract(target).mag();
         float anim = (Minecraft.getInstance().level == null ? 0 : (Minecraft.getInstance().level.getGameTime() % 100_000) + partialTicks) / -15F;
         float br = Math.min(1F, 0.35F + 0.65F * powerLevel);
         float cr = r * br, cg = g * br, cb = b * br;
-        for (Vector3 p : new Vector3[]{a, bb, c, d}) {
-            Vector3 o = p.copy().multiply(scale);
-            quad(buffer, source.copy().add(o), target.copy().add(o), source.copy().subtract(o), target.copy().subtract(o), anim, dist, cr, cg, cb);
+        for (Vector3 p : sides) {
+            o.set(p).multiply(scale);
+            quad(buffer, p1.set(source).add(o), p2.set(target).add(o), p3.set(source).subtract(o), p4.set(target).subtract(o), anim, dist, cr, cg, cb);
         }
         if (capFrom) cap(buffer, camera, source, scale * 2, cr, cg, cb);
         if (capTo) cap(buffer, camera, target, scale * 2, cr, cg, cb);
+    }
+
+    /** {@code out} = bb turned by {@code angle} about dir, normalised: Vector3.rotate(angle, dir) without its new Quat and axis copy. */
+    private void turned(Vector3 out, double angle) {
+        out.set(bb);
+        turn.setAroundAxis(axis.set(dir).normalize(), angle).rotate(out);
+        out.normalize();
     }
 
     private static void quad(VertexConsumer buf, Vector3 p1, Vector3 p2, Vector3 p3, Vector3 p4, float anim, float dist, float r, float g, float b) {
@@ -112,7 +128,13 @@ public final class RiftBeamFX extends CrystalFXBase<RiftCrystalTile> {
 
     // ------------------------------------------------------------------ which beams a crystal shows (client tick)
 
-    private static final Map<RiftCrystalTile, Map<String, RiftBeamFX>> BEAMS = new IdentityHashMap<>();
+    private static final Map<RiftCrystalTile, Long2ObjectOpenHashMap<RiftBeamFX>> BEAMS = new IdentityHashMap<>();
+
+    /**
+     * The sky beam's key in a crystal's beam map; a peer's is its offset's {@code asLong()}, never 0 (that offset is the
+     * crystal itself). #262: long keys, so no key string is built per peer per tick.
+     */
+    private static final long UP = 0L;
 
     /**
      * Once a client tick per Rift crystal: the beam up into the centre of the portal ring (while it moves power and its
@@ -122,7 +144,7 @@ public final class RiftBeamFX extends CrystalFXBase<RiftCrystalTile> {
      */
     public static void update(RiftCrystalTile tile) {
         if (!(tile.getLevel() instanceof ClientLevel level)) return;
-        Map<String, RiftBeamFX> mine = BEAMS.computeIfAbsent(tile, k -> new HashMap<>());
+        Long2ObjectOpenHashMap<RiftBeamFX> mine = BEAMS.computeIfAbsent(tile, k -> new Long2ObjectOpenHashMap<>());
         mine.values().removeIf(fx -> !fx.isAlive());
         boolean online = tile.online() && tile.channel() != null || tile.isVoid();
         int flow = tile.flowLevel();
@@ -134,12 +156,12 @@ public final class RiftBeamFX extends CrystalFXBase<RiftCrystalTile> {
             var player = Minecraft.getInstance().player;
             double ex = player == null ? cx : player.getX(), ey = player == null ? y0 : player.getY(), ez = player == null ? cz : player.getZ();
             if (tile.beam() && near(ex, ey, ez, cx, y0, cz, cx, ry, cz)) {
-                beam(level, tile, mine, "up").set(new Vector3(cx, y0, cz), new Vector3(cx, ry, cz), rgb, 0.06F, power, true, true);
+                beam(level, tile, mine, UP).set(new Vector3(cx, y0, cz), new Vector3(cx, ry, cz), rgb, 0.06F, power, true, true);
             }
             for (BlockPos o : tile.peers()) {
                 double py = RiftModel.centre(tile.tier());
                 if (!near(ex, ey, ez, cx, p.getY() + py, cz, cx + o.getX(), p.getY() + o.getY() + py, cz + o.getZ())) continue;
-                beam(level, tile, mine, "peer" + o.asLong()).set(new Vector3(cx, p.getY() + py, cz),
+                beam(level, tile, mine, o.asLong()).set(new Vector3(cx, p.getY() + py, cz),
                         new Vector3(cx + o.getX(), p.getY() + o.getY() + py, cz + o.getZ()), rgb, 0.03F, power, true, true);
             }
         }
@@ -151,7 +173,7 @@ public final class RiftBeamFX extends CrystalFXBase<RiftCrystalTile> {
         return RenderLod.within(RenderLod.segmentDistSq(ex, ey, ez, ax, ay, az, bx, by, bz), RenderLod.ANIMATED);
     }
 
-    private static RiftBeamFX beam(ClientLevel level, RiftCrystalTile tile, Map<String, RiftBeamFX> mine, String key) {
+    private static RiftBeamFX beam(ClientLevel level, RiftCrystalTile tile, Long2ObjectOpenHashMap<RiftBeamFX> mine, long key) {
         RiftBeamFX fx = mine.get(key);
         if (fx == null || !fx.isAlive()) {
             fx = new RiftBeamFX(level, tile);
@@ -168,7 +190,7 @@ public final class RiftBeamFX extends CrystalFXBase<RiftCrystalTile> {
 
     /** Forget crystals that are gone (their beams die on their own). */
     public static void forget(RiftCrystalTile tile) {
-        Map<String, RiftBeamFX> mine = BEAMS.remove(tile);
+        Long2ObjectOpenHashMap<RiftBeamFX> mine = BEAMS.remove(tile);
         if (mine != null) new ArrayList<>(mine.values()).forEach(RiftBeamFX::remove);
     }
 }
