@@ -1859,12 +1859,11 @@ final class WardScreen extends DaScreen {
             GuiElement<?> page = page(root, () -> tab == 5);
             // #86: copy / paste / pattern / reset moved to the Settings window; the list starts at the top
 
-            // columns match WardRow (row x = frame x + 1 = 25)
+            // columns match WardRow (row x = frame x + 1 = 25); #276: WardColumns keeps them apart
             String[] cols = {"wcol.pos", "wcol.tier", "wcol.chunks", "wcol.draw", "wcol.state"};
-            double[] cx = {40, 99, 137, 183, 222}, cw = {56, 44, 44, 35, 57}; // #243: Status wider for its icon
             for (int i = 0; i < cols.length; i++) {
                 int c = i;
-                label(page, cx[i], 36, cw[i], () -> tr(cols[c]), () -> Palette.BG.text(), c == 2 || c == 3 ? 2 : 0);
+                label(page, WardColumns.headerX(c), 36, WardColumns.w(c), () -> tr(cols[c]), () -> Palette.BG.text(), WardColumns.right(c) ? 2 : 0);
             }
             GuiElement<?> frame = FlatButton.box(page);
             place(frame, page, 24, 46, 259, 2 + 12 * 11); // whole rows (#206 style)
@@ -1995,13 +1994,15 @@ final class WardScreen extends DaScreen {
                 Font font = r.font();
                 int text = self ? ListColours.value() : ListColours.text(), st = o.get("st").getAsInt();
                 // x, z only (the full position with y is in the tooltip) so it fits without shrinking
-                drawFit(r, font, o.get("x").getAsInt() + ", " + o.get("z").getAsInt(), x + 15, y + 2, 56, text, 0);
-                drawFit(r, font, tierOf(o), x + 74, y + 2, 44, text, 0);
+                // #276: the columns from WardColumns (every one at least 2 px from the next)
+                drawFit(r, font, o.get("x").getAsInt() + ", " + o.get("z").getAsInt(), x + WardColumns.x(WardColumns.POS), y + 2, WardColumns.w(WardColumns.POS), text, 0);
+                drawFit(r, font, tierOf(o), x + WardColumns.x(WardColumns.TIER), y + 2, WardColumns.w(WardColumns.TIER), text, 0);
                 int n = o.get("n").getAsInt(), b = o.get("b").getAsInt();
-                drawFit(r, font, n + "/" + b, x + 112, y + 2, 44, n >= b ? th("amber") : text, 2);
-                drawFit(r, font, NumberFormat.shortNum(o.get("d").getAsLong()), x + 158, y + 2, 35, text, 2);
+                drawFit(r, font, n + "/" + b, x + WardColumns.x(WardColumns.CHUNKS), y + 2, WardColumns.w(WardColumns.CHUNKS), n >= b ? th("amber") : text, 2);
+                drawFit(r, font, NumberFormat.shortNum(o.get("d").getAsLong()), x + WardColumns.x(WardColumns.DRAW), y + 2, WardColumns.w(WardColumns.DRAW), text, 2);
                 // #243: the state's icon in front of a short word (never colour alone, #102); the full word is in the tooltip
-                drawFit(r, font, stateWordShort(st), x + 197, y + 2, 57, StatusBox.onList(WardLogic.statusState(st, false)), 0);
+                drawFit(r, font, stateWordShort(st), x + WardColumns.x(WardColumns.STATE), y + 2, WardColumns.w(WardColumns.STATE),
+                        StatusBox.onList(WardLogic.statusState(st, false)), 0);
             }
         }
 
