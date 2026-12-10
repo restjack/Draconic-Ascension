@@ -96,3 +96,6 @@ No look change in any of them: the same vertices, colours, UVs, light and timing
   keep beam ends as floats and use the client's thread list as it is; the Charge Pad's look is worked out once per
   block; the Fusion Conductor's arcs reseed one Random; the Vault reuses its "shut" and "open" boxed lid values.
   The Vault inlays still draw past 24 blocks: that is the approved look, so it stays.
+- **#265 Fusion Conductor box.** Its render box is its own block (a quarter block over, for the arcs and ring), and
+  spans the injectors only while it powers them (`ConductorBox`). It used to be the whole injector range all the time.
+  It still skips section occlusion (one setting for every Conductor, needed for the beams); the frustum now culls it.

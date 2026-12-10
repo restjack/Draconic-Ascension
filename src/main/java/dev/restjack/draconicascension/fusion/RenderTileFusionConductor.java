@@ -8,7 +8,6 @@ import codechicken.lib.render.model.OBJParser;
 import codechicken.lib.vec.Matrix4;
 import codechicken.lib.vec.Vector3;
 import com.brandon3055.brandonscore.client.render.ExtractedModel;
-import com.brandon3055.draconicevolution.DEConfig;
 import com.brandon3055.draconicevolution.blocks.tileentity.TileFusionCraftingCore;
 import com.brandon3055.draconicevolution.client.handler.ClientEventHandler;
 import com.brandon3055.draconicevolution.client.render.DEModelEmission;
@@ -34,6 +33,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -82,13 +82,27 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
     public State createRenderState() { return new State(); }
 
     // Beams reach past this block's chunk section, so skip section occlusion; the frustum still culls by the box below.
+    // (This is one answer for every Conductor, so it can't follow the beams; the box below does.)
     @Override
     public boolean shouldRenderOffScreen() { return true; }
 
-    /** Frustum culled by this box: the core frame below plus every injector beam (injectors sit within the injector range of the core, one block down). */
+    /**
+     * Frustum culled by this box (#265, {@link ConductorBox}): its own block, and while it powers injectors every injector
+     * its beams reach. It used to be the whole injector range all the time, so it was drawn while off screen.
+     */
     @Override
     public AABB getRenderBoundingBox(TileFusionConductor tile) {
-        return new AABB(tile.getBlockPos()).inflate(DEConfig.fusionInjectorRange + 1);
+        BlockPos pos = tile.getBlockPos();
+        List<BlockPos> targets = tile.beamTargets();
+        int[] t = new int[targets.size() * 3];
+        for (int i = 0; i < targets.size(); i++) {
+            BlockPos p = targets.get(i);
+            t[i * 3] = p.getX();
+            t[i * 3 + 1] = p.getY();
+            t[i * 3 + 2] = p.getZ();
+        }
+        double[] b = ConductorBox.of(pos.getX(), pos.getY(), pos.getZ(), t);
+        return new AABB(b[0], b[1], b[2], b[3], b[4], b[5]);
     }
 
     @Override
