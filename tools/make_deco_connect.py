@@ -1,7 +1,9 @@
 """Decorative blocks that connect (issue #71): the joined looks of the Rift lamp, Rift rune stone, polished stone and
 crystal lantern, in every tier.
 
-Usage: python -I tools/make_deco_connect.py
+Usage: python -I tools/make_deco_connect.py [--scale N]
+--scale N (N > 1; #78): only the join textures, cut by the same rule from the HD textures make_deco_blocks.py --scale N
+drew (the HD pack source: src/hdpack for 32x, src/hdpack64 for 64x); the rune frame is drawn at that size.
 Plain Python (no Pillow): reads the textures tools/make_deco_blocks.py wrote and writes, under
 src/main/resources/assets/draconicascension:
   textures/block/deco/join/*.png        edge and middle pieces cut from each block's own texture (+ .mcmeta)
@@ -122,8 +124,9 @@ def write_json(path, data):
 
 
 def frames_of(rows):
-    """A 16 x 16n strip as n frames."""
-    return [rows[i:i + 16] for i in range(0, len(rows), 16)]
+    """A w x wn strip (w = 16 at 16x) as n frames."""
+    w = len(rows[0])
+    return [rows[i:i + w] for i in range(0, len(rows), w)]
 
 
 def strip(frames):
@@ -133,22 +136,24 @@ def strip(frames):
 # ---------------------------------------------------------------- pieces cut from a texture
 def stretch(t, piece):
     """Smooth textures (lamp): the middle column / row / pixel of each half drawn out to the edge."""
-    c = lambda i: 7 if i < 8 else 8  # noqa: E731
+    n = len(t)  # 16 at 16x, 32 at 32x: the same rule on the real pixels
+    c = lambda i: n // 2 - 1 if i < n // 2 else n // 2  # noqa: E731
     if piece == "u":
-        return [[t[y][c(x)] for x in range(16)] for y in range(16)]
+        return [[t[y][c(x)] for x in range(n)] for y in range(n)]
     if piece == "v":
-        return [[t[c(y)][x] for x in range(16)] for y in range(16)]
-    return [[t[c(y)][c(x)] for x in range(16)] for y in range(16)]
+        return [[t[c(y)][x] for x in range(n)] for y in range(n)]
+    return [[t[c(y)][c(x)] for x in range(n)] for y in range(n)]
 
 
 def band(t, piece):
-    """Noisy textures (stone): the middle 8 columns / rows repeated, so the noise stays noise."""
-    b = lambda i: 4 + i % 8  # noqa: E731
+    """Noisy textures (stone): the middle half (8 columns / rows at 16x) repeated, so the noise stays noise."""
+    n = len(t)
+    b = lambda i: n // 4 + i % (n // 2)  # noqa: E731
     if piece == "u":
-        return [[t[y][b(x)] for x in range(16)] for y in range(16)]
+        return [[t[y][b(x)] for x in range(n)] for y in range(n)]
     if piece == "v":
-        return [[t[b(y)][x] for x in range(16)] for y in range(16)]
-    return [[t[b(y)][b(x)] for x in range(16)] for y in range(16)]
+        return [[t[b(y)][x] for x in range(n)] for y in range(n)]
+    return [[t[b(y)][b(x)] for x in range(n)] for y in range(n)]
 
 
 def mix(a, b, k):
@@ -550,7 +555,49 @@ def lantern_picture(t, scale=6):
     return side_by_side(pics)
 
 
-def main():
+def rune_frame_hd(t, scale):
+    """rune_frame at `scale` (#78): the same dark line, tier line and corner studs, with a lit edge and round studs.
+    Cut out (alpha 0 / 255), like the 16x one."""
+    import hdkit as H
+    a = TIER_RGB[t]
+    c = H.Canvas(16, 16, scale, (0, 0, 0, 0))
+    c.frame(0, 0, 15, 15, EDGE + (255,))
+    line = shade(a, 0.55)
+    c.frame(1, 1, 14, 14, line + (255,))
+    w = max(1, scale // 2)  # the outer half of the tier line a little lighter: a carved, lit edge
+    c.frame(1, 1, 14, 14, mix(line, WHITE, 0.18) + (255,), width=w)
+    stud = mix(a, WHITE, 0.35)
+    for x, y in ((1, 1), (14, 1), (1, 14), (14, 14)):
+        c.rect(x, y, x, y, shade(stud, 0.8) + (255,))
+        X0, X1 = c.span(x, x)
+        for Y in range(*c.span(y, y)):
+            for X in range(X0, X1):
+                u, v = c.centre(X, Y)
+                d = ((u - x - 0.5) ** 2 + (v - y - 0.5) ** 2) ** 0.5
+                if d < 0.45:
+                    c.put(X, Y, mix(stud, WHITE, 0.5 * (1 - d / 0.45)) + (255,))
+    return [c.px[y * c.W:(y + 1) * c.W] for y in range(c.H)]
+
+
+def hd(scale):
+    """#78: the join textures of the HD pack, cut from its own HD textures (nothing else: models stay 16x data)."""
+    import hdkit as H
+    global TEXDIR
+    TEXDIR = H.tex_dir(scale, "block", "deco")
+    for t in TIERS:
+        for k in ("base", "glow", "off"):
+            pieces_of(f"lamp_{k}_{t}", stretch)
+        corner = rune_frame_hd(t, scale)
+        save_tex(f"join/rune_frame_{t}", corner)
+        for p in ("u", "v"):
+            save_tex(f"join/rune_frame_{t}_{p}", stretch(corner, p))
+        pieces_of(f"polished_{t}", band)
+    print("make_deco_connect --scale %d: wrote %d files" % (scale, len(written)))
+
+
+def main(scale=1):
+    if scale > 1:
+        return hd(scale)
     for t in TIERS:
         lamp(t)
         rune(t)
@@ -561,4 +608,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    sys.path.insert(0, HERE)
+    import hdkit
+    main(hdkit.scale_arg())

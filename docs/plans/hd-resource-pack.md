@@ -1,6 +1,7 @@
 # DA HD resource pack (#78)
 
-Status: first slice built in this job (see "Done" and "Left"). The owner said go on 2026-12-10 and asked the builder to
+Status: first slice built (222fa19); second slice (the decorative blocks, and a 64x pack beside the 32x one) built
+in the next job (see "Done" and "Left"). The owner said go on 2026-12-10 and asked the builder to
 pick the suggested answers. Follow-up to #70 (own art for every block) and #66 (bases with resource packs).
 
 ## Goal
@@ -32,6 +33,58 @@ so players without HD packs still see DA matched with Draconic Evolution and van
    each HD texture is an exact whole multiple (the pack's scale) of its 16x source in both directions, and every
    animated 16x texture with an HD version has its `.mcmeta` in the pack, same content.
 8. **Wiki**: `docs/wiki/hd-resource-pack.md`, how to install the pack.
+
+## Slice 2: decorative blocks (after #71)
+
+The owner said go again on 2026-12-10. Scope of this job:
+
+1. `tools/make_deco_blocks.py --scale N` (N > 1) draws every decorative block texture (`textures/block/deco/**`: the
+   building set, rune stone, energy trim, crystal lights in every shape colour and the rainbow one, Rift lamps,
+   lanterns, fences, walls, gates, trophy pedestals) at the higher size into `src/hdpack`, with real detail (smooth
+   glow falloff, fine stone grain, bevels and gems at the real resolution), not an upscale. Textures only: models,
+   blockstates, recipes, tags and lang stay the 16x run's job. The HD drawing lives in a new `tools/deco_hd.py`, one
+   function per 16x texture, same layout (the models' UVs stay in 16x units, so each part of a texture must sit where
+   the 16x one has it).
+2. `tools/make_deco_connect.py --scale N` cuts the joined pieces (`deco/join/*`) from the HD textures by the same rule
+   as at 16x (the smooth lamp: middle column / row drawn out; the noisy stone: the middle half repeated), and draws the
+   rune stone frame at HD. `make_deco_blocks.py --scale N` runs it at its end, as at 16x.
+3. Animated textures keep their frame count and frame time; each frame is drawn at the higher size. Their `.mcmeta`
+   is written with the texture, and `make_hd_pack.py` scales a `width` / `height` in an `.mcmeta` if one ever has one
+   (none does today).
+4. `make_hd_pack.py` runs `make_deco_blocks.py` (last, after the other scripts).
+5. The 16x run of every changed script gives the same pixels as before (checked by running it and comparing every
+   16x file with the committed one).
+6. `HdPackTest`: the animation test now needs at least one animated HD texture, the same number of frames as the 16x
+   one, and the same `.mcmeta` (with `width` / `height` scaled); a new test checks that every 16x decorative texture
+   has an HD version.
+
+7. **Two packs** (the owner asked for it during this job, 2026-12-10): 32x and 64x, each drawn natively by the
+   scripts (`--scale 2` and `--scale 4`), never one made from the other. Sources: `src/hdpack` (32x, as before) and
+   `src/hdpack64` (64x); `hdkit.pack_dir(scale)` picks the folder. `make_hd_pack.py` builds both (or one with
+   `--scale`), writes the 64x `pack.mcmeta` from the 32x one (same format, its own description) and both icons.
+   Gradle zips both next to the jar: `...-hd32.zip` (`hdPack`) and `...-hd64.zip` (`hdPack64`), both run by `assemble`.
+   `HdPackTest` checks both packs (format, 16x source, exact 2x / 4x size, frames and `.mcmeta`, same file list).
+8. **64x look**: one-real-pixel grain and one-real-pixel bevel lines look like static and hairlines at 64x. `hdkit`
+   gained `fine(scale)` (1 real pixel up to 32x, half a logical pixel above): `metal()` and `noise_pick()` grain and
+   `bevel()`'s default width use it, so 64x has the same grain size and line weight as 32x. The 32x and 16x output is
+   unchanged by this (checked); only the pack icon (drawn at 64 x 64) changed a little.
+
+Picked for the owner in slice 2 (easy to change, all in `tools/deco_hd.py`):
+
+- **Animation frames**: the same count and timing as 16x (smoother look from more pixels, not more frames). Other
+  option: twice the frames for smoother pulses (bigger files, would need new `.mcmeta` timings).
+- **Stone and graphite grain**: drawn fresh at the real resolution in the same palette, with a soft 16x-sized
+  mottle so a block still reads the same from afar. Other option: the 16x noise upscaled with fine grain on top.
+- **Glow pixels** (lamp, rune veins, trim flow, crystals): smooth falloff with soft anti-aliased edges inside the same
+  16x shapes; the vein paths and glyph spots stay where they are at 16x. Other option: keep the hard 16x edges.
+- **Rainbow light**: the same 12 hue frames, each drawn at HD.
+- **Cut-out stays cut-out**: shapes on see-through deco textures (veins, glow layers, rune frame) have hard edges at
+  HD too (alpha 0 or 255 only), so the game keeps the same render layer as at 16x. Other option: soft edges, which
+  would move those blocks to the translucent layer.
+- **Where the 64x pack lives**: `src/hdpack64` next to `src/hdpack`. Other options: `src/hdpack/32x` and
+  `src/hdpack/64x` (moves the existing pack); 64x only built on demand.
+- **Which pack to recommend**: 32x for most players (closest to 16x DE and vanilla, small); 64x for players who use a
+  64x pack for the rest of their game.
 
 ## Picked for the owner
 
@@ -65,13 +118,22 @@ so players without HD packs still see DA matched with Draconic Evolution and van
 - [x] Tests: `HdPackTest` (format, 16x source, exact 2x size, animation files)
 - [x] Wiki note: `docs/wiki/hd-resource-pack.md`
 
+- [x] Slice 2: decorative blocks at HD: `make_deco_blocks.py --scale` / `make_deco_connect.py --scale` through
+      `tools/deco_hd.py` (189 textures and 32 animation files per pack, joined pieces cut from the HD textures);
+      16x output pixel-identical (checked)
+- [x] 64x pack beside the 32x one (`src/hdpack64`, `...-hd64.zip`), every texture the 32x pack has, drawn natively;
+      `hdkit.fine()` for grain and bevels at 64x
+- [x] `HdPackTest` for both packs; the animation test now needs animated textures, same frame count and `.mcmeta`;
+      new tests: every deco texture is in both packs, both packs have the same files, deco HD keeps hard alpha
+
 ## Left (for the issue)
 
-- [ ] Decorative blocks (`make_deco_blocks.py` / `make_deco_mockups.py`, `make_deco_lights_v2.py`, about 150
-      textures with the animated ones) at 32x, after #71 merges
-- [ ] Hand-drawn pieces with no script (PC hub art job): Advanced Dislocator Pedestal (`pedestal/*`, 17), Core Monitor
-      (`core_monitor/*`, 2), Pedestal halo, Vault sheets (`rift_vault/*`, 12, with their bases); Drake gear icons are
-      items, outside this block pack
+- [ ] Hand-drawn pieces with no script (PC hub art job), at 32x and 64x: Advanced Dislocator Pedestal (`pedestal/*`,
+      17), Core Monitor (`core_monitor/*`, 2), Pedestal halo, Vault sheets (`rift_vault/*`, 12, with their bases);
+      Drake gear icons are items, outside this block pack. (The #216 job is redrawing core_monitor at 16x; its HD
+      version can follow from that script.)
+- [ ] In-game look of the deco blocks with each pack on (glow layers line up, joined lamps / stone / rune frames
+      seamless, animations run)
 - [ ] In-game check of every block with the pack on, next to DE with and without a DE HD pack
 - [ ] Small mismatches next to popular packs (#66): none found in the owner's check; fix in the pack if any show up
-- [ ] Release the zip beside the jar (owner's call)
+- [ ] Release the zips beside the jar (owner's call)

@@ -3,16 +3,24 @@
 Source text for the wiki (gh-pages is the wiki session's job). Issue #78.
 
 Draconic Ascension's block textures are 16x, like Draconic Evolution and vanilla, so DA blocks match them out of the
-box. The **DA HD pack** is an optional resource pack with 32x versions of DA's block textures: twice the detail (finer
-bevels, round bolts and gems, brushed metal, smooth rings), same layout and colours. The mod itself does not change.
+box. The **DA HD packs** are optional resource packs with higher-resolution versions of DA's block textures: finer
+bevels, round bolts and gems, brushed metal, smooth rings and glows, same layout and colours. The mod itself does not
+change. There are two sizes, each drawn at its own size (not scaled from the other):
+
+| Pack | Size | Pick it if |
+|---|---|---|
+| `...-hd32.zip` | 32x (twice 16x) | most players: the closest match to 16x DE and vanilla, small download |
+| `...-hd64.zip` | 64x (four times 16x) | you play with a 64x pack for the rest of the game |
+
+Use one of them, not both.
 
 ## Install
 
-1. Get `DraconicAscension-<version>-hd32.zip` from the same place as the DA jar. Use the pack made for your DA
-   version.
+1. Get `DraconicAscension-<version>-hd32.zip` (or `-hd64.zip`) from the same place as the DA jar. Use the pack
+   made for your DA version.
 2. Put the zip, as it is (don't unzip it), in the `resourcepacks` folder of your Minecraft instance (the folder next
    to `mods`). In the game: Options, Resource Packs, Open Pack Folder.
-3. In Options, Resource Packs, move **Draconic Ascension HD (32x)** to the right-hand list (Selected).
+3. In Options, Resource Packs, move **Draconic Ascension HD (32x)** (or **(64x)**) to the right-hand list (Selected).
 4. Click Done. The game reloads its textures.
 
 The pack is for Minecraft 26.1.2 (resource pack format 84). On a server, each player picks it for themselves; the
@@ -33,16 +41,21 @@ Rift and Solar Crystals, Crystal Catalyst, Compact Energy Core, Rift Magnet, Rif
 tops, the Crystal Weave, the Rift Magnet, the Rift Tank, the Vault Terminal, the Rift Meter and creative bases, the
 Rift portal rim and beams, the Fusion Conductor, the Compact Core sphere, the Chaos Crux, Chaos Crystal and summoning
 base, the Compact Generator, Mob Grinder (and its sword) and Celestial Manipulator, the gadget frame and tier plates,
-and the Draconic Sensor's eye.
+and the Draconic Sensor's eye, and every decorative block (the stone set, rune stones, energy trims, crystal lights in
+all shapes and the rainbow one, Rift lamps, lanterns, fences, walls, gates and trophy pedestals), with their joined
+looks and animations.
 
-Not yet (16x in the pack): the decorative blocks (after the connecting-blocks work), the Advanced Dislocator Pedestal,
-the Core Monitor, the Pedestal halo and the Vaults. Screens and items stay 16x.
+Not yet (16x in both packs): the Advanced Dislocator Pedestal, the Core Monitor, the Pedestal halo and the Vaults.
+Screens and items stay 16x.
 
 ## For builders: making the pack
 
-- `python -I tools/make_hd_pack.py` draws every HD texture into `src/hdpack` (no Pillow needed), copies the
-  animation files and lists the 16x block textures that have no HD version yet. `--check` only checks.
-- Each texture script takes `--scale N` (2 = 32x, 4 = 64x) and writes into `src/hdpack` instead of the mod assets.
-- `gradlew hdPack` (also part of `assemble` / `build`) zips `src/hdpack` to `build/libs/` next to the jar.
-- `HdPackTest` checks `pack.mcmeta`, that each HD texture replaces a real 16x texture at the same path, the exact 2x
-  size, and the animation files.
+- `python -I tools/make_hd_pack.py` draws every HD texture into `src/hdpack` (32x) and `src/hdpack64` (64x) (no
+  Pillow needed), copies the animation files and lists the 16x block textures that have no HD version yet.
+  `--scale 2` or `--scale 4` builds one pack; `--check` only checks.
+- Each texture script takes `--scale N` (2 = 32x, 4 = 64x) and writes into that pack's source instead of the mod
+  assets. The decorative blocks: `make_deco_blocks.py --scale N` (drawing in `tools/deco_hd.py`), which runs
+  `make_deco_connect.py --scale N` to cut the joined pieces from the HD textures.
+- `gradlew hdPack hdPack64` (also part of `assemble` / `build`) zip the packs to `build/libs/` next to the jar.
+- `HdPackTest` checks both packs: `pack.mcmeta`, that each HD texture replaces a real 16x texture at the same path, the
+  exact 2x / 4x size, the animation frames and files, and that every decorative texture is in.

@@ -37,6 +37,12 @@ MOD_ASSETS = os.path.join(ROOT, "src", "main", "resources", "assets", MOD)
 HD_PACK = os.path.join(ROOT, "src", "hdpack")
 HD_ASSETS = os.path.join(HD_PACK, "assets", MOD)
 PACK_SCALE = 2  # the shipped HD pack: 32x (see docs/plans/hd-resource-pack.md)
+PACK_SCALES = (2, 4)  # the packs make_hd_pack.py builds: 32x (src/hdpack) and 64x (src/hdpack64)
+
+
+def pack_dir(scale):
+    """The HD pack source for a scale: src/hdpack for 32x (the first pack), src/hdpack<16 * scale> for the others."""
+    return HD_PACK if scale == PACK_SCALE else os.path.join(ROOT, "src", f"hdpack{16 * scale}")
 
 
 def scale_arg(argv=None, default=1):
@@ -56,9 +62,15 @@ def _check(s):
     return s
 
 
+def fine(scale):
+    """Real pixels per "fine" step (grain cell, bevel line) at a scale: 1 up to 32x, half a logical pixel above.
+    So 64x draws the same grain and line weights as 32x instead of one-real-pixel static and hairlines (#78)."""
+    return max(1, scale // 2)
+
+
 def assets_dir(scale):
     """Where a script writes: the mod's assets at scale 1, the HD pack source above 1."""
-    return MOD_ASSETS if scale == 1 else HD_ASSETS
+    return MOD_ASSETS if scale == 1 else os.path.join(pack_dir(scale), "assets", MOD)
 
 
 def tex_dir(scale, *sub):
@@ -178,8 +190,10 @@ class Canvas:
                 if X < X0 + w or X >= X1 - w or Y < Y0 + w or Y >= Y1 - w:
                     self.put(X, Y, c)
 
-    def bevel(self, x0, y0, x1, y1, light, dark, width=1):
-        """Light top / left and dark bottom / right lines, `width` real pixels, on the inside of a logical box."""
+    def bevel(self, x0, y0, x1, y1, light, dark, width=None):
+        """Light top / left and dark bottom / right lines, `width` real pixels (default fine(s): 1 up to 32x), on the
+        inside of a logical box."""
+        width = fine(self.s) if width is None else width
         X0, X1 = self.span(x0, x1)
         Y0, Y1 = self.span(y0, y1)
         for k in range(width):
@@ -261,18 +275,21 @@ class Canvas:
 
     # -- textures
     def metal(self, base, seed, amp=0.07, streak=0.05, box=None):
-        """Brushed metal: fine grain per real pixel plus faint horizontal brush lines, round `base`."""
+        """Brushed metal: fine grain per real pixel (per fine(s) block above 32x) plus faint horizontal brush lines."""
         x0, y0, x1, y1 = box or (0, 0, self.lw - 1, self.lh - 1)
         X0, X1 = self.span(x0, x1)
         Y0, Y1 = self.span(y0, y1)
+        f = fine(self.s)
         for Y in range(Y0, Y1):
-            row = (hash01(seed, "row", Y) - 0.5) * 2 * streak
+            row = (hash01(seed, "row", Y // f) - 0.5) * 2 * streak
             for X in range(X0, X1):
-                g = (hash01(seed, X, Y) - 0.5) * 2 * amp
+                g = (hash01(seed, X // f, Y // f) - 0.5) * 2 * amp
                 self.put(X, Y, shade(base, 1 + g + row))
 
-    def noise_pick(self, palette, seed, box=None, cell=1):
-        """Each `cell` x `cell` block of real pixels takes a colour from palette (fixed hash): stone / graphite grain."""
+    def noise_pick(self, palette, seed, box=None, cell=None):
+        """Each `cell` x `cell` block of real pixels (default fine(s)) takes a colour from palette (fixed hash): stone /
+        graphite grain."""
+        cell = fine(self.s) if cell is None else cell
         x0, y0, x1, y1 = box or (0, 0, self.lw - 1, self.lh - 1)
         X0, X1 = self.span(x0, x1)
         Y0, Y1 = self.span(y0, y1)
