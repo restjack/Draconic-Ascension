@@ -290,10 +290,12 @@ final class TabletPortalPage {
                 JsonObject o = open.get(k);
                 double ry = y + 1 + k * ROW_H, ty = ry + PointText.ROW_TEXT;
                 int text = PointText.row(r, x + 1, ry, xSize() - 2, ROW_H, false, o == hover);
-                if (PointText.jb(o, "party")) r.texRect(FieldCrystalClient.TEX.get("gadget/party"), x + 3, ry + 3, 12, 12);
-                PointText.drawTrim(r, js(o, "n"), x + 18, ty, 162, text);
-                PointText.drawTrim(r, state(o), x + 186, ty, 80, text);
-                FlatButton.cross(r, x + 273, ry + 4, 10, o == hover ? ListColours.on(0xFFFF6060) : ListColours.dim());
+                // #276: every row has its icon (it left an empty gap before the name of a normal portal)
+                r.texRect(FieldCrystalClient.TEX.get(PortalColumns.wellIcon(PointText.jb(o, "party"))), x + PortalColumns.WELL_ICON, ry + 3,
+                        PortalColumns.WELL_ICON_W, PortalColumns.WELL_ICON_W);
+                PointText.drawTrim(r, js(o, "n"), x + PortalColumns.WELL_NAME, ty, PortalColumns.WELL_NAME_W, text);
+                PointText.drawTrim(r, state(o), x + PortalColumns.WELL_STATE, ty, PortalColumns.WELL_STATE_W, text);
+                FlatButton.cross(r, x + PortalColumns.WELL_CROSS, ry + 4, 10, o == hover ? ListColours.on(0xFFFF6060) : ListColours.dim());
             }
         }
     }
