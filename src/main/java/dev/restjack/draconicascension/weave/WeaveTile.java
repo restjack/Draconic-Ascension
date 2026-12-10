@@ -132,6 +132,10 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         boolean takes() { return on && moves() && flow.mode() == WeaveLogic.IN; }
         /** #189: the speed it moves at: a thread never faster than the server's thread speed. */
         int pace() { return thread ? WeaveThreads.speed(speed, WeaveConfig.tuning().threadSpeed()) : speed; }
+        /** #192: part of a thread whose block is protected now (another team's claim or Ward Crystal). */
+        boolean guarded() { return home != null && home.guarded; }
+        /** For Jade and the Binder lines: 0 works, 1 broken (block gone or changed), 2 protected (#192). */
+        int badCode() { return !broken ? 0 : guarded() ? 2 : 1; }
         /** #189: the type index ({@link WeaveSides#REDSTONE} ...). */
         int type() { return kind.equals(WeaveCard.ITEM) ? WeaveSides.ITEMS : kind.equals(WeaveCard.FLUID) ? WeaveSides.FLUIDS : WeaveSides.REDSTONE; }
 
@@ -163,6 +167,11 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         final BlockPos at;
         final int face;
         String block;
+        /**
+         * #192: the block is protected now (another team's FTB claim, or an active Ward Crystal of someone who is not
+         * the owner's team or ally): the thread stops, as if broken. Checked on a slow timer, not saved.
+         */
+        boolean guarded;
         final Slot[][] parts = new Slot[WeaveSides.TYPES][2];
 
         WeaveThread(BlockPos at, int face, String block) {
@@ -256,9 +265,10 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
 
     /**
      * #189: a thread end can't work: its block is loaded and gone, or another block took its place (nothing goes into a
-     * different block). A side end: its block is air (as before).
+     * different block), or (#192) its block is protected now. A side end: its block is air (as before).
      */
     boolean gone(Slot sl) {
+        if (sl.guarded()) return true; // #192: protected now: nothing goes in or out
         if (!level.isLoaded(sl.at)) return false;
         BlockState st = level.getBlockState(sl.at);
         if (st.isAir()) return true;
@@ -355,6 +365,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         } else if (nextWake >= 0 && level.getGameTime() >= nextWake) {
             runTimers(level.getGameTime());
         }
+        if (!threads.isEmpty()) checkThreads(); // #192: nothing to do without threads
         // #69: item and fluid In cards, spread over the ticks by position
         if (io && (level.getGameTime() + worldPosition.asLong()) % WeaveLogic.MOVE_TICKS == 0) moveAll();
     }
@@ -365,6 +376,51 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
             sl.broken = gone(sl);
             sl.reading = sl.broken ? 0 : WeaveMover.move((ServerLevel) level, this, sl, weave.isEmpty() ? List.of(this) : weave);
         }
+    }
+
+    /** #192: next timed protection check (-1: not planned yet), the last check, and the Ward Crystal changes it saw. */
+    private long checkAt = -1, checkedAt = Long.MIN_VALUE / 2, wardsSeen;
+
+    /**
+     * #192: re-checks each thread's block for claims and Ward Crystals ({@link #guardedAt}) on a slow timer
+     * ({@link WeaveConfig#threadCheckTicks}), and within a second of a Ward Crystal changing ({@link WeaveThreads#checkDue}).
+     * Only blocks in loaded chunks are checked; an unloaded one keeps its last state. A thread that turns protected
+     * stops (its ends show as broken with a "protected" note); it works again at the first check that finds it free.
+     */
+    private void checkThreads() {
+        long now = level.getGameTime(), wards = dev.restjack.draconicascension.ward.WardIndex.changes();
+        if (checkAt < 0) {
+            checkAt = WeaveThreads.firstCheck(now, worldPosition.asLong());
+            wardsSeen = wards;
+        }
+        if (!WeaveThreads.checkDue(now, checkAt, checkedAt, wardsSeen, wards)) return;
+        checkAt = now + WeaveConfig.threadCheckTicks();
+        checkedAt = now;
+        wardsSeen = wards;
+        boolean flip = false;
+        for (WeaveThread th : threads) {
+            if (!level.isLoaded(th.at)) continue;
+            boolean g = guardedAt(th.at);
+            if (g == th.guarded) continue;
+            th.guarded = g;
+            flip = true;
+            for (Slot[] t : th.parts) for (Slot sl : t) sl.broken = sl.on && gone(sl);
+        }
+        if (flip) changed(); // recompute on the next tick (a redstone In reads 0 while protected), save, send the new look
+    }
+
+    /**
+     * #192: is the block at {@code at} protected from this crystal's owner now? Another team's FTB claim, or an active
+     * Ward Crystal of someone who is not the owner, their team or an FTB ally (the make-time rules of #189 / #191,
+     * with the owner in place of the player who clicked; spawn protection needs a player online, so only the Binder
+     * checks it). A crystal with no owner counts as a stranger to every ward.
+     */
+    boolean guardedAt(BlockPos at) {
+        if (!(level instanceof ServerLevel sl)) return false;
+        if (owner != null && dev.restjack.draconicascension.pedestal.PedestalTravel.blocked(sl, at, owner, true, false)) return true;
+        for (dev.restjack.draconicascension.ward.WardCrystalTile w : dev.restjack.draconicascension.ward.WardIndex.at(sl, at.getX() >> 4, at.getZ() >> 4))
+            if (w.active() && !TeamAccess.who(sl.getServer(), w.owner(), owner).friend()) return true;
+        return false;
     }
 
     @Override
@@ -715,8 +771,9 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
                 pasteThread(old, clip);
                 tell(p, "thread.pasted", Feedback.Kind.DONE, where);
                 sound(true);
-            } else if (level.isLoaded(at) && !level.getBlockState(at).isAir() && !level.getBlockState(at).getBlock().getDescriptionId().equals(old.block)) {
-                old.block = level.getBlockState(at).getBlock().getDescriptionId();
+            } else if (old.guarded || level.isLoaded(at) && !level.getBlockState(at).isAir() && !level.getBlockState(at).getBlock().getDescriptionId().equals(old.block)) {
+                if (level.isLoaded(at) && !level.getBlockState(at).isAir()) old.block = level.getBlockState(at).getBlock().getDescriptionId();
+                old.guarded = false; // #192: the player may use it now; the next timed check looks again for the owner
                 changed();
                 tell(p, "thread.fixed", Feedback.Kind.DONE, where);
                 sound(true);
@@ -1162,6 +1219,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         c.addProperty("v", !sl.on ? 0 : sl.moves() ? (sl.takes() ? sl.reading : 0) : s.out() ? sl.st.output : sl.reading);
         c.addProperty("held", sl.st.held);
         c.addProperty("broken", sl.broken);
+        c.addProperty("prot", sl.broken && sl.guarded()); // #192
         c.addProperty("lone", lone(sl));
         c.addProperty("vblock", vaultRefuses(sl));
         if (sl.moves()) {
@@ -1818,16 +1876,17 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
 
     /** The status line, as the screen shows it (#138: Jade's first line); {@link WeaveLogic#status}. */
     public dev.restjack.draconicascension.ui.StatusLine statusLine() {
-        int used = 0, broken = 0, held = 0, lone = 0;
+        int used = 0, broken = 0, guarded = 0, held = 0, lone = 0;
         for (Slot sl : everything()) {
             if (!sl.on) continue;
             used++;
             if (sl.broken) broken++;
+            if (sl.broken && sl.guarded()) guarded++;
             if (sl.st.held) held++;
             if (lone(sl) || vaultRefuses(sl)) lone++; // nothing can move through it either way
         }
         // #187: an I/O counts the colours it uses (redstone, items and fluids), a Relay the colours that are on
-        return WeaveLogic.status(io, links.isEmpty() && selfPair() ? 1 : links.size(), used, broken, held, lone,
+        return WeaveLogic.status(io, links.isEmpty() && selfPair() ? 1 : links.size(), used, broken, guarded, held, lone,
                 Integer.bitCount(io ? cardMask() : litMask()));
     }
 
@@ -1970,7 +2029,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     }
 
     /**
-     * #189: each thread for the Binder lines: {x, y, z, face, broken, then type, colour, flags per channel}. Flags as a
+     * #189: each thread for the Binder lines: {x, y, z, face, broken (1, or 2 protected, #192), then type, colour, flags per channel}. Flags as a
      * link's strands with this crystal first: 1 Out (from the crystal to the block), 2 In, 3 both.
      */
     List<int[]> threadRows() {
@@ -1987,13 +2046,13 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
                     if (out.on) r.addAll(List.of(type, out.s.colour(), 1));
                 }
             }
-            if (bad) r.set(4, 1);
+            if (bad) r.set(4, th.guarded ? 2 : 1); // #192: 2 protected
             l.add(r.stream().mapToInt(Integer::intValue).toArray());
         }
         return l;
     }
 
-    /** Jade on a machine (#189): each thread end onto {@code pos} that is on: {from a Tap, type, dir, colour, face, broken}. */
+    /** Jade on a machine (#189): each thread end onto {@code pos} that is on: {from a Tap, type, dir, colour, face, broken (2 protected, #192)}. */
     public static List<int[]> threadsOnto(net.minecraft.world.level.Level level, BlockPos pos) {
         List<int[]> l = new ArrayList<>();
         for (BlockPos io : WeaveNet.watchers(level, pos)) {
@@ -2002,7 +2061,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
                 if (!th.at.equals(pos)) continue;
                 for (int type : new int[]{WeaveSides.ITEMS, WeaveSides.FLUIDS, WeaveSides.REDSTONE})
                     for (Slot sl : th.parts[type])
-                        if (sl.on) l.add(new int[]{t.tap ? 1 : 0, type, sl.dir, sl.s.colour(), th.face, sl.broken ? 1 : 0});
+                        if (sl.on) l.add(new int[]{t.tap ? 1 : 0, type, sl.dir, sl.s.colour(), th.face, sl.badCode()});
             }
         }
         return l;
@@ -2038,7 +2097,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     }
 
     /**
-     * Jade (#189): each thread end that is on: {type, thread, dir, colour, value, broken, speed, face, dx, dy, dz}
+     * Jade (#189): each thread end that is on: {type, thread, dir, colour, value, broken (2 protected, #192), speed, face, dx, dy, dz}
      * (the target from this crystal).
      */
     public List<int[]> threadParts() {
@@ -2047,7 +2106,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
             WeaveThread th = threads.get(k);
             for (int type = 0; type < WeaveSides.TYPES; type++)
                 for (Slot sl : th.parts[type])
-                    if (sl.on) l.add(new int[]{type, k, sl.dir, sl.s.colour(), cardValueOf(sl), sl.broken ? 1 : 0, sl.pace(), th.face,
+                    if (sl.on) l.add(new int[]{type, k, sl.dir, sl.s.colour(), cardValueOf(sl), sl.badCode(), sl.pace(), th.face,
                             th.at.getX() - worldPosition.getX(), th.at.getY() - worldPosition.getY(), th.at.getZ() - worldPosition.getZ()});
         }
         return l;

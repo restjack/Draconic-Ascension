@@ -106,4 +106,32 @@ class WeaveThreadsTest {
         assertEquals(WeaveThreads.TOP, WeaveThreads.faceKind(UP));
         for (int f = 2; f < 6; f++) assertEquals(WeaveThreads.SIDE, WeaveThreads.faceKind(f));
     }
+
+    /** #192: the protection check runs on the slow timer, or soon after a Ward Crystal changed, but never twice in a second. */
+    @Test
+    void protectionCheckTimer() {
+        // the timer
+        assertFalse(WeaveThreads.checkDue(99, 100, 0, 5, 5));
+        assertTrue(WeaveThreads.checkDue(100, 100, 0, 5, 5));
+        // a ward changed: at once when the last check was a second ago or more ...
+        assertTrue(WeaveThreads.checkDue(50, 100, 30, 5, 6));
+        // ... else wait for that second to pass
+        assertFalse(WeaveThreads.checkDue(40, 100, 30, 5, 6));
+        assertTrue(WeaveThreads.checkDue(30 + WeaveThreads.WARD_GAP, 100, 30, 5, 6));
+    }
+
+    @Test
+    void firstCheckIsWithinASecondAndSpread() {
+        for (long seed : new long[]{0, 7, -3, Long.MIN_VALUE, Long.MAX_VALUE}) {
+            long at = WeaveThreads.firstCheck(1000, seed);
+            assertTrue(at >= 1000 && at < 1000 + WeaveThreads.WARD_GAP, "seed " + seed + ": " + at);
+        }
+        assertNotEquals(WeaveThreads.firstCheck(0, 1), WeaveThreads.firstCheck(0, 2));
+    }
+
+    @Test
+    void checkSecondsAsTicks() {
+        assertEquals(100, WeaveThreads.checkTicks(5));
+        assertEquals(20, WeaveThreads.checkTicks(0));
+    }
 }

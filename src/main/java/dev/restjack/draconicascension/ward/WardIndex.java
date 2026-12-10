@@ -23,9 +23,22 @@ public final class WardIndex {
     private static final Map<Level, Long2ObjectOpenHashMap<WardCrystalTile[]>> LEVELS = new IdentityHashMap<>();
     /** What each crystal registered, so it can be removed exactly. */
     private static final Map<WardCrystalTile, long[]> REGISTERED = new IdentityHashMap<>();
+    /** #192: counts every change (a crystal indexed, removed, or turned on or off), so Weave Threads see it cheaply. */
+    private static long changes;
+
+    /** #192: the change count; it differs from an earlier read when some Ward Crystal changed since. */
+    public static long changes() {
+        return changes;
+    }
+
+    /** #192: a crystal turned on or off (it stays indexed). */
+    public static void changed() {
+        changes++;
+    }
 
     public static void put(WardCrystalTile tile, long[] absoluteChunks) {
         remove(tile);
+        changes++;
         if (!(tile.getLevel() instanceof ServerLevel level)) return;
         var map = LEVELS.computeIfAbsent(level, l -> new Long2ObjectOpenHashMap<>());
         for (long c : absoluteChunks) {
@@ -40,6 +53,7 @@ public final class WardIndex {
     public static void remove(WardCrystalTile tile) {
         long[] chunks = REGISTERED.remove(tile);
         if (chunks == null) return;
+        changes++;
         var map = LEVELS.get(tile.getLevel());
         if (map == null) return;
         for (long c : chunks) {
