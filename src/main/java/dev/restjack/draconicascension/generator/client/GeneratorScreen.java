@@ -1,9 +1,10 @@
 package dev.restjack.draconicascension.generator.client;
 
+import dev.restjack.draconicascension.ui.FlatSlots;
 import dev.restjack.draconicascension.ui.ListColours;
-import dev.restjack.draconicascension.ui.Texts;
-import dev.restjack.draconicascension.ui.UiIcons;
-import com.brandon3055.brandonscore.BCConfig;
+import dev.restjack.draconicascension.ui.SegmentStrip;
+import dev.restjack.draconicascension.ui.SoftStatus;
+import dev.restjack.draconicascension.ui.StatRows;
 import com.brandon3055.brandonscore.lib.IRSSwitchable;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneButton;
@@ -20,27 +21,24 @@ import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
 import dev.restjack.draconicascension.ui.DaContainerScreen;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiFluidTank;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiRectangle;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiSlots;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiText;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTexture;
-import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
-import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerGuiProvider;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerScreenAccess;
-import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
+import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
 import dev.restjack.draconicascension.generator.CompactGeneratorTile;
 import dev.restjack.draconicascension.generator.GeneratorMenu;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.player.Inventory;
-import org.jetbrains.annotations.NotNull;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -49,18 +47,20 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 import static dev.restjack.draconicascension.generator.GeneratorLogic.*;
 
 /**
- * Compact Generator screen, 236 x 206 (style rule: fits 320 x 240, a tooltip on every control, a status message on
+ * Compact Generator screen, 236 x 210 (style rule: fits 320 x 240, a tooltip on every control, a status message on
  * every click): energy bar on the left; the 4 fuel slots on every tier, and the tank beside them on Draconic and
- * Chaotic (#117); five mode buttons (picked = green, others grey with a red corner); a stats box; the side column (#86:
- * Sides, the shared sides picker in a window, #87; Redstone; Settings; Info); the player inventory; a status
- * line above it. The charge slot is gone (#117).
+ * Chaotic (#117); a stats card; the five modes as one pill (#212); the side column (#86: Sides, the shared sides
+ * picker in a window, #87; Redstone; Settings; Info); a soft status box (the state, or a click's message); the player
+ * inventory. The charge slot is gone (#117).
+ * <p>
+ * #212 (#196): the flat look (style guide 1b): flat side column, windows, slots, the mode pill ({@link SegmentStrip}),
+ * the stats card ({@link StatRows}) and the soft status box ({@link SoftStatus}). The comparator line moved to Info.
  */
 public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.compact_generator");
-    private static final int W = 236, H = 206;
-    /** Accents (dark-theme values; drawn through {@code ListColours.on}); box colours: {@code ListColours} (#177). */
-    private static final int GOLD = 0xFFFFAA00, AQUA = 0xFF7FE8DE;
-    private static final String[] MODE_SHORT = {"E+", "E", "N", "P", "P+"};
+    private static final int W = 236, H = 210;
+    /** The stats card's left edge (right of the tank) and the row of the mode pill and the status box. */
+    private static final int STATS_X = 94, MODE_Y = 80, STATUS_Y = 98;
 
     private CompactGeneratorTile tile;
     private Supplier<Component> flash;
@@ -109,23 +109,25 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
         int t = tile.tier();
 
         // #86 / #100: title only in the header; Sides, Redstone, Settings and Info in the side column
-        SidePanel settings = SidePanel.create("settings"), info = SidePanel.create("info");
+        // #212: the flat look (style guide 1b): side column, windows, slots, mode pill, stats card, status box
+        SidePanel settings = SidePanel.create("settings").flat(true), info = SidePanel.create("info").flat(true);
         SidePanel.pair(settings, info);
-        SidesPopup sidesWin = SidesPopup.create();
-        SideButtons side = SideButtons.of(TOOLKIT, root, W, 16);
+        SidesPopup sidesWin = SidesPopup.create().flat(true);
+        SideButtons side = SideButtons.of(TOOLKIT, root, W, 16).flat(true);
         side.toggle(() -> FieldCrystalClient.TEX.get(SidesPopup.ICON), sidesWin::isOpen, () -> sidesWin.tip(sides(), faceCodes()), sidesWin::toggle);
         side.button(() -> FieldCrystalClient.TEX.get(rsMode().sprite()), () -> RedstoneButton.tooltip(rsMode(), TOOLKIT.translate("redstone.info")),
                 () -> cycleRs(1), () -> cycleRs(-1));
         side.settings(settings::isOpen, settings::toggle);
         side.info(info::isOpen, info::toggle);
 
-        // Player inventory and the status line above it.
+        // Player inventory (flat slots drawn under every slot of the screen) and the status box above it.
+        FlatSlots flatSlots = FlatSlots.under(root);
         var playInv = GuiSlots.player(root, screenAccess, menu.main, menu.hotBar);
-        playInv.stream().forEach(e -> e.setSlotTexture(slot -> BCGuiTextures.getThemed("slot")));
+        playInv.stream().forEach(flatSlots::add);
         Constraints.placeInside(playInv.container(), root, Constraints.LayoutPos.BOTTOM_CENTER, 0, -7);
         TOOLKIT.playerInvTitle(playInv.container());
-        new StatusLine(root).constrain(LEFT, relative(root.get(LEFT), 5)).constrain(RIGHT, relative(root.get(RIGHT), -5))
-                .constrain(BOTTOM, relative(playInv.container().get(TOP), -12)).constrain(HEIGHT, literal(12));
+        // #212: the soft status box, one row: the state (why it is idle) or a click's message; the hint in its tooltip
+        place(SoftStatus.create(root, this::statusRow, null).setTooltip(this::statusTip), root, 5, STATUS_Y, W - 10, 14);
 
         // Energy bar down the left (the charge slot under it went away in #117).
         var energyBar = TOOLKIT.createEnergyBar(root, tile.opStorage);
@@ -136,12 +138,13 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
                 .constrain(WIDTH, literal(14));
 
         // Fuel: 4 item slots on every tier; the tank beside them on the fluid tiers (#117).
-        GuiSlots fuel = new GuiSlots(root, screenAccess, menu.fuel, 2)
-                .setSlotTexture(slot -> BCGuiTextures.getThemed("slot"))
-                .setEmptyIcon(BCGuiTextures.get("slots/fuel"))
+        // #212: a "Fuel" label under the slots in place of the ghost icons (they were hard to make out)
+        GuiSlots fuel = flatSlots.add(new GuiSlots(root, screenAccess, menu.fuel, 2))
                 .setTooltip(() -> List.of(TOOLKIT.translate("fuel"), TOOLKIT.translate(burnsFluid(t) ? "fuel.info.fluid" : "fuel.info")
                         .withStyle(ChatFormatting.GRAY)));
         Constraints.placeInside(fuel, root, Constraints.LayoutPos.TOP_LEFT, 28, 18);
+        place(new GuiText(root, () -> TOOLKIT.translate("fuel.label")).setTextColour(com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.BG::text)
+                .setShadow(false).setAlignment(Align.CENTER).setTrim(true), root, 28, 58, 36, 9);
         if (burnsFluid(t)) {
             GuiFluidTank.FluidTank tank = GuiFluidTank.simpleTank(root);
             tank.tank().setCapacity(() -> (long) Math.max(1, tile.tuning().tankMb()[t])).setFluidStack(tile::clientTank);
@@ -149,35 +152,48 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
                     .constrain(WIDTH, literal(18)).constrain(HEIGHT, literal(58));
         }
 
-        // Modes.
-        for (int m = 0; m < 5; m++) {
-            GuiButton b = modeButton(root, m);
-            b.constrain(LEFT, relative(root.get(LEFT), 28 + m * 20)).constrain(TOP, relative(root.get(TOP), 80));
-        }
+        // Modes: one pill, the picked one filled (#212: was five toggles, each unpicked one with the red "off" corner).
+        List<Supplier<Component>> words = new ArrayList<>();
+        for (String k : MODE_KEYS) words.add(() -> TOOLKIT.translate("mode." + k + ".short"));
+        place(new SegmentStrip(root, words, tile::modeIndex, this::pickMode, this::modeTip), root, 28, MODE_Y, W - 33, 14);
 
-        // Stats.
-        new StatsBox(root).constrain(LEFT, relative(root.get(LEFT), 132)).constrain(RIGHT, relative(root.get(RIGHT), -5))
-                .constrain(TOP, relative(root.get(TOP), 18)).constrain(HEIGHT, literal(80));
-        // #176: the state line trims in this narrow box ("Idle (no fuel or the bu..."): its full text on hover
-        new GuiRectangle(root).setTooltip(() -> List.of(StatusBox.paint(TOOLKIT.translate(stateKey()), state())))
-                .constrain(LEFT, relative(root.get(LEFT), 132)).constrain(RIGHT, relative(root.get(RIGHT), -5))
-                .constrain(TOP, relative(root.get(TOP), 18)).constrain(HEIGHT, literal(12));
+        // Stats (#212: a flat card, names left and values right; the state moved to the status box).
+        place(StatRows.create(root, this::statRows).setTooltip(() -> List.of(TOOLKIT.translate("stats"),
+                TOOLKIT.translate("stats.info").withStyle(ChatFormatting.GRAY))), root, STATS_X, 18, W - 5 - STATS_X, StatRows.height(5));
 
         // last: the windows lie over everything. Out sides (#117): the shared sides picker (#87).
         sidesWin.attach(TOOLKIT, root, sides(), this::show);
-        GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 12 + SidePanel.ROW + 4, this::show);
-        SidePanel.heading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
-        SidePanel.themeRow(TOOLKIT, sb, 0, 12, this::show);
-        GuiElement<?> ib = info.attach(TOOLKIT, root, 200, SidePanel.TITLE + 40, this::show);
-        SidePanel.text(ib, 0, 0, 192, 36, () -> List.of(
-                line("info.normal", Component.literal(NumberFormat.opt(modeOutput(tile.tuning(), t, NORMAL)))),
-                line("info.fuel", Component.literal(tile.tuning().opPerBurnTick()[t] + " OP")),
-                line("info.kind", TOOLKIT.translate(burnsFluid(t) ? "info.kind.fluid" : "info.kind.solid"))), com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.BG::text);
+        GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 13 + SidePanel.ROW + 4, this::show);
+        SidePanel.flatHeading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
+        SidePanel.flatThemeRow(sb, 0, 13, this::show);
+        // #204: the Info window grows to its text in both fonts
+        GuiElement<?> ib = info.attach(TOOLKIT, root, 200, () -> SidePanel.windowHeight(infoLines(), 192, SidePanel.TITLE + 40), this::show);
+        SidePanel.textFill(ib, this::infoLines, com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.BG::text);
     }
 
-    /** "Label: value", gold and grey, for the Info window. */
+    private static <E extends GuiElement<?>> E place(E e, GuiElement<?> root, double x, double y, double w, double h) {
+        e.constrain(LEFT, relative(root.get(LEFT), x)).constrain(TOP, relative(root.get(TOP), y))
+                .constrain(WIDTH, literal(w)).constrain(HEIGHT, literal(h));
+        return e;
+    }
+
+    /** The Info window: what it makes and burns, and the comparator (#212: moved here from the main page). */
+    private List<Component> infoLines() {
+        int t = tile.tier();
+        return List.of(
+                line("info.normal", Component.literal(NumberFormat.opt(modeOutput(tile.tuning(), t, NORMAL)))),
+                line("info.fuel", Component.literal(tile.tuning().opPerBurnTick()[t] + " OP")),
+                line("info.kind", TOOLKIT.translate(burnsFluid(t) ? "info.kind.fluid" : "info.kind.solid")),
+                line("info.comparator", Component.literal(Integer.toString(tile.comparator()))),
+                TOOLKIT.translate("info.comparator.info"));
+    }
+
+    /**
+     * "Label: value" for the Info window. #209: the label in the window's text colour and the value in the value colour
+     * made readable on the light theme ({@code ListColours.on}); they were gold and pale grey on light grey.
+     */
     private static Component line(String label, Component value) {
-        return TOOLKIT.translate(label).withStyle(ChatFormatting.GOLD).append(": ").append(value.copy().withStyle(ChatFormatting.GRAY));
+        return TOOLKIT.translate(label).append(": ").append(value.copy().withColor(ListColours.value() & 0xFFFFFF));
     }
 
     // ------------------------------------------------------------------ sides
@@ -233,94 +249,74 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
         return sidesPicker;
     }
 
-    private GuiButton modeButton(GuiElement<?> parent, int m) {
-        Supplier<Boolean> picked = () -> tile.modeIndex() == m;
-        GuiButton b = TOOLKIT.createFlat3DButton(parent, () -> Component.literal(MODE_SHORT[m]))
-                .setTooltip(() -> List.of(TOOLKIT.translate("mode." + MODE_KEYS[m]),
-                        TOOLKIT.translate("mode.output", NumberFormat.shortNum(modeOutput(tile.tuning(), tile.tier(), m))).withStyle(ChatFormatting.GOLD),
-                        TOOLKIT.translate("mode.fuel", NumberFormat.decimal(opPerBurnTick(tile.tuning(), tile.tier(), m)))
-                                .withStyle(ChatFormatting.AQUA),
-                        TOOLKIT.translate(picked.get() ? "mode.picked" : "mode.pick").withStyle(picked.get() ? ChatFormatting.GREEN : ChatFormatting.GRAY)))
-                .onPress(() -> {
-                    tile.sendPacketToServer(out -> out.writeByte(m), CompactGeneratorTile.PKT_MODE);
-                    show(TOOLKIT.translate("mode").append(": ").append(TOOLKIT.translate("mode." + MODE_KEYS[m]).withStyle(ChatFormatting.GOLD)));
-                })
-                .setToggleMode(picked);
-        Constraints.size(b, 18, 14);
-        UiIcons.Client.wordLook(b, picked);
-        return b;
+    /** A click on the mode pill: the server sets the mode; the status box says it. */
+    private void pickMode(int m) {
+        tile.sendPacketToServer(out -> out.writeByte(m), CompactGeneratorTile.PKT_MODE);
+        show(TOOLKIT.translate("mode").append(": ").append(TOOLKIT.translate("mode." + MODE_KEYS[m])));
     }
 
-    // ------------------------------------------------------------------ panels
+    /** A mode's tooltip: its full name, output, fuel value, and picked or not. */
+    private List<Component> modeTip(int m) {
+        boolean picked = tile.modeIndex() == m;
+        return List.of(TOOLKIT.translate("mode." + MODE_KEYS[m]),
+                TOOLKIT.translate("mode.output", NumberFormat.shortNum(modeOutput(tile.tuning(), tile.tier(), m))).withStyle(ChatFormatting.GOLD),
+                TOOLKIT.translate("mode.fuel", NumberFormat.decimal(opPerBurnTick(tile.tuning(), tile.tier(), m))).withStyle(ChatFormatting.AQUA),
+                TOOLKIT.translate(picked ? "mode.picked" : "mode.pick").withStyle(picked ? ChatFormatting.GREEN : ChatFormatting.GRAY));
+    }
 
-    private abstract static class Panel extends GuiElement<Panel> implements BackgroundRender {
-        Panel(@NotNull GuiParent<?> parent) {
-            super(parent);
-        }
+    // ------------------------------------------------------------------ status and stats
 
-        static String fit(Font font, String s, int w) {
-            return Texts.trim(font, s, w);
-        }
+    /** The state's lang key ending ({@link dev.restjack.draconicascension.generator.GeneratorLogic#stateKey}, #212). */
+    private String stateKey() {
+        return dev.restjack.draconicascension.generator.GeneratorLogic.stateKey(tile.isTileEnabled(), tile.rate.get(),
+                tile.opStorage.getOPStored(), tile.opStorage.getMaxOPStored(), tile.fuelOnHand(), tile.creative());
     }
 
     /** Running, idle or off: the state ({@link StatusState}, #101). */
     private StatusState state() {
-        return tile.rate.get() > 0 ? StatusState.WORKING : tile.isTileEnabled() ? StatusState.WAITING : StatusState.STOPPED;
+        String k = stateKey();
+        return k.equals("running") ? StatusState.WORKING : k.equals("off") ? StatusState.STOPPED : StatusState.WAITING;
     }
 
-    /** The state line's lang key (short name; the stats box trims it, the hover shows it all, #176). */
-    private String stateKey() {
-        return tile.rate.get() > 0 ? "state.running" : tile.isTileEnabled() ? "state.idle" : "state.off";
+    /** The state line: the state's icon and words in its colour ("Running: 65.5k OP/t", "Idle (buffer full)"). */
+    private MutableComponent stateLine() {
+        String k = stateKey();
+        Component words = k.equals("running") ? TOOLKIT.translate("state.running.rate", NumberFormat.opt(tile.rate.get())) : TOOLKIT.translate("state." + k);
+        return StatusBox.paint(words, state());
     }
 
-    /** What it makes, the mode's most, the fuel value, fuel left, the buffer and the comparator level. */
-    private class StatsBox extends Panel {
-        StatsBox(@NotNull GuiParent<?> parent) {
-            super(parent);
-        }
-
-        @Override
-        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
-            double x = xMin(), y = yMin(), w = xSize(), h = ySize();
-            r.borderRect(x, y, w, h, 1, ListColours.bg(), ListColours.edge());
-            Font font = r.font();
-            int tw = (int) w - 6, t = tile.tier(), m = tile.modeIndex();
-            Tuning u = tile.tuning();
-            long made = tile.rate.get();
-            // #101: shared state colours, for the box's theme (#177). #179: the state's icon in front (#102)
-            r.drawString(fit(font, StatusBox.prefixed(TOOLKIT.translate(stateKey()).getString(), state()), tw), x + 3, y + 3, 0xFF000000 | state().colour(BCConfig.darkMode), false);
-            r.drawString(fit(font, TOOLKIT.translate("making", NumberFormat.shortNum(made), NumberFormat.shortNum(modeOutput(u, t, m))).getString(), tw), x + 3, y + 13, ListColours.on(GOLD), false);
-            r.drawString(fit(font, TOOLKIT.translate("per_fuel", NumberFormat.decimal(opPerBurnTick(u, t, m))).getString(), tw),
-                    x + 3, y + 23, ListColours.on(AQUA), false);
-            long secs = secondsLeft(u, t, m, tile.fuelOnHand());
-            String left = tile.creative() ? "∞" : NumberFormat.duration(secs); // #181: the Creative generator needs no fuel
-            r.drawString(fit(font, TOOLKIT.translate("fuel_left", left).getString(), tw), x + 3, y + 33, ListColours.text(), false);
-            long stored = tile.opStorage.getOPStored(), cap = Math.max(1, tile.opStorage.getMaxOPStored());
-            r.drawString(fit(font, NumberFormat.shortNum(stored) + " / " + NumberFormat.op(cap), tw), x + 3, y + 45, ListColours.text(), false);
-            r.rect(x + 3, y + 55, w - 6, 3, 0xFF111111);
-            r.rect(x + 3, y + 55, (w - 6) * Math.min(1, stored / (double) cap), 3, 0xFF4CCF4C);
-            if (burnsFluid(t)) {
-                var fs = tile.clientTank();
-                String fluid = fs.isEmpty() ? TOOLKIT.translate("tank.empty").getString() : fs.getHoverName().getString() + " " + NumberFormat.shortNum(fs.getAmount()) + " mB";
-                r.drawString(fit(font, fluid, tw), x + 3, y + 61, ListColours.dim(), false);
-            }
-            r.drawString(fit(font, TOOLKIT.translate("comparator", tile.comparator()).getString(), tw), x + 3, Math.min(y + 71, y + h - 10), ListColours.dim(), false);
-        }
+    /** #212: the status row: a click's message for 2 s, else the state line. */
+    private Component statusRow() {
+        if (flash != null && System.currentTimeMillis() < flashUntil) return flash.get();
+        return stateLine();
     }
 
-    /** A click's message for 2.5 s, else a hint. */
-    private class StatusLine extends Panel {
-        StatusLine(@NotNull GuiParent<?> parent) {
-            super(parent);
-        }
+    private List<Component> statusTip() {
+        return List.of(stateLine(), TOOLKIT.translate("hint").withStyle(ChatFormatting.GRAY));
+    }
 
-        @Override
-        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
-            double x = xMin(), y = yMin(), w = xSize(), h = ySize();
-            r.borderRect(x, y, w, h, 1, ListColours.bg(), ListColours.edge());
-            Component c = flash != null && System.currentTimeMillis() < flashUntil ? flash.get() : TOOLKIT.translate("hint");
-            r.drawString(fit(r.font(), c.getString(), (int) w - 6), x + 3, y + 2, flash != null && System.currentTimeMillis() < flashUntil ? ListColours.text() : ListColours.dim(), false);
+    /** The stats card: what it makes of the mode's most, the fuel value, fuel left, the buffer, and the tank. */
+    private List<StatRows.Row> statRows() {
+        int t = tile.tier(), m = tile.modeIndex();
+        Tuning u = tile.tuning();
+        long made = tile.rate.get();
+        List<StatRows.Row> rows = new ArrayList<>();
+        rows.add(StatRows.row(TOOLKIT.translate("row.making"),
+                TOOLKIT.translate("making", NumberFormat.shortNum(made), NumberFormat.shortNum(modeOutput(u, t, m))), ListColours.value()));
+        rows.add(StatRows.row(TOOLKIT.translate("row.fuel"), TOOLKIT.translate("per_fuel.value", NumberFormat.decimal(opPerBurnTick(u, t, m)))));
+        long secs = secondsLeft(u, t, m, tile.fuelOnHand());
+        // #181: the Creative generator needs no fuel. #212: running on the last bit of fuel reads "under 1 s", not "0 s"
+        Component left = tile.creative() ? Component.literal("∞") : secs <= 0 && made > 0 ? TOOLKIT.translate("fuel_left.soon")
+                : Component.literal(NumberFormat.duration(secs));
+        rows.add(StatRows.row(TOOLKIT.translate("row.left"), left));
+        long stored = tile.opStorage.getOPStored(), cap = Math.max(1, tile.opStorage.getMaxOPStored());
+        rows.add(StatRows.row(TOOLKIT.translate("row.buffer"), Component.literal(NumberFormat.shortNum(stored) + " / " + NumberFormat.op(cap))));
+        if (burnsFluid(t)) {
+            var fs = tile.clientTank();
+            rows.add(StatRows.row(TOOLKIT.translate("row.tank"), fs.isEmpty() ? TOOLKIT.translate("tank.none")
+                    : Component.literal(fs.getHoverName().getString() + " " + NumberFormat.shortNum(fs.getAmount()) + " mB")));
         }
+        return rows;
     }
 
     public static class Screen extends DaContainerScreen<GeneratorMenu> {

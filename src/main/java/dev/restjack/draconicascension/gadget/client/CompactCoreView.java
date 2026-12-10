@@ -13,11 +13,10 @@ import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.ChannelList;
 import dev.restjack.draconicascension.ui.ChannelPicker;
 import dev.restjack.draconicascension.ui.NumberFormat;
-import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
+import dev.restjack.draconicascension.ui.FlatButton;
+import dev.restjack.draconicascension.ui.StatRows;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiRectangle;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiText;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -33,14 +32,18 @@ import dev.restjack.draconicascension.ui.SideButtons;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Supplier;
 
 /**
- * Compact Energy Core screen, 298 x 142: energy bar, numbers, the shared sides picker (#87: the core drawn small, one
- * arrow per side), "every side" buttons, Channel storage (on / off + which Rift channel), status box; Redstone in the side column (#86).
+ * Compact Energy Core screen, 298 x 168: energy bar, numbers, the shared sides picker (#87), "every side" buttons,
+ * Channel storage (on / off + which Rift channel), status box; Redstone in the side column (#86).
+ * <p>
+ * #212 (#196): the flat look (style guide 1b). The numbers are a stats card ({@link StatRows}: names left, values right,
+ * so they line up in both fonts); the sides picker is the 3D view (#182) in a 108 px square (the flat drawing, with
+ * whole side names, when 3D is off; the small drawing's E / W letters ran into the cube, #208); the "every side"
+ * buttons are worded; the status box's second line is the sides and the channel storage, once each.
  */
 final class CompactCoreView extends GadgetView {
-    private static final int W = 298, H = 142, NET_X = 176, BTN_X = NET_X + SidesIso.SMALL.size + 8;
+    private static final int W = 298, H = 168, SQ = 108, NET_X = 178, STATUS_Y = 140;
 
     CompactCoreView(BlockPos pos) {
         super(pos, "compact_core");
@@ -59,44 +62,57 @@ final class CompactCoreView extends GadgetView {
     @Override int width() { return W; }
     @Override int height() { return H; }
 
+    /** #212: the flat look (style guide 1b). */
+    @Override
+    boolean flat() {
+        return true;
+    }
+
     @Override
     void build(GuiElement<?> root) {
         var bar = tk.createEnergyBar(root, null);
         bar.bar().setEnergy(() -> l("e")).setCapacity(() -> Math.max(1L, l("m")));
-        place(bar.container(), root, 5, 16, 14, 120);
+        place(bar.container(), root, 5, 16, 14, H - 20);
 
-        GuiRectangle stats = tk.shadedBorder(root).fill(Palette.Slot::fill).setTooltip(() -> List.of(tk.translate("stats"),
-                tk.translate("stats.info").withStyle(ChatFormatting.GRAY)));
-        place(stats, root, 24, 16, 146, 72);
-        List<Supplier<Component>> lines = List.of(
-                () -> tk.translate("stored", NumberFormat.shortNum(l("e")), NumberFormat.shortNum(l("m"))),
-                () -> tk.translate("fill", (int) Math.round(100.0 * l("e") / Math.max(1, l("m")))),
-                () -> tk.translate("in", NumberFormat.shortNum(l("in"))),
-                () -> tk.translate("out", NumberFormat.shortNum(l("out"))),
-                this::timeLine,
-                () -> tk.translate("rate", NumberFormat.shortNum(l("rate"))));
-        for (int i = 0; i < lines.size(); i++)
-            place(new GuiText(stats, lines.get(i)).setTextColour(Palette.Slot::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
-                    stats, 3, 3 + i * 11, 140, 9);
-
-        // the shared sides picker (#87): the core drawn as you see it, small; the "every side" buttons and redstone beside it
-        sides().element(root, NET_X, 15, SidesIso.SMALL.size, SidesPicker.Layout.DRAWING);
-        String[] all = {"all_in", "all_out", "all_off"};
-        for (int v = 0; v < 3; v++) {
-            int mode = v;
-            place(iconButton(root, all[v], () -> setAll(mode), () -> List.of(tk.translate("all." + mode),
-                    tk.translate("all.info").withStyle(ChatFormatting.GRAY))), root, BTN_X + (v % 2) * 18, 16 + (v / 2) * 18, 16, 16);
-        }
-        // #86: redstone in the side column
+        // #212: the numbers as a flat stats card, names left and values right (no space-padded "In:  48k")
+        place(StatRows.create(root, this::statRows).setTooltip(() -> List.of(tk.translate("stats"),
+                tk.translate("stats.info").withStyle(ChatFormatting.GRAY))), root, 24, 16, 146, StatRows.height(6));
 
         // Channel storage: this core becomes a Rift channel's battery (it replaced the Rift Cell)
-        place(toggle(root, () -> UiIcons.POWER.sprite(), this::flipStore, () -> b("store"), this::storeTip), root, 24, 92, 16, 16);
-        GuiButton src = tk.createFlat3DButton(root, this::chanText).setTooltip(this::chanTip)
+        place(toggle(root, () -> UiIcons.POWER.sprite(), this::flipStore, () -> b("store"), this::storeTip), root, 24, 86, 16, 16);
+        GuiButton src = FlatButton.create(root, this::chanText).setTooltip(this::chanTip)
                 .onPress(this::pickChannel, GuiButton.LEFT_CLICK).onPress(() -> cycleChannel(-1), GuiButton.RIGHT_CLICK);
-        place(src, root, 42, 93, 128, 14);
-        place(label(root, this::storeState, Align.LEFT).setTooltip(this::storeTip), root, 176, 96, W - 181, 9);
+        place(src, root, 42, 87, 128, 14);
 
-        statusBox(root, 24, 112, W - 29, this::summary, this::settingsLine);
+        // "Every side": three worded buttons (#212: were three unlabelled icons by the drawing)
+        place(label(root, () -> tk.translate("all.label"), Align.LEFT).setTooltip(() -> List.of(tk.translate("all.label"),
+                tk.translate("all.info").withStyle(ChatFormatting.GRAY))), root, 24, 112, 58, 9);
+        for (int v = 0; v < 3; v++) {
+            int mode = v;
+            place(FlatButton.create(root, () -> tk.translate("all.short." + mode)).onPress(() -> setAll(mode))
+                    .setTooltip(() -> List.of(tk.translate("all." + mode), tk.translate("all.info").withStyle(ChatFormatting.GRAY))),
+                    root, 84 + v * 29, 109, 27, 14);
+        }
+
+        // the shared sides picker (#87): the 3D view (#182), or the flat drawing with whole side names; redstone in the side column (#86)
+        sides().element(root, NET_X + (W - 5 - NET_X - SQ) / 2.0, 16, SQ, SidesPicker.Layout.DRAWING);
+
+        statusBox(root, 24, STATUS_Y, W - 29, this::summary, this::settingsLine);
+    }
+
+    /** #212: the stats card's rows: stored, fill, in, out, when full or empty, the most it moves. */
+    private List<StatRows.Row> statRows() {
+        List<StatRows.Row> rows = new ArrayList<>();
+        rows.add(StatRows.row(tk.translate("row.stored"), tk.translate("stored", NumberFormat.shortNum(l("e")), NumberFormat.shortNum(l("m")))));
+        rows.add(StatRows.row(tk.translate("row.fill"), Component.literal(NumberFormat.percent(100.0 * l("e") / Math.max(1, l("m"))))));
+        rows.add(StatRows.row(tk.translate("row.in"), Component.literal(NumberFormat.opt(l("in")))));
+        rows.add(StatRows.row(tk.translate("row.out"), Component.literal(NumberFormat.opt(l("out")))));
+        long net = l("in") - l("out");
+        long t = CompactCoreLogic.ticksTo(l("e"), l("m"), net);
+        if (t < 0) rows.add(StatRows.row(tk.translate("time.steady"), Component.empty()));
+        else rows.add(StatRows.row(tk.translate(net > 0 ? "row.full" : "row.empty"), Component.literal(NumberFormat.durationTicks(t))));
+        rows.add(StatRows.row(tk.translate("row.rate"), Component.literal(NumberFormat.opt(l("rate")))));
+        return rows;
     }
 
     @Override
@@ -164,20 +180,13 @@ final class CompactCoreView extends GadgetView {
             public List<Component> notes() {
                 return List.of(tk.translate("side.info"));
             }
-        }).iso(SidesIso.SMALL).look(SidesPicker.Look.theme(0xFF8A3030))
-                .at(() -> pos, dev.restjack.draconicascension.ui.SidesNet.Flow.ENERGY); // warnings (#182); the square is too small for 3D
+        }).iso(SidesIso.MEDIUM).sceneSize(SQ).look(SidesPicker.Look.theme(0xFF8A3030))
+                .at(() -> pos, dev.restjack.draconicascension.ui.SidesNet.Flow.ENERGY); // 3D view and warnings (#182); #212: 108 px, room for 3D
         return sidesPicker;
     }
 
     private List<Component> redTip() {
         return RedstoneButton.tooltip(redMode(), tk.translate("toggle.red.info"));
-    }
-
-    private Component timeLine() {
-        long net = l("in") - l("out");
-        long t = CompactCoreLogic.ticksTo(l("e"), l("m"), net);
-        if (t < 0) return tk.translate("time.steady");
-        return tk.translate(net > 0 ? "time.full" : "time.empty", NumberFormat.durationTicks(t));
     }
 
     @Override
@@ -209,11 +218,14 @@ final class CompactCoreView extends GadgetView {
         return n;
     }
 
+    /**
+     * Line 2 of the status box: the sides, then the channel storage when on. #212: plain counts, once each (redstone has
+     * its side button; the storage state was also beside the channel button).
+     */
     private Component settingsLine() {
-        return Component.empty()
-                .append(tk.translate("summary.faces", count(0), count(1), count(2)).withStyle(value())).append("  ")
-                .append(Component.translatable(RedstoneControl.LINE, RedstoneButton.word(redMode()).withStyle(value())))
-                .append(b("store") && !str("chan").isEmpty() ? Component.literal("  ").append(tk.translate("summary.store", chanName()).withStyle(value())) : Component.empty());
+        Component line = tk.translate("summary.faces", count(0), count(1), count(2));
+        if (!b("store")) return line;
+        return Component.empty().append(line).append("  \u00b7  ").append(chanText()).append(" (").append(storeState()).append(")");
     }
 
     // ------------------------------------------------------------------ channel storage
@@ -249,10 +261,11 @@ final class CompactCoreView extends GadgetView {
         return t;
     }
 
+    /** The channel storage's state in words (#212: plain, in the status box's second line). */
     private Component storeState() {
-        if (!b("store")) return tk.translate("store.off").withStyle(ChatFormatting.GRAY);
-        if (str("chan").isEmpty()) return tk.translate("store.no_channel").withStyle(good(false));
-        return b("son") ? tk.translate("store.on").withStyle(good(true)) : tk.translate("store.waiting").withStyle(good(false));
+        if (!b("store")) return tk.translate("store.off");
+        if (str("chan").isEmpty()) return tk.translate("store.no_channel");
+        return b("son") ? tk.translate("store.on") : tk.translate("store.waiting");
     }
 
     private void flipStore() {

@@ -128,6 +128,19 @@ public final class GeneratorLogic {
         return (long) (burnTicks / perTick / 20);
     }
 
+    /**
+     * #212: the state line's lang key ending for the screen: "running" while it makes OP, "off" when redstone stops it,
+     * else why it is idle: "idle.full" (buffer full), "idle.fuel" (nothing to burn; never on the Creative generator)
+     * or plain "idle".
+     */
+    public static String stateKey(boolean enabled, long made, long stored, long capacity, double fuelOnHand, boolean creative) {
+        if (made > 0) return "running";
+        if (!enabled) return "off";
+        if (capacity > 0 && stored >= capacity) return "idle.full";
+        if (!creative && fuelOnHand <= 0) return "idle.fuel";
+        return "idle";
+    }
+
     public static int comparator(long stored, long capacity) {
         if (stored <= 0 || capacity <= 0) return 0;
         return (int) Math.max(1, Math.min(15, Math.round(15.0 * stored / capacity)));
