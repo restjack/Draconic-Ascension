@@ -45,21 +45,32 @@ so players without HD packs still see DA matched with Draconic Evolution and van
   The HD slab is drawn from scratch in DA's own steel (same layout: light rim, tier strip, socket and pips), so no DE
   pixels are in the pack. Other option: leave the slab out of the pack until a 16x redraw.
 - **Decorative blocks**: left for after #71 (connecting decorative blocks), which is changing the same scripts now.
+- **Hand-made 16x textures that are only grain or a simple shape** (gadget frame / tier plates, sensor eye, far
+  crystal): drawn at HD by a new `make_hd_extras.py` from their own 16x colours. Other option: leave them for the PC.
+- **Pack zip name**: `DraconicAscension-<mc>-<version>-hd32.zip`, built by `assemble`. Other option: a separate task
+  only run on demand.
 
 ## Done
 
 - [x] Pick the size: 32x (above)
-- [x] Plain-Python PNG helper and Pillow stand-in; `--scale` on the block-texture scripts listed in the wiki note
-- [x] Pack layout, `pack.mcmeta` for 26.1.2, Gradle zip next to the jar
-- [x] Tests (format, 16x source, exact multiples, animation files)
-- [x] Wiki note on installing the pack
+- [x] `tools/pngio.py` (plain-Python PNG read / write), `tools/hdkit.py` (drawing kit, `--scale`, pack paths),
+      `tools/nopil/PIL` (Pillow stand-in: the 16x paths of the scripts below give the same pixels without Pillow)
+- [x] `--scale` on make_slab_assets, make_block_bases, make_solar_assets, make_weave_art, make_gadget_assets (magnet),
+      make_tank_art, make_rift_remote_assets (terminal), make_rift_assets (meter, creative bases), make_de_leftover_art,
+      make_fusion_conductor_mockups (`ship`), make_chaos_art_mockups (`ship`), make_machine_art; new
+      make_hd_extras.py for the simple hand-made ones (gadget frame / tier plates, sensor eye, far crystal, white
+      crystal); make_hd_pack.py runs them all: 119 HD block textures, every tier
+- [x] Pack layout, `pack.mcmeta` for 26.1.2 (format 84), pack icon, Gradle `hdPack` zip next to the jar
+- [x] Tests: `HdPackTest` (format, 16x source, exact 2x size, animation files)
+- [x] Wiki note: `docs/wiki/hd-resource-pack.md`
 
 ## Left (for the issue)
 
-- [ ] Decorative blocks (`make_deco_blocks.py`, `make_deco_lights_v2.py`) at 32x, after #71 merges
-- [ ] Hand-drawn pieces (no script): Dislocator Pedestal parts, Core Monitor, Draconic Sensor eye, gadget frame and
-      tier plates, far crystal, pedestal halo, white field crystal; Drake gear icons; Vault sheets (see the wiki note's
-      list) - PC hub art job
+- [ ] Decorative blocks (`make_deco_blocks.py` / `make_deco_mockups.py`, `make_deco_lights_v2.py`, about 150
+      textures with the animated ones) at 32x, after #71 merges
+- [ ] Hand-drawn pieces with no script (PC hub art job): Advanced Dislocator Pedestal (`pedestal/*`, 17), Core Monitor
+      (`core_monitor/*`, 2), Pedestal halo, Vault sheets (`rift_vault/*`, 12, with their bases); Drake gear icons are
+      items, outside this block pack
 - [ ] In-game check of every block with the pack on, next to DE with and without a DE HD pack
 - [ ] Small mismatches next to popular packs (#66): none found in the owner's check; fix in the pack if any show up
 - [ ] Release the zip beside the jar (owner's call)
