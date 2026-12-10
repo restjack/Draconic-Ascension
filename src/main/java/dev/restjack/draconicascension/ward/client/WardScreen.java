@@ -2440,7 +2440,8 @@ final class WardScreen extends DaScreen {
                     return;
                 }
                 if (!lines.isEmpty()) r.drawString(lines.get(0), xMin() + StatusBox.SOFT_TEXT_X, yMin() + 3, text, false);
-                r.drawString(secondLine(), xMin() + StatusBox.SOFT_TEXT_X, yMin() + 13, running() ? text : ListColours.on(ListColours.DARK_DIM), false);
+                // #291: line 2 greyed when the ward is not running, lifted until it reads on the tint (the list grey did not)
+                r.drawString(secondLine(), xMin() + StatusBox.SOFT_TEXT_X, yMin() + 13, StatusBox.softColour(running() ? text : ListColours.on(ListColours.DARK_DIM), tint), false);
             }
         }
 
