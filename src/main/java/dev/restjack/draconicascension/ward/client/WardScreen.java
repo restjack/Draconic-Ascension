@@ -242,7 +242,12 @@ final class WardScreen extends DaScreen {
         }
 
         private String tierName() {
-            return str("tier." + (s.has("cr") ? "creative" : String.valueOf(tier()))); // #181
+            return tierOf(s); // #181
+        }
+
+        /** #193: a crystal's tier word from its JSON ("t", "cr"): "Creative" for a Creative crystal. */
+        private static String tierOf(JsonObject o) {
+            return str(dev.restjack.draconicascension.ui.CreativeTier.tierKey("tier.", o.has("cr"), o.get("t").getAsInt()));
         }
 
         private int opts() {
@@ -697,7 +702,7 @@ final class WardScreen extends DaScreen {
 
         /** "Draconic Ward Crystal at 120, 64, -30", or "another team's ward" (no position for other teams). */
         private String otherName(JsonObject o) {
-            return mine(o) ? str("other.named", str("tier." + o.get("t").getAsInt()), at(o)) : str("other.private");
+            return mine(o) ? str("other.named", tierOf(o), at(o)) : str("other.private");
         }
 
         private JsonObject focusCrystal() {
@@ -729,7 +734,7 @@ final class WardScreen extends DaScreen {
                 return;
             }
             int t = Math.max(0, Math.min(TIER_IDS.length - 1, o.get("t").getAsInt()));
-            say(LocateButton.click(pos, p, Component.translatable("block.draconicascension." + TIER_IDS[t] + "_ward_crystal")));
+            say(LocateButton.click(pos, p, Component.translatable(dev.restjack.draconicascension.ui.CreativeTier.blockKey(o.has("cr"), TIER_IDS[t], "ward_crystal")))); // #193
         }
 
         private List<Component> locateTip() {
@@ -748,7 +753,7 @@ final class WardScreen extends DaScreen {
                     l.add(tr(ChatFormatting.LIGHT_PURPLE, "other.team_ward"));
                     continue;
                 }
-                l.add(tr(ChatFormatting.LIGHT_PURPLE, "other.line1", str("tier." + o.get("t").getAsInt()), stateWord(o.get("st").getAsInt())));
+                l.add(tr(ChatFormatting.LIGHT_PURPLE, "other.line1", tierOf(o), stateWord(o.get("st").getAsInt())));
                 l.add(tr(ChatFormatting.GRAY, "other.line2", at(o), o.get("o").getAsString()));
             }
         }
@@ -1874,7 +1879,7 @@ final class WardScreen extends DaScreen {
         private Component clipLine() {
             if (!s.has("clip")) return tr("clip.empty");
             JsonObject c = s.getAsJsonObject("clip");
-            return tr("clip.has", c.get("n").getAsInt(), str("tier." + c.get("t").getAsInt()), at(c));
+            return tr("clip.has", c.get("n").getAsInt(), tierOf(c), at(c));
         }
 
         private Component totalsLine() {
@@ -1940,7 +1945,7 @@ final class WardScreen extends DaScreen {
                 JsonObject o = row();
                 if (o == null) return List.of();
                 List<Component> l = new ArrayList<>();
-                l.add(tr(ChatFormatting.LIGHT_PURPLE, "other.named", str("tier." + o.get("t").getAsInt()), at(o)));
+                l.add(tr(ChatFormatting.LIGHT_PURPLE, "other.named", tierOf(o), at(o)));
                 l.add(tr(ChatFormatting.GRAY, "wrow.owner", o.get("o").getAsString()));
                 l.add(tr(ChatFormatting.GRAY, "wrow.use", o.get("n").getAsInt(), o.get("b").getAsInt(), NumberFormat.shortNum(o.get("d").getAsLong())));
                 l.add(Component.literal(stateWord(o.get("st").getAsInt())).withStyle(WardLogic.pays(o.get("st").getAsInt()) ? ChatFormatting.GREEN : ChatFormatting.RED));
@@ -1970,7 +1975,7 @@ final class WardScreen extends DaScreen {
                 int text = self ? ListColours.value() : ListColours.text(), st = o.get("st").getAsInt();
                 // x, z only (the full position with y is in the tooltip) so it fits without shrinking
                 drawFit(r, font, o.get("x").getAsInt() + ", " + o.get("z").getAsInt(), x + 15, y + 2, 56, text, 0);
-                drawFit(r, font, str("tier." + o.get("t").getAsInt()), x + 74, y + 2, 44, text, 0);
+                drawFit(r, font, tierOf(o), x + 74, y + 2, 44, text, 0);
                 int n = o.get("n").getAsInt(), b = o.get("b").getAsInt();
                 drawFit(r, font, n + "/" + b, x + 116, y + 2, 44, n >= b ? th("amber") : text, 2);
                 drawFit(r, font, NumberFormat.shortNum(o.get("d").getAsLong()), x + 164, y + 2, 35, text, 2);

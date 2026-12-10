@@ -51,6 +51,8 @@ public final class RiftCharge {
 
     public static final List<DeferredHolder<Block, ChargerBlock>> BLOCK_LIST = new ArrayList<>();
     public static final List<DeferredHolder<Item, ItemBlockBCore>> ITEM_LIST = new ArrayList<>();
+    /** The family part of the block ids ({@code <tier>_rift_charger}, {@code creative_rift_charger}). */
+    public static final String FAMILY = "rift_charger";
     /** Creative Rift Charger (#181): Chaotic numbers, charges for free. Not in BLOCK_LIST (index = tier). */
     public static final DeferredHolder<Block, ChargerBlock> CREATIVE;
 
@@ -65,7 +67,7 @@ public final class RiftCharge {
             ITEM_LIST.add(ITEMS.register(name, id -> new ChargerItem(block.get(),
                     new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix())));
         }
-        String name = dev.restjack.draconicascension.ui.CreativeTier.id("rift_charger");
+        String name = dev.restjack.draconicascension.ui.CreativeTier.id(FAMILY);
         CREATIVE = BLOCKS.register(name, id -> new ChargerBlock(BlockBehaviour.Properties.of()
                 .setId(ResourceKey.create(Registries.BLOCK, id)).mapColor(MapColor.COLOR_PURPLE)
                 .strength(BreakTimes.Table.MACHINE.hardness(BreakTimes.CREATIVE), BreakTimes.Table.MACHINE.resistance(BreakTimes.CREATIVE)).requiresCorrectToolForDrops().lightLevel(s -> 9),

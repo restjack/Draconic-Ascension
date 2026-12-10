@@ -44,4 +44,22 @@ public final class CreativeTier {
     public static Component name() {
         return Component.translatable(NAME_KEY);
     }
+
+    /**
+     * #193: the shown tier name everywhere a tier is named: "Creative" for a Creative block, else the tier's own name.
+     * Lists, pages and commands call this so a Creative block never shows as Chaotic.
+     */
+    public static Component tierName(boolean creative, Component tier) {
+        return creative ? name() : tier;
+    }
+
+    /** #193: lang key of a tier word in a screen's own keys: {@code prefix + "creative"}, else {@code prefix + tier}. */
+    public static String tierKey(String prefix, boolean creative, Object tier) {
+        return prefix + (creative ? "creative" : String.valueOf(tier));
+    }
+
+    /** #193: lang key of a block's name: {@code creative_<family>} for a Creative block, else {@code <tierId>_<family>}. */
+    public static String blockKey(boolean creative, String tierId, String family) {
+        return "block.draconicascension." + (creative ? id(family) : tierId + "_" + family);
+    }
 }

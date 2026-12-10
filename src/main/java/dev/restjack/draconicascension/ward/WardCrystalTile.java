@@ -218,6 +218,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         t.putInt("share", share);
         t.putBoolean("lock", ownerLock);
         t.putInt("tier", getTier());
+        if (creative()) t.putBoolean("creative", true); // #193: the clipboard line names it Creative
         return t;
     }
 
@@ -863,6 +864,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
             JsonObject c = new JsonObject();
             c.addProperty("n", clip.getLongArray("w").map(v -> v.length).orElse(1));
             c.addProperty("t", clip.getIntOr("tier", 0));
+            if (clip.getBooleanOr("creative", false)) c.addProperty("cr", true); // #193
             c.addProperty("x", clip.getIntOr("x", 0));
             c.addProperty("y", clip.getIntOr("y", 0));
             c.addProperty("z", clip.getIntOr("z", 0));
@@ -963,6 +965,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         e.addProperty("y", w.worldPosition.getY());
         e.addProperty("z", w.worldPosition.getZ());
         e.addProperty("t", w.getTier());
+        if (w.creative()) e.addProperty("cr", true); // #193: lists name it Creative
         e.addProperty("o", w.ownerName);
         e.addProperty("st", w.state);
         e.addProperty("d", w.draw);
