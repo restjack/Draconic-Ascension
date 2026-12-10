@@ -40,14 +40,9 @@ class ScreenTextFitTest {
             new Spot("screen.draconicascension.field_crystal.head.stored", 70, "Field Crystal list head"),
             new Spot("screen.draconicascension.field_crystal.head.max", 42, "Field Crystal list head"),
             new Spot("screen.draconicascension.field_crystal.head.last", 32, "Field Crystal list head"),
-            // Celestial Manipulator: Stop (40 px button), weather lock radios (40 px), option toggles (28 px)
+            // Celestial Manipulator: Stop (40 px button); #213: the weather lock is a word strip (stripsFit), the option
+            // toggles are Settings switch rows (their names trim at the window's edge)
             new Spot("screen.draconicascension.celestial.stop", 40 - BUTTON_PAD, "Celestial Stop button"),
-            new Spot("screen.draconicascension.celestial.lock.off", 40 - BUTTON_PAD, "Celestial weather lock"),
-            new Spot("screen.draconicascension.celestial.lock.clear", 40 - BUTTON_PAD, "Celestial weather lock"),
-            new Spot("screen.draconicascension.celestial.lock.rain", 40 - BUTTON_PAD, "Celestial weather lock"),
-            new Spot("screen.draconicascension.celestial.lock.storm", 40 - BUTTON_PAD, "Celestial weather lock"),
-            new Spot("screen.draconicascension.celestial.owner_only.short", 28 - BUTTON_PAD, "Celestial option toggle"),
-            new Spot("screen.draconicascension.celestial.notice.short", 28 - BUTTON_PAD, "Celestial option toggle"),
             // Mob Grinder: Zone / Filter (36 px), Reset area (60 px)
             new Spot("screen.draconicascension.mob_grinder.zone.button", 36 - BUTTON_PAD, "Mob Grinder Zone button"),
             new Spot("screen.draconicascension.mob_grinder.zone.filter", 36 - BUTTON_PAD, "Mob Grinder Zone button"),
@@ -122,7 +117,26 @@ class ScreenTextFitTest {
             new Spot("screen.draconicascension.crystal_catalyst.head.charge", 44, "Network Monitor Charge head"),
             new Spot("screen.draconicascension.crystal_catalyst.head.in", 46, "Network Monitor In head"),
             new Spot("screen.draconicascension.crystal_catalyst.head.out", 50, "Network Monitor Out head"),
-            new Spot("screen.draconicascension.crystal_catalyst.head.gets", 50, "Network Monitor Gets head"));
+            new Spot("screen.draconicascension.crystal_catalyst.head.gets", 50, "Network Monitor Gets head"),
+            // #214: Portal Pedestal Portals page State column (STATE_W 60), "Who can use it" label (92 px) and pill (168 px, three
+            // parts, 3 px a side)
+            new Spot("screen.draconicascension.dislocator_pedestal.state.idle", 60, "Pedestal State column"),
+            new Spot("screen.draconicascension.dislocator_pedestal.state.empty", 60, "Pedestal State column"),
+            new Spot("screen.draconicascension.dislocator_pedestal.state.return", 60, "Pedestal State column"),
+            new Spot("screen.draconicascension.dislocator_pedestal.state.back", 60, "Pedestal State column"),
+            new Spot("screen.draconicascension.dislocator_pedestal.state.loading", 60, "Pedestal State column"),
+            new Spot("screen.draconicascension.dislocator_pedestal.state.closing", 60, "Pedestal State column"),
+            new Spot("screen.draconicascension.dislocator_pedestal.state.low", 60, "Pedestal State column"),
+            new Spot("screen.draconicascension.dislocator_pedestal.state.held", 60, "Pedestal State column"),
+            new Spot("screen.draconicascension.dislocator_pedestal.state.ready", 60, "Pedestal State column"),
+            new Spot("screen.draconicascension.dislocator_pedestal.state.no_power", 60, "Pedestal State column"),
+            new Spot("screen.draconicascension.dislocator_pedestal.state.cross", 60, "Pedestal State column"),
+            new Spot("screen.draconicascension.dislocator_pedestal.toggle.access", 92, "Pedestal Who can use it label"),
+            new Spot("screen.draconicascension.dislocator_pedestal.access.private", 50, "Pedestal Who can use it pill"),
+            new Spot("screen.draconicascension.dislocator_pedestal.access.team", 50, "Pedestal Who can use it pill"),
+            new Spot("screen.draconicascension.dislocator_pedestal.access.public", 50, "Pedestal Who can use it pill"),
+            // #214 (#207): the tablet Settings tier line with its marks (288 px)
+            new Spot("screen.draconicascension.dislocator_tablet.tier.line2", 288, "Tablet Settings tier line"));
 
     @Test
     void fixedWidthTextsFitInBothLooks() {
@@ -152,11 +166,80 @@ class ScreenTextFitTest {
         assertEquals(List.of(), bad);
     }
 
+    /**
+     * #213: word strips ({@link SegmentStrip}) squeeze their parts to the strip's width; each word with its margins must fit
+     * without that squeeze in both looks: the Celestial Manipulator's weather lock strip (164 px, {@code LOCK_STRIP_W}) and
+     * the Fusion Conductor's "1 item" / "Stack" strip (the switch columns' 121 px).
+     */
+    @Test
+    void stripsFit() {
+        List<String> bad = new ArrayList<>();
+        String c = "screen.draconicascension.celestial.lock.", f = "screen.draconicascension.fusion_conductor.word.inj.";
+        strip(bad, "Celestial weather lock", 164, c + "off", c + "clear", c + "rain", c + "storm");
+        strip(bad, "Fusion injector strip", 121, f + "single", f + "stack");
+        assertEquals(List.of(), bad);
+    }
+
+    /** {@code SegmentStrip.PAD}: the space on each side of a strip's word (the test classpath has no client classes). */
+    private static final int STRIP_PAD = 3;
+
+    private static void strip(List<String> bad, String where, int room, String... keys) {
+        int px = 0, sm = 0;
+        for (String k : keys) {
+            assertTrue(LANG.has(k), "missing " + k);
+            String t = LANG.get(k).getAsString();
+            px += FontWidths.pixel(t) + 2 * STRIP_PAD;
+            sm += FontWidths.smooth(t) + 2 * STRIP_PAD;
+        }
+        if (Math.max(px, sm) > room) bad.add(where + " is " + px + " px pixel / " + sm + " px smooth, room " + room);
+    }
+
     private static void fits(List<String> bad, String key, StatusState state, int room) {
         assertTrue(LANG.has(key), "missing " + key);
         String text = LANG.get(state.icon()).getAsString() + " " + LANG.get(key).getAsString();
         int w = Math.max(FontWidths.pixel(text), FontWidths.smooth(text));
         if (w > room) bad.add("\"" + text + "\" (" + key + ") is " + w + " px, room " + room);
+    }
+
+    /** #214: the word tabs (text + 10 px, 2 px apart) fit the 288 px page width in both looks. */
+    @Test
+    void wordTabsFitTheTopRow() {
+        String[][] tabs = {
+                {"screen.draconicascension.dislocator_pedestal.tab.", "portals", "points", "add", "power", "settings"},
+                {"screen.draconicascension.dislocator_tablet.tab.", "points", "capture", "portal", "settings"}};
+        for (String[] t : tabs) {
+            int px = 0, sm = 0;
+            for (int k = 1; k < t.length; k++) {
+                String text = LANG.get(t[0] + t[k]).getAsString();
+                px += FontWidths.pixel(text) + 12;
+                sm += FontWidths.smooth(text) + 12;
+            }
+            assertTrue(Math.max(px, sm) <= 288, t[0] + ": " + px + " px pixel / " + sm + " px smooth");
+        }
+    }
+
+    /** #214: the tablet's Quick wheel key line with the grave key's name (178 px, before the Controls button). */
+    @Test
+    void graveKeyLineFits() {
+        String t = "screen.draconicascension.dislocator_tablet.";
+        String text = LANG.get(t + "key.wheel").getAsString().replace("%s", LANG.get(t + "key.grave").getAsString());
+        assertTrue(FontWidths.widest(text) <= 178, text + ": " + FontWidths.widest(text));
+    }
+
+    /** #214 (#207): the wheel's middle (50 px, two lines) shows these without "...". */
+    @Test
+    void wheelCentreWordsFitInTwoLines() {
+        List<String> bad = new ArrayList<>();
+        for (String key : new String[]{"screen.draconicascension.dislocator_tablet.err.no_cross_dim",
+                "screen.draconicascension.dislocator_tablet.wheel.empty", "screen.draconicascension.dislocator_tablet.wheel.cancel",
+                "screen.draconicascension.dislocator_pedestal.wheel.empty_spot", "screen.draconicascension.dislocator_pedestal.wheel.add",
+                "screen.draconicascension.dislocator_pedestal.wheel.cross", "screen.draconicascension.dislocator_pedestal.wheel.cancel"}) {
+            String text = LANG.get(key).getAsString();
+            for (java.util.function.ToIntFunction<String> font : List.<java.util.function.ToIntFunction<String>>of(FontWidths::pixel, FontWidths::smooth))
+                for (String line : TextTrim.twoLines(font, text, 50))
+                    if (line.endsWith(TextTrim.ELLIPSIS)) bad.add(key + ": " + line);
+        }
+        assertEquals(List.of(), bad);
     }
 
     /** The smooth widths come from the real font: plain text is narrower than the pixel font's, icons fall back. */

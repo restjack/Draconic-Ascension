@@ -21,14 +21,23 @@ import java.util.List;
 /**
  * Soul Spawner tier block (#16): Wyvern, Draconic or Chaotic. Made in place by a Soul Spawner Kit on Draconic
  * Evolution's Stabilized Spawner (then one kit per step). {@code active} is on while it spawns.
+ * <p>
+ * The Creative Soul Spawner (#16 part 2, the #181 pattern) is this block with {@code creative} set: Chaotic numbers,
+ * no OP needed, the caps still apply.
  */
 public class SoulSpawnerBlock extends EntityBlockBCore {
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
     public final int tier;
+    public final boolean creative;
 
     public SoulSpawnerBlock(Properties properties, int tier) {
+        this(properties, tier, false);
+    }
+
+    public SoulSpawnerBlock(Properties properties, int tier, boolean creative) {
         super(properties);
         this.tier = tier;
+        this.creative = creative;
         registerDefaultState(stateDefinition.any().setValue(ACTIVE, false));
         setMobResistant();
         setExplosionResistant();
@@ -52,8 +61,13 @@ public class SoulSpawnerBlock extends EntityBlockBCore {
         tooltip.add(Component.translatable("tooltip.draconicascension.soul_spawner.stats", u.perSpawn()[tier],
                 NumberFormat.seconds(u.minDelay()[tier]), NumberFormat.seconds(Math.max(u.minDelay()[tier], u.maxDelay()[tier])),
                 NumberFormat.decimal(SpawnerLogic.mobsPerSecond(u.minDelay()[tier], u.maxDelay()[tier], u.perSpawn()[tier]))).withStyle(ChatFormatting.GOLD));
-        tooltip.add(Component.translatable("tooltip.draconicascension.soul_spawner.power", NumberFormat.full(u.opPerHealth()[tier]),
-                u.localCap()[tier]).withStyle(ChatFormatting.DARK_GRAY));
+        if (creative) {
+            tooltip.add(Component.translatable("tooltip.draconicascension.soul_spawner.power_free", u.localCap()[tier]).withStyle(ChatFormatting.DARK_GRAY));
+            dev.restjack.draconicascension.ui.CreativeTier.tooltip(tooltip, "soul_spawner");
+        } else {
+            tooltip.add(Component.translatable("tooltip.draconicascension.soul_spawner.power", NumberFormat.full(u.opPerHealth()[tier]),
+                    u.localCap()[tier]).withStyle(ChatFormatting.DARK_GRAY));
+        }
         var saved = stack.get(SoulSpawners.SPAWNER_DATA.get());
         if (saved != null) {
             var t = saved.copyTag();

@@ -77,6 +77,8 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
     private static final Map<ResourceKey<Level>, SpawnerLogic.TickBudget> BUDGETS = new HashMap<>();
 
     private final int tier;
+    /** The Creative Soul Spawner (#181 pattern): Chaotic numbers, needs no OP; the caps still apply. */
+    private final boolean creative;
     public final OPStorage opStorage;
     /** The Mob Soul inside (one item, DE's Mob Soul); synced for the renderer and the screen. */
     public final ManagedStack soul = register(new ManagedStack("soul", DataFlags.SAVE_NBT_SYNC_TILE));
@@ -91,6 +93,7 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
     public SoulSpawnerTile(BlockPos pos, BlockState state) {
         super(SoulSpawners.TILE.get(), pos, state);
         tier = state.getBlock() instanceof SoulSpawnerBlock b ? b.tier : SpawnerLogic.WYVERN;
+        creative = state.getBlock() instanceof SoulSpawnerBlock b && b.creative;
         SpawnerLogic.Tuning u = tuning();
         opStorage = new OPStorage(this, u.buffer()[tier], u.input()[tier], 0);
         setRSMode(RSMode.ACTIVE_LOW); // as DE's spawner: a signal stops it
@@ -98,6 +101,10 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
 
     public int tier() {
         return tier;
+    }
+
+    public boolean creative() {
+        return creative;
     }
 
     public SpawnerLogic.Tuning tuning() {
@@ -142,12 +149,16 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
         return old;
     }
 
-    /** May this soul spawn here? DE's soul list (white or black) and boss rule, checked when spawning. */
+    /**
+     * May this soul spawn here? DE's soul list (white or black) and boss rule, and DA's own {@code blockedMobs}
+     * (part 2), checked when spawning.
+     */
     public static boolean soulAllowed(EntityType<?> type) {
         String id = BuiltInRegistries.ENTITY_TYPE.getKey(type).toString();
         boolean boss = type.builtInRegistryHolder().is(Tags.EntityTypes.BOSSES);
         return SpawnerLogic.allowedByList(id, DEConfig.spawnerList, DEConfig.spawnerListWhiteList)
-                && SpawnerLogic.allowedBoss(boss, DEConfig.allowBossSouls);
+                && SpawnerLogic.allowedBoss(boss, DEConfig.allowBossSouls)
+                && !SpawnerLogic.blockedByServer(id, SpawnerConfig.blockedMobs());
     }
 
     // ------------------------------------------------------------------ tick
@@ -159,6 +170,8 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
         SpawnerLogic.Tuning u = tuning();
         if (opStorage.getMaxOPStored() != u.buffer()[tier]) opStorage.setCapacity(Math.max(u.buffer()[tier], opStorage.getOPStored()));
         if (opStorage.maxReceive() != u.input()[tier]) opStorage.setMaxReceive(u.input()[tier]);
+        if (creative && opStorage.getOPStored() < opStorage.getMaxOPStored())
+            opStorage.modifyEnergyStored(opStorage.getMaxOPStored() - opStorage.getOPStored()); // #181: no power needed
 
         int st = gate();
         if (st != SpawnerLogic.ST_RUNNING) {
@@ -228,12 +241,12 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
         if (probe == null) return new SpawnResult(0, SpawnerLogic.ST_BLOCKED, false);
         EntityType<?> type = probe.getType();
         float health = probe instanceof LivingEntity le ? le.getMaxHealth() : SpawnerLogic.MIN_HEALTH;
-        long cost = SpawnerLogic.spawnCost(health, u.opPerHealth()[tier]);
+        long cost = creative ? 0 : SpawnerLogic.spawnCost(health, u.opPerHealth()[tier]);
 
         if (u.obeyMobCap() && !underCategoryCap(sl, type.getCategory())) return new SpawnResult(0, SpawnerLogic.ST_CAPPED, false);
         int local = sl.getEntitiesOfClass(Entity.class, capArea(), e -> e.getType() == type && e.isAlive()).size();
         int nearby = sl.getEntitiesOfClass(Mob.class, new AABB(worldPosition).inflate(SpawnerLogic.NEARBY_RADIUS), Entity::isAlive).size();
-        SpawnerLogic.TickBudget budget = BUDGETS.computeIfAbsent(sl.dimension(), k -> new SpawnerLogic.TickBudget());
+        SpawnerLogic.TickBudget budget = budget(sl);
         long now = sl.getGameTime();
         int left = budget.left(now, u.maxSpawnsPerTick());
         SpawnerLogic.Batch b = SpawnerLogic.batch(u.perSpawn()[tier], local, u.localCap()[tier], nearby, u.maxMobsNearby(), left,
@@ -257,12 +270,17 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
         }
         if (made > 0) {
             budget.take(now, made, u.maxSpawnsPerTick());
-            opStorage.modifyEnergyStored(-Math.min(opStorage.getOPStored(), cost * made));
+            if (cost > 0) opStorage.modifyEnergyStored(-Math.min(opStorage.getOPStored(), cost * made));
             spawned.add((long) made);
             sl.levelEvent(2004, worldPosition, 0); // the vanilla spawner's puff
             setChanged();
         }
         return new SpawnResult(made, SpawnerLogic.ST_RUNNING, false);
+    }
+
+    /** The dimension's shared spawn budget ({@code maxSpawnsPerTick}); package-level for the GameTests. */
+    static SpawnerLogic.TickBudget budget(ServerLevel sl) {
+        return BUDGETS.computeIfAbsent(sl.dimension(), k -> new SpawnerLogic.TickBudget());
     }
 
     /** Picks a spot in the spawn area (not the spawner's own column) and checks it; true when the mob may go there. */
@@ -350,7 +368,7 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
     /** The settings a broken spawner keeps on its item and a kit carries up: OP, soul, redstone mode, count. */
     public CompoundTag settings() {
         CompoundTag t = new CompoundTag();
-        t.putLong("e", opStorage.getOPStored());
+        t.putLong("e", creative ? 0 : opStorage.getOPStored()); // a Creative one's OP is free: never carried
         if (!soul.get().isEmpty()) {
             t.store("soul", ItemStack.CODEC, RegistryOps.create(NbtOps.INSTANCE, registries()), soul.get());
             Identifier id = mobId();
@@ -372,7 +390,7 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
     }
 
     private boolean isDefault() {
-        return opStorage.getOPStored() <= 0 && soul.get().isEmpty() && getRSMode() == RSMode.ACTIVE_LOW && spawned.get() == 0;
+        return (creative || opStorage.getOPStored() <= 0) && soul.get().isEmpty() && getRSMode() == RSMode.ACTIVE_LOW && spawned.get() == 0;
     }
 
     @Override

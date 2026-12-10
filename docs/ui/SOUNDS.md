@@ -53,7 +53,7 @@ why.
 | Scythe sweep | `ScytheItem` | `entity.player.attack.sweep` | 1 / 0.8, players | once per swing (vanilla attack cooldown) |
 | Guardian respawn ritual starts | `GuardianRespawn.tryStart` | `block.end_portal.spawn` | 4 / 0.8, hostile | once (4 = heard to 64 blocks, on purpose) |
 | Chaos Guardian returns | `GuardianRespawn` | `entity.wither.spawn` | 4 / 0.6, hostile | once |
-| Crystal Weave link, wireless card in / unlink | `WeaveTile` via `UiSounds.weave` | `block.amethyst_block.chime` / `hit` | 0.5 / 1.4, at the crystal clicked first | once per link or card; at most every 0.5 s per crystal (`UiSounds.WEAVE_GAP_TICKS`, #80): a held right-click with the binder was a chime every 4 ticks |
+| Crystal Weave link, thread made / unlink (#189: wireless cards became threads) | `WeaveTile` via `UiSounds.weave` | `block.amethyst_block.chime` / `hit` | 0.5 / 1.4, at the crystal clicked first | once per link or thread; at most every 0.5 s per crystal (`UiSounds.WEAVE_GAP_TICKS`, #80): a held right-click with the binder was a chime every 4 ticks |
 | Rift Tank bucket, bucket slot, cauldron, liquid XP, upgrade | `TankTile` | `item.bucket.fill` / `empty`, `entity.experience_orb.pickup`, `block.beacon.power_select` | 0.3 (upgrade 0.8), at the tank | once per click or per container moved (every 5 ticks at most); off with the tank's Sounds setting (#11) |
 | Shared sounds | `UiSounds` | click, bell, teleport whoosh and Weave chime | see above | see above |
 
@@ -84,6 +84,6 @@ Vanilla sound types on the blocks; not changed here.
 6. Guardian ritual sounds at 4 (64 blocks): fine for a once-a-fight event?
 7. Pedestal and tablet trips (#162): the soft whoosh where you leave and where you land; one whoosh, not two, when a
    pet or leashed mob comes along; a quick hop straight back stays quiet for a second.
-8. Crystal Weave (#80): the chime when a link or a wireless card goes in, the hit when a link comes out, at 0.5:
+8. Crystal Weave (#80): the chime when a link or a thread is made (#189: threads replaced the wireless cards), the hit when a link comes out, at 0.5:
    soft next to a busy redstone build, still heard? Holding right-click with the binder gives one sound, not a
    stream.

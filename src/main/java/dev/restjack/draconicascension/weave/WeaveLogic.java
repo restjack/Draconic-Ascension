@@ -95,6 +95,22 @@ public final class WeaveLogic {
     public static final int[] ITEMS_PER_MOVE = {8, 16, 32, 64};
     /** Millibuckets a fluid In card moves per move (XP is a fluid too: 20 mB a point). */
     public static final int[] MB_PER_MOVE = {1000, 4000, 16000, 64000};
+    /**
+     * #81: energy (OP; 1 OP = 1 FE) an energy end moves per move, by tier: 2k, 16k, 128k and 1.024M per tick. The
+     * server's numbers are {@code energyPerMove} in {@code [weave]} ({@link WeaveConfig#energyPerMove}).
+     */
+    public static final int[] ENERGY_PER_MOVE = {20_000, 160_000, 1_280_000, 10_240_000};
+    /** #81: the most a server may set per move (so a Creative crystal's 16 times still fits an int). */
+    public static final int ENERGY_MAX = 100_000_000;
+    /** #81: a Creative Weave I/O moves this many times the Chaotic energy. */
+    public static final int CREATIVE_ENERGY_TIMES = 16;
+
+    /** #81: energy per move at Max for a crystal of {@code tier} ({@code creative}: the Chaotic row times {@link #CREATIVE_ENERGY_TIMES}). */
+    public static int energyPerMove(int[] row, int tier, boolean creative) {
+        int base = Math.clamp(row[tier(tier)], 1, ENERGY_MAX);
+        return creative ? base * CREATIVE_ENERGY_TIMES : base;
+    }
+
     /** A card's priority runs -9..9; higher ends are filled first. */
     public static final int PRIORITY_MAX = 9;
     /** Entries on one card's filter. */

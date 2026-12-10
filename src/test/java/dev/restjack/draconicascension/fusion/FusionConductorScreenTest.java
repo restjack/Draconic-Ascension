@@ -83,28 +83,28 @@ class FusionConductorScreenTest {
             assertTrue(LANG.has(K + "legend." + l), l);
     }
 
+    /** #213: Auto-craft and Power in the wide column, Push in the narrow one; what the injectors hold is a strip (ScreenTextFitTest). */
     @Test
     void switchWordsFitTheirColumns() {
         int col1 = FusionConductorGui.SWITCH_COL1_W - 16 - 3, col2 = FusionConductorGui.SWITCH_COL2_W - 16 - 3;
         for (String w : new String[]{"auto_craft", "power_injectors"}) assertTrue(width(tr(K + "word." + w)) <= col1, w);
-        for (String w : new String[]{"push_output", "inj.single", "inj.stack"}) assertTrue(width(tr(K + "word." + w)) <= col2, w);
+        assertTrue(width(tr(K + "word.push_output")) <= col2, "push_output");
         // the two columns sit right of the player inventory (5 + 162 + 5) and end at the right margin
         assertEquals(FusionConductorGui.GUI_WIDTH - 5 - (5 + 162 + 5), FusionConductorGui.SWITCH_COL1_W + FusionConductorGui.SWITCH_COL2_W);
     }
 
+    /** #207 / #213: the lock label wraps over two rows in its width; the batch row (- box +) ends left of the live view. */
     @Test
     void lockLabelAndBatchFit() {
-        assertTrue(width(tr(K + "lock.label.any")) <= FusionConductorGui.LOCK_LABEL_W);
+        assertTrue(width(tr(K + "lock.label.any") + " " + tr(K + "lock.none")) <= FusionConductorGui.LOCK_LABEL_W, "Recipe: any");
         assertTrue(width(tr(K + "lock.label.locked")) <= FusionConductorGui.LOCK_LABEL_W);
-        assertTrue(width(tr(K + "lock.none")) <= FusionConductorGui.LOCK_LABEL_W);
         int max = TileFusionConductor.BATCH_MAX;
-        // #150: - box + and then "N left" / "off" in what is left of the batch width
-        int text = FusionConductorGui.BATCH_LEFT_W;
-        assertTrue(width(tr(K + "batch.short_left", max)) <= text, "max left");
-        assertTrue(width(tr(K + "batch.short_off")) <= text);
         assertTrue(width(String.valueOf(max)) <= FusionConductorGui.BATCH_BOX_W - 8, "the box shows the max batch");
-        // lock (18) + label + (12 + 1 + box + 1 + 12 + 3 + text) end left of the live view (75 px square at the right)
-        int end = 28 + 18 + 3 + FusionConductorGui.LOCK_LABEL_W + 3 + 12 + 1 + FusionConductorGui.BATCH_BOX_W + 1 + 12 + 3 + text;
+        assertTrue(width(tr(K + "batch.short_off")) <= FusionConductorGui.BATCH_BOX_W - 8, "the box shows off");
+        // the label starts right of the lock (18 + 3) and stops 4 px before the batch row
+        assertEquals(FusionConductorGui.LOCK_X + 21 + FusionConductorGui.LOCK_LABEL_W + 4, FusionConductorGui.BATCH_X);
+        // - (12) + 1 + box + 1 + + (12) end left of the live view (75 px square at the right)
+        int end = FusionConductorGui.BATCH_X + 14 + FusionConductorGui.BATCH_BOX_W + 12;
         assertTrue(end <= FusionConductorGui.GUI_WIDTH - 5 - 75 - 2, "batch row ends at " + end);
     }
 }

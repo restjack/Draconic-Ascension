@@ -1,10 +1,13 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.pedestal.WheelGeo;
+import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.Texts;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -17,6 +20,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Point helpers shared by the pedestal's views and the tablet's (job 07, moved out of {@link PedestalBase}): reading
@@ -95,5 +99,82 @@ final class PointText {
         Font font = r.font();
         if (font.width(text) <= w) r.drawString(text, x, y, colour, false);
         else drawTrim(r, text.getString(), x, y, w, colour);
+    }
+
+    // ------------------------------------------------------------------ #214: the flat look (style guide 1b)
+
+    /** A pedestal / tablet list row: 18 px (style guide 1b "Spacing"), its text 5 px down. */
+    static final int ROW = 18, ROW_TEXT = 5;
+
+    /**
+     * #214: a list row's back in the flat look: the picked row lilac with the green bar on its left, a hovered one the
+     * hover tint. Returns the row's text colour ({@link ListColours#pickedText} on the picked row).
+     */
+    static int row(GuiRender r, double x, double y, double w, double h, boolean picked, boolean hover) {
+        if (picked) {
+            r.rect(x, y, w, h, ListColours.picked());
+            r.rect(x, y, 2, h, ListColours.pickedBar());
+            return ListColours.pickedText();
+        }
+        if (hover) r.rect(x, y, w, h, ListColours.hover());
+        return ListColours.text();
+    }
+
+    /** #214: grey text on a row ({@link ListColours#pickedDim} on the picked one). */
+    static int dim(boolean picked) {
+        return picked ? ListColours.pickedDim() : ListColours.dim();
+    }
+
+    /** #214: a list's column heads' line. */
+    static void headLine(GuiRender r, double x, double y, double w) {
+        r.rect(x, y, w, 1, (ListColours.edge() & 0xFFFFFF) | 0x80000000);
+    }
+
+    /**
+     * #209: accent text on a flat panel or list box: {@code f}'s colour on the dark theme, darkened until it reads on the
+     * light one ({@link ListColours#on}). Grey becomes the list's grey text.
+     */
+    static MutableComponent on(MutableComponent c, ChatFormatting f) {
+        Integer rgb = f.getColor();
+        return rgb == null ? c : c.withColor(ListColours.on(0xFF000000 | rgb) & 0xFFFFFF);
+    }
+
+    /**
+     * #214: a one-colour line (a ready / why word in its colour) made readable on the flat light theme
+     * ({@link ListColours#on}); a line with no colour comes back as it is.
+     */
+    static Component onList(Component c) {
+        var colour = c.getStyle().getColor();
+        return colour == null ? c : c.copy().withColor(ListColours.on(0xFF000000 | colour.getValue()) & 0xFFFFFF);
+    }
+
+    /** #209: grey hint text on a flat panel, readable on both themes. */
+    static MutableComponent dim(MutableComponent c) {
+        return on(c, ChatFormatting.GRAY);
+    }
+
+    /** Job 08: the picture in the wheel's centre disc (radius 26), with one line under it. */
+    static final int PIC_W = 40, PIC_H = 26;
+
+    /**
+     * #214: the wheel's centre, one layout for the pedestal's wheel and the tablet's: the point's picture with its line
+     * under it; else its icon with the line under it; a line too long for one row (#207: "Needs Draconic+") takes two
+     * rows and the icon makes room for it. {@code line} may be "".
+     */
+    static void centre(GuiRender r, double cx, double cy, @Nullable PointPicture.Pic pic, ItemStack icon, String line, int colour) {
+        Font font = r.font();
+        if (pic != null) {
+            PointPicture.draw(r, pic, cx - PIC_W / 2.0, cy - 17, PIC_W, PIC_H);
+            if (!line.isEmpty()) r.drawCenteredString(trim(font, line, PIC_W - 4), cx, cy + 10, colour, true);
+            return;
+        }
+        String[] lines = line.isEmpty() ? new String[0] : Texts.twoLines(font, line, 2 * WheelGeo.HUB - 2);
+        if (lines.length == 2) {
+            r.drawCenteredString(lines[0], cx, cy - 9, colour, true);
+            r.drawCenteredString(lines[1], cx, cy + 1, colour, true);
+            return;
+        }
+        if (!icon.isEmpty()) r.renderItem(icon, cx - 8, cy - 13);
+        if (lines.length == 1) r.drawCenteredString(lines[0], cx, icon.isEmpty() ? cy - 4 : cy + 5, colour, true);
     }
 }

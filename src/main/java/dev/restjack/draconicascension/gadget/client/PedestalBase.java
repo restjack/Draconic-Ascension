@@ -48,6 +48,12 @@ abstract class PedestalBase extends GadgetView {
 
     abstract int viewTab();
 
+    /** #214 (#196): the flat look (style guide 1b) for the screen and the wheel's status box. */
+    @Override
+    boolean flat() {
+        return true;
+    }
+
     @Override
     JsonObject placeholder() {
         return ScreenPlaceholders.pedestal();
@@ -172,8 +178,8 @@ abstract class PedestalBase extends GadgetView {
         int st = slotState(i);
         int sp = spotOfSlot(i);
         JsonObject o = spot(Math.max(0, sp));
-        if (st >= 0 && jb(o, "ret")) return tk.translate("state.return").withStyle(ChatFormatting.LIGHT_PURPLE);
-        if (st >= 0 && jb(o, "bk")) return tk.translate("state.back").withStyle(ChatFormatting.LIGHT_PURPLE);
+        if (st >= 0 && jb(o, "ret")) return PointText.on(tk.translate("state.return"), ChatFormatting.LIGHT_PURPLE); // #209
+        if (st >= 0 && jb(o, "bk")) return PointText.on(tk.translate("state.back"), ChatFormatting.LIGHT_PURPLE);
         if (st == PedestalTile.LOADING) return StatusBox.paint(tk.translate("state.loading"), StatusState.WAITING);
         if (st == PedestalTile.CLOSING) return tk.translate("state.closing");
         if (st == PedestalTile.OPEN) {
@@ -181,7 +187,7 @@ abstract class PedestalBase extends GadgetView {
             int left = ji(o, "left");
             return left < 0 ? tk.translate("state.held").withStyle(good(true)) : tk.translate("state.open", NumberFormat.duration(left)).withStyle(good(true));
         }
-        if (p == null) return tk.translate("state.empty").withStyle(ChatFormatting.GRAY);
+        if (p == null) return PointText.dim(tk.translate("state.empty"));
         return pointReady(p);
     }
 
@@ -507,9 +513,14 @@ abstract class PedestalBase extends GadgetView {
         public String label(int ring, int i) {
             if (ring == WheelGeo.OUTER_RING) {
                 JsonObject p = slotPoint(i);
-                return p == null ? "" : js(p, "n");
+                return p == null ? tk.translate("empty").getString() : js(p, "n"); // #214 audit: an empty wedge says so
             }
             return "";
+        }
+
+        @Override
+        public int labelColour(int ring, int i) {
+            return ring == WheelGeo.OUTER_RING && slotPoint(i) == null ? 0xFFA0A0AC : 0xFFFFFFFF;
         }
 
         @Override

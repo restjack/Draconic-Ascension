@@ -23,6 +23,7 @@ import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.ScrollMark;
 import dev.restjack.draconicascension.ui.SegmentStrip;
 import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.ui.SideControl;
@@ -96,11 +97,11 @@ final class WeaveView extends GadgetView {
     /** In a list row: the name column, the mode strip and the chips (names get 58 px: "Grass Block" fits). */
     private static final int STRIP_X = 64, STRIP_W = 80, CHIP_X = 146, CHIP_W = 12;
     /** The open tab's line: items, fluids, redstone (by type id). */
-    private static final int[] TAB_LINE = {0xFFD8403A, 0xFFD9A441, 0xFF3E8EDE};
-    private static final int REDSTONE = WeaveSides.REDSTONE, ITEMS = WeaveSides.ITEMS, FLUIDS = WeaveSides.FLUIDS;
+    private static final int[] TAB_LINE = {0xFFD8403A, 0xFFD9A441, 0xFF3E8EDE, 0xFFB45CE0};
+    private static final int REDSTONE = WeaveSides.REDSTONE, ITEMS = WeaveSides.ITEMS, FLUIDS = WeaveSides.FLUIDS, ENERGY = WeaveSides.ENERGY;
     /** The tabs' order on screen. */
-    private static final int[] TAB_ORDER = {ITEMS, FLUIDS, REDSTONE};
-    private static final String[] TYPE_IDS = {WeaveCard.REDSTONE, "items", "fluids"};
+    private static final int[] TAB_ORDER = {ITEMS, FLUIDS, ENERGY, REDSTONE};
+    private static final String[] TYPE_IDS = {WeaveCard.REDSTONE, "items", "fluids", "energy"};
     /** Lang prefix of this screen's hint effects. */
     private static final String HK = "screen.draconicascension.weave.";
 
@@ -163,11 +164,11 @@ final class WeaveView extends GadgetView {
         // the top row: the tabs, then Links (the network's name is in Settings)
         GuiButton links = FlatButton.create(root, () -> tk.translate("links", i("links"), i("lmax"))).setTooltip(this::linksTip)
                 .onPress(this::flipNet).setToggleMode(() -> netView);
-        place(links, root, W - 6 - 64, TOP, 64, 15);
+        place(links, root, W - 6 - 64, TOP, 64, 15).setEnabled(this::io);
 
-        // Relay: what it is, in the view's place
-        place(label(root, () -> tk.translate("relay.what"), Align.LEFT).setEnabled(() -> !io()), root, 6, VY, W - 12, 9);
-        place(label(root, () -> tk.translate("relay.what2"), Align.LEFT).setEnabled(() -> !io()), root, 6, VY + 11, W - 12, 9);
+        // #214: a Relay has nothing to set here: what it does, then its links as a flat list (the Links button only
+        // opened an empty Network view on a Relay)
+        place(new RelayLinks(root), root, 6, TOP, W - 12, H - 28 - 4 - TOP).setEnabled(() -> !io());
 
         tabs(root);
         // the 3D view, the side list, or the Network view
@@ -184,7 +185,7 @@ final class WeaveView extends GadgetView {
     private void tabs(GuiElement<?> root) {
         int x = 6;
         for (int t : TAB_ORDER) {
-            int w = t == REDSTONE ? 72 : 62;
+            int w = t == REDSTONE ? 64 : 51; // #81: four tabs before Links
             GuiButton tab = FlatButton.tab(root, () -> tabText(t), () -> TAB_LINE[t])
                     .setTooltip(() -> List.of(tk.translate("tab." + TYPE_IDS[t]), tk.translate("tab." + TYPE_IDS[t] + ".info").withStyle(ChatFormatting.GRAY),
                             tk.translate("tab.count", onCount(t)).withStyle(ChatFormatting.GRAY)))
@@ -349,7 +350,7 @@ final class WeaveView extends GadgetView {
             // items and fluids: Filter, Speed, More, the rate
             GuiButton filter = FlatButton.create(root, () -> filterShort(dir(side, type, rowDir(row))), FlatButton.FUNNEL)
                     .setTooltip(() -> filterTip(dir(side, type, rowDir(row)))).onPress(() -> openFilter(sideTgt(rowDir(row)), 54, y + 16));
-            place(filter, root, 54, y + 1, 52, 14).setEnabled(mv);
+            place(filter, root, 54, y + 1, 52, 14).setEnabled(() -> mv.get() && type != ENERGY); // #81: energy has no filter
             GuiButton speed = FlatButton.menu(root, () -> speedText(dir(side, type, rowDir(row))), FlatButton.GAUGE)
                     .setTooltip(() -> speedTip(rowDir(row))).onPress(() -> openSpeed(sideTgt(rowDir(row)), 108, y + 16));
             place(speed, root, 108, y + 1, 54, 14).setEnabled(mv);
@@ -400,7 +401,7 @@ final class WeaveView extends GadgetView {
 
     @Override
     int settingsHeight() {
-        return super.settingsHeight() + 3 * (4 + 12 + SidePanel.ROW);
+        return super.settingsHeight() + 3 * (4 + 12 + SidePanel.ROW) + DESIGN_H;
     }
 
     @Override
@@ -433,6 +434,49 @@ final class WeaveView extends GadgetView {
                 .setToggleMode(() -> b("lock")).setTooltip(this::lockTip);
         place(lock, body, 0, y + 12, 16, 16);
         place(label(body, () -> lockTip().get(0), Align.LEFT), body, 20, y + 16, SETTINGS_W - 30, 9);
+        design(body, y + 4 + 12 + SidePanel.ROW);
+    }
+
+    /** #81: height of the Design rows in Settings. */
+    private static final int DESIGN_H = 4 + 12 + 12 + 16;
+
+    /**
+     * #81: Design rows (I/O and Tap): what the player's Crystal Binder holds, Copy to Binder, Paste from Binder and the
+     * Binder's "keep my colours" toggle. Sneak-clicking a crystal with the Binder copies too.
+     */
+    private void design(GuiElement<?> body, int y) {
+        SidePanel.flatHeading(body, 0, y, SETTINGS_W - 10, tk.translate("design"));
+        place(label(body, this::designLine, Align.LEFT), body, 0, y + 14, SETTINGS_W - 10, 9);
+        int bw = 40;
+        GuiButton copy = FlatButton.create(body, () -> tk.translate("design.copy")).onPress(() -> designSend("dcopy"))
+                .setTooltip(() -> List.of(tk.translate("design.copy"), tk.translate("design.copy.info").withStyle(ChatFormatting.GRAY)));
+        place(copy, body, 0, y + 26, bw, 14).setEnabled(this::io);
+        GuiButton paste = FlatButton.create(body, () -> tk.translate("design.paste")).onPress(() -> designSend("dpaste"))
+                .setTooltip(() -> List.of(tk.translate("design.paste"), tk.translate("design.paste.info").withStyle(ChatFormatting.GRAY)));
+        place(paste, body, bw + 2, y + 26, bw, 14).setEnabled(() -> io() && s.has("dz"));
+        GuiButton keep = FlatButton.create(body, () -> tk.translate("design.keep")).onPress(() -> designSend("dkeep"))
+                .setToggleMode(() -> dz("keep")).setTooltip(() -> List.of(tk.translate("design.keep"), onOff(dz("keep")),
+                        tk.translate("design.keep.info").withStyle(ChatFormatting.GRAY)));
+        place(keep, body, 2 * (bw + 2), y + 26, SETTINGS_W - 10 - 2 * (bw + 2), 14).setEnabled(() -> io() && s.has("dz"));
+    }
+
+    private boolean dz(String k) {
+        return s.has("dz") && s.getAsJsonObject("dz").has(k) && s.getAsJsonObject("dz").get(k).getAsBoolean();
+    }
+
+    /** "Furnace line · 3 sides · 2 threads", or why there is nothing to paste. */
+    private Component designLine() {
+        if (!io()) return tk.translate("design.relay");
+        if (!s.has("dz")) return tk.translate(b("bind") ? "design.empty" : "design.no_binder").withStyle(ChatFormatting.GRAY);
+        JsonObject d = s.getAsJsonObject("dz");
+        String n = d.has("n") ? d.get("n").getAsString() : "";
+        Component name = n.isEmpty() ? Component.translatable(d.has("b") ? d.get("b").getAsString() : "") : Component.literal(n);
+        return tk.translate("design.line", name, d.has("ns") ? d.get("ns").getAsInt() : 0, d.has("nt") ? d.get("nt").getAsInt() : 0);
+    }
+
+    private void designSend(String a) {
+        if (!ready()) return;
+        send(a);
     }
 
     // ------------------------------------------------------------------ popups
@@ -642,7 +686,7 @@ final class WeaveView extends GadgetView {
         GuiButton keep = FlatButton.create(box, () -> tk.translate(gb(data(popTgt), "keep") ? "keep.on" : "keep.off"))
                 .setTooltip(() -> List.of(tk.translate("opt.keep"), tk.translate("opt.keep.info").withStyle(ChatFormatting.GRAY)))
                 .onPress(() -> sendTo(popTgt, "keep", null));
-        place(keep, box, 5, y, 50, 14).setEnabled(() -> mv.get() && popTgt.dir == WeaveSides.OUT);
+        place(keep, box, 5, y, 50, 14).setEnabled(() -> mv.get() && popTgt.dir == WeaveSides.OUT && popTgt.type != ENERGY); // #81: no Stock for energy
         GuiButton sk = FlatButton.create(box, this::stockText)
                 .setTooltip(() -> withHints(List.of(tk.translate(popFluid() ? "opt.sk.fluid" : "opt.sk"), tk.translate(popFluid() ? "opt.sk.fluid.info" : "opt.sk.info")
                         .withStyle(ChatFormatting.GRAY)), KeyHints.of().click(HK + "hint.up").rightClick(HK + "hint.down").shiftClick(KeyHints.STEPS, 10)))
@@ -792,7 +836,7 @@ final class WeaveView extends GadgetView {
 
     /** The kind word of a type in the "use" list: "redstone", "item", "fluid". */
     private static String kindOf(int t) {
-        return t == ITEMS ? WeaveCard.ITEM : t == FLUIDS ? WeaveCard.FLUID : WeaveCard.REDSTONE;
+        return t == ITEMS ? WeaveCard.ITEM : t == FLUIDS ? WeaveCard.FLUID : t == ENERGY ? WeaveCard.ENERGY : WeaveCard.REDSTONE;
     }
 
     /**
@@ -888,7 +932,8 @@ final class WeaveView extends GadgetView {
             side = sd;
             closePopups();
         }).iso(SidesIso.MEDIUM).sceneSize(SQ).noLegend()
-                .at(() -> pos, () -> type == ITEMS ? SidesNet.Flow.ITEMS : type == FLUIDS ? SidesNet.Flow.FLUIDS : SidesNet.Flow.REDSTONE)
+                .at(() -> pos, () -> type == ITEMS ? SidesNet.Flow.ITEMS : type == FLUIDS ? SidesNet.Flow.FLUIDS
+                        : type == ENERGY ? SidesNet.Flow.ENERGY : SidesNet.Flow.REDSTONE)
                 .pointedBy(() -> hoverRow < 6 ? hoverRow : -1);
         return ioPicker;
     }
@@ -934,7 +979,8 @@ final class WeaveView extends GadgetView {
                         WeaveSides.hasOut(m) ? dyeRgb(gi(dir(tapSide, type, WeaveSides.OUT), "c")) : -1};
             }
         }).select(this::usedFace, this::pickFace).iso(SidesIso.MEDIUM).sceneSize(SQ).noLegend()
-                .at(() -> pos.relative(Direction.values()[tapSide]), () -> type == FLUIDS ? SidesNet.Flow.FLUID_FACES : SidesNet.Flow.ITEM_FACES);
+                .at(() -> pos.relative(Direction.values()[tapSide]), () -> type == FLUIDS ? SidesNet.Flow.FLUID_FACES
+                        : type == ENERGY ? SidesNet.Flow.ENERGY_FACES : SidesNet.Flow.ITEM_FACES);
         return tapPicker;
     }
 
@@ -1281,7 +1327,7 @@ final class WeaveView extends GadgetView {
     private List<Component> speedTip(int dir) {
         JsonObject d = dir(side, type, dir);
         return withHints(List.of(tk.translate("speed"), speedName(gi(d, "sp")).copy().withStyle(value()),
-                WeaveCard.rateFull(type == FLUIDS, i("t"), gi(d, "sp")).copy().withStyle(value()),
+                rateFull(type, gi(d, "sp")).copy().withStyle(value()),
                 tk.translate(dir == WeaveSides.IN ? "speed.in.info" : "speed.out.info").withStyle(ChatFormatting.GRAY),
                 tk.translate("speed.note").withStyle(ChatFormatting.GRAY)), KeyHints.of().click(HK + "hint.open"));
     }
@@ -1290,7 +1336,12 @@ final class WeaveView extends GadgetView {
         JsonObject d = dir(side, type, dir);
         if (gb(d, "vblock")) return tk.translate("rate.vault").withStyle(ChatFormatting.GOLD);
         if (gb(d, "lone")) return tk.translate("rate.lone").withStyle(ChatFormatting.GOLD);
-        return WeaveCard.rate(type == FLUIDS, i("t"), gi(dir(side, type, dir), "sp"));
+        return type == ENERGY ? WeaveCard.energyRate(i("epm"), gi(dir(side, type, dir), "sp")) : WeaveCard.rate(type == FLUIDS, i("t"), gi(dir(side, type, dir), "sp"));
+    }
+
+    /** "64 items / 10 ticks · 128 items/s" for a type (#81: energy by this crystal's energy per move). */
+    private Component rateFull(int t, int speed) {
+        return t == ENERGY ? WeaveCard.energyRateFull(i("epm"), speed) : WeaveCard.rateFull(t == FLUIDS, i("t"), speed);
     }
 
     /** "More", with a dot when something in it is not the default. */
@@ -1474,6 +1525,7 @@ final class WeaveView extends GadgetView {
             t.add(para("redstone", tk.translate("info.redstone")));
             t.add(para("items", tk.translate("info.items")));
             t.add(para("fluids", tk.translate("info.fluids")));
+            t.add(para("energy", tk.translate("info.energy", WeaveCard.energyRate(i("epm"), WeaveSides.MAX))));
             t.add(para("speed", tk.translate("info.speed", WeaveCard.rate(false, i("t"), WeaveSides.MAX), WeaveCard.rate(true, i("t"), WeaveSides.MAX))));
             t.add(para("numbers", Component.empty().append(tk.translate("info.numbers", i("lmax"), i("range"), i("cols"))).append(" ")
                     .append(tk.translate("info.numbers.io", i("rmax"), i("rrange")))));
@@ -1664,6 +1716,70 @@ final class WeaveView extends GadgetView {
     }
 
     /** Network view: the colours in use (left; click one to name it) and the threads (right, #189; click one to pick it in the list). */
+    /**
+     * #214: a Relay's page (style guide 1b, the flat look): the heading with the link count, what a Relay does, and its
+     * links in a flat list of 18 px rows (the linked crystal, how far, its name; red when the link can't carry), with
+     * the range under it.
+     */
+    private final class RelayLinks extends GuiElement<RelayLinks> implements BackgroundRender {
+        static final int HEAD_H = 13, TEXT_Y = 17, BOX_Y = 42, RH = 18, SHOWN_ROWS = 7;
+        private int scroll;
+
+        RelayLinks(@NotNull GuiParent<?> parent) {
+            super(parent);
+            setTooltip(WeaveView.this::linksTip);
+        }
+
+        private List<JsonObject> links() {
+            List<JsonObject> l = new ArrayList<>();
+            if (s.has("lk")) for (JsonElement e : s.getAsJsonArray("lk")) l.add(e.getAsJsonObject());
+            return l;
+        }
+
+        @Override
+        public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+            if (!isMouseOver()) return false;
+            scroll = Math.max(0, Math.min(Math.max(0, links().size() - SHOWN_ROWS), scroll - (int) Math.signum(sy)));
+            return true;
+        }
+
+        @Override
+        public void renderBackground(GuiRender r, double mx, double my, float pt) {
+            double x = xMin(), y = yMin(), w = xSize();
+            int text = FlatButton.text(true);
+            r.drawString(tk.translate("links", i("links"), i("lmax")).getString(), x + 2, y + 4, text, false);
+            r.rect(x, y + HEAD_H + 1, w, 1, FlatButton.divider());
+            r.drawWordWrap(tk.translate("relay.what"), x + 2, y + TEXT_Y + 2, (int) w - 4, text);
+            double by = y + BOX_Y, bh = SHOWN_ROWS * RH + 2;
+            FlatButton.rounded(r, x, by, w, bh, ListColours.bg(), ListColours.edge());
+            List<JsonObject> l = links();
+            int dim = ListColours.dim();
+            if (l.isEmpty()) {
+                r.drawString(tk.translate("links.none").getString(), x + 4, by + 1 + PointText.ROW_TEXT, ListColours.on(0xFFFFD040), false);
+                r.drawWordWrap(tk.translate("relay.link_how"), x + 4, by + 1 + RH + 2, (int) w - 8, dim);
+            } else {
+                scroll = Math.max(0, Math.min(scroll, Math.max(0, l.size() - SHOWN_ROWS)));
+                for (int k = 0; k < SHOWN_ROWS && scroll + k < l.size(); k++) {
+                    JsonObject o = l.get(scroll + k);
+                    double ry = by + 1 + k * RH, ty = ry + PointText.ROW_TEXT;
+                    boolean ok = o.get("ok").getAsBoolean();
+                    String b = o.get("b").getAsString(), n = o.get("n").getAsString();
+                    String name = b.isEmpty() ? tk.translate(o.get("loaded").getAsBoolean() ? "links.gone" : "links.unloaded").getString()
+                            : Component.translatable(b).getString();
+                    int colour = ok ? ListColours.text() : ListColours.on(0xFFFF6060);
+                    String far = tk.translate("relay.dist", o.get("d").getAsInt()).getString();
+                    int fw = r.font().width(far);
+                    PointText.drawTrim(r, name, x + 6, ty, 130, colour);
+                    if (!n.isEmpty()) PointText.drawTrim(r, "\"" + n + "\"", x + 140, ty, w - 140 - fw - 12, dim);
+                    r.drawString(far, x + w - 8 - fw, ty, dim, false);
+                    if (k > 0) r.rect(x + 4, ry, w - 8, 1, (ListColours.edge() & 0xFFFFFF) | 0x40000000);
+                }
+                ScrollMark.drawFlat(r, x + w - 3, by + 1, RH, SHOWN_ROWS, l.size(), scroll);
+            }
+            r.drawString(Texts.trim(r.font(), tk.translate("relay.range", i("range")).getString(), (int) w - 4), x + 2, by + bh + 4, dim, false);
+        }
+    }
+
     private final class NetView extends GuiElement<NetView> implements BackgroundRender {
         static final int ROW_C = 10, ROW_K = 12, HEAD = 11;
         private double mx = -1, my = -1;
@@ -1812,13 +1928,14 @@ final class WeaveView extends GadgetView {
 
     /** "redstone 15 · items": what a colour carries on the network. */
     private String colourUse(int dye) {
-        boolean red = false, item = false, fluid = false;
+        boolean red = false, item = false, fluid = false, energy = false;
         if (s.has("use")) for (JsonElement e : s.getAsJsonArray("use")) {
             JsonObject u = e.getAsJsonObject();
             if (u.get("c").getAsInt() != dye) continue;
             switch (u.get("k").getAsString()) {
                 case WeaveCard.ITEM -> item = true;
                 case WeaveCard.FLUID -> fluid = true;
+                case WeaveCard.ENERGY -> energy = true;
                 default -> red = true;
             }
         }
@@ -1826,6 +1943,7 @@ final class WeaveView extends GadgetView {
         if (red) l.add(tk.translate("use.red", channel(dye)).getString());
         if (item) l.add(tk.translate("st.type.items").getString());
         if (fluid) l.add(tk.translate("st.type.fluids").getString());
+        if (energy) l.add(tk.translate("st.type.energy").getString());
         return String.join(" · ", l);
     }
 
@@ -1842,6 +1960,7 @@ final class WeaveView extends GadgetView {
                 n = tk.translate("use.kind", n, tk.translate("st.type." + switch (u.get("k").getAsString()) {
                     case WeaveCard.ITEM -> "items";
                     case WeaveCard.FLUID -> "fluids";
+                    case WeaveCard.ENERGY -> "energy";
                     default -> TYPE_IDS[REDSTONE];
                 }));
                 if (u.get("w").getAsBoolean()) n = tk.translate("use.wireless", n);
@@ -1899,7 +2018,7 @@ final class WeaveView extends GadgetView {
                     r.rect(xMin() + 1, y + 1, 2, ROW_S - 1, ListColours.pickedBar());
                 } else if (k == hover) r.rect(xMin() + 1, y + 1, xSize() - 2, ROW_S - 1, ListColours.hover());
                 r.drawString(speedName(k).getString(), xMin() + 5, y + 2, picked ? ListColours.pickedText() : capped(k) ? ListColours.dim() : ListColours.text(), false);
-                String rate = WeaveCard.rateFull(popFluid(), i("t"), k).getString();
+                String rate = rateFull(popTgt == null ? ITEMS : popTgt.type, k).getString();
                 int w = r.font().width(rate);
                 r.drawString(rate, xMax() - 4 - w, y + 2, picked ? ListColours.pickedDim() : ListColours.dim(), false);
             }

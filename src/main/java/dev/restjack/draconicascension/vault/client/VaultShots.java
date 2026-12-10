@@ -52,6 +52,8 @@ public final class VaultShots {
                 // #196: the card panels and the Tablet / Terminal list
                 new Shot("rift_vault_settings_void", () -> screen(VaultLogic.DRACONIC, true, true, VaultShots::cards), s -> openCard((VaultScreen.Screen) s, 0)),
                 new Shot("rift_vault_settings_push", () -> screen(VaultLogic.DRACONIC, true, true, VaultShots::cards), s -> openCard((VaultScreen.Screen) s, 1)),
+                // #178: the card on Cable, with the "cable or crystal" hint
+                new Shot("rift_vault_settings_push_cable", () -> screen(VaultLogic.DRACONIC, true, true, s -> cards(s, true)), s -> openCard((VaultScreen.Screen) s, 1)),
                 new Shot("rift_list_tablet", () -> list(false), s -> {}),
                 new Shot("rift_list_terminal", () -> list(true), s -> {}));
     }
@@ -64,13 +66,21 @@ public final class VaultShots {
 
     /** A Void card and a Push / Pull card in the channel's sockets. */
     private static void cards(VaultScreen.Screen s) {
+        cards(s, false);
+    }
+
+    /** The same, with the Push / Pull card on Cable power when {@code cable} (#178). */
+    private static void cards(VaultScreen.Screen s, boolean cable) {
         ItemStack voidCard = ItemStack.EMPTY, push = ItemStack.EMPTY;
         for (var h : dev.restjack.draconicascension.vault.RiftVaults.CARDS) {
             ItemStack st = item(h.get(), 1);
             var c = dev.restjack.draconicascension.vault.VaultCardItem.card(st);
             if (c == null) continue;
             if (c.kind() == dev.restjack.draconicascension.vault.VaultCards.Kind.VOID) voidCard = st;
-            if (c.kind() == dev.restjack.draconicascension.vault.VaultCards.Kind.PUSH_PULL) push = st;
+            if (c.kind() == dev.restjack.draconicascension.vault.VaultCards.Kind.PUSH_PULL) push = cable
+                    ? dev.restjack.draconicascension.vault.VaultCardItem.withPush(st, dev.restjack.draconicascension.vault.VaultPushPull.Setup.DEFAULT
+                    .withPower(dev.restjack.draconicascension.vault.VaultPushPull.CABLE))
+                    : st;
         }
         List<ItemStack> tray = new ArrayList<>();
         ItemStack dirt = item(Items.DIRT, 64), rot = item(Items.ROTTEN_FLESH, 12);
@@ -167,7 +177,7 @@ public final class VaultShots {
         // Front, Back, Left, Right, Top, Bottom
         int[] sides = {VaultLogic.EXTRACT, VaultLogic.INSERT, VaultLogic.BOTH, VaultLogic.INSERT, VaultLogic.INSERT, VaultLogic.OFF};
         VaultMenu.View view = new VaultMenu.View(1, 14, 11, 1, "Base storage", "Dragon Riders", tier, slots, used, total, sides, dev.restjack.draconicascension.vault.VaultSides.NORTH,
-                true, "Builder", true, false, false, false, mult, VaultLogic.DEFAULT_CARD_SLOTS[tier], false, false);
+                true, "Builder", true, false, false, false, mult, VaultLogic.DEFAULT_CARD_SLOTS[tier], false, false, false);
         Inventory inv = ScreenExport.noPlayerInventory();
         VaultMenu menu = VaultMenu.sample(inv, CHANNEL, slots, mult, tier, atBlock, view);
         for (int i = 0; i < content.size(); i++) if (!content.get(i).isEmpty()) menu.vault.getSlot(i).set(content.get(i));

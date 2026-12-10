@@ -34,7 +34,7 @@ neither column below, so a new block gets a provider or a reason here.
 | Soul Spawner (3 tiers, #16) | `SoulSpawnerBlock` | `DAJadeSpawner` | state (first, coloured), stored, soul mob, next spawn (while running), mobs made, redstone |
 | Portal Pedestal (4 tiers) | `PedestalBlock` | `DAJadePedestal` | stored, portals, points, hold; details: Use, channel, owner |
 | Chaos Summoning Crystal | `SummoningCrystalBlock` | `DAJadeSummoning` | state, crystals |
-| Vault (4 tiers) | `VaultBlock` | `DAJadeVault` | key, size, fill; details: sides, filter, owner |
+| Vault (4 tiers) | `VaultBlock` | `DAJadeVault` | key, size, fill, Push / Pull power while its port is open (#178: the card on Cable and working here; a cable or a crystal fills it); details: sides, filter, how power gets in, owner |
 | Vault Terminal | `RiftTerminalBlock` | `DAJadeTerminal` (#138) | state ("Ready" / "No power"), stored |
 | Rift Tank | `TankBlock` | `DAJadeTank` (#11) | channel colours and fill, or "Not linked"; stored OP (Jade's own bars show the fluids) |
 | Solar Crystal (4 tiers) | `SolarCrystalBlock` | `DAJadeSolar` | state (#138: now first), stored, output, comparator, redstone (#162) |
@@ -45,7 +45,7 @@ neither column below, so a new block gets a provider or a reason here.
 | Rift Meter (hidden since #107; an old one turns into a Monitor when its chunk loads) | `RiftDeviceBlock` | `RiftJade` | channel, state, alarm, redstone (#162); details: owner |
 | Rift Charger (4 tiers) | `ChargerBlock` | `ChargeJade` | cards, channel, last second, upkeep; details: owner |
 | Sensor (4 tiers) | `SensorBlock` | `SensorJade` | watch, value, redstone output, seen; details: owner |
-| Weave I/O, Weave Relay, Weave Tap (#185) | `WeaveBlock`, `WeaveTapBlock` (extends it, so the same provider) | `DAJadeWeave` (#80) | state (the screen's line), links and crystals, one line per link (#188: the crystal at the other end, how far, and up to three channels crossing it, → out of this crystal, ← in, ↔ both ways; four links, the rest with details), each wireless card that is In, then one line per side, type and direction that is on: side, colour, type, In or Out, and the power (redstone) or the rate per 10 ticks (items, fluids) (#187) (aqua with a signal, grey at 0, gold held, red can't work), network name; details: colour strengths, owner. No power, no redstone control: no stored or redstone line |
+| Weave I/O, Weave Relay, Weave Tap (#185) | `WeaveBlock`, `WeaveTapBlock` (extends it, so the same provider) | `DAJadeWeave` (#80) | state (the screen's line), links and crystals, one line per link (#188: the crystal at the other end, how far, and up to three channels crossing it, → out of this crystal, ← in, ↔ both ways; four links, the rest with details), then one line per side, type and direction that is on: side, colour, type, In or Out, and the power (redstone) or the rate per 10 ticks (items, fluids) (#187) (aqua with a signal, grey at 0, gold held, red can't work), then one line per thread end that is on, in the same words with its block and face (#189: the wireless cards became threads; red when broken or protected, #192), network name; details: colour strengths, owner. No power, no redstone control: no stored or redstone line |
 | Crystal Light, Inverted, Rainbow | `CrystalLightBlock` | `DAJadeLight` | shape, light mode |
 | Rift Lamp, Inverted | `RiftLampBlock` | `DAJadeLight` | light mode |
 | Crystal Lantern | `PillarLanternBlock` | `DAJadeLight` | light mode |

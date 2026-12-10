@@ -3,6 +3,7 @@ package dev.restjack.draconicascension.catalyst;
 import com.google.gson.JsonObject;
 import com.mojang.authlib.GameProfile;
 import dev.restjack.draconicascension.DAGameTests;
+import dev.restjack.draconicascension.NetRate;
 import dev.restjack.draconicascension.rift.RiftData;
 import dev.restjack.draconicascension.ui.StatusState;
 import net.minecraft.core.BlockPos;
@@ -30,7 +31,8 @@ public final class NetworkMapGameTests {
     private NetworkMapGameTests() {}
 
     public static List<DAGameTests.Test> tests() {
-        return List.of(new DAGameTests.Test("network_map_lists_team_monitors", DAGameTests.AIR_5x4x5, 200, NetworkMapGameTests::listsTeamMonitors));
+        return List.of(new DAGameTests.Test("network_map_lists_team_monitors", DAGameTests.AIR_5x4x5, 200, NetworkMapGameTests::listsTeamMonitors),
+                new DAGameTests.Test("network_map_answers_tablet_holders", DAGameTests.AIR_5x4x5, 200, NetworkMapGameTests::answersTabletHolders));
     }
 
     private static ServerPlayer fake(GameTestHelper h, String role, boolean op) {
@@ -79,6 +81,51 @@ public final class NetworkMapGameTests {
             h.assertValueEqual(mine(owner, abs).size(), 0, "and the map");
             d.parties.remove(leader);
             d.partyNames.remove(leader);
+        });
+    }
+
+    /**
+     * Slice 3: the Map screen's request ({@link NetworkMapNet#answer}). No Portal Tablet on the player: "no_tablet". With
+     * one in the inventory: the summary, the asked-for Monitor picked by its place, with its network. Asking again at
+     * once is dropped (rate limit).
+     */
+    static void answersTabletHolders(GameTestHelper h) {
+        ServerPlayer owner = fake(h, "mapper", false);
+        BlockPos rel = new BlockPos(2, 1, 2);
+        ItemStack stack = new ItemStack(Catalyst.ITEM.get());
+        owner.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        h.placeAt(owner, stack, rel.below(), Direction.UP);
+        BlockPos abs = h.absolutePos(rel);
+        String dim = h.getLevel().dimension().identifier().toString();
+        h.succeedWhen(() -> {
+            h.assertTrue(!mine(owner, abs).isEmpty() && mine(owner, abs).get(0).snapshot() != null, "waiting for the Monitor's first walk");
+            JsonObject get = new JsonObject();
+            get.addProperty("a", "get");
+            owner.getInventory().setItem(9, ItemStack.EMPTY); // succeedWhen may run this more than once
+            NetRate.SERVER.forget(owner.getUUID());
+            JsonObject no = NetworkMapNet.answer(owner, get);
+            h.assertTrue(no != null && no.has("err") && no.get("err").getAsString().equals("no_tablet"), "no tablet, no map");
+            owner.getInventory().setItem(9, new ItemStack(dev.restjack.draconicascension.tablet.Tablets.ITEM_LIST.get(0).get()));
+            JsonObject sel = new JsonObject();
+            sel.addProperty("d", dim);
+            com.google.gson.JsonArray p = new com.google.gson.JsonArray();
+            p.add(abs.getX());
+            p.add(abs.getY());
+            p.add(abs.getZ());
+            sel.add("p", p);
+            get.add("sel", sel);
+            NetRate.SERVER.forget(owner.getUUID());
+            JsonObject yes = NetworkMapNet.answer(owner, get);
+            h.assertTrue(yes != null && !yes.has("err"), "a tablet in the inventory is enough");
+            int i = yes.get("sel").getAsInt();
+            h.assertTrue(i >= 0, "a row is picked");
+            JsonObject row = yes.getAsJsonArray("mons").get(i).getAsJsonObject();
+            com.google.gson.JsonArray rp = row.getAsJsonArray("p");
+            h.assertTrue(rp.get(0).getAsInt() == abs.getX() && rp.get(2).getAsInt() == abs.getZ(), "the asked-for Monitor is picked");
+            h.assertTrue(row.has("n") && row.has("lw") && row.has("wc"), "with its network, link warnings and Ward chunks");
+            h.assertTrue(NetworkMapNet.answer(owner, get) == null, "asked again at once: dropped");
+            NetRate.SERVER.forget(owner.getUUID());
+            h.setBlock(rel, Blocks.AIR);
         });
     }
 }

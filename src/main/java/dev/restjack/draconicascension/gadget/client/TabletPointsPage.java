@@ -1,10 +1,11 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.FlatButton;
+import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.ScrollMark;
 import dev.restjack.draconicascension.ui.UiSounds;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.KeyHints;
-import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
@@ -28,19 +29,22 @@ import static dev.restjack.draconicascension.gadget.client.PointText.js;
 
 /**
  * Tablet Points page (job 07): every saved point on the left (50 rows a page, sorted and searched on the server, a
- * header row, flags ★ favourite, ⌂ home, ✔ active); the picked point's details on the right: the picture box (job 08:
+ * header row, a tick box for active, ★ favourite and ⌂ home before the name); the picked point's details on the right: the picture box (job 08:
  * the far side's picture, or the 32 px icon; a click turns Refresh on), where it is, last used, the cost, a name field
  * and the button row Open, ★, ✔ active, ⌂ home, Icon (the item in your other hand; right-click: automatic) and ✕
  * (click twice). Double-click a row opens it,
  * right-click a row ticks or unticks it.
  */
 final class TabletPointsPage {
-    private static final int LIST_W = 152, BOX_Y = 14, HEAD = 10, ROW_H = 13, ROWS = 10, DX = 156, DW = 132;
+    /** #214 (#196): 18 px rows (was 13), the column heads in a 13 px row. */
+    private static final int LIST_W = 152, BOX_Y = 14, HEAD = 13, ROW_H = PointText.ROW, ROWS = 7, DX = 156, DW = 132;
     /**
      * Far and Used columns (#167): 30 px each, the width of "59 min" and "N 1.2k" (digits and m / n are 6 px, a space 4),
-     * so Used ends 1 px before the scroll bar. It was 29 px, which trimmed "10 min" to "10 m…".
+     * so Used ends 4 px before the box edge (the flat scroll mark). It was 29 px, which trimmed "10 min" to "10 m…".
      */
-    private static final int COL_W = 30, USED_X = LIST_W - COL_W - 1, FAR_X = USED_X - COL_W - 1;
+    private static final int COL_W = 30, USED_X = LIST_W - COL_W - 4, FAR_X = USED_X - COL_W - 1;
+    /** #214 audit: one tick box (active) and the icon in front of the name, not three marks; ★ / ⌂ go before the name. */
+    private static final int TICK_X = 4, ICON_X = 16, NAME_X = 30;
     private final TabletView v;
     String nameEdit = "";
     private GuiTextField nameField;
@@ -60,11 +64,11 @@ final class TabletPointsPage {
         }, "search", v.tip("search"));
         GadgetView.place(v.textButton(page, () -> v.tr("sort." + PedestalList.SORT_KEYS[v.libSort]), () -> sort(1), () -> sort(-1), this::sortTip),
                 page, 88, 0, 64, 13);
-        v.box(page, 0, BOX_Y, LIST_W, HEAD + ROWS * ROW_H + 1);
-        GadgetView.place(new Rows(page), page, 0, BOX_Y, LIST_W, HEAD + ROWS * ROW_H + 1);
-        GadgetView.place(v.textButton(page, () -> Component.literal("◀"), () -> turn(-1), null, v.tip("page.prev")), page, 0, 156, 16, 12);
+        v.box(page, 0, BOX_Y, LIST_W, HEAD + ROWS * ROW_H + 2);
+        GadgetView.place(new Rows(page), page, 0, BOX_Y, LIST_W, HEAD + ROWS * ROW_H + 2);
+        GadgetView.place(v.textButton(page, () -> Component.literal("◀"), () -> turn(-1), null, v.tip("page.prev")), page, 0, 155, 16, 13);
         GadgetView.place(v.label(page, this::pageText, Align.CENTER).setTooltip(this::pageTip), page, 18, 158, 116, 9);
-        GadgetView.place(v.textButton(page, () -> Component.literal("▶"), () -> turn(1), null, v.tip("page.next")), page, 136, 156, 16, 12);
+        GadgetView.place(v.textButton(page, () -> Component.literal("▶"), () -> turn(1), null, v.tip("page.next")), page, 136, 155, 16, 13);
 
         // details
         v.box(page, DX, 0, 72, 48);
@@ -79,17 +83,19 @@ final class TabletPointsPage {
         }
         nameField = v.field(page, DX, 92, DW, TabletLogic.NAME_MAX, () -> nameEdit, t -> nameEdit = t, "rename_hint", v.tip("rename"));
         nameField.setEnterPressed(this::rename);
-        GadgetView.place(v.textButton(page, () -> v.tr("open"), this::open, null, v.tip("open")), page, DX, 108, 36, 16);
+        // #214 audit: the buttons for the picked point are greyed while none is picked
+        java.util.function.Supplier<Boolean> none = () -> sel() == null;
+        GadgetView.place(v.textButton(page, () -> v.tr("open"), this::open, null, v.tip("open")).setDisabled(none), page, DX, 108, 36, 16);
         GadgetView.place(v.toggle(page, () -> UiIcons.FAV.sprite(), this::fav, () -> sel() != null && jb(sel(), "fav"),
-                () -> List.of(v.tr("fav"), GadgetView.onOff(sel() != null && jb(sel(), "fav")), v.tr("fav.info").withStyle(ChatFormatting.GRAY))),
+                () -> List.of(v.tr("fav"), GadgetView.onOff(sel() != null && jb(sel(), "fav")), v.tr("fav.info").withStyle(ChatFormatting.GRAY))).setDisabled(none),
                 page, DX + 39, 108, 16, 16);
-        GadgetView.place(v.toggle(page, () -> "active", this::active, () -> sel() != null && jb(sel(), "act"), this::activeBtnTip), page, DX + 58, 108, 16, 16);
+        GadgetView.place(v.toggle(page, () -> "active", this::active, () -> sel() != null && jb(sel(), "act"), this::activeBtnTip).setDisabled(none), page, DX + 58, 108, 16, 16);
         GadgetView.place(v.toggle(page, () -> "home", this::home, () -> sel() != null && jb(sel(), "home"),
-                () -> List.of(v.tr("home"), GadgetView.onOff(sel() != null && jb(sel(), "home")), v.tr("home.info").withStyle(ChatFormatting.GRAY))),
+                () -> List.of(v.tr("home"), GadgetView.onOff(sel() != null && jb(sel(), "home")), v.tr("home.info").withStyle(ChatFormatting.GRAY))).setDisabled(none),
                 page, DX + 77, 108, 16, 16);
-        GadgetView.place(v.cycleButton(page, () -> "hand", () -> icon(false), () -> icon(true), this::iconTip), page, DX + 96, 108, 16, 16);
+        GadgetView.place(v.cycleButton(page, () -> "hand", () -> icon(false), () -> icon(true), this::iconTip).setDisabled(none), page, DX + 96, 108, 16, 16);
         GadgetView.place(v.iconButton(page, UiIcons.CLEAR.sprite(), this::remove, () -> List.of(v.tr(armed() ? "remove.sure" : "remove"),
-                v.tr("remove.info").withStyle(ChatFormatting.GRAY))), page, DX + 115, 108, 16, 16);
+                v.tr("remove.info").withStyle(ChatFormatting.GRAY))).setDisabled(none), page, DX + 115, 108, 16, 16);
         for (int k = 0; k < 3; k++) {
             int line = k;
             GadgetView.place(v.label(page, () -> state(line), Align.LEFT).setTooltip(this::detailTip), page, DX, 128 + k * 11, DW, 9);
@@ -312,9 +318,9 @@ final class TabletPointsPage {
         JsonObject p = sel();
         if (p == null) return Component.empty();
         return Component.empty()
-                .append(Component.literal(jb(p, "fav") ? "★ " : "").withStyle(ChatFormatting.GOLD))
-                .append(Component.literal(jb(p, "home") ? "⌂ " : "").withStyle(ChatFormatting.AQUA))
-                .append(Component.literal(jb(p, "act") ? "✔" : "").withStyle(GadgetView.good(true)));
+                .append(PointText.on(Component.literal(jb(p, "fav") ? "★ " : ""), ChatFormatting.GOLD)) // #209: readable on light
+                .append(PointText.on(Component.literal(jb(p, "home") ? "⌂ " : ""), ChatFormatting.AQUA))
+                .append(PointText.on(Component.literal(jb(p, "act") ? "✔" : ""), ChatFormatting.GREEN));
     }
 
     private List<Component> flagsTip() {
@@ -323,9 +329,9 @@ final class TabletPointsPage {
 
     private Component info(int line) {
         JsonObject p = sel();
-        if (p == null) return line == 0 ? v.tr(v.loaded ? "pick_point.hint" : "rows.loading").withStyle(ChatFormatting.GRAY) : Component.empty();
+        if (p == null) return line == 0 ? PointText.dim(v.tr(v.loaded ? "pick_point.hint" : "rows.loading")) : Component.empty();
         return switch (line) {
-            case 0 -> Component.literal(js(p, "n")).withStyle(ChatFormatting.GOLD);
+            case 0 -> PointText.on(Component.literal(js(p, "n")), ChatFormatting.GOLD);
             case 1 -> PointText.dimName(js(p, "d")).copy().append(" " + PointText.ji(p, "px") + " " + PointText.ji(p, "py") + " " + PointText.ji(p, "pz"));
             case 2 -> PointText.tr("used", PedestalList.ago(jl(p, "u")));
             default -> v.costLine(p);
@@ -334,11 +340,11 @@ final class TabletPointsPage {
 
     private Component state(int line) {
         JsonObject p = sel();
-        if (p == null) return line == 0 ? v.tr("dblclick.hint").withStyle(ChatFormatting.DARK_GRAY) : Component.empty();
+        if (p == null) return line == 0 ? PointText.dim(v.tr("dblclick.hint")) : Component.empty();
         return switch (line) {
             case 0 -> v.readyText(p);
-            case 1 -> v.tr(jb(p, "act") ? "active.yes" : "active.no").withStyle(jb(p, "act") ? GadgetView.good(true) : ChatFormatting.GRAY);
-            default -> PointText.tr("far", js(p, "far")).withStyle(ChatFormatting.GRAY);
+            case 1 -> jb(p, "act") ? PointText.on(v.tr("active.yes"), ChatFormatting.GREEN) : PointText.dim(v.tr("active.no"));
+            default -> PointText.dim(PointText.tr("far", js(p, "far")));
         };
     }
 
@@ -357,19 +363,19 @@ final class TabletPointsPage {
         }
 
         private int indexAt(double my) {
-            return (int) Math.floor((my - yMin() - 1 - HEAD) / ROW_H);
+            return (int) Math.floor((my - yMin() - HEAD) / ROW_H);
         }
 
         private JsonObject rowAt(double my) {
             int k = indexAt(my);
             List<JsonObject> lib = lib();
             int idx = scroll + k;
-            return my < yMin() + 1 + HEAD || k < 0 || k >= ROWS || idx >= lib.size() ? null : lib.get(idx);
+            return my < yMin() + HEAD || k < 0 || k >= ROWS || idx >= lib.size() ? null : lib.get(idx);
         }
 
         private List<Component> tip() {
             double my = getModularGui().computeMouseY();
-            if (my < yMin() + 1 + HEAD) return List.of(v.tr("cols"), v.tr("cols.info").withStyle(ChatFormatting.GRAY));
+            if (my < yMin() + HEAD) return List.of(v.tr("cols"), v.tr("cols.info").withStyle(ChatFormatting.GRAY));
             JsonObject p = rowAt(my);
             if (p == null) return List.of(v.tr("lib"), v.tr("lib.info").withStyle(ChatFormatting.GRAY));
             List<Component> tip = v.pointTip(p, "");
@@ -398,7 +404,7 @@ final class TabletPointsPage {
         @Override
         public boolean mouseClicked(double mx, double my, int button) {
             if (!isMouseOver()) return false;
-            if (my < yMin() + 1 + HEAD) {
+            if (my < yMin() + HEAD) {
                 v.say("cols_click");
                 return true;
             }
@@ -429,36 +435,40 @@ final class TabletPointsPage {
 
         @Override
         public void renderBackground(GuiRender r, double mx, double my, float pt) {
+            // #214 (#196): the flat list: 18 px rows, the picked row lilac with its bar, a tick box for active
             double x = xMin(), y = yMin();
-            int text = Palette.Slot.text(), dim = GadgetView.dim();
-            r.drawString(v.tr("col.name").getString(), x + 32, y + 2, dim, false);
-            r.drawString(v.tr("col.far").getString(), x + FAR_X, y + 2, dim, false);
-            r.drawString(v.tr("col.used").getString(), x + USED_X, y + 2, dim, false);
-            r.rect(x + 1, y + HEAD, xSize() - 2, 1, 0x40FFFFFF);
-            double top = y + 1 + HEAD;
+            int dim = ListColours.dim();
+            r.drawString(v.tr("col.name").getString(), x + NAME_X, y + 3, dim, false);
+            r.drawString(v.tr("col.far").getString(), x + FAR_X, y + 3, dim, false);
+            r.drawString(v.tr("col.used").getString(), x + USED_X, y + 3, dim, false);
+            PointText.headLine(r, x + 2, y + HEAD - 1, xSize() - 4);
+            double top = y + HEAD;
             List<JsonObject> lib = lib();
             if (lib.isEmpty()) {
-                r.drawString(v.tr(!v.loaded || !v.s.has("lib") ? "rows.loading" : v.i("np") == 0 ? "lib.empty.short" : "rows.none").getString(),
-                        x + 4, top + 4, dim, false);
+                if (v.loaded && v.s.has("lib") && v.i("np") == 0) {
+                    // #214 audit: how points get in (the status box already says there are none)
+                    r.drawWordWrap(v.tr("lib.empty.info"), x + 4, top + 4, (int) xSize() - 8, dim);
+                    return;
+                }
+                r.drawString(v.tr(!v.loaded || !v.s.has("lib") ? "rows.loading" : "rows.none").getString(), x + 4, top + PointText.ROW_TEXT, dim, false);
                 return;
             }
             scroll = Math.max(0, Math.min(scroll, Math.max(0, lib.size() - ROWS)));
             JsonObject hover = isMouseOver() ? rowAt(my) : null;
             for (int k = 0; k < ROWS && scroll + k < lib.size(); k++) {
                 JsonObject p = lib.get(scroll + k);
-                double ry = top + k * ROW_H;
-                if (js(p, "id").equals(v.selId)) r.rect(x + 1, ry, xSize() - 2, ROW_H, 0x50A060FF);
-                if (p == hover) r.rect(x + 1, ry, xSize() - 2, ROW_H, 0x25FFFFFF);
-                r.renderItem(PointText.icon(p), x + 2, ry + 1.5, 10);
-                if (jb(p, "fav")) r.drawString("★", x + 13, ry + 3, 0xFFFFC040, false);
-                if (jb(p, "home")) r.drawString("⌂", x + 19, ry + 3, 0xFF60E0FF, false);
-                if (jb(p, "act")) r.drawString("✔", x + 25, ry + 3, 0xFF60E060, false);
-                int colour = js(p, "why").isEmpty() || js(p, "why").equals("cooldown") ? text : dim;
-                PointText.drawTrim(r, js(p, "n"), x + 32, ry + 3, FAR_X - 34, colour);
-                PointText.drawTrim(r, js(p, "far"), x + FAR_X, ry + 3, COL_W, dim);
-                PointText.drawTrim(r, PedestalList.ago(jl(p, "u")), x + USED_X, ry + 3, COL_W, dim);
+                double ry = top + k * ROW_H, ty = ry + PointText.ROW_TEXT;
+                boolean picked = js(p, "id").equals(v.selId);
+                int text = PointText.row(r, x + 1, ry, xSize() - 2, ROW_H, picked, p == hover);
+                FlatButton.checkBox(r, x + TICK_X, ry + 4.5, 9, jb(p, "act"), p == hover, true);
+                r.renderItem(PointText.icon(p), x + ICON_X, ry + 4, 10);
+                boolean ok = js(p, "why").isEmpty() || js(p, "why").equals("cooldown");
+                String name = (jb(p, "fav") ? "★" : "") + (jb(p, "home") ? "⌂" : "") + js(p, "n");
+                PointText.drawTrim(r, name, x + NAME_X, ty, FAR_X - NAME_X - 2, ok ? text : PointText.dim(picked));
+                PointText.drawTrim(r, js(p, "far"), x + FAR_X, ty, COL_W, PointText.dim(picked));
+                PointText.drawTrim(r, PedestalList.ago(jl(p, "u")), x + USED_X, ty, COL_W, PointText.dim(picked));
             }
-            ScrollMark.draw(r, x + xSize() - 2, top, 1, ROW_H, ROWS, lib.size(), scroll); // #179: shared scroll mark
+            ScrollMark.drawFlat(r, x + xSize() - 3, top, ROW_H, ROWS, lib.size(), scroll); // #214: the flat mark
         }
     }
 }

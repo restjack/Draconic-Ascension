@@ -600,7 +600,7 @@ final class VaultSettingsPage {
             VaultMenu.View v = s.view();
             boolean pub = v.scopeEnum() == VaultKey.Scope.PUBLIC;
             if (cardOpen >= 0 && c.card(cardOpen).isEmpty()) cardOpen = -1;
-            Component hint = pub ? tr("cards.public") : tr("cards.info", c.sockets(), VaultLogic.MAX_CARDS, dev.restjack.draconicascension.vault.RiftVaults.tierName(s.tier()));
+            Component hint = pub ? tr("cards.public") : tr("cards.info", c.sockets(), VaultLogic.MAX_CARDS, s.tierName()); // #215
             double hx = x + 7 + VaultLogic.MAX_CARDS * 26 + 4;
             int hintLines = lines(r.font(), hint, (int) (x + w - 7 - hx));
             double row = Math.max(26, hintLines * 10 + 4);
@@ -785,7 +785,7 @@ final class VaultSettingsPage {
                         });
             } else {
                 r.texRect(VaultSkin.tex("icon_power_cable"), sx, y, 12, 12);
-                r.drawString(tr("push.cable.hint").getString(), sx + 14, y + 2, VaultSkin.dim(), false);
+                r.drawString(fit(r.font(), tr("push.cable.hint").getString(), (int) (iw - 74)), sx + 14, y + 2, VaultSkin.dim(), false); // #178: crystals fill it too
             }
             y += 14;
             String state = !c.hereIsThis() ? tr("push.state.not_here").getString()
