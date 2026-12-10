@@ -145,9 +145,9 @@ public final class BoxArea {
         }
     }
 
-    /** A 12 px "-" or "+" step button: flat (#210) or Brandon's Core's. */
+    /** A 12 px "-" or "+" step button: flat (#210) or Brandon's Core's; the sign in the pixel font (#230). */
     private com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton stepButton(GuiElement<?> root, String sign) {
-        return flat ? FlatButton.create(root, () -> Component.literal(sign)) : tk.createFlat3DButton(root, () -> UiFont.pixel(sign));
+        return flat ? FlatButton.create(root, () -> UiFont.pixel(sign)) : tk.createFlat3DButton(root, () -> UiFont.pixel(sign));
     }
 
     // ------------------------------------------------------------------ words

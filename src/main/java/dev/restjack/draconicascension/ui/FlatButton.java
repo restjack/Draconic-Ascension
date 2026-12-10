@@ -336,13 +336,17 @@ public final class FlatButton {
     /**
      * #210: gives a text field made elsewhere (a {@link NumberBox}, Brandon's Core's {@code createTextField}) the flat
      * field look of {@link #field}. Returns the same record.
+     * <p>
+     * #229: the back plate takes the field as its child, so it always draws first (a parent draws before its
+     * children). Brandon's Core queues a new child and applies {@code sendChildToBackground} before it adds the queue,
+     * so moving a just-made plate to the back did nothing and the plate covered the value.
      */
     public static com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField.TextField flatten(
             com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField.TextField tf) {
         FieldBack back = new FieldBack(tf.container());
         tf.container().rectangle(() -> 0, () -> 0);
         Constraints.bind(back, tf.container());
-        tf.container().sendChildToBackground(back); // under the field's text
+        back.adoptChild(tf.field()); // #229: the plate holds the field, so the value draws on top
         back.field = tf.field();
         tf.field().setTextColor(() -> text(true));
         return tf;
