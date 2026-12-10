@@ -5921,6 +5921,8 @@
   "screen.draconicascension.rift_tank.history": "Last hour",
   "screen.draconicascension.rift_tank.history.short": "1 h",
   "screen.draconicascension.rift_tank.history.info": "Each fluid slot's fill, one sample a minute.",
+  "screen.draconicascension.rift_tank.history.not_linked": "Link the tank to keep a history.",
+  "screen.draconicascension.rift_tank.history.empty": "No fluid stored in the last hour.",
   "screen.draconicascension.rift_tank.filter.mode": "Filter mode",
   "screen.draconicascension.rift_tank.filter.allow": "Allow",
   "screen.draconicascension.rift_tank.filter.block": "Block",
