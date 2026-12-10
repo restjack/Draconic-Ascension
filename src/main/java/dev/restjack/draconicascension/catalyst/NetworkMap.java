@@ -27,7 +27,7 @@ import java.util.Set;
  * Slice 3 (the Map screen): the picked row is found by its place ({@link #find}); {@code sel} = its row number (-1 for
  * none). Selected nodes also carry {@code name} (lang key), {@code e m} (charge) and {@code rng} (link range), and the
  * row carries {@code lw}: link warnings ({@code i} link, {@code k} "unl" into an unloaded chunk, "other" to a block that
- * is no crystal, "range" longer than both ends' range).
+ * cannot take links, "range" longer than both ends' range). {@code port} marks an "other" node that takes links (#273).
  */
 public final class NetworkMap {
     private NetworkMap() {}
@@ -169,7 +169,7 @@ public final class NetworkMap {
             d.add("p", node.get("p"));
             if (CatalystLogic.counts(node)) d.addProperty("f", (int) Math.round(CatalystLogic.fill(node) * 1000));
             if (node.has("tier")) d.add("tier", node.get("tier"));
-            for (String k : new String[]{"name", "e", "m"}) if (node.has(k)) d.add(k, node.get(k));
+            for (String k : new String[]{"name", "e", "m", CatalystLogic.PORT}) if (node.has(k)) d.add(k, node.get(k));
             if (node.has("range")) d.add("rng", node.get("range"));
             outNodes.add(d);
         }
@@ -198,8 +198,8 @@ public final class NetworkMap {
     }
 
     /**
-     * Warnings for links (slice 3): into an unloaded chunk or onto a block that is no crystal ("broken"), and links longer
-     * than both ends' range. Draconic refuses a link out of range when it is made, so "range" shows only after a change
+     * Warnings for links (slice 3): into an unloaded chunk or onto a block that cannot take links ("broken"; #273: a
+     * CrystalPort block flagged {@link CatalystLogic#PORT} is fine), and links longer than both ends' range. Draconic refuses a link out of range when it is made, so "range" shows only after a change
      * (a crystal swapped for a lower tier). {@code links} are the ones the map draws; {@code i} is the link's place there.
      */
     static JsonArray linkWarnings(JsonArray nodes, JsonArray links) {
@@ -210,7 +210,7 @@ public final class NetworkMap {
             String ka = CatalystLogic.kind(a), kb = CatalystLogic.kind(b);
             String k = null;
             if (ka.equals(CatalystLogic.UNLOADED) || kb.equals(CatalystLogic.UNLOADED)) k = LINK_UNLOADED;
-            else if (ka.equals(CatalystLogic.OTHER) || kb.equals(CatalystLogic.OTHER)) k = LINK_OTHER;
+            else if (!CatalystLogic.takesLinks(a) || !CatalystLogic.takesLinks(b)) k = LINK_OTHER; // #273: not CrystalPort blocks
             else {
                 int range = Math.max(range(a), range(b));
                 double len = length(a, b);

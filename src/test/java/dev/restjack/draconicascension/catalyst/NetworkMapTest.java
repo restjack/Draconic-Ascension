@@ -193,6 +193,35 @@ class NetworkMapTest {
         assertEquals(40, lw.get(2).getAsJsonObject().get("len").getAsInt());
     }
 
+    /** #273: a working link to a CrystalPort block (Charger, Magnet, Pedestal, Mob Grinder) is no warning. */
+    @Test
+    void linkToPortBlockIsFine() {
+        JsonObject s = snapshot();
+        JsonArray n = s.getAsJsonArray("n");
+        n.get(1).getAsJsonObject().addProperty("range", 16);
+        n.add(JsonParser.parseString("{\"k\":\"other\",\"p\":[2,64,2],\"e\":5,\"m\":10,\"range\":16,\"port\":true,\"name\":\"block.draconicascension.rift_charger\"}"));
+        n.add(JsonParser.parseString("{\"k\":\"other\",\"p\":[1,64,40],\"range\":16,\"port\":true}"));
+        n.add(JsonParser.parseString("{\"k\":\"other\",\"p\":[2,64,3],\"port\":false}"));
+        s.getAsJsonArray("l").add(JsonParser.parseString("[1,4,50]"));
+        s.getAsJsonArray("l").add(JsonParser.parseString("[1,5,0]"));
+        s.getAsJsonArray("l").add(JsonParser.parseString("[1,6,0]"));
+        JsonObject row = NetworkMap.summary(List.of(at(OW, 0, s)), HERE, 0).getAsJsonArray("mons").get(0).getAsJsonObject();
+        List<String> kinds = new ArrayList<>();
+        List<Integer> links = new ArrayList<>();
+        row.getAsJsonArray("lw").forEach(w -> {
+            kinds.add(w.getAsJsonObject().get("k").getAsString());
+            links.add(w.getAsJsonObject().get("i").getAsInt());
+        });
+        // 2: into the unloaded chunk; 3 (to the Charger) is fine; 4: a port block out of range; 5: a block without links
+        assertEquals(List.of(NetworkMap.LINK_UNLOADED, NetworkMap.LINK_RANGE, NetworkMap.LINK_OTHER), kinds);
+        assertEquals(List.of(2, 4, 5), links);
+        // the flag reaches the map, the kind stays "other"
+        JsonObject port = row.getAsJsonArray("n").get(4).getAsJsonObject();
+        assertTrue(port.get(CatalystLogic.PORT).getAsBoolean());
+        assertEquals(CatalystLogic.OTHER, port.get("k").getAsString());
+        assertFalse(port.has("f"), "not counted as a crystal buffer");
+    }
+
     @Test
     void linkInRangeOfOneEndIsFine() {
         JsonObject s = snapshot();

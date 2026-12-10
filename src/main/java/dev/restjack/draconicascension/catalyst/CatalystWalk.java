@@ -140,7 +140,8 @@ final class CatalystWalk {
         return s;
     }
 
-    private static JsonObject node(BlockPos pos, BlockEntity be) {
+    /** One node as the snapshot sends it (package-visible for the #273 GameTest). */
+    static JsonObject node(BlockPos pos, BlockEntity be) {
         JsonObject n = new JsonObject();
         JsonArray p = new JsonArray();
         p.add(pos.getX());
@@ -169,6 +170,9 @@ final class CatalystWalk {
             n.addProperty("links", c.getLinks().size());
             n.addProperty("max", c.maxLinks());
             n.addProperty("range", c.maxLinkRange());
+            // #273: they stay kind "other" (totals, alerts and lists unchanged) but say they take links, so the Network
+            // Map draws their links as working ones
+            if (kind.equals(OTHER)) n.addProperty(CatalystLogic.PORT, true);
         }
         if (be != null) n.addProperty("name", be.getBlockState().getBlock().getDescriptionId());
         return n;
