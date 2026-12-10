@@ -118,23 +118,7 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
         }
         // the orb's halo (DA's soft glow, in the orb's tier colour), facing the camera
         pose.popPose();
-        pose.pushPose();
-        pose.translate(0.5F, ORB_Y, 0.5F);
-        pose.mulPose(camera.orientation);
-        float r = 0.2F;
-        int halo = LookGeo.argb(LookGeo.C[s.tier], 0.55F);
-        collector.submitCustomGeometry(pose, HALO_TYPE, (p, vc) -> {
-            // both windings: the eyes pipeline culls back faces
-            vertex(vc, p, -r, -r, 0, halo, 0, 1);
-            vertex(vc, p, r, -r, 0, halo, 1, 1);
-            vertex(vc, p, r, r, 0, halo, 1, 0);
-            vertex(vc, p, -r, r, 0, halo, 0, 0);
-            vertex(vc, p, -r, -r, 0, halo, 0, 1);
-            vertex(vc, p, -r, r, 0, halo, 0, 0);
-            vertex(vc, p, r, r, 0, halo, 1, 0);
-            vertex(vc, p, r, -r, 0, halo, 1, 1);
-        });
-        pose.popPose();
+        StatusGlowRenderer.halo(pose, collector, camera, HALO_TYPE, 0.5F, ORB_Y, 0.5F, 0.2F, 0, LookGeo.argb(LookGeo.C[s.tier], 0.55F));
         // the status glow in the orb's core (#167), in front of the shell
         StatusGlowRenderer.submit(pose, collector, camera, 0.5F, ORB_Y, 0.5F, 0.09F, 0.1F, s.glow);
     }
