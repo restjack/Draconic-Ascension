@@ -819,6 +819,16 @@
     "",
     "Guide page: &3Soul Spawner Tiers&r."
   ],
+  "quest.3C8E0109813D1A02.title": "&5Chaotic Rift Nexus",
+  "quest.3C8E0109813D1A02.quest_desc": [
+    "The endgame Rift block. While its upkeep is paid, your Rift power, Vaults and Tanks, and your team's, work across &5every dimension&r as one network.",
+    "",
+    "Fusion: a Chaotic Rift Crystal in the core, with two Chaotic Cores, two &5Chaos Shards&r (from the Chaos Guardian), two Large Chaos Fragments and a Dragon Heart. Chaotic injectors, &52B OP&r.",
+    "",
+    "Upkeep &5250k OP/t&r. Short of power it pauses; nothing is lost.",
+    "",
+    "Guide page: &3Rift Nexus&r."
+  ],
   "quest.509E04924D52BC61.title": "&5Chaotic Soul Spawner",
   "quest.509E04924D52BC61.quest_desc": [
     "Fusion: a Chaotic Core catalyst with a Chaotic Core, four Large Chaos Fragments and a Nether Star make a &5Chaotic Soul Spawner Kit&r. Chaotic injectors, &5512M OP&r.",

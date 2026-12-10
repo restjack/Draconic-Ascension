@@ -1,0 +1,50 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "riftNexus"
+    }
+  ],
+  "type": "draconicevolution:fusion_crafting",
+  "catalyst": "draconicascension:chaotic_rift_crystal",
+  "ingredients": [
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:chaotic_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:chaos_shard"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:large_chaos_frag"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:dragon_heart"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:chaotic_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:chaos_shard"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:large_chaos_frag"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "draconicascension:chaotic_rift_nexus"
+  },
+  "techLevel": "chaotic",
+  "totalEnergy": 2000000000
+}
