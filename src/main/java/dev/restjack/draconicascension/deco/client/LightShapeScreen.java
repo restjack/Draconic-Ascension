@@ -1,14 +1,16 @@
 package dev.restjack.draconicascension.deco.client;
 
-import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
+import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import dev.restjack.draconicascension.deco.LightMode;
 import dev.restjack.draconicascension.deco.LightShapeNet;
 import dev.restjack.draconicascension.deco.LightShapes;
 import dev.restjack.draconicascension.ui.UiSounds;
+import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.Header;
 import dev.restjack.draconicascension.ui.Panel;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.StatusBox;
+import dev.restjack.draconicascension.ui.TextInk;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -29,14 +31,18 @@ import java.util.List;
  * redstone mode row (#129): a cycle button (click = next, right-click = back) that sends {@link LightShapeNet.SetMode}
  * and stays open.
  * <p>
- * The example screen for the shared parts package (#144): themed window ({@link Panel}), title-only header
- * ({@link Header}) and a status box ({@link StatusBox}) with a message for every click that does not pick a shape.
+ * The example screen for the shared parts package (#144): title-only header ({@link Header}) and a status box
+ * ({@link StatusBox}) with a message for every click that does not pick a shape. #231: the flat look (style guide 1b):
+ * {@link FlatButton#frame} window, {@link FlatButton#face} cells and mode row (the current shape in the picked blue),
+ * the soft status box ({@link StatusBox#drawFlat}); text colours through {@link TextInk}.
  */
 public class LightShapeScreen extends Screen {
     static final int COLS = 9, ROWS = 4, CELL = 34, ICON = 2;
     /** Window size; {@code LightShapeLayoutTest} checks it fits the 320x240 rule. */
     static final int WIDTH = COLS * CELL + 2 * Panel.MARGIN;
     static final int GRID_TOP = Panel.MARGIN + Header.HEIGHT;
+    /** #231: the flat frame's title band, ending 2 px over the grid. */
+    static final int TITLE_BAND = GRID_TOP - 2;
     /** #129: the redstone mode row (a 16 px cycle button with its word). */
     static final int MODE_TOP = GRID_TOP + ROWS * CELL + Panel.MARGIN, MODE_H = 18, MODE_W = 150;
     static final int STATUS_TOP = MODE_TOP + MODE_H + Panel.MARGIN;
@@ -91,30 +97,33 @@ public class LightShapeScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
         super.extractRenderState(g, mouseX, mouseY, a);
         int left = left(), top = top(), hover = at(mouseX, mouseY);
-        Panel.draw(g, left, top, WIDTH, HEIGHT);
-        Header.draw(g, font, title, left + Panel.MARGIN, top + Panel.MARGIN, WIDTH - 2 * Panel.MARGIN);
+        // #231: the flat look (style guide 1b): flat frame with a title band, flat cells, the soft status box
+        GuiRender r = GuiRender.convert(g);
+        FlatButton.frame(r, left, top, WIDTH, HEIGHT, TITLE_BAND);
+        Header.draw(g, font, title, left + Panel.MARGIN, top + 1, WIDTH - 2 * Panel.MARGIN, FlatButton.text(true));
         int x0 = left + Panel.MARGIN, y0 = top + GRID_TOP;
+        int[] ink = new int[LightShapes.COUNT];
         for (int i = 0; i < LightShapes.COUNT; i++) {
             int x = x0 + (i % COLS) * CELL, y = y0 + (i / COLS) * CELL;
-            g.fill(x + 1, y + 1, x + CELL - 1, y + CELL - 1, Palette.SubItem.fill());
-            if (i == hover) g.fill(x + 1, y + 1, x + CELL - 1, y + CELL - 1, 0x40FFFFFF);
-            if (i == current) g.outline(x + 1, y + 1, CELL - 2, CELL - 2, 0xFFFFC040);
+            ink[i] = FlatButton.face(r, x + 1, y + 1, CELL - 2, CELL - 2, i == hover, i == current, true);
+        }
+        int mx0 = x0, my0 = top + MODE_TOP;
+        boolean modeHover = onMode(mouseX, mouseY);
+        int modeInk = FlatButton.face(r, mx0, my0, MODE_W, MODE_H, modeHover, false, true);
+        Component state = Component.translatable("screen.draconicascension.light_shape.current", shapeName(current));
+        status.drawFlat(g, font, x0, top + STATUS_TOP, WIDTH - 2 * Panel.MARGIN, state, null);
+        for (int i = 0; i < LightShapes.COUNT; i++) {
+            int x = x0 + (i % COLS) * CELL, y = y0 + (i / COLS) * CELL;
             g.pose().pushMatrix();
             g.pose().translate(x + (CELL - 16 * ICON) / 2f, y + (CELL - 16 * ICON) / 2f);
             g.pose().scale(ICON, ICON);
             g.item(icons[i], 0, 0);
             g.pose().popMatrix();
-            g.text(font, LightShapes.label(i), x + 3, y + 3, Palette.SubItem.text(), false);
+            g.text(font, LightShapes.label(i), x + 3, y + 3, TextInk.opaque(ink[i]), false);
         }
-        int mx0 = x0, my0 = top + MODE_TOP;
-        boolean modeHover = onMode(mouseX, mouseY);
-        g.fill(mx0, my0, mx0 + MODE_W, my0 + MODE_H, Palette.SubItem.fill());
-        if (modeHover) g.fill(mx0, my0, mx0 + MODE_W, my0 + MODE_H, 0x40FFFFFF);
         g.blit(Identifier.fromNamespaceAndPath(dev.restjack.draconicascension.DraconicAscension.MODID, "textures/gui/" + mode.control.sprite() + ".png"),
                 mx0 + 1, my0 + 1, mx0 + 17, my0 + 17, 0F, 1F, 0F, 1F);
-        g.text(font, dev.restjack.draconicascension.ui.Texts.trim(font, mode.said(), MODE_W - 23), mx0 + 21, my0 + (MODE_H - 8) / 2, Palette.SubItem.text(), false);
-        Component state = Component.translatable("screen.draconicascension.light_shape.current", shapeName(current));
-        status.draw(g, font, x0, top + STATUS_TOP, WIDTH - 2 * Panel.MARGIN, state, null);
+        g.text(font, dev.restjack.draconicascension.ui.Texts.trim(font, mode.said(), MODE_W - 23), mx0 + 21, my0 + (MODE_H - 8) / 2, TextInk.opaque(modeInk), false);
         if (modeHover)
             g.setComponentTooltipForNextFrame(font, RedstoneButton.tooltip(mode.control,
                     Component.translatable("screen.draconicascension.light_shape.mode.info")), mouseX, mouseY);
