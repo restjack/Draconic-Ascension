@@ -92,7 +92,7 @@ network itself.
 | Map packet | Its own pair (`network_map_up` / `network_map_down`) beside the Monitor's, not the tablet's state packet | `tablet_up` `{a: "map"}` as first planned (the whole tablet state would ride along every 2 s) |
 | How the client picks a Monitor | By its place (dimension + x, y, z); none picked = the first row | By row number (rows move as you walk) |
 | "Out of range" links | A warning on links longer than both ends' range; DE normally refuses them, so it shows only after a range change or a swapped crystal | No such warning |
-| Switch | The map answers only while the `tablet` and `machines` feature switches are on (no new switch) | A new `[networkMap]` config value (config is lane B's area) |
+| Switch | Behind the `tablet` and `machines` feature switches the way they work today: off, the Portal Tablet or the Monitor can't be crafted; tablets and Monitors already made keep working, map included (switches only gate recipes, docs/FEATURES.md) | Refuse the map while a switch is off (would break the switches' rule); a new `[networkMap]` config value (config is lane B's area) |
 | Top-down view | X to the right, Z down (north up, like a map mod); chunk grid every 16 blocks; wheel zooms at the mouse, drag pans, Fit button | Fixed fit only |
 | Ward chunk shading | Done now for the picked network: the chunks its loaded Ward Crystals cover (`WardIndex.chunks`), from the index only | Later (slice 5) |
 
@@ -102,22 +102,22 @@ network itself.
 - Slice 2: `CatalystIndex`, `CatalystTile.mapState()`, `NetworkMap`, `NetworkMapService` (`NetworkMapTest`,
   `NetworkMapGameTests`).
 
-## This job (slice 3, slice 4, part of slice 5)
+## Done in slice 3 (with slice 4 and the Ward half of slice 5)
 
-- [ ] `NetworkMapNet`: up `{a: "get", sel: {d, p}}` (every 2 s while the map is open, and at once on a new pick), down
+- [x] `NetworkMapNet`: up `{a: "get", sel: {d, p}}` (every 2 s while the map is open, and at once on a new pick), down
   the summary plus `sel` (the picked row) and `wc` (Ward chunks of the picked network), or `{err}` (no tablet, switched
   off). Rate limited (`NetRate`, 10 ticks). Needs a Portal Tablet on the player.
-- [ ] `NetworkMap`: pick by place, link warnings (`lw`: broken = into an unloaded chunk or a block that is no crystal;
+- [x] `NetworkMap`: pick by place, link warnings (`lw`: broken = into an unloaded chunk or a block that is no crystal;
   out of range), node name, charge and range for the stats.
-- [ ] `MapFrame` (plain Java): fit to box, zoom at a point, pan, world to screen and back, the chunk cells in view.
-- [ ] `NetworkMapScreen` (flat look, 298 x 236 + side column): Monitors list grouped by dimension (state icon, charge,
+- [x] `MapFrame` (plain Java): fit to box, zoom at a point, pan, world to screen and back, the chunk cells in view.
+- [x] `NetworkMapScreen` (flat look, 298 x 236 + side column): Monitors list grouped by dimension (state icon, charge,
   warnings), the picked network top-down (crystals by kind, links by OP/t with the running dot, crystal chunks and
   Ward chunks shaded, warnings marked), Map / Warnings tabs, a details card (network totals or the picked crystal:
   kind, tier, charge, in / out, range), soft status box; side column Locate (picked crystal, else the Monitor),
   Fit, Settings (theme), Info.
-- [ ] Portal Tablet: a **Map** button in its side column (additive; #214 is reworking that screen).
-- [ ] Lang, the Map part of the Portal Tablet guide page, a line on the Monitor's guide page, release notes, wiki.
-- [ ] Screen export shots `network_map_*`, listed in `docs/EXPORTS.md`.
+- [x] Portal Tablet: a **Map** button in its side column (additive; #214 is reworking that screen).
+- [x] Lang, the Map part of the Portal Tablet guide page, a line on the Monitor's guide page, release notes, wiki.
+- [x] Screen export shots `network_map_*`, listed in `docs/EXPORTS.md`.
 
 ## Still open after this job
 

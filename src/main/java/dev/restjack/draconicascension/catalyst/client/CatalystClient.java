@@ -6,6 +6,7 @@ import dev.restjack.draconicascension.client.JsonNetClient;
 import dev.restjack.draconicascension.catalyst.Catalyst;
 import dev.restjack.draconicascension.catalyst.CatalystNet;
 import dev.restjack.draconicascension.catalyst.CatalystTile;
+import dev.restjack.draconicascension.catalyst.NetworkMapNet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -55,6 +56,11 @@ public final class CatalystClient {
                     LATEST.put(pos, msg);
                     if (Minecraft.getInstance().screen instanceof CatalystScreen screen) screen.receive(pos, msg);
                 })));
+        // #10: the Network Map screen's answers
+        modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(NetworkMapNet.Down.TYPE, (payload, context) ->
+                JsonNetClient.down(payload.json(), "Network Map state", msg -> {
+                    if (Minecraft.getInstance().screen instanceof NetworkMapScreen screen) screen.receive(msg);
+                })));
         NeoForge.EVENT_BUS.addListener(CatalystClient::tick);
         Catalyst.openScreen = pos -> Minecraft.getInstance().setScreen(new CatalystScreen(pos));
         Catalyst.toggleOverlay = pos -> {
@@ -101,5 +107,17 @@ public final class CatalystClient {
 
     static void send(BlockPos pos, JsonObject msg) {
         JsonNetClient.send(pos, msg, CatalystNet.Up.TYPE, CatalystNet.Up::new);
+    }
+
+    /** #10: a Network Map request (no block position: the map reads the player's Monitors). */
+    static void sendMap(JsonObject msg) {
+        var connection = Minecraft.getInstance().getConnection();
+        if (connection == null || !connection.hasChannel(NetworkMapNet.Up.TYPE)) return;
+        net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new NetworkMapNet.Up(msg.toString()));
+    }
+
+    /** #10: opens the Network Map (the Portal Tablet's Map button). */
+    public static void openMap() {
+        Minecraft.getInstance().setScreen(new NetworkMapScreen(Minecraft.getInstance().screen));
     }
 }

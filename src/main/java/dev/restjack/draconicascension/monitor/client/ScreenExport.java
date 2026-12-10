@@ -62,6 +62,7 @@ public final class ScreenExport {
             "dev.restjack.draconicascension.tank.client.TankShots",
             "dev.restjack.draconicascension.fieldcrystal.client.FieldShots",
             "dev.restjack.draconicascension.catalyst.client.CatalystShots",
+            "dev.restjack.draconicascension.catalyst.client.NetworkMapShots",
             "dev.restjack.draconicascension.ward.client.WardShots",
             "dev.restjack.draconicascension.fusion.FusionShots",
             "dev.restjack.draconicascension.solar.client.SolarShots",

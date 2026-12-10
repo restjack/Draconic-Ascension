@@ -74,6 +74,7 @@ public final class Catalyst {
         TILES.register(modBus);
         DATA.register(modBus);
         modBus.addListener(CatalystNet::register);
+        modBus.addListener(NetworkMapNet::register); // #10: the Network Map screen
         modBus.addListener(Catalyst::creativeTab);
         // the Network Map's list of loaded Monitors (#10) starts empty on the next server
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> CatalystIndex.clear());
