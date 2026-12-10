@@ -4,6 +4,10 @@ following TEMPLATE.md, and delete this file.
 -->
 ## Changes
 
+- **Network Map** (#10): the Portal Tablet's new Map button opens a map of your and your team's Crystal Network
+  Monitors, in every dimension: the picked network from above (crystals, links by power, the chunks its crystals and
+  Ward Crystals cover), click a crystal for its charge and flow, Locate it, and a Warnings list (the Monitor's alerts,
+  broken links, links longer than their range). It shows the Monitors' last readings and never reads a network itself.
 - JEI no longer finds blocks and items by their old names (Crystal Catalyst, Rift Terminal, Rift Tablet, Dislocator
   Pedestal and Tablet, Rift Meter, Core Monitor and the others renamed in 1.10.0); search by the new names (#170).
 - The Monitor on a Draconic Reactor: flow numbers that run off the scale (a full field, a meltdown) read 0 instead of
