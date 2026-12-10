@@ -64,4 +64,16 @@ class LightThemeColoursTest {
         assertNotEquals(0xAAAAAA, ListColours.dim(false) & 0xFFFFFF);
         assertNotEquals(0xAAAAAA, ListColours.dim(true) & 0xFFFFFF);
     }
+
+    /**
+     * #209: a Portal Tablet card that can open draws its cost and reason lines in the normal grey hint colour; only a card
+     * that can't open takes the greyed text colour (about 2:1 on the light button), so usable cards don't look disabled.
+     */
+    @Test
+    void tabletCardLinesUseTheHintGreyWhenTheCardCanOpen() throws IOException {
+        String page = src("gadget/client/TabletPortalPage.java");
+        assertTrue(page.contains("int grey = can ? ListColours.dim() : FlatButton.text(false);"), "card lines greyed on usable cards");
+        // the light theme's hint grey on the light button fill (#EBEDF4) reads at 4.5:1 or more
+        assertTrue(ListColours.contrast(ListColours.dim(false), 0xFFEBEDF4) >= 4.5);
+    }
 }

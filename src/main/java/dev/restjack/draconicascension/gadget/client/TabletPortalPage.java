@@ -222,13 +222,14 @@ final class TabletPortalPage {
         @Override
         public void renderBackground(GuiRender r, double mx, double my, float pt) {
             // #214 (#196): a flat button face; #209: a card that can't open greys its title (the Party portal card
-            // without the upgrade), the cost and the reason in the greyed text colour
+            // without the upgrade), the cost and the reason in the greyed text colour. A card that can open draws them in
+            // the normal grey hint colour, so it doesn't look greyed out on the light theme.
             double x = xMin(), y = yMin();
             boolean can = can(card);
             int text = FlatButton.face(r, x, y, xSize(), ySize(), isMouseOver(), false, can);
             r.texRect(FieldCrystalClient.TEX.get(ICONS[card]), x + 4, y + 4, 16, 16);
             if (!can) r.rect(x + 4, y + 4, 16, 16, UiIcons.OFF_DIM);
-            int grey = FlatButton.text(false);
+            int grey = can ? ListColours.dim() : FlatButton.text(false);
             PointText.drawTrim(r, title(card), x + 24, y + 3, CW - 28, text);
             PointText.drawTrim(r, costLine(card), x + 24, y + 13, CW - 28, grey);
             PointText.drawTrim(r, whyLine(card), x + 24, y + 23, CW - 28, grey);
