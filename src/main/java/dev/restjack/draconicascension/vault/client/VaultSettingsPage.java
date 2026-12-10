@@ -1095,7 +1095,7 @@ final class VaultSettingsPage {
          * The tablet key shows as the player bound it.
          */
         private void controlsCard(double x, double w) {
-            List<Component> text = List.of(tr("controls.move_all"), tr("controls.wheel"), tr("controls.lock"), tr("controls.right"),
+            List<Component> text = List.of(tr("controls.move_all"), tr("controls.middle"), tr("controls.shift_drag"), tr("controls.wheel"), tr("controls.lock"), tr("controls.right"),
                     tr("controls.tablet", RiftRemoteClient.KEY.getTranslatedKeyMessage()), tr("controls.keys"));
             int tw = (int) w - 14, n = 0;
             for (Component c : text) n += lines(r.font(), c, tw);

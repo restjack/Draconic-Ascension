@@ -55,6 +55,8 @@ public class VaultMenu extends ModularGuiContainerMenu {
     public static final int PKT_STATE = 10, PKT_MSG = 11, PKT_SLOTS = 20, PKT_FILTER_STATE = 21, PKT_VIEWERS = 23, PKT_VAULTS = 24;
     /** Run 2g: a card change up ({@link #C_INSERT}...), and the cards' state down. */
     public static final int PKT_CARD = 25, PKT_CARDS = 26;
+    /** #297: Shift + drag, a batch of menu slots to shift-click ({@link VaultDragMove}). */
+    public static final int PKT_QUICK_MOVES = 28;
     /** Card changes (the first byte of {@link #PKT_CARD}). */
     public static final int C_INSERT = 0, C_TAKE = 1, C_VOID_MODE = 2, C_VOID_HELD = 3, C_VOID_ID = 4, C_VOID_REMOVE = 5, C_VOID_CHIP = 6,
             C_VOID_UNCHIP = 7, C_VOID_FLAG = 8, C_PP_EVERY = 9, C_PP_POWER = 10, C_PP_CHANNEL = 11, C_TRAY = 12;
@@ -678,6 +680,10 @@ public class VaultMenu extends ModularGuiContainerMenu {
                 sides = new int[3];
                 for (int i = 0; i < 3; i++) sides[i] = packet.readByte();
             }
+            case PKT_QUICK_MOVES -> { // the menu slots travel in `sides`
+                sides = new int[Math.max(0, Math.min(packet.readVarInt(), VaultDragMove.MAX_BATCH))];
+                for (int i = 0; i < sides.length; i++) sides[i] = packet.readVarInt();
+            }
             default -> {
                 super.handlePacketFromClient(packet, ctx, packetId);
                 return;
@@ -692,6 +698,10 @@ public class VaultMenu extends ModularGuiContainerMenu {
     private void handle(ServerPlayer p, Request r) {
         if (p.containerMenu != this || !usable(p) || tile == null && atBlock) return;
         int id = r.id();
+        if (id == PKT_QUICK_MOVES) {
+            quickMoves(p, r.sides());
+            return;
+        }
         if (id == PKT_CARD) {
             if (!stillValid(p)) return;
             Component c = card(p, r);
@@ -822,11 +832,32 @@ public class VaultMenu extends ModularGuiContainerMenu {
 
     /** The player inventory index (0-35) of a menu slot, or -1 (vault, crafting, armour, offhand). */
     private int playerIndex(int menuSlot) {
-        if (menuSlot < 0 || menuSlot >= slots.size()) return -1;
-        Slot s = slots.get(menuSlot);
-        if (!(s.container instanceof Inventory) || !(main.slots().contains(s) || hotBar.slots().contains(s))) return -1;
+        return menuSlot < 0 || menuSlot >= slots.size() ? -1 : playerIndex(slots.get(menuSlot));
+    }
+
+    /**
+     * The player inventory index (0-35) of a slot of the 3x9 or the hotbar, or -1. #297: by the slot groups, not by
+     * {@code slot.container}: the groups' slots wrap the inventory (their container is an empty stand-in), so the old
+     * {@code instanceof Inventory} check never matched.
+     */
+    public int playerIndex(Slot s) {
+        if (!(main.slots().contains(s) || hotBar.slots().contains(s))) return -1;
         int i = s.getContainerSlot();
         return i >= 0 && i < VaultInventoryOps.SLOTS ? i : -1;
+    }
+
+    /**
+     * #297, Shift + drag: each menu slot of the batch once, through the same shift-click a single click makes (the
+     * checks vanilla makes first: not a spectator, the menu still valid; then {@link #clicked}: the channel not busy,
+     * locks, slot memory, capacity). Vault slots and the player's 36 only: never the crafting grid or its result.
+     */
+    void quickMoves(ServerPlayer p, int[] menuSlots) {
+        if (p.isSpectator() || !stillValid(p)) return;
+        for (int i : VaultDragMove.distinct(menuSlots, slots.size())) {
+            if (!(slots.get(i) instanceof VaultSlot) && playerIndex(i) < 0) continue;
+            clicked(i, 0, ContainerInput.QUICK_MOVE, p);
+        }
+        broadcastChanges();
     }
 
     /** Ctrl+Shift-click: every stack of the clicked item moves across (vault to player or player to vault). */
