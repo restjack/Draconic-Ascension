@@ -185,7 +185,7 @@ DA block screen moves to in #196. Until a screen is moved it keeps section 1. Wo
 | Stats card | Numbers as rows: the name on the left in grey, the value on the right, so values line up in both fonts. | `StatRows` (#212) |
 | Lists | `ListColours` background and edge; the picked row lavender with a green bar on its left, hover a light grey. Scroll bar: a 2 px bar in the edge colour, no track. | `ListColours`, section "Scrollbars" |
 | List or info box | A rounded box in the `ListColours` fill and edge. | `FlatButton.box(parent)` |
-| Switch | An on / off switch (blue with the knob right when on); in Settings with its name beside it. | `FlatButton.switchButton`, `SidePanel.flatToggleRow` |
+| Switch | An on / off switch (blue with the knob right when on); in Settings with its name beside it. Every on / off setting in a flat Settings window is this switch, never a 16 px icon toggle (#248; `SettingsSwitchTest`). A pick-one there is a `SegmentStrip` with a name before it (who may use it, comparator output). | `FlatButton.switchButton`, `SidePanel.flatToggleRow` |
 | Tick box | Blue with a white tick when ticked, a light field box when not (never a black square). | `FlatButton.checkBox` |
 | Info window | Grows to its text in both fonts, so nothing is cut (#204): past the block window up to the screen's height; text still taller scrolls with the flat bar and the mouse wheel (#232). | `SidePanel#info`, `InfoScroll` |
 | List row | A clickable row of a pick list: picked lavender with the green bar, hover grey, grey text when it can't be picked (#213). | `FlatRow.create` |
@@ -741,6 +741,7 @@ nights", "Night output", "Still to come tonight", "Noon output (Drake)" (#112); 
 | Sending (as a total) | Sent | 0 (#92) |
 | Ping, Pinging | Locate | 0 (#91, checked by a test) |
 | Highlight, Highlighted (find a block) | Locate | 0 (#91, checked by a test) |
+| Bound (a Link Card's tie to a Rift Charger) | Paired: a card is paired with a charger, paired players. A card is still "bound to" its owner (the player). | 0 for chargers (#248, checked by `SettingsSwitchTest`) |
 | Ignore / Ignored (redstone) | Always on | 11 (some are not redstone: check) |
 | Signal / No signal, Run when / while (not) powered, Stop when powered, On with / without a signal | With signal / Without signal | several per block |
 | RS: | Redstone: | 6 |

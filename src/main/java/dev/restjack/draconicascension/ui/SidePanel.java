@@ -247,24 +247,14 @@ public final class SidePanel {
 
     /**
      * #211: a switch row for flat Settings windows: the flat on / off switch and its name (the flat look's
-     * {@link #toggleRow}). {@code tip}: the switch's tooltip.
+     * {@link #toggleRow}). {@code tip}: the switch's tooltip. #248: the only on / off row in flat Settings (the 16 px
+     * icon form is gone; {@code SettingsSwitchTest} keeps it out).
      */
     public static GuiButton flatToggleRow(GuiElement<?> body, double x, double y, Supplier<Boolean> on, Runnable click, Component name,
                                           Supplier<List<Component>> tip) {
         GuiButton b = FlatButton.switchButton(body).onPress(click).setToggleMode(on).setTooltip(tip);
         place(b, body, x, y + 3, FlatButton.SWITCH_W, FlatButton.SWITCH_H);
         label(body, x + FlatButton.SWITCH_W + 4, y + 4, name);
-        return b;
-    }
-
-    /**
-     * #210: a switch row in the flat look: a 16 px flat icon button, the picked blue while {@code on}, and its name.
-     */
-    public static GuiButton flatToggleRow(GuiElement<?> body, double x, double y, Supplier<Material> icon, Supplier<Boolean> on,
-                                          Runnable click, Component name, Supplier<List<Component>> tip) {
-        GuiButton b = FlatButton.icon(body, icon).onPress(click).setToggleMode(on).setTooltip(tip);
-        place(b, body, x, y, 16, 16);
-        label(body, x + 20, y + 4, name);
         return b;
     }
 
