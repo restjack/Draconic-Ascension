@@ -415,7 +415,8 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
 
     /** Shared Locate (#91): this charger, 30 s, waypoint in chat. */
     private void locate() {
-        Component name = Component.translatable("block.draconicascension." + ChargeLogic.TIER_NAMES[tier()] + "_rift_charger");
+        var lvl = Minecraft.getInstance().level; // the block's own name: a Creative charger runs on Chaotic numbers (#181)
+        Component name = lvl != null ? lvl.getBlockState(pos).getBlock().getName() : Component.translatable("block.draconicascension." + ChargeLogic.TIER_NAMES[tier()] + "_rift_charger");
         flash.show(LocateButton.click(pos, pos, name));
     }
 

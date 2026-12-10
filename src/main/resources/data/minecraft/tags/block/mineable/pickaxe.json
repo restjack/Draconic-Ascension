@@ -105,6 +105,10 @@
       "required": false
     },
     {
+      "id": "draconicascension:creative_rift_charger",
+      "required": false
+    },
+    {
       "id": "draconicascension:drake_compact_energy_core",
       "required": false
     },

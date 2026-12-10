@@ -113,7 +113,7 @@ public final class BreakTimes {
             new Family("celestial_manipulator", Table.MACHINE, WYVERN, CHAOTIC),
             new Family("dislocator_pedestal", Table.MACHINE, DRAKE, CHAOTIC),
             new Family("rift_vault", Table.MACHINE, DRAKE, CHAOTIC, true),
-            new Family("rift_charger", Table.MACHINE, DRAKE, CHAOTIC),
+            new Family("rift_charger", Table.MACHINE, DRAKE, CREATIVE),
             new Family("sensor", Table.MACHINE, DRAKE, CHAOTIC));
 
     /** Creative blocks outside the families: break like the Chaotic crystal row. */
