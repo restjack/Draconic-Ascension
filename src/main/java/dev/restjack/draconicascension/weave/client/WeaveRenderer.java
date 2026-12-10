@@ -318,8 +318,10 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         return box;
     }
 
+    /** #263: 128 blocks with the Binder in hand (same check as the box above), 64 otherwise. */
     @Override
     public int getViewDistance() {
-        return 128;
+        var player = net.minecraft.client.Minecraft.getInstance().player;
+        return WeaveViewRange.blocks(player != null && dev.restjack.draconicascension.weave.WeaveStrands.holdsBinder(player));
     }
 }
