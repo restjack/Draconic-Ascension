@@ -15,6 +15,7 @@ upscale. Models and renderers read these textures by 16x UVs, so every part stay
   pedestal/top_<tier>                           tier frame, four lit corner pads, a glowing ring round a dark core and
                                                 the faint purple flecks
   pedestal_halo                                 the soft glow of make_crystal_shapes.py, worked out per real pixel
+                                                (white, glow in the alpha: #219)
   rift_vault/<tier>, <tier>_particle            the Vault's 64 x 64 chest-style sheet and its particle texture: every
                                                 colour region of the 16x sheet redrawn with brushed grain on the steel
                                                 and a lit / shaded edge (only inside its own model face), single dark
@@ -224,7 +225,8 @@ def top(tier, s):
 # ------------------------------------------------------------------ Pedestal halo
 
 def halo(s):
-    """make_crystal_shapes.write_textures' halo (32 x 32, white) per real pixel; alpha (0 / 255) as the 16x one."""
+    """make_crystal_shapes.write_textures' halo (32 x 32, white) per real pixel; the glow is in the alpha, as the 16x
+    one (#219: soft alpha, so the eyes type blends it as a glow, not a disc); see-through outside the 16x outline."""
     c16 = src("pedestal_halo")
     c = H.Canvas(32, 32, s)
     for Y in range(c.H):
@@ -233,8 +235,8 @@ def halo(s):
             r = math.hypot(u - 16, v - 16) / 15.5
             glow = max(0.0, 1 - r) ** 1.6 + 0.45 * math.exp(-((r - .78) / .07) ** 2)
             g = int(255 * min(1.0, glow))
-            a = c16.get(X // s, Y // s)[3]  # the same see-through outline as the 16x one
-            c.px[Y * c.W + X] = (g, g, g, a)
+            inside = c16.get(X // s, Y // s)[3] > 0  # the same see-through outline as the 16x one
+            c.px[Y * c.W + X] = (255, 255, 255, max(g, 1)) if inside else (0, 0, 0, 0)
     return c
 
 

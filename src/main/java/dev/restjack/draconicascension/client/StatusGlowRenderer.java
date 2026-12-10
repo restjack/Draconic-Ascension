@@ -12,9 +12,13 @@ import net.minecraft.resources.Identifier;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * Draws a crystal's status glow (#97, {@link StatusGlow}): DA's soft halo (the Pedestal's {@code pedestal_halo.png},
- * additive) facing the camera in the crystal's core, pulled a little toward the viewer so the crystal never hides it.
+ * Draws a crystal's status glow (#97, {@link StatusGlow}): DA's soft halo (the Pedestal's {@code pedestal_halo.png})
+ * facing the camera in the crystal's core, pulled a little toward the viewer so the crystal never hides it.
  * Every crystal block renderer uses it; items never glow.
+ * <p>
+ * The {@code eyes} type blends by alpha in this Minecraft (not additive), so the halo is white with the glow in its alpha
+ * (#219). With the glow in the grey of opaque pixels it drew as a dark / tinted round disc over the crystal.
+ * {@code HaloTextureTest} keeps it that way.
  */
 public final class StatusGlowRenderer {
     private StatusGlowRenderer() {}
