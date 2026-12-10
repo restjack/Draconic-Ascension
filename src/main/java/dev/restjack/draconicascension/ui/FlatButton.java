@@ -293,28 +293,35 @@ public final class FlatButton {
 
     /**
      * #196: a flat scroll bar (style guide 1b "Lists"): a 2 px rounded bar in the edge colour, no track; it can be
-     * dragged as Brandon's Core's {@code vanillaScrollBar}, which it replaces. Place {@code container}.
+     * dragged as Brandon's Core's {@code vanillaScrollBar}, which it replaces. Place {@code container}. #253: not drawn
+     * while the content fits.
      */
     public static Bar scrollBar(@NotNull GuiElement<?> parent, com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Axis axis) {
         GuiElement<?> box = new GuiElement<>(parent);
         var slider = new com.brandon3055.brandonscore.client.gui.modular.elements.GuiSlider(box, axis);
         Constraints.bind(slider, box);
-        slider.installSlider(new BarFace(slider)).bindSliderLength().bindSliderWidth();
+        slider.installSlider(new BarFace(slider, axis)).bindSliderLength().bindSliderWidth();
         return new Bar(box, slider);
     }
 
     public record Bar(GuiElement<?> container, com.brandon3055.brandonscore.client.gui.modular.elements.GuiSlider slider) {}
 
     private static final class BarFace extends GuiElement<BarFace> implements BackgroundRender {
-        BarFace(@NotNull GuiParent<?> parent) {
-            super(parent);
+        private final com.brandon3055.brandonscore.client.gui.modular.elements.GuiSlider track;
+        private final boolean tall;
+
+        BarFace(com.brandon3055.brandonscore.client.gui.modular.elements.GuiSlider track, com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Axis axis) {
+            super(track);
+            this.track = track;
+            this.tall = axis == com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Axis.Y;
         }
 
         @Override
         public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+            // #253: no bar when the content fits (the slider fills its track); it read as a stray divider
+            if (tall ? ScrollMark.fits(ySize(), track.ySize()) : ScrollMark.fits(xSize(), track.xSize())) return;
             boolean over = isMouseOver();
             int c = over ? (BCConfig.darkMode ? 0xFFB8BAC6 : 0xFF4A4E62) : edge();
-            boolean tall = ySize() >= xSize();
             double t = over ? 3 : 2;
             if (tall) rounded(r, xMax() - t - 1, yMin(), t, ySize(), c, 0);
             else rounded(r, xMin(), yMax() - t - 1, xSize(), t, c, 0);
