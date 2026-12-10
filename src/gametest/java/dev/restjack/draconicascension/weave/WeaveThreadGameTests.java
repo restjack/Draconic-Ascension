@@ -5,7 +5,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.DyeColor;
@@ -28,7 +31,8 @@ public final class WeaveThreadGameTests {
                 new DAGameTests.Test("weave_thread_binder_smart", DAGameTests.AIR_20x4x5, 20, WeaveThreadGameTests::binderSmart),
                 new DAGameTests.Test("weave_thread_moves_at_half", DAGameTests.AIR_9x5x9, 100, WeaveThreadGameTests::movesAtHalf),
                 new DAGameTests.Test("weave_thread_broken_fixed", DAGameTests.AIR_9x5x9, 100, WeaveThreadGameTests::brokenFixed),
-                new DAGameTests.Test("weave_thread_old_wireless_card", DAGameTests.AIR_5x4x5, 100, WeaveThreadGameTests::oldWirelessCard));
+                new DAGameTests.Test("weave_thread_old_wireless_card", DAGameTests.AIR_5x4x5, 100, WeaveThreadGameTests::oldWirelessCard),
+                new DAGameTests.Test("weave_thread_scroll", DAGameTests.AIR_9x5x9, 20, WeaveThreadGameTests::scroll));
     }
 
     private static void click(GameTestHelper h, WeaveTile io, ServerPlayer p, BlockPos rel, Direction face) {
@@ -151,5 +155,55 @@ public final class WeaveThreadGameTests {
             h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class, box, e -> e.getItem().is(Weave.REDSTONE_CARD.get())).size() == 1,
                     "the Weave Wireless Card lies at the crystal");
         });
+    }
+
+    /**
+     * #189 / #191: the Binder's mouse wheel. On a threaded face: scroll steps the mode (a chest In to Out), sneak-scroll
+     * the colour (the next one the tier allows). On the crystal: thread k is shown without a change (d 0), scroll steps
+     * it (a lever's redstone In to Off and back: no Out), the packet path works for a player holding the Binder next to
+     * the crystal, and a thread number past the end does nothing.
+     */
+    static void scroll(GameTestHelper h) {
+        BlockPos ioAt = new BlockPos(2, 1, 2), chest = new BlockPos(6, 1, 2), lever = new BlockPos(2, 1, 6);
+        WeaveTile io = WeaveGameTests.place(h, true, 1, ioAt);
+        h.setBlock(chest, Blocks.CHEST);
+        h.setBlock(lever, Blocks.LEVER);
+        ServerPlayer p = WeaveGameTests.player(h);
+        click(h, io, p, chest, Direction.UP);
+        click(h, io, p, lever, Direction.UP);
+        h.assertTrue(io.threadCount() == 2, "two threads: " + io.threadCount());
+        h.assertTrue(io.threadDir(1, WeaveSides.REDSTONE, WeaveSides.IN).on(), "the lever: redstone In");
+        BlockPos chestAbs = h.absolutePos(chest);
+
+        // on the chest's face
+        h.assertTrue(io.scrollThread(p, chestAbs, Direction.UP.ordinal(), 1, false) != null, "scroll on the face answers");
+        h.assertTrue(io.threadDir(0, WeaveSides.ITEMS, WeaveSides.OUT).on() && !io.threadDir(0, WeaveSides.ITEMS, WeaveSides.IN).on(), "chest In -> Out");
+        int c = io.threadDir(0, WeaveSides.ITEMS, WeaveSides.OUT).colour();
+        io.scrollThread(p, chestAbs, Direction.UP.ordinal(), 1, true);
+        int c2 = io.threadDir(0, WeaveSides.ITEMS, WeaveSides.OUT).colour();
+        h.assertTrue(c2 == WeaveLogic.nextColour(WeaveConfig.tuning(), 1, c, 1) && c2 != c, "sneak-scroll: next colour " + c + " -> " + c2);
+        h.assertTrue(WeaveLogic.colourAllowed(WeaveConfig.tuning(), 1, c2), "a colour the tier allows");
+        h.assertTrue(io.threadDir(0, WeaveSides.ITEMS, WeaveSides.OUT).on(), "the colour step keeps the mode");
+
+        // on the crystal: thread 2 (the lever)
+        h.assertTrue(io.scrollPicked(p, 1, 0) != null, "picking shows the thread");
+        h.assertTrue(io.threadDir(1, WeaveSides.REDSTONE, WeaveSides.IN).on(), "picking changes nothing");
+        io.scrollPicked(p, 1, 1);
+        h.assertTrue(!io.threadDir(1, WeaveSides.REDSTONE, WeaveSides.IN).on() && !io.threadDir(1, WeaveSides.REDSTONE, WeaveSides.OUT).on(), "lever In -> Off");
+        io.scrollPicked(p, 1, 1);
+        h.assertTrue(io.threadDir(1, WeaveSides.REDSTONE, WeaveSides.IN).on() && !io.threadDir(1, WeaveSides.REDSTONE, WeaveSides.OUT).on(),
+                "lever Off -> In (a thread never gives power)");
+        h.assertTrue(io.threadDir(0, WeaveSides.ITEMS, WeaveSides.OUT).on(), "the other thread is untouched");
+        h.assertTrue(io.scrollPicked(p, 2, 1) == null && io.scrollPicked(p, -1, 1) == null, "no thread 3");
+
+        // the packet from a player holding the Binder next to the crystal: thread 1 (the chest) Out -> Off
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse("draconicevolution:crystal_binder"))));
+        BlockPos abs = h.absolutePos(ioAt);
+        p.snapTo(abs.getX() + 1.5, abs.getY(), abs.getZ() + 0.5);
+        WeaveStrands.scroll(p, new WeaveStrands.Scroll(abs, WeaveStrands.PICKED, 1, false));
+        h.assertTrue(!io.threadDir(0, WeaveSides.ITEMS, WeaveSides.OUT).on() && !io.threadDir(0, WeaveSides.ITEMS, WeaveSides.IN).on(), "packet: chest Out -> Off");
+        WeaveStrands.scroll(p, new WeaveStrands.Scroll(abs, WeaveStrands.PICKED, 0, false));
+        h.assertTrue(!io.threadDir(0, WeaveSides.ITEMS, WeaveSides.IN).on(), "packet with d 0 only shows");
+        h.succeed();
     }
 }

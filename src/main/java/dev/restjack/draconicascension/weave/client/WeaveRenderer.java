@@ -60,6 +60,8 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         final List<int[]> strands = new ArrayList<>();
         /** #189: the threads while the player holds the Binder: {x, y, z, face, broken, strands...} relative to this crystal. */
         final List<int[]> threads = new ArrayList<>();
+        /** #191: the thread picked with sneak-scroll while the player looks at this crystal, or -1. */
+        int pick = -1;
         boolean moving;
     }
 
@@ -103,6 +105,7 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
             c[2] -= me.getZ();
             s.threads.add(c);
         }
+        s.pick = WeaveStrandsClient.picked(me);
     }
 
     @Override
@@ -145,14 +148,17 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
     /**
      * #189: while the player holds the Binder, a line from the gem to the middle of each threaded face: one thin strand
      * per channel in its colour, dashes running from the In end to the Out end (as a link's strands); a thread with
-     * nothing on is a thin grey line, one that can't work (block gone or replaced) a red one.
+     * nothing on is a thin grey line, one that can't work (block gone or replaced) a red one. #191: the thread picked on
+     * the crystal gets a white glow under its line.
      */
     private static void threads(State s, PoseStack poseStack, SubmitNodeCollector collector, float t, float x, float y, float z) {
         if (s.threads.isEmpty()) return;
         collector.submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (p, vc) -> {
-            for (int[] r : s.threads) {
+            for (int i = 0; i < s.threads.size(); i++) {
+                int[] r = s.threads.get(i);
                 net.minecraft.core.Direction f = net.minecraft.core.Direction.values()[Math.clamp(r[3], 0, 5)];
                 float ex = r[0] + 0.5F + f.getStepX() * 0.52F, ey = r[1] + 0.5F + f.getStepY() * 0.52F, ez = r[2] + 0.5F + f.getStepZ() * 0.52F;
+                if (i == s.pick) LineGeo.line(vc, p, x, y, z, ex, ey, ez, LookGeo.argb(0xFFFFFF, 0.35F + 0.15F * (float) Math.sin(t * 0.25)), 7F);
                 int[] st = java.util.Arrays.copyOfRange(r, 5, r.length);
                 if (r[4] == 1) LineGeo.line(vc, p, x, y, z, ex, ey, ez, LookGeo.argb(0xE03030, 0.9F), 1.5F);
                 else if (st.length < 3) LineGeo.line(vc, p, x, y, z, ex, ey, ez, LookGeo.argb(0x9A9A9A, 0.7F), 1.2F);
