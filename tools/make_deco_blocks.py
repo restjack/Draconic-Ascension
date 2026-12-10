@@ -1,6 +1,9 @@
 """Decorative blocks (issue #67): every asset and data file for the `decorative` feature.
 
-Usage: python -I tools/make_deco_blocks.py
+Usage: python -I tools/make_deco_blocks.py [--scale N]
+--scale N (N > 1; #78): only the textures, drawn at N times the size by tools/deco_hd.py into the HD pack source
+(src/hdpack for 32x, src/hdpack64 for 64x), then make_deco_connect.py --scale N cuts the joined pieces from them.
+No Pillow needed then. Without it (16x):
 Writes, under src/main/resources:
   assets/draconicascension/textures/block/deco/*.png (+ .mcmeta for the animated ones)
   assets/draconicascension/models/block/deco/*.json, blockstates/*.json, items/*.json
@@ -20,10 +23,10 @@ import math
 import os
 import sys
 
-from PIL import Image
-
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import hdkit as H  # noqa: E402  (#78: --scale, and PIL imports work without Pillow)
+from PIL import Image  # noqa: E402
 import make_deco_mockups as M  # noqa: E402
 import model_faces as MF  # noqa: E402
 
@@ -784,7 +787,17 @@ def write_lang():
         f.write(json.dumps(lang, indent=2, ensure_ascii=False) + "\n")
 
 
-if __name__ == "__main__":
+def hd(scale):
+    """#78: the HD pack's deco textures (textures only; models and data stay the 16x run's job)."""
+    import deco_hd
+    import make_deco_connect
+    print("deco textures at scale %d: %d" % (scale, deco_hd.write_all(scale)))
+    make_deco_connect.main(scale)
+
+
+if __name__ == "__main__" and H.scale_arg() > 1:
+    hd(H.scale_arg())
+elif __name__ == "__main__":
     _check_rotate()
     load_vanilla()
     for t in TIERS:

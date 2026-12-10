@@ -1,13 +1,16 @@
-"""Build the optional HD resource pack source (#78): src/hdpack/assets/draconicascension/textures/block/...
+"""Build the optional HD resource pack sources (#78): src/hdpack (32x) and src/hdpack64 (64x),
+each with assets/draconicascension/textures/block/... at the same paths as the 16x files.
 
-Usage: python -I tools/make_hd_pack.py [--scale 2] [--only make_tank_art] [--check]
-Runs every block-texture script that has a --scale option (SCRIPTS below) at the pack's scale (default 2 = 32x),
-draws the pack icon, copies the animation .mcmeta of every animated texture that has an HD version, then checks the pack
-(the same rules as HdPackTest) and lists the 16x block textures that have no HD version yet. No Pillow needed.
---check only checks and lists. Gradle's hdPack task zips src/hdpack next to the jar.
+Usage: python -I tools/make_hd_pack.py [--scale 2|4] [--only make_tank_art] [--check]
+For each pack (both by default, or the one --scale names) runs every block-texture script that has a --scale option
+(SCRIPTS below) at that scale, so each size is drawn natively (64x is never a 32x upscale or a downscale of anything),
+writes pack.mcmeta and the pack icon, copies the animation .mcmeta of every animated texture that has an HD version
+(a frame width / height in it is scaled), then checks the pack (the same rules as HdPackTest) and lists the 16x block
+textures that have no HD version yet. No Pillow needed. --check only checks and lists.
+Gradle's hdPack task zips both next to the jar.
 """
+import json
 import os
-import shutil
 import subprocess
 import sys
 
@@ -31,9 +34,35 @@ SCRIPTS = [
     ("make_chaos_art_mockups.py", ["ship"]),
     ("make_machine_art.py", []),
     ("make_hd_extras.py", []),  # HD only: simple hand-made 16x textures
+    ("make_deco_blocks.py", []),  # decorative blocks (deco_hd.py), then make_deco_connect cuts the joined pieces
 ]
 MOD_TEX = os.path.join(H.MOD_ASSETS, "textures")
-HD_TEX = os.path.join(H.HD_ASSETS, "textures")
+HD_TEX = os.path.join(H.HD_ASSETS, "textures")  # the 32x pack (kept for older callers)
+
+
+def hd_tex(scale):
+    return os.path.join(H.assets_dir(scale), "textures")
+
+
+def pack_mcmeta(scale):
+    """Same format as the 32x pack's hand-kept pack.mcmeta (HdPackTest checks it), with this pack's size."""
+    with open(os.path.join(H.HD_PACK, "pack.mcmeta"), encoding="utf-8") as f:
+        data = json.load(f)
+    data["pack"]["description"] = f"Draconic Ascension HD ({16 * scale}x): optional block textures"
+    return data
+
+
+def scaled_animation(text, scale):
+    """A 16x .mcmeta for the HD texture: a frame "width" / "height" (in texture pixels) times the scale; all the rest
+    (frame times, order, interpolate) stays. The text is kept as it is when there is nothing to scale."""
+    data = json.loads(text)
+    anim = data.get("animation", {})
+    if not any(k in anim for k in ("width", "height")):
+        return text
+    for k in ("width", "height"):
+        if k in anim:
+            anim[k] = anim[k] * scale
+    return json.dumps(data, indent=2) + "\n"
 
 
 def pack_icon(s=4):
@@ -59,6 +88,7 @@ def pack_icon(s=4):
 def check(scale):
     """Problems with the pack (empty list = fine): the HdPackTest rules, for a quick run without Gradle."""
     bad = []
+    HD_TEX = hd_tex(scale)  # noqa: N806
     for d, _, files in os.walk(HD_TEX):
         for f in files:
             hd = os.path.join(d, f)
@@ -73,13 +103,15 @@ def check(scale):
                     bad.append(f"{rel}: {w}x{h}, expected {sw * scale}x{sh * scale}")
                 if os.path.exists(src + ".mcmeta") and not os.path.exists(hd + ".mcmeta"):
                     bad.append("animation file missing: " + rel + ".mcmeta")
-            elif f.endswith(".mcmeta") and open(hd, "rb").read() != open(src, "rb").read():
+            elif f.endswith(".mcmeta") and json.loads(open(hd, encoding="utf-8").read()) != json.loads(
+                    scaled_animation(open(src, encoding="utf-8").read(), scale)):
                 bad.append("animation file differs from the 16x one: " + rel)
     return bad
 
 
-def missing():
+def missing(scale=H.PACK_SCALE):
     """16x block textures with no HD version, by folder."""
+    HD_TEX = hd_tex(scale)  # noqa: N806
     out = {}
     block = os.path.join(MOD_TEX, "block")
     for d, _, files in os.walk(block):
@@ -89,39 +121,55 @@ def missing():
     return out
 
 
-def copy_animations():
+def copy_animations(scale=H.PACK_SCALE):
     n = 0
+    HD_TEX = hd_tex(scale)  # noqa: N806
     for d, _, files in os.walk(HD_TEX):
         for f in files:
             if f.endswith(".png"):
                 src = os.path.join(MOD_TEX, os.path.relpath(os.path.join(d, f), HD_TEX)) + ".mcmeta"
                 if os.path.exists(src):
-                    shutil.copyfile(src, os.path.join(d, f) + ".mcmeta")
+                    with open(src, encoding="utf-8") as fh:
+                        text = scaled_animation(fh.read(), scale)
+                    with open(os.path.join(d, f) + ".mcmeta", "w", encoding="utf-8", newline="\n") as fh:
+                        fh.write(text)
                     n += 1
     return n
 
 
+def build(scale, only=None):
+    for script, extra in SCRIPTS:
+        if only and not script.startswith(only):
+            continue
+        print("--", script, "--scale", scale, flush=True)
+        subprocess.run([sys.executable, "-I", os.path.join(HERE, script)] + extra + ["--scale", str(scale)], check=True)
+    pack = H.pack_dir(scale)
+    if scale != H.PACK_SCALE:  # the 32x pack.mcmeta is kept by hand; the others follow it
+        with open(os.path.join(pack, "pack.mcmeta"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps(pack_mcmeta(scale), indent=2) + "\n")
+    pack_icon().save(os.path.join(pack, "pack.png"))
+    print("animation files copied:", copy_animations(scale))
+
+
 def main():
     args = sys.argv[1:]
-    scale = H.scale_arg(args, H.PACK_SCALE)
+    scales = [H.scale_arg(args)] if any(a.startswith("--scale") for a in args) else list(H.PACK_SCALES)
     only = args[args.index("--only") + 1] if "--only" in args else None
-    if "--check" not in args:
-        for script, extra in SCRIPTS:
-            if only and not script.startswith(only):
-                continue
-            print("--", script)
-            subprocess.run([sys.executable, "-I", os.path.join(HERE, script)] + extra + ["--scale", str(scale)], check=True)
-        pack_icon().save(os.path.join(H.HD_PACK, "pack.png"))
-        print("animation files copied:", copy_animations())
-    bad = check(scale)
-    for b in bad:
-        print("PROBLEM:", b)
-    todo = missing()
-    total = sum(len(v) for v in todo.values())
-    print(f"16x block textures without an HD version: {total}")
-    for d, names in sorted(todo.items()):
-        print(f"  {d}: {', '.join(names)}")
-    return 1 if bad else 0
+    bad_any = False
+    for scale in scales:
+        print(f"==== {16 * scale}x pack: {os.path.relpath(H.pack_dir(scale), H.ROOT)}", flush=True)
+        if "--check" not in args:
+            build(scale, only)
+        bad = check(scale)
+        for b in bad:
+            print("PROBLEM:", b)
+        bad_any = bad_any or bool(bad)
+        todo = missing(scale)
+        total = sum(len(v) for v in todo.values())
+        print(f"16x block textures without an HD version: {total}")
+        for d, names in sorted(todo.items()):
+            print(f"  {d}: {', '.join(names)}")
+    return 1 if bad_any else 0
 
 
 if __name__ == "__main__":

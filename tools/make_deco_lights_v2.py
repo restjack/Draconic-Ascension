@@ -12,7 +12,10 @@ import math
 import os
 import sys
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:  # only the mockup renders need numpy; textures() and the model shapes do not (#78)
+    np = None
 from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
