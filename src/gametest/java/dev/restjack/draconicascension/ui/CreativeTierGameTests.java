@@ -32,7 +32,7 @@ public final class CreativeTierGameTests {
     /** Every Creative block #181 adds (the Creative Rift Crystal came with #128). */
     static final List<String> IDS = List.of("creative_compact_generator", "creative_compact_energy_core", "creative_solar_crystal", "creative_rift_charger", "creative_mob_grinder", "creative_field_crystal",
             "creative_ward_crystal", "creative_celestial_manipulator", "creative_dislocator_pedestal",
-            "creative_rift_vault");
+            "creative_rift_vault", "creative_weave_relay", "creative_weave_io");
 
     public static List<DAGameTests.Test> tests() {
         return List.of(
@@ -45,7 +45,8 @@ public final class CreativeTierGameTests {
                 new DAGameTests.Test("creative_field_crystal_powers_with_no_links", DAGameTests.AIR_5x4x5, 80, CreativeTierGameTests::field),
                 new DAGameTests.Test("creative_ward_needs_no_power", DAGameTests.AIR_5x4x5, 60, CreativeTierGameTests::ward),
                 new DAGameTests.Test("creative_celestial_needs_no_power", DAGameTests.AIR_5x4x5, 40, CreativeTierGameTests::celestial),
-                new DAGameTests.Test("creative_pedestal_portals_free", DAGameTests.AIR_5x4x5, 20, CreativeTierGameTests::pedestal));
+                new DAGameTests.Test("creative_pedestal_portals_free", DAGameTests.AIR_5x4x5, 20, CreativeTierGameTests::pedestal),
+                new DAGameTests.Test("creative_weave_crystals_flagged", DAGameTests.AIR_5x4x5, 20, CreativeTierGameTests::weave));
     }
 
     private static <T extends net.minecraft.world.level.block.entity.BlockEntity> T place(GameTestHelper h, BlockPos pos, Block block, Class<T> tile) {
@@ -156,6 +157,17 @@ public final class CreativeTierGameTests {
 
     private static dev.restjack.draconicascension.pedestal.PedestalPoint farPoint() {
         return new dev.restjack.draconicascension.pedestal.PedestalPoint(java.util.UUID.randomUUID(), "far", 20_000, 80, 20_000, "minecraft:the_nether", 0, 0);
+    }
+
+    /** The Creative Weave Relay and I/O come up creative on the Chaotic row (their bigger numbers: WeaveCreativeTest). */
+    static void weave(GameTestHelper h) {
+        var r = place(h, new BlockPos(1, 1, 1), dev.restjack.draconicascension.weave.Weave.CREATIVE_RELAY.get(), dev.restjack.draconicascension.weave.WeaveTile.class);
+        var io = place(h, new BlockPos(3, 1, 3), dev.restjack.draconicascension.weave.Weave.CREATIVE_IO.get(), dev.restjack.draconicascension.weave.WeaveTile.class);
+        h.assertTrue(r.creative() && !r.io() && r.tier() == CreativeTier.TIER, "Creative Weave Relay");
+        h.assertTrue(io.creative() && io.io() && io.tier() == CreativeTier.TIER, "Creative Weave I/O");
+        var plain = place(h, new BlockPos(1, 1, 3), dev.restjack.draconicascension.weave.Weave.RELAYS.get(3).get(), dev.restjack.draconicascension.weave.WeaveTile.class);
+        h.assertTrue(!plain.creative(), "a Chaotic relay is not creative");
+        h.succeed();
     }
 
     /** With no fuel at all the Creative generator's buffer is full and it fills a core on its Out side. */

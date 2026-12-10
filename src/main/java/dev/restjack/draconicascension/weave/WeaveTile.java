@@ -52,6 +52,8 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     private static final int NAME_MAX = 32;
     private final int tier;
     private final boolean io;
+    /** #181: a Creative Weave Relay / I/O reads the Creative numbers ({@link WeaveLogic#creative}). */
+    private final boolean creative;
     /** #185: a Weave Tap, the one-sided I/O on a block's face (its one side faces that block). */
     private final boolean tap;
 
@@ -267,6 +269,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         super(Weave.TILE.get(), pos, state);
         tier = state.getBlock() instanceof WeaveBlock b ? b.tier : 0;
         io = state.getBlock() instanceof WeaveBlock b && b.io;
+        creative = state.getBlock() instanceof WeaveBlock b && b.creative;
         tap = state.getBlock() instanceof WeaveTapBlock;
         Arrays.fill(chanNames, "");
         resetParts();
@@ -292,7 +295,12 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     public int netSize() { return netSize; }
 
     private WeaveLogic.Tuning tuning() {
-        return WeaveConfig.tuning();
+        return creative ? WeaveLogic.creative(WeaveConfig.tuning()) : WeaveConfig.tuning(); // #181
+    }
+
+    /** #181: a Creative Weave Relay / I/O. */
+    public boolean creative() {
+        return creative;
     }
 
     /** Recompute the network on this crystal's next tick (neighbour, remote target, card or link change). */

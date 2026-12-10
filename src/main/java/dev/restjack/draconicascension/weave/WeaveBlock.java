@@ -25,11 +25,18 @@ public class WeaveBlock extends EntityBlockBCore {
     private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 5, 16), Block.box(5, 5, 5, 11, 6.5, 11), Block.box(4, 9, 4, 12, 16, 12));
     public final int tier;
     public final boolean io;
+    /** Creative Weave Relay / I/O (#181): Chaotic, with the most links, range and threads ({@link WeaveLogic#creative}). */
+    public final boolean creative;
 
     public WeaveBlock(Properties properties, int tier, boolean io) {
+        this(properties, tier, io, false);
+    }
+
+    public WeaveBlock(Properties properties, int tier, boolean io, boolean creative) {
         super(properties);
         this.tier = tier;
         this.io = io;
+        this.creative = creative;
         this.canProvidePower = io;
         setBlockEntity(() -> Weave.TILE.get(), true);
     }
@@ -51,12 +58,13 @@ public class WeaveBlock extends EntityBlockBCore {
 
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
-        WeaveLogic.Tuning u = WeaveConfig.tuning();
+        WeaveLogic.Tuning u = creative ? WeaveLogic.creative(WeaveConfig.tuning()) : WeaveConfig.tuning();
         String k = "tooltip.draconicascension.weave.";
         tooltip.add(Component.translatable(k + (io ? "io" : "relay")).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable(k + "links", u.links()[tier], u.range()[tier]).withStyle(ChatFormatting.LIGHT_PURPLE));
         if (io) tooltip.add(Component.translatable(k + "cards", u.colours()[tier], u.remotes()[tier], u.remoteRange()[tier]).withStyle(ChatFormatting.LIGHT_PURPLE));
         tooltip.add(Component.translatable(k + "binder").withStyle(ChatFormatting.DARK_GRAY));
+        if (creative) dev.restjack.draconicascension.ui.CreativeTier.tooltip(tooltip, io ? "weave_io" : "weave_relay");
         super.appendHoverText(stack, tooltip);
     }
 }

@@ -35,6 +35,24 @@ public final class WeaveLogic {
     public static final Tuning DEFAULT = new Tuning(new int[]{4, 8, 16, 16}, new int[]{2, 4, 8, 16},
             new int[]{2, 4, 8, 16}, new int[]{16, 32, 64, 128}, new int[]{8, 12, 16, 24}, 10, WeaveSides.HALF);
 
+    /**
+     * Creative Weave Relay / I/O (#181): the Chaotic row raised to the most the config allows: 16 colours, 32 links,
+     * 256 blocks of link range, 32 threads reaching 64 blocks. Only the Creative crystal's own numbers change.
+     */
+    public static final int CREATIVE_COLOURS = 16, CREATIVE_LINKS = 32, CREATIVE_RANGE = 256, CREATIVE_THREADS = 32, CREATIVE_THREAD_RANGE = 64;
+
+    /** {@code u} with the Chaotic row (the row a Creative crystal reads) at the Creative numbers. */
+    public static Tuning creative(Tuning u) {
+        return new Tuning(withTop(u.colours(), CREATIVE_COLOURS), withTop(u.remotes(), CREATIVE_THREADS), withTop(u.links(), CREATIVE_LINKS),
+                withTop(u.range(), CREATIVE_RANGE), withTop(u.remoteRange(), CREATIVE_THREAD_RANGE), u.clockLimit(), u.threadSpeed());
+    }
+
+    private static int[] withTop(int[] row, int value) {
+        int[] r = row.clone();
+        r[CHAOTIC] = Math.max(r[CHAOTIC], value);
+        return r;
+    }
+
     public static int tier(int t) {
         return Math.clamp(t, 0, 3);
     }
