@@ -38,6 +38,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * Soul Spawner tiers (#16): reading Draconic Evolution's spawner without changing it; the kits (swap in place, soul
  * kept, DE's core back, wrong steps refused, settings carried up); spawning with and without power; the local cap;
  * redstone; a refused PositionCheck (what Ward Crystals and claim mods do); the item keeping the soul; the despawn keep.
+ * Part 2: the nearby cap, the per-dimension tick budget, the Creative Soul Spawner, the fusion upgrade's data carry.
  * <p>
  * Kits are used through {@code onItemUseFirst} with a {@link UseOnContext}, as the game calls it. Spawns are made with
  * {@link SoulSpawnerTile#trySpawn} so a test does not wait for the random delay.
@@ -59,6 +60,11 @@ public final class SpawnerGameTests {
         list.add(new DAGameTests.Test("soul_spawner_item_keeps_soul", DAGameTests.AIR_5x4x5, 40, SpawnerGameTests::itemKeepsSoul));
         list.add(new DAGameTests.Test("soul_spawner_soul_in_and_out", DAGameTests.AIR_5x4x5, 40, SpawnerGameTests::soulInAndOut));
         list.add(new DAGameTests.Test("soul_spawner_keeps_mobs_from_despawning", DAGameTests.AIR_5x4x5, 40, SpawnerGameTests::despawnKeep));
+        // part 2
+        list.add(new DAGameTests.Test("soul_spawner_nearby_cap", DAGameTests.AIR_9x5x9, 40, SpawnerGameTests::nearbyCap));
+        list.add(new DAGameTests.Test("soul_spawner_tick_budget", DAGameTests.AIR_9x5x9, 40, SpawnerGameTests::tickBudget));
+        list.add(new DAGameTests.Test("soul_spawner_creative_needs_no_power", DAGameTests.AIR_9x5x9, 40, SpawnerGameTests::creative));
+        list.add(new DAGameTests.Test("soul_spawner_fusion_upgrade_keeps_data", DAGameTests.AIR_5x4x5, 40, SpawnerGameTests::fusionCarries));
         return list;
     }
 
@@ -408,6 +414,115 @@ public final class SpawnerGameTests {
         MobDespawnEvent old = NeoForge.EVENT_BUS.post(new MobDespawnEvent(ours, h.getLevel()));
         h.assertValueEqual(old.getResult(), MobDespawnEvent.Result.DEFAULT, "our mob after keepSeconds");
         h.killAllEntitiesOfClass(Pig.class);
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ part 2
+
+    /**
+     * The nearby cap: with maxMobsNearby mobs of another kind around, it waits (capped) and makes none. The extra mobs
+     * are removed in the same tick, so no other test's spawner ever sees them.
+     */
+    static void nearbyCap(GameTestHelper h) {
+        BlockPos pos = new BlockPos(4, 1, 4);
+        SoulSpawnerTile t = spawner(h, pos, 0, EntityType.RABBIT, 1_000_000);
+        int cap = SpawnerConfig.tuning().maxMobsNearby();
+        List<net.minecraft.world.entity.Mob> crowd = new ArrayList<>();
+        for (int i = 0; i < cap; i++)
+            crowd.add(h.spawnWithNoFreeWill(EntityType.GOAT, new BlockPos(1 + i % 7, 1, 1 + (i / 7) % 7)));
+        try {
+            SoulSpawnerTile.SpawnResult r = t.trySpawn(h.getLevel());
+            h.assertValueEqual(r.status(), SpawnerLogic.ST_CAPPED, "status with a crowd nearby");
+            h.assertValueEqual(r.made(), 0, "made with a crowd nearby");
+            h.assertValueEqual(t.opStorage.getOPStored(), 1_000_000L, "OP spent while capped");
+        } finally {
+            crowd.forEach(net.minecraft.world.entity.Entity::discard);
+        }
+        h.assertEntityNotPresent(EntityType.RABBIT);
+        h.succeed();
+    }
+
+    /**
+     * The per-dimension tick budget: with this tick's budget used up, a spawn makes none, keeps its OP and says it ran
+     * out (so the tile tries again next tick). The budget is then given back for the rest of this tick.
+     */
+    static void tickBudget(GameTestHelper h) {
+        BlockPos pos = new BlockPos(4, 1, 4);
+        SoulSpawnerTile t = spawner(h, pos, 0, EntityType.MOOSHROOM, 1_000_000);
+        var level = h.getLevel();
+        long now = level.getGameTime();
+        int max = SpawnerConfig.tuning().maxSpawnsPerTick();
+        SpawnerLogic.TickBudget budget = SoulSpawnerTile.budget(level);
+        budget.take(now, max, max);
+        try {
+            SoulSpawnerTile.SpawnResult r = t.trySpawn(level);
+            h.assertValueEqual(r.made(), 0, "made with no budget left");
+            h.assertValueEqual(r.status(), SpawnerLogic.ST_RUNNING, "status with no budget left");
+            h.assertTrue(r.budgetOut(), "the result says the budget ran out");
+            h.assertValueEqual(t.opStorage.getOPStored(), 1_000_000L, "OP spent with no budget");
+        } finally {
+            budget.take(now - 1, 0, max); // resets it: the budget is whole again for this tick
+        }
+        h.assertValueEqual(budget.left(now, max), max, "budget given back");
+        h.assertEntityNotPresent(EntityType.MOOSHROOM);
+        h.succeed();
+    }
+
+    /** The Creative Soul Spawner: Chaotic numbers, spawns with no OP, keeps its buffer full but puts no OP on its item. */
+    static void creative(GameTestHelper h) {
+        BlockPos pos = new BlockPos(4, 1, 4);
+        for (int x = 0; x < 9; x++) for (int z = 0; z < 9; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+        h.setBlock(pos, SoulSpawners.CREATIVE.get());
+        SoulSpawnerTile t = tile(h, pos);
+        h.assertTrue(t.creative() && t.tier() == SpawnerLogic.CHAOTIC, "creative, on Chaotic numbers");
+        t.setSoul(soul(EntityType.LLAMA));
+        h.assertValueEqual(t.opStorage.getOPStored(), 0L, "starts empty");
+        SoulSpawnerTile.SpawnResult r = t.trySpawn(h.getLevel());
+        h.assertValueEqual(r.status(), SpawnerLogic.ST_RUNNING, "status");
+        h.assertTrue(r.made() > 0 && r.made() <= SpawnerConfig.tuning().perSpawn()[SpawnerLogic.CHAOTIC], "made " + r.made());
+        // a kit never takes it (it is not on the ladder)
+        ItemStack kits = kit(2, 1);
+        h.assertValueEqual(use(h, player(h), pos, kits), InteractionResult.FAIL, "Chaotic kit on the Creative spawner");
+        h.assertValueEqual(kits.getCount(), 1, "a refused kit was used up");
+        t.setSoul(ItemStack.EMPTY); // no more spawns while it waits for the buffer check
+        h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, h.getBounds().inflate(2), e -> e.getType() == EntityType.LLAMA)
+                .forEach(net.minecraft.world.entity.Entity::discard);
+        h.succeedWhen(() -> {
+            h.assertTrue(t.opStorage.getOPStored() == t.opStorage.getMaxOPStored(), "buffer kept full, got " + t.opStorage.getOPStored());
+            ItemStack item = Block.getDrops(h.getBlockState(pos), h.getLevel(), h.absolutePos(pos), t).getFirst();
+            var data = item.get(SoulSpawners.SPAWNER_DATA.get());
+            h.assertTrue(data != null && data.copyTag().getLongOr("e", -1L) == 0L, "the item carries its settings but no OP");
+        });
+    }
+
+    /**
+     * The fusion upgrade (lower Soul Spawner as catalyst, next kit as ingredient): the result item gets the catalyst's
+     * soul, OP and settings, and placing it brings them back. (The recipes are behind the switch, so this checks the
+     * item's data carry, which is what DE's fusion calls.)
+     */
+    static void fusionCarries(GameTestHelper h) {
+        BlockPos pos = new BlockPos(1, 1, 1), again = new BlockPos(3, 1, 3);
+        h.setBlock(pos, block(0));
+        SoulSpawnerTile t = tile(h, pos);
+        t.setSoul(soul(EntityType.WITCH));
+        t.opStorage.modifyEnergyStored(77_000);
+        t.setRSMode(IRSSwitchable.RSMode.ACTIVE_HIGH);
+        ItemStack catalyst = Block.getDrops(h.getBlockState(pos), h.getLevel(), h.absolutePos(pos), t).getFirst();
+        h.assertTrue(SoulSpawners.ITEM_LIST.get(1).get() instanceof com.brandon3055.draconicevolution.api.crafting.IFusionDataTransfer,
+                "the Draconic item takes data from a fusion catalyst");
+        ItemStack result = new ItemStack(block(1).asItem());
+        SoulSpawners.carry(catalyst, result);
+        h.setBlock(again, block(1));
+        SoulSpawnerTile placed = tile(h, again);
+        placed.applyComponentsFromItemStack(result);
+        h.assertValueEqual(placed.tier(), 1, "tier");
+        h.assertValueEqual(placed.mobId(), BuiltInRegistries.ENTITY_TYPE.getKey(EntityType.WITCH), "soul carried");
+        h.assertValueEqual(placed.opStorage.getOPStored(), 77_000L, "OP carried");
+        h.assertValueEqual(placed.getRSMode(), IRSSwitchable.RSMode.ACTIVE_HIGH, "redstone mode carried");
+        // a fresh catalyst carries nothing
+        ItemStack plain = new ItemStack(block(2).asItem());
+        SoulSpawners.carry(new ItemStack(block(1).asItem()), plain);
+        h.assertTrue(plain.get(SoulSpawners.SPAWNER_DATA.get()) == null, "data from nothing");
         h.succeed();
     }
 }

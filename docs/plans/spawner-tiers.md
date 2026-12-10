@@ -1,6 +1,6 @@
 # Stabilized Spawner tiers (#16)
 
-Status: slices 2, 3 and 5 built, slice 4 as placeholder art. The `soulSpawner` switch is off until the owner tests it in game.
+Status: slices 2, 3 and 5 built, slice 4 as placeholder art, part 2 (below) built. The `soulSpawner` switch is off until the owner tests it in game.
 
 ## What Draconic Evolution gives (1.41 compile jar, 1.43 GameTest jar: same public members)
 
@@ -119,3 +119,67 @@ models, three kit icons. No tool draws a spawner yet: the block art goes to the 
   (`docs/wiki/soul-spawner.md`), three quests (invisible while the switch is off).
 - Slice 6 skipped: the tile has a fixed 9 x 3 x 9 spawn area, as DE's, so a `BoxPicker` would add a new setting; the
   soul and redstone already work by right-click. A screen needs the real client to check. Do it with the in-game test.
+
+## Part 2 (second job): what was left, checked against the code
+
+The hub's list after d07af5b, and what each one is:
+
+| Item | Found in the code | This job |
+|---|---|---|
+| Higher tiers | Wyvern, Draconic, Chaotic done | Add the **Creative Soul Spawner** (#181 pattern): creative tab only, no recipe, Chaotic numbers, needs no OP. The caps still apply (they protect the server, not the player's wallet). |
+| Kit upgrade | Kits work in place on a placed spawner | Also a **fusion upgrade for a spawner in the inventory**: the lower Soul Spawner as catalyst and the next kit as the only ingredient give the next tier with its soul, OP and settings (the Mob Grinder's fusion upgrade, `IFusionDataTransfer`). Small extra cost (1M / 4M OP), the kit pays the rest. DE's spawner item is left out: in place only, so its core always comes back. |
+| Mob caps / server limits | Local cap, nearby cap, tick budget, `obeyMobCap`, DE's soul list and boss rule, PositionCheck | Add **`blockedMobs`**: a DA-only list of mob ids (or `modid:*`) the Soul Spawners never make, on top of DE's list (DE's list also changes which souls drop). GameTests for the nearby cap and the tick budget (they had unit tests only). |
+| Jade / JEI / guide / wiki | Done (Jade lines, JEI info pages, guide page under Machines, `docs/wiki/soul-spawner.md`) | Add the Creative block, the fusion upgrade and `blockedMobs` to the guide, wiki and JEI text. |
+| Switch and balance | Switch off; numbers in the config | Balance checked below, with a unit test that ties the defaults to the Mob Grinder's and DE's. The switch stays **off** until the in-game test (owner rule for new features). |
+
+## Balance against the pack (checked in part 2)
+
+| Machine | Mobs a second | OP a mob (zombie, 20 HP) | Needs |
+|---|---|---|---|
+| DE spawner, Basic core | 0.16 | none | a player in 24 blocks |
+| DE spawner, Wyvern core | 0.48 | none | - |
+| DE spawner, Draconic core | 1.28 | none | - |
+| DE spawner, Chaotic core | 3.84 | none | Chaotic core |
+| **Wyvern Soul Spawner** | 4 | 1,000 | Wyvern kit (16M OP fusion) |
+| **Draconic Soul Spawner** | 10.7 | 1,600 | Draconic kit (128M OP) |
+| **Chaotic Soul Spawner** | 24 | 2,560 | Chaotic kit (512M OP) |
+| Mob Grinder Wyvern / Draconic / Chaotic (kills) | 5 / 13.3 / 40 | 2,000 / 3,200 / 5,120 to kill | - |
+
+Rules kept by the defaults (and by `SpawnerLogicTest`):
+- Each tier is faster than the one below, and the Wyvern tier is at least DE's Chaotic core (so the kit is never a step down).
+- Each tier makes at most 80% of the same-tier grinder's kills, so a matched grinder never falls behind.
+- A mob costs half the OP the same-tier grinder pays to kill it.
+- The power a Chaotic spawner needs at full speed on zombies (about 3k OP/t) is far below its 2M OP/t input, so cables are never the limit.
+
+Why the Wyvern tier is close to DE's Chaotic core: it is reached much earlier (a Wyvern kit, not a Chaotic core), and the
+Chaotic core comes back if one was in DE's spawner. It costs OP where DE's is free, but needs no core at all.
+
+## Picked for the owner (part 2)
+
+| Question | Picked | Other options |
+|---|---|---|
+| A "higher tier" past Chaotic? | Creative Soul Spawner only (#181 pattern, testing block). No survival tier above Chaotic: DA's tiers stop at Chaotic. | A fifth survival tier; none |
+| Does the Creative spawner skip the caps? | No: it skips OP only. The caps protect the server. | Skip the caps too |
+| Item-form upgrade | Fusion: lower Soul Spawner (catalyst) + next kit, 1M / 4M OP, data carried | Crafting table recipe; kit in place only |
+| DE spawner item to Wyvern by fusion? | No (in place only, so DE's core comes back) | Allow it and lose the core |
+| DA's own mob block list | `blockedMobs` (ids or `modid:*`), empty by default | Only DE's list; a tag |
+| Switch default | Still off until the in-game test | On now |
+
+## Done in part 2
+
+- Creative Soul Spawner (`creative_soul_spawner`): block, item, loot, placeholder model (the Chaotic slab with the
+  Creative rift texture), pickaxe tag, break times, lang, guide and wiki lines. Not on the kit ladder; carries no OP on
+  its item.
+- Fusion upgrade recipes `soul_spawner/draconic_soul_spawner` and `soul_spawner/chaotic_soul_spawner` (behind the
+  switch), `SoulSpawners.SpawnerItem` carries the data.
+- `blockedMobs` in `[soulSpawner]`, `SpawnerLogic.blockedByServer`.
+- Tests: `SpawnerLogicTest` (balance rules, block list, lang keys), GameTests `soul_spawner_nearby_cap`,
+  `soul_spawner_tick_budget`, `soul_spawner_creative_needs_no_power`, `soul_spawner_fusion_upgrade_keeps_data`, and the
+  Creative id in `CreativeTierGameTests`.
+
+## Left after part 2 (for the issue)
+
+- [ ] In-game test (kit swaps, fusion upgrade, rates, caps, redstone, break and place, Ward, Creative spawner), then the switch on.
+- [ ] Final art per tier and for the Creative block; kit icons; a renderer for the soul mob in the cage (PC hub list).
+- [ ] Optional screen (the spawn area is fixed like DE's; needs the real client).
+- [ ] Wiki publish from `docs/wiki/soul-spawner.md` (hub).
