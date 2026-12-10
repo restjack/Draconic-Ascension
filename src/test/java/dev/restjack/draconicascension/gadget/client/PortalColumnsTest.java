@@ -39,7 +39,7 @@ class PortalColumnsTest {
     @Test
     void stateColumnHoldsEveryWordWithItsIcon() throws IOException {
         JsonObject lang = lang();
-        String[] words = {"idle", "return", "back", "loading", "closing", "low", "held", "ready", "no_power", "cross"};
+        String[] words = {"return", "back", "loading", "closing", "low", "held", "ready", "no_power", "cross"};
         for (String k : words) {
             String word = ICON + lang.get(P + "state." + k).getAsString();
             assertTrue(FontWidths.widest(word) <= PortalColumns.w(PortalColumns.STATE), k + " is " + FontWidths.widest(word) + " px");

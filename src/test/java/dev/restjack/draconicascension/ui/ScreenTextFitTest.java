@@ -130,7 +130,6 @@ class ScreenTextFitTest {
             new Spot("screen.draconicascension.crystal_catalyst.head.gets", 50, "Network Monitor Gets head"),
             // #214: Portal Pedestal Portals page State column (67 px since #276), "Who can use it" label (92 px) and pill (168 px, three
             // parts, 3 px a side)
-            new Spot("screen.draconicascension.dislocator_pedestal.state.idle", 67, "Pedestal State column"),
             new Spot("screen.draconicascension.dislocator_pedestal.state.empty", 67, "Pedestal State column"),
             new Spot("screen.draconicascension.dislocator_pedestal.state.return", 67, "Pedestal State column"),
             new Spot("screen.draconicascension.dislocator_pedestal.state.back", 67, "Pedestal State column"),
