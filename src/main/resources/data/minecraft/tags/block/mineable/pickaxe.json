@@ -153,6 +153,10 @@
       "required": false
     },
     {
+      "id": "draconicascension:creative_compact_generator",
+      "required": false
+    },
+    {
       "id": "draconicascension:chaos_crux",
       "required": false
     },

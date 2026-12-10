@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.generator;
 
 import dev.restjack.draconicascension.ui.BreakTimes;
+import dev.restjack.draconicascension.ui.CreativeTier;
 import com.brandon3055.brandonscore.blocks.ItemBlockBCore;
 import com.brandon3055.brandonscore.capability.CapabilityOP;
 import com.brandon3055.draconicevolution.api.crafting.IFusionDataTransfer;
@@ -69,6 +70,8 @@ public final class CompactGenerators {
 
     public static final List<DeferredHolder<Block, CompactGeneratorBlock>> BLOCK_LIST = new ArrayList<>();
     public static final List<DeferredHolder<Item, GeneratorItem>> ITEM_LIST = new ArrayList<>();
+    /** Creative Compact Generator (#181): Chaotic numbers, endless output, no fuel. Not in BLOCK_LIST (index = tier). */
+    public static final DeferredHolder<Block, CompactGeneratorBlock> CREATIVE;
 
     static {
         Rarity[] rarity = {Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE, Rarity.EPIC};
@@ -82,10 +85,17 @@ public final class CompactGenerators {
             ITEM_LIST.add(ITEMS.register(name, id -> new GeneratorItem(block.get(),
                     new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix().rarity(rarity[t]))));
         }
+        String name = CreativeTier.id("compact_generator");
+        CREATIVE = BLOCKS.register(name, id -> new CompactGeneratorBlock(BlockBehaviour.Properties.of()
+                .setId(ResourceKey.create(Registries.BLOCK, id)).mapColor(MapColor.COLOR_GRAY).sound(SoundType.METAL)
+                .strength(BreakTimes.Table.MACHINE.hardness(BreakTimes.CREATIVE), BreakTimes.Table.MACHINE.resistance(BreakTimes.CREATIVE)).noOcclusion().requiresCorrectToolForDrops(),
+                CreativeTier.TIER, true));
+        ITEM_LIST.add(ITEMS.register(name, id -> new GeneratorItem(CREATIVE.get(),
+                new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix().rarity(Rarity.EPIC))));
     }
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CompactGeneratorTile>> TILE = TILES.register("compact_generator",
-            () -> new BlockEntityType<>(CompactGeneratorTile::new, BLOCK_LIST.stream().map(DeferredHolder::get).toArray(Block[]::new)));
+            () -> new BlockEntityType<>(CompactGeneratorTile::new, java.util.stream.Stream.concat(BLOCK_LIST.stream(), java.util.stream.Stream.of(CREATIVE)).map(DeferredHolder::get).toArray(Block[]::new)));
 
     public static final DeferredHolder<MenuType<?>, MenuType<GeneratorMenu>> MENU = MENUS.register("compact_generator",
             () -> IMenuTypeExtension.create(GeneratorMenu::new));

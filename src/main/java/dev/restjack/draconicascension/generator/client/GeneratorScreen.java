@@ -293,7 +293,8 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
             r.drawString(fit(font, TOOLKIT.translate("per_fuel", NumberFormat.decimal(opPerBurnTick(u, t, m))).getString(), tw),
                     x + 3, y + 23, ListColours.on(AQUA), false);
             long secs = secondsLeft(u, t, m, tile.fuelOnHand());
-            r.drawString(fit(font, TOOLKIT.translate("fuel_left", NumberFormat.duration(secs)).getString(), tw), x + 3, y + 33, ListColours.text(), false);
+            String left = tile.creative() ? "∞" : NumberFormat.duration(secs); // #181: the Creative generator needs no fuel
+            r.drawString(fit(font, TOOLKIT.translate("fuel_left", left).getString(), tw), x + 3, y + 33, ListColours.text(), false);
             long stored = tile.opStorage.getOPStored(), cap = Math.max(1, tile.opStorage.getMaxOPStored());
             r.drawString(fit(font, NumberFormat.shortNum(stored) + " / " + NumberFormat.op(cap), tw), x + 3, y + 45, ListColours.text(), false);
             r.rect(x + 3, y + 55, w - 6, 3, 0xFF111111);

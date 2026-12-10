@@ -71,6 +71,8 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
     public static final int PKT_MODE = 40, PKT_FACE = 41;
 
     private final int tier;
+    /** Creative Compact Generator (#181): the buffer stays full with no fuel. */
+    private final boolean creative;
     public final ManagedItemHandler items = new ManagedItemHandler(this, 5);
     public final OPStorage opStorage;
     public final ResourceHandler<ItemResource> automation;
@@ -100,6 +102,7 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
     public CompactGeneratorTile(BlockPos pos, BlockState state) {
         super(CompactGenerators.TILE.get(), pos, state);
         tier = state.getBlock() instanceof CompactGeneratorBlock b ? b.tier : DRAKE;
+        creative = state.getBlock() instanceof CompactGeneratorBlock b && b.creative;
         Tuning u = tuning();
         opStorage = new OPStorage(this, u.buffer()[tier], 0, maxExtract(u, tier));
         tank = new Tank(Math.max(1, u.tankMb()[tier]));
@@ -112,6 +115,11 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
 
     public int tier() {
         return tier;
+    }
+
+    /** Creative Compact Generator (#181): endless output, burns nothing. */
+    public boolean creative() {
+        return creative;
     }
 
     public Tuning tuning() {
@@ -275,7 +283,10 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
         long stored = opStorage.getOPStored(), cap = opStorage.getMaxOPStored();
         boolean run = GeneratorConfig.enabled() && isTileEnabled() && stored < cap;
         double make = run ? production(u, tier, m, stored, cap) : 0;
-        if (make > 0) {
+        if (creative) { // #181: tops the buffer up every tick, burns no fuel
+            make = run ? cap - stored : 0;
+            opStorage.modifyEnergyStored((long) make);
+        } else if (make > 0) {
             double perBurn = opPerBurnTick(u, tier, m);
             double need = make / perBurn;
             if (fuelLeft.get() < burnBuffer + need) refuel(burnBuffer + need);

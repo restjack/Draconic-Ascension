@@ -1,0 +1,70 @@
+package dev.restjack.draconicascension.ui;
+
+import dev.restjack.draconicascension.DAGameTests;
+import dev.restjack.draconicascension.compactcore.CompactCoreTile;
+import dev.restjack.draconicascension.gadget.Gadgets;
+import dev.restjack.draconicascension.generator.CompactGeneratorTile;
+import dev.restjack.draconicascension.generator.CompactGenerators;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.block.Block;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static dev.restjack.draconicascension.DraconicAscension.MODID;
+
+/**
+ * Creative versions of the tiered blocks (#181): each one is registered next to its family (the other tiers keep their
+ * ids), and each skips its cost: fuel, power or reach limits.
+ */
+public final class CreativeTierGameTests {
+    private CreativeTierGameTests() {}
+
+    /** Every Creative block #181 adds (the Creative Rift Crystal came with #128). */
+    static final List<String> IDS = List.of("creative_compact_generator");
+
+    public static List<DAGameTests.Test> tests() {
+        return List.of(
+                new DAGameTests.Test("creative_blocks_registered", DAGameTests.AIR_5x4x5, 20, CreativeTierGameTests::registered),
+                new DAGameTests.Test("creative_generator_needs_no_fuel", DAGameTests.AIR_5x4x5, 60, CreativeTierGameTests::generator));
+    }
+
+    private static <T extends net.minecraft.world.level.block.entity.BlockEntity> T place(GameTestHelper h, BlockPos pos, Block block, Class<T> tile) {
+        h.setBlock(pos, block);
+        return h.getBlockEntity(pos, tile);
+    }
+
+    /** Every Creative block and its item exist, and the Chaotic block of each family is still there. */
+    static void registered(GameTestHelper h) {
+        List<String> bad = new ArrayList<>();
+        for (String id : IDS) {
+            Identifier key = Identifier.fromNamespaceAndPath(MODID, id);
+            if (!BuiltInRegistries.BLOCK.containsKey(key)) bad.add(id + " block");
+            if (!BuiltInRegistries.ITEM.containsKey(key)) bad.add(id + " item");
+            Identifier chaotic = Identifier.fromNamespaceAndPath(MODID, "chaotic_" + id.substring(CreativeTier.PREFIX.length()));
+            if (!BuiltInRegistries.BLOCK.containsKey(chaotic)) bad.add(chaotic + " gone");
+        }
+        h.assertTrue(bad.isEmpty(), "missing: " + bad);
+        h.succeed();
+    }
+
+    /** With no fuel at all the Creative generator's buffer is full and it fills a core on its Out side. */
+    static void generator(GameTestHelper h) {
+        BlockPos pos = new BlockPos(2, 1, 2);
+        CompactGeneratorTile g = place(h, pos, CompactGenerators.CREATIVE.get(), CompactGeneratorTile.class);
+        h.assertTrue(g.creative() && g.tier() == CreativeTier.TIER, "creative, on Chaotic numbers");
+        BlockPos abs = h.absolutePos(pos);
+        h.getLevel().setBlockAndUpdate(abs.east(), Gadgets.CORES.get(0).get().defaultBlockState());
+        CompactCoreTile east = (CompactCoreTile) h.getLevel().getBlockEntity(abs.east());
+        g.faces.set((byte) (1 << Direction.EAST.get3DDataValue()));
+        h.succeedWhen(() -> {
+            h.assertTrue(g.fuelOnHand() == 0, "no fuel in it");
+            h.assertTrue(g.opStorage.getOPStored() == g.opStorage.getMaxOPStored(), "buffer full with no fuel, got " + g.opStorage.getOPStored());
+            h.assertTrue(east.storeStored() > 0, "the core on its Out side got OP");
+        });
+    }
+}
