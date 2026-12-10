@@ -587,9 +587,11 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
                 for (; line < lines.size() && line < 3; line++) r.drawString(lines.get(line), x + tx, y + 4 + line * 10, text, false);
             } else {
                 // #102: the state's icon starts the line, so it does not rest on the colour alone
-                for (var l : font.split(dev.restjack.draconicascension.ui.StatusBox.paint(TOOLKIT.translate("state." + SolarLogic.STATUS_KEYS[st]), state), tw)) {
+                // #283: the state colour lifted until it reads on the tinted fill
+                Component painted = dev.restjack.draconicascension.ui.StatusBox.softText(dev.restjack.draconicascension.ui.StatusBox.paint(TOOLKIT.translate("state." + SolarLogic.STATUS_KEYS[st]), state), sc & 0xFFFFFF);
+                for (var l : font.split(painted, tw)) {
                     if (line >= 3) break;
-                    r.drawString(l, x + tx, y + 4 + line++ * 10, sc, false);
+                    r.drawString(l, x + tx, y + 4 + line++ * 10, dev.restjack.draconicascension.ui.StatusBox.softColour(sc, sc & 0xFFFFFF), false);
                 }
             }
             // #207: the output wraps rather than trims

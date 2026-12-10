@@ -54,6 +54,14 @@ public final class SidePanel {
         };
     }
 
+    /** #282 dev screen export only: the windows built while it runs, so each picture is cropped to hold the open ones. */
+    private static final java.util.Set<GuiElement<?>> EXPORT_WINDOWS = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+    /** #282 dev screen export only: true for a Settings or Info window built while the export runs. */
+    public static boolean isExportWindow(GuiElement<?> e) {
+        return EXPORT_WINDOWS.contains(e);
+    }
+
     private final String nameKey;
     private boolean open;
     private SidePanel other;
@@ -128,7 +136,8 @@ public final class SidePanel {
     }
 
     /**
-     * Adds the cover and a {@code w} x {@code h} window (title band included) centred on {@code root}; returns its
+     * Adds the cover and a {@code w} x {@code h} window (title band included) centred on {@code root} under its title
+     * band ({@link InfoScroll#top}, #283); a window taller than the room under the band starts right under it. Returns its
      * body (4 px inside, under the title) for the content. Call last in the build, so the window lies over everything.
      */
     public GuiElement<?> attach(GuiToolkit tk, GuiElement<?> root, int w, int h, Consumer<Component> say) {
@@ -149,8 +158,8 @@ public final class SidePanel {
      */
     private GuiElement<?> attach(GuiToolkit tk, GuiElement<?> root, int w, IntSupplier height, Consumer<Component> say, boolean grow) {
         IntSupplier hs = grow ? () -> InfoScroll.window(height.getAsInt(), screenHeight()) : () -> (int) Math.min(height.getAsInt(), root.ySize());
-        java.util.function.DoubleSupplier top = grow ? () -> InfoScroll.top(root.yMin(), root.ySize(), hs.getAsInt(), screenHeight())
-                : () -> root.yMin() + Math.round((root.ySize() - hs.getAsInt()) / 2);
+        // #283: Settings windows sit under the block window's title band too, like Info (#275)
+        java.util.function.DoubleSupplier top = () -> InfoScroll.top(root.yMin(), root.ySize(), hs.getAsInt(), screenHeight());
         this.say = say;
         if (exportOpen != null && nameKey.equals(P + exportOpen)) {
             open = true;
@@ -163,6 +172,7 @@ public final class SidePanel {
         GuiElement<?> win = flat ? new FlatFrame(root) : new GuiRectangle(root)
                 .shadedRect(Palette.BG::accentLight, Palette.BG::accentDark, Palette.BG::fill);
         window = win;
+        if (dev.restjack.draconicascension.monitor.client.ScreenExport.running()) EXPORT_WINDOWS.add(win);
         win.setOpaque(true);
         win.setEnabled(() -> open);
         win.constrain(LEFT, dynamic(() -> root.xMin() + Math.round((root.xSize() - w) / 2)))

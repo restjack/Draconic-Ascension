@@ -26,6 +26,18 @@ the game window out of the way so the owner can keep working:
   window's size, and read from there, so the pictures match a visible run. No pause on lost focus, no AFK frame-rate
   cap and no vsync while hidden. The watchdog works the same (it reads the log, not the window).
 
+**Watchdog test (#282).** `python tools/run_client_export.py --hang --stall 30` (dev only) sets `DA_EXPORT_HANG=1`: the
+screen export logs `Screen export: hanging on purpose` and stops before its first shot, so the log stands still. About
+30 s later the script must print `Stopping the dev client: log unchanged for 30 s (stuck)` and exit 1. The flag only
+counts while a request file is there (never in normal play). The stall clock starts when the run's log first appears,
+so a slow Gradle start is not a stall (`--timeout` covers that).
+
+**Same pictures every run (#282).** The title panorama behind the shots normally turns with real time; in the screen
+export it is drawn at a fixed angle, so two runs of one build (hidden or visible) give byte-identical PNGs.
+
+**Crop (#282).** Each picture holds the screen's window plus a 4 GUI pixel margin, widened for a side-button tab and
+for any open Settings or Info window (an Info window can grow past the block window, #232).
+
 ## How to run them
 
 1. Put a request file in the game folder:
