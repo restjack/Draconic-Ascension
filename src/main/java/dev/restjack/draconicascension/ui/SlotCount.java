@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.ui;
 
+import com.brandon3055.brandonscore.BCConfig;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
@@ -8,7 +9,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.function.ToIntFunction;
 
 /**
- * The item count on a slot (#236), for container screens with flat slots (Rift Vault, Rift Charger). Call
+ * The item count on a slot (#236, #237), for container screens with flat slots (Rift Vault, Rift Charger). Call
  * {@link #draw} from the screen's {@code renderSlotContents} in place of the vanilla count.
  * <ul>
  *     <li>#236: a count takes at most {@link #ROOM} px, so the counts of two slots side by side keep a 1 px gap
@@ -29,6 +30,8 @@ public final class SlotCount {
      * gap to the next count with the shadow; 16 would push every 10k-99k count ("85k" is 17 px) to ".08M".
      */
     public static final int ROOM = 17;
+    /** Dark text on the light theme (the flat text colour) and its light shadow. */
+    public static final int LIGHT_INK = 0xFF2E3142, LIGHT_SHADOW = 0xFFFAFBFE;
 
     /** The count's text, or null when nothing shows (a stack of 1). */
     public static @Nullable String text(long count, ToIntFunction<String> width) {
@@ -59,6 +62,11 @@ public final class SlotCount {
         String s = countText != null ? countText : text(stack.getCount(), font::width);
         if (s == null || s.isEmpty()) return;
         int tx = x + 17 - font.width(s), ty = y + 9;
-        g.text(font, s, tx, ty, 0xFFFFFFFF, true);
+        if (BCConfig.darkMode || s.indexOf('\u00a7') >= 0) { // a coloured count (vanilla's yellow drag limit) keeps vanilla's look
+            g.text(font, s, tx, ty, 0xFFFFFFFF, true);
+        } else {
+            g.text(font, s, tx + 1, ty + 1, LIGHT_SHADOW, false);
+            g.text(font, s, tx, ty, LIGHT_INK, false);
+        }
     }
 }

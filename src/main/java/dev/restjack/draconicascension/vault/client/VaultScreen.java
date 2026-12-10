@@ -944,9 +944,9 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
         }
 
         /**
-         * #205, #236: a vault slot holds far more than 99 with stack cards; its count is cut to fit the slot ("85k",
-         * ".2k") so it never runs into the next slot's count ({@link SlotCount}). The slot's tooltip has the exact
-         * number.
+         * #205, #236, #237: a vault slot holds far more than 99 with stack cards; its count is cut to fit the slot ("85k",
+         * ".2k") so it never runs into the next slot's count, and it is dark on the light theme ({@link SlotCount}). The
+         * slot's tooltip has the exact number.
          */
         @Override
         protected void renderSlotContents(net.minecraft.client.gui.GuiGraphicsExtractor graphics, ItemStack stack, Slot slot, @Nullable String count) {

@@ -513,6 +513,9 @@ item's name, never the slot's label.
   "3 h". `durationTicks` takes ticks and rounds up, so a countdown never shows "0 s" while it runs. `seconds` is for
   short settings in ticks: "0.25 s", "2.5 s". Lang lines take the whole time as one `%s` ("Cooldown: %s"), never
   "%s s". A time of day stays "09:24". `DurationGuardTest` fails on a hand-rolled time in code or lang.
+- Item counts on slots (#236, #237): `ui/SlotCount`. At most 17 px in Minecraft's font, so the counts of two slots keep a
+  1 px gap; a wider count is cut down, never rounded up: "256" shows ".2k", "85,156" "85k", "654,321" ".6M". The tooltip
+  has the exact number. On the light theme the count is dark text with a light shadow; the dark theme keeps the white one.
 - Percent: "45%".
 - Typed values: see section 4.
 
