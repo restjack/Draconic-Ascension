@@ -101,6 +101,16 @@ public final class RiftListLayout {
     /** The footer's gap between two key caps (the "+" sits in it). */
     public static final int KEY_GAP = 8;
 
+    /** A tier's bar and fill colour (#251): the shared tier palette, {@code ui.TierColours}. */
+    public static int tierBar(int tier) {
+        return dev.restjack.draconicascension.ui.TierColours.argb(tier);
+    }
+
+    /** A tier's text colour on the dark list box, before {@code ListColours.on} (#251): the palette's lighter shade. */
+    public static int tierText(int tier) {
+        return dev.restjack.draconicascension.ui.TierColours.lite(tier);
+    }
+
     /** Does the window, with its frame, fit a screen of this many GUI pixels? */
     public static boolean fits(int screenW, int screenH) {
         return W + 2 * FRAME <= screenW && H + 2 * FRAME <= screenH;

@@ -9,6 +9,7 @@ import com.brandon3055.brandonscore.BCConfig;
 import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.SideButtons;
+import dev.restjack.draconicascension.ui.TierColours;
 
 /**
  * The Rift Vault screens' skin (#196: the flat look, STYLE-GUIDE section 1b): every part is drawn with the shared flat
@@ -19,8 +20,6 @@ import dev.restjack.draconicascension.ui.SideButtons;
 public final class VaultSkin {
     private VaultSkin() {}
 
-    /** Tier colours: the accent (edges, brackets, the fill). */
-    private static final int[] ACCENT = {0xFFE8892B, 0xFF9B59FF, 0xFFF2B632, 0xFFE0303A};
     /** Side mode colours: Off grey, In blue, Out orange, Both green (the arrows and the side list). */
     public static final int[] MODE = {0xFF8A8A8A, 0xFF3F8FE6, 0xFFE6952F, 0xFF46B35A};
     public static final int GREEN = 0xFF46B35A, RED = 0xFFD03030;
@@ -39,13 +38,14 @@ public final class VaultSkin {
         };
     }
 
+    /** The tier's accent (edges, brackets, the fill): the shared tier palette (#251, {@link TierColours}). */
     public static int accent(int tier) {
-        return ACCENT[VaultLogic.tier(tier)];
+        return TierColours.argb(VaultLogic.tier(tier));
     }
 
-    /** The accent as text or a line on a panel: as it is on dark, darkened until it reads on light (#209). */
+    /** The accent as text or a line on a panel: lightened on dark, darkened on light, until it reads (#209, #251). */
     public static int accent2(int tier) {
-        return ListColours.on(accent(tier));
+        return TierColours.text(VaultLogic.tier(tier), BCConfig.darkMode);
     }
 
     /** {@code argb} as text on a panel of this theme (#209: red, green, the tier colours). */
