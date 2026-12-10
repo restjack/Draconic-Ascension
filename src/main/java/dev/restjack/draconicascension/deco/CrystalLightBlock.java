@@ -44,7 +44,8 @@ public class CrystalLightBlock extends AmethystClusterBlock {
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean movedByPiston) {
         super.neighborChanged(state, level, pos, block, orientation, movedByPiston);
-        if (level.isClientSide()) return;
+        // #264: Always on ignores the signal, so don't write it (each write remeshes the section); LightMode.set reads it again
+        if (level.isClientSide() || state.getValue(LightMode.MODE) == LightMode.ALWAYS_ON) return;
         boolean powered = level.hasNeighborSignal(pos);
         if (powered != state.getValue(POWERED)) level.setBlock(pos, state.setValue(POWERED, powered), Block.UPDATE_CLIENTS);
     }

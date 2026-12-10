@@ -18,6 +18,7 @@ import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import org.jetbrains.annotations.Nullable;
@@ -96,11 +97,16 @@ public enum LightMode implements StringRepresentable {
         stack.set(DataComponents.BLOCK_STATE, stack.getOrDefault(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY).with(MODE, mode));
     }
 
-    /** Sets a placed light's mode. False when the block has no mode. */
+    /**
+     * Sets a placed light's mode. False when the block has no mode. A block with {@code POWERED} reads its signal again
+     * here (#264: in Always on it skips signal writes, so the stored value may be old).
+     */
     public static boolean set(Level level, BlockPos pos, LightMode mode) {
         BlockState state = level.getBlockState(pos);
         if (!state.hasProperty(MODE)) return false;
-        level.setBlock(pos, state.setValue(MODE, mode), Block.UPDATE_ALL);
+        state = state.setValue(MODE, mode);
+        if (state.hasProperty(BlockStateProperties.POWERED)) state = state.setValue(BlockStateProperties.POWERED, level.hasNeighborSignal(pos));
+        level.setBlock(pos, state, Block.UPDATE_ALL);
         return true;
     }
 
