@@ -12,6 +12,9 @@ import dev.restjack.draconicascension.deco.DecoJoin.Side;
  * <li>{@link Kind#INNER}: an inside corner, floor to wall, wall to ceiling or wall to wall. The trim in front of this one
  * ({@code pos + facing}) lies on the wall at that side (its facing is the opposite of the side). This trim draws the
  * arm and a bend that climbs the wall to the top of its block, where the wall trim's arm carries on.</li>
+ * <li>{@link Kind#OUTER} (#312): an outside corner, over a block edge or round a pillar. The trim on the next face of
+ * the same block ({@code pos + side - facing}) faces that side. Both draw their arm to the edge; one of the two (see
+ * {@link #cap}) also draws the small cap over the edge, so the line wraps round with no notch.</li>
  * </ul>
  * Only the very same block (same tier) joins. The corners are not stored: the client model looks them up while it
  * builds the chunk mesh ({@code deco.client.TrimCornerModel}), so the blockstate and old saves stay as they were.
@@ -20,7 +23,7 @@ public final class TrimJoin {
     private TrimJoin() {}
 
     /** How one side of a trim joins. */
-    public enum Kind { NONE, FLAT, INNER }
+    public enum Kind { NONE, FLAT, INNER, OUTER }
 
     /** The trims around one trim. */
     @FunctionalInterface
@@ -66,7 +69,17 @@ public final class TrimJoin {
         int[] d = step(side), f = step(facing);
         if (flat(facing, side, around.facingAt(d[0], d[1], d[2]))) return Kind.FLAT;
         if (around.facingAt(f[0], f[1], f[2]) == side.opposite()) return Kind.INNER;
+        if (around.facingAt(d[0] - f[0], d[1] - f[1], d[2] - f[2]) == side) return Kind.OUTER;
         return Kind.NONE;
+    }
+
+    /**
+     * #312: which of the two trims of an outside corner draws the cap over the edge: the one on the top or bottom of the
+     * block, and round a pillar the one facing east or west. The other trim of the corner (facing {@code side}, its
+     * side {@code facing}) never does, so the caps never overlap.
+     */
+    public static boolean cap(Side facing, Side side) {
+        return axis(facing) == 'y' || (axis(side) != 'y' && axis(facing) == 'x');
     }
 
     /**

@@ -8,7 +8,7 @@ import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** #295: how each side of an energy trim joins (flat, inside corner), and the floor-model sides per facing. */
+/** #295, #312: how each side of an energy trim joins (flat, inside and outside corners), and the floor-model sides per facing. */
 class TrimJoinTest {
     /** Trims around the one at (0, 0, 0), by offset. */
     private static final class World implements TrimJoin.Around {
@@ -73,6 +73,37 @@ class TrimJoinTest {
     void aSameFaceJoinWinsOverACorner() {
         World w = new World().put(0, 0, 1, Side.UP).put(0, 1, 0, Side.NORTH);
         assertEquals(Kind.FLAT, TrimJoin.kind(Side.UP, Side.SOUTH, w));
+    }
+
+    @Test
+    void overABlockEdge() {
+        // #312: a trim on top of a block, a trim on its south side (one block south and one down) facing south
+        assertEquals(Kind.OUTER, TrimJoin.kind(Side.UP, Side.SOUTH, new World().put(0, -1, 1, Side.SOUTH)));
+        // seen from the side trim: the top trim is one up and one north, facing up
+        assertEquals(Kind.OUTER, TrimJoin.kind(Side.SOUTH, Side.UP, new World().put(0, 1, -1, Side.UP)));
+        // under a ceiling block's edge, a trim on its underside and one on its west side
+        assertEquals(Kind.OUTER, TrimJoin.kind(Side.DOWN, Side.WEST, new World().put(-1, 1, 0, Side.WEST)));
+        // a trim on the side facing another way is no corner
+        assertEquals(Kind.NONE, TrimJoin.kind(Side.UP, Side.SOUTH, new World().put(0, -1, 1, Side.NORTH)));
+    }
+
+    @Test
+    void roundAPillar() {
+        // a trim on a pillar's north face (faces north) and one on its east face (faces east)
+        assertEquals(Kind.OUTER, TrimJoin.kind(Side.NORTH, Side.EAST, new World().put(1, 0, 1, Side.EAST)));
+        assertEquals(Kind.OUTER, TrimJoin.kind(Side.EAST, Side.NORTH, new World().put(-1, 0, -1, Side.NORTH)));
+    }
+
+    @Test
+    void exactlyOneTrimOfAnOutsideCornerDrawsTheCap() {
+        for (Side f : Side.values())
+            for (Side d : Side.values()) {
+                if (!TrimJoin.inPlane(f, d)) continue;
+                // the other trim of the corner faces d, and its side towards this one is f
+                assertNotEquals(TrimJoin.cap(f, d), TrimJoin.cap(d, f), f + " " + d);
+            }
+        assertTrue(TrimJoin.cap(Side.UP, Side.SOUTH), "the top trim caps the edge");
+        assertFalse(TrimJoin.cap(Side.SOUTH, Side.UP));
     }
 
     @Test

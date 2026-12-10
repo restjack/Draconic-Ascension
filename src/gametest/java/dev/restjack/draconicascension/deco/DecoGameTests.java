@@ -42,6 +42,7 @@ public final class DecoGameTests {
                 new DAGameTests.Test("deco_crystal_light_shape_kept", DAGameTests.AIR_5x4x5, 40, DecoGameTests::lightShape),
                 new DAGameTests.Test("deco_energy_trim_joins", DAGameTests.AIR_5x4x5, 40, DecoGameTests::trimJoins),
                 new DAGameTests.Test("deco_energy_trim_inside_corner", DAGameTests.AIR_5x4x5, 40, DecoGameTests::trimInsideCorner),
+                new DAGameTests.Test("deco_energy_trim_outside_corner", DAGameTests.AIR_5x4x5, 40, DecoGameTests::trimOutsideCorner),
                 new DAGameTests.Test("deco_trophy_pedestal_holds_and_drops", DAGameTests.AIR_5x4x5, 40, DecoGameTests::pedestal),
                 new DAGameTests.Test("deco_trophy_pedestal_old_save_claimed", DAGameTests.AIR_5x4x5, 40, DecoGameTests::pedestalOldSave),
                 new DAGameTests.Test("deco_trophy_pedestal_placer_owns", DAGameTests.AIR_5x4x5, 40, DecoGameTests::pedestalPlacerOwns),
@@ -383,6 +384,35 @@ public final class DecoGameTests {
                 "another tier does not bend");
         helper.assertTrue(!other.connect(helper.getBlockState(wall), level, helper.absolutePos(wall)).getValue(PipeBlock.DOWN),
                 "nor join down");
+        helper.succeed();
+    }
+
+    /**
+     * #312: a trim on top of a block and one on its side join over the edge; a trim on the next face of a pillar joins
+     * round it. Another tier does not join.
+     */
+    static void trimOutsideCorner(GameTestHelper helper) {
+        BlockPos block = new BlockPos(2, 1, 2), top = block.above(), side = block.south(), round = block.east();
+        helper.setBlock(block, Blocks.STONE);
+        EnergyTrimBlock trim = Deco.TRIMS.get(0).get(), other = Deco.TRIMS.get(1).get();
+        helper.setBlock(top, trim.defaultBlockState());
+        helper.setBlock(side, trim.defaultBlockState().setValue(EnergyTrimBlock.FACING, Direction.SOUTH));
+        helper.setBlock(round, trim.defaultBlockState().setValue(EnergyTrimBlock.FACING, Direction.EAST));
+        var level = helper.getLevel();
+        helper.assertTrue(EnergyTrimBlock.kind(helper.getBlockState(top), level, helper.absolutePos(top), Direction.SOUTH) == TrimJoin.Kind.OUTER,
+                "the top trim wraps over the south edge");
+        helper.assertTrue(EnergyTrimBlock.kind(helper.getBlockState(side), level, helper.absolutePos(side), Direction.UP) == TrimJoin.Kind.OUTER,
+                "the side trim wraps up over it");
+        helper.assertTrue(EnergyTrimBlock.kind(helper.getBlockState(side), level, helper.absolutePos(side), Direction.EAST) == TrimJoin.Kind.OUTER,
+                "the south face trim wraps round to the east face");
+        helper.assertTrue(EnergyTrimBlock.kind(helper.getBlockState(round), level, helper.absolutePos(round), Direction.SOUTH) == TrimJoin.Kind.OUTER,
+                "and the east face trim round to the south face");
+        helper.assertTrue(EnergyTrimBlock.kind(helper.getBlockState(top), level, helper.absolutePos(top), Direction.NORTH) == TrimJoin.Kind.NONE,
+                "no trim on the north side");
+        helper.assertTrue(helper.getBlockState(top).getCollisionShape(level, helper.absolutePos(top)).isEmpty(), "still walk-through");
+        helper.setBlock(side, other.defaultBlockState().setValue(EnergyTrimBlock.FACING, Direction.SOUTH));
+        helper.assertTrue(EnergyTrimBlock.kind(helper.getBlockState(top), level, helper.absolutePos(top), Direction.SOUTH) == TrimJoin.Kind.NONE,
+                "another tier does not wrap");
         helper.succeed();
     }
 

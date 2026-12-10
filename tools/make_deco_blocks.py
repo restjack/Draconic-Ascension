@@ -432,11 +432,24 @@ def trim_bend():
     return els
 
 
+def trim_cap():
+    """#312: the outside-corner cap for the south side of the floor model: the plate and its line carry on 2 px past
+    the block edge, over the end of the trim on the block's side, and the line turns down its outer face to meet that
+    trim's line. Only one trim of the corner draws it (TrimJoin.cap)."""
+    return [elu((4, 0, 16), (12, 2, 18), "#base", {"up": [4, 12, 12, 14], "south": [4, 14, 12, 16], "west": [14, 14, 16, 16],
+                                                   "east": [0, 14, 2, 16]}),
+            elu((7, 2, 16), (9, 2.25, 18.25), "#flow", {"up": [7, 13.75, 9, 16], "south": [7, 15.75, 9, 16],
+                                                        "west": [13.75, 15.75, 16, 16], "east": [0, 15.75, 2.25, 16]}, emit=15),
+            elu((7, 0, 18), (9, 2, 18.25), "#flow", {"south": [7, 14, 9, 16], "west": [7, 14, 7.25, 16],
+                                                     "east": [8.75, 14, 9, 16]}, emit=15)]
+
+
 def trim_corners(i, texs):
     """The corner pieces TrimCornerModel adds (turned per facing like the multipart): per floor-model side the bend
-    (#295). The plain arm it adds with them is the multipart's own arm model."""
+    (#295) and the cap (#312). The plain arm it adds with them is the multipart's own arm model."""
     for side in ("north", "south", "west", "east"):
         model(f"{i}_bend_{side}", texs, turned(side, trim_bend()))
+        model(f"{i}_cap_{side}", texs, turned(side, trim_cap()))
 
 
 # ---------------------------------------------------------------- crystal light shapes (round 3, 2026-12-06)
@@ -847,7 +860,7 @@ def write_lang():
         "crystal_fence": "A heavy stone fence with glowing crystal bands. Gives light 7.",
         "crystal_fence_gate": "A stone fence gate. Opens and closes like a wooden one.",
         "rift_rune_stone": "Stone with glowing Rift veins and a slow pulse. Gives light 6. Rune stone next to the same rune stone joins into one framed panel.",
-        "energy_trim": "A thin glowing strip for floors, walls and ceilings. Strips on the same face join up, and a strip that meets one on the next wall bends round the corner. You can walk through it. Gives light 7.",
+        "energy_trim": "A thin glowing strip for floors, walls and ceilings. Strips on the same face join up, and a strip that meets one on the next wall or over a block edge bends round the corner. You can walk through it. Gives light 7.",
         "crystal_light": "A crystal that glows like a torch (light 14). Place it on any face. 36 shapes and a redstone mode: sneak + use it in your hand, or sneak + use a placed light with an empty hand. The mode starts as Without signal (a signal turns it off); With signal and Always on are the others.",
         "rift_lamp": "Works like a Redstone Lamp: light 15 while it gets a redstone signal. Sneak + use with an empty hand to change the redstone mode: With signal (at first), Without signal or Always on. Lamps next to the same lamp join into one big lamp.",
         "crystal_lantern": "A crystal lantern (light 15). Stands on a block or hangs under one. Lanterns of the same tier stack into a taller pillar. Sneak + use with an empty hand to change the redstone mode: Always on (at first), With signal or Without signal.",

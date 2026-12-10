@@ -30,7 +30,9 @@ import net.neoforged.neoforge.client.model.standalone.StandaloneModelKey;
  * Energy trim corners (#295). The blockstate only knows the trims next to a trim on its own face; a corner needs the
  * trim in front of it (inside corners) too. This model wraps the baked model of every trim state, looks the corners up
  * with {@link EnergyTrimBlock#kind} while the chunk mesh is built and adds the corner pieces of
- * tools/make_deco_blocks.py ({@code <trim>_bend_<side>}), turned like the trim's own multipart. Nothing is stored, so
+ * tools/make_deco_blocks.py, turned like the trim's own multipart: the arm and the bend of an inside corner
+ * ({@code <trim>_bend_<side>}), the arm and, on one of the two trims, the cap over the edge of an outside corner
+ * ({@code <trim>_cap_<side>}, #312). Nothing is stored, so
  * old saves load as before; a trim placed or broken next to a corner re-meshes the sections around it.
  */
 public final class TrimCornerModel extends DelegateBlockStateModel {
@@ -38,9 +40,9 @@ public final class TrimCornerModel extends DelegateBlockStateModel {
     private record Look(Block block, String trim) {}
 
     private static final Map<String, StandaloneModelKey<BlockStateModelPart>> KEYS = new HashMap<>();
-    private static final String[] PIECES = {"arm", "bend"};
+    private static final String[] PIECES = {"arm", "bend", "cap"};
 
-    /** Per facing (Direction order) and world side (Direction order): the arm and the bend, or null off the plane. */
+    /** Per facing (Direction order) and world side (Direction order): the arm, bend and cap, or null off the plane. */
     private final BlockStateModelPart[][][] parts;
 
     private TrimCornerModel(BlockStateModel delegate, BlockStateModelPart[][][] parts) {
@@ -107,9 +109,15 @@ public final class TrimCornerModel extends DelegateBlockStateModel {
         for (Direction d : Direction.values()) {
             if (d.getAxis() == facing.getAxis()) continue;
             TrimJoin.Kind kind = EnergyTrimBlock.kind(state, level, pos, d);
-            if (kind != TrimJoin.Kind.INNER) continue;
+            if (kind != TrimJoin.Kind.INNER && kind != TrimJoin.Kind.OUTER) continue;
             BlockStateModelPart[] p = parts[facing.ordinal()][d.ordinal()];
-            for (BlockStateModelPart part : p) if (part != null) out.add(part);
+            add(out, p[0]);
+            if (kind == TrimJoin.Kind.INNER) add(out, p[1]);
+            else if (TrimJoin.cap(EnergyTrimBlock.side(facing), EnergyTrimBlock.side(d))) add(out, p[2]); // #312
         }
+    }
+
+    private static void add(List<BlockStateModelPart> out, BlockStateModelPart part) {
+        if (part != null) out.add(part);
     }
 }
