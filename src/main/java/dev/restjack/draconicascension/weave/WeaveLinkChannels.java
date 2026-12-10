@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
  * Which channels cross each link of a Weave network (#188), for the Binder strands and Jade. A channel is a type
- * (items, fluids, redstone) and a colour. It crosses a link when an In end and an Out end of that channel are on
+ * (items, fluids, energy (#321), redstone) and a colour. It crosses a link when an In end and an Out end of that channel are on
  * opposite sides of the link: cut the link and the network falls in two parts, one with the In and one with the Out.
  * The strand then runs from the In's part to the Out's part (both ways when each part has both).
  * <p>
@@ -19,8 +19,8 @@ public final class WeaveLinkChannels {
 
     /** The most strands drawn on one link; the rest show as "+N". */
     public static final int MAX_DRAWN = 8;
-    /** The order of types on a link: items, fluids, then redstone. */
-    private static final int[] TYPE_RANK = {2, 0, 1};
+    /** The order of types on a link: items, fluids, energy (#321), then redstone; by type id. */
+    private static final int[] TYPE_RANK = {3, 0, 1, 2};
 
     /** One end on a crystal: a side direction or a card that is on. {@code type}: {@link WeaveSides#REDSTONE} etc.; {@code colour}: a dye id. */
     public record End(int type, int colour, boolean in) {}
@@ -39,7 +39,7 @@ public final class WeaveLinkChannels {
 
     /**
      * {@code n} crystals (0..n-1), {@code links} as pairs {a, b}, {@code ends.get(i)} the ends on crystal i. Returns,
-     * for each link in the same order, its strands: items, fluids, redstone, each in the jewel order of the colours.
+     * for each link in the same order, its strands: items, fluids, energy, redstone, each in the jewel order of the colours.
      */
     public static List<List<Strand>> compute(int n, int[][] links, List<List<End>> ends) {
         List<List<int[]>> adj = new ArrayList<>(); // neighbour, link index
@@ -68,7 +68,7 @@ public final class WeaveLinkChannels {
                     if (ab || ba) l.add(new Strand(ch[0], ch[1], ab, ba));
                 }
             }
-            l.sort(Comparator.comparingInt((Strand s) -> TYPE_RANK[Math.clamp(s.type(), 0, 2)]).thenComparingInt(s -> WeaveLogic.slotOf(s.colour())));
+            l.sort(Comparator.comparingInt((Strand s) -> TYPE_RANK[Math.clamp(s.type(), 0, WeaveSides.TYPES - 1)]).thenComparingInt(s -> WeaveLogic.slotOf(s.colour())));
             out.add(l);
         }
         return out;
@@ -94,11 +94,11 @@ public final class WeaveLinkChannels {
     /** Every (type, colour) with an end on the crystals in {@code part}, once. */
     private static List<int[]> channels(List<List<End>> ends, boolean[] part) {
         List<int[]> l = new ArrayList<>();
-        boolean[] seen = new boolean[3 * WeaveLogic.COLOURS];
+        boolean[] seen = new boolean[WeaveSides.TYPES * WeaveLogic.COLOURS];
         for (int i = 0; i < part.length; i++) {
             if (!part[i] || i >= ends.size()) continue;
             for (End e : ends.get(i)) {
-                if (e.type() < 0 || e.type() > 2 || e.colour() < 0 || e.colour() >= WeaveLogic.COLOURS) continue;
+                if (e.type() < 0 || e.type() >= WeaveSides.TYPES || e.colour() < 0 || e.colour() >= WeaveLogic.COLOURS) continue;
                 int key = e.type() * WeaveLogic.COLOURS + e.colour();
                 if (!seen[key]) {
                     seen[key] = true;
