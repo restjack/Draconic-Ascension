@@ -42,6 +42,27 @@ class ListNamesFitTest {
         assertEquals(List.of(), bad);
     }
 
+    /**
+     * #303: Pedestal Points wraps long names the same way: the name column starts at x 17 and ends at 116 less the spot
+     * ("#7") and a 3 px gap, so 99 px with no spot and 99 - "#7" - 3 with one.
+     */
+    @Test
+    void pedestalPointNamesWrapWhole() throws IOException {
+        String page = src("gadget/client/PedestalPointsPage.java");
+        assertTrue(page.contains("PointText.drawRowName(r, (jb(p, \"fav\") ? \"★\" : \"\") + js(p, \"n\"), x + 17, ry, 99 - sw - (sw > 0 ? 3 : 0), text)"),
+                "Pedestal Points names drawn on one trimmed line");
+        assertFalse(page.contains("PedestalBase.drawTrim(r, (jb(p, \"fav\")"), "the old one-line trim is back");
+        List<String> bad = new ArrayList<>();
+        for (ToIntFunction<String> f : FONTS) {
+            int room = 99 - f.applyAsInt("#7") - 3;
+            for (String name : new String[]{"★Birch Forest Village", "★Ocean Monument North", "Desert Temple Base",
+                    "★Nether Hub Main", "Witch Hut Swamp"})
+                for (String line : TextTrim.twoLines(f, name, room))
+                    if (line.endsWith(TextTrim.ELLIPSIS)) bad.add(name + " -> " + line);
+        }
+        assertEquals(List.of(), bad);
+    }
+
     /** Two 9 px lines in an 18 px row: 1 px from the top and 1 px from the bottom, the same on every list. */
     @Test
     void twoLineRowsFitTheRow() throws IOException {
