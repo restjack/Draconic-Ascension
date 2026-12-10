@@ -1501,9 +1501,13 @@ final class WeaveView extends GadgetView {
         return W - 20;
     }
 
+    /**
+     * #275: no least height: the window sizes to its text (#204 grows it for the eight paragraphs of a crystal). A
+     * near-full-window floor left the relay's three short lines in a box that covered the block window's title.
+     */
     @Override
     int infoHeight() {
-        return H - SidePanel.TITLE - 16; // eight paragraphs: the default 124 px cut the last ones off
+        return 0;
     }
 
     /** An Info paragraph: a bold heading ("Redstone"), then the text in the panel colour. */

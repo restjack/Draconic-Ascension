@@ -52,6 +52,12 @@ public abstract class GadgetView implements GuiProvider {
     final GuiToolkit tk;
     /** The lang prefix of {@link #tk}, with the dot: "screen.draconicascension.rift_magnet.". */
     final String lang;
+    /**
+     * #275: the view's bare name ("compact_core", "weave"), as {@link dev.restjack.draconicascension.ui.GuidePages} keys it. The Info window's Guide row
+     * looks its page up by this; the lang prefix ({@link #lang}) names no page, so passing it left every gadget view
+     * without the row.
+     */
+    final String name;
     JsonObject s;
     boolean loaded;
     private Component flash;
@@ -62,6 +68,7 @@ public abstract class GadgetView implements GuiProvider {
         this.pos = pos;
         this.tk = new GuiToolkit("screen.draconicascension." + name);
         this.lang = "screen.draconicascension." + name + ".";
+        this.name = name;
         this.s = placeholder();
     }
 
@@ -184,7 +191,7 @@ public abstract class GadgetView implements GuiProvider {
         };
         // #256: Info holds what it does (the text), its numbers (a stats card, where the view has them) and the Guide button
         if (hasInfoStats()) info.stats(this::infoStats);
-        info.guide(lang).info(tk, root, infoWidth() + 8, infoHeight(), body, Palette.BG::text, this::say);
+        info.guide(name).info(tk, root, infoWidth() + 8, infoHeight(), body, Palette.BG::text, this::say);
         gui.onTick(this::tick);
         send("get");
     }
