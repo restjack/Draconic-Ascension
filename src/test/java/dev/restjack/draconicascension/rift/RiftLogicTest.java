@@ -334,6 +334,41 @@ class RiftLogicTest {
         assertEquals(15, addCapped(5, 10));
     }
 
+    /** #302: the capacity a void shows DE makes DE's pass send exactly the asked amount. */
+    @Test
+    void deCapacityGivesExactAmount() {
+        assertEquals(1, deCapacityFor(0), "closed: shown as a full 1 OP buffer");
+        assertEquals(1, deCapacityFor(-5));
+        Random r = new Random(302);
+        for (int i = 0; i < 20_000; i++) {
+            long x = i < 1_000 ? i + 1 : 1 + (long) (r.nextDouble() * (Integer.MAX_VALUE - 2L));
+            assertEquals(x, deSends(deCapacityFor(x)), "x " + x);
+        }
+        assertEquals(Integer.MAX_VALUE - 1L, deSends(deCapacityFor(Long.MAX_VALUE / 4)), "stops at DE's int");
+    }
+
+    /** #302: equal shares in link order; the last void takes the rest, so the total is all the sender has. */
+    @Test
+    void voidSharesAddUp() {
+        assertEquals(0, voidShare(0, 4));
+        assertEquals(25, voidShare(100, 4));
+        assertEquals(26, voidShare(101, 4), "rounded up");
+        assertEquals(100, voidShare(100, 1), "the last takes the rest");
+        assertEquals(100, voidShare(100, 0));
+        // a relay pass over 4 voids, as DE runs it: each takes its share of what is left
+        for (long have : new long[]{12_000_000, 7, 1, 16_000_003}) {
+            long left = have;
+            long[] got = new long[4];
+            for (int k = 0; k < 4; k++) {
+                long s = Math.min(left, deSends(deCapacityFor(voidShare(left, 4 - k))));
+                got[k] = s;
+                left -= s;
+            }
+            assertEquals(0, left, "all of " + have + " eaten");
+            for (long g : got) assertTrue(g >= have / 4 - 1 && g <= have / 4 + 1 || have < 4, "even: " + java.util.Arrays.toString(got));
+        }
+    }
+
     /** The void's typed limit uses the shared number input (#88, #128); "0", "unlimited" and "max" mean no limit. */
     @Test
     void voidTypedValues() {

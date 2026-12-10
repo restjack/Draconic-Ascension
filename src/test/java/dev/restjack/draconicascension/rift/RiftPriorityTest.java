@@ -94,6 +94,37 @@ class RiftPriorityTest {
         assertTrue(lang.get("screen.draconicascension.rift_page.info.failover").getAsString().contains("higher failover priority first"));
     }
 
+    /**
+     * #302: equal priorities take turns, one each tick. Four outputs that each want more than the source has (an
+     * Unlimited void wants 1T OP a tick): before, the same one got everything every tick; now each gets it in turn.
+     * A higher priority still always goes first; Overflow outputs take turns the same way.
+     */
+    @Test
+    void equalPrioritiesTakeTurns() {
+        for (boolean overflow : new boolean[]{false, true}) {
+            List<Source> src = List.of(new Source(0, at(0), 1_000));
+            List<Sink> snk = new java.util.ArrayList<>();
+            for (int i = 1; i <= 4; i++) snk.add(new Sink(i, at(0), 1L << 40, 3, overflow, 0));
+            long[] total = new long[4];
+            long each = java.util.Arrays.stream(plan(src, snk, BAL_PRIORITY, 0, List.of(), F).received()).sum();
+            assertTrue(each > 0);
+            for (int rr = 0; rr < 8; rr++) {
+                long[] r = plan(src, snk, BAL_PRIORITY, rr, List.of(), F).received();
+                assertEquals(each, java.util.Arrays.stream(r).sum(), "all of the supply moves (less the fee)");
+                for (int i = 0; i < 4; i++) total[i] += r[i];
+            }
+            for (long t : total) assertEquals(2 * each, t, "each output got it 2 ticks of 8 (overflow " + overflow + ")");
+        }
+        // a higher number still wins every tick
+        List<Source> src = List.of(new Source(0, at(0), 1_000));
+        List<Sink> snk = List.of(new Sink(1, at(0), 1L << 40, 0, false, 0), new Sink(2, at(0), 1L << 40, 5, false, 0),
+                new Sink(3, at(0), 1L << 40, 0, false, 0));
+        for (int rr = 0; rr < 4; rr++) {
+            long[] r = plan(src, snk, BAL_PRIORITY, rr, List.of(), F).received();
+            assertTrue(r[1] > 0 && r[0] == 0 && r[2] == 0, "priority 5 takes it all, tick " + rr);
+        }
+    }
+
     @Test
     void chargerFailoverTriesHigherFirst() {
         // #149: two Backups, one Primary-less player: the higher number leads, whatever the list order or supply

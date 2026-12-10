@@ -999,7 +999,7 @@
   "screen.draconicascension.rift.prio": "Priority %s · higher first",
   "screen.draconicascension.rift.prio.tip": "Priority",
   "screen.draconicascension.rift.prio.info1": "Sets the order outputs are filled in: higher numbers first.",
-  "screen.draconicascension.rift.prio.info.tie": "Equal numbers have no set order.",
+  "screen.draconicascension.rift.prio.info.tie": "Equal numbers take turns, one each tick.",
   "screen.draconicascension.rift.prio.info.when": "Used with Priority balancing; Overflow outputs always go by it.",
   "screen.draconicascension.rift.prio.use.used": "In use: the channel has Priority balancing",
   "screen.draconicascension.rift.prio.use.used_overflow": "In use: among the Overflow outputs",
