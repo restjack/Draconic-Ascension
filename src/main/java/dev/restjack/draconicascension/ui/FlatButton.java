@@ -359,6 +359,10 @@ public final class FlatButton {
      * #229: the back plate takes the field as its child, so it always draws first (a parent draws before its
      * children). Brandon's Core queues a new child and applies {@code sendChildToBackground} before it adds the queue,
      * so moving a just-made plate to the back did nothing and the plate covered the value.
+     * <p>
+     * #278: the value is drawn in {@link #text} with no shadow in both themes, like {@code createTextField}'s fields.
+     * A field from {@code GuiTextField.create} (the Core Monitor's number boxes) has Brandon's Core's shadow on, and
+     * the dark shadow under dark text on the light box made the value look bold and smeared.
      */
     public static com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField.TextField flatten(
             com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField.TextField tf) {
@@ -368,6 +372,7 @@ public final class FlatButton {
         back.adoptChild(tf.field()); // #229: the plate holds the field, so the value draws on top
         back.field = tf.field();
         tf.field().setTextColor(() -> text(true));
+        tf.field().setShadow(false); // #278: the value too; GuiTextField.create keeps BC's shadow, which smeared it on the light box
         tf.field().setSuggestionColour(FlatButton::hint).setSuggestionShadow(false); // #235: a soft grey hint, no shadow
         return tf;
     }
