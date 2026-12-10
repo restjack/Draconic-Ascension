@@ -5567,7 +5567,7 @@
   "screen.draconicascension.weave.design.copy": "Copy",
   "screen.draconicascension.weave.design.copy.info": "Copies this crystal's sides, threads, colours and filters to your Crystal Binder",
   "screen.draconicascension.weave.design.paste": "Paste",
-  "screen.draconicascension.weave.design.paste.info": "Pastes the Binder's design here. Threads go only where the same block sits at the same spot.",
+  "screen.draconicascension.weave.design.paste.info": "Pastes the Binder's design here. An I/O design turns with you: face the way you faced when you copied it to keep its sides. Threads go only where the same block sits at the same spot.",
   "screen.draconicascension.weave.design.keep": "Keep my colours",
   "screen.draconicascension.weave.design.keep.info": "On: ends that already have a colour keep it. Off: they take the design's colours.",
   "screen.draconicascension.weave.design.relay": "Only a Weave I/O or Tap has a design",
