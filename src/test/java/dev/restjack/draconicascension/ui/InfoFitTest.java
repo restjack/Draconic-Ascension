@@ -50,7 +50,7 @@ class InfoFitTest {
                 text("screen.draconicascension.field_crystal.info.max"),
                 text("screen.draconicascension.field_crystal.info.locate"),
                 text("screen.draconicascension.field_crystal.info.life"));
-        int room = 240 - SidePanel.TITLE - 12; // what a 240 px screen leaves before the Info window scrolls (#232)
+        int room = 240 - SidePanel.TITLE - 12 - InfoHeight.GUIDE; // what a 240 px screen leaves before the Info window scrolls (#232), less the Guide row (#256)
         for (ToIntFunction<String> font : List.<ToIntFunction<String>>of(FontWidths::pixel, FontWidths::smooth)) {
             int h = 0, gap = 0;
             for (String p : paras) {

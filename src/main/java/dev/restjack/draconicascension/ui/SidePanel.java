@@ -34,6 +34,9 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * {@link #pair paired}: opening one closes the other. Build: {@link #create} early (the side buttons need it), then
  * {@link #attach} last in the build and add the content to the body it returns. Parts every Settings window shares:
  * {@link #themeRow}, {@link #toggleRow}; Info text: {@link #text}. Client only, Brandon's Core screens.
+ * <p>
+ * #256: an Info window holds three parts (STYLE-GUIDE "Side buttons"): what the block does (the text), its numbers (a
+ * {@link StatRows} card under the text, {@link #stats}) and the Guide button (a row at the bottom, {@link #guide}).
  */
 public final class SidePanel {
     private static final String P = "ui.draconicascension.side.";
@@ -61,6 +64,10 @@ public final class SidePanel {
     private int scroll;
     /** The window element {@link #attach} made last (the Info scroll bar sits on its right edge). */
     private GuiElement<?> window;
+    /** #256: the Info window's numbers (a stats card under its text), or null. */
+    private Supplier<List<StatRows.Row>> stats;
+    /** #256: the guide page the Info window's Guide button opens ({@link GuidePages}), or null for no button. */
+    private String guidePage;
 
     private SidePanel(String nameKey) {
         this.nameKey = nameKey;
@@ -75,6 +82,26 @@ public final class SidePanel {
     public SidePanel flat(boolean flat) {
         this.flat = flat;
         return this;
+    }
+
+    /** #256: the Info window's numbers, drawn as a stats card under its text (it scrolls with the text). */
+    public SidePanel stats(Supplier<List<StatRows.Row>> rows) {
+        this.stats = rows;
+        return this;
+    }
+
+    /**
+     * #256: the Info window's Guide button opens {@code screen}'s guide page ({@link GuidePages#page}); a screen with no
+     * page gets no button.
+     */
+    public SidePanel guide(String screen) {
+        this.guidePage = GuidePages.page(screen);
+        return this;
+    }
+
+    /** #256: the guide page the Guide button opens, or null when the window has none. */
+    public String guidePage() {
+        return guidePage;
     }
 
     /** Settings and Info of one screen: opening one closes the other. */
@@ -217,10 +244,17 @@ public final class SidePanel {
      */
     public GuiElement<?> info(GuiToolkit tk, GuiElement<?> root, int w, int minH, Supplier<List<Component>> lines, IntSupplier colour,
                               Consumer<Component> say) {
-        IntSupplier need = () -> textHeight(lines.get(), w - 8);
-        GuiElement<?> body = attach(tk, root, w, () -> TITLE + 4 + Math.max(minH, need.getAsInt()), say, true);
+        // #256: the scrolling part is the text and then the stats card; the Guide row sits under it and never scrolls
+        IntSupplier need = () -> InfoHeight.content(textHeight(lines.get(), w - 8), stats == null ? 0 : stats.get().size());
+        int guideH = guidePage == null ? 0 : InfoHeight.GUIDE;
+        GuiElement<?> body = attach(tk, root, w, () -> TITLE + 4 + Math.max(minH, need.getAsInt()) + guideH, say, true);
+        if (guideH > 0) {
+            body.constrain(BOTTOM, relative(window.get(BOTTOM), -4 - guideH));
+            guideRow(tk, window, body, guidePage, say);
+        }
         IntSupplier room = () -> (int) body.ySize();
         Lines text = new Lines(body, lines, colour);
+        text.stats = stats;
         text.scroll = () -> scroll = InfoScroll.clamp(scroll, need.getAsInt(), room.getAsInt());
         Constraints.bind(text, body);
         // #232: the flat bar in the window's right edge (the 4 px beside the text), only while the text scrolls
@@ -238,6 +272,36 @@ public final class SidePanel {
             }
         }).setScrollableElement(body);
         return body;
+    }
+
+    /**
+     * #256: the Guide row at the bottom of an Info window: the guide icon button and "Guide" beside it. A click asks the
+     * server to open the page ({@link GuideNet}); GuideME opens it, or the server says in chat that it is not installed.
+     */
+    private void guideRow(GuiToolkit tk, GuiElement<?> win, GuiElement<?> body, String page, Consumer<Component> say) {
+        GuiButton b;
+        if (flat) b = FlatButton.icon(win, UiIcons.Client.getter(UiIcons.GUIDE));
+        else {
+            b = tk.createFlat3DButton(win, null);
+            Constraints.bind(new GuiTexture(b, UiIcons.Client.getter(UiIcons.GUIDE)), b);
+        }
+        b.setTooltip(() -> List.of(Component.translatable(P + "guide"), Component.translatable(P + "guide.info").withStyle(ChatFormatting.GRAY)))
+                .onPress(() -> openGuide(page, say));
+        b.constrain(LEFT, match(body.get(LEFT))).constrain(TOP, relative(win.get(BOTTOM), -4 - 16))
+                .constrain(WIDTH, literal(16)).constrain(HEIGHT, literal(16));
+        GuiText t = new GuiText(win, () -> Component.translatable(P + "guide")).setTextColour(Palette.BG::text).setShadow(false)
+                .setAlignment(Align.LEFT).setTrim(true);
+        t.constrain(LEFT, relative(b.get(RIGHT), 4)).constrain(TOP, relative(b.get(TOP), 4))
+                .constrain(WIDTH, literal(100)).constrain(HEIGHT, literal(9));
+    }
+
+    /** #256: asks the server to open {@code page}; says so on the screen's status line. */
+    private static void openGuide(String page, Consumer<Component> say) {
+        var conn = net.minecraft.client.Minecraft.getInstance().getConnection();
+        if (conn != null && conn.hasChannel(GuideNet.Open.TYPE)) {
+            net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new GuideNet.Open(page));
+            say.accept(Component.translatable(P + "guide.opening"));
+        } else say.accept(Component.translatable(P + "guide.no_server"));
     }
 
     /** The screen's height in GUI pixels. */
@@ -301,6 +365,8 @@ public final class SidePanel {
         private final Supplier<List<Component>> lines;
         private final IntSupplier colour;
         private IntSupplier scroll;
+        /** #256: the Info window's stats card, drawn under the text. */
+        private Supplier<List<StatRows.Row>> stats;
 
         Lines(@NotNull GuiParent<?> parent, Supplier<List<Component>> lines, IntSupplier colour) {
             super(parent);
@@ -311,7 +377,7 @@ public final class SidePanel {
         @Override
         public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
             int off = scroll == null ? 0 : scroll.getAsInt();
-            if (off <= 0) draw(r, yMin(), false);
+            if (off <= 0 && stats == null) draw(r, yMin(), false);
             else {
                 r.pushScissorRect(xMin(), yMin(), xSize(), ySize());
                 draw(r, yMin() - off, true);
@@ -321,7 +387,8 @@ public final class SidePanel {
 
         /** Draws from {@code y}; {@code scrolled}: rows above the top are skipped, the rest is clipped by the scissor. */
         private void draw(GuiRender r, double y, boolean scrolled) {
-            for (Component c : lines.get()) {
+            List<Component> all = lines.get();
+            for (Component c : all) {
                 // #111: tooltip lines come grey (made for the dark tooltip); on the panel they take its own colour
                 var col = c.getStyle().getColor();
                 if (col != null && (col.getValue() == 0xAAAAAA || col.getValue() == 0x555555)) c = c.copy().withStyle(st -> st.withColor((net.minecraft.network.chat.TextColor) null));
@@ -332,6 +399,12 @@ public final class SidePanel {
                 }
                 y += c.getStyle().isBold() ? 1 : 3; // #203: a heading sits close to its paragraph
             }
+            if (stats == null) return;
+            // #256: the numbers as a stats card under the text (the last paragraph's gap is not counted, as in InfoHeight)
+            List<StatRows.Row> rows = stats.get();
+            if (rows.isEmpty()) return;
+            if (!all.isEmpty()) y += InfoHeight.STATS_GAP - (all.get(all.size() - 1).getStyle().isBold() ? 1 : 3);
+            StatRows.draw(r, xMin(), y, xSize(), InfoHeight.stats(rows.size()), rows);
         }
     }
 

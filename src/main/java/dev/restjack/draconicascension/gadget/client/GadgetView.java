@@ -182,7 +182,9 @@ public abstract class GadgetView implements GuiProvider {
             List<Component> tip = infoTip();
             return tip.isEmpty() ? tip : tip.subList(1, tip.size());
         };
-        info.info(tk, root, infoWidth() + 8, infoHeight(), body, Palette.BG::text, this::say);
+        // #256: Info holds what it does (the text), its numbers (a stats card, where the view has them) and the Guide button
+        if (hasInfoStats()) info.stats(this::infoStats);
+        info.guide(lang).info(tk, root, infoWidth() + 8, infoHeight(), body, Palette.BG::text, this::say);
         gui.onTick(this::tick);
         send("get");
     }
@@ -199,6 +201,16 @@ public abstract class GadgetView implements GuiProvider {
 
     int infoHeight() {
         return INFO_H;
+    }
+
+    /** #256: the view shows numbers in its Info window ({@link #infoStats}). */
+    boolean hasInfoStats() {
+        return false;
+    }
+
+    /** #256: the Info window's numbers, a stats card under its text (names left, values right). */
+    List<dev.restjack.draconicascension.ui.StatRows.Row> infoStats() {
+        return List.of();
     }
 
     /** #194: this view uses the flat look (frames, side column, Settings rows); the Weave screens first. */

@@ -235,7 +235,7 @@ final class CatalystScreen extends DaScreen {
             SidePanel.flatThemeRow(sb, 0, 13, this::say);
             SidePanel.flatToggleRow(sb, 0, 13 + SidePanel.ROW, () -> CatalystClient.overlayOn(pos), this::toggleOverlay,
                     TOOLKIT.translate("toggle.overlay"), this::overlayTip);
-            info.info(TOOLKIT, root, 240, 120, () -> {
+            info.guide("crystal_catalyst").info(TOOLKIT, root, 240, 120, () -> {
                 List<Component> tip = infoTip();
                 return tip.subList(1, tip.size());
             }, Palette.BG::text, this::say);

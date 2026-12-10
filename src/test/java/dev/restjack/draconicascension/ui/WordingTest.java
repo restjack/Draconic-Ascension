@@ -114,7 +114,7 @@ class WordingTest {
     @Test
     void namedLinesUsePluralKeys() throws IOException {
         assertTrue(src("fieldcrystal/client/FieldCrystalScreen.java").contains("Plural.key(\"tooltip.draconicascension.field_crystal.stats\""));
-        assertTrue(src("celestial/client/CelestialScreen.java").contains("Plural.key(\"info.skip.value\""));
+        assertTrue(src("celestial/client/CelestialScreen.java").contains("Plural.key(\"info.skip.days\""));
         assertTrue(src("gadget/client/PedestalPowerPage.java").contains("Plural.key(\"pw.crystal.value\""));
         assertTrue(src("gadget/client/PedestalPointsPage.java").contains("Plural.key(\"count\""));
         assertTrue(src("gadget/client/WeaveView.java").contains("Plural.key(\"sum.net\""));
@@ -158,7 +158,7 @@ class WordingTest {
         JsonObject l = lang();
         assertEquals("%s OP/t", l.get("screen.draconicascension.compact_generator.per_fuel.value").getAsString());
         String gen = src("generator/client/GeneratorScreen.java");
-        assertTrue(gen.contains("line(\"info.fuel\", TOOLKIT.translate(\"per_fuel.value\""), "the Info line uses the card's unit");
+        assertTrue(gen.contains("StatRows.row(TOOLKIT.translate(\"info.fuel\"), TOOLKIT.translate(\"per_fuel.value\""), "the Info line uses the card's unit");
     }
 
     // ------------------------------------------------------------------ Monitor capitals

@@ -288,7 +288,7 @@ final class FieldCrystalScreen extends DaScreen {
             SidePanel.flatToggleRow(sb, 0, 13 + 2 * SidePanel.ROW, () -> flag("area"), () -> toggle("area"),
                     TOOLKIT.translate("toggle.area"), () -> List.of(TOOLKIT.translate("toggle.area"), onOff(flag("area")), TOOLKIT.translate("toggle.area.info").withStyle(ChatFormatting.GRAY)));
             // #204: the Info window grows to its text in both fonts (the pixel font cut the last paragraph)
-            info.info(TOOLKIT, root, 240, 152, () -> infoTip().subList(1, infoTip().size()), () -> Palette.BG.text(), this::say);
+            info.guide("field_crystal").info(TOOLKIT, root, 240, 152, () -> infoTip().subList(1, infoTip().size()), () -> Palette.BG.text(), this::say);
 
             gui.onTick(this::tick);
             send("get");

@@ -379,7 +379,7 @@ final class WardScreen extends DaScreen {
             // last: the Settings and Info windows lie over everything
             GuiElement<?> sb = settings.attach(TOOLKIT, root, 230, SidePanel.TITLE + SETTINGS_H + 4, this::say);
             buildSettings(sb);
-            info.info(TOOLKIT, root, 240, 132, () -> infoTip().subList(1, infoTip().size()), () -> Palette.BG.text(), this::say);
+            info.guide("ward_crystal").info(TOOLKIT, root, 240, 132, () -> infoTip().subList(1, infoTip().size()), () -> Palette.BG.text(), this::say);
 
             gui.onTick(this::tick);
             send("map");

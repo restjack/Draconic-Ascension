@@ -189,6 +189,24 @@ final class CompactCoreView extends GadgetView {
         return RedstoneButton.tooltip(redMode(), tk.translate("toggle.red.info"));
     }
 
+    /** #256: the Info window sizes to its parts (the shared 124 px left a large empty area under the short text). */
+    @Override
+    int infoHeight() {
+        return 0;
+    }
+
+    @Override
+    boolean hasInfoStats() {
+        return true;
+    }
+
+    /** #256: the Info window's numbers: what this tier holds and the most it moves in and out. */
+    @Override
+    List<StatRows.Row> infoStats() {
+        return List.of(StatRows.row(tk.translate("info.holds"), Component.literal(NumberFormat.shortNum(l("m")) + " OP")),
+                StatRows.row(tk.translate("row.rate"), Component.literal(NumberFormat.opt(l("rate")))));
+    }
+
     @Override
     List<Component> infoTip() {
         List<Component> tip = new ArrayList<>(List.of(title(),
