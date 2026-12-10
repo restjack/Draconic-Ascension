@@ -33,6 +33,7 @@ import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiItemStack;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiManipulable;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiRectangle;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiSlots;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTexture;
 import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
@@ -103,6 +104,11 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
     private static final int AQUA = 0xFF7FE8DE, GOLD = 0xFFFFAA00;
     /** #213: the status box right of the toggle row, above the inventory's title: x, y, height (two rows). */
     static final int STATUS_X = 140, STATUS_Y = 113, STATUS_H = 24;
+    /**
+     * #245: the large filter view ends this far above the window's bottom: the large-view status box (14 px high, 4 px
+     * from the bottom) starts at 18, and 4 px of the backdrop lie between them.
+     */
+    static final int LARGE_FILTER_END = 22, LARGE_STATUS_H = 14, LARGE_STATUS_BOTTOM = 4;
 
     private MobGrinderTile tile;
     private Supplier<Component> flash;
@@ -254,13 +260,20 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
 
         // Entity filter (made last so the large view covers everything; its button sits on top of it).
         buildZonePage(root);
+        // #245: in the large view one opaque backdrop in the window's fill lies behind the filter and the status box under
+        // it, so the stats and slots it covers never show through the gap or the rounded corners
+        GuiRectangle largeBack = new GuiRectangle(root).fill(FlatButton::panelFill);
+        largeBack.setOpaque(true);
+        largeBack.setEnabled(() -> largeView && !zonePage);
+        largeBack.constrain(TOP, relative(root.get(TOP), 16)).constrain(LEFT, relative(root.get(LEFT), 4))
+                .constrain(RIGHT, relative(root.get(RIGHT), -4)).constrain(BOTTOM, relative(root.get(BOTTOM), -4));
         // #213: a flat list box; the big view starts under the heading, so the window's title stays in sight
         GuiElement<?> filterBG = FlatButton.box(root);
         filterBG.setOpaque(true);
         filterBG.constrain(TOP, relative(root.get(TOP), 16))
                 .constrain(LEFT, relative(root.get(LEFT), () -> largeView ? 4D : 26D))
                 .constrain(RIGHT, relative(root.get(RIGHT), () -> largeView ? -4D : -5D))
-                .constrain(BOTTOM, relative(root.get(TOP), () -> largeView ? H - 19D : 110D));
+                .constrain(BOTTOM, relative(root.get(TOP), () -> largeView ? H - LARGE_FILTER_END : 110D));
         filterBG.setEnabled(() -> !zonePage);
         GuiEntityFilter filterUI = FlatEntityFilter.skin(new GuiEntityFilter(filterBG, tile.entityFilter));
         Constraints.bind(filterUI, filterBG, 2);
@@ -279,7 +292,7 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
         // In the large view the filter covers the normal status line, so a second one shows under it.
         SoftStatus.create(root, this::statusTop, null).setTooltip(this::statusTip).setEnabled(() -> largeView)
                 .constrain(LEFT, relative(root.get(LEFT), 4)).constrain(RIGHT, relative(root.get(RIGHT), -4))
-                .constrain(BOTTOM, relative(root.get(BOTTOM), -4)).constrain(HEIGHT, literal(14));
+                .constrain(BOTTOM, relative(root.get(BOTTOM), -LARGE_STATUS_BOTTOM)).constrain(HEIGHT, literal(LARGE_STATUS_H));
 
         // last: the windows lie over everything. Drop sides (#126 on the shared sides picker, #87).
         sidesWin.attach(TOOLKIT, root, sides(), this::show);
