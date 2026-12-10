@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.vault.client;
 
+import dev.restjack.draconicascension.ui.CreativeTier;
 import dev.restjack.draconicascension.ui.UiSounds;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ScreenKit;
@@ -129,6 +130,11 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
 
     int tier() {
         return view().tier();
+    }
+
+    /** #215: the shown tier name, "Creative" for a Creative Vault. */
+    Component tierName() {
+        return CreativeTier.tierName(view().creative(), RiftVaults.tierName(tier()));
     }
 
     boolean controls() {
@@ -413,7 +419,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
     // ------------------------------------------------------------------ text
 
     MutableComponent tierTitle() {
-        MutableComponent t = tr("tier_title", RiftVaults.tierName(tier()));
+        MutableComponent t = tr("tier_title", tierName()); // #215: "Creative Vault" for a Creative Vault
         String suffix = VaultLogic.titleSuffixKey(view().doubleBlock(), view().doubled()); // #186: the block, not the channel
         return suffix != null ? t.append(tr(suffix)) : t;
     }

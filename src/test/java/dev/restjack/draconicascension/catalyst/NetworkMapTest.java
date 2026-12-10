@@ -127,7 +127,7 @@ class NetworkMapTest {
     @Test
     void mapNeverWalks() throws IOException {
         Path dir = Path.of("src/main/java/dev/restjack/draconicascension/catalyst");
-        for (String f : List.of("NetworkMap.java", "NetworkMapService.java", "CatalystIndex.java")) {
+        for (String f : List.of("NetworkMap.java", "NetworkMapService.java", "CatalystIndex.java", "NetworkMapNet.java", "MapFrame.java")) {
             String text = Files.readString(dir.resolve(f));
             assertFalse(text.contains("CatalystWalk.walk(") || text.contains("screenState("), f + " walks a network");
         }
@@ -138,5 +138,78 @@ class NetworkMapTest {
         String body = tile.substring(at, tile.indexOf("\n    }\n", at));
         assertFalse(body.contains("walk("), "mapState() never walks");
         assertTrue(tile.contains("CatalystIndex.add(this)") && tile.contains("CatalystIndex.remove(this)"), "the tile keeps the index");
+    }
+
+    // ------------------------------------------------------------------ slice 3: the Map screen's data
+
+    @Test
+    void pickByPlaceNotByRow() {
+        JsonObject s = snapshot();
+        List<NetworkMap.Entry> e = List.of(at(OW, 500, s), at(OW, 20, s), at(NETHER, 20, s));
+        JsonObject sum = NetworkMap.summary(e, HERE, OW, 500, 64, 0);
+        int sel = sum.get("sel").getAsInt();
+        assertEquals(1, sel, "the row moved (nearest first) but the pick follows the Monitor");
+        assertTrue(sum.getAsJsonArray("mons").get(sel).getAsJsonObject().has("n"));
+        assertFalse(sum.getAsJsonArray("mons").get(0).getAsJsonObject().has("n"));
+        assertEquals(0, NetworkMap.summary(e, HERE, null, 0, 0, 0).get("sel").getAsInt(), "nothing picked: the first row");
+        assertEquals(0, NetworkMap.summary(e, HERE, OW, 999, 64, 0).get("sel").getAsInt(), "a Monitor that is gone: the first row");
+        assertEquals(2, NetworkMap.summary(e, HERE, NETHER, 20, 64, 0).get("sel").getAsInt(), "same place, other dimension");
+        assertEquals(-1, NetworkMap.summary(List.of(), HERE, null, 0, 0, 0).get("sel").getAsInt(), "no Monitors: none");
+    }
+
+    @Test
+    void selectedNodesCarryTheirStats() {
+        JsonObject s = snapshot();
+        s.getAsJsonArray("n").get(1).getAsJsonObject().addProperty("range", 32);
+        s.getAsJsonArray("n").get(1).getAsJsonObject().addProperty("name", "block.draconicevolution.wyvern_relay_crystal");
+        JsonObject n = NetworkMap.summary(List.of(at(OW, 0, s)), HERE, 0).getAsJsonArray("mons").get(0).getAsJsonObject()
+                .getAsJsonArray("n").get(1).getAsJsonObject();
+        assertEquals(32, n.get("rng").getAsInt());
+        assertEquals(32_000_000L, n.get("e").getAsLong());
+        assertEquals(64_000_000L, n.get("m").getAsLong());
+        assertEquals("block.draconicevolution.wyvern_relay_crystal", n.get("name").getAsString());
+    }
+
+    @Test
+    void linkWarnings() {
+        JsonObject s = snapshot();
+        JsonArray n = s.getAsJsonArray("n");
+        n.get(1).getAsJsonObject().addProperty("range", 16);
+        n.get(2).getAsJsonObject().addProperty("range", 16);
+        // a fifth node: no crystal there any more, and a far relay out of both ranges
+        n.add(JsonParser.parseString("{\"k\":\"other\",\"p\":[2,64,2]}"));
+        n.add(JsonParser.parseString("{\"k\":\"relay\",\"p\":[1,64,40],\"e\":0,\"m\":4000000,\"range\":16}"));
+        s.getAsJsonArray("l").add(JsonParser.parseString("[1,4,0]"));
+        s.getAsJsonArray("l").add(JsonParser.parseString("[1,5,0]"));
+        JsonArray lw = NetworkMap.summary(List.of(at(OW, 0, s)), HERE, 0).getAsJsonArray("mons").get(0).getAsJsonObject().getAsJsonArray("lw");
+        List<String> kinds = new ArrayList<>();
+        List<Integer> links = new ArrayList<>();
+        lw.forEach(w -> {
+            kinds.add(w.getAsJsonObject().get("k").getAsString());
+            links.add(w.getAsJsonObject().get("i").getAsInt());
+        });
+        assertEquals(List.of(NetworkMap.LINK_UNLOADED, NetworkMap.LINK_OTHER, NetworkMap.LINK_RANGE), kinds);
+        assertEquals(List.of(2, 3, 4), links, "the link's place in the row's own list");
+        assertEquals(40, lw.get(2).getAsJsonObject().get("len").getAsInt());
+    }
+
+    @Test
+    void linkInRangeOfOneEndIsFine() {
+        JsonObject s = snapshot();
+        s.getAsJsonArray("n").get(1).getAsJsonObject().addProperty("range", 1);
+        s.getAsJsonArray("n").get(2).getAsJsonObject().addProperty("range", 2); // the link 1-2 is 2 blocks long
+        JsonArray lw = NetworkMap.summary(List.of(at(OW, 0, s)), HERE, 0).getAsJsonArray("mons").get(0).getAsJsonObject().getAsJsonArray("lw");
+        assertEquals(1, lw.size(), "only the link into the unloaded chunk");
+        assertEquals(NetworkMap.LINK_UNLOADED, lw.get(0).getAsJsonObject().get("k").getAsString());
+    }
+
+    @Test
+    void chunkPacking() {
+        for (int[] c : new int[][]{{0, 0}, {-1, 5}, {30000, -30000}, {-7, -9}}) {
+            long p = NetworkMap.chunk(c[0], c[1]);
+            assertEquals(c[0], NetworkMap.chunkX(p));
+            assertEquals(c[1], NetworkMap.chunkZ(p));
+        }
+        assertEquals(java.util.Set.of(NetworkMap.chunk(0, 0), NetworkMap.chunk(2, 0)), NetworkMap.chunks(snapshot()));
     }
 }

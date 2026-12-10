@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.SidePanel;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.monitor.client.ScreenExport;
@@ -31,6 +32,10 @@ public final class SensorShots {
             list.add(new ScreenExport.Shot("sensor_" + TIER_NAMES[t], () -> screen(tier, false), s -> ((GadgetScreen) s).receive(state(tier))));
         }
         list.add(new ScreenExport.Shot("sensor_wyvern_watch_list", () -> screen(WYVERN, true), s -> ((GadgetScreen) s).receive(state(WYVERN))));
+        // #213: a higher tier's watch list (more rows usable), the flat Settings and Info windows
+        list.add(new ScreenExport.Shot("sensor_draconic_watch_list", () -> screen(DRACONIC, true), s -> ((GadgetScreen) s).receive(state(DRACONIC))));
+        list.add(new ScreenExport.Shot("sensor_settings", SidePanel.exportOpen("settings", () -> screen(DRACONIC, false)), s -> ((GadgetScreen) s).receive(state(DRACONIC))));
+        list.add(new ScreenExport.Shot("sensor_info", SidePanel.exportOpen("info", () -> screen(DRACONIC, false)), s -> ((GadgetScreen) s).receive(state(DRACONIC))));
         return list;
     }
 

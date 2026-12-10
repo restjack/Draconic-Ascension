@@ -507,6 +507,7 @@ public final class RiftRemote {
         r.addProperty("c2", ch.key.c2());
         r.addProperty("c3", ch.key.c3());
         r.addProperty("tier", ch.key.tier());
+        if (VaultNetwork.creativeOn(id)) r.addProperty("creative", true); // #215: the list names the tier Creative
         r.addProperty("scope", ch.key.scope().id());
         r.addProperty("owner", ch.ownerName);
         r.addProperty("used", ch.used);

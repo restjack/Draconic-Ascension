@@ -56,7 +56,8 @@ public final class FusionShots {
         return List.of(
                 new Shot("fusion_conductor_main", () -> screen(true), s -> {}),
                 new Shot("fusion_conductor_no_core", () -> screen(false), s -> {}),
-                new Shot("fusion_conductor_info", SidePanel.exportOpen("info", () -> screen(true)), s -> {}));
+                new Shot("fusion_conductor_info", SidePanel.exportOpen("info", () -> screen(true)), s -> {}),
+                new Shot("fusion_conductor_settings", SidePanel.exportOpen("settings", () -> screen(true)), s -> {})); // #213
     }
 
     private static Screen screen(boolean crafting) {

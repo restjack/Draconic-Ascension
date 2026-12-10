@@ -12,6 +12,7 @@ import dev.restjack.draconicascension.vault.VaultNetwork;
 import dev.restjack.draconicascension.vault.VaultSides;
 import dev.restjack.draconicascension.vault.VaultStorage;
 import dev.restjack.draconicascension.vault.VaultTile;
+import dev.restjack.draconicascension.ui.CreativeTier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -67,6 +68,7 @@ final class DAJadeVault {
                 t.putLong("items", st.totalItems());
                 t.putInt("mult", st.multiplier());
             } else t.putBoolean("broken", true);
+            if (v.creative()) t.putBoolean("creative", true); // #215: Jade names the tier Creative
             t.putString("owner", v.ownerName());
             t.put("sides", new IntArrayTag(v.sides())); // run 2f: relative (Front, Back, Left, Right, Top, Bottom)
             if (!v.filter().isEmpty())
@@ -89,9 +91,10 @@ final class DAJadeVault {
             VaultKey key = VaultKey.parse(t.getStringOr("key", ""));
             if (key == null) return;
             String name = t.getStringOr("name", "");
+            boolean creative = t.getBooleanOr("creative", false); // #215: a Creative Vault says Creative, not Chaotic
             // every line stays within JadeText.MAX_CHARS: Jade draws one row per line, and a wide one spills across the HUD
             tooltip.add(Component.translatable("jade.draconicascension.rift_vault.channel",
-                    name.isEmpty() ? VaultNetwork.tierColours(key) : Component.literal(JadeText.fit(name, VaultMenu.NAME_MAX))).withStyle(ChatFormatting.AQUA));
+                    name.isEmpty() ? VaultNetwork.tierColours(key, creative) : Component.literal(JadeText.fit(name, VaultMenu.NAME_MAX))).withStyle(ChatFormatting.AQUA));
             String keyOwner = JadeText.fit(t.getStringOr("key_owner", ""), JadeText.NAME_CHARS);
             boolean showKeyOwner = key.scope() != VaultKey.Scope.PUBLIC && !keyOwner.isEmpty();
             MutableComponent keyLine = Component.translatable("jade.draconicascension.rift_vault.key", VaultNetwork.colours(key),
@@ -108,7 +111,7 @@ final class DAJadeVault {
             }
             // run 2g: the channel is this vault's own tier; the line gives its slots (doubled for a double) and stack card
             int used = t.getIntOr("used", 0), slots = t.getIntOr("slots", 0);
-            tooltip.add(Component.translatable("jade.draconicascension.rift_vault.size", RiftVaults.tierName(t.getIntOr("tier", 0)), slots,
+            tooltip.add(Component.translatable("jade.draconicascension.rift_vault.size", CreativeTier.tierName(creative, RiftVaults.tierName(t.getIntOr("tier", 0))), slots,
                     t.getIntOr("mult", 1)).withStyle(ChatFormatting.GOLD));
             tooltip.add(Component.translatable("jade.draconicascension.rift_vault.fill", used, slots, VaultLogic.fillText(used, slots),
                     NumberFormat.shortNum(t.getLongOr("items", 0))).withStyle(ChatFormatting.GOLD));

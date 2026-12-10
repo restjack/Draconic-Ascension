@@ -1,0 +1,26 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "soulSpawner"
+    }
+  ],
+  "type": "draconicevolution:fusion_crafting",
+  "catalyst": "draconicascension:wyvern_soul_spawner",
+  "ingredients": [
+    {
+      "consume": true,
+      "ingredient": "draconicascension:draconic_soul_spawner_kit"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "draconicascension:draconic_soul_spawner"
+  },
+  "techLevel": "draconic",
+  "totalEnergy": 1000000
+}

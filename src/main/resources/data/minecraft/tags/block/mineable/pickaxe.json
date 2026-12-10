@@ -673,6 +673,10 @@
       "required": false
     },
     {
+      "id": "draconicascension:creative_soul_spawner",
+      "required": false
+    },
+    {
       "id": "draconicascension:drake_weave_tap",
       "required": false
     },
