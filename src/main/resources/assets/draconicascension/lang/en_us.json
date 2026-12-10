@@ -4623,6 +4623,8 @@
   "draconicascension.configuration.animatedCrystals.tooltip": "On: DA's crystals draw with an animated shader up close (light ribbons in the tier colour). Off: the plain crystal texture everywhere, as far away. For slow computers or shader packs.",
   "draconicascension.configuration.movingDashes": "Moving dashes",
   "draconicascension.configuration.movingDashes.tooltip": "On: the Crystal Weave strands you see while holding a Crystal Binder have dashes moving from In to Out (default). Off: they stand still.",
+  "draconicascension.configuration.drakeLook": "Drake gear look",
+  "draconicascension.configuration.drakeLook.tooltip": "OWN: Draconic Ascension's own 3D models for the Drake pickaxe, sword, bow and chestpiece, in the hand, on the ground, in a frame and worn (default). DRACONIC: Draconic Evolution's models with the Drake skins (the older look). The inventory icons are the same for both.",
   "draconicascension.configuration.channelDataKB": "Channel data (KB)",
   "draconicascension.configuration.channelsPerPlayer": "Channels per player",
   "draconicascension.configuration.channelsPerTeam": "Channels per team",

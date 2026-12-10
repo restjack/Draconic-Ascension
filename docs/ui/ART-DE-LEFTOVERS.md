@@ -9,8 +9,10 @@ for `draconicevolution:`, `DraconicEvolution.MODID`, DE's texture constants and 
 
 `OwnArtTest` now fails if a DA asset json names a `draconicevolution:` texture or model, or if code points at a DE
 texture, model, OBJ, GUI icon (`DEGuiTextures`, #174) or crystal / core / beam shader, outside its short exemption
-list. Since #174 that list is empty: no file may use or import DE's energy-crystal shader (`DEShaders`,
-`EnergyCrystalShader`, `RenderTileEnergyCrystal.crystalType`, `RenderItemEnergyCrystal.CRYSTAL`) any more.
+list. Since #174 no file may use or import DE's energy-crystal shader (`DEShaders`, `EnergyCrystalShader`,
+`RenderTileEnergyCrystal.crystalType`, `RenderItemEnergyCrystal.CRYSTAL`) any more. The one exemption (#180) is
+`drakegear/client/DrakeWornLayer.java`, which names DE's shield shader only to keep DE's shield bubble on DA's worn
+Drake chestpiece (DE's effect for its own shield module, not art).
 
 ## Table
 
@@ -29,7 +31,7 @@ list. Since #174 that list is empty: no file may use or import DE's energy-cryst
 | 11 | Rift crystal core (`rift/client/RiftModel.java`) | DE's energy-crystal shader (near look) | **Replaced** (#174): aurora in the tier colour (or the Void's violet), block and item. Preview: `aurora-rift.png` |
 | 12 | Crystal Network Monitor (`catalyst` block, `catalyst/client/CatalystModel.java`) | DE's energy-crystal shader (near look) | **Replaced** (#174): aurora in green, block and item. Preview: `aurora-catalyst.png` |
 | 13 | Shared crystal cache (`client/CrystalCache.java`) | DE's energy-crystal shader, for rows 8-12 | **Replaced** (#174): `CrystalCache.crystal` (block) and `CrystalCache.bind` (item) draw DA's `client/AuroraShader`; the plain `crystal_far.png` fallback stays for far away and "Animated crystals" off |
-| 14 | Drake pickaxe, sword, bow, chestpiece 3D models (`drakegear/client/DrakeGearClient.java`) | DE's modular tool models (DE's OBJ meshes, baked by DE's `ModularToolItemModel`) | Kept: the skins are DA's own (`tools/make_drake_gear_art.py`, shipped under the `draconicevolution` namespace because DE's renderer reads them there). New meshes need real 3D art work: see "Still DE's (#174)" below |
+| 14 | Drake pickaxe, sword, bow, chestpiece 3D models (`drakegear/client/DrakeGearClient.java`) | DE's modular tool models (DE's OBJ meshes and tool shaders, baked by DE's `ModularToolItemModel`; worn: DE's `ModularChestpieceModel`) | **Replaced** (#180): DA's own models, held and worn, from `tools/make_drake_meshes.py`; DE's models stay one client option away (`[drakeGear] drakeLook = DRACONIC`), with DA's skins as before. See "Drake gear meshes (#180)" below. Previews: `docs/mockups/drake-meshes/` |
 | 15 | Crystal network link beams between DA and DE crystals | DE draws them itself (DE's network effect) | Kept: DE's own effect for its own energy network, not DA art |
 | 16 | Celestial Manipulator screen icons (`celestial/client/CelestialScreen.java`) | `DEGuiTextures` "celestial_manipulator/..." button icons | **Replaced** (#174): ten DA icons in the shared sheet, `ui/weather_*`, `ui/time_*`, `ui/skip_days` (`UiIcons.celestial(action)`), drawn by `tools/make_ui_action_icons.py`. Preview: `docs/mockups/art-de-leftovers/celestial-icons.png` |
 
@@ -61,19 +63,31 @@ with plain zlib / struct PNG writing (no Pillow). It reads no DE, Brandon's Core
    (`CrystalCache.bind`). The plain texture stays as the fallback far away and with the client option "Animated
    crystals" off. `OwnArtTest` has no exemptions left. In game the owner still checks each crystal and tier (list in
    the #174 report).
-2. **Drake pickaxe, sword, bow and chestpiece meshes** (row 14): need real 3D art, so not faked here. DE's
-   `ModularToolItemModel` bakes DE's OBJ meshes; the skins on them are already DA's. What a DA version needs:
-   - four DA OBJ meshes (pickaxe, sword, bow, chestpiece), made in a 3D editor (Blockbench is enough), with their own
-     UV layout on a 32 x 32 skin; the bow also needs its three pull stages;
-   - the part groups split the same way the skin painter expects (handle / head; handle, bauble, hilt, blade; bow
-     handle, arms; chest base, chevrons, plus the parts that glow), so `tools/make_drake_gear_art.py` can paint them
-     from the new UVs;
-   - a DA item model in `DrakeGearClient` that bakes the DA OBJs (held and in hand transforms copied from the old
-     look), the glowing parts drawn with DA's own emissive render type (no DE shader);
-   - a worn chestpiece layer for the player body, in place of DE's model behind `DummyHumanoidModel`.
-   For the PC hub: the four meshes and their in-game look (held, first person, worn) are an art job for the owner's
-   PC; the code to load them is small once the OBJ files exist.
+2. **Drake pickaxe, sword, bow and chestpiece meshes** (row 14): done in #180, see below.
 3. **Celestial Manipulator screen icons** (row 16): done, DA's own icons.
+
+## Drake gear meshes (#180)
+
+`python -I tools/make_drake_meshes.py` writes DA's own models for the Drake gear, with no 3D editor and no Pillow:
+
+- **Held, on the ground, in a frame**: Minecraft JSON element models (cuboids, as Blockbench writes them),
+  `models/item/drake_mesh/{pickaxe,sword,bow,bow_pulling_0..2,chestpiece}.json`, built from part lists in the script.
+  The tools lie on the same diagonal as a 2D tool sprite, so the vanilla `handheld` and `bow` display numbers fit;
+  the chestpiece uses block-like numbers. Gems, the pickaxe's handle trace and the sword's fuller glow through the
+  vanilla element field `light_emission` (no shader). The bow has an idle model and three pull stages with an arrow.
+- **Texture**: one 32 x 32 sheet of bevelled swatches, `textures/item/drake_gear_parts.png`, in the Drake colours of
+  `make_drake_gear_art.py` (graphite metal, Drake-blue trim, light-blue gems).
+- **Worn**: `drakegear/client/DrakeChestpieceModel` builds plain boxes on the body and arms from
+  `DrakeChestpieceLayout` (64 x 64 `textures/entity/drake_chestpiece.png`, painted by the script box by box); gems drawn
+  full bright. `DrakeWornLayer` draws it on players, armour stands and humanoid mobs, built like Brandon's Core's
+  equipped item layer, and keeps DE's shield bubble by running DE's model with every draw but the shield's dropped.
+- **Switch**: client option `[drakeGear] drakeLook`: `OWN` (default) or `DRACONIC` (DE's models with DA's skins, as
+  before #180). The item files pick with the condition `draconicascension:drake_own_look`; worn,
+  `DrakeGear.Chestpiece.shouldRenderInSlot` tells Brandon's Core's layer to skip DE's model in the own look.
+- **Inventory**: both looks keep DA's flat 16 x 16 icons.
+- **Pictures**: the script writes `docs/mockups/drake-meshes/{pickaxe,sword,bow,chestpiece,worn}.png` (a plain-Python
+  render; front as in the hotbar, then turned). In game: `tools/capture_wiki.py --only gear` (PC).
+- `DrakeMeshArtTest` checks the item files, the meshes, the worn boxes against the texture and the switch.
 
 ## Picked for the owner
 
@@ -90,3 +104,5 @@ with plain zlib / struct PNG writing (no Pillow). It reads no DE, Brandon's Core
   overlay (moves more, but still DE's shader).
 - **Rift rim colour.** Picked: dark violet (close to the old draconium purple). Other options: steel like the inner
   rings, or the tier colour.
+- **Drake gear default look (#180).** Picked: DA's own models (`OWN`), DE's one client option away. Other options:
+  DE's look by default until the owner's in-game check; no option at all. Further picks are in `docs/plans/drake-meshes.md`.

@@ -25,11 +25,14 @@ import com.brandon3055.draconicevolution.items.equipment.ModularBow;
 import com.brandon3055.draconicevolution.items.equipment.ModularChestpiece;
 import com.brandon3055.draconicevolution.items.equipment.ModularPickaxe;
 import com.brandon3055.draconicevolution.items.equipment.ModularSword;
+import dev.restjack.draconicascension.LookConfig;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -52,6 +55,7 @@ import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -314,6 +318,21 @@ public final class DrakeGear {
         public void appendHoverText(ItemStack stack, TooltipContext ctx, TooltipDisplay display, Consumer<Component> out, TooltipFlag flag) {
             drakeLine(out);
             super.appendHoverText(stack, ctx, display, out, flag);
+        }
+
+        /**
+         * #180: in DA's own look (client option "Drake gear look", {@link DrakeLook#OWN}) Brandon's Core's layer must
+         * not draw Draconic's chestpiece model; DA's own layer ({@code drakegear/client/DrakeWornLayer}) draws DA's.
+         * Only asked on the client (a server never loads the client option and never draws).
+         */
+        @Override
+        public boolean shouldRenderInSlot(LivingEntity entity, ItemStack stack, @Nullable EquipmentSlot slot) {
+            return LookConfig.drakeLook() == DrakeLook.DRACONIC && wornVisible(entity, stack, slot);
+        }
+
+        /** Draconic's own rule for whether the worn chestpiece shows (a Curios slot's render toggle); used by both looks. */
+        public boolean wornVisible(LivingEntity entity, ItemStack stack, @Nullable EquipmentSlot slot) {
+            return super.shouldRenderInSlot(entity, stack, slot);
         }
     }
 

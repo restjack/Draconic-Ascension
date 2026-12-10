@@ -12,9 +12,17 @@
       }
     ],
     "fallback": {
-      "type": "draconicascension:drake_tool",
-      "base": "draconicascension:item/drake_chestpiece",
-      "family": "chestpiece"
+      "type": "minecraft:condition",
+      "property": "draconicascension:drake_own_look",
+      "on_true": {
+        "type": "minecraft:model",
+        "model": "draconicascension:item/drake_mesh/chestpiece"
+      },
+      "on_false": {
+        "type": "draconicascension:drake_tool",
+        "base": "draconicascension:item/drake_chestpiece",
+        "family": "chestpiece"
+      }
     }
   }
 }

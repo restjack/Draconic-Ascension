@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension;
 
 import dev.restjack.draconicascension.celestial.CelestialLook;
+import dev.restjack.draconicascension.drakegear.DrakeLook;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -19,6 +20,9 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * <p>
  * "Moving dashes" (#188): the Crystal Weave strands seen with a Crystal Binder move from In to Out (default); false
  * keeps them still.
+ * <p>
+ * "Drake gear look" (#180): DA's own 3D models for the Drake pickaxe, sword, bow and chestpiece (default), or Draconic
+ * Evolution's modular models with DA's skins, as before. The change shows at once.
  */
 public final class LookConfig {
     private LookConfig() {}
@@ -34,6 +38,7 @@ public final class LookConfig {
     /** #188: the default of "Moving dashes". */
     public static final boolean MOVING_DASHES_DEFAULT = true;
     private static final ModConfigSpec.BooleanValue MOVING_DASHES;
+    private static final ModConfigSpec.EnumValue<DrakeLook> DRAKE_LOOK;
 
     static {
         B.comment("Celestial Manipulator: how it looks on this computer.", ConfigFiles.LIVE).push("celestialManipulator");
@@ -56,6 +61,12 @@ public final class LookConfig {
                         "false: they stand still.")
                 .define("movingDashes", MOVING_DASHES_DEFAULT);
         B.pop();
+        B.comment("Drake gear: the Drake pickaxe, sword, bow and chestpiece.", ConfigFiles.LIVE).push("drakeGear");
+        DRAKE_LOOK = B.comment("OWN (default): Draconic Ascension's own 3D models, in the hand, on the ground, in a frame and worn.",
+                        "DRACONIC: Draconic Evolution's modular tool models with the Drake skins (the older look).",
+                        "The inventory icons are the same for both.")
+                .defineEnum("drakeLook", DrakeLook.DEFAULT);
+        B.pop();
     }
 
     /** "Moving dashes" (#188); the default while the file is not loaded. */
@@ -64,6 +75,15 @@ public final class LookConfig {
             return ConfigFiles.CLIENT.isLoaded() ? MOVING_DASHES.get() : MOVING_DASHES_DEFAULT;
         } catch (RuntimeException e) {
             return MOVING_DASHES_DEFAULT;
+        }
+    }
+
+    /** "Drake gear look" (#180); the default while the file is not loaded (and on a server, which never loads it). */
+    public static DrakeLook drakeLook() {
+        try {
+            return ConfigFiles.CLIENT.isLoaded() ? DRAKE_LOOK.get() : DrakeLook.DEFAULT;
+        } catch (RuntimeException e) {
+            return DrakeLook.DEFAULT;
         }
     }
 
