@@ -30,6 +30,9 @@ public final class FlatButton {
         void draw(GuiRender r, double x, double y, int colour);
     }
 
+    /** The size a {@link #hd} glyph is drawn at. */
+    private static final int GLYPH_SIZE = 8;
+
     /** The Glyph's width plus its gap to the text. */
     private static final int GLYPH_W = 10;
 
@@ -146,7 +149,10 @@ public final class FlatButton {
                 r.texRect(m, x + (w - s) / 2, y + (h - s) / 2, s, s, tint);
                 return;
             }
-            if (label == null) return;
+            if (label == null) { // #244: a glyph alone (the Grinder's filter resize arrow), centred
+                if (glyph != null) glyph.draw(r, Math.round(x + (w - GLYPH_SIZE) / 2.0), Math.round(y + (h - GLYPH_SIZE) / 2.0), textCol);
+                return;
+            }
             Font f = UiFont.current();
             Component c = label.get();
             int extra = (glyph != null ? GLYPH_W : 0) + (caret ? GLYPH_W - 1 : 0);
@@ -167,7 +173,7 @@ public final class FlatButton {
 
     /** A glyph from {@code textures/gui/ui/hd/<name>.png} (16 px, drawn at 8: sharp at GUI scale 2), tinted. */
     public static Glyph hd(String name) {
-        return (r, x, y, c) -> r.texRect(hdSprite(name), x, y, 8, 8, c);
+        return (r, x, y, c) -> r.texRect(hdSprite(name), x, y, GLYPH_SIZE, GLYPH_SIZE, c);
     }
 
     /** An HD sprite ({@code tools/make_hd_icons.py}). */
