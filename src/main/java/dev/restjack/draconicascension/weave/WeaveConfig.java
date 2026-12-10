@@ -17,7 +17,7 @@ public final class WeaveConfig {
     private static final ModConfigSpec.Builder B = ConfigBuilders.SERVER;
     private static final ModConfigSpec.IntValue[] COLOURS = new ModConfigSpec.IntValue[4],
             REMOTES = new ModConfigSpec.IntValue[4], LINKS = new ModConfigSpec.IntValue[4], RANGE = new ModConfigSpec.IntValue[4],
-            REMOTE_RANGE = new ModConfigSpec.IntValue[4];
+            REMOTE_RANGE = new ModConfigSpec.IntValue[4], ENERGY = new ModConfigSpec.IntValue[4];
     private static final ModConfigSpec.IntValue CLOCK, THREAD_SPEED, THREAD_CHECK;
     /** #192: default seconds between thread protection checks. */
     static final int DEFAULT_CHECK_SECONDS = 5;
@@ -36,6 +36,8 @@ public final class WeaveConfig {
             RANGE[t] = B.comment("Longest link to another Weave crystal, in blocks (the shorter range of the two ends counts).")
                     .defineInRange("range", d.range()[t], 4, 256);
             REMOTE_RANGE[t] = B.comment("Farthest block a Weave Thread reaches from its I/O or Tap, in blocks.").defineInRange("remoteRange", d.remoteRange()[t], 1, 64);
+            ENERGY[t] = B.comment("Energy (OP; 1 OP = 1 FE) one energy end moves every 10 ticks at Max speed (#81).")
+                    .defineInRange("energyPerMove", WeaveLogic.ENERGY_PER_MOVE[t], 1, WeaveLogic.ENERGY_MAX);
             B.pop();
         }
         CLOCK = B.comment("Clock guard: an Out card whose output would change more than this many times in one second is held until the next second (0 = off).")
@@ -51,6 +53,12 @@ public final class WeaveConfig {
 
     private static volatile WeaveLogic.Tuning tuning = WeaveLogic.DEFAULT;
     private static volatile int checkTicks = WeaveThreads.checkTicks(DEFAULT_CHECK_SECONDS);
+    private static volatile int[] energy = WeaveLogic.ENERGY_PER_MOVE.clone();
+
+    /** #81: energy per move at Max for a crystal of {@code tier} (a Creative crystal moves more). */
+    public static int energyPerMove(int tier, boolean creative) {
+        return WeaveLogic.energyPerMove(energy, tier, creative);
+    }
 
     /** #192: ticks between thread protection checks. */
     public static int threadCheckTicks() {
@@ -65,6 +73,9 @@ public final class WeaveConfig {
         if (e.getConfig().getSpec() == ConfigFiles.SERVER && ConfigFiles.SERVER.isLoaded()) {
             tuning = read();
             checkTicks = WeaveThreads.checkTicks(THREAD_CHECK.get());
+            int[] en = new int[4];
+            for (int t = 0; t < 4; t++) en[t] = ENERGY[t].get();
+            energy = en;
         }
     }
 
@@ -72,6 +83,7 @@ public final class WeaveConfig {
         if (e.getConfig().getSpec() == ConfigFiles.SERVER) {
             tuning = WeaveLogic.DEFAULT;
             checkTicks = WeaveThreads.checkTicks(DEFAULT_CHECK_SECONDS);
+            energy = WeaveLogic.ENERGY_PER_MOVE.clone();
         }
     }
 

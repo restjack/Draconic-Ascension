@@ -12,10 +12,12 @@ package dev.restjack.draconicascension.weave;
 public final class WeaveSides {
     private WeaveSides() {}
 
-    /** Types, in tab order of the save ("r", "i", "f"): redstone, items, fluids. */
-    public static final int REDSTONE = 0, ITEMS = 1, FLUIDS = 2, TYPES = 3;
-    /** Save keys of the types. */
-    public static final String[] TYPE_KEYS = {"r", "i", "f"};
+    /** Types, in the save's order ("r", "i", "f", "e"): redstone, items, fluids, and (#81) energy, added last. */
+    public static final int REDSTONE = 0, ITEMS = 1, FLUIDS = 2, ENERGY = 3, TYPES = 4;
+    /** Save keys of the types. A save from before #81 has no "e": energy loads as Off. */
+    public static final String[] TYPE_KEYS = {"r", "i", "f", "e"};
+    /** A bit for every type. */
+    public static final int ALL_TYPES = (1 << TYPES) - 1;
     /** Directions: In (takes from the block into the network), Out (gives to the block). */
     public static final int IN = 0, OUT = 1;
     /** Modes (saved ints; never change their meaning). */
@@ -75,6 +77,11 @@ public final class WeaveSides {
         int base = WeaveLogic.perMove(fluid, tier);
         int n = Math.max(1, Math.round(base / (float) SPEED_DIV[speed(speed)]));
         return fluid ? Math.min(base, Math.max(FLUID_FLOOR, n)) : n;
+    }
+
+    /** #81: energy (OP, or FE) one end moves per move at this speed: the crystal's amount ({@code base}) divided, at least 1. */
+    public static int perMoveEnergy(int base, int speed) {
+        return Math.max(1, Math.round(base / (float) SPEED_DIV[speed(speed)]));
     }
 
     /** The same per second (a move every {@link WeaveLogic#MOVE_TICKS} ticks). */

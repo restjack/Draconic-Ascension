@@ -1,6 +1,6 @@
 # Crystal Weave: next phases (#81)
 
-Status: **in build** (branch `ui/81-weave-more`). Behind the `crystalWeave` feature switch like every Weave block (the
+Status: **built** (branch `ui/81-weave-more`), not seen in game yet. See "Done in this job". Behind the `crystalWeave` feature switch like every Weave block (the
 switch gates the recipes; nothing here works without a Weave crystal). Old saves load unchanged.
 
 Done before this plan: Weave Relay / I/O / Tap, sides with redstone, items and fluids (#185, #187), Threads (#189,
@@ -63,6 +63,18 @@ a save without it loads as Off).
   times 16.
 - No filter and no Stock for energy (the More window hides them); threads move energy at the thread speed cap.
 - Screen: an Energy tab; the 3D view's "can it take part" bit uses the block's energy capability.
+
+## Done in this job
+
+- [x] Designs: `WeaveDesign` (side map, turns, colour pick), `WeaveTile.copyDesign` / `applyDesign` / `pasteDesign`,
+  Binder sneak-click copies (`Weave.binderClick`), Settings **Design** rows (Copy, Paste, Keep my colours), Binder
+  tooltip, sneak + right-click in the air clears the design with the rest. Tests: `WeaveDesignTest`,
+  `WeaveDesignGameTests` (copy / paste with a thread made and one left out, keep my colours, Tap to Tap turn).
+- [x] Energy type: `WeaveSides.ENERGY` (save key `e`), `WeaveMover.energy` (OP through Brandon's Core
+  `EnergyUtils`, which also reads Forge Energy), `energyPerMove` in `[weave]`, Energy tab, Jade, `SidesNet.Flow.ENERGY_FACES`
+  (appended) for a Tap's face pick. Filter and Keep are greyed for energy and refused on the server. Tests:
+  `WeaveEnergyTest`, `WeaveEnergyGameTests` (core to core through one I/O, Half speed, a save without `e` loads Off).
+- [x] Guide section (Moving energy, Designs), FEATURES.md entry.
 
 ## Not in this job (follow-ups, for the issue)
 

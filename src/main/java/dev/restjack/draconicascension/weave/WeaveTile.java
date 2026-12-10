@@ -128,6 +128,8 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         boolean out() { return on && s.out(); }
         boolean moves() { return !kind.equals(WeaveCard.REDSTONE); }
         boolean fluid() { return kind.equals(WeaveCard.FLUID); }
+        /** #81: an energy end (no filter, no Stock). */
+        boolean energy() { return kind.equals(WeaveCard.ENERGY); }
         /** An item or fluid end that takes from its block (In). */
         boolean takes() { return on && moves() && flow.mode() == WeaveLogic.IN; }
         /** #189: the speed it moves at: a thread never faster than the server's thread speed. */
@@ -137,7 +139,10 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         /** For Jade and the Binder lines: 0 works, 1 broken (block gone or changed), 2 protected (#192). */
         int badCode() { return !broken ? 0 : guarded() ? 2 : 1; }
         /** #189: the type index ({@link WeaveSides#REDSTONE} ...). */
-        int type() { return kind.equals(WeaveCard.ITEM) ? WeaveSides.ITEMS : kind.equals(WeaveCard.FLUID) ? WeaveSides.FLUIDS : WeaveSides.REDSTONE; }
+        int type() {
+            return kind.equals(WeaveCard.ITEM) ? WeaveSides.ITEMS : kind.equals(WeaveCard.FLUID) ? WeaveSides.FLUIDS
+                    : kind.equals(WeaveCard.ENERGY) ? WeaveSides.ENERGY : WeaveSides.REDSTONE;
+        }
 
         /** #189: one direction of a thread's type, on face {@code face} of {@code at}, Off until set. */
         static Slot thread(String kind, BlockPos at, int face, int dir) {
@@ -156,7 +161,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         }
     }
 
-    private static final String[] KINDS = {WeaveCard.REDSTONE, WeaveCard.ITEM, WeaveCard.FLUID};
+    private static final String[] KINDS = {WeaveCard.REDSTONE, WeaveCard.ITEM, WeaveCard.FLUID, WeaveCard.ENERGY};
 
     /**
      * #189: a Weave WeaveThread: one face of a block nearby, worked like a side ({@code parts[type][dir]}, the same settings).
@@ -247,7 +252,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
      * an Out on Insert or Both. The vault answers pipes with nothing then, so the end looks set but never moves.
      */
     boolean vaultRefuses(Slot sl) {
-        if (!sl.on || !sl.moves() || sl.fluid() || level == null || !level.isLoaded(sl.at)) return false;
+        if (!sl.on || !sl.moves() || sl.fluid() || sl.energy() || level == null || !level.isLoaded(sl.at)) return false;
         if (!(level.getBlockEntity(sl.at) instanceof dev.restjack.draconicascension.vault.VaultTile v)) return false;
         if (v.mayUse(owner)) return false; // the I/O works as its owner's hand: the side setting doesn't stop it
         int mode = v.sideMode(Direction.values()[sl.face]);
@@ -896,7 +901,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
 
     /** The type scroll changes on a thread: the first that is on (items, fluids, redstone), else the one its block offers. */
     private int scrollType(WeaveThread th) {
-        for (int t : new int[]{WeaveSides.ITEMS, WeaveSides.FLUIDS, WeaveSides.REDSTONE}) if (th.mode(t) != WeaveSides.OFF) return t;
+        for (int t : new int[]{WeaveSides.ITEMS, WeaveSides.FLUIDS, WeaveSides.ENERGY, WeaveSides.REDSTONE}) if (th.mode(t) != WeaveSides.OFF) return t;
         WeaveThreads.End e = level.isLoaded(th.at) ? WeaveThreads.smart(offers(th.at, Direction.values()[th.face]), th.face) : WeaveThreads.NOTHING;
         return e.type() < 0 ? WeaveSides.ITEMS : e.type();
     }
@@ -1361,6 +1366,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         o.addProperty("rmax", u.remotes()[tier]);
         o.addProperty("rrange", u.remoteRange()[tier]);
         o.addProperty("cmp", cmpColour);
+        o.addProperty("epm", WeaveConfig.energyPerMove(tier, creative)); // #81: energy per move at Max
         JsonArray lk = new JsonArray();
         for (BlockPos p : links) {
             JsonObject l = new JsonObject();
@@ -1504,13 +1510,14 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     int canBits(int side) {
         Direction d = Direction.values()[side];
         BlockPos p = worldPosition.relative(d);
-        if (!level.isLoaded(p)) return 7;
+        if (!level.isLoaded(p)) return WeaveSides.ALL_TYPES;
         BlockState st = level.getBlockState(p);
         int bits = 0;
         if (level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, p, Direction.values()[parts[WeaveSides.ITEMS][side][0].face]) != null)
             bits |= 1 << WeaveSides.ITEMS;
         if (level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Fluid.BLOCK, p, Direction.values()[parts[WeaveSides.FLUIDS][side][0].face]) != null)
             bits |= 1 << WeaveSides.FLUIDS;
+        if (energyAt(p, parts[WeaveSides.ENERGY][side][0].face)) bits |= 1 << WeaveSides.ENERGY; // #81
         if (st.isAir() || st.isSignalSource() || guessMode(st, d) != 0 || bits == 0 && st.isRedstoneConductor(level, p)) bits |= 1 << WeaveSides.REDSTONE;
         for (int type = 0; type < WeaveSides.TYPES; type++) if (sideMode(type, side) != WeaveSides.OFF) bits |= 1 << type;
         return bits;
@@ -1521,16 +1528,23 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
      * type uses; redstone when it gives power or carries it (a thread only reads). A type already on stays usable.
      */
     int threadCan(WeaveThread th) {
-        if (!level.isLoaded(th.at)) return 7;
+        if (!level.isLoaded(th.at)) return WeaveSides.ALL_TYPES;
         BlockState st = level.getBlockState(th.at);
         int bits = 0;
         if (level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, th.at, Direction.values()[th.parts[WeaveSides.ITEMS][0].face]) != null)
             bits |= 1 << WeaveSides.ITEMS;
         if (level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Fluid.BLOCK, th.at, Direction.values()[th.parts[WeaveSides.FLUIDS][0].face]) != null)
             bits |= 1 << WeaveSides.FLUIDS;
+        if (energyAt(th.at, th.parts[WeaveSides.ENERGY][0].face)) bits |= 1 << WeaveSides.ENERGY; // #81
         if (st.isSignalSource() || bits == 0 && st.isRedstoneConductor(level, th.at)) bits |= 1 << WeaveSides.REDSTONE;
         for (int type = 0; type < WeaveSides.TYPES; type++) if (th.mode(type) != WeaveSides.OFF) bits |= 1 << type;
         return bits;
+    }
+
+    /** #81: the block at {@code p} has energy storage (DE's OP or Forge Energy) on face {@code face}. */
+    private boolean energyAt(BlockPos p, int face) {
+        BlockEntity be = level.getBlockEntity(p);
+        return be != null && com.brandon3055.brandonscore.utils.EnergyUtils.getStorage(be, Direction.values()[face]) != null;
     }
 
     /** The description id of the block a side touches or a card reads ("" when it is air or not loaded). */
@@ -1725,7 +1739,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
                 return;
             }
             case "keep" -> {
-                if (red || !out) return;
+                if (red || !out || sl.energy()) return; // #81: no Stock for energy
                 sl.flow = sl.flow.withMode(sl.flow.mode() == WeaveLogic.STOCK ? WeaveLogic.OUT : WeaveLogic.STOCK);
                 changed();
                 return;
@@ -1749,8 +1763,8 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         JsonObject p = msg.getAsJsonObject("p");
         if (sl.moves()) {
             WeaveCard.Flow f = sl.flow;
-            if (p.has("fmo")) f = f.withFilterMode(p.get("fmo").getAsInt());
-            if (p.has("fl") && p.get("fl").isJsonArray()) {
+            if (p.has("fmo") && !sl.energy()) f = f.withFilterMode(p.get("fmo").getAsInt());
+            if (p.has("fl") && p.get("fl").isJsonArray() && !sl.energy()) {
                 List<String> l = new ArrayList<>();
                 for (var e : p.getAsJsonArray("fl")) {
                     var parsed = dev.restjack.draconicascension.ui.FilterList.parse(e.getAsString(), dev.restjack.draconicascension.ui.FilterList.ITEMS);
@@ -1774,6 +1788,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     /** An item or fluid direction's own settings (#69); true when {@code a} was one of them. */
     private boolean flowAction(Slot sl, String a, JsonObject msg, int d, boolean big) {
         WeaveCard.Flow f = sl.flow;
+        if (sl.energy() && Set.of("sk", "fmo", "fadd", "fdel", "fclr").contains(a)) return true; // #81: energy has no filter or Stock
         switch (a) {
             case "mode" -> f = f.withMode(Math.floorMod(f.mode() + d, 3));
             case "pr" -> f = f.withPriority(msg.has("v") ? msg.get("v").getAsInt() : f.priority() + d);
@@ -2301,7 +2316,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         for (WeaveThread th : threads) {
             List<Integer> r = new ArrayList<>(List.of(th.at.getX(), th.at.getY(), th.at.getZ(), th.face, 0));
             boolean bad = false;
-            for (int type : new int[]{WeaveSides.ITEMS, WeaveSides.FLUIDS, WeaveSides.REDSTONE}) {
+            for (int type : new int[]{WeaveSides.ITEMS, WeaveSides.FLUIDS, WeaveSides.ENERGY, WeaveSides.REDSTONE}) {
                 Slot in = th.parts[type][WeaveSides.IN], out = th.parts[type][WeaveSides.OUT];
                 bad |= in.on && in.broken || out.on && out.broken;
                 if (in.on && out.on && in.s.colour() == out.s.colour()) r.addAll(List.of(type, in.s.colour(), 3));
@@ -2323,7 +2338,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
             if (!level.isLoaded(io) || !(level.getBlockEntity(io) instanceof WeaveTile t)) continue;
             for (WeaveThread th : t.threads) {
                 if (!th.at.equals(pos)) continue;
-                for (int type : new int[]{WeaveSides.ITEMS, WeaveSides.FLUIDS, WeaveSides.REDSTONE})
+                for (int type : new int[]{WeaveSides.ITEMS, WeaveSides.FLUIDS, WeaveSides.ENERGY, WeaveSides.REDSTONE})
                     for (Slot sl : th.parts[type])
                         if (sl.on) l.add(new int[]{t.tap ? 1 : 0, type, sl.dir, sl.s.colour(), th.face, sl.badCode()});
             }

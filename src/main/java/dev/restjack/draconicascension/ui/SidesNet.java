@@ -36,7 +36,9 @@ public final class SidesNet {
         /** Neighbours with fluid storage on the touching face (the Rift Tank, #11). After the first four, so old ids keep their place. */
         FLUIDS,
         /** Weave I/O and Tap sides (#185): bit d = there is a block on side d to read or power (air warns). Last, for the same reason. */
-        REDSTONE;
+        REDSTONE,
+        /** #81: the block's own faces with energy storage (a Weave Tap's energy face). Last, for the same reason. */
+        ENERGY_FACES;
 
         static Flow of(int i) {
             return values()[Math.clamp(i, 0, values().length - 1)];
@@ -44,7 +46,7 @@ public final class SidesNet {
 
         /** About the block's own faces, not its neighbours. */
         public boolean self() {
-            return this == ITEM_FACES || this == FLUID_FACES;
+            return this == ITEM_FACES || this == FLUID_FACES || this == ENERGY_FACES;
         }
     }
 
@@ -88,6 +90,7 @@ public final class SidesNet {
         for (Direction d : Direction.values()) {
             if (flow.self()) {
                 boolean has = flow == Flow.ITEM_FACES ? level.getCapability(Capabilities.Item.BLOCK, pos, d) != null
+                        : flow == Flow.ENERGY_FACES ? level.getBlockEntity(pos) != null && EnergyUtils.getStorage(level.getBlockEntity(pos), d) != null
                         : level.getCapability(Capabilities.Fluid.BLOCK, pos, d) != null;
                 if (has) bits |= 1 << d.get3DDataValue();
                 continue;
@@ -97,7 +100,7 @@ public final class SidesNet {
             boolean has = switch (flow) {
                 case ITEMS -> level.getCapability(Capabilities.Item.BLOCK, at, d.getOpposite()) != null;
                 case FLUIDS -> level.getCapability(Capabilities.Fluid.BLOCK, at, d.getOpposite()) != null;
-                case ITEM_FACES, FLUID_FACES -> false;
+                case ITEM_FACES, FLUID_FACES, ENERGY_FACES -> false;
                 case REDSTONE -> !level.getBlockState(at).isAir();
                 case ENERGY -> {
                     var be = level.getBlockEntity(at);
