@@ -430,8 +430,15 @@ final class CatalystScreen extends DaScreen {
                     s.has("cmp") ? s.get("cmp").getAsInt() : 0).withStyle(ChatFormatting.GRAY));
             t.add(TOOLKIT.translate("sum.hint").withStyle(ChatFormatting.GRAY));
             t.add(TOOLKIT.translate("key.info").withStyle(ChatFormatting.GRAY));
-            t.addAll(ScreenKit.hints(CatalystBlock.USE_HINTS));
+            t.addAll(ScreenKit.panelHints(CatalystBlock.USE_HINTS)); // #242: shown in the Info window, not a tooltip
             return t;
+        }
+
+        /** #243: a machine's state word for its tooltip: the state's icon and colour, grey when it is no state (Idle). */
+        private static Component machineStateText(int st) {
+            StatusState ms = CatalystLogic.machineState(st);
+            MutableComponent w = TOOLKIT.translate("state." + st);
+            return ms == null ? w.withStyle(ChatFormatting.GRAY) : StatusBox.paint(w, ms);
         }
 
         /** #211: a tab's word; the Alerts tab adds how many warnings and problems there are, in amber. */
@@ -460,7 +467,7 @@ final class CatalystScreen extends DaScreen {
         /** #211: the details box: the picked crystal's lines, else the network totals (one line each, so nothing wraps into a cut). */
         private List<Component> detailLines() {
             if (!loaded) return List.of(TOOLKIT.translate("loading"));
-            if (selected >= 0 && selected < CatalystLogic.nodes(s).size()) return nodeLines(selected);
+            if (selected >= 0 && selected < CatalystLogic.nodes(s).size()) return nodeLines(selected, true);
             long net = totals.net();
             MutableComponent n = Component.literal((net > 0 ? "+" : "") + flow(net)).withColor(ListColours.on(net >= 0 ? GOOD : BAD) & 0xFFFFFF);
             String when = net == 0 || totals.secondsLeft() < 0 ? "-" : NumberFormat.duration(totals.secondsLeft());
@@ -481,11 +488,16 @@ final class CatalystScreen extends DaScreen {
             return loaded ? StatusBox.argb(CatalystLogic.statusState(s)) & 0xFFFFFF : -1;
         }
 
-        /** The selected crystal's lines (status box, graph and row tooltips), empty lines left out. */
+        /** The selected crystal's lines for the graph and row tooltips, empty lines left out. */
         private List<Component> nodeLines(int i) {
+            return nodeLines(i, false);
+        }
+
+        /** The crystal's lines; {@code panel}: for the details box (list colours, #242), else for a tooltip. */
+        private List<Component> nodeLines(int i, boolean panel) {
             List<Component> l = new ArrayList<>();
             for (int line = 0; line < 4; line++) {
-                Component c = nodeLine(i, line);
+                Component c = nodeLine(i, line, panel);
                 if (!c.getString().isEmpty()) l.add(c);
             }
             return l;
@@ -523,14 +535,17 @@ final class CatalystScreen extends DaScreen {
             return TOOLKIT.translate(CatalystLogic.countKey(noun, n), n);
         }
 
-        private Component nodeLine(int i, int line) {
+        private Component nodeLine(int i, int line, boolean panel) {
             JsonObject n = CatalystLogic.node(s, i);
             String k = CatalystLogic.kind(n);
             switch (line) {
                 case 0: {
-                    MutableComponent c = Component.literal(name(n)).withStyle(ChatFormatting.WHITE);
-                    c.append(Component.literal("  " + CatalystLogic.pos(n)).withStyle(ChatFormatting.GRAY));
-                    return c;
+                    // #242: in the details box the name takes the box's text colour and the position its grey (were
+                    // WHITE / GRAY, made for the dark tooltip, so they near vanished on the light theme)
+                    MutableComponent c = Component.literal(name(n));
+                    MutableComponent at = Component.literal("  " + CatalystLogic.pos(n));
+                    c.append(panel ? at.withColor(ListColours.dim() & 0xFFFFFF) : at.withStyle(ChatFormatting.GRAY));
+                    return panel ? c : c.withStyle(ChatFormatting.WHITE);
                 }
                 case 1: {
                     if (k.equals(CatalystLogic.UNLOADED)) return TOOLKIT.translate("node.unloaded");
@@ -654,7 +669,7 @@ final class CatalystScreen extends DaScreen {
 
         /** Machine row columns: name end, gets (right edge), state (left edge). */
         private static double[] machineCols(double w) {
-            double state = w - 3 - 56, gets = state - 6;
+            double state = w - 3 - 64, gets = state - 6; // #243: 64 px, room for the state's icon in front of the word
             return new double[]{gets - 44, gets, state};
         }
 
@@ -832,7 +847,7 @@ final class CatalystScreen extends DaScreen {
                     boolean dim = problemsOnly && !problemNodes.contains(i);
                     int size = k.equals(CatalystLogic.CORE) ? 9 : 7;
                     if (isMouseOver() && Math.abs(mouseX - x) <= 6 && Math.abs(mouseY - y) <= 6) hover = i;
-                    int edge = nodeColour(n), fillC = k.equals(CatalystLogic.IO) ? (n.has("out") && n.get("out").getAsBoolean() ? 0xFFFFB347 : 0xFF4FA3FF) : 0xFF15171A;
+                    int edge = nodeColour(n), fillC = k.equals(CatalystLogic.IO) ? (n.has("out") && n.get("out").getAsBoolean() ? 0xFFFFB347 : 0xFF4FA3FF) : ListColours.bg(); // #242: was a fixed near-black
                     if (dim) {
                         edge = (edge & 0xFFFFFF) | 0x60000000;
                         fillC = (fillC & 0xFFFFFF) | 0x60000000;
@@ -1008,7 +1023,7 @@ final class CatalystScreen extends DaScreen {
                             TOOLKIT.translate("tip.at", p.get(0).getAsInt() + " " + p.get(1).getAsInt() + " " + p.get(2).getAsInt()).withStyle(ChatFormatting.GRAY),
                             TOOLKIT.translate("tip.via", via >= 0 && via < CatalystLogic.nodes(s).size() ? name(CatalystLogic.node(s, via)) : "?").withStyle(ChatFormatting.GRAY),
                             TOOLKIT.translate("tip.machine", flow(m.get("f").getAsLong()), flow(m.get("cap").getAsLong())).withStyle(ChatFormatting.GRAY),
-                            TOOLKIT.translate("state." + m.get("s").getAsInt()).withStyle(ChatFormatting.GOLD));
+                            machineStateText(m.get("s").getAsInt()));
                 }
                 int n = node();
                 if (n < 0) return List.of();
@@ -1107,7 +1122,9 @@ final class CatalystScreen extends DaScreen {
                 JsonObject m = ms.get(key).getAsJsonObject();
                 int st = m.get("s").getAsInt();
                 String state = I18n.get("screen.draconicascension.crystal_catalyst.state." + st);
-                int stCol = st == CatalystLogic.OK || st == CatalystLogic.FULL ? GOOD : st == CatalystLogic.CAPPED ? LOW : st == CatalystLogic.UNPOWERED ? BAD : ListColours.DARK_DIM;
+                // #243: a state word has its state's icon in front (never colour alone, #102); Idle / Unloaded stay grey
+                StatusState mst = CatalystLogic.machineState(st);
+                if (mst != null) state = StatusBox.prefixed(state, mst);
                 double[] c = machineCols(w);
                 int via = m.get("via").getAsInt();
                 boolean hasVia = via >= 0 && via < CatalystLogic.nodes(s).size();
@@ -1115,7 +1132,7 @@ final class CatalystScreen extends DaScreen {
                 render.drawString(fit(font, machineName(m), (int) (c[0] - 16)), x + 12, y + 1, text(), false);
                 String gets = shortFlow(m.get("f").getAsLong());
                 render.drawString(gets, x + c[1] - font.width(gets), y + 1, accent(VALUE), false);
-                render.drawString(fit(font, state, (int) (w - 3 - c[2])), x + c[2], y + 1, accent(stCol), false);
+                render.drawString(fit(font, state, (int) (w - 3 - c[2])), x + c[2], y + 1, mst == null ? dim() : accent(StatusBox.onList(mst)), false);
                 if (hasVia) {
                     String line = I18n.get("screen.draconicascension.crystal_catalyst.row.via", name(CatalystLogic.node(s, via)));
                     render.drawString(fit(font, line, (int) (w - 15)), x + 12, y + 10, dim(), false);

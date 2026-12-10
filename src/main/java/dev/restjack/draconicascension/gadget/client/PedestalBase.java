@@ -183,9 +183,10 @@ abstract class PedestalBase extends GadgetView {
         if (st == PedestalTile.LOADING) return StatusBox.paint(tk.translate("state.loading"), StatusState.WAITING);
         if (st == PedestalTile.CLOSING) return tk.translate("state.closing");
         if (st == PedestalTile.OPEN) {
-            if (jb(o, "warn")) return tk.translate("state.low").withStyle(good(false));
+            // #243: a state word has its state's icon in front (never colour alone, #102); Low power! = waiting (still open)
+            if (jb(o, "warn")) return StatusBox.paint(tk.translate("state.low"), StatusState.WAITING);
             int left = ji(o, "left");
-            return left < 0 ? tk.translate("state.held").withStyle(good(true)) : tk.translate("state.open", NumberFormat.duration(left)).withStyle(good(true));
+            return StatusBox.paint(left < 0 ? tk.translate("state.held") : tk.translate("state.open", NumberFormat.duration(left)), StatusState.WORKING);
         }
         if (p == null) return PointText.dim(tk.translate("state.empty"));
         return pointReady(p);
@@ -193,10 +194,11 @@ abstract class PedestalBase extends GadgetView {
 
     /** Can this point open now: Ready, ~N s, No power, Draconic+. */
     Component pointReady(JsonObject p) {
-        if (js(p, "why").equals("no_cross_dim")) return tk.translate("state.cross").withStyle(good(false));
+        // #243: each with its state's icon (never colour alone, #102)
+        if (js(p, "why").equals("no_cross_dim")) return StatusBox.paint(tk.translate("state.cross"), StatusState.STOPPED);
         long eta = jl(p, "eta");
-        if (eta == 0) return tk.translate("state.ready").withStyle(good(true));
-        if (eta < 0) return tk.translate("state.no_power").withStyle(good(false));
+        if (eta == 0) return StatusBox.paint(tk.translate("state.ready"), StatusState.WORKING);
+        if (eta < 0) return StatusBox.paint(tk.translate("state.no_power"), StatusState.STOPPED);
         return StatusBox.paint(tk.translate("state.wait", NumberFormat.durationShort(eta)), StatusState.WAITING);
     }
 
