@@ -291,7 +291,7 @@ public class VaultScreen extends ContainerGuiProvider<VaultMenu> {
                 .constrain(RIGHT, relative(box.get(RIGHT), () -> parsed.isEmpty() ? -4D : -8D - UiFont.current().width(tr("search.found", NumberFormat.shortNum(matchCount())))))
                 .constrain(HEIGHT, literal(9));
         searchField.setMaxLength(64).setSuggestion(() -> tr("search.hint"))
-                .setSuggestionColour(() -> com.brandon3055.brandonscore.BCConfig.darkMode ? 0xFF7C7F8E : 0xFF9A9EB0)
+                .setSuggestionColour(dev.restjack.draconicascension.ui.FlatButton::hint).setSuggestionShadow(false) // #235
                 .setTextColor(VaultSkin::text).setShadow(false)
                 .setTextState(TextState.create(() -> query, this::setQuery))
                 .setEnterPressed(() -> {

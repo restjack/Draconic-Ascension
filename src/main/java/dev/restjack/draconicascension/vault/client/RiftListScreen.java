@@ -299,7 +299,7 @@ public final class RiftListScreen implements GuiProvider {
         searchField = new GuiTextField(root);
         searchField.constrain(LEFT, relative(root.get(LEFT), sr.x() + 13)).constrain(TOP, relative(root.get(TOP), sr.y() + 3))
                 .constrain(WIDTH, literal(sr.w() - 16)).constrain(HEIGHT, literal(9));
-        searchField.setMaxLength(48).setSuggestion(() -> query.isEmpty() ? tr("search") : Component.empty()).setSuggestionColour(() -> com.brandon3055.brandonscore.BCConfig.darkMode ? 0xFF7C7F8E : 0xFF9A9EB0)
+        searchField.setMaxLength(48).setSuggestion(() -> query.isEmpty() ? tr("search") : Component.empty()).setSuggestionColour(dev.restjack.draconicascension.ui.FlatButton::hint).setSuggestionShadow(false)
                 .setTextColor(RiftListScreen::txt).setShadow(false).setTextState(TextState.create(() -> query, q -> query = q == null ? "" : q));
         renameField = new GuiTextField(root);
         renameField.constrain(LEFT, relative(root.get(LEFT), () -> renameX)).constrain(TOP, relative(root.get(TOP), () -> renameY))

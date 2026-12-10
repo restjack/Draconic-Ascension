@@ -57,6 +57,10 @@ public final class SidePanel {
     private Consumer<Component> say = c -> {};
     /** #197: the flat frame and close X (Weave screens first). */
     private boolean flat;
+    /** #232: the Info text's scroll in px (0 = top); back to the top each time the window opens. */
+    private int scroll;
+    /** The window element {@link #attach} made last (the Info scroll bar sits on its right edge). */
+    private GuiElement<?> window;
 
     private SidePanel(String nameKey) {
         this.nameKey = nameKey;
@@ -86,6 +90,7 @@ public final class SidePanel {
     /** Opens or closes the window and says so on the screen's status line. */
     public void toggle() {
         open = !open;
+        if (open) scroll = 0;
         if (open && other != null) other.open = false;
         say.accept(Component.translatable(P + (open ? "opened" : "closed"), Component.translatable(nameKey)));
     }
@@ -108,7 +113,17 @@ public final class SidePanel {
      * window sized to its text with {@link #textHeight}); never taller than {@code root}.
      */
     public GuiElement<?> attach(GuiToolkit tk, GuiElement<?> root, int w, java.util.function.IntSupplier height, Consumer<Component> say) {
-        java.util.function.IntSupplier hs = () -> (int) Math.min(height.getAsInt(), root.ySize());
+        return attach(tk, root, w, height, say, false);
+    }
+
+    /**
+     * {@code grow} (#232, Info windows): the window may grow past {@code root} up to the screen's height
+     * ({@link InfoScroll#window}), and is moved to stay on the screen; else it is never taller than {@code root}.
+     */
+    private GuiElement<?> attach(GuiToolkit tk, GuiElement<?> root, int w, IntSupplier height, Consumer<Component> say, boolean grow) {
+        IntSupplier hs = grow ? () -> InfoScroll.window(height.getAsInt(), screenHeight()) : () -> (int) Math.min(height.getAsInt(), root.ySize());
+        java.util.function.DoubleSupplier top = grow ? () -> InfoScroll.top(root.yMin(), root.ySize(), hs.getAsInt(), screenHeight())
+                : () -> root.yMin() + Math.round((root.ySize() - hs.getAsInt()) / 2);
         this.say = say;
         if (exportOpen != null && nameKey.equals(P + exportOpen)) {
             open = true;
@@ -120,10 +135,11 @@ public final class SidePanel {
 
         GuiElement<?> win = flat ? new FlatFrame(root) : new GuiRectangle(root)
                 .shadedRect(Palette.BG::accentLight, Palette.BG::accentDark, Palette.BG::fill);
+        window = win;
         win.setOpaque(true);
         win.setEnabled(() -> open);
         win.constrain(LEFT, dynamic(() -> root.xMin() + Math.round((root.xSize() - w) / 2)))
-                .constrain(TOP, dynamic(() -> root.yMin() + Math.round((root.ySize() - hs.getAsInt()) / 2)))
+                .constrain(TOP, dynamic(top::getAsDouble))
                 .constrain(WIDTH, literal(w)).constrain(HEIGHT, dynamic(() -> (double) hs.getAsInt()));
         new GuiText(win, () -> Component.translatable(nameKey)).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT)
                 .constrain(LEFT, relative(win.get(LEFT), 5)).constrain(TOP, relative(win.get(TOP), 4))
@@ -193,33 +209,40 @@ public final class SidePanel {
     }
 
     /**
-     * #204: the Info window sized to its text in the screen's font (both fonts: it is measured every frame), never cut:
-     * at least {@code minH} px of text room, at most what the screen's height leaves. Call last in the build, like
-     * {@link #attach}; {@code w} is the window's width, the text gets {@code w - 8}.
+     * #204 / #232: the Info window sized to its text in the screen's font (both fonts: it is measured every frame), never
+     * cut: at least {@code minH} px of text room; it grows past the block window up to the screen's height
+     * ({@link InfoScroll}), and text still taller than that scrolls with the flat scroll bar and the mouse wheel. A
+     * window that fits the block window looks as before. Call last in the build, like {@link #attach}; {@code w} is the
+     * window's width, the text gets {@code w - 8}.
      */
     public GuiElement<?> info(GuiToolkit tk, GuiElement<?> root, int w, int minH, Supplier<List<Component>> lines, IntSupplier colour,
                               Consumer<Component> say) {
-        GuiElement<?> body = attach(tk, root, w, () -> TITLE + 4 + fitHeight(lines.get(), w - 8, minH), say);
+        IntSupplier need = () -> textHeight(lines.get(), w - 8);
+        GuiElement<?> body = attach(tk, root, w, () -> TITLE + 4 + Math.max(minH, need.getAsInt()), say, true);
+        IntSupplier room = () -> (int) body.ySize();
         Lines text = new Lines(body, lines, colour);
+        text.scroll = () -> scroll = InfoScroll.clamp(scroll, need.getAsInt(), room.getAsInt());
         Constraints.bind(text, body);
+        // #232: the flat bar in the window's right edge (the 4 px beside the text), only while the text scrolls
+        FlatButton.Bar bar = FlatButton.scrollBar(window, com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Axis.Y);
+        bar.container().constrain(TOP, match(body.get(TOP))).constrain(BOTTOM, match(body.get(BOTTOM)))
+                .constrain(LEFT, relative(body.get(RIGHT), 0)).constrain(WIDTH, literal(4));
+        bar.container().setEnabled(() -> InfoScroll.maxScroll(need.getAsInt(), room.getAsInt()) > 0);
+        bar.slider().setSliderState(new com.brandon3055.brandonscore.client.gui.modular.lib.SliderState() {
+            @Override public double getPos() { return InfoScroll.pos(scroll, need.getAsInt(), room.getAsInt()); }
+            @Override public void setPos(double pos) { scroll = InfoScroll.scroll(pos, need.getAsInt(), room.getAsInt()); }
+            @Override public double sliderRatio() { return InfoScroll.ratio(need.getAsInt(), room.getAsInt()); }
+            @Override public double scrollSpeed() { return InfoScroll.step(need.getAsInt(), room.getAsInt()); }
+            @Override public boolean canScroll(com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Axis axis) {
+                return InfoScroll.maxScroll(need.getAsInt(), room.getAsInt()) > 0;
+            }
+        }).setScrollableElement(body);
         return body;
     }
 
-    /** #204: the text room an Info window needs for {@code lines} at {@code w} px, from {@code minH} up to what the screen leaves. */
-    public static int fitHeight(List<Component> lines, int w, int minH) {
-        int need = textHeight(UiFont.current(), lines, w);
-        int screen = net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScaledHeight();
-        return Math.max(minH, Math.min(need, screen - TITLE - 12));
-    }
-
-    /** #204: the height {@link #text} takes for {@code lines} at {@code w} px in {@code font}: 10 px a line, the gaps between paragraphs. */
-    public static int textHeight(net.minecraft.client.gui.Font font, List<Component> lines, int w) {
-        int y = 0, gap = 0;
-        for (Component c : lines) {
-            y += gap + 10 * Math.max(1, font.split(c, w).size());
-            gap = c.getStyle().isBold() ? 1 : 3;
-        }
-        return y;
+    /** The screen's height in GUI pixels. */
+    private static int screenHeight() {
+        return net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScaledHeight();
     }
 
     /**
@@ -260,19 +283,6 @@ public final class SidePanel {
         return InfoHeight.text(rows, bold);
     }
 
-    /**
-     * #204: an Info window that grows with its text: the window's height for {@code lines} {@code w} px wide (the title
-     * band and the 4 px edge included), at least {@code min}. Use with the IntSupplier {@link #attach}.
-     */
-    public static int windowHeight(List<Component> lines, int w, int min) {
-        return InfoHeight.window(TITLE, textHeight(lines, w), min);
-    }
-
-    /** #204: {@link #text} filling the whole body (the window sized with {@link #windowHeight}). */
-    public static void textFill(GuiElement<?> body, Supplier<List<Component>> lines, IntSupplier colour) {
-        Constraints.bind(new Lines(body, lines, colour), body);
-    }
-
     /** Wrapped lines at full size (never shrunk), each in its own colour; {@code h} is the room it may take. */
     public static void text(GuiElement<?> body, double x, double y, double w, double h, Supplier<List<Component>> lines, IntSupplier colour) {
         place(new Lines(body, lines, colour), body, x, y, w, h);
@@ -293,10 +303,14 @@ public final class SidePanel {
         return e;
     }
 
-    /** Wrapped text lines; a line's own colour (a styled Component) wins over {@code colour}. */
+    /**
+     * Wrapped text lines; a line's own colour (a styled Component) wins over {@code colour}. With {@link #scroll} set
+     * (#232, the Info window) the text is moved up that many px and clipped to the element.
+     */
     private static final class Lines extends GuiElement<Lines> implements BackgroundRender {
         private final Supplier<List<Component>> lines;
         private final IntSupplier colour;
+        private IntSupplier scroll;
 
         Lines(@NotNull GuiParent<?> parent, Supplier<List<Component>> lines, IntSupplier colour) {
             super(parent);
@@ -306,14 +320,24 @@ public final class SidePanel {
 
         @Override
         public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
-            double y = yMin();
+            int off = scroll == null ? 0 : scroll.getAsInt();
+            if (off <= 0) draw(r, yMin(), false);
+            else {
+                r.pushScissorRect(xMin(), yMin(), xSize(), ySize());
+                draw(r, yMin() - off, true);
+                r.popScissor();
+            }
+        }
+
+        /** Draws from {@code y}; {@code scrolled}: rows above the top are skipped, the rest is clipped by the scissor. */
+        private void draw(GuiRender r, double y, boolean scrolled) {
             for (Component c : lines.get()) {
                 // #111: tooltip lines come grey (made for the dark tooltip); on the panel they take its own colour
                 var col = c.getStyle().getColor();
                 if (col != null && (col.getValue() == 0xAAAAAA || col.getValue() == 0x555555)) c = c.copy().withStyle(st -> st.withColor((net.minecraft.network.chat.TextColor) null));
                 for (FormattedCharSequence part : r.font().split(c, (int) xSize())) {
-                    if (y + 9 > yMax()) return;
-                    r.drawString(part, xMin(), y, colour.getAsInt(), false);
+                    if (scrolled ? y >= yMax() : y + 9 > yMax()) return;
+                    if (y + 10 > yMin()) r.drawString(part, xMin(), y, colour.getAsInt(), false);
                     y += 10;
                 }
                 y += c.getStyle().isBold() ? 1 : 3; // #203: a heading sits close to its paragraph

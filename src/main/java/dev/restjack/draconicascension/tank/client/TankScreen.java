@@ -291,8 +291,7 @@ public class TankScreen extends ContainerGuiProvider<TankMenu> {
         button(sb, 0, 13 + SidePanel.ROW * 2 + 2, 140, () -> tr(flag("beam") ? "beam.on" : "beam.off"),
                 () -> List.of(tr("beam"), tr("beam.info").withStyle(ChatFormatting.GRAY)), () -> setting("beam", 1), null);
         // #204: the Info window grows to its text in both fonts
-        GuiElement<?> ib = info.attach(TOOLKIT, root, 210, () -> SidePanel.windowHeight(infoLines(), 202, SidePanel.TITLE + 60), this::show);
-        SidePanel.textFill(ib, this::infoLines, com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.BG::text);
+        info.info(TOOLKIT, root, 210, 56, this::infoLines, com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.BG::text, this::show);
     }
 
     /** "Auto", or the shown slot's fluid ("Lava"), trimmed to the button. */
