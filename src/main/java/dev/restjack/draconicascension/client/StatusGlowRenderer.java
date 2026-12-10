@@ -26,6 +26,12 @@ public final class StatusGlowRenderer {
     private StatusGlowRenderer() {}
 
     private static final RenderType HALO = RenderTypes.eyes(Identifier.fromNamespaceAndPath(MODID, "textures/block/pedestal_halo.png"));
+    /**
+     * #262: the halo is written camera-relative with no pose of its own. The collector copies the pose it is given, so one
+     * identity stack (never pushed) serves every glow; the core's scratch is read at once. Render thread only.
+     */
+    private static final PoseStack IDENTITY = new PoseStack();
+    private static final Vector3f CORE = new Vector3f();
 
     /**
      * Draws the glow (from {@link StatusGlow#argb}; 0 draws nothing) at (x, y, z) in block space: a camera-facing halo of half
@@ -44,25 +50,26 @@ public final class StatusGlowRenderer {
      */
     public static void halo(PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera, RenderType type, float x, float y, float z,
                             float r, float front, int argb) {
-        Vector3f core = pose.last().pose().transformPosition(x, y, z, new Vector3f()); // camera-relative: the eye is at 0
-        float[] c = HaloQuad.centre(core.x(), core.y(), core.z(), front);
+        Vector3f core = pose.last().pose().transformPosition(x, y, z, CORE); // camera-relative: the eye is at 0
         Quaternionf q = camera.orientation;
-        float[][] v = HaloQuad.corners(c, q.x(), q.y(), q.z(), q.w(), r);
-        float[] back = HaloQuad.rotate(0, 0, 1, q.x(), q.y(), q.z(), q.w());
-        collector.submitCustomGeometry(new PoseStack(), type, (p, vc) -> {
+        // #262: corners and back normal in one array (it used to be a PoseStack, a Vector3f and seven small arrays per glow)
+        float[] v = HaloQuad.quad(core.x(), core.y(), core.z(), front, q.x(), q.y(), q.z(), q.w(), r, new float[HaloQuad.QUAD_FLOATS]);
+        collector.submitCustomGeometry(IDENTITY, type, (p, vc) -> {
             // symmetric about the centre; both windings: the eyes pipeline culls back faces
-            vertex(vc, v[0], back, argb, 0, 1);
-            vertex(vc, v[1], back, argb, 1, 1);
-            vertex(vc, v[2], back, argb, 1, 0);
-            vertex(vc, v[3], back, argb, 0, 0);
-            vertex(vc, v[0], back, argb, 0, 1);
-            vertex(vc, v[3], back, argb, 0, 0);
-            vertex(vc, v[2], back, argb, 1, 0);
-            vertex(vc, v[1], back, argb, 1, 1);
+            vertex(vc, v, 0, argb, 0, 1);
+            vertex(vc, v, 3, argb, 1, 1);
+            vertex(vc, v, 6, argb, 1, 0);
+            vertex(vc, v, 9, argb, 0, 0);
+            vertex(vc, v, 0, argb, 0, 1);
+            vertex(vc, v, 9, argb, 0, 0);
+            vertex(vc, v, 6, argb, 1, 0);
+            vertex(vc, v, 3, argb, 1, 1);
         });
     }
 
-    private static void vertex(VertexConsumer vc, float[] at, float[] n, int argb, float u, float v) {
-        vc.addVertex(at[0], at[1], at[2]).setColor(argb).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(n[0], n[1], n[2]);
+    /** Corner at v[at..at+2], normal at v[12..14] ({@link HaloQuad#quad}). */
+    private static void vertex(VertexConsumer vc, float[] v, int at, int argb, float u, float uv) {
+        vc.addVertex(v[at], v[at + 1], v[at + 2]).setColor(argb).setUv(u, uv).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0)
+                .setNormal(v[12], v[13], v[14]);
     }
 }

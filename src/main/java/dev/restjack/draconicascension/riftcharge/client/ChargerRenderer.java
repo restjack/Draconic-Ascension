@@ -52,6 +52,20 @@ public class ChargerRenderer implements BlockEntityRenderer<ChargerTile, Charger
 
     /** By id prefix (drake_/wyvern_/draconic_/chaotic_rift_charger), so a tier added or renumbered elsewhere still gets its colour. */
     static int look(net.minecraft.world.level.block.Block block) {
+        int look = LOOK_BY_BLOCK.getInt(block);
+        if (look < 0) LOOK_BY_BLOCK.put(block, look = lookOf(block));
+        return look;
+    }
+
+    /** #262: each charger block's look, worked out once (it was a registry lookup and string building every frame). */
+    private static final it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap<net.minecraft.world.level.block.Block> LOOK_BY_BLOCK =
+            new it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap<>();
+
+    static {
+        LOOK_BY_BLOCK.defaultReturnValue(-1);
+    }
+
+    private static int lookOf(net.minecraft.world.level.block.Block block) {
         String path = BuiltInRegistries.BLOCK.getKey(block).getPath();
         for (int i = 0; i < LOOKS.length; i++) if (path.startsWith(LOOKS[i] + "_")) return i;
         return 1;

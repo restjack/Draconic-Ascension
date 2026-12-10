@@ -2,6 +2,7 @@ package dev.restjack.draconicascension.rift.client;
 
 import com.brandon3055.brandonscore.api.TimeKeeper;
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.restjack.draconicascension.client.RoundTables;
 import dev.restjack.draconicascension.client.StatusGlow;
 import dev.restjack.draconicascension.client.StatusGlowRenderer;
 import dev.restjack.draconicascension.rift.RiftCrystalTile;
@@ -28,6 +29,9 @@ import net.minecraft.world.phys.Vec3;
  */
 public class RiftRenderer implements BlockEntityRenderer<RiftCrystalTile, RiftRenderer.State> {
     private final RiftModel model = new RiftModel(false);
+    /** #261: the starfield fan's sin / cos (24 segments), built once ({@link RoundTables}) instead of every frame. */
+    private static final float[] FAN = RoundTables.stepped(24);
+    private static final org.joml.Matrix4f PORTAL = new org.joml.Matrix4f();
 
     public RiftRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -70,12 +74,11 @@ public class RiftRenderer implements BlockEntityRenderer<RiftCrystalTile, RiftRe
         // the portal's starfield (vanilla End-portal type) in the tilted, turning portal plane; the model draws the rim and tint
         float pr = RiftModel.portalR(s.tier) * 0.9F;
         pose.pushPose();
-        pose.mulPose(RiftModel.portalMatrix(s.tier, s.time));
+        pose.mulPose(RiftModel.portalMatrix(s.tier, s.time, PORTAL)); // #262: scratch, copied into the pose here
         collector.submitCustomGeometry(pose, RenderTypes.endPortal(), (p, vc) -> {
-            int seg = 24;
-            for (int i = 0; i < seg; i++) {
-                double a0 = i * Math.PI * 2 / seg, a1 = a0 + Math.PI * 2 / seg;
-                float x0 = pr * (float) Math.cos(a0), z0 = pr * (float) Math.sin(a0), x1 = pr * (float) Math.cos(a1), z1 = pr * (float) Math.sin(a1);
+            float[] t = FAN;
+            for (int o = 0; o < t.length; o += RoundTables.STRIDE) {
+                float x0 = pr * t[o], z0 = pr * t[o + 1], x1 = pr * t[o + 2], z1 = pr * t[o + 3];
                 vc.addVertex(p, 0, 0, 0);
                 vc.addVertex(p, x1, 0, z1);
                 vc.addVertex(p, x0, 0, z0);

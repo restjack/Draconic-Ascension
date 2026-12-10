@@ -2,6 +2,7 @@ package dev.restjack.draconicascension.gadget.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.restjack.draconicascension.client.RoundTables;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -42,8 +43,13 @@ public final class LookGeo {
         vc.addVertex(p, x, y, z).setColor(argb).setUv(0.5F, 0.5F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx, ny, nz);
     }
 
-    private static void quad(VertexConsumer vc, PoseStack.Pose p, int argb, int light, float nx, float ny, float nz, float... q) {
-        for (int i = 0; i < 4; i++) v(vc, p, q[i * 3], q[i * 3 + 1], q[i * 3 + 2], argb, light, nx, ny, nz);
+    /** One quad; the corners as plain arguments (a varargs array was a new array per quad, every frame). */
+    private static void quad(VertexConsumer vc, PoseStack.Pose p, int argb, int light, float nx, float ny, float nz, float x0, float y0, float z0,
+                             float x1, float y1, float z1, float x2, float y2, float z2, float x3, float y3, float z3) {
+        v(vc, p, x0, y0, z0, argb, light, nx, ny, nz);
+        v(vc, p, x1, y1, z1, argb, light, nx, ny, nz);
+        v(vc, p, x2, y2, z2, argb, light, nx, ny, nz);
+        v(vc, p, x3, y3, z3, argb, light, nx, ny, nz);
     }
 
     /** Axis-aligned box, outward faces. */
@@ -56,31 +62,21 @@ public final class LookGeo {
         quad(vc, p, argb, light, 1, 0, 0, x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1);
     }
 
+    /** #261: the unit sphere and the band's sin / cos, built once ({@link RoundTables}) instead of every frame. */
+    private static final float[] SPHERE = RoundTables.sphere(8, 12), BAND = RoundTables.stepped(32);
+
     /** Sphere of radius r at the pose origin (lat-long, 8 x 12). */
     public static void sphere(VertexConsumer vc, PoseStack.Pose p, float r, int argb, int light) {
-        int lat = 8, lon = 12;
-        for (int i = 0; i < lat; i++) {
-            double t0 = Math.PI * i / lat - Math.PI / 2, t1 = Math.PI * (i + 1) / lat - Math.PI / 2;
-            for (int j = 0; j < lon; j++) {
-                double a0 = Math.PI * 2 * j / lon, a1 = Math.PI * 2 * (j + 1) / lon;
-                float[][] pts = {pt(t0, a0), pt(t1, a0), pt(t1, a1), pt(t0, a1)};
-                for (float[] q : pts) v(vc, p, q[0] * r, q[1] * r, q[2] * r, argb, light, q[0], q[1], q[2]);
-            }
-        }
-    }
-
-    private static float[] pt(double lat, double lon) {
-        return new float[]{(float) (Math.cos(lat) * Math.cos(lon)), (float) Math.sin(lat), (float) (Math.cos(lat) * Math.sin(lon))};
+        float[] q = SPHERE;
+        for (int k = 0; k < q.length; k += 3) v(vc, p, q[k] * r, q[k + 1] * r, q[k + 2] * r, argb, light, q[k], q[k + 1], q[k + 2]);
     }
 
     /** Flat band in the XZ plane at the pose origin: outer radius r, width w, half height h, 32 segments, both sides. */
     public static void band(VertexConsumer vc, PoseStack.Pose p, float r, float w, float h, int argb, int light) {
-        int seg = 32;
         float ri = r - w;
-        for (int i = 0; i < seg; i++) {
-            double a0 = i * Math.PI * 2 / seg, a1 = a0 + Math.PI * 2 / seg;
-            float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
-            float cm = (float) Math.cos((a0 + a1) / 2), sm = (float) Math.sin((a0 + a1) / 2);
+        float[] t = BAND;
+        for (int o = 0; o < t.length; o += RoundTables.STRIDE) {
+            float c0 = t[o], s0 = t[o + 1], c1 = t[o + 2], s1 = t[o + 3], cm = t[o + 4], sm = t[o + 5];
             quad(vc, p, argb, light, 0, 1, 0, c0 * r, h, s0 * r, c0 * ri, h, s0 * ri, c1 * ri, h, s1 * ri, c1 * r, h, s1 * r);
             quad(vc, p, argb, light, 0, -1, 0, c0 * r, -h, s0 * r, c1 * r, -h, s1 * r, c1 * ri, -h, s1 * ri, c0 * ri, -h, s0 * ri);
             quad(vc, p, argb, light, cm, 0, sm, c0 * r, -h, s0 * r, c0 * r, h, s0 * r, c1 * r, h, s1 * r, c1 * r, -h, s1 * r);

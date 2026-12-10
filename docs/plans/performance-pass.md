@@ -80,6 +80,26 @@ range as the other crystals.
 - [ ] Follow-up issues from the report (shader draw batching, prebuilt geometry, per-frame allocations, light
       flapping, Always-on lamps, Weave view distance)
 
+## Follow-ups built (branch `ui/261-render-geo`)
+
+No look change in any of them: the same vertices, colours, UVs, light and timing.
+
+- **#261 prebuilt geometry.** The Solar Crystal block (core, shell, gems, posts, gimbal rings) is captured once and
+  placed through the pose, like the Field and Ward crystals; it used to run the crystal through CCL six times a frame
+  (about 2.7k vertex objects). The Weave gem (`WeaveGemGeo`), the Grinder sword (`SwordMesh`), the gadget band and
+  orb (`LookGeo`, used by the Pedestal), the Pedestal floor ring and the Rift starfield fan read tables built once
+  (`RoundTables`) instead of working out sin / cos every frame. Unit tests build each shape the old way and the new
+  way and compare them float for float.
+- **#262 per-frame allocations.** The status glow writes its quad into one array (it made a PoseStack, a vector and
+  seven arrays per crystal); Rift beams reuse their vectors and key their beams by long, not a string per peer; the Rift
+  frame looks its parts up by tier with no key records and places them through one scratch matrix; Weave render states
+  keep beam ends as floats and use the client's thread list as it is; the Charge Pad's look is worked out once per
+  block; the Fusion Conductor's arcs reseed one Random; the Vault reuses its "shut" and "open" boxed lid values.
+  The Vault inlays still draw past 24 blocks: that is the approved look, so it stays.
+- **#265 Fusion Conductor box.** Its render box is its own block (a quarter block over, for the arcs and ring), and
+  spans the injectors only while it powers them (`ConductorBox`). It used to be the whole injector range all the time.
+  It still skips section occlusion (one setting for every Conductor, needed for the beams); the frustum now culls it.
+
 ## Follow-ups done (#264, #266, #267)
 
 - **#264, Always-on lamps:** the Crystal Light and Pillar Lantern in Always on no longer write `POWERED` when a

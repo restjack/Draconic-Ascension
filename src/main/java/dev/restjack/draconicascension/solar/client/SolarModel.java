@@ -7,9 +7,11 @@ import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.model.OBJParser;
 import codechicken.lib.vec.Matrix4;
 import codechicken.lib.vec.Vector3;
+import com.brandon3055.brandonscore.client.render.ExtractedModel;
 import com.brandon3055.draconicevolution.client.render.DEModelEmission;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.restjack.draconicascension.client.CachedGeo;
 import dev.restjack.draconicascension.client.CrystalCache;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -48,10 +50,84 @@ public final class SolarModel {
     static final float[][] CORNERS = {{0.14F, 0.14F}, {0.86F, 0.14F}, {0.86F, 0.86F}, {0.14F, 0.86F}};
 
     private final CCModel crystal;
+    /**
+     * Block renderer path (#261): the core, shell and gems from one crystal captured once ({@link CrystalCache}), the posts
+     * and the two gimbal rings captured once in their own space; each frame only places them through the pose. Same
+     * parts, colours and light as {@link #emit}, which the item still uses.
+     */
+    private final CrystalCache cache;
+    private CachedGeo posts, ringUpright, ringLevel;
 
     public SolarModel(boolean backfaced) {
         CCModel full = CCModel.combine(new OBJParser(Identifier.fromNamespaceAndPath(MODID, "models/block/crystal.obj")).quads().ignoreMtl().parse().values());
         crystal = backfaced ? full.backfacedCopy() : full;
+        cache = new CrystalCache(crystal);
+    }
+
+    private static float[] tier(int tier) {
+        return TIER[Math.max(0, Math.min(3, tier))];
+    }
+
+    /** The core this frame (aurora near, plain far; shader parameters taken here, so call during extraction). Place with {@link #coreMat}. */
+    public ExtractedModel core(int tier, float distance) {
+        float[] c = tier(tier);
+        return cache.crystal(distance, c[0], c[1], c[2], GLASS, Colour.packRGBA(c[0] * 1.4F, c[1] * 1.4F, c[2] * 1.4F, 1F));
+    }
+
+    /** The tier-tinted glass shell. Place with {@link #shellMat}. */
+    public ExtractedModel shell(int tier) {
+        return cache.plain(GLASS, shellRgba(tier(tier)));
+    }
+
+    /** A corner gem, lit (bound link) or dim. Place with {@link #gemMat}. */
+    public ExtractedModel gem(boolean lit) {
+        return cache.plain(GLASS, lit ? GEM_LIT : GEM_DIM);
+    }
+
+    /** The two steel posts (still, block space). */
+    public ExtractedModel posts() {
+        if (posts == null) posts = CachedGeo.capture(b -> posts(b.getBuffer(STEEL), new Matrix4f()));
+        return posts.frame();
+    }
+
+    /** The upright gimbal ring in its own space. Place with {@link #ringUprightMat}. */
+    public ExtractedModel ringUpright() {
+        if (ringUpright == null) ringUpright = CachedGeo.capture(b -> ring(b.getBuffer(STEEL), new Matrix4f(), POST_X, 0.022F, 0.01F));
+        return ringUpright.frame();
+    }
+
+    /** The level gimbal ring in its own space. Place with {@link #ringLevelMat}. */
+    public ExtractedModel ringLevel() {
+        if (ringLevel == null) ringLevel = CachedGeo.capture(b -> ring(b.getBuffer(STEEL), new Matrix4f(), 0.22F, 0.018F, 0.008F));
+        return ringLevel.frame();
+    }
+
+    // Scratch for the placement matrices below: render thread only, and each result is used (copied into the pose) at once.
+    private static final Matrix4 SCRATCH = new Matrix4();
+    private static final Vector3 X_AXIS = new Vector3(1, 0, 0), Y_AXIS = new Vector3(0, 1, 0), Z_AXIS = new Vector3(0, 0, 1);
+
+    public static Matrix4f coreMat(float aim, float time, Matrix4f dest) {
+        return CachedGeo.toMatrix4f(crystalMatrix(SCRATCH, aim, CORE, time / 300F), dest);
+    }
+
+    public static Matrix4f shellMat(float aim, float time, Matrix4f dest) {
+        return CachedGeo.toMatrix4f(crystalMatrix(SCRATCH, aim, SHELL, -time / 900F), dest);
+    }
+
+    public static Matrix4f gemMat(int i, float time, Matrix4f dest) {
+        return CachedGeo.toMatrix4f(gemMatrix(SCRATCH, i, time), dest);
+    }
+
+    public static Matrix4f ringUprightMat(float ring, Matrix4f dest) {
+        return dest.identity().translate(0.5F, CY, 0.5F).rotateX(ring * 0.6F).rotateZ((float) (Math.PI / 2));
+    }
+
+    public static Matrix4f ringLevelMat(float ring, Matrix4f dest) {
+        return dest.identity().translate(0.5F, CY, 0.5F).rotateX(ring * 0.6F).rotateY(ring);
+    }
+
+    private static int shellRgba(float[] c) {
+        return Colour.packRGBA(Math.min(1, c[0] * 1.3F), Math.min(1, c[1] * 1.3F), Math.min(1, c[2] * 1.3F), 0.38F);
     }
 
     /**
@@ -74,16 +150,13 @@ public final class SolarModel {
         DEModelEmission.render(crystal, ccrs, mat);
 
         // Shell: tier-tinted glass around the core, turning slowly the other way.
-        ccrs.baseColour = Colour.packRGBA(Math.min(1, c[0] * 1.3F), Math.min(1, c[1] * 1.3F), Math.min(1, c[2] * 1.3F), 0.38F);
+        ccrs.baseColour = shellRgba(c);
         ccrs.bind(GLASS, buffers);
         DEModelEmission.render(crystal, ccrs, crystalMatrix(aim, SHELL, -time / 900F));
 
         // Corner gems: one per link the tier has; bound ones lit purple.
         for (int i = 0; i < links && i < 4; i++) {
-            Matrix4 g = new Matrix4(new PoseStack());
-            g.translate(CORNERS[i][0], SLAB_TOP + 0.75 * GEM, CORNERS[i][1]);
-            g.scale(GEM);
-            g.rotate(time / 200F + i, new Vector3(0, 1, 0));
+            Matrix4 g = gemMatrix(new Matrix4(new PoseStack()), i, time);
             ccrs.baseColour = i < bound ? GEM_LIT : GEM_DIM;
             ccrs.bind(GLASS, buffers);
             DEModelEmission.render(crystal, ccrs, g);
@@ -93,21 +166,38 @@ public final class SolarModel {
         // Gimbal: two posts, a vertical ring turning about east-west, a level ring turning about up.
         VertexConsumer vc = buffers.getBuffer(STEEL);
         Matrix4f id = new Matrix4f();
+        posts(vc, id);
+        ring(vc, ringUprightMat(ring, new Matrix4f()), POST_X, 0.022F, 0.01F);
+        ring(vc, ringLevelMat(ring, new Matrix4f()), 0.22F, 0.018F, 0.008F);
+    }
+
+    private static void posts(VertexConsumer vc, Matrix4f id) {
         box(vc, id, 0.5F - POST_X - 0.025F, SLAB_TOP, 0.475F, 0.5F - POST_X + 0.015F, CY, 0.525F);
         box(vc, id, 0.5F + POST_X - 0.015F, SLAB_TOP, 0.475F, 0.5F + POST_X + 0.025F, CY, 0.525F);
-        ring(vc, new Matrix4f().translate(0.5F, CY, 0.5F).rotateX(ring * 0.6F).rotateZ((float) (Math.PI / 2)), POST_X, 0.022F, 0.01F);
-        ring(vc, new Matrix4f().translate(0.5F, CY, 0.5F).rotateX(ring * 0.6F).rotateY(ring), 0.22F, 0.018F, 0.008F);
+    }
+
+    private static Matrix4 crystalMatrix(float aimDeg, double scale, float spin) {
+        return crystalMatrix(new Matrix4(new PoseStack()), aimDeg, scale, spin);
     }
 
     /** Crystal centred in the gimbal, tilted toward the sun about the north-south axis, spinning on its own axis. */
-    private static Matrix4 crystalMatrix(float aimDeg, double scale, float spin) {
-        Matrix4 mat = new Matrix4(new PoseStack());
+    private static Matrix4 crystalMatrix(Matrix4 mat, float aimDeg, double scale, float spin) {
+        mat.setIdentity();
         mat.translate(0.5, CY, 0.5);
-        mat.rotate(-aimDeg * MathHelper.torad, new Vector3(0, 0, 1)); // morning: top leans east (+x)
-        mat.rotate(180 * MathHelper.torad, new Vector3(1, 0, 0));
+        mat.rotate(-aimDeg * MathHelper.torad, Z_AXIS); // morning: top leans east (+x)
+        mat.rotate(180 * MathHelper.torad, X_AXIS);
         mat.scale(-scale);
-        mat.rotate(spin, new Vector3(0, 1, 0));
+        mat.rotate(spin, Y_AXIS);
         return mat;
+    }
+
+    /** Corner gem i: on its corner over the slab, turning. */
+    private static Matrix4 gemMatrix(Matrix4 g, int i, float time) {
+        g.setIdentity();
+        g.translate(CORNERS[i][0], SLAB_TOP + 0.75 * GEM, CORNERS[i][1]);
+        g.scale(GEM);
+        g.rotate(time / 200F + i, Y_AXIS);
+        return g;
     }
 
     /** Beam ends in block space: from the crystal down to the four cell quadrants. */

@@ -238,7 +238,7 @@ public final class VaultLook {
         Identifier tex = s.half == 0 ? TEXTURES[VaultLogic.tier(s.tier)] : DOUBLE[VaultLogic.tier(s.tier)];
         pose.pushPose();
         pose.mulPose(ChestRenderer.modelTransformation(s.facing));
-        Float open = s.open;
+        Float open = boxed(s.open);
         out.submitModel(s.half == 0 ? body : HALVES[s.half - 1], open, pose, RenderTypes.entityCutoutCull(tex), light, OverlayTexture.NO_OVERLAY, -1,
                 null, 0, crumbling);
         if (!s.far && s.scope != null && s.scope != VaultKey.Scope.PUBLIC)
@@ -255,6 +255,15 @@ public final class VaultLook {
     }
 
     private static final float PX = 1F / 16F;
+
+    /** #262: the models take the lid's openness boxed; shut and fully open (nearly every frame) reuse one box each. */
+    private static final Float SHUT = 0F, OPEN = 1F;
+
+    static Float boxed(float open) {
+        if (Float.floatToRawIntBits(open) == Float.floatToRawIntBits(0F)) return SHUT;
+        if (open == 1F) return OPEN;
+        return open;
+    }
 
     /**
      * The rift swirl: under the lid (in its pose) and on the floor at 55 %, each two crossfaded frames. Additive, so the

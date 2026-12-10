@@ -8,7 +8,6 @@ import codechicken.lib.render.model.OBJParser;
 import codechicken.lib.vec.Matrix4;
 import codechicken.lib.vec.Vector3;
 import com.brandon3055.brandonscore.client.render.ExtractedModel;
-import com.brandon3055.draconicevolution.DEConfig;
 import com.brandon3055.draconicevolution.blocks.tileentity.TileFusionCraftingCore;
 import com.brandon3055.draconicevolution.client.handler.ClientEventHandler;
 import com.brandon3055.draconicevolution.client.render.DEModelEmission;
@@ -34,6 +33,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -82,13 +82,27 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
     public State createRenderState() { return new State(); }
 
     // Beams reach past this block's chunk section, so skip section occlusion; the frustum still culls by the box below.
+    // (This is one answer for every Conductor, so it can't follow the beams; the box below does.)
     @Override
     public boolean shouldRenderOffScreen() { return true; }
 
-    /** Frustum culled by this box: the core frame below plus every injector beam (injectors sit within the injector range of the core, one block down). */
+    /**
+     * Frustum culled by this box (#265, {@link ConductorBox}): its own block, and while it powers injectors every injector
+     * its beams reach. It used to be the whole injector range all the time, so it was drawn while off screen.
+     */
     @Override
     public AABB getRenderBoundingBox(TileFusionConductor tile) {
-        return new AABB(tile.getBlockPos()).inflate(DEConfig.fusionInjectorRange + 1);
+        BlockPos pos = tile.getBlockPos();
+        List<BlockPos> targets = tile.beamTargets();
+        int[] t = new int[targets.size() * 3];
+        for (int i = 0; i < targets.size(); i++) {
+            BlockPos p = targets.get(i);
+            t[i * 3] = p.getX();
+            t[i * 3 + 1] = p.getY();
+            t[i * 3 + 2] = p.getZ();
+        }
+        double[] b = ConductorBox.of(pos.getX(), pos.getY(), pos.getZ(), t);
+        return new AABB(b[0], b[1], b[2], b[3], b[4], b[5]);
     }
 
     @Override
@@ -159,6 +173,9 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
      * a slot draws the same arc instead of a new one each frame. Idle: one arc for 3 ticks every 36 ticks. Crafting: two
      * arcs, a new shape every 1.5 ticks.
      */
+    /** Arc shapes (render thread only, extraction). */
+    private static final java.util.Random ARC_RANDOM = new java.util.Random();
+
     private static void arcs(VertexConsumer b, BlockPos pos, boolean crafting, float time, float tipY) {
         long slot;
         int count;
@@ -170,7 +187,8 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
             slot = (long) (time / 36F);
             count = 1;
         }
-        java.util.Random r = new java.util.Random(pos.asLong() * 31L + slot);
+        java.util.Random r = ARC_RANDOM;
+        r.setSeed(pos.asLong() * 31L + slot); // #262: one Random reseeded (setSeed gives the same numbers as new Random(seed))
         for (int n = 0; n < count; n++) {
             float[] c = CORNERS[r.nextInt(4)];
             Vector3 from = new Vector3(CX, tipY, CZ), to = new Vector3(c[0], -0.06, c[1]);

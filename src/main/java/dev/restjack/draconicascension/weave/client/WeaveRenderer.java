@@ -27,7 +27,6 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -42,12 +41,14 @@ import java.util.List;
  * ({@link StatusGlow}) shows a colour is on.
  */
 public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRenderer.State> {
-    private static final float EMITTER_TOP = 6.5F / 16F, GIRDLE_Y = WeaveGemPoint.GIRDLE_Y, R = 4F / 16F, CROWN = 2F / 16F, PAVILION = 4F / 16F;
-    private static final int SEG = 8, RUBY = 0xFF2030, RUBY_DARK = 0x4A0810, SOCKET = 0x2A2A30;
+    private static final float EMITTER_TOP = 6.5F / 16F, GIRDLE_Y = WeaveGemPoint.GIRDLE_Y, R = WeaveGemGeo.R, PAVILION = WeaveGemGeo.PAVILION;
+    private static final int RUBY = 0xFF2030, RUBY_DARK = 0x4A0810, SOCKET = 0x2A2A30;
     /** Gem centre half size for the core glow. */
     private static final float GLOW_R = 0.11F;
 
     public WeaveRenderer(BlockEntityRendererProvider.Context context) {}
+
+    private static final float[] NO_BEAMS = new float[0];
 
     public static class State extends BlockEntityRenderState {
         boolean io, on;
@@ -56,12 +57,21 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         int lit, cards, colours, beamColour, glow;
         final int[] sideCol = new int[6];
         float time;
-        /** #217: each beam's far end, on the linked crystal's gem ({@link WeaveGemPoint}), from this block's corner. */
-        final List<Vec3> beams = new ArrayList<>();
+        /**
+         * #217: each beam's far end, on the linked crystal's gem ({@link WeaveGemPoint}), from this block's corner: x, y, z
+         * per beam, {@link #beamCount} of them. #262: plain floats, made only while beams show (a render state is new each
+         * frame, so it used to make three lists and a vector per beam every frame).
+         */
+        float[] beams = NO_BEAMS;
+        int beamCount;
         /** #188: each beam's strands (type, colour, flags triples, "ab" from this crystal), or null for the plain beam. */
-        final List<int[]> strands = new ArrayList<>();
-        /** #189: the threads while the player holds the Binder: {x, y, z, face, broken, strands...} relative to this crystal. */
-        final List<int[]> threads = new ArrayList<>();
+        int[][] strands;
+        /**
+         * #189: the threads while the player holds the Binder, as the client has them: {x, y, z, face, broken, strands...}
+         * in world space; draw them from {@link #origin}. #262: the client's own (never changed) list, not a copy.
+         */
+        List<int[]> threads = List.of();
+        BlockPos origin = BlockPos.ZERO;
         /** #191: the thread picked with sneak-scroll while the player looks at this crystal, or -1. */
         int pick = -1;
         boolean moving;
@@ -90,8 +100,6 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
                 s.beamColour = DyeColor.byId(dye).getTextureDiffuseColor() & 0xFFFFFF;
                 break;
             }
-        s.beams.clear();
-        s.strands.clear();
         s.moving = LookConfig.movingDashes();
         BlockPos me = tile.getBlockPos();
         var player = net.minecraft.client.Minecraft.getInstance().player;
@@ -99,17 +107,18 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         if (binder) for (BlockPos p : tile.links())
             if (p.asLong() > me.asLong()) { // each beam drawn once, from the lower block, so "ab" is from here
                 float[] e = WeaveGemPoint.beamEnd(p.getX() - me.getX(), p.getY() - me.getY(), p.getZ() - me.getZ(), tapSideAt(tile, p));
-                s.beams.add(new Vec3(e[0], e[1], e[2]));
-                s.strands.add(WeaveStrandsClient.on(me, p));
+                if (s.beams == NO_BEAMS) {
+                    int n = tile.links().size();
+                    s.beams = new float[n * 3];
+                    s.strands = new int[n][];
+                }
+                s.beams[s.beamCount * 3] = e[0];
+                s.beams[s.beamCount * 3 + 1] = e[1];
+                s.beams[s.beamCount * 3 + 2] = e[2];
+                s.strands[s.beamCount++] = WeaveStrandsClient.on(me, p);
             }
-        s.threads.clear();
-        for (int[] r : WeaveStrandsClient.threads(me)) { // #189
-            int[] c = r.clone();
-            c[0] -= me.getX();
-            c[1] -= me.getY();
-            c[2] -= me.getZ();
-            s.threads.add(c);
-        }
+        s.threads = WeaveStrandsClient.threads(me); // #189
+        s.origin = me;
         s.pick = WeaveStrandsClient.picked(me);
     }
 
@@ -171,13 +180,14 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         collector.submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (p, vc) -> {
             for (int i = 0; i < s.threads.size(); i++) {
                 int[] r = s.threads.get(i);
+                int rx = r[0] - s.origin.getX(), ry = r[1] - s.origin.getY(), rz = r[2] - s.origin.getZ();
                 net.minecraft.core.Direction f = net.minecraft.core.Direction.values()[Math.clamp(r[3], 0, 5)];
-                float ex = r[0] + 0.5F + f.getStepX() * 0.52F, ey = r[1] + 0.5F + f.getStepY() * 0.52F, ez = r[2] + 0.5F + f.getStepZ() * 0.52F;
+                float ex = rx + 0.5F + f.getStepX() * 0.52F, ey = ry + 0.5F + f.getStepY() * 0.52F, ez = rz + 0.5F + f.getStepZ() * 0.52F;
                 if (i == s.pick) LineGeo.line(vc, p, x, y, z, ex, ey, ez, LookGeo.argb(0xFFFFFF, 0.35F + 0.15F * (float) Math.sin(t * 0.25)), 7F);
-                int[] st = java.util.Arrays.copyOfRange(r, 5, r.length);
+                int strandInts = r.length - 5; // the strands start at r[5]
                 if (r[4] != 0) LineGeo.line(vc, p, x, y, z, ex, ey, ez, LookGeo.argb(0xE03030, 0.9F), 1.5F); // broken, or protected (2, #192)
-                else if (st.length < 3) LineGeo.line(vc, p, x, y, z, ex, ey, ez, LookGeo.argb(0x9A9A9A, 0.7F), 1.2F);
-                else WeaveStrandGeo.strands(vc, p, x, y, z, ex, ey, ez, st, s.moving ? t : 0);
+                else if (strandInts < 3) LineGeo.line(vc, p, x, y, z, ex, ey, ez, LookGeo.argb(0x9A9A9A, 0.7F), 1.2F);
+                else WeaveStrandGeo.strands(vc, p, x, y, z, ex, ey, ez, r, 5, s.moving ? t : 0);
             }
         });
     }
@@ -187,12 +197,11 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
      * player holds a Crystal Binder (#188), one strand per channel crossing the link.
      */
     private static void beams(State s, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera, float t, float x, float y, float z) {
-        if (s.beams.isEmpty()) return;
+        if (s.beamCount == 0) return;
         collector.submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (p, vc) -> {
-            for (int i = 0; i < s.beams.size(); i++) {
-                Vec3 b = s.beams.get(i);
-                float ex = (float) b.x, ey = (float) b.y, ez = (float) b.z; // already on the far gem (#217)
-                int[] st = s.strands.get(i);
+            for (int i = 0; i < s.beamCount; i++) {
+                float ex = s.beams[i * 3], ey = s.beams[i * 3 + 1], ez = s.beams[i * 3 + 2]; // already on the far gem (#217)
+                int[] st = s.strands[i];
                 if (st == null) continue; // the link's channels haven't come from the server yet: no placeholder line (it flashed red first)
                 WeaveStrandGeo.spiral(vc, p, x, y, z, ex, ey, ez, st, s.moving ? t : 0, RUBY_DARK); // option C: the candy-stripe tube
             }
@@ -221,24 +230,18 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
 
     /**
      * Round brilliant: octagonal table, crown down to the girdle, pavilion to a point. Each facet gets its own shade
-     * (lit from one side of the gem, so the shades turn with it) so the facets read apart even when it glows.
+     * (lit from one side of the gem, so the shades turn with it) so the facets read apart even when it glows. The
+     * corners and shades are built once ({@link WeaveGemGeo}, #261); only the colour is worked out here.
      */
     private static void diamond(VertexConsumer vc, PoseStack.Pose p, int rgb, float alpha, int light) {
-        float table = R * 0.55F;
         int top = LookGeo.argb(LookGeo.mix(rgb, 0xFFFFFF, 0.2F), alpha);
-        for (int i = 0; i < SEG; i++) {
-            double a0 = Math.PI * 2 * i / SEG, a1 = Math.PI * 2 * (i + 1) / SEG;
-            float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
-            float cm = (float) Math.cos((a0 + a1) / 2), sm = (float) Math.sin((a0 + a1) / 2);
-            float facing = 0.5F + 0.5F * (float) Math.cos((a0 + a1) / 2 - 0.8), alt = (i & 1) == 0 ? 0.08F : -0.08F;
-            int crown = shade(rgb, alpha, 0.55F + 0.45F * facing + alt);
-            int pav = shade(rgb, alpha, 0.3F + 0.4F * facing - alt);
-            // table (a fan of thin quads to the centre)
-            quad(vc, p, top, light, 0, 1, 0, 0, CROWN, 0, 0, CROWN, 0, c1 * table, CROWN, s1 * table, c0 * table, CROWN, s0 * table);
-            // crown facet
-            quad(vc, p, crown, light, cm * 0.7F, 0.7F, sm * 0.7F, c0 * table, CROWN, s0 * table, c1 * table, CROWN, s1 * table, c1 * R, 0, s1 * R, c0 * R, 0, s0 * R);
-            // pavilion facet
-            quad(vc, p, pav, light, cm * 0.6F, -0.8F, sm * 0.6F, c0 * R, 0, s0 * R, c1 * R, 0, s1 * R, 0, -PAVILION, 0, 0, -PAVILION, 0);
+        float[] q = WeaveGemGeo.QUADS, n = WeaveGemGeo.NORMALS;
+        for (int i = 0; i < WeaveGemGeo.SEG; i++) {
+            int crown = shade(rgb, alpha, WeaveGemGeo.CROWN_SHADE[i]);
+            int pav = shade(rgb, alpha, WeaveGemGeo.PAVILION_SHADE[i]);
+            quad(vc, p, top, light, n, i * 9, q, i * 36);           // table
+            quad(vc, p, crown, light, n, i * 9 + 3, q, i * 36 + 12); // crown facet
+            quad(vc, p, pav, light, n, i * 9 + 6, q, i * 36 + 24);   // pavilion facet
         }
     }
 
@@ -248,17 +251,10 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         return LookGeo.argb(c, alpha);
     }
 
-    /** Thin light lines on the girdle, the table and every facet edge. */
+    /** Thin light lines on the girdle, the table and every facet edge ({@link WeaveGemGeo#EDGES}). */
     private static void edges(VertexConsumer vc, PoseStack.Pose p, int argb) {
-        float table = R * 0.55F, w = 1.2F;
-        for (int i = 0; i < SEG; i++) {
-            double a0 = Math.PI * 2 * i / SEG, a1 = Math.PI * 2 * (i + 1) / SEG;
-            float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
-            LineGeo.line(vc, p, c0 * R, 0, s0 * R, c1 * R, 0, s1 * R, argb, w);                         // girdle
-            LineGeo.line(vc, p, c0 * table, CROWN, s0 * table, c1 * table, CROWN, s1 * table, argb, w); // table
-            LineGeo.line(vc, p, c0 * table, CROWN, s0 * table, c0 * R, 0, s0 * R, argb, w);             // crown
-            LineGeo.line(vc, p, c0 * R, 0, s0 * R, 0, -PAVILION, 0, argb, w);                           // pavilion
-        }
+        float[] e = WeaveGemGeo.EDGES;
+        for (int k = 0; k < e.length; k += 6) LineGeo.line(vc, p, e[k], e[k + 1], e[k + 2], e[k + 3], e[k + 4], e[k + 5], argb, 1.2F);
     }
 
     /** A small plate in the side's colour on each slab side that is In or Out (bright while that colour is on). */
@@ -299,10 +295,11 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         }
     }
 
-    private static void quad(VertexConsumer vc, PoseStack.Pose p, int argb, int light, float nx, float ny, float nz, float... q) {
+    /** One quad: normal at n[no..no+2], corners at q[qo..qo+11]. */
+    private static void quad(VertexConsumer vc, PoseStack.Pose p, int argb, int light, float[] n, int no, float[] q, int qo) {
         for (int i = 0; i < 4; i++)
-            vc.addVertex(p, q[i * 3], q[i * 3 + 1], q[i * 3 + 2]).setColor(argb).setUv(0.5F, 0.5F).setOverlay(OverlayTexture.NO_OVERLAY)
-                    .setLight(light).setNormal(p, nx, ny, nz);
+            vc.addVertex(p, q[qo + i * 3], q[qo + i * 3 + 1], q[qo + i * 3 + 2]).setColor(argb).setUv(0.5F, 0.5F).setOverlay(OverlayTexture.NO_OVERLAY)
+                    .setLight(light).setNormal(p, n[no], n[no + 1], n[no + 2]);
     }
 
     @Override
