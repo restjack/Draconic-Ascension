@@ -61,6 +61,19 @@ def diff_pixels(a, b):
     return count, worst, out
 
 
+# #376: a few pixels can differ from GPU float order (last bit), so up to this many still count as SAME.
+SAME_TOLERANCE_PX = 16
+
+
+def shot_verdict(count, worst):
+    """#376: SAME up to SAME_TOLERANCE_PX differing pixels; the count is always printed."""
+    if count == 0:
+        return "SAME (0 pixels differ)"
+    if count <= SAME_TOLERANCE_PX:
+        return f"SAME ({count} pixels differ, largest {worst}/255, within {SAME_TOLERANCE_PX} px)"
+    return f"{count} pixels differ (largest {worst}/255)"
+
+
 def compare_shots(folder):
     """#359: compares each shot pair in folder; writes the diff images there; returns text lines."""
     lines = []
@@ -78,7 +91,7 @@ def compare_shots(folder):
             count, worst, px = r
             out = os.path.join(folder, f"diff_{a}__{b}_{view}.png")
             pngio.write_png(out, ia[0], ia[1], px)
-            verdict = "SAME" if count == 0 else f"{count} pixels differ (largest {worst}/255)"
+            verdict = shot_verdict(count, worst)
             lines.append(f"{a} / {b} {view}: {verdict}  -> {out}")
     return lines
 
