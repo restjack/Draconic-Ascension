@@ -116,6 +116,7 @@ public class DAJadeWeave implements IWailaPlugin {
             tag.putIntArray("ch", t.channels());
             tag.putInt("tier", t.tier());
             tag.putInt("epm", dev.restjack.draconicascension.weave.WeaveConfig.energyPerMove(t.tier(), t.creative())); // #81
+            tag.putInt("efar", t.energyFarCount()); // #228: energy ends whose partner is over a link
             // #187: each side direction that is on: type, side, dir, colour, value, broken, held, speed
             tag.putIntArray("parts", t.sideParts().stream().flatMapToInt(java.util.Arrays::stream).toArray());
             // #189: each thread end that is on: type, thread, dir, colour, value, broken, speed, face, dx, dy, dz
@@ -192,6 +193,9 @@ public class DAJadeWeave implements IWailaPlugin {
                 boolean flowing = red ? th[i + 4] > 0 : th[i + 2] == WeaveSides.IN && th[i + 4] > 0;
                 tooltip.add(line.copy().withStyle(th[i + 5] != 0 ? ChatFormatting.RED : flowing ? JadeLines.FLOW_COLOUR : ChatFormatting.GRAY));
             }
+            // #228: Weave energy is local; say so when an end's only partner is over a link
+            int efar = f.getIntOr("efar", 0);
+            if (efar > 0) tooltip.add(Component.translatable(k + "energy_local").withStyle(ChatFormatting.GOLD));
             // 4. modes: the network's name (not a Rift channel, so no channel colour)
             String name = f.getStringOr("name", "");
             if (!name.isEmpty()) tooltip.add(Component.translatable(k + "name", JadeText.fit(name, JadeText.NAME_CHARS)).withStyle(ChatFormatting.GRAY));

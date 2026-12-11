@@ -841,6 +841,8 @@
   "quest.505EBCA2A8A1D413.quest_desc": [
     "Redstone, items and fluids over beams, on up to 16 colour channels. Each of its six sides reads or powers the block it touches, and can move that block's &aitems&r and &afluids&r.",
     "",
+    "Its &aenergy&r tab is local: power moves only between its own sides and threads, never over links. For power across a base, link Draconic's energy crystals.",
+    "",
     "Crafted from a Drake Weave Relay with a Comparator, a Repeater and a Draconium Ingot. Link crystals with Draconic's &aCrystal Binder&r: sneak-click one, then click the other.",
     "",
     "Guide page: &3Crystal Weave&r."

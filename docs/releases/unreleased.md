@@ -39,8 +39,12 @@ following TEMPLATE.md, and delete this file.
   Threads show one strand per channel in its colour (items dashed, fluids wavy, redstone dotted), moving from In to
   Out. Jade lists a crystal's links with their channels. Client option "Moving dashes" stops the movement.
 - Crystal Weave energy strands (#321): with a Crystal Binder in hand, an energy thread is a zigzag in its colour with
-  bright sparks running fast from In to Out (it looked like redstone). Energy channels now show on links too, as
-  bands that flicker toward white on the striped tube, and in Jade's link lines.
+  bright sparks running fast from In to Out (it looked like redstone).
+- Crystal Weave energy is local (#228): the Energy tab moves power only between one I/O's or Tap's own sides and
+  threads (8 / 12 / 16 / 24 blocks by tier). Weave links and Relays no longer carry energy, and links show and list
+  only items, fluids and redstone. For power across a base use Draconic's crystal links; across the world and
+  dimensions, a Rift channel. Settings are kept: an energy end whose partner is over a link waits and says
+  "Local only" in the screen and Jade.
 - **Rift Tanks** (#11), Drake to Chaotic: tanks with the same three colours share one store of fluids, like the
   Vault does for items (Draconic and Chaotic across dimensions). Sides set in the 3D view (Off, In, Out, Both, a rate
   and one fluid per side), every fluid shown behind the glass, one energy pool per channel, Push / Pull, Void, Remote
