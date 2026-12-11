@@ -76,16 +76,26 @@ public final class LaserDrills {
             Codec.INT.optionalFieldOf("length", LaserDrillMath.Settings.DEFAULT.length()).forGetter(LaserDrillMath.Settings::length),
             Codec.INT.optionalFieldOf("range", LaserDrillMath.Settings.DEFAULT.range()).forGetter(LaserDrillMath.Settings::range),
             Codec.BOOL.optionalFieldOf("keep_floor", LaserDrillMath.Settings.DEFAULT.keepFloor()).forGetter(LaserDrillMath.Settings::keepFloor),
-            Codec.INT.optionalFieldOf("volume", LaserDrillMath.Settings.DEFAULT.volume()).forGetter(LaserDrillMath.Settings::volume)
-    ).apply(b, (m, d, l, r, f, v) -> new LaserDrillMath.Settings(m, d, l, r, f, v).clamped()));
+            Codec.INT.optionalFieldOf("volume", LaserDrillMath.Settings.DEFAULT.volume()).forGetter(LaserDrillMath.Settings::volume),
+            Codec.BOOL.optionalFieldOf("magnet", LaserDrillMath.Settings.DEFAULT.magnet()).forGetter(LaserDrillMath.Settings::magnet),
+            Codec.BOOL.optionalFieldOf("chest", LaserDrillMath.Settings.DEFAULT.chest()).forGetter(LaserDrillMath.Settings::chest)
+    ).apply(b, (m, d, l, r, f, v, mg, ch) -> new LaserDrillMath.Settings(m, d, l, r, f, v, mg, ch).clamped()));
     static final StreamCodec<RegistryFriendlyByteBuf, LaserDrillMath.Settings> SETTINGS_STREAM = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, LaserDrillMath.Settings::mode, ByteBufCodecs.VAR_INT, LaserDrillMath.Settings::depth,
             ByteBufCodecs.VAR_INT, LaserDrillMath.Settings::length, ByteBufCodecs.VAR_INT, LaserDrillMath.Settings::range,
             ByteBufCodecs.BOOL, LaserDrillMath.Settings::keepFloor, ByteBufCodecs.VAR_INT, LaserDrillMath.Settings::volume,
+            ByteBufCodecs.BOOL, LaserDrillMath.Settings::magnet, ByteBufCodecs.BOOL, LaserDrillMath.Settings::chest,
             LaserDrillMath.Settings::new);
-    /** Part 2: mode, depth, tunnel length, range, keep floor and volume (the size is Draconic's "Mining AOE" grid setting). */
+    /**
+     * Part 2: mode, depth, tunnel length, range, keep floor and volume (the size is Draconic's "Mining AOE" grid setting).
+     * Part 3: Magnet and Chest (a drill saved before part 3 reads them as on).
+     */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<LaserDrillMath.Settings>> SETTINGS = DATA.register("laser_drill_settings",
             () -> DataComponentType.<LaserDrillMath.Settings>builder().persistent(SETTINGS_CODEC).networkSynchronized(SETTINGS_STREAM).build());
+
+    /** Part 3: the container a Rift Link module sends drops to (none on a new drill). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<LaserDrillLink.Link>> LINK = DATA.register("laser_drill_link",
+            () -> DataComponentType.<LaserDrillLink.Link>builder().persistent(LaserDrillLink.Link.CODEC).networkSynchronized(LaserDrillLink.Link.STREAM_CODEC).build());
 
     /** The drill's wheel settings (the defaults on a new drill). */
     public static LaserDrillMath.Settings settings(ItemStack stack) {
@@ -133,6 +143,8 @@ public final class LaserDrills {
         long lastFail = Long.MIN_VALUE;
         /** Part 2: the last mining bar and the last low-energy warning (game time). */
         long lastBar = Long.MIN_VALUE, lastLow = Long.MIN_VALUE;
+        /** Part 3: the last note (a usable block in the way, a full or far linked chest). */
+        long lastNote = Long.MIN_VALUE;
         /** Part 2: the low-energy warning was given and the drill has not been above the line since. */
         boolean lowWarned;
         /** Part 2, Vein: the vein being mined (null = none). */
@@ -175,6 +187,7 @@ public final class LaserDrills {
         DATA.register(modBus);
         modBus.addListener(LaserDrillNet::register);
         modBus.addListener(LaserDrills::capabilities);
+        LaserModules.register(modBus); // part 3: DA modules
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) ITEM_LIST.forEach(item -> e.accept(item.get()));
         });

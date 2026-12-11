@@ -63,6 +63,8 @@ unless the "Who" column says otherwise.
 | `LaserDrillItem` | Laser Drill out of energy (#375) | Bar | Fail (at most once a second per player) | `laser_drill.no_power` |
 | `LaserDrillItem` | Laser Drill mining bar while drilling: mode and size, range, where drops go, energy and blocks left (#375 part 2) | Bar | Info (twice a second; waits 2 s after a refusal or warning) | `laser_drill.bar`, `laser_drill.bar.*` |
 | `LaserDrillItem` | Laser Drill below 10% energy (#375 part 2) | Bar | Notice (once each time it drops below the line) | `laser_drill.low_power` |
+| `LaserDrillItem` | Laser Drill aimed at a chest or machine without sneaking, or a linked container that took not all drops (#375 part 3) | Bar | Notice (at most once a second; the mining bar waits 2 s) | `laser_drill.usable`, `laser_drill.link.*` |
+| `LaserDrillLink` | Laser Drill Rift Link: linked, unlinked, or not allowed (#375 part 3) | Bar | Done / Fail | `laser_drill.link.linked`, `laser_drill.link.unlinked`, `laser_drill.link.not_allowed` |
 | `LaunchPadBlock` | Launch Pad strength or angle set with a click; short of power (#357) | Bar | Done (strength, angle), Notice (strength while redstone sets it), Fail (no power, at most once a second) | `launch_pad.strength`, `launch_pad.strength_redstone`, `launch_pad.angle`, `launch_pad.no_power` |
 | `LightMode` | light's redstone mode changed with a click | Bar | Info, mode word gold | `RedstoneControl.LINE` |
 | `PictureCapture` (client) | point picture taken / gave up | Bar | Done; Notice | `picture.taken`, `picture.gave_up` |

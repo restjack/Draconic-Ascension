@@ -60,7 +60,8 @@ public final class DrillBeams {
             Vec3 eye = p.getEyePosition();
             Vec3 dir = p.getLookAngle();
             Vec3 to = eye.add(dir.scale(LaserDrillMath.range(LaserDrillConfig.tuning(), drill.tier,
-                    dev.restjack.draconicascension.laserdrill.LaserDrills.settings(p.getUseItem()).range())));
+                    dev.restjack.draconicascension.laserdrill.LaserDrills.settings(p.getUseItem()).range(),
+                    dev.restjack.draconicascension.laserdrill.LaserModules.fitted(p.getUseItem()).rangeBonus())));
             BlockHitResult hit = level.clip(new ClipContext(eye, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
             Vec3 end = hit.getLocation();
             boolean right = (p.getMainArm() == HumanoidArm.RIGHT) == (p.getUsedItemHand() == InteractionHand.MAIN_HAND);

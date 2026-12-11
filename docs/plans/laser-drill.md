@@ -158,6 +158,51 @@ DE's Damage module does not fit (no `MELEE_WEAPON` category); the drill is not a
   (Area two deep; Ore only leaves the stone; Vein stops at the Drake limit and ignores stone; Tunnel goes a layer at a
   time and leaves the block beside it; Floor off; the settings the server keeps; the low-energy warning).
 
+## Part 3a: what was built
+
+Part 3 is split in two (the brief allows it): 3a is the modules that change what the drill mines and where the drops
+go; 3b (next) is the world modules and the tank.
+
+- **Module API:** `laserdrill/LaserModules` registers DA's modules through Draconic's module registry
+  (`DEModules.MODULE_KEY`, `DraconicAPI.addModuleProvider`), the Scythe's pattern. A new `LaserModules.CATEGORY` that
+  only the drill's host lists, so they fit nothing else; the drill's grid still takes Draconic's own modules. Module ids
+  `<tier>_laser_<name>`, items `item_<tier>_laser_<name>`, all 1x1.
+  - **Range** (Wyvern, Draconic, Chaotic): +4 / +8 / +12 blocks; several add up, capped at 64. The wheel's Range slice
+    and the client beam use it.
+  - **Efficiency** (Wyvern, Draconic, Chaotic): -15% / -30% / -45% OP a block; several add up, at most -45%.
+  - **Fortune** (Wyvern I, Draconic II, Chaotic III) and **Silk Touch** (one tier): given to the loot through
+    `GetEnchantmentLevelEvent` while the drill breaks a block (the tool the loot sees, so it works from the off hand
+    too). They refuse to share a grid (Draconic's `areModulesCompatible`).
+  - **Magnet** (one tier): drops into the inventory, the rest at the feet. The wheel's Magnet slice turns it off.
+  - **Smelt** (Draconic tech level, so Draconic and Chaotic drills): each drop with a furnace recipe comes out smelted,
+    with the furnace's XP. Refuses Silk Touch.
+  - **XP** (one tier): the blocks' XP (taken in `BlockDropsEvent`, so no orbs) and the smelting XP go to the player.
+  - **Rift Link** (one tier): `laserdrill/LaserDrillLink`. Sneak + use on anything with an item handler links it (a
+    data component `laser_drill_link` on the drill, kept through fusion); the same container again unlinks. Reach by
+    tier (config `linkRange`): 64 / 256 / the whole dimension / any dimension, for `crossDimensionFee` OP an item
+    (50). A Rift Vault is linked by its channel and reached from anywhere by a Wyvern drill or better, for free. Checks
+    at link time and at every delivery: spawn protection, an owned DA block's team rule, an FTB Chunks claim (own or
+    allied team only), a Vault channel's scope. Full, too far, another dimension, not loaded, not allowed or gone: the
+    rest goes to the inventory, then the floor, with a gold note on the action bar.
+- **Drop order** (`laserdrill/LaserDrillDrops`): Smelt, Draconic's Junk Filter, the Rift Link container, Draconic's Ender
+  Collection, the inventory (Magnet, or what the link did not take), the feet. The mining bar names where drops go.
+- **Usable blocks:** the beam waits on a block with a block entity or a screen (chest, machine, crafting table) unless
+  the player sneaks; a gold note says so.
+- **`hurtsMobs`** (config, off): every 10 ticks the first living thing on the beam takes 2 damage as a player hit (a
+  player only where PvP allows).
+- **Wheel:** Magnet and Chest slices work with their modules ("-" without, Chest "not linked" until linked; the
+  tooltip shows the link). Filter stays greyed for part 4.
+- **Art:** `tools/make_laser_modules.py` draws a 16x glyph per kind over DA's own module chip (`module/base_<tier>`).
+- **Data:** recipes in `recipe/laser_drill/modules/` in Draconic's module style (switch `laserDrill`), lang, JEI pages
+  per module family, tab families, guide page section, config `hurtsMobs`, `crossDimensionFee`, `linkRange`.
+- **Tests:** `LaserDrillMathTest` (Magnet / Chest settings and old saves, range with modules, efficiency, link reach and
+  fee, smelting XP) and `LaserModuleGameTests` (Range reaches a far wall and lets the wheel go further, Efficiency
+  cost, Silk Touch drop, Fortune III and the clashes, Smelt ingot, XP to the player with no orbs, Magnet on and off,
+  Rift Link in / off / unlink, full and out-of-reach fallback, usable blocks and sneaking, `hurtsMobs`).
+
+**Part 3b (left):** Light Placer, Freeze, Fill holes, Ore ping, the Rift Tank link (lava and water into a linked Rift
+Tank instead of freezing) and XP into a Rift Tank.
+
 ## Tab placement
 
 #379 split DA's creative tab into Blocks, Deco and Items while part 1 was being built. Part 1 was merged onto it and
@@ -208,6 +253,22 @@ also in the vanilla Tools tab.
 | Low-energy warning (part 2) | once each drop below 10%: a gold bar line and a low note only the player hears | repeat every few seconds while low |
 | Vein limit (part 2) | config `veinLimit` per tier (16 / 32 / 64 / 128) | fixed numbers |
 | Settings through fusion (part 2) | kept when the drill is fused to the next tier | reset to the defaults |
+| Silk Touch and Fortune (part 3) | one or the other: the grid refuses the second (Draconic's install check) | both fit, a wheel switch picks |
+| Module tech levels (part 3) | Range, Efficiency, Fortune at Wyvern / Draconic / Chaotic (so not in a Drake drill); Silk Touch, Magnet, XP, Rift Link at Draconium (every drill); Smelt at Draconic | every one-tier module at Wyvern |
+| Range module steps (part 3) | +4 per tier step (Wyvern +4, Draconic +8, Chaotic +12), several add up, cap 64 | +4 each whatever the tier |
+| Efficiency steps (part 3) | -15% per tier step, several add up, at most -45% | one per drill |
+| Drop order (part 3) | Smelt, Junk Filter, linked container, Ender Collection, inventory, feet | Ender Collection before the container |
+| Linked container full or out of reach (part 3) | the rest goes to the inventory even without a Magnet, then the feet | the feet |
+| Rift Link unlink (part 3) | sneak + use the linked container again | a wheel button |
+| Cross-dimension fee (part 3) | 50 OP an item (config), paid for what goes in; none to a Rift Vault | a percent of the block cost |
+| Rift Vault link (part 3) | by channel, from anywhere and any dimension with a Wyvern drill or better, free; a Drake drill uses its 64 blocks | only loaded vaults |
+| Who may use the linked container (part 3) | spawn protection, the owned-block team rule, FTB Chunks claim of your or an allied team, the Vault scope; checked at link and every delivery | link time only |
+| Unloaded linked chest (part 3) | counts as out of reach (inventory), never force-loads | loads the chunk |
+| Usable block (part 3) | a block entity or a block with a screen; the beam waits, a note says "sneak to fire" | only blocks with a screen |
+| `hurtsMobs` (part 3) | 2 damage every 10 ticks to the first mob on the beam, as a player hit; no energy | damage scaled by tier |
+| XP module (part 3) | block XP and Smelt XP straight to the player; without it, vanilla orbs at the block (Smelt XP as orbs at the player) | always to the player |
+| Smelt with Fortune (part 3) | allowed: Fortune's extra raw ore smelts too | Smelt refuses Fortune |
+| Module art (part 3) | a glyph per kind on DA's own tier chip, same glyph every tier | a different glyph per tier |
 
 ## Left for the owner
 
@@ -215,4 +276,7 @@ also in the vanilla Tools tab.
   size and placement, the first-pass 16x icon.
 - In game (part 2): the wheel's look (slice labels, icons, the inner ring, the middle), whether V clashes with another
   mod's key, Vein and Tunnel feel, the mining bar's length on a narrow screen, the volume steps.
+- In game (part 3a): the module icons, the module recipes' cost, the Rift Link feel (linking, the notes, a Rift
+  Vault far away), the "sneak to fire" rule on chests, Fortune and Smelt drops, and whether 2 damage for `hurtsMobs`
+  is right.
 - The AE2 link needs its own OK.

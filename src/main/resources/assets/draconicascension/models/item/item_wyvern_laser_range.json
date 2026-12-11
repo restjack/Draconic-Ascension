@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "draconicascension:module/base_wyvern",
+    "layer1": "draconicascension:module/wyvern_laser_range"
+  }
+}

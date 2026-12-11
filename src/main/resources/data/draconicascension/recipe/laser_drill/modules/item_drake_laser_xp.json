@@ -1,0 +1,29 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "laserDrill"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "#P#",
+    "ABA",
+    "#P#"
+  ],
+  "key": {
+    "#": "#c:ingots/iron",
+    "A": "#c:gems/lapis",
+    "B": "draconicevolution:module_core",
+    "P": "minecraft:book"
+  },
+  "result": {
+    "count": 1,
+    "id": "draconicascension:item_drake_laser_xp"
+  }
+}

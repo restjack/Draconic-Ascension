@@ -42,6 +42,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.ClipContext;
@@ -109,7 +110,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
     public @NotNull ModuleHostImpl instantiateHost(ItemStack stack) {
         int g = LaserDrillMath.GRID[tier];
         ModuleHostImpl host = new ModuleHostImpl(level, g, g, "da_laser_drill", ModuleCfg.removeInvalidModules);
-        host.addCategories(ModuleCategory.MINING_TOOL);
+        host.addCategories(ModuleCategory.MINING_TOOL, LaserModules.CATEGORY);
         host.addPropertyBuilder(props -> {
             AOEData aoe = host.getModuleData(ModuleTypes.AOE);
             int max = aoe == null ? 0 : LaserDrillMath.radius(LaserDrillConfig.tuning(), tier, aoe.aoe(), -1);
@@ -131,9 +132,25 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         IModularEnergyItem.super.transferIngredientData(result, inventory, provider);
         ItemStack cat = inventory.getCatalystStack();
         if (cat.getItem() instanceof LaserDrillItem && cat.has(LaserDrills.SETTINGS.get())) LaserDrills.setSettings(result, LaserDrills.settings(cat));
+        if (cat.getItem() instanceof LaserDrillItem && cat.has(LaserDrills.LINK.get())) result.set(LaserDrills.LINK.get(), cat.get(LaserDrills.LINK.get()));
     }
 
     // ------------------------------------------------------------------ using
+
+    /**
+     * Part 3: sneak + use on a container with a Rift Link module links it (or unlinks the linked one). Anything else
+     * passes, so the drill fires as usual.
+     */
+    @Override
+    public InteractionResult useOn(UseOnContext ctx) {
+        Player player = ctx.getPlayer();
+        if (player == null || !player.isSecondaryUseActive()) return InteractionResult.PASS;
+        ItemStack stack = ctx.getItemInHand();
+        if (!LaserModules.fitted(stack).riftLink()) return InteractionResult.PASS;
+        if (!(player instanceof ServerPlayer sp))
+            return LaserDrillLink.isContainer(ctx.getLevel(), ctx.getClickedPos(), ctx.getClickedFace()) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+        return LaserDrillLink.use(sp, stack, ctx.getClickedPos(), ctx.getClickedFace()) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+    }
 
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
@@ -173,8 +190,8 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         return oldStack.getItem() != newStack.getItem() || slotChanged;
     }
 
-    /** What one tick of drilling did. */
-    public enum Result { WORKING, MISS, NO_POWER }
+    /** What one tick of drilling did. Part 3: USABLE, aimed at a chest or machine without sneaking (nothing fires). */
+    public enum Result { WORKING, MISS, NO_POWER, USABLE }
 
     /** {@code broken}: blocks broken this tick; {@code refused}: blocks the break event cancelled; {@code end}: beam end. */
     public record Tick(Result result, int broken, int refused, Vec3 end) {}
@@ -193,28 +210,12 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         LaserDrills.State s = LaserDrills.of(p);
         LaserDrillMath.Settings set = LaserDrills.settings(stack);
         boolean creative = p.getAbilities().instabuild;
-        long cost = LaserDrillMath.cost(u, drill.tier, creative);
-        if (cost > 0 && drill.getEnergyStored(stack) < cost) {
-            clear(level, s);
-            s.unlock();
-            refuse(level, p, s, cost, set.volume());
-            return new Tick(Result.NO_POWER, 0, 0, null);
-        }
-
-        int range = LaserDrillMath.range(u, drill.tier, set.range());
-        Vec3 from = p.getEyePosition();
-        Vec3 to = from.add(p.getLookAngle().scale(range));
-        BlockHitResult hit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
-        if (hit.getType() == HitResult.Type.MISS) {
-            clear(level, s);
-            if (set.mode() != LaserDrillMath.TUNNEL) s.unlock(); // a tunnel dug past the range keeps its line
-            return new Tick(Result.MISS, 0, 0, to);
-        }
-
         int aoe = 0, setting = -1;
         double speedModules = 0;
         boolean ender = false;
+        LaserModules.Fitted fitted;
         try (ModuleHost host = DECapabilities.getHost(stack)) {
+            fitted = LaserModules.fitted(host);
             if (host != null) {
                 aoe = host.getModuleData(ModuleTypes.AOE, new AOEData(0)).aoe();
                 if (host.hasInt(SIZE_PROP)) setting = host.getInt(SIZE_PROP).getValue();
@@ -223,12 +224,37 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
                 ender = host.getEntitiesByType(ModuleTypes.ENDER_COLLECTION).findAny().isPresent();
             }
         }
+        long cost = LaserDrillMath.cost(u, drill.tier, creative, fitted.efficiency());
+        if (cost > 0 && drill.getEnergyStored(stack) < cost) {
+            clear(level, s);
+            s.unlock();
+            refuse(level, p, s, cost, set.volume());
+            return new Tick(Result.NO_POWER, 0, 0, null);
+        }
+
+        int range = LaserDrillMath.range(u, drill.tier, set.range(), fitted.rangeBonus());
+        Vec3 from = p.getEyePosition();
+        Vec3 to = from.add(p.getLookAngle().scale(range));
+        BlockHitResult hit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+        hurtMob(level, p, from, hit.getType() == HitResult.Type.MISS ? to : hit.getLocation());
+        if (hit.getType() == HitResult.Type.MISS) {
+            clear(level, s);
+            if (set.mode() != LaserDrillMath.TUNNEL) s.unlock(); // a tunnel dug past the range keeps its line
+            return new Tick(Result.MISS, 0, 0, to);
+        }
+        if (!p.isShiftKeyDown() && usable(level, hit.getBlockPos())) {
+            // part 3: a chest or machine under the beam stops it, so a misclick never mines into a base; sneak to fire
+            clear(level, s);
+            note(level, p, s, Feedback.Kind.NOTICE, "msg.draconicascension.laser_drill.usable");
+            return new Tick(Result.USABLE, 0, 0, hit.getLocation());
+        }
         int radius = LaserDrillMath.radius(u, drill.tier, aoe, setting);
         Aim aim = new Aim(level, p, u, set, drill.tier, radius, range, hit);
         List<BlockPos> targets = aim.targets(s);
 
         Set<BlockPos> working = new HashSet<>();
         InventoryDynamic drops = new InventoryDynamic();
+        int[] xp = {0};
         int broken = 0, refused = 0;
         boolean outOfPower = false;
         for (BlockPos pos : targets) {
@@ -253,7 +279,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
             level.destroyBlockProgress(w.id, pos, -1);
             s.blocks.remove(pos);
             working.remove(pos);
-            if (breakBlock(level, p, pos, state, drops, set.volume())) {
+            if (breakBlock(level, p, stack, fitted, pos, state, drops, set.volume(), xp)) {
                 drill.extractEnergy(p, stack, cost);
                 broken++;
             } else {
@@ -266,11 +292,15 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
             level.destroyBlockProgress(e.getValue().id, e.getKey(), -1);
             return true;
         });
-        if (!drops.isEmpty() || drops.xp > 0) {
+        LaserDrillDrops.Routed routed = null;
+        if (!drops.isEmpty() || xp[0] > 0) {
             try (ModuleHost host = DECapabilities.getHost(stack)) {
-                if (host != null) ModuleHelper.handleItemCollection(p, host, EnergyUtils.getStorage(stack), drops);
+                if (host != null) routed = LaserDrillDrops.route(p, stack, drill.tier, host, EnergyUtils.getStorage(stack), fitted, set,
+                        drops.getStacks(), xp[0], creative);
             }
         }
+        if (routed != null && routed.link() != null && routed.link() != LaserDrillLink.Status.SENT)
+            note(level, p, s, Feedback.Kind.NOTICE, "msg.draconicascension.laser_drill.link." + routed.link().name().toLowerCase(Locale.ROOT));
         Vec3 end = hit.getLocation();
         if (level.getGameTime() % SPARK_GAP == 0)
             level.sendParticles(new DustParticleOptions(TierColours.rgb(drill.tier), 0.8F), end.x, end.y, end.z, 3, 0.1, 0.1, 0.1, 0);
@@ -281,7 +311,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
             return new Tick(Result.NO_POWER, broken, refused, end);
         }
         if (!creative) lowWarning(level, p, s, drill.getEnergyStored(stack), maxEnergy(stack), set.volume());
-        miningBar(level, p, s, set, aim, ender, creative ? -1 : drill.getEnergyStored(stack), working.size());
+        miningBar(level, p, s, set, aim, destination(stack, fitted, set, ender, level.dimension().identifier().toString()), creative ? -1 : drill.getEnergyStored(stack), working.size());
         return new Tick(Result.WORKING, broken, refused, end);
     }
 
@@ -463,9 +493,11 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
      * Breaks one block as the player: spawn protection, then the block-break event (claims and other mods can cancel
      * it), then a normal player break with the held tool (sound and particles, vanilla XP); the drops go to {@code into}.
      * Part 2: at full volume vanilla's break effect; below it the same particles and the block's break sound turned down
-     * (none at 0).
+     * (none at 0). Part 3: the drill's Silk Touch / Fortune module counts for the loot, and with an XP module the block's
+     * XP is added to {@code xp[0]} instead of dropping as orbs.
      */
-    static boolean breakBlock(ServerLevel level, ServerPlayer p, BlockPos pos, BlockState state, InventoryDynamic into, int volume) {
+    static boolean breakBlock(ServerLevel level, ServerPlayer p, ItemStack drill, LaserModules.Fitted fitted, BlockPos pos, BlockState state,
+                              InventoryDynamic into, int volume, int[] xp) {
         if (!level.mayInteract(p, pos)) return false;
         if (CommonHooks.fireBlockBreak(level, p.gameMode.getGameModeForPlayer(), p, pos, state).isCanceled()) return false;
         if (volume >= LaserDrillMath.MAX_VOLUME) level.levelEvent(null, 2001, pos, Block.getId(state));
@@ -476,7 +508,15 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
                 level.playSound(null, pos, sound.getBreakSound(), SoundSource.BLOCKS, (sound.getVolume() + 1F) / 2F * vol(volume), sound.getPitch() * 0.8F);
             }
         }
-        BlockToStackHelper.breakAndCollectWithPlayer(level, pos, into, p, 0);
+        // part 3: the loot sees the drill's Silk Touch or Fortune module, and the XP module takes the block's XP
+        LaserModules.Breaking b = new LaserModules.Breaking(p.getMainHandItem(), drill, fitted, pos);
+        LaserModules.breaking = b;
+        try {
+            BlockToStackHelper.breakAndCollectWithPlayer(level, pos, into, p, 0);
+        } finally {
+            LaserModules.breaking = null;
+        }
+        xp[0] += b.xp;
         return true;
     }
 
@@ -538,11 +578,12 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
      * or the tunnel), the range, where drops go, the energy left and the blocks left. It waits while a refusal or the
      * low-energy warning is still on the bar. {@code energy} below 0: creative (no energy shown).
      */
-    static void miningBar(ServerLevel level, ServerPlayer p, LaserDrills.State s, LaserDrillMath.Settings set, Aim aim, boolean ender, long energy, int working) {
+    static void miningBar(ServerLevel level, ServerPlayer p, LaserDrills.State s, LaserDrillMath.Settings set, Aim aim, Component to, long energy, int working) {
         long now = level.getGameTime();
         if (s.lastBar != Long.MIN_VALUE && now - s.lastBar < BAR_GAP && now >= s.lastBar) return;
         if (s.lastFail != Long.MIN_VALUE && now - s.lastFail < HOLD_LINE && now >= s.lastFail) return;
         if (s.lastLow != Long.MIN_VALUE && now - s.lastLow < HOLD_LINE && now >= s.lastLow) return;
+        if (s.lastNote != Long.MIN_VALUE && now - s.lastNote < HOLD_LINE && now >= s.lastNote) return;
         s.lastBar = now;
         String k = "msg.draconicascension.laser_drill.";
         int w = 2 * aim.radius + 1;
@@ -553,9 +594,53 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
             case LaserDrillMath.ORE -> Component.translatable(k + "bar.ore", w, w, set.depth());
             default -> Component.translatable(k + "bar.area", w, w, set.depth());
         };
-        Component to = Component.translatable(k + (ender ? "bar.to_ender" : "bar.to_feet"));
         Component op = energy < 0 ? Component.translatable(k + "bar.creative") : Component.translatable(k + "bar.energy", NumberFormat.shortNum(energy));
         Feedback.bar(p, Feedback.Kind.INFO, k + "bar", what, aim.range, to, op, aim.left(s, working));
+    }
+
+    // ------------------------------------------------------------------ part 3 helpers
+
+    /**
+     * A block you use rather than mine: one with a block entity (chests, machines, signs) or a screen of its own (a
+     * crafting table). The beam won't fire at it unless the player sneaks.
+     */
+    static boolean usable(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        return state.hasBlockEntity() || state.getMenuProvider(level, pos) != null;
+    }
+
+    /** A gold or red note on the action bar, at most once a second; the mining bar waits for it. */
+    static void note(ServerLevel level, ServerPlayer p, LaserDrills.State s, Feedback.Kind kind, String key, Object... args) {
+        long now = level.getGameTime();
+        if (s.lastNote != Long.MIN_VALUE && now - s.lastNote < FAIL_GAP && now >= s.lastNote) return;
+        s.lastNote = now;
+        Feedback.bar(p, kind, key, args);
+    }
+
+    /** Ticks between two hits of {@code hurtsMobs}, and the damage of one. */
+    static final int HURT_GAP = 10;
+    static final float HURT_DAMAGE = 2F;
+
+    /**
+     * Config {@code hurtsMobs} (off by default): every {@link #HURT_GAP} ticks the first living thing on the beam between
+     * the eye and {@code end} takes {@link #HURT_DAMAGE} as a hit from the player (a player only where PvP lets you).
+     */
+    static void hurtMob(ServerLevel level, ServerPlayer p, Vec3 from, Vec3 end) {
+        if (!LaserDrillConfig.extras().hurtsMobs() || level.getGameTime() % HURT_GAP != 0) return;
+        AABB box = new AABB(from, end).inflate(1);
+        var hit = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(level, p, from, end, box,
+                e -> e instanceof LivingEntity l && l.isAlive() && !e.isSpectator() && e != p && (!(e instanceof Player other) || p.canHarmPlayer(other)), 0F);
+        if (hit != null && hit.getEntity() instanceof LivingEntity l) l.hurtServer(level, p.damageSources().playerAttack(p), HURT_DAMAGE);
+    }
+
+    /** Where this tick's drops go, for the mining bar. */
+    static Component destination(ItemStack stack, LaserModules.Fitted f, LaserDrillMath.Settings set, boolean ender, String dim) {
+        String k = "msg.draconicascension.laser_drill.bar.";
+        LaserDrillLink.Link link = LaserDrillLink.link(stack);
+        if (f.riftLink() && set.chest() && link != null) return Component.translatable(k + "to_link", link.describe(dim));
+        if (ender) return Component.translatable(k + "to_ender");
+        if (f.magnet() && set.magnet()) return Component.translatable(k + "to_inventory");
+        return Component.translatable(k + "to_feet");
     }
 
     // ------------------------------------------------------------------ bar and tooltip
@@ -590,6 +675,9 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         Component wheel = wheelKey.get();
         tip.accept(Component.translatable(k + "mode", Component.translatable(TIP_MODES[set.mode()]),
                 wheel == null ? Component.translatable(k + "wheel_key") : wheel).withStyle(ChatFormatting.AQUA));
+        LaserDrillLink.Link link = LaserDrillLink.link(stack);
+        if (link != null) tip.accept(Component.translatable(k + "link", link.describe(context.level() == null ? null
+                : context.level().dimension().identifier().toString())).withStyle(ChatFormatting.DARK_AQUA));
         KeyHints.of().rightClick(k + "use").lines((key, a) -> Component.translatable(key, a).withStyle(ChatFormatting.GRAY)).forEach(tip);
         List<Component> de = new ArrayList<>();
         addModularItemInformation(stack, context, de, flag);

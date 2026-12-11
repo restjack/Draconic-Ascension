@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "draconicascension:module/base_chaotic",
+    "layer1": "draconicascension:module/chaotic_laser_fortune"
+  }
+}
