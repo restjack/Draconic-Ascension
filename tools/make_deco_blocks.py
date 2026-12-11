@@ -63,6 +63,7 @@ def ids(t):
         "lantern": f"{t}_crystal_lantern", "pedestal": f"{t}_trophy_pedestal", "door": f"{t}_crystal_door",
         "trapdoor": f"{t}_crystal_trapdoor",
         "glass": f"{t}_crystal_glass", "tinted_glass": f"{t}_tinted_crystal_glass",  # #371
+        "clear_glass": f"{t}_clear_crystal_glass",  # #378
         "bust": f"{t}_dragon_bust", "head": f"{t}_dragon_head",  # #372
     }
 
@@ -84,6 +85,7 @@ def names(t):
         "lantern": f"{T} Crystal Lantern", "pedestal": f"{T} Trophy Pedestal", "door": f"{T} Crystal Door",
         "trapdoor": f"{T} Crystal Trapdoor",
         "glass": f"{T} Crystal Glass", "tinted_glass": f"Tinted {T} Crystal Glass",
+        "clear_glass": f"Clear {T} Crystal Glass",
         "bust": f"{T} Dragon Bust", "head": f"{T} Dragon Head",
     }
 
@@ -1083,15 +1085,19 @@ def trapdoors(t):
 def glass(t):
     """#371: Crystal Glass and Tinted Crystal Glass. The textures, the joined blockstate and its quarter models come from
     make_deco_connect.glass (it runs at the end); here the item model (the lone block), item, loot, tags and recipes.
-    8 vanilla Glass round the tier part make 8; 8 Crystal Glass round a vanilla Tinted Glass make 8 tinted."""
+    8 vanilla Glass round the tier part make 8; 8 Crystal Glass round a vanilla Tinted Glass make 8 tinted.
+    #378: Clear Crystal Glass (no streaks): the stonecutter turns 1 Crystal Glass into 1 clear, and back."""
     i = ids(t)
-    for fam, tex in (("glass", f"crystal_glass_{t}"), ("tinted_glass", f"tinted_crystal_glass_{t}")):
+    for fam, tex in (("glass", f"crystal_glass_{t}"), ("tinted_glass", f"tinted_crystal_glass_{t}"),
+                     ("clear_glass", f"clear_crystal_glass_{t}")):
         m = model(i[fam], {"all": f"{MOD}:{TEX}{tex}"}, parent="minecraft:block/cube_all")
         item(i[fam], m)
         loot(i[fam])
         tag("block", "mineable/pickaxe", i[fam]), tag("block", "impermeable", i[fam])
     shaped(i["glass"], ["GGG", "GMG", "GGG"], {"G": "minecraft:glass", "M": MATERIAL[t]}, i["glass"], 8)
     shaped(i["tinted_glass"], ["GGG", "GTG", "GGG"], {"G": f"{MOD}:{i['glass']}", "T": "minecraft:tinted_glass"}, i["tinted_glass"], 8)
+    cut(i["glass"], i["clear_glass"])  # #378
+    cut(i["clear_glass"], i["glass"])
 
 
 def statues(t):
@@ -1332,6 +1338,7 @@ def write_lang():
         "crystal_fence_gate": "A stone fence gate. Opens and closes like a wooden one. Two gates of the same tier stacked in a doorway join into one tall gate that opens and closes as one.",
         "crystal_door": "A stone door, 2 blocks high, with a glowing crystal handle. Opens and closes by hand or by redstone, both halves together. Villagers and zombies can't open it.",
         "crystal_glass": "Glass with a crystal frame in the tier colour. Glass next to the same glass joins: the frame runs round the outside of the group, so a window or wall of it shows one big frame. 8 Glass round the tier part make 8.",
+        "clear_crystal_glass": "Crystal Glass with plain clear glass and no streaks. Joins the same clear glass into one big frame. The stonecutter turns Crystal Glass into Clear Crystal Glass and back, one for one.",
         "tinted_crystal_glass": "Crystal Glass with dark, smoky glass. You can see through it, but it stops light, like Tinted Glass. Joins the same tinted glass into one big frame. 8 Crystal Glass round a Tinted Glass make 8.",
         "crystal_trapdoor": "A stone trapdoor with a glowing crystal in the middle. Place it in the top or bottom half of a block. Opens and closes by hand or by redstone.",
         "rift_rune_stone": "Stone with glowing Rift veins and a slow pulse. Gives light 6. Rune stone next to the same rune stone joins into one framed panel.",

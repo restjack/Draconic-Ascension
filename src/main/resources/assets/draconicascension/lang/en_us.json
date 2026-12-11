@@ -6706,5 +6706,10 @@
   "block.draconicascension.draconic_decorative_pipe": "Draconic Decorative Pipe",
   "block.draconicascension.chaotic_decorative_pipe": "Chaotic Decorative Pipe",
   "tooltip.draconicascension.deco.pipe": "Decoration only: carries no energy, items or fluids. Joins the same pipe and shows a flange on DA machines.",
-  "jei.draconicascension.info.decorative_pipe": "Decoration only: it looks like an energy pipe in the tier colours, but carries no energy, items or fluids. Pipes of the same tier join up into straight runs, corners, T pieces and crosses, in any direction. Next to a Compact Generator, Compact Energy Core, Mob Grinder or Soul Spawner it shows a flange against the machine. 4 Iron Ingots, a Glass Pane and the tier part make 8."
+  "jei.draconicascension.info.decorative_pipe": "Decoration only: it looks like an energy pipe in the tier colours, but carries no energy, items or fluids. Pipes of the same tier join up into straight runs, corners, T pieces and crosses, in any direction. Next to a Compact Generator, Compact Energy Core, Mob Grinder or Soul Spawner it shows a flange against the machine. 4 Iron Ingots, a Glass Pane and the tier part make 8.",
+  "block.draconicascension.drake_clear_crystal_glass": "Clear Drake Crystal Glass",
+  "block.draconicascension.wyvern_clear_crystal_glass": "Clear Wyvern Crystal Glass",
+  "block.draconicascension.draconic_clear_crystal_glass": "Clear Draconic Crystal Glass",
+  "block.draconicascension.chaotic_clear_crystal_glass": "Clear Chaotic Crystal Glass",
+  "jei.draconicascension.info.clear_crystal_glass": "Crystal Glass with plain clear glass and no streaks. Joins the same clear glass into one big frame. The stonecutter turns Crystal Glass into Clear Crystal Glass and back, one for one."
 }

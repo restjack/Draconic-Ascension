@@ -233,12 +233,13 @@ class DecoJoinFilesTest {
             check(DecoIds.ids(t).get("polished"), List.of(Map.of()), true, (p, s) -> List.of(piece("polished_" + t, p)));
     }
 
-    /** #371: Crystal Glass and Tinted Crystal Glass follow the polished stone rule (the lone block has its own frame). */
+    /** #371: Crystal Glass and Tinted Crystal Glass (and #378 Clear Crystal Glass) follow the polished stone rule (the lone block has its own frame). */
     @Test
     void crystalGlassFollowsTheRules() throws IOException {
         for (String t : DecoIds.TIERS) {
             check(DecoIds.ids(t).get("glass"), List.of(Map.of()), true, (p, s) -> List.of(piece("crystal_glass_" + t, p)));
             check(DecoIds.ids(t).get("tinted_glass"), List.of(Map.of()), true, (p, s) -> List.of(piece("tinted_crystal_glass_" + t, p)));
+            check(DecoIds.ids(t).get("clear_glass"), List.of(Map.of()), true, (p, s) -> List.of(piece("clear_crystal_glass_" + t, p))); // #378
         }
     }
 
@@ -299,6 +300,7 @@ class DecoJoinFilesTest {
             looks.put(id.get("polished") + "/", List.of("join/polished_" + t + "_i"));
             looks.put(id.get("glass") + "/", List.of("join/crystal_glass_" + t + "_i")); // #371
             looks.put(id.get("tinted_glass") + "/", List.of("join/tinted_crystal_glass_" + t + "_i"));
+            looks.put(id.get("clear_glass") + "/", List.of("join/clear_crystal_glass_" + t + "_i")); // #378
             for (var look : looks.entrySet()) {
                 for (DecoJoin.Pair pair : DecoJoin.PAIRS) {
                     JsonArray parts = new JsonArray();
