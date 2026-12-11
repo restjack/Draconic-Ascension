@@ -97,7 +97,7 @@ public final class DecoCrystalNet {
         if (!(state.getBlock() instanceof DecoCrystalBlock)) return false;
         BlockState next = with(state, CHOICES.get(what), value);
         if (next == state) return true;
-        level.setBlock(pos, next, Block.UPDATE_ALL); // #361: the block entity stays (every crystal has one)
+        level.setBlock(pos, next, Block.UPDATE_ALL); // #365: Animated gains its block entity, Still drops it (DecoCrystalBlock.onPlace)
         return true;
     }
 

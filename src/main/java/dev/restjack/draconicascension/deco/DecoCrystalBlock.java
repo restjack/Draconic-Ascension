@@ -31,9 +31,10 @@ import org.jetbrains.annotations.Nullable;
  * #224: the Decorative Crystal. One block; the crystal of a DA block ({@link #STYLE}) in a tier colour ({@link #TIER}),
  * placed on any face like an amethyst cluster ({@link #FACING}), with or without a base ({@link #BASE}), straight or
  * leaning ({@link #TILTED}), giving one of four light levels ({@link #LIGHT}). #361: the crystal is the real block's
- * look, drawn by a block entity renderer ({@code DecoCrystalRenderer}), so every crystal has a block entity
- * ({@link DecoCrystalTile}, it saves nothing); {@link #MOTION} picks the Still look (one frozen frame) or the Animated
- * one. The base stays a baked model.
+ * look; {@link #MOTION} picks the Still look (one frozen frame) or the Animated one. #365: a Still crystal is a static
+ * mesh in the chunk mesh (made from the same look code, {@code DecoStaticModel}), with no block entity; an Animated one
+ * has a block entity ({@link DecoCrystalTile}, it saves nothing) for its renderer ({@code DecoCrystalRenderer}). The base
+ * is a baked model.
  * <p>
  * Sneak + use with an empty hand opens the picker (style, tier, base, tilt, light, look); the item does the same in
  * hand ({@link Deco.DecoItem}). The dropped item keeps every choice (copy_state in its loot table), never anything else.
@@ -123,10 +124,21 @@ public class DecoCrystalBlock extends BaseEntityBlock {
         return SHAPES[shapeIndex(state.getValue(STYLE), state.getValue(TILTED), state.getValue(BASE), state.getValue(FACING))];
     }
 
-    /** #361: every crystal has a block entity, for its renderer (Still and Animated). */
+    /** #365: an Animated crystal has a block entity, for its renderer; a Still one is in the chunk mesh and has none. */
     @Override
     public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new DecoCrystalTile(pos, state);
+        return state.getValue(MOTION).animated() ? new DecoCrystalTile(pos, state) : null;
+    }
+
+    /**
+     * #365: an Animated crystal set to Still drops its block entity (it holds nothing). The chunk keeps a block entity
+     * when only the state changes, so it goes here; the server tells the client (an empty block update follows).
+     */
+    @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+        super.onPlace(state, level, pos, oldState, movedByPiston);
+        if (oldState.is(this) && !state.getValue(MOTION).animated() && level.getBlockEntity(pos) instanceof DecoCrystalTile)
+            level.removeBlockEntity(pos);
     }
 
     /** Sneak + use with an empty hand: the picker for this crystal (the server waits for {@link DecoCrystalNet}). */

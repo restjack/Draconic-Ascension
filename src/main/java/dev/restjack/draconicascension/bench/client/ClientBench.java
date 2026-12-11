@@ -65,7 +65,8 @@ public final class ClientBench {
 
     private static Phase phase = Phase.OFF;
     private static List<BenchPlan.Step> steps;
-    private static final List<BenchPlan.Crystal> CRYSTALS = BenchPlan.layout(BenchPlan.MAX_CRYSTALS);
+    /** The current step's spots ({@link BenchPlan#spots}): a crystal, or null for air. */
+    private static List<BenchPlan.Crystal> spots = List.of();
     private static int step = -1;
     private static long phaseStart, lastFrame;
     private static boolean placeConfirmed;
@@ -232,15 +233,17 @@ public final class ClientBench {
         BenchPlan.Step s = steps.get(step);
         LookConfig.benchAnimatedRange = s.animatedRange();
         LookConfig.benchBatchedDraws = s.batchedDraws();
-        DraconicAscension.LOG.info("FPS bench: step {} of {}, {} ({} crystals, animated range {}, batched draws {})", step + 1, steps.size(),
-                s.name(), s.crystals(), LookConfig.animatedRange(), LookConfig.batchedDraws());
+        List<BenchPlan.Crystal> place = BenchPlan.spots(s), layout = BenchPlan.layout(BenchPlan.MAX_CRYSTALS);
+        spots = place;
+        DraconicAscension.LOG.info("FPS bench: step {} of {}, {} ({} crystals, {}, animated range {}, batched draws {})", step + 1, steps.size(),
+                s.name(), BenchPlan.crystals(s).size(), s.mix(), LookConfig.animatedRange(), LookConfig.batchedDraws());
         IntegratedServer server = mc.getSingleplayerServer();
-        int count = s.crystals(), y = ground;
+        int y = ground;
         server.execute(() -> {
             ServerLevel level = server.overworld();
-            for (int i = 0; i < CRYSTALS.size(); i++) {
-                BenchPlan.Crystal c = CRYSTALS.get(i);
-                level.setBlock(new BlockPos(c.x(), y, c.z()), i < count ? state(c) : Blocks.AIR.defaultBlockState(), 3);
+            for (int i = 0; i < place.size(); i++) {
+                BenchPlan.Crystal c = place.get(i), spot = layout.get(i);
+                level.setBlock(new BlockPos(spot.x(), y, spot.z()), c != null ? state(c) : Blocks.AIR.defaultBlockState(), 3);
             }
         });
         phase = Phase.PLACE;
@@ -259,15 +262,20 @@ public final class ClientBench {
         return st;
     }
 
-    /** True when the client's world has this step's blocks: crystals in the first N spots, air in the rest. */
+    /** True when the client's world has this step's blocks: the step's crystal on each spot that has one, air on the rest. */
     private static boolean placed(Minecraft mc) {
-        int count = steps.get(step).crystals();
-        for (int i = 0; i < CRYSTALS.size(); i++) {
-            BenchPlan.Crystal c = CRYSTALS.get(i);
-            boolean air = mc.level.getBlockState(new BlockPos(c.x(), ground, c.z())).isAir();
-            if (air != (i >= count)) return false;
+        List<BenchPlan.Crystal> layout = BenchPlan.layout(BenchPlan.MAX_CRYSTALS);
+        for (int i = 0; i < spots.size(); i++) {
+            BenchPlan.Crystal c = spots.get(i), spot = layout.get(i);
+            BlockState st = mc.level.getBlockState(new BlockPos(spot.x(), ground, spot.z()));
+            if (c == null ? !st.isAir() : !same(st, state(c))) return false;
         }
         return true;
+    }
+
+    /** The same block, and for a Decorative crystal the same look (a step may only turn Still crystals Animated). */
+    private static boolean same(BlockState a, BlockState b) {
+        return a.getBlock() == b.getBlock() && (!b.hasProperty(DecoCrystalBlock.MOTION) || a.getValue(DecoCrystalBlock.MOTION) == b.getValue(DecoCrystalBlock.MOTION));
     }
 
     private static double seconds(long now) {
@@ -301,17 +309,20 @@ public final class ClientBench {
         FrameStats f = FrameStats.of(frames, frameCount);
         JsonObject o = new JsonObject();
         o.addProperty("name", s.name());
-        o.addProperty("crystals", s.crystals());
+        List<BenchPlan.Crystal> placed = BenchPlan.crystals(s);
+        o.addProperty("crystals", placed.size());
+        o.addProperty("mix", s.mix().name().toLowerCase());
         JsonObject kinds = new JsonObject();
         for (BenchPlan.Kind k : BenchPlan.Kind.values()) kinds.addProperty(k.name().toLowerCase(), 0);
         int spinning = 0;
-        for (BenchPlan.Crystal c : CRYSTALS.subList(0, s.crystals())) {
+        for (BenchPlan.Crystal c : placed) {
             String k = c.kind().name().toLowerCase();
             kinds.addProperty(k, kinds.get(k).getAsInt() + 1);
             if (c.spins()) spinning++;
         }
         o.add("kinds", kinds);
         o.addProperty("decorativeSpinning", spinning);
+        o.addProperty("decorativeStill", kinds.get("decorative").getAsInt() - spinning); // #365: in the chunk mesh
         o.addProperty("avgFps", round(f.avgFps()));
         o.addProperty("low1Fps", round(f.low1Fps()));
         o.addProperty("medianMs", round(f.medianMs()));

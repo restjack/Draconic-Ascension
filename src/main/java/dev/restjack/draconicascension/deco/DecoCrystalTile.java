@@ -9,9 +9,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * #224 / #361: a Decorative Crystal's block entity. It holds nothing and saves nothing (every choice is in the block
- * state); it only exists so the client draws the crystal's look ({@code DecoCrystalRenderer}). No ticker. Every crystal
- * has one since #361; a still crystal saved before that gets one when its chunk loads ({@link DecoCrystalUpgrade}).
+ * #224 / #361 / #365: an Animated Decorative Crystal's block entity. It holds nothing and saves nothing (every choice is
+ * in the block state); it only exists so the client draws the crystal's moving look ({@code DecoCrystalRenderer}). No
+ * ticker. A Still crystal has none (#365: its look is in the chunk mesh); one saved by #361 with a block entity loses it
+ * when its chunk loads ({@link DecoCrystalUpgrade}).
  */
 public class DecoCrystalTile extends BlockEntity {
     public DecoCrystalTile(BlockPos pos, BlockState state) {
@@ -22,7 +23,7 @@ public class DecoCrystalTile extends BlockEntity {
     public final float phase = (float) Math.floorMod(getBlockPos().asLong() * 0x9E3779B97F4A7C15L >>> 40, 1000) / 1000F;
 
     /**
-     * #361: an (empty) update packet, so a block entity the server adds to an old crystal after its chunk was sent also
+     * #361: an (empty) update packet, so a block entity the server adds to a crystal after its chunk was sent also
      * appears on the client (the client makes the block entity when the packet comes).
      */
     @Override

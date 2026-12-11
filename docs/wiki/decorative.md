@@ -62,7 +62,7 @@ items still place it. You can no longer craft them.
 
 | Block | Recipe | Light | Notes |
 |---|---|---|---|
-| Decorative Crystal | 2 Amethyst Shards over a Polished Drake Stone: 2 | 0, 5, 10 (to start) or 15 | One block (#224). The crystal of a DA block, drawn by that block's own look (#361): Rift Crystal, Field Crystal, Weave Gem, Celestial Crystal, Fusion Crystal, Chaos Crystal, Ward Crystal, Solar Crystal or Monitor Crystal, in the Drake, Wyvern, Draconic or Chaotic colour, with its rings. Floor, wall or ceiling. Sneak + use (in hand, or a placed one with an empty hand) opens the picker: style, tier, base on / off, straight / leaning, light, and the look: Animated (moves and shimmers like the real crystal, plain past Animated range) or Still (one frozen frame, plain). The broken crystal keeps every pick; the hitbox is the crystal's size |
+| Decorative Crystal | 2 Amethyst Shards over a Polished Drake Stone: 2 | 0, 5, 10 (to start) or 15 | One block (#224). The crystal of a DA block, drawn by that block's own look (#361): Rift Crystal, Field Crystal, Weave Gem, Celestial Crystal, Fusion Crystal, Chaos Crystal, Ward Crystal, Solar Crystal or Monitor Crystal, in the Drake, Wyvern, Draconic or Chaotic colour, with its rings. Floor, wall or ceiling. Sneak + use (in hand, or a placed one with an empty hand) opens the picker: style, tier, base on / off, straight / leaning, light, and the look: Animated (moves and shimmers like the real crystal; past Animated range it stops in the Still look) or Still (one frozen frame, plain, built into the world's mesh so it costs nothing a frame, #365). The broken crystal keeps every pick; the hitbox is the crystal's size |
 
 ## Trophy Pedestal
 

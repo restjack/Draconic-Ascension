@@ -272,6 +272,6 @@ public final class Deco {
         TILES.register(modBus);
         modBus.addListener(LightShapeNet::register);
         modBus.addListener(DecoCrystalNet::register); // #224
-        dev.restjack.draconicascension.LoadMigrations.addFix(DecoCrystalUpgrade.FIX); // #361: old still crystals get their block entity
+        dev.restjack.draconicascension.LoadMigrations.addFix(DecoCrystalUpgrade.FIX); // #361, #365: block entity only for Animated crystals
     }
 }
