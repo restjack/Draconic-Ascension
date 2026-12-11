@@ -1933,7 +1933,9 @@ final class WeaveView extends GadgetView {
                     if (SideRowLayout.cantLines(r.font().width(line), room, gs(sideObj(sd), "b").isEmpty()) == 1)
                         r.drawString(Texts.trim(r.font(), line, room), xMin() + STRIP_X, y + 5, dimc, false);
                     else {
-                        r.drawString(Texts.trim(r.font(), blockName(sideObj(sd)).getString(), room), xMin() + STRIP_X, y + SideRowLayout.TOP_Y, dimc, false);
+                        // #350: a long name drops its first words ("Compact Energy Core"); the row tooltip has it in full
+                        r.drawString(SideRowLayout.cantName(blockName(sideObj(sd)).getString(), room, r.font()::width), xMin() + STRIP_X,
+                                y + SideRowLayout.TOP_Y, dimc, false);
                         r.drawString(Texts.trim(r.font(), tk.translate("row.no_type.under", typeWord(type)).getString(), room), xMin() + STRIP_X,
                                 y + SideRowLayout.UNDER_Y, dimc, false);
                     }
