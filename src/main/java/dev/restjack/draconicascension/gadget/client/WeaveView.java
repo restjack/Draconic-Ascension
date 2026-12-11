@@ -35,6 +35,7 @@ import dev.restjack.draconicascension.ui.StatRows;
 import dev.restjack.draconicascension.ui.SidesIso;
 import dev.restjack.draconicascension.ui.SidesNet;
 import dev.restjack.draconicascension.ui.SidesPicker;
+import dev.restjack.draconicascension.ui.SoftStatus;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.StatusState;
 import dev.restjack.draconicascension.ui.TabWidths;
@@ -192,7 +193,13 @@ final class WeaveView extends GadgetView {
         place(new NetView(root), root, 6, VY, W - 12, VS).setEnabled(() -> io() && netView);
 
         detail(root);
-        softStatusBox(root, 6, H - 28, W - 12, this::summary, this::second);
+        // #328: the shared SoftStatus box: a long line 1 ("Working: Ore to smelt items in · Spare power energy in · Lights
+        // redstone out") wraps onto row 2, and line 2 then shows in the tooltip only (the Links button and the list's
+        // Threads line show its counts too)
+        Supplier<Component> top = () -> loaded ? summary(true) : Component.translatable("screen.draconicascension.gadget.loading");
+        place(SoftStatus.create(root, top, this::second).setTooltip(() -> List.of(Component.translatable("screen.draconicascension.gadget.status"),
+                loaded ? summary(false) : top.get(), second(), Component.translatable("screen.draconicascension.gadget.status.info").withStyle(ChatFormatting.GRAY))),
+                root, 6, H - 28, W - 12, StatusBox.TWO_LINES);
     }
 
     /** Items, Fluids, Energy, Redstone with "N on" each. #324: each tab as wide as its label (see {@link #tabLayout}). */
@@ -392,20 +399,22 @@ final class WeaveView extends GadgetView {
             GuiButton more = FlatButton.create(root, () -> moreText(sideTgt(rowDir(row))), FlatButton.DOTS)
                     .setTooltip(() -> moreTip(sideTgt(rowDir(row)))).onPress(() -> openMore(sideTgt(rowDir(row)), detailX(WeaveIoLayout.MORE) - 54, y + 16));
             placeDyn(more, root, () -> (double) detailX(WeaveIoLayout.MORE), y + 1, () -> (double) WeaveIoLayout.MORE_W, 14).setEnabled(() -> mv.get() || redOut.get());
-            placeDyn(label(root, () -> rateText(rowDir(row)), Align.LEFT).setTextColour(() -> dim()).setTooltip(() -> speedTip(rowDir(row))).setEnabled(mv),
+            placeDyn(label(root, () -> rateText(rowDir(row)), Align.LEFT).setTextColour(() -> dim()).setTooltip(() -> rateTip(rowDir(row))).setEnabled(mv),
                     root, () -> (double) detailX(WeaveIoLayout.RATE), y + 4, () -> (double) WeaveIoLayout.rateW(type == ENERGY), 9);
             // redstone: Normal / Inverted; In: what it does; Out: the power level and what it gives
             GuiButton inv = FlatButton.create(root, () -> tk.translate(gb(dir(side, type, rowDir(row)), "inv") ? "red.inverted" : "red.normal"))
                     .setTooltip(() -> invTip(rowDir(row))).onPress(() -> sendTo(sideTgt(rowDir(row)), "inv", null));
             place(inv, root, WeaveIoLayout.FILTER, y + 1, WeaveIoLayout.FILTER_W, 14).setEnabled(red);
             int redInX = WeaveIoLayout.FILTER + WeaveIoLayout.FILTER_W + 4;
-            place(label(root, () -> redText(rowDir(row)), Align.LEFT).setTextColour(() -> dim()).setEnabled(redIn), root, redInX, y + 4, W - 6 - redInX, 9);
+            place(label(root, () -> redText(rowDir(row)), Align.LEFT).setTextColour(() -> dim()).setTooltip(() -> redTip(rowDir(row))).setEnabled(redIn),
+                    root, redInX, y + 4, W - 6 - redInX, 9);
             GuiButton power = FlatButton.create(root, () -> powerText(gi(dir(side, type, WeaveSides.OUT), "pw")))
                     .setTooltip(this::powerTip)
                     .onPress(() -> sendTo(sideTgt(WeaveSides.OUT), "pw", null), GuiButton.LEFT_CLICK)
                     .onPress(() -> sendTo(sideTgt(WeaveSides.OUT), "pw", m -> m.addProperty("d", -1)), GuiButton.RIGHT_CLICK);
             place(power, root, WeaveIoLayout.SPEED, y + 1, WeaveIoLayout.SPEED_W, 14).setEnabled(redOut);
-            place(label(root, () -> redText(WeaveSides.OUT), Align.LEFT).setTextColour(() -> dim()).setEnabled(redOut), root, WeaveIoLayout.RATE, y + 4,
+            place(label(root, () -> redText(WeaveSides.OUT), Align.LEFT).setTextColour(() -> dim()).setTooltip(() -> redTip(WeaveSides.OUT)).setEnabled(redOut),
+                    root, WeaveIoLayout.RATE, y + 4,
                     WeaveIoLayout.rateW(false), 9);
         }
     }
@@ -1384,11 +1393,25 @@ final class WeaveView extends GadgetView {
                 tk.translate("speed.note").withStyle(ChatFormatting.GRAY)), KeyHints.of().click(HK + "hint.open"));
     }
 
+    /**
+     * The rate, or why the row can't move (#328: short words that fit the rate's 86 px in the pixel font, "Vault blocks
+     * it" and "Nothing to pair"; {@link #rateTip} says what to do).
+     */
     private Component rateText(int dir) {
         JsonObject d = dir(side, type, dir);
         if (gb(d, "vblock")) return tk.translate("rate.vault").withStyle(ChatFormatting.GOLD);
         if (gb(d, "lone")) return tk.translate("rate.lone").withStyle(ChatFormatting.GOLD);
         return type == ENERGY ? WeaveCard.energyRate(i("epm"), gi(dir(side, type, dir), "sp")) : WeaveCard.rate(type == FLUIDS, i("t"), gi(dir(side, type, dir), "sp"));
+    }
+
+    /** #328: a warning in the rate's place says why in its tooltip, as the Alerts button does; else the speed. */
+    private List<Component> rateTip(int dir) {
+        JsonObject d = dir(side, type, dir);
+        if (gb(d, "vblock")) return List.of(tk.translate("rate.vault"),
+                tk.translate(dir == WeaveSides.IN ? "problem.vault_in" : "problem.vault_out").withStyle(ChatFormatting.GRAY));
+        if (gb(d, "lone")) return List.of(tk.translate("rate.lone"),
+                tk.translate("problem.lone", colourWord(gi(d, "c")), dirName(1 - dir)).withStyle(ChatFormatting.GRAY));
+        return speedTip(dir);
     }
 
     /** "64 items / 10 ticks · 128 items/s" for a type (#81: energy by this crystal's energy per move). */
@@ -1430,13 +1453,23 @@ final class WeaveView extends GadgetView {
                 tk.translate("power.info").withStyle(ChatFormatting.GRAY)), KeyHints.cycle());
     }
 
-    /** Redstone: In "sends on Red while the block is powered"; Out "gives 15 now". */
+    /**
+     * Redstone: In "sends on Red with a signal"; Out "gives 15 now". #328: a problem shows in short words
+     * ("Block is gone", "Protected", "Held: too fast"; Out has the rate's 86 px), in full in {@link #redTip}.
+     */
     private Component redText(int dir) {
         JsonObject d = dir(side, type, dir);
-        if (gb(d, "broken")) return tk.translate(gb(d, "prot") ? "problem.protected" : "problem.broken").withStyle(good(false)); // #192
-        if (gb(d, "held")) return tk.translate("problem.held").withStyle(ChatFormatting.GOLD);
+        if (gb(d, "broken")) return tk.translate(gb(d, "prot") ? "problem.protected.short" : "problem.broken.short").withStyle(good(false)); // #192
+        if (gb(d, "held")) return tk.translate("problem.held.short").withStyle(ChatFormatting.GOLD);
         if (dir == WeaveSides.IN) return tk.translate(gb(d, "inv") ? "red.in.desc.inv" : "red.in.desc", WeaveCard.colourName(gi(d, "c")));
         return tk.translate("red.out.desc", gi(d, "v"));
+    }
+
+    /** #328: a redstone row's problem in full; nothing when it has none. */
+    private List<Component> redTip(int dir) {
+        JsonObject d = dir(side, type, dir);
+        String k = gb(d, "broken") ? gb(d, "prot") ? "problem.protected" : "problem.broken" : gb(d, "held") ? "problem.held" : null;
+        return k == null ? List.of() : List.of(tk.translate(k + ".short"), tk.translate(k).withStyle(ChatFormatting.GRAY));
     }
 
     private Component numText(String k) {
@@ -1604,8 +1637,12 @@ final class WeaveView extends GadgetView {
         return rows;
     }
 
-    /** Line 1: the state, always ("Working: Red items in · Cyan fluid out" or why it waits). */
-    private Component summary() {
+    /**
+     * Line 1: the state, always ("Working: Red items in · Cyan fluid out" or why it waits). #328: with {@code fit}, a
+     * Working line that needs more than the box's two rows says each type and direction once, without the colours
+     * ("Working: items in and out · energy in"); the tooltip has it in full.
+     */
+    private Component summary(boolean fit) {
         if (!b("edit")) return StatusBox.paint(tk.translate("locked", str("owner")), StatusState.STOPPED);
         if (!io()) {
             int links = i("links");
@@ -1615,6 +1652,7 @@ final class WeaveView extends GadgetView {
         int bad = 0, prot = 0, held = 0;
         Component lone = null, vault = null;
         List<String> parts = new ArrayList<>();
+        boolean[][] used = new boolean[4][2]; // #328: [type][direction], for the short Working line
         List<Integer> all = new ArrayList<>();
         for (int sd : order()) all.add(sd);
         for (int k = 0; k < threadCount(); k++) all.add(6 + k); // #189
@@ -1630,6 +1668,7 @@ final class WeaveView extends GadgetView {
                 String p = tk.translate("st.part", colourWord(gi(o, "c")), tk.translate("st.type." + TYPE_IDS[t]), dirName(d).getString()
                         .toLowerCase(Locale.ROOT)).getString();
                 if (!parts.contains(p)) parts.add(p);
+                used[t][d] = true;
                 if (gb(o, "vblock")) vault = tk.translate("st.vault", p, tk.translate(d == WeaveSides.IN ? "vault.extract" : "vault.insert"));
                 else if (lone == null && gb(o, "lone")) lone = tk.translate("st.lone", p, dirName(1 - d));
             }
@@ -1641,7 +1680,16 @@ final class WeaveView extends GadgetView {
         if (links == 0) return StatusBox.paint(tk.translate("st.no_links"), StatusState.WAITING);
         if (vault != null) return StatusBox.paint(vault, StatusState.WAITING); // the vault's own side setting blocks it
         if (lone != null) return StatusBox.paint(lone, StatusState.WAITING); // nothing on its colour to move to or from
-        return StatusBox.paint(tk.translate("st.working", String.join(" · ", parts)), StatusState.WORKING);
+        Component full = StatusBox.paint(tk.translate("st.working", String.join(" · ", parts)), StatusState.WORKING);
+        if (!fit || dev.restjack.draconicascension.ui.UiFont.current().split(full, StatusBox.softTextW(W - 12)).size() <= 2) return full;
+        List<String> brief = new ArrayList<>();
+        for (int t : TAB_ORDER) {
+            String ty = tk.translate("st.type." + TYPE_IDS[t]).getString();
+            if (used[t][WeaveSides.IN] && used[t][WeaveSides.OUT]) brief.add(tk.translate("st.brief.both", ty).getString());
+            else for (int d = 0; d < 2; d++)
+                if (used[t][d]) brief.add(tk.translate("st.brief", ty, dirName(d).getString().toLowerCase(Locale.ROOT)).getString());
+        }
+        return StatusBox.paint(tk.translate("st.working", String.join(" · ", brief)), StatusState.WORKING);
     }
 
     private Component second() {

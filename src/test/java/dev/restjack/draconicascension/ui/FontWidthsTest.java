@@ -22,9 +22,11 @@ class FontWidthsTest {
     }
 
     @Test
-    void widerOfScalesTwoAndThree() {
+    void widestOfScalesOneToThree() {
         for (String s : new String[]{"Redstone 1 on", "Quarter", "32 items/10 ticks"})
-            assertEquals(Math.max(FontWidths.smoothAt(s, 2), FontWidths.smoothAt(s, 3)), FontWidths.smooth(s), s);
+            assertEquals(Math.max(FontWidths.smoothAt(s, 1), Math.max(FontWidths.smoothAt(s, 2), FontWidths.smoothAt(s, 3))), FontWidths.smooth(s), s);
+        // #328: GUI scale 1 draws some texts wider than 2 and 3 do, so it is checked too
+        assertTrue(FontWidths.smoothAt("Redstone 1 on", 1) > Math.max(FontWidths.smoothAt("Redstone 1 on", 2), FontWidths.smoothAt("Redstone 1 on", 3)));
     }
 
     @Test

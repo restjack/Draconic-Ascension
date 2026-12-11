@@ -21,8 +21,11 @@ public final class FontWidths {
     static final Path UI_JSON = Path.of("src/main/resources/assets/draconicascension/font/ui.json");
     /** Written by {@code tools/FontAdvances.java} from FreeType, the way the game loads the font. */
     static final Path ADVANCES = Path.of("src/test/resources/font/roboto-medium-advances.txt");
-    /** GUI scales {@link #smooth} checks: the ones DA's 320x240 screens are played and exported at. */
-    static final int[] SCALES = {2, 3};
+    /**
+     * GUI scales {@link #smooth} checks: 2 and 3, the ones DA's 320x240 screens are played and exported at, and (#328) 1,
+     * where the smooth font draws up to about 3% wider.
+     */
+    static final int[] SCALES = {1, 2, 3};
     private static Map<Integer, int[]> advances;
     private static String skip;
 
@@ -50,7 +53,7 @@ public final class FontWidths {
     }
 
     /**
-     * DA's smooth font (Roboto Medium, font/ui.json) as the game draws it (#327): the widest of GUI scales 2 and 3. At
+     * DA's smooth font (Roboto Medium, font/ui.json) as the game draws it (#327): the widest of GUI scales 1, 2 and 3 (#328: 1 too). At
      * GUI scale N a DA screen uses the font with oversample N ({@code UiFont}), so FreeType renders it at
      * {@code round(9 * N)} px per em, auto-hinted, with each advance a whole screen pixel; the game divides by N. The
      * advances come from {@code src/test/resources/font/roboto-medium-advances.txt}. (Before #327 this scaled by ascent
