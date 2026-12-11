@@ -12,6 +12,7 @@ import java.util.Deque;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
@@ -52,8 +53,13 @@ class ShowcaseCoverageTest {
 
     /** The functions all_showcase runs, itself first, following every {@code function da:...}. */
     static List<String> reachedFunctions() throws IOException {
+        return reachedFunctions(START);
+    }
+
+    /** The functions {@code start} runs, itself first, following every {@code function da:...}. */
+    static List<String> reachedFunctions(String start) throws IOException {
         Set<String> seen = new LinkedHashSet<>();
-        Deque<String> todo = new ArrayDeque<>(List.of(START));
+        Deque<String> todo = new ArrayDeque<>(List.of(start));
         while (!todo.isEmpty()) {
             String f = todo.poll();
             if (!seen.add(f)) continue;
@@ -79,6 +85,114 @@ class ShowcaseCoverageTest {
             }
         }
         return placed;
+    }
+
+    // ------------------------------------------------------------------ #366: the powered showcase
+
+    static final String POWERED_START = "powered_showcase";
+    static final Path SOURCES = Path.of("src/main/java/dev/restjack/draconicascension");
+
+    /**
+     * Every block entity class that takes power (it makes an OPStorage, keeps crystal links through a CrystalPort or is
+     * a Draconic crystal) and the block ids it serves: each id of the family must be placed by da:powered_showcase.
+     */
+    static final Map<String, String> POWERED = Map.ofEntries(
+            Map.entry("RiftCrystalTile", ".*_rift_crystal"),
+            Map.entry("FieldCrystalTile", ".*_field_crystal"),
+            Map.entry("WardCrystalTile", ".*_ward_crystal"),
+            Map.entry("SolarCrystalTile", ".*_solar_crystal"),
+            Map.entry("CatalystTile", "crystal_catalyst"),
+            Map.entry("ChargerTile", ".*_rift_charger"),
+            Map.entry("MagnetTile", ".*_rift_magnet"),
+            Map.entry("PedestalTile", ".*_dislocator_pedestal"),
+            Map.entry("MobGrinderTile", ".*_mob_grinder"),
+            Map.entry("SoulSpawnerTile", ".*_soul_spawner"),
+            Map.entry("CelestialTile", ".*_celestial_manipulator"),
+            Map.entry("TankTile", ".*_rift_tank"),
+            Map.entry("VaultTile", ".*_rift_vault"),
+            Map.entry("NexusTile", ".*_rift_nexus"),
+            Map.entry("RiftTerminalTile", "rift_terminal"),
+            Map.entry("CompactCoreTile", ".*_compact_energy_core"),
+            Map.entry("TileFusionConductor", "fusion_conductor"),
+            Map.entry("ChaosCruxTile", "chaos_crux"),
+            Map.entry("ChaosFeederTile", "chaos_feeder"),
+            Map.entry("LaunchPadTile", ".*_launch_pad"),
+            Map.entry("ElevatorTile", ".*_elevator_crystal"));
+
+    /** Power-taking classes the powered showcase leaves out on purpose, and why. */
+    static final Map<String, String> NOT_POWERED = Map.of(
+            "CompactGeneratorTile", "makes power from fuel and gives it out; it takes none (da:all_showcase has every tier)");
+
+    /** Machines that take no power but are bound by /da devshowcase bind, so they belong in the powered rows too. */
+    static final List<String> ALSO_POWERED = List.of(".*_weave_io", ".*_weave_relay", ".*_weave_tap", "rift_meter");
+
+    private static final Pattern TAKES_POWER = Pattern.compile(
+            "new\\s+(?:[\\w.]+\\.)?OPStorage\\s*\\(|new\\s+(?:[\\w.]+\\.)?CrystalPort\\s*\\(|extends\\s+TileCrystalBase\\b");
+    private static final Pattern CLASS = Pattern.compile("^public\\s+(?:final\\s+)?class\\s+(\\w+)", Pattern.MULTILINE);
+
+    /** The public classes in the mod's sources that take power, by {@link #TAKES_POWER}. */
+    static Set<String> powerClasses() throws IOException {
+        Set<String> out = new TreeSet<>();
+        try (Stream<Path> files = Files.walk(SOURCES)) {
+            for (Path f : files.filter(p -> p.toString().endsWith(".java")).toList()) {
+                String text = Files.readString(f, StandardCharsets.UTF_8);
+                if (!TAKES_POWER.matcher(text).find()) continue;
+                Matcher m = CLASS.matcher(text);
+                if (m.find()) out.add(m.group(1));
+            }
+        }
+        return out;
+    }
+
+    /** The functions powered_showcase runs, itself first. */
+    static List<String> reachedPowered() throws IOException {
+        return reachedFunctions(POWERED_START);
+    }
+
+    @Test
+    void everyPowerClassIsListed() throws IOException {
+        Set<String> found = powerClasses();
+        assertTrue(found.size() > 15, "found only " + found.size() + " classes that take power in " + SOURCES);
+        Set<String> unlisted = new TreeSet<>(found);
+        unlisted.removeAll(POWERED.keySet());
+        unlisted.removeAll(NOT_POWERED.keySet());
+        assertTrue(unlisted.isEmpty(), "classes that take power but are in neither POWERED (with their block ids, then place "
+                + "them in da:" + POWERED_START + ") nor NOT_POWERED (with a reason):\n  " + String.join("\n  ", unlisted));
+        Set<String> stale = new TreeSet<>(POWERED.keySet());
+        stale.addAll(NOT_POWERED.keySet());
+        stale.removeAll(found);
+        assertTrue(stale.isEmpty(), "POWERED / NOT_POWERED name classes that no longer take power: " + stale);
+    }
+
+    @Test
+    void poweredShowcasePlacesEveryPoweredMachine() throws IOException {
+        Set<String> ids = blockIds();
+        Set<String> placed = placedIds(reachedPowered());
+        Map<String, List<String>> missing = new TreeMap<>();
+        List<String> families = new ArrayList<>(POWERED.values());
+        families.addAll(ALSO_POWERED);
+        for (String family : families) {
+            Pattern p = Pattern.compile(family);
+            List<String> members = ids.stream().filter(id -> p.matcher(id).matches()).toList();
+            assertFalse(members.isEmpty(), "no DA block matches " + family);
+            for (String id : members) if (!placed.contains(id)) missing.computeIfAbsent(family, k -> new ArrayList<>()).add(id);
+        }
+        assertTrue(missing.isEmpty(), "machines that take power but are not in da:" + POWERED_START + " (or " + reachedPowered()
+                + "): " + missing);
+    }
+
+    @Test
+    void poweredShowcaseNamesOnlyRealBlocks() throws IOException {
+        Set<String> unknown = new TreeSet<>(placedIds(reachedPowered()));
+        unknown.removeAll(blockIds());
+        assertTrue(unknown.isEmpty(), "da:" + POWERED_START + " places DA ids that are no block:\n  " + String.join("\n  ", unknown));
+    }
+
+    @Test
+    void allShowcaseDoesNotRunThePoweredOne() throws IOException {
+        // #366: da:all_showcase stays as it was; the powered showcase is its own function
+        for (String f : reachedFunctions())
+            assertFalse(f.startsWith("powered_"), "da:" + START + " runs da:" + f + "; keep the powered showcase separate");
     }
 
     @Test

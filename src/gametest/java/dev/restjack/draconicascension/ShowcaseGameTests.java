@@ -1,11 +1,32 @@
 package dev.restjack.draconicascension;
 
+import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.ParseResults;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.restjack.draconicascension.deco.GlyphTileBlock;
+import dev.restjack.draconicascension.launchpad.LaunchPadTile;
+import dev.restjack.draconicascension.rift.RiftChannel;
+import dev.restjack.draconicascension.rift.RiftCrystalTile;
+import dev.restjack.draconicascension.rift.RiftData;
+import dev.restjack.draconicascension.rift.RiftDeviceTile;
+import dev.restjack.draconicascension.rift.RiftEngine;
+import dev.restjack.draconicascension.riftcharge.ChargerTile;
+import dev.restjack.draconicascension.showcase.DevShowcase;
+import dev.restjack.draconicascension.spawner.SoulSpawnerTile;
+import dev.restjack.draconicascension.tank.TankTile;
+import dev.restjack.draconicascension.vault.VaultTile;
+import net.minecraft.core.BlockPos;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.animal.cow.Cow;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RedstoneLampBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -16,6 +37,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
@@ -36,7 +58,10 @@ public final class ShowcaseGameTests {
     public static List<DAGameTests.Test> tests() {
         return List.of(
                 new DAGameTests.Test("showcase_blockstates_match_registry", DAGameTests.AIR_5x4x5, 20, ShowcaseGameTests::matchRegistry),
-                new DAGameTests.Test("showcase_commands_parse", DAGameTests.AIR_5x4x5, 20, ShowcaseGameTests::commandsParse));
+                new DAGameTests.Test("showcase_commands_parse", DAGameTests.AIR_5x4x5, 20, ShowcaseGameTests::commandsParse),
+                new DAGameTests.Test("powered_deco_joins_hold", DAGameTests.AIR_32x6x32, 40, ShowcaseGameTests::decoJoinsHold), // #366
+                new DAGameTests.Test("powered_weave_lamps_light", DAGameTests.AIR_32x4x32, 100, ShowcaseGameTests::weaveLampsLight), // #366
+                new DAGameTests.Test("powered_bind_feeds_machines", DAGameTests.AIR_32x4x32, 300, ShowcaseGameTests::bindFeedsMachines)); // #366
     }
 
     /** The checkout root: the nearest folder up from the server's working folder that holds the showcase. */
@@ -92,5 +117,168 @@ public final class ShowcaseGameTests {
         helper.assertTrue(count > 300, "only " + count + " showcase command lines found");
         helper.assertTrue(bad.isEmpty(), bad.size() + " showcase line(s) don't parse:\n" + String.join("\n", bad));
         helper.succeed();
+    }
+
+    // ------------------------------------------------------------------ #366: the powered showcase
+
+    /**
+     * The plot's world corner with the lowest x and z (on its floor layer). The showcase lines use world offsets
+     * ({@code ~x ~y ~z}), so they start there whatever way the plot is turned.
+     */
+    static BlockPos worldMin(GameTestHelper helper, int sizeX, int sizeZ) {
+        BlockPos a = helper.absolutePos(BlockPos.ZERO), b = helper.absolutePos(new BlockPos(sizeX - 1, 0, sizeZ - 1));
+        return new BlockPos(Math.min(a.getX(), b.getX()), a.getY(), Math.min(a.getZ(), b.getZ()));
+    }
+
+    /** Runs a showcase function's setblock / fill lines from the world position {@code at}; returns the lines that failed. */
+    static List<String> runLines(GameTestHelper helper, List<String> lines, BlockPos at) {
+        var server = helper.getLevel().getServer();
+        CommandSourceStack src = server.createCommandSourceStack().withLevel(helper.getLevel())
+                .withPosition(Vec3.atLowerCornerOf(at)).withSuppressedOutput();
+        var dispatcher = server.getCommands().getDispatcher();
+        List<String> bad = new ArrayList<>();
+        for (String raw : lines) {
+            String line = raw.strip();
+            if (line.isEmpty() || line.startsWith("#")) continue;
+            try {
+                dispatcher.execute(line, src);
+            } catch (CommandSyntaxException e) {
+                // a fill that finds the blocks already there (air on an empty plot) reports it; in a function it is harmless
+                if (line.startsWith("fill ") && e.getMessage().contains("No blocks were filled")) continue;
+                bad.add(line + " -> " + e.getMessage());
+            }
+        }
+        return bad;
+    }
+
+    static List<String> function(GameTestHelper helper, String name) {
+        try {
+            return Files.readAllLines(root(helper).resolve(FUNCTIONS).resolve(name + ".mcfunction"), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    static <T> T tile(GameTestHelper helper, BlockPos world, Class<T> type) {
+        var be = helper.getLevel().getBlockEntity(world);
+        helper.assertTrue(type.isInstance(be), "no " + type.getSimpleName() + " at " + world.toShortString() + " (" + be + ")");
+        return (T) be;
+    }
+
+    /**
+     * da:powered_deco on a plot: every line runs, and every DA block keeps its state when it reads its neighbours again
+     * (the walls, fences, gates, pillars and trims written there are the joins the game works out itself). The unlit
+     * glyph squares get no signal, the lit ones do.
+     */
+    static void decoJoinsHold(GameTestHelper helper) {
+        BlockPos o = worldMin(helper, 32, 32).above();
+        List<String> bad = runLines(helper, function(helper, "powered_deco"), o);
+        helper.assertTrue(bad.isEmpty(), "powered_deco lines failed:\n" + String.join("\n", bad));
+        List<String> drift = new ArrayList<>();
+        int count = 0;
+        for (int x = 0; x < 32; x++)
+            for (int y = -1; y < 5; y++)
+                for (int z = 0; z < 32; z++) {
+                    BlockPos at = o.offset(x, y, z);
+                    BlockState st = helper.getLevel().getBlockState(at);
+                    if (!BuiltInRegistries.BLOCK.getKey(st.getBlock()).getNamespace().equals(MODID)) continue;
+                    count++;
+                    String where = x + " " + y + " " + z;
+                    BlockState again = Block.updateFromNeighbourShapes(st, helper.getLevel(), at);
+                    if (!again.equals(st)) drift.add(where + " " + st + " -> " + again);
+                    if (st.getBlock() instanceof GlyphTileBlock) {
+                        int power = st.getValue(GlyphTileBlock.POWER);
+                        if (z >= 18 && z <= 22 && power != 0) drift.add(where + " unlit glyph has signal " + power);
+                        if (z >= 24 && z <= 28 && power == 0) drift.add(where + " lit glyph has no signal");
+                    }
+                }
+        helper.assertTrue(count > 250, "only " + count + " DA blocks placed");
+        helper.assertTrue(drift.isEmpty(), drift.size() + " deco block(s) change when they read their neighbours:\n" + String.join("\n", drift));
+        helper.succeed();
+    }
+
+    static FakePlayer player(GameTestHelper helper, String name) {
+        UUID id = UUID.randomUUID();
+        return new FakePlayer(helper.getLevel(), new GameProfile(id, name + "-" + id.toString().substring(0, 6)));
+    }
+
+    /** Deletes the test player's showcase channel (the Rift data is saved per world, not per plot). */
+    static void dropChannel(GameTestHelper helper, FakePlayer p) {
+        for (RiftChannel ch : List.copyOf(RiftData.get(helper.getLevel().getServer()).channels.values()))
+            if (p.getUUID().equals(ch.owner)) RiftEngine.INSTANCE.delete(ch, "gametest");
+    }
+
+    /** da:powered_weave on a plot, then the dev binder: every lamp lights from its lever through the Weave. */
+    static void weaveLampsLight(GameTestHelper helper) {
+        BlockPos min = worldMin(helper, 32, 32), o = min.offset(2, 1, 2), max = min.offset(31, 3, 31);
+        List<String> bad = runLines(helper, function(helper, "powered_weave"), o);
+        helper.assertTrue(bad.isEmpty(), "powered_weave lines failed:\n" + String.join("\n", bad));
+        FakePlayer p = player(helper, "da-test-weave");
+        DevShowcase.Result r = DevShowcase.bind(helper.getLevel(), min, max, p);
+        helper.assertValueEqual(r.weaveLinks(), 9, "Weave links (two per tier, one for Creative)");
+        helper.assertValueEqual(r.weaveSides(), 10, "Weave sides (a lever and a lamp per tier)");
+        List<BlockPos> lamps = new ArrayList<>();
+        for (int i = 0; i < 4; i++) lamps.add(o.offset(9, 0, 3 * i));
+        lamps.add(o.offset(2, 0, 12));
+        helper.succeedWhen(() -> {
+            for (BlockPos l : lamps)
+                helper.assertTrue(helper.getLevel().getBlockState(l).getValue(RedstoneLampBlock.LIT), "lamp at " + l.subtract(o).toShortString() + " is lit");
+            helper.assertValueEqual(DevShowcase.bind(helper.getLevel(), min, max, p).weaveLinks(), 0, "links added by a second bind");
+        });
+    }
+
+    /**
+     * A small copy of the powered rows, in the same command forms as da:powered_area: a Creative OP Capacitor and an I/O
+     * Crystal feed a relay linked (DE's saved offsets, this crystal minus the other) to a Charger, a Drake Rift Crystal (In) and a Drake Field Crystal whose
+     * box holds a Launch Pad, a Rift Tank, a Rift Vault and a Soul Spawner; a Creative Rift Crystal (Void) and a Meter
+     * wait for a channel. After /da devshowcase bind's work: the Charger lists the relay and fills, the Rift Crystals
+     * and Meter share the showcase channel and the Void eats what the In crystal sends, the Field Crystal powers the
+     * pad, the tank and vault are on their public channels, and the spawner has a soul.
+     */
+    static void bindFeedsMachines(GameTestHelper helper) {
+        List<String> lines = List.of(
+                "fill ~-4 ~-1 ~-4 ~20 ~-1 ~20 minecraft:smooth_stone",
+                "setblock ~0 ~0 ~0 draconicevolution:creative_op_capacitor",
+                "setblock ~0 ~1 ~0 draconicevolution:chaotic_io_crystal{tech_level:3b,linked_crystals:[[I;0,1,-4]]}",
+                "setblock ~0 ~0 ~4 draconicevolution:draconic_relay_crystal{tech_level:2b,linked_crystals:[[I;0,-1,4],[I;-3,0,0],[I;-6,0,0],[I;-9,0,0]]}",
+                "setblock ~3 ~0 ~4 draconicascension:drake_rift_charger",
+                "setblock ~6 ~0 ~4 draconicascension:drake_rift_crystal{tech_level:0b,rc_set:{mode:0},linked_crystals:[[I;6,0,0]]}",
+                "setblock ~9 ~0 ~4 draconicascension:drake_field_crystal{tech_level:0b,fc_rad:[I;4,1,1],linked_crystals:[[I;9,0,0]]}",
+                "setblock ~12 ~0 ~4 draconicascension:creative_rift_crystal{tech_level:3b,rc_set:{void:1b,mode:1,vcap:1000L}}",
+                "setblock ~15 ~0 ~4 draconicascension:rift_meter",
+                "setblock ~8 ~0 ~5 draconicascension:drake_launch_pad[facing=south]",
+                "setblock ~10 ~0 ~5 draconicascension:drake_rift_tank{tank:{c:[I;14,14,11],scope:0}}",
+                "setblock ~11 ~0 ~3 draconicascension:drake_rift_vault[facing=north]{rv:{key:\"public/14.14.11\"}}",
+                "setblock ~7 ~0 ~3 draconicascension:wyvern_soul_spawner");
+        BlockPos min = worldMin(helper, 32, 32), o = min.offset(4, 1, 4);
+        List<String> bad = runLines(helper, lines, o);
+        helper.assertTrue(bad.isEmpty(), "lines failed:\n" + String.join("\n", bad));
+        FakePlayer p = player(helper, "da-test-bind");
+        DevShowcase.Result r = DevShowcase.bind(helper.getLevel(), min, min.offset(31, 3, 31), p);
+        helper.assertValueEqual(r.ports(), 1, "crystal port links (the Charger)");
+        helper.assertValueEqual(r.riftMembers(), 3, "Rift members (two crystals and the Meter)");
+        helper.assertValueEqual(r.souls(), 1, "souls");
+        BlockPos relay = o.offset(0, 0, 4);
+        ChargerTile charger = tile(helper, o.offset(3, 0, 4), ChargerTile.class);
+        RiftCrystalTile in = tile(helper, o.offset(6, 0, 4), RiftCrystalTile.class);
+        RiftCrystalTile sink = tile(helper, o.offset(12, 0, 4), RiftCrystalTile.class);
+        RiftDeviceTile meter = tile(helper, o.offset(15, 0, 4), RiftDeviceTile.class);
+        LaunchPadTile pad = tile(helper, o.offset(8, 0, 5), LaunchPadTile.class);
+        TankTile tank = tile(helper, o.offset(10, 0, 5), TankTile.class);
+        VaultTile vault = tile(helper, o.offset(11, 0, 3), VaultTile.class);
+        SoulSpawnerTile spawner = tile(helper, o.offset(7, 0, 3), SoulSpawnerTile.class);
+        helper.assertTrue(charger.getLinks().contains(relay), "the Charger lists the relay");
+        helper.assertTrue(in.channel() != null && in.channel().equals(sink.channel()) && in.channel().equals(meter.channel()), "one channel for the Rift blocks");
+        helper.assertTrue(!spawner.soul.get().isEmpty(), "the spawner has a soul");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(charger.opStorage.getOPStored() > 0, "the Charger fills from the relay");
+            helper.assertTrue(sink.voidTotal() > 0, "the Void eats what the In crystal takes from the relay");
+            helper.assertTrue(pad.energy.getOPStored() > 0, "the Field Crystal powers the Launch Pad");
+            helper.assertTrue(tank.channelKey() != null, "the tank is on its public channel");
+            helper.assertTrue(vault.channelId() != null, "the vault is on its public channel");
+            helper.killAllEntitiesOfClass(Cow.class);
+            dropChannel(helper, p);
+        });
     }
 }
