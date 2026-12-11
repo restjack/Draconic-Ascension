@@ -79,6 +79,11 @@ public final class DecoStaticMeshes {
     private static volatile Map<Identifier, TextureAtlasSprite> sprites = Map.of();
     /** Per style and tier ({@code style * 4 + tier}): the captured quads; null before the first baking. */
     private static volatile Raw[][] looks;
+    /**
+     * Per style and tier: the GUI icon's box in the look's own space (min x y z, max x y z); null before the first baking
+     * (#367). The whole look's box, except where the icon draws less of the look (#368: the Monitor's crystal alone).
+     */
+    private static volatile float[][] boxes;
     /** Kept placed meshes by key; read and written by chunk build threads. */
     static final int CACHE = 64;
     private static final Map<Integer, List<BakedQuad>> PLACED = new LinkedHashMap<>(CACHE, 0.75F, true) {
@@ -99,7 +104,10 @@ public final class DecoStaticMeshes {
 
     /** Models are baked (render thread): captures every style and tier again, and forgets the placed and GPU meshes. */
     static void onBakingCompleted(ModelEvent.BakingCompleted e) {
-        looks = capture();
+        float[][] b = new float[DecoCrystalLook.STYLES.size() * 4][];
+        Raw[][] l = capture(b);
+        boxes = b;
+        looks = l;
         synchronized (PLACED) {
             PLACED.clear();
         }
@@ -124,11 +132,33 @@ public final class DecoStaticMeshes {
         return q;
     }
 
+    /**
+     * #367: the box around a style's GUI icon (its Still look in a tier, #368: the crystal alone where
+     * {@link DecoStaticGeo#iconCrystalOnly}) in the look's own space (min x, y, z, max x, y, z), so the icon can fit the
+     * crystal to its square; null before the first capture or for a look with no quads.
+     */
+    public static float[] box(int style, int tier) {
+        float[][] b = boxes;
+        int i = style * 4 + tier;
+        return b == null || i < 0 || i >= b.length ? null : b[i];
+    }
+
+    private static float[] box(Raw[] raws) {
+        if (raws.length == 0) return null;
+        float[] b = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
+        for (Raw r : raws)
+            for (int k = 0; k < r.xyz().length; k++) {
+                b[k % 3] = Math.min(b[k % 3], r.xyz()[k]);
+                b[3 + k % 3] = Math.max(b[3 + k % 3], r.xyz()[k]);
+            }
+        return b;
+    }
+
     // ---------------------------------------------------------------- capture (render thread)
 
     private record TypeInfo(Kind kind, TextureAtlasSprite sprite, ChunkSectionLayer layer) {}
 
-    private static Raw[][] capture() {
+    private static Raw[][] capture(float[][] iconBoxes) {
         Map<RenderType, TypeInfo> types = new IdentityHashMap<>();
         for (Identifier t : TEXTURES) {
             TextureAtlasSprite s = sprites.get(t);
@@ -153,6 +183,15 @@ public final class DecoStaticMeshes {
                     looks.submit(frame, new PoseStack(), cap);
                     for (DecoCapture.Batch b : cap.batches) convert(b, types.get(b.type()), raws);
                     for (DecoCapture.BlockQuad bq : cap.blockQuads) raws.add(block(bq));
+                    iconBoxes[style * 4 + tier] = box(raws.toArray(new Raw[0]));
+                    if (DecoStaticGeo.iconCrystalOnly(style)) { // #368: the icon draws less than the look: its own box
+                        DecoCapture icon = new DecoCapture();
+                        looks.submitIcon(frame, new PoseStack(), icon);
+                        List<Raw> iconRaws = new ArrayList<>();
+                        for (DecoCapture.Batch b : icon.batches) convert(b, types.get(b.type()), iconRaws);
+                        for (DecoCapture.BlockQuad bq : icon.blockQuads) iconRaws.add(block(bq));
+                        iconBoxes[style * 4 + tier] = box(iconRaws.toArray(new Raw[0]));
+                    }
                 } catch (RuntimeException ex) {
                     DraconicAscension.LOG.error("Decorative Crystal (#365): the {} style's static mesh could not be made", DecoCrystalLook.STYLES.get(style), ex);
                     raws.clear();

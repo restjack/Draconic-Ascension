@@ -268,4 +268,68 @@ class DecoStaticGeoTest {
     void theFrozenFrameIsTheItemsFrame() {
         assertEquals(DecoCrystalLook.stillTime(0.25F), DecoStaticGeo.stillTime());
     }
+
+    @Test
+    void fitPutsTheLookInTheIconsBlock() { // #367
+        float[][] boxes = {{0.3F, -0.1F, 0.3F, 0.7F, 0.6F, 0.7F}, {-0.2F, 0F, -0.2F, 1.2F, 0.3F, 1.2F}, {0.45F, 0.2F, 0.45F, 0.55F, 0.25F, 0.55F}};
+        for (float[] b : boxes) {
+            float[] f = DecoStaticGeo.fit(b);
+            float longest = Math.max(b[3] - b[0], Math.max(b[4] - b[1], b[5] - b[2]));
+            assertEquals(DecoStaticGeo.ICON_FILL, longest * f[0], 1e-5, "the longest side fills the icon");
+            for (int a = 0; a < 3; a++) {
+                float lo = b[a] * f[0] + f[1 + a], hi = b[3 + a] * f[0] + f[1 + a];
+                assertEquals(0.5, (lo + hi) / 2, 1e-5, "centred on axis " + a);
+                assertTrue(lo >= -1e-5 && hi <= 1 + 1e-5, "inside the block on axis " + a);
+            }
+        }
+        assertNull(DecoStaticGeo.fit(null), "no box yet");
+        assertNull(DecoStaticGeo.fit(new float[]{0.5F, 0.5F, 0.5F, 0.5F, 0.5F, 0.5F}), "a point");
+    }
+
+    @Test
+    void onlyTheMonitorAndChaosIconsDiffer() { // #368
+        for (int style = 0; style < DecoCrystalLook.STYLES.size(); style++) {
+            assertEquals(style == DecoCrystalLook.CATALYST, DecoStaticGeo.iconCrystalOnly(style), "crystal-only icon box: " + DecoCrystalLook.STYLES.get(style));
+            assertEquals(style == DecoCrystalLook.CHAOS, DecoStaticGeo.iconLifted(style), "lifted icon: " + DecoCrystalLook.STYLES.get(style));
+        }
+    }
+
+    @Test
+    void theChaosLiftIsBrightestOnTopAndAddsLight() { // #368
+        assertEquals(6, DecoStaticGeo.LIFT.length);
+        for (float l : DecoStaticGeo.LIFT) assertTrue(l >= 0.2F && l <= 0.9F, "adds clear light, not a white-out: " + l);
+        for (int d = 0; d < 6; d++)
+            if (d != 1) assertTrue(DecoStaticGeo.LIFT[1] > DecoStaticGeo.LIFT[d], "the top catches the most light");
+        assertTrue(DecoStaticGeo.LIFT[0] < DecoStaticGeo.LIFT[2], "the bottom the least");
+        int c = DecoStaticGeo.shade(0xFF000000 | DecoStaticGeo.LIFT_RGB, DecoStaticGeo.LIFT[1]);
+        assertTrue((c >> 16 & 255) > 2 * (c >> 8 & 255) && (c >> 16 & 255) > 2 * (c & 255), "red, toward the Chaos veins");
+        assertTrue((c >> 16 & 255) >= 200, "the top is clearly lit: " + Integer.toHexString(c));
+    }
+
+    @Test
+    void theMonitorIconTintIsTheTierColourLiftedTowardWhite() { // #368
+        assertEquals(0.45F, DecoStaticGeo.iconTint(0F), 1e-6, "black: lifted to mid grey");
+        assertEquals(1F, DecoStaticGeo.iconTint(1F), 1e-6, "full stays full");
+        float prev = -1;
+        for (float c = 0; c <= 1F; c += 0.1F) {
+            float t = DecoStaticGeo.iconTint(c);
+            assertTrue(t >= c && t > prev, "lighter than the tier colour and in the same order");
+            prev = t;
+            assertTrue(t / DecoStaticGeo.FAR_TINT * DecoStaticGeo.FAR_TINT <= 1F + 1e-6, "the far tint gets the lifted colour back");
+        }
+    }
+
+    @Test
+    void liftShellFacesPointOutward() { // #368
+        float o = DecoStaticGeo.LIFT_OUT;
+        float[][] want = {{0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}};
+        for (float[] b : DecoStaticGeo.CHAOS_BOXES) {
+            float[] box = {b[0] - o, b[1] - o, b[2] - o, b[3] + o, b[4] + o, b[5] + o};
+            for (int d = 0; d < 6; d++) {
+                assertArrayEquals(want[d], DecoStaticGeo.windingNormal(DecoStaticGeo.boxFace(box, d), 0), 1e-6F, "face " + d);
+                assertEquals(d, DecoStaticGeo.face(want[d][0], want[d][1], want[d][2]));
+            }
+            for (int a = 0; a < 3; a++) assertTrue(box[a] < b[a] && box[3 + a] > b[3 + a], "the shell is outside the prism");
+        }
+    }
 }

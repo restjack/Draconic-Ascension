@@ -132,9 +132,30 @@ class DecoCrystalFilesTest {
         JsonArray realEls = real.getAsJsonArray("elements");
         assertEquals(List.of(realEls.get(1), realEls.get(2)), chaos.getAsJsonArray("elements").asList(), "the real prism and tip, no base");
         assertEquals(real.getAsJsonObject("textures").get("crystal"), chaos.getAsJsonObject("textures").get("crystal"), "its own texture");
+        // #368: the Chaos icon's lift shell wraps exactly the prism's two boxes
+        JsonArray chaosEls = chaos.getAsJsonArray("elements");
+        assertEquals(DecoStaticGeo.CHAOS_BOXES.length, chaosEls.size());
+        for (int e = 0; e < chaosEls.size(); e++) {
+            JsonObject el = chaosEls.get(e).getAsJsonObject();
+            for (int a = 0; a < 3; a++) {
+                assertEquals(el.getAsJsonArray("from").get(a).getAsFloat(), DecoStaticGeo.CHAOS_BOXES[e][a], 1e-6, "chaos box " + e + " from " + a);
+                assertEquals(el.getAsJsonArray("to").get(a).getAsFloat(), DecoStaticGeo.CHAOS_BOXES[e][3 + a], 1e-6, "chaos box " + e + " to " + a);
+            }
+        }
         String item = read(ASSETS.resolve("items/" + ID + ".json"));
         for (String tier : TIERS) assertTrue(item.contains("\"draconicascension:block/deco/crystal/base_" + tier + "\""), "the item's base in " + tier);
         assertTrue(item.contains("\"type\": \"draconicascension:decorative_crystal\""), "the item draws the look with its special renderer");
+        // #367: per tier, the GUI (slots, the picker's buttons) shows the crystal alone fitted to the icon; elsewhere base + crystal
+        for (JsonElement c : json(ASSETS.resolve("items/" + ID + ".json")).getAsJsonObject("model").getAsJsonArray("cases")) {
+            JsonObject byContext = c.getAsJsonObject().getAsJsonObject("model");
+            assertEquals("minecraft:display_context", byContext.get("property").getAsString());
+            JsonObject gui = byContext.getAsJsonArray("cases").get(0).getAsJsonObject();
+            assertEquals("gui", gui.get("when").getAsString());
+            JsonObject icon = gui.getAsJsonObject("model");
+            assertEquals("minecraft:special", icon.get("type").getAsString(), "the icon is the look only, no base model");
+            assertTrue(icon.getAsJsonObject("model").get("fit").getAsBoolean(), "fitted to the icon");
+            assertEquals("minecraft:composite", byContext.getAsJsonObject("fallback").get("type").getAsString(), "in hand and on the ground: base + crystal");
+        }
         try (var files = Files.list(ASSETS.resolve("models/block/deco/crystal"))) {
             for (Path f : files.toList()) {
                 String n = f.getFileName().toString();

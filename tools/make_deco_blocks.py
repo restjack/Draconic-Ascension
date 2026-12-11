@@ -1117,7 +1117,8 @@ def pedestal(t):
 # #361: the crystal is drawn by the real DA block's own look code (deco/client/DecoLooks, a block entity renderer), so
 # the blockstate holds only the base (the deco look: graphite, polished stone, a glowing tier band), and a floating
 # crystal gets a part with no faces that only names its break particle. The item is the base plus a special renderer
-# (draconicascension:decorative_crystal) that draws the style's Still look. The Chaos style's prism and tip are the
+# (draconicascension:decorative_crystal) that draws the style's Still look; in the GUI (#367) only the crystal, fitted
+# to the icon ("fit": true). The Chaos style's prism and tip are the
 # Chaos Summoning Crystal's own two elements (block/deco/crystal/chaos, a standalone model). No new textures.
 CRYSTAL_ID = "decorative_crystal"  # DecoCrystal.ID
 CRYSTAL_STYLES = ("rift", "field", "weave", "celestial", "conductor", "chaos", "ward", "solar", "catalyst")  # DecoCrystalLook.STYLES
@@ -1150,9 +1151,13 @@ def deco_crystal():
         "elements": [e for e in chaos["elements"] if e["from"][1] >= 2]})
 
     def look(t):
-        return {"type": "minecraft:composite", "models": [{"type": "minecraft:model", "model": base[t]},
-                                                          {"type": "minecraft:special", "base": base[t],
-                                                           "model": {"type": f"{MOD}:{i}"}}]}
+        # #367: in the GUI (slots, the picker's buttons) the crystal alone, fitted to the icon; elsewhere base + crystal
+        placed = {"type": "minecraft:composite", "models": [{"type": "minecraft:model", "model": base[t]},
+                                                            {"type": "minecraft:special", "base": base[t],
+                                                             "model": {"type": f"{MOD}:{i}"}}]}
+        icon = {"type": "minecraft:special", "base": base[t], "model": {"type": f"{MOD}:{i}", "fit": True}}
+        return {"type": "minecraft:select", "property": "minecraft:display_context",
+                "cases": [{"when": "gui", "model": icon}], "fallback": placed}
 
     write_json(os.path.join(A, "items", i + ".json"), {"model": {
         "type": "minecraft:select", "property": "minecraft:block_state", "block_state_property": "tier",

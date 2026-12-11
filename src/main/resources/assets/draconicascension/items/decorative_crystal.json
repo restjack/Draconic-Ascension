@@ -7,95 +7,180 @@
       {
         "when": "drake",
         "model": {
-          "type": "minecraft:composite",
-          "models": [
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
             {
-              "type": "minecraft:model",
-              "model": "draconicascension:block/deco/crystal/base_drake"
-            },
-            {
-              "type": "minecraft:special",
-              "base": "draconicascension:block/deco/crystal/base_drake",
+              "when": "gui",
               "model": {
-                "type": "draconicascension:decorative_crystal"
+                "type": "minecraft:special",
+                "base": "draconicascension:block/deco/crystal/base_drake",
+                "model": {
+                  "type": "draconicascension:decorative_crystal",
+                  "fit": true
+                }
               }
             }
-          ]
+          ],
+          "fallback": {
+            "type": "minecraft:composite",
+            "models": [
+              {
+                "type": "minecraft:model",
+                "model": "draconicascension:block/deco/crystal/base_drake"
+              },
+              {
+                "type": "minecraft:special",
+                "base": "draconicascension:block/deco/crystal/base_drake",
+                "model": {
+                  "type": "draconicascension:decorative_crystal"
+                }
+              }
+            ]
+          }
         }
       },
       {
         "when": "wyvern",
         "model": {
-          "type": "minecraft:composite",
-          "models": [
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
             {
-              "type": "minecraft:model",
-              "model": "draconicascension:block/deco/crystal/base_wyvern"
-            },
-            {
-              "type": "minecraft:special",
-              "base": "draconicascension:block/deco/crystal/base_wyvern",
+              "when": "gui",
               "model": {
-                "type": "draconicascension:decorative_crystal"
+                "type": "minecraft:special",
+                "base": "draconicascension:block/deco/crystal/base_wyvern",
+                "model": {
+                  "type": "draconicascension:decorative_crystal",
+                  "fit": true
+                }
               }
             }
-          ]
+          ],
+          "fallback": {
+            "type": "minecraft:composite",
+            "models": [
+              {
+                "type": "minecraft:model",
+                "model": "draconicascension:block/deco/crystal/base_wyvern"
+              },
+              {
+                "type": "minecraft:special",
+                "base": "draconicascension:block/deco/crystal/base_wyvern",
+                "model": {
+                  "type": "draconicascension:decorative_crystal"
+                }
+              }
+            ]
+          }
         }
       },
       {
         "when": "draconic",
         "model": {
-          "type": "minecraft:composite",
-          "models": [
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
             {
-              "type": "minecraft:model",
-              "model": "draconicascension:block/deco/crystal/base_draconic"
-            },
-            {
-              "type": "minecraft:special",
-              "base": "draconicascension:block/deco/crystal/base_draconic",
+              "when": "gui",
               "model": {
-                "type": "draconicascension:decorative_crystal"
+                "type": "minecraft:special",
+                "base": "draconicascension:block/deco/crystal/base_draconic",
+                "model": {
+                  "type": "draconicascension:decorative_crystal",
+                  "fit": true
+                }
               }
             }
-          ]
+          ],
+          "fallback": {
+            "type": "minecraft:composite",
+            "models": [
+              {
+                "type": "minecraft:model",
+                "model": "draconicascension:block/deco/crystal/base_draconic"
+              },
+              {
+                "type": "minecraft:special",
+                "base": "draconicascension:block/deco/crystal/base_draconic",
+                "model": {
+                  "type": "draconicascension:decorative_crystal"
+                }
+              }
+            ]
+          }
         }
       },
       {
         "when": "chaotic",
         "model": {
-          "type": "minecraft:composite",
-          "models": [
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
             {
-              "type": "minecraft:model",
-              "model": "draconicascension:block/deco/crystal/base_chaotic"
-            },
-            {
-              "type": "minecraft:special",
-              "base": "draconicascension:block/deco/crystal/base_chaotic",
+              "when": "gui",
               "model": {
-                "type": "draconicascension:decorative_crystal"
+                "type": "minecraft:special",
+                "base": "draconicascension:block/deco/crystal/base_chaotic",
+                "model": {
+                  "type": "draconicascension:decorative_crystal",
+                  "fit": true
+                }
               }
             }
-          ]
+          ],
+          "fallback": {
+            "type": "minecraft:composite",
+            "models": [
+              {
+                "type": "minecraft:model",
+                "model": "draconicascension:block/deco/crystal/base_chaotic"
+              },
+              {
+                "type": "minecraft:special",
+                "base": "draconicascension:block/deco/crystal/base_chaotic",
+                "model": {
+                  "type": "draconicascension:decorative_crystal"
+                }
+              }
+            ]
+          }
         }
       }
     ],
     "fallback": {
-      "type": "minecraft:composite",
-      "models": [
+      "type": "minecraft:select",
+      "property": "minecraft:display_context",
+      "cases": [
         {
-          "type": "minecraft:model",
-          "model": "draconicascension:block/deco/crystal/base_drake"
-        },
-        {
-          "type": "minecraft:special",
-          "base": "draconicascension:block/deco/crystal/base_drake",
+          "when": "gui",
           "model": {
-            "type": "draconicascension:decorative_crystal"
+            "type": "minecraft:special",
+            "base": "draconicascension:block/deco/crystal/base_drake",
+            "model": {
+              "type": "draconicascension:decorative_crystal",
+              "fit": true
+            }
           }
         }
-      ]
+      ],
+      "fallback": {
+        "type": "minecraft:composite",
+        "models": [
+          {
+            "type": "minecraft:model",
+            "model": "draconicascension:block/deco/crystal/base_drake"
+          },
+          {
+            "type": "minecraft:special",
+            "base": "draconicascension:block/deco/crystal/base_drake",
+            "model": {
+              "type": "draconicascension:decorative_crystal"
+            }
+          }
+        ]
+      }
     }
   }
 }
