@@ -1,5 +1,10 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.TextTrim;
+
+import java.util.Arrays;
+import java.util.function.ToIntFunction;
+
 /**
  * The Weave I/O side list's rows, as plain numbers so a test checks them (the screen draws with its font).
  * <p>
@@ -42,5 +47,21 @@ final class SideRowLayout {
      */
     static int cantLines(int lineW, int room, boolean empty) {
         return empty || lineW <= room ? 1 : 2;
+    }
+
+    /**
+     * #350: the block's name on the first line of a wrapped can't-take row, in {@code room} px. The full name when it
+     * fits; else it drops words from the front (the tier word first: "Draconic Compact Energy Core" reads "Compact
+     * Energy Core") while at least two words are left; else the full name cut with "...". The row's tooltip always
+     * has the full name.
+     */
+    static String cantName(String name, int room, ToIntFunction<String> widthOf) {
+        if (widthOf.applyAsInt(name) <= room) return name;
+        String[] words = name.strip().split(" +");
+        for (int i = 1; words.length - i >= 2; i++) {
+            String rest = String.join(" ", Arrays.copyOfRange(words, i, words.length));
+            if (widthOf.applyAsInt(rest) <= room) return rest;
+        }
+        return TextTrim.trim(widthOf, name, room);
     }
 }

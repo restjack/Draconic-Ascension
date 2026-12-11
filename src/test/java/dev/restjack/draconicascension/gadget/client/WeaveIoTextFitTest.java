@@ -149,6 +149,34 @@ class WeaveIoTextFitTest {
         assertEquals(1, SideRowLayout.cantLines(999, room, true), "an empty side stays one line");
     }
 
+    /**
+     * #350: a wrapped can't-take row's block name ("Draconic Compact En..." over "no items" in the 1726cb6 export) fits
+     * its line in both fonts for every DA block: it drops its first words ("Compact Energy Core"), and only a name whose
+     * last two words still don't fit is cut. The tooltip has the full name.
+     */
+    @Test
+    void cantBlockNameFits() {
+        int room = WeaveIoLayout.cantRoom();
+        List<String> names = new ArrayList<>();
+        for (String k : LANG.keySet())
+            if (k.startsWith("block.draconicascension.") && k.indexOf('.', "block.draconicascension.".length()) < 0) names.add(LANG.get(k).getAsString());
+        assertTrue(names.size() > 50, "DA's block names");
+        List<String> cut = new ArrayList<>();
+        for (ToIntFunction<String> font : FONTS)
+            for (String name : names) {
+                String shown = SideRowLayout.cantName(name, room, font);
+                assertTrue(font.applyAsInt(shown) <= room, "\"" + shown + "\" is wider than " + room);
+                if (shown.endsWith("...")) cut.add(name);
+            }
+        assertEquals(List.of(), cut, "names still cut");
+        for (ToIntFunction<String> font : FONTS) {
+            assertEquals("Compact Energy Core", SideRowLayout.cantName("Draconic Compact Energy Core", room, font), "the issue's name drops its tier");
+            assertEquals("Redstone Lamp", SideRowLayout.cantName("Redstone Lamp", room, font), "a name that fits stays whole");
+        }
+        assertEquals("Ab...", SideRowLayout.cantName("Abcdefgh Ijklmnop", 5, String::length), "two words left and still too wide: cut");
+        assertEquals("Cc Dd", SideRowLayout.cantName("Aa Bb Cc Dd", 5, String::length), "drops words from the front, keeps two");
+    }
+
     /** "More", and "More •" when something in it is changed. */
     private static final String[] MORE = {lang("more"), lang("more") + " \u2022"};
 
