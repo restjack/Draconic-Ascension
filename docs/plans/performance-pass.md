@@ -76,7 +76,8 @@ still past the same "Animated range" as the other crystals. See `docs/plans/deco
 
 ## Left after this job
 
-- [ ] In-game FPS and frame time before / after in a stress world (owner's PC)
+- [ ] In-game FPS and frame time before / after in a stress world (owner's PC; the client FPS bench, `docs/BENCH.md`,
+      measures 0 to 200 crystals and the far look in one run)
 - [ ] Follow-up issues from the report (shader draw batching, prebuilt geometry, per-frame allocations, light
       flapping, Always-on lamps, Weave view distance)
 

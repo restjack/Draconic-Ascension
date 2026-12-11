@@ -36,6 +36,12 @@ class RenderLodTest {
             assertEquals((float) Math.max(0, Math.min(1, (d - 5) / 4096)), RenderLod.crystalFar(d, 64), "64 is the old ramp");
     }
 
+    /** #223 FPS bench: range 0 (the far-look step, under the config's minimum) is the far look at every distance, never NaN. */
+    @Test
+    void crystalFarRangeZeroIsAlwaysFar() {
+        for (double d : new double[]{0, 4, 5, 6, 100, 10000}) assertEquals(1, RenderLod.crystalFar(d, 0));
+    }
+
     /** #223: every crystal renderer takes its far factor from the one ramp, so "Animated range" reaches all of them. */
     @Test
     void noRendererKeepsItsOwnFarRamp() throws java.io.IOException {

@@ -56,10 +56,10 @@ class ScreenClockTest {
     private static final Pattern TICKS = Pattern.compile("TimeKeeper\\.get(Client|Server)Tick\\(|\\.getGameTime\\(\\)|elapsedTicks|getDeltaTracker\\(\\)");
     /**
      * Not drawing code: the picture cache's saved times, the bad-packet log's quiet time. ScreenExport sets the library
-     * clocks for the export.
+     * clocks for the export. The FPS bench (#223) measures real frame times, so it must read the real clock.
      */
     private static final Set<String> EXEMPT = Set.of("ui/ScreenClock.java", "picture/client/PictureStore.java", "client/JsonNetClient.java",
-            "monitor/client/ScreenExport.java");
+            "monitor/client/ScreenExport.java", "bench/client/ClientBench.java");
 
     @Test
     void screenCodeReadsTheTimeOnlyThroughScreenClock() throws IOException {

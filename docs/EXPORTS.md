@@ -4,6 +4,9 @@ Two tools in the mod record what the game draws, for the wiki: the **shape expor
 by frame, for the 3D viewer) and the **screen export** (pictures of the mod's screens on sample data). Both do nothing
 in normal play. Nothing here changes gameplay.
 
+The client FPS bench (#223) is built the same way (dev client, watchdog script, does nothing in normal play): see
+`docs/BENCH.md` and `tools/run_client_bench.py`.
+
 ## Dev client with a watchdog (use this from scripts and sessions)
 
 `python tools/run_client_export.py` (JDK 25 in `JAVA_HOME`) does the steps below for the screen export and guards the
