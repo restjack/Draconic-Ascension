@@ -4,11 +4,22 @@
 // over a dim body with a bright rim. Logic from the owner's approved mockup (issue #174, 2026-12-08); a preview of the
 // same maths is tools/make_aurora_preview.py.
 
+#ifdef DA_BATCHED
+#moj_import <draconicascension:aurora_batch_params.glsl>
+#else
 #moj_import <draconicascension:aurora_params.glsl>
+#endif
 
 in vec3 crystalPos;
 in vec3 viewPos;
 in vec2 texCoord0;
+#ifdef DA_BATCHED
+// #260: one draw holds many crystals, so each one's colour and distance come from the vertex stage
+flat in vec4 batchTierColour;
+flat in float batchFar;
+#define TierColour batchTierColour
+#define Far batchFar
+#endif
 
 out vec4 fragColor;
 

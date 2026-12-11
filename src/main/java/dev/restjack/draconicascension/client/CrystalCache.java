@@ -25,7 +25,12 @@ public final class CrystalCache {
     private final CCModel crystal;
     private final boolean upsideDown;
     private CachedGeo aurora;
-    private final Map<Key, CachedGeo> plain = new HashMap<>();
+    /** #260: the aurora's cached vertices for the shared draw ({@link AuroraBatch}). */
+    private float[] auroraXyzuv;
+    private final Map<Key, Plain> plain = new HashMap<>();
+
+    /** A far-look model and its look, made once (no allocation a frame). */
+    private record Plain(CachedGeo geo, CrystalLook look) {}
 
     private record Key(RenderType type, int rgba) {}
 
@@ -56,10 +61,18 @@ public final class CrystalCache {
 
     /**
      * This frame's crystal for the block renderers: the aurora in this tier colour when {@link #animated}, else the plain
-     * texture {@code fallback} in vertex colour {@code fallbackRgba} (CCL's RRGGBBAA). Call during extraction.
+     * texture {@code fallback} in vertex colour {@code fallbackRgba} (CCL's RRGGBBAA). Call during extraction; place it
+     * with {@link CachedGeo#submit}. With "Batched draws" on (#260) the aurora joins the frame's shared draw (if the
+     * loaded Brandon's Core has it, port.7).
      */
-    public ExtractedModel crystal(float far, float r, float g, float b, RenderType fallback, int fallbackRgba) {
-        return animated(far) ? aurora(far, r, g, b) : plain(fallback, fallbackRgba);
+    public CrystalLook crystal(float far, float r, float g, float b, RenderType fallback, int fallbackRgba) {
+        if (!animated(far)) return plainEntry(fallback, fallbackRgba).look();
+        if (!LookConfig.batchedDraws() || !AuroraBatch.available()) return CrystalLook.of(aurora(far, r, g, b));
+        if (auroraXyzuv == null) {
+            if (aurora == null) aurora = capture(AuroraShader.type(), 0xFFFFFFFF);
+            auroraXyzuv = aurora.shaderXyzuv();
+        }
+        return CrystalLook.batched(auroraXyzuv, r, g, b, far, upsideDown);
     }
 
     /** Near look: DA's aurora shader in this colour; call during extraction (its parameters are taken here). */
@@ -71,13 +84,18 @@ public final class CrystalCache {
 
     /** Far look: the plain texture in {@code type}, vertex colour {@code rgba} (CCL's RRGGBBAA, as baseColour took it). */
     public ExtractedModel plain(RenderType type, int rgba) {
+        return plainEntry(type, rgba).geo().frame();
+    }
+
+    private Plain plainEntry(RenderType type, int rgba) {
         Key key = new Key(type, rgba);
-        CachedGeo g = plain.get(key);
-        if (g == null) {
+        Plain p = plain.get(key);
+        if (p == null) {
             if (plain.size() > 256) plain.clear(); // Rift channel colours are free; keep the map small
-            plain.put(key, g = capture(type, rgba));
+            CachedGeo g = capture(type, rgba);
+            plain.put(key, p = new Plain(g, CrystalLook.of(g.frame())));
         }
-        return g.frame();
+        return p;
     }
 
     /**

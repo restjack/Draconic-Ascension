@@ -72,7 +72,7 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
     }
 
     public static class State extends BlockEntityRenderState {
-        ExtractedModel crystal;
+        dev.restjack.draconicascension.client.CrystalLook crystal;
         Matrix4f crystalMat;
         float ringDeg, y;
         /** arcs and injector beams; null past the LOD distance */

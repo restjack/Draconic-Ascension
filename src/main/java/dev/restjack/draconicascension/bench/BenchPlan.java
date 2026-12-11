@@ -69,14 +69,19 @@ public final class BenchPlan {
 
     /**
      * One measured step. {@code animatedRange} null keeps the player's config value; a number is set for the bench
-     * only (the far-look step uses 0, under the config's minimum of 16).
+     * only (the far-look step uses 0, under the config's minimum of 16). {@code batchedDraws} (#260) likewise: null keeps
+     * the config value, false draws each crystal on its own as before batching.
      */
-    public record Step(String name, int crystals, Integer animatedRange) {}
+    public record Step(String name, int crystals, Integer animatedRange, Boolean batchedDraws) {}
 
-    /** The steps in order: 0, 50, 100 and 200 crystals, then 200 with the far look only. */
+    /**
+     * The steps in order: 0, 50, 100 and 200 crystals, then 200 with the far look only, then 200 again with "Batched draws"
+     * off (#260), so one run gives the numbers before and after batching. (The far look has no batched path.)
+     */
     public static List<Step> steps() {
-        return List.of(new Step("crystals_0", 0, null), new Step("crystals_50", 50, null), new Step("crystals_100", 100, null),
-                new Step("crystals_200", 200, null), new Step("crystals_200_far", 200, 0));
+        return List.of(new Step("crystals_0", 0, null, null), new Step("crystals_50", 50, null, null), new Step("crystals_100", 100, null, null),
+                new Step("crystals_200", 200, null, null), new Step("crystals_200_far", 200, 0, null),
+                new Step("crystals_200_unbatched", 200, null, false));
     }
 
     /** The first {@code count} crystals of the rings (at most {@link #MAX_CRYSTALS}). */
