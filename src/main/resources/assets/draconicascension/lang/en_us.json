@@ -4439,7 +4439,7 @@
   "jade.draconicascension.trophy_pedestal.item": "Shows: %s",
   "jade.draconicascension.trophy_pedestal.empty": "Empty",
   "config.jade.plugin_draconicascension.trophy_pedestal": "Trophy Pedestal",
-  "jei.draconicascension.info.deco_stone": "Decorative stone in the four tier colours. Polished stone is the base: make bricks, tiles, chiseled stone, stairs, slabs and walls from it in the crafting grid or the stonecutter. Polished stone next to the same polished stone joins into one big panel.",
+  "jei.draconicascension.info.deco_stone": "Decorative stone in the four tier colours. Polished stone is the base: make bricks, tiles, chiseled stone, stairs, slabs, walls, pillars and capitals from it in the crafting grid or the stonecutter. Polished stone next to the same polished stone joins into one big panel. Pillars stand or lie on any axis; a run of them gets a cap at each end. A capital is the wide carved top of a pillar.",
   "jei.draconicascension.info.crystal_wall": "A decorative wall with a glowing crystal on each post. Gives light 7.",
   "jei.draconicascension.info.crystal_fence": "A heavy stone fence with glowing crystal bands. Joins the DA stone and crystal walls. Gives light 7.",
   "jei.draconicascension.info.crystal_fence_gate": "A stone fence gate. Opens and closes like a wooden one. Two gates of the same tier stacked in a doorway join into one tall gate that opens and closes as one.",
@@ -6580,5 +6580,13 @@
   "block.draconicascension.chiseled_drake_stone_wall": "Chiseled Drake Stone Wall",
   "block.draconicascension.chiseled_wyvern_stone_wall": "Chiseled Wyvern Stone Wall",
   "block.draconicascension.chiseled_draconic_stone_wall": "Chiseled Draconic Stone Wall",
-  "block.draconicascension.chiseled_chaotic_stone_wall": "Chiseled Chaotic Stone Wall"
+  "block.draconicascension.chiseled_chaotic_stone_wall": "Chiseled Chaotic Stone Wall",
+  "block.draconicascension.drake_stone_pillar": "Drake Stone Pillar",
+  "block.draconicascension.drake_stone_capital": "Drake Stone Capital",
+  "block.draconicascension.wyvern_stone_pillar": "Wyvern Stone Pillar",
+  "block.draconicascension.wyvern_stone_capital": "Wyvern Stone Capital",
+  "block.draconicascension.draconic_stone_pillar": "Draconic Stone Pillar",
+  "block.draconicascension.draconic_stone_capital": "Draconic Stone Capital",
+  "block.draconicascension.chaotic_stone_pillar": "Chaotic Stone Pillar",
+  "block.draconicascension.chaotic_stone_capital": "Chaotic Stone Capital"
 }

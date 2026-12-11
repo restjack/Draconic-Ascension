@@ -29,6 +29,7 @@ import hdkit as H  # noqa: E402  (#78: --scale, and PIL imports work without Pil
 from PIL import Image  # noqa: E402
 import make_deco_mockups as M  # noqa: E402
 import model_faces as MF  # noqa: E402
+import make_deco_pillars as P  # noqa: E402  (#355)
 
 RES = os.path.join(HERE, "..", "src", "main", "resources")
 A = os.path.join(RES, "assets", "draconicascension")
@@ -50,6 +51,7 @@ def ids(t):
         "tile_stairs": f"{t}_stone_tile_stairs", "tile_slab": f"{t}_stone_tile_slab",
         "polished_wall": f"polished_{t}_stone_wall", "brick_wall": f"{t}_stone_brick_wall",
         "tile_wall": f"{t}_stone_tile_wall", "chiseled_wall": f"chiseled_{t}_stone_wall",  # #354
+        "pillar": f"{t}_stone_pillar", "capital": f"{t}_stone_capital",  # #355
         "wall": f"{t}_crystal_wall", "fence": f"{t}_crystal_fence", "gate": f"{t}_crystal_fence_gate",
         "rune": f"{t}_rift_rune_stone", "trim": f"{t}_energy_trim", "light": f"{t}_crystal_light",
         "inv_light": f"{t}_inverted_crystal_light", "lamp": f"{t}_rift_lamp", "inv_lamp": f"{t}_inverted_rift_lamp",
@@ -66,7 +68,7 @@ def names(t):
         "polished_slab": f"Polished {T} Stone Slab", "brick_stairs": f"{T} Stone Brick Stairs",
         "brick_slab": f"{T} Stone Brick Slab", "tile_stairs": f"{T} Stone Tile Stairs", "tile_slab": f"{T} Stone Tile Slab",
         "polished_wall": f"Polished {T} Stone Wall", "brick_wall": f"{T} Stone Brick Wall", "tile_wall": f"{T} Stone Tile Wall",
-        "chiseled_wall": f"Chiseled {T} Stone Wall",
+        "chiseled_wall": f"Chiseled {T} Stone Wall", "pillar": f"{T} Stone Pillar", "capital": f"{T} Stone Capital",
         "wall": f"{T} Crystal Wall", "fence": f"{T} Crystal Fence", "gate": f"{T} Crystal Fence Gate",
         "rune": f"{T} Rift Rune Stone", "trim": f"{T} Energy Trim", "light": f"{T} Crystal Light",
         "inv_light": f"Inverted {T} Crystal Light", "lamp": f"{T} Rift Lamp", "inv_lamp": f"Inverted {T} Rift Lamp",
@@ -310,6 +312,56 @@ def building(t):
         cut(i["polished"], i[k])
     for k in ("polished_slab", "brick_slab", "tile_slab"):
         cut(i["polished"], i[k], 2)
+
+
+def pillars(t):
+    """#355: the Stone Pillar (any axis; a run gets a cap at each end) and the Stone Capital (a full block whose look
+    flares out past it on each open side). Textures and elements from tools/make_deco_pillars.py."""
+    i = ids(t)
+    tex = {}
+    for k, c in P.textures(t, 1).items():
+        path = os.path.join(A, "textures", TEX, f"{k}_{t}.png")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        c.save(path)
+        written.append(path)
+        tex[k] = f"{MOD}:{TEX}{k}_{t}"
+    pid = i["pillar"]
+    texs = {"side": tex["pillar_side"], "cap": tex["pillar_cap"], "end": tex["pillar_end"], "particle": tex["pillar_side"]}
+    ms = {part: model(f"{pid}_{part}", texs, P.pillar_elements(part)) for part in PILLAR_PARTS}
+    # the standing model turned like a log, so its top (+y) ends at the positive end of the axis (east, south)
+    turn = {"x": {"x": 90, "y": 90}, "y": {}, "z": {"x": 270}}
+    blockstate(pid, {"variants": {f"axis={axis},part={part}": {"model": ms[part], **turn[axis]}
+                                  for axis in ("x", "y", "z") for part in PILLAR_PARTS}})
+    item(pid, ms["single"])
+    loot(pid)
+    tag("block", "mineable/pickaxe", pid)
+
+    cid = i["capital"]
+    ctex = {"side": tex["capital_side"], "top": tex["capital_top"], "end": tex["pillar_end"], "particle": tex["capital_side"]}
+    core = model(cid, ctex, P.core())
+    side = model(cid + "_overhang", ctex, P.overhang("north"))
+    corner = model(cid + "_corner", ctex, P.corner("north", "west"))
+    full = model(cid + "_inventory", ctex, P.core() + [e for s_ in P.SIDES for e in P.overhang(s_)]
+                 + [e for a, b in P.CORNERS for e in P.corner(a, b)])
+    turn_y = {"north": 0, "east": 90, "south": 180, "west": 270}
+    parts = [{"apply": {"model": core}}]
+    for s_ in P.SIDES:
+        parts.append({"when": {s_: "false"}, "apply": {"model": side, **({"y": turn_y[s_]} if turn_y[s_] else {})}})
+    for (a, b), y in zip(P.CORNERS, (0, 90, 180, 270)):  # the north-west corner turned to each corner
+        parts.append({"when": {a: "false", b: "false"}, "apply": {"model": corner, **({"y": y} if y else {})}})
+    blockstate(cid, {"multipart": parts})
+    item(cid, full)
+    loot(cid)
+    tag("block", "mineable/pickaxe", cid)
+
+    polished, slab = f"{MOD}:{i['polished']}", f"{MOD}:{i['polished_slab']}"
+    shaped(pid, ["P", "P"], {"P": polished}, pid, 2)
+    cut(i["polished"], pid)
+    shaped(cid, ["SSS", " P "], {"S": slab, "P": f"{MOD}:{pid}"}, cid, 2)
+    cut(i["polished"], cid)
+
+
+PILLAR_PARTS = ("single", "bottom", "middle", "top")  # StonePillarBlock.Part
 
 
 def stone_wall(id_, texture):
@@ -1160,7 +1212,7 @@ def write_lang():
     lang[f"tooltip.{MOD}.deco.pedestal"] = "Use with an item to show it. Use with an empty hand to take it back."
     # JEI Information pages, one per family (compat/JeiInfo.family: the building set shares "deco_stone")
     info = {
-        "deco_stone": "Decorative stone in the four tier colours. Polished stone is the base: make bricks, tiles, chiseled stone, stairs, slabs and walls from it in the crafting grid or the stonecutter. Polished stone next to the same polished stone joins into one big panel.",
+        "deco_stone": "Decorative stone in the four tier colours. Polished stone is the base: make bricks, tiles, chiseled stone, stairs, slabs, walls, pillars and capitals from it in the crafting grid or the stonecutter. Polished stone next to the same polished stone joins into one big panel. Pillars stand or lie on any axis; a run of them gets a cap at each end. A capital is the wide carved top of a pillar.",
         "crystal_wall": "A decorative wall with a glowing crystal on each post. Gives light 7.",
         "crystal_fence": "A heavy stone fence with glowing crystal bands. Joins the DA stone and crystal walls. Gives light 7.",
         "crystal_fence_gate": "A stone fence gate. Opens and closes like a wooden one. Two gates of the same tier stacked in a doorway join into one tall gate that opens and closes as one.",
@@ -1237,6 +1289,7 @@ elif __name__ == "__main__":
     load_vanilla()
     for t in TIERS:
         building(t)
+        pillars(t)  # #355
         rune(t)
         trim(t)
         light(t)

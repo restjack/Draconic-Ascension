@@ -40,6 +40,8 @@ public final class DecoIds {
         m.put("brick_wall", t + "_stone_brick_wall");
         m.put("tile_wall", t + "_stone_tile_wall");
         m.put("chiseled_wall", "chiseled_" + t + "_stone_wall");
+        m.put("pillar", t + "_stone_pillar"); // #355: any axis, stacked ones join
+        m.put("capital", t + "_stone_capital"); // #355: the wide carved top piece
         m.put("wall", t + "_crystal_wall");
         m.put("fence", t + "_crystal_fence");
         m.put("gate", t + "_crystal_fence_gate");

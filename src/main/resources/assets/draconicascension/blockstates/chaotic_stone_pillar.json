@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "axis=x,part=single": {
+      "model": "draconicascension:block/deco/chaotic_stone_pillar_single",
+      "x": 90,
+      "y": 90
+    },
+    "axis=x,part=bottom": {
+      "model": "draconicascension:block/deco/chaotic_stone_pillar_bottom",
+      "x": 90,
+      "y": 90
+    },
+    "axis=x,part=middle": {
+      "model": "draconicascension:block/deco/chaotic_stone_pillar_middle",
+      "x": 90,
+      "y": 90
+    },
+    "axis=x,part=top": {
+      "model": "draconicascension:block/deco/chaotic_stone_pillar_top",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y,part=single": {
+      "model": "draconicascension:block/deco/chaotic_stone_pillar_single"
+    },
+    "axis=y,part=bottom": {
+      "model": "draconicascension:block/deco/chaotic_stone_pillar_bottom"
+    },
+    "axis=y,part=middle": {
+      "model": "draconicascension:block/deco/chaotic_stone_pillar_middle"
+    },
+    "axis=y,part=top": {
+      "model": "draconicascension:block/deco/chaotic_stone_pillar_top"
+    },
+    "axis=z,part=single": {
+      "model": "draconicascension:block/deco/chaotic_stone_pillar_single",
+      "x": 270
+    },
+    "axis=z,part=bottom": {
+      "model": "draconicascension:block/deco/chaotic_stone_pillar_bottom",
+      "x": 270
+    },
+    "axis=z,part=middle": {
+      "model": "draconicascension:block/deco/chaotic_stone_pillar_middle",
+      "x": 270
+    },
+    "axis=z,part=top": {
+      "model": "draconicascension:block/deco/chaotic_stone_pillar_top",
+      "x": 270
+    }
+  }
+}

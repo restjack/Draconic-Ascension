@@ -1,6 +1,6 @@
 # Decorative Blocks
 
-Blocks to build with, in four colour versions: **Drake** (blue), **Wyvern** (purple), **Draconic** (orange) and **Chaotic** (red). They look different but work the same, and one does not upgrade into the next. 21 blocks in each version, 84 in all. Feature switch: `decorative` (new in 1.10.0; on by default in new config files, so an older server config has it off until it is switched on).
+Blocks to build with, in four colour versions: **Drake** (blue), **Wyvern** (purple), **Draconic** (orange) and **Chaotic** (red). They look different but work the same, and one does not upgrade into the next. 27 blocks in each version, 108 in all, plus the Rainbow Crystal Light and the Decorative Crystal. Feature switch: `decorative` (new in 1.10.0; on by default in new config files, so an older server config has it off until it is switched on).
 
 The tier part of every recipe:
 
@@ -21,6 +21,8 @@ The tier part of every recipe:
 | Chiseled Stone | 2 Polished Stone Slabs, or the stonecutter | |
 | Stairs, slabs and walls | Usual shapes (walls: 6 in two rows make 6), or the stonecutter (1 block to 1 wall) | Of the polished stone, the bricks and the tiles; walls of the chiseled stone too. Walls join Crystal Fences and Fence Gates |
 | Crystal Wall | 5 Stone Bricks and an Amethyst Shard: 6, or the stonecutter | A glowing crystal on each post, light 7 |
+| Stone Pillar | 2 Polished Stone, one on the other: 2, or the stonecutter (1 to 1) | Standing or lying, like a log. Pillars of the same tier in a line join: a cap in the tier colour at each end, a plain fluted middle. Walls and fences join it (#355) |
+| Stone Capital | 3 Polished Stone Slabs over a Stone Pillar: 2, or the stonecutter (1 Polished Stone to 1) | The wide carved top of a pillar. A full block; its look flares 2 px past the block on each side that has no full block or capital next to it, so a row of capitals is one long band. A pillar under it ends with no cap of its own (#355) |
 
 ## Fences, gates, doors and trapdoors
 
