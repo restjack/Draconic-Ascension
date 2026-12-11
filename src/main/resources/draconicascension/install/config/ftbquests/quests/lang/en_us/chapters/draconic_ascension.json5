@@ -803,6 +803,32 @@
     "",
     "Guide page: &3Sensor&r."
   ],
+  "quest.4634615E0C373AF5.title": "&aDrake Launch Pad",
+  "quest.4634615E0C373AF5.quest_desc": [
+    "A low plate that &aflings you&r the way it faces when you step on it. Right-click for the strength, sneak + right-click for the angle; a redstone signal also sets the strength.",
+    "",
+    "Each launch costs a little energy: feed it from a cable or a crystal. No fall damage until you land.",
+    "",
+    "Guide page: &3Launch Pad&r."
+  ],
+  "quest.2DF6282A0DDCBBE0.title": "&3Wyvern Launch Pad",
+  "quest.2DF6282A0DDCBBE0.quest_desc": [
+    "Fusion upgrade of the Drake Launch Pad with a Wyvern Core and wind charges: &36&r strength steps, about &324&r blocks straight up.",
+    "",
+    "Guide page: &3Launch Pad&r."
+  ],
+  "quest.26CA52DD4DDDE77A.title": "&6Draconic Launch Pad",
+  "quest.26CA52DD4DDDE77A.quest_desc": [
+    "Fusion upgrade with an Awakened Core and breeze rods: &68&r strength steps, about &635&r blocks straight up.",
+    "",
+    "Guide page: &3Launch Pad&r."
+  ],
+  "quest.710BB6F2E5DB6B81.title": "&5Chaotic Launch Pad",
+  "quest.710BB6F2E5DB6B81.quest_desc": [
+    "Fusion upgrade with a Chaotic Core, chaos fragments and a heavy core: &510&r strength steps, about &549&r blocks straight up or &527&r out.",
+    "",
+    "Guide page: &3Launch Pad&r."
+  ],
   "quest.781EF86F5C8CC1AB.title": "&3Wyvern Soul Spawner",
   "quest.781EF86F5C8CC1AB.quest_desc": [
     "Fusion: a Wyvern Core catalyst with a Wyvern Core, two Draconium Blocks, two Ghast Tears and a Wither Skeleton Skull make a &3Wyvern Soul Spawner Kit&r. Wyvern injectors, &316M OP&r.",

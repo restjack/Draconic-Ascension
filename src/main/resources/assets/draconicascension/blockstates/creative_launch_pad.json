@@ -1,0 +1,79 @@
+{
+  "variants": {
+    "angle=0,facing=north": {
+      "model": "draconicascension:block/launch_pad/creative_90"
+    },
+    "angle=0,facing=east": {
+      "model": "draconicascension:block/launch_pad/creative_90",
+      "y": 90
+    },
+    "angle=0,facing=south": {
+      "model": "draconicascension:block/launch_pad/creative_90",
+      "y": 180
+    },
+    "angle=0,facing=west": {
+      "model": "draconicascension:block/launch_pad/creative_90",
+      "y": 270
+    },
+    "angle=1,facing=north": {
+      "model": "draconicascension:block/launch_pad/creative_75"
+    },
+    "angle=1,facing=east": {
+      "model": "draconicascension:block/launch_pad/creative_75",
+      "y": 90
+    },
+    "angle=1,facing=south": {
+      "model": "draconicascension:block/launch_pad/creative_75",
+      "y": 180
+    },
+    "angle=1,facing=west": {
+      "model": "draconicascension:block/launch_pad/creative_75",
+      "y": 270
+    },
+    "angle=2,facing=north": {
+      "model": "draconicascension:block/launch_pad/creative_60"
+    },
+    "angle=2,facing=east": {
+      "model": "draconicascension:block/launch_pad/creative_60",
+      "y": 90
+    },
+    "angle=2,facing=south": {
+      "model": "draconicascension:block/launch_pad/creative_60",
+      "y": 180
+    },
+    "angle=2,facing=west": {
+      "model": "draconicascension:block/launch_pad/creative_60",
+      "y": 270
+    },
+    "angle=3,facing=north": {
+      "model": "draconicascension:block/launch_pad/creative_45"
+    },
+    "angle=3,facing=east": {
+      "model": "draconicascension:block/launch_pad/creative_45",
+      "y": 90
+    },
+    "angle=3,facing=south": {
+      "model": "draconicascension:block/launch_pad/creative_45",
+      "y": 180
+    },
+    "angle=3,facing=west": {
+      "model": "draconicascension:block/launch_pad/creative_45",
+      "y": 270
+    },
+    "angle=4,facing=north": {
+      "model": "draconicascension:block/launch_pad/creative_30"
+    },
+    "angle=4,facing=east": {
+      "model": "draconicascension:block/launch_pad/creative_30",
+      "y": 90
+    },
+    "angle=4,facing=south": {
+      "model": "draconicascension:block/launch_pad/creative_30",
+      "y": 180
+    },
+    "angle=4,facing=west": {
+      "model": "draconicascension:block/launch_pad/creative_30",
+      "y": 270
+    }
+  }
+}

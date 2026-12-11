@@ -1,0 +1,30 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "launchPad"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "DWD",
+    "SPS",
+    "DCD"
+  ],
+  "key": {
+    "D": "draconicevolution:draconium_ingot",
+    "W": "minecraft:heavy_weighted_pressure_plate",
+    "S": "minecraft:slime_ball",
+    "P": "minecraft:piston",
+    "C": "draconicevolution:draconium_core"
+  },
+  "result": {
+    "count": 1,
+    "id": "draconicascension:drake_launch_pad"
+  }
+}

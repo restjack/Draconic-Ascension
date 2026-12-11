@@ -4060,6 +4060,161 @@
     },
     {
       "icon": {
+        "id": "draconicascension:drake_launch_pad",
+        "count": 1
+      },
+      "x": 0.75,
+      "y": 24.5,
+      "dependencies": [
+        "37727E493B759EC9"
+      ],
+      "size": 1.0,
+      "id": "4634615E0C373AF5",
+      "invisible": true,
+      "tasks": [
+        {
+          "id": "00ACC5A12D2DA1C1",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:drake_launch_pad",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "416F14DBC110912B",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 2
+        },
+        {
+          "id": "0F8474793B902972",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 15
+        }
+      ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:wyvern_launch_pad",
+        "count": 1
+      },
+      "x": 5.75,
+      "y": 24.5,
+      "dependencies": [
+        "4634615E0C373AF5",
+        "494EBDC380E5A70C"
+      ],
+      "size": 1.0,
+      "id": "2DF6282A0DDCBBE0",
+      "invisible": true,
+      "tasks": [
+        {
+          "id": "567BCC991B7C5E52",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:wyvern_launch_pad",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "3FFC594C2C378A83",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 3
+        },
+        {
+          "id": "379A6B2BFFEE9A37",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 25
+        }
+      ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:draconic_launch_pad",
+        "count": 1
+      },
+      "x": 10.75,
+      "y": 24.5,
+      "dependencies": [
+        "2DF6282A0DDCBBE0",
+        "76AFA3436AA2DDBD"
+      ],
+      "size": 1.0,
+      "id": "26CA52DD4DDDE77A",
+      "invisible": true,
+      "tasks": [
+        {
+          "id": "4A9D90F14BF5A5B7",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:draconic_launch_pad",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "3EF38D6A78924959",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 5
+        },
+        {
+          "id": "29A73136AD17552B",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 35
+        }
+      ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:chaotic_launch_pad",
+        "count": 1
+      },
+      "x": 15.75,
+      "y": 24.5,
+      "dependencies": [
+        "26CA52DD4DDDE77A",
+        "1745DDD4D7F93F83"
+      ],
+      "size": 1.0,
+      "id": "710BB6F2E5DB6B81",
+      "invisible": true,
+      "tasks": [
+        {
+          "id": "085C26DBE6BAC754",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:chaotic_launch_pad",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "1B62D3474D6ACC24",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 10
+        },
+        {
+          "id": "6C86A597BD1ADCEF",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 45
+        }
+      ]
+    },
+    {
+      "icon": {
         "id": "draconicascension:drake_weave_io",
         "count": 1
       },

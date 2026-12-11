@@ -107,6 +107,12 @@ setblock ~0 ~ ~87 draconicascension:drake_weave_tap[facing=down]
 setblock ~4 ~ ~87 draconicascension:wyvern_weave_tap[facing=down]
 setblock ~8 ~ ~87 draconicascension:draconic_weave_tap[facing=down]
 setblock ~12 ~ ~87 draconicascension:chaotic_weave_tap[facing=down]
+# Launch Pads (#357): at the end of the machine rows, aimed south; the deco floor starts two rows on
+setblock ~0 ~ ~90 draconicascension:drake_launch_pad[facing=south]
+setblock ~4 ~ ~90 draconicascension:wyvern_launch_pad[facing=south]
+setblock ~8 ~ ~90 draconicascension:draconic_launch_pad[facing=south]
+setblock ~12 ~ ~90 draconicascension:chaotic_launch_pad[facing=south]
+setblock ~16 ~ ~90 draconicascension:creative_launch_pad[facing=south]
 execute positioned ~ ~ ~90 run function da:deco_showcase
 execute positioned ~30 ~ ~ run function da:light_shapes
-tellraw @s {"text":"All DA blocks placed south of you: one row per block, tiers west to east (Drake, Wyvern, Draconic, Chaotic, Creative). The decorative rows follow after the Weave Taps; the 36 crystal light shapes are 30 blocks east.","color":"aqua"}
+tellraw @s {"text":"All DA blocks placed south of you: one row per block, tiers west to east (Drake, Wyvern, Draconic, Chaotic, Creative). The Launch Pads close the machine rows, then the decorative rows follow; the 36 crystal light shapes are 30 blocks east.","color":"aqua"}

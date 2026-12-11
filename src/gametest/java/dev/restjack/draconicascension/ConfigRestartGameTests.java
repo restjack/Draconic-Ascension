@@ -24,6 +24,8 @@ public final class ConfigRestartGameTests {
             "common:rift.bufferTicks", "common:rift.chunkLoadingPerPlayer",
             "common:riftMagnet.drake.energyBuffer", "common:riftMagnet.wyvern.energyBuffer",
             "common:riftMagnet.draconic.energyBuffer", "common:riftMagnet.chaotic.energyBuffer",
+            "server:launchPad.drake.buffer", "server:launchPad.wyvern.buffer",
+            "server:launchPad.draconic.buffer", "server:launchPad.chaotic.buffer",
             "server:riftCharging.drake.buffer", "server:riftCharging.wyvern.buffer",
             "server:riftCharging.draconic.buffer", "server:riftCharging.chaotic.buffer",
             "server:riftVault.pushPull.store", "server:riftVault.remote.terminalStore"));
