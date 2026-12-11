@@ -8,8 +8,8 @@ Writes, under src/main/resources:
   assets/draconicascension/textures/block/deco/*.png (+ .mcmeta for the animated ones)
   assets/draconicascension/models/block/deco/*.json, blockstates/*.json, items/*.json
   data/draconicascension/loot_table/blocks/*.json, data/draconicascension/recipe/deco/*.json
-  data/minecraft/tags/block/{mineable/pickaxe,walls,fences,fence_gates,stairs,slabs}.json (entries added)
-  data/minecraft/tags/item/{walls,fences,fence_gates,stairs,slabs}.json (entries added)
+  data/minecraft/tags/block/{mineable/pickaxe,walls,fences,fence_gates,doors,stairs,slabs}.json (entries added)
+  data/minecraft/tags/item/{walls,fences,fence_gates,doors,stairs,slabs}.json (entries added)
   assets/draconicascension/lang/en_us.json (missing names added; existing text is kept)
 
 The textures are the designs the owner picked from docs/mockups/deco-*.html (2026-12-06), drawn by the same functions as
@@ -51,7 +51,7 @@ def ids(t):
         "wall": f"{t}_crystal_wall", "fence": f"{t}_crystal_fence", "gate": f"{t}_crystal_fence_gate",
         "rune": f"{t}_rift_rune_stone", "trim": f"{t}_energy_trim", "light": f"{t}_crystal_light",
         "inv_light": f"{t}_inverted_crystal_light", "lamp": f"{t}_rift_lamp", "inv_lamp": f"{t}_inverted_rift_lamp",
-        "lantern": f"{t}_crystal_lantern", "pedestal": f"{t}_trophy_pedestal",
+        "lantern": f"{t}_crystal_lantern", "pedestal": f"{t}_trophy_pedestal", "door": f"{t}_crystal_door",
     }
 
 
@@ -65,7 +65,7 @@ def names(t):
         "wall": f"{T} Crystal Wall", "fence": f"{T} Crystal Fence", "gate": f"{T} Crystal Fence Gate",
         "rune": f"{T} Rift Rune Stone", "trim": f"{T} Energy Trim", "light": f"{T} Crystal Light",
         "inv_light": f"Inverted {T} Crystal Light", "lamp": f"{T} Rift Lamp", "inv_lamp": f"Inverted {T} Rift Lamp",
-        "lantern": f"{T} Crystal Lantern", "pedestal": f"{T} Trophy Pedestal",
+        "lantern": f"{T} Crystal Lantern", "pedestal": f"{T} Trophy Pedestal", "door": f"{T} Crystal Door",
     }
 
 
@@ -831,6 +831,90 @@ def gate_stack(piece, dy, open_):
     return els
 
 
+# #298: Crystal Doors. No new textures: the frame is graphite_post, the panel and the tier strip are rows of the gate
+# texture (fence_gate_<tier>, see GATE_FILL above), the handle is the tier crystal. The HD packs already have all three.
+DOOR_PANEL = (9, 4)  # (v, rows): the plain panel rows of the gate texture
+DOOR_STRIP, DOOR_DARK, DOOR_LIGHT = 8, 13, 2  # the strip row, the dark (bottom) and light (top) frame line rows
+DOOR_ROWS = {  # (y1, y2, v) panel runs of each half, bottom to top; the strip sits where the halves meet
+    "bottom": [(2, 3, DOOR_DARK), (3, 7, 9), (7, 11, 9), (11, 15, 9), (15, 16, DOOR_STRIP)],
+    "top": [(0, 1, DOOR_STRIP), (1, 5, 9), (5, 9, 9), (9, 13, 9), (13, 14, DOOR_LIGHT)],
+}
+
+
+def door_face(half, flip, x1=0.0, x2=3.0, inset=0.5):
+    """#298: the frame, panel and strip elements of one door half: a slab from x1 to x2 across the whole block (z 0 to
+    16), as vanilla's door models. Frame: 2 px graphite stiles at both z edges and a 2 px rail at the bottom (lower half)
+    or top (upper half); the panel between is set `inset` px back on both sides. flip mirrors the panel's u, like
+    vanilla's right / left_open door models. Kept apart from the door so the Crystal Trapdoors can reuse it."""
+    lower = half == "bottom"
+    edge = ("down",) if lower else ("up",)  # the half's outer end; the faces where the halves meet are left out
+    els = []
+    for z1, z2 in ((0, 2), (14, 16)):
+        faces = tuple(f for f in FACES if f not in (("up",) if lower else ("down",)))
+        els.append(el((x1, 0, z1), (x2, 16, z2), "#frame", faces=faces, cull=True))
+    ry = (0, 2) if lower else (14, 16)
+    els.append(el((x1, ry[0], 2), (x2, ry[1], 14), "#frame", faces=edge + ("up" if lower else "down", "west", "east"), cull=True))
+    for y1, y2, v in DOOR_ROWS[half]:
+        vb = v + (y2 - y1)
+        normal, mirrored = [2, v, 14, vb], [14, v, 2, vb]
+        els.append(elu((x1 + inset, y1, 2), (x2 - inset, y2, 14), "#gate",
+                       {"west": mirrored if flip else normal, "east": normal if flip else mirrored}))
+    return els
+
+
+def door_handle(flip, x1=0.0, x2=3.0):
+    """The glowing tier crystal handle, through the door, on the side away from the hinge (lower half)."""
+    z = 4 if flip else 11
+    return [el((x1 - 0.5, 11, z), (x2 + 0.5, 13, z + 1), "#gem", emit=15)]
+
+
+def doors(t):
+    """#298: a Crystal Door per tier: vanilla's iron door blockstate with our models, the door loot (lower half only)."""
+    i = ids(t)["door"]
+    texs = {"frame": f"{MOD}:{TEX}graphite_post", "gate": f"{MOD}:{TEX}fence_gate_{t}", "gem": f"{MOD}:{TEX}crystal_{t}",
+            "particle": f"{MOD}:{TEX}graphite_post"}
+    no_ao = {"ambientocclusion": False}
+    ms = {}
+    for half in ("bottom", "top"):
+        for side, flip in (("a", False), ("b", True)):
+            els = door_face(half, flip) + (door_handle(flip) if half == "bottom" else [])
+            ms[(half, side)] = model(f"{i}_{half}_{side}", texs, els, extra=no_ao)
+    item_els = [dict(e, **{"from": [e["from"][0] + 6.5, e["from"][1] + dy, e["from"][2]], "to": [e["to"][0] + 6.5, e["to"][1] + dy, e["to"][2]]})
+                for half, dy in (("bottom", 0), ("top", 16)) for e in door_face(half, False) + (door_handle(False) if half == "bottom" else [])]
+    for e in item_els:  # the item shows the whole door: no face is culled
+        for f in e["faces"].values():
+            f.pop("cullface", None)
+    item_model = model(f"{i}_item", texs, item_els, extra={"display": {
+        "gui": {"rotation": [0, 90, 0], "translation": [0, -4, 0], "scale": [0.5, 0.5, 0.5]},
+        "fixed": {"rotation": [0, 90, 0], "translation": [0, -4, 0], "scale": [0.5, 0.5, 0.5]},
+        "ground": {"rotation": [0, 0, 0], "translation": [0, 1, 0], "scale": [0.25, 0.25, 0.25]},
+        "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 0, 0], "scale": [0.3, 0.3, 0.3]},
+        "firstperson_righthand": {"rotation": [0, 45, 0], "translation": [0, -2, 0], "scale": [0.3, 0.3, 0.3]},
+        "firstperson_lefthand": {"rotation": [0, 225, 0], "translation": [0, -2, 0], "scale": [0.3, 0.3, 0.3]}}})
+    van = json.load(open(VANILLA["iron_door"]))
+    variants = {}
+    for key, v in van["variants"].items():
+        m = v["model"].split("/")[-1].replace("iron_door_", "")  # e.g. bottom_left_open
+        half = m.split("_")[0]
+        side = "a" if m.endswith("_left") or m.endswith("_right_open") else "b"
+        variants[key] = dict(v, model=ms[(half, side)])
+    blockstate(i, {"variants": variants})
+    item(i, item_model)
+    door_loot(i)
+    tag("block", "mineable/pickaxe", i), tag("block", "doors", i), tag("item", "doors", i)
+    P = f"{MOD}:{ids(t)['polished']}"
+    shaped(i, ["SS", "SA", "SS"], {"S": P, "A": "minecraft:amethyst_shard"}, i, 3)
+
+
+def door_loot(id_):
+    """Vanilla's door loot: only the lower half drops, so breaking either half drops one door."""
+    entry = {"type": "minecraft:item", "name": f"{MOD}:{id_}", "conditions": [{"condition": "minecraft:block_state_property",
+             "block": f"{MOD}:{id_}", "properties": {"half": "lower"}}]}
+    pool = {"bonus_rolls": 0.0, "conditions": [{"condition": "minecraft:survives_explosion"}], "entries": [entry], "rolls": 1.0}
+    write_json(os.path.join(D, MOD, "loot_table", "blocks", id_ + ".json"),
+               {"type": "minecraft:block", "pools": [pool], "random_sequence": f"{MOD}:blocks/{id_}"})
+
+
 def pedestal(t):
     i = ids(t)["pedestal"]
     a = M.TIERS[t]
@@ -873,7 +957,7 @@ def load_vanilla():
     out = os.path.join(HERE, "..", "build", "deco-vanilla")
     os.makedirs(out, exist_ok=True)
     with zipfile.ZipFile(jar) as z:
-        for n in ("oak_stairs", "stone_brick_wall", "oak_fence", "oak_fence_gate"):
+        for n in ("oak_stairs", "stone_brick_wall", "oak_fence", "oak_fence_gate", "iron_door"):
             p = os.path.join(out, n + ".json")
             with open(p, "wb") as f:
                 f.write(z.read(f"assets/minecraft/blockstates/{n}.json"))
@@ -928,6 +1012,7 @@ def write_lang():
         "crystal_wall": "A decorative wall with a glowing crystal on each post. Gives light 7.",
         "crystal_fence": "A heavy stone fence with glowing crystal bands. Gives light 7.",
         "crystal_fence_gate": "A stone fence gate. Opens and closes like a wooden one. Two gates of the same tier stacked in a doorway join into one tall gate that opens and closes as one.",
+        "crystal_door": "A stone door, 2 blocks high, with a glowing crystal handle. Opens and closes by hand or by redstone, both halves together. Villagers and zombies can't open it.",
         "rift_rune_stone": "Stone with glowing Rift veins and a slow pulse. Gives light 6. Rune stone next to the same rune stone joins into one framed panel.",
         "energy_trim": "A thin glowing strip for floors, walls and ceilings. Strips on the same face join up, and a strip that meets one on the next wall or over a block edge bends round the corner. You can walk through it. Gives light 7.",
         "crystal_light": "A crystal that glows like a torch (light 14). Place it on any face. 36 shapes and a redstone mode: sneak + use it in your hand, or sneak + use a placed light with an empty hand. The mode starts as Without signal (a signal turns it off); With signal and Always on are the others.",
@@ -964,6 +1049,7 @@ elif __name__ == "__main__":
         lamp(t)
         lantern(t)
         fences(t)
+        doors(t)  # #298
         pedestal(t)
     light(RAINBOW)
     write_tags()

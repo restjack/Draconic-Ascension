@@ -22,12 +22,13 @@ The tier part of every recipe:
 | Stairs and slabs | Usual shapes, or the stonecutter | Of the polished stone, the bricks and the tiles |
 | Crystal Wall | 6 Stone Bricks: 6, or the stonecutter | A glowing crystal on each post, light 7 |
 
-## Fences and gates
+## Fences, gates and doors
 
 | Block | Recipe | Notes |
 |---|---|---|
 | Crystal Fence | Polished Stone and Amethyst Shard, fence shape: 3 | Thick posts, glowing band and crystal, solid panels. Light 7 |
 | Crystal Fence Gate | Amethyst Shard and Polished Stone, gate shape | Opens like a wooden gate, iron sounds. Two of the same tier and facing stacked in a 1 by 2 opening join into one tall gate (no frame line between) that opens and closes as one, by hand or redstone |
+| Crystal Door | Polished Stone and Amethyst Shard, door shape: 3 | 2 blocks high: dark frame, a tier-coloured strip, a glowing crystal handle. Opens by hand or redstone, both halves together, iron door sounds. Villagers and zombies can't open it (#298) |
 
 ## Lights
 

@@ -1,0 +1,20 @@
+{
+  "values": [
+    {
+      "id": "draconicascension:drake_crystal_door",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_crystal_door",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_crystal_door",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_crystal_door",
+      "required": false
+    }
+  ]
+}

@@ -6361,5 +6361,10 @@
   "msg.draconicascension.weave_kit.too_low": "This kit goes on a %1$s crystal: upgrade this %3$s one to %1$s first",
   "msg.draconicascension.weave_kit.top": "This crystal is already the top tier",
   "subtitles.draconicascension.block.weave.upgrade": "Weave crystal tiers up",
-  "jei.draconicascension.info.weave_kit": "Raises a placed Weave Relay, Weave I/O or Weave Tap one tier in place: right-click it with the kit of the next tier. Its links, sides, threads, colours, filters, names and owner all stay, and nothing drops. One kit per step: Wyvern, Draconic, Chaotic."
+  "jei.draconicascension.info.weave_kit": "Raises a placed Weave Relay, Weave I/O or Weave Tap one tier in place: right-click it with the kit of the next tier. Its links, sides, threads, colours, filters, names and owner all stay, and nothing drops. One kit per step: Wyvern, Draconic, Chaotic.",
+  "block.draconicascension.drake_crystal_door": "Drake Crystal Door",
+  "block.draconicascension.wyvern_crystal_door": "Wyvern Crystal Door",
+  "block.draconicascension.draconic_crystal_door": "Draconic Crystal Door",
+  "block.draconicascension.chaotic_crystal_door": "Chaotic Crystal Door",
+  "jei.draconicascension.info.crystal_door": "A stone door, 2 blocks high, with a glowing crystal handle. Opens and closes by hand or by redstone, both halves together. Villagers and zombies can't open it."
 }

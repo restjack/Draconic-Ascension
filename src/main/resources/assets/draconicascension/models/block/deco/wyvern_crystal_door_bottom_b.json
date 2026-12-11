@@ -1,0 +1,417 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "frame": "draconicascension:block/deco/graphite_post",
+    "gate": "draconicascension:block/deco/fence_gate_wyvern",
+    "gem": "draconicascension:block/deco/crystal_wyvern",
+    "particle": "draconicascension:block/deco/graphite_post"
+  },
+  "elements": [
+    {
+      "from": [
+        0.0,
+        0,
+        0
+      ],
+      "to": [
+        3.0,
+        16,
+        2
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            0,
+            14,
+            3.0,
+            16
+          ],
+          "texture": "#frame",
+          "cullface": "down"
+        },
+        "north": {
+          "uv": [
+            13.0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#frame",
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            3.0,
+            16
+          ],
+          "texture": "#frame"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            2,
+            16
+          ],
+          "texture": "#frame",
+          "cullface": "west"
+        },
+        "east": {
+          "uv": [
+            14,
+            0,
+            16,
+            16
+          ],
+          "texture": "#frame"
+        }
+      }
+    },
+    {
+      "from": [
+        0.0,
+        0,
+        14
+      ],
+      "to": [
+        3.0,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            0,
+            0,
+            3.0,
+            2
+          ],
+          "texture": "#frame",
+          "cullface": "down"
+        },
+        "north": {
+          "uv": [
+            13.0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#frame"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            3.0,
+            16
+          ],
+          "texture": "#frame",
+          "cullface": "south"
+        },
+        "west": {
+          "uv": [
+            14,
+            0,
+            16,
+            16
+          ],
+          "texture": "#frame",
+          "cullface": "west"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            2,
+            16
+          ],
+          "texture": "#frame"
+        }
+      }
+    },
+    {
+      "from": [
+        0.0,
+        0,
+        2
+      ],
+      "to": [
+        3.0,
+        2,
+        14
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            0,
+            2,
+            3.0,
+            14
+          ],
+          "texture": "#frame",
+          "cullface": "down"
+        },
+        "up": {
+          "uv": [
+            0,
+            2,
+            3.0,
+            14
+          ],
+          "texture": "#frame"
+        },
+        "west": {
+          "uv": [
+            2,
+            14,
+            14,
+            16
+          ],
+          "texture": "#frame",
+          "cullface": "west"
+        },
+        "east": {
+          "uv": [
+            2,
+            14,
+            14,
+            16
+          ],
+          "texture": "#frame"
+        }
+      }
+    },
+    {
+      "from": [
+        0.5,
+        2,
+        2
+      ],
+      "to": [
+        2.5,
+        3,
+        14
+      ],
+      "faces": {
+        "west": {
+          "uv": [
+            14,
+            13,
+            2,
+            14
+          ],
+          "texture": "#gate"
+        },
+        "east": {
+          "uv": [
+            2,
+            13,
+            14,
+            14
+          ],
+          "texture": "#gate"
+        }
+      }
+    },
+    {
+      "from": [
+        0.5,
+        3,
+        2
+      ],
+      "to": [
+        2.5,
+        7,
+        14
+      ],
+      "faces": {
+        "west": {
+          "uv": [
+            14,
+            9,
+            2,
+            13
+          ],
+          "texture": "#gate"
+        },
+        "east": {
+          "uv": [
+            2,
+            9,
+            14,
+            13
+          ],
+          "texture": "#gate"
+        }
+      }
+    },
+    {
+      "from": [
+        0.5,
+        7,
+        2
+      ],
+      "to": [
+        2.5,
+        11,
+        14
+      ],
+      "faces": {
+        "west": {
+          "uv": [
+            14,
+            9,
+            2,
+            13
+          ],
+          "texture": "#gate"
+        },
+        "east": {
+          "uv": [
+            2,
+            9,
+            14,
+            13
+          ],
+          "texture": "#gate"
+        }
+      }
+    },
+    {
+      "from": [
+        0.5,
+        11,
+        2
+      ],
+      "to": [
+        2.5,
+        15,
+        14
+      ],
+      "faces": {
+        "west": {
+          "uv": [
+            14,
+            9,
+            2,
+            13
+          ],
+          "texture": "#gate"
+        },
+        "east": {
+          "uv": [
+            2,
+            9,
+            14,
+            13
+          ],
+          "texture": "#gate"
+        }
+      }
+    },
+    {
+      "from": [
+        0.5,
+        15,
+        2
+      ],
+      "to": [
+        2.5,
+        16,
+        14
+      ],
+      "faces": {
+        "west": {
+          "uv": [
+            14,
+            8,
+            2,
+            9
+          ],
+          "texture": "#gate"
+        },
+        "east": {
+          "uv": [
+            2,
+            8,
+            14,
+            9
+          ],
+          "texture": "#gate"
+        }
+      }
+    },
+    {
+      "from": [
+        -0.5,
+        11,
+        4
+      ],
+      "to": [
+        3.5,
+        13,
+        5
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            0,
+            11,
+            3.5,
+            12
+          ],
+          "texture": "#gem"
+        },
+        "up": {
+          "uv": [
+            0,
+            4,
+            3.5,
+            5
+          ],
+          "texture": "#gem"
+        },
+        "north": {
+          "uv": [
+            12.5,
+            3,
+            16,
+            5
+          ],
+          "texture": "#gem"
+        },
+        "south": {
+          "uv": [
+            0,
+            3,
+            3.5,
+            5
+          ],
+          "texture": "#gem"
+        },
+        "west": {
+          "uv": [
+            4,
+            3,
+            5,
+            5
+          ],
+          "texture": "#gem"
+        },
+        "east": {
+          "uv": [
+            11,
+            3,
+            12,
+            5
+          ],
+          "texture": "#gem"
+        }
+      },
+      "light_emission": 15
+    }
+  ],
+  "ambientocclusion": false
+}

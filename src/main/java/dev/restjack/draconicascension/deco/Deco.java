@@ -10,6 +10,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.DoubleHighBlockItem;
 import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -18,6 +19,7 @@ import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.SlabBlock;
@@ -44,8 +46,8 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
  * Decorative blocks (issue #67), feature switch {@code decorative}: per tier (Drake, Wyvern, Draconic, Chaotic) a
- * building set (polished stone, bricks, tiles, chiseled, their stairs and slabs, a crystal-capped wall), crystal fences
- * and fence gates, Rift rune stone, energy trim, crystal lights, Rift lamps and crystal lanterns (each with a redstone
+ * building set (polished stone, bricks, tiles, chiseled, their stairs and slabs, a crystal-capped wall), crystal fences,
+ * fence gates and doors (#298), Rift rune stone, energy trim, crystal lights, Rift lamps and crystal lanterns (each with a redstone
  * mode, {@link LightMode}) and a trophy pedestal. The old inverted lights and lamps (#129) stay registered as hidden
  * blocks of the same class: no creative tab, recipe or JEI entry; placed ones load as the plain block in the other mode
  * ({@code Migrations}) and their items place it.
@@ -75,6 +77,8 @@ public final class Deco {
     public static final List<DeferredHolder<Block, EnergyTrimBlock>> TRIMS = new ArrayList<>();
     /** The crystal fence gates, one per tier (#311: stacked ones join). */
     public static final List<DeferredHolder<Block, CrystalGateBlock>> GATES = new ArrayList<>();
+    /** The Crystal Doors, one per tier (#298). */
+    public static final List<DeferredHolder<Block, CrystalDoorBlock>> DOORS = new ArrayList<>();
 
     private static final MapColor[] COLOUR = {MapColor.COLOR_LIGHT_BLUE, MapColor.COLOR_PURPLE, MapColor.COLOR_ORANGE, MapColor.COLOR_RED};
 
@@ -102,6 +106,7 @@ public final class Deco {
             block(id.get("fence"), FenceBlock::new, () -> stone.get().forceSolidOn().lightLevel(s -> 7), null);
             GATES.add(block(id.get("gate"), p -> new CrystalGateBlock(p, SoundEvents.IRON_TRAPDOOR_OPEN, SoundEvents.IRON_TRAPDOOR_CLOSE),
                     () -> stone.get().forceSolidOn(), null)); // #311: stacked gates join
+            DOORS.add(block(id.get("door"), CrystalDoorBlock::new, CrystalOpenings::props, null)); // #298
             block(id.get("rune"), JoiningBlock::new, () -> stone.get().mapColor(colour).lightLevel(s -> 6), null);
             TRIMS.add(block(id.get("trim"), EnergyTrimBlock::new, () -> BlockBehaviour.Properties.of().mapColor(colour)
                     .strength(0.5F).noCollision().sound(SoundType.METAL).lightLevel(s -> 7).pushReaction(PushReaction.DESTROY), "trim"));
@@ -139,8 +144,11 @@ public final class Deco {
     private static <B extends Block> DeferredHolder<Block, B> block(String name, Function<BlockBehaviour.Properties, B> make,
             Supplier<BlockBehaviour.Properties> props, String tooltip) {
         DeferredHolder<Block, B> holder = BLOCKS.register(name, id -> make.apply(props.get().setId(ResourceKey.create(Registries.BLOCK, id))));
-        ITEMS.register(name, id -> new DecoItem(holder.get(), new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))
-                .useBlockDescriptionPrefix(), tooltip));
+        ITEMS.register(name, id -> {
+            Item.Properties props2 = new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix();
+            // #298: a door's item places both halves (vanilla's door item: it clears the block above first)
+            return holder.get() instanceof DoorBlock ? new DoubleHighBlockItem(holder.get(), props2) : new DecoItem(holder.get(), props2, tooltip);
+        });
         ALL.put(name, holder);
         return holder;
     }

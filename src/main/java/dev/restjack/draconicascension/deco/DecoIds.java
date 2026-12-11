@@ -47,6 +47,7 @@ public final class DecoIds {
         m.put("inv_lamp", t + "_inverted_rift_lamp");
         m.put("lantern", t + "_crystal_lantern");
         m.put("pedestal", t + "_trophy_pedestal");
+        m.put("door", t + "_crystal_door"); // #298
         return m;
     }
 }
