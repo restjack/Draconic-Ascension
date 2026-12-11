@@ -11,6 +11,9 @@ package dev.restjack.draconicascension.gadget.client;
  *     rate ("32 items/10 ticks"). The rate used to start at 212 with 84 px and was cut in the pixel font; the chip and
  *     buttons now sit 2 px closer (they keep their widths), so the rate starts at {@link #RATE} and runs to the window's
  *     6 px margin. The Energy tab has no Filter: its Speed, More and rate move one Filter slot left ({@link #x}).</li>
+ *     <li>#327: Speed (54 px) cut "Quarter", so its button shows the speed as a share of the tier's amount ("Max", "1/2",
+ *     "1/4", "1/16"; the list and tooltip keep the names). More is 3 px wider for "More •" (the dot says something in it
+ *     is changed), taken from the Filter, which needs no more than "Allow 9".</li>
  * </ul>
  */
 final class WeaveIoLayout {
@@ -32,9 +35,14 @@ final class WeaveIoLayout {
     static final int DIR_X = 8, DIR_TEXT = 10;
     static final int CHIP = 36;
     /** Filter (on Redstone: Normal / Inverted), Speed (on Redstone: the power level), More, the rate. */
-    static final int FILTER = 50, FILTER_W = 52, SPEED = 104, SPEED_W = 54, MORE = 160, MORE_W = 44, RATE = 207;
+    static final int FILTER = 50, FILTER_W = 50, SPEED = 102, SPEED_W = 54, MORE = 158, MORE_W = 47, RATE = 208;
     /** The space a Filter takes in the row (its width and the gap after it). */
     static final int FILTER_SLOT = SPEED - FILTER;
+    /**
+     * #327: what a button needs besides its label, as {@code ui.FlatButton} draws it: 3 px a side, plus the glyph in
+     * front (10 px with its gap; Filter, More), plus on Speed (a menu) the caret after the label (9 px).
+     */
+    static final int PAD = 6, GLYPH_PAD = PAD + 10, MENU_PAD = GLYPH_PAD + 9;
 
     /** A part's left edge ({@link #SPEED}, {@link #MORE} or {@link #RATE}) on the Energy tab ({@code energy}) or the others. */
     static int x(int part, boolean energy) {

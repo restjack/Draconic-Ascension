@@ -6,26 +6,31 @@ import dev.restjack.draconicascension.weave.WeaveLogic;
 import dev.restjack.draconicascension.weave.WeaveSides;
 
 /**
- * #296: the sample state of the Weave I/O screen export shots ({@code weave_io_items}, {@code weave_io_redstone}), in the
- * format {@code WeaveTile.screenState} sends. A Draconic I/O with a Chest on its north side sending items in on red, and
- * a Redstone Lamp on its top taking the blue channel's power; the other four sides touch air. Further away on the
- * network a Furnace takes the red items and a Lever gives the blue power. No threads, so the side list shows its
- * "Threads 0/8" footer (#285). No Minecraft classes, so it is unit tested.
+ * #296: the sample state of the Weave I/O screen export shots ({@code weave_io_items}, {@code weave_io_redstone},
+ * {@code weave_io_energy} from #327), in the format {@code WeaveTile.screenState} sends. A Draconic I/O with a Chest on
+ * its north side sending items in on red, a Redstone Lamp on its top taking the blue channel's power, and a Draconic
+ * Compact Energy Core on its south side sending energy in on magenta (the Draconic rate, "1,280,000 RF/10 ticks", the
+ * longest a non-Creative I/O shows); the other three sides touch air. Further away on the network a Furnace takes the
+ * red items, a Lever gives the blue power and a Wyvern Compact Energy Core takes the energy. No threads, so the side
+ * list shows its "Threads 0/8" footer (#285). No Minecraft classes, so it is unit tested.
  */
 final class WeaveIoShotData {
     private WeaveIoShotData() {}
 
     static final int TIER = 2, X = 128, Y = 64, Z = -330;
     /** Sides in {@code Direction} order: down, up, north, south, west, east. */
-    static final int DOWN = 0, UP = 1, NORTH = 2;
-    /** Dyes: red and blue, the first two colours a crystal gets ({@link WeaveLogic#ORDER}). */
-    static final int RED = 14, BLUE = 11;
+    static final int DOWN = 0, UP = 1, NORTH = 2, SOUTH = 3;
+    /** Dyes: red, blue and magenta, the first three colours a crystal gets ({@link WeaveLogic#ORDER}). */
+    static final int RED = 14, BLUE = 11, MAGENTA = 13;
     static final String CHEST = "block.minecraft.chest", LAMP = "block.minecraft.redstone_lamp",
-            FURNACE = "block.minecraft.furnace", LEVER = "block.minecraft.lever";
+            FURNACE = "block.minecraft.furnace", LEVER = "block.minecraft.lever",
+            CORE = "block.draconicascension.draconic_compact_energy_core", TAKER = "block.draconicascension.wyvern_compact_energy_core";
     /** The power on the blue channel (the Lever gives 15; the lamp side passes it on as it is). */
     static final int POWER = 15;
     /** Items the Chest side moved in the last second. */
     static final int MOVED = 16;
+    /** #327: energy the core side moved in the last second (two moves at the Draconic rate). */
+    static final int ENERGY_MOVED = WeaveLogic.ENERGY_PER_MOVE[TIER] * WeaveSides.MOVES_PER_SECOND;
 
     static JsonObject state() {
         WeaveLogic.Tuning u = WeaveLogic.DEFAULT;
@@ -57,18 +62,20 @@ final class WeaveIoShotData {
         JsonArray sd = new JsonArray();
         for (int i = 0; i < 6; i++) {
             JsonObject side = new JsonObject();
-            String block = i == NORTH ? CHEST : i == UP ? LAMP : "";
+            String block = i == NORTH ? CHEST : i == UP ? LAMP : i == SOUTH ? CORE : "";
             side.addProperty("b", block);
-            // what the block can take part in (WeaveTile.canBits): a Chest items; a lamp (a solid block) and air redstone
-            side.addProperty("can", i == NORTH ? 1 << WeaveSides.ITEMS : 1 << WeaveSides.REDSTONE);
+            // what the block can take part in (WeaveTile.canBits): a Chest items; the core energy; a lamp (a solid block)
+            // and air redstone
+            side.addProperty("can", i == NORTH ? 1 << WeaveSides.ITEMS : i == SOUTH ? 1 << WeaveSides.ENERGY : 1 << WeaveSides.REDSTONE);
             JsonArray types = new JsonArray();
             for (int t = 0; t < WeaveSides.TYPES; t++) {
-                boolean items = i == NORTH && t == WeaveSides.ITEMS, red = i == UP && t == WeaveSides.REDSTONE;
+                boolean items = i == NORTH && t == WeaveSides.ITEMS, red = i == UP && t == WeaveSides.REDSTONE,
+                        energy = i == SOUTH && t == WeaveSides.ENERGY;
                 JsonObject ty = new JsonObject();
-                ty.addProperty("m", items ? WeaveSides.MODE_IN : red ? WeaveSides.MODE_OUT : WeaveSides.OFF);
-                ty.addProperty("set", items || red);
+                ty.addProperty("m", items || energy ? WeaveSides.MODE_IN : red ? WeaveSides.MODE_OUT : WeaveSides.OFF);
+                ty.addProperty("set", items || red || energy);
                 ty.addProperty("face", i ^ 1); // the face the side touches
-                ty.add("in", dir(items, RED, t != WeaveSides.REDSTONE, items ? MOVED : 0));
+                ty.add("in", dir(items || energy, energy ? MAGENTA : RED, t != WeaveSides.REDSTONE, items ? MOVED : energy ? ENERGY_MOVED : 0));
                 ty.add("out", dir(red, BLUE, t != WeaveSides.REDSTONE, red ? POWER : 0));
                 types.add(ty);
             }
@@ -82,11 +89,13 @@ final class WeaveIoShotData {
         use.add(use(RED, true, "item", FURNACE, false, 0)); // a taking end shows no number, as in WeaveTile
         use.add(use(BLUE, true, "redstone", LAMP, true, POWER));
         use.add(use(BLUE, false, "redstone", LEVER, false, POWER));
+        use.add(use(MAGENTA, false, "energy", CORE, true, ENERGY_MOVED));
+        use.add(use(MAGENTA, true, "energy", TAKER, false, 0));
         o.add("use", use);
         JsonArray ch = new JsonArray(), cn = new JsonArray();
         for (int i = 0; i < 16; i++) {
             ch.add(i == BLUE ? POWER : 0);
-            cn.add(i == RED ? "Ore to smelt" : i == BLUE ? "Lights" : "");
+            cn.add(i == RED ? "Ore to smelt" : i == BLUE ? "Lights" : i == MAGENTA ? "Spare power" : "");
         }
         o.add("ch", ch);
         o.add("cn", cn);

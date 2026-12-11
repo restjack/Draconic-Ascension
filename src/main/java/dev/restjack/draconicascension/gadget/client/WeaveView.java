@@ -1371,8 +1371,9 @@ final class WeaveView extends GadgetView {
         return tk.translate("speed." + WeaveSides.SPEED_KEYS[WeaveSides.speed(sp)]);
     }
 
+    /** #327: the Speed button's label, the speed as a share of the tier's amount ("1/4"; "Quarter" was cut). */
     private Component speedText(@Nullable JsonObject d) {
-        return tk.translate("speed.btn", speedName(gi(d, "sp")));
+        return tk.translate("speed.btn." + WeaveSides.SPEED_KEYS[WeaveSides.speed(gi(d, "sp"))]);
     }
 
     private List<Component> speedTip(int dir) {

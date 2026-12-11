@@ -21,12 +21,12 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * #324, as {@code ScreenTextFitTest}: the Weave I/O's tab labels, its direction rows and the rate after More, and a
  * can't-take side's "why" line show in full in both fonts (Minecraft's pixel font, and the smooth font as the game
- * draws it at GUI scales 2 and 3, {@link FontWidths#smoothDrawn}).
+ * draws it at GUI scales 2 and 3, {@link FontWidths#smooth}).
  */
 class WeaveIoTextFitTest {
     private static final JsonObject LANG;
     private static final String K = "screen.draconicascension.weave.";
-    private static final List<ToIntFunction<String>> FONTS = List.of(FontWidths::pixel, FontWidths::smoothDrawn);
+    private static final List<ToIntFunction<String>> FONTS = List.of(FontWidths::pixel, FontWidths::smooth);
     private static final String[] TABS = {"items", "fluids", "energy", "redstone"};
 
     static {
@@ -147,6 +147,48 @@ class WeaveIoTextFitTest {
         assertEquals(2, SideRowLayout.cantLines(FontWidths.pixel(lang("row.no_type", "Redstone Lamp", lang("type.items"))), room, false),
                 "the issue's line wraps in the pixel font");
         assertEquals(1, SideRowLayout.cantLines(999, room, true), "an empty side stays one line");
+    }
+
+    /** "More", and "More •" when something in it is changed. */
+    private static final String[] MORE = {lang("more"), lang("more") + " \u2022"};
+
+    /**
+     * #327: Speed shows every speed whole ("Quarter" was cut at 54 px; the button now shows "1/4") and More its label
+     * with the change dot, in both fonts; Filter (2 px narrower for More) and the Redstone buttons keep theirs.
+     */
+    @Test
+    void rowButtonLabelsFit() {
+        List<String> bad = new ArrayList<>();
+        for (ToIntFunction<String> font : FONTS) {
+            for (String k : WeaveSides.SPEED_KEYS)
+                button(bad, font, lang("speed.btn." + k), WeaveIoLayout.SPEED_W - WeaveIoLayout.MENU_PAD, "Speed");
+            for (String m : MORE) button(bad, font, m, WeaveIoLayout.MORE_W - WeaveIoLayout.GLYPH_PAD, "More");
+            button(bad, font, lang("filter.short.off"), WeaveIoLayout.FILTER_W - WeaveIoLayout.GLYPH_PAD, "Filter");
+            for (int n = 0; n <= WeaveLogic.CARD_FILTER_MAX; n++)
+                for (int m = 1; m <= 2; m++)
+                    button(bad, font, lang("filter.short", lang("fmo." + m), n), WeaveIoLayout.FILTER_W - WeaveIoLayout.GLYPH_PAD, "Filter");
+            for (String r : new String[]{"red.normal", "red.inverted"})
+                button(bad, font, lang(r), WeaveIoLayout.FILTER_W - WeaveIoLayout.PAD, "Normal / Inverted");
+            button(bad, font, lang("power.same"), WeaveIoLayout.SPEED_W - WeaveIoLayout.PAD, "the power level");
+            for (int pw = 1; pw <= WeaveSides.POWER_MAX; pw++)
+                button(bad, font, lang("power.n", pw), WeaveIoLayout.SPEED_W - WeaveIoLayout.PAD, "the power level");
+        }
+        assertEquals(List.of(), bad);
+        assertTrue(FontWidths.pixel(lang("speed.quarter")) > WeaveIoLayout.SPEED_W - WeaveIoLayout.MENU_PAD,
+                "the issue's cut: the name Quarter does not fit Speed, so the button shows 1/4");
+    }
+
+    /** #327: the Speed button's labels say the same as the speed names, in the same order. */
+    @Test
+    void speedButtonLabelsFollowTheNames() {
+        assertEquals(List.of("Max", "1/2", "1/4", "1/16"),
+                java.util.Arrays.stream(WeaveSides.SPEED_KEYS).map(k -> lang("speed.btn." + k)).toList());
+        for (int sp = 1; sp < WeaveSides.SPEEDS; sp++)
+            assertEquals("1/" + WeaveSides.SPEED_DIV[sp], lang("speed.btn." + WeaveSides.SPEED_KEYS[sp]));
+    }
+
+    private static void button(List<String> bad, ToIntFunction<String> font, String text, int room, String where) {
+        if (font.applyAsInt(text) > room) bad.add("\"" + text + "\" is " + font.applyAsInt(text) + " px on " + where + ", room " + room);
     }
 
     private static void fits(List<String> bad, String text, int room) {

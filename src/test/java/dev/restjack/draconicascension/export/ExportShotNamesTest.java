@@ -24,8 +24,9 @@ class ExportShotNamesTest {
     private static final Path SRC = Path.of("src/main/java");
     private static final Path EXPORT = SRC.resolve("dev/restjack/draconicascension/monitor/client/ScreenExport.java");
     private static final Pattern SHOT = Pattern.compile("Shot\\(\"([a-z0-9_]+)\",");
-    /** #296: a typed mob id, the Vault remote page's title row, and the Weave I/O (asked by #285). */
-    static final List<String> ADDED = List.of("mob_grinder_filter_ids", "rift_vault_remote_title", "weave_io_items", "weave_io_redstone");
+    /** #296: a typed mob id, the Vault remote page's title row, and the Weave I/O (asked by #285; its Energy tab #327). */
+    static final List<String> ADDED = List.of("mob_grinder_filter_ids", "rift_vault_remote_title", "weave_io_items", "weave_io_redstone",
+            "weave_io_energy");
 
     private static String read(Path p) {
         try {

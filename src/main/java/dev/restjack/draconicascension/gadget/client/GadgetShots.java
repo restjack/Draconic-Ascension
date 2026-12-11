@@ -41,7 +41,9 @@ public final class GadgetShots {
                 new ScreenExport.Shot("weave_relay_info", SidePanel.exportOpen("info", GadgetShots::relay), s -> ((GadgetScreen) s).receive(relayState(true))),
                 // #296 (asked by #285): the Weave I/O on its Items tab (the Chest side picked) and its Redstone tab (the lamp side)
                 new ScreenExport.Shot("weave_io_items", () -> io(WeaveSides.ITEMS, WeaveIoShotData.NORTH), s -> ((GadgetScreen) s).receive(WeaveIoShotData.state())),
-                new ScreenExport.Shot("weave_io_redstone", () -> io(WeaveSides.REDSTONE, WeaveIoShotData.UP), s -> ((GadgetScreen) s).receive(WeaveIoShotData.state())));
+                new ScreenExport.Shot("weave_io_redstone", () -> io(WeaveSides.REDSTONE, WeaveIoShotData.UP), s -> ((GadgetScreen) s).receive(WeaveIoShotData.state())),
+                // #327: the Energy tab (no Filter: Speed, More and the rate sit one slot left), the core side picked with the long Draconic rate
+                new ScreenExport.Shot("weave_io_energy", () -> io(WeaveSides.ENERGY, WeaveIoShotData.SOUTH), s -> ((GadgetScreen) s).receive(WeaveIoShotData.state())));
     }
 
     /** #296: a Draconic Weave I/O screen on tab {@code tab} with side {@code row} picked; the state comes on the page step. */
