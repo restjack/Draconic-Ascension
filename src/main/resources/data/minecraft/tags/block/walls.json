@@ -15,6 +15,54 @@
     {
       "id": "draconicascension:chaotic_crystal_wall",
       "required": false
+    },
+    {
+      "id": "draconicascension:polished_drake_stone_wall",
+      "required": false
+    },
+    {
+      "id": "draconicascension:drake_stone_brick_wall",
+      "required": false
+    },
+    {
+      "id": "draconicascension:drake_stone_tile_wall",
+      "required": false
+    },
+    {
+      "id": "draconicascension:polished_wyvern_stone_wall",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_stone_brick_wall",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_stone_tile_wall",
+      "required": false
+    },
+    {
+      "id": "draconicascension:polished_draconic_stone_wall",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_stone_brick_wall",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_stone_tile_wall",
+      "required": false
+    },
+    {
+      "id": "draconicascension:polished_chaotic_stone_wall",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_stone_brick_wall",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_stone_tile_wall",
+      "required": false
     }
   ]
 }

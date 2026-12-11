@@ -12,11 +12,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "pattern": [
-    "XXX",
+    "XAX",
     "XXX"
   ],
   "key": {
-    "X": "draconicascension:wyvern_stone_bricks"
+    "X": "draconicascension:wyvern_stone_bricks",
+    "A": "minecraft:amethyst_shard"
   },
   "result": {
     "count": 6,

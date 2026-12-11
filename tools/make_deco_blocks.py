@@ -48,6 +48,8 @@ def ids(t):
         "polished_stairs": f"polished_{t}_stone_stairs", "polished_slab": f"polished_{t}_stone_slab",
         "brick_stairs": f"{t}_stone_brick_stairs", "brick_slab": f"{t}_stone_brick_slab",
         "tile_stairs": f"{t}_stone_tile_stairs", "tile_slab": f"{t}_stone_tile_slab",
+        "polished_wall": f"polished_{t}_stone_wall", "brick_wall": f"{t}_stone_brick_wall",
+        "tile_wall": f"{t}_stone_tile_wall",  # #354
         "wall": f"{t}_crystal_wall", "fence": f"{t}_crystal_fence", "gate": f"{t}_crystal_fence_gate",
         "rune": f"{t}_rift_rune_stone", "trim": f"{t}_energy_trim", "light": f"{t}_crystal_light",
         "inv_light": f"{t}_inverted_crystal_light", "lamp": f"{t}_rift_lamp", "inv_lamp": f"{t}_inverted_rift_lamp",
@@ -63,6 +65,7 @@ def names(t):
         "chiseled": f"Chiseled {T} Stone", "polished_stairs": f"Polished {T} Stone Stairs",
         "polished_slab": f"Polished {T} Stone Slab", "brick_stairs": f"{T} Stone Brick Stairs",
         "brick_slab": f"{T} Stone Brick Slab", "tile_stairs": f"{T} Stone Tile Stairs", "tile_slab": f"{T} Stone Tile Slab",
+        "polished_wall": f"Polished {T} Stone Wall", "brick_wall": f"{T} Stone Brick Wall", "tile_wall": f"{T} Stone Tile Wall",
         "wall": f"{T} Crystal Wall", "fence": f"{T} Crystal Fence", "gate": f"{T} Crystal Fence Gate",
         "rune": f"{T} Rift Rune Stone", "trim": f"{T} Energy Trim", "light": f"{T} Crystal Light",
         "inv_light": f"Inverted {T} Crystal Light", "lamp": f"{T} Rift Lamp", "inv_lamp": f"Inverted {T} Rift Lamp",
@@ -265,6 +268,7 @@ def building(t):
         for k in (st, sl):
             tag("block", "mineable/pickaxe", k)
         tag("block", "stairs", st), tag("item", "stairs", st), tag("block", "slabs", sl), tag("item", "slabs", sl)
+        stone_wall(i[fam + "_wall"], full)
     # crystal wall: the bricks, a glowing crystal on each post
     g = save_png(M.gem(t), f"crystal_{t}")
     wall = i["wall"]
@@ -293,12 +297,31 @@ def building(t):
         shaped(i[fam + "_slab"], ["XXX"], {"X": b}, i[fam + "_slab"], 6)
         cut(i[base], i[fam + "_stairs"])
         cut(i[base], i[fam + "_slab"], 2)
-    shaped(i["wall"], ["XXX", "XXX"], {"X": f"{MOD}:{i['bricks']}"}, i["wall"], 6)
+        shaped(i[fam + "_wall"], ["XXX", "XXX"], {"X": b}, i[fam + "_wall"], 6)  # #354
+        cut(i[base], i[fam + "_wall"])
+    # #354: 6 bricks in two rows make the plain Stone Brick Wall now, so the Crystal Wall takes an Amethyst Shard
+    shaped(i["wall"], ["XAX", "XXX"], {"X": f"{MOD}:{i['bricks']}", "A": "minecraft:amethyst_shard"}, i["wall"], 6)
     cut(i["bricks"], i["wall"])
-    for k in ("bricks", "tiles", "chiseled", "polished_stairs", "brick_stairs", "tile_stairs", "wall"):
+    for k in ("bricks", "tiles", "chiseled", "polished_stairs", "brick_stairs", "tile_stairs", "brick_wall", "tile_wall", "wall"):
         cut(i["polished"], i[k])
     for k in ("polished_slab", "brick_slab", "tile_slab"):
         cut(i["polished"], i[k], 2)
+
+
+def stone_wall(id_, texture):
+    """#354: a plain wall of one building set: vanilla's wall models and states with the set's own texture."""
+    post = model(id_ + "_post", {"wall": texture}, parent="minecraft:block/template_wall_post")
+    side = model(id_ + "_side", {"wall": texture}, parent="minecraft:block/template_wall_side")
+    tall = model(id_ + "_side_tall", {"wall": texture}, parent="minecraft:block/template_wall_side_tall")
+    inv = model(id_ + "_inventory", {"wall": texture}, parent="minecraft:block/wall_inventory")
+    van = json.load(open(VANILLA["stone_brick_wall"]))
+    for part in van["multipart"]:
+        part["apply"]["model"] = {"minecraft:block/stone_brick_wall_post": post, "minecraft:block/stone_brick_wall_side": side,
+                                  "minecraft:block/stone_brick_wall_side_tall": tall}[part["apply"]["model"]]
+    blockstate(id_, van)
+    item(id_, inv)
+    loot(id_)
+    tag("block", "mineable/pickaxe", id_), tag("block", "walls", id_), tag("item", "walls", id_)
 
 
 def rune(t):
@@ -1133,7 +1156,7 @@ def write_lang():
     lang[f"tooltip.{MOD}.deco.pedestal"] = "Use with an item to show it. Use with an empty hand to take it back."
     # JEI Information pages, one per family (compat/JeiInfo.family: the building set shares "deco_stone")
     info = {
-        "deco_stone": "Decorative stone in the four tier colours. Polished stone is the base: make bricks, tiles, chiseled stone, stairs and slabs from it in the crafting grid or the stonecutter. Polished stone next to the same polished stone joins into one big panel.",
+        "deco_stone": "Decorative stone in the four tier colours. Polished stone is the base: make bricks, tiles, chiseled stone, stairs, slabs and walls from it in the crafting grid or the stonecutter. Polished stone next to the same polished stone joins into one big panel.",
         "crystal_wall": "A decorative wall with a glowing crystal on each post. Gives light 7.",
         "crystal_fence": "A heavy stone fence with glowing crystal bands. Gives light 7.",
         "crystal_fence_gate": "A stone fence gate. Opens and closes like a wooden one. Two gates of the same tier stacked in a doorway join into one tall gate that opens and closes as one.",

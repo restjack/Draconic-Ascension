@@ -4439,7 +4439,7 @@
   "jade.draconicascension.trophy_pedestal.item": "Shows: %s",
   "jade.draconicascension.trophy_pedestal.empty": "Empty",
   "config.jade.plugin_draconicascension.trophy_pedestal": "Trophy Pedestal",
-  "jei.draconicascension.info.deco_stone": "Decorative stone in the four tier colours. Polished stone is the base: make bricks, tiles, chiseled stone, stairs and slabs from it in the crafting grid or the stonecutter. Polished stone next to the same polished stone joins into one big panel.",
+  "jei.draconicascension.info.deco_stone": "Decorative stone in the four tier colours. Polished stone is the base: make bricks, tiles, chiseled stone, stairs, slabs and walls from it in the crafting grid or the stonecutter. Polished stone next to the same polished stone joins into one big panel.",
   "jei.draconicascension.info.crystal_wall": "A decorative wall with a glowing crystal on each post. Gives light 7.",
   "jei.draconicascension.info.crystal_fence": "A heavy stone fence with glowing crystal bands. Gives light 7.",
   "jei.draconicascension.info.crystal_fence_gate": "A stone fence gate. Opens and closes like a wooden one. Two gates of the same tier stacked in a doorway join into one tall gate that opens and closes as one.",
@@ -6562,5 +6562,17 @@
   "screen.draconicascension.deco_crystal.button.4": "Light: %s",
   "screen.draconicascension.deco_crystal.button.4.info": "The light it gives: 0, 5, 10 or 15. The crystal glows either way.",
   "screen.draconicascension.deco_crystal.button.5": "Motion: %s",
-  "screen.draconicascension.deco_crystal.button.5.info": "Still costs nothing. A slow spin or bob draws the crystal each frame: use a few, not a hall."
+  "screen.draconicascension.deco_crystal.button.5.info": "Still costs nothing. A slow spin or bob draws the crystal each frame: use a few, not a hall.",
+  "block.draconicascension.polished_drake_stone_wall": "Polished Drake Stone Wall",
+  "block.draconicascension.drake_stone_brick_wall": "Drake Stone Brick Wall",
+  "block.draconicascension.drake_stone_tile_wall": "Drake Stone Tile Wall",
+  "block.draconicascension.polished_wyvern_stone_wall": "Polished Wyvern Stone Wall",
+  "block.draconicascension.wyvern_stone_brick_wall": "Wyvern Stone Brick Wall",
+  "block.draconicascension.wyvern_stone_tile_wall": "Wyvern Stone Tile Wall",
+  "block.draconicascension.polished_draconic_stone_wall": "Polished Draconic Stone Wall",
+  "block.draconicascension.draconic_stone_brick_wall": "Draconic Stone Brick Wall",
+  "block.draconicascension.draconic_stone_tile_wall": "Draconic Stone Tile Wall",
+  "block.draconicascension.polished_chaotic_stone_wall": "Polished Chaotic Stone Wall",
+  "block.draconicascension.chaotic_stone_brick_wall": "Chaotic Stone Brick Wall",
+  "block.draconicascension.chaotic_stone_tile_wall": "Chaotic Stone Tile Wall"
 }
