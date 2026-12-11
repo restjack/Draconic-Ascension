@@ -226,6 +226,11 @@ public final class SteelDraw {
 
     private static Mesh build(ExtractedModel model, int kind) {
         List<ExtractedModel.Batch> batches = model.batches();
+        // #359: load each texture now (block entity submit, no render pass open), so the draw never meets a first load
+        for (ExtractedModel.Batch b : batches) {
+            RenderSetup setup = setup(b.type());
+            if (setup != null) setup.getTextures();
+        }
         RenderType[] types = new RenderType[batches.size()];
         GpuBuffer[] buffers = new GpuBuffer[batches.size()];
         int[] counts = new int[batches.size()];
@@ -477,12 +482,24 @@ public final class SteelDraw {
         }
     }
 
+    /**
+     * One run of draws with the same render type, everything it needs already resolved: its pipeline, its textures and
+     * samplers (looked up here, so a texture's first load, which writes to the card, happens outside any render pass:
+     * the #359 crash on the owner's PC), and its draws.
+     */
+    private record Run(RenderPipeline pipeline, List<Map.Entry<String, RenderSetup.TextureAndSampler>> textures,
+                       List<RenderPass.Draw<GpuBufferSlice[]>> draws) {}
+
+    /**
+     * Prepare, then record. Everything that writes to the card (the uniform blocks, the model view block, the index
+     * buffer, a texture's first load) is done here, before the pass is opened; {@link #recordPass} only binds and draws.
+     * {@code SteelDrawPassTest} checks that split.
+     */
     private static void draw(Part[] parts, int count, boolean see) {
         if (count == 0) return;
         if (uniforms == null) uniforms = new DynamicUniformStorage<>("Draconic Ascension crystal parts UBO", UBO_SIZE, 64);
         Part[] list = Arrays.copyOf(parts, count);
         if (see) Arrays.sort(list, (a, b) -> Float.compare(b.distSq, a.distSq)); // farthest first, as see-through draws want
-        GpuBufferSlice[] ubos = uniforms.writeUniforms(list);
         // the draws in order: solid ones grouped by render type (order does not matter with depth), see-through ones by distance
         List<int[]> draws = new ArrayList<>(); // {part, batch}
         for (int i = 0; i < count; i++)
@@ -491,6 +508,26 @@ public final class SteelDraw {
         int maxIndices = 0;
         for (int[] d : draws) maxIndices = Math.max(maxIndices, list[d[0]].mesh.indexCounts[d[1]]);
         if (maxIndices == 0) return;
+        List<Run> runs = new ArrayList<>();
+        int at = 0;
+        while (at < draws.size()) {
+            RenderType type = list[draws.get(at)[0]].mesh.types[draws.get(at)[1]];
+            int end = at;
+            List<RenderPass.Draw<GpuBufferSlice[]>> run = new ArrayList<>();
+            while (end < draws.size() && list[draws.get(end)[0]].mesh.types[draws.get(end)[1]] == type) {
+                int[] d = draws.get(end++);
+                Mesh m = list[d[0]].mesh;
+                int slot = d[0];
+                run.add(new RenderPass.Draw<>(0, m.buffers[d[1]], null, null, 0, m.indexCounts[d[1]], 0,
+                        (u, binder) -> binder.upload(BLOCK, u[slot]))); // binds this part's slice; nothing is written
+            }
+            at = end;
+            RenderSetup setup = setup(type);
+            if (setup == null) continue;
+            runs.add(new Run(twin(type.pipeline()), List.copyOf(setup.getTextures().entrySet()), run));
+        }
+        if (runs.isEmpty()) return;
+        GpuBufferSlice[] ubos = uniforms.writeUniforms(list);
         RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
         GpuBuffer indexBuffer = indices.getBuffer(maxIndices);
         // what RenderType.draw sets for an entity type: the model view matrix, a white colour modulator, no offset or texture matrix
@@ -500,31 +537,27 @@ public final class SteelDraw {
         GpuTextureView colour = RenderSystem.outputColorTextureOverride != null ? RenderSystem.outputColorTextureOverride : target.getColorTextureView();
         GpuTextureView depth = target.useDepth
                 ? (RenderSystem.outputDepthTextureOverride != null ? RenderSystem.outputDepthTextureOverride : target.getDepthTextureView()) : null;
+        ScissorState scissor = RenderSystem.getScissorStateForRenderTypeDraws();
+        recordPass(runs, ubos, indexBuffer, indices.type(), transforms, colour, depth, scissor);
+    }
+
+    /**
+     * The render pass: binds what {@link #draw} prepared and draws. Nothing in here may look up a texture, make, map or
+     * write a buffer, or write a uniform: the card refuses any of that while a pass is open. {@code SteelDrawPassTest}
+     * reads this method and fails on any call outside its short list.
+     */
+    private static void recordPass(List<Run> runs, GpuBufferSlice[] ubos, GpuBuffer indexBuffer, VertexFormat.IndexType indexType,
+                                   GpuBufferSlice transforms, GpuTextureView colour, GpuTextureView depth, ScissorState scissor) {
         try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Draconic Ascension crystal parts",
                 colour, OptionalInt.empty(), depth, OptionalDouble.empty())) {
-            ScissorState scissor = RenderSystem.getScissorStateForRenderTypeDraws();
             if (scissor.enabled()) pass.enableScissor(scissor.x(), scissor.y(), scissor.width(), scissor.height());
-            int at = 0;
-            while (at < draws.size()) {
-                RenderType type = list[draws.get(at)[0]].mesh.types[draws.get(at)[1]];
-                int end = at;
-                List<RenderPass.Draw<GpuBufferSlice[]>> run = new ArrayList<>();
-                while (end < draws.size() && list[draws.get(end)[0]].mesh.types[draws.get(end)[1]] == type) {
-                    int[] d = draws.get(end++);
-                    Mesh m = list[d[0]].mesh;
-                    int slot = d[0];
-                    run.add(new RenderPass.Draw<>(0, m.buffers[d[1]], null, null, 0, m.indexCounts[d[1]], 0,
-                            (u, uploader) -> uploader.upload(BLOCK, u[slot])));
-                }
-                at = end;
-                RenderSetup setup = setup(type);
-                if (setup == null) continue;
-                pass.setPipeline(twin(type.pipeline()));
+            for (Run r : runs) {
+                pass.setPipeline(r.pipeline());
                 RenderSystem.bindDefaultUniforms(pass);
                 pass.setUniform("DynamicTransforms", transforms);
-                for (Map.Entry<String, RenderSetup.TextureAndSampler> t : setup.getTextures().entrySet())
+                for (Map.Entry<String, RenderSetup.TextureAndSampler> t : r.textures())
                     pass.bindTexture(t.getKey(), t.getValue().textureView(), t.getValue().sampler());
-                pass.drawMultipleIndexed(run, indexBuffer, indices.type(), List.of(BLOCK), ubos);
+                pass.drawMultipleIndexed(r.draws(), indexBuffer, indexType, List.of(BLOCK), ubos);
             }
         }
     }

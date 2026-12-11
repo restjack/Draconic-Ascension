@@ -73,3 +73,11 @@ What differs with "GPU glass" on (why it stays off):
   way through Minecraft's own `BufferBuilder` with the old pose) and compared byte for byte; the shots with the switch
   on and off, compared pixel by pixel.
 - FPS: the bench steps `crystals_200_steel_cpu`, `crystals_200_far_steel_cpu` and `crystals_200_far_glass_gpu`.
+
+## Fix after the first PC run (2026-12-11)
+
+The first shot run crashed at its first GPU frame: `SteelDraw` looked up the parts' textures while its render pass was
+open, and a texture's first load writes to the card, which is refused while a pass is open. Now `draw` prepares
+everything first (textures and samplers, the uniform blocks, the model view block, the index buffer) and
+`recordPass` only binds and draws; textures are also loaded once when a part's mesh is made. `SteelDrawPassTest`
+reads `SteelDraw` and fails if the pass calls anything outside its bind-and-draw list.
