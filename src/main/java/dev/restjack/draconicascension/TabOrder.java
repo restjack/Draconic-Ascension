@@ -4,19 +4,29 @@ import dev.restjack.draconicascension.compat.JeiInfo;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The order of the DA creative tab (#137): grouped (power, machines, storage, travel, gear, decorative), each family in
  * tier order (Drake, Wyvern, Draconic, Chaotic, then Creative and Rainbow). Decorative blocks go tier by tier, so one
  * tier's whole building set sits together. JEI's list follows the creative tab order by default, so it gets the same
  * order. Plain Java (no Minecraft classes) so {@code TabOrderTest} can check that every item has a group.
+ *
+ * <p>#379: the items are split over three creative tabs ({@link Tab}): Blocks (machines and other working blocks), Deco
+ * blocks (the decorative group) and Items (tools, gear, kits, cards, keys). Each family is listed in exactly one tab
+ * ({@link #tabsOf}); {@code TabOrderTest} and {@code CreativeTabGameTests} fail on an item in no tab or in two. Inside a
+ * tab the order above still holds.
  */
 public final class TabOrder {
     private TabOrder() {}
 
     /** The groups, in tab order. */
     public enum Group { POWER, MACHINES, STORAGE, TRAVEL, GEAR, DECORATIVE }
+
+    /** The three DA creative tabs (#379), in the order the creative menu shows them. */
+    public enum Tab { BLOCKS, DECO, ITEMS }
 
     /** Tier prefixes in tab order; an item without one sorts before the tiered ones of its family. */
     private static final List<String> TIERS = List.of("drake", "wyvern", "draconic", "chaotic", "creative", "rainbow");
@@ -42,6 +52,63 @@ public final class TabOrder {
             // decorative
             List.of("deco_stone", "crystal_wall", "crystal_fence", "crystal_fence_gate", "crystal_door", "crystal_trapdoor", "crystal_glass", "clear_crystal_glass", "tinted_crystal_glass", "rift_rune_stone", "energy_trim", "decorative_pipe",
                     "crystal_light", "rift_lamp", "crystal_lantern", "trophy_pedestal", "dragon_bust", "dragon_head", "decorative_crystal"));
+
+    /** Families per creative tab (#379). A new family goes in exactly one of these and in one group of {@link #FAMILIES}. */
+    private static final Map<Tab, List<String>> TAB_FAMILIES = new EnumMap<>(Map.of(
+            Tab.BLOCKS, List.of(
+                    // power
+                    "rift_crystal", "rift_nexus", "compact_energy_core", "compact_generator", "solar_crystal", "field_crystal",
+                    "crystal_catalyst", "core_monitor", "rift_charger",
+                    // machines
+                    "fusion_conductor", "mob_grinder", "soul_spawner", "celestial_manipulator", "sensor", "ward_crystal", "rift_magnet",
+                    "chaos_crux", "chaos_feeder", "chaos_summoning_crystal", "weave_relay", "weave_io", "weave_tap",
+                    // storage
+                    "rift_vault", "rift_terminal", "rift_tank",
+                    // travel
+                    "dislocator_pedestal", "launch_pad", "elevator_crystal"),
+            Tab.DECO, List.of(
+                    "deco_stone", "crystal_wall", "crystal_fence", "crystal_fence_gate", "crystal_door", "crystal_trapdoor", "crystal_glass",
+                    "clear_crystal_glass", "tinted_crystal_glass", "rift_rune_stone", "energy_trim", "decorative_pipe", "crystal_light",
+                    "rift_lamp", "crystal_lantern", "trophy_pedestal", "dragon_bust", "dragon_head", "decorative_crystal"),
+            Tab.ITEMS, List.of(
+                    // power
+                    "rift_dimensional_upgrade", "rift_link_card",
+                    // machines: kits and cards
+                    "injector_kit", "soul_spawner_kit", "spawner_speed_card", "spawner_count_card", "spawner_range_card",
+                    "spawner_no_player_card", "spawner_light_card", "weave_kit", "weave_design_card", "weave_redstone_card",
+                    "weave_item_card", "weave_fluid_card",
+                    // storage: kits, keys, cards, tablets
+                    "rift_vault_kit", "rift_colour_key", "stack_card", "void_card", "compacting_card", "push_pull_card",
+                    "remote_range_card", "rift_tablet", "fluid_filter_card", "bucket_card",
+                    // travel
+                    "dislocator_tablet",
+                    // gear
+                    "drake_gear", "scythe", "chaos_lance", "looting", "soulbound")));
+
+    /** Every tab that lists the family of item id path {@code path}: one for a good item, none or two is a bug. */
+    public static List<Tab> tabsOf(String path) {
+        String family = familyOf(path);
+        if (family == null) return List.of();
+        List<Tab> out = new ArrayList<>();
+        for (Tab t : Tab.values()) if (TAB_FAMILIES.get(t).contains(family)) out.add(t);
+        return out;
+    }
+
+    /** True when creative tab {@code tab} shows item id path {@code path}. Hidden old ids are the caller's to leave out. */
+    public static boolean inTab(Tab tab, String path) {
+        String family = familyOf(path);
+        return family != null && TAB_FAMILIES.get(tab).contains(family);
+    }
+
+    /** The families creative tab {@code tab} lists, read-only (for tests). */
+    public static List<String> tabFamilies(Tab tab) {
+        return TAB_FAMILIES.get(tab);
+    }
+
+    /** The families group {@code group} lists, read-only (for tests). */
+    public static List<String> groupFamilies(Group group) {
+        return FAMILIES.get(group.ordinal());
+    }
 
     private static String familyOf(String path) {
         return path.equals("fusion_conductor") ? path : JeiInfo.family(path);

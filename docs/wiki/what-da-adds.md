@@ -19,6 +19,7 @@ screen; the screen's tooltips say so.
 - Draconium ore works in other mods' crushers (Ender IO, Energized Power, FTB IC, LTXI, Oritech): switch `crusherOreRecipes`, on, in `[features]` in `config/draconicascension-common.toml`.
 - Mystical Agriculture's Draconium ore infusion recipe is fixed.
 - Sneak + right-click any DA block with a wrench to pick it up with its settings and energy.
+- In creative mode DA has three tabs: **Draconic Ascension: Blocks** (machines and other working blocks), **Deco Blocks** (stone sets, walls, glass, lights, statues, pipes and more) and **Items** (tools, gear, kits, cards and keys).
 - **Smooth screen text** (client option, on by default): DA's own screens draw their text with a smooth font instead of Minecraft's pixel font. Mods, Draconic Ascension, Config, or `smoothText` in `[screens]` of `config/draconicascension-client.toml`.
 - **Energy unit** (client option, RF by default): DA's own text (screens, tooltips, Jade, chat, JEI pages) shows energy as RF, RF/t and RF/s instead of OP; the same energy, 1:1. Set it to OP for OP, OP/t and OP/s. Draconic Evolution's own screens and the guide keep OP. Mods, Draconic Ascension, Config, Units, or `energyUnit` in `[units]` of `config/draconicascension-client.toml`.
 - **3D sides view** (client option, on by default): Sides pages draw the block in 3D with its real neighbours; click a face to set that side, drag to turn, a red "!" marks a side whose neighbour takes nothing. `sides3d` in `[screens]` of `config/draconicascension-client.toml` turns it off.
