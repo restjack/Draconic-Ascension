@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/wall_inventory",
+  "textures": {
+    "wall": "draconicascension:block/deco/tiles_wyvern"
+  }
+}

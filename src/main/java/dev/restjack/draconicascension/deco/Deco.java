@@ -47,7 +47,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
  * Decorative blocks (issue #67), feature switch {@code decorative}: per tier (Drake, Wyvern, Draconic, Chaotic) a
- * building set (polished stone, bricks, tiles, chiseled, their stairs and slabs, a crystal-capped wall), crystal fences,
+ * building set (polished stone, bricks, tiles, chiseled, their stairs, slabs and walls (#354), a crystal-capped wall), crystal fences,
  * fence gates, doors (#298) and trapdoors (#349), Rift rune stone, energy trim, crystal lights, Rift lamps and crystal lanterns (each with a redstone
  * mode, {@link LightMode}) and a trophy pedestal; and one Decorative Crystal (#224, {@link DecoCrystalBlock}). The old inverted lights and lamps (#129) stay registered as hidden
  * blocks of the same class: no creative tab, recipe or JEI entry; placed ones load as the plain block in the other mode
@@ -80,6 +80,8 @@ public final class Deco {
     public static final List<DeferredHolder<Block, CrystalGateBlock>> GATES = new ArrayList<>();
     /** The Crystal Doors, one per tier (#298). */
     public static final List<DeferredHolder<Block, CrystalDoorBlock>> DOORS = new ArrayList<>();
+    /** #354: the plain stone walls, three per tier (polished, brick, tile), tier by tier. */
+    public static final List<DeferredHolder<Block, WallBlock>> STONE_WALLS = new ArrayList<>();
     /** The Crystal Trapdoors, one per tier (#349). */
     public static final List<DeferredHolder<Block, CrystalTrapdoorBlock>> TRAPDOORS = new ArrayList<>();
 
@@ -111,6 +113,9 @@ public final class Deco {
             block(id.get("brick_slab"), SlabBlock::new, stone, null);
             block(id.get("tile_stairs"), p -> new StairBlock(tiles.get().defaultBlockState(), p), stone, null);
             block(id.get("tile_slab"), SlabBlock::new, stone, null);
+            // #354: a plain wall per set, after the slabs so the tab shows each set's stairs, slab and wall together
+            for (String k : new String[] {"polished_wall", "brick_wall", "tile_wall"})
+                STONE_WALLS.add(block(id.get(k), WallBlock::new, () -> stone.get().forceSolidOn(), null));
             block(id.get("wall"), WallBlock::new, () -> stone.get().forceSolidOn().lightLevel(s -> 7), null);
             block(id.get("fence"), FenceBlock::new, () -> stone.get().forceSolidOn().lightLevel(s -> 7), null);
             GATES.add(block(id.get("gate"), p -> new CrystalGateBlock(p, SoundEvents.IRON_TRAPDOOR_OPEN, SoundEvents.IRON_TRAPDOOR_CLOSE),
