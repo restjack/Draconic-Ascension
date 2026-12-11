@@ -12,12 +12,16 @@ Usage (game closed; one client at a time):
   --harness  devbridge-runner checkout (needs devbridgeJar in its draconic-ascension project, or --devbridge-jar).
   Output: <out>/blocks/<id>.png (512 px, block alone on a plain floor), <out>/screens/<id>.png (1280x720, the
   screen right-clicking the block opens), <out>/showcase/*.png (the da:all_showcase rows from above).
+  --only powered (not in the default list, #366; camera spots untested): <out>/showcase/powered_*.png, da:powered_showcase
+             (run from the all_showcase spot, so it builds 110 east of it) after /da devshowcase bind, which the dev
+             client registers (dev run only).
   --only gear (not in the default list, #180): <out>/gear/<look>_*.png, the Drake gear on an armour stand, in item
              frames, on the floor and in the hand (first and third person), in the look --drake-look names (default
              OWN; written into run/client/config/draconicascension-client.toml before the game starts).
 
 The showcase datapack (tools/capture/da_showcase) is copied into the capture world: in any world with it,
-/function da:all_showcase places every block (da:deco_showcase, da:light_shapes for parts).
+/function da:all_showcase places every block (da:deco_showcase, da:light_shapes for parts), /function
+da:powered_showcase the powered machine rows and deco joins (#366, tools/capture/README.md).
 """
 import argparse
 import json
@@ -97,6 +101,29 @@ def steps(ids, parts, look="OWN"):
                           ("lights", pose((40, 151, 20), (-24, 24, 0))),
                           ("top", pose((20, 151, 93), (0.01, 95, 0)))):
             S += [{"cmd": f"tp @s {cam}"}, {"wait": 3}, {"shot": f"showcase_{name}"}]
+    if "powered" in parts:
+        S += powered_steps()
+    return S
+
+
+POWERED = (110, 151, 0)   # #366: da:powered_showcase run at 0 151 0 builds its machine rows from here
+
+
+def powered_steps():
+    """#366: the powered showcase, bound by the dev-only /da devshowcase bind, then a few views. The camera spots are
+    worked out from the layout in da:powered_area and not yet tried in game (untested): move them once the pictures
+    are seen."""
+    x, y, z = POWERED
+    S = [{"cmd": f"tp @s {x + 6} {y + 34} {z + 40} 0 90"}, {"wait": 4},
+         {"cmd": "execute positioned 0 151 0 run function da:powered_showcase", "optional": True}, {"wait": 4},
+         {"cmd": f"tp @s {x + 6} {y + 9} {z + 40}"}, {"wait": 2},
+         {"cmd": "da devshowcase bind", "optional": True}, {"wait": 10}]
+    for name, target, offset in (("powered_rows", (x + 6, y, z + 14), (0, 30, -30)),          # untested
+                                 ("powered_fields", (x + 6, y, z + 50), (0, 22, -22)),        # untested
+                                 ("powered_pads", (x + 6, y + 1, z + 66), (0, 16, -16)),      # untested
+                                 ("powered_weave", (x + 25, y, z + 10), (0, 14, -14)),        # untested
+                                 ("powered_deco", (x + 36, y, z + 40), (0, 26, -26))):        # untested
+        S += [{"cmd": f"tp @s {pose(target, offset)}"}, {"wait": 3}, {"shot": f"showcase_{name}"}]
     return S
 
 

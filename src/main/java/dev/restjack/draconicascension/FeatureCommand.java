@@ -26,7 +26,10 @@ public final class FeatureCommand {
 
     /** #132: {@code /da} and {@code /da help} list the commands; the rest is unchanged. #75 adds {@code /da config}. */
     static void register(CommandDispatcher<CommandSourceStack> d) {
-        d.register(Commands.literal("da").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+        var root = Commands.literal("da").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
+        // #366: /da devshowcase bind, dev runs only (FML's production flag off, or -Ddraconicascension.devshowcase=true)
+        if (dev.restjack.draconicascension.showcase.DevShowcase.enabled()) root.then(dev.restjack.draconicascension.showcase.DevShowcase.node());
+        d.register(root
                 .executes(new CommandFeedback.Help("/da"))
                 .then(Commands.literal("help").executes(new CommandFeedback.Help("/da")))
                 .then(ConfigCommand.node()) // #75: /da config list|get|set

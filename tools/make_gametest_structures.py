@@ -12,7 +12,7 @@ import os
 import struct
 
 DATA_VERSION = 4790  # Minecraft 26.1.2 (world_version in the game's version.json)
-SIZES = [(5, 4, 5), (9, 5, 9), (20, 4, 5), (32, 4, 32), (5, 24, 5)]  # x, y, z (32x32 always holds one whole chunk column)
+SIZES = [(5, 4, 5), (9, 5, 9), (20, 4, 5), (32, 4, 32), (5, 24, 5), (32, 6, 32)]  # x, y, z (32x32 always holds one whole chunk column)
 OUT = os.path.join('src', 'gametest', 'resources', 'data', 'draconicascension', 'structure', 'gametest')
 
 TAG_END, TAG_INT, TAG_STRING, TAG_LIST, TAG_COMPOUND = 0, 3, 8, 9, 10
