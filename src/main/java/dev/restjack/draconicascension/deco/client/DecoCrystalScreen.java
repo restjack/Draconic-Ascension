@@ -3,6 +3,7 @@ package dev.restjack.draconicascension.deco.client;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import dev.restjack.draconicascension.deco.DecoCrystal;
 import dev.restjack.draconicascension.deco.DecoCrystalBlock;
+import dev.restjack.draconicascension.deco.DecoCrystalLook;
 import dev.restjack.draconicascension.deco.DecoCrystalNet;
 import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.Header;
@@ -12,6 +13,7 @@ import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.TextInk;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.UiSounds;
+import dev.restjack.draconicascension.ui.WrappedTooltip;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -31,7 +33,7 @@ import java.util.List;
  * styles (#361 added Ward, Solar and Catalyst) and a row of the four tiers as 3D item icons (the picked one in the picked
  * blue), then four cycle buttons for Base, Tilt, Light and Look (Still / Animated, #361; click = next, right-click =
  * back), then the status box. Every click sends {@link DecoCrystalNet.Set} and stays open; the server checks it. Every
- * click gets a status message.
+ * click gets a status message. #370: tooltips wrap ({@link WrappedTooltip}) so a long style line stays on screen.
  */
 public class DecoCrystalScreen extends Screen {
     static final int STYLES = 9, TIERS = 4, CELL = 34, ICON = 2;
@@ -158,21 +160,27 @@ public class DecoCrystalScreen extends Screen {
             g.text(font, Texts.trim(font, buttonLine(state, BUTTONS[b]), BUTTON_W - 8), x + 4, y + (BUTTON_H - 8) / 2, TextInk.opaque(ink[b]), false);
         }
         if (hoverStyle >= 0)
-            g.setComponentTooltipForNextFrame(font, List.of(styleName(DecoCrystal.Style.values()[hoverStyle]),
+            WrappedTooltip.set(g, font, List.of(styleName(DecoCrystal.Style.values()[hoverStyle]),
                     Component.translatable("screen.draconicascension.deco_crystal.style.info." + DecoCrystal.Style.values()[hoverStyle].getSerializedName())
-                            .withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
+                            .withStyle(ChatFormatting.GRAY)), width, mouseX, mouseY);
         else if (hoverTier >= 0)
-            g.setComponentTooltipForNextFrame(font, List.of(Component.translatable(DecoCrystal.Tier.values()[hoverTier].nameKey()),
-                    Component.translatable("screen.draconicascension.deco_crystal.tier.info").withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
+            WrappedTooltip.set(g, font, List.of(Component.translatable(DecoCrystal.Tier.values()[hoverTier].nameKey()),
+                    Component.translatable(tierInfo(pickedStyle)).withStyle(ChatFormatting.GRAY)), width, mouseX, mouseY);
         else if (hoverButton >= 0) {
             List<Component> lines = new java.util.ArrayList<>(List.of(buttonLine(state, BUTTONS[hoverButton]),
                     Component.translatable("screen.draconicascension.deco_crystal.button." + BUTTONS[hoverButton] + ".info").withStyle(ChatFormatting.GRAY)));
             lines.addAll(KeyHints.cycle().lines((k, args) -> Component.translatable(k, args).withStyle(ChatFormatting.GRAY)));
-            g.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
+            WrappedTooltip.set(g, font, lines, width, mouseX, mouseY);
         }
         else if (status.hovered(mouseX, mouseY))
-            g.setComponentTooltipForNextFrame(font, List.of(Component.translatable("screen.draconicascension.gadget.status"), status.top(now),
-                    Component.translatable("screen.draconicascension.deco_crystal.hint").withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
+            WrappedTooltip.set(g, font, List.of(Component.translatable("screen.draconicascension.gadget.status"), status.top(now),
+                    Component.translatable("screen.draconicascension.deco_crystal.hint").withStyle(ChatFormatting.GRAY)), width, mouseX, mouseY);
+    }
+
+    /** #370: the tier button's info line: the crystal's colour, or for the Chaos crystal (one look) the base's colour. */
+    static String tierInfo(int style) {
+        return DecoCrystalLook.COLOUR[style] == DecoCrystalLook.OWN_TEXTURE ? "screen.draconicascension.deco_crystal.tier.info.chaos"
+                : "screen.draconicascension.deco_crystal.tier.info";
     }
 
     private void icon(GuiGraphicsExtractor g, ItemStack stack, int x, int y) {

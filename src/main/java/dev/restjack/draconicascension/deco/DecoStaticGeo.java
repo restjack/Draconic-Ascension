@@ -261,6 +261,22 @@ public final class DecoStaticGeo {
     public static final float[] LIFT = {0.24F, 0.84F, 0.60F, 0.60F, 0.44F, 0.44F};
     /** The lift's colour (0xRRGGBB): toward the Chaos texture's red veins, so they and the facets read. */
     public static final int LIFT_RGB = 0xFF5060;
+    /** #370: how far the lift moves toward the tier colour (0 to 1): a light tint, the prism still reads as Chaos red. */
+    public static final float LIFT_TIER_MIX = 0.4F;
+
+    /**
+     * #370: the Chaos icon's lift colour (0xRRGGBB) for the tier colour {@code tierRgb}: {@link #LIFT_RGB} moved
+     * {@link #LIFT_TIER_MIX} of the way toward it. The real Chaos crystal has one look; in the picker the tier sets the
+     * base colour, so each tier's icon gets a light tint of that colour and the four tier buttons differ.
+     */
+    public static int liftRgb(int tierRgb) {
+        int out = 0;
+        for (int shift = 16; shift >= 0; shift -= 8) {
+            float a = LIFT_RGB >> shift & 255, b = tierRgb >> shift & 255;
+            out |= Math.round(a + (b - a) * LIFT_TIER_MIX) << shift;
+        }
+        return out;
+    }
 
     /**
      * #368: the Monitor icon crystal's colour channel (0 to 1) for a tier colour channel {@code c} (0 to 1): lifted

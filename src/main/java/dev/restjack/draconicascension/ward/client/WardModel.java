@@ -1,6 +1,5 @@
 package dev.restjack.draconicascension.ward.client;
 
-import codechicken.lib.colour.Colour;
 import codechicken.lib.math.MathHelper;
 import codechicken.lib.render.CCModel;
 import codechicken.lib.render.CCRenderState;
@@ -13,6 +12,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.restjack.draconicascension.client.CachedGeo;
 import dev.restjack.draconicascension.client.CrystalCache;
+import dev.restjack.draconicascension.client.FarTint;
 import dev.restjack.draconicascension.client.CrystalLook;
 import dev.restjack.draconicascension.ward.WardLogic;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -74,7 +74,7 @@ public final class WardModel {
         ccrs.baseColour = 0xFFFFFFFF;
         Matrix4 mat = crystalMat(time);
         float[] c = ROSE;
-        CrystalCache.bind(ccrs, buffers, mat, distance, c[0], c[1], c[2], FALLBACK, Colour.packRGBA(c[0] * 1.4F, c[1] * 1.4F, c[2] * 1.4F, 1F));
+        CrystalCache.bind(ccrs, buffers, mat, distance, c[0], c[1], c[2], FALLBACK, FarTint.rgba(c[0], c[1], c[2], 1.4F));
         DEModelEmission.render(crystal, ccrs, mat);
         ccrs.baseColour = -1;
 
@@ -114,7 +114,7 @@ public final class WardModel {
 
     /** #361: {@link #crystal(float)} in another colour (the Decorative Crystal's tier colour); the same far-look rule. */
     public CrystalLook crystal(float distance, float r, float g, float b) {
-        return cache.crystal(distance, r, g, b, FALLBACK, Colour.packRGBA(r * 1.4F, g * 1.4F, b * 1.4F, 1F));
+        return cache.crystal(distance, r, g, b, FALLBACK, FarTint.rgba(r, g, b, 1.4F));
     }
 
     /** Scratch for {@link #crystalPose} (render thread only, extraction). */

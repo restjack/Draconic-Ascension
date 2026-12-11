@@ -6614,6 +6614,7 @@
   "screen.draconicascension.deco_crystal": "Decorative Crystal",
   "screen.draconicascension.deco_crystal.current": "%s, %s",
   "screen.draconicascension.deco_crystal.tier.info": "The crystal's colour.",
+  "screen.draconicascension.deco_crystal.tier.info.chaos": "The Chaos crystal looks the same in every tier. The tier sets the base's colour.",
   "screen.draconicascension.deco_crystal.picked.style": "Style: %s",
   "screen.draconicascension.deco_crystal.picked.tier": "Tier: %s",
   "screen.draconicascension.deco_crystal.click_cell": "Click a style, a tier or an option",

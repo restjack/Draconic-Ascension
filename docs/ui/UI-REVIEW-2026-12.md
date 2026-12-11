@@ -65,6 +65,7 @@ part's issue fills it in. New parts add a class there (rules in the package's `p
 | List box colours | #177 | `ListColours` | list, graph and stats boxes follow the light / dark theme; dark keeps the old near-black box; a screen's own accents go through `ListColours.on` (darkened on light); `ListColoursTest` |
 | Scroll mark | #179 | `ScrollMark` | the thin bar on hand-drawn lists (Portal Pedestal Portals, Points, Add; Portal Tablet Points); `GuiList` lists keep `vanillaScrollBar`; `ScrollMarkTest` |
 | Screen clock | #282 | `ScreenClock` (plain Java) | the one time source for screen animations and timers; real time in play, fixed while the screen export runs, so shots are byte-identical; `ScreenClockTest` checks no screen code reads the raw clocks |
+| Wrapped tooltips | #370 | `WrappedTooltip`, `TooltipWidth` (plain Java) | long tooltip lines wrap at 200 px or the room beside the mouse, then the vanilla positioner flips them at the edge; first used on the Decorative Crystal picker; `TooltipWidthTest` |
 
 Built so far: `FilterList` and `FilterEditor` (#120), `Panel`, `Header` (vanilla screens), `StatusBox` (one or two lines, 2 s click message), `StatusState` and `StatusLine` (#101: green working /
 amber waiting / red stopped on every block screen's state line), `Texts` and `KeyHints` (#104), `SavedSettings` (#106), `RedstoneControl` and `RedstoneButton` (#98); `RedstoneOutput` and `RedstoneOutputPicker` (#123, Core Monitor; #148

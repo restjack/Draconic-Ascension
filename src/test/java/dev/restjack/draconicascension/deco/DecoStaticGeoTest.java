@@ -307,6 +307,21 @@ class DecoStaticGeoTest {
     }
 
     @Test
+    void theChaosLiftTakesALightTierTint() { // #370
+        int[] de = {0x00CCFF, 0xCC1AFF, 0xFFB333, 0xFF1F1F};
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        for (int c : de) {
+            int l = DecoStaticGeo.liftRgb(c);
+            seen.add(l);
+            assertTrue((l >> 16 & 255) >= 150, "still mostly the Chaos red: " + Integer.toHexString(l));
+        }
+        assertEquals(4, seen.size(), "each tier's icon differs");
+        int drake = DecoStaticGeo.liftRgb(de[0]);
+        assertTrue((drake & 255) > (DecoStaticGeo.LIFT_RGB & 255), "Drake leans blue");
+        assertEquals(DecoStaticGeo.LIFT_RGB, DecoStaticGeo.liftRgb(DecoStaticGeo.LIFT_RGB), "its own colour stays");
+    }
+
+    @Test
     void theMonitorIconTintIsTheTierColourLiftedTowardWhite() { // #368
         assertEquals(0.45F, DecoStaticGeo.iconTint(0F), 1e-6, "black: lifted to mid grey");
         assertEquals(1F, DecoStaticGeo.iconTint(1F), 1e-6, "full stays full");
