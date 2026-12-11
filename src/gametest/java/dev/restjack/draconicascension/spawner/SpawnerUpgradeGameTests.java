@@ -29,7 +29,10 @@ import static dev.restjack.draconicascension.spawner.SpawnerGameTests.*;
  * only in working slots; a save or item from before #313 has no cards and spawns as before.
  * <p>
  * Each spawning test gives its spawner a spawn budget of its own ({@link SoulSpawnerTile#ownBudget}), so the other
- * spawner tests in the same tick can't change its counts.
+ * spawner tests in the same tick can't change its counts. #353: the counting tests also lift the local and nearby caps
+ * ({@link #fixed}), remove their mobs at once instead of killing them (a dead mob blocks a spawn spot for 20 ticks,
+ * {@link SpawnerGameTests#removeAll}), and the light test waits until its glowstone is lit
+ * ({@link SpawnerGameTests#onLitGlowstone}).
  */
 public final class SpawnerUpgradeGameTests {
     private SpawnerUpgradeGameTests() {}
@@ -39,7 +42,7 @@ public final class SpawnerUpgradeGameTests {
                 new DAGameTests.Test("soul_spawner_upgrade_speed_and_count", DAGameTests.AIR_9x5x9, 40, SpawnerUpgradeGameTests::speedAndCount),
                 new DAGameTests.Test("soul_spawner_upgrade_range", DAGameTests.AIR_32x4x32, 40, SpawnerUpgradeGameTests::range),
                 new DAGameTests.Test("soul_spawner_upgrade_no_player", DAGameTests.AIR_9x5x9, 40, SpawnerUpgradeGameTests::noPlayer),
-                new DAGameTests.Test("soul_spawner_upgrade_light", DAGameTests.AIR_9x5x9, 40, SpawnerUpgradeGameTests::light),
+                new DAGameTests.Test("soul_spawner_upgrade_light", DAGameTests.AIR_9x5x9, 200, SpawnerUpgradeGameTests::light),
                 new DAGameTests.Test("soul_spawner_upgrade_slots", DAGameTests.AIR_5x4x5, 40, SpawnerUpgradeGameTests::slots),
                 new DAGameTests.Test("soul_spawner_upgrade_saved_item_and_kit", DAGameTests.AIR_5x4x5, 40, SpawnerUpgradeGameTests::savedItemAndKit),
                 new DAGameTests.Test("soul_spawner_upgrade_old_saves", DAGameTests.AIR_5x4x5, 40, SpawnerUpgradeGameTests::oldSaves));
@@ -49,12 +52,17 @@ public final class SpawnerUpgradeGameTests {
         return new ItemStack(SoulSpawners.card(k));
     }
 
-    /** The tier numbers with a fixed wait (no random delay) and a small batch, so a test can count. */
+    /**
+     * The tier numbers with a fixed wait (no random delay) and a small batch, so a test can count. The local cap and
+     * {@code maxMobsNearby} are out of reach (#353): both count mobs past the test's own plot (the cap area is 4 blocks
+     * wider, the nearby check 16), so mobs in the tests next to it could cut a batch.
+     */
     static SpawnerLogic.Tuning fixed(int delay, int perSpawn, boolean ignoreRules) {
         SpawnerLogic.Tuning u = SpawnerConfig.tuning();
+        int[] noCap = {OUT_OF_REACH, OUT_OF_REACH, OUT_OF_REACH};
         return new SpawnerLogic.Tuning(new int[]{delay, delay, delay}, new int[]{delay, delay, delay}, new int[]{perSpawn, perSpawn, perSpawn},
-                u.localCap(), u.opPerHealth(), u.buffer(), u.input(), new boolean[]{ignoreRules, ignoreRules, ignoreRules},
-                u.maxMobsNearby(), u.maxSpawnsPerTick(), u.obeyMobCap(), u.keepSeconds());
+                noCap, u.opPerHealth(), u.buffer(), u.input(), new boolean[]{ignoreRules, ignoreRules, ignoreRules},
+                OUT_OF_REACH, u.maxSpawnsPerTick(), u.obeyMobCap(), u.keepSeconds());
     }
 
     /**
@@ -81,7 +89,7 @@ public final class SpawnerUpgradeGameTests {
             h.assertValueEqual(most, 4, "no Count card: at most the tier's 4 a spawn");
             t.upgrades.setStackInSlot(1, card(SpawnerUpgrades.Kind.COUNT));
             h.assertValueEqual(t.effect().perSpawn(), 5, "Count: 125% of 4");
-            h.killAllEntitiesOfClass(Chicken.class);
+            removeAll(h, Chicken.class);
             most = 0;
             long before = t.opStorage.getOPStored(), paid = 0;
             int made = 0;
@@ -90,7 +98,7 @@ public final class SpawnerUpgradeGameTests {
                 h.assertTrue(r.made() <= 5, "past the Count batch: " + r.made());
                 most = Math.max(most, r.made());
                 made += r.made();
-                h.killAllEntitiesOfClass(Chicken.class); // keep the cap out of it
+                removeAll(h, Chicken.class); // gone at once: a dead chicken still blocks a spot (#353)
             }
             h.assertValueEqual(most, 5, "Count: 5 a spawn");
             // chickens: 4 health, paid as the 5-point floor; Speed + Count add 25% + 25%, rounded up
@@ -101,7 +109,7 @@ public final class SpawnerUpgradeGameTests {
         } finally {
             SpawnerConfig.restoreForTest(cfg);
         }
-        h.killAllEntitiesOfClass(Chicken.class);
+        removeAll(h, Chicken.class);
         h.succeed();
     }
 
@@ -128,7 +136,7 @@ public final class SpawnerUpgradeGameTests {
                 h.assertTrue(wide.contains(s.position()), "a sheep outside the Range area: " + s.position());
                 if (!plain.contains(s.position())) outside = true;
             }
-            h.killAllEntitiesOfClass(Sheep.class);
+            removeAll(h, Sheep.class);
         }
         h.assertTrue(outside, "no sheep landed past the plain 9x9 area in 12 spawns");
         h.succeed();
@@ -175,23 +183,26 @@ public final class SpawnerUpgradeGameTests {
         BlockPos pos = new BlockPos(4, 1, 4);
         SoulSpawnerTile t = spawner(h, pos, 0, EntityType.ZOMBIE, 10_000_000);
         t.ownBudget = new SpawnerLogic.TickBudget();
-        for (int x = 0; x < 9; x++) for (int z = 0; z < 9; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.GLOWSTONE);
+        t.setSoul(ItemStack.EMPTY); // no soul while it waits, so its own tick spawns nothing meanwhile
         var level = h.getLevel();
-        Object[] cfg = SpawnerConfig.swapForTest(fixed(40, 4, false), SpawnerConfig.blockedMobs());
-        try {
-            SoulSpawnerTile.SpawnResult r = t.trySpawn(level);
-            h.assertValueEqual(r.status(), SpawnerLogic.ST_LIGHT, "too bright without the card");
-            h.assertValueEqual(r.made(), 0, "zombies in the light without the card");
-            t.upgrades.setStackInSlot(0, card(SpawnerUpgrades.Kind.LIGHT));
-            h.assertTrue(t.effect().ignoreRules(), "the Light card ignores the spawn rules");
-            int made = 0;
-            for (int i = 0; i < 5 && made == 0; i++) made = t.trySpawn(level).made();
-            h.assertTrue(made > 0, "the Light card spawns zombies in the light");
-        } finally {
-            SpawnerConfig.restoreForTest(cfg);
-        }
-        h.killAllEntitiesOfClass(Zombie.class);
-        h.succeed();
+        onLitGlowstone(h, () -> { // #353: once the light is there
+            t.setSoul(soul(EntityType.ZOMBIE));
+            Object[] cfg = SpawnerConfig.swapForTest(fixed(40, 4, false), SpawnerConfig.blockedMobs());
+            try {
+                SoulSpawnerTile.SpawnResult r = t.trySpawn(level);
+                h.assertValueEqual(r.status(), SpawnerLogic.ST_LIGHT, "too bright without the card");
+                h.assertValueEqual(r.made(), 0, "zombies in the light without the card");
+                t.upgrades.setStackInSlot(0, card(SpawnerUpgrades.Kind.LIGHT));
+                h.assertTrue(t.effect().ignoreRules(), "the Light card ignores the spawn rules");
+                int made = 0;
+                for (int i = 0; i < 5 && made == 0; i++) made = t.trySpawn(level).made();
+                h.assertTrue(made > 0, "the Light card spawns zombies in the light");
+            } finally {
+                SpawnerConfig.restoreForTest(cfg);
+            }
+            h.killAllEntitiesOfClass(Zombie.class);
+            h.succeed();
+        });
     }
 
     /** Wyvern: 2 working slots; one of each card; a card past the slots stays but does nothing. */
