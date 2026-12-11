@@ -50,6 +50,7 @@ class JeiInfoTest {
         assertEquals("deco_stone", JeiInfo.family("polished_wyvern_stone_slab"));
         assertEquals("deco_stone", JeiInfo.family("chaotic_stone_brick_stairs"));
         assertEquals("crystal_fence_gate", JeiInfo.family("drake_crystal_fence_gate"));
+        assertEquals("crystal_door", JeiInfo.family("chaotic_crystal_door"));
         assertNull(JeiInfo.family("fusion_conductor"));
     }
 }

@@ -6349,5 +6349,10 @@
   "screen.draconicascension.weave.hint.pick_side": "pick this side",
   "screen.draconicascension.weave.hint.switch_inv": "switch Normal / Inverted",
   "screen.draconicascension.weave.hint.alert": "go to the first one",
-  "jei.draconicascension.info.weave_tap": "Crystal Weave: a small, one-sided Weave I/O. Place it against a chest, tank or lever: it works on that block alone, with its redstone, items and fluids set in its screen. One Crystal Binder link to a Relay or another crystal, and threads to blocks further away like an I/O. Drake Taps are crafted two at a time; higher tiers by fusion."
+  "jei.draconicascension.info.weave_tap": "Crystal Weave: a small, one-sided Weave I/O. Place it against a chest, tank or lever: it works on that block alone, with its redstone, items and fluids set in its screen. One Crystal Binder link to a Relay or another crystal, and threads to blocks further away like an I/O. Drake Taps are crafted two at a time; higher tiers by fusion.",
+  "block.draconicascension.drake_crystal_door": "Drake Crystal Door",
+  "block.draconicascension.wyvern_crystal_door": "Wyvern Crystal Door",
+  "block.draconicascension.draconic_crystal_door": "Draconic Crystal Door",
+  "block.draconicascension.chaotic_crystal_door": "Chaotic Crystal Door",
+  "jei.draconicascension.info.crystal_door": "A stone door, 2 blocks high, with a glowing crystal handle. Opens and closes by hand or by redstone, both halves together. Villagers and zombies can't open it."
 }

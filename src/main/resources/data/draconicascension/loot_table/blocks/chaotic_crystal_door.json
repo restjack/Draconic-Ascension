@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "draconicascension:chaotic_crystal_door",
+          "conditions": [
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "draconicascension:chaotic_crystal_door",
+              "properties": {
+                "half": "lower"
+              }
+            }
+          ]
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "draconicascension:blocks/chaotic_crystal_door"
+}

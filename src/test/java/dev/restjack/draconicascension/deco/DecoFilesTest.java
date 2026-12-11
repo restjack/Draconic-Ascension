@@ -40,9 +40,9 @@ class DecoFilesTest {
     }
 
     @Test
-    void twentyOneBlocksPerTier() {
-        assertEquals(86, ids().size(), "21 per tier and the two rainbow lights");
-        assertEquals(86, new HashSet<>(ids()).size(), "duplicate ids");
+    void twentyTwoBlocksPerTier() {
+        assertEquals(90, ids().size(), "22 per tier (#298: the door) and the two rainbow lights");
+        assertEquals(90, new HashSet<>(ids()).size(), "duplicate ids");
     }
 
     @Test
@@ -75,6 +75,8 @@ class DecoFilesTest {
             assertTrue(read(DATA.resolve("minecraft/tags/block/walls.json")).contains(id.get("wall")));
             assertTrue(read(DATA.resolve("minecraft/tags/block/fences.json")).contains(id.get("fence")));
             assertTrue(read(DATA.resolve("minecraft/tags/block/fence_gates.json")).contains(id.get("gate")));
+            assertTrue(read(DATA.resolve("minecraft/tags/block/doors.json")).contains(id.get("door")), id.get("door"));
+            assertTrue(read(DATA.resolve("minecraft/tags/item/doors.json")).contains(id.get("door")), id.get("door"));
             for (String k : List.of("polished_stairs", "brick_stairs", "tile_stairs"))
                 assertTrue(read(DATA.resolve("minecraft/tags/block/stairs.json")).contains(id.get(k)), id.get(k));
             for (String k : List.of("polished_slab", "brick_slab", "tile_slab")) {
@@ -123,6 +125,34 @@ class DecoFilesTest {
                 JsonObject anim = JsonParser.parseString(read(Path.of(png + ".mcmeta"))).getAsJsonObject().getAsJsonObject("animation");
                 assertTrue(anim.get("interpolate").getAsBoolean(), png + " fades");
             }
+    }
+
+    /**
+     * #298: every Crystal Door state (facing, half, hinge, open, powered) has a look: the half's own model, the handle
+     * side (a / b) as vanilla's door UVs; only the lower half drops (one door); the recipe makes 3.
+     */
+    @Test
+    void doorsHaveEveryState() throws IOException {
+        for (String t : DecoIds.TIERS) {
+            String door = DecoIds.ids(t).get("door");
+            JsonObject variants = JsonParser.parseString(read(ASSETS.resolve("blockstates/" + door + ".json"))).getAsJsonObject().getAsJsonObject("variants");
+            assertEquals(4 * 2 * 2 * 2, variants.size(), door + ": facing, half, hinge, open (powered does not change the look)");
+            for (String facing : List.of("north", "south", "west", "east"))
+                for (String half : List.of("lower", "upper"))
+                    for (String hinge : List.of("left", "right"))
+                        for (String open : List.of("false", "true")) {
+                            String key = "facing=" + facing + ",half=" + half + ",hinge=" + hinge + ",open=" + open;
+                            assertTrue(variants.has(key), door + " " + key);
+                            String side = hinge.equals("left") == open.equals("false") ? "a" : "b";
+                            assertEquals("draconicascension:block/deco/" + door + (half.equals("lower") ? "_bottom_" : "_top_") + side,
+                                    variants.getAsJsonObject(key).get("model").getAsString(), door + " " + key);
+                        }
+            String loot = read(DATA.resolve("draconicascension/loot_table/blocks/" + door + ".json"));
+            assertTrue(loot.contains("\"half\": \"lower\""), door + ": only the lower half drops");
+            JsonObject recipe = JsonParser.parseString(read(DATA.resolve("draconicascension/recipe/deco/" + door + ".json"))).getAsJsonObject();
+            assertEquals(3, recipe.getAsJsonObject("result").get("count").getAsInt(), door + " recipe makes 3");
+            assertTrue(recipe.toString().contains("\"key\":\"decorative\""), door + ": behind the decorative switch");
+        }
     }
 
     /**
