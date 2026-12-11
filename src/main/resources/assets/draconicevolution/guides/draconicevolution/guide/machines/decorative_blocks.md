@@ -90,6 +90,7 @@ item_ids:
   - draconicascension:chaotic_crystal_lantern
   - draconicascension:chaotic_trophy_pedestal
   - draconicascension:rainbow_crystal_light
+  - draconicascension:decorative_crystal
 ---
 
 # Decorative Blocks
@@ -145,6 +146,12 @@ Every light has a **redstone mode**: **Always on**, **With signal** (lit only wi
 
 - **Rift Rune Stone:** dark stone with glowing cracks that pulse. 8 Polished Stone around an Ender Pearl makes 8. Light 6.
 - **Energy Trim:** a thin strip with a glowing line that flows. Place it on floors, walls or ceilings; strips next to each other join up, and strips that meet on two faces bend round the corner (inside corners, over block edges and round pillars). Walk over it. Light 7.
+
+## Decorative Crystal
+
+The crystal of a DA block, as decoration: the Rift Crystal, the Field Crystal, the Weave gem, the Celestial crystal, the Fusion Crystal or the Chaos crystal, in any tier colour. Place it on floors, walls or ceilings. **Sneak + use** it in your hand, or sneak + use a placed one with an empty hand, to pick the style, the tier, a base or none (it floats), straight or leaning, the light (0, 5, 10 or 15) and a slow spin or bob. Still ones cost nothing to draw; use spin and bob for a few, not a whole hall. Breaking it gives back the Decorative Crystal with your picks.
+
+<Recipe id="draconicascension:deco/decorative_crystal" fallbackText="This recipe is switched off on this server." />
 
 ## Trophy Pedestal
 

@@ -54,6 +54,12 @@ items still place it. You can no longer craft them.
 | Rift Rune Stone | 8 Polished Stone around an Ender Pearl: 8 | 6 | Glowing cracks with a pulse running through them |
 | Energy Trim | 2 Glass Panes, the tier part, 2 Polished Stone Slabs, Redstone: 16 | 7 | A 2 px strip with a flowing line. Floors, walls, ceilings; strips on the same face join, and strips that meet on two faces bend round the corner: inside corners, over block edges and round pillars (same tier only). No collision |
 
+## Decorative Crystal
+
+| Block | Recipe | Light | Notes |
+|---|---|---|---|
+| Decorative Crystal | 2 Amethyst Shards over a Polished Drake Stone: 2 | 0, 5, 10 (to start) or 15 | One block (#224). The crystal of a DA block: Rift Crystal, Field Crystal, Weave Gem, Celestial Crystal, Fusion Crystal or Chaos Crystal, in the Drake, Wyvern, Draconic or Chaotic colour. Floor, wall or ceiling. Sneak + use (in hand, or a placed one with an empty hand) opens the picker: style, tier, base on / off, straight / leaning, light, and Still / Slow spin / Bob. Still is a baked model (free to draw); spin and bob draw each frame. The broken crystal keeps every pick; the hitbox is the crystal's size |
+
 ## Trophy Pedestal
 
 Recipe: the tier part over Chiseled Stone over 3 Polished Stone Slabs. Shows one item floating over its top: right-click with an item to put one in, with an empty hand to take it back. Sneak + right-click with an empty hand turns spinning on or off. Four colour versions that work the same. The player who places it owns it: only the owner, their team or an operator can put, take or turn spinning on or off (anyone can look); a pedestal from before this belongs to the first player who puts or takes an item. Only the owner and their team can take the item out, even by breaking it: if anyone else breaks it (or an explosion does), the item stays saved on the pedestal item that drops, and placing that puts it back on, still with the old owner. When the owner, their team or an op breaks it (or nobody owns it yet), the item drops. A comparator reads 15 while it holds something. Light 7.

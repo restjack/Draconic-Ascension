@@ -1,0 +1,6 @@
+# Draconic Ascension Decorative Crystal (#224): the draconic colour; made by tools/deco_crystal_mesh.py
+# Ka 1 = light emission 15 on the crystal's faces (NeoForge's emissive_ambient); the texture is the model's #crystal
+newmtl crystal
+Ka 1 1 1
+Kd 1.0000 0.6157 0.2431
+map_Kd #crystal
