@@ -862,5 +862,13 @@
     "Wyvern, Draconic and Chaotic kits.",
     "",
     "Guide page: &3Crystal Weave&r."
+  ],
+  "quest.372F0EC6A02C92A4.title": "&aWeave Design Card",
+  "quest.372F0EC6A02C92A4.quest_desc": [
+    "A card that holds one Weave design, to share a crystal's whole setup with team mates. Sneak + right-click a Weave I/O or Tap with it to copy the design; hold it and click Paste in another crystal's Settings.",
+    "",
+    "Your Crystal Binder also keeps up to 8 named designs: Settings, Saved designs. Craft a written card with blank cards to copy it.",
+    "",
+    "Guide page: &3Crystal Weave&r."
   ]
 }

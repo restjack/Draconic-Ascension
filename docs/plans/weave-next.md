@@ -81,7 +81,7 @@ a save without it loads as Off).
 
 ## Not in this job (follow-ups, for the issue)
 
-- [ ] Design card item (to share with team mates), and a named list of designs in Settings.
+- [x] Design card item (to share with team mates), and a named list of designs: #318, plan `weave-design-card.md`.
 - [ ] Turn a design for a Weave I/O by the player's facing (an I/O has no facing today).
 - [ ] Weave Upgrade Kit (raise a Relay, I/O or Tap one tier in place).
 - [ ] ME card / ME type (AE2 test build first): AE2 is not in the build's Gradle cache.
