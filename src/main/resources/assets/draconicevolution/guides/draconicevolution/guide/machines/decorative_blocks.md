@@ -19,6 +19,7 @@ item_ids:
   - draconicascension:drake_crystal_fence
   - draconicascension:drake_crystal_fence_gate
   - draconicascension:drake_crystal_door
+  - draconicascension:drake_crystal_trapdoor
   - draconicascension:drake_rift_rune_stone
   - draconicascension:drake_energy_trim
   - draconicascension:drake_crystal_light
@@ -39,6 +40,7 @@ item_ids:
   - draconicascension:wyvern_crystal_fence
   - draconicascension:wyvern_crystal_fence_gate
   - draconicascension:wyvern_crystal_door
+  - draconicascension:wyvern_crystal_trapdoor
   - draconicascension:wyvern_rift_rune_stone
   - draconicascension:wyvern_energy_trim
   - draconicascension:wyvern_crystal_light
@@ -59,6 +61,7 @@ item_ids:
   - draconicascension:draconic_crystal_fence
   - draconicascension:draconic_crystal_fence_gate
   - draconicascension:draconic_crystal_door
+  - draconicascension:draconic_crystal_trapdoor
   - draconicascension:draconic_rift_rune_stone
   - draconicascension:draconic_energy_trim
   - draconicascension:draconic_crystal_light
@@ -79,6 +82,7 @@ item_ids:
   - draconicascension:chaotic_crystal_fence
   - draconicascension:chaotic_crystal_fence_gate
   - draconicascension:chaotic_crystal_door
+  - draconicascension:chaotic_crystal_trapdoor
   - draconicascension:chaotic_rift_rune_stone
   - draconicascension:chaotic_energy_trim
   - draconicascension:chaotic_crystal_light
@@ -109,7 +113,7 @@ Some blocks join the same block next to them, so a group reads as one larger pie
 
 A server can switch joining off (`[decorativeBlocks] connect` in the common config).
 
-## Crystal fences, gates and doors
+## Crystal fences, gates, doors and trapdoors
 
 Thick graphite posts with a glowing band and a crystal on top, joined by solid panels. 4 Polished Stone and 2 Amethyst Shards make 3 fences. Light 7.
 
@@ -119,6 +123,10 @@ Thick graphite posts with a glowing band and a crystal on top, joined by solid p
 - **Crystal Door:** a 2 block high door with a dark frame, a tier-coloured strip and a glowing crystal handle. It opens by hand or by a redstone signal, both halves together. Villagers and zombies can't open it. 5 Polished Stone and an Amethyst Shard make 3.
 
 <Recipe id="draconicascension:deco/draconic_crystal_door" fallbackText="This recipe is switched off on this server." />
+
+- **Crystal Trapdoor:** the door's look in one block, with a glowing crystal in the middle. Place it in the top or bottom half of a block, like any trapdoor. It opens by hand or by a redstone signal. 5 Polished Stone and an Amethyst Shard make 2.
+
+<Recipe id="draconicascension:deco/draconic_crystal_trapdoor" fallbackText="This recipe is switched off on this server." />
 
 ## Lights
 

@@ -32,6 +32,7 @@ class JadeCoverageTest {
             "JoiningBlock", "decoration (#71): the joined sides only change the look",
             "CrystalGateBlock", "decoration (#311): up / down only join stacked gates into one look",
             "CrystalDoorBlock", "decoration (#298): a door; open / closed shows in the look",
+            "CrystalTrapdoorBlock", "decoration (#349): a trapdoor; open / closed shows in the look",
             "ChaosCropBlock", "Mystical Agriculture's crop; the Crux and planter lines give its progress");
 
     private static final Pattern BLOCK_CLASS = Pattern.compile("\\bclass (\\w+) extends (\\w+)");

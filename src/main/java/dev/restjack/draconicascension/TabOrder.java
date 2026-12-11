@@ -38,7 +38,7 @@ public final class TabOrder {
             // gear
             List.of("drake_gear", "scythe", "looting", "soulbound"),
             // decorative
-            List.of("deco_stone", "crystal_wall", "crystal_fence", "crystal_fence_gate", "crystal_door", "rift_rune_stone", "energy_trim",
+            List.of("deco_stone", "crystal_wall", "crystal_fence", "crystal_fence_gate", "crystal_door", "crystal_trapdoor", "rift_rune_stone", "energy_trim",
                     "crystal_light", "rift_lamp", "crystal_lantern", "trophy_pedestal"));
 
     private static String familyOf(String path) {
