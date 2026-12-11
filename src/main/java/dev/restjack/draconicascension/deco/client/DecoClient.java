@@ -28,7 +28,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * Client half of the decorative blocks: the trophy pedestal's item renderer, the crystal light shape picker and the
  * inside corners of joined blocks ({@link InnerCornerModel}, #221) and the energy trim corners ({@link TrimCornerModel}, #295);
  * the Decorative Crystal's picker (#224) and its look: block renderer, item renderer and the Chaos style's model (#361);
- * the Glyph Tile's glow brightness (#356).
+ * the Glyph Tile's glow brightness (#356) and its rune square slices ({@link GlyphSquareModel}, #363).
  */
 public final class DecoClient {
     private DecoClient() {}
@@ -42,6 +42,7 @@ public final class DecoClient {
         modBus.addListener(InnerCornerModel::wrapModels);
         modBus.addListener(TrimCornerModel::registerModels); // #295
         modBus.addListener(TrimCornerModel::wrapModels);
+        modBus.addListener(GlyphSquareModel::wrapModels); // #363: the rune square's slices
         modBus.addListener((RegisterColorHandlersEvent.BlockTintSources e) -> e.register(List.of(GLYPH_GLOW), // #356
                 Deco.GLYPHS.stream().map(h -> (Block) h.get()).toArray(Block[]::new)));
         LightShapeNet.opener = (hand, pos, current, mode) -> {

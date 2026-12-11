@@ -105,6 +105,35 @@ class DecoFilesTest {
         }
     }
 
+    /**
+     * #363: the rune squares' big textures (tools/make_deco_glyphs.py): per tier, rune and size a top of 16n x 16n and
+     * a glow of two blended frames (bright, dim) of 40 ticks, the same 4-second breath as the single tile's pulse.
+     */
+    @Test
+    void glyphSquaresHaveTheirBigTextures() throws IOException {
+        Path dir = ASSETS.resolve("textures/block/deco/glyph_square");
+        for (String t : DecoIds.TIERS)
+            for (String rune : GlyphRules.RUNE_KEYS)
+                for (int n : GlyphRules.SIZES) {
+                    String k = rune + "_" + t + "_" + n;
+                    assertArrayEquals(new int[]{16 * n, 16 * n}, pngSize(dir.resolve(k + ".png")), k);
+                    assertArrayEquals(new int[]{16 * n, 32 * n}, pngSize(dir.resolve("glow_" + k + ".png")), "glow_" + k + ": two frames");
+                    JsonObject anim = json(dir.resolve("glow_" + k + ".png.mcmeta")).getAsJsonObject("animation");
+                    assertTrue(anim.get("interpolate").getAsBoolean(), k);
+                    assertEquals(40, anim.get("frametime").getAsInt(), k + ": 80 ticks a breath, as the single tile");
+                }
+        try (Stream<Path> files = Files.list(dir)) {
+            assertEquals(DecoIds.TIERS.length * GlyphRules.RUNE_KEYS.length * GlyphRules.SIZES.length * 3, files.count(), "no stray files");
+        }
+    }
+
+    private static int[] pngSize(Path p) throws IOException {
+        assertTrue(Files.exists(p), "missing " + p);
+        byte[] b = Files.readAllBytes(p);
+        java.nio.ByteBuffer h = java.nio.ByteBuffer.wrap(b, 16, 8);
+        return new int[]{h.getInt(), h.getInt()};
+    }
+
     /** #356: runes cycle both ways and wrap; the glow follows the signal (pressed is full); the tint rises from dim to full. */
     @Test
     void glyphRules() {

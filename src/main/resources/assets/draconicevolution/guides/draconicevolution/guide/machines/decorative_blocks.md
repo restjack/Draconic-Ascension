@@ -159,6 +159,8 @@ A **Glyph Tile** is a stone floor tile with a carved rune. 4 Polished Stone roun
 
 A pressed tile does not light the tiles next to it, so a floor lights up under your feet only. Wire a lamp or a door to it as you would to a pressure plate.
 
+- **Rune squares:** lay tiles of the same tier in a filled square (2 x 2, 3 x 3, 4 x 4 or 5 x 5) and they join: one big rune in a carved ring runs across all of them. The square takes the rune of its north-west corner tile; right-click any tile of it to turn the rune of the whole square. It lights up as one, at the strongest signal any of its tiles gets, and works as one pressure plate: stand on any tile and every tile gives the signal and lights up. Break a tile and the rest split up (and join again where they still make a square). A bigger floor splits into squares of up to 5 x 5 and single tiles.
+
 <Recipe id="draconicascension:deco/draconic_stone_glyph_tile" fallbackText="This recipe is switched off on this server." />
 
 ## Blocks that join up
@@ -170,6 +172,7 @@ Some blocks join the same block next to them, so a group reads as one larger pie
 - **Rift Lamp:** one big lamp, with the steel ring round the outside and the glow filling the inside.
 - **Crystal Lantern:** stand a lantern on a lantern of the same tier for a taller pillar.
 - **Stone Pillar:** pillars of the same tier in a line (standing or lying) share one cap at each end.
+- **Glyph Tile:** tiles of the same tier in a filled square of up to 5 x 5 show one big rune (see Glyph tiles).
 
 A server can switch joining off (`[decorativeBlocks] connect` in the common config).
 

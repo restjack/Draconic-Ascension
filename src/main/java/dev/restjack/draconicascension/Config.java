@@ -89,7 +89,7 @@ public final class Config {
 
     static {
         B.comment("Decorative blocks: Rift lamps, Rift rune stone and polished stone join the same block next to them into one",
-                "larger piece; crystal lanterns stack into pillars.", ConfigFiles.LIVE).push("decorativeBlocks");
+                "larger piece; crystal lanterns stack into pillars; Glyph Tiles in a filled square join into one rune (#363).", ConfigFiles.LIVE).push("decorativeBlocks");
         DECO_CONNECT = B.comment("true (default): blocks join when they are placed or something next to them changes.",
                 "false: new and changed blocks stay single (the old look). Lanterns already standing on lanterns stay standing.")
                 .define("connect", true);
