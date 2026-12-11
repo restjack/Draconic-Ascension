@@ -695,9 +695,9 @@ command and builds all three jars:
 
 Players need CodeChicken Lib `port.3` too, not only the server: with `port.2` no Draconic sounds play. The fork's
 [README](https://github.com/restjack/Draconic-Evolution/tree/release/1.8.0#building-incl-windows-traps)
-lists the Windows traps. CodeChicken Lib (LGPL) has a releases page
-([restjack/CodeChickenLib](https://github.com/restjack/CodeChickenLib/releases)), but its newest upload is `port.2`,
-which is too old: use the `port.3` jar from the build above. Brandon's Core must be `port.7` or newer for the batched
+lists the Windows traps. CodeChicken Lib (LGPL) can also be downloaded ready-made from
+[its `port.3` release](https://github.com/restjack/CodeChickenLib/releases/tag/v4.7.0%2B26.1.2-port.3); it is the
+same jar the build above makes. Brandon's Core must be `port.7` or newer for the batched
 crystal draws (#260); with an older one DA quietly draws each crystal on its own. Sharing the built jars
 privately with your own modpack or server players is covered by brandon3055's modpack permission; don't upload them
 anywhere public.

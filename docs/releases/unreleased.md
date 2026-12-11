@@ -4,6 +4,10 @@ following TEMPLATE.md, and delete this file.
 -->
 ## Changes
 
+- Players need Brandon's Core `3.2.1+26.1.2-port.7` and CodeChicken Lib `4.7.0+26.1.2-port.3`
+  ([release](https://github.com/restjack/CodeChickenLib/releases/tag/v4.7.0%2B26.1.2-port.3)), not only the server.
+  The batched crystal draws (#260) need Brandon's Core `port.7`; with an older Brandon's Core DA falls back to one
+  draw per crystal.
 - **Network Map** (#10): the Portal Tablet's new Map button opens a map of your and your team's Crystal Network
   Monitors, in every dimension: the picked network from above (crystals, links by power, the chunks its crystals and
   Ward Crystals cover), click a crystal for its charge and flow, Locate it, and a Warnings list (the Monitor's alerts,
