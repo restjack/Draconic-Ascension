@@ -33,6 +33,8 @@ import static org.junit.jupiter.api.Assertions.*;
  *     "info.h." or "_on" that the code joins to a name);</li>
  * <li>an end piece joined after a name ({@code key + ".info"}) counts only when the key without that end is used as well
  *     (#309: "core_monitor.done.info" stayed after "done" went);</li>
+ * <li>a piece joined to a number ({@code "mode." + i}, key "mode.0") counts only when one file has the piece and the
+ *     prefix (or the id that makes it), so another screen's "mode." in the package does not keep it (#326);</li>
  * <li>a prefix string ending in '.' or '_' is joined straight to a value ({@code "jei.draconicascension.info." + id});</li>
  * <li>it ends in {@code _one} ({@code ui.Plural}) and the key without it is used;</li>
  * <li>it is named by the game from a registry or the config ({@link #REGISTRY}; ConfigLangTest checks the config names).</li>
@@ -47,6 +49,7 @@ class LangUnusedTest {
     private static final Pattern KEYISH = Pattern.compile("[A-Za-z0-9_.%]+");
     private static final Pattern NS_ONLY = Pattern.compile("[A-Za-z_]+\\.draconicascension\\.?|draconicascension\\.?");
     private static final Pattern ID = Pattern.compile("[a-z][a-z0-9_]*");
+    private static final Pattern DIGITS = Pattern.compile("\\d+");
     /** A key prefix joined straight to a value: {@code "x.draconicascension.y." + name}. */
     private static final Pattern JOINED = Pattern.compile("\"([A-Za-z_]+\\.draconic[a-z]+\\.[A-Za-z0-9_.]*[._])\"\\s*\\+\\s*(?!\")");
 
@@ -92,7 +95,8 @@ class LangUnusedTest {
      */
     private static final Map<String, String> LEFT = Map.of();
 
-    private record Pkg(Set<String> strings, Set<String> prefixes, Set<String> rests, Set<String> joined) {}
+    /** One package's strings; {@code files} holds each file's strings on its own (#326). */
+    private record Pkg(Set<String> strings, Set<String> prefixes, Set<String> rests, Set<String> joined, List<Set<String>> files) {}
 
     @Test
     void everyLangKeyIsUsedOrAllowed() throws IOException {
@@ -136,6 +140,9 @@ class LangUnusedTest {
         assertTrue(used("screen.draconicascension.dislocator_pedestal.rename.info", pkgs, resources), "tr(key + \".info\"), key \"rename\"");
         assertFalse(used("screen.draconicascension.dislocator_pedestal.made_up.info", pkgs, resources),
                 "#309: a common \".info\" must not keep an .info key whose base key is unused");
+        assertTrue(used("screen.draconicascension.rift.mode.0", pkgs, resources), "RiftScreen \"mode.\" + md, same file as \"screen.draconicascension.rift\"");
+        assertFalse(used("screen.draconicascension.rift_magnet.mode.0", pkgs, resources),
+                "#326: WeaveView's \"mode.\" must not keep the magnet's mode.0");
     }
 
     private static String allowedKey(String k) {
@@ -155,7 +162,11 @@ class LangUnusedTest {
                 if (p.rests.contains(rest)) return true;
                 for (int j = 0; j < rest.length(); j++) {
                     char c = rest.charAt(j);
-                    if ((c == '.' || c == '_') && p.rests.contains(rest.substring(0, j + 1))) return true; // "info.h." + head
+                    // "info.h." + head. A piece joined to a number ("mode." + 0) counts only when one file has both the
+                    // piece and the prefix (#326: WeaveView's "mode." + name kept the magnet's dead "mode.0")
+                    if ((c == '.' || c == '_') && p.rests.contains(rest.substring(0, j + 1))
+                            && (!DIGITS.matcher(rest.substring(j + 1)).matches() || sameFile(p, k.substring(0, i), rest.substring(0, j + 1))))
+                        return true;
                     // name + ".info": only when the key without that end is used too (#309), so a common ".info" in the
                     // package does not keep a dead "done.info" whose "done" is gone
                     if ((c == '.' || c == '_') && j > 0 && p.rests.contains(rest.substring(j))
@@ -163,6 +174,17 @@ class LangUnusedTest {
                 }
             }
         }
+        return false;
+    }
+
+    /**
+     * True when one file of the package has the piece and the prefix: the whole prefix, or its last part (an id). Used only
+     * for a piece joined to a number; for names the same rule flags too many keys in use (#309: shared base classes).
+     */
+    private static boolean sameFile(Pkg p, String prefix, String piece) {
+        String last = prefix.substring(prefix.lastIndexOf('.') + 1);
+        for (Set<String> f : p.files)
+            if (f.contains(piece) && (f.contains(prefix) || f.contains(prefix + ".") || f.contains(last))) return true;
         return false;
     }
 
@@ -180,9 +202,13 @@ class LangUnusedTest {
         Map<Path, Pkg> out = new HashMap<>();
         texts.forEach((dir, list) -> {
             Set<String> strings = new HashSet<>(), joined = new HashSet<>();
+            List<Set<String>> files = new ArrayList<>();
             for (String t : list) {
+                Set<String> own = new HashSet<>();
                 Matcher m = STR.matcher(t);
-                while (m.find()) if (!m.group(1).isEmpty() && KEYISH.matcher(m.group(1)).matches()) strings.add(m.group(1));
+                while (m.find()) if (!m.group(1).isEmpty() && KEYISH.matcher(m.group(1)).matches()) own.add(m.group(1));
+                strings.addAll(own);
+                files.add(own);
                 Matcher j = JOINED.matcher(t);
                 while (j.find()) joined.add(j.group(1));
             }
@@ -196,7 +222,7 @@ class LangUnusedTest {
             for (String ns : strings)
                 if (NS_ONLY.matcher(ns).matches() && ns.endsWith("."))
                     for (String id : strings) if (ID.matcher(id).matches()) prefixes.add(ns + id);
-            out.put(dir, new Pkg(strings, prefixes, rests, joined));
+            out.put(dir, new Pkg(strings, prefixes, rests, joined, files));
         });
         return out;
     }
