@@ -37,11 +37,14 @@ public final class SpawnerCapGameTests {
 
     /**
      * Cap 5: it makes pigs up to 5 (not past it, though a batch is 12), then waits (capped); two pigs gone, it makes 2
-     * more and waits again; a raised cap spawns more. A try can miss a spot, so each step tries until capped.
+     * more and waits again; a raised cap spawns more. A try can miss a spot, so each step tries until capped (#313: the
+     * "spawns again" step too: one try could pick only taken spots and make none, which once failed a run). It has a
+     * spawn budget of its own, so other spawner tests in the same tick can't use it up.
      */
     static void pausesAndResumes(GameTestHelper h) {
         BlockPos pos = new BlockPos(4, 1, 4);
         SoulSpawnerTile t = spawner(h, pos, 0, EntityType.PIG, 10_000_000);
+        t.ownBudget = new SpawnerLogic.TickBudget(); // #313: not the budget the other tests of this tick share
         var level = h.getLevel();
         h.assertTrue(SpawnerConfig.tuning().perSpawn()[0] > 5, "the batch is bigger than the cap");
         t.setCap(5);
@@ -55,8 +58,14 @@ public final class SpawnerCapGameTests {
         List<Pig> pigs = level.getEntitiesOfClass(Pig.class, t.capArea());
         pigs.get(0).discard();
         pigs.get(1).discard();
-        r = t.trySpawn(level);
-        h.assertTrue(r.made() > 0 && r.made() <= 2, "below the cap it spawns again (up to 2): " + r.made());
+        // a try can miss every spot it picks (two tries a mob): try until one makes mobs, never past the 2 free places
+        int made = 0;
+        for (int i = 0; i < 20 && made == 0; i++) {
+            r = t.trySpawn(level);
+            made = r.made();
+            h.assertTrue(made <= 2, "below the cap it spawns again, up to 2: " + made);
+        }
+        h.assertTrue(made > 0, "below the cap it spawns again: nothing made in 20 tries");
         fillTo(h, t, 5, "after two pigs went");
 
         t.setCap(8); // a raised cap spawns more

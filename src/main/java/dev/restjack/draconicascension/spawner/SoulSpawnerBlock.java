@@ -57,18 +57,20 @@ public class SoulSpawnerBlock extends EntityBlockBCore {
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
         SpawnerLogic.Tuning u = SpawnerConfig.tuning();
+        var saved = stack.get(SoulSpawners.SPAWNER_DATA.get());
+        // #314 follow-up: the spawner's own mob cap (set on its screen), else the tier's from the config
+        int cap = SpawnerLogic.capFor(saved == null ? 0 : saved.copyTag().getIntOr("cap", 0), u.localCap()[tier]);
         tooltip.add(Component.translatable("tooltip.draconicascension.soul_spawner.what").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.draconicascension.soul_spawner.stats", u.perSpawn()[tier],
                 NumberFormat.seconds(u.minDelay()[tier]), NumberFormat.seconds(Math.max(u.minDelay()[tier], u.maxDelay()[tier])),
                 NumberFormat.decimal(SpawnerLogic.mobsPerSecond(u.minDelay()[tier], u.maxDelay()[tier], u.perSpawn()[tier]))).withStyle(ChatFormatting.GOLD));
         if (creative) {
-            tooltip.add(Component.translatable("tooltip.draconicascension.soul_spawner.power_free", u.localCap()[tier]).withStyle(ChatFormatting.DARK_GRAY));
+            tooltip.add(Component.translatable("tooltip.draconicascension.soul_spawner.power_free", cap).withStyle(ChatFormatting.DARK_GRAY));
             dev.restjack.draconicascension.ui.CreativeTier.tooltip(tooltip, "soul_spawner");
         } else {
             tooltip.add(Component.translatable("tooltip.draconicascension.soul_spawner.power", NumberFormat.full(u.opPerHealth()[tier]),
-                    u.localCap()[tier]).withStyle(ChatFormatting.DARK_GRAY));
+                    cap).withStyle(ChatFormatting.DARK_GRAY));
         }
-        var saved = stack.get(SoulSpawners.SPAWNER_DATA.get());
         if (saved != null) {
             var t = saved.copyTag();
             long e = t.getLongOr("e", 0L);
@@ -76,6 +78,9 @@ public class SoulSpawnerBlock extends EntityBlockBCore {
             if (!mob.isEmpty()) tooltip.add(Component.translatable("tooltip.draconicascension.soul_spawner.soul",
                     SoulSpawnerTile.mobName(mob)).withStyle(ChatFormatting.AQUA));
             if (e > 0) tooltip.add(Component.translatable("tooltip.draconicascension.soul_spawner.stored", NumberFormat.fullOp(e)).withStyle(ChatFormatting.AQUA));
+            var cards = SoulSpawnerTile.cardsOnItem(t); // #313
+            if (!cards.isEmpty()) tooltip.add(Component.translatable("tooltip.draconicascension.soul_spawner.upgrades",
+                    SoulSpawnerTile.cardList(cards)).withStyle(ChatFormatting.AQUA));
             tooltip.add(SavedSettings.line(Component::translatable).withStyle(ChatFormatting.AQUA));
         }
         KeyHints.of().rightClick("tooltip.draconicascension.soul_spawner.use_soul").sneakRightClick("tooltip.draconicascension.soul_spawner.take_soul")

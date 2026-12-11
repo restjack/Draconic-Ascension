@@ -3,6 +3,7 @@ package dev.restjack.draconicascension.spawner;
 import codechicken.lib.data.MCDataInput;
 import com.brandon3055.brandonscore.api.power.OPStorage;
 import com.brandon3055.brandonscore.blocks.TileBCore;
+import com.brandon3055.brandonscore.inventory.TileItemStackHandler;
 import com.brandon3055.brandonscore.lib.IInteractTile;
 import com.brandon3055.brandonscore.lib.IRSSwitchable;
 import com.brandon3055.brandonscore.lib.ITilePlaceListener;
@@ -25,6 +26,9 @@ import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -61,8 +65,11 @@ import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -85,6 +92,13 @@ import java.util.UUID;
  * Mob cap (#314): the player sets the local cap on the screen ({@link #capSet}), from 1 to the tier's {@code localCap};
  * unset (0, every spawner saved before #314) uses the config's number ({@link SpawnerLogic#capFor}). Saved with the
  * block and on the item; the screen and Jade show "its mob near: n / max".
+ * <p>
+ * Upgrade cards (#313, the Rift Vault's card pattern, {@link SpawnerUpgrades}): {@link SpawnerUpgrades#MAX_SLOTS} card
+ * slots ({@link #upgrades}), of which the tier's {@code upgradeSlots} work; one of each card. Speed, Count, Range, No
+ * Player and Light change the numbers ({@link #effect()}) and add to each mob's OP. Saved with the block and kept on the
+ * item like the soul (never dropped, never lost); a kit and the Fusion upgrade carry them. No cards (every spawner saved
+ * before #313) = the tier's numbers exactly. The player check ({@code playerRange}, 0 by default: no player needed, as
+ * before) gives "no player in range".
  */
 public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IInteractTile, ITilePlaceListener, Owned, MenuProvider {
     /** The entity data key holding the game time a Soul Spawner made the mob (for the despawn keep). */
@@ -115,6 +129,11 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
     public final ManagedInt localCount = register(new ManagedInt("local", -1, DataFlags.SYNC_CONTAINER));
     /** Who may change the soul and settings (the shared owner model, #14). */
     public final MachineOwner owner = new MachineOwner();
+    /**
+     * #313: the upgrade card slots (one card each). Not offered to pipes; only the screen's slots reach it. A card in a
+     * slot the tier lacks stays (it can be taken out) but does nothing.
+     */
+    public final TileItemStackHandler upgrades = new TileItemStackHandler(this, SpawnerUpgrades.MAX_SLOTS);
     /** Ticks to the next try. */
     private int wait = -1;
     /** Game time of the last running tick, for the light hold (not saved). */
@@ -130,6 +149,43 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
         opStorage = new OPStorage(this, u.buffer()[tier], u.input()[tier], 0);
         // #227: no setRSMode here: Brandon's Core's default is Always on, and a saved mode loads over it
         setServerSidePacketHandler(PKT_CAP, this::receiveCap);
+        upgrades.setSlotLimit(1);
+        upgrades.setStackValidator(this::cardFits);
+        upgrades.setContentsChangeListener(i -> setChanged());
+    }
+
+    // ------------------------------------------------------------------ upgrade cards (#313)
+
+    /** Working card slots on this tier (the Creative one has the Chaotic number). */
+    public int upgradeSlots() {
+        return SpawnerUpgrades.slots(tier, SpawnerConfig.upgrades());
+    }
+
+    /** The card kind in each slot (null for empty or not a card). */
+    public SpawnerUpgrades.Kind[] cards() {
+        SpawnerUpgrades.Kind[] k = new SpawnerUpgrades.Kind[SpawnerUpgrades.MAX_SLOTS];
+        for (int i = 0; i < k.length; i++) k[i] = SpawnerCardItem.kind(upgrades.getStackInSlot(i));
+        return k;
+    }
+
+    /** The cards that work (in the tier's working slots). */
+    public Set<SpawnerUpgrades.Kind> activeCards() {
+        return SpawnerUpgrades.active(cards(), upgradeSlots());
+    }
+
+    /** May this card go into this slot? A card, a working slot, and no other of its kind ({@link SpawnerUpgrades#insertRefusal}). */
+    public boolean cardFits(int slot, ItemStack stack) {
+        return SpawnerUpgrades.insertRefusal(cards(), upgradeSlots(), slot, SpawnerCardItem.kind(stack)) == null;
+    }
+
+    /** What the cards do on this tier now: delays, batch, area, player check, spawn rules, extra OP. */
+    public SpawnerUpgrades.Effect effect() {
+        return SpawnerUpgrades.effect(activeCards(), tier, tuning(), SpawnerConfig.upgrades());
+    }
+
+    /** The spawn area's reach on X and Z (4; the Range card's number with one). */
+    public int spawnRange() {
+        return effect().spawnRange();
     }
 
     /** #314: the screen's cap packet (an int: the cap asked for). */
@@ -202,6 +258,9 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
         t.putInt("near", type == null ? -1 : countLocal(sl, type));
         t.putInt("cap", localCap());
         t.putInt("grinders", grindersInReach(sl));
+        ListTag up = new ListTag(); // #313: the cards that work, for the "Upgrades: Speed, Count" line
+        for (SpawnerUpgrades.Kind k : activeCards()) up.add(StringTag.valueOf(k.id()));
+        if (!up.isEmpty()) t.put("up", up);
         return t;
     }
 
@@ -370,7 +429,8 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
     }
 
     private int nextDelay(ServerLevel sl, SpawnerLogic.Tuning u) {
-        return SpawnerLogic.pickDelay(u.minDelay()[tier], u.maxDelay()[tier], sl.getRandom().nextDouble());
+        SpawnerUpgrades.Effect e = effect(); // #313: the Speed card's waits
+        return SpawnerLogic.pickDelay(e.minDelay(), e.maxDelay(), sl.getRandom().nextDouble());
     }
 
     private void setActive(boolean on) {
@@ -384,9 +444,9 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
     /** One spawn's outcome: mobs made, the status, and whether the dimension's tick budget cut it to nothing. */
     public record SpawnResult(int made, int status, boolean budgetOut) {}
 
-    /** The spawn area: 4 blocks around on X and Z, one below to one above. */
+    /** The spawn area: 4 blocks around on X and Z (the Range card's number with one, #313), one below to one above. */
     public AABB spawnArea() {
-        int r = SpawnerLogic.SPAWN_RANGE;
+        int r = spawnRange();
         return new AABB(worldPosition.getX() - r, worldPosition.getY() - SpawnerLogic.SPAWN_DOWN, worldPosition.getZ() - r,
                 worldPosition.getX() + r + 1, worldPosition.getY() + SpawnerLogic.SPAWN_UP + 1, worldPosition.getZ() + r + 1);
     }
@@ -404,32 +464,35 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
         int gate = gate();
         if (gate != SpawnerLogic.ST_RUNNING) return new SpawnResult(0, gate, false);
         SpawnerLogic.Tuning u = tuning();
+        SpawnerUpgrades.Effect fx = effect(); // #313: the cards
         Entity probe = DEContent.MOB_SOUL.get().createEntity(sl, soul.get());
         if (probe == null) return new SpawnResult(0, SpawnerLogic.ST_BLOCKED, false);
         EntityType<?> type = probe.getType();
         float health = probe instanceof LivingEntity le ? le.getMaxHealth() : SpawnerLogic.MIN_HEALTH;
-        long cost = creative ? 0 : SpawnerLogic.spawnCost(health, u.opPerHealth()[tier]);
+        long cost = creative ? 0 : fx.cost(SpawnerLogic.spawnCost(health, u.opPerHealth()[tier]));
         if (mobCost.get() != cost) mobCost.set(cost);
+        // #313: the player check (playerRange; 0 = none needed, the default; the No Player card makes it 0)
+        if (fx.playerRange() > 0 && !playerNear(sl, fx.playerRange())) return new SpawnResult(0, SpawnerLogic.ST_NO_PLAYER, false);
 
         if (u.obeyMobCap() && !underCategoryCap(sl, type.getCategory())) return new SpawnResult(0, SpawnerLogic.ST_CAPPED, false);
         int local = countLocal(sl, type);
         if (localCount.get() != local) localCount.set(local);
         int nearby = sl.getEntitiesOfClass(Mob.class, new AABB(worldPosition).inflate(SpawnerLogic.NEARBY_RADIUS), Entity::isAlive).size();
-        SpawnerLogic.TickBudget budget = budget(sl);
+        SpawnerLogic.TickBudget budget = ownBudget != null ? ownBudget : budget(sl);
         long now = sl.getGameTime();
         int left = budget.left(now, u.maxSpawnsPerTick());
-        SpawnerLogic.Batch b = SpawnerLogic.batch(u.perSpawn()[tier], local, localCap(), nearby, u.maxMobsNearby(), left,
+        SpawnerLogic.Batch b = SpawnerLogic.batch(fx.perSpawn(), local, localCap(), nearby, u.maxMobsNearby(), left,
                 opStorage.getOPStored(), cost);
         if (b.count() <= 0) return new SpawnResult(0, b.status(), b.status() == SpawnerLogic.ST_RUNNING && left <= 0);
 
-        boolean ignoreRules = u.ignoreSpawnRules()[tier];
+        boolean ignoreRules = fx.ignoreRules(); // the tier's setting, or the Light card (#313)
         int made = 0, tries = b.count() * SpawnerLogic.TRIES_PER_MOB, dark = 0;
         Entity next = probe;
         for (int i = 0; i < tries && made < b.count(); i++) {
             Entity e = next != null ? next : DEContent.MOB_SOUL.get().createEntity(sl, soul.get());
             next = null;
             if (e == null || e.getType() != type) continue;
-            int why = place(sl, e, ignoreRules);
+            int why = place(sl, e, ignoreRules, fx.spawnRange());
             if (why != PLACED) {
                 if (why == TOO_BRIGHT) dark++;
                 continue;
@@ -457,15 +520,25 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
     /** {@link #place} results. */
     private static final int PLACED = 0, NO_ROOM = 1, TOO_BRIGHT = 2;
 
+    /**
+     * GameTests only (#313): a budget of this spawner's own, so a test's spawns neither use up nor wait on the dimension's
+     * budget that the other tests running in the same tick share (null in play: the shared one).
+     */
+    SpawnerLogic.TickBudget ownBudget;
+
     /** The dimension's shared spawn budget ({@code maxSpawnsPerTick}); package-level for the GameTests. */
     static SpawnerLogic.TickBudget budget(ServerLevel sl) {
         return BUDGETS.computeIfAbsent(sl.dimension(), k -> new SpawnerLogic.TickBudget());
     }
 
-    /** Picks a spot in the spawn area (not the spawner's own column) and checks it: {@link #PLACED} or why not. */
-    private int place(ServerLevel sl, Entity e, boolean ignoreRules) {
+    /** #313: is a living player (not a spectator) within {@code range} blocks? */
+    public boolean playerNear(ServerLevel sl, int range) {
+        return sl.hasNearbyAlivePlayer(worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, range);
+    }
+
+    /** Picks a spot in the spawn area ({@code r} blocks around, not the spawner's own column) and checks it: {@link #PLACED} or why not. */
+    private int place(ServerLevel sl, Entity e, boolean ignoreRules, int r) {
         var rnd = sl.getRandom();
-        int r = SpawnerLogic.SPAWN_RANGE;
         double x, z;
         int y;
         int guard = 0;
@@ -577,7 +650,73 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
         t.putInt("rs", getRSMode().index);
         t.putLong("spawned", spawned.get());
         if (capSet.get() > 0) t.putInt("cap", capSet.get()); // #314: only when set
+        writeCards(t); // #313: only when any
         return t;
+    }
+
+    /** #313: the cards as a list of {slot, item}, and their kinds for the item tooltip; nothing when there are none. */
+    private void writeCards(CompoundTag t) {
+        ListTag list = new ListTag(), ids = new ListTag();
+        var ops = RegistryOps.create(NbtOps.INSTANCE, registries());
+        for (int i = 0; i < upgrades.getSlots(); i++) {
+            ItemStack c = upgrades.getStackInSlot(i);
+            if (c.isEmpty()) continue;
+            CompoundTag e = new CompoundTag();
+            e.putInt("slot", i);
+            e.store("item", ItemStack.CODEC, ops, c);
+            list.add(e);
+            SpawnerUpgrades.Kind k = SpawnerCardItem.kind(c);
+            if (k != null) ids.add(StringTag.valueOf(k.id()));
+        }
+        if (list.isEmpty()) return;
+        t.put("up", list);
+        t.put("up_ids", ids);
+    }
+
+    /** #313: loads the cards ({@link #writeCards}); none saved (every spawner before #313) = no cards. */
+    private void readCards(CompoundTag t) {
+        var ops = RegistryOps.create(NbtOps.INSTANCE, registries());
+        for (int i = 0; i < upgrades.getSlots(); i++) upgrades.setStackInSlot(i, ItemStack.EMPTY);
+        List<ItemStack> spill = new ArrayList<>();
+        for (Tag e : t.getList("up").orElseGet(ListTag::new)) {
+            if (!(e instanceof CompoundTag c)) continue;
+            ItemStack stack = c.read("item", ItemStack.CODEC, ops).orElse(ItemStack.EMPTY);
+            if (stack.isEmpty()) continue;
+            int slot = c.getIntOr("slot", -1);
+            if (slot >= 0 && slot < upgrades.getSlots() && upgrades.getStackInSlot(slot).isEmpty()) upgrades.setStackInSlot(slot, stack);
+            else spill.add(stack);
+        }
+        for (ItemStack stack : spill) { // a slot clash (a hand-edited item): the next free slot, never lost
+            for (int i = 0; i < upgrades.getSlots() && !stack.isEmpty(); i++) {
+                if (upgrades.getStackInSlot(i).isEmpty()) {
+                    upgrades.setStackInSlot(i, stack);
+                    stack = ItemStack.EMPTY;
+                }
+            }
+            if (!stack.isEmpty() && level != null && !level.isClientSide())
+                net.minecraft.world.level.block.Block.popResource(level, worldPosition, stack);
+        }
+    }
+
+    /** #313: "Speed, Count": the cards' short names, in card order (the item tooltip, Jade, the screen). */
+    public static MutableComponent cardList(java.util.Collection<SpawnerUpgrades.Kind> kinds) {
+        MutableComponent out = Component.empty();
+        boolean first = true;
+        for (SpawnerUpgrades.Kind k : SpawnerUpgrades.Kind.values()) {
+            if (!kinds.contains(k)) continue;
+            if (!first) out.append(", ");
+            out.append(SpawnerCardItem.shortName(k));
+            first = false;
+        }
+        return out;
+    }
+
+    /** #313: the card kinds a spawner item holds, for its tooltip (from {@link #settings()}). */
+    public static List<SpawnerUpgrades.Kind> cardsOnItem(CompoundTag t) {
+        List<SpawnerUpgrades.Kind> out = new ArrayList<>();
+        for (Tag e : t.getList("up_ids").orElseGet(ListTag::new))
+            e.asString().map(SpawnerUpgrades.Kind::of).ifPresent(out::add);
+        return out;
     }
 
     public void readSettings(CompoundTag t) {
@@ -588,11 +727,20 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
         if (t.contains("rs")) setRedstone(t.getIntOr("rs", 0)); // #227: three modes; a saved Always off loads as Always on
         spawned.set(Math.max(0, t.getLongOr("spawned", 0L)));
         capSet.set(Math.max(0, t.getIntOr("cap", 0))); // #314: none = the config's cap; a higher tier's kit keeps it (capFor clamps)
+        readCards(t); // #313
         wait = -1;
     }
 
     private boolean isDefault() {
-        return (creative || opStorage.getOPStored() <= 0) && soul.get().isEmpty() && redstoneCode() == 0 && spawned.get() == 0 && capSet.get() == 0;
+        return (creative || opStorage.getOPStored() <= 0) && soul.get().isEmpty() && redstoneCode() == 0 && spawned.get() == 0 && capSet.get() == 0
+                && allCards().isEmpty();
+    }
+
+    /** #313: every card in the slots, working or not. */
+    private List<ItemStack> allCards() {
+        List<ItemStack> l = new ArrayList<>();
+        for (int i = 0; i < upgrades.getSlots(); i++) if (!upgrades.getStackInSlot(i).isEmpty()) l.add(upgrades.getStackInSlot(i));
+        return l;
     }
 
     @Override
@@ -623,6 +771,7 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
         t.putLong("e", opStorage.getOPStored());
         t.putInt("wait", wait);
         owner.save(t);
+        writeCards(t); // #313
         tag.put("ss", t);
     }
 
@@ -635,6 +784,7 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
             opStorage.modifyEnergyStored(e - opStorage.getOPStored());
             wait = t.getIntOr("wait", -1);
             owner.load(t);
+            readCards(t); // #313: none in a save from before = no cards
         });
     }
 

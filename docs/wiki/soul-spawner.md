@@ -32,7 +32,12 @@ The same tier Mob Grinder kills faster (5 / 13.3 / 40 a second) and pays twice t
   and claim mods stop it. Draconic's soul blacklist or whitelist and its boss rule apply. Mobs are kept from
   despawning for 30 s. Server owners can block mobs for the Soul Spawners only (`blockedMobs`).
 - **Redstone:** a signal stops it, as Draconic's spawner.
-- **Jade:** state, OP, soul, next spawn, mobs made, redstone.
+- **Upgrade cards (#313):** five card slots on the spawner's screen (Wyvern uses 2, Draconic 3, Chaotic 5; one of each
+  card). Speed: 75% of the wait. Count: 125% of the mobs a spawn. Range: a 13x3x13 spawn area and a longer player
+  check. No Player: no player needed (only where the server sets `playerRange`). Light: ignores the mob's spawn rules
+  (only where the server turns `ignoreSpawnRules` off). Each card in use adds 25 / 25 / 10 / 50 / 25% to the OP a mob;
+  a card that does nothing costs nothing. The cards stay on the spawner item and through kits.
+- **Jade:** state, OP, soul, mob cap, the cards in use, next spawn, mobs made, redstone.
 - **Creative Soul Spawner:** for testing (creative tab only, no recipe). Chaotic numbers, needs no power; the limits
   still apply.
 
@@ -66,4 +71,11 @@ Fusion, off by default (to turn them on: `/da feature soulSpawner on`, or `soulS
 | `<tier>.opPerHealthPoint` | 50 / 80 / 128 | OP per health point (at least 5 points) |
 | `<tier>.bufferOP` / `inputPerTick` | 2M / 8M / 32M; 128k / 512k / 2M | Energy |
 | `<tier>.ignoreSpawnRules` | `true` | Ignore light and ground rules |
+| `<tier>.upgradeSlots` | 2 / 3 / 5 | Upgrade card slots that work (#313) |
+| `<tier>.playerRange` | `0` | Waits until a player is this close; 0 = no player needed (#313) |
+| `upgrades.speedDelayPercent` | `75` | Speed card: the wait, % of the tier's |
+| `upgrades.countPercent` | `125` | Count card: mobs a spawn, % of the tier's (at least 1 more) |
+| `upgrades.rangeSpawnArea` | `6` | Range card: blocks around on X and Z (13x3x13) |
+| `upgrades.rangePlayerPercent` | `200` | Range card: the player check, % of `playerRange` |
+| `upgrades.<card>CostPercent` | 25 / 25 / 10 / 50 / 25 | Extra OP a mob per card (speed, count, range, noPlayer, light) |
 | `features.soulSpawner` | `false` | Recipes on (`config/draconicascension-common.toml`) |

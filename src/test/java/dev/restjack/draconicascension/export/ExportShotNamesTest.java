@@ -26,7 +26,8 @@ class ExportShotNamesTest {
     private static final Pattern SHOT = Pattern.compile("Shot\\(\"([a-z0-9_]+)\",");
     /** #296: a typed mob id, the Vault remote page's title row, and the Weave I/O (asked by #285; its Energy tab #327); #227: Soul Spawner. */
     static final List<String> ADDED = List.of("mob_grinder_filter_ids", "rift_vault_remote_title", "weave_io_items", "weave_io_redstone",
-            "weave_io_energy", "soul_spawner_running", "soul_spawner_capped", "soul_spawner_no_power"); // #227: the Soul Spawner screen
+            "weave_io_energy", "soul_spawner_running", "soul_spawner_capped", "soul_spawner_no_power", // #227: the Soul Spawner screen
+            "soul_spawner_upgrades"); // #313: its upgrade cards
 
     private static String read(Path p) {
         try {

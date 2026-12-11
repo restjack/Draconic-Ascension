@@ -67,6 +67,7 @@ public final class SpawnerGameTests {
         list.add(new DAGameTests.Test("soul_spawner_fusion_upgrade_keeps_data", DAGameTests.AIR_5x4x5, 40, SpawnerGameTests::fusionCarries));
         list.addAll(SpawnerScreenGameTests.tests()); // #227
         list.addAll(SpawnerCapGameTests.tests()); // #314
+        list.addAll(SpawnerUpgradeGameTests.tests()); // #313
         return list;
     }
 

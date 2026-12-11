@@ -89,6 +89,8 @@ public final class SoulSpawners {
     public static final List<DeferredHolder<Item, Kit>> KITS = new ArrayList<>();
     /** Creative Soul Spawner (#16 part 2, #181 pattern): Chaotic numbers, no OP. Not in BLOCK_LIST (index = tier). */
     public static final DeferredHolder<Block, SoulSpawnerBlock> CREATIVE;
+    /** #313: the upgrade cards, in {@link SpawnerUpgrades.Kind} order. */
+    public static final List<DeferredHolder<Item, SpawnerCardItem>> CARDS = new ArrayList<>();
 
     static {
         Rarity[] rarity = {Rarity.UNCOMMON, Rarity.RARE, Rarity.EPIC};
@@ -114,6 +116,14 @@ public final class SoulSpawners {
                 .lightLevel(s -> s.getValue(SoulSpawnerBlock.ACTIVE) ? 7 : 0), SpawnerLogic.CHAOTIC, true));
         ITEM_LIST.add(ITEMS.register(name, id -> new SpawnerItem(CREATIVE.get(),
                 new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix().rarity(Rarity.EPIC))));
+        for (SpawnerUpgrades.Kind k : SpawnerUpgrades.Kind.values())
+            CARDS.add(ITEMS.register(k.itemName(), id -> new SpawnerCardItem(new Item.Properties()
+                    .setId(ResourceKey.create(Registries.ITEM, id)).stacksTo(16).rarity(Rarity.UNCOMMON), k)));
+    }
+
+    /** #313: the card item of {@code kind}. */
+    public static SpawnerCardItem card(SpawnerUpgrades.Kind kind) {
+        return CARDS.get(kind.ordinal()).get();
     }
 
     /**
@@ -157,7 +167,10 @@ public final class SoulSpawners {
         modBus.addListener(SoulSpawners::capabilities);
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) ITEM_LIST.forEach(item -> e.accept(item.get()));
-            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) KITS.forEach(k -> e.accept(k.get()));
+            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+                KITS.forEach(k -> e.accept(k.get()));
+                CARDS.forEach(c -> e.accept(c.get()));
+            }
         });
         NeoForge.EVENT_BUS.addListener(SoulSpawners::despawn);
     }

@@ -71,8 +71,7 @@ the mob cap setting and the Jade / guide status lines are #314. The block stays 
 
 ## Left for #313 / #314
 
-- #313: upgrade slots in the Upgrades spot (then the player inventory, owner rule 3), a player-range check for "no
-  player in range".
+- #313: done, see below.
 - #314: done, see below.
 
 ## #314: mob cap and Jade / guide status lines (part 3 of 3)
@@ -139,3 +138,116 @@ in the cap area (the 9x3x9 spawn area plus 4 blocks every way, `SpawnerLogic.CAP
    Grinder next to it: "Mob Grinders reaching it: 1".
 7. The guide page's status table and Mob cap paragraph.
 8. Both themes, both fonts, GUI scale 2 and 3: the card's 8 rows and the Settings window's cap row fit.
+
+## #313: upgrade cards (part 2 of 3)
+
+### What it adds
+
+- **Five cards** (items `spawner_speed_card`, `spawner_count_card`, `spawner_range_card`, `spawner_no_player_card`,
+  `spawner_light_card`), the Rift Vault's card pattern: one item per kind, the rules in one plain class
+  (`SpawnerUpgrades`, like `VaultCards`), a tier sets how many slots work, one card of each kind, a card in a slot the
+  tier lacks stays (can be taken out) but does nothing, and the locked slot gets the vault's red bar.
+  - Speed: the waits are `speedDelayPercent` (75) % of the tier's.
+  - Count: mobs a spawn are `countPercent` (125) % of the tier's, at least one more.
+  - Range: the spawn area reaches `rangeSpawnArea` (6) blocks around (13x3x13 from 9x3x9; the cap area and the Mob
+    Grinder link follow it), and a player check reaches `rangePlayerPercent` (200) % as far.
+  - No Player: no player check. Light: ignores the mob's spawn rules (light, ground; free space still needed).
+- **Cost:** each card in use adds its `<card>CostPercent` (25 / 25 / 10 / 50 / 25) to the OP of every mob, the same
+  per-mob way the tier's own cost works. A card that does nothing on this spawner (No Player with no player check,
+  Light where spawn rules are already ignored) costs nothing.
+- **Player check:** each tier's `playerRange`, default 0 = no player needed. With a number it waits with "Waiting (no
+  player in range)" (the #227 status, now set) and spends nothing; the No Player card skips it.
+- **Slots:** each tier's `upgradeSlots`, 2 / 3 / 5 (Creative: the Chaotic 5).
+- **Numbers:** all in `[soulSpawner]` of the server config (the config the tier numbers live in, sent to players so the
+  tooltips and screen show the server's numbers): per tier `upgradeSlots`, `playerRange`; `[soulSpawner.upgrades]`
+  the cards' numbers and costs.
+- **Screen:** the Upgrades row holds the five slots (flat slots, the word "Upgrades", "2 of 5 work", a tooltip with the
+  cards in use and the extra cost), and the player inventory is at the bottom (owner rule 3), so the window is 238 high
+  (fits 320x240). Shift-click moves a card in or out. The card's "Each spawn" row and the cost, and the Info window's
+  area, wait, "Needs a player" and "Cards add +n% a mob" rows, follow the cards. Only the owner, their team or an op
+  may put cards in or take them out (the slots refuse others).
+- **Saved:** in the block's save (`ss.up`) and on the item like the soul (`up`, plus `up_ids` for the tooltip): breaking
+  keeps them on the spawner item, never dropped; a kit and the Fusion upgrade carry them. Not offered to pipes.
+- **Jade:** "Upgrades: Speed, Count" (the cards that work). **Item tooltip:** "Upgrades: Speed, Count" on a carried
+  spawner, and the "waits at n of its mob nearby" line now shows the spawner's own mob cap (#314 follow-up).
+- **Guide:** an Upgrade cards section (table, recipes, server keys) and the "no player in range" row in the status
+  table. JEI info pages for the five cards; recipes (Wyvern Core in the middle, behind `soulSpawner`); a quest after the
+  Wyvern Soul Spawner (Speed and Count cards, invisible while the switch is off). Art: `tools/make_spawner_cards.py`
+  recolours DA's own Push / Pull vault card (plain Python, no Pillow) and draws each card's symbol.
+
+### Balance (against #16)
+
+| Tier | Plain, mobs a second | Speed + Count | Limit kept | OP a zombie, Speed + Count |
+|---|---|---|---|---|
+| Wyvern | 4 | 6.7 | below Draconic's plain 10.7 | 1,500 |
+| Draconic | 10.7 | 17.8 | below Chaotic's plain 24 | 2,400 |
+| Chaotic | 24 | 38.7 | below the Chaotic Mob Grinder's 40 kills | 3,840 |
+
+`SpawnerUpgradesTest.balance` keeps these, and with every card (and a server that turns both checks on) a full batch
+of 100 health mobs still fits in the buffer, the local cap holds two upgraded batches, and cables are never the limit.
+
+### Old saves
+
+- A spawner or item from before #313 has no `up`: no cards, the tier's numbers exactly (GameTest). `playerRange` is 0
+  by default, so old worlds spawn exactly as before (no player needed). New config keys load with their defaults.
+- No ids, blocks or saved fields change; no `Migrations` entry.
+
+### Picked for the owner
+
+- **"No player" with tiers that need no player:** picked "the tiers need no player by default (`playerRange` 0); a
+  server can set one per tier, and the card removes it; where there is no check the card does nothing and costs
+  nothing". Keeps old worlds exactly as before. Other options: a base check of N blocks on every spawner (changes old
+  worlds); drop the No Player card.
+- **"Ignore light" when spawn rules are already ignored:** picked the same way: the Light card only works (and only
+  costs) where the server turned `ignoreSpawnRules` off. Other option: turn spawn rules on by default and make the card
+  the way to skip them (changes old worlds).
+- **What the Light card skips:** picked the mob's whole spawn rules (light and ground), the same switch as the
+  config's `ignoreSpawnRules`. Other option: light only (vanilla mixes light into each mob's own rule, so it would need
+  a check per mob kind).
+- **Slots as menu slots:** picked real menu slots on the block (with the player inventory), keeping the vault's rules,
+  locked-slot mark and "one of each". The vault uses clicked sockets because its cards belong to a channel, not a
+  block. Other option: the vault's packet sockets (no inventory on screen; cards only from the cursor).
+- **Slots per tier:** picked 2 / 3 / 5. Other options: 3 / 4 / 5; all five on every tier.
+- **Card numbers:** picked Speed 75% wait, Count 125%, Range 6 (13x3x13), player check x2; costs +25 / +25 / +10 /
+  +50 / +25% a mob. Other options: stronger cards with a cap on the total (Chaotic with Speed + Count would pass the
+  Chaotic grinder); stacking tiers of each card.
+- **Cards when broken:** picked "kept on the spawner item" (like its soul and OP; the vault's cards also stay with
+  their channel, never drop). Other option: drop them as items.
+- **Config file:** picked the server config next to the tier numbers (`[soulSpawner]`), which is where every Soul
+  Spawner number already lives and is sent to players. Other option: the common config file.
+- **Recipes:** picked shaped crafting, a Wyvern Core in the middle with Draconium Ingots and the card's own items.
+  Other option: fusion recipes per tier.
+- **Quest:** one quest (Speed and Count cards) after the Wyvern Soul Spawner. Other option: one quest per card.
+
+### Tests (#313)
+
+- Unit: `SpawnerUpgradesTest` (defaults, no cards = the tier, slots and one of each, each card's effect, cost rounding,
+  No Player / Light only where the server asks, balance).
+- GameTests (`SpawnerUpgradeGameTests`): Speed turns a fixed 40-tick wait into 30 and Count a batch of 4 into 5 with
+  the +50% OP paid; Range spawns past the 9x9 area and never past 13x13; a server player check says "no player in
+  range" and spends nothing, Range doubles it, No Player spawns; spawn rules on over glowstone say "too bright" and the
+  Light card spawns; slots (Wyvern 2, one of each, the menu's slots refuse a second card and someone not on the team);
+  save and load, the item (no items dropped) and a kit; an old save and an old item have no cards and the tier's
+  numbers. Each spawning test has its own spawn budget (`SoulSpawnerTile.ownBudget`), so the other tests of the same
+  tick can't change its counts.
+- `soul_spawner_cap_pauses_and_resumes` was flaky (one run made 0 after two pigs went): it now has its own spawn
+  budget too and tries until a spawn makes mobs.
+
+### Owner checks in game (#313)
+
+1. The screen: the Upgrades row with five slots, red bars on the ones the tier lacks (Wyvern 3 of 5 barred), "2 of 5
+   work", the player inventory below; it fits at GUI scale 2 and 3, both themes, both fonts.
+2. Put in a Speed card (drag, and Shift-click from the inventory): the card's "Each spawn" rate and "Cost a mob" go up;
+   the countdown is shorter. A second Speed card is refused. A card on a barred slot is refused.
+3. Count card: more mobs each spawn (15 at Wyvern), the cost row up.
+4. Range card on a Draconic spawner: mobs land up to 6 blocks out; Info shows 13x3x13.
+5. Break the spawner: no cards drop; the item tooltip lists "Upgrades: Speed, Count"; place it: the cards are back.
+   Use a kit on it: the cards stay.
+6. Someone not on the owner's team can't take cards out or put them in.
+7. Server config: set `playerRange = 16` on a tier and walk away: "Waiting (no player in range)"; come back: it spawns;
+   a No Player card lets it spawn with nobody near. Set `ignoreSpawnRules = false` and use a zombie soul in daylight:
+   "too bright"; the Light card fixes it.
+8. Jade: "Upgrades: Speed, Count". The item tooltip's "waits at n" shows a cap set on the screen.
+9. JEI pages and recipes for the five cards (with the `soulSpawner` switch on), the guide's Upgrade cards section, and
+   the quest after the Wyvern Soul Spawner. The card icons (own art).
+10. An old world's spawner: no cards, spawns as before.

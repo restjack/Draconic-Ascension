@@ -2717,6 +2717,52 @@
     },
     {
       "icon": {
+        "id": "draconicascension:spawner_speed_card",
+        "count": 1
+      },
+      "x": 7.25,
+      "y": 15.25,
+      "dependencies": [
+        "781EF86F5C8CC1AB"
+      ],
+      "size": 1.0,
+      "id": "3C4858D9D3BDB12C",
+      "invisible": true,
+      "tasks": [
+        {
+          "id": "3D6AF5167FE11801",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:spawner_speed_card",
+            "count": 1
+          }
+        },
+        {
+          "id": "5F823D05462AF387",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:spawner_count_card",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "0700859DD121B844",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 3
+        },
+        {
+          "id": "7E421CECFDD459CC",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 25
+        }
+      ]
+    },
+    {
+      "icon": {
         "id": "draconicascension:draconic_soul_spawner",
         "count": 1
       },

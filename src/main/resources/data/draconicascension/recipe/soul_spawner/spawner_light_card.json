@@ -1,0 +1,29 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "soulSpawner"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IXI",
+    "SWS",
+    "IXI"
+  ],
+  "key": {
+    "I": "draconicevolution:draconium_ingot",
+    "X": "minecraft:glowstone",
+    "S": "minecraft:ink_sac",
+    "W": "draconicevolution:wyvern_core"
+  },
+  "result": {
+    "count": 1,
+    "id": "draconicascension:spawner_light_card"
+  }
+}

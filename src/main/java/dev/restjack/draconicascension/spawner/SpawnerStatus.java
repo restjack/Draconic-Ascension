@@ -19,7 +19,7 @@ public enum SpawnerStatus {
     CAPPED(5, "capped", StatusState.WAITING, true),
     /** The soul's mob is not allowed (DE's list, the boss rule, {@code blockedMobs}). */
     BLOCKED(6, "blocked", StatusState.STOPPED, false),
-    /** No player in range. Not set yet: the tiers need no player today (#313 may add a player check). */
+    /** No player in range (#313): the server set a {@code playerRange} and no player is that close (the No Player card skips it). */
     NO_PLAYER(7, "no_player", StatusState.WAITING, true),
     /** Spawn rules on and too bright for the mob. */
     LIGHT(8, "light", StatusState.WAITING, true),

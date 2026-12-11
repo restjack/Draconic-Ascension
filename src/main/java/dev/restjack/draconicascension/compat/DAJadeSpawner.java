@@ -70,6 +70,11 @@ final class DAJadeSpawner {
             if (t.contains("cap") && !mob.isEmpty())
                 tooltip.add(Component.translatable("screen.draconicascension.soul_spawner.row.cap").append(": ")
                         .append(SoulSpawnerTile.capLine(t.getIntOr("near", -1), t.getIntOr("cap", 0))).withStyle(ChatFormatting.GRAY));
+            // #313: the cards that work, "Upgrades: Speed, Count"
+            java.util.List<dev.restjack.draconicascension.spawner.SpawnerUpgrades.Kind> up = new java.util.ArrayList<>();
+            for (var e : t.getListOrEmpty("up")) e.asString().map(dev.restjack.draconicascension.spawner.SpawnerUpgrades.Kind::of).ifPresent(up::add);
+            if (!up.isEmpty()) tooltip.add(Component.translatable("screen.draconicascension.soul_spawner.upgrades").append(": ")
+                    .append(SoulSpawnerTile.cardList(up)).withStyle(ChatFormatting.GRAY));
             int wait = t.getIntOr("wait", -1);
             if (st == SpawnerLogic.ST_RUNNING && wait >= 0)
                 tooltip.add(Component.translatable("jade.draconicascension.soul_spawner.next", NumberFormat.seconds(wait)).withStyle(ChatFormatting.GRAY));
