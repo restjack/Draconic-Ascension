@@ -13,6 +13,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
+import java.util.List;
+
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
@@ -27,7 +29,8 @@ public final class LaserDrillNet {
      * @param hand  0 main hand, 1 off hand
      * @param key   a {@code LaserDrillMath.K_*} setting
      * @param value the new value: a mode number, a size radius, depth (or tunnel length in Tunnel mode), a range (0 =
-     *              full), 0 / 1 for Floor, Magnet and Chest, a volume percent
+     *              full), 0 / 1 for Floor, Magnet, Chest and Light, a volume percent, the Fill block (0 off) or the Tank
+     *              mode (part 3b)
      */
     public record Set(int hand, int key, int value) implements CustomPacketPayload {
         public static final Type<Set> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "laser_drill_set"));
@@ -40,10 +43,27 @@ public final class LaserDrillNet {
         }
     }
 
+    /**
+     * Part 3b, server to client: an Ore Ping's ores (block positions as longs) to outline for {@code ticks}. Client
+     * handler: {@code LaserDrillClient}.
+     */
+    public record Ping(List<Long> ores, int ticks) implements CustomPacketPayload {
+        public static final Type<Ping> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "laser_drill_ping"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Ping> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_LONG.apply(ByteBufCodecs.list(LaserDrillMath.PING_MAX)), Ping::ores, ByteBufCodecs.VAR_INT, Ping::ticks, Ping::new);
+
+        @Override
+        public Type<Ping> type() {
+            return TYPE;
+        }
+    }
+
     static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").optional().playToServer(Set.TYPE, Set.CODEC, (p, context) -> {
+        var registrar = event.registrar("1").optional();
+        registrar.playToServer(Set.TYPE, Set.CODEC, (p, context) -> {
             if (context.player() instanceof ServerPlayer player) apply(player, p);
         });
+        registrar.playToClient(Ping.TYPE, Ping.CODEC); // client handler: LaserDrillClient
     }
 
     /** The server half: false when refused (no drill in that hand, a setting that comes in a later part). */
@@ -66,7 +86,8 @@ public final class LaserDrillNet {
         if (key == LaserDrillMath.K_SIZE) return setSize(stack, value);
         LaserDrillMath.Settings now = LaserDrills.settings(stack);
         LaserDrillMath.Settings next = switch (key) {
-            case LaserDrillMath.K_MODE, LaserDrillMath.K_FLOOR, LaserDrillMath.K_VOLUME, LaserDrillMath.K_MAGNET, LaserDrillMath.K_CHEST -> now.with(key, value);
+            case LaserDrillMath.K_MODE, LaserDrillMath.K_FLOOR, LaserDrillMath.K_VOLUME, LaserDrillMath.K_MAGNET, LaserDrillMath.K_CHEST,
+                 LaserDrillMath.K_LIGHT, LaserDrillMath.K_FILL, LaserDrillMath.K_TANK -> now.with(key, value);
             case LaserDrillMath.K_DEPTH -> now.withDepthSlice(value);
             // the full range (the tier's plus Range modules, or more) is kept as 0, "full"
             case LaserDrillMath.K_RANGE -> now.with(key, value >= LaserDrillMath.maxRange(LaserDrillConfig.tuning(), tier,

@@ -59,6 +59,9 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  *   <li>Smelt (Draconic): drops come out smelted; not with Silk Touch.</li>
  *   <li>XP (Drake): the XP of the mined blocks goes straight to the player.</li>
  *   <li>Rift Link (Drake): drops go to a linked container ({@link LaserDrillLink}).</li>
+ *   <li>Part 3b, all Drake (every drill): Light Placer (torches in the dark), Freeze (lava to stone, water to packed
+ *       ice), Fill Holes (gaps in tunnel walls), Ore Ping (sneak and use at the air: ores nearby outlined) and Tank Link
+ *       (lava, water and XP into a linked Rift Tank, {@link LaserDrillTank}). The world ones are {@link LaserDrillWorld}.</li>
  * </ul>
  */
 public final class LaserModules {
@@ -143,6 +146,8 @@ public final class LaserModules {
 
     public static final String RANGE = "laser_range", EFFICIENCY = "laser_efficiency", FORTUNE = "laser_fortune", SILK = "laser_silk",
             MAGNET = "laser_magnet", SMELT = "laser_smelt", XP = "laser_xp", RIFT_LINK = "laser_rift_link";
+    /** Part 3b. */
+    public static final String LIGHT = "laser_light", FREEZE = "laser_freeze", FILL = "laser_fill", PING = "laser_ping", TANK_LINK = "laser_tank_link";
 
     // Built on first use: ModuleTypeImpl touches Draconic's module registry, which doesn't exist during mod construction
     // (the Scythe's and Soulbound's pattern).
@@ -150,6 +155,7 @@ public final class LaserModules {
     private static ModuleType<EfficiencyData> efficiencyType;
     private static ModuleType<FortuneData> fortuneType;
     private static ModuleType<NoData> silkType, magnetType, smeltType, xpType, linkType;
+    private static ModuleType<NoData> lightType, freezeType, fillType, pingType, tankType;
 
     public static synchronized ModuleType<RangeData> rangeType() {
         if (rangeType == null) rangeType = new Type<>(RANGE, -1, Set::of);
@@ -191,6 +197,31 @@ public final class LaserModules {
         return linkType;
     }
 
+    public static synchronized ModuleType<NoData> lightType() {
+        if (lightType == null) lightType = new Type<>(LIGHT, 1, Set::of);
+        return lightType;
+    }
+
+    public static synchronized ModuleType<NoData> freezeType() {
+        if (freezeType == null) freezeType = new Type<>(FREEZE, 1, Set::of);
+        return freezeType;
+    }
+
+    public static synchronized ModuleType<NoData> fillType() {
+        if (fillType == null) fillType = new Type<>(FILL, 1, Set::of);
+        return fillType;
+    }
+
+    public static synchronized ModuleType<NoData> pingType() {
+        if (pingType == null) pingType = new Type<>(PING, 1, Set::of);
+        return pingType;
+    }
+
+    public static synchronized ModuleType<NoData> tankType() {
+        if (tankType == null) tankType = new Type<>(TANK_LINK, 1, Set::of);
+        return tankType;
+    }
+
     // ------------------------------------------------------------------ registration
 
     static {
@@ -205,6 +236,12 @@ public final class LaserModules {
         single("draconic", SMELT, TechLevel.DRACONIC, Rarity.RARE, LaserModules::smeltType);
         single("drake", XP, TechLevel.DRACONIUM, Rarity.COMMON, LaserModules::xpType);
         single("drake", RIFT_LINK, TechLevel.DRACONIUM, Rarity.COMMON, LaserModules::linkType);
+        // part 3b
+        single("drake", LIGHT, TechLevel.DRACONIUM, Rarity.COMMON, LaserModules::lightType);
+        single("drake", FREEZE, TechLevel.DRACONIUM, Rarity.COMMON, LaserModules::freezeType);
+        single("drake", FILL, TechLevel.DRACONIUM, Rarity.COMMON, LaserModules::fillType);
+        single("drake", PING, TechLevel.DRACONIUM, Rarity.COMMON, LaserModules::pingType);
+        single("drake", TANK_LINK, TechLevel.DRACONIUM, Rarity.COMMON, LaserModules::tankType);
     }
 
     private static void tiered(int i, String name, Supplier<Module<?>> module) {
@@ -249,6 +286,11 @@ public final class LaserModules {
             case MAGNET -> "tooltip.draconicascension.laser_magnet";
             case SMELT -> "tooltip.draconicascension.laser_smelt";
             case XP -> "tooltip.draconicascension.laser_xp";
+            case LIGHT -> "tooltip.draconicascension.laser_light";
+            case FREEZE -> "tooltip.draconicascension.laser_freeze";
+            case FILL -> "tooltip.draconicascension.laser_fill";
+            case PING -> "tooltip.draconicascension.laser_ping";
+            case TANK_LINK -> "tooltip.draconicascension.laser_tank_link";
             default -> "tooltip.draconicascension.laser_rift_link";
         };
     }
@@ -279,8 +321,9 @@ public final class LaserModules {
      * @param efficiency steps of Efficiency (each 15% less energy, at most 3 count)
      * @param fortune    Fortune level (0 none)
      */
-    public record Fitted(int rangeBonus, int efficiency, int fortune, boolean silk, boolean magnet, boolean smelt, boolean xp, boolean riftLink) {
-        public static final Fitted NONE = new Fitted(0, 0, 0, false, false, false, false, false);
+    public record Fitted(int rangeBonus, int efficiency, int fortune, boolean silk, boolean magnet, boolean smelt, boolean xp, boolean riftLink,
+                         boolean light, boolean freeze, boolean fill, boolean ping, boolean tankLink) {
+        public static final Fitted NONE = new Fitted(0, 0, 0, false, false, false, false, false, false, false, false, false, false);
     }
 
     /** What {@code stack} (a drill) has fitted; {@link Fitted#NONE} for anything else. */
@@ -297,7 +340,8 @@ public final class LaserModules {
         EfficiencyData e = host.getModuleData(efficiencyType());
         FortuneData f = host.getModuleData(fortuneType());
         return new Fitted(r == null ? 0 : r.blocks(), e == null ? 0 : e.steps(), f == null ? 0 : f.level(), has(host, silkType()),
-                has(host, magnetType()), has(host, smeltType()), has(host, xpType()), has(host, linkType()));
+                has(host, magnetType()), has(host, smeltType()), has(host, xpType()), has(host, linkType()),
+                has(host, lightType()), has(host, freezeType()), has(host, fillType()), has(host, pingType()), has(host, tankType()));
     }
 
     private static boolean has(ModuleHost host, ModuleType<?> type) {

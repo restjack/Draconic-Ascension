@@ -2,13 +2,17 @@ package dev.restjack.draconicascension.laserdrill.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.restjack.draconicascension.laserdrill.LaserDrillItem;
+import dev.restjack.draconicascension.laserdrill.LaserDrillNet;
 import dev.restjack.draconicascension.ui.DAKeys;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.common.NeoForge;
@@ -18,7 +22,7 @@ import org.lwjgl.glfw.GLFW;
 /**
  * Crystal Laser Drill client wiring (#375): the client tick goes to {@link DrillBeams} (part 1) and, part 2, the wheel
  * key: hold V (rebindable, in the Draconic Ascension group of Controls) with a drill in a hand for the settings wheel
- * ({@link LaserDrillWheel}). Lambdas only, so Draconic's beam effect classes are not loaded during mod loading (see
+ * ({@link LaserDrillWheel}). Part 3b: the Ore Ping's outlines ({@link OrePingMarks}). Lambdas only, so Draconic's beam effect classes are not loaded during mod loading (see
  * {@code LanceClient}).
  */
 public final class LaserDrillClient {
@@ -35,6 +39,11 @@ public final class LaserDrillClient {
             DrillBeams.tick();
             wheelKey();
         });
+        // part 3b: the Ore Ping's outlines
+        modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(LaserDrillNet.Ping.TYPE,
+                (payload, context) -> context.enqueueWork(() -> OrePingMarks.receive(payload))));
+        NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent.AfterTranslucentParticles e) -> OrePingMarks.render(e));
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> OrePingMarks.clear());
     }
 
     private static void wheelKey() {

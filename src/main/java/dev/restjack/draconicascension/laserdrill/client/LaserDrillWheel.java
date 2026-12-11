@@ -16,6 +16,7 @@ import dev.restjack.draconicascension.laserdrill.LaserDrillItem;
 import dev.restjack.draconicascension.laserdrill.LaserDrillLink;
 import dev.restjack.draconicascension.laserdrill.LaserDrillMath;
 import dev.restjack.draconicascension.laserdrill.LaserDrillNet;
+import dev.restjack.draconicascension.laserdrill.LaserDrillTank;
 import dev.restjack.draconicascension.laserdrill.LaserDrills;
 import dev.restjack.draconicascension.laserdrill.LaserModules;
 import dev.restjack.draconicascension.pedestal.WheelGeo;
@@ -26,6 +27,8 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.InteractionHand;
@@ -46,13 +49,14 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 
 /**
  * The Laser Drill's settings wheel (#375 part 2): hold the wheel key (V) with a drill in a hand. No window, the world
- * darkened behind, the game not paused; letting go of the key closes it. Outer ring, clockwise from the top, the 8
- * slices Mode / Size / Depth / Range / Filter / Magnet / Chest / Floor: a click or the mouse wheel up changes a slice
+ * darkened behind, the game not paused; letting go of the key closes it. Outer ring, clockwise from the top, the 11
+ * slices Mode / Size / Depth / Range / Filter / Magnet / Chest / Floor and (part 3b) Light / Fill / Tank: a click or the mouse wheel up changes a slice
  * one step on, a right-click or the mouse wheel down one step back. Inner ring (the Mode pop-up): the four modes, a
  * click picks one, the current one glows. The middle: the volume (mouse wheel), a click closes.
  * <p>
  * Filter is greyed: its module comes in a later update. Part 3: Magnet and Chest turn on with the Magnet and Rift Link
- * modules (Chest shows "not linked" until a container is linked); Range goes up to the tier's range plus Range modules. Size is Draconic's "Mining AOE" grid
+ * modules (Chest shows "not linked" until a container is linked). Part 3b: Light (on / off), Fill (off or the block
+ * that fills tunnel walls) and Tank (off, fluids, fluids and XP; "not linked" until a Rift Tank is) with their modules; Range goes up to the tier's range plus Range modules. Size is Draconic's "Mining AOE" grid
  * setting (there only with an AOE module). Every change goes to the server at once ({@link LaserDrillNet.Set}); the
  * server checks and keeps it, and the item comes back with it. A status line under the wheel says what changed.
  */
@@ -60,14 +64,18 @@ public final class LaserDrillWheel implements GuiProvider {
     static final int W = 240, H = 232, CX = W / 2, CY = 104;
     private static final String T = "screen.draconicascension.laser_drill_wheel.";
     /** Slice names and what each does, by {@code LaserDrillMath.K_*}. */
-    private static final String[] NAME = {T + "mode", T + "size", T + "depth", T + "range", T + "filter", T + "magnet", T + "chest", T + "floor", T + "volume"};
+    private static final String[] NAME = {T + "mode", T + "size", T + "depth", T + "range", T + "filter", T + "magnet", T + "chest", T + "floor", T + "volume",
+            T + "light", T + "fill", T + "tank"};
     private static final String[] INFO = {T + "mode.info", T + "size.info", T + "depth.info", T + "range.info", T + "filter.info", T + "magnet.info",
-            T + "chest.info", T + "floor.info", T + "volume.info"};
+            T + "chest.info", T + "floor.info", T + "volume.info", T + "light.info", T + "fill.info", T + "tank.info"};
+    /** Part 3b: the Tank slice's values, by {@code LaserDrillMath.TANK_*}. */
+    private static final String[] TANK = {T + "value.off", T + "value.fluids", T + "value.fluids_xp"};
     private static final String[] MODE = {T + "mode.area", T + "mode.ore", T + "mode.vein", T + "mode.tunnel"};
     private static final String[] MODE_INFO = {T + "mode.area.info", T + "mode.ore.info", T + "mode.vein.info", T + "mode.tunnel.info"};
     private static final ItemStack[] MODE_ICON = {new ItemStack(Items.STONE), new ItemStack(Items.DIAMOND_ORE), new ItemStack(Items.RAW_IRON), new ItemStack(Items.RAIL)};
     private static final ItemStack[] ICON = {ItemStack.EMPTY, new ItemStack(Items.STONE_BRICKS), new ItemStack(Items.LADDER), new ItemStack(Items.SPYGLASS),
-            new ItemStack(Items.HOPPER), new ItemStack(Items.LODESTONE), new ItemStack(Items.CHEST), new ItemStack(Items.SMOOTH_STONE_SLAB)};
+            new ItemStack(Items.HOPPER), new ItemStack(Items.LODESTONE), new ItemStack(Items.CHEST), new ItemStack(Items.SMOOTH_STONE_SLAB), ItemStack.EMPTY,
+            new ItemStack(Items.TORCH), new ItemStack(Items.COBBLESTONE), new ItemStack(Items.BUCKET)};
 
     private final InteractionHand hand;
     private RadialWheel wheel;
@@ -142,6 +150,9 @@ public final class LaserDrillWheel implements GuiProvider {
         if (later(key)) return false;
         if (key == LaserDrillMath.K_MAGNET) return fitted().magnet();
         if (key == LaserDrillMath.K_CHEST) return fitted().riftLink();
+        if (key == LaserDrillMath.K_LIGHT) return fitted().light();
+        if (key == LaserDrillMath.K_FILL) return fitted().fill();
+        if (key == LaserDrillMath.K_TANK) return fitted().tankLink();
         int mode = settings().mode();
         if (key == LaserDrillMath.K_SIZE) return mode != LaserDrillMath.VEIN && size() != null;
         if (key == LaserDrillMath.K_DEPTH) return mode != LaserDrillMath.VEIN;
@@ -172,8 +183,19 @@ public final class LaserDrillWheel implements GuiProvider {
             case LaserDrillMath.K_CHEST -> !fitted().riftLink() ? tr(T + "value.none")
                     : LaserDrillLink.link(stack()) == null ? tr(T + "value.unlinked") : tr(s.chest() ? T + "value.on" : T + "value.off");
             case LaserDrillMath.K_VOLUME -> tr(T + "value.volume", s.volume());
+            case LaserDrillMath.K_LIGHT -> fitted().light() ? tr(s.light() ? T + "value.on" : T + "value.off") : tr(T + "value.none");
+            case LaserDrillMath.K_FILL -> !fitted().fill() ? tr(T + "value.none") : LaserDrillMath.fillBlock(s.fill()) == null ? tr(T + "value.off")
+                    : fillItem(s.fill()).getHoverName();
+            case LaserDrillMath.K_TANK -> !fitted().tankLink() ? tr(T + "value.none")
+                    : LaserDrillTank.link(stack()) == null ? tr(T + "value.unlinked") : tr(TANK[s.tank()]);
             default -> tr(T + "value.later");
         };
+    }
+
+    /** Part 3b: the Fill slice's block as an item (empty when off). */
+    private static ItemStack fillItem(int fill) {
+        String id = LaserDrillMath.fillBlock(fill);
+        return id == null ? ItemStack.EMPTY : new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(id)));
     }
 
     /** The Depth slice is the tunnel length in Tunnel mode. */
@@ -187,6 +209,9 @@ public final class LaserDrillWheel implements GuiProvider {
         if (later(key)) return tr(T + "why.later");
         if (key == LaserDrillMath.K_MAGNET) return tr(T + "why.no_magnet");
         if (key == LaserDrillMath.K_CHEST) return tr(T + "why.no_link");
+        if (key == LaserDrillMath.K_LIGHT) return tr(T + "why.no_light");
+        if (key == LaserDrillMath.K_FILL) return tr(T + "why.no_fill");
+        if (key == LaserDrillMath.K_TANK) return tr(T + "why.no_tank");
         if (settings().mode() == LaserDrillMath.VEIN) return tr(T + "why.vein");
         return tr(T + "why.no_aoe");
     }
@@ -214,6 +239,9 @@ public final class LaserDrillWheel implements GuiProvider {
             case LaserDrillMath.K_MAGNET -> s.magnet() ? 0 : 1;
             case LaserDrillMath.K_CHEST -> s.chest() ? 0 : 1;
             case LaserDrillMath.K_VOLUME -> LaserDrillMath.stepVolume(s.volume(), dir);
+            case LaserDrillMath.K_LIGHT -> s.light() ? 0 : 1;
+            case LaserDrillMath.K_FILL -> LaserDrillMath.stepFill(s.fill(), dir);
+            case LaserDrillMath.K_TANK -> LaserDrillMath.stepTank(s.tank(), dir);
             default -> 0;
         };
         send(key, value);
@@ -241,7 +269,10 @@ public final class LaserDrillWheel implements GuiProvider {
     private Component status() {
         if (said != null && dev.restjack.draconicascension.ui.ScreenClock.millis() - saidAt < 2000) return said;
         WheelGeo.Hit h = wheel == null ? WheelGeo.Hit.MISS : wheel.hover();
-        if (h.ring() == WheelGeo.OUTER_RING) return tr(T + "status.slice", tr(name(h.index())), value(h.index()));
+        if (h.ring() == WheelGeo.OUTER_RING) {
+            int key = LaserDrillMath.sliceKey(h.index());
+            return tr(T + "status.slice", tr(name(key)), value(key));
+        }
         if (h.ring() == WheelGeo.INNER_RING) return tr(T + "status.mode", tr(MODE[h.index()]));
         if (h.ring() == WheelGeo.CENTRE) return tr(T + "status.centre", settings().volume());
         return tr(T + "status.hint", LaserDrillClient.WHEEL.getTranslatedKeyMessage());
@@ -275,7 +306,7 @@ public final class LaserDrillWheel implements GuiProvider {
     private final class Model implements RadialWheel.Model {
         @Override
         public int outer() {
-            return 8;
+            return LaserDrillMath.SLICES;
         }
 
         @Override
@@ -287,6 +318,8 @@ public final class LaserDrillWheel implements GuiProvider {
         public ItemStack icon(int ring, int i) {
             if (ring == WheelGeo.INNER_RING) return MODE_ICON[i];
             if (ring != WheelGeo.OUTER_RING) return ItemStack.EMPTY;
+            i = LaserDrillMath.sliceKey(i);
+            if (i == LaserDrillMath.K_FILL && !fillItem(settings().fill()).isEmpty()) return fillItem(settings().fill());
             if (i == LaserDrillMath.K_MODE) return MODE_ICON[settings().mode()];
             if (i == LaserDrillMath.K_DEPTH && settings().mode() == LaserDrillMath.TUNNEL) return MODE_ICON[LaserDrillMath.TUNNEL];
             return ICON[i];
@@ -295,18 +328,19 @@ public final class LaserDrillWheel implements GuiProvider {
         @Override
         public String label(int ring, int i) {
             if (ring == WheelGeo.INNER_RING) return "";
-            return tr(name(i)).getString() + " " + value(i).getString();
+            int key = LaserDrillMath.sliceKey(i);
+            return tr(name(key)).getString() + " " + value(key).getString();
         }
 
         @Override
         public int labelColour(int ring, int i) {
-            return ring == WheelGeo.OUTER_RING && !usable(i) ? 0xFFA0A0AC : 0xFFFFFFFF;
+            return ring == WheelGeo.OUTER_RING && !usable(LaserDrillMath.sliceKey(i)) ? 0xFFA0A0AC : 0xFFFFFFFF;
         }
 
         @Override
         public boolean filled(int ring, int i) {
             if (ring == WheelGeo.INNER_RING) return true;
-            return usable(i);
+            return usable(LaserDrillMath.sliceKey(i));
         }
 
         @Override
@@ -335,6 +369,7 @@ public final class LaserDrillWheel implements GuiProvider {
                 if (settings().mode() == i) tip.add(tr(T + "mode.current").withStyle(ChatFormatting.GREEN));
                 return tip;
             }
+            i = LaserDrillMath.sliceKey(i);
             tip.add(tr(name(i)));
             tip.add(value(i).copy().withStyle(ChatFormatting.LIGHT_PURPLE));
             tip.add(tr(i == LaserDrillMath.K_DEPTH && settings().mode() == LaserDrillMath.TUNNEL ? T + "length.info" : INFO[i]).withStyle(ChatFormatting.GRAY));
@@ -342,13 +377,16 @@ public final class LaserDrillWheel implements GuiProvider {
                 var lvl = Minecraft.getInstance().level;
                 tip.add(tr(T + "chest.linked", l.describe(lvl == null ? null : lvl.dimension().identifier().toString())).withStyle(ChatFormatting.DARK_AQUA));
             } else if (i == LaserDrillMath.K_CHEST && fitted().riftLink()) tip.add(tr(T + "chest.how").withStyle(ChatFormatting.DARK_GRAY));
+            if (i == LaserDrillMath.K_TANK && LaserDrillTank.link(stack()) instanceof LaserDrillTank.TankLink t)
+                tip.add(tr(T + "tank.linked", t.describe()).withStyle(ChatFormatting.DARK_AQUA));
+            else if (i == LaserDrillMath.K_TANK && fitted().tankLink()) tip.add(tr(T + "tank.how").withStyle(ChatFormatting.DARK_GRAY));
             if (!usable(i)) tip.add(why(i).copy().withStyle(ChatFormatting.GOLD));
             return tip;
         }
 
         @Override
         public void click(int ring, int i, int button) {
-            if (ring == WheelGeo.OUTER_RING) step(i, button == 1 ? -1 : 1);
+            if (ring == WheelGeo.OUTER_RING) step(LaserDrillMath.sliceKey(i), button == 1 ? -1 : 1);
             else if (ring == WheelGeo.INNER_RING) send(LaserDrillMath.K_MODE, i);
             else Minecraft.getInstance().setScreen(null);
         }
@@ -357,7 +395,7 @@ public final class LaserDrillWheel implements GuiProvider {
         public void scroll(int dir) {
             WheelGeo.Hit h = wheel.hover();
             // RadialWheel: 1 = the mouse wheel turned down; up is "more"
-            if (h.ring() == WheelGeo.OUTER_RING) step(h.index(), -dir);
+            if (h.ring() == WheelGeo.OUTER_RING) step(LaserDrillMath.sliceKey(h.index()), -dir);
             else if (h.ring() == WheelGeo.INNER_RING) send(LaserDrillMath.K_MODE, LaserDrillMath.nextMode(settings().mode(), -dir));
             else if (h.ring() == WheelGeo.CENTRE) step(LaserDrillMath.K_VOLUME, -dir);
         }

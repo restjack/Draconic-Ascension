@@ -23,6 +23,11 @@ item_ids:
   - draconicascension:item_draconic_laser_smelt
   - draconicascension:item_drake_laser_xp
   - draconicascension:item_drake_laser_rift_link
+  - draconicascension:item_drake_laser_light
+  - draconicascension:item_drake_laser_freeze
+  - draconicascension:item_drake_laser_fill
+  - draconicascension:item_drake_laser_ping
+  - draconicascension:item_drake_laser_tank_link
 ---
 
 # Laser Drill
@@ -63,6 +68,9 @@ Hold **V** (change it in Controls, in the Draconic Ascension group) with a drill
 - **Floor:** on keeps the block under your feet, so you can't fall through.
 - **Magnet:** with a Laser Magnet module, drops go straight into your inventory. Off, they go on as without it.
 - **Chest:** with a Laser Rift Link module, drops go to the linked container. It says "not linked" until you link one.
+- **Light:** with a Laser Light Placer module, torches go down where it is dark. Off, it places none.
+- **Fill:** with a Laser Fill Holes module, the block that fills gaps in tunnel walls: cobblestone, cobbled deepslate, stone, deepslate, netherrack, dirt or glass, or off.
+- **Tank:** with a Laser Tank Link module, what goes to the linked Rift Tank: off, fluids (lava and water), or fluids and XP. It says "not linked" until you link one.
 - **Filter:** greyed for now; it comes with its module in a later update.
 - **Volume:** scroll on the middle of the wheel. It sets how loud breaking and the drill's sounds are (0 is silent).
 
@@ -89,12 +97,33 @@ And its own **Laser Drill modules**, which fit nothing else:
 | Laser Smelt | Draconic (fits Draconic and Chaotic drills) | Drops come out smelted, with the furnace's XP. Not with Silk Touch. |
 | Laser XP | one | The XP of what you mine goes straight to you, no orbs. |
 | Laser Rift Link | one | Drops go to a linked container (below). |
+| Laser Light Placer | one | A torch from your inventory where it is dark, about every 7 blocks. |
+| Laser Freeze | one | Lava turns to stone and water to packed ice, so they can't flood the tunnel. |
+| Laser Fill Holes | one | Tunnel mode: gaps in the walls, roof and floor are filled from your inventory. |
+| Laser Ore Locate | one | Sneak and use at the air: ores nearby show through the walls (below). |
+| Laser Tank Link | one | Lava, water and XP go to a linked Rift Tank (below). |
 
 ### Rift Link
 
 Sneak and use the drill on a chest, barrel, drawer controller or [Rift Vault](../machines/rift_vault.md) to link it; do it again on the same container to unlink. The tooltip and the Chest slice show the link. How far it reaches depends on the drill: Drake 64 blocks, Wyvern 256, Draconic anywhere in the same dimension, Chaotic any dimension (for a little energy per item). A Rift Vault is reached from anywhere with a Wyvern drill or better. Only a container you may use takes drops (claims and team rules count). When it is full, too far or its area isn't loaded, the drops go to your inventory, then to your feet, and the action bar says why.
 
 Where drops go, in order: the Junk Filter voids what it lists, then the linked container, then Ender Collection, then your inventory (with the Magnet, or what the container didn't take), then your feet.
+
+### Light, Freeze and Fill Holes
+
+- **Light Placer:** where the drill digs and it is dark (light below 8), it puts a torch from your inventory on the floor (or on a wall), at least 6 blocks from the last one, so a tunnel gets one about every 7 blocks. While it is in, the beam leaves torches alone. With no torches, the action bar says so.
+- **Freeze:** lava in the beam's area, or right next to a block it breaks, turns to stone, and water to packed ice (plain ice would melt by your torches). The frozen blocks in the area are then mined like any other; the ones beside it seal the walls.
+- **Fill Holes:** in Tunnel mode, as each layer is dug, air and fluid in the ring around it (left and right walls, roof and floor) is filled with the Fill slice's block from your inventory. It never fills where you stand.
+
+These place blocks as you would: claims and protected areas count, and in creative mode they need no items.
+
+### Ore Locate
+
+Sneak and use the drill while it aims at nothing (no block within its range): every ore within 8 (Drake), 16 (Wyvern), 24 (Draconic) or 32 (Chaotic) blocks is outlined through the walls for 5 seconds, the nearest 256 at most. Each use takes 10,000 energy, and it works again after 2 seconds.
+
+### Tank Link
+
+Sneak and use the drill on a [Rift Tank](../machines/rift_tank.md) to link its channel; do it again on a tank of that channel to unlink. Lava and water sources the beam meets are pulled into the channel, a bucket each, before Freeze gets them; when the tank is full or out of reach, Freeze takes over (or the fluid stays). With an XP module and the Tank slice on "fluids and XP", the XP of what you mine goes into the channel's XP store, and the rest to you. It reaches as far as the Rift Link does, or anywhere while a tank on the channel holds a Remote Range card.
 
 ## Charging
 

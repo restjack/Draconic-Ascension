@@ -50,6 +50,7 @@ public final class LaserDrillGameTests {
         List<DAGameTests.Test> all = new java.util.ArrayList<>(partOne());
         all.addAll(LaserDrillModeGameTests.tests()); // part 2: modes and settings
         all.addAll(LaserModuleGameTests.tests()); // part 3: DA modules and the Rift Link
+        all.addAll(LaserWorldGameTests.tests()); // part 3b: world modules, Tank Link, Ore Ping
         return all;
     }
 
