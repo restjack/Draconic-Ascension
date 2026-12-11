@@ -24,8 +24,9 @@ import java.util.Locale;
  * Pillars of the same tier on the same axis join ({@link #PART}, the same rule as the lanterns' {@link DecoJoin#stack}):
  * an end cap in the tier colour at each end of the run, a plain middle; a single pillar shows both caps. Along the axis,
  * "bottom" is the end towards down, north or west. A Stone Capital ({@link StoneCapitalBlock}) on top of a standing
- * pillar ends it like another pillar would: the capital is the top. Config {@code [decorativeBlocks] connect} false keeps
- * new and changed pillars single. A full block, so walls and fences join it by vanilla's rules (a sturdy face).
+ * pillar ends it like another pillar would: the capital is the top; a Stone Base ({@link StoneBaseBlock}, #364) under it
+ * is the bottom the same way, so a pillar between a base and a capital shows no caps. Config
+ * {@code [decorativeBlocks] connect} false keeps new and changed pillars single. A full block, so walls and fences join it by vanilla's rules (a sturdy face).
  */
 public class StonePillarBlock extends RotatedPillarBlock {
     /** Which piece of a run this pillar is. */
@@ -72,7 +73,7 @@ public class StonePillarBlock extends RotatedPillarBlock {
     public static boolean joins(BlockState self, Direction dir, BlockState other) {
         if (!JoinSides.enabled()) return false;
         if (other.getBlock() == self.getBlock()) return other.getValue(AXIS) == self.getValue(AXIS);
-        return dir == Direction.UP && other.getBlock() instanceof StoneCapitalBlock;
+        return other.getBlock() instanceof StoneCapitalBlock end && end.pillarSide() == dir.getOpposite();
     }
 
     /** {@code state} with {@link #PART} worked out from the blocks at both ends. */

@@ -1,6 +1,6 @@
 # Decorative Blocks
 
-Blocks to build with, in four colour versions: **Drake** (blue), **Wyvern** (purple), **Draconic** (orange) and **Chaotic** (red). They look different but work the same, and one does not upgrade into the next. 28 blocks in each version, 112 in all, plus the Rainbow Crystal Light and the Decorative Crystal. Feature switch: `decorative` (new in 1.10.0; on by default in new config files, so an older server config has it off until it is switched on).
+Blocks to build with, in four colour versions: **Drake** (blue), **Wyvern** (purple), **Draconic** (orange) and **Chaotic** (red). They look different but work the same, and one does not upgrade into the next. 29 blocks in each version, 116 in all, plus the Rainbow Crystal Light and the Decorative Crystal. Feature switch: `decorative` (new in 1.10.0; on by default in new config files, so an older server config has it off until it is switched on).
 
 The tier part of every recipe:
 
@@ -23,6 +23,7 @@ The tier part of every recipe:
 | Crystal Wall | 5 Stone Bricks and an Amethyst Shard: 6, or the stonecutter | A glowing crystal on each post, light 7 |
 | Stone Pillar | 2 Polished Stone, one on the other: 2, or the stonecutter (1 to 1) | Standing or lying, like a log. Pillars of the same tier in a line join: a cap in the tier colour at each end, a plain fluted middle. Walls and fences join it (#355) |
 | Stone Capital | 3 Polished Stone Slabs over a Stone Pillar: 2, or the stonecutter (1 Polished Stone to 1) | The wide carved top of a pillar. A full block; its look flares 2 px past the block on each side that has no full block or capital next to it, so a row of capitals is one long band. A pillar under it ends with no cap of its own (#355) |
+| Stone Base | A Stone Pillar over 3 Polished Stone Slabs: 2, or the stonecutter (1 Polished Stone to 1) | The wide carved foot of a pillar, the capital upside down: it flares 2 px past the block at the bottom, on each side that has no full block or base next to it. A standing pillar on it ends with no bottom cap; a pillar between a base and a capital shows no caps (#364) |
 | Glyph Tile | 4 Polished Stone round a Redstone Dust: 4 | A floor tile with a carved rune: right-click with an empty hand for the next of six runes, sneak + right-click for the one before. A redstone signal lights the rune in the tier colour with a slow pulse (signal 1 dim, 15 full; the block light follows). A player or mob standing on it gives signal 15, like a stone pressure plate, and lights it; it lets go a second after they step off. A pressed tile does not light the tiles next to it (#356) |
 
 ## Fences, gates, doors and trapdoors

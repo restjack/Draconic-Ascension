@@ -37,6 +37,14 @@ public class StoneCapitalBlock extends Block {
         registerDefaultState(s);
     }
 
+    /**
+     * The side a standing pillar it ends sits on: under a capital, above a base ({@link StoneBaseBlock}, #364). The
+     * pillar there shows no cap at that end ({@link StonePillarBlock#joins}).
+     */
+    public Direction pillarSide() {
+        return Direction.DOWN;
+    }
+
     /** Whether {@code neighbour} closes the side it touches: a full, solid block. */
     public static boolean closes(BlockState neighbour) {
         return neighbour.isSolidRender();

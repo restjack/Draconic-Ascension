@@ -53,6 +53,7 @@ def ids(t):
         "polished_wall": f"polished_{t}_stone_wall", "brick_wall": f"{t}_stone_brick_wall",
         "tile_wall": f"{t}_stone_tile_wall", "chiseled_wall": f"chiseled_{t}_stone_wall",  # #354
         "pillar": f"{t}_stone_pillar", "capital": f"{t}_stone_capital",  # #355
+        "base": f"{t}_stone_base",  # #364
         "glyph": f"{t}_stone_glyph_tile",  # #356
         "wall": f"{t}_crystal_wall", "fence": f"{t}_crystal_fence", "gate": f"{t}_crystal_fence_gate",
         "rune": f"{t}_rift_rune_stone", "trim": f"{t}_energy_trim", "light": f"{t}_crystal_light",
@@ -71,6 +72,7 @@ def names(t):
         "brick_slab": f"{T} Stone Brick Slab", "tile_stairs": f"{T} Stone Tile Stairs", "tile_slab": f"{T} Stone Tile Slab",
         "polished_wall": f"Polished {T} Stone Wall", "brick_wall": f"{T} Stone Brick Wall", "tile_wall": f"{T} Stone Tile Wall",
         "chiseled_wall": f"Chiseled {T} Stone Wall", "pillar": f"{T} Stone Pillar", "capital": f"{T} Stone Capital",
+        "base": f"{T} Stone Base",
         "glyph": f"{T} Glyph Tile",
         "wall": f"{T} Crystal Wall", "fence": f"{T} Crystal Fence", "gate": f"{T} Crystal Fence Gate",
         "rune": f"{T} Rift Rune Stone", "trim": f"{T} Energy Trim", "light": f"{T} Crystal Light",
@@ -319,7 +321,8 @@ def building(t):
 
 def pillars(t):
     """#355: the Stone Pillar (any axis; a run gets a cap at each end) and the Stone Capital (a full block whose look
-    flares out past it on each open side). Textures and elements from tools/make_deco_pillars.py."""
+    flares out past it on each open side); #364: the Stone Base, the capital upside down. Textures and elements from
+    tools/make_deco_pillars.py."""
     i = ids(t)
     tex = {}
     for k, c in P.textures(t, 1).items():
@@ -341,27 +344,38 @@ def pillars(t):
 
     cid = i["capital"]
     ctex = {"side": tex["capital_side"], "top": tex["capital_top"], "end": tex["pillar_end"], "particle": tex["capital_side"]}
-    core = model(cid, ctex, P.core())
-    side = model(cid + "_overhang", ctex, P.overhang("north"))
-    corner = model(cid + "_corner", ctex, P.corner("north", "west"))
-    full = model(cid + "_inventory", ctex, P.core() + [e for s_ in P.SIDES for e in P.overhang(s_)]
-                 + [e for a, b in P.CORNERS for e in P.corner(a, b)])
-    turn_y = {"north": 0, "east": 90, "south": 180, "west": 270}
-    parts = [{"apply": {"model": core}}]
-    for s_ in P.SIDES:
-        parts.append({"when": {s_: "false"}, "apply": {"model": side, **({"y": turn_y[s_]} if turn_y[s_] else {})}})
-    for (a, b), y in zip(P.CORNERS, (0, 90, 180, 270)):  # the north-west corner turned to each corner
-        parts.append({"when": {a: "false", b: "false"}, "apply": {"model": corner, **({"y": y} if y else {})}})
-    blockstate(cid, {"multipart": parts})
-    item(cid, full)
-    loot(cid)
-    tag("block", "mineable/pickaxe", cid)
+    flared(cid, ctex, False, P.BANDS)
+    # #364: the base, the capital upside down (its own sides, the same top and pillar end)
+    bid = i["base"]
+    flared(bid, {**ctex, "side": tex["base_side"], "particle": tex["base_side"]}, True, P.BASE_BANDS)
 
     polished, slab = f"{MOD}:{i['polished']}", f"{MOD}:{i['polished_slab']}"
     shaped(pid, ["P", "P"], {"P": polished}, pid, 2)
     cut(i["polished"], pid)
     shaped(cid, ["SSS", " P "], {"S": slab, "P": f"{MOD}:{pid}"}, cid, 2)
     cut(i["polished"], cid)
+    shaped(bid, [" P ", "SSS"], {"S": slab, "P": f"{MOD}:{pid}"}, bid, 2)  # #364: the capital's recipe upside down
+    cut(i["polished"], bid)
+
+
+def flared(id_, tex, base, bands):
+    """#355 / #364: a capital or base: the full-block core always, the overhang on each open side (false), a corner
+    where two open sides meet; the item shows every part."""
+    core = model(id_, tex, P.core(base))
+    side = model(id_ + "_overhang", tex, P.overhang("north", bands))
+    corner = model(id_ + "_corner", tex, P.corner("north", "west", bands))
+    full = model(id_ + "_inventory", tex, P.core(base) + [e for s_ in P.SIDES for e in P.overhang(s_, bands)]
+                 + [e for a, b in P.CORNERS for e in P.corner(a, b, bands)])
+    turn_y = {"north": 0, "east": 90, "south": 180, "west": 270}
+    parts = [{"apply": {"model": core}}]
+    for s_ in P.SIDES:
+        parts.append({"when": {s_: "false"}, "apply": {"model": side, **({"y": turn_y[s_]} if turn_y[s_] else {})}})
+    for (a, b), y in zip(P.CORNERS, (0, 90, 180, 270)):  # the north-west corner turned to each corner
+        parts.append({"when": {a: "false", b: "false"}, "apply": {"model": corner, **({"y": y} if y else {})}})
+    blockstate(id_, {"multipart": parts})
+    item(id_, full)
+    loot(id_)
+    tag("block", "mineable/pickaxe", id_)
 
 
 PILLAR_PARTS = ("single", "bottom", "middle", "top")  # StonePillarBlock.Part
@@ -1249,7 +1263,7 @@ def write_lang():
         lang[f"rune.{MOD}.glyph.{key}"] = name
     # JEI Information pages, one per family (compat/JeiInfo.family: the building set shares "deco_stone")
     info = {
-        "deco_stone": "Decorative stone in the four tier colours. Polished stone is the base: make bricks, tiles, chiseled stone, stairs, slabs, walls, pillars and capitals from it in the crafting grid or the stonecutter. Polished stone next to the same polished stone joins into one big panel. Pillars stand or lie on any axis; a run of them gets a cap at each end. A capital is the wide carved top of a pillar. A Glyph Tile (4 Polished Stone round Redstone Dust make 4) is a floor tile with a carved rune: use it with an empty hand for the next of six runes, sneak + use for the one before. The rune glows with a redstone signal, dim for a weak one and full at 15, with a slow pulse; a player or mob standing on it gives a signal like a stone pressure plate and lights it too.",
+        "deco_stone": "Decorative stone in the four tier colours. Polished stone is the base: make bricks, tiles, chiseled stone, stairs, slabs, walls, pillars, capitals and bases from it in the crafting grid or the stonecutter. Polished stone next to the same polished stone joins into one big panel. Pillars stand or lie on any axis; a run of them gets a cap at each end. A capital is the wide carved top of a standing pillar, a base its wide foot: the pillar ends there with no cap of its own. A Glyph Tile (4 Polished Stone round Redstone Dust make 4) is a floor tile with a carved rune: use it with an empty hand for the next of six runes, sneak + use for the one before. The rune glows with a redstone signal, dim for a weak one and full at 15, with a slow pulse; a player or mob standing on it gives a signal like a stone pressure plate and lights it too.",
         "crystal_wall": "A decorative wall with a glowing crystal on each post. Gives light 7.",
         "crystal_fence": "A heavy stone fence with glowing crystal bands. Joins the DA stone and crystal walls. Gives light 7.",
         "crystal_fence_gate": "A stone fence gate. Opens and closes like a wooden one. Two gates of the same tier stacked in a doorway join into one tall gate that opens and closes as one.",
