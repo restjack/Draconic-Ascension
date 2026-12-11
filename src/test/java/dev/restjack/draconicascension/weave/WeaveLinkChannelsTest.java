@@ -64,13 +64,35 @@ class WeaveLinkChannelsTest {
     }
 
     @Test
-    void energyCrossesLinksAfterFluidsBeforeRedstone() {
-        // #321: energy channels show on links too, in the order items, fluids, energy, redstone
+    void energyNeverCrossesLinks() {
+        // #228: Weave energy is local (a crystal's sides and threads), so links show items, fluids and redstone only
         List<List<Strand>> s = WeaveLinkChannels.compute(2, new int[][]{{0, 1}},
                 List.of(List.of(in(WeaveSides.REDSTONE, RED), in(WeaveSides.ENERGY, RED), in(WeaveSides.FLUIDS, RED), in(WeaveSides.ITEMS, RED)),
                         List.of(out(WeaveSides.REDSTONE, RED), out(WeaveSides.ENERGY, RED), out(WeaveSides.FLUIDS, RED), out(WeaveSides.ITEMS, RED))));
-        assertEquals(List.of(WeaveSides.ITEMS, WeaveSides.FLUIDS, WeaveSides.ENERGY, WeaveSides.REDSTONE), s.get(0).stream().map(Strand::type).toList());
-        assertEquals(new Strand(WeaveSides.ENERGY, RED, true, false), s.get(0).get(2));
+        assertEquals(List.of(WeaveSides.ITEMS, WeaveSides.FLUIDS, WeaveSides.REDSTONE), s.get(0).stream().map(Strand::type).toList());
+    }
+
+    @Test
+    void energyOnlyNetworkHasEmptyLinks() {
+        // #228: an old save with energy In on one crystal and Out on the next, through a relay: nothing on either link
+        List<List<Strand>> s = WeaveLinkChannels.compute(3, new int[][]{{0, 1}, {1, 2}},
+                List.of(List.of(in(WeaveSides.ENERGY, RED)), List.of(), List.of(out(WeaveSides.ENERGY, RED))));
+        assertTrue(s.get(0).isEmpty());
+        assertTrue(s.get(1).isEmpty());
+        // on a loop too
+        List<List<Strand>> loop = WeaveLinkChannels.compute(3, new int[][]{{0, 1}, {1, 2}, {2, 0}},
+                List.of(List.of(in(WeaveSides.ENERGY, RED)), List.of(), List.of(out(WeaveSides.ENERGY, RED))));
+        for (List<Strand> l : loop) assertTrue(l.isEmpty());
+    }
+
+    @Test
+    void onlyItemsFluidsAndRedstoneCrossLinks() {
+        assertTrue(WeaveLinkChannels.crossesLinks(WeaveSides.ITEMS));
+        assertTrue(WeaveLinkChannels.crossesLinks(WeaveSides.FLUIDS));
+        assertTrue(WeaveLinkChannels.crossesLinks(WeaveSides.REDSTONE));
+        assertFalse(WeaveLinkChannels.crossesLinks(WeaveSides.ENERGY));
+        assertFalse(WeaveLinkChannels.crossesLinks(-1));
+        assertFalse(WeaveLinkChannels.crossesLinks(WeaveSides.TYPES));
     }
 
     @Test

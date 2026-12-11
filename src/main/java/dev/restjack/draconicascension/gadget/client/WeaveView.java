@@ -1400,6 +1400,7 @@ final class WeaveView extends GadgetView {
     private Component rateText(int dir) {
         JsonObject d = dir(side, type, dir);
         if (gb(d, "vblock")) return tk.translate("rate.vault").withStyle(ChatFormatting.GOLD);
+        if (gb(d, "far")) return tk.translate("rate.local").withStyle(ChatFormatting.GOLD); // #228
         if (gb(d, "lone")) return tk.translate("rate.lone").withStyle(ChatFormatting.GOLD);
         return type == ENERGY ? WeaveCard.energyRate(i("epm"), gi(dir(side, type, dir), "sp")) : WeaveCard.rate(type == FLUIDS, i("t"), gi(dir(side, type, dir), "sp"));
     }
@@ -1409,6 +1410,7 @@ final class WeaveView extends GadgetView {
         JsonObject d = dir(side, type, dir);
         if (gb(d, "vblock")) return List.of(tk.translate("rate.vault"),
                 tk.translate(dir == WeaveSides.IN ? "problem.vault_in" : "problem.vault_out").withStyle(ChatFormatting.GRAY));
+        if (gb(d, "far")) return List.of(tk.translate("rate.local"), tk.translate("problem.energy_far").withStyle(ChatFormatting.GRAY)); // #228
         if (gb(d, "lone")) return List.of(tk.translate("rate.lone"),
                 tk.translate("problem.lone", colourWord(gi(d, "c")), dirName(1 - dir)).withStyle(ChatFormatting.GRAY));
         return speedTip(dir);
@@ -1567,7 +1569,8 @@ final class WeaveView extends GadgetView {
                         .withStyle(ChatFormatting.GOLD));
             } else if (lone(sd, ty) >= 0) {
                 int d = lone(sd, ty);
-                t.add(Component.empty().append(where).append(": ").append(tk.translate("problem.lone", colourWord(gi(dir(sd, ty, d), "c")), dirName(1 - d)))
+                t.add(Component.empty().append(where).append(": ").append(gb(dir(sd, ty, d), "far") ? tk.translate("problem.energy_far") // #228
+                                : tk.translate("problem.lone", colourWord(gi(dir(sd, ty, d), "c")), dirName(1 - d)))
                         .withStyle(ChatFormatting.GOLD));
             } else {
                 boolean held = gb(dir(sd, ty, WeaveSides.OUT), "held");
@@ -1670,6 +1673,7 @@ final class WeaveView extends GadgetView {
                 if (!parts.contains(p)) parts.add(p);
                 used[t][d] = true;
                 if (gb(o, "vblock")) vault = tk.translate("st.vault", p, tk.translate(d == WeaveSides.IN ? "vault.extract" : "vault.insert"));
+                else if (lone == null && gb(o, "far")) lone = tk.translate("st.energy_far", p); // #228: energy is local now
                 else if (lone == null && gb(o, "lone")) lone = tk.translate("st.lone", p, dirName(1 - d));
             }
         }

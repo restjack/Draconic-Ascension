@@ -26,7 +26,7 @@ import java.util.function.Predicate;
  * target and gives to the Out and Stock cards of the same type and colour on the Weave, in {@link WeaveLogic#order}
  * (#305: within one priority an equal share each first, then the rest nearest first; see {@link WeaveLogic#spread}).
  * A card never gives to its own block; ends that are unloaded or full are skipped. XP moves as the
- * {@code c:experience} fluid on a fluid card.
+ * {@code c:experience} fluid on a fluid card. Energy (#81) is local only (#228): it never crosses a link.
  */
 final class WeaveMover {
     private WeaveMover() {}
@@ -44,7 +44,7 @@ final class WeaveMover {
 
     /** Moves for one In card or side direction; returns how much went (items, or mB). #187: at its own speed. */
     static int move(ServerLevel level, WeaveTile from, WeaveTile.Slot in, List<WeaveTile> net) {
-        if (in.energy()) return (int) Math.min(Integer.MAX_VALUE, energy(level, from, in, net)); // #81
+        if (in.energy()) return (int) Math.min(Integer.MAX_VALUE, energy(level, from, in)); // #81; #228: local, so no net
         boolean fluid = in.fluid();
         int budget = WeaveSides.perMove(fluid, from.tier(), in.pace()); // #189: a thread at most at the thread speed; #190: a fluid at least a bucket
         return fluid ? run(level, Capabilities.Fluid.BLOCK, from, in, net, budget) : run(level, Capabilities.Item.BLOCK, from, in, net, budget);
@@ -105,18 +105,19 @@ final class WeaveMover {
      * gives it to the energy Out ends of its colour, in {@link WeaveLogic#order} and shared by {@link WeaveLogic#spread}
      * (#305), each at its own speed. No filter and
      * no Stock. Returns what moved.
+     * <p>
+     * #228: Weave energy is local. Only the Out ends on this same crystal (its sides and threads) count; links never
+     * carry energy. Long range is for crystal links and Rift channels.
      */
-    private static long energy(ServerLevel level, WeaveTile from, WeaveTile.Slot in, List<WeaveTile> net) {
+    private static long energy(ServerLevel level, WeaveTile from, WeaveTile.Slot in) {
         if (!level.isLoaded(in.at)) return 0;
         IOPStorage source = storage(level, in.at, Direction.values()[in.face]);
         if (source == null) return 0;
         long budget = WeaveSides.perMoveEnergy(WeaveConfig.energyPerMove(from.tier(), from.creative()), in.pace());
+        if (from.isRemoved() || !from.io()) return 0;
         List<End> ends = new java.util.ArrayList<>();
-        for (WeaveTile t : net) {
-            if (t.isRemoved() || !t.io()) continue;
-            for (WeaveTile.Slot sl : t.movers())
-                if (sl.energy() && !sl.takes() && sl.s.colour() == in.s.colour() && !sl.at.equals(in.at) && !t.gone(sl)) ends.add(new End(t, sl));
-        }
+        for (WeaveTile.Slot sl : from.movers()) // #228: this crystal only
+            if (sl.energy() && !sl.takes() && sl.s.colour() == in.s.colour() && !sl.at.equals(in.at) && !from.gone(sl)) ends.add(new End(from, sl));
         if (ends.isEmpty()) return 0;
         BlockPos origin = from.getBlockPos();
         List<End> order = WeaveLogic.order(ends, e -> e.card().flow.priority(), e -> e.io().getBlockPos().distSqr(origin), in.flow.roundRobin(), in.turn);

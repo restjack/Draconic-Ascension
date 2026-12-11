@@ -80,7 +80,9 @@ A move happens every 10 ticks (twice a second): each In end moves up to 8 / 16 /
 
 ## Moving energy
 
-The **Energy** tab moves DE's OP (or Forge Energy; 1 OP = 1 FE) the same way: an In side takes it from a generator or an energy core, an Out side gives it to machines on the same colour, by priority, shared, then nearest first, or taking turns, at its speed. Per move (every 10 ticks) at Max: 20,000 / 160,000 / 1,280,000 / 10,240,000 OP by tier (Drake to Chaotic). Energy has no filter and no Keep. Draconic's own crystals still move energy best over long distances; the Weave is handy where a machine already has an I/O or Tap.
+The **Energy** tab moves DE's OP (or Forge Energy; 1 OP = 1 FE) on one crystal: an In side or thread takes it from a generator or an energy core, an Out side or thread of the same crystal gives it to machines on the same colour, by priority, shared, or taking turns, at its speed. Per move (every 10 ticks) at Max: 20,000 / 160,000 / 1,280,000 / 10,240,000 OP by tier (Drake to Chaotic). Energy has no filter and no Keep.
+
+Weave energy is **local**: it only reaches the blocks this I/O or Tap touches and its threads (8 / 12 / 16 / 24 blocks by tier). It never crosses a link, so a Relay doesn't carry it. For power across a base, link Draconic's energy crystals; across the world and into other dimensions, use a Rift channel. An energy end whose partner is on another crystal keeps its setting but waits: its rate shows **Local only**, and Jade says so too.
 
 ## Designs
 
@@ -102,7 +104,7 @@ On the right edge: **Alerts** lists what can't work (click it to go there), **Ne
 - Redstone runs only on a change: a crystal works its network out again only when a neighbour, a thread's block or a link changes. Item and fluid In ends work every half second.
 - No chunk loading: an end in an unloaded chunk reads 0 (and a chain through an unloaded Relay is cut there) until it loads again.
 - The diamond glows and the I/O's jewels light while a colour it uses is on.
-- Hold a **Crystal Binder** to see the links. Each shows as a glass tube with two stripes winding round it; the stripes take the colour of each channel that crosses the link in turn, every channel however many, and an energy channel's bands flicker toward white. The stripes turn from the In end to the Out end. Threads show as lines from the crystal to their face, one strand per channel in its colour: items are dashed, fluids wavy, energy a zigzag with fast sparks, redstone a dotted glow, running from the In end to the Out end. Jade on a crystal lists its links, channels and threads; Jade on a block lists the threads into it. "Moving dashes" in the client config stops the movement.
+- Hold a **Crystal Binder** to see the links. Each shows as a glass tube with two stripes winding round it; the stripes take the colour of each channel that crosses the link in turn, every channel however many (items, fluids and redstone; energy never crosses a link). The stripes turn from the In end to the Out end. Threads show as lines from the crystal to their face, one strand per channel in its colour: items are dashed, fluids wavy, energy a zigzag with fast sparks, redstone a dotted glow, running from the In end to the Out end. Jade on a crystal lists its links, channels and threads; Jade on a block lists the threads into it. "Moving dashes" in the client config stops the movement.
 - Status glow: the crystal keeps its colour; a glow in its core is steady while any colour is on and gone when all are off. It uses no power, so it never pulses amber.
 - The owner, their team or an op can change it; Jade shows strangers values, not names.
 - With CC: Tweaked it is a read-only peripheral `weave_crystal`: `getChannels`, `getChannel`, `getNames`, `getNetworkName`, `getTier`.

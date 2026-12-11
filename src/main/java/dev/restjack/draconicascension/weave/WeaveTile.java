@@ -236,15 +236,36 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     /**
      * An item or fluid end with nothing on the Weave to work with: an In with no Out or Stock end of its type and colour
      * (on another block), or an Out / Stock with no In. Nothing moves through it, so the status line must not say Working.
+     * #228: an energy end looks only on this crystal (its sides and threads), since energy never crosses a link.
      */
     boolean lone(Slot sl) {
         if (!sl.on || !sl.moves()) return false;
-        for (WeaveTile t : weave.isEmpty() ? List.of(this) : weave) {
+        return !pairsOn(sl, sl.energy() || weave.isEmpty() ? List.of(this) : weave);
+    }
+
+    /**
+     * #228: an energy end whose only partner is on another crystal, over a link (an old save or design from before
+     * Weave energy went local). It keeps its settings but moves nothing; the screen and Jade say why.
+     */
+    boolean energyFar(Slot sl) {
+        return sl.on && sl.energy() && lone(sl) && !weave.isEmpty() && pairsOn(sl, weave);
+    }
+
+    /** #228: how many energy ends here wait for a partner that is over a link ({@link #energyFar}), for Jade. */
+    public int energyFarCount() {
+        int n = 0;
+        for (Slot sl : everything()) if (energyFar(sl)) n++;
+        return n;
+    }
+
+    /** An end of {@code sl}'s type and colour going the other way, on another block, on one of {@code crystals}. */
+    private static boolean pairsOn(Slot sl, List<WeaveTile> crystals) {
+        for (WeaveTile t : crystals) {
             if (t.isRemoved()) continue;
             for (Slot o : t.movers())
-                if (o.kind.equals(sl.kind) && o.s.colour() == sl.s.colour() && o.takes() != sl.takes() && !o.at.equals(sl.at)) return false;
+                if (o.kind.equals(sl.kind) && o.s.colour() == sl.s.colour() && o.takes() != sl.takes() && !o.at.equals(sl.at)) return true;
         }
-        return true;
+        return false;
     }
 
     /**
@@ -1510,6 +1531,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         c.addProperty("broken", sl.broken);
         c.addProperty("prot", sl.broken && sl.guarded()); // #192
         c.addProperty("lone", lone(sl));
+        c.addProperty("far", energyFar(sl)); // #228: its partner is over a link, and energy is local now
         c.addProperty("vblock", vaultRefuses(sl));
         if (sl.moves()) {
             WeaveCard.Flow f = sl.flow;
@@ -2383,6 +2405,30 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     private static int cardValueOf(Slot sl) {
         if (sl.moves()) return sl.takes() ? sl.reading : 0;
         return sl.s.out() ? sl.st.output : sl.reading;
+    }
+
+    /** Test hook (#228): an energy thread to face {@code face} of {@code target}, In (takes from the block) or Out, on {@code colour}. */
+    public void energyThreadForTest(BlockPos target, Direction face, int colour, boolean in) {
+        int dir = in ? WeaveSides.IN : WeaveSides.OUT;
+        WeaveThread th = null;
+        for (WeaveThread o : threads) if (o.at.equals(target) && o.face == face.ordinal() && !o.parts[WeaveSides.ENERGY][dir].on) th = o;
+        if (th == null) {
+            th = new WeaveThread(target.immutable(), face.ordinal(), "");
+            threads.add(th);
+        }
+        Slot sl = th.parts[WeaveSides.ENERGY][dir];
+        sl.on = sl.cset = sl.set = true;
+        sl.s = new WeaveCard.Settings(WeaveCard.Settings.WIRELESS, !in, colour, false, 0, false, 0, 0);
+        sl.flow = WeaveCard.Flow.DEFAULT.withMode(in ? WeaveLogic.IN : WeaveLogic.OUT);
+        if (th.block.isEmpty()) th.block = targetBlock(th.at);
+        WeaveNet.watch(level, th.at, worldPosition);
+        changed();
+    }
+
+    /** Test hook (#228): {@link #lone} and {@link #energyFar} of a side's energy direction. */
+    public boolean[] energyLoneFarForTest(Direction d, int dir) {
+        Slot sl = parts[WeaveSides.ENERGY][d.ordinal()][dir];
+        return new boolean[]{lone(sl), energyFar(sl)};
     }
 
     /** Test hook: run every item and fluid In card now. */
