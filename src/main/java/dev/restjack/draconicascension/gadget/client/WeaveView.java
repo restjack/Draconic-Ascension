@@ -509,7 +509,7 @@ final class WeaveView extends GadgetView {
         place(label(body, this::designLine, Align.LEFT), body, 0, y + 14, SETTINGS_W - 10, 9).setEnabled(this::io);
         // #290: a Relay shows no Design buttons, so its note wraps over two lines in their room (pixel font cut it)
         place(wrapped(body, this::designLine), body, 0, y + 14, SETTINGS_W - 10, 18).setEnabled(() -> !io());
-        int bw = 40;
+        int bw = WeaveIoLayout.DESIGN_BW; // #352: the widths live in WeaveIoLayout, so a test checks the labels
         GuiButton copy = FlatButton.create(body, () -> tk.translate("design.copy")).onPress(() -> designSend("dcopy"))
                 .setTooltip(() -> List.of(tk.translate("design.copy"), tk.translate("design.copy.info").withStyle(ChatFormatting.GRAY)));
         place(copy, body, 0, y + 26, bw, 14).setEnabled(this::io);
@@ -517,14 +517,15 @@ final class WeaveView extends GadgetView {
                 .setTooltip(() -> List.of(tk.translate("design.paste"), tk.translate("design.paste.info").withStyle(ChatFormatting.GRAY)));
         place(paste, body, bw + 2, y + 26, bw, 14).setEnabled(() -> io() && s.has("dz"));
         GuiButton keep = FlatButton.create(body, () -> tk.translate("design.keep")).onPress(() -> designSend("dkeep"))
-                .setToggleMode(() -> dz("keep")).setTooltip(() -> List.of(tk.translate("design.keep"), onOff(dz("keep")),
+                .setToggleMode(() -> dz("keep")).setTooltip(() -> List.of(tk.translate("design.keep.full"), onOff(dz("keep")),
                         tk.translate("design.keep.info").withStyle(ChatFormatting.GRAY)));
-        place(keep, body, 2 * (bw + 2), y + 26, SETTINGS_W - 10 - 2 * (bw + 2), 14).setEnabled(() -> io() && s.has("dz"));
-        // #318: the Binder's saved designs, in a window over the screen
+        place(keep, body, 2 * (bw + 2), y + 26, WeaveIoLayout.KEEP_W, 14).setEnabled(() -> io() && s.has("dz"));
+        // #318: the Binder's saved designs, in a window over the screen (#352: short labels "Keep colours", "Designs";
+        // the tooltips say them in full)
         GuiButton saved = FlatButton.menu(body, () -> tk.translate("list.open"), null).onPress(this::openList)
-                .setTooltip(() -> List.of(tk.translate("list.open"), tk.translate("list.count", savedList().size(), WeaveDesignCard.LIST_MAX),
+                .setTooltip(() -> List.of(tk.translate("list.open.full"), tk.translate("list.count", savedList().size(), WeaveDesignCard.LIST_MAX),
                         tk.translate("list.open.info").withStyle(ChatFormatting.GRAY)));
-        place(saved, body, 0, y + 42, 2 * bw + 2, 14).setEnabled(this::io);
+        place(saved, body, 0, y + 42, WeaveIoLayout.SAVED_W, 14).setEnabled(this::io);
         place(label(body, () -> b("bind") ? tk.translate("list.count", savedList().size(), WeaveDesignCard.LIST_MAX)
                 : tk.translate("list.no_binder").withStyle(ChatFormatting.GRAY), Align.LEFT), body, 2 * (bw + 2), y + 45, SETTINGS_W - 10 - 2 * (bw + 2), 9).setEnabled(this::io);
         if (root != null) listWindow(listPop.attach(tk, root, () -> tk.translate("list.title"))); // after the Settings window, so it lies over it

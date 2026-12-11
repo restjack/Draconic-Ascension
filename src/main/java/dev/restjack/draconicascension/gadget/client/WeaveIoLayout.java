@@ -45,6 +45,14 @@ final class WeaveIoLayout {
      * front (10 px with its gap; Filter, More), plus on Speed (a menu) the caret after the label (9 px).
      */
     static final int PAD = 6, GLYPH_PAD = PAD + 10, MENU_PAD = GLYPH_PAD + 9;
+    /** #352: a menu button with no glyph (Settings, Designs): the caret alone after the label. */
+    static final int CARET_PAD = PAD + 9;
+    /**
+     * #352: the Settings window's Design buttons. The row is the window's body ({@code GadgetView.SETTINGS_W} less 10;
+     * {@code WeaveIoTextFitTest} checks they match): Copy and Paste ({@link #DESIGN_BW} each, 2 px gaps), then Keep
+     * colours to the row's end; under them the Designs menu, as wide as Copy and Paste.
+     */
+    static final int SETTINGS_ROW_W = 170, DESIGN_BW = 40, KEEP_W = SETTINGS_ROW_W - 2 * (DESIGN_BW + 2), SAVED_W = 2 * DESIGN_BW + 2;
 
     /** A part's left edge ({@link #SPEED}, {@link #MORE} or {@link #RATE}) on the Energy tab ({@code energy}) or the others. */
     static int x(int part, boolean energy) {
