@@ -35,7 +35,8 @@ public final class GuidePages {
             Map.entry("dislocator_tablet", "equipment/dislocator_tablet.md"),
             Map.entry("sensor", "machines/draconic_sensor.md"),
             Map.entry("rift_magnet", "energy_network/rift_magnet.md"),
-            Map.entry("weave", "machines/crystal_weave.md"));
+            Map.entry("weave", "machines/crystal_weave.md"),
+            Map.entry("laser_filter", "equipment/laser_drill.md")); // #375 part 4: the Laser Drill's filter screen
 
     /** The guide page for a screen's Info window, or null when it has none. */
     public static String page(String screen) {

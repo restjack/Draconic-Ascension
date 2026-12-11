@@ -11,7 +11,10 @@ import com.brandon3055.draconicevolution.api.capability.ModuleHost;
 import com.brandon3055.draconicevolution.api.config.IntegerProperty;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.restjack.draconicascension.client.RadialWheel;
+import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.laserdrill.LaserDrillConfig;
+import dev.restjack.draconicascension.laserdrill.LaserFilter;
+import dev.restjack.draconicascension.laserdrill.LaserFilters;
 import dev.restjack.draconicascension.laserdrill.LaserDrillItem;
 import dev.restjack.draconicascension.laserdrill.LaserDrillLink;
 import dev.restjack.draconicascension.laserdrill.LaserDrillMath;
@@ -21,6 +24,7 @@ import dev.restjack.draconicascension.laserdrill.LaserDrills;
 import dev.restjack.draconicascension.laserdrill.LaserModules;
 import dev.restjack.draconicascension.pedestal.WheelGeo;
 import dev.restjack.draconicascension.ui.DaScreen;
+import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.TierColours;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
@@ -54,7 +58,8 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * one step on, a right-click or the mouse wheel down one step back. Inner ring (the Mode pop-up): the four modes, a
  * click picks one, the current one glows. The middle: the volume (mouse wheel), a click closes.
  * <p>
- * Filter is greyed: its module comes in a later update. Part 3: Magnet and Chest turn on with the Magnet and Rift Link
+ * Part 4: Filter turns on with the Filter module (on / off; Shift + click opens the filter screen,
+ * {@link LaserFilterScreen}). Part 3: Magnet and Chest turn on with the Magnet and Rift Link
  * modules (Chest shows "not linked" until a container is linked). Part 3b: Light (on / off), Fill (off or the block
  * that fills tunnel walls) and Tank (off, fluids, fluids and XP; "not linked" until a Rift Tank is) with their modules; Range goes up to the tier's range plus Range modules. Size is Draconic's "Mining AOE" grid
  * setting (there only with an AOE module). Every change goes to the server at once ({@link LaserDrillNet.Set}); the
@@ -116,11 +121,6 @@ public final class LaserDrillWheel implements GuiProvider {
         }
     }
 
-    /** Filter comes with its module in part 4. */
-    private static boolean later(int key) {
-        return key == LaserDrillMath.K_FILTER;
-    }
-
     private ItemStack fittedOf;
     private long fittedAt = Long.MIN_VALUE;
     private LaserModules.Fitted fitted = LaserModules.Fitted.NONE;
@@ -143,11 +143,11 @@ public final class LaserDrillWheel implements GuiProvider {
     }
 
     /**
-     * The slice can change now (not Filter yet, Size only with an AOE module, Magnet and Chest only with their modules,
+     * The slice can change now (Size only with an AOE module, Filter, Magnet and Chest only with their modules,
      * nothing that the mode ignores).
      */
     private boolean usable(int key) {
-        if (later(key)) return false;
+        if (key == LaserDrillMath.K_FILTER) return fitted().filter();
         if (key == LaserDrillMath.K_MAGNET) return fitted().magnet();
         if (key == LaserDrillMath.K_CHEST) return fitted().riftLink();
         if (key == LaserDrillMath.K_LIGHT) return fitted().light();
@@ -179,6 +179,7 @@ public final class LaserDrillWheel implements GuiProvider {
                     : s.mode() == LaserDrillMath.VEIN ? tr(T + "value.none") : tr(T + "value.depth", s.depth());
             case LaserDrillMath.K_RANGE -> tr(T + "value.range", LaserDrillMath.range(LaserDrillConfig.tuning(), tier(), s.range(), rangeBonus()));
             case LaserDrillMath.K_FLOOR -> tr(s.keepFloor() ? T + "value.on" : T + "value.off");
+            case LaserDrillMath.K_FILTER -> fitted().filter() ? tr(LaserFilters.filter(stack()).on() ? T + "value.on" : T + "value.off") : tr(T + "value.none");
             case LaserDrillMath.K_MAGNET -> fitted().magnet() ? tr(s.magnet() ? T + "value.on" : T + "value.off") : tr(T + "value.none");
             case LaserDrillMath.K_CHEST -> !fitted().riftLink() ? tr(T + "value.none")
                     : LaserDrillLink.link(stack()) == null ? tr(T + "value.unlinked") : tr(s.chest() ? T + "value.on" : T + "value.off");
@@ -188,7 +189,7 @@ public final class LaserDrillWheel implements GuiProvider {
                     : fillItem(s.fill()).getHoverName();
             case LaserDrillMath.K_TANK -> !fitted().tankLink() ? tr(T + "value.none")
                     : LaserDrillTank.link(stack()) == null ? tr(T + "value.unlinked") : tr(TANK[s.tank()]);
-            default -> tr(T + "value.later");
+            default -> tr(T + "value.none");
         };
     }
 
@@ -206,7 +207,7 @@ public final class LaserDrillWheel implements GuiProvider {
 
     /** Why a slice can't change now. */
     private Component why(int key) {
-        if (later(key)) return tr(T + "why.later");
+        if (key == LaserDrillMath.K_FILTER) return tr(T + "why.no_filter");
         if (key == LaserDrillMath.K_MAGNET) return tr(T + "why.no_magnet");
         if (key == LaserDrillMath.K_CHEST) return tr(T + "why.no_link");
         if (key == LaserDrillMath.K_LIGHT) return tr(T + "why.no_light");
@@ -236,6 +237,7 @@ public final class LaserDrillWheel implements GuiProvider {
             case LaserDrillMath.K_RANGE -> LaserDrillMath.stepRange(LaserDrillConfig.tuning(), tier(), rangeBonus(),
                     LaserDrillMath.range(LaserDrillConfig.tuning(), tier(), s.range(), rangeBonus()), dir);
             case LaserDrillMath.K_FLOOR -> s.keepFloor() ? 0 : 1;
+            case LaserDrillMath.K_FILTER -> LaserFilters.filter(stack()).on() ? 0 : 1;
             case LaserDrillMath.K_MAGNET -> s.magnet() ? 0 : 1;
             case LaserDrillMath.K_CHEST -> s.chest() ? 0 : 1;
             case LaserDrillMath.K_VOLUME -> LaserDrillMath.stepVolume(s.volume(), dir);
@@ -256,6 +258,17 @@ public final class LaserDrillWheel implements GuiProvider {
         var connection = Minecraft.getInstance().getConnection();
         if (connection != null && connection.hasChannel(LaserDrillNet.Set.TYPE)) ClientPacketDistributor.sendToServer(new LaserDrillNet.Set(h, key, value));
         say(tr(T + "changed", tr(name(key)), value(key)).withStyle(ChatFormatting.GREEN));
+    }
+
+    /** Part 4: the filter screen for this drill (Shift + click on the Filter slice); the server opens it. */
+    private void openFilter() {
+        if (!usable(LaserDrillMath.K_FILTER)) {
+            say(why(LaserDrillMath.K_FILTER).copy().withStyle(ChatFormatting.GOLD));
+            return;
+        }
+        var connection = Minecraft.getInstance().getConnection();
+        if (connection == null || !connection.hasChannel(LaserDrillNet.OpenFilter.TYPE)) return;
+        ClientPacketDistributor.sendToServer(new LaserDrillNet.OpenFilter(hand == InteractionHand.MAIN_HAND ? 0 : 1));
     }
 
     private void say(Component line) {
@@ -380,13 +393,21 @@ public final class LaserDrillWheel implements GuiProvider {
             if (i == LaserDrillMath.K_TANK && LaserDrillTank.link(stack()) instanceof LaserDrillTank.TankLink t)
                 tip.add(tr(T + "tank.linked", t.describe()).withStyle(ChatFormatting.DARK_AQUA));
             else if (i == LaserDrillMath.K_TANK && fitted().tankLink()) tip.add(tr(T + "tank.how").withStyle(ChatFormatting.DARK_GRAY));
+            if (i == LaserDrillMath.K_FILTER && fitted().filter()) {
+                LaserFilter.Filter f = LaserFilters.filter(stack());
+                int slots = LaserFilter.slots(tier());
+                tip.add(tr(T + "filter.boxes", f.count(slots), slots).withStyle(ChatFormatting.DARK_AQUA));
+                tip.addAll(ScreenKit.hints(KeyHints.of().click(T + "hint.toggle").shiftClick(T + "hint.edit_filter")));
+            }
             if (!usable(i)) tip.add(why(i).copy().withStyle(ChatFormatting.GOLD));
             return tip;
         }
 
         @Override
         public void click(int ring, int i, int button) {
-            if (ring == WheelGeo.OUTER_RING) step(LaserDrillMath.sliceKey(i), button == 1 ? -1 : 1);
+            int key = ring == WheelGeo.OUTER_RING ? LaserDrillMath.sliceKey(i) : -1;
+            if (key == LaserDrillMath.K_FILTER && button == 0 && Minecraft.getInstance().hasShiftDown()) openFilter();
+            else if (ring == WheelGeo.OUTER_RING) step(key, button == 1 ? -1 : 1);
             else if (ring == WheelGeo.INNER_RING) send(LaserDrillMath.K_MODE, i);
             else Minecraft.getInstance().setScreen(null);
         }

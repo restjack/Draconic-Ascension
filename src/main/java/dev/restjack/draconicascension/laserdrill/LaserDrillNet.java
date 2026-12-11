@@ -30,7 +30,7 @@ public final class LaserDrillNet {
      * @param key   a {@code LaserDrillMath.K_*} setting
      * @param value the new value: a mode number, a size radius, depth (or tunnel length in Tunnel mode), a range (0 =
      *              full), 0 / 1 for Floor, Magnet, Chest and Light, a volume percent, the Fill block (0 off) or the Tank
-     *              mode (part 3b)
+     *              mode (part 3b), 0 / 1 for Filter (part 4)
      */
     public record Set(int hand, int key, int value) implements CustomPacketPayload {
         public static final Type<Set> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "laser_drill_set"));
@@ -58,11 +58,26 @@ public final class LaserDrillNet {
         }
     }
 
+    /** Part 4, client to server: open the filter screen for the drill in {@code hand} (0 main, 1 off). The wheel's Filter slice, Shift + click. */
+    public record OpenFilter(int hand) implements CustomPacketPayload {
+        public static final Type<OpenFilter> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "laser_drill_filter"));
+        static final StreamCodec<RegistryFriendlyByteBuf, OpenFilter> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, OpenFilter::hand, OpenFilter::new);
+
+        @Override
+        public Type<OpenFilter> type() {
+            return TYPE;
+        }
+    }
+
     static void register(RegisterPayloadHandlersEvent event) {
         var registrar = event.registrar("1").optional();
         registrar.playToServer(Set.TYPE, Set.CODEC, (p, context) -> {
             if (context.player() instanceof ServerPlayer player) apply(player, p);
         });
+        registrar.playToServer(OpenFilter.TYPE, OpenFilter.CODEC, (p, context) -> context.enqueueWork(() -> {
+            if (context.player() instanceof ServerPlayer player && (p.hand() == 0 || p.hand() == 1))
+                LaserFilters.open(player, p.hand() == 0 ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
+        }));
         registrar.playToClient(Ping.TYPE, Ping.CODEC); // client handler: LaserDrillClient
     }
 
@@ -84,6 +99,12 @@ public final class LaserDrillNet {
     /** Sets one setting on a drill stack (server; GameTests call it too). */
     public static boolean set(ItemStack stack, int tier, int key, int value) {
         if (key == LaserDrillMath.K_SIZE) return setSize(stack, value);
+        // part 4: Filter on / off is kept with the filter's boxes, there only with a Filter module
+        if (key == LaserDrillMath.K_FILTER) {
+            if (!LaserModules.fitted(stack).filter()) return false;
+            LaserFilters.setFilter(stack, LaserFilters.filter(stack).withOn(value != 0));
+            return true;
+        }
         LaserDrillMath.Settings now = LaserDrills.settings(stack);
         LaserDrillMath.Settings next = switch (key) {
             case LaserDrillMath.K_MODE, LaserDrillMath.K_FLOOR, LaserDrillMath.K_VOLUME, LaserDrillMath.K_MAGNET, LaserDrillMath.K_CHEST,
@@ -92,7 +113,7 @@ public final class LaserDrillNet {
             // the full range (the tier's plus Range modules, or more) is kept as 0, "full"
             case LaserDrillMath.K_RANGE -> now.with(key, value >= LaserDrillMath.maxRange(LaserDrillConfig.tuning(), tier,
                     LaserModules.fitted(stack).rangeBonus()) ? 0 : Math.max(0, value));
-            default -> null; // Filter comes with its module (part 4)
+            default -> null;
         };
         if (next == null) return false;
         LaserDrills.setSettings(stack, next);

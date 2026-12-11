@@ -25,9 +25,12 @@ import java.util.function.Predicate;
 /**
  * Where the Laser Drill's drops go (#375 part 3), in this order:
  * <ol>
+ *   <li>Part 4, Filter module (with the wheel's Filter on): each drop as mined is checked against the drill's boxes
+ *       ({@link LaserFilters}): Void ones are gone, Keep ones skip the linked container, Chest ones (and everything
+ *       else by default) go on as usual.</li>
  *   <li>Smelt module: each drop that has a furnace recipe comes out smelted (the furnace's XP too).</li>
  *   <li>Draconic's Junk Filter voids what it lists.</li>
- *   <li>Rift Link module with Chest on: into the linked container ({@link LaserDrillLink}).</li>
+ *   <li>Rift Link module with Chest on: into the linked container ({@link LaserDrillLink}), all but the Filter's Keep drops.</li>
  *   <li>Draconic's Ender Collection: into the ender chest.</li>
  *   <li>Magnet module with Magnet on, or whatever the linked container did not take: into the inventory.</li>
  *   <li>The rest at the player's feet, ready to pick up.</li>
@@ -41,10 +44,11 @@ public final class LaserDrillDrops {
     private LaserDrillDrops() {}
 
     /**
-     * What happened to one tick's drops: the link's status (null = no link used), items left on the floor, and part 3b
-     * the Tank Link's status for the XP (null = not used) and the XP that went into the tank.
+     * What happened to one tick's drops: the link's status (null = no link used), items left on the floor, part 3b
+     * the Tank Link's status for the XP (null = not used) and the XP that went into the tank, and part 4 the items the
+     * Filter voided.
      */
-    public record Routed(@Nullable LaserDrillLink.Status link, int onFloor, @Nullable LaserDrillTank.Status tank, int xpToTank) {}
+    public record Routed(@Nullable LaserDrillLink.Status link, int onFloor, @Nullable LaserDrillTank.Status tank, int xpToTank, int filtered) {}
 
     /**
      * Routes one tick's drops. {@code xp}: the XP the XP module took from the broken blocks this tick.
@@ -54,15 +58,29 @@ public final class LaserDrillDrops {
         ServerLevel level = p.level();
         List<ItemStack> items = new ArrayList<>();
         for (ItemStack s : stacks) if (!s.isEmpty()) items.add(s);
+        // part 4: the Filter sees the drops as mined (so its boxes and the preset name what the block drops, Smelt or not)
+        List<ItemStack> keep = new ArrayList<>();
+        int filtered = 0;
+        if (f.filter()) {
+            List<ItemStack> chest = new ArrayList<>();
+            filtered = LaserFilters.split(LaserFilters.filter(drill), tier, items, keep, chest);
+            items = chest;
+        }
         int smeltXp = 0;
-        if (f.smelt() && !f.silk()) smeltXp = smelt(level, items, p.getRandom()::nextDouble);
+        if (f.smelt() && !f.silk()) {
+            smeltXp = smelt(level, items, p.getRandom()::nextDouble);
+            if (!keep.isEmpty()) smeltXp += smelt(level, keep, p.getRandom()::nextDouble);
+        }
 
         Predicate<ItemStack> junk = null;
         for (ModuleEntity<?> e : host.getEntitiesByType(ModuleTypes.JUNK_FILTER).toList()) {
             Predicate<ItemStack> t = ((FilteredModuleEntity<?>) e).createFilterTest();
             junk = junk == null ? t : junk.or(t);
         }
-        if (junk != null) items.removeIf(junk);
+        if (junk != null) {
+            items.removeIf(junk);
+            keep.removeIf(junk);
+        }
 
         LaserDrillLink.Status linkStatus = null;
         LaserDrillLink.Link link = LaserDrillLink.link(drill);
@@ -71,6 +89,7 @@ public final class LaserDrillDrops {
             items = new ArrayList<>(r.left());
             linkStatus = r.status();
         }
+        items.addAll(keep); // Keep drops never went to the container; on with the rest
 
         if (!items.isEmpty() && host.getEntitiesByType(ModuleTypes.ENDER_COLLECTION).findAny().orElse(null) instanceof EnderCollectionEntity ender)
             items = new ArrayList<>(ender.insertStacks(p, items, op));
@@ -108,7 +127,7 @@ public final class LaserDrillDrops {
         } else if (smeltXp > 0) {
             ExperienceOrb.award(level, p.position(), smeltXp);
         }
-        return new Routed(linkStatus, floor, tankStatus, toTank);
+        return new Routed(linkStatus, floor, tankStatus, toTank, filtered);
     }
 
     /** Smelts every stack that has a furnace recipe, in place (split into full stacks). Returns the furnace XP for them. */

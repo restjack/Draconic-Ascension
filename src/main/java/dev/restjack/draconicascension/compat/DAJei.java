@@ -29,7 +29,7 @@ import java.util.Optional;
 /**
  * JEI: the "+" on a fusion recipe sets the Fusion Conductor's recipe lock (moves no items), plus an info page per item
  * family and old names as search aliases (#137). Run 2f: JEI drags onto the Rift Vault's filter and its search syncs
- * with the vault's ({@link DAJeiVault}). #380: "@da" works as a short mod name in JEI's search.
+ * with the vault's ({@link DAJeiVault}). #375 part 4: JEI drags onto the Laser Drill's filter boxes ({@link DAJeiLaserFilter}). #380: "@da" works as a short mod name in JEI's search.
  */
 @JeiPlugin
 public class DAJei implements IModPlugin {
@@ -66,10 +66,11 @@ public class DAJei implements IModPlugin {
         registration.addModAliases(DraconicAscension.MODID, JeiInfo.MOD_ALIASES);
     }
 
-    /** Rift Vault (run 2f): JEI drags onto the filter boxes. */
+    /** Rift Vault (run 2f) and the Laser Drill's filter (#375 part 4): JEI drags onto the filter boxes. */
     @Override
     public void registerGuiHandlers(mezz.jei.api.registration.IGuiHandlerRegistration registration) {
         DAJeiVault.registerGuiHandlers(registration);
+        DAJeiLaserFilter.registerGuiHandlers(registration); // #375 part 4: the Laser Drill's filter boxes
     }
 
     /** Rift Vault (run 2f): the vault's search and JEI's follow each other. */

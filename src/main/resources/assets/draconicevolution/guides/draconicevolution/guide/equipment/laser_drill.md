@@ -28,6 +28,7 @@ item_ids:
   - draconicascension:item_drake_laser_fill
   - draconicascension:item_drake_laser_ping
   - draconicascension:item_drake_laser_tank_link
+  - draconicascension:item_drake_laser_filter
 ---
 
 # Laser Drill
@@ -71,7 +72,7 @@ Hold **V** (change it in Controls, in the Draconic Ascension group) with a drill
 - **Light:** with a Laser Light Placer module, torches go down where it is dark. Off, it places none.
 - **Fill:** with a Laser Fill Holes module, the block that fills gaps in tunnel walls: cobblestone, cobbled deepslate, stone, deepslate, netherrack, dirt or glass, or off.
 - **Tank:** with a Laser Tank Link module, what goes to the linked Rift Tank: off, fluids (lava and water), or fluids and XP. It says "not linked" until you link one.
-- **Filter:** greyed for now; it comes with its module in a later update.
+- **Filter:** with a Laser Filter module, turns the filter on or off. Shift-click it to open the filter screen (below).
 - **Volume:** scroll on the middle of the wheel. It sets how loud breaking and the drill's sounds are (0 is silent).
 
 While you drill, the action bar shows the mode and size, the range, where drops go, the energy left and the blocks left. Below 10% energy it warns you once with a low note.
@@ -102,12 +103,13 @@ And its own **Laser Drill modules**, which fit nothing else:
 | Laser Fill Holes | one | Tunnel mode: gaps in the walls, roof and floor are filled from your inventory. |
 | Laser Ore Locate | one | Sneak and use at the air: ores nearby show through the walls (below). |
 | Laser Tank Link | one | Lava, water and XP go to a linked Rift Tank (below). |
+| Laser Filter | one | Keep, void or send each kind of drop (below). |
 
 ### Rift Link
 
 Sneak and use the drill on a chest, barrel, drawer controller or [Rift Vault](../machines/rift_vault.md) to link it; do it again on the same container to unlink. The tooltip and the Chest slice show the link. How far it reaches depends on the drill: Drake 64 blocks, Wyvern 256, Draconic anywhere in the same dimension, Chaotic any dimension (for a little energy per item). A Rift Vault is reached from anywhere with a Wyvern drill or better. Only a container you may use takes drops (claims and team rules count). When it is full, too far or its area isn't loaded, the drops go to your inventory, then to your feet, and the action bar says why.
 
-Where drops go, in order: the Junk Filter voids what it lists, then the linked container, then Ender Collection, then your inventory (with the Magnet, or what the container didn't take), then your feet.
+Where drops go, in order: the Laser Filter (below), Smelt, the Junk Filter voids what it lists, then the linked container, then Ender Collection, then your inventory (with the Magnet, or what the container didn't take), then your feet.
 
 ### Light, Freeze and Fill Holes
 
@@ -124,6 +126,18 @@ Sneak and use the drill while it aims at nothing (no block within its range): ev
 ### Tank Link
 
 Sneak and use the drill on a [Rift Tank](../machines/rift_tank.md) to link its channel; do it again on a tank of that channel to unlink. Lava and water sources the beam meets are pulled into the channel, a bucket each, before Freeze gets them; when the tank is full or out of reach, Freeze takes over (or the fluid stays). With an XP module and the Tank slice on "fluids and XP", the XP of what you mine goes into the channel's XP store, and the rest to you. It reaches as far as the Rift Link does, or anywhere while a tank on the channel holds a Remote Range card.
+
+### Filter
+
+With a Laser Filter module, Shift-click the **Filter** slice on the wheel to open the filter screen. It has 9 boxes on a Drake drill, 15 on Wyvern, 21 on Draconic and 27 on Chaotic (the rest show a lock). Each box names one item, or one of its tags, and what happens to it:
+
+- **Keep:** never into the linked container; on to Ender Collection, your inventory or your feet.
+- **Void:** gone for good.
+- **Chest:** the usual way, into the linked container when there is one.
+
+Click a box with an item to put it there (nothing is used up), or drag an item in from JEI. Click a box with an empty hand to pick it, then set its action and choose **Item** or **Tag** under the boxes; Shift-click a box for its next action, right-click to empty it. **Everything else** says what happens to drops no box names (Chest at first, so nothing changes until you add boxes). **Preset** adds Void boxes for cobblestone, cobbled deepslate, dirt, gravel, netherrack and tuff.
+
+The filter looks at the drops as they are mined, before Smelt, so a box of cobblestone still catches it with a Smelt module in. The first box that names a drop decides. The boxes stay on the drill when the module comes out, and through fusion.
 
 ## Charging
 

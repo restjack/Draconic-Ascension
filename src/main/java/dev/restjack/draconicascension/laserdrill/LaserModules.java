@@ -62,6 +62,8 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  *   <li>Part 3b, all Drake (every drill): Light Placer (torches in the dark), Freeze (lava to stone, water to packed
  *       ice), Fill Holes (gaps in tunnel walls), Ore Ping (sneak and use at the air: ores nearby outlined) and Tank Link
  *       (lava, water and XP into a linked Rift Tank, {@link LaserDrillTank}). The world ones are {@link LaserDrillWorld}.</li>
+ *   <li>Part 4, Drake (every drill): Filter, boxes of Keep / Void / Chest rules ({@link LaserFilters}); the drill's
+ *       tier sets how many boxes.</li>
  * </ul>
  */
 public final class LaserModules {
@@ -148,6 +150,8 @@ public final class LaserModules {
             MAGNET = "laser_magnet", SMELT = "laser_smelt", XP = "laser_xp", RIFT_LINK = "laser_rift_link";
     /** Part 3b. */
     public static final String LIGHT = "laser_light", FREEZE = "laser_freeze", FILL = "laser_fill", PING = "laser_ping", TANK_LINK = "laser_tank_link";
+    /** Part 4. */
+    public static final String FILTER = "laser_filter";
 
     // Built on first use: ModuleTypeImpl touches Draconic's module registry, which doesn't exist during mod construction
     // (the Scythe's and Soulbound's pattern).
@@ -155,7 +159,7 @@ public final class LaserModules {
     private static ModuleType<EfficiencyData> efficiencyType;
     private static ModuleType<FortuneData> fortuneType;
     private static ModuleType<NoData> silkType, magnetType, smeltType, xpType, linkType;
-    private static ModuleType<NoData> lightType, freezeType, fillType, pingType, tankType;
+    private static ModuleType<NoData> lightType, freezeType, fillType, pingType, tankType, filterType;
 
     public static synchronized ModuleType<RangeData> rangeType() {
         if (rangeType == null) rangeType = new Type<>(RANGE, -1, Set::of);
@@ -222,6 +226,11 @@ public final class LaserModules {
         return tankType;
     }
 
+    public static synchronized ModuleType<NoData> filterType() {
+        if (filterType == null) filterType = new Type<>(FILTER, 1, Set::of);
+        return filterType;
+    }
+
     // ------------------------------------------------------------------ registration
 
     static {
@@ -242,6 +251,8 @@ public final class LaserModules {
         single("drake", FILL, TechLevel.DRACONIUM, Rarity.COMMON, LaserModules::fillType);
         single("drake", PING, TechLevel.DRACONIUM, Rarity.COMMON, LaserModules::pingType);
         single("drake", TANK_LINK, TechLevel.DRACONIUM, Rarity.COMMON, LaserModules::tankType);
+        // part 4: one tier; the drill's tier sets its boxes (9 / 15 / 21 / 27)
+        single("drake", FILTER, TechLevel.DRACONIUM, Rarity.COMMON, LaserModules::filterType);
     }
 
     private static void tiered(int i, String name, Supplier<Module<?>> module) {
@@ -291,6 +302,7 @@ public final class LaserModules {
             case FILL -> "tooltip.draconicascension.laser_fill";
             case PING -> "tooltip.draconicascension.laser_ping";
             case TANK_LINK -> "tooltip.draconicascension.laser_tank_link";
+            case FILTER -> "tooltip.draconicascension.laser_filter";
             default -> "tooltip.draconicascension.laser_rift_link";
         };
     }
@@ -322,8 +334,8 @@ public final class LaserModules {
      * @param fortune    Fortune level (0 none)
      */
     public record Fitted(int rangeBonus, int efficiency, int fortune, boolean silk, boolean magnet, boolean smelt, boolean xp, boolean riftLink,
-                         boolean light, boolean freeze, boolean fill, boolean ping, boolean tankLink) {
-        public static final Fitted NONE = new Fitted(0, 0, 0, false, false, false, false, false, false, false, false, false, false);
+                         boolean light, boolean freeze, boolean fill, boolean ping, boolean tankLink, boolean filter) {
+        public static final Fitted NONE = new Fitted(0, 0, 0, false, false, false, false, false, false, false, false, false, false, false);
     }
 
     /** What {@code stack} (a drill) has fitted; {@link Fitted#NONE} for anything else. */
@@ -341,7 +353,8 @@ public final class LaserModules {
         FortuneData f = host.getModuleData(fortuneType());
         return new Fitted(r == null ? 0 : r.blocks(), e == null ? 0 : e.steps(), f == null ? 0 : f.level(), has(host, silkType()),
                 has(host, magnetType()), has(host, smeltType()), has(host, xpType()), has(host, linkType()),
-                has(host, lightType()), has(host, freezeType()), has(host, fillType()), has(host, pingType()), has(host, tankType()));
+                has(host, lightType()), has(host, freezeType()), has(host, fillType()), has(host, pingType()), has(host, tankType()),
+                has(host, filterType()));
     }
 
     private static boolean has(ModuleHost host, ModuleType<?> type) {
