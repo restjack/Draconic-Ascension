@@ -124,7 +124,7 @@ Now every style is drawn by the **real block's own look code** (its model class,
 | `chaos` | Chaos Crystal | the Chaos Summoning Crystal's own prism and tip (a block model of DA's, `deco/crystal/chaos`) | prism + tip, no base | its own texture in every tier (no colour to change) |
 | `ward` (new) | Ward Crystal | `WardModel` | half crystal (aurora) + both gyroscope rings; no dome | the tier's DE colour (Ward has one: rose) |
 | `solar` (new) | Solar Crystal | `SolarModel` | core (aurora) + shell + gimbal rings + posts; no corner gems | Solar's own per tier |
-| `catalyst` (new) | Catalyst Crystal | `CatalystModel` | crystal (aurora) + the network map (circle, links, dots, sweep) | the tier's DE colour (Catalyst has one: green) |
+| `catalyst` (new) | Monitor Crystal (the Crystal Network Monitor, id `crystal_catalyst`) | `CatalystModel` | crystal (aurora) + the network map (circle, links, dots, sweep) | the tier's DE colour (Catalyst has one: green) |
 
 "The tier's DE colour" is the Rift Crystal's table (Draconic Evolution's crystal colours: drake cyan, wyvern violet,
 draconic orange, chaotic red), so every style changes with the tier except Chaos.
@@ -177,15 +177,15 @@ portal), the Still half about what its far look costs. `decorativeSpinning` keep
 
 - Still look / picked: a frozen frame in the far look (no shader, nothing moves) / other option: a frozen frame with
   the aurora still swirling inside "Animated range".
-- Styles whose real block has one colour (Ward, Weave, Fusion, Catalyst) / picked: the tier's DE colour (the Rift
+- Styles whose real block has one colour (Ward, Weave, Fusion, Network Monitor) / picked: the tier's DE colour (the Rift
   table) / other options: always their own colour (the tier does nothing), or a fifth "own colour" tier.
 - Chaos / picked: its own texture in every tier / other option: tinted by the tier (its dark red texture turns muddy).
 - Rift / picked: crystal and rings, no floating portal (it reaches 0.7 block above the block and belongs to the link)
   / other option: the portal too.
 - Solar / picked: core, shell, gimbal and posts, no corner gems (they show links) / other option: the gems too.
-- Catalyst / picked: the crystal and its network map / other option: the crystal only.
+- Network Monitor (Catalyst) / picked: the crystal and its network map / other option: the crystal only.
 - Old `bob` / picked: shown and drawn as Animated (the value stays for old saves) / other option: a third look
   "Animated, bobbing".
-- New styles / picked: Ward, Solar and Catalyst added (the Catalyst is in the owner's screenshots) / other option: only
+- New styles / picked: Ward, Solar and Network Monitor added (the Crystal Network Monitor is in the owner's screenshots) / other option: only
   the eight in the issue.
 - Item icon / picked: the Still look (an icon never runs the shader) / other option: the animated look in hand.
