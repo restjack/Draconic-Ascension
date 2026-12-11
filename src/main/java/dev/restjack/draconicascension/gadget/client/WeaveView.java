@@ -23,6 +23,7 @@ import dev.restjack.draconicascension.ui.ColourStrip;
 import dev.restjack.draconicascension.ui.FilterEditor;
 import dev.restjack.draconicascension.ui.FilterList;
 import dev.restjack.draconicascension.ui.FlatButton;
+import dev.restjack.draconicascension.ui.FlatRow;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.NumberFormat;
@@ -43,6 +44,7 @@ import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.UiSounds;
 import dev.restjack.draconicascension.weave.WeaveCard;
+import dev.restjack.draconicascension.weave.WeaveDesignCard;
 import dev.restjack.draconicascension.weave.WeaveLogic;
 import dev.restjack.draconicascension.weave.WeaveSides;
 import dev.restjack.draconicascension.weave.WeaveTapBlock;
@@ -495,8 +497,8 @@ final class WeaveView extends GadgetView {
         return label(body, text, Align.LEFT).setTrim(false).setWrap(true);
     }
 
-    /** #81: height of the Design rows in Settings. */
-    private static final int DESIGN_H = 4 + 12 + 12 + 16;
+    /** #81: height of the Design rows in Settings (#318: and the Saved designs row). */
+    private static final int DESIGN_H = 4 + 12 + 12 + 16 + 16;
 
     /**
      * #81: Design rows (I/O and Tap): what the player's Crystal Binder holds, Copy to Binder, Paste from Binder and the
@@ -518,6 +520,136 @@ final class WeaveView extends GadgetView {
                 .setToggleMode(() -> dz("keep")).setTooltip(() -> List.of(tk.translate("design.keep"), onOff(dz("keep")),
                         tk.translate("design.keep.info").withStyle(ChatFormatting.GRAY)));
         place(keep, body, 2 * (bw + 2), y + 26, SETTINGS_W - 10 - 2 * (bw + 2), 14).setEnabled(() -> io() && s.has("dz"));
+        // #318: the Binder's saved designs, in a window over the screen
+        GuiButton saved = FlatButton.menu(body, () -> tk.translate("list.open"), null).onPress(this::openList)
+                .setTooltip(() -> List.of(tk.translate("list.open"), tk.translate("list.count", savedList().size(), WeaveDesignCard.LIST_MAX),
+                        tk.translate("list.open.info").withStyle(ChatFormatting.GRAY)));
+        place(saved, body, 0, y + 42, 2 * bw + 2, 14).setEnabled(this::io);
+        place(label(body, () -> b("bind") ? tk.translate("list.count", savedList().size(), WeaveDesignCard.LIST_MAX)
+                : tk.translate("list.no_binder").withStyle(ChatFormatting.GRAY), Align.LEFT), body, 2 * (bw + 2), y + 45, SETTINGS_W - 10 - 2 * (bw + 2), 9).setEnabled(this::io);
+        if (root != null) listWindow(listPop.attach(tk, root, () -> tk.translate("list.title"))); // after the Settings window, so it lies over it
+    }
+
+    // ------------------------------------------------------------------ saved designs (#318)
+
+    /** #318: the Saved designs window: the list, a name box with Save, Paste / Rename / Delete, To card / From card. */
+    private final AnchorPopup listPop = AnchorPopup.of(LIST_POP_W, 14 + LIST_BOX_H + 4 + 3 * (14 + 4));
+    private static final int LIST_POP_W = 204, LIST_ROW = 14, LIST_BOX_H = WeaveDesignCard.LIST_MAX * LIST_ROW + 2;
+    /** The screen's root, for windows built after the Settings window (so they lie over it). */
+    private @Nullable GuiElement<?> root;
+    /** The picked saved design (-1: none) and its name when picked, so a click on a list that changed does nothing. */
+    private int listPick = -1;
+    private String listName = "";
+    private GuiTextField listField;
+
+    private JsonArray savedList() {
+        return s.has("dl") ? s.getAsJsonArray("dl") : new JsonArray();
+    }
+
+    private @Nullable JsonObject savedRow(int k) {
+        JsonArray l = savedList();
+        return k >= 0 && k < l.size() ? l.get(k).getAsJsonObject() : null;
+    }
+
+    /** The picked row, while it still has the name it had when picked. */
+    private boolean picked() {
+        JsonObject r = savedRow(listPick);
+        return r != null && gs(r, "dn").equals(listName);
+    }
+
+    private void openList() {
+        if (!ready()) return;
+        if (!b("bind")) {
+            say(tk.translate("list.no_binder"));
+            return;
+        }
+        closePopups();
+        listPop.openAt((W - LIST_POP_W) / 2.0, 18);
+    }
+
+    private void listWindow(GuiElement<?> box) {
+        GuiElement<?> list = place(FlatButton.box(box), box, 3, 14, LIST_POP_W - 6, LIST_BOX_H);
+        for (int k = 0; k < WeaveDesignCard.LIST_MAX; k++) {
+            int row = k;
+            GuiButton r = FlatRow.create(list, () -> savedName(savedRow(row)), () -> row == listPick && picked(), () -> true)
+                    .setTooltip(() -> savedTip(row)).onPress(() -> pickSaved(row));
+            r.setEnabled(() -> savedRow(row) != null);
+            place(r, list, 1, 1 + k * LIST_ROW, LIST_POP_W - 8, LIST_ROW);
+        }
+        place(label(list, () -> tk.translate("list.empty"), Align.LEFT).setTextColour(() -> dim()).setWrap(true).setTrim(false),
+                list, 6, 4, LIST_POP_W - 18, 18).setEnabled(() -> savedList().isEmpty());
+        int y = 14 + LIST_BOX_H + 4;
+        var tf = FlatButton.field(tk, box, () -> tk.translate("list.name.hint"));
+        place(tf.container(), box, 3, y, LIST_POP_W - 6 - 50, 14);
+        tf.container().setTooltip(() -> List.of(tk.translate("list.name"), tk.translate("list.name.info", WeaveDesignCard.NAME_MAX).withStyle(ChatFormatting.GRAY)));
+        listField = tf.field().setMaxLength(WeaveDesignCard.NAME_MAX).setEnterPressed(() -> listSend("lsave", false));
+        listField.setTextState(TextState.create(() -> listText, v -> listText = v));
+        place(button(box, "list.save", () -> true, () -> listSend("lsave", false)), box, LIST_POP_W - 51, y, 48, 14);
+        y += 18;
+        int bw = (LIST_POP_W - 6 - 4) / 3;
+        place(button(box, "list.paste", this::picked, () -> listSend("lpaste", true)), box, 3, y, bw, 14);
+        place(button(box, "list.rename", this::picked, () -> listSend("lren", true)), box, 3 + bw + 2, y, bw, 14);
+        place(button(box, "list.delete", this::picked, () -> listSend("ldel", true)), box, 3 + 2 * (bw + 2), y, LIST_POP_W - 6 - 2 * (bw + 2), 14);
+        y += 18;
+        int cw = (LIST_POP_W - 6 - 2) / 2;
+        place(button(box, "list.to_card", () -> picked() && b("cb"), () -> listSend("lcard", true)), box, 3, y, cw, 14);
+        place(button(box, "list.from_card", () -> b("cw"), () -> listSend("lfrom", false)), box, 3 + cw + 2, y, LIST_POP_W - 6 - cw - 2, 14);
+    }
+
+    /** The name box's text in the Saved designs window. */
+    private String listText = "";
+
+    /** A window button with its name, what it does and (greyed) why it can't. */
+    private GuiButton button(GuiElement<?> box, String key, Supplier<Boolean> can, Runnable press) {
+        return FlatButton.create(box, () -> tk.translate(key)).onPress(() -> {
+            if (can.get()) press.run();
+            else say(tk.translate(key + ".cant"));
+        }).setTooltip(() -> {
+            List<Component> t = new ArrayList<>(List.of(tk.translate(key), tk.translate(key + ".info").withStyle(ChatFormatting.GRAY)));
+            if (!can.get()) t.add(tk.translate(key + ".cant").withStyle(ChatFormatting.RED));
+            return t;
+        }).setDisabled(() -> !can.get());
+    }
+
+    private Component savedName(@Nullable JsonObject r) {
+        if (r == null) return Component.empty();
+        String n = gs(r, "dn");
+        return n.isEmpty() ? Component.translatable(gs(r, "b")) : Component.literal(n);
+    }
+
+    private List<Component> savedTip(int k) {
+        JsonObject r = savedRow(k);
+        if (r == null) return List.of();
+        return List.of(savedName(r), tk.translate("design.line", Component.translatable(gs(r, "b")), gi(r, "ns"), gi(r, "nt")).withStyle(ChatFormatting.GRAY),
+                tk.translate(k == listPick && picked() ? "list.row.picked" : "list.row.pick").withStyle(ChatFormatting.GRAY));
+    }
+
+    private void pickSaved(int k) {
+        JsonObject r = savedRow(k);
+        if (r == null) return;
+        listPick = k;
+        listName = gs(r, "dn");
+        listText = listName; // ready to rename
+        say(tk.translate("list.picked", listName));
+    }
+
+    /** Sends a Saved designs action; {@code row}: it names the picked row. The typed name goes along as {@code v}. */
+    private void listSend(String a, boolean row) {
+        if (!ready()) return;
+        JsonObject m = new JsonObject();
+        if (row) {
+            if (!picked()) {
+                say(tk.translate("list.pick_first"));
+                return;
+            }
+            m.addProperty("i", listPick);
+            m.addProperty("n", listName);
+        }
+        m.addProperty("v", listText.strip());
+        send(a, m);
+        if (a.equals("ldel") || a.equals("lpaste")) listPick = -1;
+        if (a.equals("lren")) listName = WeaveDesignCard.cleanName(listText);
+        if (listField != null) listField.setFocus(false);
     }
 
     private boolean dz(String k) {
@@ -531,7 +663,8 @@ final class WeaveView extends GadgetView {
         JsonObject d = s.getAsJsonObject("dz");
         String n = d.has("n") ? d.get("n").getAsString() : "";
         Component name = n.isEmpty() ? Component.translatable(d.has("b") ? d.get("b").getAsString() : "") : Component.literal(n);
-        return tk.translate("design.line", name, d.has("ns") ? d.get("ns").getAsInt() : 0, d.has("nt") ? d.get("nt").getAsInt() : 0);
+        boolean card = d.has("card") && d.get("card").getAsBoolean(); // #318: Paste reads a design card held in a hand first
+        return tk.translate(card ? "design.line.card" : "design.line", name, d.has("ns") ? d.get("ns").getAsInt() : 0, d.has("nt") ? d.get("nt").getAsInt() : 0);
     }
 
     private void designSend(String a) {
@@ -573,6 +706,7 @@ final class WeaveView extends GadgetView {
     private GuiTextField tagField;
 
     private void closePopups() {
+        listPop.close(); // #318
         colourPop.close();
         filterPop.close();
         speedPop.close();
@@ -612,6 +746,7 @@ final class WeaveView extends GadgetView {
 
     @Override
     void windows(GuiElement<?> root) {
+        this.root = root; // #318: the Saved designs window is attached after the Settings window
         colourWindow(colourPop.attach(tk, root, () -> popTitle("colour.title")));
         filterWindow(filterPop.attach(tk, root, () -> popTitle("filter.title")));
         speedWindow(speedPop.attach(tk, root, () -> popTitle("speed.title")));

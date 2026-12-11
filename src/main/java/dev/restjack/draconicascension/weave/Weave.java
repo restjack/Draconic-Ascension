@@ -42,7 +42,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
  * Crystal Weave part 1 (#80): Weave Relay and Weave I/O (Drake to Chaotic), the Weave Tap (#185), the redstone card, the Binder hook and the
- * config file, and (#320) the Weave Upgrade Kits. Feature switch {@code crystalWeave} (recipes only).
+ * config file, (#320) the Weave Upgrade Kits and (#318) the Weave Design Card. Feature switch {@code crystalWeave} (recipes only).
  */
 public final class Weave {
     private Weave() {}
@@ -63,6 +63,12 @@ public final class Weave {
             () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
     /** #81: a Weave I/O's or Tap's whole setup (a design, {@link WeaveTile#copyDesign}) on a Crystal Binder, for Paste in another crystal's screen. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> DESIGN = DATA.register("weave_design",
+            () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
+    /**
+     * #318: the Crystal Binder's saved designs, a list ({@code l}) of named designs ({@link WeaveDesignCard}). Kept apart
+     * from {@link #DESIGN}, so a Binder from before #318 keeps its design and starts with an empty list.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> DESIGNS = DATA.register("weave_designs",
             () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
 
     /** Index = tier; RELAYS then IOS. */
@@ -142,6 +148,16 @@ public final class Weave {
     public static final DeferredHolder<Item, WeaveCard> FLUID_CARD = ITEMS.register("weave_fluid_card",
             id -> new WeaveCard(WeaveCard.FLUID, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))));
 
+    /** #318: the Weave Design Card, one design to share; written cards carry {@link #DESIGN}. */
+    public static final DeferredHolder<Item, WeaveDesignCardItem> DESIGN_CARD = ITEMS.register("weave_design_card",
+            id -> new WeaveDesignCardItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).stacksTo(16)));
+
+    private static final DeferredRegister<net.minecraft.world.item.crafting.RecipeSerializer<?>> RECIPES =
+            DeferredRegister.create(Registries.RECIPE_SERIALIZER, MODID);
+    /** #318: copy a written design card onto blank ones in a crafting grid. */
+    public static final DeferredHolder<net.minecraft.world.item.crafting.RecipeSerializer<?>, net.minecraft.world.item.crafting.RecipeSerializer<WeaveDesignCopyRecipe>> DESIGN_COPY =
+            RECIPES.register("weave_design_copy", () -> WeaveDesignCopyRecipe.SERIALIZER);
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WeaveTile>> TILE = TILES.register("weave_crystal",
             () -> new BlockEntityType<>(WeaveTile::new, java.util.stream.Stream.concat(java.util.stream.Stream.of(RELAYS, IOS, TAPS).flatMap(List::stream), java.util.stream.Stream.of(CREATIVE_RELAY, CREATIVE_IO)).map(h -> (Block) h.get()).toArray(Block[]::new)));
 
@@ -155,11 +171,13 @@ public final class Weave {
         TILES.register(modBus);
         DATA.register(modBus);
         SOUNDS.register(modBus);
+        RECIPES.register(modBus); // #318
         modBus.addListener(Weave::capabilities);
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.REDSTONE_BLOCKS) {
                 ITEM_LIST.forEach(item -> e.accept(item.get()));
                 KITS.stream().skip(1).forEach(k -> e.accept(k.get())); // #320
+                e.accept(DESIGN_CARD.get()); // #318
                 // #189: the cards stay registered (old ones still load) but are not in the tab: threads replaced them
             }
         });
@@ -262,7 +280,7 @@ public final class Weave {
                 && (stack.has(BINDER.get()) || stack.has(THREAD_CLIP.get()) || stack.has(DESIGN.get()))) {
             stack.remove(BINDER.get());
             stack.remove(THREAD_CLIP.get()); // #189: the copied thread too
-            stack.remove(DESIGN.get()); // #81: and the design
+            stack.remove(DESIGN.get()); // #81: and the design (#318: not the saved designs list, a misclick would lose them all)
             if (e.getEntity() instanceof ServerPlayer sp) Feedback.bar(sp, Feedback.Kind.ROW, "msg.draconicascension.weave.cleared");
         }
     }
@@ -285,6 +303,46 @@ public final class Weave {
     static @org.jetbrains.annotations.Nullable net.minecraft.nbt.CompoundTag design(ItemStack binder) {
         CustomData d = binder.get(DESIGN.get());
         return d == null ? null : d.copyTag();
+    }
+
+    /**
+     * #318: where Paste (and "keep my colours") takes its design from: a written design card in either hand, else the
+     * Binder with a design ({@link #binderOf}). Empty when there is none.
+     */
+    static ItemStack designSource(net.minecraft.world.entity.player.Player p) {
+        if (WeaveDesignCardItem.written(p.getMainHandItem())) return p.getMainHandItem();
+        if (WeaveDesignCardItem.written(p.getOffhandItem())) return p.getOffhandItem();
+        return binderOf(p, true);
+    }
+
+    /** #318: where Copy puts a design: a design card (blank or written) in either hand, else the Binder. Empty when there is none. */
+    static ItemStack copyTarget(net.minecraft.world.entity.player.Player p) {
+        if (WeaveDesignCardItem.isCard(p.getMainHandItem())) return p.getMainHandItem();
+        if (WeaveDesignCardItem.isCard(p.getOffhandItem())) return p.getOffhandItem();
+        return binderOf(p, false);
+    }
+
+    /** #318: the Binder's saved designs (empty without any). */
+    static List<WeaveDesignCardItem.Nbt> designList(ItemStack binder) {
+        List<WeaveDesignCardItem.Nbt> l = new ArrayList<>();
+        CustomData d = binder.get(DESIGNS.get());
+        if (d == null) return l;
+        net.minecraft.nbt.ListTag tags = d.copyTag().getList("l").orElse(new net.minecraft.nbt.ListTag());
+        for (int i = 0; i < tags.size(); i++) l.add(new WeaveDesignCardItem.Nbt(tags.getCompoundOrEmpty(i)));
+        return l;
+    }
+
+    /** #318: stores the Binder's saved designs (an empty list removes the component). */
+    static void setDesignList(ItemStack binder, List<WeaveDesignCardItem.Nbt> list) {
+        if (list.isEmpty()) {
+            binder.remove(DESIGNS.get());
+            return;
+        }
+        net.minecraft.nbt.ListTag tags = new net.minecraft.nbt.ListTag();
+        for (WeaveDesignCardItem.Nbt e : list) tags.add(e.t());
+        net.minecraft.nbt.CompoundTag c = new net.minecraft.nbt.CompoundTag();
+        c.put("l", tags);
+        binder.set(DESIGNS.get(), CustomData.of(c));
     }
 
     /**

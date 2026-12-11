@@ -16,12 +16,16 @@ public final class WeaveClient {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(WeaveClient::tooltip);
     }
 
-    /** #81: a Crystal Binder holding a Weave design says so: its name, sides and threads, and "keep my colours". */
+    /** #81: a Crystal Binder (#318: or a Weave Design Card) holding a Weave design says so: its name, sides and threads, and "keep my colours". */
     private static void tooltip(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) {
+        var list = e.getItemStack().get(Weave.DESIGNS.get()); // #318: the Binder's saved designs
+        if (list != null) e.getToolTip().add(Component.translatable("tooltip.draconicascension.weave.designs",
+                list.copyTag().getList("l").map(net.minecraft.nbt.ListTag::size).orElse(0), dev.restjack.draconicascension.weave.WeaveDesignCard.LIST_MAX)
+                .withStyle(ChatFormatting.LIGHT_PURPLE));
         var data = e.getItemStack().get(Weave.DESIGN.get());
         if (data == null) return;
         var d = data.copyTag();
-        String n = d.getStringOr("n", "");
+        String n = dev.restjack.draconicascension.weave.WeaveDesignCard.shownName(new dev.restjack.draconicascension.weave.WeaveDesignCardItem.Nbt(d)); // #318: a card's own name first
         var name = n.isEmpty() ? Component.translatable(d.getStringOr("b", "")) : Component.literal(n);
         e.getToolTip().add(Component.translatable("tooltip.draconicascension.weave.design", name, d.getIntOr("ns", 0), d.getIntOr("nt", 0))
                 .withStyle(ChatFormatting.LIGHT_PURPLE));

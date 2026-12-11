@@ -1290,13 +1290,17 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
                 && (dev.restjack.draconicascension.pedestal.PedestalTravel.blocked(sl, at, p.getUUID(), true, false) || foreignWard(sl, at, p)));
     }
 
-    /** #81: the screen's design buttons: Copy to Binder, Paste from Binder, and the Binder's "keep my colours" toggle. */
+    /**
+     * #81: the screen's design buttons: Copy to Binder, Paste from Binder, and the Binder's "keep my colours" toggle.
+     * #318: a design card in either hand comes first: Copy writes it, Paste and the toggle read it.
+     */
     private void designAction(ServerPlayer p, String a) {
-        ItemStack binder = Weave.binderOf(p, !a.equals("dcopy"));
+        ItemStack binder = a.equals("dcopy") ? Weave.copyTarget(p) : Weave.designSource(p);
         if (binder.isEmpty()) {
             tell(p, a.equals("dcopy") ? "design.no_binder" : "design.none", Feedback.Kind.FAIL);
             return;
         }
+        boolean card = WeaveDesignCardItem.isCard(binder);
         switch (a) {
             case "dcopy" -> {
                 CompoundTag d = copyDesign(p);
@@ -1304,12 +1308,13 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
                     tell(p, io ? "design.hidden" : "design.relay", Feedback.Kind.NOTICE);
                     return;
                 }
-                Weave.putDesign(binder, d);
-                tell(p, "design.copied", Feedback.Kind.DONE, d.getIntOr("ns", 0), d.getIntOr("nt", 0));
+                if (card) WeaveDesignCardItem.write(p, binder, d);
+                else Weave.putDesign(binder, d);
+                tell(p, card ? "design.copied.card" : "design.copied", Feedback.Kind.DONE, d.getIntOr("ns", 0), d.getIntOr("nt", 0));
             }
             case "dpaste" -> {
                 CompoundTag d = Weave.design(binder);
-                if (d != null) pasteDesign(p, d, Weave.keepColours(binder));
+                if (d != null && readable(p, d)) pasteDesign(p, d, Weave.keepColours(binder));
             }
             case "dkeep" -> {
                 CompoundTag d = Weave.design(binder);
@@ -1319,6 +1324,81 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
             }
             default -> {}
         }
+    }
+
+    /** #318: may this version paste {@code d}? A design from a newer version is refused, with a message. */
+    private boolean readable(ServerPlayer p, CompoundTag d) {
+        if (WeaveDesignCard.readable(new WeaveDesignCardItem.Nbt(d))) return true;
+        tell(p, "card.newer", Feedback.Kind.FAIL);
+        return false;
+    }
+
+    /**
+     * #318: the Saved designs window: the player's Crystal Binder holds up to {@link WeaveDesignCard#LIST_MAX} named
+     * designs. {@code lsave}: this crystal's design under the typed name ({@code v}); {@code lpaste}, {@code lren},
+     * {@code ldel}, {@code lcard}: row {@code i} (its name as the screen showed it in {@code n}); {@code lfrom}: a written
+     * card's design onto the list. Only Save and Paste touch this crystal (Paste checks the edit rights itself).
+     */
+    private void listAction(ServerPlayer p, String a, JsonObject msg) {
+        ItemStack binder = Weave.binderOf(p, false);
+        if (binder.isEmpty()) {
+            tell(p, "design.no_binder", Feedback.Kind.FAIL);
+            return;
+        }
+        List<WeaveDesignCardItem.Nbt> list = Weave.designList(binder);
+        int i = msg.has("i") ? msg.get("i").getAsInt() : -1;
+        String shown = msg.has("n") ? msg.get("n").getAsString() : "";
+        String typed = msg.has("v") ? msg.get("v").getAsString() : "";
+        switch (a) {
+            case "lsave" -> {
+                CompoundTag d = copyDesign(p);
+                if (d == null) {
+                    tell(p, io ? "design.hidden" : "design.relay", Feedback.Kind.NOTICE);
+                    return;
+                }
+                var data = new WeaveDesignCardItem.Nbt(d);
+                String name = WeaveDesignCard.nameFor(typed, data, list);
+                listDone(p, binder, list, WeaveDesignCard.save(list, data, name), name);
+            }
+            case "lren" -> listDone(p, binder, list, WeaveDesignCard.rename(list, i, shown, typed), WeaveDesignCard.cleanName(typed));
+            case "ldel" -> listDone(p, binder, list, WeaveDesignCard.delete(list, i, shown), shown);
+            case "lpaste", "lcard" -> {
+                if (!WeaveDesignCard.same(list, i, shown)) {
+                    tell(p, "list.gone", Feedback.Kind.FAIL);
+                    return;
+                }
+                CompoundTag d = list.get(i).t().copy();
+                if (a.equals("lpaste")) {
+                    if (readable(p, d)) pasteDesign(p, d, Weave.keepColours(binder));
+                    return;
+                }
+                ItemStack card = WeaveDesignCardItem.cardToWrite(p);
+                if (card.isEmpty()) {
+                    tell(p, "card.none", Feedback.Kind.FAIL);
+                    return;
+                }
+                WeaveDesignCardItem.write(p, card, d);
+                tell(p, "card.written", Feedback.Kind.DONE, shown, d.getIntOr("ns", 0), d.getIntOr("nt", 0));
+            }
+            case "lfrom" -> {
+                ItemStack card = WeaveDesignCardItem.cardToRead(p);
+                CompoundTag d = card.isEmpty() ? null : WeaveDesignCardItem.design(card);
+                if (d == null) {
+                    tell(p, "card.none_written", Feedback.Kind.FAIL);
+                    return;
+                }
+                var data = new WeaveDesignCardItem.Nbt(d);
+                String name = WeaveDesignCard.nameFor(data.str(WeaveDesignCard.NAME, ""), data, list);
+                listDone(p, binder, list, WeaveDesignCard.save(list, data, name), name);
+            }
+            default -> {}
+        }
+    }
+
+    /** #318: stores the list when the change worked, and says what happened. */
+    private void listDone(ServerPlayer p, ItemStack binder, List<WeaveDesignCardItem.Nbt> list, WeaveDesignCard.Result r, String name) {
+        if (r.ok()) Weave.setDesignList(binder, list);
+        tell(p, "list." + r.key, r.ok() ? Feedback.Kind.DONE : Feedback.Kind.FAIL, name, list.size(), WeaveDesignCard.LIST_MAX);
     }
 
     // ------------------------------------------------------------------ owner, use, removal
@@ -1529,17 +1609,33 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         o.add("ch", ch);
         o.add("cn", cn);
         // #81: the viewer's Crystal Binder and its design, for the Settings window's Design rows
-        o.addProperty("bind", !Weave.binderOf(viewer, false).isEmpty());
-        CompoundTag dz = Weave.design(Weave.binderOf(viewer, true));
+        ItemStack bound = Weave.binderOf(viewer, false);
+        o.addProperty("bind", !bound.isEmpty());
+        ItemStack source = Weave.designSource(viewer); // #318: a design card in a hand first
+        CompoundTag dz = Weave.design(source);
         if (dz != null) {
             JsonObject dj = new JsonObject();
-            dj.addProperty("n", dz.getStringOr("n", ""));
+            dj.addProperty("n", WeaveDesignCard.shownName(new WeaveDesignCardItem.Nbt(dz)));
+            dj.addProperty("card", WeaveDesignCardItem.isCard(source));
             dj.addProperty("b", dz.getStringOr("b", ""));
             dj.addProperty("ns", dz.getIntOr("ns", 0));
             dj.addProperty("nt", dz.getIntOr("nt", 0));
             dj.addProperty("keep", dz.getBooleanOr("keep", false));
             o.add("dz", dj);
         }
+        // #318: the Binder's saved designs, and the design cards the viewer carries
+        JsonArray dl = new JsonArray();
+        for (WeaveDesignCardItem.Nbt e : Weave.designList(bound)) {
+            JsonObject r = new JsonObject();
+            r.addProperty("dn", e.str(WeaveDesignCard.NAME, ""));
+            r.addProperty("b", e.str("b", ""));
+            r.addProperty("ns", e.num("ns", 0));
+            r.addProperty("nt", e.num("nt", 0));
+            dl.add(r);
+        }
+        o.add("dl", dl);
+        o.addProperty("cw", !WeaveDesignCardItem.cardToRead(viewer).isEmpty());
+        o.addProperty("cb", !WeaveDesignCardItem.cardToWrite(viewer).isEmpty());
         return o;
     }
 
@@ -1643,7 +1739,8 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     }
 
     private static final Set<String> ACTIONS = Set.of("mode", "col", "inv", "th", "tog", "pu", "de", "take", "auto", "name", "cname", "cmp", "lock", "unlink",
-            "pr", "rr", "sk", "fmo", "fadd", "fdel", "fclr", "face", "sp", "pw", "keep", "paste", "cut", "dcopy", "dpaste", "dkeep");
+            "pr", "rr", "sk", "fmo", "fadd", "fdel", "fclr", "face", "sp", "pw", "keep", "paste", "cut", "dcopy", "dpaste", "dkeep",
+            "lsave", "lpaste", "lren", "ldel", "lcard", "lfrom");
 
     /**
      * A click from the screen. Rows: {@code i} 0..5 a side, then the threads (#189). A row's message also names the type
@@ -1663,6 +1760,10 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         }
         if (a.equals("dcopy") || a.equals("dpaste") || a.equals("dkeep")) { // #81: designs (Paste checks the edit rights itself)
             designAction(player, a);
+            return;
+        }
+        if (a.startsWith("l") && !a.equals("lock")) { // #318: the Binder's saved designs (Save and Paste check their own rights)
+            listAction(player, a, msg);
             return;
         }
         if (!mayEdit(player)) return;

@@ -1,0 +1,24 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "crystalWeave"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    "draconicevolution:draconium_ingot",
+    "minecraft:paper",
+    "minecraft:paper",
+    "minecraft:redstone"
+  ],
+  "result": {
+    "count": 4,
+    "id": "draconicascension:weave_design_card"
+  }
+}
