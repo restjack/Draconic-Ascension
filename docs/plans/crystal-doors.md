@@ -40,6 +40,19 @@ Models (from `tools/make_deco_blocks.py`, `doors(t)`): `<id>_bottom_a`, `_bottom
 on the +z side, b = on the -z side; vanilla's left / right_open use a, right / left_open use b) and `<id>_item` (both
 halves, for the hand and the inventory). The blockstate is vanilla's iron door blockstate with these models.
 
+## Double doors (#362)
+
+- **Partner**: the same door (same tier) right beside it on the side away from its hinge, with the same facing, the
+  other hinge and the same half (`CrystalDoorBlock.partnerSide` / `pairs`). Vanilla gives a door placed next to a door
+  the mirrored hinge, so placing two side by side makes a pair. Another tier, a vanilla door, the same hinge or another
+  facing stays single.
+- **By hand**: the used door toggles as before (one sound); its partner is set to the same open state (a game event,
+  no second sound).
+- **By redstone (picked)**: the pair is powered while either door gets a signal. It opens when the first signal starts
+  and closes when the last one stops; each door keeps its own `powered`. One sound, at the door that changed.
+- **No loops**: the partner is set straight, with no neighbour update and no use call, so it never toggles back. Only
+  real changes are written.
+
 ## Recipe
 
 In the gate family: 5 Polished Stone and 1 Amethyst Shard (the handle), in the door shape, make 3 doors (like a

@@ -31,7 +31,7 @@ The tier part of every recipe:
 |---|---|---|
 | Crystal Fence | Polished Stone and Amethyst Shard, fence shape: 3 | Thick posts, glowing band and crystal, solid panels. Light 7 |
 | Crystal Fence Gate | Amethyst Shard and Polished Stone, gate shape | Opens like a wooden gate, iron sounds. Two of the same tier and facing stacked in a 1 by 2 opening join into one tall gate (no frame line between) that opens and closes as one, by hand or redstone |
-| Crystal Door | Polished Stone and Amethyst Shard, door shape: 3 | 2 blocks high: dark frame, a tier-coloured strip, a glowing crystal handle. Opens by hand or redstone, both halves together, iron door sounds. Villagers and zombies can't open it (#298) |
+| Crystal Door | Polished Stone and Amethyst Shard, door shape: 3 | 2 blocks high: dark frame, a tier-coloured strip, a glowing crystal handle. Opens by hand or redstone, both halves together, iron door sounds. Two of the same tier side by side, hinges on the outside, make a double door that moves as one; a signal at either door opens both, and they stay open until neither has one (#362). Villagers and zombies can't open it (#298) |
 | Crystal Trapdoor | Polished Stone and Amethyst Shard, trapdoor shape: 2 | The door's look in one block: dark frame, a tier-coloured strip, a glowing crystal in the middle. Top or bottom half, like any trapdoor. Opens by hand or redstone, iron trapdoor sounds (#349) |
 
 ## Lights
