@@ -136,6 +136,15 @@ Shots for single checks (#296):
 The Weave I/O's 3D view reads the blocks around it from the world, so at the title screen (no world) it stays empty;
 the side list, the picked side's rows and the status box carry the sample.
 
+The Soul Spawner screen (#227, prefix `soul_spawner`), default config numbers:
+
+| Name | What |
+|---|---|
+| `soul_spawner_running` | Wyvern Soul Spawner on zombies, 55% energy, running, the next spawn in 2.5 s; the Upgrades spot ("None yet") |
+| `soul_spawner_capped` | Draconic Soul Spawner on cows, waiting at its cap (amber status) |
+| `soul_spawner_no_power` | Chaotic Soul Spawner on skeletons, empty: "Low power" (red status) |
+| `soul_spawner_settings`, `soul_spawner_info` | The Settings and Info windows open (Info: the tier's numbers card and the Guide row) |
+
 The Network Map (#10, prefix `network_map`) is drawn on the Crystal Network Monitor's sample network, run through the
 real summary code; four Monitors in three dimensions:
 

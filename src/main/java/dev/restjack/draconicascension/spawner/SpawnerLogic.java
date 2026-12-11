@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.spawner;
 
+import dev.restjack.draconicascension.chaoscrop.CropLogic;
+import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.StatusState;
 
 import java.util.Set;
@@ -36,23 +38,42 @@ public final class SpawnerLogic {
 
     // ------------------------------------------------------------------ status (screen, Jade, tests)
 
-    /** Status codes: the tile's synced status. */
-    public static final int ST_NO_SOUL = 0, ST_RUNNING = 1, ST_NO_POWER = 2, ST_OFF = 3, ST_DISABLED = 4, ST_CAPPED = 5, ST_BLOCKED = 6;
-    /** Each status code's word, by code: {@code screen.draconicascension.soul_spawner.state.<word>}. */
-    private static final String[] STATE_KEYS = {"no_soul", "running", "no_power", "off", "disabled", "capped", "blocked"};
+    /** Status codes: the tile's synced status ({@link SpawnerStatus}, #227: the enum holds the words and states). */
+    public static final int ST_NO_SOUL = SpawnerStatus.NO_SOUL.code, ST_RUNNING = SpawnerStatus.RUNNING.code,
+            ST_NO_POWER = SpawnerStatus.NO_POWER.code, ST_OFF = SpawnerStatus.OFF.code, ST_DISABLED = SpawnerStatus.DISABLED.code,
+            ST_CAPPED = SpawnerStatus.CAPPED.code, ST_BLOCKED = SpawnerStatus.BLOCKED.code, ST_NO_PLAYER = SpawnerStatus.NO_PLAYER.code,
+            ST_LIGHT = SpawnerStatus.LIGHT.code, ST_NO_ROOM = SpawnerStatus.NO_ROOM.code;
 
     /** The lang word of a status code; an unknown code reads as no soul. */
     public static String stateKey(int status) {
-        return status >= 0 && status < STATE_KEYS.length ? STATE_KEYS[status] : STATE_KEYS[ST_NO_SOUL];
+        return SpawnerStatus.of(status).id;
     }
 
-    /** The status box state (#101): running = working, no soul and capped = waiting, the rest = stopped. */
+    /** The status box state (#101): running = working; no soul, capped and the spawn-time waits = waiting; the rest = stopped. */
     public static StatusState statusState(int status) {
-        return switch (status) {
-            case ST_RUNNING -> StatusState.WORKING;
-            case ST_NO_SOUL, ST_CAPPED -> StatusState.WAITING;
-            default -> StatusState.STOPPED;
-        };
+        return SpawnerStatus.of(status).state;
+    }
+
+    // ------------------------------------------------------------------ redstone and light (#227)
+
+    /**
+     * Redstone control (#227): Always on / With signal / Without signal. The saved int is Brandon's Core's redstone
+     * mode index, the shared code (0 Always on, 1 With signal, 2 Without signal); a saved 3 (Always off, never offered
+     * here) loads as Always on.
+     */
+    public static final RedstoneControl REDSTONE = new RedstoneControl(RedstoneControl.Mode.ALWAYS_ON,
+            RedstoneControl.Mode.WITH_SIGNAL, RedstoneControl.Mode.WITHOUT_SIGNAL);
+
+    /** The block's {@code active} light stays on this long after the last running tick (as the Chaos Crux, #266). */
+    public static final int ACTIVE_HOLD = CropLogic.LIGHT_HOLD;
+
+    /**
+     * Is the spawner lit? While it runs now, or ran less than {@link #ACTIVE_HOLD} ticks ago ({@code lastRun} is the game
+     * time of the last running tick, {@link Long#MIN_VALUE} for never). A power edge or a redstone clock no longer
+     * relights the area every retry.
+     */
+    public static boolean lit(boolean runningNow, long lastRun, long now) {
+        return runningNow || (lastRun != Long.MIN_VALUE && now - lastRun < ACTIVE_HOLD);
     }
 
     // ------------------------------------------------------------------ tuning

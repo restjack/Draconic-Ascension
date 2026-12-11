@@ -59,7 +59,21 @@ A mob costs the OP per health point times its health (at least 5 points), so a z
 - Draconic's soul blacklist (or whitelist) and its boss rule apply. Server owners can also block mobs for the Soul Spawners only with `blockedMobs`.
 - Mobs it makes are kept from despawning for 30 seconds, as Draconic's.
 
-A redstone signal stops it, as Draconic's spawner. Jade shows its state, OP, soul, the next spawn and how many mobs it made.
+## The screen
+
+Right-click the spawner with an empty hand to open its screen. It shows the mob, the tier, the stored OP, the time to the next spawn, how many mobs each spawn makes, what one mob costs and how many it has made. The status box at the bottom says why it waits:
+
+- **No soul inside**: put in a Mob Soul or a spawn egg.
+- **Low power**: too little OP stored for one mob.
+- **Stopped (redstone control)**: the redstone setting says off.
+- **Too many mobs nearby**: a limit below is reached.
+- **This soul is not allowed here**: the mob is on a blocked list.
+- **Too bright for this mob**: only when the server turns the mob spawn rules back on.
+- **No free spot in the area**: every spot it tried was full, or a Ward Crystal or claim refused it.
+
+The **Redstone** button on the side picks **Always on**, **With signal** or **Without signal** (click for the next, right-click for the one before). A new spawner is Always on. A spawner made from Draconic's spawner with the Wyvern kit starts on Without signal, Draconic's own rule (a signal stops it). The **Info** button lists the tier's numbers.
+
+The spawner glows while it spawns, and stays lit for 2 seconds after it stops, so it does not flicker at the edge of its power. Jade shows its state, OP, soul, the next spawn and how many mobs it made.
 
 Server owners: every number is in `[soulSpawner]` in `config/draconicascension-server.toml`; players see the server's numbers. `obeyMobCap = true` also stops it at the dimension's natural mob cap.
 

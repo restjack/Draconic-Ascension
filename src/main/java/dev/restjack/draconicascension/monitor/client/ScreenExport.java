@@ -80,6 +80,7 @@ public final class ScreenExport {
             "dev.restjack.draconicascension.solar.client.SolarShots",
             "dev.restjack.draconicascension.generator.client.GeneratorShots",
             "dev.restjack.draconicascension.grinder.client.GrinderShots",
+            "dev.restjack.draconicascension.spawner.client.SpawnerShots",
             "dev.restjack.draconicascension.celestial.client.CelestialShots",
             "dev.restjack.draconicascension.gadget.client.SensorShots",
             "dev.restjack.draconicascension.vault.client.VaultShots",
