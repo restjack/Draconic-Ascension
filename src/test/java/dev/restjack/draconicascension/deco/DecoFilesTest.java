@@ -41,13 +41,13 @@ class DecoFilesTest {
     }
 
     @Test
-    void twentySixBlocksPerTier() {
-        assertEquals(106, ids().size(), "26 per tier (#298: the door, #349: the trapdoor, #354: three stone walls) and the two rainbow lights");
-        assertEquals(106, new HashSet<>(ids()).size(), "duplicate ids");
+    void twentySevenBlocksPerTier() {
+        assertEquals(110, ids().size(), "27 per tier (#298: the door, #349: the trapdoor, #354: four stone walls) and the two rainbow lights");
+        assertEquals(110, new HashSet<>(ids()).size(), "duplicate ids");
     }
 
     /**
-     * #354: each building set (polished, brick, tile) has a plain wall: vanilla wall models with the set's own texture,
+     * #354: each building set (polished, brick, tile, chiseled) has a plain wall: vanilla wall models with the set's own texture,
      * the wall tags, a loot table that drops itself, 6 blocks in two rows make 6, and the stonecutter makes 1 from 1.
      */
     @Test
@@ -58,7 +58,7 @@ class DecoFilesTest {
         for (String t : DecoIds.TIERS) {
             var id = DecoIds.ids(t);
             for (String[] set : List.of(new String[] {"polished", "polished", "polished"}, new String[] {"brick", "bricks", "bricks"},
-                    new String[] {"tile", "tiles", "tiles"})) {
+                    new String[] {"tile", "tiles", "tiles"}, new String[] {"chiseled", "chiseled", "chiseled"})) {
                 String wall = id.get(set[0] + "_wall"), base = id.get(set[1]), tex = "draconicascension:block/deco/" + set[2] + "_" + t;
                 assertTrue(blockWalls.contains("\"draconicascension:" + wall + "\""), wall + " block walls tag");
                 assertTrue(itemWalls.contains("\"draconicascension:" + wall + "\""), wall + " item walls tag");
@@ -79,6 +79,19 @@ class DecoFilesTest {
                 JsonObject cut = JsonParser.parseString(read(recipes.resolve(wall + "_from_" + base + "_stonecutting.json"))).getAsJsonObject();
                 assertEquals("draconicascension:" + base, cut.get("ingredient").getAsString(), wall + " stonecutter");
                 assertEquals(1, cut.getAsJsonObject("result").get("count").getAsInt(), wall + " stonecutter makes 1");
+            }
+            // every DA wall, the Crystal Wall too, has a stonecutter recipe: 1 stone block of its tier to 1 wall
+            for (String k : List.of("polished_wall", "brick_wall", "tile_wall", "chiseled_wall", "wall")) {
+                String wall = id.get(k);
+                boolean found = false;
+                try (Stream<Path> files = Files.list(recipes)) {
+                    for (Path p : files.filter(f -> f.getFileName().toString().startsWith(wall + "_from_")).toList()) {
+                        JsonObject r = JsonParser.parseString(Files.readString(p)).getAsJsonObject();
+                        found |= r.get("type").getAsString().equals("minecraft:stonecutting") && r.getAsJsonObject("result").get("count").getAsInt() == 1
+                                && r.get("ingredient").getAsString().startsWith("draconicascension:") && r.get("ingredient").getAsString().contains(t);
+                    }
+                }
+                assertTrue(found, wall + ": no stonecutter recipe of 1 block to 1 wall");
             }
             // the Crystal Wall no longer shares the brick wall's shape: it takes an Amethyst Shard
             JsonObject crystal = JsonParser.parseString(read(recipes.resolve(id.get("wall") + ".json"))).getAsJsonObject();

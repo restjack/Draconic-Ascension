@@ -21,12 +21,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
-import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.StairBlock;
-import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -80,8 +78,10 @@ public final class Deco {
     public static final List<DeferredHolder<Block, CrystalGateBlock>> GATES = new ArrayList<>();
     /** The Crystal Doors, one per tier (#298). */
     public static final List<DeferredHolder<Block, CrystalDoorBlock>> DOORS = new ArrayList<>();
-    /** #354: the plain stone walls, three per tier (polished, brick, tile), tier by tier. */
-    public static final List<DeferredHolder<Block, WallBlock>> STONE_WALLS = new ArrayList<>();
+    /** #354: the plain stone walls, four per tier (polished, brick, tile, chiseled), tier by tier. */
+    public static final List<DeferredHolder<Block, DecoWallBlock>> STONE_WALLS = new ArrayList<>();
+    /** #354: the Crystal Fences, one per tier (they join DA walls). */
+    public static final List<DeferredHolder<Block, CrystalFenceBlock>> FENCES = new ArrayList<>();
     /** The Crystal Trapdoors, one per tier (#349). */
     public static final List<DeferredHolder<Block, CrystalTrapdoorBlock>> TRAPDOORS = new ArrayList<>();
 
@@ -114,10 +114,11 @@ public final class Deco {
             block(id.get("tile_stairs"), p -> new StairBlock(tiles.get().defaultBlockState(), p), stone, null);
             block(id.get("tile_slab"), SlabBlock::new, stone, null);
             // #354: a plain wall per set, after the slabs so the tab shows each set's stairs, slab and wall together
-            for (String k : new String[] {"polished_wall", "brick_wall", "tile_wall"})
-                STONE_WALLS.add(block(id.get(k), WallBlock::new, () -> stone.get().forceSolidOn(), null));
-            block(id.get("wall"), WallBlock::new, () -> stone.get().forceSolidOn().lightLevel(s -> 7), null);
-            block(id.get("fence"), FenceBlock::new, () -> stone.get().forceSolidOn().lightLevel(s -> 7), null);
+            for (String k : new String[] {"polished_wall", "brick_wall", "tile_wall", "chiseled_wall"})
+                STONE_WALLS.add(block(id.get(k), DecoWallBlock::new, () -> stone.get().forceSolidOn(), null));
+            // #354: DA walls and Crystal Fences join each other
+            block(id.get("wall"), DecoWallBlock::new, () -> stone.get().forceSolidOn().lightLevel(s -> 7), null);
+            FENCES.add(block(id.get("fence"), CrystalFenceBlock::new, () -> stone.get().forceSolidOn().lightLevel(s -> 7), null));
             GATES.add(block(id.get("gate"), p -> new CrystalGateBlock(p, SoundEvents.IRON_TRAPDOOR_OPEN, SoundEvents.IRON_TRAPDOOR_CLOSE),
                     () -> stone.get().forceSolidOn(), null)); // #311: stacked gates join
             DOORS.add(block(id.get("door"), CrystalDoorBlock::new, CrystalOpenings::props, null)); // #298
