@@ -43,7 +43,15 @@ public final class GadgetShots {
                 new ScreenExport.Shot("weave_io_items", () -> io(WeaveSides.ITEMS, WeaveIoShotData.NORTH), s -> ((GadgetScreen) s).receive(WeaveIoShotData.state())),
                 new ScreenExport.Shot("weave_io_redstone", () -> io(WeaveSides.REDSTONE, WeaveIoShotData.UP), s -> ((GadgetScreen) s).receive(WeaveIoShotData.state())),
                 // #327: the Energy tab (no Filter: Speed, More and the rate sit one slot left), the core side picked with the long Draconic rate
-                new ScreenExport.Shot("weave_io_energy", () -> io(WeaveSides.ENERGY, WeaveIoShotData.SOUTH), s -> ((GadgetScreen) s).receive(WeaveIoShotData.state())));
+                new ScreenExport.Shot("weave_io_energy", () -> io(WeaveSides.ENERGY, WeaveIoShotData.SOUTH), s -> ((GadgetScreen) s).receive(WeaveIoShotData.state())),
+                // #351 (from #318): the Settings window down to its Saved designs row (a Binder with five designs), and the Saved
+                // designs window over it, the longest name picked
+                new ScreenExport.Shot("weave_io_settings_designs", SidePanel.exportOpen("settings", () -> io(WeaveSides.ITEMS, WeaveIoShotData.NORTH)),
+                        s -> ((GadgetScreen) s).receive(WeaveIoShotData.designState())),
+                new ScreenExport.Shot("weave_io_saved_designs", SidePanel.exportOpen("settings", () -> io(WeaveSides.ITEMS, WeaveIoShotData.NORTH)), s -> {
+                    ((GadgetScreen) s).receive(WeaveIoShotData.designState());
+                    ((WeaveView) ((GadgetScreen) s).view()).exportList(WeaveIoShotData.PICKED);
+                }));
     }
 
     /** #296: a Draconic Weave I/O screen on tab {@code tab} with side {@code row} picked; the state comes on the page step. */

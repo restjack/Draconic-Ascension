@@ -2,9 +2,14 @@ package dev.restjack.draconicascension.gadget.client;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import dev.restjack.draconicascension.weave.WeaveDesignCard;
 import dev.restjack.draconicascension.weave.WeaveLogic;
 import dev.restjack.draconicascension.weave.WeaveSides;
 import org.junit.jupiter.api.Test;
+
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -98,5 +103,35 @@ class WeaveIoShotDataTest {
         assertTrue(in.get("on").getAsBoolean());
         assertEquals(WeaveSides.MAX, in.get("sp").getAsInt());
         assertEquals(WeaveIoShotData.MAGENTA, in.get("c").getAsInt());
+    }
+
+    /** #351: the Saved designs sample is a list the Binder could hold, and the Design row reads its first design. */
+    @Test
+    void theSavedDesignsAreAListTheBinderCouldHold() {
+        JsonObject d = WeaveIoShotData.designState();
+        assertTrue(d.get("bind").getAsBoolean(), "a Binder, so the row shows the count, not \"no Binder\"");
+        var dl = d.getAsJsonArray("dl");
+        assertTrue(dl.size() >= 3 && dl.size() < WeaveDesignCard.LIST_MAX, "a few designs, room for more");
+        Set<String> names = new HashSet<>();
+        int longest = 0;
+        for (JsonElement e : dl) {
+            JsonObject r = e.getAsJsonObject();
+            String n = r.get("dn").getAsString();
+            assertEquals(WeaveDesignCard.cleanName(n), n, "a name Save would keep as it is");
+            assertTrue(names.add(n.toLowerCase(Locale.ROOT)), "names are not repeated: " + n);
+            assertTrue(r.get("b").getAsString().startsWith("block.draconicascension."), "a Weave block");
+            assertTrue(r.get("ns").getAsInt() >= 1 && r.get("ns").getAsInt() <= 6);
+            assertTrue(r.get("nt").getAsInt() >= 0 && r.get("nt").getAsInt() <= 8);
+            longest = Math.max(longest, n.length());
+        }
+        String picked = dl.get(WeaveIoShotData.PICKED).getAsJsonObject().get("dn").getAsString();
+        assertEquals(WeaveDesignCard.NAME_MAX, picked.length(), "the picked row has the longest name a design may have");
+        assertEquals(longest, picked.length());
+        JsonObject dz = d.getAsJsonObject("dz");
+        JsonObject first = dl.get(0).getAsJsonObject();
+        assertEquals(first.get("dn").getAsString(), dz.get("n").getAsString(), "the Binder holds a copy of the first design");
+        assertEquals(first.get("ns").getAsInt(), dz.get("ns").getAsInt());
+        assertTrue(d.get("cw").getAsBoolean() && d.get("cb").getAsBoolean(), "a written and a blank card: To card and From card work");
+        assertFalse(WeaveIoShotData.state().has("dl"), "the other I/O shots keep their state");
     }
 }
