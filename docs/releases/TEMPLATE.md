@@ -6,7 +6,7 @@ player, world or server names.
 -->
 Draconic Ascension X.Y.Z for Minecraft 26.1.2 (NeoForge 26.1.2.126 or newer, below 26.2; Java 25). Builds on
 [X.Y.W](https://github.com/restjack/Draconic-Ascension/releases/tag/vX.Y.W). Same Draconic Evolution fork build
-(`3.1.4-unofficial-1.43`), Brandon's Core (`port.6`) and CodeChicken Lib (`port.3`) as X.Y.W. <Say whether server and
+(`3.1.4-unofficial-1.43`), Brandon's Core (`port.7`) and CodeChicken Lib (`port.3`) as X.Y.W. <Say whether server and
 players must update together: "New blocks / removed blocks: the server and every player update together.">
 
 **Back up your world before updating.** This release removes or changes blocks; see "Removed / changed".
