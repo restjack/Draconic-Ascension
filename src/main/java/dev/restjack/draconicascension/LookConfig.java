@@ -103,8 +103,15 @@ public final class LookConfig {
         }
     }
 
+    /**
+     * FPS bench only (#223, {@code bench.client.ClientBench}): "Animated range" for this run, null to follow the setting.
+     * Never saved; it may be under the config's minimum (0 = the far look everywhere).
+     */
+    public static Integer benchAnimatedRange;
+
     /** "Animated range" (#223), in blocks; the default while the file is not loaded. */
     public static int animatedRange() {
+        if (benchAnimatedRange != null) return benchAnimatedRange;
         try {
             return ConfigFiles.CLIENT.isLoaded() ? ANIMATED_RANGE.get() : ANIMATED_RANGE_DEFAULT;
         } catch (RuntimeException e) {

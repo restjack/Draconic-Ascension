@@ -22,6 +22,7 @@ public final class RiftClient {
         dev.restjack.draconicascension.export.client.HiddenExportWindow.register(modBus); // dev tool (#274): idle unless an export runs with --hidden
         ShapeExport.register(); // dev tool, idle unless run/client/shape-export.request exists
         dev.restjack.draconicascension.monitor.client.ScreenExport.register(); // dev tool, idle unless run/client/screen-export.request exists
+        dev.restjack.draconicascension.bench.client.ClientBench.register(); // dev tool (#223): only with -Ddraconicascension.bench=true
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> e.registerBlockEntityRenderer(RiftContent.CRYSTAL_TILE.get(), RiftRenderer::new));
         modBus.addListener((RegisterSpecialModelRendererEvent e) -> e.register(Identifier.fromNamespaceAndPath(MODID, "rift_crystal"), RiftItemRenderer.Unbaked.MAP_CODEC));
         modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(RiftNet.Down.TYPE, (payload, context) -> {
