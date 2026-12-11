@@ -18,6 +18,8 @@ Usage (game closed; one client at a time):
   --only gear (not in the default list, #180): <out>/gear/<look>_*.png, the Drake gear on an armour stand, in item
              frames, on the floor and in the hand (first and third person), in the look --drake-look names (default
              OWN; written into run/client/config/draconicascension-client.toml before the game starts).
+  --only laser (not in the default list, #375 part 5; camera spots untested): <out>/laser/*.png, the Crystal Laser
+             Drills on stands, the drills and modules in item frames, on the floor, then each tier in the hand.
 
 The showcase datapack (tools/capture/da_showcase) is copied into the capture world: in any world with it,
 /function da:all_showcase places every block (da:deco_showcase, da:light_shapes for parts), /function
@@ -90,6 +92,8 @@ def steps(ids, parts, look="OWN"):
         S += reactor_steps()
     if "gear" in parts:
         S += gear_steps(look)
+    if "laser" in parts:
+        S += laser_steps()
     if "showcase" in parts:
         S += [{"cmd": "tp @s 10 185 60 0 90"}, {"wait": 4},
               {"cmd": "execute positioned 0 151 0 run function da:all_showcase", "optional": True},
@@ -148,6 +152,31 @@ def gear_steps(look):
               {"shot": f"gear_{tag}_hand_{item}"},
               {"key": "f5", "optional": True}, {"key": "f5", "optional": True}, {"wait": 1},   # third person, from the front
               {"shot": f"gear_{tag}_front_{item}", "optional": True},
+              {"key": "f5", "optional": True}, {"wait": 1}]
+    S += [{"cmd": "clear @s", "optional": True}, {"hud": False}, {"cmd": "gamemode spectator"}]
+    return S
+
+
+LASER = (380, 151, 300)   # da:laser_drill_showcase (#375 part 5)
+
+
+def laser_steps():
+    """#375 part 5: the Laser Drill stand: the stands (3D heads), the frames, the floor, then each tier in the hand
+    (first person, then third person from the front). Camera spots worked out from the function, untested."""
+    x, y, z = LASER
+    S = [{"cmd": f"tp @s {x + 6} {y + 4} {z + 10}"}, {"wait": 3},
+         {"cmd": f"execute positioned {x} {y} {z} run function da:laser_drill_showcase", "optional": True}, {"wait": 3}]
+    for name, target, offset in (("stands", (x + 6, y + 1.3, z + 3.5), (0, 0.4, 4.0)),       # untested
+                                 ("frames", (x + 6, y + 2.5, z + 1.0), (0, 0.2, 4.2)),       # untested
+                                 ("floor", (x + 6, y + 0.2, z + 6.5), (0, 1.4, 2.2))):       # untested
+        S += [{"cmd": f"tp @s {pose(target, offset)}"}, {"wait": 2}, {"shot": f"laser_{name}"}]
+    S += [{"cmd": "gamemode creative"}, {"cmd": "clear @s", "optional": True}, {"key": "1"}, {"hud": True},
+          {"cmd": f"tp @s {x + 6} {y} {z + 7} 180 10"}]
+    for tier in ("drake", "wyvern", "draconic", "chaotic"):
+        S += [{"cmd": f"item replace entity @s weapon.mainhand with draconicascension:{tier}_laser_drill"}, {"wait": 1},
+              {"shot": f"laser_hand_{tier}"},
+              {"key": "f5", "optional": True}, {"key": "f5", "optional": True}, {"wait": 1},
+              {"shot": f"laser_front_{tier}", "optional": True},
               {"key": "f5", "optional": True}, {"wait": 1}]
     S += [{"cmd": "clear @s", "optional": True}, {"hud": False}, {"cmd": "gamemode spectator"}]
     return S
@@ -233,7 +262,7 @@ def add_datapack(harness):
 def collect(results, out):
     """Shots from the newest run, named by what they show: NN-block_<id>.png -> blocks/<id>.png.
     A shot after a setblock that failed (block not registered in this run) is an empty floor: dropped."""
-    for n in ("blocks", "screens", "showcase", "gear"):
+    for n in ("blocks", "screens", "showcase", "gear", "laser"):
         (out / n).mkdir(parents=True, exist_ok=True)
     rows = json.loads((results / "capture" / "report.json").read_text(encoding="utf-8"))["steps"]
     placed, keep = True, set()
@@ -255,7 +284,7 @@ def collect(results, out):
             im = Image.open(png)
             w, h = im.size
             im.crop(((w - h) // 2, 0, (w + h) // 2, h)).resize((512, 512), Image.LANCZOS).save(out / "blocks" / f"{what}.png")
-        elif kind in ("screen", "showcase", "gear"):
+        elif kind in ("screen", "showcase", "gear", "laser"):
             shutil.copyfile(png, out / (kind + "s" if kind == "screen" else kind) / f"{what}.png")
         else:
             continue

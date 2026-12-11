@@ -46,7 +46,8 @@ and double), and every decorative block (the stone set, rune stones, energy trim
 all shapes and the rainbow one, Rift lamps, lanterns, fences, walls, gates and trophy pedestals), with their joined
 looks and animations.
 
-That is every DA block texture. Screens and items stay 16x.
+That is every DA block texture. Items: the Crystal Laser Drills (icon and held shaft) and the Laser Drill modules
+with DA's module chips under them (#375); every other item and the screens stay 16x.
 
 ## For builders: making the pack
 

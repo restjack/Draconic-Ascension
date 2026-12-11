@@ -282,6 +282,60 @@ Draconium (they fit every drill), ids `drake_laser_<name>`, items `item_drake_la
   `LaserFilterGameTests` (Void by item, by tag and as everything else; Keep skips a linked chest; Chest with everything
   else on Keep; off on the wheel and without the module; before Smelt; the screen's edits, boxes per tier, tag steps).
 
+## Part 5a: what was built
+
+Part 5 is split in two (the brief allows it): 5a is everything in the game (the look, sound, quests, showcase); 5b
+(next) is the HD art at 32x and 64x for the drill and its modules and the wiki page source.
+
+- **Head renderer** (`laserdrill/client/LaserDrillItemRenderer`, a special item model `draconicascension:laser_drill`):
+  in a hand (and on a head) the item is the flat shaft (`<tier>_laser_drill_shaft`, the icon without its head, with a
+  prong) plus a 3D head: the Rift Crystal's own crystal model and aurora shader in the tier's Rift colour, floating at
+  the end of the shaft, held in two crossed steel rings (the Rift Crystal's ring band, `RiftModel.ring`; the Chaotic
+  drill's are black steel). The crystal turns slowly and bobs along the shaft; the rings turn about the shaft the
+  opposite ways and spin up fast while the holder drills, then slow down (`LaserDrillLook.spinUp`, half a second either
+  way). In a GUI slot, on the ground and in an item frame the item keeps its flat icon (display-context select, as the
+  Scythe). Cost: one crystal and two rings per held drill, as a held Rift Crystal.
+- **Beam** (`client/DrillBeams`): thicker (half-width 0.1, part 1 drew 0.06) and anchored to the player: `RiftBeamFX`
+  got a `Follow` hook, so the drill's beam is re-aimed every frame at the frame's partial tick (start in front of the
+  hand, end where the look hits) and stays on the hand while walking and turning. Its start lags a little behind a
+  quick turn and it swells up to 35% while moving, then settles (`LaserDrillLook.lag`, `motion`, `beamWidth`).
+- **Fix from 3a:** the client no longer draws the beam (nor its sparks, arcs or hum) while the drill waits on a chest
+  or machine: it asks the same `LaserDrillItem.usable` as the server, with the holder's sneak.
+- **Hit point:** every client draws tier dust every tick, an electric spark every other tick and a crumb of the block
+  every third tick at the hit face; the server's dust packet every 4 ticks is gone.
+- **Chaotic arcs** (`client/DrillMarks`): while a Chaotic drill fires, 3 small jagged red arcs (one white-hot) jump out
+  of the hit face, a new shape every 2 ticks (`LaserDrillLook.arcs`, fixed per seed).
+- **Outline** (`client/DrillMarks`, local player only): while a drill is held and aimed at a block in range, the blocks
+  it would work are outlined in the tier colour, soft while held and bright while drilling: Area and Ore only as one
+  box (size and depth), Tunnel as one box over the whole length from the hit face, Vein as a box per block of the vein
+  under the cross-hair (the server's search and limit; searched again only when the aim moves to another block).
+  Worked out from `LaserDrillMath` on the client, so no packet. Nothing on chests and machines, air or fluids.
+- **Hum** (`client/DrillHum`): a loop of the new sound event `item.laser_drill.hum` (sounds.json points it at vanilla's
+  beacon hum; no DA sound file) that follows the player while the beam fires, pitch 0.7 (Drake) up to 1.06
+  (Chaotic), 0.4 times the wheel's volume (silent at 0); everyone near hears it. Subtitle "Laser Drill hums".
+- **Quests:** one per tier under the Chaos Lances (invisible while `laserDrill` is off): the Drake one after the Drake
+  Rift Crystal and the Drake Pickaxe, each next after the one before and its tier's Rift Crystal, linking the guide.
+- **Showcase stand:** `da:laser_drill_showcase` (armour stands holding the four drills up, the drills and all 20 laser
+  modules in item frames, the drills on the floor) and `capture_wiki.py --only laser` (camera spots untested).
+- **Docs:** the guide page's "What you see and hear", the sound list, FEATURES.
+- **Art:** `tools/make_laser_drill.py` also draws the four shafts, the `_held` models and the new item definitions.
+- **Tests:** `LaserDrillLookTest` (spin-up, angles, bob, the head inside the item, lag and width, arcs, the outline
+  box, the hum, the item definitions, the shafts, the hum's sound entry) and `QuestFilesTest.laserDrillQuests`.
+
+## Part 5b: what was built
+
+- **HD art** (32x in `src/hdpack`, 64x in `src/hdpack64`, the optional HD resource packs), drawn natively at each size
+  with `tools/hdkit.py` (anti-aliased shapes; never an upscale), run by `tools/make_hd_pack.py`:
+  - `tools/make_laser_drill.py --scale N`: the four icons (steel shaft with lit and dark edges and brushed grain, the
+    tier energy strip with a bright centre line, two steel bands, the crystal as a long cut diamond in a glow, one ring
+    facing you and one edge-on along the shaft; Chaotic black steel with red cracks) and the four held shafts.
+  - `tools/make_laser_modules.py --scale N`: the 20 laser module glyphs redrawn as shapes with the same dark outline,
+    and DA's module chips (`module/base_<tier>`, also under the Looting and Soulbound modules) with a finer bevel,
+    an inset panel and gold pins.
+  The first DA item textures in the HD packs; every other item stays 16x.
+- **Wiki page source** `docs/wiki/laser-drill.md`; the HD pack's wiki page names the new item textures.
+- **Tests:** `LaserDrillLookTest.hdPacksHaveTheDrillAndItsModules`; `HdPackTest` checks sizes and sources as for blocks.
+
 ## Tab placement
 
 #379 split DA's creative tab into Blocks, Deco and Items while part 1 was being built. Part 1 was merged onto it and
@@ -381,6 +435,20 @@ also in the vanilla Tools tab.
 | Screen without the module (part 4) | doesn't open; the slice says "put a Laser Filter module in" | opens to edit before the module is in |
 | Filter recipe (part 4) | iron, two comparators, a hopper and a module core | other ingredients |
 | Box marks (part 4) | the action's letter (K / V / C) in its colour and a `#` for a tag, over the item | coloured corners only |
+| Part 5 split (part 5) | 5a: everything in game (renderer, beam, outline, particles, arcs, hum, quests, showcase); 5b: HD art and the wiki page | one commit |
+| Where the 3D head shows (part 5) | in a hand and on a head; a GUI slot, the ground and item frames keep the flat icon | 3D everywhere (small and busy in a slot) |
+| Head parts (part 5) | the Rift Crystal's crystal model and aurora shader, two crossed steel rings through the shaft line turning opposite ways | a new crystal model; rings across the shaft |
+| Ring speeds (part 5) | 0.05 rad a tick idle, +0.5 while drilling, half a second to spin up or down | a fixed fast spin while drilling |
+| Beam width (part 5) | half-width 0.1, up to 35% wider while moving | 0.08 (the lance's); no swell |
+| Beam sway (part 5) | the start lags 0.006 blocks per degree turned a tick (at most 0.14) and settles | a bent beam (needs a new beam mesh) |
+| Hit particles (part 5) | client side for everyone: tier dust, electric sparks, block crumbs; the server's dust packet removed | keep the server's dust too |
+| Chaotic arcs (part 5) | 3 jagged red lines out of the hit face, new every 2 ticks | arcs along the whole beam |
+| Outline (part 5) | the local player only, whenever a drill is held and aims in range; soft held, bright drilling; Vein per block, others one box | only while drilling; every player's |
+| Hum (part 5) | vanilla beacon hum as a DA sound event, pitch by tier, 0.4 x the wheel's volume, everyone near hears it | conduit hum; only the holder hears it |
+| Quests (part 5) | one per drill tier under the Chaos Lances; none for the modules | a quest per module |
+| HD module chips (part 5b) | the shared chips `module/base_<tier>` at HD too, so Looting and Soulbound modules get them | only the laser glyphs at HD over a 16x chip |
+| HD icon design (part 5b) | the 16x layout redrawn as smooth shapes (one ring facing, one edge-on) | new detail only at HD |
+| Showcase (part 5) | its own function (stands, frames, floor) and `--only laser` in the capture tool, like the Drake gear | rows in `da:all_showcase` |
 
 ## Left for the owner
 
@@ -398,4 +466,11 @@ also in the vanilla Tools tab.
   the items, the locked boxes, the Settings and Info windows), the Shift + click on the wheel's Filter slice, the Laser
   Filter module icon, JEI drag and shift-click onto the boxes (and with EMI), the Keep / Void / Chest routing with a
   linked chest.
+- In game (part 5a): the 3D head in first and third person and on an armour stand (size, where it sits on the shaft,
+  the crystal's colour, the Chaotic black rings), the ring spin-up, the thick beam while walking, turning and jumping
+  (does it stay on the hand), the outline in each mode (Vein's boxes, Tunnel's long box), the sparks and the Chaotic
+  arcs, the hum's loop (gaps, pitch per tier, the volume steps), that nothing shows on a chest, the quests with the
+  switch on, the showcase stand and its camera spots.
+- In game (part 5b): the HD pack on, at 32x and 64x: the drill icons and shafts, the module icons (the outline
+  weight, the chip's bevel), and the Looting and Soulbound modules on the new HD chips.
 - The AE2 link needs its own OK.

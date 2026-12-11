@@ -16,6 +16,9 @@ Each icon is two layers, like the Looting and Soulbound modules:
           part 4:
             filter      a funnel with a green drop out and a red cross
   models/item/item_<id>.json, items/item_<id>.json
+--scale 2 / 4 (part 5b, run by tools/make_hd_pack.py): the same glyphs for the HD packs (src/hdpack 32x, src/hdpack64
+64x), drawn natively with tools/hdkit.py as anti-aliased shapes with the same dark outline, and DA's module chips
+(module/base_<tier>, the flat chip of tools/make_chaos_art_mockups.py) at that size, so a laser module is HD through.
 """
 import json
 import os
@@ -24,6 +27,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import pngio  # noqa: E402
+import hdkit as H  # noqa: E402
+import math  # noqa: E402
 
 ASSETS = os.path.join(HERE, "..", "src", "main", "resources", "assets", "draconicascension")
 MOD = "draconicascension"
@@ -299,6 +304,178 @@ def glyph(kind):
     return out
 
 
+# ------------------------------------------------------------------ part 5b: HD (32x, 64x)
+
+def _pal(kind, ch):
+    return H.rgba(GLYPHS[kind][1][ch])
+
+
+def _glyph_hd(kind, s):
+    """The glyph's shapes at scale s, on a clear canvas (no outline yet)."""
+    c = H.Canvas(16, 16, s)
+    P = lambda ch: _pal(kind, ch)  # noqa: E731
+    W = (255, 255, 255, 255)
+    if kind == "range":
+        c.line(1.5, 7.9, 10.5, 7.9, 2.2, P("b"))
+        c.line(2.0, 7.9, 10.5, 7.9, 0.7, H.mix(P("b"), W, 0.6))
+        for x in (2.5, 4.5):  # the beam's broken tail
+            c.rect(x, 6.6, x + 0.6, 9.2, (0, 0, 0, 0))
+        c.polygon([(10.0, 4.2), (14.3, 7.9), (10.0, 11.6)], P("w"))
+    elif kind == "efficiency":
+        c.polygon([(10.6, 1.0), (5.2, 6.9), (8.6, 6.9), (5.6, 10.8), (11.4, 4.9), (8.0, 4.9)], P("y"))
+        c.line(9.6, 1.9, 7.2, 4.6, 0.35, H.mix(P("y"), W, 0.6))
+        c.rect(4, 11.2, 11, 12.6, P("w"))
+    elif kind == "fortune":
+        c.polygon([(5.0, 3.0), (11.0, 3.0), (13.2, 5.4), (8.0, 11.4), (2.8, 5.4)], P("c"))
+        c.polygon([(5.0, 3.0), (11.0, 3.0), (10.0, 5.4), (6.0, 5.4)], P("l"))
+        c.polygon([(10.0, 5.4), (13.2, 5.4), (8.0, 11.4)], P("d"))
+        c.line(2.8, 5.4, 13.2, 5.4, 0.25, H.mix(P("c"), W, 0.3))
+        c.disc(6.4, 4.0, 0.45, W)
+    elif kind == "silk":
+        c.polygon([(13.6, 1.4), (14.6, 2.6), (9.0, 9.6), (5.2, 10.6), (6.4, 7.0)], P("w"))
+        c.line(13.4, 2.2, 4.0, 11.6, 0.45, P("g"))
+        c.line(4.6, 11.0, 2.4, 13.2, 0.55, P("g"))
+        for k in range(4):  # barbs
+            x, y = 11.8 - k * 1.8, 4.2 + k * 1.8
+            c.line(x, y, x + 0.9, y + 0.5, 0.2, P("g"))
+    elif kind == "magnet":
+        band = lambda u, v: 3.0 <= math.hypot(u - 8, v - 6.8) <= 5.4 and v >= 6.8  # noqa: E731
+        c.shape(band, P("r"), (2, 6, 14, 13))
+        c.rect(2.6, 4, 5.0, 7.0, P("r"))
+        c.rect(11.0, 4, 13.4, 7.0, P("r"))
+        c.rect(2.6, 2.0, 5.0, 3.9, P("s"))
+        c.rect(11.0, 2.0, 13.4, 3.9, P("s"))
+        c.line(3.1, 4.5, 3.1, 7.5, 0.35, H.mix(P("r"), W, 0.4))
+    elif kind == "smelt":
+        c.polygon([(7.4, 1.0), (10.5, 4.6), (12.6, 3.6), (12.8, 8.0), (11.0, 10.8), (5.2, 10.8), (4.0, 8.0), (5.6, 4.6)], P("o"))
+        c.polygon([(8.0, 4.2), (10.4, 7.4), (9.8, 10.2), (6.4, 10.2), (5.8, 7.6)], P("y"))
+        c.polygon([(8.0, 6.6), (9.0, 8.6), (8.6, 10.0), (7.4, 10.0), (7.0, 8.6)], P("w"))
+        c.rect(4, 11.2, 11.8, 12.6, P("g"))
+        for x in (5.0, 7.0, 9.0):
+            c.rect(x, 11.8, x + 0.8, 12.6, P("d"))
+    elif kind == "xp":
+        c.disc(8, 7.6, 4.9, P("d"))
+        c.disc(7.8, 7.4, 4.3, P("g"))
+        c.disc(6.6, 6.2, 1.9, H.mix(P("g"), P("l"), 0.6))
+        c.disc(6.0, 5.6, 0.8, P("l"))
+    elif kind in ("rift_link", "tank_link"):
+        c.ring(8, 6.9, 4.9, 6.0, P("p"))
+        c.ring(8, 6.9, 5.25, 5.6, H.mix(P("p"), W, 0.45))
+        if kind == "rift_link":
+            c.rect(4, 4, 11.8, 9.8, P("b"))
+            c.rect(4.6, 5.6, 11.2, 9.2, P("w"))
+            c.rect(4, 5.8, 11.8, 6.3, P("b"))
+            c.rect(7.4, 5.4, 8.4, 6.9, P("y"))
+        else:
+            c.polygon([(7.6, 2.6), (10.8, 7.2), (10.4, 9.4), (8.6, 10.6), (6.6, 10.6), (4.8, 9.4), (4.4, 7.2)], P("b"))
+            c.disc(7.6, 8.2, 2.9, P("b"))
+            c.line(6.2, 6.4, 5.6, 8.6, 0.6, P("w"))
+    elif kind == "light":
+        c.line(7.6, 5.4, 7.6, 12.8, 1.1, P("w"))
+        c.line(7.3, 5.6, 7.3, 12.6, 0.3, H.mix(P("w"), W, 0.3))
+        c.disc(7.6, 4.0, 2.6, H.rgba(P("y")[:3], 70))
+        c.polygon([(7.6, 0.8), (9.0, 3.4), (8.6, 5.2), (6.6, 5.2), (6.2, 3.4)], P("o"))
+        c.polygon([(7.6, 2.0), (8.3, 3.6), (8.0, 4.8), (7.2, 4.8), (6.9, 3.6)], P("y"))
+    elif kind == "freeze":
+        cx, cy = 7.6, 7.6
+        for a in range(3):
+            ang = math.pi / 2 + a * math.pi / 3
+            dx, dy = math.cos(ang) * 6.0, math.sin(ang) * 6.0
+            c.line(cx - dx, cy - dy, cx + dx, cy + dy, 0.75, P("i"))
+            for sgn in (1, -1):
+                bx, by = cx + sgn * dx * 0.62, cy + sgn * dy * 0.62
+                for t in (ang + 2.4, ang - 2.4):
+                    c.line(bx, by, bx + sgn * math.cos(t) * 1.7, by + sgn * math.sin(t) * 1.7, 0.5, P("i"))
+        c.disc(cx, cy, 1.0, P("w"))
+    elif kind == "fill":
+        c.rect(2, 2, 13, 10, P("d"))
+        rows = ((2.2, 3.0, [(2.2, 6.0), (6.4, 10.4), (10.8, 13.8)]), (4.2, 5.0, [(2.2, 4.0), (4.4, 8.4), (8.8, 13.8)]),
+                (6.2, 7.0, [(2.2, 6.0), (10.8, 13.8)]), (8.2, 9.0, [(2.2, 4.0), (4.4, 8.4), (8.8, 13.8)]))
+        for y0, y1, bricks in rows:
+            for x0, x1 in bricks:
+                c.rect(x0, y0, x1 - 1, y1 + 0.6, P("g"))
+        c.rect(6.4, 6.2, 9.4, 7.6, H.mix(P("y"), W, 0.3))  # the patched hole
+        c.polygon([(7.5, 11.4), (10.6, 14.6), (4.4, 14.6)], P("y"))
+    elif kind == "ping":
+        c.ring(7.5, 7.5, 5.3, 6.0, P("a"))
+        c.ring(7.5, 7.5, 3.0, 3.6, P("b"))
+        c.disc(7.5, 7.5, 1.5, P("y"))
+        c.disc(7.1, 7.1, 0.5, W)
+    elif kind == "filter":
+        c.polygon([(2.0, 1.0), (14.0, 1.0), (14.0, 2.4), (9.6, 6.8), (9.6, 10.0), (6.4, 10.0), (6.4, 6.8), (2.0, 2.4)], P("w"))
+        c.polygon([(3.2, 2.0), (12.8, 2.0), (8.9, 6.4), (8.9, 9.4), (7.1, 9.4), (7.1, 6.4)], P("s"))
+        c.disc(8.0, 11.6, 0.9, P("g"))
+        c.disc(8.0, 13.6, 0.7, P("g"))
+        c.line(11.6, 7.6, 14.2, 10.2, 0.6, P("r"))
+        c.line(14.2, 7.6, 11.6, 10.2, 0.6, P("r"))
+    else:
+        raise SystemExit(f"no HD glyph for {kind}")
+    return c
+
+
+def _outlined(c):
+    """The glyph with a dark outline round its shapes, about 0.7 of a 16x pixel wide (1 pixel at 16x)."""
+    s, W, Hh = c.s, c.W, c.H
+    r = max(1, round(0.7 * s))
+    out = H.Canvas(16, 16, s)
+    solid = [p[3] >= 96 for p in c.px]
+    for Y in range(Hh):
+        for X in range(W):
+            if solid[Y * W + X]:
+                continue
+            hit = False
+            for dy in range(-r, r + 1):
+                yy = Y + dy
+                if not 0 <= yy < Hh:
+                    continue
+                for dx in range(-r, r + 1):
+                    xx = X + dx
+                    if 0 <= xx < W and dx * dx + dy * dy <= r * r + r and solid[yy * W + xx]:
+                        hit = True
+                        break
+                if hit:
+                    break
+            if hit:
+                out.px[Y * W + X] = OUTLINE
+    out.paste(c, 0, 0)
+    return out
+
+
+CHIP = {"drake": (0x48, 0xB8, 0xFF), "wyvern": (0xA5, 0x64, 0xFF), "draconic": (0xFF, 0x9D, 0x3E), "chaotic": (0xE9, 0x38, 0x51)}
+
+
+def chip_hd(tier, s):
+    """DA's flat module chip (make_chaos_art_mockups.module_b) at scale s: tier fill with a darker inset panel, light
+    top-left / dark bottom-right bevel, a dark rim with cut corners and gold contact pins at the bottom."""
+    a = CHIP[tier]
+    rim = (18, 14, 24, 255)
+    c = H.Canvas(16, 16, s)
+    c.rect(1, 0, 14, 15, rim)
+    c.rect(0, 1, 15, 14, rim)
+    c.rect(1, 1, 14, 14, H.shade(H.rgba(a), 0.72))
+    c.fn(lambda u, v, old: H.shade(old, 1 + (H.hash01("chip", tier, int(u * s), int(v * s)) - 0.5) * 0.06), 1, 1, 14, 14)
+    c.rect(3, 3, 12, 12, H.shade(H.rgba(a), 0.6))
+    c.bevel(3, 3, 12, 12, H.shade(H.rgba(a), 0.45), H.mix(H.rgba(a), (255, 255, 255, 255), 0.18))  # inset: dark top left
+    c.bevel(1, 1, 14, 14, H.mix(H.rgba(a), (255, 255, 255, 255), 0.35), H.shade(H.rgba(a), 0.42), width=s)
+    for x, y in ((1, 1), (14, 1), (1, 14), (14, 14)):  # cut corners
+        c.rect(x, y, x, y, rim)
+    for x in (4, 7, 10):  # contact pins under the chip
+        c.rect(x + 0.1, 15, x + 0.9, 15, (220, 190, 90, 255))
+        c.rect(x + 0.1, 15, x + 0.9, 15 + 0.4 - 0.4 / s, (245, 225, 150, 255))
+    return c
+
+
+def main_hd(scale):
+    for kind in sorted({k for _, k in MODULES}):
+        glyph_c = _outlined(_glyph_hd(kind, scale))
+        for tier, k in MODULES:
+            if k == kind:
+                glyph_c.save(H.tex_dir(scale, "module", f"{tier}_laser_{kind}.png"))
+    for tier in CHIP:
+        chip_hd(tier, scale).save(H.tex_dir(scale, "module", f"base_{tier}.png"))
+    print(f"Laser modules HD ({16 * scale}x): {len(MODULES)} glyphs, 4 chips")
+
+
 def write_json(path, data):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", newline="\n") as f:
@@ -319,4 +496,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if H.scale_arg() > 1:
+        main_hd(H.scale_arg())
+    else:
+        main()

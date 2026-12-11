@@ -38,6 +38,8 @@ SCRIPTS = [
     ("make_deco_blocks.py", []),  # decorative blocks (deco_hd.py), then make_deco_connect cuts the joined pieces
     ("make_launch_pads.py", []),  # Launch Pads (#357), in the deco look
     ("make_elevators.py", []),  # Elevator Crystals (#358), in the deco look
+    ("make_laser_drill.py", []),  # Crystal Laser Drill icons and shafts (#375 part 5b; item textures)
+    ("make_laser_modules.py", []),  # Laser Drill module glyphs and DA's module chips (#375 part 5b)
 ]
 MOD_TEX = os.path.join(H.MOD_ASSETS, "textures")
 HD_TEX = os.path.join(H.HD_ASSETS, "textures")  # the 32x pack (kept for older callers)

@@ -54,6 +54,14 @@ A hand-held **mining laser**. Hold use (right-click) to send a crystal beam at t
 - Claims and protected areas work as for any block you break by hand.
 - With too little energy it fizzles and says so on the action bar. In creative mode it is free (but not instant).
 
+## What you see and hear
+
+- While you hold a drill and aim at a block in range, the blocks it would work on are **outlined in the tier colour**: soft while you only hold it, bright while it fires. In Vein mode the outline shows the vein of the ore you aim at; in Tunnel mode the whole tunnel's length.
+- The **beam** is thick and stays on your hand as you walk and turn; it sways a little behind a quick turn and settles. Sparks, tier-coloured dust and crumbs of the block fly where it hits. The Chaotic drill adds small **red arcs** there.
+- At the drill's head a crystal floats in two crossed steel rings. It turns slowly in your hand; while the beam fires the rings spin up fast.
+- A low **hum** plays while the beam fires, deeper on a Drake drill and higher up to Chaotic. The volume on the settings wheel sets it (0 is silent).
+- Other players see your beam and hear your hum. Nothing shows while the drill waits on a chest or machine.
+
 ## Modes and the settings wheel
 
 Hold **V** (change it in Controls, in the Draconic Ascension group) with a drill in your hand to open the settings wheel. Point at a slice and click or scroll up to change it one step on; right-click or scroll down goes back. Let go of the key to close it. The game does not pause.

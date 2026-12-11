@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "draconicascension:item/draconic_laser_drill_shaft"
+  }
+}

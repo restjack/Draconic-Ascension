@@ -88,5 +88,14 @@
         "type": "event"
       }
     ]
+  },
+  "item.laser_drill.hum": {
+    "subtitle": "subtitles.draconicascension.item.laser_drill.hum",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.ambient",
+        "type": "event"
+      }
+    ]
   }
 }

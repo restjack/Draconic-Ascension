@@ -4525,6 +4525,162 @@
     },
     {
       "icon": {
+        "id": "draconicascension:drake_laser_drill",
+        "count": 1
+      },
+      "x": 0.75,
+      "y": 30.5,
+      "dependencies": [
+        "37727E493B759EC9",
+        "3BF87EF57C42FC18"
+      ],
+      "size": 1.0,
+      "id": "0C279B2DE760576C",
+      "invisible": true,
+      "tasks": [
+        {
+          "id": "355A22906EC98181",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:drake_laser_drill",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "2818175660806DD1",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 2
+        },
+        {
+          "id": "65881B02933D51C7",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 15
+        }
+      ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:wyvern_laser_drill",
+        "count": 1
+      },
+      "x": 5.75,
+      "y": 30.5,
+      "dependencies": [
+        "0C279B2DE760576C",
+        "494EBDC380E5A70C"
+      ],
+      "size": 1.0,
+      "id": "468042724047891E",
+      "invisible": true,
+      "tasks": [
+        {
+          "id": "5A4BD6291878D3C0",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:wyvern_laser_drill",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "741F08719520FE88",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 3
+        },
+        {
+          "id": "3AF8A8A923C5974E",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 25
+        }
+      ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:draconic_laser_drill",
+        "count": 1
+      },
+      "x": 10.75,
+      "y": 30.5,
+      "dependencies": [
+        "468042724047891E",
+        "76AFA3436AA2DDBD"
+      ],
+      "size": 1.0,
+      "id": "6DADD29C72E70A2F",
+      "invisible": true,
+      "tasks": [
+        {
+          "id": "49B092DFECBF37F8",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:draconic_laser_drill",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "46485B0BC2952CE6",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 5
+        },
+        {
+          "id": "118B1F784825B765",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 35
+        }
+      ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:chaotic_laser_drill",
+        "count": 1
+      },
+      "x": 15.75,
+      "y": 30.5,
+      "dependencies": [
+        "6DADD29C72E70A2F",
+        "1745DDD4D7F93F83"
+      ],
+      "size": 1.0,
+      "id": "600046653FB60F21",
+      "invisible": true,
+      "tasks": [
+        {
+          "id": "534C427F0206A897",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:chaotic_laser_drill",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6379AF866FCACCE0",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 10
+        },
+        {
+          "id": "33FB8077A6C264C5",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 45
+        }
+      ]
+    },
+    {
+      "icon": {
         "id": "draconicascension:drake_weave_io",
         "count": 1
       },

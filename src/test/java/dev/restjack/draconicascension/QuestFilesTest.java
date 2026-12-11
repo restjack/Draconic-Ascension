@@ -114,6 +114,7 @@ class QuestFilesTest {
             feature.put("draconicascension:" + tier + "_launch_pad", "launchPad"); // issue #357, invisible while the switch is off
             feature.put("draconicascension:" + tier + "_elevator_crystal", "elevator"); // issue #358, invisible while the switch is off
             feature.put("draconicascension:" + tier + "_chaos_lance", "chaosLance"); // issue #374, invisible while the switch is off
+            feature.put("draconicascension:" + tier + "_laser_drill", "laserDrill"); // issue #375 part 5, invisible while the switch is off
             if (tier.equals("drake")) continue; // Draconic's own Celestial Manipulator and Mob Grinder are the Drake tier
             feature.put("draconicascension:" + tier + "_celestial_manipulator", "celestial");
             feature.put("draconicascension:" + tier + "_mob_grinder", "mobGrinder");
@@ -146,7 +147,36 @@ class QuestFilesTest {
                 checked++;
             }
         }
-        assertEquals(88, checked, "the feature-switch quests");
+        assertEquals(92, checked, "the feature-switch quests");
+    }
+
+    /**
+     * Issue #375 part 5: one Laser Drill quest per tier, in a row under the Chaos Lances, each after the one before and
+     * its tier's Rift Crystal (the Drake one after the Drake Pickaxe too, its fusion catalyst), each linking the guide page.
+     */
+    @Test
+    void laserDrillQuests() throws Exception {
+        JsonObject lang = JsonParser.parseString(lang("draconic_ascension")).getAsJsonObject();
+        java.util.Map<String, JsonObject> byIcon = new java.util.HashMap<>();
+        for (var q : JsonParser.parseString(chapter("draconic_ascension")).getAsJsonObject().getAsJsonArray("quests")) {
+            JsonObject quest = q.getAsJsonObject();
+            if (quest.has("icon")) byIcon.put(quest.getAsJsonObject("icon").get("id").getAsString(), quest);
+        }
+        String prev = "3BF87EF57C42FC18"; // the Drake Pickaxe
+        List<String> crystals = List.of("37727E493B759EC9", "494EBDC380E5A70C", "76AFA3436AA2DDBD", "1745DDD4D7F93F83");
+        List<String> tiers = List.of("drake", "wyvern", "draconic", "chaotic");
+        for (int t = 0; t < tiers.size(); t++) {
+            JsonObject quest = byIcon.get("draconicascension:" + tiers.get(t) + "_laser_drill");
+            assertNotNull(quest, tiers.get(t) + " laser drill quest");
+            JsonObject lance = byIcon.get("draconicascension:" + tiers.get(t) + "_chaos_lance");
+            assertEquals(lance.get("x").getAsDouble(), quest.get("x").getAsDouble(), "in the Chaos Lance's column");
+            assertTrue(quest.get("y").getAsDouble() > lance.get("y").getAsDouble(), "under the Chaos Lance");
+            String deps = quest.getAsJsonArray("dependencies").toString();
+            assertTrue(deps.contains(prev) && deps.contains(crystals.get(t)), tiers.get(t) + ": " + deps);
+            String id = quest.get("id").getAsString();
+            assertTrue(lang.getAsJsonArray("quest." + id + ".quest_desc").toString().contains("Guide page: &3Laser Drill&r"), id);
+            prev = id;
+        }
     }
 
     /** Issue #183: the Rift Tank quests' tick-off quests (link two tanks; pair a tank with a Vault Tablet). */

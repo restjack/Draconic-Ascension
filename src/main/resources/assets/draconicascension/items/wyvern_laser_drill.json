@@ -1,6 +1,36 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "draconicascension:item/wyvern_laser_drill"
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": [
+          "gui",
+          "ground",
+          "fixed"
+        ],
+        "model": {
+          "type": "minecraft:model",
+          "model": "draconicascension:item/wyvern_laser_drill"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:composite",
+      "models": [
+        {
+          "type": "minecraft:model",
+          "model": "draconicascension:item/wyvern_laser_drill_held"
+        },
+        {
+          "type": "minecraft:special",
+          "base": "draconicascension:item/wyvern_laser_drill_held",
+          "model": {
+            "type": "draconicascension:laser_drill",
+            "tier": 1
+          }
+        }
+      ]
+    }
   }
 }
