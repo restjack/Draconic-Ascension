@@ -53,4 +53,13 @@ public final class ScreenClock {
     public static float partialTick(float live) {
         return fixed ? 0F : live;
     }
+
+    /**
+     * #376: the value of vanilla's {@code GameTime} shader uniform (what turns the End-portal starfield, so the Rift
+     * crystal's portal disc), worked out the way {@code GlobalSettingsUniform} does it but from this clock: the live
+     * value in normal play, one fixed value in export mode.
+     */
+    public static float shaderTime(long liveGameTime, float livePartialTick) {
+        return ((float) (ticks(liveGameTime) % 24000L) + partialTick(livePartialTick)) / 24000.0F;
+    }
 }

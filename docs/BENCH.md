@@ -144,5 +144,7 @@ vertices written the old way (Minecraft's `BufferBuilder`, the old pose) and the
 shader's twin), compared byte for byte; the line is in the log (`GPU steel check (#359)`) and in
 `run/client/bench/shots-<date>.json`. Then the script compares the shots pixel by pixel and writes
 `diff_<a>__<b>_<view>.png` next to them (differing pixels red on a darkened shot). `shot_steel_gpu` against
-`shot_steel_cpu` should say SAME; `shot_glass_gpu` against `shot_steel_cpu` shows what "GPU glass" changes (see
+`shot_steel_cpu` should say SAME (#376: the Rift crystals' portal starfield is frozen too, its shader time written from
+`ScreenClock` before the block entities draw, and the shot run turns clouds off, since they drift with the game time;
+each shot's `shaderTime` in the JSON should be the same number; up to 16 differing pixels still print SAME with the count, since GPU float order can move a pixel or two); `shot_glass_gpu` against `shot_steel_cpu` shows what "GPU glass" changes (see
 `docs/plans/gpu-steel-parts.md`). About 2 minutes once the game is up; keep the window visible.

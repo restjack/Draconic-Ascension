@@ -92,7 +92,7 @@ public final class RiftBeamFX extends CrystalFXBase<RiftCrystalTile> {
         turned(c, 45 * MathHelper.torad);
         turned(d, -45 * MathHelper.torad);
         float dist = 0.2F * (float) span.set(source).subtract(target).mag();
-        float anim = (Minecraft.getInstance().level == null ? 0 : (ScreenClock.ticks(Minecraft.getInstance().level.getGameTime()) % 100_000) + partialTicks) / -15F;
+        float anim = (Minecraft.getInstance().level == null ? 0 : (ScreenClock.ticks(Minecraft.getInstance().level.getGameTime()) % 100_000) + ScreenClock.partialTick(partialTicks)) / -15F; // #376: still in shot mode
         float br = Math.min(1F, 0.35F + 0.65F * powerLevel);
         float cr = r * br, cg = g * br, cb = b * br;
         for (Vector3 p : sides) {

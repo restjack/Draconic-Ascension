@@ -51,6 +51,17 @@ class ScreenClockTest {
         assertEquals(77, ScreenClock.ticks(77));
     }
 
+    /** #376: the End-portal starfield's shader time moves in normal play and stands still in export (shot) mode. */
+    @Test
+    void shaderTime() {
+        assertEquals((30_000L % 24000L + 0.5F) / 24000F, ScreenClock.shaderTime(30_000L, 0.5F));
+        assertTrue(ScreenClock.shaderTime(1001L, 0.25F) != ScreenClock.shaderTime(1000L, 0.75F));
+        ScreenClock.fix(true);
+        float still = ScreenClock.shaderTime(1000L, 0.75F);
+        assertEquals(ScreenClock.FIXED_TICKS / 24000F, still);
+        assertEquals(still, ScreenClock.shaderTime(987_654L, 0.1F));
+    }
+
     /** Raw time sources. A tick source is fine when the same line hands it to {@code ScreenClock.ticks} / {@code partialTick}. */
     private static final Pattern WALL = Pattern.compile("System\\.currentTimeMillis\\(|System\\.nanoTime\\(|Util\\.getMillis\\(|Util\\.getNanos\\(|Blaze3D\\.getTime\\(|glfwGetTime\\(");
     private static final Pattern TICKS = Pattern.compile("TimeKeeper\\.get(Client|Server)Tick\\(|\\.getGameTime\\(\\)|elapsedTicks|getDeltaTracker\\(\\)");
