@@ -13,6 +13,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.restjack.draconicascension.client.CachedGeo;
 import dev.restjack.draconicascension.client.CrystalCache;
+import dev.restjack.draconicascension.client.CrystalLook;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -73,7 +74,7 @@ public final class FieldCrystalModel {
     }
 
     /** This frame's crystal in its own space (shader parameters set here); place it with {@link #crystalPose}. */
-    public ExtractedModel crystal(int tier, float distance) {
+    public CrystalLook crystal(int tier, float distance) {
         float[] c = CRYSTAL[tier];
         return cache.crystal(distance, c[0], c[1], c[2], FALLBACK, Colour.packRGBA(c[0] * 1.4F, c[1] * 1.4F, c[2] * 1.4F, 1F));
     }

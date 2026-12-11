@@ -13,6 +13,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.restjack.draconicascension.client.CachedGeo;
 import dev.restjack.draconicascension.client.CrystalCache;
+import dev.restjack.draconicascension.client.CrystalLook;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -69,7 +70,7 @@ public final class SolarModel {
     }
 
     /** The core this frame (aurora near, plain far; shader parameters taken here, so call during extraction). Place with {@link #coreMat}. */
-    public ExtractedModel core(int tier, float distance) {
+    public CrystalLook core(int tier, float distance) {
         float[] c = tier(tier);
         return cache.crystal(distance, c[0], c[1], c[2], GLASS, Colour.packRGBA(c[0] * 1.4F, c[1] * 1.4F, c[2] * 1.4F, 1F));
     }

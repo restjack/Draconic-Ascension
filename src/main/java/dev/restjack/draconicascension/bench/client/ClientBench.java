@@ -224,14 +224,16 @@ public final class ClientBench {
     private static void nextStep(Minecraft mc) {
         step++;
         LookConfig.benchAnimatedRange = null;
+        LookConfig.benchBatchedDraws = null;
         if (step >= steps.size()) {
             finish(mc);
             return;
         }
         BenchPlan.Step s = steps.get(step);
         LookConfig.benchAnimatedRange = s.animatedRange();
-        DraconicAscension.LOG.info("FPS bench: step {} of {}, {} ({} crystals, animated range {})", step + 1, steps.size(), s.name(),
-                s.crystals(), LookConfig.animatedRange());
+        LookConfig.benchBatchedDraws = s.batchedDraws();
+        DraconicAscension.LOG.info("FPS bench: step {} of {}, {} ({} crystals, animated range {}, batched draws {})", step + 1, steps.size(),
+                s.name(), s.crystals(), LookConfig.animatedRange(), LookConfig.batchedDraws());
         IntegratedServer server = mc.getSingleplayerServer();
         int count = s.crystals(), y = ground;
         server.execute(() -> {
@@ -321,6 +323,8 @@ public final class ClientBench {
         set.addProperty("animatedRange", LookConfig.animatedRange());
         set.addProperty("animatedRangeFrom", s.animatedRange() == null ? "config" : "bench (this run only)");
         set.addProperty("animatedCrystals", LookConfig.animatedCrystals());
+        set.addProperty("batchedDraws", LookConfig.batchedDraws());
+        set.addProperty("batchedDrawsFrom", s.batchedDraws() == null ? "config" : "bench (this run only)");
         set.addProperty("vsync", mc.options.enableVsync().get());
         set.addProperty("maxFps", mc.options.framerateLimit().get() >= Options.UNLIMITED_FRAMERATE_CUTOFF ? "unlimited" : String.valueOf(mc.options.framerateLimit().get()));
         set.addProperty("renderDistance", mc.options.renderDistance().get());
@@ -388,6 +392,7 @@ public final class ClientBench {
         if (phase == Phase.DONE) return;
         phase = Phase.DONE;
         LookConfig.benchAnimatedRange = null;
+        LookConfig.benchBatchedDraws = null;
         try {
             Path dir = mc.gameDirectory.toPath().resolve("bench");
             Files.createDirectories(dir);
