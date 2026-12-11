@@ -4,7 +4,6 @@ import com.brandon3055.brandonscore.api.TimeKeeper;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.restjack.draconicascension.client.CrystalCache;
 import dev.restjack.draconicascension.deco.DecoCrystalBlock;
-import dev.restjack.draconicascension.deco.DecoCrystalLook;
 import dev.restjack.draconicascension.deco.DecoCrystalTile;
 import dev.restjack.draconicascension.ui.ScreenClock;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -19,13 +18,16 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * #361: every Decorative Crystal's look, drawn by the real DA block's own look code ({@link DecoLooks}) in the tier
+ * #361: an Animated Decorative Crystal's look, drawn by the real DA block's own look code ({@link DecoLooks}) in the tier
  * colour, turned onto the face it stands on and leaned. The base stays in the chunk's baked model.
  * <ul>
- *   <li>Animated ({@code motion} spin, or an old bob): the real block's motion on the client clock (offset per block),
- *       the aurora inside "Animated range" and the far look past it or with "Animated crystals" off: the real
- *       crystals' rule ({@link CrystalCache#far}). With "Batched draws" on the aurora joins the shared draw (#260).</li>
- *   <li>Still: one frozen frame ({@link DecoCrystalLook#stillTime}) in the far look: no shader, nothing moves.</li>
+ *   <li>Inside "Animated range" ({@code motion} spin, or an old bob): the real block's motion on the client clock
+ *       (offset per block) and the aurora, as the real crystals ({@link CrystalCache#far}). With "Batched draws" on the
+ *       aurora joins the shared draw (#260).</li>
+ *   <li>#365: past "Animated range", or with "Animated crystals" off: nothing here; the crystal is listed for
+ *       {@link DecoFarDraw}, which draws the Still look's static mesh from GPU buffers, frozen. No vertex is written.</li>
+ *   <li>#365: Still crystals are not drawn here at all: their look is in the chunk mesh ({@link DecoStaticModel}) and
+ *       they have no block entity (one left from a #361 save is skipped, {@link #shouldRender}).</li>
  * </ul>
  * Culled like the real crystals: its block grown by half a block, the default block entity range, never off screen.
  */
@@ -53,19 +55,27 @@ public class DecoCrystalRenderer implements BlockEntityRenderer<DecoCrystalTile,
             s.frame.clear();
             return;
         }
+        s.frame.clear();
+        if (!state.getValue(DecoCrystalBlock.MOTION).animated()) return; // Still: the chunk mesh (#365)
         s.facing = state.getValue(DecoCrystalBlock.FACING);
         s.tilted = state.getValue(DecoCrystalBlock.TILTED);
-        boolean animated = state.getValue(DecoCrystalBlock.MOTION).animated();
-        float time, far;
-        if (animated) {
-            time = ScreenClock.ticks(TimeKeeper.getClientTick()) + partialTicks + tile.phase * 1000F;
-            far = CrystalCache.far(cameraPosition.distanceToSqr(tile.getBlockPos().getCenter()));
-        } else {
-            time = DecoCrystalLook.stillTime(tile.phase);
-            far = 1F;
+        double distSq = cameraPosition.distanceToSqr(tile.getBlockPos().getCenter());
+        float far = CrystalCache.far(distSq);
+        if (!CrystalCache.animated(far)) { // #365: past Animated range, the static mesh from GPU buffers; nothing to write here
+            DecoFarDraw.add(tile.getBlockPos(), DecoStaticModel.keyOf(state), s.lightCoords, distSq);
+            return;
         }
+        float time = ScreenClock.ticks(TimeKeeper.getClientTick()) + partialTicks + tile.phase * 1000F;
         looks.extract(s.frame, state.getValue(DecoCrystalBlock.STYLE).ordinal(), state.getValue(DecoCrystalBlock.TIER).ordinal(), time, far,
-                animated, s.lightCoords);
+                true, s.lightCoords);
+    }
+
+    /** #365: only Animated crystals (a Still one's look is in the chunk mesh), within the block entity range. */
+    @Override
+    public boolean shouldRender(DecoCrystalTile tile, Vec3 cameraPosition) {
+        BlockState state = tile.getBlockState();
+        return state.getBlock() instanceof DecoCrystalBlock && state.getValue(DecoCrystalBlock.MOTION).animated()
+                && BlockEntityRenderer.super.shouldRender(tile, cameraPosition);
     }
 
     @Override

@@ -12,7 +12,8 @@ import java.util.Set;
  * The bench stands the player still in a superflat world, {@link #EYE_HEIGHT} blocks over the ground, looking along +z
  * ({@link #YAW}) and down by {@link #PITCH}. Crystals sit on the ground in rings around a point {@link #CENTER_Z} blocks
  * ahead: the inner ring first, so each step's crystals are the first N of {@link #layout}. The kinds take turns (Rift,
- * Field, Solar, Decorative), so every step holds about a quarter of each; the tier turns every four crystals.
+ * Field, Solar, Decorative), so a mixed step holds about a quarter of each; the tier turns every four crystals. The
+ * #365 steps fill the same spots with real crystals only or Decorative crystals only ({@link Mix}).
  * All of them are within {@link #MAX_DISTANCE} of the camera (under the default "Animated range" of 48) and in view
  * at {@link #FOV} on a {@link #WIDTH} x {@link #HEIGHT} window.
  */
@@ -53,8 +54,8 @@ public final class BenchPlan {
 
     /**
      * One crystal: block (x, z) on the ground, relative to the block under the camera; its kind and tier (0-3); for a
-     * Decorative crystal (style Rift), whether it spins: every other one has the Animated look, the rest the Still look
-     * (both drawn by its block entity renderer since #361; Still is one frozen frame in the far look).
+     * Decorative crystal (style Rift), whether it spins: every other one has the Animated look (its block entity
+     * renderer), the rest the Still look (in the chunk mesh since #365).
      */
     public record Crystal(int x, int z, Kind kind, int tier, boolean spins) {
         /** The block id path in the draconicascension namespace. */
@@ -69,20 +70,64 @@ public final class BenchPlan {
     }
 
     /**
-     * One measured step. {@code animatedRange} null keeps the player's config value; a number is set for the bench
-     * only (the far-look step uses 0, under the config's minimum of 16). {@code batchedDraws} (#260) likewise: null keeps
-     * the config value, false draws each crystal on its own as before batching.
+     * Which crystals a step places on its spots (#365). {@code MIXED}: the four kinds in turn, as {@link #layout} gives
+     * them (every other Decorative crystal Animated). {@code REAL_ONLY}: the same, with the Decorative spots left empty,
+     * so the real crystals' cost is seen alone. {@code DECO_STILL} / {@code DECO_ANIMATED}: every spot a Decorative
+     * crystal (style Rift, tier as the spot's), all Still or all Animated, so the Decorative crystals' cost is seen alone.
      */
-    public record Step(String name, int crystals, Integer animatedRange, Boolean batchedDraws) {}
+    public enum Mix { MIXED, REAL_ONLY, DECO_STILL, DECO_ANIMATED }
+
+    /**
+     * One measured step on the first {@code crystals} spots of the rings, filled as {@code mix} says. {@code animatedRange}
+     * null keeps the player's config value; a number is set for the bench only (the far-look steps use 0, under the
+     * config's minimum of 16). {@code batchedDraws} (#260) likewise: null keeps the config value, false draws each crystal
+     * on its own as before batching.
+     */
+    public record Step(String name, int crystals, Integer animatedRange, Boolean batchedDraws, Mix mix) {
+        /** A step with the four kinds mixed (the steps before #365). */
+        public Step(String name, int crystals, Integer animatedRange, Boolean batchedDraws) {
+            this(name, crystals, animatedRange, batchedDraws, Mix.MIXED);
+        }
+    }
 
     /**
      * The steps in order: 0, 50, 100 and 200 crystals, then 200 with the far look only, then 200 again with "Batched draws"
-     * off (#260), so one run gives the numbers before and after batching. (The far look has no batched path.)
+     * off (#260), so one run gives the numbers before and after batching. (The far look has no batched path.) Then the
+     * #365 split, so deco and real crystal costs are seen apart: the 200 spots with only the real crystals (150), then
+     * 200 Decorative crystals all Still (chunk mesh), all Animated (block renderer), and all Animated past
+     * "Animated range" (the frozen static look).
      */
     public static List<Step> steps() {
         return List.of(new Step("crystals_0", 0, null, null), new Step("crystals_50", 50, null, null), new Step("crystals_100", 100, null, null),
                 new Step("crystals_200", 200, null, null), new Step("crystals_200_far", 200, 0, null),
-                new Step("crystals_200_unbatched", 200, null, false));
+                new Step("crystals_200_unbatched", 200, null, false),
+                new Step("crystals_200_real_only", 200, null, null, Mix.REAL_ONLY),
+                new Step("deco_200_still", 200, null, null, Mix.DECO_STILL),
+                new Step("deco_200_animated", 200, null, null, Mix.DECO_ANIMATED),
+                new Step("deco_200_animated_far", 200, 0, null, Mix.DECO_ANIMATED));
+    }
+
+    /**
+     * What a step puts on each of the {@link #MAX_CRYSTALS} spots of {@link #layout}, in its order: a crystal, or null
+     * for air (a spot past the step's count, or a Decorative spot of a {@code REAL_ONLY} step).
+     */
+    public static List<Crystal> spots(Step step) {
+        List<Crystal> all = layout(MAX_CRYSTALS), out = new ArrayList<>(all.size());
+        for (int i = 0; i < all.size(); i++) {
+            Crystal c = all.get(i);
+            out.add(i >= step.crystals() ? null : switch (step.mix()) {
+                case MIXED -> c;
+                case REAL_ONLY -> c.kind() == Kind.DECORATIVE ? null : c;
+                case DECO_STILL -> new Crystal(c.x(), c.z(), Kind.DECORATIVE, c.tier(), false);
+                case DECO_ANIMATED -> new Crystal(c.x(), c.z(), Kind.DECORATIVE, c.tier(), true);
+            });
+        }
+        return out;
+    }
+
+    /** The crystals a step places (its {@link #spots} without the air). */
+    public static List<Crystal> crystals(Step step) {
+        return spots(step).stream().filter(java.util.Objects::nonNull).toList();
     }
 
     /** The first {@code count} crystals of the rings (at most {@link #MAX_CRYSTALS}). */

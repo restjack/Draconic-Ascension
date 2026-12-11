@@ -48,14 +48,26 @@ def new_results(folder, since):
     return sorted(files, key=os.path.getmtime)
 
 
+def split(step):
+    """#365: the step's real crystals and its Decorative ones as still/animated, e.g. ("150", "50/50"); "?" when unknown."""
+    kinds = step.get("kinds")
+    if not kinds:
+        return "?", "?"
+    real = kinds.get("rift", 0) + kinds.get("field", 0) + kinds.get("solar", 0)
+    spinning = step.get("decorativeSpinning", 0)
+    still = step.get("decorativeStill", kinds.get("decorative", 0) - spinning)
+    return str(real), f"{still}/{spinning}"
+
+
 def table(result):
     """The result as plain text lines, one per step."""
-    lines = [f"{'step':<28}{'crystals':>9}{'range':>7}{'batched':>9}{'avg FPS':>10}{'1% low':>9}{'median ms':>11}{'p99 ms':>9}"
-             f"{'frames':>8}"]
+    lines = [f"{'step':<28}{'crystals':>9}{'real':>6}{'deco s/a':>10}{'range':>7}{'batched':>9}{'avg FPS':>10}{'1% low':>9}"
+             f"{'median ms':>11}{'p99 ms':>9}{'frames':>8}"]
     for s in result.get("steps", []):
         batched = {True: "on", False: "off"}.get(s["settings"].get("batchedDraws"), "?")  # #260; "?" in older results
-        lines.append(f"{s['name']:<28}{s['crystals']:>9}{s['settings']['animatedRange']:>7}{batched:>9}{s['avgFps']:>10.1f}"
-                     f"{s['low1Fps']:>9.1f}{s['medianMs']:>11.2f}{s['p99Ms']:>9.2f}{s['frames']:>8}")
+        real, deco = split(s)
+        lines.append(f"{s['name']:<28}{s['crystals']:>9}{real:>6}{deco:>10}{s['settings']['animatedRange']:>7}{batched:>9}"
+                     f"{s['avgFps']:>10.1f}{s['low1Fps']:>9.1f}{s['medianMs']:>11.2f}{s['p99Ms']:>9.2f}{s['frames']:>8}")
     gpu = result.get("gpu", {})
     lines.append(f"GPU: {gpu.get('renderer', '?')} ({gpu.get('backend', '?')}), window {result['window']['width']}x"
                  f"{result['window']['height']}, mod {result.get('mod', '?')} {result.get('commit', '')}")
@@ -172,9 +184,15 @@ def self_test():
               "gpu": {"renderer": "Some GPU", "backend": "OpenGL"}, "window": {"width": 1600, "height": 900},
               "mod": "1.10.0", "commit": "abc1234"}
     lines = table(sample)
-    assert lines[1].split() == ["crystals_200_far", "200", "0", "?", "143.5", "88.1", "6.91", "11.20", "4300"], lines[1]
+    assert lines[1].split() == ["crystals_200_far", "200", "?", "?", "0", "?", "143.5", "88.1", "6.91", "11.20", "4300"], lines[1]
     sample["steps"][0]["settings"]["batchedDraws"] = False
-    assert table(sample)[1].split()[3] == "off"
+    assert table(sample)[1].split()[5] == "off"
+    # #365: real crystals and Decorative still/animated; an older result has no decorativeStill
+    sample["steps"][0]["kinds"] = {"rift": 50, "field": 50, "solar": 50, "decorative": 50}
+    sample["steps"][0]["decorativeSpinning"] = 25
+    assert table(sample)[1].split()[2:4] == ["150", "25/25"]
+    sample["steps"][0].update(kinds={"rift": 0, "field": 0, "solar": 0, "decorative": 200}, decorativeSpinning=0, decorativeStill=200)
+    assert table(sample)[1].split()[2:4] == ["0", "200/0"]
     assert "1600x900" in lines[-1] and "abc1234" in lines[-1]
     assert rce.classify("[Render thread/INFO] FPS bench: step 2 of 5") is None
     print("self-test OK")

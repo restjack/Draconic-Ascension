@@ -16,14 +16,53 @@ class BenchPlanTest {
 
     @Test
     void stepsAre0To200ThenTheFarLook() {
-        List<BenchPlan.Step> steps = BenchPlan.steps();
+        List<BenchPlan.Step> steps = BenchPlan.steps().subList(0, 6); // the steps before #365 come first, as they were
         assertEquals(List.of(0, 50, 100, 200, 200, 200), steps.stream().map(BenchPlan.Step::crystals).toList());
+        for (BenchPlan.Step s : steps) assertEquals(BenchPlan.Mix.MIXED, s.mix(), s.name());
         for (int i = 0; i < 4; i++) assertNull(steps.get(i).animatedRange(), "config range for " + steps.get(i).name());
         assertEquals(0, steps.get(4).animatedRange());
         // #260: the first five follow "Batched draws"; the last is crystals_200 with it off
         for (int i = 0; i < 5; i++) assertNull(steps.get(i).batchedDraws(), "config batching for " + steps.get(i).name());
         assertEquals(new BenchPlan.Step("crystals_200_unbatched", 200, null, false), steps.get(5));
-        assertEquals(steps.size(), steps.stream().map(BenchPlan.Step::name).distinct().count());
+        assertEquals(BenchPlan.steps().size(), BenchPlan.steps().stream().map(BenchPlan.Step::name).distinct().count());
+    }
+
+    @Test
+    void theDecoAndRealSplitSteps() { // #365
+        List<BenchPlan.Step> steps = BenchPlan.steps();
+        assertEquals(10, steps.size());
+        assertEquals(new BenchPlan.Step("crystals_200_real_only", 200, null, null, BenchPlan.Mix.REAL_ONLY), steps.get(6));
+        assertEquals(new BenchPlan.Step("deco_200_still", 200, null, null, BenchPlan.Mix.DECO_STILL), steps.get(7));
+        assertEquals(new BenchPlan.Step("deco_200_animated", 200, null, null, BenchPlan.Mix.DECO_ANIMATED), steps.get(8));
+        assertEquals(new BenchPlan.Step("deco_200_animated_far", 200, 0, null, BenchPlan.Mix.DECO_ANIMATED), steps.get(9));
+    }
+
+    @Test
+    void spotsFollowTheMix() { // #365
+        List<BenchPlan.Crystal> all = BenchPlan.layout(200);
+        // mixed: the layout's first N, air after
+        List<BenchPlan.Crystal> mixed = BenchPlan.spots(new BenchPlan.Step("m", 100, null, null));
+        assertEquals(200, mixed.size());
+        assertEquals(all.subList(0, 100), mixed.subList(0, 100));
+        assertTrue(mixed.subList(100, 200).stream().allMatch(c -> c == null));
+        // real only: the mixed 200 without the Decorative ones, which become air
+        List<BenchPlan.Crystal> real = BenchPlan.spots(BenchPlan.steps().get(6));
+        for (int i = 0; i < 200; i++)
+            assertEquals(all.get(i).kind() == BenchPlan.Kind.DECORATIVE ? null : all.get(i), real.get(i), "spot " + i);
+        assertEquals(150, BenchPlan.crystals(BenchPlan.steps().get(6)).size());
+        // deco only: every spot Decorative, at the same place and tier, all Still or all Animated
+        for (int k = 7; k <= 9; k++) {
+            BenchPlan.Step s = BenchPlan.steps().get(k);
+            List<BenchPlan.Crystal> deco = BenchPlan.spots(s);
+            for (int i = 0; i < 200; i++) {
+                BenchPlan.Crystal c = deco.get(i), spot = all.get(i);
+                assertEquals(new BenchPlan.Crystal(spot.x(), spot.z(), BenchPlan.Kind.DECORATIVE, spot.tier(), s.mix() == BenchPlan.Mix.DECO_ANIMATED), c,
+                        s.name() + " spot " + i);
+            }
+            assertEquals(200, BenchPlan.crystals(s).size());
+        }
+        // the mixed 200 is the layout
+        assertEquals(all, BenchPlan.crystals(BenchPlan.steps().get(3)));
     }
 
     @Test

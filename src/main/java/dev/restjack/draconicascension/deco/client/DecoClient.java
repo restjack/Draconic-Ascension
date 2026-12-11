@@ -7,6 +7,7 @@ import dev.restjack.draconicascension.deco.LightShapeNet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
@@ -27,7 +28,8 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 /**
  * Client half of the decorative blocks: the trophy pedestal's item renderer, the crystal light shape picker and the
  * inside corners of joined blocks ({@link InnerCornerModel}, #221) and the energy trim corners ({@link TrimCornerModel}, #295);
- * the Decorative Crystal's picker (#224) and its look: block renderer, item renderer and the Chaos style's model (#361);
+ * the Decorative Crystal's picker (#224) and its look: block renderer, item renderer and the Chaos style's model (#361),
+ * the Still look's static mesh in the chunk mesh and its far draw for Animated crystals (#365);
  * the Glyph Tile's glow brightness (#356) and its rune square slices ({@link GlyphSquareModel}, #363).
  */
 public final class DecoClient {
@@ -38,6 +40,11 @@ public final class DecoClient {
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> e.registerBlockEntityRenderer(Deco.CRYSTAL_TILE.get(), DecoCrystalRenderer::new)); // #224, #361
         modBus.addListener((RegisterSpecialModelRendererEvent e) -> e.register(Identifier.fromNamespaceAndPath(MODID, DecoCrystal.ID), DecoCrystalItemRenderer.Unbaked.MAP_CODEC)); // #361
         modBus.addListener(DecoLooks::registerModels); // #361: the Chaos style's prism and tip
+        modBus.addListener(DecoStaticMeshes::onModifyBakingResult); // #365: Still crystals in the chunk mesh
+        modBus.addListener(DecoStaticMeshes::onBakingCompleted);
+        NeoForge.EVENT_BUS.addListener(DecoFarDraw::onAfterOpaqueBlocks); // #365: far Animated crystals from GPU buffers
+        NeoForge.EVENT_BUS.addListener(DecoFarDraw::onAfterTranslucentBlocks);
+        NeoForge.EVENT_BUS.addListener(DecoFarDraw::onAfterLevel);
         modBus.addListener(InnerCornerModel::registerModels);
         modBus.addListener(InnerCornerModel::wrapModels);
         modBus.addListener(TrimCornerModel::registerModels); // #295

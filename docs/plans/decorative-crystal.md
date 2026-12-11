@@ -132,7 +132,7 @@ draconic orange, chaotic red), so every style changes with the tier except Chaos
 ## Design
 
 - **Every Decorative Crystal has a block entity now** (`DecoCrystalTile`, saves nothing) and `DecoCrystalRenderer`
-  draws the look. The base stays in the chunk's baked model (`base` on). The crystal parts of the blockstate and the
+  draws the look. (#365: only Animated crystals now; a Still one is in the chunk mesh, see below.) The base stays in the chunk's baked model (`base` on). The crystal parts of the blockstate and the
   OBJ models are gone.
 - **Look option** (the `motion` property, same saved values): `still` = **Still**, `spin` = **Animated**, `bob` (old
   saves) = Animated. The picker's button is now "Look: Still / Animated".
@@ -140,7 +140,8 @@ draconic orange, chaotic red), so every style changes with the tier except Chaos
     and the far look past it or with "Animated crystals" off, exactly the real crystals' rule (`CrystalCache.far`,
     `CrystalCache.animated`). With "Batched draws" on, the aurora joins the shared draw (#260).
   - Still: one frozen frame (a fixed time per block, from its position, so a row is not all the same) in the far look:
-    no shader, nothing moves. It costs the same vertex work as a real crystal's far look, no draw of its own.
+    no shader, nothing moves. It costs the same vertex work as a real crystal's far look, no draw of its own. (#365:
+    baked into the chunk mesh, one fixed frame per state.)
 - **Placing it on a face:** one pose for the whole look: the face turn (the blockstate's x / y turns, the same steps as
   the hitbox), the lean about the foot, then the real block's look moved 2 px down (its slab top is 5 px, the deco foot
   is 3 px, on the base or floating). The look is the real block's size.
@@ -154,7 +155,7 @@ draconic orange, chaotic red), so every style changes with the tier except Chaos
 - **Old saves:** block id and every property value kept (`style`, `tier`, `facing`, `base`, `tilted`, `light`,
   `motion`); the three new styles are new values at the end. A still crystal saved before #361 has no block entity:
   when its chunk loads, `LoadMigrations` (#145) gives it one and tells the client (`DecoCrystalTile` sends an update
-  packet), so it shows its look.
+  packet), so it shows its look. (#365: the fix now matches the block entity to the look both ways.)
 - **Item:** the base model plus a special item renderer that draws the style's Still look (the same code) in the
   item's tier.
 - **Removed:** the OBJ crystal models, their materials and json, `tools/deco_crystal_mesh.py`. Nothing else used the
@@ -189,3 +190,67 @@ portal), the Still half about what its far look costs. `decorativeSpinning` keep
 - New styles / picked: Ward, Solar and Network Monitor added (the Crystal Network Monitor is in the owner's screenshots) / other option: only
   the eight in the issue.
 - Item icon / picked: the Still look (an icon never runs the shader) / other option: the animated look in hand.
+
+# Static mesh for Still crystals (#365)
+
+The Still look cost the same vertex work every frame as a real crystal's far look, though nothing in it moves. #365
+puts it in the chunk mesh, and gives Animated crystals past "Animated range" the same frozen look with no vertex
+written a frame. Real crystals do not change.
+
+## Design
+
+- **One source of geometry.** The static mesh is captured from the very code the block renderer runs: when models are
+  baked (`ModelEvent.BakingCompleted`, render thread), `DecoStaticMeshes` runs `DecoLooks.extract` + `submit` for each
+  style and tier at the Still frame into a recording collector (`DecoCapture`), which keeps every vertex (position,
+  texture corner, normal, colour, light) and the Chaos prism's block quads. Nothing is drawn. No geometry is copied.
+- **Into chunk quads.** Each captured quad becomes a `BakedQuad` on the block atlas (the textures the looks use are
+  block textures, so they are atlas sprites): placed with the block renderer's own pose (`DecoLooks.place`), lit as the
+  entity shader lights it (the two level lights, worked out once per vertex and kept in the colour, `DecoStaticGeo`),
+  its own light kept as light emission (full bright stays full bright; parts drawn with the block's light take the
+  world's light). Translucent faces get a reversed back quad (the entity pipelines draw both sides, the chunk mesh
+  culls). The Weave gem's edge lines become thin tubes (the chunk mesh has no lines). Quads are made per state on first
+  use and kept.
+- **Still crystals:** every Still state's block model is wrapped (`DecoStaticModel`, `ModelEvent.ModifyBakingResult`):
+  the base as before plus the crystal's quads, flat lit, unculled. **No block entity**: `newBlockEntity` returns one only
+  for the Animated look, and turning a crystal Still removes it. Nothing ticks, extracts or draws a Still crystal a frame.
+- **Animated crystals inside "Animated range":** unchanged (the #260 batched aurora and the motion stay).
+- **Animated crystals past the range, or with "Animated crystals" off:** the block renderer draws nothing and only lists
+  the crystal; `DecoFarDraw` draws the same static quads from GPU buffers kept per state and light (up to 96 meshes), the
+  way chunk sections are drawn: the terrain pipelines, block atlas and light map, one section uniform per crystal, all
+  listed crystals of a layer in one render pass, solid and cutout after the opaque chunk layers, translucent after the
+  translucent ones, farthest first. No vertex is written a frame. A crystal is either drawn by the renderer or listed,
+  never both, so there is no double drawing or z-fighting at the switch distance; the frozen look is the Still look,
+  so the switch shows the motion stopping, not a new shape.
+- **Old saves:** nothing changes in saved data (same block id, properties and values). A Still crystal saved by #361
+  has a block entity; when its chunk loads, the `LoadMigrations` fix removes it (it holds nothing). An Animated crystal
+  missing one gets it. The state count is unchanged (no new property).
+- **Item icon:** unchanged (the special item renderer draws the Still look with the same code).
+
+## Cost per frame
+
+N crystals in view, V = vertices of one crystal's look (a few hundred to a few thousand, by style; the static mesh has a
+few more: the back sides of translucent faces and the line tubes).
+
+| Crystals | Before #365: draws | Before: vertices written | #365: draws | #365: vertices written |
+|---|---|---|---|---|
+| N Still | its share of the batched far-look draws | N x V | 0 (in the chunk sections) | 0 |
+| N Animated, near | as #361 (batched aurora, #260) | N x V | same | same |
+| N Animated, far | its share of the batched far-look draws | N x V | 1 to 3 per crystal in one render pass per layer group, no state change between them | 0 |
+
+The static mesh costs once: chunk vertex memory (about V per Still crystal, made when its chunk section is meshed) and
+one small GPU mesh per state and light for far Animated crystals.
+
+## Bench (#223)
+
+New steps after the old ones, on the same 200 spots: `crystals_200_real_only` (the 150 real crystals alone),
+`deco_200_still`, `deco_200_animated` and `deco_200_animated_far` (range 0). Each step's result has `mix`,
+`decorativeStill` and `decorativeSpinning`; the script's table shows real and deco still/animated counts.
+
+## Picked for the owner (#365)
+
+- Frozen frame / picked: one fixed frame per state (the item icon's), so a row of Still crystals all show the same
+  frame / other option: a frame per block from its position (it would need a state per frame or a block entity).
+- "Animated crystals" off / picked: Animated crystals show the frozen static look, as past the range / other option:
+  the moving far look.
+- Weave gem edges / picked: thin tubes (0.2 px half width) / other option: no edges in the static look.
+- Bench deco steps / picked: style Rift, the spot's tier, as the mixed steps.

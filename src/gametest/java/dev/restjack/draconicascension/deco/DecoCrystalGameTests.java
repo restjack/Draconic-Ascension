@@ -36,7 +36,7 @@ public final class DecoCrystalGameTests {
                 new DAGameTests.Test("deco_crystal_break_drops_only_itself", DAGameTests.AIR_5x4x5, 40, DecoCrystalGameTests::drops),
                 new DAGameTests.Test("deco_crystal_look_option_block_entity", DAGameTests.AIR_5x4x5, 40, DecoCrystalGameTests::motion),
                 new DAGameTests.Test("deco_crystal_picker_values_sync_and_save", DAGameTests.AIR_5x4x5, 40, DecoCrystalGameTests::pickerSaves), // #361
-                new DAGameTests.Test("deco_crystal_old_still_gets_block_entity", DAGameTests.AIR_5x4x5, 40, DecoCrystalGameTests::oldStill), // #361
+                new DAGameTests.Test("deco_crystal_load_fix_matches_block_entity_to_look", DAGameTests.AIR_5x4x5, 40, DecoCrystalGameTests::loadFix), // #361, #365
                 new DAGameTests.Test("deco_crystal_properties_saved_and_old_saves", DAGameTests.AIR_5x4x5, 40, DecoCrystalGameTests::saves));
     }
 
@@ -49,8 +49,8 @@ public final class DecoCrystalGameTests {
 
     /**
      * 9 styles x 4 tiers placed by a player with picked items, on floors and on walls: each keeps its style and tier,
-     * stands on the clicked face, gives its light, has its block entity (#361: the renderer draws every look, Still
-     * too), and a hitbox smaller than the block.
+     * stands on the clicked face, gives its light, is Still with no block entity (#365: its look is in the chunk mesh, so
+     * nothing ticks or draws it a frame), and has a hitbox smaller than the block.
      */
     static void everyStyleAndTier(GameTestHelper helper) {
         FakePlayer p = DecoGameTests.fake(helper, "crystal");
@@ -74,7 +74,7 @@ public final class DecoCrystalGameTests {
                 helper.assertTrue(s.getValue(DecoCrystalBlock.STYLE) == style && s.getValue(DecoCrystalBlock.TIER) == tier, what + " keeps style and tier: " + s);
                 helper.assertTrue(s.getValue(DecoCrystalBlock.FACING) == face, what + " stands on the clicked face");
                 helper.assertTrue(s.getValue(DecoCrystalBlock.MOTION) == DecoCrystal.Motion.STILL
-                                && helper.getLevel().getBlockEntity(helper.absolutePos(at)) instanceof DecoCrystalTile, what + ": still, with its block entity");
+                                && helper.getLevel().getBlockEntity(helper.absolutePos(at)) == null, what + ": still, with no block entity");
                 helper.assertTrue(s.getLightEmission() == DecoCrystal.LIGHT_LEVELS[lightStep], what + " gives its picked light");
                 AABB box = s.getShape(helper.getLevel(), helper.absolutePos(at)).bounds();
                 helper.assertTrue(box.getXsize() < 1 && box.getZsize() < 1 || box.getYsize() < 1, what + ": hitbox is the crystal, not a full block: " + box);
@@ -149,23 +149,30 @@ public final class DecoCrystalGameTests {
     }
 
     /**
-     * #361: every crystal has its block entity, Still or Animated, and keeps the same one when the look changes; the
-     * picker's Look button cycles only Still and Animated (an old bob counts as Animated); the tile sends an update packet.
+     * #365: only an Animated crystal has a block entity (for its renderer), and it has no ticker: a Still one has none
+     * (its look is in the chunk mesh). Setting the look adds it and takes it away again; the picker's Look button cycles
+     * only Still and Animated (an old bob counts as Animated); the tile sends an update packet.
      */
     static void motion(GameTestHelper helper) {
         BlockPos pos = new BlockPos(2, 1, 2);
         helper.setBlock(pos, Deco.CRYSTAL.get().defaultBlockState());
         BlockPos abs = helper.absolutePos(pos);
-        helper.assertTrue(helper.getLevel().getBlockEntity(abs) instanceof DecoCrystalTile, "a still crystal has its block entity");
-        var tile = helper.getLevel().getBlockEntity(abs);
-        helper.assertTrue(tile.getUpdatePacket() != null, "the tile has an update packet (an old crystal's new tile reaches the client)");
-        helper.assertTrue(DecoCrystalNet.set(helper.getLevel(), abs, DecoCrystalNet.MOTION, DecoCrystal.Motion.SPIN.ordinal()), "animated set");
-        helper.assertTrue(helper.getLevel().getBlockEntity(abs) == tile, "an animated crystal keeps the same one");
+        var level = helper.getLevel();
+        helper.assertTrue(level.getBlockEntity(abs) == null, "a still crystal has no block entity");
+        helper.assertTrue(Deco.CRYSTAL.get().getTicker(level, helper.getBlockState(pos), Deco.CRYSTAL_TILE.get()) == null, "and nothing ticks");
+        helper.assertTrue(DecoCrystalNet.set(level, abs, DecoCrystalNet.MOTION, DecoCrystal.Motion.SPIN.ordinal()), "animated set");
+        var tile = level.getBlockEntity(abs);
+        helper.assertTrue(tile instanceof DecoCrystalTile, "an animated crystal has its block entity");
+        helper.assertTrue(tile.getUpdatePacket() != null, "the tile has an update packet (a tile added later reaches the client)");
+        helper.assertTrue(Deco.CRYSTAL.get().getTicker(level, helper.getBlockState(pos), Deco.CRYSTAL_TILE.get()) == null, "no ticker when animated either");
         helper.assertTrue(helper.getBlockState(pos).getValue(DecoCrystalBlock.MOTION).animated(), "spin is the Animated look");
-        helper.assertTrue(DecoCrystalNet.set(helper.getLevel(), abs, DecoCrystalNet.MOTION, DecoCrystal.Motion.STILL.ordinal()), "still set");
-        helper.assertTrue(helper.getLevel().getBlockEntity(abs) == tile, "still again: the same block entity");
+        helper.assertTrue(DecoCrystalNet.set(level, abs, DecoCrystalNet.TIER, DecoCrystal.Tier.CHAOTIC.ordinal()), "tier set");
+        helper.assertTrue(level.getBlockEntity(abs) == tile, "another choice keeps the same block entity");
+        helper.assertTrue(DecoCrystalNet.set(level, abs, DecoCrystalNet.MOTION, DecoCrystal.Motion.STILL.ordinal()), "still set");
+        helper.assertTrue(level.getBlockEntity(abs) == null && !level.getChunkAt(abs).getBlockEntities().containsKey(abs), "still again: the block entity is gone");
         BlockState still = helper.getBlockState(pos);
-        helper.assertTrue(!still.getValue(DecoCrystalBlock.MOTION).animated(), "still is the Still look");
+        helper.assertTrue(!still.getValue(DecoCrystalBlock.MOTION).animated() && still.getValue(DecoCrystalBlock.TIER) == DecoCrystal.Tier.CHAOTIC,
+                "still is the Still look, the other choices kept");
         // the picker's Look button: Still -> Animated -> Still, both ways; an old bob is Animated, so its next is Still
         helper.assertTrue(DecoCrystalNet.next(still, DecoCrystalNet.MOTION, 1) == DecoCrystal.Motion.SPIN.ordinal(), "click: Still to Animated");
         helper.assertTrue(DecoCrystalNet.next(still, DecoCrystalNet.MOTION, -1) == DecoCrystal.Motion.SPIN.ordinal(), "right-click: Still to Animated");
@@ -216,23 +223,31 @@ public final class DecoCrystalGameTests {
     }
 
     /**
-     * #361: a Still crystal saved before #361 has no block entity (its look was a baked model). When its chunk loads the
-     * fix gives it one (and only to a crystal missing it); its state stays as it was.
+     * #361 / #365: when a chunk loads, the fix matches a crystal's block entity to its look: a Still crystal saved by #361
+     * (every crystal had a block entity then) loses it, an Animated one missing it gets it. The states stay as they
+     * were, and a crystal that already matches is left alone.
      */
-    static void oldStill(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(2, 1, 2);
-        BlockState old = Deco.CRYSTAL.get().defaultBlockState().setValue(DecoCrystalBlock.STYLE, DecoCrystal.Style.WEAVE)
+    static void loadFix(GameTestHelper helper) {
+        BlockPos stillPos = new BlockPos(1, 1, 2), animPos = new BlockPos(3, 1, 2);
+        BlockState still = Deco.CRYSTAL.get().defaultBlockState().setValue(DecoCrystalBlock.STYLE, DecoCrystal.Style.WEAVE)
                 .setValue(DecoCrystalBlock.TIER, DecoCrystal.Tier.WYVERN).setValue(DecoCrystalBlock.TILTED, true);
-        helper.setBlock(pos, old);
-        BlockPos abs = helper.absolutePos(pos);
+        BlockState anim = still.setValue(DecoCrystalBlock.MOTION, DecoCrystal.Motion.BOB);
+        helper.setBlock(stillPos, still);
+        helper.setBlock(animPos, anim);
         var level = helper.getLevel();
-        level.removeBlockEntity(abs); // as it loads from a save made before #361
-        helper.assertTrue(!level.getChunkAt(abs).getBlockEntities().containsKey(abs), "an old still crystal: no block entity");
-        int fixed = dev.restjack.draconicascension.LoadMigrations.fixChunk(level, level.getChunkAt(abs), DecoCrystalUpgrade.FIX);
-        helper.assertTrue(fixed >= 1, "the chunk load fix found it: " + fixed);
-        helper.assertTrue(level.getChunkAt(abs).getBlockEntities().get(abs) instanceof DecoCrystalTile, "it has its block entity now");
-        helper.assertTrue(helper.getBlockState(pos) == old, "its state is as it was");
-        helper.assertTrue(!DecoCrystalUpgrade.fix(level, abs), "a crystal with its block entity is left alone");
+        BlockPos sAbs = helper.absolutePos(stillPos), aAbs = helper.absolutePos(animPos);
+        level.setBlockEntity(new DecoCrystalTile(sAbs, still)); // as a #361 save loads it
+        level.removeBlockEntity(aAbs); // an Animated crystal that lost its block entity
+        helper.assertTrue(level.getChunkAt(sAbs).getBlockEntities().get(sAbs) instanceof DecoCrystalTile, "a #361 still crystal: a block entity");
+        helper.assertTrue(!level.getChunkAt(aAbs).getBlockEntities().containsKey(aAbs), "an animated crystal without one");
+        int fixed = dev.restjack.draconicascension.LoadMigrations.fixChunk(level, level.getChunkAt(sAbs), DecoCrystalUpgrade.FIX);
+        if (level.getChunkAt(aAbs) != level.getChunkAt(sAbs))
+            fixed += dev.restjack.draconicascension.LoadMigrations.fixChunk(level, level.getChunkAt(aAbs), DecoCrystalUpgrade.FIX);
+        helper.assertTrue(fixed >= 2, "the chunk load fix found both: " + fixed);
+        helper.assertTrue(!level.getChunkAt(sAbs).getBlockEntities().containsKey(sAbs), "the still crystal has no block entity now");
+        helper.assertTrue(level.getChunkAt(aAbs).getBlockEntities().get(aAbs) instanceof DecoCrystalTile, "the animated crystal has its block entity now");
+        helper.assertTrue(helper.getBlockState(stillPos) == still && helper.getBlockState(animPos) == anim, "their states are as they were");
+        helper.assertTrue(!DecoCrystalUpgrade.fix(level, sAbs) && !DecoCrystalUpgrade.fix(level, aAbs), "crystals that match are left alone");
         helper.succeed();
     }
 
