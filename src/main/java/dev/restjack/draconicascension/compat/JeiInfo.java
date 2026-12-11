@@ -12,6 +12,13 @@ public final class JeiInfo {
     private static final List<String> TIERS = List.of("drake_", "wyvern_", "draconic_", "chaotic_", "creative_", "rainbow_");
     private static final List<String> DRAKE_GEAR = List.of("bow", "chestpiece", "pickaxe", "sword");
 
+    /**
+     * #380: extra mod names for JEI's "@" search, so "@da" finds DA items as well as "@draconic". JEI matches "@" text
+     * anywhere inside the mod name, mod id and these aliases (lower case, spaces removed); "draconicascension" has no
+     * "da" in it, so without this "@da" missed DA. Aliases are search-only: JEI does not show them in tooltips.
+     */
+    public static final List<String> MOD_ALIASES = List.of("da");
+
     private JeiInfo() {}
 
     /**
