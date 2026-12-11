@@ -963,6 +963,22 @@
     {
       "id": "draconicascension:chaotic_dragon_head",
       "required": false
+    },
+    {
+      "id": "draconicascension:drake_decorative_pipe",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_decorative_pipe",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_decorative_pipe",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_decorative_pipe",
+      "required": false
     }
   ]
 }

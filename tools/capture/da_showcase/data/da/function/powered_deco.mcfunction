@@ -1,6 +1,8 @@
 # #366 deco join sections, a 32 x 32 square (tiers west to east where a row has all four). Run by da:powered_showcase;
 # the GameTest powered_deco_joins_hold runs it on a test plot and checks every block keeps its state when its
 # neighbours are read again (the joins written here are the ones the game works out).
+# z 0 (#373): per tier Decorative Pipes: an end, a T, a straight and a straight into a Compact Generator (a flange) on
+# the floor; from the T a corner at z 1 up to a cross with three ends.
 # z 2: a tier stone brick wall with a mirrored double door, a single door and an open trapdoor window.
 # z 4 (#371): Crystal Glass, a 3 x 3 window (one outer frame), and Tinted Crystal Glass, an L (an inside corner).
 # z 6: three Crystal Fence Gates stacked between fence posts. z 9: stone walls into a fence, a gate and crystal walls.
@@ -389,3 +391,43 @@ fill ~25 ~0 ~31 ~25 ~1 ~31 draconicascension:chaotic_stone_bricks
 setblock ~25 ~1 ~30 draconicascension:chaotic_dragon_head[facing=north]
 setblock ~27 ~0 ~30 draconicascension:chaotic_dragon_bust[facing=north]
 setblock ~29 ~0 ~30 draconicascension:chaotic_trophy_pedestal{item:{id:"draconicascension:chaotic_dragon_bust",count:1},spin:0b,face:2}
+setblock ~0 ~0 ~0 draconicascension:drake_decorative_pipe[east=pipe]
+setblock ~1 ~0 ~0 draconicascension:drake_decorative_pipe[south=pipe,west=pipe,east=pipe]
+setblock ~2 ~0 ~0 draconicascension:drake_decorative_pipe[west=pipe,east=pipe]
+setblock ~3 ~0 ~0 draconicascension:drake_decorative_pipe[west=pipe,east=machine]
+setblock ~4 ~0 ~0 draconicascension:drake_compact_generator[facing=north]
+setblock ~1 ~0 ~1 draconicascension:drake_decorative_pipe[north=pipe,up=pipe]
+setblock ~1 ~1 ~1 draconicascension:drake_decorative_pipe[down=pipe,up=pipe,west=pipe,east=pipe]
+setblock ~0 ~1 ~1 draconicascension:drake_decorative_pipe[east=pipe]
+setblock ~2 ~1 ~1 draconicascension:drake_decorative_pipe[west=pipe]
+setblock ~1 ~2 ~1 draconicascension:drake_decorative_pipe[down=pipe]
+setblock ~8 ~0 ~0 draconicascension:wyvern_decorative_pipe[east=pipe]
+setblock ~9 ~0 ~0 draconicascension:wyvern_decorative_pipe[south=pipe,west=pipe,east=pipe]
+setblock ~10 ~0 ~0 draconicascension:wyvern_decorative_pipe[west=pipe,east=pipe]
+setblock ~11 ~0 ~0 draconicascension:wyvern_decorative_pipe[west=pipe,east=machine]
+setblock ~12 ~0 ~0 draconicascension:wyvern_compact_generator[facing=north]
+setblock ~9 ~0 ~1 draconicascension:wyvern_decorative_pipe[north=pipe,up=pipe]
+setblock ~9 ~1 ~1 draconicascension:wyvern_decorative_pipe[down=pipe,up=pipe,west=pipe,east=pipe]
+setblock ~8 ~1 ~1 draconicascension:wyvern_decorative_pipe[east=pipe]
+setblock ~10 ~1 ~1 draconicascension:wyvern_decorative_pipe[west=pipe]
+setblock ~9 ~2 ~1 draconicascension:wyvern_decorative_pipe[down=pipe]
+setblock ~16 ~0 ~0 draconicascension:draconic_decorative_pipe[east=pipe]
+setblock ~17 ~0 ~0 draconicascension:draconic_decorative_pipe[south=pipe,west=pipe,east=pipe]
+setblock ~18 ~0 ~0 draconicascension:draconic_decorative_pipe[west=pipe,east=pipe]
+setblock ~19 ~0 ~0 draconicascension:draconic_decorative_pipe[west=pipe,east=machine]
+setblock ~20 ~0 ~0 draconicascension:draconic_compact_generator[facing=north]
+setblock ~17 ~0 ~1 draconicascension:draconic_decorative_pipe[north=pipe,up=pipe]
+setblock ~17 ~1 ~1 draconicascension:draconic_decorative_pipe[down=pipe,up=pipe,west=pipe,east=pipe]
+setblock ~16 ~1 ~1 draconicascension:draconic_decorative_pipe[east=pipe]
+setblock ~18 ~1 ~1 draconicascension:draconic_decorative_pipe[west=pipe]
+setblock ~17 ~2 ~1 draconicascension:draconic_decorative_pipe[down=pipe]
+setblock ~24 ~0 ~0 draconicascension:chaotic_decorative_pipe[east=pipe]
+setblock ~25 ~0 ~0 draconicascension:chaotic_decorative_pipe[south=pipe,west=pipe,east=pipe]
+setblock ~26 ~0 ~0 draconicascension:chaotic_decorative_pipe[west=pipe,east=pipe]
+setblock ~27 ~0 ~0 draconicascension:chaotic_decorative_pipe[west=pipe,east=machine]
+setblock ~28 ~0 ~0 draconicascension:chaotic_compact_generator[facing=north]
+setblock ~25 ~0 ~1 draconicascension:chaotic_decorative_pipe[north=pipe,up=pipe]
+setblock ~25 ~1 ~1 draconicascension:chaotic_decorative_pipe[down=pipe,up=pipe,west=pipe,east=pipe]
+setblock ~24 ~1 ~1 draconicascension:chaotic_decorative_pipe[east=pipe]
+setblock ~26 ~1 ~1 draconicascension:chaotic_decorative_pipe[west=pipe]
+setblock ~25 ~2 ~1 draconicascension:chaotic_decorative_pipe[down=pipe]

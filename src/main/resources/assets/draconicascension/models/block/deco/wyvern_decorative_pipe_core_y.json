@@ -1,0 +1,129 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "pipe": "draconicascension:block/deco/pipe_wyvern",
+    "pipe_v": "draconicascension:block/deco/pipe_v_wyvern",
+    "joint": "draconicascension:block/deco/pipe_joint_wyvern",
+    "flange": "draconicascension:block/deco/pipe_flange_wyvern",
+    "glow": "draconicascension:block/deco/pipe_glow_wyvern",
+    "particle": "draconicascension:block/deco/pipe_wyvern"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        5,
+        5
+      ],
+      "to": [
+        11,
+        11,
+        11
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            5,
+            11,
+            11
+          ],
+          "texture": "#pipe_v"
+        },
+        "east": {
+          "uv": [
+            5,
+            5,
+            11,
+            11
+          ],
+          "texture": "#pipe_v"
+        },
+        "south": {
+          "uv": [
+            5,
+            5,
+            11,
+            11
+          ],
+          "texture": "#pipe_v"
+        },
+        "west": {
+          "uv": [
+            5,
+            5,
+            11,
+            11
+          ],
+          "texture": "#pipe_v"
+        }
+      }
+    },
+    {
+      "from": [
+        4.75,
+        5,
+        7
+      ],
+      "to": [
+        11.25,
+        11,
+        9
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            7,
+            5,
+            9,
+            11
+          ],
+          "texture": "#glow"
+        },
+        "west": {
+          "uv": [
+            7,
+            5,
+            9,
+            11
+          ],
+          "texture": "#glow"
+        }
+      },
+      "light_emission": 14
+    },
+    {
+      "from": [
+        7,
+        5,
+        4.75
+      ],
+      "to": [
+        9,
+        11,
+        11.25
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            7,
+            5,
+            9,
+            11
+          ],
+          "texture": "#glow"
+        },
+        "south": {
+          "uv": [
+            7,
+            5,
+            9,
+            11
+          ],
+          "texture": "#glow"
+        }
+      },
+      "light_emission": 14
+    }
+  ]
+}

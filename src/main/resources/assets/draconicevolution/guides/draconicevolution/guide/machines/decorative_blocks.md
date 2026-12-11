@@ -32,6 +32,7 @@ item_ids:
   - draconicascension:drake_tinted_crystal_glass
   - draconicascension:drake_rift_rune_stone
   - draconicascension:drake_energy_trim
+  - draconicascension:drake_decorative_pipe
   - draconicascension:drake_crystal_light
   - draconicascension:drake_rift_lamp
   - draconicascension:drake_crystal_lantern
@@ -65,6 +66,7 @@ item_ids:
   - draconicascension:wyvern_tinted_crystal_glass
   - draconicascension:wyvern_rift_rune_stone
   - draconicascension:wyvern_energy_trim
+  - draconicascension:wyvern_decorative_pipe
   - draconicascension:wyvern_crystal_light
   - draconicascension:wyvern_rift_lamp
   - draconicascension:wyvern_crystal_lantern
@@ -98,6 +100,7 @@ item_ids:
   - draconicascension:draconic_tinted_crystal_glass
   - draconicascension:draconic_rift_rune_stone
   - draconicascension:draconic_energy_trim
+  - draconicascension:draconic_decorative_pipe
   - draconicascension:draconic_crystal_light
   - draconicascension:draconic_rift_lamp
   - draconicascension:draconic_crystal_lantern
@@ -131,6 +134,7 @@ item_ids:
   - draconicascension:chaotic_tinted_crystal_glass
   - draconicascension:chaotic_rift_rune_stone
   - draconicascension:chaotic_energy_trim
+  - draconicascension:chaotic_decorative_pipe
   - draconicascension:chaotic_crystal_light
   - draconicascension:chaotic_rift_lamp
   - draconicascension:chaotic_crystal_lantern
@@ -233,6 +237,12 @@ Every light has a **redstone mode**: **Always on**, **With signal** (lit only wi
 
 - **Rift Rune Stone:** dark stone with glowing cracks that pulse. 8 Polished Stone around an Ender Pearl makes 8. Light 6.
 - **Energy Trim:** a thin strip with a glowing line that flows. Place it on floors, walls or ceilings; strips next to each other join up, and strips that meet on two faces bend round the corner (inside corners, over block edges and round pillars). Walk over it. Light 7.
+
+## Decorative pipes
+
+A pipe in the tier colours with a glowing line, for dressing up a machine room. **It is decoration only: it carries no energy, items or fluids.** Pipes of the same tier join up on any side, so one block makes straight runs, corners, T pieces, crosses and ends by itself; a pipe that turns or stops shows a joint collar. Next to a Compact Generator, Compact Energy Core, Mob Grinder or Soul Spawner it shows a flange against the machine, as if it fed it. Pipes of different tiers don't join, so two runs can lie side by side. It holds water like a fence. 4 Iron Ingots, a Glass Pane and the tier part make 8.
+
+<Recipe id="draconicascension:deco/draconic_decorative_pipe" fallbackText="This recipe is switched off on this server." />
 
 ## Decorative Crystal
 

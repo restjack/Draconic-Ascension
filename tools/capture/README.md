@@ -51,9 +51,11 @@ and Mob Grinder don't list their relay in their own screen.
   Glass windows and Tinted Crystal Glass L shapes (#371); stacked
   fence gates; stone walls into a fence, a gate and crystal walls; pillars (base, two, capital; a plain stack; lying on
   x and z); Glyph squares 2x2 to 5x5 unlit and lit; Energy Trim round a raised block, an L wall and a pillar (inside and
-  outside corners); Dragon Heads on brick posts, Dragon Busts and pedestals with a bust on them (#372).
+  outside corners); Dragon Heads on brick posts, Dragon Busts and pedestals with a bust on them (#372); Decorative
+  Pipes (#373): an end, a T, straights, a corner up to a cross, and a flange on a Compact Generator.
 
-Left out: the Compact Generators (they make power, they take none; all_showcase has them). The Chaos Crux and Feeder
+Left out: the Compact Generators (they make power, they take none; all_showcase has them), except the four the
+Decorative Pipes join in the deco section. The Chaos Crux and Feeder
 are powered but only work with Mystical Agriculture's Chaos crop.
 
 ### Checks

@@ -702,4 +702,6 @@ def write_all(scale):
     n += make_deco_glyphs.save_all(scale)
     import make_deco_statues  # #372 (imports this file too)
     n += make_deco_statues.save_all(scale)
+    import make_deco_pipes  # #373 (imports this file too)
+    n += make_deco_pipes.save_all(scale)
     return n + 5

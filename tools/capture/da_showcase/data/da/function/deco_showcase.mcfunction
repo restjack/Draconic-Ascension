@@ -9,8 +9,10 @@
 # in Tinted Crystal Glass.
 # Dragon statues (#372): z 108 per tier a Dragon Bust, a Dragon Head hung on a Stone Bricks post, and a Trophy
 # Pedestal with a bust sitting on it (spin off, facing north); all face north, towards you.
-fill ~-1 ~-1 ~2 ~24 ~-1 ~110 minecraft:smooth_stone
-fill ~-1 ~ ~2 ~24 ~4 ~110 minecraft:air
+# Decorative Pipes (#373): z 111 to 113 per tier a cross on the floor with three ends, its east arm into a Compact
+# Generator (a flange), its west arm a corner up into a straight riser and a T at the top with two ends.
+fill ~-1 ~-1 ~2 ~24 ~-1 ~114 minecraft:smooth_stone
+fill ~-1 ~ ~2 ~24 ~4 ~114 minecraft:air
 setblock ~0 ~0 ~3 draconicascension:drake_stone_bricks
 setblock ~6 ~0 ~3 draconicascension:wyvern_stone_bricks
 setblock ~12 ~0 ~3 draconicascension:draconic_stone_bricks
@@ -403,4 +405,44 @@ setblock ~18 ~0 ~108 draconicascension:chaotic_dragon_bust[facing=north]
 fill ~20 ~0 ~109 ~20 ~1 ~109 draconicascension:chaotic_stone_bricks
 setblock ~20 ~1 ~108 draconicascension:chaotic_dragon_head[facing=north]
 setblock ~22 ~0 ~108 draconicascension:chaotic_trophy_pedestal{item:{id:"draconicascension:chaotic_dragon_bust",count:1},spin:0b,face:2}
-tellraw @s {"text":"Decorative showcase placed: rows run south of you, tiers west to east (Drake, Wyvern, Draconic, Chaotic). Redstone rows: left unpowered, right powered. Walls, pillars with bases and capitals, doors, trapdoors, the Decorative Crystal styles, the Glyph Tiles (set in the floor, then joined into rune squares), Crystal Glass windows (plain, then tinted) and the dragon busts and heads (one on a pedestal) follow the lanterns.","color":"aqua"}
+setblock ~2 ~0 ~111 draconicascension:drake_decorative_pipe[south=pipe]
+setblock ~2 ~0 ~112 draconicascension:drake_decorative_pipe[north=pipe,south=pipe,west=pipe,east=pipe]
+setblock ~2 ~0 ~113 draconicascension:drake_decorative_pipe[north=pipe]
+setblock ~1 ~0 ~112 draconicascension:drake_decorative_pipe[east=pipe,up=pipe]
+setblock ~3 ~0 ~112 draconicascension:drake_decorative_pipe[west=pipe,east=machine]
+setblock ~4 ~0 ~112 draconicascension:drake_compact_generator[facing=north]
+setblock ~1 ~1 ~112 draconicascension:drake_decorative_pipe[down=pipe,up=pipe]
+setblock ~1 ~2 ~112 draconicascension:drake_decorative_pipe[down=pipe,west=pipe,east=pipe]
+setblock ~0 ~2 ~112 draconicascension:drake_decorative_pipe[east=pipe]
+setblock ~2 ~2 ~112 draconicascension:drake_decorative_pipe[west=pipe]
+setblock ~8 ~0 ~111 draconicascension:wyvern_decorative_pipe[south=pipe]
+setblock ~8 ~0 ~112 draconicascension:wyvern_decorative_pipe[north=pipe,south=pipe,west=pipe,east=pipe]
+setblock ~8 ~0 ~113 draconicascension:wyvern_decorative_pipe[north=pipe]
+setblock ~7 ~0 ~112 draconicascension:wyvern_decorative_pipe[east=pipe,up=pipe]
+setblock ~9 ~0 ~112 draconicascension:wyvern_decorative_pipe[west=pipe,east=machine]
+setblock ~10 ~0 ~112 draconicascension:wyvern_compact_generator[facing=north]
+setblock ~7 ~1 ~112 draconicascension:wyvern_decorative_pipe[down=pipe,up=pipe]
+setblock ~7 ~2 ~112 draconicascension:wyvern_decorative_pipe[down=pipe,west=pipe,east=pipe]
+setblock ~6 ~2 ~112 draconicascension:wyvern_decorative_pipe[east=pipe]
+setblock ~8 ~2 ~112 draconicascension:wyvern_decorative_pipe[west=pipe]
+setblock ~14 ~0 ~111 draconicascension:draconic_decorative_pipe[south=pipe]
+setblock ~14 ~0 ~112 draconicascension:draconic_decorative_pipe[north=pipe,south=pipe,west=pipe,east=pipe]
+setblock ~14 ~0 ~113 draconicascension:draconic_decorative_pipe[north=pipe]
+setblock ~13 ~0 ~112 draconicascension:draconic_decorative_pipe[east=pipe,up=pipe]
+setblock ~15 ~0 ~112 draconicascension:draconic_decorative_pipe[west=pipe,east=machine]
+setblock ~16 ~0 ~112 draconicascension:draconic_compact_generator[facing=north]
+setblock ~13 ~1 ~112 draconicascension:draconic_decorative_pipe[down=pipe,up=pipe]
+setblock ~13 ~2 ~112 draconicascension:draconic_decorative_pipe[down=pipe,west=pipe,east=pipe]
+setblock ~12 ~2 ~112 draconicascension:draconic_decorative_pipe[east=pipe]
+setblock ~14 ~2 ~112 draconicascension:draconic_decorative_pipe[west=pipe]
+setblock ~20 ~0 ~111 draconicascension:chaotic_decorative_pipe[south=pipe]
+setblock ~20 ~0 ~112 draconicascension:chaotic_decorative_pipe[north=pipe,south=pipe,west=pipe,east=pipe]
+setblock ~20 ~0 ~113 draconicascension:chaotic_decorative_pipe[north=pipe]
+setblock ~19 ~0 ~112 draconicascension:chaotic_decorative_pipe[east=pipe,up=pipe]
+setblock ~21 ~0 ~112 draconicascension:chaotic_decorative_pipe[west=pipe,east=machine]
+setblock ~22 ~0 ~112 draconicascension:chaotic_compact_generator[facing=north]
+setblock ~19 ~1 ~112 draconicascension:chaotic_decorative_pipe[down=pipe,up=pipe]
+setblock ~19 ~2 ~112 draconicascension:chaotic_decorative_pipe[down=pipe,west=pipe,east=pipe]
+setblock ~18 ~2 ~112 draconicascension:chaotic_decorative_pipe[east=pipe]
+setblock ~20 ~2 ~112 draconicascension:chaotic_decorative_pipe[west=pipe]
+tellraw @s {"text":"Decorative showcase placed: rows run south of you, tiers west to east (Drake, Wyvern, Draconic, Chaotic). Redstone rows: left unpowered, right powered. Walls, pillars with bases and capitals, doors, trapdoors, the Decorative Crystal styles, the Glyph Tiles (set in the floor, then joined into rune squares), Crystal Glass windows (plain, then tinted), the dragon busts and heads (one on a pedestal) and the Decorative Pipes (they carry nothing) follow the lanterns.","color":"aqua"}

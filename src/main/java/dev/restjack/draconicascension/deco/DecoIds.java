@@ -49,6 +49,7 @@ public final class DecoIds {
         m.put("gate", t + "_crystal_fence_gate");
         m.put("rune", t + "_rift_rune_stone");
         m.put("trim", t + "_energy_trim");
+        m.put("pipe", t + "_decorative_pipe"); // #373: looks like an energy pipe, carries nothing
         m.put("light", t + "_crystal_light");
         m.put("inv_light", t + "_inverted_crystal_light");
         m.put("lamp", t + "_rift_lamp");

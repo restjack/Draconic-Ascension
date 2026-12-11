@@ -40,6 +40,7 @@ class JadeCoverageTest {
             Map.entry("StoneBaseBlock", "decoration (#364): the sides only change the look"),
             Map.entry("CrystalGlassBlock", "decoration (#371): the joined sides only change the look"),
             Map.entry("DragonStatueBlock", "decoration (#372): only a facing, shown in the look"),
+            Map.entry("DecoPipeBlock", "decoration (#373): carries nothing; the joined sides only change the look"),
             Map.entry("GlyphTileBlock", "decoration (#356): rune, glow and pressed show in the look"),
             Map.entry("DecoCrystalBlock", "decoration (#224): style, tier and options show in the look; the picker names them"),
             Map.entry("ChaosCropBlock", "Mystical Agriculture's crop; the Crux and planter lines give its progress"));
