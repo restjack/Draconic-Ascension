@@ -1,0 +1,37 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "glow": "draconicascension:block/deco/glyph_glow_crown_draconic",
+    "particle": "draconicascension:block/deco/polished_draconic"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "shade": false,
+      "light_emission": 15,
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#glow",
+          "cullface": "up",
+          "tintindex": 0
+        }
+      }
+    }
+  ],
+  "ambientocclusion": false
+}

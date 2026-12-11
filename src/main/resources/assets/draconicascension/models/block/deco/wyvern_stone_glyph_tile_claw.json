@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "draconicascension:block/deco/glyph_claw_wyvern",
+    "side": "draconicascension:block/deco/polished_wyvern",
+    "bottom": "draconicascension:block/deco/polished_wyvern",
+    "particle": "draconicascension:block/deco/polished_wyvern"
+  }
+}

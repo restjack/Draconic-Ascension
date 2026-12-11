@@ -30,6 +30,7 @@ from PIL import Image  # noqa: E402
 import make_deco_mockups as M  # noqa: E402
 import model_faces as MF  # noqa: E402
 import make_deco_pillars as P  # noqa: E402  (#355)
+import make_deco_glyphs as G  # noqa: E402  (#356)
 
 RES = os.path.join(HERE, "..", "src", "main", "resources")
 A = os.path.join(RES, "assets", "draconicascension")
@@ -52,6 +53,7 @@ def ids(t):
         "polished_wall": f"polished_{t}_stone_wall", "brick_wall": f"{t}_stone_brick_wall",
         "tile_wall": f"{t}_stone_tile_wall", "chiseled_wall": f"chiseled_{t}_stone_wall",  # #354
         "pillar": f"{t}_stone_pillar", "capital": f"{t}_stone_capital",  # #355
+        "glyph": f"{t}_stone_glyph_tile",  # #356
         "wall": f"{t}_crystal_wall", "fence": f"{t}_crystal_fence", "gate": f"{t}_crystal_fence_gate",
         "rune": f"{t}_rift_rune_stone", "trim": f"{t}_energy_trim", "light": f"{t}_crystal_light",
         "inv_light": f"{t}_inverted_crystal_light", "lamp": f"{t}_rift_lamp", "inv_lamp": f"{t}_inverted_rift_lamp",
@@ -69,6 +71,7 @@ def names(t):
         "brick_slab": f"{T} Stone Brick Slab", "tile_stairs": f"{T} Stone Tile Stairs", "tile_slab": f"{T} Stone Tile Slab",
         "polished_wall": f"Polished {T} Stone Wall", "brick_wall": f"{T} Stone Brick Wall", "tile_wall": f"{T} Stone Tile Wall",
         "chiseled_wall": f"Chiseled {T} Stone Wall", "pillar": f"{T} Stone Pillar", "capital": f"{T} Stone Capital",
+        "glyph": f"{T} Glyph Tile",
         "wall": f"{T} Crystal Wall", "fence": f"{T} Crystal Fence", "gate": f"{T} Crystal Fence Gate",
         "rune": f"{T} Rift Rune Stone", "trim": f"{T} Energy Trim", "light": f"{T} Crystal Light",
         "inv_light": f"Inverted {T} Crystal Light", "lamp": f"{T} Rift Lamp", "inv_lamp": f"Inverted {T} Rift Lamp",
@@ -362,6 +365,33 @@ def pillars(t):
 
 
 PILLAR_PARTS = ("single", "bottom", "middle", "top")  # StonePillarBlock.Part
+
+
+def glyphs(t):
+    """#356: the Glyph Tile: a full floor block (Polished Stone sides) whose top shows one of six carved runes. A glow
+    overlay (tint index 0, light 15, no shade) over the rune shows while it gets a signal (power 1-15) or is stepped on;
+    the client tints it darker for a weak signal (GlyphTileBlock.glowTint). Textures from tools/make_deco_glyphs.py."""
+    i = ids(t)
+    gid = i["glyph"]
+    G.save_tier(t, 1)
+    polished = f"{MOD}:{TEX}polished_{t}"
+    lit = {"OR": [{"pressed": "true"}, {"power": "|".join(str(p) for p in range(1, 16))}]}
+    parts = []
+    for r, rune in enumerate(G.RUNES):
+        base = model(f"{gid}_{rune}", {"top": f"{MOD}:{TEX}glyph_{rune}_{t}", "side": polished, "bottom": polished,
+                                       "particle": polished}, parent="minecraft:block/cube_bottom_top")
+        glow = model(f"{gid}_{rune}_glow", {"glow": f"{MOD}:{TEX}glyph_glow_{rune}_{t}", "particle": polished},
+                     [{"from": [0, 0, 0], "to": [16, 16, 16], "shade": False, "light_emission": 15,
+                       "faces": {"up": {"uv": [0, 0, 16, 16], "texture": "#glow", "cullface": "up", "tintindex": 0}}}],
+                     extra={"ambientocclusion": False})
+        parts.append({"when": {"rune": str(r)}, "apply": {"model": base}})
+        parts.append({"when": {"AND": [{"rune": str(r)}, lit]}, "apply": {"model": glow}})
+        if r == 0:
+            item(gid, base)
+    blockstate(gid, {"multipart": parts})
+    loot(gid)
+    tag("block", "mineable/pickaxe", gid)
+    shaped(gid, [" P ", "PRP", " P "], {"P": f"{MOD}:{i['polished']}", "R": "minecraft:redstone"}, gid, 4)
 
 
 def stone_wall(id_, texture):
@@ -1210,9 +1240,16 @@ def write_lang():
     lang[f"tooltip.{MOD}.deco.inv_lamp"] = "Old item: places a Rift Lamp."
     lang[f"tooltip.{MOD}.deco.trim"] = "Place on floors, walls or ceilings. Joins up with the trim next to it, round corners too."
     lang[f"tooltip.{MOD}.deco.pedestal"] = "Use with an item to show it. Use with an empty hand to take it back."
+    # #356: the Glyph Tile
+    lang[f"tooltip.{MOD}.deco.glyph"] = "A floor tile. Its rune glows with a redstone signal. A player or mob on it gives a signal, like a pressure plate."
+    lang[f"tooltip.{MOD}.deco.glyph.next"] = "next rune (empty hand)"
+    lang[f"tooltip.{MOD}.deco.glyph.back"] = "rune before (empty hands)"
+    lang[f"msg.{MOD}.glyph.rune"] = "Rune: %s"
+    for key, name in zip(G.RUNES, ("Ember", "Claw", "Wings", "Eye", "Crown", "Star")):
+        lang[f"rune.{MOD}.glyph.{key}"] = name
     # JEI Information pages, one per family (compat/JeiInfo.family: the building set shares "deco_stone")
     info = {
-        "deco_stone": "Decorative stone in the four tier colours. Polished stone is the base: make bricks, tiles, chiseled stone, stairs, slabs, walls, pillars and capitals from it in the crafting grid or the stonecutter. Polished stone next to the same polished stone joins into one big panel. Pillars stand or lie on any axis; a run of them gets a cap at each end. A capital is the wide carved top of a pillar.",
+        "deco_stone": "Decorative stone in the four tier colours. Polished stone is the base: make bricks, tiles, chiseled stone, stairs, slabs, walls, pillars and capitals from it in the crafting grid or the stonecutter. Polished stone next to the same polished stone joins into one big panel. Pillars stand or lie on any axis; a run of them gets a cap at each end. A capital is the wide carved top of a pillar. A Glyph Tile (4 Polished Stone round Redstone Dust make 4) is a floor tile with a carved rune: use it with an empty hand for the next of six runes, sneak + use for the one before. The rune glows with a redstone signal, dim for a weak one and full at 15, with a slow pulse; a player or mob standing on it gives a signal like a stone pressure plate and lights it too.",
         "crystal_wall": "A decorative wall with a glowing crystal on each post. Gives light 7.",
         "crystal_fence": "A heavy stone fence with glowing crystal bands. Joins the DA stone and crystal walls. Gives light 7.",
         "crystal_fence_gate": "A stone fence gate. Opens and closes like a wooden one. Two gates of the same tier stacked in a doorway join into one tall gate that opens and closes as one.",
@@ -1290,6 +1327,7 @@ elif __name__ == "__main__":
     for t in TIERS:
         building(t)
         pillars(t)  # #355
+        glyphs(t)  # #356
         rune(t)
         trim(t)
         light(t)

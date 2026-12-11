@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "draconicascension:block/deco/glyph_eye_chaotic",
+    "side": "draconicascension:block/deco/polished_chaotic",
+    "bottom": "draconicascension:block/deco/polished_chaotic",
+    "particle": "draconicascension:block/deco/polished_chaotic"
+  }
+}

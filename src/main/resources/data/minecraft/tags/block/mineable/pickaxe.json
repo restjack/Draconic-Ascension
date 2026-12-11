@@ -827,6 +827,22 @@
     {
       "id": "draconicascension:chaotic_stone_capital",
       "required": false
+    },
+    {
+      "id": "draconicascension:drake_stone_glyph_tile",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_stone_glyph_tile",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_stone_glyph_tile",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_stone_glyph_tile",
+      "required": false
     }
   ]
 }

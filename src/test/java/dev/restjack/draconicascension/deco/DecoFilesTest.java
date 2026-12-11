@@ -41,9 +41,96 @@ class DecoFilesTest {
     }
 
     @Test
-    void twentyNineBlocksPerTier() {
-        assertEquals(118, ids().size(), "29 per tier (#298: the door, #349: the trapdoor, #354: four stone walls, #355: pillar and capital) and the two rainbow lights");
-        assertEquals(118, new HashSet<>(ids()).size(), "duplicate ids");
+    void thirtyBlocksPerTier() {
+        assertEquals(122, ids().size(), "30 per tier (#298: the door, #349: the trapdoor, #354: four stone walls, #355: pillar and capital, #356: glyph tile) and the two rainbow lights");
+        assertEquals(122, new HashSet<>(ids()).size(), "duplicate ids");
+    }
+
+    /**
+     * #356: the Glyph Tile of each tier: per rune a carved base model (Polished Stone sides) always, and a glow overlay
+     * (tint index 0, light 15, no shade, top face only) only while it gets a signal (1-15) or is stepped on; each glow
+     * texture is a slow blended animation; the item shows the first rune unlit; loot, pickaxe tag, name; 4 Polished Stone
+     * round Redstone Dust make 4, behind the decorative switch; no stonecutter recipe (it holds redstone).
+     */
+    @Test
+    void glyphTilesHaveEveryRuneGlowAndRecipe() throws IOException {
+        String pickaxe = read(DATA.resolve("minecraft/tags/block/mineable/pickaxe.json"));
+        String lang = read(ASSETS.resolve("lang/en_us.json"));
+        Path recipes = DATA.resolve("draconicascension/recipe/deco");
+        List<String> levels = new ArrayList<>();
+        for (int p = 1; p <= 15; p++) levels.add(String.valueOf(p));
+        for (String t : DecoIds.TIERS) {
+            var id = DecoIds.ids(t);
+            String gid = id.get("glyph"), m = "draconicascension:block/deco/" + gid;
+            var parts = json(ASSETS.resolve("blockstates/" + gid + ".json")).getAsJsonArray("multipart");
+            assertEquals(2 * GlyphRules.RUNE_KEYS.length, parts.size(), gid + ": a base and a glow per rune");
+            for (int r = 0; r < GlyphRules.RUNE_KEYS.length; r++) {
+                String rune = GlyphRules.RUNE_KEYS[r];
+                JsonObject base = parts.get(2 * r).getAsJsonObject(), glow = parts.get(2 * r + 1).getAsJsonObject();
+                assertEquals("{\"rune\":\"" + r + "\"}", base.getAsJsonObject("when").toString(), gid + " " + rune);
+                assertEquals(m + "_" + rune, base.getAsJsonObject("apply").get("model").getAsString());
+                assertEquals(m + "_" + rune + "_glow", glow.getAsJsonObject("apply").get("model").getAsString());
+                var and = glow.getAsJsonObject("when").getAsJsonArray("AND");
+                assertEquals("{\"rune\":\"" + r + "\"}", and.get(0).toString(), gid + " " + rune + " glow");
+                var or = and.get(1).getAsJsonObject().getAsJsonArray("OR");
+                assertEquals("{\"pressed\":\"true\"}", or.get(0).toString(), gid + ": lit while stepped on");
+                assertEquals(String.join("|", levels), or.get(1).getAsJsonObject().get("power").getAsString(), gid + ": lit for every signal 1-15, never 0");
+                JsonObject bm = json(ASSETS.resolve("models/block/deco/" + gid + "_" + rune + ".json"));
+                assertEquals("draconicascension:block/deco/glyph_" + rune + "_" + t, bm.getAsJsonObject("textures").get("top").getAsString());
+                assertEquals("draconicascension:block/deco/polished_" + t, bm.getAsJsonObject("textures").get("side").getAsString());
+                JsonObject gm = json(ASSETS.resolve("models/block/deco/" + gid + "_" + rune + "_glow.json"));
+                assertEquals("draconicascension:block/deco/glyph_glow_" + rune + "_" + t, gm.getAsJsonObject("textures").get("glow").getAsString());
+                var els = gm.getAsJsonArray("elements");
+                assertEquals(1, els.size());
+                JsonObject e = els.get(0).getAsJsonObject();
+                assertEquals(15, e.get("light_emission").getAsInt(), gid + " glow is emissive");
+                assertFalse(e.get("shade").getAsBoolean());
+                assertEquals(Set.of("up"), e.getAsJsonObject("faces").keySet(), gid + ": the glow is on the top only");
+                assertEquals(0, e.getAsJsonObject("faces").getAsJsonObject("up").get("tintindex").getAsInt(), gid + ": tinted by signal");
+                JsonObject anim = json(ASSETS.resolve("textures/block/deco/glyph_glow_" + rune + "_" + t + ".png.mcmeta")).getAsJsonObject("animation");
+                assertTrue(anim.get("interpolate").getAsBoolean() && anim.get("frametime").getAsInt() >= 4, gid + ": a slow, smooth pulse");
+                assertTrue(lang.contains("\"" + GlyphRules.runeKey(r) + "\""), "rune name " + rune);
+            }
+            assertTrue(read(ASSETS.resolve("items/" + gid + ".json")).contains(gid + "_ember\""), gid + " item: the first rune, unlit");
+            assertTrue(read(DATA.resolve("draconicascension/loot_table/blocks/" + gid + ".json")).contains("\"draconicascension:" + gid + "\""));
+            assertTrue(pickaxe.contains("\"draconicascension:" + gid + "\""), gid + " pickaxe");
+            assertTrue(lang.contains("\"block.draconicascension." + gid + "\": \"" + Character.toUpperCase(t.charAt(0)) + t.substring(1) + " Glyph Tile\""));
+            JsonObject craft = json(recipes.resolve(gid + ".json"));
+            assertEquals("[\" P \",\"PRP\",\" P \"]", craft.get("pattern").toString(), gid);
+            assertEquals("draconicascension:" + id.get("polished"), craft.getAsJsonObject("key").get("P").getAsString());
+            assertEquals("minecraft:redstone", craft.getAsJsonObject("key").get("R").getAsString());
+            assertEquals(4, craft.getAsJsonObject("result").get("count").getAsInt(), gid + " makes 4");
+            assertTrue(craft.toString().contains("\"key\":\"decorative\""), gid + ": behind the decorative switch");
+            assertFalse(Files.exists(recipes.resolve(gid + "_from_" + id.get("polished") + "_stonecutting.json")), gid + ": no free redstone from the stonecutter");
+        }
+    }
+
+    /** #356: runes cycle both ways and wrap; the glow follows the signal (pressed is full); the tint rises from dim to full. */
+    @Test
+    void glyphRules() {
+        int n = GlyphRules.RUNE_KEYS.length;
+        assertEquals(6, n);
+        assertEquals(1, GlyphRules.stepRune(0, 1));
+        assertEquals(0, GlyphRules.stepRune(n - 1, 1), "next wraps to the first");
+        assertEquals(n - 1, GlyphRules.stepRune(0, -1), "back wraps to the last");
+        for (int r = 0; r < n; r++) assertEquals(r, GlyphRules.stepRune(GlyphRules.stepRune(r, 1), -1), "back undoes next");
+        assertEquals(0, GlyphRules.glow(0, false), "no signal: unlit");
+        assertEquals(1, GlyphRules.glow(1, false));
+        assertEquals(8, GlyphRules.glow(8, false));
+        assertEquals(15, GlyphRules.glow(15, false));
+        assertEquals(15, GlyphRules.glow(0, true), "stepped on: full");
+        assertEquals(15, GlyphRules.glow(3, true));
+        int prev = -1;
+        for (int l = 1; l <= 15; l++) {
+            int tint = GlyphRules.glowTint(l), g = tint & 0xFF;
+            assertEquals(0xFF000000, tint & 0xFF000000, "opaque tint");
+            assertEquals(g, (tint >> 8) & 0xFF);
+            assertEquals(g, (tint >> 16) & 0xFF, "a grey: the texture keeps its tier colour");
+            assertTrue(g > prev, "brighter for a stronger signal at " + l);
+            prev = g;
+        }
+        assertEquals(102, GlyphRules.glowTint(1) & 0xFF, "signal 1 at 40 %");
+        assertEquals(255, GlyphRules.glowTint(15) & 0xFF, "signal 15 at full");
     }
 
     private static JsonObject json(Path p) throws IOException {

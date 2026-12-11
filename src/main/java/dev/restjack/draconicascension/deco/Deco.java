@@ -46,7 +46,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 /**
  * Decorative blocks (issue #67), feature switch {@code decorative}: per tier (Drake, Wyvern, Draconic, Chaotic) a
  * building set (polished stone, bricks, tiles, chiseled, their stairs, slabs and walls (#354), a pillar and a capital (#355), a
- * crystal-capped wall), crystal fences,
+ * glyph floor tile (#356), a crystal-capped wall), crystal fences,
  * fence gates, doors (#298) and trapdoors (#349), Rift rune stone, energy trim, crystal lights, Rift lamps and crystal lanterns (each with a redstone
  * mode, {@link LightMode}) and a trophy pedestal; and one Decorative Crystal (#224, {@link DecoCrystalBlock}). The old inverted lights and lamps (#129) stay registered as hidden
  * blocks of the same class: no creative tab, recipe or JEI entry; placed ones load as the plain block in the other mode
@@ -87,6 +87,8 @@ public final class Deco {
     public static final List<DeferredHolder<Block, StonePillarBlock>> PILLARS = new ArrayList<>();
     /** #355: the Stone Capitals, one per tier. */
     public static final List<DeferredHolder<Block, StoneCapitalBlock>> CAPITALS = new ArrayList<>();
+    /** #356: the Glyph Tiles, one per tier. */
+    public static final List<DeferredHolder<Block, GlyphTileBlock>> GLYPHS = new ArrayList<>();
     /** The Crystal Trapdoors, one per tier (#349). */
     public static final List<DeferredHolder<Block, CrystalTrapdoorBlock>> TRAPDOORS = new ArrayList<>();
 
@@ -124,6 +126,8 @@ public final class Deco {
             // #355: a pillar (any axis, stacked ones join) and its wide capital, after the walls
             PILLARS.add(block(id.get("pillar"), StonePillarBlock::new, stone, null));
             CAPITALS.add(block(id.get("capital"), StoneCapitalBlock::new, stone, null));
+            // #356: a floor tile with a carved rune that glows with a signal and works as a pressure plate
+            GLYPHS.add(block(id.get("glyph"), GlyphTileBlock::new, () -> stone.get().lightLevel(GlyphTileBlock::lightOf), "glyph"));
             // #354: DA walls and Crystal Fences join each other
             block(id.get("wall"), DecoWallBlock::new, () -> stone.get().forceSolidOn().lightLevel(s -> 7), null);
             FENCES.add(block(id.get("fence"), CrystalFenceBlock::new, () -> stone.get().forceSolidOn().lightLevel(s -> 7), null));
@@ -218,6 +222,8 @@ public final class Deco {
                         .withStyle(ChatFormatting.AQUA));
                 DecoCrystalBlock.HINTS.lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(out);
             }
+            if (getBlock() instanceof GlyphTileBlock) // #356: the rune keys
+                GlyphTileBlock.HINTS.lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(out);
             if (getBlock() instanceof TrophyPedestalBlock) // #127: key hints last
                 TrophyPedestalBlock.USE_HINTS.lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(out);
         }
