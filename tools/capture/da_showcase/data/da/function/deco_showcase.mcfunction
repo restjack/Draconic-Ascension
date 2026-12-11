@@ -3,9 +3,10 @@
 # After the lanterns (#360): the four stone walls (#354) as short joined runs; per tier a standing pillar of two on a
 # base (#364) with a capital on top (no caps: the base and capital end it) and a lying pillar of three (#355); doors
 # (#298) and trapdoors (#349), shut then open; the Decorative Crystal (#224) in its six styles, two rows of three per
-# tier; Glyph Tiles (#356): two unlit runes, then one lit by a redstone block beside it.
-fill ~-1 ~-1 ~2 ~24 ~-1 ~95 minecraft:smooth_stone
-fill ~-1 ~ ~2 ~24 ~4 ~95 minecraft:air
+# tier; Glyph Tiles (#356): two unlit runes, then one lit by a redstone block beside it; behind them (#363) a 3 x 3 rune
+# square lit by a redstone block at its back and an unlit 2 x 2 (the corner tile goes first: the square takes its rune).
+fill ~-1 ~-1 ~2 ~24 ~-1 ~100 minecraft:smooth_stone
+fill ~-1 ~ ~2 ~24 ~4 ~100 minecraft:air
 setblock ~0 ~0 ~3 draconicascension:drake_stone_bricks
 setblock ~6 ~0 ~3 draconicascension:wyvern_stone_bricks
 setblock ~12 ~0 ~3 draconicascension:draconic_stone_bricks
@@ -310,4 +311,60 @@ setblock ~18 ~-1 ~93 draconicascension:chaotic_stone_glyph_tile[rune=0]
 setblock ~19 ~-1 ~93 draconicascension:chaotic_stone_glyph_tile[rune=4]
 setblock ~21 ~-1 ~93 draconicascension:chaotic_stone_glyph_tile[rune=3]
 setblock ~22 ~-1 ~93 minecraft:redstone_block
-tellraw @s {"text":"Decorative showcase placed: rows run south of you, tiers west to east (Drake, Wyvern, Draconic, Chaotic). Redstone rows: left unpowered, right powered. Walls, pillars with bases and capitals, doors, trapdoors, the Decorative Crystal styles and the Glyph Tiles (set in the floor) follow the lanterns.","color":"aqua"}
+setblock ~0 ~-1 ~96 draconicascension:drake_stone_glyph_tile[rune=1]
+setblock ~1 ~-1 ~96 draconicascension:drake_stone_glyph_tile
+setblock ~2 ~-1 ~96 draconicascension:drake_stone_glyph_tile
+setblock ~0 ~-1 ~97 draconicascension:drake_stone_glyph_tile
+setblock ~1 ~-1 ~97 draconicascension:drake_stone_glyph_tile
+setblock ~2 ~-1 ~97 draconicascension:drake_stone_glyph_tile
+setblock ~0 ~-1 ~98 draconicascension:drake_stone_glyph_tile
+setblock ~1 ~-1 ~98 draconicascension:drake_stone_glyph_tile
+setblock ~2 ~-1 ~98 draconicascension:drake_stone_glyph_tile
+setblock ~1 ~-1 ~99 minecraft:redstone_block
+setblock ~4 ~-1 ~96 draconicascension:drake_stone_glyph_tile[rune=5]
+setblock ~5 ~-1 ~96 draconicascension:drake_stone_glyph_tile
+setblock ~4 ~-1 ~97 draconicascension:drake_stone_glyph_tile
+setblock ~5 ~-1 ~97 draconicascension:drake_stone_glyph_tile
+setblock ~6 ~-1 ~96 draconicascension:wyvern_stone_glyph_tile[rune=1]
+setblock ~7 ~-1 ~96 draconicascension:wyvern_stone_glyph_tile
+setblock ~8 ~-1 ~96 draconicascension:wyvern_stone_glyph_tile
+setblock ~6 ~-1 ~97 draconicascension:wyvern_stone_glyph_tile
+setblock ~7 ~-1 ~97 draconicascension:wyvern_stone_glyph_tile
+setblock ~8 ~-1 ~97 draconicascension:wyvern_stone_glyph_tile
+setblock ~6 ~-1 ~98 draconicascension:wyvern_stone_glyph_tile
+setblock ~7 ~-1 ~98 draconicascension:wyvern_stone_glyph_tile
+setblock ~8 ~-1 ~98 draconicascension:wyvern_stone_glyph_tile
+setblock ~7 ~-1 ~99 minecraft:redstone_block
+setblock ~10 ~-1 ~96 draconicascension:wyvern_stone_glyph_tile[rune=5]
+setblock ~11 ~-1 ~96 draconicascension:wyvern_stone_glyph_tile
+setblock ~10 ~-1 ~97 draconicascension:wyvern_stone_glyph_tile
+setblock ~11 ~-1 ~97 draconicascension:wyvern_stone_glyph_tile
+setblock ~12 ~-1 ~96 draconicascension:draconic_stone_glyph_tile[rune=1]
+setblock ~13 ~-1 ~96 draconicascension:draconic_stone_glyph_tile
+setblock ~14 ~-1 ~96 draconicascension:draconic_stone_glyph_tile
+setblock ~12 ~-1 ~97 draconicascension:draconic_stone_glyph_tile
+setblock ~13 ~-1 ~97 draconicascension:draconic_stone_glyph_tile
+setblock ~14 ~-1 ~97 draconicascension:draconic_stone_glyph_tile
+setblock ~12 ~-1 ~98 draconicascension:draconic_stone_glyph_tile
+setblock ~13 ~-1 ~98 draconicascension:draconic_stone_glyph_tile
+setblock ~14 ~-1 ~98 draconicascension:draconic_stone_glyph_tile
+setblock ~13 ~-1 ~99 minecraft:redstone_block
+setblock ~16 ~-1 ~96 draconicascension:draconic_stone_glyph_tile[rune=5]
+setblock ~17 ~-1 ~96 draconicascension:draconic_stone_glyph_tile
+setblock ~16 ~-1 ~97 draconicascension:draconic_stone_glyph_tile
+setblock ~17 ~-1 ~97 draconicascension:draconic_stone_glyph_tile
+setblock ~18 ~-1 ~96 draconicascension:chaotic_stone_glyph_tile[rune=1]
+setblock ~19 ~-1 ~96 draconicascension:chaotic_stone_glyph_tile
+setblock ~20 ~-1 ~96 draconicascension:chaotic_stone_glyph_tile
+setblock ~18 ~-1 ~97 draconicascension:chaotic_stone_glyph_tile
+setblock ~19 ~-1 ~97 draconicascension:chaotic_stone_glyph_tile
+setblock ~20 ~-1 ~97 draconicascension:chaotic_stone_glyph_tile
+setblock ~18 ~-1 ~98 draconicascension:chaotic_stone_glyph_tile
+setblock ~19 ~-1 ~98 draconicascension:chaotic_stone_glyph_tile
+setblock ~20 ~-1 ~98 draconicascension:chaotic_stone_glyph_tile
+setblock ~19 ~-1 ~99 minecraft:redstone_block
+setblock ~22 ~-1 ~96 draconicascension:chaotic_stone_glyph_tile[rune=5]
+setblock ~23 ~-1 ~96 draconicascension:chaotic_stone_glyph_tile
+setblock ~22 ~-1 ~97 draconicascension:chaotic_stone_glyph_tile
+setblock ~23 ~-1 ~97 draconicascension:chaotic_stone_glyph_tile
+tellraw @s {"text":"Decorative showcase placed: rows run south of you, tiers west to east (Drake, Wyvern, Draconic, Chaotic). Redstone rows: left unpowered, right powered. Walls, pillars with bases and capitals, doors, trapdoors, the Decorative Crystal styles and the Glyph Tiles (set in the floor, then joined into rune squares) follow the lanterns.","color":"aqua"}

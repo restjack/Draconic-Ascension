@@ -15,7 +15,11 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 
 import java.util.List;
 
-/** #356: the Glyph Tile: the rune cycles, the glow follows the signal, it works as a pressure plate, and writes little. */
+/**
+ * #356: the Glyph Tile: the rune cycles, the glow follows the signal, it works as a pressure plate, and writes little.
+ * #363: tiles in a filled square join: the right places, one rune, split when a tile goes, one glow, one pressure plate,
+ * and still only real changes are written.
+ */
 public final class DecoGlyphGameTests {
     private DecoGlyphGameTests() {}
 
@@ -24,7 +28,11 @@ public final class DecoGlyphGameTests {
                 new DAGameTests.Test("deco_glyph_rune_cycles_both_ways", DAGameTests.AIR_5x4x5, 40, DecoGlyphGameTests::runeCycles),
                 new DAGameTests.Test("deco_glyph_light_follows_signal", DAGameTests.AIR_20x4x5, 60, DecoGlyphGameTests::lightFollowsSignal),
                 new DAGameTests.Test("deco_glyph_pressure_plate", DAGameTests.AIR_5x4x5, 160, DecoGlyphGameTests::pressurePlate),
-                new DAGameTests.Test("deco_glyph_clock_writes_only_changes", DAGameTests.AIR_5x4x5, 80, DecoGlyphGameTests::clockWrites));
+                new DAGameTests.Test("deco_glyph_clock_writes_only_changes", DAGameTests.AIR_5x4x5, 80, DecoGlyphGameTests::clockWrites),
+                new DAGameTests.Test("deco_glyph_square_forms_and_splits", DAGameTests.AIR_9x5x9, 40, DecoGlyphGameTests::squareFormsAndSplits),
+                new DAGameTests.Test("deco_glyph_square_shares_signal", DAGameTests.AIR_20x4x5, 80, DecoGlyphGameTests::squareSharesSignal),
+                new DAGameTests.Test("deco_glyph_square_pressure_plate", DAGameTests.AIR_9x5x9, 160, DecoGlyphGameTests::squarePressurePlate),
+                new DAGameTests.Test("deco_glyph_square_clock_writes_only_changes", DAGameTests.AIR_9x5x9, 80, DecoGlyphGameTests::squareClockWrites));
     }
 
     private static BlockState tile(int tier) {
@@ -154,6 +162,166 @@ public final class DecoGlyphGameTests {
             helper.assertValueEqual(writes[0], 20, "state writes of the tile on the clock");
             helper.assertValueEqual(writes[1], 0, "state writes of the tile that keeps signal 15");
             helper.assertValueEqual(helper.getBlockState(steady).getLightEmission(), 15, "the steady tile stays lit");
+            helper.succeed();
+        });
+    }
+
+    // ---------------------------------------------------------------- #363: rune squares
+
+    /** Places a filled square of tiles row by row (the corner first, with the given rune). */
+    private static void square(GameTestHelper helper, int tier, int x0, int z0, int n, int rune) {
+        for (int z = z0; z < z0 + n; z++)
+            for (int x = x0; x < x0 + n; x++)
+                helper.setBlock(new BlockPos(x, 1, z), x == x0 && z == z0 ? tile(tier).setValue(GlyphTileBlock.RUNE, rune) : tile(tier));
+    }
+
+    private static int part(GameTestHelper helper, int x, int z) {
+        return helper.getBlockState(new BlockPos(x, 1, z)).getValue(GlyphTileBlock.PART);
+    }
+
+    /**
+     * A 3 x 3 laid tile by tile joins: each tile has its place and the corner's rune; a click on any tile turns the
+     * whole square's rune; a 2 x 2 next to a single tile of the same tier joins without it, and a tile of another tier
+     * beside the square stays out; breaking the middle tile leaves eight single tiles.
+     */
+    static void squareFormsAndSplits(GameTestHelper helper) {
+        square(helper, 1, 2, 2, 3, 4);
+        for (int x = 2; x < 5; x++)
+            for (int z = 2; z < 5; z++) {
+                helper.assertValueEqual(part(helper, x, z), GlyphRules.part(3, x - 2, z - 2), "place of the tile at " + x + " " + z);
+                helper.assertValueEqual(helper.getBlockState(new BlockPos(x, 1, z)).getValue(GlyphTileBlock.RUNE), 4, "the corner's rune at " + x + " " + z);
+            }
+        BlockPos other = new BlockPos(5, 1, 3);
+        helper.setBlock(other, tile(3));
+        helper.assertValueEqual(part(helper, 5, 3), 0, "a tile of another tier stays single");
+        helper.assertValueEqual(part(helper, 4, 3), GlyphRules.part(3, 2, 1), "and the square stays as it was");
+        FakePlayer p = DecoGameTests.fake(helper, "glyph");
+        DecoGameTests.click(helper, p, new BlockPos(3, 1, 4), false);
+        for (int x = 2; x < 5; x++)
+            for (int z = 2; z < 5; z++)
+                helper.assertValueEqual(helper.getBlockState(new BlockPos(x, 1, z)).getValue(GlyphTileBlock.RUNE), 5, "one click turns the whole square");
+        helper.assertValueEqual(helper.getBlockState(other).getValue(GlyphTileBlock.RUNE), 0, "but not the tile of another tier");
+        square(helper, 2, 0, 6, 2, 0);
+        helper.setBlock(new BlockPos(2, 1, 6), tile(2));
+        helper.assertValueEqual(part(helper, 1, 7), GlyphRules.part(2, 1, 1), "the 2 x 2 joined");
+        helper.assertValueEqual(part(helper, 2, 6), 0, "the tile next to the 2 x 2 stays single");
+        helper.setBlock(new BlockPos(3, 1, 3), Blocks.AIR);
+        for (int x = 2; x < 5; x++)
+            for (int z = 2; z < 5; z++)
+                if (x != 3 || z != 3) helper.assertValueEqual(part(helper, x, z), 0, "after the middle broke, single at " + x + " " + z);
+        helper.setBlock(new BlockPos(3, 1, 3), tile(1));
+        helper.assertValueEqual(part(helper, 4, 4), GlyphRules.part(3, 2, 2), "put back: the 3 x 3 again");
+        helper.succeed();
+    }
+
+    /**
+     * Redstone dust gives signal 8 to one tile of a 3 x 3: all nine tiles glow at 8 (block light 8); the tile of
+     * another tier beside it stays dark. With the redstone block gone, the whole square goes dark.
+     */
+    static void squareSharesSignal(GameTestHelper helper) {
+        for (int x = 0; x < 20; x++)
+            for (int z = 0; z < 5; z++) helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+        square(helper, 0, 9, 1, 3, 0);
+        BlockPos other = new BlockPos(12, 1, 2);
+        helper.setBlock(other, tile(2));
+        BlockPos source = new BlockPos(0, 1, 2);
+        for (int x = 1; x <= 8; x++) helper.setBlock(new BlockPos(x, 1, 2), Blocks.REDSTONE_WIRE);
+        helper.setBlock(source, Blocks.REDSTONE_BLOCK);
+        helper.runAfterDelay(20, () -> {
+            for (int x = 9; x < 12; x++)
+                for (int z = 1; z < 4; z++) {
+                    BlockState s = helper.getBlockState(new BlockPos(x, 1, z));
+                    helper.assertValueEqual(s.getValue(GlyphTileBlock.POWER), 8, "signal of the tile at " + x + " " + z);
+                    helper.assertValueEqual(s.getLightEmission(), 8, "block light of the tile at " + x + " " + z);
+                }
+            helper.assertValueEqual(helper.getBlockState(other).getLightEmission(), 0, "the tile of another tier stays dark");
+            helper.setBlock(source, Blocks.AIR);
+        });
+        helper.runAfterDelay(40, () -> {
+            for (int x = 9; x < 12; x++)
+                for (int z = 1; z < 4; z++)
+                    helper.assertValueEqual(helper.getBlockState(new BlockPos(x, 1, z)).getLightEmission(), 0, "dark again at " + x + " " + z);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A pig on the corner of a 3 x 3 presses the whole square: every tile is pressed and lit at 15 (written once each)
+     * and a lamp beside the far corner lights. When the pig is gone the square lets go within the plate time, the lamp
+     * goes out, and each tile was written twice in all.
+     */
+    static void squarePressurePlate(GameTestHelper helper) {
+        for (int x = 0; x < 9; x++)
+            for (int z = 0; z < 9; z++) helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+        square(helper, 2, 2, 2, 3, 1);
+        BlockPos lamp = new BlockPos(5, 1, 4);
+        helper.setBlock(lamp, Blocks.REDSTONE_LAMP);
+        List<BlockPos> tiles = new java.util.ArrayList<>();
+        for (int x = 2; x < 5; x++)
+            for (int z = 2; z < 5; z++) tiles.add(new BlockPos(x, 1, z));
+        Entity pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(2, 2, 2));
+        int[] writes = new int[tiles.size()], tick = {0}, releasedAt = {-1};
+        BlockState[] last = new BlockState[tiles.size()];
+        for (int i = 0; i < last.length; i++) last[i] = helper.getBlockState(tiles.get(i));
+        helper.onEachTick(() -> {
+            int t = tick[0]++;
+            for (int i = 0; i < last.length; i++) {
+                BlockState s = helper.getBlockState(tiles.get(i));
+                if (s != last[i]) writes[i]++;
+                last[i] = s;
+            }
+            if (t == 70) pig.discard();
+            if (t > 70 && releasedAt[0] < 0 && !helper.getBlockState(tiles.get(8)).getValue(GlyphTileBlock.PRESSED)) releasedAt[0] = t;
+        });
+        helper.runAfterDelay(65, () -> {
+            for (int i = 0; i < last.length; i++) {
+                BlockState s = helper.getBlockState(tiles.get(i));
+                helper.assertTrue(s.getValue(GlyphTileBlock.PRESSED), "pressed: " + tiles.get(i));
+                helper.assertValueEqual(s.getLightEmission(), 15, "light of " + tiles.get(i));
+                helper.assertValueEqual(writes[i], 1, "writes of " + tiles.get(i) + " while the pig stands");
+            }
+            helper.assertTrue(helper.getBlockState(lamp).getValue(RedstoneLampBlock.LIT), "the lamp by the far corner is lit");
+        });
+        helper.runAfterDelay(70 + GlyphTileBlock.PRESSED_TIME + 15, () -> {
+            helper.assertTrue(releasedAt[0] > 70 && releasedAt[0] <= 70 + GlyphTileBlock.PRESSED_TIME + 2, "released within the plate time, at " + releasedAt[0]);
+            for (int i = 0; i < last.length; i++) {
+                helper.assertFalse(helper.getBlockState(tiles.get(i)).getValue(GlyphTileBlock.PRESSED), "let go: " + tiles.get(i));
+                helper.assertValueEqual(writes[i], 2, "writes of " + tiles.get(i) + " in all");
+            }
+            helper.assertFalse(helper.getBlockState(lamp).getValue(RedstoneLampBlock.LIT), "the lamp went out");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * #264 guard for a square: a clock flipping 20 times beside one tile of a 2 x 2 writes each of its four tiles 20
+     * times (each flip changes the square's signal), and the single tile beside the square is never written.
+     */
+    static void squareClockWrites(GameTestHelper helper) {
+        square(helper, 0, 2, 2, 2, 0);
+        BlockPos clock = new BlockPos(1, 1, 2), single = new BlockPos(4, 1, 2);
+        helper.setBlock(single, tile(0));
+        helper.assertValueEqual(part(helper, 4, 2), 0, "the tile beside the 2 x 2 is single");
+        BlockPos[] watched = {new BlockPos(2, 1, 2), new BlockPos(3, 1, 2), new BlockPos(2, 1, 3), new BlockPos(3, 1, 3), single};
+        BlockState[] last = new BlockState[watched.length];
+        int[] writes = new int[watched.length], tick = {0}, flips = {0};
+        for (int i = 0; i < watched.length; i++) last[i] = helper.getBlockState(watched[i]);
+        helper.onEachTick(() -> {
+            int t = tick[0]++;
+            if (t < 40 && t % 2 == 0) {
+                helper.setBlock(clock, (t / 2) % 2 == 0 ? Blocks.REDSTONE_BLOCK : Blocks.AIR);
+                flips[0]++;
+            }
+            for (int i = 0; i < watched.length; i++) {
+                BlockState s = helper.getBlockState(watched[i]);
+                if (s != last[i]) writes[i]++;
+                last[i] = s;
+            }
+        });
+        helper.runAfterDelay(55, () -> {
+            helper.assertValueEqual(flips[0], 20, "clock flips");
+            for (int i = 0; i < 4; i++) helper.assertValueEqual(writes[i], 20, "state writes of the square tile " + watched[i]);
+            helper.assertValueEqual(writes[4], 0, "state writes of the single tile beside the square");
             helper.succeed();
         });
     }
