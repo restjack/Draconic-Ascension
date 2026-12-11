@@ -72,4 +72,69 @@ SS
 
 - [ ] Owner's in-game look and feel (see the job report).
 - [ ] PC in-game pictures for the wiki.
-- [ ] Crystal Trapdoors (separate job, same code).
+- [x] Crystal Trapdoors: built in #349, below.
+
+# Crystal Trapdoors (#349)
+
+Status: built in this job, on the Crystal Doors' shared parts.
+
+## What
+
+A **Crystal Trapdoor** for each tier (Drake, Wyvern, Draconic, Chaotic): `<tier>_crystal_trapdoor`. The door's look in one
+block: a dark graphite frame all round, a dark panel, a tier-coloured strip across the middle and a small glowing tier
+crystal in the middle as the knob.
+
+## How it works (picked)
+
+- **Vanilla trapdoor code** (`CrystalTrapdoorBlock extends TrapDoorBlock`): top or bottom half (by where you click, like
+  any trapdoor), open and shut, all four facings, waterlogging.
+- **Opens by hand and by redstone**, like the Crystal Door. The block set is the door's `CrystalOpenings.BLOCK_SET`
+  ("not by hand"), so it acts as an iron trapdoor to anything but a player's hand (no wind charge opens it);
+  `CrystalOpenings.openByHand` opens it for players, with the iron trapdoor sounds.
+- **No mob spawns on it** (`isValidSpawn` never), like vanilla trapdoors.
+- **Sounds**: iron trapdoor open / close; place, break and step are the deco stone's deepslate bricks sound.
+- **Loot**: itself, one per trapdoor.
+- **Switch**: part of `decorative`, like every deco block.
+
+## Art
+
+No new textures, the same as the door: `door_face(...)` in `tools/make_deco_blocks.py` got a third kind, `"whole"`: a
+rail at both ends, the panel rows from the gate texture, the strip (2 px) across the middle. The door's halves are
+written exactly as before.
+
+| Part | Texture | Rows / area used |
+|---|---|---|
+| Frame (all four sides) | `graphite_post` | as is |
+| Panel | `fence_gate_<tier>` | plain panel rows 9 to 12, the dark line (row 13) at one end, the light line (row 2) at the other |
+| Tier strip | `fence_gate_<tier>` | the strip row (8), twice, across the middle |
+| Knob | `crystal_<tier>` | glowing (light emission 15 on the element only; the trapdoor gives no light), through both faces |
+
+So the HD packs need no new files. One model per tier, `<id>`: the open trapdoor for facing north (a 3 px slab against
+the south side, as vanilla's open trapdoor). The blockstate (vanilla's iron trapdoor states) turns it shut (x 270 for
+the bottom half, x 90 for the top half) and to the facing (y 0 / 90 / 180 / 270), so every state shows the same art
+and the strip lies along the hinge. The item model `<id>_item` is the same slab with NeoForge's `right_rotation` turning
+it flat, so the item looks like a shut trapdoor (as vanilla's trapdoor item does).
+
+## Recipe
+
+In the door / gate family: 5 Polished Stone with an Amethyst Shard (the knob) in the middle of the top row make 2
+trapdoors (a vanilla wooden trapdoor's count; the door makes 3).
+
+```
+SAS
+SSS
+```
+
+## Tests
+
+- GameTests (`DecoTrapdoorGameTests`): all four tiers place as the bottom half on a floor and the top half under a
+  ceiling, and on a wall by the click's height, facing away from the wall; hand use and redstone open and shut every tier,
+  top and bottom; breaking drops one trapdoor; old saves are unaffected (doors and gates load as before, every deco id is
+  still registered, a saved trapdoor loads with every property).
+- Unit: `DecoFilesTest` covers the trapdoor ids (files, name, tags, recipe, models, textures) and checks every
+  trapdoor state's model and turn; `JeiInfoTest` (the `crystal_trapdoor` family), `JadeCoverageTest`.
+
+## Left
+
+- [ ] Owner's in-game look and feel (see the job report).
+- [ ] PC in-game pictures for the wiki.

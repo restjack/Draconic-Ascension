@@ -20,7 +20,7 @@ import net.minecraft.world.level.material.PushReaction;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * #298: the parts the crystal deco openings share: the Crystal Doors now, the Crystal Trapdoors later.
+ * #298: the parts the crystal deco openings share: the Crystal Doors and the Crystal Trapdoors (#349).
  * <p>
  * {@link #BLOCK_SET} says "not by hand", like iron: vanilla reads that flag to let villagers open a door and zombies
  * break it, so they leave these alone. The blocks open by hand themselves through {@link #openByHand}. Sounds: the iron

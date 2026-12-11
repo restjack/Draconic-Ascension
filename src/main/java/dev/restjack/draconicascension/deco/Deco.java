@@ -19,6 +19,7 @@ import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.RedstoneLampBlock;
@@ -47,7 +48,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 /**
  * Decorative blocks (issue #67), feature switch {@code decorative}: per tier (Drake, Wyvern, Draconic, Chaotic) a
  * building set (polished stone, bricks, tiles, chiseled, their stairs and slabs, a crystal-capped wall), crystal fences,
- * fence gates and doors (#298), Rift rune stone, energy trim, crystal lights, Rift lamps and crystal lanterns (each with a redstone
+ * fence gates, doors (#298) and trapdoors (#349), Rift rune stone, energy trim, crystal lights, Rift lamps and crystal lanterns (each with a redstone
  * mode, {@link LightMode}) and a trophy pedestal. The old inverted lights and lamps (#129) stay registered as hidden
  * blocks of the same class: no creative tab, recipe or JEI entry; placed ones load as the plain block in the other mode
  * ({@code Migrations}) and their items place it.
@@ -79,6 +80,8 @@ public final class Deco {
     public static final List<DeferredHolder<Block, CrystalGateBlock>> GATES = new ArrayList<>();
     /** The Crystal Doors, one per tier (#298). */
     public static final List<DeferredHolder<Block, CrystalDoorBlock>> DOORS = new ArrayList<>();
+    /** The Crystal Trapdoors, one per tier (#349). */
+    public static final List<DeferredHolder<Block, CrystalTrapdoorBlock>> TRAPDOORS = new ArrayList<>();
 
     private static final MapColor[] COLOUR = {MapColor.COLOR_LIGHT_BLUE, MapColor.COLOR_PURPLE, MapColor.COLOR_ORANGE, MapColor.COLOR_RED};
 
@@ -107,6 +110,8 @@ public final class Deco {
             GATES.add(block(id.get("gate"), p -> new CrystalGateBlock(p, SoundEvents.IRON_TRAPDOOR_OPEN, SoundEvents.IRON_TRAPDOOR_CLOSE),
                     () -> stone.get().forceSolidOn(), null)); // #311: stacked gates join
             DOORS.add(block(id.get("door"), CrystalDoorBlock::new, CrystalOpenings::props, null)); // #298
+            TRAPDOORS.add(block(id.get("trapdoor"), CrystalTrapdoorBlock::new,
+                    () -> CrystalOpenings.props().isValidSpawn(Blocks::never), null)); // #349: no mob spawns on it, like vanilla's
             block(id.get("rune"), JoiningBlock::new, () -> stone.get().mapColor(colour).lightLevel(s -> 6), null);
             TRIMS.add(block(id.get("trim"), EnergyTrimBlock::new, () -> BlockBehaviour.Properties.of().mapColor(colour)
                     .strength(0.5F).noCollision().sound(SoundType.METAL).lightLevel(s -> 7).pushReaction(PushReaction.DESTROY), "trim"));
