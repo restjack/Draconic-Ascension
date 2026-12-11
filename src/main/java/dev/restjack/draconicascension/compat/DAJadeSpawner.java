@@ -6,7 +6,6 @@ import dev.restjack.draconicascension.spawner.SoulSpawnerTile;
 import dev.restjack.draconicascension.spawner.SpawnerLogic;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.RedstoneButton;
-import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.StatusBox;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
@@ -44,7 +43,7 @@ final class DAJadeSpawner {
             t.putLong("e", s.opStorage.getOPStored());
             t.putLong("m", s.opStorage.getMaxOPStored());
             t.putInt("st", s.status.get());
-            t.putInt("rs", s.getRSMode().index);
+            t.putInt("rs", s.redstoneCode());
             Identifier mob = s.mobId();
             if (mob != null) t.putString("mob", mob.toString());
             t.putInt("wait", s.waitTicks());
@@ -74,7 +73,7 @@ final class DAJadeSpawner {
             if (st == SpawnerLogic.ST_RUNNING && wait >= 0)
                 tooltip.add(Component.translatable("jade.draconicascension.soul_spawner.next", NumberFormat.seconds(wait)).withStyle(ChatFormatting.GRAY));
             tooltip.add(Component.translatable("jade.draconicascension.soul_spawner.spawned", NumberFormat.shortNum(t.getLongOr("n", 0))).withStyle(ChatFormatting.DARK_GRAY));
-            Component rs = RedstoneButton.jadeLine(RedstoneControl.STANDARD.mode(t.getIntOr("rs", 0)));
+            Component rs = RedstoneButton.jadeLine(SpawnerLogic.REDSTONE, t.getIntOr("rs", 0));
             if (rs != null) tooltip.add(rs);
         }
 

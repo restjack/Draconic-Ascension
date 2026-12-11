@@ -76,6 +76,7 @@ public final class SoulSpawners {
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, MODID);
     private static final DeferredRegister<BlockEntityType<?>> TILES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
     private static final DeferredRegister<DataComponentType<?>> DATA = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MODID);
+    private static final DeferredRegister<net.minecraft.world.inventory.MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MODID);
 
     /** Soul, OP, redstone mode and count of a broken spawner; copied by the loot table (the soul is never lost). */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> SPAWNER_DATA = DATA.register("soul_spawner_data",
@@ -140,6 +141,10 @@ public final class SoulSpawners {
             () -> new BlockEntityType<>(SoulSpawnerTile::new, java.util.stream.Stream.concat(BLOCK_LIST.stream(), java.util.stream.Stream.of(CREATIVE))
                     .map(DeferredHolder::get).toArray(Block[]::new)));
 
+    /** The screen's menu (#227). */
+    public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<SpawnerMenu>> MENU =
+            MENUS.register("soul_spawner", () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(SpawnerMenu::new));
+
     public static void register(IEventBus modBus, ModContainer container) {
         modBus.addListener(ModConfigEvent.Loading.class, SpawnerConfig::onConfig);
         modBus.addListener(ModConfigEvent.Reloading.class, SpawnerConfig::onConfig);
@@ -148,6 +153,7 @@ public final class SoulSpawners {
         ITEMS.register(modBus);
         TILES.register(modBus);
         DATA.register(modBus);
+        MENUS.register(modBus);
         modBus.addListener(SoulSpawners::capabilities);
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) ITEM_LIST.forEach(item -> e.accept(item.get()));
