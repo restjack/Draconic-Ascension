@@ -21,6 +21,7 @@ item_ids:
   - draconicascension:chiseled_drake_stone_wall
   - draconicascension:drake_stone_pillar
   - draconicascension:drake_stone_capital
+  - draconicascension:drake_stone_glyph_tile
   - draconicascension:drake_crystal_wall
   - draconicascension:drake_crystal_fence
   - draconicascension:drake_crystal_fence_gate
@@ -48,6 +49,7 @@ item_ids:
   - draconicascension:chiseled_wyvern_stone_wall
   - draconicascension:wyvern_stone_pillar
   - draconicascension:wyvern_stone_capital
+  - draconicascension:wyvern_stone_glyph_tile
   - draconicascension:wyvern_crystal_wall
   - draconicascension:wyvern_crystal_fence
   - draconicascension:wyvern_crystal_fence_gate
@@ -75,6 +77,7 @@ item_ids:
   - draconicascension:chiseled_draconic_stone_wall
   - draconicascension:draconic_stone_pillar
   - draconicascension:draconic_stone_capital
+  - draconicascension:draconic_stone_glyph_tile
   - draconicascension:draconic_crystal_wall
   - draconicascension:draconic_crystal_fence
   - draconicascension:draconic_crystal_fence_gate
@@ -102,6 +105,7 @@ item_ids:
   - draconicascension:chiseled_chaotic_stone_wall
   - draconicascension:chaotic_stone_pillar
   - draconicascension:chaotic_stone_capital
+  - draconicascension:chaotic_stone_glyph_tile
   - draconicascension:chaotic_crystal_wall
   - draconicascension:chaotic_crystal_fence
   - draconicascension:chaotic_crystal_fence_gate
@@ -137,6 +141,18 @@ Walls and fences join pillars and capitals like any full block.
 <Recipe id="draconicascension:deco/draconic_stone_pillar" fallbackText="This recipe is switched off on this server." />
 
 <Recipe id="draconicascension:deco/draconic_stone_capital" fallbackText="This recipe is switched off on this server." />
+
+## Glyph tiles
+
+A **Glyph Tile** is a stone floor tile with a carved rune. 4 Polished Stone round a Redstone Dust make 4.
+
+- **Runes:** six shapes (Ember, Claw, Wings, Eye, Crown, Star). Right-click a placed tile with an empty hand for the next rune; sneak + right-click (both hands empty) for the one before.
+- **Glow:** with no signal the rune is plain carved stone. A redstone signal lights it in the tier colour, with a slow pulse: signal 1 is dim, 15 is full, and the tile gives that much light.
+- **Pressure plate:** a player or mob standing on it gives a redstone signal (15) on every side, like a stone pressure plate, and lights the tile. It lets go a second after the last one steps off. It stays a full block you walk on; items and arrows don't press it.
+
+A pressed tile does not light the tiles next to it, so a floor lights up under your feet only. Wire a lamp or a door to it as you would to a pressure plate.
+
+<Recipe id="draconicascension:deco/draconic_stone_glyph_tile" fallbackText="This recipe is switched off on this server." />
 
 ## Blocks that join up
 

@@ -60,6 +60,7 @@ why.
 | Crystal Door opens / closes, by hand or redstone (#298) | `CrystalOpenings.openByHand`, vanilla `DoorBlock` | iron door open / close | 1 / 0.9-1, like a vanilla door | once per use or signal change (both halves move as one) |
 | Decorative Crystal picker click (#224) | `DecoCrystalScreen` via `UiSounds.Client.click` | the shared UI click | client only, at the player | once per click on a style, tier or option |
 | Crystal Trapdoor opens / closes, by hand or redstone (#349) | `CrystalOpenings.openByHand`, vanilla `TrapDoorBlock` | iron trapdoor open / close | 1 / 0.9-1, like a vanilla trapdoor | once per use or signal change |
+| Glyph Tile rune turned; pressed / let go (#356) | `GlyphTileBlock` | `block.deepslate_bricks.hit`; stone pressure plate click on / off | 0.6 / 1.2; like a stone plate | once per click; once per press and per release (it re-checks every 20 ticks with no sound) |
 | Shared sounds | `UiSounds` | click, bell, teleport whoosh and Weave chime | see above | see above |
 
 Guardian sounds stay local (#162): vanilla plays the Wither's spawn and the dragon's death to every player (a global

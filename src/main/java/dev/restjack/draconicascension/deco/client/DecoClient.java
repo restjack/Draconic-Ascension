@@ -8,11 +8,21 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import dev.restjack.draconicascension.deco.GlyphRules;
+import dev.restjack.draconicascension.deco.GlyphTileBlock;
+import net.minecraft.client.color.block.BlockTintSource;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
+
+import java.util.List;
+import java.util.Set;
 
 /**
  * Client half of the decorative blocks: the trophy pedestal's item renderer, the crystal light shape picker and the
  * inside corners of joined blocks ({@link InnerCornerModel}, #221) and the energy trim corners ({@link TrimCornerModel}, #295);
- * the Decorative Crystal's picker and its renderer for the opt-in motion (#224).
+ * the Decorative Crystal's picker and its renderer for the opt-in motion (#224); the Glyph Tile's glow brightness (#356).
  */
 public final class DecoClient {
     private DecoClient() {}
@@ -24,6 +34,8 @@ public final class DecoClient {
         modBus.addListener(InnerCornerModel::wrapModels);
         modBus.addListener(TrimCornerModel::registerModels); // #295
         modBus.addListener(TrimCornerModel::wrapModels);
+        modBus.addListener((RegisterColorHandlersEvent.BlockTintSources e) -> e.register(List.of(GLYPH_GLOW), // #356
+                Deco.GLYPHS.stream().map(h -> (Block) h.get()).toArray(Block[]::new)));
         LightShapeNet.opener = (hand, pos, current, mode) -> {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null || mc.level == null) return;
@@ -38,4 +50,20 @@ public final class DecoClient {
             mc.setScreen(new DecoCrystalScreen(icon, hand, pos, current));
         };
     }
+
+    /**
+     * #356: the Glyph Tile's glow overlay (tint index 0) is a grey that follows the glow level: dim at signal 1, the
+     * texture's full colours at 15. Only the client works it out, when the section is built; the pulse is the texture's.
+     */
+    static final BlockTintSource GLYPH_GLOW = new BlockTintSource() {
+        @Override
+        public int color(BlockState state) {
+            return GlyphRules.glowTint(GlyphTileBlock.lightOf(state));
+        }
+
+        @Override
+        public Set<Property<?>> relevantProperties() {
+            return Set.of(GlyphTileBlock.POWER, GlyphTileBlock.PRESSED);
+        }
+    };
 }

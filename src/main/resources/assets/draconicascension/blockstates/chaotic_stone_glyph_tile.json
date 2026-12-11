@@ -1,0 +1,184 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "rune": "0"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/chaotic_stone_glyph_tile_ember"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "rune": "0"
+          },
+          {
+            "OR": [
+              {
+                "pressed": "true"
+              },
+              {
+                "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/chaotic_stone_glyph_tile_ember_glow"
+      }
+    },
+    {
+      "when": {
+        "rune": "1"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/chaotic_stone_glyph_tile_claw"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "rune": "1"
+          },
+          {
+            "OR": [
+              {
+                "pressed": "true"
+              },
+              {
+                "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/chaotic_stone_glyph_tile_claw_glow"
+      }
+    },
+    {
+      "when": {
+        "rune": "2"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/chaotic_stone_glyph_tile_wing"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "rune": "2"
+          },
+          {
+            "OR": [
+              {
+                "pressed": "true"
+              },
+              {
+                "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/chaotic_stone_glyph_tile_wing_glow"
+      }
+    },
+    {
+      "when": {
+        "rune": "3"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/chaotic_stone_glyph_tile_eye"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "rune": "3"
+          },
+          {
+            "OR": [
+              {
+                "pressed": "true"
+              },
+              {
+                "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/chaotic_stone_glyph_tile_eye_glow"
+      }
+    },
+    {
+      "when": {
+        "rune": "4"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/chaotic_stone_glyph_tile_crown"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "rune": "4"
+          },
+          {
+            "OR": [
+              {
+                "pressed": "true"
+              },
+              {
+                "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/chaotic_stone_glyph_tile_crown_glow"
+      }
+    },
+    {
+      "when": {
+        "rune": "5"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/chaotic_stone_glyph_tile_star"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "rune": "5"
+          },
+          {
+            "OR": [
+              {
+                "pressed": "true"
+              },
+              {
+                "power": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/chaotic_stone_glyph_tile_star_glow"
+      }
+    }
+  ]
+}

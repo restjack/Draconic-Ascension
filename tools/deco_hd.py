@@ -698,4 +698,6 @@ def write_all(scale):
     save(chain(scale), "chain", scale)
     import make_deco_pillars  # #355 (imports this file, so here, not at the top)
     n += make_deco_pillars.save_all(scale)
+    import make_deco_glyphs  # #356 (imports this file too)
+    n += make_deco_glyphs.save_all(scale)
     return n + 5

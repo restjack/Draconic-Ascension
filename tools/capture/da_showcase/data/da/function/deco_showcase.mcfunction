@@ -2,9 +2,10 @@
 # Redstone rows: left copy has no signal, right copy has a redstone block beside it.
 # After the lanterns (#360): the four stone walls (#354) as short joined runs; per tier a standing pillar of three with a
 # capital on top and a lying pillar of three (#355); doors (#298) and trapdoors (#349), shut then open; the Decorative
-# Crystal (#224) in its six styles, two rows of three per tier.
-fill ~-1 ~-1 ~2 ~24 ~-1 ~92 minecraft:smooth_stone
-fill ~-1 ~ ~2 ~24 ~4 ~92 minecraft:air
+# Crystal (#224) in its six styles, two rows of three per tier; Glyph Tiles (#356): two unlit runes, then one lit by a
+# redstone block beside it.
+fill ~-1 ~-1 ~2 ~24 ~-1 ~95 minecraft:smooth_stone
+fill ~-1 ~ ~2 ~24 ~4 ~95 minecraft:air
 setblock ~0 ~0 ~3 draconicascension:drake_stone_bricks
 setblock ~6 ~0 ~3 draconicascension:wyvern_stone_bricks
 setblock ~12 ~0 ~3 draconicascension:draconic_stone_bricks
@@ -281,4 +282,20 @@ setblock ~4 ~0 ~90 draconicascension:decorative_crystal[style=chaos,tier=drake]
 setblock ~10 ~0 ~90 draconicascension:decorative_crystal[style=chaos,tier=wyvern]
 setblock ~16 ~0 ~90 draconicascension:decorative_crystal[style=chaos,tier=draconic]
 setblock ~22 ~0 ~90 draconicascension:decorative_crystal[style=chaos,tier=chaotic]
-tellraw @s {"text":"Decorative showcase placed: rows run south of you, tiers west to east (Drake, Wyvern, Draconic, Chaotic). Redstone rows: left unpowered, right powered. Walls, pillars, doors, trapdoors and the Decorative Crystal styles follow the lanterns.","color":"aqua"}
+setblock ~0 ~-1 ~93 draconicascension:drake_stone_glyph_tile[rune=0]
+setblock ~1 ~-1 ~93 draconicascension:drake_stone_glyph_tile[rune=4]
+setblock ~3 ~-1 ~93 draconicascension:drake_stone_glyph_tile[rune=3]
+setblock ~4 ~-1 ~93 minecraft:redstone_block
+setblock ~6 ~-1 ~93 draconicascension:wyvern_stone_glyph_tile[rune=0]
+setblock ~7 ~-1 ~93 draconicascension:wyvern_stone_glyph_tile[rune=4]
+setblock ~9 ~-1 ~93 draconicascension:wyvern_stone_glyph_tile[rune=3]
+setblock ~10 ~-1 ~93 minecraft:redstone_block
+setblock ~12 ~-1 ~93 draconicascension:draconic_stone_glyph_tile[rune=0]
+setblock ~13 ~-1 ~93 draconicascension:draconic_stone_glyph_tile[rune=4]
+setblock ~15 ~-1 ~93 draconicascension:draconic_stone_glyph_tile[rune=3]
+setblock ~16 ~-1 ~93 minecraft:redstone_block
+setblock ~18 ~-1 ~93 draconicascension:chaotic_stone_glyph_tile[rune=0]
+setblock ~19 ~-1 ~93 draconicascension:chaotic_stone_glyph_tile[rune=4]
+setblock ~21 ~-1 ~93 draconicascension:chaotic_stone_glyph_tile[rune=3]
+setblock ~22 ~-1 ~93 minecraft:redstone_block
+tellraw @s {"text":"Decorative showcase placed: rows run south of you, tiers west to east (Drake, Wyvern, Draconic, Chaotic). Redstone rows: left unpowered, right powered. Walls, pillars, doors, trapdoors, the Decorative Crystal styles and the Glyph Tiles (set in the floor) follow the lanterns.","color":"aqua"}
