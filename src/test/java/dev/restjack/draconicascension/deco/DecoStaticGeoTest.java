@@ -297,12 +297,26 @@ class DecoStaticGeoTest {
     @Test
     void theChaosLiftIsBrightestOnTopAndAddsLight() { // #368
         assertEquals(6, DecoStaticGeo.LIFT.length);
-        for (float l : DecoStaticGeo.LIFT) assertTrue(l > 0 && l <= 0.5F, "adds some light, not a white-out: " + l);
+        for (float l : DecoStaticGeo.LIFT) assertTrue(l >= 0.2F && l <= 0.9F, "adds clear light, not a white-out: " + l);
         for (int d = 0; d < 6; d++)
             if (d != 1) assertTrue(DecoStaticGeo.LIFT[1] > DecoStaticGeo.LIFT[d], "the top catches the most light");
         assertTrue(DecoStaticGeo.LIFT[0] < DecoStaticGeo.LIFT[2], "the bottom the least");
         int c = DecoStaticGeo.shade(0xFF000000 | DecoStaticGeo.LIFT_RGB, DecoStaticGeo.LIFT[1]);
-        assertTrue((c >> 16 & 255) >= (c & 255), "warm, so the Chaos red stays red");
+        assertTrue((c >> 16 & 255) > 2 * (c >> 8 & 255) && (c >> 16 & 255) > 2 * (c & 255), "red, toward the Chaos veins");
+        assertTrue((c >> 16 & 255) >= 200, "the top is clearly lit: " + Integer.toHexString(c));
+    }
+
+    @Test
+    void theMonitorIconTintIsTheTierColourLiftedTowardWhite() { // #368
+        assertEquals(0.45F, DecoStaticGeo.iconTint(0F), 1e-6, "black: lifted to mid grey");
+        assertEquals(1F, DecoStaticGeo.iconTint(1F), 1e-6, "full stays full");
+        float prev = -1;
+        for (float c = 0; c <= 1F; c += 0.1F) {
+            float t = DecoStaticGeo.iconTint(c);
+            assertTrue(t >= c && t > prev, "lighter than the tier colour and in the same order");
+            prev = t;
+            assertTrue(t / DecoStaticGeo.FAR_TINT * DecoStaticGeo.FAR_TINT <= 1F + 1e-6, "the far tint gets the lifted colour back");
+        }
     }
 
     @Test

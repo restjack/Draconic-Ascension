@@ -152,6 +152,20 @@ final class DecoLooks {
         }
     }
 
+    /**
+     * #368: {@code f} for the GUI icon: {@link #extract} at full far look, and the Monitor's crystal in its tier colour
+     * lifted toward white ({@link DecoStaticGeo#iconTint}), so it reads on the dark theme as well as the light one.
+     */
+    void extractIcon(Frame f, int style, int tier, float time, int light) {
+        extract(f, style, tier, time, 1F, false, light);
+        if (style == DecoCrystalLook.CATALYST) {
+            int de = deRgb(f.tier);
+            float k = DecoStaticGeo.FAR_TINT;
+            f.crystal = catalyst().crystal(1F, DecoStaticGeo.iconTint((de >> 16 & 255) / 255F) / k,
+                    DecoStaticGeo.iconTint((de >> 8 & 255) / 255F) / k, DecoStaticGeo.iconTint((de & 255) / 255F) / k);
+        }
+    }
+
     private static float lift(int rgb, int shift) {
         return 0.45F + 0.55F * ((rgb >> shift & 255) / 255F);
     }
@@ -213,7 +227,8 @@ final class DecoLooks {
     /**
      * #368: {@code f} as the GUI icon draws it: the look as {@link #submit} draws it, except the Monitor's crystal alone
      * ({@link DecoStaticGeo#iconCrystalOnly}: its network map is left out) and the Chaos prism with a light lift
-     * ({@link DecoStaticGeo#iconLifted}: a shell just outside it adds light, brighter on top, as its texture is nearly black).
+     * ({@link DecoStaticGeo#iconLifted}: a shell just outside it adds red light, brighter on top, as its texture is nearly
+     * black). Use with {@link #extractIcon}.
      */
     void submitIcon(Frame f, PoseStack pose, SubmitNodeCollector collector) {
         if (DecoStaticGeo.iconCrystalOnly(f.style)) {

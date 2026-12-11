@@ -50,8 +50,9 @@ public record DecoCrystalItemRenderer(DecoLooks looks, boolean fit) implements S
     public DecoLooks.Frame extractArgument(ItemStack stack) {
         BlockState state = DecoCrystalNet.stateOf(stack);
         DecoLooks.Frame f = new DecoLooks.Frame();
-        looks.extract(f, state.getValue(DecoCrystalBlock.STYLE).ordinal(), state.getValue(DecoCrystalBlock.TIER).ordinal(),
-                DecoCrystalLook.stillTime(0.25F), 1F, false, 0xF000F0);
+        int style = state.getValue(DecoCrystalBlock.STYLE).ordinal(), tier = state.getValue(DecoCrystalBlock.TIER).ordinal();
+        if (fit) looks.extractIcon(f, style, tier, DecoCrystalLook.stillTime(0.25F), 0xF000F0); // #368: the GUI icon's colours
+        else looks.extract(f, style, tier, DecoCrystalLook.stillTime(0.25F), 1F, false, 0xF000F0);
         return f;
     }
 
