@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "draconicascension:block/elevator_crystal/top_creative",
+    "side": "draconicascension:block/elevator_crystal/side_creative",
+    "bottom": "draconicascension:block/elevator_crystal/bottom",
+    "particle": "draconicascension:block/elevator_crystal/side_creative"
+  }
+}

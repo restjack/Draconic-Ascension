@@ -115,7 +115,8 @@ public final class BreakTimes {
             new Family("rift_vault", Table.MACHINE, DRAKE, CREATIVE, true),
             new Family("rift_charger", Table.MACHINE, DRAKE, CREATIVE),
             new Family("sensor", Table.MACHINE, DRAKE, CHAOTIC),
-            new Family("launch_pad", Table.MACHINE, DRAKE, CREATIVE));
+            new Family("launch_pad", Table.MACHINE, DRAKE, CREATIVE),
+            new Family("elevator_crystal", Table.MACHINE, DRAKE, CREATIVE));
 
     /** Creative blocks outside the families: break like the Chaotic crystal row. */
     public static final List<String> CREATIVE_CRYSTALS = List.of(); // none left: the Creative Rift Void Crystal is the Creative Rift Crystal's Void mode (#128)

@@ -64,6 +64,8 @@ why.
 | Launch Pad strength or angle set (#357) | `LaunchPadBlock` | `block.comparator.click` | 0.5 / 0.8-1.4 by strength step | once per click |
 | Launch Pad launch (#357) | `LaunchPadBlock` | `entity.breeze.jump` + `block.amethyst_block.chime` | 0.7 / 0.9-1.3 and 0.4 / 1.2-1.6 by strength | once per launch; the same entity waits `cooldownTicks` (10) |
 | Launch Pad short of power (#357) | `LaunchPadBlock` | `block.dispenser.fail` | 0.4 / 1.4 | at most once a second per entity standing on it |
+| Elevator Crystal trip (#358) | `ElevatorBlock` via `UiSounds.whoosh` | the teleport whoosh + `block.amethyst_block.chime` | whoosh as shared; chime 0.4 / 1.5 up, 1.1 down | at both ends, once per trip; the same player waits `cooldownTicks` (10) |
+| Elevator Crystal refused (#358) | `ElevatorBlock` | `block.dispenser.fail` | 0.4 / 1.4 | at most once a second per player |
 | Shared sounds | `UiSounds` | click, bell, teleport whoosh and Weave chime | see above | see above |
 
 Guardian sounds stay local (#162): vanilla plays the Wither's spawn and the dragon's death to every player (a global

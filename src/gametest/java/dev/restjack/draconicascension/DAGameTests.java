@@ -36,6 +36,8 @@ public final class DAGameTests {
     public static final String AIR_5x4x5 = "gametest/air_5x4x5";
     public static final String AIR_9x5x9 = "gametest/air_9x5x9";
     public static final String AIR_20x4x5 = "gametest/air_20x4x5";
+    /** A tall shaft (#358, Elevator Crystals). */
+    public static final String AIR_5x24x5 = "gametest/air_5x24x5";
     /** 32 x 32 always holds one whole chunk column, so a test can own a chunk (wards, claims) no other test shares. */
     public static final String AIR_32x4x32 = "gametest/air_32x4x32";
 
@@ -61,6 +63,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.deco.DecoPillarGameTests.tests()); // issue #355
             list.addAll(dev.restjack.draconicascension.deco.DecoGlyphGameTests.tests()); // issue #356
             list.addAll(dev.restjack.draconicascension.launchpad.LaunchPadGameTests.tests()); // issue #357
+            list.addAll(dev.restjack.draconicascension.elevator.ElevatorGameTests.tests()); // issue #358
             list.addAll(dev.restjack.draconicascension.deco.DecoCrystalGameTests.tests()); // issue #224
             list.addAll(dev.restjack.draconicascension.advancement.AdvancementGameTests.tests()); // issue #13
             list.addAll(dev.restjack.draconicascension.soulbound.SoulboundGameTests.tests()); // issue #7

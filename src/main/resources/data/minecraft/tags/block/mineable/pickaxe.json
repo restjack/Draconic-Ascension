@@ -221,6 +221,26 @@
       "required": false
     },
     {
+      "id": "draconicascension:drake_elevator_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_elevator_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_elevator_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_elevator_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:creative_elevator_crystal",
+      "required": false
+    },
+    {
       "id": "draconicascension:wyvern_celestial_manipulator",
       "required": false
     },

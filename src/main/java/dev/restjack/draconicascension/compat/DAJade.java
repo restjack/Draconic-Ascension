@@ -52,6 +52,7 @@ public class DAJade implements IWailaPlugin {
         DAJadeTank.register(registration); // Rift Tank (#11)
         DAJadeSpawner.register(registration); // Soul Spawner tiers (#16)
         DAJadeLaunchPad.register(registration); // Launch Pads (#357)
+        DAJadeElevator.register(registration); // Elevator Crystals (#358)
     }
 
     @Override
@@ -74,6 +75,7 @@ public class DAJade implements IWailaPlugin {
         DAJadeTank.registerClient(registration); // Rift Tank (#11)
         DAJadeSpawner.registerClient(registration); // Soul Spawner tiers (#16)
         DAJadeLaunchPad.registerClient(registration); // Launch Pads (#357)
+        DAJadeElevator.registerClient(registration); // Elevator Crystals (#358)
         DAJadeLight.registerClient(registration); // crystal light shape (issue #67)
         DAJadeTrophy.registerClient(registration); // Trophy Pedestal item and owner (#127)
     }

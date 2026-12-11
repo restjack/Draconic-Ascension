@@ -4215,6 +4215,161 @@
     },
     {
       "icon": {
+        "id": "draconicascension:drake_elevator_crystal",
+        "count": 1
+      },
+      "x": 0.75,
+      "y": 27.5,
+      "dependencies": [
+        "37727E493B759EC9"
+      ],
+      "size": 1.0,
+      "id": "733B7B1AB7EDD4BE",
+      "invisible": true,
+      "tasks": [
+        {
+          "id": "7588A007DF556286",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:drake_elevator_crystal",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "34964E281300C5AA",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 2
+        },
+        {
+          "id": "6E5F0FB0F4EBF4A3",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 15
+        }
+      ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:wyvern_elevator_crystal",
+        "count": 1
+      },
+      "x": 5.75,
+      "y": 27.5,
+      "dependencies": [
+        "733B7B1AB7EDD4BE",
+        "494EBDC380E5A70C"
+      ],
+      "size": 1.0,
+      "id": "3D3980FF798FD4AA",
+      "invisible": true,
+      "tasks": [
+        {
+          "id": "4132E61914E26BF2",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:wyvern_elevator_crystal",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "4DDBDE5D4A9DFB4E",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 3
+        },
+        {
+          "id": "599D0A860A30C92C",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 25
+        }
+      ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:draconic_elevator_crystal",
+        "count": 1
+      },
+      "x": 10.75,
+      "y": 27.5,
+      "dependencies": [
+        "3D3980FF798FD4AA",
+        "76AFA3436AA2DDBD"
+      ],
+      "size": 1.0,
+      "id": "3FA726286DCF3A97",
+      "invisible": true,
+      "tasks": [
+        {
+          "id": "6D0F61C557370FAA",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:draconic_elevator_crystal",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "08D9AE9968C87758",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 5
+        },
+        {
+          "id": "477102B21842075C",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 35
+        }
+      ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:chaotic_elevator_crystal",
+        "count": 1
+      },
+      "x": 15.75,
+      "y": 27.5,
+      "dependencies": [
+        "3FA726286DCF3A97",
+        "1745DDD4D7F93F83"
+      ],
+      "size": 1.0,
+      "id": "2C393F07E6C9B420",
+      "invisible": true,
+      "tasks": [
+        {
+          "id": "7F4B5EEB0FE5B8F9",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:chaotic_elevator_crystal",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "33B2D47D7C4D07C4",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 10
+        },
+        {
+          "id": "75799A0BCF684815",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 45
+        }
+      ]
+    },
+    {
+      "icon": {
         "id": "draconicascension:drake_weave_io",
         "count": 1
       },
