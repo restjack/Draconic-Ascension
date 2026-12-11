@@ -5,8 +5,8 @@ FTB Evolution 2 server (Minecraft 26.1.2, NeoForge 26.1.2). Not affiliated with 
 authors. Please don't report problems with this add-on to them.
 
 It needs our Draconic Evolution 26.1.2 port with the hooks this add-on uses:
-**[restjack/Draconic-Evolution](https://github.com/restjack/Draconic-Evolution)** (branch `eli/upstream-fixes`,
-`unofficial-1.38` or newer), plus Brandon's Core and CodeChicken Lib builds that match it (sources:
+**[restjack/Draconic-Evolution](https://github.com/restjack/Draconic-Evolution)** (branch `release/1.8.0`,
+`unofficial-1.43` or newer), plus Brandon's Core and CodeChicken Lib builds that match it (sources:
 [restjack/BrandonsCore](https://github.com/restjack/BrandonsCore), [restjack/CodeChickenLib](https://github.com/restjack/CodeChickenLib/tree/port/26.1.2-restjack)).
 
 <table>
@@ -691,13 +691,14 @@ command and builds all three jars:
 2. `git clone -b release/1.8.0 https://github.com/restjack/Draconic-Evolution.git`
 3. In that folder: `python gradle/build-port.py assemble`
 4. Take `Draconic-Evolution-26.1.2-3.1.4-unofficial-1.43.jar` from `.gradle/port-work/Draconic-Evolution/build/libs`,
-   and `BrandonsCore-3.2.1+26.1.2-port.6.jar` and `codechickenlib-4.7.0+26.1.2-port.3.jar` from `.gradle/port-work/deps`.
+   and `BrandonsCore-3.2.1+26.1.2-port.7.jar` and `codechickenlib-4.7.0+26.1.2-port.3.jar` from `.gradle/port-work/deps`.
 
 Players need CodeChicken Lib `port.3` too, not only the server: with `port.2` no Draconic sounds play. The fork's
 [README](https://github.com/restjack/Draconic-Evolution/tree/release/1.8.0#building-incl-windows-traps)
-lists the Windows traps. CodeChicken Lib (LGPL) has a ready-made download on
-[its releases page](https://github.com/restjack/CodeChickenLib/releases), but that is still `port.2`; use the
-`port.3` jar from the build until `port.3` is uploaded there. Sharing the built jars
+lists the Windows traps. CodeChicken Lib (LGPL) has a releases page
+([restjack/CodeChickenLib](https://github.com/restjack/CodeChickenLib/releases)), but its newest upload is `port.2`,
+which is too old: use the `port.3` jar from the build above. Brandon's Core must be `port.7` or newer for the batched
+crystal draws (#260); with an older one DA quietly draws each crystal on its own. Sharing the built jars
 privately with your own modpack or server players is covered by brandon3055's modpack permission; don't upload them
 anywhere public.
 
