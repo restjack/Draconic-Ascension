@@ -557,6 +557,15 @@ final class WeaveView extends GadgetView {
         return r != null && gs(r, "dn").equals(listName);
     }
 
+    /** #351, screen export only: open the Saved designs window with row {@code row} picked (-1: none), after the sample state. */
+    void exportList(int row) {
+        JsonObject r = savedRow(row);
+        listPick = r == null ? -1 : row;
+        listName = r == null ? "" : gs(r, "dn");
+        listText = listName;
+        listPop.openAt((W - LIST_POP_W) / 2.0, 18);
+    }
+
     private void openList() {
         if (!ready()) return;
         if (!b("bind")) {

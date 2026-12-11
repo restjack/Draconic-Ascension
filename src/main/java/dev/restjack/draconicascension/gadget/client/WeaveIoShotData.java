@@ -103,6 +103,51 @@ final class WeaveIoShotData {
         return o;
     }
 
+    /**
+     * #351: the saved designs on the viewer's Crystal Binder ({@code weave_io_settings_designs},
+     * {@code weave_io_saved_designs}): name, block, sides, threads. Five of eight; the second name is the longest a name
+     * may be ({@code WeaveDesignCard.NAME_MAX}), so a cut would show.
+     */
+    static final Object[][] DESIGNS = {
+            {"Ore smelting", "block.draconicascension.draconic_weave_io", 3, 0},
+            {"Nether ore sorting floor", "block.draconicascension.draconic_weave_io", 4, 2},
+            {"Mob farm drop-off", "block.draconicascension.wyvern_weave_io", 2, 1},
+            {"Lights and power", "block.draconicascension.draconic_weave_tap", 1, 0},
+            {"Furnace bank", "block.draconicascension.draconic_weave_io", 6, 4}};
+    /** #351: the row the Saved designs shot picks (the longest name, in the name box too). */
+    static final int PICKED = 1;
+
+    /**
+     * #351: {@link #state()} for a viewer with a Crystal Binder that holds a copy of the first saved design ("Ore
+     * smelting", the Design row's line) and the {@link #DESIGNS} list, carrying a blank and a written Weave Design Card
+     * (so To card and From card are usable), as {@code WeaveTile.screenState} sends it.
+     */
+    static JsonObject designState() {
+        JsonObject o = state();
+        o.addProperty("bind", true);
+        JsonObject dz = new JsonObject();
+        dz.addProperty("n", (String) DESIGNS[0][0]);
+        dz.addProperty("card", false);
+        dz.addProperty("b", (String) DESIGNS[0][1]);
+        dz.addProperty("ns", (int) DESIGNS[0][2]);
+        dz.addProperty("nt", (int) DESIGNS[0][3]);
+        dz.addProperty("keep", false);
+        o.add("dz", dz);
+        JsonArray dl = new JsonArray();
+        for (Object[] d : DESIGNS) {
+            JsonObject r = new JsonObject();
+            r.addProperty("dn", (String) d[0]);
+            r.addProperty("b", (String) d[1]);
+            r.addProperty("ns", (int) d[2]);
+            r.addProperty("nt", (int) d[3]);
+            dl.add(r);
+        }
+        o.add("dl", dl);
+        o.addProperty("cw", true);
+        o.addProperty("cb", true);
+        return o;
+    }
+
     /** One direction of a side's type, as {@code WeaveTile.dirJson} writes it. */
     private static JsonObject dir(boolean on, int colour, boolean moves, int value) {
         JsonObject c = new JsonObject();
