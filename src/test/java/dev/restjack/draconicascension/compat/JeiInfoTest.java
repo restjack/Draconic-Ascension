@@ -52,6 +52,7 @@ class JeiInfoTest {
         assertEquals("crystal_fence_gate", JeiInfo.family("drake_crystal_fence_gate"));
         assertEquals("crystal_door", JeiInfo.family("chaotic_crystal_door"));
         assertEquals("crystal_trapdoor", JeiInfo.family("drake_crystal_trapdoor")); // #349
+        assertEquals("decorative_crystal", JeiInfo.family("decorative_crystal")); // #224: one item for every style and tier
         assertNull(JeiInfo.family("fusion_conductor"));
     }
 }

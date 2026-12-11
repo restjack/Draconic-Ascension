@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "draconicascension:models/block/deco/crystal/field_tilted.obj",
+  "mtl_override": "draconicascension:models/block/deco/crystal/draconic.mtl",
+  "automatic_culling": false,
+  "textures": {
+    "crystal": "draconicascension:block/crystal_far",
+    "particle": "draconicascension:block/crystal_far"
+  }
+}

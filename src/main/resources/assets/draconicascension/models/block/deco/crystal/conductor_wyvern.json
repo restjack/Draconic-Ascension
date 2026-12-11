@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "draconicascension:models/block/deco/crystal/conductor.obj",
+  "mtl_override": "draconicascension:models/block/deco/crystal/wyvern.mtl",
+  "automatic_culling": false,
+  "textures": {
+    "crystal": "draconicascension:block/fusion_conductor_crystal",
+    "particle": "draconicascension:block/fusion_conductor_crystal"
+  }
+}

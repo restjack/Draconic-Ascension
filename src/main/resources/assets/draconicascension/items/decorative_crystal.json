@@ -1,0 +1,615 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:block_state",
+    "block_state_property": "style",
+    "cases": [
+      {
+        "when": "rift",
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:block_state",
+          "block_state_property": "tier",
+          "cases": [
+            {
+              "when": "drake",
+              "model": {
+                "type": "minecraft:composite",
+                "models": [
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/base_drake"
+                  },
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/rift_drake"
+                  }
+                ]
+              }
+            },
+            {
+              "when": "wyvern",
+              "model": {
+                "type": "minecraft:composite",
+                "models": [
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/base_wyvern"
+                  },
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/rift_wyvern"
+                  }
+                ]
+              }
+            },
+            {
+              "when": "draconic",
+              "model": {
+                "type": "minecraft:composite",
+                "models": [
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/base_draconic"
+                  },
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/rift_draconic"
+                  }
+                ]
+              }
+            },
+            {
+              "when": "chaotic",
+              "model": {
+                "type": "minecraft:composite",
+                "models": [
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/base_chaotic"
+                  },
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/rift_chaotic"
+                  }
+                ]
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:composite",
+            "models": [
+              {
+                "type": "minecraft:model",
+                "model": "draconicascension:block/deco/crystal/base_drake"
+              },
+              {
+                "type": "minecraft:model",
+                "model": "draconicascension:block/deco/crystal/rift_drake"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "when": "field",
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:block_state",
+          "block_state_property": "tier",
+          "cases": [
+            {
+              "when": "drake",
+              "model": {
+                "type": "minecraft:composite",
+                "models": [
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/base_drake"
+                  },
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/field_drake"
+                  }
+                ]
+              }
+            },
+            {
+              "when": "wyvern",
+              "model": {
+                "type": "minecraft:composite",
+                "models": [
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/base_wyvern"
+                  },
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/field_wyvern"
+                  }
+                ]
+              }
+            },
+            {
+              "when": "draconic",
+              "model": {
+                "type": "minecraft:composite",
+                "models": [
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/base_draconic"
+                  },
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/field_draconic"
+                  }
+                ]
+              }
+            },
+            {
+              "when": "chaotic",
+              "model": {
+                "type": "minecraft:composite",
+                "models": [
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/base_chaotic"
+                  },
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/field_chaotic"
+                  }
+                ]
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:composite",
+            "models": [
+              {
+                "type": "minecraft:model",
+                "model": "draconicascension:block/deco/crystal/base_drake"
+              },
+              {
+                "type": "minecraft:model",
+                "model": "draconicascension:block/deco/crystal/field_drake"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "when": "weave",
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:block_state",
+          "block_state_property": "tier",
+          "cases": [
+            {
+              "when": "drake",
+              "model": {
+                "type": "minecraft:composite",
+                "models": [
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/base_drake"
+                  },
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/weave_drake"
+                  }
+                ]
+              }
+            },
+            {
+              "when": "wyvern",
+              "model": {
+                "type": "minecraft:composite",
+                "models": [
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/base_wyvern"
+                  },
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/weave_wyvern"
+                  }
+                ]
+              }
+            },
+            {
+              "when": "draconic",
+              "model": {
+                "type": "minecraft:composite",
+                "models": [
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/base_draconic"
+                  },
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/weave_draconic"
+                  }
+                ]
+              }
+            },
+            {
+              "when": "chaotic",
+              "model": {
+                "type": "minecraft:composite",
+                "models": [
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/base_chaotic"
+                  },
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/weave_chaotic"
+                  }
+                ]
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:composite",
+            "models": [
+              {
+                "type": "minecraft:model",
+                "model": "draconicascension:block/deco/crystal/base_drake"
+              },
+              {
+                "type": "minecraft:model",
+                "model": "draconicascension:block/deco/crystal/weave_drake"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "when": "celestial",
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:block_state",
+          "block_state_property": "tier",
+          "cases": [
+            {
+              "when": "drake",
+              "model": {
+                "type": "minecraft:composite",
+                "models": [
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/base_drake"
+                  },
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/celestial_drake"
+                  }
+                ]
+              }
+            },
+            {
+              "when": "wyvern",
+              "model": {
+                "type": "minecraft:composite",
+                "models": [
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/base_wyvern"
+                  },
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/celestial_wyvern"
+                  }
+                ]
+              }
+            },
+            {
+              "when": "draconic",
+              "model": {
+                "type": "minecraft:composite",
+                "models": [
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/base_draconic"
+                  },
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/celestial_draconic"
+                  }
+                ]
+              }
+            },
+            {
+              "when": "chaotic",
+              "model": {
+                "type": "minecraft:composite",
+                "models": [
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/base_chaotic"
+                  },
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/celestial_chaotic"
+                  }
+                ]
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:composite",
+            "models": [
+              {
+                "type": "minecraft:model",
+                "model": "draconicascension:block/deco/crystal/base_drake"
+              },
+              {
+                "type": "minecraft:model",
+                "model": "draconicascension:block/deco/crystal/celestial_drake"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "when": "conductor",
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:block_state",
+          "block_state_property": "tier",
+          "cases": [
+            {
+              "when": "drake",
+              "model": {
+                "type": "minecraft:composite",
+                "models": [
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/base_drake"
+                  },
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/conductor_drake"
+                  }
+                ]
+              }
+            },
+            {
+              "when": "wyvern",
+              "model": {
+                "type": "minecraft:composite",
+                "models": [
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/base_wyvern"
+                  },
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/conductor_wyvern"
+                  }
+                ]
+              }
+            },
+            {
+              "when": "draconic",
+              "model": {
+                "type": "minecraft:composite",
+                "models": [
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/base_draconic"
+                  },
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/conductor_draconic"
+                  }
+                ]
+              }
+            },
+            {
+              "when": "chaotic",
+              "model": {
+                "type": "minecraft:composite",
+                "models": [
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/base_chaotic"
+                  },
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/conductor_chaotic"
+                  }
+                ]
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:composite",
+            "models": [
+              {
+                "type": "minecraft:model",
+                "model": "draconicascension:block/deco/crystal/base_drake"
+              },
+              {
+                "type": "minecraft:model",
+                "model": "draconicascension:block/deco/crystal/conductor_drake"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "when": "chaos",
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:block_state",
+          "block_state_property": "tier",
+          "cases": [
+            {
+              "when": "drake",
+              "model": {
+                "type": "minecraft:composite",
+                "models": [
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/base_drake"
+                  },
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/chaos_drake"
+                  }
+                ]
+              }
+            },
+            {
+              "when": "wyvern",
+              "model": {
+                "type": "minecraft:composite",
+                "models": [
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/base_wyvern"
+                  },
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/chaos_wyvern"
+                  }
+                ]
+              }
+            },
+            {
+              "when": "draconic",
+              "model": {
+                "type": "minecraft:composite",
+                "models": [
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/base_draconic"
+                  },
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/chaos_draconic"
+                  }
+                ]
+              }
+            },
+            {
+              "when": "chaotic",
+              "model": {
+                "type": "minecraft:composite",
+                "models": [
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/base_chaotic"
+                  },
+                  {
+                    "type": "minecraft:model",
+                    "model": "draconicascension:block/deco/crystal/chaos_chaotic"
+                  }
+                ]
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:composite",
+            "models": [
+              {
+                "type": "minecraft:model",
+                "model": "draconicascension:block/deco/crystal/base_drake"
+              },
+              {
+                "type": "minecraft:model",
+                "model": "draconicascension:block/deco/crystal/chaos_drake"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:select",
+      "property": "minecraft:block_state",
+      "block_state_property": "tier",
+      "cases": [
+        {
+          "when": "drake",
+          "model": {
+            "type": "minecraft:composite",
+            "models": [
+              {
+                "type": "minecraft:model",
+                "model": "draconicascension:block/deco/crystal/base_drake"
+              },
+              {
+                "type": "minecraft:model",
+                "model": "draconicascension:block/deco/crystal/rift_drake"
+              }
+            ]
+          }
+        },
+        {
+          "when": "wyvern",
+          "model": {
+            "type": "minecraft:composite",
+            "models": [
+              {
+                "type": "minecraft:model",
+                "model": "draconicascension:block/deco/crystal/base_wyvern"
+              },
+              {
+                "type": "minecraft:model",
+                "model": "draconicascension:block/deco/crystal/rift_wyvern"
+              }
+            ]
+          }
+        },
+        {
+          "when": "draconic",
+          "model": {
+            "type": "minecraft:composite",
+            "models": [
+              {
+                "type": "minecraft:model",
+                "model": "draconicascension:block/deco/crystal/base_draconic"
+              },
+              {
+                "type": "minecraft:model",
+                "model": "draconicascension:block/deco/crystal/rift_draconic"
+              }
+            ]
+          }
+        },
+        {
+          "when": "chaotic",
+          "model": {
+            "type": "minecraft:composite",
+            "models": [
+              {
+                "type": "minecraft:model",
+                "model": "draconicascension:block/deco/crystal/base_chaotic"
+              },
+              {
+                "type": "minecraft:model",
+                "model": "draconicascension:block/deco/crystal/rift_chaotic"
+              }
+            ]
+          }
+        }
+      ],
+      "fallback": {
+        "type": "minecraft:composite",
+        "models": [
+          {
+            "type": "minecraft:model",
+            "model": "draconicascension:block/deco/crystal/base_drake"
+          },
+          {
+            "type": "minecraft:model",
+            "model": "draconicascension:block/deco/crystal/rift_drake"
+          }
+        ]
+      }
+    }
+  }
+}

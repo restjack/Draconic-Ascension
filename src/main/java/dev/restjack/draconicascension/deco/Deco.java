@@ -49,7 +49,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * Decorative blocks (issue #67), feature switch {@code decorative}: per tier (Drake, Wyvern, Draconic, Chaotic) a
  * building set (polished stone, bricks, tiles, chiseled, their stairs and slabs, a crystal-capped wall), crystal fences,
  * fence gates, doors (#298) and trapdoors (#349), Rift rune stone, energy trim, crystal lights, Rift lamps and crystal lanterns (each with a redstone
- * mode, {@link LightMode}) and a trophy pedestal. The old inverted lights and lamps (#129) stay registered as hidden
+ * mode, {@link LightMode}) and a trophy pedestal; and one Decorative Crystal (#224, {@link DecoCrystalBlock}). The old inverted lights and lamps (#129) stay registered as hidden
  * blocks of the same class: no creative tab, recipe or JEI entry; placed ones load as the plain block in the other mode
  * ({@code Migrations}) and their items place it.
  * <p>
@@ -85,8 +85,14 @@ public final class Deco {
 
     private static final MapColor[] COLOUR = {MapColor.COLOR_LIGHT_BLUE, MapColor.COLOR_PURPLE, MapColor.COLOR_ORANGE, MapColor.COLOR_RED};
 
+    /** #224: the Decorative Crystal (one block; style and tier are block properties). */
+    public static final DeferredHolder<Block, DecoCrystalBlock> CRYSTAL;
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TrophyPedestalTile>> PEDESTAL_TILE = TILES.register("trophy_pedestal",
             () -> new BlockEntityType<>(TrophyPedestalTile::new, PEDESTALS.stream().map(DeferredHolder::get).toArray(Block[]::new)));
+    /** #224: only a moving Decorative Crystal has one (for its renderer). */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DecoCrystalTile>> CRYSTAL_TILE = TILES.register(DecoCrystal.ID,
+            () -> new BlockEntityType<>(DecoCrystalTile::new, Deco.CRYSTAL.get()));
 
     static {
         for (int i = 0; i < TIERS.length; i++) {
@@ -130,6 +136,10 @@ public final class Deco {
         var rainbow = DecoIds.rainbowIds();
         LIGHTS.add(light(rainbow.get("light"), MapColor.COLOR_PINK, LightMode.WITHOUT_SIGNAL, "light"));
         INVERTED_LIGHTS.add(light(rainbow.get("inv_light"), MapColor.COLOR_PINK, LightMode.WITH_SIGNAL, "inv_light"));
+        // #224: one Decorative Crystal; the picker sets its style, tier and options
+        CRYSTAL = block(DecoCrystal.ID, DecoCrystalBlock::new, () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE)
+                .strength(1F).noOcclusion().sound(SoundType.AMETHYST_CLUSTER).lightLevel(DecoCrystalBlock::lightOf)
+                .pushReaction(PushReaction.DESTROY), "deco_crystal");
     }
 
     /** A crystal light (light 14 while its mode says lit), placing in {@code mode}. */
@@ -187,6 +197,13 @@ public final class Deco {
                 if (!held.isEmpty() && !ownerName.isEmpty())
                     out.accept(Component.translatable("tooltip.draconicascension.trophy_pedestal.owner", ownerName).withStyle(ChatFormatting.GRAY));
             }
+            if (getBlock() instanceof DecoCrystalBlock) { // #224: what it places, then the key hint
+                var state = DecoCrystalNet.stateOf(stack);
+                out.accept(Component.translatable("tooltip.draconicascension.deco_crystal.style", Component.translatable(
+                        state.getValue(DecoCrystalBlock.STYLE).nameKey()), Component.translatable(state.getValue(DecoCrystalBlock.TIER).nameKey()))
+                        .withStyle(ChatFormatting.AQUA));
+                DecoCrystalBlock.HINTS.lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(out);
+            }
             if (getBlock() instanceof TrophyPedestalBlock) // #127: key hints last
                 TrophyPedestalBlock.USE_HINTS.lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(out);
         }
@@ -200,9 +217,17 @@ public final class Deco {
             if (!held.isEmpty()) ItemUtils.onContainerDestroyed(entity, java.util.stream.Stream.of(held));
         }
 
-        /** Crystal lights: sneak + use (in the air or on a block) opens the shape and mode screen instead of placing. */
+        /**
+         * Crystal lights: sneak + use (in the air or on a block) opens the shape and mode screen instead of placing. The
+         * Decorative Crystal (#224) opens its picker the same way.
+         */
         @Override
         public InteractionResult use(Level level, Player player, InteractionHand hand) {
+            if (getBlock() instanceof DecoCrystalBlock && player.isSecondaryUseActive()) {
+                ItemStack held = player.getItemInHand(hand);
+                if (level.isClientSide()) DecoCrystalNet.opener.open(hand, null, DecoCrystalNet.stateOf(held));
+                return InteractionResult.SUCCESS;
+            }
             if (!(getBlock() instanceof CrystalLightBlock) || !player.isSecondaryUseActive()) return super.use(level, player, hand);
             ItemStack held = player.getItemInHand(hand);
             if (level.isClientSide()) LightShapeNet.opener.open(hand, null, LightShapeNet.shapeOf(held), LightMode.ofItem(held));
@@ -212,7 +237,8 @@ public final class Deco {
         @Override
         public InteractionResult useOn(UseOnContext ctx) {
             Player player = ctx.getPlayer();
-            if (!(getBlock() instanceof CrystalLightBlock) || player == null || !player.isSecondaryUseActive()) return super.useOn(ctx);
+            if (!(getBlock() instanceof CrystalLightBlock || getBlock() instanceof DecoCrystalBlock) || player == null
+                    || !player.isSecondaryUseActive()) return super.useOn(ctx);
             return use(ctx.getLevel(), player, ctx.getHand());
         }
     }
@@ -222,5 +248,6 @@ public final class Deco {
         ITEMS.register(modBus);
         TILES.register(modBus);
         modBus.addListener(LightShapeNet::register);
+        modBus.addListener(DecoCrystalNet::register); // #224
     }
 }

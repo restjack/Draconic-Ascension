@@ -727,6 +727,10 @@
     {
       "id": "draconicascension:chaotic_crystal_trapdoor",
       "required": false
+    },
+    {
+      "id": "draconicascension:decorative_crystal",
+      "required": false
     }
   ]
 }
