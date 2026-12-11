@@ -117,7 +117,7 @@ Now every style is drawn by the **real block's own look code** (its model class,
 | Style (saved id) | Shown name | Drawn by | Parts drawn | Tier colour |
 |---|---|---|---|---|
 | `rift` | Rift Crystal | `RiftModel.frame` + `Frame.submitCrystal` | full crystal (aurora) + its two steel rings; no portal | Rift's own (`RiftModel.TIER_COLOUR`) |
-| `field` | Field Crystal | `FieldCrystalModel` | half crystal (aurora) + its steel ring | Field's own teal per tier |
+| `field` | Field Crystal | `FieldCrystalModel` | half crystal (aurora) + its steel ring | the tier's DE colour (#370: the real crystal is one teal, its tier shows on the slab strip in these colours) |
 | `weave` | Weave Gem | `WeaveRenderer.submitGem` | the I/O's round brilliant and its edge lines, bobbing and turning | the tier's DE colour (Weave has one: ruby) |
 | `celestial` | Celestial Crystal | `PendantModel.submit` | the whole pendant (plate, collar, crystal, hoop) | Celestial's own per tier |
 | `conductor` | Fusion Crystal | `RenderTileFusionConductor` pieces | crystal (aurora, far: its facet texture) + rune ring | the tier's DE colour (Fusion has one: ice) |
@@ -298,3 +298,32 @@ block, hand, ground and frames do not change, nor the other seven styles' icons.
 - Monitor icon / picked: the crystal alone / other option: the map shrunk around a larger crystal.
 - Chaos icon / picked: an additive light lift, brighter on top / other options: full-bright (the texture stays black),
   or a turn (black facets stay black).
+
+# Tier colours and tooltips (#370)
+
+The owner's look at the picker found the Field tiers all teal (Chaotic navy), the Ward tiers green / red / green /
+black, the four Chaos tiers alike and the Solar style tooltip past the screen edge.
+
+- **The cause of the odd colours:** the far look (icons and every Still or far crystal) packs its tint with CCL's
+  `Colour.packRGBA(float...)`, which does not clamp: a channel over 1 spills into the next byte. The Ward's DE tier
+  colours (x 0.8 x 1.4) went over 1 in one channel each, so cyan, violet, orange and red came out green, red, green and
+  black; the Field's Chaotic teal (x 1.4) lost its green and turned navy. `client/FarTint` packs with each channel
+  clamped; the Field, Ward, Solar and Monitor models use it (the real blocks' far looks too: the real Field Chaotic and
+  Solar Draconic far crystals had the same spill). The Rift already clamped.
+- **The real crystals:** the Field Crystal is teal in every tier (a little brighter each tier); the Ward Crystal is rose
+  in every tier; both show their tier on the slab's strip (cyan / violet / orange / red, the DE colours). So the deco
+  Field now takes the tier's DE colour, as the Ward, Weave, Fusion and Monitor do; placed crystals follow (the static
+  mesh is captured with the same look code).
+- **Chaos:** the real Chaos Summoning Crystal has one look. In the picker the tier still picks the base's colour, so
+  the tier row stays; each tier's icon gets a light tint of its colour (`DecoStaticGeo.liftRgb`: the #368 lift moved
+  0.4 toward the tier colour), and the tier tooltip says the tier sets the base's colour. Placed Chaos crystals are
+  unchanged.
+- **Tooltips:** the picker's tooltips wrap (`ui/WrappedTooltip`, `ui/TooltipWidth`): at most 200 px, or the room
+  beside the mouse, then the vanilla positioner flips them at the right edge.
+
+## Picked for the owner (#370)
+
+- Field deco tier colours / picked: DE tier colours (the real block's strip colours) / other option: the real teal
+  ramp, made stronger.
+- Chaos tier row / picked: keep it (it sets the base), light tier tint on the icons, tooltip line / other options:
+  hide or disable the row for Chaos (would hide the base choice), or tint the placed prism too.

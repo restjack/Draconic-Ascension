@@ -121,7 +121,7 @@ final class DecoLooks {
                 f.rift = rift().frame(f.tier, rgb, rgb, true, time, far, 0);
             }
             case DecoCrystalLook.FIELD -> {
-                f.crystal = field().crystal(f.tier, far);
+                f.crystal = field().crystal(far, r, g, b); // #370: DE tier colour, as the real block's tier strip
                 f.a = field().ring();
             }
             case DecoCrystalLook.WARD -> {
@@ -228,7 +228,7 @@ final class DecoLooks {
      * #368: {@code f} as the GUI icon draws it: the look as {@link #submit} draws it, except the Monitor's crystal alone
      * ({@link DecoStaticGeo#iconCrystalOnly}: its network map is left out) and the Chaos prism with a light lift
      * ({@link DecoStaticGeo#iconLifted}: a shell just outside it adds red light, brighter on top, as its texture is nearly
-     * black). Use with {@link #extractIcon}.
+     * black; #370: tinted a little toward the tier colour, {@link DecoStaticGeo#liftRgb}). Use with {@link #extractIcon}.
      */
     void submitIcon(Frame f, PoseStack pose, SubmitNodeCollector collector) {
         if (DecoStaticGeo.iconCrystalOnly(f.style)) {
@@ -236,17 +236,19 @@ final class DecoLooks {
             return;
         }
         submit(f, pose, collector);
-        if (DecoStaticGeo.iconLifted(f.style)) collector.submitCustomGeometry(pose, RenderTypes.lightning(), (p, buf) -> {
-            float o = DecoStaticGeo.LIFT_OUT;
-            for (float[] b : DecoStaticGeo.CHAOS_BOXES)
-                liftBox(p, buf, (b[0] - o) / 16F, (b[1] - o) / 16F, (b[2] - o) / 16F, (b[3] + o) / 16F, (b[4] + o) / 16F, (b[5] + o) / 16F);
-        });
+        if (DecoStaticGeo.iconLifted(f.style)) {
+            int rgb = DecoStaticGeo.liftRgb(deRgb(f.tier)); // #370: a light tier tint, the base colour the tier picks
+            collector.submitCustomGeometry(pose, RenderTypes.lightning(), (p, buf) -> {
+                float o = DecoStaticGeo.LIFT_OUT;
+                for (float[] b : DecoStaticGeo.CHAOS_BOXES)
+                    liftBox(p, buf, rgb, (b[0] - o) / 16F, (b[1] - o) / 16F, (b[2] - o) / 16F, (b[3] + o) / 16F, (b[4] + o) / 16F, (b[5] + o) / 16F);
+            });
+        }
     }
 
     /** One lift shell: the six faces of a box, each with its face's light (added on top of what is there). */
-    private static void liftBox(PoseStack.Pose p, com.mojang.blaze3d.vertex.VertexConsumer buf, float x0, float y0, float z0, float x1, float y1, float z1) {
+    private static void liftBox(PoseStack.Pose p, com.mojang.blaze3d.vertex.VertexConsumer buf, int rgb, float x0, float y0, float z0, float x1, float y1, float z1) {
         float[] box = {x0, y0, z0, x1, y1, z1};
-        int rgb = DecoStaticGeo.LIFT_RGB;
         for (int d = 0; d < 6; d++) {
             float l = DecoStaticGeo.LIFT[d];
             int c = DecoStaticGeo.shade(0xFF000000 | rgb, l);

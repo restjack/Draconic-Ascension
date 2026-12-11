@@ -1,6 +1,5 @@
 package dev.restjack.draconicascension.fieldcrystal.client;
 
-import codechicken.lib.colour.Colour;
 import codechicken.lib.math.MathHelper;
 import codechicken.lib.render.CCModel;
 import codechicken.lib.render.CCRenderState;
@@ -13,6 +12,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.restjack.draconicascension.client.CachedGeo;
 import dev.restjack.draconicascension.client.CrystalCache;
+import dev.restjack.draconicascension.client.FarTint;
 import dev.restjack.draconicascension.client.CrystalLook;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -76,7 +76,12 @@ public final class FieldCrystalModel {
     /** This frame's crystal in its own space (shader parameters set here); place it with {@link #crystalPose}. */
     public CrystalLook crystal(int tier, float distance) {
         float[] c = CRYSTAL[tier];
-        return cache.crystal(distance, c[0], c[1], c[2], FALLBACK, Colour.packRGBA(c[0] * 1.4F, c[1] * 1.4F, c[2] * 1.4F, 1F));
+        return crystal(distance, c[0], c[1], c[2]);
+    }
+
+    /** #370: {@link #crystal(int, float)} in another colour (the Decorative Crystal's tier colour); the same far-look rule. */
+    public CrystalLook crystal(float distance, float r, float g, float b) {
+        return cache.crystal(distance, r, g, b, FALLBACK, FarTint.rgba(r, g, b, 1.4F));
     }
 
     /** The tier's crystal colour (0xRRGGBB, as the far look draws it), for the core glow (#97). */
@@ -115,7 +120,7 @@ public final class FieldCrystalModel {
         ccrs.baseColour = 0xFFFFFFFF;
         Matrix4 mat = crystalMat(time);
         float[] c = CRYSTAL[tier];
-        CrystalCache.bind(ccrs, buffers, mat, distance, c[0], c[1], c[2], FALLBACK, Colour.packRGBA(c[0] * 1.4F, c[1] * 1.4F, c[2] * 1.4F, 1F));
+        CrystalCache.bind(ccrs, buffers, mat, distance, c[0], c[1], c[2], FALLBACK, FarTint.rgba(c[0], c[1], c[2], 1.4F));
         DEModelEmission.render(crystal, ccrs, mat);
         ccrs.baseColour = -1;
 

@@ -13,6 +13,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.restjack.draconicascension.client.CachedGeo;
 import dev.restjack.draconicascension.client.CrystalCache;
+import dev.restjack.draconicascension.client.FarTint;
 import dev.restjack.draconicascension.client.CrystalLook;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -72,7 +73,7 @@ public final class SolarModel {
     /** The core this frame (aurora near, plain far; shader parameters taken here, so call during extraction). Place with {@link #coreMat}. */
     public CrystalLook core(int tier, float distance) {
         float[] c = tier(tier);
-        return cache.crystal(distance, c[0], c[1], c[2], GLASS, Colour.packRGBA(c[0] * 1.4F, c[1] * 1.4F, c[2] * 1.4F, 1F));
+        return cache.crystal(distance, c[0], c[1], c[2], GLASS, FarTint.rgba(c[0], c[1], c[2], 1.4F));
     }
 
     /** The tier-tinted glass shell. Place with {@link #shellMat}. */
@@ -147,7 +148,7 @@ public final class SolarModel {
 
         // Core: DA's aurora shader in the tier colour (#174).
         Matrix4 mat = crystalMatrix(aim, CORE, time / 300F);
-        CrystalCache.bind(ccrs, buffers, mat, distance, c[0], c[1], c[2], GLASS, Colour.packRGBA(c[0] * 1.4F, c[1] * 1.4F, c[2] * 1.4F, 1F));
+        CrystalCache.bind(ccrs, buffers, mat, distance, c[0], c[1], c[2], GLASS, FarTint.rgba(c[0], c[1], c[2], 1.4F));
         DEModelEmission.render(crystal, ccrs, mat);
 
         // Shell: tier-tinted glass around the core, turning slowly the other way.
