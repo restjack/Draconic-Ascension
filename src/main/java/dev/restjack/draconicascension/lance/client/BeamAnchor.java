@@ -20,8 +20,8 @@ import java.util.List;
  * placed in a level and does nothing: it carries the Rift Crystal's block entity type only so the base class accepts
  * its block state. One per client level.
  */
-final class BeamAnchor extends BlockEntity implements IENetEffectTile {
-    BeamAnchor() {
+public final class BeamAnchor extends BlockEntity implements IENetEffectTile {
+    public BeamAnchor() {
         super(RiftContent.CRYSTAL_TILE.get(), BlockPos.ZERO, RiftContent.CRYSTALS.get(0).get().defaultBlockState());
     }
 

@@ -51,7 +51,8 @@ public final class Features {
             new Feature("riftNexus", false, "Chaotic Rift Nexus: links its owner's Rift power, Vaults and Tanks across dimensions for an energy upkeep. Off also stops placed ones."),
             new Feature("launchPad", false, "Launch Pads (Drake to Chaotic): fling a player who steps on one, for a little energy."),
             new Feature("elevator", false, "Elevator Crystals (Drake to Chaotic): jump to go up to the next one, sneak to go down, for a little energy."),
-            new Feature("chaosLance", false, "Chaos Lances (Drake to Chaotic): a hand-held beam weapon that runs on stored energy, refilled by Rift charging."));
+            new Feature("chaosLance", false, "Chaos Lances (Drake to Chaotic): a hand-held beam weapon that runs on stored energy, refilled by Rift charging."),
+            new Feature("laserDrill", false, "Crystal Laser Drills (Drake to Chaotic): a hand-held mining laser with a Draconic module grid, running on stored energy."));
 
     private static final Map<String, Feature> BY_KEY = new LinkedHashMap<>();
 
