@@ -55,7 +55,7 @@ public final class SpawnerGameTests {
         list.add(new DAGameTests.Test("soul_spawner_spawns_with_power", DAGameTests.AIR_9x5x9, 40, SpawnerGameTests::spawnsWithPower));
         list.add(new DAGameTests.Test("soul_spawner_none_without_power", DAGameTests.AIR_9x5x9, 40, SpawnerGameTests::noPower));
         list.add(new DAGameTests.Test("soul_spawner_local_cap", DAGameTests.AIR_9x5x9, 40, SpawnerGameTests::localCap));
-        list.add(new DAGameTests.Test("soul_spawner_redstone_stops_it", DAGameTests.AIR_5x4x5, 60, SpawnerGameTests::redstone));
+        list.add(new DAGameTests.Test("soul_spawner_redstone_modes", DAGameTests.AIR_5x4x5, 60, SpawnerGameTests::redstone));
         list.add(new DAGameTests.Test("soul_spawner_position_check_refuses", DAGameTests.AIR_9x5x9, 40, SpawnerGameTests::positionCheckRefuses));
         list.add(new DAGameTests.Test("soul_spawner_item_keeps_soul", DAGameTests.AIR_5x4x5, 40, SpawnerGameTests::itemKeepsSoul));
         list.add(new DAGameTests.Test("soul_spawner_soul_in_and_out", DAGameTests.AIR_5x4x5, 40, SpawnerGameTests::soulInAndOut));
@@ -65,6 +65,8 @@ public final class SpawnerGameTests {
         list.add(new DAGameTests.Test("soul_spawner_tick_budget", DAGameTests.AIR_9x5x9, 40, SpawnerGameTests::tickBudget));
         list.add(new DAGameTests.Test("soul_spawner_creative_needs_no_power", DAGameTests.AIR_9x5x9, 40, SpawnerGameTests::creative));
         list.add(new DAGameTests.Test("soul_spawner_fusion_upgrade_keeps_data", DAGameTests.AIR_5x4x5, 40, SpawnerGameTests::fusionCarries));
+        list.addAll(SpawnerScreenGameTests.tests()); // #227
+        list.addAll(SpawnerCapGameTests.tests()); // #314
         return list;
     }
 
@@ -215,7 +217,7 @@ public final class SpawnerGameTests {
         SoulSpawnerTile t = tile(h, pos);
         t.setSoul(soul(EntityType.SKELETON));
         t.opStorage.modifyEnergyStored(123_456);
-        t.setRSMode(IRSSwitchable.RSMode.ALWAYS_ACTIVE);
+        t.setRSMode(IRSSwitchable.RSMode.ACTIVE_HIGH);
         t.spawned.set(42L);
         t.owner.placed(p);
         for (int k = 1; k <= 2; k++) {
@@ -227,7 +229,7 @@ public final class SpawnerGameTests {
             h.assertValueEqual(now.tier(), k, "the new tile's tier");
             h.assertValueEqual(now.mobId(), BuiltInRegistries.ENTITY_TYPE.getKey(EntityType.SKELETON), "soul after kit " + k);
             h.assertValueEqual(now.opStorage.getOPStored(), 123_456L, "OP after kit " + k);
-            h.assertValueEqual(now.getRSMode(), IRSSwitchable.RSMode.ALWAYS_ACTIVE, "redstone mode after kit " + k);
+            h.assertValueEqual(now.getRSMode(), IRSSwitchable.RSMode.ACTIVE_HIGH, "redstone mode after kit " + k);
             h.assertValueEqual(now.spawned.get(), 42L, "count after kit " + k);
             h.assertTrue(p.getUUID().equals(now.owner.get()), "owner after kit " + k);
             h.assertTrue(kits.isEmpty(), "kit " + k + " not used up");
@@ -287,23 +289,34 @@ public final class SpawnerGameTests {
         h.succeed();
     }
 
-    /** A redstone signal stops it (DE's rule); Always on ignores the signal. */
+    /**
+     * #227: the three redstone modes. A new spawner is Always on (runs with a signal); With signal runs only with one,
+     * Without signal (DE's rule) only without; a saved Always off loads as Always on.
+     */
     static void redstone(GameTestHelper h) {
         BlockPos pos = new BlockPos(2, 1, 2);
         h.setBlock(pos, block(0));
         SoulSpawnerTile t = tile(h, pos);
         t.setSoul(soul(EntityType.PIG));
+        h.assertValueEqual(t.redstoneCode(), 0, "a new spawner's mode");
         h.setBlock(pos.east(), Blocks.REDSTONE_BLOCK);
         h.runAfterDelay(5, () -> {
-            h.assertValueEqual(t.gate(), SpawnerLogic.ST_OFF, "with a signal");
-            h.assertValueEqual(t.trySpawn(h.getLevel()).made(), 0, "spawned with a signal");
-            t.setRSMode(IRSSwitchable.RSMode.ALWAYS_ACTIVE);
             h.assertValueEqual(t.gate(), SpawnerLogic.ST_RUNNING, "Always on with a signal");
+            t.setRedstone(1);
+            h.assertValueEqual(t.gate(), SpawnerLogic.ST_RUNNING, "With signal, with a signal");
+            t.setRedstone(2);
+            h.assertValueEqual(t.gate(), SpawnerLogic.ST_OFF, "Without signal, with a signal");
+            h.assertValueEqual(t.trySpawn(h.getLevel()).made(), 0, "spawned while off");
+            t.setRedstone(3);
+            h.assertValueEqual(t.redstoneCode(), 0, "Always off is not offered: Always on");
             h.setBlock(pos.east(), Blocks.AIR);
-            t.setRSMode(IRSSwitchable.RSMode.ACTIVE_LOW);
         });
         h.runAfterDelay(15, () -> {
-            h.assertValueEqual(t.gate(), SpawnerLogic.ST_RUNNING, "signal gone");
+            h.assertValueEqual(t.gate(), SpawnerLogic.ST_RUNNING, "Always on, no signal");
+            t.setRedstone(1);
+            h.assertValueEqual(t.gate(), SpawnerLogic.ST_OFF, "With signal, no signal");
+            t.setRedstone(2);
+            h.assertValueEqual(t.gate(), SpawnerLogic.ST_RUNNING, "Without signal, no signal");
             h.succeed();
         });
     }
@@ -332,6 +345,7 @@ public final class SpawnerGameTests {
         try {
             SoulSpawnerTile.SpawnResult r = t.trySpawn(h.getLevel());
             h.assertValueEqual(r.made(), 0, "made in a refused area");
+            h.assertValueEqual(r.status(), SpawnerLogic.ST_NO_ROOM, "status in a refused area (#227)");
             h.assertValueEqual(t.opStorage.getOPStored(), 1_000_000L, "OP spent in a refused area");
             h.assertEntityNotPresent(EntityType.CHICKEN);
         } finally {

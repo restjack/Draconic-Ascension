@@ -84,6 +84,7 @@ public final class DraconicAscension {
             dev.restjack.draconicascension.generator.client.GeneratorClient.register(modBus);
             dev.restjack.draconicascension.celestial.client.CelestialClient.register(modBus);
             dev.restjack.draconicascension.grinder.client.GrinderClient.register(modBus);
+            dev.restjack.draconicascension.spawner.client.SpawnerClient.register(modBus); // Soul Spawner screen (#227)
             dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient.register(modBus);
             dev.restjack.draconicascension.catalyst.client.CatalystClient.register(modBus);
             dev.restjack.draconicascension.ward.client.WardClient.register(modBus);

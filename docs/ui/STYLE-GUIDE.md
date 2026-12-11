@@ -356,7 +356,7 @@ same words; "RS:" as a label goes (write "Redstone:").
 Built in #98: `ui.RedstoneControl` (modes, saved ints, words; plain Java) and `ui.RedstoneButton` (the button,
 tooltip, status line and Jade line). Every block with redstone control uses them: Field, Ward, Solar and Rift
 Crystals, Rift devices, Compact Core, Rift Magnet, Compact Generator, Mob Grinder, Fusion Conductor (the only one with
-Pulse). Saved ints keep their meaning: 0 Always on, 1 With signal, 2 Without signal on every block; Always off is the
+Pulse), Soul Spawner (#227: Always on / With signal / Without signal only, `SpawnerLogic.REDSTONE`). Saved ints keep their meaning: 0 Always on, 1 With signal, 2 Without signal on every block; Always off is the
 new 3, except on the Conductor, whose 3 stays Pulse and Always off is 4. Tooltip: "Redstone", the mode in gold, the
 block's own note in grey, then the key hints. Jade shows "Redstone: <mode>" when it is not Always on. The icons
 `ui/redstone_*` (the Field Crystal's three, plus a grey and a yellow centre for Always off and Pulse) are the shared

@@ -31,7 +31,7 @@ neither column below, so a new block gets a provider or a reason here.
 | Chaos Planter Feeder | `ChaosFeederBlock` | `DAJadeCrop` | stored, planter it feeds |
 | Celestial Manipulator (4 tiers) | `CelestialBlock` | `DAJadeCelestial` | stored, running, lock, speed, redstone; details: owner (#138: was always shown) |
 | Mob Grinder (3 tiers) | `MobGrinderBlock` | `DAJadeGrinder` | state (#138: first, coloured), stored, zone, XP, kills, redstone (#162) |
-| Soul Spawner (3 tiers, #16) | `SoulSpawnerBlock` | `DAJadeSpawner` | state (first, coloured), stored, soul mob, next spawn (while running), mobs made, redstone |
+| Soul Spawner (3 tiers, #16) | `SoulSpawnerBlock` | `DAJadeSpawner` | state (first, coloured: the screen's words), stored, soul mob, Mob cap "n / max" (#314), next spawn (while running), mobs made, Mob Grinders reaching it (#314), redstone |
 | Portal Pedestal (4 tiers) | `PedestalBlock` | `DAJadePedestal` | stored, portals, points, hold; details: Use, channel, owner |
 | Chaos Summoning Crystal | `SummoningCrystalBlock` | `DAJadeSummoning` | state, crystals |
 | Vault (4 tiers) | `VaultBlock` | `DAJadeVault` | key, size, fill, Push / Pull power while its port is open (#178: the card on Cable and working here; a cable or a crystal fills it); details: sides, filter, how power gets in, owner |

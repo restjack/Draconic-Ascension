@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.spawner;
 
+import codechicken.lib.data.MCDataInput;
 import com.brandon3055.brandonscore.api.power.OPStorage;
 import com.brandon3055.brandonscore.blocks.TileBCore;
 import com.brandon3055.brandonscore.lib.IInteractTile;
@@ -7,14 +8,16 @@ import com.brandon3055.brandonscore.lib.IRSSwitchable;
 import com.brandon3055.brandonscore.lib.ITilePlaceListener;
 import com.brandon3055.brandonscore.lib.datamanager.DataFlags;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedByte;
+import com.brandon3055.brandonscore.lib.datamanager.ManagedInt;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedLong;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedStack;
 import com.brandon3055.draconicevolution.DEConfig;
 import com.brandon3055.draconicevolution.init.DEContent;
 import dev.restjack.draconicascension.MachineOwner;
+import dev.restjack.draconicascension.grinder.MobGrinderTile;
+import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.team.Owned;
 import dev.restjack.draconicascension.ui.Feedback;
-import dev.restjack.draconicascension.ui.RedstoneControl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
@@ -24,6 +27,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
@@ -33,13 +37,17 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.component.CustomData;
@@ -67,9 +75,18 @@ import java.util.UUID;
  * NeoForge's {@code PositionCheck} with reason SPAWNER, so Ward Crystals ("block spawners") and claim mods can refuse it;
  * free space is always needed. Spawned mobs are kept from despawning for {@code keepSeconds} ({@link SoulSpawners}).
  * <p>
- * Redstone: Brandon's Core's mode (the shared modes, #98). New spawners run without a signal, as DE's.
+ * Redstone (#227): Always on / With signal / Without signal ({@link SpawnerLogic#REDSTONE}), kept in Brandon's Core's
+ * saved mode. A spawner with no saved mode is Always on; saved spawners keep theirs (before #227 new ones were Without
+ * signal, DE's rule, which a kit swap from DE's spawner still gives). The screen ({@link SpawnerMenu}) changes it.
+ * <p>
+ * {@code active} (light 7) means spawning: on while running and held {@link SpawnerLogic#ACTIVE_HOLD} ticks after
+ * (#227, the #266 way), so a power edge or a redstone clock does not relight the area every retry.
+ * <p>
+ * Mob cap (#314): the player sets the local cap on the screen ({@link #capSet}), from 1 to the tier's {@code localCap};
+ * unset (0, every spawner saved before #314) uses the config's number ({@link SpawnerLogic#capFor}). Saved with the
+ * block and on the item; the screen and Jade show "its mob near: n / max".
  */
-public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IInteractTile, ITilePlaceListener, Owned {
+public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IInteractTile, ITilePlaceListener, Owned, MenuProvider {
     /** The entity data key holding the game time a Soul Spawner made the mob (for the despawn keep). */
     public static final String SPAWNED_AT = "draconicascension:soul_spawned_at";
 
@@ -85,10 +102,25 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
     public final ManagedByte status = register(new ManagedByte("status", (byte) SpawnerLogic.ST_NO_SOUL, DataFlags.SYNC_TILE));
     /** Mobs made so far (Jade). */
     public final ManagedLong spawned = register(new ManagedLong("spawned", 0L, DataFlags.SAVE_NBT_SYNC_CONTAINER));
+    /** #227: game time of the next try while running (-1 otherwise), for the screen's timer; changes only on a new delay. */
+    public final ManagedLong nextAt = register(new ManagedLong("next_at", -1L, DataFlags.SYNC_CONTAINER));
+    /** #227: what one mob of the soul costs (-1 until the first try), for the screen. */
+    public final ManagedLong mobCost = register(new ManagedLong("mob_cost", -1L, DataFlags.SYNC_CONTAINER));
+    /**
+     * #314: the player's local cap; 0 = not set, the tier's {@code localCap} from the config (old saves, and a spawner
+     * set back to the top). See {@link #localCap()}.
+     */
+    public final ManagedInt capSet = register(new ManagedInt("cap", 0, DataFlags.SAVE_NBT_SYNC_TILE));
+    /** #314: its own mob in the cap area, counted on each try and every second (-1 with no soul), for the screen. */
+    public final ManagedInt localCount = register(new ManagedInt("local", -1, DataFlags.SYNC_CONTAINER));
     /** Who may change the soul and settings (the shared owner model, #14). */
     public final MachineOwner owner = new MachineOwner();
     /** Ticks to the next try. */
     private int wait = -1;
+    /** Game time of the last running tick, for the light hold (not saved). */
+    private long lastRun = Long.MIN_VALUE;
+    /** Block state writes of {@code active} (the GameTest guard counts them). */
+    int activeWrites;
 
     public SoulSpawnerTile(BlockPos pos, BlockState state) {
         super(SoulSpawners.TILE.get(), pos, state);
@@ -96,7 +128,107 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
         creative = state.getBlock() instanceof SoulSpawnerBlock b && b.creative;
         SpawnerLogic.Tuning u = tuning();
         opStorage = new OPStorage(this, u.buffer()[tier], u.input()[tier], 0);
-        setRSMode(RSMode.ACTIVE_LOW); // as DE's spawner: a signal stops it
+        // #227: no setRSMode here: Brandon's Core's default is Always on, and a saved mode loads over it
+        setServerSidePacketHandler(PKT_CAP, this::receiveCap);
+    }
+
+    /** #314: the screen's cap packet (an int: the cap asked for). */
+    public static final int PKT_CAP = 0;
+
+    /** #314: the local cap in use: the player's setting, or the config's number when none ({@link SpawnerLogic#capFor}). */
+    public int localCap() {
+        return SpawnerLogic.capFor(capSet.get(), tuning().localCap()[tier]);
+    }
+
+    /** #314: the highest cap a player may set here: the tier's {@code localCap} in the config. */
+    public int maxCap() {
+        return Math.max(1, tuning().localCap()[tier]);
+    }
+
+    /** #314: sets the player's cap (server side), clamped to 1 .. {@link #maxCap()}; the top is saved as "follow the config". */
+    public void setCap(int value) {
+        int v = SpawnerLogic.storeCap(value, maxCap());
+        if (capSet.get() != v) {
+            capSet.set(v);
+            wait = Math.min(wait, SpawnerLogic.RETRY_TICKS); // a raised cap is tried within a second
+            setChanged();
+        }
+    }
+
+    /** Client: ask the server to set the cap (the server checks the owner). */
+    public void requestCap(int value) {
+        sendPacketToServer(out -> out.writeInt(value), PKT_CAP);
+    }
+
+    private void receiveCap(MCDataInput data, ServerPlayer player) {
+        int v = data.readInt();
+        if (mayEdit(player)) setCap(v);
+    }
+
+    /** #314: mobs of the soul's type alive in the cap area. */
+    public int countLocal(ServerLevel sl, EntityType<?> type) {
+        return sl.getEntitiesOfClass(Entity.class, capArea(), e -> e.getType() == type && e.isAlive()).size();
+    }
+
+    /** #314: the screen's cap words, which Jade shows too: "%s / %s" (its mob near, the cap). */
+    public static final String CAP_KEY = "screen.draconicascension.soul_spawner.cap.value";
+    /** #314: the same, before the first count ("waits at %s"). */
+    public static final String CAP_ONLY_KEY = "screen.draconicascension.soul_spawner.cap.only";
+
+    /**
+     * #314: the cap line the screen's card and Jade share: "12 / 36" (its mob near, the cap), or "Waits at 36" when
+     * nothing was counted yet ({@code near} below 0). Plain words, the caller adds the row name or colour.
+     */
+    public static MutableComponent capLine(int near, int cap) {
+        return near < 0 ? Component.translatable(CAP_ONLY_KEY, NumberFormat.shortNum(cap))
+                : Component.translatable(CAP_KEY, NumberFormat.shortNum(near), NumberFormat.shortNum(cap));
+    }
+
+    /**
+     * #314: what Jade gets from the server: the status code (the screen's {@link SpawnerStatus} words and colour), OP,
+     * soul, the next try, mobs made, redstone, its mob near and the cap, and how many Mob Grinders reach its area.
+     */
+    public CompoundTag jadeData(ServerLevel sl) {
+        CompoundTag t = new CompoundTag();
+        t.putLong("e", opStorage.getOPStored());
+        t.putLong("m", opStorage.getMaxOPStored());
+        t.putInt("st", status.get());
+        t.putInt("rs", redstoneCode());
+        Identifier mob = mobId();
+        if (mob != null) t.putString("mob", mob.toString());
+        t.putInt("wait", waitTicks());
+        t.putLong("n", spawned.get());
+        EntityType<?> type = mobType();
+        t.putInt("near", type == null ? -1 : countLocal(sl, type));
+        t.putInt("cap", localCap());
+        t.putInt("grinders", grindersInReach(sl));
+        return t;
+    }
+
+    /**
+     * #314 (the issue's idea): Mob Grinders whose kill zone reaches into this spawner's spawn area, in the loaded chunks
+     * around it (zones reach at most {@link #GRINDER_LOOK} blocks out). Asked only by Jade, not every tick.
+     */
+    public int grindersInReach(ServerLevel sl) {
+        AABB area = spawnArea(), look = area.inflate(GRINDER_LOOK);
+        int n = 0;
+        for (int cx = ((int) Math.floor(look.minX)) >> 4; cx <= ((int) Math.floor(look.maxX)) >> 4; cx++) {
+            for (int cz = ((int) Math.floor(look.minZ)) >> 4; cz <= ((int) Math.floor(look.maxZ)) >> 4; cz++) {
+                if (!sl.hasChunk(cx, cz)) continue;
+                for (var be : sl.getChunk(cx, cz).getBlockEntities().values())
+                    if (be instanceof MobGrinderTile g && !g.isRemoved() && g.zone().intersects(area)) n++;
+            }
+        }
+        return n;
+    }
+
+    /** #314: how far around the spawn area {@link #grindersInReach} looks for grinders. */
+    static final int GRINDER_LOOK = 32;
+
+    /** #314: the soul's mob type, or null with no soul or an unknown mob. */
+    public @Nullable EntityType<?> mobType() {
+        Identifier id = mobId();
+        return id == null ? null : BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
     }
 
     public int tier() {
@@ -144,6 +276,7 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
         ItemStack one = stack.copy();
         one.setCount(1);
         soul.set(one);
+        mobCost.set(-1L);
         wait = -1;
         setChanged();
         return old;
@@ -173,17 +306,27 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
         if (creative && opStorage.getOPStored() < opStorage.getMaxOPStored())
             opStorage.modifyEnergyStored(opStorage.getMaxOPStored() - opStorage.getOPStored()); // #181: no power needed
 
+        step(sl, u);
+        if ((sl.getGameTime() + worldPosition.asLong()) % 20 == 0) refreshCount(sl); // #314: the screen's "n / max", once a second
+        boolean run = status.get() == SpawnerLogic.ST_RUNNING;
+        long now = sl.getGameTime();
+        long next = run && wait >= 0 ? now + wait : -1L;
+        if (nextAt.get() != next) nextAt.set(next); // the same while counting down: no packet a tick
+        if (run) lastRun = now;
+        setActive(SpawnerLogic.lit(run, lastRun, now)); // #227: held on, written only on a change
+    }
+
+    private void step(ServerLevel sl, SpawnerLogic.Tuning u) {
         int st = gate();
         if (st != SpawnerLogic.ST_RUNNING) {
             dev.restjack.draconicascension.ManagedBytes.set(status, (byte) st);
-            setActive(false);
             return;
         }
-        setActive(true);
         if (wait < 0) wait = nextDelay(sl, u);
         if (wait > 0) {
             wait--;
-            if (status.get() != SpawnerLogic.ST_CAPPED && status.get() != SpawnerLogic.ST_NO_POWER) dev.restjack.draconicascension.ManagedBytes.set(status, (byte) SpawnerLogic.ST_RUNNING);
+            // a spawn-time reason (cap, power, light, room) stays on show until the next try
+            if (!SpawnerStatus.of(status.get()).retry) dev.restjack.draconicascension.ManagedBytes.set(status, (byte) SpawnerLogic.ST_RUNNING);
             return;
         }
         SpawnResult r = trySpawn(sl);
@@ -196,12 +339,34 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
     /** The status before any spawn maths: off in the config, off by redstone, no soul, soul not allowed; else running. */
     public int gate() {
         if (!SpawnerConfig.enabled()) return SpawnerLogic.ST_DISABLED;
-        if (!isTileEnabled()) return SpawnerLogic.ST_OFF;
+        if (!redstoneLetsRun()) return SpawnerLogic.ST_OFF;
         Identifier id = mobId();
         if (id == null) return SpawnerLogic.ST_NO_SOUL;
         EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
         if (type == null || !soulAllowed(type)) return SpawnerLogic.ST_BLOCKED;
         return SpawnerLogic.ST_RUNNING;
+    }
+
+    /** The redstone mode's saved code (0 Always on, 1 With signal, 2 Without signal; anything else reads as 0). */
+    public int redstoneCode() {
+        return SpawnerLogic.REDSTONE.load(getRSMode().index);
+    }
+
+    /** Sets the redstone mode by its code (server side, or the screen through Brandon's Core's client control). */
+    public void setRedstone(int code) {
+        setRSMode(RSMode.values()[SpawnerLogic.REDSTONE.load(code)]);
+    }
+
+    /** May the redstone mode run it now? Always on ignores the signal; the others are Brandon's Core's own check. */
+    public boolean redstoneLetsRun() {
+        return redstoneCode() == 0 || isTileEnabled();
+    }
+
+    /** #314: counts its mob in the cap area for the screen (-1 with no soul); synced only on a change. */
+    private void refreshCount(ServerLevel sl) {
+        EntityType<?> type = mobType();
+        int n = type == null ? -1 : countLocal(sl, type);
+        if (localCount.get() != n) localCount.set(n);
     }
 
     private int nextDelay(ServerLevel sl, SpawnerLogic.Tuning u) {
@@ -210,8 +375,10 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
 
     private void setActive(boolean on) {
         BlockState s = getBlockState();
-        if (s.hasProperty(SoulSpawnerBlock.ACTIVE) && s.getValue(SoulSpawnerBlock.ACTIVE) != on)
+        if (s.hasProperty(SoulSpawnerBlock.ACTIVE) && s.getValue(SoulSpawnerBlock.ACTIVE) != on) {
             level.setBlock(worldPosition, s.setValue(SoulSpawnerBlock.ACTIVE, on), 3);
+            activeWrites++;
+        }
     }
 
     /** One spawn's outcome: mobs made, the status, and whether the dimension's tick budget cut it to nothing. */
@@ -242,25 +409,31 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
         EntityType<?> type = probe.getType();
         float health = probe instanceof LivingEntity le ? le.getMaxHealth() : SpawnerLogic.MIN_HEALTH;
         long cost = creative ? 0 : SpawnerLogic.spawnCost(health, u.opPerHealth()[tier]);
+        if (mobCost.get() != cost) mobCost.set(cost);
 
         if (u.obeyMobCap() && !underCategoryCap(sl, type.getCategory())) return new SpawnResult(0, SpawnerLogic.ST_CAPPED, false);
-        int local = sl.getEntitiesOfClass(Entity.class, capArea(), e -> e.getType() == type && e.isAlive()).size();
+        int local = countLocal(sl, type);
+        if (localCount.get() != local) localCount.set(local);
         int nearby = sl.getEntitiesOfClass(Mob.class, new AABB(worldPosition).inflate(SpawnerLogic.NEARBY_RADIUS), Entity::isAlive).size();
         SpawnerLogic.TickBudget budget = budget(sl);
         long now = sl.getGameTime();
         int left = budget.left(now, u.maxSpawnsPerTick());
-        SpawnerLogic.Batch b = SpawnerLogic.batch(u.perSpawn()[tier], local, u.localCap()[tier], nearby, u.maxMobsNearby(), left,
+        SpawnerLogic.Batch b = SpawnerLogic.batch(u.perSpawn()[tier], local, localCap(), nearby, u.maxMobsNearby(), left,
                 opStorage.getOPStored(), cost);
         if (b.count() <= 0) return new SpawnResult(0, b.status(), b.status() == SpawnerLogic.ST_RUNNING && left <= 0);
 
         boolean ignoreRules = u.ignoreSpawnRules()[tier];
-        int made = 0, tries = b.count() * SpawnerLogic.TRIES_PER_MOB;
+        int made = 0, tries = b.count() * SpawnerLogic.TRIES_PER_MOB, dark = 0;
         Entity next = probe;
         for (int i = 0; i < tries && made < b.count(); i++) {
             Entity e = next != null ? next : DEContent.MOB_SOUL.get().createEntity(sl, soul.get());
             next = null;
             if (e == null || e.getType() != type) continue;
-            if (!place(sl, e, ignoreRules)) continue;
+            int why = place(sl, e, ignoreRules);
+            if (why != PLACED) {
+                if (why == TOO_BRIGHT) dark++;
+                continue;
+            }
             if (!sl.tryAddFreshEntityWithPassengers(e)) continue;
             if (e instanceof Mob mob) {
                 mob.getPersistentData().putLong(SPAWNED_AT, now);
@@ -272,19 +445,25 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
             budget.take(now, made, u.maxSpawnsPerTick());
             if (cost > 0) opStorage.modifyEnergyStored(-Math.min(opStorage.getOPStored(), cost * made));
             spawned.add((long) made);
+            localCount.set(local + made);
             sl.levelEvent(2004, worldPosition, 0); // the vanilla spawner's puff
             setChanged();
         }
-        return new SpawnResult(made, SpawnerLogic.ST_RUNNING, false);
+        // #227: every try failed: say why (too bright for the mob, else no free spot)
+        int st = made > 0 ? SpawnerLogic.ST_RUNNING : dark > 0 ? SpawnerLogic.ST_LIGHT : SpawnerLogic.ST_NO_ROOM;
+        return new SpawnResult(made, st, false);
     }
+
+    /** {@link #place} results. */
+    private static final int PLACED = 0, NO_ROOM = 1, TOO_BRIGHT = 2;
 
     /** The dimension's shared spawn budget ({@code maxSpawnsPerTick}); package-level for the GameTests. */
     static SpawnerLogic.TickBudget budget(ServerLevel sl) {
         return BUDGETS.computeIfAbsent(sl.dimension(), k -> new SpawnerLogic.TickBudget());
     }
 
-    /** Picks a spot in the spawn area (not the spawner's own column) and checks it; true when the mob may go there. */
-    private boolean place(ServerLevel sl, Entity e, boolean ignoreRules) {
+    /** Picks a spot in the spawn area (not the spawner's own column) and checks it: {@link #PLACED} or why not. */
+    private int place(ServerLevel sl, Entity e, boolean ignoreRules) {
         var rnd = sl.getRandom();
         int r = SpawnerLogic.SPAWN_RANGE;
         double x, z;
@@ -296,13 +475,13 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
             y = worldPosition.getY() + rnd.nextInt(SpawnerLogic.SPAWN_DOWN + SpawnerLogic.SPAWN_UP + 1) - SpawnerLogic.SPAWN_DOWN;
         } while (Math.floor(x) == worldPosition.getX() && Math.floor(z) == worldPosition.getZ() && ++guard < 8);
         e.snapTo(x, y, z, rnd.nextFloat() * 360F, 0F);
-        if (!(e instanceof Mob mob)) return sl.noCollision(e);
+        if (!(e instanceof Mob mob)) return sl.noCollision(e) ? PLACED : NO_ROOM;
         var check = new MobSpawnEvent.PositionCheck(mob, sl, EntitySpawnReason.SPAWNER, null);
         NeoForge.EVENT_BUS.post(check);
-        if (check.getResult() == MobSpawnEvent.PositionCheck.Result.FAIL) return false;
+        if (check.getResult() == MobSpawnEvent.PositionCheck.Result.FAIL) return NO_ROOM;
         if (check.getResult() == MobSpawnEvent.PositionCheck.Result.DEFAULT && !ignoreRules && !mob.checkSpawnRules(sl, EntitySpawnReason.SPAWNER))
-            return false;
-        return mob.checkSpawnObstruction(sl) && sl.noCollision(mob);
+            return mob instanceof Monster && !Monster.isDarkEnoughToSpawn(sl, mob.blockPosition(), rnd) ? TOO_BRIGHT : NO_ROOM;
+        return mob.checkSpawnObstruction(sl) && sl.noCollision(mob) ? PLACED : NO_ROOM;
     }
 
     /** {@code obeyMobCap}: is the dimension under its natural cap for this kind of mob? Misc mobs have no cap. */
@@ -325,7 +504,13 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
         boolean isSoul = held.is(DEContent.MOB_SOUL.get());
         EntityType<?> egg = held.getItem() instanceof SpawnEggItem ? SpawnEggItem.getType(held) : null;
         boolean take = held.isEmpty() && player.isShiftKeyDown() && !soul.get().isEmpty();
-        if (!isSoul && egg == null && !take) return InteractionResult.PASS;
+        if (!isSoul && egg == null && !take) {
+            // #227: anything else (an empty hand) opens the screen; sneaking with an item lets the item act
+            if (player.isShiftKeyDown() && !held.isEmpty()) return InteractionResult.PASS;
+            if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+            if (player instanceof ServerPlayer) player.openMenu(this, worldPosition);
+            return InteractionResult.SUCCESS;
+        }
         if (!(player instanceof ServerPlayer sp)) return InteractionResult.SUCCESS;
         if (!owner.edit(sp, this::setChanged)) return InteractionResult.FAIL; // owner.edit told the player why
         if (take) {
@@ -351,6 +536,21 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
         return InteractionResult.SUCCESS;
     }
 
+    @Override
+    public @Nullable AbstractContainerMenu createMenu(int id, Inventory inv, Player player) {
+        return new SpawnerMenu(id, inv, this);
+    }
+
+    @Override
+    public Component getDisplayName() {
+        return getBlockState().getBlock().getName();
+    }
+
+    /** May this player change settings (the redstone mode)? The owner, their team or an op; claims an unowned one. */
+    public boolean mayEdit(ServerPlayer player) {
+        return owner.edit(player, this::setChanged);
+    }
+
     private ItemStack setSoulEmpty() {
         ItemStack old = soul.get().copy();
         soul.set(ItemStack.EMPTY);
@@ -365,7 +565,7 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
         return level != null ? level.registryAccess() : RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
     }
 
-    /** The settings a broken spawner keeps on its item and a kit carries up: OP, soul, redstone mode, count. */
+    /** The settings a broken spawner keeps on its item and a kit carries up: OP, soul, redstone mode, count, the cap (#314). */
     public CompoundTag settings() {
         CompoundTag t = new CompoundTag();
         t.putLong("e", creative ? 0 : opStorage.getOPStored()); // a Creative one's OP is free: never carried
@@ -376,6 +576,7 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
         }
         t.putInt("rs", getRSMode().index);
         t.putLong("spawned", spawned.get());
+        if (capSet.get() > 0) t.putInt("cap", capSet.get()); // #314: only when set
         return t;
     }
 
@@ -384,13 +585,14 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
         opStorage.setCapacity(Math.max(tuning().buffer()[tier], e));
         opStorage.modifyEnergyStored(e - opStorage.getOPStored());
         soul.set(t.read("soul", ItemStack.CODEC, RegistryOps.create(NbtOps.INSTANCE, registries())).orElse(ItemStack.EMPTY));
-        if (t.contains("rs")) setRSMode(RSMode.values()[RedstoneControl.STANDARD.load(t.getIntOr("rs", 0))]);
+        if (t.contains("rs")) setRedstone(t.getIntOr("rs", 0)); // #227: three modes; a saved Always off loads as Always on
         spawned.set(Math.max(0, t.getLongOr("spawned", 0L)));
+        capSet.set(Math.max(0, t.getIntOr("cap", 0))); // #314: none = the config's cap; a higher tier's kit keeps it (capFor clamps)
         wait = -1;
     }
 
     private boolean isDefault() {
-        return (creative || opStorage.getOPStored() <= 0) && soul.get().isEmpty() && getRSMode() == RSMode.ACTIVE_LOW && spawned.get() == 0;
+        return (creative || opStorage.getOPStored() <= 0) && soul.get().isEmpty() && redstoneCode() == 0 && spawned.get() == 0 && capSet.get() == 0;
     }
 
     @Override
