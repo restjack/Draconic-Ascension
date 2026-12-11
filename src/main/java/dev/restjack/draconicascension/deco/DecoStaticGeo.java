@@ -256,11 +256,22 @@ public final class DecoStaticGeo {
     public static final float LIFT_OUT = 0.05F;
     /**
      * The light added to each face of the lifted icon (0 to 1, by Direction ordinal: down, up, north, south, west, east),
-     * brighter on top as a lit prism's facets are: the near-black texture reads as dark red-grey with its veins.
+     * brighter on top as a lit prism's facets are: the near-black texture reads as dark red with brighter red veins.
      */
-    public static final float[] LIFT = {0.12F, 0.42F, 0.30F, 0.30F, 0.22F, 0.22F};
-    /** The lift's colour (0xRRGGBB): a warm grey, so the Chaos red stays red. */
-    public static final int LIFT_RGB = 0xFFD8DC;
+    public static final float[] LIFT = {0.24F, 0.84F, 0.60F, 0.60F, 0.44F, 0.44F};
+    /** The lift's colour (0xRRGGBB): toward the Chaos texture's red veins, so they and the facets read. */
+    public static final int LIFT_RGB = 0xFF5060;
+
+    /**
+     * #368: the Monitor icon crystal's colour channel (0 to 1) for a tier colour channel {@code c} (0 to 1): lifted
+     * toward white (as the Fusion look's pale tint), so the dark tier colours read on the dark theme too.
+     */
+    public static float iconTint(float c) {
+        return 0.45F + 0.55F * c;
+    }
+
+    /** The far look tints its crystal by its colour times this (CatalystModel.crystal); the icon colour divides it out. */
+    public static final float FAR_TINT = 1.6F;
 
     /** The four corners (12 floats, front face outward) of face {@code d} (Direction ordinal) of box {@code b} (min x y z, max x y z). */
     public static float[] boxFace(float[] b, int d) {

@@ -287,9 +287,11 @@ block, hand, ground and frames do not change, nor the other seven styles' icons.
 
 - **Monitor:** the GUI icon draws the crystal alone (no network map), and the fit uses that crystal's box
   (`DecoStaticGeo.iconCrystalOnly`; the box comes from a second capture of the icon drawing, `DecoLooks.submitIcon`).
-- **Chaos:** the GUI icon adds a light lift: a shell just outside the prism (0.05 px), drawn additively, warm grey,
-  brighter on top than on the sides and least underneath (`DecoStaticGeo.LIFT`), so the prism reads as dark red-grey
-  with its veins and its facets differ.
+  Its colour is the tier colour lifted toward white (`DecoStaticGeo.iconTint`, `DecoLooks.extractIcon`), so it reads
+  on the dark theme too, like the Field and Ward icons.
+- **Chaos:** the GUI icon adds a light lift: a shell just outside the prism (0.05 px), drawn additively, red toward
+  the veins (0xFF5060), brighter on top than on the sides and least underneath (`DecoStaticGeo.LIFT`: up 0.84,
+  north/south 0.60, west/east 0.44, down 0.24), so the prism reads as dark red with brighter veins and its facets differ.
 
 ## Picked for the owner (#368)
 
