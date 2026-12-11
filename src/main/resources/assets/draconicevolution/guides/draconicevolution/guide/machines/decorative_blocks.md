@@ -18,6 +18,7 @@ item_ids:
   - draconicascension:drake_crystal_wall
   - draconicascension:drake_crystal_fence
   - draconicascension:drake_crystal_fence_gate
+  - draconicascension:drake_crystal_door
   - draconicascension:drake_rift_rune_stone
   - draconicascension:drake_energy_trim
   - draconicascension:drake_crystal_light
@@ -37,6 +38,7 @@ item_ids:
   - draconicascension:wyvern_crystal_wall
   - draconicascension:wyvern_crystal_fence
   - draconicascension:wyvern_crystal_fence_gate
+  - draconicascension:wyvern_crystal_door
   - draconicascension:wyvern_rift_rune_stone
   - draconicascension:wyvern_energy_trim
   - draconicascension:wyvern_crystal_light
@@ -56,6 +58,7 @@ item_ids:
   - draconicascension:draconic_crystal_wall
   - draconicascension:draconic_crystal_fence
   - draconicascension:draconic_crystal_fence_gate
+  - draconicascension:draconic_crystal_door
   - draconicascension:draconic_rift_rune_stone
   - draconicascension:draconic_energy_trim
   - draconicascension:draconic_crystal_light
@@ -75,6 +78,7 @@ item_ids:
   - draconicascension:chaotic_crystal_wall
   - draconicascension:chaotic_crystal_fence
   - draconicascension:chaotic_crystal_fence_gate
+  - draconicascension:chaotic_crystal_door
   - draconicascension:chaotic_rift_rune_stone
   - draconicascension:chaotic_energy_trim
   - draconicascension:chaotic_crystal_light
@@ -105,11 +109,16 @@ Some blocks join the same block next to them, so a group reads as one larger pie
 
 A server can switch joining off (`[decorativeBlocks] connect` in the common config).
 
-## Crystal fences and gates
+## Crystal fences, gates and doors
 
 Thick graphite posts with a glowing band and a crystal on top, joined by solid panels. 4 Polished Stone and 2 Amethyst Shards make 3 fences. Light 7.
 
 <Recipe id="draconicascension:deco/draconic_crystal_fence" fallbackText="This recipe is switched off on this server." />
+
+- **Crystal Fence Gate:** opens like a wooden gate. Two gates of the same tier stacked in a doorway join into one tall gate.
+- **Crystal Door:** a 2 block high door with a dark frame, a tier-coloured strip and a glowing crystal handle. It opens by hand or by a redstone signal, both halves together. Villagers and zombies can't open it. 5 Polished Stone and an Amethyst Shard make 3.
+
+<Recipe id="draconicascension:deco/draconic_crystal_door" fallbackText="This recipe is switched off on this server." />
 
 ## Lights
 
@@ -127,7 +136,7 @@ Every light has a **redstone mode**: **Always on**, **With signal** (lit only wi
 ## Rift Rune Stone and Energy Trim
 
 - **Rift Rune Stone:** dark stone with glowing cracks that pulse. 8 Polished Stone around an Ender Pearl makes 8. Light 6.
-- **Energy Trim:** a thin strip with a glowing line that flows. Place it on floors, walls or ceilings; strips next to each other on the same face join up. Walk over it. Light 7.
+- **Energy Trim:** a thin strip with a glowing line that flows. Place it on floors, walls or ceilings; strips next to each other join up, and strips that meet on two faces bend round the corner (inside corners, over block edges and round pillars). Walk over it. Light 7.
 
 ## Trophy Pedestal
 

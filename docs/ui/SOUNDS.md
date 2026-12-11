@@ -56,6 +56,7 @@ why.
 | Crystal Weave link, thread made / unlink (#189: wireless cards became threads) | `WeaveTile` via `UiSounds.weave` | `block.amethyst_block.chime` / `hit` | 0.5 / 1.4, at the crystal clicked first | once per link or thread; at most every 0.5 s per crystal (`UiSounds.WEAVE_GAP_TICKS`, #80): a held right-click with the binder was a chime every 4 ticks |
 | Rift Tank bucket, bucket slot, cauldron, liquid XP, upgrade | `TankTile` | `item.bucket.fill` / `empty`, `entity.experience_orb.pickup`, `block.beacon.power_select` | 0.3 (upgrade 0.8), at the tank | once per click or per container moved (every 5 ticks at most); off with the tank's Sounds setting (#11) |
 | Crystal Fence Gate stack opens / closes by redstone (#311) | `CrystalGateBlock.neighborChanged` | the gate's own sounds (iron trapdoor open / close) | 1 / 0.9-1, like a vanilla gate | once per stack, at the gate that changed (a single gate plays vanilla's) |
+| Crystal Door opens / closes, by hand or redstone (#298) | `CrystalOpenings.openByHand`, vanilla `DoorBlock` | iron door open / close | 1 / 0.9-1, like a vanilla door | once per use or signal change (both halves move as one) |
 | Shared sounds | `UiSounds` | click, bell, teleport whoosh and Weave chime | see above | see above |
 
 Guardian sounds stay local (#162): vanilla plays the Wither's spawn and the dragon's death to every player (a global
@@ -71,7 +72,7 @@ Vanilla sound types on the blocks; not changed here.
 | Machines (generators, grinders, gadgets, sensors, pedestals, Rift Vaults, Celestial, Chaos crop) | `METAL` |
 | Portal cells | `GLASS` |
 | Respawn crystal | `AMETHYST` |
-| Deco: bricks / trim, pedestal, lamp / lantern / cluster | `DEEPSLATE_BRICKS` / `METAL` / `LANTERN`, `AMETHYST_CLUSTER`; the deco gate uses the iron trapdoor open / close |
+| Deco: bricks / trim, pedestal, lamp / lantern / cluster | `DEEPSLATE_BRICKS` / `METAL` / `LANTERN`, `AMETHYST_CLUSTER`; the deco gate uses the iron trapdoor open / close; the Crystal Door (#298) is `DEEPSLATE_BRICKS` with the iron door open / close (`CrystalOpenings.BLOCK_SET`) |
 
 ## Needs an in-game listen
 
@@ -88,3 +89,5 @@ Vanilla sound types on the blocks; not changed here.
 8. Crystal Weave (#80): the chime when a link or a thread is made (#189: threads replaced the wireless cards), the hit when a link comes out, at 0.5:
    soft next to a busy redstone build, still heard? Holding right-click with the binder gives one sound, not a
    stream.
+9. Crystal Door (#298): the iron door open / close sound, once per use, and once (not twice, one per half) when a
+   signal opens it.
