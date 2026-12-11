@@ -1,0 +1,29 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "chaosLance"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " IE",
+    "ICI",
+    "RI "
+  ],
+  "key": {
+    "I": "#c:ingots/draconium",
+    "E": "minecraft:end_crystal",
+    "C": "draconicevolution:draconium_core",
+    "R": "minecraft:blaze_rod"
+  },
+  "result": {
+    "count": 1,
+    "id": "draconicascension:drake_chaos_lance"
+  }
+}

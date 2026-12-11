@@ -68,6 +68,7 @@ public final class DraconicAscension {
         dev.restjack.draconicascension.sensor.Sensors.register(modBus, container); // Sensor (job 09)
         dev.restjack.draconicascension.launchpad.LaunchPads.register(modBus); // Launch Pads (#357)
         dev.restjack.draconicascension.elevator.Elevators.register(modBus); // Elevator Crystals (#358)
+        dev.restjack.draconicascension.lance.ChaosLances.register(modBus); // Chaos Lance (#374)
         dev.restjack.draconicascension.weave.Weave.register(modBus, container); // Crystal Weave part 1 (#80)
         dev.restjack.draconicascension.celestial.Celestials.register(modBus, container); // Celestial Manipulator tiers
         dev.restjack.draconicascension.grinder.MobGrinders.register(modBus, container); // Mob Grinder tiers (job 12)
@@ -106,6 +107,7 @@ public final class DraconicAscension {
             dev.restjack.draconicascension.picture.client.PictureClient.register(modBus); // point pictures (job 08)
             dev.restjack.draconicascension.deco.client.DecoClient.register(modBus); // trophy pedestal item (issue #67)
             dev.restjack.draconicascension.elevator.client.ElevatorClient.register(modBus); // Elevator Crystal jump / sneak keys (#358)
+            dev.restjack.draconicascension.lance.client.LanceClient.register(modBus); // Chaos Lance beams (#374)
             if (net.neoforged.fml.ModList.get().isLoaded("mysticalagriculture"))
                 dev.restjack.draconicascension.chaoscrop.client.CropTooltips.register(); // Chaos Seeds / Essence hints (job 17)
         }

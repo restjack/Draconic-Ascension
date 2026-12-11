@@ -1,0 +1,73 @@
+package dev.restjack.draconicascension.lance;
+
+import dev.restjack.draconicascension.ConfigBuilders;
+import dev.restjack.draconicascension.ConfigFiles;
+import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/**
+ * config/draconicascension-server.toml, section [chaosLance] (#374): the cooldown and whether the beam may hurt other
+ * players, then per tier the damage, beam length, energy per shot, how much it holds and how many it pierces.
+ * <p>
+ * SERVER config: NeoForge sends it to every player, so tooltips show the server's numbers. The numbers are kept in
+ * {@link #tuning()} and only rebuilt when the file loads, so a shot reads no config values.
+ */
+public final class LanceConfig {
+    private LanceConfig() {}
+
+    private static final ModConfigSpec.Builder B = ConfigBuilders.SERVER;
+    public static final ModConfigSpec.DoubleValue[] DAMAGE = new ModConfigSpec.DoubleValue[LanceMath.TIERS];
+    public static final ModConfigSpec.IntValue[] RANGE = new ModConfigSpec.IntValue[LanceMath.TIERS], PIERCE = new ModConfigSpec.IntValue[LanceMath.TIERS];
+    public static final ModConfigSpec.LongValue[] COST = new ModConfigSpec.LongValue[LanceMath.TIERS], CAPACITY = new ModConfigSpec.LongValue[LanceMath.TIERS];
+    public static final ModConfigSpec.IntValue COOLDOWN;
+    public static final ModConfigSpec.BooleanValue HIT_PLAYERS;
+
+    static {
+        LanceMath.Tuning d = LanceMath.Tuning.DEFAULT;
+        B.comment("Chaos Lance: a hand-held beam weapon. Each shot takes energy from the lance; Rift charging refills it.", ConfigFiles.LIVE).push("chaosLance");
+        COOLDOWN = B.comment("Ticks between two shots of the same player (20 = 1 s).")
+                .defineInRange("cooldownTicks", d.cooldown(), 1, 1200);
+        HIT_PLAYERS = B.comment("The beam may hurt other players, where PvP and teams allow. Off: it passes through them.")
+                .define("hitPlayers", d.hitPlayers());
+        for (int t = 0; t < LanceMath.TIERS; t++) {
+            B.push(LanceMath.TIER_NAMES[t]);
+            DAMAGE[t] = B.comment("Damage to each thing the beam hits (2 = one heart).").defineInRange("damage", d.damage()[t], 0.0, 10_000.0);
+            RANGE[t] = B.comment("Beam length in blocks. It stops at the first solid block.").defineInRange("range", d.range()[t], 1, LanceMath.MAX_RANGE);
+            PIERCE[t] = B.comment("The most living things one beam hits, nearest first.").defineInRange("pierce", d.pierce()[t], 1, 64);
+            COST[t] = B.comment("Energy one shot costs, hit or miss.").defineInRange("energyPerShot", d.cost()[t], 0L, 1_000_000_000_000L);
+            CAPACITY[t] = B.comment("Energy the lance holds.").defineInRange("capacity", d.capacity()[t], 1L, 1_000_000_000_000L);
+            B.pop();
+        }
+        B.pop();
+    }
+
+    private static volatile LanceMath.Tuning tuning = LanceMath.Tuning.DEFAULT;
+
+    /** The current numbers (defaults until the file is loaded, e.g. item tooltips on the title screen). */
+    public static LanceMath.Tuning tuning() {
+        return tuning;
+    }
+
+    static void onConfig(ModConfigEvent e) {
+        if (e.getConfig().getSpec() == ConfigFiles.SERVER && ConfigFiles.SERVER.isLoaded()) tuning = read();
+    }
+
+    /** Leaving a world unloads the SERVER config: back to the defaults until the next world sends its numbers. */
+    static void onUnload(ModConfigEvent.Unloading e) {
+        if (e.getConfig().getSpec() == ConfigFiles.SERVER) tuning = LanceMath.Tuning.DEFAULT;
+    }
+
+    private static LanceMath.Tuning read() {
+        double[] damage = new double[LanceMath.TIERS];
+        int[] range = new int[LanceMath.TIERS], pierce = new int[LanceMath.TIERS];
+        long[] cost = new long[LanceMath.TIERS], capacity = new long[LanceMath.TIERS];
+        for (int t = 0; t < LanceMath.TIERS; t++) {
+            damage[t] = DAMAGE[t].get();
+            range[t] = RANGE[t].get();
+            pierce[t] = PIERCE[t].get();
+            cost[t] = COST[t].get();
+            capacity[t] = CAPACITY[t].get();
+        }
+        return new LanceMath.Tuning(damage, range, cost, capacity, pierce, COOLDOWN.get(), HIT_PLAYERS.get());
+    }
+}

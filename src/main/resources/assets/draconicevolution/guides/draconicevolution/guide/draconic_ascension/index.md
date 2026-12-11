@@ -19,6 +19,7 @@ A feature that is off can't be crafted: its recipes don't load and JEI doesn't s
 - `soulSpawner`: [Soul Spawner Tiers](../machines/soul_spawner_tiers.md)
 - `launchPad`: [Launch Pad](../machines/launch_pad.md)
 - `elevator`: [Elevator Crystal](../machines/elevator_crystal.md)
+- `chaosLance`: [Chaos Lance](../equipment/chaos_lance.md)
 - `riftNexus`: [Rift Nexus](../endgame/rift_nexus.md)
 
 ## Everywhere

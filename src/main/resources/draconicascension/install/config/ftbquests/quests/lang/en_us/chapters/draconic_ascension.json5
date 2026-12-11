@@ -855,6 +855,32 @@
     "",
     "Guide page: &3Elevator Crystal&r."
   ],
+  "quest.27CA986D54E48244.title": "&aDrake Chaos Lance",
+  "quest.27CA986D54E48244.quest_desc": [
+    "A hand-held &abeam weapon&r: right-click and the beam hits what you look at, at once. It stops at the first solid block and never breaks blocks.",
+    "",
+    "Each shot uses stored energy, hit or miss, then you wait a second. Charge it on a &3Rift Charger&r (its pad, its area or a Link Card) or in any charger.",
+    "",
+    "Guide page: &3Chaos Lance&r."
+  ],
+  "quest.35121D5C89D76E8F.title": "&3Wyvern Chaos Lance",
+  "quest.35121D5C89D76E8F.quest_desc": [
+    "Fusion upgrade of the Drake Chaos Lance with a Wyvern Core, a Wyvern Energy Core and End Crystals: &312&r damage, &324&r blocks, through &32&r targets in a line.",
+    "",
+    "Guide page: &3Chaos Lance&r."
+  ],
+  "quest.554D059DEF1926F8.title": "&6Draconic Chaos Lance",
+  "quest.554D059DEF1926F8.quest_desc": [
+    "Fusion upgrade with an Awakened Core, a Draconic Energy Core, a Nether Star and an End Crystal: &618&r damage, &632&r blocks, &63&r targets.",
+    "",
+    "Guide page: &3Chaos Lance&r."
+  ],
+  "quest.24715E442198426A.title": "&5Chaotic Chaos Lance",
+  "quest.24715E442198426A.quest_desc": [
+    "Fusion upgrade with a Chaotic Core, a Chaotic Energy Core and Large Chaos Fragments: &528&r damage, &548&r blocks, &54&r targets.",
+    "",
+    "Guide page: &3Chaos Lance&r."
+  ],
   "quest.781EF86F5C8CC1AB.title": "&3Wyvern Soul Spawner",
   "quest.781EF86F5C8CC1AB.quest_desc": [
     "Fusion: a Wyvern Core catalyst with a Wyvern Core, two Draconium Blocks, two Ghast Tears and a Wither Skeleton Skull make a &3Wyvern Soul Spawner Kit&r. Wyvern injectors, &316M OP&r.",
