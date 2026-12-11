@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * #324, as {@code ScreenTextFitTest}: the Weave I/O's tab labels, its direction rows and the rate after More, and a
  * can't-take side's "why" line show in full in both fonts (Minecraft's pixel font, and the smooth font as the game
- * draws it at GUI scales 2 and 3, {@link FontWidths#smooth}).
+ * draws it at GUI scales 1, 2 and 3, {@link FontWidths#smooth}).
  */
 class WeaveIoTextFitTest {
     private static final JsonObject LANG;
@@ -185,6 +185,82 @@ class WeaveIoTextFitTest {
                 java.util.Arrays.stream(WeaveSides.SPEED_KEYS).map(k -> lang("speed.btn." + k)).toList());
         for (int sp = 1; sp < WeaveSides.SPEEDS; sp++)
             assertEquals("1/" + WeaveSides.SPEED_DIV[sp], lang("speed.btn." + WeaveSides.SPEED_KEYS[sp]));
+    }
+
+    /** The game's English dye names, as {@code WeaveCard.colourName} shows them. */
+    private static final String[] DYES = {"White", "Orange", "Magenta", "Light Blue", "Yellow", "Lime", "Pink", "Gray", "Light Gray",
+            "Cyan", "Purple", "Blue", "Brown", "Green", "Red", "Black"};
+
+    /**
+     * #328: every text the rate's place can show besides the rate fits there: the warnings on items and fluids (86 px; "Vault
+     * side blocks it" and "Nothing to pair with" were cut in the pixel font) and Energy, and on Redstone the Out line
+     * ("gives 15 now", or a problem in short words) in the same place, and the In line after Normal / Inverted.
+     */
+    @Test
+    void ratePlaceWordsFit() {
+        List<String> bad = new ArrayList<>();
+        for (String k : new String[]{"rate.vault", "rate.lone"})
+            for (boolean energy : new boolean[]{false, true}) fits(bad, lang(k), WeaveIoLayout.rateW(energy));
+        String[] problems = {lang("problem.broken.short"), lang("problem.protected.short"), lang("problem.held.short")};
+        for (int v = 0; v <= 15; v++) fits(bad, lang("red.out.desc", v), WeaveIoLayout.rateW(false));
+        for (String pr : problems) fits(bad, pr, WeaveIoLayout.rateW(false));
+        int redIn = WeaveIoLayout.W - 6 - (WeaveIoLayout.FILTER + WeaveIoLayout.FILTER_W + 4);
+        for (String c : DYES)
+            for (String k : new String[]{"red.in.desc", "red.in.desc.inv"}) fits(bad, lang(k, c), redIn);
+        for (String pr : problems) fits(bad, pr, redIn);
+        assertEquals(List.of(), bad.stream().distinct().toList());
+        for (String old : new String[]{"Vault side blocks it", "Nothing to pair with"})
+            assertTrue(FontWidths.pixel(old) > WeaveIoLayout.rateW(false), "the issue's cut: " + old);
+    }
+
+    /** The status box's text room: the shared soft box's, in the 288 px box ({@code StatusBox.softTextW}). */
+    private static final int STATUS_ROOM = 288 - 7 - 3;
+
+    /** Rows a line takes when the box wraps it at spaces (as the game's {@code Font.split} does). */
+    private static int rows(String line, ToIntFunction<String> font) {
+        int rows = 1;
+        String row = "";
+        for (String word : line.split(" ")) {
+            String next = row.isEmpty() ? word : row + " " + word;
+            if (font.applyAsInt(next) <= STATUS_ROOM || row.isEmpty()) row = next;
+            else {
+                rows++;
+                row = word;
+            }
+        }
+        return rows;
+    }
+
+    private static String working(List<String> parts) {
+        return "\u2714 " + lang("st.working", String.join(" · ", parts));
+    }
+
+    /**
+     * #328: the status box's line 1 shows in full. The export's three blocks ("Working: Ore to smelt items in · Spare
+     * power energy in · Lights redstone out") were cut at one row; the box now wraps line 1 onto its second row. A line
+     * longer than two rows says each type and direction once, without the colours, and that always fits two rows.
+     */
+    @Test
+    void statusLineShowsInFull() {
+        String part = lang("st.part", "%s", "%s", "%s");
+        List<String> sample = List.of(String.format(part, "Ore to smelt", lang("st.type.items"), "in"),
+                String.format(part, "Spare power", lang("st.type.energy"), "in"), String.format(part, "Lights", lang("st.type.redstone"), "out"));
+        assertTrue(FontWidths.pixel(working(sample)) > STATUS_ROOM, "the issue's cut: one row is too short");
+        for (ToIntFunction<String> font : FONTS) assertTrue(rows(working(sample), font) <= 2, working(sample));
+        // the longest short line: every type both ways
+        List<String> brief = new ArrayList<>();
+        for (String t : new String[]{"items", "fluids", "energy", "redstone"}) brief.add(lang("st.brief.both", lang("st.type." + t)));
+        for (ToIntFunction<String> font : FONTS) assertTrue(rows(working(brief), font) <= 2, working(brief));
+        for (ToIntFunction<String> font : FONTS)
+            for (String d : new String[]{"in", "out"})
+                assertTrue(font.applyAsInt(lang("st.brief", lang("st.type.redstone"), d)) < font.applyAsInt(lang("st.brief.both", lang("st.type.redstone"))));
+        // the other states stay on one row at big counts
+        List<String> one = new ArrayList<>();
+        for (String k : new String[]{"st.off", "st.no_links", "st.relay"}) one.add(lang(k));
+        for (String k : new String[]{"st.stopped", "st.protected", "st.held"}) one.add(lang(k, 99));
+        List<String> bad = new ArrayList<>();
+        for (String l : one) fits(bad, "\u231B " + l, STATUS_ROOM);
+        assertEquals(List.of(), bad);
     }
 
     private static void button(List<String> bad, ToIntFunction<String> font, String text, int room, String where) {

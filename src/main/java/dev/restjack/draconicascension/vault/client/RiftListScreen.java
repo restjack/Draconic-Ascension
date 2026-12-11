@@ -703,7 +703,9 @@ public final class RiftListScreen implements GuiProvider {
                 renameW = nameW - 2;
                 dev.restjack.draconicascension.ui.FlatButton.fieldBox(r, nx - 2, ry + 1, nameW + 4, 11, true, false);
             } else r.drawString(VaultPanel.fit(font, label(row), (int) nameW), nx, ry + 2, ok ? txt() : dim(), false);
-            String tn = tank ? tierName(row) + " " + tr("tank.word").getString() : tierName(row);
+            // #328: a Tank row says "Tank" in its tier's colour ("Draconic Tank" left the owner 7 wide letters); the
+            // tier is in the colour, the stripe, the fill bar and the row tooltip
+            String tn = tank ? tr("tank.word").getString() : tierName(row);
             text(r, tn, nx, ry + 11, dev.restjack.draconicascension.ui.ListColours.on(RiftListLayout.tierText(t)));
             text(r, VaultPanel.fit(font, who(row), (int) (nameW - font.width(tn) - 3)), nx + font.width(tn) + 3, ry + 11, dim());
             // fill bar and slots
@@ -759,7 +761,8 @@ public final class RiftListScreen implements GuiProvider {
             List<Component> l = new ArrayList<>();
             boolean lost = b(row, "lost");
             l.add(Component.literal(label(row)));
-            l.add(Component.literal(tierName(row) + " " + scopeName(s(row, "scope")) + ", " + who(row)).withStyle(ChatFormatting.GRAY));
+            l.add(Component.literal((b(row, "tank") ? tierName(row) + " " + tr("tank.word").getString() : tierName(row)) + " "
+                    + scopeName(s(row, "scope")) + ", " + who(row)).withStyle(ChatFormatting.GRAY));
             if (!s(row, "label").isEmpty() && !s(row, "name").isEmpty()) l.add(tr("tip.channel", s(row, "name")).withStyle(ChatFormatting.GRAY));
             if (!label(row).equals(keyName(row))) l.add(tr("tip.keys", keyName(row)).withStyle(ChatFormatting.GRAY));
             long vaults = l(row, "vaults");

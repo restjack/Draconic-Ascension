@@ -149,6 +149,11 @@ class RiftListLayoutTest {
             // both in the row's one font (#327: not the pixel font's tier with the smooth font's W's)
             assertTrue(FontWidths.widestLine(tier, "W".repeat(10)) + 3 <= c.nameW(), tier + " + owner");
         }
+        // #328: a Tank row's kind took the owner's room ("Draconic Tank" left about 7 wide letters), so it says "Tank" in
+        // the tier's colour
+        assertTrue(FontWidths.widestLine(lang("vault.draconicascension.tier.draconic") + " " + tr("tank.word"), "W".repeat(10)) + 3 > c.nameW(),
+                "the issue's cut");
+        assertTrue(FontWidths.widestLine(tr("tank.word"), "W".repeat(10)) + 3 <= c.nameW(), "Tank + owner");
         // a channel name of 18 wide letters in the pixel font, 15 in the smooth font (#327: its W is 8 px as drawn, not
         // the 7 the old measure gave; the fill bar and "where" columns need their width for the pixel font's numbers)
         assertTrue(FontWidths.pixel("W".repeat(18)) <= c.nameW(), "18 letters of name, pixel font");

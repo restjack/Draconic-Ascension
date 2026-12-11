@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rift Tank screen mockup (#11)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;700&family=Roboto:wght@400;500&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Laid out in GUI pixels at 320x240 (STYLE-GUIDE: fits 320x240), drawn at GUI scale 3.
+   Title-only header, pages in the tab row, side buttons on the right edge, status box at the bottom,
+   player inventory kept, toggles green / dimmed + red corner, tooltip on every control. */
+:root { --pg:#0f0d15; --pgpanel:#1a1723; --pgline:#2d2838; --pgfg:#ece8f4; --pgdim:#b4aec4; color-scheme:dark; }
+html,body { margin:0; background:var(--pg); color:var(--pgfg); font-family:Inter,system-ui,sans-serif; }
+.wrap { max-width:1280px; margin:0 auto; padding:20px 16px 40px; display:grid; gap:14px; }
+h1 { font-family:"Pixelify Sans",monospace; margin:0; font-size:30px; }
+.wrap > p { margin:0; color:var(--pgdim); max-width:90ch; }
+.controls { display:flex; flex-wrap:wrap; gap:10px 22px; background:var(--pgpanel); border:1px solid var(--pgline); padding:10px 14px; align-items:center; }
+.controls .g { display:flex; gap:8px; align-items:center; }
+.controls .l { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--pgdim); }
+.seg { display:inline-flex; border:1px solid var(--pgline); }
+.seg button { font:inherit; font-size:13px; background:none; color:var(--pgfg); border:0; padding:5px 10px; cursor:pointer; }
+.seg button[aria-pressed=true] { background:var(--pgline); color:#f08a1c; }
+.row { display:flex; gap:24px; align-items:flex-start; flex-wrap:wrap; }
+.screenwrap { width:960px; height:720px; position:relative; background:
+  repeating-linear-gradient(45deg,#16131c 0 12px,#121017 12px 24px); border:1px solid var(--pgline); flex:none; }
+.extras { display:grid; gap:16px; min-width:260px; flex:1; }
+.extras h2 { font-family:"Pixelify Sans",monospace; font-size:16px; margin:0 0 6px; font-weight:500; }
+.extras p { margin:4px 0 0; color:var(--pgdim); font-size:13px; }
+
+/* ---------- the GUI (320x240 units, scale 3) ---------- */
+.gui { position:absolute; left:0; top:0; width:320px; height:240px; transform:scale(3); transform-origin:0 0;
+  font-family:var(--font); font-size:var(--fs); line-height:9px; color:var(--text); }
+.gui.dark  { --win:#2e2e33; --hi:#62626a; --lo:#0b0b0d; --sub:#242428; --lbg:#131315; --ledge:#000; --text:#e8e8e8; --dim:#909090; --value:#55ffff;
+  --good:#55ff55; --wait:#ffaa00; --bad:#ff5555; --slot:#1b1b1f; --slothi:#4a4a52; --slotlo:#08080a; --btn:#5a5a62; --btnhi:#8a8a94; --btnlo:#25252a; }
+.gui.light { --win:#c6c6c6; --hi:#ffffff; --lo:#555555; --sub:#b3b3b3; --lbg:#e4e4e4; --ledge:#6a6a6a; --text:#222; --dim:#505050; --value:#0a2aa0;
+  --good:#00a000; --wait:#b06000; --bad:#aa0000; --slot:#8b8b8b; --slothi:#ffffff; --slotlo:#373737; --btn:#9a9a9a; --btnhi:#dcdcdc; --btnlo:#555; }
+.gui.pixel  { --font:"Pixelify Sans",monospace; --fs:8px; }
+.gui.smooth { --font:Roboto,Arial,sans-serif; --fs:7px; }
+.abs { position:absolute; }
+.win { left:0; top:0; width:296px; height:240px; background:var(--win);
+  box-shadow: inset 1px 1px 0 var(--hi), inset -1px -1px 0 var(--lo), 0 0 0 1px #000; }
+.title { left:5px; top:4px; font-weight:500; }
+/* tabs */
+.tabs { left:4px; top:14px; display:flex; gap:1px; }
+.tab { height:12px; padding:0 5px 0 3px; display:flex; gap:3px; align-items:center; background:var(--sub); cursor:pointer;
+  box-shadow: inset 1px 1px 0 var(--hi), inset -1px 0 0 var(--lo); color:var(--dim); }
+.tab.on { background:var(--lbg); color:var(--text); height:13px; }
+.tab svg { width:8px; height:8px; }
+/* page */
+.page { left:4px; top:27px; width:288px; height:103px; background:var(--lbg); box-shadow: inset 1px 1px 0 var(--ledge), inset -1px -1px 0 var(--hi); overflow:hidden; }
+.scroll { position:absolute; inset:1px 1px 1px 1px; overflow-y:auto; scrollbar-width:thin; }
+.hdr { display:flex; align-items:center; gap:4px; padding:2px 4px; color:var(--dim); height:10px; }
+.hdr .sp { flex:1; }
+.frow { display:grid; grid-template-columns:16px 1fr 12px 12px 54px; gap:3px; align-items:center; height:18px; padding:0 3px 0 3px; }
+.frow:hover { background:rgba(255,255,255,.05); }
+.fslot { width:16px; height:16px; box-shadow: inset 1px 1px 0 var(--slotlo), inset -1px -1px 0 var(--slothi); background:var(--slot); position:relative; overflow:hidden; }
+.fslot i { position:absolute; inset:1px; background-size:8px 8px; image-rendering:pixelated; }
+.fslot .lk { position:absolute; right:0; bottom:0; width:6px; height:6px; }
+.bar { height:11px; position:relative; background:#000; box-shadow:0 0 0 1px var(--ledge); overflow:hidden; }
+.bar i { position:absolute; left:0; top:0; bottom:0; background-size:8px 8px; image-rendering:pixelated; }
+.bar i::after { content:""; position:absolute; inset:0; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -1px 0 rgba(0,0,0,.35); }
+.bar b { position:absolute; left:3px; right:2px; top:1px; font-weight:400; color:#fff; text-shadow:1px 1px 0 #000; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ib { width:12px; height:12px; background:var(--btn); position:relative; cursor:pointer; box-shadow: inset 1px 1px 0 var(--btnhi), inset -1px -1px 0 var(--btnlo), 0 0 0 1px #000; display:grid; place-items:center; }
+.ib svg { width:8px; height:8px; }
+.ib.tog.on { background:linear-gradient(rgba(64,192,64,.69),rgba(64,192,64,.69)), var(--btn); }
+.ib.tog.off::before { content:""; position:absolute; inset:0; background:rgba(32,32,32,.56); }
+.ib.tog.off::after { content:""; position:absolute; right:0; bottom:0; width:4px; height:4px; background:#d03030; }
+.ib:hover, .wb:hover, .side:hover { filter:brightness(1.18); }
+.wb { height:12px; padding:0 4px; background:var(--btn); color:#fff; text-shadow:1px 1px 0 #000; cursor:pointer; display:inline-flex; align-items:center;
+  box-shadow: inset 1px 1px 0 var(--btnhi), inset -1px -1px 0 var(--btnlo), 0 0 0 1px #000; white-space:nowrap; }
+.wb.xp { background:#3f7a17; box-shadow: inset 1px 1px 0 #8fdc55, inset -1px -1px 0 #1c3a08, 0 0 0 1px #000; }
+.rate { color:var(--dim); text-align:right; white-space:nowrap; }
+.rate.v { color:var(--value); }
+.xpb { display:flex; gap:2px; justify-content:flex-end; }
+.xpb .wb { padding:0 3px; }
+/* inventory + slots */
+.slot { position:absolute; width:18px; height:18px; background:var(--slot); box-shadow: inset 1px 1px 0 var(--slotlo), inset -1px -1px 0 var(--slothi); cursor:pointer; }
+.slot img, .slot canvas { position:absolute; left:1px; top:1px; width:16px; height:16px; image-rendering:pixelated; }
+.slot:hover::after { content:""; position:absolute; inset:1px; background:rgba(255,255,255,.35); }
+.slot .n { position:absolute; right:0; bottom:-1px; color:#fff; text-shadow:1px 1px 0 #3f3f3f; font-family:"Pixelify Sans",monospace; font-size:8px; }
+.slot.ghost img, .slot.ghost canvas { opacity:.3; }
+.lbl { color:var(--dim); }
+.status { left:4px; top:213px; width:288px; height:23px; background:var(--sub); box-shadow: inset 1px 1px 0 var(--lo), inset -1px -1px 0 var(--hi); padding:2px 4px; box-sizing:border-box; }
+.status div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.st-good { color:var(--good); } .st-wait { color:var(--wait); } .st-bad { color:var(--bad); }
+/* side buttons */
+.sidecol { left:296px; top:6px; width:22px; padding:2px 2px 2px 0; background:var(--win); display:flex; flex-direction:column; gap:1px;
+  box-shadow: inset 0 1px 0 var(--hi), inset -1px -1px 0 var(--lo), 0 0 0 1px #000; }
+.side { width:18px; height:18px; background:var(--btn); display:grid; place-items:center; cursor:pointer;
+  box-shadow: inset 1px 1px 0 var(--btnhi), inset -1px -1px 0 var(--btnlo), 0 0 0 1px #000; }
+.side.lit { box-shadow: inset 1px 1px 0 var(--btnhi), inset -1px -1px 0 var(--btnlo), 0 0 0 1px #2c2, 0 0 2px 1px #2c2; }
+.side svg { width:12px; height:12px; }
+/* pop-up windows over the screen */
+.pop { position:absolute; left:20px; top:20px; width:256px; height:186px; background:var(--win); z-index:5; display:none;
+  box-shadow: inset 1px 1px 0 var(--hi), inset -1px -1px 0 var(--lo), 0 0 0 1px #000, 0 4px 12px rgba(0,0,0,.6); }
+.pop.show { display:block; }
+.pop .ptitle { position:absolute; left:5px; top:4px; font-weight:500; }
+.pop .x { position:absolute; right:3px; top:2px; }
+.pop .body { position:absolute; left:4px; top:15px; right:4px; bottom:4px; background:var(--lbg); box-shadow: inset 1px 1px 0 var(--ledge), inset -1px -1px 0 var(--hi); padding:4px; box-sizing:border-box; overflow:auto; scrollbar-width:thin; }
+.pop .body.fit { overflow:hidden; }
+.kv { display:grid; grid-template-columns:auto 1fr; gap:2px 8px; }
+.kv .v { color:var(--value); }
+.swl { display:grid; gap:3px; }
+.swl label { display:flex; align-items:center; gap:4px; cursor:pointer; }
+.sidesgrid { display:grid; grid-template-columns:110px 1fr; gap:6px; }
+.sidesgrid canvas { width:110px; height:96px; image-rendering:pixelated; background:#08070b; box-shadow:0 0 0 1px var(--ledge); cursor:pointer; }
+.srow { display:grid; grid-template-columns:28px 30px 1fr; gap:3px; align-items:center; height:13px; cursor:pointer; }
+.srow.sel { background:rgba(255,255,255,.08); }
+.mode-push { color:#6ab0ff; } .mode-pull { color:#ffb04a; } .mode-off { color:var(--dim); } .mode-both { color:#c58cff; }
+.jew { width:10px; height:10px; display:inline-block; box-shadow: inset -2px -2px 0 rgba(0,0,0,.35), inset 1px 1px 0 rgba(255,255,255,.5), 0 0 0 1px #000; cursor:pointer; vertical-align:middle; }
+.graph { width:100%; height:40px; display:block; image-rendering:pixelated; background:#060608; box-shadow:0 0 0 1px var(--ledge); }
+.chgrid { display:grid; grid-template-columns:1fr 1fr; gap:4px 10px; padding:3px 4px; }
+.chgrid .full { grid-column:1/-1; }
+.cardrow { display:flex; gap:4px; align-items:center; }
+.cardslot { position:relative; width:18px; height:18px; }
+/* tooltip (screen space) */
+#tip { position:fixed; z-index:50; pointer-events:none; display:none; background:rgba(16,0,16,.94); padding:6px 9px; max-width:340px;
+  box-shadow: inset 0 0 0 3px rgba(80,0,255,.32); border:3px solid rgba(16,0,16,.94); font-family:"Pixelify Sans",monospace; font-size:21px; line-height:26px; color:#fff; }
+#tip .d { color:#aaa; } #tip .on { color:#55ff55; } #tip .off { color:#ff5555; } #tip .k { color:#ffff55; }
+/* Jade + tablet extras */
+.jade { background:rgba(16,0,16,.9); border:2px solid #2a0a5a; padding:8px 10px; font-family:"Pixelify Sans",monospace; font-size:17px; line-height:22px; display:inline-block; }
+.jade .t { color:#fff; } .jade .d { color:#aaa; } .jade .a { color:#ffaa00; } .jade .b { color:#55ffff; }
+.tablet { background:#1b1820; border:3px solid #000; box-shadow:inset 0 0 0 2px #3a3446; padding:8px; font-family:"Pixelify Sans",monospace; font-size:15px; }
+.trow { display:grid; grid-template-columns:22px 1fr 150px; gap:8px; align-items:center; padding:3px 0; }
+.trow i { display:block; width:20px; height:20px; image-rendering:pixelated; background-size:10px; border:2px solid #000; }
+.tbar { height:14px; background:#000; border:1px solid #333; position:relative; }
+.tbar span { position:absolute; inset:0 auto 0 0; }
+.tbar b { position:absolute; left:4px; top:-2px; font-size:13px; font-weight:400; text-shadow:1px 1px 0 #000; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Rift Tank screen</h1>
+  <p>Mockup of the Rift Tank screen at its real size: 320x240 GUI pixels, shown at GUI scale 3. Every control does something: hover for its tooltip, click it to see what happens. Click a bucket in the inventory to fill or empty it. The buttons on the right edge open Sides, Settings and Info. The Jade box and the Vault Tablet rows are on the right.</p>
+
+  <div class="controls">
+    <div class="g"><span class="l">Tier</span><div class="seg" id="c-tier"></div></div>
+    <div class="g"><span class="l">Theme</span><div class="seg" id="c-theme"><button aria-pressed="true">Dark</button><button aria-pressed="false">Light</button></div></div>
+    <div class="g"><span class="l">Font</span><div class="seg" id="c-font"><button aria-pressed="true">Smooth</button><button aria-pressed="false">Pixel</button></div></div>
+    <div class="g"><span class="l">Linked</span><div class="seg" id="c-link"><button aria-pressed="true">Yes</button><button aria-pressed="false">No</button></div></div>
+  </div>
+
+  <div class="row">
+    <div class="screenwrap"><div class="gui dark smooth" id="gui"></div></div>
+    <div class="extras">
+      <div><h2>Jade, looking at the tank (#9)</h2><div class="jade" id="jade"></div>
+        <p>With the "Linked" control set to No, it shows the line for a tank with no link.</p></div>
+      <div><h2>Vault Tablet / Terminal list rows (#3)</h2><div class="tablet" id="tablet"></div>
+        <p>Tank rows sit under the channel's vault rows, each with a fill bar in the fluid's colour and the same unit as the screen.</p></div>
+    </div>
+  </div>
+</div>
+<div id="tip"></div>
+
+<script>
+// ---------------- data ----------------
+const TIERS = { Drake:{slots:2,cap:64,col:'#9aa0aa',x:false}, Wyvern:{slots:4,cap:256,col:'#9b5fe0',x:false},
+                Draconic:{slots:8,cap:1024,col:'#f08a1c',x:true}, Chaotic:{slots:16,cap:4096,col:'#e0303c',x:true} };
+const FL = { Water:[59,111,224], Lava:[255,110,20], Experience:[140,255,58], Milk:[240,240,232], Honey:[240,170,40], Oil:[40,36,44] };
+const KEYCOLS = ['#f9fffe','#f9801d','#c74ebd','#3ab3da','#fed83d','#80c71f','#f38baa','#474f52','#9d9d97','#169c9c','#8932b8','#3c44aa','#835432','#5e7c16','#b02e26','#1d1d21'];
+const KEYNAMES = ['White','Orange','Magenta','Light blue','Yellow','Lime','Pink','Grey','Light grey','Cyan','Purple','Blue','Brown','Green','Red','Black'];
+const S = {
+  tier:'Wyvern', theme:'dark', font:'smooth', linked:true, page:'fluids', unit:'B',
+  keys:[14,11,4], scope:'Team', mode:'Normal', alert:{on:true, dir:'above', pct:90},
+  slots:[ {f:'Lava',amt:182.4,lock:true,of:'Stop',rate:+12.5},
+          {f:'Water',amt:256,lock:false,of:'Spill',rate:-4},
+          {f:'Experience',amt:31.5,lock:true,of:'Void',rate:0},
+          {f:null,lockF:'Milk',amt:0,lock:true,of:'Stop',rate:0} ],
+  cards:{push:true, voidc:false, range:true, filter:true}, filter:{white:true, list:['Lava','Water','Experience']},
+  set:{slosh:true, beam:true, jei:true, units:'B'},
+  comparator:0, sides:{North:['Push',250],South:['Off',0],East:['Off',0],West:['Pull',500],Up:['Off',0],Down:['Pull',1000]}, selSide:'North',
+  inv: [], pop:null, msg:null, msgT:0, xpLevels:23
+};
+// extra slots for bigger tiers
+const EXTRA = [['Honey',40],['Oil',710],['Water',96],['Lava',3000],[null,0],[null,0],['Water',12],[null,0],[null,0],[null,0],[null,0],[null,0]];
+
+// ---------------- pixel art helpers ----------------
+function noise(x,y,s=0){ const v=Math.sin(x*127.1+y*311.7+s*74.7)*43758.5453; return v-Math.floor(v); }
+const texCache={};
+function fluidTex(name){
+  if(texCache[name]) return texCache[name];
+  const c=document.createElement('canvas'); c.width=c.height=8; const g=c.getContext('2d'); const b=FL[name];
+  for(let y=0;y<8;y++) for(let x=0;x<8;x++){ const k=.8+noise(x,y,name.length)*.3; g.fillStyle=`rgb(${b.map(v=>Math.min(255,v*k)|0)})`; g.fillRect(x,y,1,1); }
+  return texCache[name]=c.toDataURL();
+}
+function icon16(draw){ const c=document.createElement('canvas'); c.width=c.height=16; const g=c.getContext('2d'); draw(g); return c.toDataURL(); }
+function px(g,col,pts){ g.fillStyle=col; pts.forEach(([x,y,w=1,h=1])=>g.fillRect(x,y,w,h)); }
+function bucket(fluid){ return icon16(g=>{
+  px(g,'#1d1d1d',[[3,4,10,1],[3,5,1,8],[12,5,1,8],[4,13,8,1],[5,14,6,1],[2,2,1,3],[13,2,1,3],[3,1,10,1]]);
+  px(g,'#8a8a8a',[[4,5,8,8]]); px(g,'#c8c8c8',[[4,5,1,8],[5,13,6,1]]); px(g,'#5a5a5a',[[11,5,1,8]]);
+  if(fluid){ const b=FL[fluid]; px(g,`rgb(${b})`,[[4,5,8,3]]); px(g,`rgb(${b.map(v=>Math.min(255,v*1.3)|0)})`,[[5,5,3,1]]); }
+});}
+const CARD = (col,glyph)=>icon16(g=>{ px(g,'#111',[[3,1,10,14]]); px(g,col,[[4,2,8,12]]); px(g,'rgba(255,255,255,.45)',[[4,2,8,1],[4,2,1,12]]);
+  px(g,'#ffd94a',[[6,4,4,1],[6,11,4,1]]); px(g,'#111',glyph); });
+const ICON = {
+  bucket:bucket(null), water:bucket('Water'), lava:bucket('Lava'), milk:bucket('Milk'),
+  push:CARD('#3a6fd0',[[7,6,2,4],[6,7,4,1]]), voidc:CARD('#444',[[6,6,1,1],[9,6,1,1],[7,7,2,2],[6,9,1,1],[9,9,1,1]]),
+  range:CARD('#2a9a8a',[[6,7,4,2],[7,6,2,4]]), filter:CARD('#d0a020',[[5,6,6,1],[6,7,4,1],[7,8,2,2]]),
+  bcard:CARD('#5a8ae0',[[6,6,4,1],[6,7,1,3],[9,7,1,3],[7,9,2,1]]),
+  upg:icon16(g=>{ px(g,'#222',[[2,2,12,12]]); px(g,'#f08a1c',[[3,3,10,10]]); px(g,'#ffd090',[[3,3,10,1],[3,3,1,10]]); px(g,'#fff',[[7,5,2,6],[5,7,6,2]]); }),
+  bottle:icon16(g=>{ px(g,'#cfe8ff',[[6,2,4,2],[5,5,6,8],[6,13,4,1]]); px(g,'#8fbfe8',[[6,6,4,6]]); px(g,'#fff',[[6,6,1,3]]); }),
+  stone:icon16(g=>{ for(let y=2;y<14;y++)for(let x=2;x<14;x++){g.fillStyle=noise(x,y)>.5?'#7d7d7d':'#6a6a6a';g.fillRect(x,y,1,1);} }),
+};
+// svg icons for buttons (8x8 / 12x12 grids)
+const sv=(vb,rects,col='#fff')=>`<svg viewBox="0 0 ${vb} ${vb}" shape-rendering="crispEdges">${rects.map(r=>`<rect x="${r[0]}" y="${r[1]}" width="${r[2]||1}" height="${r[3]||1}" fill="${r[4]||col}"/>`).join('')}</svg>`;
+const SVG = {
+  lock: sv(8,[[2,0,4,1],[1,1,1,3],[6,1,1,3],[0,3,8,5,'#ffcc33'],[3,5,2,2,'#7a5a00']]),
+  unlock: sv(8,[[2,0,4,1],[1,1,1,2],[6,1,1,1],[0,3,8,5,'#bbbbbb'],[3,5,2,2,'#555']]),
+  stop: sv(8,[[1,1,6,6,'#ff6a6a'],[2,2,4,4,'#c82020']]),
+  void: sv(8,[[1,1,2,2],[5,1,2,2],[3,3,2,2],[1,5,2,2],[5,5,2,2]],'#ff8080'),
+  spill: sv(8,[[0,3,5,2],[4,1,1,6],[5,2,1,4],[6,3,1,2]],'#7fd0ff'),
+  fluids: sv(8,[[3,0,2,1],[2,1,4,2],[1,3,6,4],[2,7,4,1]],'#4a8cff'),
+  channel: sv(8,[[0,2,2,4,'#e33'],[3,2,2,4,'#36f'],[6,2,2,4,'#fd3']]),
+  cards: sv(8,[[1,0,6,8,'#3a6fd0'],[2,1,4,1,'#ffd94a'],[2,6,4,1,'#ffd94a']]),
+  sides: sv(12,[[2,2,8,8,'#9b5fe0'],[3,3,6,6,'#2a1a40'],[4,4,4,4,'#6ab0ff'],[0,5,2,2,'#ffb04a'],[10,5,2,2,'#6ab0ff']]),
+  redstone: sv(12,[[1,7,10,3,'#888'],[2,6,8,1,'#aaa'],[3,3,2,3,'#d00'],[7,3,2,3,'#600'],[3,2,2,1,'#f44'],[5,8,2,1,'#f22']]),
+  vault: sv(12,[[1,2,10,9,'#5a3a1a'],[1,2,10,1,'#8a5a2a'],[1,5,10,1,'#2a1a0a'],[5,4,2,3,'#ffd94a'],[1,10,10,1,'#2a1a0a']]),
+  gear: sv(12,[[5,0,2,2],[5,10,2,2],[0,5,2,2],[10,5,2,2],[2,2,8,8],[4,4,4,4,'#555'],[1,1,2,2],[9,1,2,2],[1,9,2,2],[9,9,2,2]],'#c8c8d0'),
+  info: sv(12,[[5,1,2,2],[5,4,2,6],[4,4,1,1],[4,9,4,1]],'#7fd0ff'),
+  x: sv(8,[[1,1,1,1],[6,1,1,1],[2,2,1,1],[5,2,1,1],[3,3,2,2],[2,5,1,1],[5,5,1,1],[1,6,1,1],[6,6,1,1]],'#fff'),
+  unit: sv(8,[[0,1,8,1,'#aaa'],[0,4,6,1,'#aaa'],[0,7,4,1,'#aaa']]),
+};
+
+// ---------------- inventory ----------------
+function initInv(){
+  S.inv = Array(36).fill(null);
+  S.inv[0]={i:'lava',n:1}; S.inv[1]={i:'bucket',n:1}; S.inv[2]={i:'water',n:1}; S.inv[3]={i:'bucket',n:1}; S.inv[4]={i:'bcard',n:1};
+  S.inv[5]={i:'milk',n:1}; S.inv[8]={i:'upg',n:1};
+  S.inv[9]={i:'stone',n:64}; S.inv[10]={i:'stone',n:32}; S.inv[14]={i:'bottle',n:16}; S.inv[20]={i:'bucket',n:1}; S.inv[21]={i:'bucket',n:1};
+}
+const NAMES={lava:'Lava Bucket',bucket:'Bucket',water:'Water Bucket',milk:'Milk Bucket',bcard:'Bucket Card',upg:'Draconic Tank Upgrade',stone:'Stone',bottle:'Glass Bottle',
+  push:'Push / Pull Card',voidc:'Void Card',range:'Remote Range Card',filter:'Fluid Filter Card'};
+const BUCKET_OF={lava:'Lava',water:'Water',milk:'Milk'};
+
+// ---------------- helpers ----------------
+const T=()=>TIERS[S.tier];
+function slotsForTier(){
+  const n=T().slots; const out=S.slots.slice(0,Math.min(4,n));
+  for(let i=out.length;i<n;i++){ const e=EXTRA[i-4]||[null,0]; S.slots[i]=S.slots[i]||{f:e[0],amt:e[1],lock:false,of:'Stop',rate:0}; out.push(S.slots[i]); }
+  return out;
+}
+function fmt(b){ if(S.unit==='mB') return Math.round(b*1000).toLocaleString()+' mB'; if(S.unit==='kB') return (b/1000).toFixed(b<1000?2:1)+' kB'; return (Math.round(b*10)/10).toLocaleString()+' B'; }
+function flash(text,state='good'){ S.msg={text,state}; S.msgT=Date.now(); render(); setTimeout(()=>{ if(Date.now()-S.msgT>=1990){ S.msg=null; render(); } },2000); }
+function levelsFromB(b){ return Math.floor(b*1000/20/17); } // rough: 20 mB per point, ~17 points per level early on (mockup only)
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const tip=(lines)=>`data-tip="${esc(lines.join('\n'))}"`;
+function status(){
+  if(!S.linked) return {state:'bad', line:'✖ Stopped (no channel: set the colour keys)', sub:'Fluid in this tank is kept and comes back when it is linked again'};
+  const sl=slotsForTier(); const full=sl.filter(s=>s.f&&s.amt>=T().cap&&s.of==='Stop');
+  if(full.length) return {state:'wait', line:`⌛ Waiting (${full[0].f} is full, overflow is Stop)`, sub:`Moving 250 mB/t out North, 1,500 mB/t in from West and Down`};
+  return {state:'good', line:'✔ Working (moving 1,750 mB/t)', sub:'Channel: '+S.keys.map(k=>KEYNAMES[k]).join(' / ')+' · '+S.scope};
+}
+
+// ---------------- render ----------------
+function render(){
+  const g=document.getElementById('gui');
+  g.className=`gui ${S.theme} ${S.font}`;
+  const st=status(); const tier=T();
+  const tabs=[['fluids','Fluids',SVG.fluids],['channel','Channel',SVG.channel],['cards','Cards',SVG.cards]];
+  let h=`<div class="abs win"></div><div class="abs title">Rift Tank · ${S.tier}</div>`;
+  h+=`<div class="abs tabs">${tabs.map(([id,n,ic])=>`<div class="tab ${S.page===id?'on':''}" data-act="page:${id}" ${tip([n, id==='fluids'?'The tank\'s fluids, one row per slot':id==='channel'?'Colour keys, who can use it, the level graph and alerts':'Card slots, filter list and tank mode'])}>${ic}${n}</div>`).join('')}</div>`;
+  h+=`<div class="abs page"><div class="scroll">${S.page==='fluids'?pageFluids():S.page==='channel'?pageChannel():pageCards()}</div></div>`;
+  // inventory 9x3 + hotbar at x4 y134
+  for(let i=9;i<36;i++){ const r=Math.floor((i-9)/9), c=(i-9)%9; h+=invSlot(i, 4+c*18, 133+r*18); }
+  for(let c=0;c<9;c++) h+=invSlot(c, 4+c*18, 191);
+  // right of inventory: bucket in / out, upgrade, comparator
+  h+=`<div class="abs lbl" style="left:172px;top:133px">Buckets</div>`;
+  h+=`<div class="slot" style="left:172px;top:142px" ${tip(['Bucket in','Put a full bucket here to empty it into the tank,','or an empty one to fill it from the first slot'])}>${S.inv.bin?`<img src="${ICON[S.inv.bin.i]}">`:''}</div>`;
+  h+=`<div class="abs" style="left:192px;top:146px;color:var(--dim)">→</div>`;
+  h+=`<div class="slot" style="left:202px;top:142px" ${tip(['Bucket out','The bucket comes back here'])}></div>`;
+  h+=`<div class="abs lbl" style="left:226px;top:133px">Upgrade</div>`;
+  h+=`<div class="slot ghost" style="left:226px;top:142px" ${tip(['Upgrade slot','Put a Draconic Tank Upgrade here to raise this tank','one tier. Channel and fluids stay (#6).'])}><img src="${ICON.upg}"></div>`;
+  h+=`<div class="abs lbl" style="left:172px;top:166px">Comparator</div>`;
+  const compTarget = S.comparator===0?'whole channel':slotsForTier()[S.comparator-1]?.f||'empty slot';
+  h+=`<div class="abs wb" style="left:172px;top:175px" data-act="comp" ${tip(['Comparator reads','Click: next · Right-click: back','Gives a signal from one fluid or the whole channel (#5)'])}>${compTarget}</div>`;
+  h+=`<div class="abs lbl" style="left:172px;top:192px">Signal <span style="color:var(--value)">${compSignal()}</span></div>`;
+  // status box
+  const top=S.msg?`<div class="st-${S.msg.state}">${esc(S.msg.text)}</div>`:`<div class="st-${st.state}">${esc(st.line)}</div>`;
+  h+=`<div class="abs status">${top}<div style="color:var(--dim)">${esc(st.sub)}</div></div>`;
+  // side buttons
+  const sides=[['sides','Sides',SVG.sides,['Sides','Which sides push, pull or stay off, and how fast']],
+               ['redstone','Redstone',SVG.redstone,['Redstone','Click: next · Right-click: back','Now: Always on']],
+               ['vault','Open Vault',SVG.vault,['Open Vault','Opens this channel\'s Rift Vault; its screen','has a button back to this tank (#10)']],
+               ['settings','Settings',SVG.gear,['Settings','Units, looks, sounds, permissions']],
+               ['info','Info',SVG.info,['Info','What the tank does, its numbers, the Guide']]];
+  h+=`<div class="abs sidecol">${sides.map(([id,n,ic,tp])=>`<div class="side ${S.pop===id?'lit':''}" data-act="pop:${id}" ${tip(tp)}>${ic}</div>`).join('')}</div>`;
+  h+=popups();
+  g.innerHTML=h;
+  if(S.pop==='sides') drawSides();
+  if(S.page==='channel') drawGraph();
+  renderExtras();
+}
+function invSlot(i,x,y){ const it=S.inv[i]; return `<div class="slot" style="left:${x}px;top:${y}px" data-act="inv:${i}" ${it?tip([NAMES[it.i], BUCKET_OF[it.i]||it.i==='bucket'?'Click: use it on the tank':it.i==='bcard'?'Shift-right-click a tank to link it (#12)':it.i==='upg'?'Click: put it in the Upgrade slot':'']):''}>${it?`<img src="${ICON[it.i]}">${it.n>1?`<span class="n">${it.n}</span>`:''}`:''}</div>`; }
+function compSignal(){ const sl=slotsForTier(); if(!S.linked) return 0;
+  if(S.comparator===0){ const tot=sl.reduce((a,s)=>a+s.amt,0); return Math.round(tot/(T().cap*sl.length)*15); }
+  const s=sl[S.comparator-1]; return s?Math.round(s.amt/T().cap*15):0; }
+
+function pageFluids(){
+  const sl=slotsForTier(); const cap=T().cap;
+  let h=`<div class="hdr"><span>${sl.length} slots · ${fmt(cap)} each</span><span class="sp"></span>
+    <span class="wb" data-act="unit" ${tip(['Units','Click: next · Right-click: back','mB, B (buckets) or kB (#3). Also in Settings.'])}>${S.unit}</span></div>`;
+  sl.forEach((s,i)=>{
+    const name=s.f||s.lockF; const pct=s.f?Math.min(100,s.amt/cap*100):0;
+    const ofIc={Stop:SVG.stop,Void:SVG.void,Spill:SVG.spill}[s.of];
+    const ofTip={Stop:['Overflow: Stop','When full, fluid stops coming in'],Void:['Overflow: Void','When full, extra fluid is destroyed'],
+      Spill:['Overflow: Spill','When full, extra fluid goes to channel','White / Orange / Lime']}[s.of];
+    const barText = !S.linked ? 'Not linked' : s.f ? `${s.f} · ${fmt(s.amt)} / ${fmt(cap)}` : name ? `${name} (locked, empty)` : 'Empty';
+    let right;
+    if(s.f==='Experience') right=`<div class="xpb"><span class="wb xp" data-act="xpstore:${i}" ${tip(['Store levels','Click: 1 level · Shift-click: all','You have '+S.xpLevels+' levels'])}>+Lv</span><span class="wb xp" data-act="xptake:${i}" ${tip(['Take levels','Click: 1 level · Shift-click: all','Holds about '+levelsFromB(s.amt)+' levels'])}>−Lv</span></div>`;
+    else right=`<div class="rate ${s.rate?'v':''}" ${tip(['Flow, this slot','In minus out over the last second'])}>${s.rate?(s.rate>0?'+':'')+Math.round(s.rate*1000/20).toLocaleString()+' mB/t':'-'}</div>`;
+    h+=`<div class="frow">
+      <div class="fslot" ${tip([name||'Empty slot', s.lock?'Locked to '+name+': keeps it when empty (#1)':'Takes any fluid'])}>${name?`<i style="background-image:url(${fluidTex(name)});opacity:${s.f?1:.3}"></i>`:''}</div>
+      <div class="bar" ${tip([name||'Empty', s.f?fmt(s.amt)+' / '+fmt(cap)+' ('+pct.toFixed(1)+'%)':'Nothing stored', 'Exact: '+Math.round(s.amt*1000).toLocaleString()+' mB'])}>${s.f&&S.linked?`<i style="width:${pct}%;background-image:url(${fluidTex(s.f)})"></i>`:''}<b>${esc(barText)}</b></div>
+      <div class="ib tog ${s.lock?'on':'off'}" data-act="lock:${i}" ${tip(['Lock to fluid', s.lock?'<on>On':'<off>Off', 'Keeps this slot for one fluid, even when empty'])}>${s.lock?SVG.lock:SVG.unlock}</div>
+      <div class="ib" data-act="of:${i}" ${tip(ofTip.concat(['Click: next · Right-click: back']))}>${ofIc}</div>
+      ${right}</div>`;
+  });
+  return h;
+}
+function pageChannel(){
+  const tier=T();
+  let h=`<div class="chgrid">
+    <div><div class="lbl">Colour keys</div>${S.keys.map((k,i)=>`<span class="jew" style="background:${KEYCOLS[k]}" data-act="key:${i}" ${tip(['Key '+(i+1)+': '+KEYNAMES[k],'Click: next colour · Right-click: back','Tanks with the same three keys share fluid'])}></span> `).join('')}</div>
+    <div><div class="lbl">Who can use it</div><span class="wb" data-act="scope" ${tip(['Scope','Click: next · Right-click: back','Public: anyone · Team: your team · Personal: you'])}>${S.scope}</span></div>
+    <div class="full"><div class="lbl" style="display:flex;justify-content:space-between"><span>Channel level, last hour (#17)</span><span>${S.linked?'7 tanks on this channel':'-'}</span></div><canvas class="graph" id="graph" width="280" height="40"></canvas></div>
+    <div><div class="lbl">Ward Crystal alert (#14)</div>
+      <span class="ib tog ${S.alert.on?'on':'off'}" style="display:inline-grid;vertical-align:middle" data-act="alert" ${tip(['Alert',S.alert.on?'<on>On':'<off>Off','A Ward Crystal on the same channel warns you'])}>${SVG.info}</span>
+      <span class="wb" data-act="adir" ${tip(['When','Click: next'])}>${S.alert.dir}</span>
+      <span class="wb" data-act="apct" ${tip(['Level','Click: +5% · Right-click: −5%'])}>${S.alert.pct}%</span></div>
+    <div><div class="lbl">Other dimensions (#16)</div>${tier.x
+      ?`<span style="color:var(--value)">Yes</span> <span class="lbl">· 2 OP per mB from power channel</span><br><span class="jew" style="background:${KEYCOLS[14]}"></span> <span class="jew" style="background:${KEYCOLS[14]}"></span> <span class="jew" style="background:${KEYCOLS[3]}"></span> <span class="lbl">${S.tier==='Chaotic'?'Chaotic pays half':'(Rift power)'}</span>`
+      :`<span style="color:var(--dim)">No: this dimension only</span><br><span class="lbl">Draconic and Chaotic tanks can cross dimensions</span>`}</div>
+  </div>`;
+  return h;
+}
+function pageCards(){
+  const c=S.cards;
+  const cs=(k,tp)=>`<div class="slot" style="position:relative" data-act="card:${k}" ${tip(tp)}>${c[k]?`<img src="${ICON[k]}">`:''}</div>`;
+  let h=`<div class="chgrid">
+    <div class="full"><div class="lbl">Card slots</div><div class="cardrow">
+      ${cs('push',[NAMES.push,c.push?'In: moves fluid in and out by itself':'Empty: Sides only take what pipes give','Click: take out / put in'])}
+      ${cs('voidc',[NAMES.voidc,c.voidc?'In: destroys fluid the filter blocks':'Empty','Click: take out / put in'])}
+      ${cs('range',[NAMES.range,c.range?'In: pushes and pulls up to 8 blocks away':'Empty','Click: take out / put in'])}
+      ${cs('filter',[NAMES.filter,c.filter?'In: only fluids on its list come in (#13)':'Empty','Click: take out / put in'])}
+      <span class="lbl" style="margin-left:4px">Hover a slot for what it does</span></div></div>
+    <div class="full"><div class="lbl">Filter list ${c.filter?'':'(put a Fluid Filter Card in)'}</div>
+      ${c.filter?`<div class="cardrow"><span class="wb" data-act="fmode" ${tip(['Filter mode','Click: next','Allow: only these come in · Block: these stay out'])}>${S.filter.white?'Allow':'Block'}</span>
+      ${Object.keys(FL).map(f=>`<span class="fslot" style="display:inline-block;cursor:pointer;${S.filter.list.includes(f)?'':'opacity:.3'}" data-act="flt:${f}" ${tip([f,S.filter.list.includes(f)?'On the list':'Not on the list','Click: add / remove'])}><i style="background-image:url(${fluidTex(f)})"></i></span>`).join('')}</div>`:''}</div>
+    <div><div class="lbl">Tank mode</div><span class="wb" data-act="mode" ${tip(['Tank mode','Click: next · Right-click: back','Normal · Drain only: only gives fluid (#18)','Cauldron: fills the cauldron below (#20)'])}>${S.mode}</span></div>
+    <div><div class="lbl">Bucket Card (#12)</div><span class="lbl">Shift-right-click this tank with it.<br>3 cards linked here</span></div>
+  </div>`;
+  return h;
+}
+function popups(){
+  let h='';
+  const head=(t)=>`<div class="ptitle">${t}</div><div class="x ib" data-act="pop:${S.pop}" ${tip(['Close'])}>${SVG.x}</div>`;
+  if(S.pop==='sides'){
+    const sd=S.sides;
+    h+=`<div class="pop show">${head('Rift Tank · Sides')}<div class="body fit"><div class="sidesgrid">
+      <canvas id="sidecv" width="220" height="192" ${tip(['3D view (#182)','Click a face to pick that side'])}></canvas>
+      <div>${Object.entries(sd).map(([n,[m,r]])=>`<div class="srow ${S.selSide===n?'sel':''}" data-act="sel:${n}"><span>${n}</span>
+        <span class="wb mode-${m.toLowerCase()}" data-act="smode:${n}" ${tip(['Side mode: '+m,'Click: next · Right-click: back','Off · Push · Pull · Both'])}>${m}</span>
+        <span class="${m==='Off'?'lbl':'rate v'}" data-act="srate:${n}" ${tip(['Rate (#8)','Click: +250 · Right-click: −250','Most this side moves each tick'])}>${m==='Off'?'-':r.toLocaleString()+' mB/t'}</span></div>`).join('')}
+        <div style="margin-top:6px" class="cardrow"><span class="wb" data-act="all:Off">All Off</span><span class="wb" data-act="all:Push">All Push</span><span class="wb" data-act="all:Pull">All Pull</span></div>
+      </div></div></div></div>`;
+  }
+  if(S.pop==='settings'){
+    const sw=(k,n,d)=>`<label data-act="set:${k}" ${tip([n,S.set[k]?'<on>On':'<off>Off',d])}><span class="ib tog ${S.set[k]?'on':'off'}">${SVG.info}</span>${n}</label>`;
+    h+=`<div class="pop show">${head('Settings')}<div class="body"><div class="swl">
+      <div class="lbl">Units (#3)</div><div class="cardrow">${['mB','B','kB'].map(u=>`<span class="wb" style="${S.unit===u?'background:#3a8a3a':''}" data-act="setunit:${u}">${u}</span>`).join('')}</div>
+      <div class="lbl" style="margin-top:3px">Looks and sounds</div>
+      ${sw('slosh','Slosh sound','Quiet slosh when fluid goes in or out (#27)')}
+      ${sw('beam','Beam to channel tanks','While you hold a Tablet (#28)')}
+      <div class="lbl" style="margin-top:3px">Recipes</div>
+      ${sw('jei','JEI may pull fluid','The JEI "+" button takes fluid from this channel (#19)')}
+      <div class="lbl" style="margin-top:3px">Settings</div>
+      <div class="cardrow"><span class="wb" data-act="msg:Copied settings">Copy</span><span class="wb" data-act="msg:Pasted settings">Paste</span><span class="wb" data-act="msg:Settings reset">Reset</span></div>
+      <div class="lbl" style="margin-top:3px">Permissions</div><div>Owner: you · Team may change sides: <span style="color:var(--value)">Yes</span></div>
+      <div class="lbl" style="margin-top:3px">Theme</div><div class="cardrow"><span class="wb" data-act="theme:dark">Dark</span><span class="wb" data-act="theme:light">Light</span><span class="lbl">applies to every DA screen</span></div>
+    </div></div></div>`;
+  }
+  if(S.pop==='info'){
+    const t=T();
+    h+=`<div class="pop show">${head('Info')}<div class="body">
+      <div style="margin-bottom:4px">Shares fluid with every Rift Tank that has the same three colour keys and scope, like the Rift Vault does for items.</div>
+      <div class="kv">
+        <span>Tier</span><span class="v">${S.tier}</span>
+        <span>Slots</span><span class="v">${t.slots} fluids</span>
+        <span>Each slot holds</span><span class="v">${fmt(t.cap)}</span>
+        <span>Fastest side</span><span class="v">${(t.slots*500).toLocaleString()} mB/t</span>
+        <span>Other dimensions</span><span class="v">${t.x?'Yes, 2 OP per mB'+(S.tier==='Chaotic'?' (half price)':''):'No (Draconic and up)'}</span>
+        <span>Breaking it</span><span class="v">Keeps the link; the fluid stays in the channel (#7)</span>
+        <span>Owner</span><span class="v">you</span>
+      </div>
+      <div style="margin-top:6px" class="cardrow"><span class="wb" data-act="msg:Guide opened (Rift Tanks page)">Guide</span></div>
+    </div></div>`;
+  }
+  return h;
+}
+
+// ---------------- canvases ----------------
+function drawGraph(){
+  const c=document.getElementById('graph'); if(!c) return; const g=c.getContext('2d');
+  g.fillStyle='#060608'; g.fillRect(0,0,280,40);
+  if(!S.linked){ g.fillStyle='#555'; g.font='10px Inter'; g.fillText('No channel',110,24); return; }
+  const sl=slotsForTier().filter(s=>s.f).slice(0,3);
+  sl.forEach((s,j)=>{ const b=FL[s.f]; g.strokeStyle=`rgb(${b})`; g.lineWidth=1.5; g.beginPath();
+    for(let i=0;i<=70;i++){ const base=s.amt/T().cap; const v=Math.max(0,Math.min(1,base-.15+Math.sin(i*.2+j*2)*.08+i*.002+(j===1?-i*.003:0)));
+      const x=i*4, y=38-v*36; i?g.lineTo(x,y):g.moveTo(x,y); } g.stroke(); });
+  if(S.alert.on){ const y=38-S.alert.pct/100*36; g.strokeStyle='rgba(255,90,90,.8)'; g.setLineDash([3,3]); g.beginPath(); g.moveTo(0,y); g.lineTo(280,y); g.stroke(); g.setLineDash([]); }
+}
+// small iso cube for the sides window
+function drawSides(){
+  const c=document.getElementById('sidecv'); if(!c) return; const g=c.getContext('2d'); g.imageSmoothingEnabled=false;
+  g.fillStyle='#08070b'; g.fillRect(0,0,220,192);
+  const cx=110, cy=34, a=62, tc=T().col;
+  const modeCol={Push:'rgba(106,176,255,.55)',Pull:'rgba(255,176,74,.55)',Both:'rgba(197,140,255,.55)',Off:'rgba(0,0,0,0)'};
+  const face=(pts,base,side)=>{ g.beginPath(); pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y)); g.closePath(); g.fillStyle=base; g.fill();
+    g.fillStyle=modeCol[S.sides[side][0]]; g.fill(); g.lineWidth=S.selSide===side?3:2; g.strokeStyle=S.selSide===side?'#fff':'#000'; g.stroke(); };
+  face([[cx,cy],[cx+a,cy+a/2],[cx,cy+a],[cx-a,cy+a/2]], shade(tc,1), 'Up');
+  face([[cx-a,cy+a/2],[cx,cy+a],[cx,cy+2*a],[cx-a,cy+1.5*a]], shade(tc,.75), 'West');
+  face([[cx,cy+a],[cx+a,cy+a/2],[cx+a,cy+1.5*a],[cx,cy+2*a]], shade(tc,.55), 'North');
+  // fluid seen through glass
+  const lv=.7; g.fillStyle='rgba(255,110,20,.55)';
+  g.beginPath(); g.moveTo(cx-a+8,cy+1.5*a-6-(a-14)*lv+ (a/2-4)*0); g.lineTo(cx-8,cy+2*a-10-(a-14)*lv); g.lineTo(cx-8,cy+2*a-10); g.lineTo(cx-a+8,cy+1.5*a-6); g.fill();
+  g.fillStyle='#fff'; g.font='bold 13px Inter'; g.textAlign='center';
+  g.fillText('Up',cx,cy+a/2+5); g.fillText('West',cx-a/2,cy+1.35*a); g.fillText('North',cx+a/2,cy+1.35*a);
+  g.fillStyle='#aaa'; g.font='11px Inter'; g.fillText('Back faces: pick them in the list',cx,186);
+  c.onclick=e=>{ const r=c.getBoundingClientRect(); const x=(e.clientX-r.left)/r.width*220, y=(e.clientY-r.top)/r.height*192;
+    S.selSide = y<cy+a && Math.abs(x-cx)/a + Math.abs(y-(cy+a/2))/(a/2) <= 1 ? 'Up' : x<cx ? 'West' : 'North'; flash(S.selSide+' picked'); };
+}
+function shade(hex,k){ const n=parseInt(hex.slice(1),16); return `rgb(${[(n>>16)&255,(n>>8)&255,n&255].map(v=>v*k|0)})`; }
+
+// ---------------- extras ----------------
+function renderExtras(){
+  const sl=slotsForTier(); const st=status();
+  document.getElementById('jade').innerHTML = S.linked
+    ? `<div class="t">Rift Tank (${S.tier})</div><div class="d">Channel: ${S.keys.map(k=>KEYNAMES[k]).join(' / ')} · ${S.scope}</div>`+
+      sl.filter(s=>s.f).slice(0,3).map(s=>`<div><span class="b">${s.f}</span> ${fmt(s.amt)} / ${fmt(T().cap)}</div>`).join('')+
+      `<div style="color:${st.state==='good'?'#55ff55':'#ffaa00'}">${esc(st.line)}</div>`
+    : `<div class="t">Rift Tank (${S.tier})</div><div style="color:#ff5555">✖ Not linked: set the colour keys</div><div class="d">The glass looks dim until it is linked</div>`;
+  document.getElementById('tablet').innerHTML = `<div style="color:#aaa;margin-bottom:4px">${S.keys.map(k=>KEYNAMES[k]).join(' / ')} · tanks</div>`+
+    sl.filter(s=>s.f).map(s=>`<div class="trow"><i style="background-image:url(${fluidTex(s.f)})"></i><span>${s.f}</span>
+      <div class="tbar"><span style="width:${Math.min(100,s.amt/T().cap*100)}%;background:rgb(${FL[s.f]})"></span><b>${fmt(s.amt)}</b></div></div>`).join('');
+}
+
+// ---------------- interaction ----------------
+const cyc=(arr,v,d)=>arr[(arr.indexOf(v)+d+arr.length)%arr.length];
+function act(a,e,dir){
+  const [k,v]=a.split(/:(.*)/s);
+  const sl=slotsForTier();
+  switch(k){
+    case 'page': S.page=v; S.pop=null; flash(v[0].toUpperCase()+v.slice(1)+' page'); break;
+    case 'pop': S.pop = S.pop===v?null:v; if(v==='vault'){ S.pop=null; flash('Opening the Rift Vault for this channel'); return; }
+      if(v==='redstone'){ S.pop=null; flash('Redstone: Needs signal'); return; } render(); break;
+    case 'unit': S.unit=cyc(['mB','B','kB'],S.unit,dir); flash('Units: '+S.unit); break;
+    case 'setunit': S.unit=v; flash('Units: '+v); break;
+    case 'lock': { const s=sl[+v]; s.lock=!s.lock; if(s.lock&&!s.f){} if(!s.lock&&!s.f) s.lockF=null; if(s.lock&&s.f) s.lockF=s.f;
+      flash(s.lock?`Slot ${+v+1} locked to ${s.f||s.lockF||'its next fluid'}`:`Slot ${+v+1} takes any fluid`); break; }
+    case 'of': { const s=sl[+v]; s.of=cyc(['Stop','Void','Spill'],s.of,dir); flash(`Slot ${+v+1} overflow: ${s.of}`); break; }
+    case 'xpstore': { const s=sl[+v]; const n=e.shiftKey?S.xpLevels:Math.min(1,S.xpLevels); if(!n){flash('You have no levels to store','wait');break;}
+      S.xpLevels-=n; s.amt=Math.min(T().cap,s.amt+n*.34); flash(`Stored ${n} level${n>1?'s':''}`); break; }
+    case 'xptake': { const s=sl[+v]; if(s.amt<.34){flash('Not enough experience in the channel','wait');break;} const n=e.shiftKey?Math.floor(s.amt/.34):1;
+      s.amt-=n*.34; S.xpLevels+=n; flash(`Took ${n} level${n>1?'s':''} (you have ${S.xpLevels})`); break; }
+    case 'comp': S.comparator=(S.comparator+dir+sl.length+1)%(sl.length+1); flash('Comparator reads '+(S.comparator?sl[S.comparator-1].f||'slot '+S.comparator:'the whole channel')); break;
+    case 'key': S.keys[+v]=(S.keys[+v]+dir+16)%16; flash(`Key ${+v+1}: ${KEYNAMES[S.keys[+v]]} (new channel, ${Math.floor(Math.random()*5)} tanks)`); break;
+    case 'scope': S.scope=cyc(['Public','Team','Personal'],S.scope,dir); flash('Scope: '+S.scope); break;
+    case 'alert': S.alert.on=!S.alert.on; flash('Ward alert '+(S.alert.on?'on':'off')); break;
+    case 'adir': S.alert.dir=S.alert.dir==='above'?'below':'above'; flash('Alert when '+S.alert.dir+' '+S.alert.pct+'%'); break;
+    case 'apct': S.alert.pct=Math.max(5,Math.min(95,S.alert.pct+5*dir)); flash('Alert at '+S.alert.pct+'%'); break;
+    case 'card': S.cards[v]=!S.cards[v]; flash((S.cards[v]?'Put in ':'Took out ')+NAMES[v]); break;
+    case 'fmode': S.filter.white=!S.filter.white; flash('Filter: '+(S.filter.white?'Allow list':'Block list')); break;
+    case 'flt': { const i=S.filter.list.indexOf(v); i<0?S.filter.list.push(v):S.filter.list.splice(i,1); flash((i<0?'Added ':'Removed ')+v); break; }
+    case 'mode': S.mode=cyc(['Normal','Drain only','Cauldron'],S.mode,dir); flash('Tank mode: '+S.mode); break;
+    case 'sel': S.selSide=v; render(); break;
+    case 'smode': S.sides[v][0]=cyc(['Off','Push','Pull','Both'],S.sides[v][0],dir); if(S.sides[v][1]===0) S.sides[v][1]=250; S.selSide=v; flash(v+': '+S.sides[v][0]); e.stopPropagation(); break;
+    case 'srate': if(S.sides[v][0]!=='Off'){ S.sides[v][1]=Math.max(250,Math.min(T().slots*500,S.sides[v][1]+250*dir)); flash(v+': '+S.sides[v][1]+' mB/t'); } break;
+    case 'all': Object.keys(S.sides).forEach(n=>{S.sides[n][0]=v; if(!S.sides[n][1]) S.sides[n][1]=250;}); flash('All sides: '+v); break;
+    case 'set': S.set[v]=!S.set[v]; flash((S.set[v]?'On: ':'Off: ')+({slosh:'Slosh sound',beam:'Beam to channel tanks',jei:'JEI may pull fluid'}[v])); break;
+    case 'theme': S.theme=v; setSeg('c-theme',v==='dark'?'Dark':'Light'); flash('Theme: '+v+' (every DA screen)'); break;
+    case 'msg': flash(v); break;
+    case 'inv': useItem(+v); break;
+  }
+}
+function useItem(i){
+  const it=S.inv[i]; if(!it){ return; }
+  if(!S.linked){ flash('Not linked: set the colour keys first','bad'); return; }
+  const sl=slotsForTier(), cap=T().cap;
+  if(BUCKET_OF[it.i]){
+    const f=BUCKET_OF[it.i];
+    if(S.cards.filter && S.filter.white && !S.filter.list.includes(f)){ flash(f+' is not on the filter list','wait'); return; }
+    let s=sl.find(s=>s.f===f&&s.amt<cap) || sl.find(s=>!s.f&&s.lock&&s.lockF===f) || sl.find(s=>!s.f&&!s.lock);
+    if(!s){ flash('No room for '+f+' (all slots full or locked)','wait'); return; }
+    s.f=f; s.amt=Math.min(cap,s.amt+1); S.inv[i]={i:'bucket',n:1}; flash('Emptied '+f+' into the tank (+1 B)');
+  } else if(it.i==='bucket'){
+    const s=sl.find(s=>s.f&&s.f!=='Experience'&&s.amt>=1&&['Water','Lava','Milk'].includes(s.f));
+    if(!s){ flash('Nothing a bucket can hold','wait'); return; }
+    s.amt-=1; const key={Water:'water',Lava:'lava',Milk:'milk'}[s.f]; S.inv[i]={i:key,n:1};
+    if(s.amt<=0.001){ s.amt=0; if(s.lock) s.lockF=s.f; s.f=null; }
+    flash('Filled a bucket with '+(key[0].toUpperCase()+key.slice(1))+' (−1 B)');
+  } else if(it.i==='upg'){
+    const order=Object.keys(TIERS); const nx=order[order.indexOf(S.tier)+1];
+    if(!nx){ flash('Already Chaotic','wait'); return; }
+    S.inv[i]=null; S.tier=nx; setSeg('c-tier',nx); flash('Upgraded to '+nx+': channel and fluids kept (#6)');
+  } else if(it.i==='bcard'){ flash('Bucket Card: shift-right-click a tank in the world to link it'); }
+  else flash(NAMES[it.i]+': nothing to do here','wait');
+}
+
+const gui=document.getElementById('gui');
+gui.addEventListener('click',e=>{ const t=e.target.closest('[data-act]'); if(t){ act(t.dataset.act,e,1); } });
+gui.addEventListener('contextmenu',e=>{ const t=e.target.closest('[data-act]'); if(t){ e.preventDefault(); act(t.dataset.act,e,-1); } });
+// tooltip
+const tipEl=document.getElementById('tip');
+document.addEventListener('mousemove',e=>{
+  const t=e.target.closest('[data-tip]');
+  if(!t){ tipEl.style.display='none'; return; }
+  const lines=t.dataset.tip.split('\n');
+  tipEl.innerHTML=lines.map((l,i)=>{ if(l.startsWith('<on>')) return `<div class="on">${esc(l.slice(4))}</div>`; if(l.startsWith('<off>')) return `<div class="off">${esc(l.slice(5))}</div>`;
+    return `<div class="${i?(l.includes('Click')?'k':'d'):''}">${esc(l)}</div>`; }).join('');
+  tipEl.style.display='block';
+  const w=tipEl.offsetWidth, h=tipEl.offsetHeight;
+  tipEl.style.left=Math.min(innerWidth-w-8,e.clientX+18)+'px'; tipEl.style.top=Math.max(8,Math.min(innerHeight-h-8,e.clientY-12))+'px';
+});
+// page controls
+function seg(id,opts,cur,cb){ const el=document.getElementById(id); if(opts) el.innerHTML=opts.map(o=>`<button aria-pressed="${o===cur}">${o}</button>`).join('');
+  el.addEventListener('click',e=>{ if(e.target.tagName!=='BUTTON')return; setSeg(id,e.target.textContent); cb(e.target.textContent); render(); }); }
+function setSeg(id,v){ [...document.getElementById(id).children].forEach(b=>b.setAttribute('aria-pressed',b.textContent===v)); }
+seg('c-tier',Object.keys(TIERS),S.tier,v=>S.tier=v);
+seg('c-theme',null,null,v=>S.theme=v.toLowerCase());
+seg('c-font',null,null,v=>S.font=v.toLowerCase());
+seg('c-link',null,null,v=>S.linked=v==='Yes');
+
+initInv(); render();
+</script>
+</body>
+</html>

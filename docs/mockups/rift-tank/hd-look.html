@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rift Tank HD mockup (#11)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Same dark game-world look as the other DA mockups. 32x textures drawn live, no DE art used. */
+:root { --bg:#0f0d15; --panel:#1a1723; --line:#2d2838; --fg:#ece8f4; --dim:#b4aec4; --accent:#f08a1c;
+  --display:"Pixelify Sans","Courier New",monospace; --body:"Inter",system-ui,sans-serif; color-scheme:dark; }
+html,body { background:var(--bg); color:var(--fg); font-family:var(--body); margin:0; line-height:1.45; }
+.wrap { max-width:1240px; margin:0 auto; padding:24px 16px 40px; display:grid; gap:16px; }
+h1 { font-family:var(--display); font-size:34px; margin:0; }
+h2 { font-family:var(--display); font-size:20px; margin:0 0 8px; }
+p { margin:0; color:var(--dim); max-width:80ch; }
+.controls { display:flex; flex-wrap:wrap; gap:10px 22px; align-items:center; background:var(--panel); border:1px solid var(--line); padding:10px 14px; }
+.grp { display:flex; gap:8px; align-items:center; }
+.lbl { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); }
+.seg { display:inline-flex; border:1px solid var(--line); }
+.seg button { font:inherit; font-size:13px; background:none; color:var(--fg); border:0; padding:6px 10px; cursor:pointer; }
+.seg button[aria-pressed=true] { background:var(--line); color:var(--accent); }
+input[type=range] { accent-color:var(--accent); }
+.stage { border:1px solid var(--line); background:radial-gradient(ellipse at 50% 80%, #1d1828 0%, #07060b 70%); }
+canvas#scene { display:block; width:100%; height:auto; image-rendering:pixelated; }
+.notes { display:flex; flex-wrap:wrap; gap:6px; }
+.notes span { font-size:12px; border:1px solid var(--line); padding:2px 8px; color:var(--dim); }
+
+/* ---- the tank screen ---- */
+.gui { font-family:var(--display); background:#1b1820; border:3px solid #000; box-shadow:inset 0 0 0 2px #3a3446, inset 0 0 0 4px #111; padding:14px; display:grid; grid-template-columns:1fr 260px; gap:14px; max-width:1000px; }
+.gui .title { grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; font-size:18px; }
+.keys { display:flex; gap:6px; align-items:center; font-size:13px; color:var(--dim); }
+.jewel { width:14px; height:14px; border:2px solid #000; box-shadow:0 0 6px currentColor, inset -3px -3px 0 rgba(0,0,0,.35), inset 2px 2px 0 rgba(255,255,255,.45); }
+.slots { display:grid; gap:8px; align-content:start; }
+.slot { display:grid; grid-template-columns:34px 1fr auto auto; gap:10px; align-items:center; background:#111016; border:2px solid #000; box-shadow:inset 0 0 0 1px #2e2939; padding:6px 8px; }
+.ficon { width:30px; height:30px; border:2px solid #000; image-rendering:pixelated; }
+.bar { height:18px; background:#07060a; border:2px solid #000; position:relative; overflow:hidden; }
+.bar i { position:absolute; inset:0 auto 0 0; box-shadow:inset 0 3px 0 rgba(255,255,255,.25), inset 0 -3px 0 rgba(0,0,0,.3); }
+.bar b { position:absolute; inset:0; font-weight:500; font-size:12px; display:flex; align-items:center; padding-left:6px; text-shadow:1px 1px 0 #000; }
+.tag { font-size:12px; border:2px solid #000; padding:2px 6px; background:#26222e; color:var(--fg); cursor:default; white-space:nowrap; }
+.tag.on { background:#3a2a10; color:#ffc46a; }
+.side { display:grid; gap:10px; align-content:start; }
+.box { background:#111016; border:2px solid #000; box-shadow:inset 0 0 0 1px #2e2939; padding:8px; font-size:13px; }
+.box h3 { margin:0 0 6px; font-size:13px; color:var(--dim); font-weight:500; }
+.rates { display:grid; grid-template-columns:auto 1fr auto; gap:3px 8px; font-size:12px; }
+.btnrow { display:flex; gap:6px; flex-wrap:wrap; }
+.mcbtn { font-family:var(--display); font-size:13px; color:#fff; background:linear-gradient(#5a5468,#3b3646); border:2px solid #000; box-shadow:inset 1px 1px 0 #8a8398, inset -1px -1px 0 #24202c; padding:4px 10px; cursor:pointer; }
+.mcbtn.xp { background:linear-gradient(#4f8a1e,#2f5a10); box-shadow:inset 1px 1px 0 #9be35a, inset -1px -1px 0 #1d3a08; }
+canvas.mini { width:100%; image-rendering:pixelated; display:block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Rift Tank: HD look</h1>
+  <p>A glass tank in a frame with each tier's trim. The fluid level shows through the glass and ripples while fluid flows. The three colour-key jewels sit on top like the Vault's. Chaotic warps the fluid inside. Lava gives off light. While you hold a Tablet, a beam points to the other tanks on the same channel. Drawn here at 32x; the mod stays at 16x unless the HD pack (#78) is on.</p>
+
+  <div class="controls">
+    <div class="grp"><span class="lbl">Tier</span><div class="seg" id="tier"></div></div>
+    <div class="grp"><span class="lbl">Fluid</span><div class="seg" id="fluid"></div></div>
+    <div class="grp"><span class="lbl">Fill</span><input type="range" id="fill" min="0" max="100" value="72"></div>
+    <div class="grp"><span class="lbl">Flowing</span><div class="seg" id="flow"><button aria-pressed="true">On</button><button aria-pressed="false">Off</button></div></div>
+    <div class="grp"><span class="lbl">Holding Tablet</span><div class="seg" id="tab"><button aria-pressed="true">Yes</button><button aria-pressed="false">No</button></div></div>
+    <div class="grp"><span class="lbl">Linked</span><div class="seg" id="link"><button aria-pressed="true">Yes</button><button aria-pressed="false">No</button></div></div>
+  </div>
+
+  <div class="stage"><canvas id="scene" width="1200" height="560"></canvas></div>
+  <div class="notes"><span>21 glass + level</span><span>22 tier trim</span><span>23 key jewels</span><span>24 ripple</span><span>25 Chaotic warp</span><span>26 lava light</span><span>28 Tablet beam</span><span>9 idle look when not linked</span></div>
+
+  <h2>Tank screen (Wyvern, 4 slots)</h2>
+  <div class="gui">
+    <div class="title">
+      <span>Rift Tank · Wyvern</span>
+      <span class="keys">Channel <i class="jewel" style="color:#d33;background:#d33"></i><i class="jewel" style="color:#3b6fe0;background:#3b6fe0"></i><i class="jewel" style="color:#f5d020;background:#f5d020"></i> · Team
+        <span class="seg" id="unit" style="margin-left:10px"><button aria-pressed="false">mB</button><button aria-pressed="true">B</button><button aria-pressed="false">kB</button></span></span>
+    </div>
+    <div class="slots" id="slots"></div>
+    <div class="side">
+      <div class="box"><h3>Sides (3D view, #182)</h3><canvas class="mini" id="mini" width="240" height="150"></canvas>
+        <div class="rates" style="margin-top:6px">
+          <span>North</span><span style="color:#6ab0ff">Push</span><span>250 mB/t</span>
+          <span>Down</span><span style="color:#ffb04a">Pull</span><span>1,000 mB/t</span>
+          <span>East</span><span style="color:#888">Off</span><span>-</span>
+        </div></div>
+      <div class="box"><h3>Channel level, last hour (#17)</h3><canvas class="mini" id="hist" width="240" height="70"></canvas></div>
+      <div class="box"><h3>Comparator (#5)</h3>Reads: <span class="tag on">Lava</span> → signal 11</div>
+      <div class="box"><h3>Experience (#11)</h3><div class="btnrow"><button class="mcbtn xp">Store levels</button><button class="mcbtn xp">Take levels</button></div></div>
+      <div class="btnrow"><button class="mcbtn">Open Vault (#10)</button><button class="mcbtn">Cards</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const TIERS = {
+  Drake:    { hi:'#b9bec8', mid:'#7d828c', lo:'#474b52', bolt:'#d8dce4', cap: 2 },
+  Wyvern:   { hi:'#b07ae8', mid:'#7b3fc4', lo:'#3f1d6e', bolt:'#e0c8ff', cap: 4 },
+  Draconic: { hi:'#ffc060', mid:'#f08a1c', lo:'#8a4206', bolt:'#fff0c0', cap: 8 },
+  Chaotic:  { hi:'#ff4048', mid:'#a0101c', lo:'#1a0608', bolt:'#ff9aa0', cap:16 },
+};
+const FLUIDS = {
+  Water: { c:[59,111,224],  glow:0 },
+  Lava:  { c:[255,110,20],  glow:1 },
+  XP:    { c:[140,255,58],  glow:.6 },
+  Chaos: { c:[200,40,60],   glow:.4 },
+};
+const KEYS = ['#d33','#3b6fe0','#f5d020'];
+const st = { tier:'Wyvern', fluid:'Lava', fill:.72, flow:true, tab:true, link:true, unit:'B' };
+
+function seg(id, opts, key, cb) {
+  const el = document.getElementById(id);
+  if (opts) el.innerHTML = opts.map(o => `<button aria-pressed="${o===st[key]}">${o}</button>`).join('');
+  el.addEventListener('click', e => {
+    if (e.target.tagName !== 'BUTTON') return;
+    [...el.children].forEach(b => b.setAttribute('aria-pressed', b === e.target));
+    cb(e.target.textContent);
+  });
+}
+seg('tier', Object.keys(TIERS), 'tier', v => { st.tier = v; });
+seg('fluid', Object.keys(FLUIDS), 'fluid', v => { st.fluid = v; });
+seg('flow', null, 'flow', v => st.flow = v === 'On');
+seg('tab', null, 'tab', v => st.tab = v === 'Yes');
+seg('link', null, 'link', v => st.link = v === 'Yes');
+seg('unit', null, 'unit', v => { st.unit = v; drawSlots(); });
+document.getElementById('fill').oninput = e => st.fill = e.target.value / 100;
+
+// ---- 32x face textures ----
+const N = 32;
+function tex() { const c = document.createElement('canvas'); c.width = c.height = N; return c; }
+const rgb = (a, k = 1, al = 1) => `rgba(${a.map(v => Math.max(0, Math.min(255, v * k)) | 0)},${al})`;
+function noise(x, y) { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
+
+function frame(g, T) {
+  // outer frame 4px with bevel, corner bolts
+  g.fillStyle = T.mid; g.fillRect(0, 0, N, N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const n = noise(x, y);
+    if (n > .82) { g.fillStyle = T.hi; g.globalAlpha = .35; g.fillRect(x, y, 1, 1); }
+    if (n < .12) { g.fillStyle = T.lo; g.globalAlpha = .45; g.fillRect(x, y, 1, 1); }
+  }
+  g.globalAlpha = 1;
+  g.fillStyle = T.hi; g.fillRect(0, 0, N, 1); g.fillRect(0, 0, 1, N);
+  g.fillStyle = T.lo; g.fillRect(0, N - 1, N, 1); g.fillRect(N - 1, 0, 1, N);
+  g.fillStyle = T.lo; g.fillRect(4, 4, N - 8, 1); g.fillRect(4, 4, 1, N - 8);
+  g.fillStyle = T.hi; g.fillRect(4, N - 5, N - 8, 1); g.fillRect(N - 5, 4, 1, N - 8);
+  for (const [x, y] of [[1, 1], [N - 3, 1], [1, N - 3], [N - 3, N - 3]]) {
+    g.fillStyle = T.bolt; g.fillRect(x, y, 2, 2); g.fillStyle = T.lo; g.fillRect(x + 1, y + 1, 1, 1);
+  }
+}
+
+function sideTex(T, F, fill, t, warp, linked) {
+  const c = tex(), g = c.getContext('2d');
+  frame(g, T);
+  const x0 = 5, x1 = N - 5, y0 = 5, y1 = N - 5, h = y1 - y0;
+  // empty glass
+  g.fillStyle = 'rgba(20,28,40,.92)'; g.fillRect(x0, y0, x1 - x0, h);
+  if (linked) {
+    const surf = y1 - h * fill;
+    for (let x = x0; x < x1; x++) {
+      const wave = st.flow ? Math.sin(t * 3 + x * .55) * .9 + Math.sin(t * 1.7 - x * .3) * .5 : 0;
+      const top = Math.round(surf + wave);
+      for (let y = Math.max(top, y0); y < y1; y++) {
+        let k = .78 + noise(x, y + ((t * 6) | 0) * (F.glow ? 1 : 0)) * .22 - (y - top) * .006;
+        let col = F.c;
+        if (warp) {
+          const s = Math.sin(x * .45 + t * 2 + Math.sin(y * .4 - t * 1.3) * 2);
+          col = [F.c[0] + s * 50, F.c[1] + s * 10 - 10, F.c[2] + s * 60 + 30];
+          k += s * .12;
+        }
+        g.fillStyle = rgb(col, k); g.fillRect(x, y, 1, 1);
+      }
+      if (top >= y0 && top < y1) { g.fillStyle = rgb(F.c, 1.5, .95); g.fillRect(x, top, 1, 1); }
+    }
+  } else {
+    // idle look: dim glass with a slow grey pulse
+    g.fillStyle = `rgba(120,120,130,${.08 + .06 * Math.sin(t * 2)})`; g.fillRect(x0, y0, x1 - x0, h);
+  }
+  // glass streaks
+  g.fillStyle = 'rgba(255,255,255,.22)';
+  for (let i = 0; i < 9; i++) g.fillRect(x0 + 2 + i, y0 + 1 + i, 1, 1);
+  for (let i = 0; i < 5; i++) g.fillRect(x0 + 2 + i, y0 + 5 + i, 1, 1);
+  g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(x0, y0, x1 - x0, 1);
+  return c;
+}
+
+function topTex(T, F, fill, t, warp, linked) {
+  const c = tex(), g = c.getContext('2d');
+  frame(g, T);
+  g.fillStyle = 'rgba(16,22,32,.95)'; g.fillRect(5, 5, N - 10, N - 10);
+  if (linked && fill > 0) {
+    for (let y = 5; y < N - 5; y++) for (let x = 5; x < N - 5; x++) {
+      let k = .55 + fill * .35 + (st.flow ? Math.sin(t * 2.5 + (x + y) * .5) * .08 : 0);
+      let col = F.c;
+      if (warp) { const s = Math.sin(Math.hypot(x - 16, y - 16) * .7 - t * 3); col = [F.c[0] + s * 50, F.c[1], F.c[2] + s * 60 + 30]; }
+      g.fillStyle = rgb(col, k); g.fillRect(x, y, 1, 1);
+    }
+  }
+  // cap band with three colour-key jewels
+  g.fillStyle = T.lo; g.fillRect(9, 12, 14, 8);
+  g.fillStyle = T.hi; g.fillRect(9, 12, 14, 1);
+  KEYS.forEach((k, i) => {
+    const x = 10 + i * 4 + i;
+    g.fillStyle = '#000'; g.fillRect(x, 13, 4, 6);
+    g.fillStyle = linked ? k : '#444'; g.fillRect(x, 14, 3, 4);
+    g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(x, 14, 1, 1);
+  });
+  return c;
+}
+
+// ---- iso cube ----
+function cube(ctx, cx, cy, a, tierName, fluidName, fill, t, linked) {
+  const T = TIERS[tierName], F = FLUIDS[fluidName], warp = tierName === 'Chaotic';
+  const side = sideTex(T, F, fill, t, warp, linked), top = topTex(T, F, fill, t, warp, linked);
+  ctx.imageSmoothingEnabled = false;
+  const face = (img, m, shade, emissive) => {
+    ctx.save(); ctx.setTransform(...m); ctx.drawImage(img, 0, 0);
+    if (shade) { ctx.fillStyle = `rgba(0,0,0,${emissive ? shade * .35 : shade})`; ctx.fillRect(0, 0, N, N); }
+    ctx.restore();
+  };
+  const glowing = linked && F.glow > 0 && fill > 0;
+  // light from inside (#26)
+  if (glowing) {
+    const r = a * (1.6 + F.glow);
+    const grd = ctx.createRadialGradient(cx, cy + a, 0, cx, cy + a, r);
+    grd.addColorStop(0, rgb(F.c, 1, .28 * F.glow)); grd.addColorStop(1, rgb(F.c, 1, 0));
+    ctx.fillStyle = grd; ctx.fillRect(cx - r, cy + a - r, r * 2, r * 2);
+  }
+  // shadow
+  ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath();
+  ctx.ellipse(cx, cy + a * 2.02, a * 1.05, a * .28, 0, 0, 7); ctx.fill();
+  const s = a / N;
+  face(side, [s, s / 2, 0, s, cx - a, cy + a / 2], .18, glowing);
+  face(side, [s, -s / 2, 0, s, cx, cy + a], .38, glowing);
+  face(top, [s, s / 2, -s, s / 2, cx, cy], 0);
+}
+
+const cv = document.getElementById('scene'), ctx = cv.getContext('2d');
+const mini = document.getElementById('mini').getContext('2d');
+
+function beam(x1, y1, x2, y2, t, col) {
+  ctx.save();
+  ctx.strokeStyle = col; ctx.lineWidth = 6; ctx.globalAlpha = .18; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.lineWidth = 2; ctx.globalAlpha = .8; ctx.setLineDash([10, 8]); ctx.lineDashOffset = -t * 40;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.restore();
+}
+
+function frameLoop(ms) {
+  const t = ms / 1000;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+  // hero tank + far tank on the same channel
+  const heroX = 330, heroY = 90, A = 170;
+  if (st.tab && st.link) beam(heroX, heroY + 20, 640, 150, t, KEYS[1]);
+  cube(ctx, 640, 120, 42, st.tier, st.fluid, Math.max(.2, st.fill * .6), t, st.link);
+  cube(ctx, heroX, heroY, A, st.tier, st.fluid, st.fill, t, st.link);
+  // tier row
+  const names = Object.keys(TIERS);
+  names.forEach((n, i) => {
+    const x = 800 + (i % 2) * 230, y = 40 + Math.floor(i / 2) * 250;
+    cube(ctx, x, y, 72, n, st.fluid, st.fill, t + i, st.link);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.font = '18px "Pixelify Sans", monospace'; ctx.fillStyle = TIERS[n].hi; ctx.textAlign = 'center';
+    ctx.fillText(`${n} · ${TIERS[n].cap} fluids`, x, y + 182);
+  });
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.font = '16px "Pixelify Sans", monospace'; ctx.fillStyle = '#b4aec4'; ctx.textAlign = 'center';
+  ctx.fillText(st.link ? 'same channel' : 'not linked', 640, 240);
+
+  // mini 3D sides view in the screen
+  mini.setTransform(1, 0, 0, 1, 0, 0); mini.fillStyle = '#07060b'; mini.fillRect(0, 0, 240, 150);
+  cube(mini, 120, 14, 60, 'Wyvern', 'Lava', .72, t, true);
+  // side colour marks
+  mini.setTransform(1, 0, 0, 1, 0, 0);
+  mini.fillStyle = 'rgba(106,176,255,.45)'; mini.beginPath(); mini.moveTo(60, 44); mini.lineTo(120, 74); mini.lineTo(120, 134); mini.lineTo(60, 104); mini.fill();
+  mini.fillStyle = 'rgba(255,176,74,.35)'; mini.beginPath(); mini.moveTo(120, 14); mini.lineTo(180, 44); mini.lineTo(120, 74); mini.lineTo(60, 44); mini.fill();
+
+  requestAnimationFrame(frameLoop);
+}
+
+// ---- slot list ----
+const SLOTS = [
+  { f:'Lava',  amt:182.4, lock:true,  of:'Stop' },
+  { f:'Water', amt:256, lock:false, of:'Spill → Red/Red/Blue' },
+  { f:'XP',    amt:31.5, lock:true,  of:'Void extra' },
+  { f:null,    amt:    0, lock:true,  lockF:'Water', of:'Stop' },
+];
+const CAP = 256; // Wyvern: 256 B each
+function fmt(b) {
+  if (st.unit === 'mB') return (b * 1000).toLocaleString() + ' mB';
+  if (st.unit === 'kB') return (b / 1000).toFixed(1) + ' kB';
+  return b.toLocaleString() + ' B';
+}
+function drawSlots() {
+  document.getElementById('slots').innerHTML = SLOTS.map(s => {
+    const name = s.f || s.lockF, F = FLUIDS[name], pct = s.amt / CAP * 100;
+    return `<div class="slot">
+      <canvas class="ficon" width="16" height="16" data-f="${name}" data-empty="${!s.f}"></canvas>
+      <div class="bar"><i style="width:${pct}%;background:${rgb(F.c)}"></i><b>${s.f ? name : name + ' (locked, empty)'} · ${fmt(s.amt)} / ${fmt(CAP)}</b></div>
+      <span class="tag ${s.lock ? 'on' : ''}">${s.lock ? 'Locked' : 'Lock'}</span>
+      <span class="tag">${s.of}</span></div>`;
+  }).join('');
+  document.querySelectorAll('.ficon').forEach(c => {
+    const g = c.getContext('2d'), F = FLUIDS[c.dataset.f], empty = c.dataset.empty === 'true';
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      g.fillStyle = rgb(F.c, .75 + noise(x, y) * .3, empty ? .25 : 1); g.fillRect(x, y, 1, 1);
+    }
+  });
+}
+drawSlots();
+
+// history sparkline
+(() => {
+  const h = document.getElementById('hist').getContext('2d');
+  h.fillStyle = '#07060b'; h.fillRect(0, 0, 240, 70);
+  h.strokeStyle = '#ff6e14'; h.lineWidth = 2; h.beginPath();
+  for (let i = 0; i <= 60; i++) {
+    const v = .55 + Math.sin(i * .25) * .15 + Math.sin(i * .9) * .05 + (i > 40 ? (i - 40) * .01 : 0);
+    const x = i * 4, y = 66 - v * 60; i ? h.lineTo(x, y) : h.moveTo(x, y);
+  }
+  h.stroke();
+  h.strokeStyle = 'rgba(255,80,80,.6)'; h.setLineDash([4, 4]); h.lineWidth = 1;
+  h.beginPath(); h.moveTo(0, 66 - .9 * 60); h.lineTo(240, 66 - .9 * 60); h.stroke();
+  h.fillStyle = '#ff9090'; h.font = '11px Inter'; h.fillText('Ward alert 90% (#14)', 120, 9);
+})();
+
+requestAnimationFrame(frameLoop);
+</script>
+</body>
+</html>
