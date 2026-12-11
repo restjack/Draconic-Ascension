@@ -30,6 +30,12 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.redstone.Orientation;
 
 /**
  * Trophy pedestal: shows one item floating over its top plate. Use it with an item to put one in (one at a time),
@@ -39,14 +45,57 @@ import org.jetbrains.annotations.Nullable;
  * #151: a stranger who breaks an owned pedestal, or an explosion, doesn't free the item: it stays saved on the
  * pedestal item that drops ({@link TrophyPedestalTile#carryAway()}). Pistons can't move it (it has a block entity).
  * Anything else that removes the block (commands, the Wither, other mods) drops the item loose as before, never lost.
+ * <p>
+ * #377: {@link #POWERED} is the pedestal's redstone signal. A Dragon Bust or Head seated on it moves its jaw while the
+ * pedestal gets a signal (drawn by the renderer from the clock, nothing ticks), and growls once when it comes on.
+ * Nothing else uses it: other items look the same with or without a signal.
  */
 public class TrophyPedestalBlock extends BaseEntityBlock {
     public static final MapCodec<TrophyPedestalBlock> CODEC = simpleCodec(TrophyPedestalBlock::new);
     private static final VoxelShape SHAPE = Shapes.or(Block.box(2, 0, 2, 14, 3, 14), Block.box(5, 3, 5, 11, 13, 11),
             Block.box(3, 13, 3, 13, 15, 13));
 
+    /** #377: the pedestal gets a redstone signal (a seated statue's jaw moves). Old saves load false. */
+    public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
+
     public TrophyPedestalBlock(BlockBehaviour.Properties props) {
         super(props);
+        registerDefaultState(stateDefinition.any().setValue(POWERED, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(POWERED);
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        return defaultBlockState().setValue(POWERED, context.getLevel().hasNeighborSignal(context.getClickedPos()));
+    }
+
+    /** #377: keeps {@link #POWERED} up to date; a statue on it growls once when the signal comes on. */
+    @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean movedByPiston) {
+        super.neighborChanged(state, level, pos, block, orientation, movedByPiston);
+        if (level.isClientSide()) return;
+        boolean powered = level.hasNeighborSignal(pos);
+        if (powered == state.getValue(POWERED)) return;
+        level.setBlock(pos, state.setValue(POWERED, powered), Block.UPDATE_CLIENTS);
+        if (powered && level.getBlockEntity(pos) instanceof TrophyPedestalTile tile && seatsStatue(tile.item()))
+            level.blockEvent(pos, this, DragonStatueBlock.GROWL_EVENT, 0);
+    }
+
+    /** #372 / #377: does this item sit on the plate (a Dragon Bust or Dragon Head)? */
+    public static boolean seatsStatue(ItemStack stack) {
+        return TrophyPedestalRules.seats(stack.getItem() instanceof BlockItem bi && bi.getBlock() instanceof DragonStatueBlock);
+    }
+
+    /** #377: the growl, played on each player's computer; other events go to the block entity as before. */
+    @Override
+    protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int param) {
+        if (id != DragonStatueBlock.GROWL_EVENT) return super.triggerEvent(state, level, pos, id, param);
+        if (level.isClientSide()) DragonStatueBlock.growl(level, pos.above());
+        return true;
     }
 
     @Override

@@ -1,18 +1,33 @@
 {
   "variants": {
-    "facing=north": {
+    "facing=north,open=false": {
       "model": "draconicascension:block/deco/chaotic_dragon_bust"
     },
-    "facing=east": {
+    "facing=north,open=true": {
+      "model": "draconicascension:block/deco/chaotic_dragon_bust_open"
+    },
+    "facing=east,open=false": {
       "model": "draconicascension:block/deco/chaotic_dragon_bust",
       "y": 90
     },
-    "facing=south": {
+    "facing=east,open=true": {
+      "model": "draconicascension:block/deco/chaotic_dragon_bust_open",
+      "y": 90
+    },
+    "facing=south,open=false": {
       "model": "draconicascension:block/deco/chaotic_dragon_bust",
       "y": 180
     },
-    "facing=west": {
+    "facing=south,open=true": {
+      "model": "draconicascension:block/deco/chaotic_dragon_bust_open",
+      "y": 180
+    },
+    "facing=west,open=false": {
       "model": "draconicascension:block/deco/chaotic_dragon_bust",
+      "y": 270
+    },
+    "facing=west,open=true": {
+      "model": "draconicascension:block/deco/chaotic_dragon_bust_open",
       "y": 270
     }
   }
