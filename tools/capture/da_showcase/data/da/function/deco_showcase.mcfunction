@@ -5,8 +5,10 @@
 # (#298) and trapdoors (#349), shut then open; the Decorative Crystal (#224) in its six styles, two rows of three per
 # tier; Glyph Tiles (#356): two unlit runes, then one lit by a redstone block beside it; behind them (#363) a 3 x 3 rune
 # square lit by a redstone block at its back and an unlit 2 x 2 (the corner tile goes first: the square takes its rune).
-fill ~-1 ~-1 ~2 ~24 ~-1 ~100 minecraft:smooth_stone
-fill ~-1 ~ ~2 ~24 ~4 ~100 minecraft:air
+# Crystal Glass (#371): z 102 per tier a 3 x 3 window (it joins into one outer frame) and a lone block; z 105 the same
+# in Tinted Crystal Glass.
+fill ~-1 ~-1 ~2 ~24 ~-1 ~107 minecraft:smooth_stone
+fill ~-1 ~ ~2 ~24 ~4 ~107 minecraft:air
 setblock ~0 ~0 ~3 draconicascension:drake_stone_bricks
 setblock ~6 ~0 ~3 draconicascension:wyvern_stone_bricks
 setblock ~12 ~0 ~3 draconicascension:draconic_stone_bricks
@@ -367,4 +369,20 @@ setblock ~22 ~-1 ~96 draconicascension:chaotic_stone_glyph_tile[rune=5]
 setblock ~23 ~-1 ~96 draconicascension:chaotic_stone_glyph_tile
 setblock ~22 ~-1 ~97 draconicascension:chaotic_stone_glyph_tile
 setblock ~23 ~-1 ~97 draconicascension:chaotic_stone_glyph_tile
-tellraw @s {"text":"Decorative showcase placed: rows run south of you, tiers west to east (Drake, Wyvern, Draconic, Chaotic). Redstone rows: left unpowered, right powered. Walls, pillars with bases and capitals, doors, trapdoors, the Decorative Crystal styles and the Glyph Tiles (set in the floor, then joined into rune squares) follow the lanterns.","color":"aqua"}
+fill ~0 ~0 ~102 ~2 ~2 ~102 draconicascension:drake_crystal_glass
+setblock ~4 ~0 ~102 draconicascension:drake_crystal_glass
+fill ~6 ~0 ~102 ~8 ~2 ~102 draconicascension:wyvern_crystal_glass
+setblock ~10 ~0 ~102 draconicascension:wyvern_crystal_glass
+fill ~12 ~0 ~102 ~14 ~2 ~102 draconicascension:draconic_crystal_glass
+setblock ~16 ~0 ~102 draconicascension:draconic_crystal_glass
+fill ~18 ~0 ~102 ~20 ~2 ~102 draconicascension:chaotic_crystal_glass
+setblock ~22 ~0 ~102 draconicascension:chaotic_crystal_glass
+fill ~0 ~0 ~105 ~2 ~2 ~105 draconicascension:drake_tinted_crystal_glass
+setblock ~4 ~0 ~105 draconicascension:drake_tinted_crystal_glass
+fill ~6 ~0 ~105 ~8 ~2 ~105 draconicascension:wyvern_tinted_crystal_glass
+setblock ~10 ~0 ~105 draconicascension:wyvern_tinted_crystal_glass
+fill ~12 ~0 ~105 ~14 ~2 ~105 draconicascension:draconic_tinted_crystal_glass
+setblock ~16 ~0 ~105 draconicascension:draconic_tinted_crystal_glass
+fill ~18 ~0 ~105 ~20 ~2 ~105 draconicascension:chaotic_tinted_crystal_glass
+setblock ~22 ~0 ~105 draconicascension:chaotic_tinted_crystal_glass
+tellraw @s {"text":"Decorative showcase placed: rows run south of you, tiers west to east (Drake, Wyvern, Draconic, Chaotic). Redstone rows: left unpowered, right powered. Walls, pillars with bases and capitals, doors, trapdoors, the Decorative Crystal styles, the Glyph Tiles (set in the floor, then joined into rune squares) and Crystal Glass windows (plain, then tinted) follow the lanterns.","color":"aqua"}

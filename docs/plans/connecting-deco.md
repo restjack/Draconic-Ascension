@@ -113,3 +113,54 @@ corners, then with them: lit lamp, unlit lamp, rune stone, polished stone); `a-l
       inside corner, the arms none; another tier on the diagonal leaves it, the same block closes it
 - [ ] Owner's in-game look (left for the owner): L and stepped groups of each block, lit and unlit lamps, on floors,
       walls and ceilings; breaking and placing the diagonal block updates the corner
+
+## Crystal Glass (#371)
+
+From the ideas list (#348, I3): glass with a crystal frame in each tier colour, where a wall of it shows one outer
+frame. Built on the same join as polished stone: `CrystalGlassBlock` (vanilla `TransparentBlock` plus the six
+`JoinSides` properties), the nine-slice rule of `DecoJoin` with the lone block's own frame as the corner piece, and the
+inside corners of #221 (`InnerCornerModel`). No new join code.
+
+- **Blocks:** `<tier>_crystal_glass` ("Drake Crystal Glass") and `<tier>_tinted_crystal_glass` ("Tinted Drake Crystal
+  Glass"), in every tier; tab and JEI after the Crystal Trapdoor.
+- **Look:** drawn in code by `tools/make_deco_connect.py` (`glass`), at 16x and in both HD packs: a 2 px frame (a dark
+  outer line, a bright tier line with a glint every 8 px, a crystal stud where two framed sides meet) round light
+  tier-tinted glass with two faint diagonal streaks. The streaks lie on x + y lines, so they run on from block to block.
+  Tinted: the same frame round dark smoke. Both textures have see-through pixels, so the game draws them in the
+  translucent layer (like vanilla Tinted Glass). Preview: `docs/mockups/connecting-deco/crystal-glass-<size>x.png`
+  (per tier: plain then tinted, a lone block, a 3 x 3 window and an L).
+- **Joins:** only the very same block (plain never joins tinted, tiers never mix). Faces between two of the same glass
+  are not drawn (vanilla glass culling), so a solid group shows only its outside. `[decorativeBlocks] connect` switches
+  joining off as for the others.
+- **Like glass:** no mob spawns, not a redstone conductor, no suffocation, see-through for the view. Hardness 0.6, a
+  pickaxe is fastest, no tool needed. Plain glass lets light and sky light through; tinted stops both (light 15).
+- **Recipes:** 8 Glass round the tier part make 8; 8 Crystal Glass round a vanilla Tinted Glass make 8 tinted. No
+  stonecutter recipe. Loot: drops itself. Tags: `mineable/pickaxe`, `minecraft:impermeable` (like vanilla glass).
+- **Showcase:** `da:deco_showcase` z 102 (3 x 3 windows and a lone block per tier) and z 105 (the same, tinted);
+  `da:powered_deco` z 4 (a window and a tinted L per tier, checked by `powered_deco_joins_hold`).
+
+### Picked for the owner
+
+| Question | Picked | Other options |
+|---|---|---|
+| Tinted variant | Yes: Tinted Crystal Glass per tier, stops light like vanilla Tinted Glass | No tinted glass; tinted as a block property instead of its own block |
+| Panes | No, not in this job (not cheap: a pane's frame needs its own up / down join states and a quarter model per pane arm; vanilla pane models can't take the nine-slice) | Framed panes that don't join (a grid look); joined panes as a follow-up issue |
+| Frame width | 2 px at 16x (1/8 of the block; 4 px at 32x, 8 px at 64x) | 1 px (thin, hard to see the tier colour); 3 px (heavy, less glass) |
+| Glass look | Light tier tint, mostly clear (alpha 80 of 255), two faint diagonal streaks | Clear glass like vanilla (cut-out, no tint); a stronger stained-glass tint |
+| Names | "Drake Crystal Glass", "Tinted Drake Crystal Glass" | "Framed Drake Glass"; "Drake Crystal Window" |
+| Plain and tinted join | No: only the very same block joins (the rule of every other joining block) | Join within a tier, mixing plain and tinted panes in one frame |
+| Recipe | 8 Glass round the tier part make 8; 8 Crystal Glass round a Tinted Glass make 8 tinted | Glass + Polished Stone frame; amethyst shards for the tinted one |
+| Stonecutter | None (glass, not stone; nothing to cut it into) | Plain to tinted in the stonecutter |
+| Drops | Itself, no Silk Touch needed | Nothing without Silk Touch, like vanilla glass |
+| Mining | Hardness 0.6, pickaxe fastest, no tool needed | Vanilla glass 0.3 with no tool tag |
+
+### Scope of this job
+
+- [x] Blocks, join, culling, light, tags, loot, recipes, lang, JEI pages, guide section, Jade note (no provider)
+- [x] Art at 16x, 32x and 64x, quarter and inside-corner models, preview pictures
+- [x] Tests: `DecoJoinFilesTest` (every state of every glass block against `DecoJoin`, inside-corner models),
+      `CrystalGlassArtTest` (frames and seams at every size), `DecoFilesTest`, GameTests `deco_glass_*`
+- [x] Showcase rows (`da:deco_showcase`, `da:powered_deco`)
+- [ ] Owner's in-game look: windows, walls and L shapes of each tier, plain and tinted, from inside and outside; the
+      glass through water and other translucent blocks; HD packs
+- [ ] Later, if wanted: framed panes (see the pick above)
