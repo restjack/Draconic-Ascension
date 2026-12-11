@@ -25,6 +25,7 @@ screen; the screen's tooltips say so.
 - **Animated crystals** (client option, on by default): DA's crystals draw with DA's own animated shader up close, two light ribbons in the tier colour drifting up. Off gives the plain crystal texture everywhere, for slow computers or shader packs. `animatedCrystals` in `[crystals]` of `config/draconicascension-client.toml`.
 - **Animated range** (client option, 48 blocks by default): how far the animated shader reaches. Past it the crystals use the plain far look, which costs much less with many crystals in view. 64 gives the old look. `animatedRange` in `[crystals]` of `config/draconicascension-client.toml`.
 - **Batched draws** (client option, on by default): many crystals share one draw, which is faster with many crystals in view; the look is the same. Off draws each crystal on its own, as before, to compare or if something looks wrong. `batchedDraws` in `[crystals]` of `config/draconicascension-client.toml`.
+- **GPU steel** (client option, on by default): the still steel parts of the crystals (rings, Rift rim, Solar posts) stay on the graphics card and are only moved each frame; the look is the same. Off rebuilds them every frame, as before. **GPU glass** (off by default) does the same for the see-through parts, for testing only. `gpuSteel` and `gpuGlass` in `[crystals]` of `config/draconicascension-client.toml`.
 - In our pack: a Draconic Evolution quest chapter and a Draconic Ascension chapter that follows The Tier Ladder.
 
 ## Fusion Crafting

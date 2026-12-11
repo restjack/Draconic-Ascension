@@ -65,7 +65,7 @@ public class DecoCrystalRenderer implements BlockEntityRenderer<DecoCrystalTile,
             DecoFarDraw.add(tile.getBlockPos(), DecoStaticModel.keyOf(state), s.lightCoords, distSq);
             return;
         }
-        float time = ScreenClock.ticks(TimeKeeper.getClientTick()) + partialTicks + tile.phase * 1000F;
+        float time = ScreenClock.ticks(TimeKeeper.getClientTick()) + ScreenClock.partialTick(partialTicks) + tile.phase * 1000F;
         looks.extract(s.frame, state.getValue(DecoCrystalBlock.STYLE).ordinal(), state.getValue(DecoCrystalBlock.TIER).ordinal(), time, far,
                 true, s.lightCoords);
     }

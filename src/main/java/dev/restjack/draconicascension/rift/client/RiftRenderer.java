@@ -52,7 +52,7 @@ public class RiftRenderer implements BlockEntityRenderer<RiftCrystalTile, RiftRe
     public void extractRenderState(RiftCrystalTile tile, State s, float partialTicks, Vec3 cameraPosition, ModelFeatureRenderer.CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(tile, s, partialTicks, cameraPosition, breakProgress);
         BlockPos pos = tile.getBlockPos();
-        s.time = ScreenClock.ticks(TimeKeeper.getClientTick()) + partialTicks;
+        s.time = ScreenClock.ticks(TimeKeeper.getClientTick()) + ScreenClock.partialTick(partialTicks);
         s.colour = tile.colour();
         s.online = tile.online() && tile.channel() != null;
         if (tile.isVoid()) {

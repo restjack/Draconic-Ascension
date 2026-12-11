@@ -115,9 +115,14 @@ public final class CachedGeo {
         }
     }
 
-    /** Submits {@code model} through {@code mat} (local to block space; null = none). */
+    /**
+     * Submits {@code model} through {@code mat} (local to block space; null = none). #359: a still part in the level
+     * (a steel ring, the Rift rim, the Solar posts) goes to the frame's GPU draw instead ({@link SteelDraw}), with the
+     * same pose; anything else, or with "GPU steel" off, is written vertex by vertex as before.
+     */
     public static void submit(PoseStack pose, SubmitNodeCollector collector, ExtractedModel model, Matrix4fc mat) {
         if (model == null) return;
+        if (SteelDraw.take(pose, collector, model, mat)) return;
         if (mat == null) {
             model.submit(pose, collector);
             return;

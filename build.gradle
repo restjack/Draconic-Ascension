@@ -32,6 +32,8 @@ neoForge {
             // -Pbench runs the client FPS bench (#223, docs/BENCH.md; tools/run_client_bench.py); -Pbench_commit=<hash> goes in its JSON
             if (project.hasProperty('bench')) systemProperty 'draconicascension.bench', 'true'
             if (project.hasProperty('bench_commit')) systemProperty 'draconicascension.bench.commit', project.property('bench_commit').toString()
+            // -Pbench_shots (#359): the bench takes side-by-side shots of the GPU steel switch instead of measuring
+            if (project.hasProperty('bench_shots')) systemProperty 'draconicascension.bench.shots', 'true'
         }
         server { server(); programArgument '--nogui' }
         // GameTests (job 22): a headless server that runs every draconicascension:* test, writes a JUnit-like report
