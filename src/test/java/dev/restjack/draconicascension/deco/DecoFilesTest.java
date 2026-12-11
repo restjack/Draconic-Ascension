@@ -41,9 +41,128 @@ class DecoFilesTest {
     }
 
     @Test
-    void twentySevenBlocksPerTier() {
-        assertEquals(110, ids().size(), "27 per tier (#298: the door, #349: the trapdoor, #354: four stone walls) and the two rainbow lights");
-        assertEquals(110, new HashSet<>(ids()).size(), "duplicate ids");
+    void twentyNineBlocksPerTier() {
+        assertEquals(118, ids().size(), "29 per tier (#298: the door, #349: the trapdoor, #354: four stone walls, #355: pillar and capital) and the two rainbow lights");
+        assertEquals(118, new HashSet<>(ids()).size(), "duplicate ids");
+    }
+
+    private static JsonObject json(Path p) throws IOException {
+        return JsonParser.parseString(read(p)).getAsJsonObject();
+    }
+
+    /**
+     * #355: the Stone Pillar of each tier: a look for every axis and part, turned like a log so the model's top ends at
+     * the positive end of the axis; the parts use the cap texture at the ends of a run only; it drops itself, has the
+     * pickaxe tag and a name; 2 Polished Stone stacked make 2; the stonecutter makes 1 from 1 Polished Stone.
+     */
+    @Test
+    void pillarsHaveEveryLookAndRecipe() throws IOException {
+        Map<String, String> turn = Map.of("x", "x=90,y=90", "y", "x=0,y=0", "z", "x=270,y=0");
+        String pickaxe = read(DATA.resolve("minecraft/tags/block/mineable/pickaxe.json"));
+        String lang = read(ASSETS.resolve("lang/en_us.json"));
+        Path recipes = DATA.resolve("draconicascension/recipe/deco");
+        for (String t : DecoIds.TIERS) {
+            var id = DecoIds.ids(t);
+            String pillar = id.get("pillar"), polished = "draconicascension:" + id.get("polished");
+            JsonObject variants = json(ASSETS.resolve("blockstates/" + pillar + ".json")).getAsJsonObject("variants");
+            assertEquals(3 * 4, variants.size(), pillar + ": axis x part");
+            for (String axis : List.of("x", "y", "z"))
+                for (String part : List.of("single", "bottom", "middle", "top")) {
+                    JsonObject v = variants.getAsJsonObject("axis=" + axis + ",part=" + part);
+                    assertNotNull(v, pillar + " " + axis + " " + part);
+                    assertEquals("draconicascension:block/deco/" + pillar + "_" + part, v.get("model").getAsString());
+                    String rot = "x=" + (v.has("x") ? v.get("x").getAsInt() : 0) + ",y=" + (v.has("y") ? v.get("y").getAsInt() : 0);
+                    assertEquals(turn.get(axis), rot, pillar + " " + axis + " turn");
+                }
+            for (String part : List.of("single", "bottom", "middle", "top")) {
+                JsonObject m = json(ASSETS.resolve("models/block/deco/" + pillar + "_" + part + ".json"));
+                assertEquals("draconicascension:block/deco/pillar_side_" + t, m.getAsJsonObject("textures").get("side").getAsString());
+                assertEquals("draconicascension:block/deco/pillar_cap_" + t, m.getAsJsonObject("textures").get("cap").getAsString());
+                String els = m.getAsJsonArray("elements").toString();
+                assertEquals(part.equals("middle"), !els.contains("\"#cap\""), pillar + " " + part + ": caps only at the ends of a run");
+                assertEquals(part.equals("single") ? 2 : 1, m.getAsJsonArray("elements").size(), pillar + " " + part);
+            }
+            assertTrue(read(ASSETS.resolve("items/" + pillar + ".json")).contains(pillar + "_single"), pillar + " item shows both caps");
+            assertTrue(read(DATA.resolve("draconicascension/loot_table/blocks/" + pillar + ".json")).contains("\"draconicascension:" + pillar + "\""));
+            assertTrue(pickaxe.contains("\"draconicascension:" + pillar + "\""), pillar + " pickaxe");
+            assertTrue(lang.contains("\"block.draconicascension." + pillar + "\": \"" + Character.toUpperCase(t.charAt(0)) + t.substring(1) + " Stone Pillar\""));
+            JsonObject craft = json(recipes.resolve(pillar + ".json"));
+            assertEquals("[\"P\",\"P\"]", craft.get("pattern").toString(), pillar);
+            assertEquals(polished, craft.getAsJsonObject("key").get("P").getAsString());
+            assertEquals(2, craft.getAsJsonObject("result").get("count").getAsInt(), pillar + " makes 2");
+            assertTrue(craft.toString().contains("\"key\":\"decorative\""), pillar + ": behind the decorative switch");
+            JsonObject cut = json(recipes.resolve(pillar + "_from_" + id.get("polished") + "_stonecutting.json"));
+            assertEquals(polished, cut.get("ingredient").getAsString());
+            assertEquals(1, cut.getAsJsonObject("result").get("count").getAsInt());
+        }
+    }
+
+    /**
+     * #355: the Stone Capital of each tier: a full block core always, the overhang on each side while that side is
+     * open (false), a corner while both its sides are open; the overhang reaches past the block but never its top plane
+     * (no flicker against a block over the next one); the item shows every part; loot, tag, name; 3 Polished Stone
+     * Slabs over a pillar make 2; the stonecutter makes 1 from 1 Polished Stone.
+     */
+    @Test
+    void capitalsHaveEveryPartAndRecipe() throws IOException {
+        String pickaxe = read(DATA.resolve("minecraft/tags/block/mineable/pickaxe.json"));
+        Path recipes = DATA.resolve("draconicascension/recipe/deco");
+        for (String t : DecoIds.TIERS) {
+            var id = DecoIds.ids(t);
+            String cap = id.get("capital"), m = "draconicascension:block/deco/" + cap;
+            var parts = json(ASSETS.resolve("blockstates/" + cap + ".json")).getAsJsonArray("multipart");
+            assertEquals(1 + 4 + 4, parts.size(), cap + ": core, four sides, four corners");
+            assertFalse(parts.get(0).getAsJsonObject().has("when"), cap + ": the core is always there");
+            assertEquals(m, parts.get(0).getAsJsonObject().getAsJsonObject("apply").get("model").getAsString());
+            Map<String, Integer> y = Map.of("north", 0, "east", 90, "south", 180, "west", 270);
+            Set<String> sides = new HashSet<>(), corners = new HashSet<>();
+            for (int i = 1; i < parts.size(); i++) {
+                JsonObject part = parts.get(i).getAsJsonObject(), when = part.getAsJsonObject("when"), apply = part.getAsJsonObject("apply");
+                int rot = apply.has("y") ? apply.get("y").getAsInt() : 0;
+                for (var e : when.entrySet()) assertEquals("false", e.getValue().getAsString(), cap + ": overhang only on open sides");
+                if (when.size() == 1) {
+                    String side = when.keySet().iterator().next();
+                    assertEquals(m + "_overhang", apply.get("model").getAsString());
+                    assertEquals((int) y.get(side), rot, cap + " " + side);
+                    sides.add(side);
+                } else {
+                    assertEquals(m + "_corner", apply.get("model").getAsString());
+                    assertEquals(2, when.size());
+                    corners.add(String.join(",", new java.util.TreeSet<>(when.keySet())) + "@" + rot);
+                }
+            }
+            assertEquals(Set.of("north", "east", "south", "west"), sides, cap);
+            assertEquals(Set.of("north,west@0", "east,north@90", "east,south@180", "south,west@270"), corners, cap + ": the north-west corner turned");
+            for (String part : List.of("_overhang", "_corner", "_inventory", "")) {
+                JsonObject model = json(ASSETS.resolve("models/block/deco/" + cap + part + ".json"));
+                double min = 0, maxY = 0;
+                for (JsonElement e : model.getAsJsonArray("elements")) {
+                    var from = e.getAsJsonObject().getAsJsonArray("from");
+                    var to = e.getAsJsonObject().getAsJsonArray("to");
+                    min = Math.min(min, Math.min(from.get(0).getAsDouble(), from.get(2).getAsDouble()));
+                    if (from.get(0).getAsDouble() < 0 || from.get(2).getAsDouble() < 0 || to.get(0).getAsDouble() > 16 || to.get(2).getAsDouble() > 16)
+                        maxY = Math.max(maxY, to.get(1).getAsDouble());
+                }
+                if (part.isEmpty()) assertEquals(1, model.getAsJsonArray("elements").size(), cap + ": the core is one full block");
+                else {
+                    assertEquals(-2, min, 0.01, cap + part + ": the abacus reaches 2 px out");
+                    assertTrue(maxY < 16, cap + part + ": the overhang stays under the top plane");
+                }
+            }
+            assertTrue(read(ASSETS.resolve("items/" + cap + ".json")).contains(cap + "_inventory"), cap + " item");
+            assertEquals(1 + 4 * 2 + 4 * 2, json(ASSETS.resolve("models/block/deco/" + cap + "_inventory.json")).getAsJsonArray("elements").size(),
+                    cap + ": the item shows the core and every overhang and corner");
+            assertTrue(read(DATA.resolve("draconicascension/loot_table/blocks/" + cap + ".json")).contains("\"draconicascension:" + cap + "\""));
+            assertTrue(pickaxe.contains("\"draconicascension:" + cap + "\""), cap + " pickaxe");
+            JsonObject craft = json(recipes.resolve(cap + ".json"));
+            assertEquals("[\"SSS\",\" P \"]", craft.get("pattern").toString(), cap);
+            assertEquals("draconicascension:" + id.get("polished_slab"), craft.getAsJsonObject("key").get("S").getAsString());
+            assertEquals("draconicascension:" + id.get("pillar"), craft.getAsJsonObject("key").get("P").getAsString());
+            assertEquals(2, craft.getAsJsonObject("result").get("count").getAsInt(), cap + " makes 2");
+            JsonObject cut = json(recipes.resolve(cap + "_from_" + id.get("polished") + "_stonecutting.json"));
+            assertEquals("draconicascension:" + id.get("polished"), cut.get("ingredient").getAsString());
+            assertEquals(1, cut.getAsJsonObject("result").get("count").getAsInt());
+        }
     }
 
     /**

@@ -1,0 +1,111 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "side": "draconicascension:block/deco/capital_side_wyvern",
+    "top": "draconicascension:block/deco/capital_top_wyvern",
+    "end": "draconicascension:block/deco/pillar_end_wyvern",
+    "particle": "draconicascension:block/deco/capital_side_wyvern"
+  },
+  "elements": [
+    {
+      "from": [
+        -1,
+        4,
+        -1
+      ],
+      "to": [
+        0,
+        9,
+        0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            7,
+            1,
+            12
+          ],
+          "texture": "#side"
+        },
+        "west": {
+          "uv": [
+            15,
+            7,
+            16,
+            12
+          ],
+          "texture": "#side"
+        },
+        "up": {
+          "uv": [
+            15,
+            15,
+            16,
+            16
+          ],
+          "texture": "#top"
+        },
+        "down": {
+          "uv": [
+            15,
+            0,
+            16,
+            1
+          ],
+          "texture": "#top"
+        }
+      }
+    },
+    {
+      "from": [
+        -2,
+        10,
+        -2
+      ],
+      "to": [
+        0,
+        15,
+        0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            1,
+            2,
+            6
+          ],
+          "texture": "#side"
+        },
+        "west": {
+          "uv": [
+            14,
+            1,
+            16,
+            6
+          ],
+          "texture": "#side"
+        },
+        "up": {
+          "uv": [
+            14,
+            14,
+            16,
+            16
+          ],
+          "texture": "#top"
+        },
+        "down": {
+          "uv": [
+            14,
+            0,
+            16,
+            2
+          ],
+          "texture": "#top"
+        }
+      }
+    }
+  ]
+}

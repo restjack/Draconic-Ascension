@@ -1,0 +1,83 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "draconicascension:block/deco/draconic_stone_capital"
+      }
+    },
+    {
+      "when": {
+        "north": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/draconic_stone_capital_overhang"
+      }
+    },
+    {
+      "when": {
+        "east": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/draconic_stone_capital_overhang",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/draconic_stone_capital_overhang",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/draconic_stone_capital_overhang",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/draconic_stone_capital_corner"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/draconic_stone_capital_corner",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/draconic_stone_capital_corner",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/draconic_stone_capital_corner",
+        "y": 270
+      }
+    }
+  ]
+}

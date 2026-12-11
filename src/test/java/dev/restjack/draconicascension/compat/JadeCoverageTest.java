@@ -26,17 +26,19 @@ class JadeCoverageTest {
     private static final Path DOC = Path.of("docs/ui/JADE.md");
 
     /** Blocks with no DA provider, and why (the same reasons as the doc's second table). */
-    static final Map<String, String> NONE = Map.of(
-            "PedestalPortalBlock", "lives a few seconds",
-            "EnergyTrimBlock", "decoration",
-            "JoiningBlock", "decoration (#71): the joined sides only change the look",
-            "CrystalGateBlock", "decoration (#311): up / down only join stacked gates into one look",
-            "CrystalDoorBlock", "decoration (#298): a door; open / closed shows in the look",
-            "CrystalTrapdoorBlock", "decoration (#349): a trapdoor; open / closed shows in the look",
-            "DecoWallBlock", "decoration (#354): a wall; which sides join shows in the look",
-            "CrystalFenceBlock", "decoration (#354): a fence; which sides join shows in the look",
-            "DecoCrystalBlock", "decoration (#224): style, tier and options show in the look; the picker names them",
-            "ChaosCropBlock", "Mystical Agriculture's crop; the Crux and planter lines give its progress");
+    static final Map<String, String> NONE = Map.ofEntries(
+            Map.entry("PedestalPortalBlock", "lives a few seconds"),
+            Map.entry("EnergyTrimBlock", "decoration"),
+            Map.entry("JoiningBlock", "decoration (#71): the joined sides only change the look"),
+            Map.entry("CrystalGateBlock", "decoration (#311): up / down only join stacked gates into one look"),
+            Map.entry("CrystalDoorBlock", "decoration (#298): a door; open / closed shows in the look"),
+            Map.entry("CrystalTrapdoorBlock", "decoration (#349): a trapdoor; open / closed shows in the look"),
+            Map.entry("DecoWallBlock", "decoration (#354): a wall; which sides join shows in the look"),
+            Map.entry("CrystalFenceBlock", "decoration (#354): a fence; which sides join shows in the look"),
+            Map.entry("StonePillarBlock", "decoration (#355): axis and caps show in the look"),
+            Map.entry("StoneCapitalBlock", "decoration (#355): the sides only change the look"),
+            Map.entry("DecoCrystalBlock", "decoration (#224): style, tier and options show in the look; the picker names them"),
+            Map.entry("ChaosCropBlock", "Mystical Agriculture's crop; the Crux and planter lines give its progress"));
 
     private static final Pattern BLOCK_CLASS = Pattern.compile("\\bclass (\\w+) extends (\\w+)");
     private static final Pattern PROVIDER = Pattern.compile("registerBlockComponent\\([^;]*?,\\s*(\\w+)\\.class\\)");

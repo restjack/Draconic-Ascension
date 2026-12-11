@@ -696,4 +696,6 @@ def write_all(scale):
     save(graphite("gr", scale), "graphite_dark", scale)
     save(graphite("pc", scale), "graphite_post", scale)
     save(chain(scale), "chain", scale)
+    import make_deco_pillars  # #355 (imports this file, so here, not at the top)
+    n += make_deco_pillars.save_all(scale)
     return n + 5
