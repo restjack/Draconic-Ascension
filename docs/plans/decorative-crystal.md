@@ -254,3 +254,27 @@ New steps after the old ones, on the same 200 spots: `crystals_200_real_only` (t
   the moving far look.
 - Weave gem edges / picked: thin tubes (0.2 px half width) / other option: no edges in the static look.
 - Bench deco steps / picked: style Rift, the spot's tier, as the mixed steps.
+
+# Picker and item icons (#367)
+
+The owner's check of #361: the picker's style and tier buttons (item icons) looked like the old flat icons. They
+already drew the real look, but at the placed size on the base, seen from the block icon angle: the base filled the
+icon and the crystal was a few pixels tall.
+
+- **Icons show the crystal.** The item model picks by display context: in the GUI (inventory slots and the picker's
+  buttons) only the crystal, its Still look in the item's tier, scaled to fill the icon (`"fit": true` on the special
+  renderer). The size comes from the look's box in the #365 static mesh capture (`DecoStaticMeshes.box`,
+  `DecoStaticGeo.fit`), so each style fills its icon the same way. In hand, on the ground and in frames it stays the
+  placed crystal on its base.
+- The picker draws these item icons (style row in the picked tier, tier row in the picked style), so it follows with no
+  screen change; the icons do not depend on the font or theme.
+- **Nothing old was left to remove:** #361 already removed the OBJ crystal models; `crystal_<tier>` textures are still
+  used by the base's glowing band and the break particle.
+- The `deco_crystal` export shot needs no change (it shows the same item icons).
+
+## Picked for the owner (#367)
+
+- GUI icon / picked: the crystal alone, fitted to the icon / other option: the base too, with the crystal larger than
+  placed.
+- Fit / picked: the longest side of the look's box fills 95% of the icon's block, centred / other option: a fixed scale
+  for every style (tall ones would be cut, small ones tiny).

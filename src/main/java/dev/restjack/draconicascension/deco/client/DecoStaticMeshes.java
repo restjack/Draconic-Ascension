@@ -79,6 +79,8 @@ public final class DecoStaticMeshes {
     private static volatile Map<Identifier, TextureAtlasSprite> sprites = Map.of();
     /** Per style and tier ({@code style * 4 + tier}): the captured quads; null before the first baking. */
     private static volatile Raw[][] looks;
+    /** Per style and tier: the look's box in its own space (min x y z, max x y z); null before the first baking (#367). */
+    private static volatile float[][] boxes;
     /** Kept placed meshes by key; read and written by chunk build threads. */
     static final int CACHE = 64;
     private static final Map<Integer, List<BakedQuad>> PLACED = new LinkedHashMap<>(CACHE, 0.75F, true) {
@@ -99,7 +101,11 @@ public final class DecoStaticMeshes {
 
     /** Models are baked (render thread): captures every style and tier again, and forgets the placed and GPU meshes. */
     static void onBakingCompleted(ModelEvent.BakingCompleted e) {
-        looks = capture();
+        Raw[][] l = capture();
+        float[][] b = new float[l.length][];
+        for (int i = 0; i < l.length; i++) b[i] = box(l[i]);
+        boxes = b;
+        looks = l;
         synchronized (PLACED) {
             PLACED.clear();
         }
@@ -122,6 +128,27 @@ public final class DecoStaticMeshes {
             PLACED.put(key, q);
         }
         return q;
+    }
+
+    /**
+     * #367: the box around a style's Still look in a tier, in the look's own space (min x, y, z, max x, y, z), so an
+     * icon can fit the crystal to its square; null before the first capture or for a look with no quads.
+     */
+    public static float[] box(int style, int tier) {
+        float[][] b = boxes;
+        int i = style * 4 + tier;
+        return b == null || i < 0 || i >= b.length ? null : b[i];
+    }
+
+    private static float[] box(Raw[] raws) {
+        if (raws.length == 0) return null;
+        float[] b = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
+        for (Raw r : raws)
+            for (int k = 0; k < r.xyz().length; k++) {
+                b[k % 3] = Math.min(b[k % 3], r.xyz()[k]);
+                b[3 + k % 3] = Math.max(b[3 + k % 3], r.xyz()[k]);
+            }
+        return b;
     }
 
     // ---------------------------------------------------------------- capture (render thread)

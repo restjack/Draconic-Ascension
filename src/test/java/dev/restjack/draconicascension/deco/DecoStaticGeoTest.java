@@ -268,4 +268,21 @@ class DecoStaticGeoTest {
     void theFrozenFrameIsTheItemsFrame() {
         assertEquals(DecoCrystalLook.stillTime(0.25F), DecoStaticGeo.stillTime());
     }
+
+    @Test
+    void fitPutsTheLookInTheIconsBlock() { // #367
+        float[][] boxes = {{0.3F, -0.1F, 0.3F, 0.7F, 0.6F, 0.7F}, {-0.2F, 0F, -0.2F, 1.2F, 0.3F, 1.2F}, {0.45F, 0.2F, 0.45F, 0.55F, 0.25F, 0.55F}};
+        for (float[] b : boxes) {
+            float[] f = DecoStaticGeo.fit(b);
+            float longest = Math.max(b[3] - b[0], Math.max(b[4] - b[1], b[5] - b[2]));
+            assertEquals(DecoStaticGeo.ICON_FILL, longest * f[0], 1e-5, "the longest side fills the icon");
+            for (int a = 0; a < 3; a++) {
+                float lo = b[a] * f[0] + f[1 + a], hi = b[3 + a] * f[0] + f[1 + a];
+                assertEquals(0.5, (lo + hi) / 2, 1e-5, "centred on axis " + a);
+                assertTrue(lo >= -1e-5 && hi <= 1 + 1e-5, "inside the block on axis " + a);
+            }
+        }
+        assertNull(DecoStaticGeo.fit(null), "no box yet");
+        assertNull(DecoStaticGeo.fit(new float[]{0.5F, 0.5F, 0.5F, 0.5F, 0.5F, 0.5F}), "a point");
+    }
 }
