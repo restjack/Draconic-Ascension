@@ -86,6 +86,7 @@ public final class ScreenExport {
             "dev.restjack.draconicascension.vault.client.VaultShots",
             "dev.restjack.draconicascension.deco.client.LightShots",
             "dev.restjack.draconicascension.nexus.client.NexusShots",
+            "dev.restjack.draconicascension.weave.client.WeaveCardShots", // #351
     };
     private static final int WARMUP = 30, PER_SHOT = 10, TAIL = 30, MARGIN = 4;
     /** #282: the panorama's fixed turn (degrees) behind every shot, so the background is the same in every run. */
