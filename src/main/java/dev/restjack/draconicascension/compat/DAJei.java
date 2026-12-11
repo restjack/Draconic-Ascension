@@ -29,7 +29,7 @@ import java.util.Optional;
 /**
  * JEI: the "+" on a fusion recipe sets the Fusion Conductor's recipe lock (moves no items), plus an info page per item
  * family and old names as search aliases (#137). Run 2f: JEI drags onto the Rift Vault's filter and its search syncs
- * with the vault's ({@link DAJeiVault}).
+ * with the vault's ({@link DAJeiVault}). #380: "@da" works as a short mod name in JEI's search.
  */
 @JeiPlugin
 public class DAJei implements IModPlugin {
@@ -58,6 +58,12 @@ public class DAJei implements IModPlugin {
             }
         }, FUSION);
         registration.addUniversalRecipeTransferHandler(DAJeiTank.handler(registration.getTransferHelper())); // Rift Tank (#11)
+    }
+
+    /** #380: "@da" in JEI's search finds DA items too ({@link JeiInfo#MOD_ALIASES}). */
+    @Override
+    public void registerModInfo(mezz.jei.api.registration.IModInfoRegistration registration) {
+        registration.addModAliases(DraconicAscension.MODID, JeiInfo.MOD_ALIASES);
     }
 
     /** Rift Vault (run 2f): JEI drags onto the filter boxes. */

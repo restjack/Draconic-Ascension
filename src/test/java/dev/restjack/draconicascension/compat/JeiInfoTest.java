@@ -55,4 +55,15 @@ class JeiInfoTest {
         assertEquals("decorative_crystal", JeiInfo.family("decorative_crystal")); // #224: one item for every style and tier
         assertNull(JeiInfo.family("fusion_conductor"));
     }
+
+    /** #380: "@da" finds DA items. JEI's "@" matches text inside the mod name, id and aliases (lower case, no spaces). */
+    @Test
+    void modAliasLetsAtDaFindDa() throws Exception {
+        assertTrue(JeiInfo.MOD_ALIASES.contains("da"));
+        for (String a : JeiInfo.MOD_ALIASES) assertEquals(a.toLowerCase(java.util.Locale.ROOT).replaceAll("\\s+", ""), a, "JEI lower-cases and drops spaces");
+        assertFalse("draconicascension".contains("da"), "without the alias the mod name and id don't match @da");
+        Path src = Path.of("src/main/java/dev/restjack/draconicascension/compat/DAJei.java");
+        assertTrue(Files.readString(src).contains("registration.addModAliases(DraconicAscension.MODID, JeiInfo.MOD_ALIASES)"),
+                "DAJei registers the aliases with JEI");
+    }
 }
