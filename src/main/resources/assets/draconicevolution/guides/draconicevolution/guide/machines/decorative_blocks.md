@@ -21,6 +21,7 @@ item_ids:
   - draconicascension:chiseled_drake_stone_wall
   - draconicascension:drake_stone_pillar
   - draconicascension:drake_stone_capital
+  - draconicascension:drake_stone_base
   - draconicascension:drake_stone_glyph_tile
   - draconicascension:drake_crystal_wall
   - draconicascension:drake_crystal_fence
@@ -49,6 +50,7 @@ item_ids:
   - draconicascension:chiseled_wyvern_stone_wall
   - draconicascension:wyvern_stone_pillar
   - draconicascension:wyvern_stone_capital
+  - draconicascension:wyvern_stone_base
   - draconicascension:wyvern_stone_glyph_tile
   - draconicascension:wyvern_crystal_wall
   - draconicascension:wyvern_crystal_fence
@@ -77,6 +79,7 @@ item_ids:
   - draconicascension:chiseled_draconic_stone_wall
   - draconicascension:draconic_stone_pillar
   - draconicascension:draconic_stone_capital
+  - draconicascension:draconic_stone_base
   - draconicascension:draconic_stone_glyph_tile
   - draconicascension:draconic_crystal_wall
   - draconicascension:draconic_crystal_fence
@@ -105,6 +108,7 @@ item_ids:
   - draconicascension:chiseled_chaotic_stone_wall
   - draconicascension:chaotic_stone_pillar
   - draconicascension:chaotic_stone_capital
+  - draconicascension:chaotic_stone_base
   - draconicascension:chaotic_stone_glyph_tile
   - draconicascension:chaotic_crystal_wall
   - draconicascension:chaotic_crystal_fence
@@ -131,16 +135,19 @@ Blocks to build with, in four colour versions: **Drake** (blue), **Wyvern** (pur
 
 <Recipe id="draconicascension:deco/polished_draconic_stone" fallbackText="This recipe is switched off on this server." />
 
-## Pillars and capitals
+## Pillars, capitals and bases
 
 - **Stone Pillar:** 2 Polished Stone, one on the other, make 2 (or 1 makes 1 in the stonecutter). Place it standing or lying, like a log. Pillars of the same tier in a line join: a cap in the tier colour at each end of the line, a plain fluted middle.
 - **Stone Capital:** the wide carved top of a pillar, for temples and throne rooms. 3 Polished Stone Slabs over a Stone Pillar make 2 (or 1 Polished Stone makes 1 in the stonecutter). It flares out past the block on each side; a side with another capital or a full block next to it stays flat, so a row of capitals makes one long band. A pillar under a capital ends there with no cap of its own.
+- **Stone Base:** the wide carved foot of a pillar, the capital upside down. A Stone Pillar over 3 Polished Stone Slabs makes 2 (or 1 Polished Stone makes 1 in the stonecutter). It flares out at the bottom on each side, and stays flat where another base or a full block is next to it. A pillar standing on a base starts there with no cap of its own, so a pillar between a base and a capital shows no caps at all.
 
-Walls and fences join pillars and capitals like any full block.
+Walls and fences join pillars, capitals and bases like any full block.
 
 <Recipe id="draconicascension:deco/draconic_stone_pillar" fallbackText="This recipe is switched off on this server." />
 
 <Recipe id="draconicascension:deco/draconic_stone_capital" fallbackText="This recipe is switched off on this server." />
+
+<Recipe id="draconicascension:deco/draconic_stone_base" fallbackText="This recipe is switched off on this server." />
 
 ## Glyph tiles
 

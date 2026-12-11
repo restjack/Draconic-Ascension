@@ -1,4 +1,4 @@
-"""Stone pillars and capitals (#355): their textures, at any scale, and their model elements.
+"""Stone pillars, capitals (#355) and bases (#364): their textures, at any scale, and their model elements.
 
 Used by tools/make_deco_blocks.py (the 16x textures, models, blockstates and data) and by tools/deco_hd.py (the same
 textures at 32x and 64x for the HD packs). Standalone: python -I tools/make_deco_pillars.py [--scale N] writes only these
@@ -16,7 +16,10 @@ Textures (per tier):
                       1-5 the abacus (a tier band), row 6 the groove, rows 7-11 the carved echinus (eggs and tier
                       darts), row 12 a tier necking ring, rows 13-15 the flutes running on from the pillar
   capital_top_<t>     the top: frame, bevel, a tier ring and a centre stud; its frame rows also cover the overhang's
-                      top and bottom faces
+                      top and bottom faces (the base's too, and the base's underside)
+  base_side_<t>       the base's sides (#364), the capital's mirror, row by row (v = 16 - y): rows 0-2 the flutes
+                      running down from the pillar, row 3 a tier fillet, rows 4-8 the torus (a round moulding with a
+                      twisted tier cord), row 9 the groove, rows 10-14 the plinth (a tier band), row 15 the bottom step
 """
 import math
 import os
@@ -143,8 +146,41 @@ def capital_top(t, s):
     return c
 
 
+def base_side(t, s):
+    """#364: the base's sides, the capital's look upside down: the flutes come down from the pillar into a tier
+    fillet, a round torus with a twisted tier cord, a groove, then the wide plinth with a tier band."""
+    a = TIERS[t]
+    c = shaft(t, s, "base" + t)  # rows 0-2: the flutes running down from the pillar above
+    D.grain(c, GRAPH, "baseb" + t, box=(0, 3, 15, 15))
+    # row 3: the fillet ring in the tier colour
+    D.row(c, 0, 15, 3, a, hi=1.2, lo=0.8)
+    # rows 4-8: the torus, lit from above and round (darker to its foot), a dark line at its top and foot
+    steel = D.STEEL[1]
+
+    def torus(u, v, old):
+        k = (v - 4) / 5  # 0 at the top of the torus, 1 at its foot
+        return H.shade(steel, 1.15 - 0.5 * k * k - 0.15 * (1 - math.sin(math.pi * k)))
+    c.fn(torus, 0, 4, 15, 8)
+
+    def cord(u, v, old):  # a twisted cord: tier strands leaning one way, period 4 so it wraps
+        if abs(((u - v) % 4) - 2) < 0.7 and 5 <= v < 8:
+            return H.mix(old, C(a, 1.05 - 0.3 * (v - 5) / 3), 0.75)
+        return None
+    c.fn(cord, 0, 5, 15, 7)
+    c.rect(0, 4, 15, 4, C(EDGE, 1.3))
+    # row 9: the groove
+    c.rect(0, 9, 15, 9, EDGE)
+    # rows 10-14: the plinth: a lit top edge, a tier band, a shaded foot
+    D.row(c, 0, 15, 10, C(GBASE, 1.0), hi=1.4, lo=1.1)
+    D.row(c, 0, 15, 12, a, hi=1.25, lo=0.85)
+    c.rect(0, 14, 15, 14, C(GBASE, 0.6))
+    # row 15: the bottom step, in the block and in shadow
+    D.row(c, 0, 15, 15, C(GBASE, 0.85), hi=1.0, lo=0.7)
+    return c
+
+
 TEXTURES = {"pillar_side": pillar_side, "pillar_cap": pillar_cap, "pillar_end": pillar_end,
-            "capital_side": capital_side, "capital_top": capital_top}
+            "capital_side": capital_side, "capital_top": capital_top, "base_side": base_side}
 
 
 def textures(t, s):
@@ -187,6 +223,9 @@ SIDES = ("north", "east", "south", "west")
 # Echinus: 1 px out, y 4-9; abacus: 2 px out, y 10-15 (the top px stays in, a step; nothing touches the block's top
 # plane, so the overhang never flickers against a ceiling block over the next block).
 BANDS = ((4, 9, 1), (10, 15, 2))
+# #364: the base is the capital upside down: plinth 2 px out, y 1-6, torus 1 px out, y 7-12. The bottom px stays in, so
+# the overhang ends 1 px above the floor and never flickers against the block under the next block.
+BASE_BANDS = ((1, 6, 2), (7, 12, 1))
 OVERHANG_TEX = {"side": "#side", "up": "#top", "down": "#top"}
 
 
@@ -196,18 +235,18 @@ def _side_box(side, lo, hi, out, a0=0, a1=16):
             "west": ((-out, lo, a0), (0, hi, a1)), "east": ((16, lo, a0), (16 + out, hi, a1))}[side]
 
 
-def overhang(side):
-    """The capital's overhang on one side (the echinus and abacus strips). Its inner face is left out (it lies on the
+def overhang(side, bands=BANDS):
+    """The capital's (or with BASE_BANDS the base's) overhang on one side (the echinus and abacus strips). Its inner face is left out (it lies on the
     block's own face); its two ends are drawn for a side whose neighbour side is closed (no corner piece there)."""
     inner = {"north": "south", "south": "north", "west": "east", "east": "west"}[side]
     faces = [f for f in ("north", "east", "south", "west", "up", "down") if f != inner]
-    return [box(*_side_box(side, lo, hi, out), OVERHANG_TEX, faces) for lo, hi, out in BANDS]
+    return [box(*_side_box(side, lo, hi, out), OVERHANG_TEX, faces) for lo, hi, out in bands]
 
 
-def corner(a, b):
+def corner(a, b, bands=BANDS):
     """The overhang's corner where sides a and b (one north / south, one west / east) are both open."""
     out = []
-    for lo, hi, w in BANDS:
+    for lo, hi, w in bands:
         x = (-w, 0) if "west" in (a, b) else (16, 16 + w)
         z = (-w, 0) if "north" in (a, b) else (16, 16 + w)
         faces = [f for f in (a, b, "up", "down")]
@@ -215,9 +254,10 @@ def corner(a, b):
     return out
 
 
-def core():
-    """The capital's full block: capital sides, its top, the pillar end underneath; all faces cull."""
-    tex = {"side": "#side", "up": "#top", "down": "#end"}
+def core(base=False):
+    """The capital's full block: capital sides, its top, the pillar end underneath; all faces cull. The base's (#364)
+    is the same upside down: the pillar end on top, the capital's top texture underneath."""
+    tex = {"side": "#side", "up": "#end", "down": "#top"} if base else {"side": "#side", "up": "#top", "down": "#end"}
     return [box((0, 0, 0), (16, 16, 16), tex, ("down", "up") + SIDES, cull=("down", "up") + SIDES)]
 
 

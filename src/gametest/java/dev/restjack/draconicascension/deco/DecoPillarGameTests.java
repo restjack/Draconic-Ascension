@@ -30,7 +30,8 @@ import static dev.restjack.draconicascension.deco.StonePillarBlock.PART;
 
 /**
  * #355: Stone Pillars join along their axis (each axis, each tier) and end under a capital; Stone Capitals close the
- * sides that touch a full block; vanilla and DA walls and fences join both; each drops itself.
+ * sides that touch a full block; vanilla and DA walls and fences join both; each drops itself. #364: a Stone Base ends a
+ * standing pillar at the bottom, so a pillar between a base and a capital shows no caps; walls join it, it drops itself.
  */
 public final class DecoPillarGameTests {
     private DecoPillarGameTests() {}
@@ -41,8 +42,9 @@ public final class DecoPillarGameTests {
                 new DAGameTests.Test("deco_pillars_place_like_logs", DAGameTests.AIR_5x4x5, 40, DecoPillarGameTests::placeLikeLogs),
                 new DAGameTests.Test("deco_pillar_turns_keep_the_run", DAGameTests.AIR_5x4x5, 40, DecoPillarGameTests::turnsKeepTheRun),
                 new DAGameTests.Test("deco_capitals_end_pillars_and_close_sides", DAGameTests.AIR_5x4x5, 40, DecoPillarGameTests::capitals),
+                new DAGameTests.Test("deco_bases_end_pillars_at_the_bottom", DAGameTests.AIR_9x5x9, 40, DecoPillarGameTests::bases),
                 new DAGameTests.Test("deco_walls_and_fences_join_pillars", DAGameTests.AIR_5x4x5, 40, DecoPillarGameTests::wallsAndFencesJoin),
-                new DAGameTests.Test("deco_pillars_and_capitals_drop_themselves", DAGameTests.AIR_5x4x5, 40, DecoPillarGameTests::dropThemselves));
+                new DAGameTests.Test("deco_pillars_capitals_and_bases_drop_themselves", DAGameTests.AIR_5x4x5, 40, DecoPillarGameTests::dropThemselves));
     }
 
     private static Block pillar(int tier) {
@@ -51,6 +53,10 @@ public final class DecoPillarGameTests {
 
     private static Block capital(int tier) {
         return Deco.CAPITALS.get(tier).get();
+    }
+
+    private static Block base(int tier) {
+        return Deco.BASES.get(tier).get();
     }
 
     /** Sets {@code state} at {@code pos} with its own joins worked out first (as placing it would). */
@@ -63,8 +69,13 @@ public final class DecoPillarGameTests {
     }
 
     private static void clear(GameTestHelper helper) {
+        clear(helper, 4);
+    }
+
+    /** Air in x and z 0-4, y 1 to {@code top - 1}. */
+    private static void clear(GameTestHelper helper, int top) {
         for (int x = 0; x < 5; x++)
-            for (int y = 1; y < 4; y++)
+            for (int y = 1; y < top; y++)
                 for (int z = 0; z < 5; z++) helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
     }
 
@@ -179,13 +190,68 @@ public final class DecoPillarGameTests {
         helper.succeed();
     }
 
+    /**
+     * #364, every tier: a base under a standing pillar ends the run at the bottom (the pillar keeps its top cap only),
+     * any tier of base; taking it away gives the bottom cap back. A base over a pillar or at the end of a lying pillar
+     * does not end it. Base, pillar, pillar, capital: both pillars show no caps, placed bottom up or top down; base,
+     * pillar, capital: the one pillar shows none. Bases side by side close the side they share, like capitals, and a
+     * closed side turns with the base.
+     */
+    static void bases(GameTestHelper helper) {
+        BlockPos low = new BlockPos(2, 1, 2);
+        for (int tier = 0; tier < 4; tier++) {
+            String p = pillar(tier) + ": ";
+            put(helper, low, base((tier + 1) % 4).defaultBlockState());
+            put(helper, low.above(), pillar(tier).defaultBlockState());
+            helper.assertTrue(part(helper, low.above()) == StonePillarBlock.Part.TOP, p + "a base under it ends the run at the bottom, got " + part(helper, low.above()));
+            put(helper, low.above(2), pillar(tier).defaultBlockState());
+            helper.assertTrue(part(helper, low.above()) == StonePillarBlock.Part.MIDDLE && part(helper, low.above(2)) == StonePillarBlock.Part.TOP,
+                    p + "a run of two on a base: no bottom cap");
+            put(helper, low.above(3), capital(tier).defaultBlockState());
+            helper.assertTrue(part(helper, low.above()) == StonePillarBlock.Part.MIDDLE && part(helper, low.above(2)) == StonePillarBlock.Part.MIDDLE,
+                    p + "between a base and a capital: no caps, got " + part(helper, low.above()) + " " + part(helper, low.above(2)));
+            helper.setBlock(low, Blocks.AIR);
+            helper.assertTrue(part(helper, low.above()) == StonePillarBlock.Part.BOTTOM, p + "base gone, the bottom cap is back");
+            clear(helper, 5);
+            // top down: capital, then pillar under it, then the base under that
+            put(helper, low.above(2), capital(tier).defaultBlockState());
+            put(helper, low.above(), pillar(tier).defaultBlockState());
+            helper.assertTrue(part(helper, low.above()) == StonePillarBlock.Part.BOTTOM, p + "under a capital alone: the bottom cap only");
+            put(helper, low, base(tier).defaultBlockState());
+            helper.assertTrue(part(helper, low.above()) == StonePillarBlock.Part.MIDDLE, p + "base, pillar, capital: no caps, got " + part(helper, low.above()));
+            clear(helper, 5);
+            // a base over a pillar does not end it
+            put(helper, low, pillar(tier).defaultBlockState());
+            put(helper, low.above(), base(tier).defaultBlockState());
+            helper.assertTrue(part(helper, low) == StonePillarBlock.Part.SINGLE, p + "a base on top of a pillar does not end it");
+            clear(helper, 5);
+        }
+        put(helper, low, pillar(0).defaultBlockState().setValue(AXIS, Direction.Axis.X));
+        put(helper, low.west(), base(0).defaultBlockState());
+        helper.assertTrue(part(helper, low) == StonePillarBlock.Part.SINGLE, "a base at the end of a lying pillar does not join it");
+        clear(helper, 5);
+
+        BlockPos a = new BlockPos(1, 2, 2), b = a.east();
+        put(helper, a, base(0).defaultBlockState());
+        helper.assertTrue(!closed(helper, a, Direction.EAST) && !closed(helper, a, Direction.NORTH), "a base alone has every side open");
+        put(helper, b, base(3).defaultBlockState());
+        helper.assertTrue(closed(helper, a, Direction.EAST) && closed(helper, b, Direction.WEST), "two bases side by side close the shared side");
+        helper.assertTrue(!closed(helper, a, Direction.WEST), "the outer side stays open");
+        helper.setBlock(b, Blocks.AIR);
+        helper.assertTrue(!closed(helper, a, Direction.EAST), "the neighbour gone: the side opens again");
+        BlockState turned = base(0).defaultBlockState().setValue(StoneCapitalBlock.CLOSED.get(Direction.NORTH), true).rotate(Rotation.CLOCKWISE_90);
+        helper.assertTrue(turned.getValue(StoneCapitalBlock.CLOSED.get(Direction.EAST)) && !turned.getValue(StoneCapitalBlock.CLOSED.get(Direction.NORTH)),
+                "a base's closed side turns with it: " + turned);
+        helper.succeed();
+    }
+
     private static boolean closed(GameTestHelper helper, BlockPos pos, Direction side) {
         BooleanProperty p = StoneCapitalBlock.CLOSED.get(side);
         return helper.getBlockState(pos).getValue(p);
     }
 
     /**
-     * A wall or fence placed against a pillar (standing and lying) or a capital joins it: vanilla's cobblestone wall and
+     * A wall or fence placed against a pillar (standing and lying), a capital or a base (#364) joins it: vanilla's cobblestone wall and
      * oak fence, a DA stone wall, a Crystal Wall and a Crystal Fence. Every tier.
      */
     static void wallsAndFencesJoin(GameTestHelper helper) {
@@ -193,7 +259,7 @@ public final class DecoPillarGameTests {
         for (int tier = 0; tier < 4; tier++) {
             var id = DecoIds.ids(DecoIds.TIERS[tier]);
             List<BlockState> targets = List.of(pillar(tier).defaultBlockState(), pillar(tier).defaultBlockState().setValue(AXIS, Direction.Axis.X),
-                    pillar(tier).defaultBlockState().setValue(AXIS, Direction.Axis.Z), capital(tier).defaultBlockState());
+                    pillar(tier).defaultBlockState().setValue(AXIS, Direction.Axis.Z), capital(tier).defaultBlockState(), base(tier).defaultBlockState());
             List<Block> joiners = List.of(Blocks.COBBLESTONE_WALL, Blocks.OAK_FENCE, Deco.ALL.get(id.get("brick_wall")).get(),
                     Deco.ALL.get(id.get("wall")).get(), Deco.FENCES.get(tier).get());
             for (BlockState target : targets)
@@ -219,13 +285,14 @@ public final class DecoPillarGameTests {
         helper.succeed();
     }
 
-    /** Breaking each pillar and capital (with drops) drops one of it, whatever its part or sides. */
+    /** Breaking each pillar, capital and base (with drops) drops one of it, whatever its part or sides. */
     static void dropThemselves(GameTestHelper helper) {
         BlockPos a = new BlockPos(1, 1, 1);
         List<Block> blocks = new java.util.ArrayList<>();
         for (int tier = 0; tier < 4; tier++) {
             blocks.add(pillar(tier));
             blocks.add(capital(tier));
+            blocks.add(base(tier));
         }
         for (Block b : blocks) {
             put(helper, a, b.defaultBlockState());

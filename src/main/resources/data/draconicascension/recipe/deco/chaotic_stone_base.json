@@ -1,0 +1,26 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "decorative"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " P ",
+    "SSS"
+  ],
+  "key": {
+    "S": "draconicascension:polished_chaotic_stone_slab",
+    "P": "draconicascension:chaotic_stone_pillar"
+  },
+  "result": {
+    "count": 2,
+    "id": "draconicascension:chaotic_stone_base"
+  }
+}

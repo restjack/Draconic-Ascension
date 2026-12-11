@@ -45,8 +45,8 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
  * Decorative blocks (issue #67), feature switch {@code decorative}: per tier (Drake, Wyvern, Draconic, Chaotic) a
- * building set (polished stone, bricks, tiles, chiseled, their stairs, slabs and walls (#354), a pillar and a capital (#355), a
- * glyph floor tile (#356), a crystal-capped wall), crystal fences,
+ * building set (polished stone, bricks, tiles, chiseled, their stairs, slabs and walls (#354), a pillar, a capital (#355) and a base
+ * (#364), a glyph floor tile (#356), a crystal-capped wall), crystal fences,
  * fence gates, doors (#298) and trapdoors (#349), Rift rune stone, energy trim, crystal lights, Rift lamps and crystal lanterns (each with a redstone
  * mode, {@link LightMode}) and a trophy pedestal; and one Decorative Crystal (#224, {@link DecoCrystalBlock}). The old inverted lights and lamps (#129) stay registered as hidden
  * blocks of the same class: no creative tab, recipe or JEI entry; placed ones load as the plain block in the other mode
@@ -87,6 +87,8 @@ public final class Deco {
     public static final List<DeferredHolder<Block, StonePillarBlock>> PILLARS = new ArrayList<>();
     /** #355: the Stone Capitals, one per tier. */
     public static final List<DeferredHolder<Block, StoneCapitalBlock>> CAPITALS = new ArrayList<>();
+    /** #364: the Stone Bases, one per tier. */
+    public static final List<DeferredHolder<Block, StoneBaseBlock>> BASES = new ArrayList<>();
     /** #356: the Glyph Tiles, one per tier. */
     public static final List<DeferredHolder<Block, GlyphTileBlock>> GLYPHS = new ArrayList<>();
     /** The Crystal Trapdoors, one per tier (#349). */
@@ -126,6 +128,7 @@ public final class Deco {
             // #355: a pillar (any axis, stacked ones join) and its wide capital, after the walls
             PILLARS.add(block(id.get("pillar"), StonePillarBlock::new, stone, null));
             CAPITALS.add(block(id.get("capital"), StoneCapitalBlock::new, stone, null));
+            BASES.add(block(id.get("base"), StoneBaseBlock::new, stone, null)); // #364: the foot, after the capital
             // #356: a floor tile with a carved rune that glows with a signal and works as a pressure plate
             GLYPHS.add(block(id.get("glyph"), GlyphTileBlock::new, () -> stone.get().lightLevel(GlyphTileBlock::lightOf), "glyph"));
             // #354: DA walls and Crystal Fences join each other
