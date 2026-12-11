@@ -180,4 +180,20 @@ class DragonStatueTest {
         assertTrue(DragonStatueRules.jawOpenAt(2L * n), "and open again");
         assertTrue(DragonStatueRules.GROWL_VOLUME > 0 && DragonStatueRules.GROWL_VOLUME <= 0.5F, "the growl is quiet");
     }
+
+    /** #381: the JEI pages, the tooltip and the guide say a redstone signal moves the jaw (#377). */
+    @Test
+    void textNamesTheRedstoneJaw() throws IOException {
+        JsonObject lang = json(ASSETS.resolve("lang/en_us.json"));
+        for (String k : List.of("jei.draconicascension.info.dragon_bust", "jei.draconicascension.info.dragon_head")) {
+            String t = lang.get(k).getAsString();
+            assertTrue(t.contains("redstone signal") && t.contains("jaw"), k + ": names the redstone jaw");
+            assertTrue(t.contains("Statue growl"), k + ": names the option that mutes the growl");
+        }
+        String tip = lang.get("tooltip.draconicascension.deco.statue").getAsString();
+        assertTrue(tip.contains("redstone signal") && tip.contains("jaw"), "the tooltip names the redstone jaw");
+        String guide = Files.readString(RES.resolve("assets/draconicevolution/guides/draconicevolution/guide/machines/decorative_blocks.md"));
+        String part = guide.substring(guide.indexOf("## Dragon busts and heads"));
+        assertTrue(part.contains("redstone signal") && part.contains("jaw") && part.contains("Statue growl"), "the guide names the redstone jaw");
+    }
 }
