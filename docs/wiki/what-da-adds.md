@@ -108,6 +108,7 @@ What Draconic Ascension adds to Draconic's **Tools, Armour & Modules** section, 
 |---|---|---|---|
 | Drake Gear | Pickaxe, sword, bow, chestpiece | A step between Netherite and Wyvern, with a 2x2 module grid | `drakeGear` (on) |
 | Scythe | Drake to Chaotic | A full-strength hit also hits every mob in an arc | `scythe` (on) |
+| Chaos Lance | Drake to Chaotic | A beam weapon that runs on stored energy | `chaosLance` (**off**) |
 | Looting Modules (on the scythe page) | I to IV | Looting for the scythe only; also needs `scythe` | `looting` (on) |
 | Soulbound Module | Wyvern | The piece stays with you when you die | `soulbound` (on) |
 | Portal Pedestal | Drake to Chaotic | Walk-through portals to saved points | `pedestal` (on) |
@@ -120,7 +121,7 @@ What Draconic Ascension adds to Draconic's **Tools, Armour & Modules** section, 
 
 ### Off by default
 
-No feature on this page is off.
+- `chaosLance`: Chaos Lance
 
 ## Machines
 

@@ -1,0 +1,38 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "chaosLance"
+    }
+  ],
+  "type": "draconicevolution:fusion_crafting",
+  "catalyst": "draconicascension:drake_chaos_lance",
+  "ingredients": [
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:wyvern_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:wyvern_energy_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:end_crystal"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:end_crystal"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "draconicascension:wyvern_chaos_lance"
+  },
+  "techLevel": "wyvern",
+  "totalEnergy": 8000000
+}

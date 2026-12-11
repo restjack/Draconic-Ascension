@@ -6,6 +6,7 @@ import codechicken.lib.vec.Quat;
 import codechicken.lib.vec.Vector3;
 import com.brandon3055.draconicevolution.client.render.effect.CrystalFXBase;
 import com.brandon3055.draconicevolution.client.render.effect.CrystalFXRenderer;
+import com.brandon3055.draconicevolution.api.energy.IENetEffectTile;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.client.RenderLod;
@@ -15,6 +16,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
@@ -31,13 +33,16 @@ import java.util.Map;
  * Iris / Sodium / Embeddium already handle). The texture is DA's own white beam ({@code rift_beam.png}, #70, drawn by
  * tools/make_de_leftover_art.py; it used to be DE's "highlight" beam), tinted with the channel colour.
  * Width and brightness ease towards the flow level like DE's; a beam that stops being fed fades out within 4 ticks.
+ * <p>
+ * #374: generic over the tile it hangs on, so a beam with no Rift crystal behind it (the Chaos Lance's shot,
+ * {@link #free}) is drawn by this same code.
  */
-public final class RiftBeamFX extends CrystalFXBase<RiftCrystalTile> {
+public final class RiftBeamFX<T extends BlockEntity & IENetEffectTile> extends CrystalFXBase<T> {
     private Vector3 from, to;
     private float r, g, b, width, powerLevel;
     private boolean capFrom, capTo;
 
-    private RiftBeamFX(ClientLevel level, RiftCrystalTile tile) {
+    private RiftBeamFX(ClientLevel level, T tile) {
         super(level, tile);
     }
 
@@ -62,6 +67,26 @@ public final class RiftBeamFX extends CrystalFXBase<RiftCrystalTile> {
         setPos(from.x, from.y, from.z);
         setBoundingBox(new AABB(from.x, from.y, from.z, to.x, to.y, to.z));
         updateFX(power);
+    }
+
+    /**
+     * #374: a beam with no Rift crystal behind it (the Chaos Lance's shot). {@code anchor} is a stand-in tile that is
+     * never placed. The caller aims it with {@link #aim} every client tick while it should show and stops to let it go
+     * (gone within 4 ticks).
+     */
+    public static <A extends BlockEntity & IENetEffectTile> RiftBeamFX<A> free(ClientLevel level, A anchor) {
+        RiftBeamFX<A> fx = new RiftBeamFX<>(level, anchor);
+        CrystalFXRenderer.add(fx);
+        return fx;
+    }
+
+    /**
+     * #374: where a {@link #free} beam runs and how it looks this tick, both ends capped. Unlike a crystal's beam its
+     * brightness and width follow {@code power} at once (a shot is a flash, not a flow that eases in).
+     */
+    public void aim(Vector3 from, Vector3 to, int rgb, float width, float power) {
+        set(from, to, rgb, width, power, true, true);
+        powerLevel = power;
     }
 
     @Override
@@ -129,7 +154,7 @@ public final class RiftBeamFX extends CrystalFXBase<RiftCrystalTile> {
 
     // ------------------------------------------------------------------ which beams a crystal shows (client tick)
 
-    private static final Map<RiftCrystalTile, Long2ObjectOpenHashMap<RiftBeamFX>> BEAMS = new IdentityHashMap<>();
+    private static final Map<RiftCrystalTile, Long2ObjectOpenHashMap<RiftBeamFX<RiftCrystalTile>>> BEAMS = new IdentityHashMap<>();
 
     /**
      * The sky beam's key in a crystal's beam map; a peer's is its offset's {@code asLong()}, never 0 (that offset is the
@@ -145,7 +170,7 @@ public final class RiftBeamFX extends CrystalFXBase<RiftCrystalTile> {
      */
     public static void update(RiftCrystalTile tile) {
         if (!(tile.getLevel() instanceof ClientLevel level)) return;
-        Long2ObjectOpenHashMap<RiftBeamFX> mine = BEAMS.computeIfAbsent(tile, k -> new Long2ObjectOpenHashMap<>());
+        Long2ObjectOpenHashMap<RiftBeamFX<RiftCrystalTile>> mine = BEAMS.computeIfAbsent(tile, k -> new Long2ObjectOpenHashMap<>());
         mine.values().removeIf(fx -> !fx.isAlive());
         boolean online = tile.online() && tile.channel() != null || tile.isVoid();
         int flow = tile.flowLevel();
@@ -174,10 +199,10 @@ public final class RiftBeamFX extends CrystalFXBase<RiftCrystalTile> {
         return RenderLod.within(RenderLod.segmentDistSq(ex, ey, ez, ax, ay, az, bx, by, bz), RenderLod.ANIMATED);
     }
 
-    private static RiftBeamFX beam(ClientLevel level, RiftCrystalTile tile, Long2ObjectOpenHashMap<RiftBeamFX> mine, long key) {
-        RiftBeamFX fx = mine.get(key);
+    private static RiftBeamFX<RiftCrystalTile> beam(ClientLevel level, RiftCrystalTile tile, Long2ObjectOpenHashMap<RiftBeamFX<RiftCrystalTile>> mine, long key) {
+        RiftBeamFX<RiftCrystalTile> fx = mine.get(key);
         if (fx == null || !fx.isAlive()) {
-            fx = new RiftBeamFX(level, tile);
+            fx = new RiftBeamFX<>(level, tile);
             mine.put(key, fx);
             CrystalFXRenderer.add(fx);
         }
@@ -191,7 +216,7 @@ public final class RiftBeamFX extends CrystalFXBase<RiftCrystalTile> {
 
     /** Forget crystals that are gone (their beams die on their own). */
     public static void forget(RiftCrystalTile tile) {
-        Long2ObjectOpenHashMap<RiftBeamFX> mine = BEAMS.remove(tile);
+        Long2ObjectOpenHashMap<RiftBeamFX<RiftCrystalTile>> mine = BEAMS.remove(tile);
         if (mine != null) new ArrayList<>(mine.values()).forEach(RiftBeamFX::remove);
     }
 }
