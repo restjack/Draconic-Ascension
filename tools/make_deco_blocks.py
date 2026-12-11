@@ -32,6 +32,7 @@ import model_faces as MF  # noqa: E402
 import make_deco_pillars as P  # noqa: E402  (#355)
 import make_deco_glyphs as G  # noqa: E402  (#356)
 import make_deco_statues as S  # noqa: E402  (#372)
+import make_deco_pipes as PP  # noqa: E402  (#373)
 
 RES = os.path.join(HERE, "..", "src", "main", "resources")
 A = os.path.join(RES, "assets", "draconicascension")
@@ -57,7 +58,7 @@ def ids(t):
         "base": f"{t}_stone_base",  # #364
         "glyph": f"{t}_stone_glyph_tile",  # #356
         "wall": f"{t}_crystal_wall", "fence": f"{t}_crystal_fence", "gate": f"{t}_crystal_fence_gate",
-        "rune": f"{t}_rift_rune_stone", "trim": f"{t}_energy_trim", "light": f"{t}_crystal_light",
+        "rune": f"{t}_rift_rune_stone", "trim": f"{t}_energy_trim", "pipe": f"{t}_decorative_pipe", "light": f"{t}_crystal_light",
         "inv_light": f"{t}_inverted_crystal_light", "lamp": f"{t}_rift_lamp", "inv_lamp": f"{t}_inverted_rift_lamp",
         "lantern": f"{t}_crystal_lantern", "pedestal": f"{t}_trophy_pedestal", "door": f"{t}_crystal_door",
         "trapdoor": f"{t}_crystal_trapdoor",
@@ -78,7 +79,7 @@ def names(t):
         "base": f"{T} Stone Base",
         "glyph": f"{T} Glyph Tile",
         "wall": f"{T} Crystal Wall", "fence": f"{T} Crystal Fence", "gate": f"{T} Crystal Fence Gate",
-        "rune": f"{T} Rift Rune Stone", "trim": f"{T} Energy Trim", "light": f"{T} Crystal Light",
+        "rune": f"{T} Rift Rune Stone", "trim": f"{T} Energy Trim", "pipe": f"{T} Decorative Pipe", "light": f"{T} Crystal Light",
         "inv_light": f"Inverted {T} Crystal Light", "lamp": f"{T} Rift Lamp", "inv_lamp": f"Inverted {T} Rift Lamp",
         "lantern": f"{T} Crystal Lantern", "pedestal": f"{T} Trophy Pedestal", "door": f"{T} Crystal Door",
         "trapdoor": f"{T} Crystal Trapdoor",
@@ -1124,6 +1125,28 @@ def statues(t):
     shaped(i["bust"], [" H ", "SSS"], {"H": f"{MOD}:{i['head']}", "S": slab}, i["bust"])
 
 
+def pipes(t):
+    """#373: the Decorative Pipe: an energy-pipe look that carries nothing. Textures, elements and the multipart
+    blockstate from tools/make_deco_pipes.py: a straight middle or a joint collar, an arm per linked side and a flange
+    per machine side. Drops itself. 4 Iron Ingots, a Glass Pane and the tier part make 8."""
+    i = ids(t)["pipe"]
+    for k, c in PP.textures(t, 1).items():
+        path = os.path.join(A, "textures", TEX, f"{k}_{t}.png")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        c.save(path)
+        written.append(path)
+    texs = {"pipe": f"{MOD}:{TEX}pipe_{t}", "pipe_v": f"{MOD}:{TEX}pipe_v_{t}", "joint": f"{MOD}:{TEX}pipe_joint_{t}",
+            "flange": f"{MOD}:{TEX}pipe_flange_{t}", "glow": f"{MOD}:{TEX}pipe_glow_{t}", "particle": f"{MOD}:{TEX}pipe_{t}"}
+    refs = {k: model(f"{i}_{k}", texs, els) for k, els in PP.model_elements().items()}
+    parts = {f"core_{ax}": refs[f"core_{'xyz'[ax]}"] for ax in range(3)}
+    parts.update({k: v for k, v in refs.items() if not k.startswith("core_")})
+    blockstate(i, {"multipart": PP.multipart(parts)})
+    item(i, refs["inventory"])
+    loot(i)
+    tag("block", "mineable/pickaxe", i)
+    shaped(i, ["IGI", "IMI"], {"I": "minecraft:iron_ingot", "G": "minecraft:glass_pane", "M": MATERIAL[t]}, i, 8)
+
+
 def door_loot(id_):
     """Vanilla's door loot: only the lower half drops, so breaking either half drops one door."""
     entry = {"type": "minecraft:item", "name": f"{MOD}:{id_}", "conditions": [{"condition": "minecraft:block_state_property",
@@ -1285,6 +1308,7 @@ def write_lang():
     lang[f"tooltip.{MOD}.deco.inv_lamp"] = "Old item: places a Rift Lamp."
     lang[f"tooltip.{MOD}.deco.trim"] = "Place on floors, walls or ceilings. Joins up with the trim next to it, round corners too."
     lang[f"tooltip.{MOD}.deco.pedestal"] = "Use with an item to show it. Use with an empty hand to take it back."
+    lang[f"tooltip.{MOD}.deco.pipe"] = "Decoration only: carries no energy, items or fluids. Joins the same pipe and shows a flange on DA machines."  # #373
     lang[f"tooltip.{MOD}.deco.statue"] = "Decoration. Put it on a Trophy Pedestal and it sits on the top."  # #372
     # #356: the Glyph Tile
     lang[f"tooltip.{MOD}.deco.glyph"] = "A floor tile. Its rune glows with a redstone signal. A player or mob on it gives a signal, like a pressure plate."
@@ -1305,6 +1329,7 @@ def write_lang():
         "crystal_trapdoor": "A stone trapdoor with a glowing crystal in the middle. Place it in the top or bottom half of a block. Opens and closes by hand or by redstone.",
         "rift_rune_stone": "Stone with glowing Rift veins and a slow pulse. Gives light 6. Rune stone next to the same rune stone joins into one framed panel.",
         "energy_trim": "A thin glowing strip for floors, walls and ceilings. Strips on the same face join up, and a strip that meets one on the next wall or over a block edge bends round the corner. You can walk through it. Gives light 7.",
+        "decorative_pipe": "Decoration only: it looks like an energy pipe in the tier colours, but carries no energy, items or fluids. Pipes of the same tier join up into straight runs, corners, T pieces and crosses, in any direction. Next to a Compact Generator, Compact Energy Core, Mob Grinder or Soul Spawner it shows a flange against the machine. 4 Iron Ingots, a Glass Pane and the tier part make 8.",
         "crystal_light": "A crystal that glows like a torch (light 14). Place it on any face. 36 shapes and a redstone mode: sneak + use it in your hand, or sneak + use a placed light with an empty hand. The mode starts as Without signal (a signal turns it off); With signal and Always on are the others.",
         "rift_lamp": "Works like a Redstone Lamp: light 15 while it gets a redstone signal. Sneak + use with an empty hand to change the redstone mode: With signal (at first), Without signal or Always on. Lamps next to the same lamp join into one big lamp.",
         "crystal_lantern": "A crystal lantern (light 15). Stands on a block or hangs under one. Lanterns of the same tier stack into a taller pillar. Sneak + use with an empty hand to change the redstone mode: Always on (at first), With signal or Without signal.",
@@ -1387,6 +1412,7 @@ elif __name__ == "__main__":
         glyphs(t)  # #356
         rune(t)
         trim(t)
+        pipes(t)  # #373
         light(t)
         lamp(t)
         lantern(t)

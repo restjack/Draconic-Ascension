@@ -1,0 +1,147 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "pipe": "draconicascension:block/deco/pipe_chaotic",
+    "pipe_v": "draconicascension:block/deco/pipe_v_chaotic",
+    "joint": "draconicascension:block/deco/pipe_joint_chaotic",
+    "flange": "draconicascension:block/deco/pipe_flange_chaotic",
+    "glow": "draconicascension:block/deco/pipe_glow_chaotic",
+    "particle": "draconicascension:block/deco/pipe_chaotic"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        11,
+        5
+      ],
+      "to": [
+        11,
+        16,
+        11
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            0,
+            11,
+            5
+          ],
+          "texture": "#pipe_v"
+        },
+        "east": {
+          "uv": [
+            5,
+            0,
+            11,
+            5
+          ],
+          "texture": "#pipe_v"
+        },
+        "south": {
+          "uv": [
+            5,
+            0,
+            11,
+            5
+          ],
+          "texture": "#pipe_v"
+        },
+        "west": {
+          "uv": [
+            5,
+            0,
+            11,
+            5
+          ],
+          "texture": "#pipe_v"
+        }
+      }
+    },
+    {
+      "from": [
+        4.75,
+        11,
+        7
+      ],
+      "to": [
+        11.25,
+        15,
+        9
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            7,
+            1,
+            9,
+            5
+          ],
+          "texture": "#glow"
+        },
+        "west": {
+          "uv": [
+            7,
+            1,
+            9,
+            5
+          ],
+          "texture": "#glow"
+        },
+        "up": {
+          "uv": [
+            4.75,
+            7,
+            11.25,
+            9
+          ],
+          "texture": "#glow"
+        }
+      },
+      "light_emission": 14
+    },
+    {
+      "from": [
+        7,
+        11,
+        4.75
+      ],
+      "to": [
+        9,
+        14.9,
+        11.25
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            7,
+            1,
+            9,
+            5
+          ],
+          "texture": "#glow"
+        },
+        "south": {
+          "uv": [
+            7,
+            1,
+            9,
+            5
+          ],
+          "texture": "#glow"
+        },
+        "up": {
+          "uv": [
+            7,
+            4.75,
+            9,
+            11.25
+          ],
+          "texture": "#glow"
+        }
+      },
+      "light_emission": 14
+    }
+  ]
+}

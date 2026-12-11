@@ -48,7 +48,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * building set (polished stone, bricks, tiles, chiseled, their stairs, slabs and walls (#354), a pillar, a capital (#355) and a base
  * (#364), a glyph floor tile (#356), a crystal-capped wall), crystal fences,
  * fence gates, doors (#298) and trapdoors (#349), Crystal Glass (#371), Rift rune stone, energy trim, crystal lights, Rift lamps and crystal lanterns (each with a redstone
- * mode, {@link LightMode}), a trophy pedestal and a Dragon Bust and Dragon Head (#372); and one Decorative Crystal (#224, {@link DecoCrystalBlock}). The old inverted lights and lamps (#129) stay registered as hidden
+ * mode, {@link LightMode}), a trophy pedestal and a Dragon Bust and Dragon Head (#372), a Decorative Pipe that carries nothing (#373); and one Decorative Crystal (#224, {@link DecoCrystalBlock}). The old inverted lights and lamps (#129) stay registered as hidden
  * blocks of the same class: no creative tab, recipe or JEI entry; placed ones load as the plain block in the other mode
  * ({@code Migrations}) and their items place it.
  * <p>
@@ -97,6 +97,8 @@ public final class Deco {
     public static final List<DeferredHolder<Block, CrystalGlassBlock>> GLASS = new ArrayList<>();
     /** #372: the Dragon Bust and Dragon Head, two per tier, tier by tier. */
     public static final List<DeferredHolder<Block, DragonStatueBlock>> STATUES = new ArrayList<>();
+    /** #373: the Decorative Pipes, one per tier (they carry nothing). */
+    public static final List<DeferredHolder<Block, DecoPipeBlock>> PIPES = new ArrayList<>();
 
     private static final MapColor[] COLOUR = {MapColor.COLOR_LIGHT_BLUE, MapColor.COLOR_PURPLE, MapColor.COLOR_ORANGE, MapColor.COLOR_RED};
 
@@ -148,6 +150,9 @@ public final class Deco {
             block(id.get("rune"), JoiningBlock::new, () -> stone.get().mapColor(colour).lightLevel(s -> 6), null);
             TRIMS.add(block(id.get("trim"), EnergyTrimBlock::new, () -> BlockBehaviour.Properties.of().mapColor(colour)
                     .strength(0.5F).noCollision().sound(SoundType.METAL).lightLevel(s -> 7).pushReaction(PushReaction.DESTROY), "trim"));
+            // #373: an energy-pipe look that carries nothing; joins the same pipe and shows a flange on DA machines
+            PIPES.add(block(id.get("pipe"), DecoPipeBlock::new, () -> BlockBehaviour.Properties.of().mapColor(colour)
+                    .strength(1.5F, 6F).noOcclusion().sound(SoundType.METAL), "pipe"));
             LIGHTS.add(light(id.get("light"), colour, LightMode.WITHOUT_SIGNAL, "light"));
             // Hidden old inverted blocks (#129): the same classes, in the other mode (POWERED / LIT still mean "gets a signal")
             INVERTED_LIGHTS.add(light(id.get("inv_light"), colour, LightMode.WITH_SIGNAL, "inv_light"));

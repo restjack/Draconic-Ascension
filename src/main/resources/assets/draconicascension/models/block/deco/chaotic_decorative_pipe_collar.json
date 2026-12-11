@@ -1,0 +1,81 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "pipe": "draconicascension:block/deco/pipe_chaotic",
+    "pipe_v": "draconicascension:block/deco/pipe_v_chaotic",
+    "joint": "draconicascension:block/deco/pipe_joint_chaotic",
+    "flange": "draconicascension:block/deco/pipe_flange_chaotic",
+    "glow": "draconicascension:block/deco/pipe_glow_chaotic",
+    "particle": "draconicascension:block/deco/pipe_chaotic"
+  },
+  "elements": [
+    {
+      "from": [
+        4,
+        4,
+        4
+      ],
+      "to": [
+        12,
+        12,
+        12
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            4,
+            12,
+            12
+          ],
+          "texture": "#joint"
+        },
+        "east": {
+          "uv": [
+            4,
+            4,
+            12,
+            12
+          ],
+          "texture": "#joint"
+        },
+        "south": {
+          "uv": [
+            4,
+            4,
+            12,
+            12
+          ],
+          "texture": "#joint"
+        },
+        "west": {
+          "uv": [
+            4,
+            4,
+            12,
+            12
+          ],
+          "texture": "#joint"
+        },
+        "up": {
+          "uv": [
+            4,
+            4,
+            12,
+            12
+          ],
+          "texture": "#joint"
+        },
+        "down": {
+          "uv": [
+            4,
+            4,
+            12,
+            12
+          ],
+          "texture": "#joint"
+        }
+      }
+    }
+  ]
+}

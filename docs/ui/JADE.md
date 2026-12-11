@@ -71,6 +71,7 @@ neither column below, so a new block gets a provider or a reason here.
 | Stone Base (#364) | `StoneBaseBlock` | decoration; the sides only change the look |
 | Crystal Glass, Tinted Crystal Glass (#371) | `CrystalGlassBlock` | decoration; the joined sides only change the look |
 | Dragon Bust, Dragon Head (#372) | `DragonStatueBlock` | decoration; only a facing, shown in the look |
+| Decorative Pipe (#373) | `DecoPipeBlock` | decoration; carries nothing, the joined sides only change the look |
 | Glyph Tile (#356) | `GlyphTileBlock` | decoration; rune, glow and pressed show in the look (the lamps show no power in Jade either) |
 | Decorative Crystal (#224) | `DecoCrystalBlock` | decoration; style, tier and options show in the look (the picker and the item tooltip name them) |
 | Chaos crop | `ChaosCropBlock` | Mystical Agriculture's crop; the Chaos Crux and planter lines give its progress |

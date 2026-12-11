@@ -1,0 +1,252 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "down": "none",
+        "up": "none",
+        "north": "none",
+        "south": "none",
+        "west": "pipe|machine",
+        "east": "pipe|machine"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/wyvern_decorative_pipe_core_x"
+      }
+    },
+    {
+      "when": {
+        "down": "pipe|machine",
+        "up": "pipe|machine",
+        "north": "none",
+        "south": "none",
+        "west": "none",
+        "east": "none"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/wyvern_decorative_pipe_core_y"
+      }
+    },
+    {
+      "when": {
+        "down": "none",
+        "up": "none",
+        "north": "pipe|machine",
+        "south": "pipe|machine",
+        "west": "none",
+        "east": "none"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/wyvern_decorative_pipe_core_z"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "down": "pipe|machine",
+            "north": "pipe|machine"
+          },
+          {
+            "down": "pipe|machine",
+            "south": "pipe|machine"
+          },
+          {
+            "down": "pipe|machine",
+            "west": "pipe|machine"
+          },
+          {
+            "down": "pipe|machine",
+            "east": "pipe|machine"
+          },
+          {
+            "up": "pipe|machine",
+            "north": "pipe|machine"
+          },
+          {
+            "up": "pipe|machine",
+            "south": "pipe|machine"
+          },
+          {
+            "up": "pipe|machine",
+            "west": "pipe|machine"
+          },
+          {
+            "up": "pipe|machine",
+            "east": "pipe|machine"
+          },
+          {
+            "north": "pipe|machine",
+            "west": "pipe|machine"
+          },
+          {
+            "north": "pipe|machine",
+            "east": "pipe|machine"
+          },
+          {
+            "south": "pipe|machine",
+            "west": "pipe|machine"
+          },
+          {
+            "south": "pipe|machine",
+            "east": "pipe|machine"
+          },
+          {
+            "down": "none",
+            "up": "none",
+            "north": "none",
+            "south": "none",
+            "west": "none",
+            "east": "none"
+          },
+          {
+            "down": "pipe|machine",
+            "up": "none",
+            "north": "none",
+            "south": "none",
+            "west": "none",
+            "east": "none"
+          },
+          {
+            "down": "none",
+            "up": "pipe|machine",
+            "north": "none",
+            "south": "none",
+            "west": "none",
+            "east": "none"
+          },
+          {
+            "down": "none",
+            "up": "none",
+            "north": "pipe|machine",
+            "south": "none",
+            "west": "none",
+            "east": "none"
+          },
+          {
+            "down": "none",
+            "up": "none",
+            "north": "none",
+            "south": "pipe|machine",
+            "west": "none",
+            "east": "none"
+          },
+          {
+            "down": "none",
+            "up": "none",
+            "north": "none",
+            "south": "none",
+            "west": "pipe|machine",
+            "east": "none"
+          },
+          {
+            "down": "none",
+            "up": "none",
+            "north": "none",
+            "south": "none",
+            "west": "none",
+            "east": "pipe|machine"
+          }
+        ]
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/wyvern_decorative_pipe_collar"
+      }
+    },
+    {
+      "when": {
+        "down": "pipe|machine"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/wyvern_decorative_pipe_arm_down"
+      }
+    },
+    {
+      "when": {
+        "down": "machine"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/wyvern_decorative_pipe_flange_down"
+      }
+    },
+    {
+      "when": {
+        "up": "pipe|machine"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/wyvern_decorative_pipe_arm_up"
+      }
+    },
+    {
+      "when": {
+        "up": "machine"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/wyvern_decorative_pipe_flange_up"
+      }
+    },
+    {
+      "when": {
+        "north": "pipe|machine"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/wyvern_decorative_pipe_arm_north"
+      }
+    },
+    {
+      "when": {
+        "north": "machine"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/wyvern_decorative_pipe_flange_north"
+      }
+    },
+    {
+      "when": {
+        "south": "pipe|machine"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/wyvern_decorative_pipe_arm_south"
+      }
+    },
+    {
+      "when": {
+        "south": "machine"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/wyvern_decorative_pipe_flange_south"
+      }
+    },
+    {
+      "when": {
+        "west": "pipe|machine"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/wyvern_decorative_pipe_arm_west"
+      }
+    },
+    {
+      "when": {
+        "west": "machine"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/wyvern_decorative_pipe_flange_west"
+      }
+    },
+    {
+      "when": {
+        "east": "pipe|machine"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/wyvern_decorative_pipe_arm_east"
+      }
+    },
+    {
+      "when": {
+        "east": "machine"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/wyvern_decorative_pipe_flange_east"
+      }
+    }
+  ]
+}
