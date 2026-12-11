@@ -33,4 +33,14 @@ final class SideRowLayout {
         if (redstone || !can || empty) return 1;
         return 2;
     }
+
+    /**
+     * #324: how many lines a side that can't take the open tab's type uses for its "why" ("Grass Block · no items"):
+     * one when it fits {@code room}, else two (the block over "no items"). An empty side ("Empty") is always one.
+     *
+     * @param lineW the one-line text's width
+     */
+    static int cantLines(int lineW, int room, boolean empty) {
+        return empty || lineW <= room ? 1 : 2;
+    }
 }
