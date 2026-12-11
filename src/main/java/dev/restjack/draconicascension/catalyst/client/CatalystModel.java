@@ -69,7 +69,12 @@ public final class CatalystModel {
 
     /** This frame's crystal in its own space (shader parameters set here); place it with {@link #crystalPose}. */
     CrystalLook crystal(float distance) {
-        return cache.crystal(distance, GREEN[0], GREEN[1], GREEN[2], FALLBACK, Colour.packRGBA(GREEN[0] * 1.6F, GREEN[1] * 1.6F, GREEN[2] * 1.6F, 1F));
+        return crystal(distance, GREEN[0], GREEN[1], GREEN[2]);
+    }
+
+    /** #361: {@link #crystal(float)} in another colour (the Decorative Crystal's tier colour); the same far-look rule. */
+    public CrystalLook crystal(float distance, float r, float g, float b) {
+        return cache.crystal(distance, r, g, b, FALLBACK, Colour.packRGBA(r * 1.6F, g * 1.6F, b * 1.6F, 1F));
     }
 
     /** The crystal's green (0xRRGGBB, as the far look draws it), for the core glow (#97). */
@@ -77,40 +82,40 @@ public final class CatalystModel {
         return dev.restjack.draconicascension.client.StatusGlow.pack(GREEN[0] * 1.6F, GREEN[1] * 1.6F, GREEN[2] * 1.6F);
     }
 
-    static Matrix4f crystalPose(float time) {
+    public static Matrix4f crystalPose(float time) {
         return crystalMat(time).toMatrix4f();
     }
 
     /** The map's outer circle (static, block space). */
-    ExtractedModel circle() {
+    public ExtractedModel circle() {
         if (circle == null) circle = CachedGeo.capture(b -> circle(b.getBuffer(FLAT)));
         return circle.frame();
     }
 
     /** The map's links at angle 0; place them with {@link #mapPose}. */
-    ExtractedModel links() {
+    public ExtractedModel links() {
         if (links == null) links = CachedGeo.capture(b -> links(b.getBuffer(FLAT), turned(0)));
         return links.frame();
     }
 
     /** The radar wedge at angle 0; place it with {@link #sweepPose}. */
-    ExtractedModel sweep() {
+    public ExtractedModel sweep() {
         if (sweep == null) sweep = CachedGeo.capture(b -> sweep(b.getBuffer(FLAT), 0));
         return sweep.frame();
     }
 
     /** The node squares stay square to the block while the map turns, so they are built each frame (6 small quads). */
-    ExtractedModel dots(float time) {
+    public ExtractedModel dots(float time) {
         ExtractedModel.Capture capture = new ExtractedModel.Capture();
         dots(capture.getBuffer(FLAT), turned(time * 0.004F));
         return capture.finish();
     }
 
-    static Matrix4f mapPose(float time) {
+    public static Matrix4f mapPose(float time) {
         return spin(time * 0.004F);
     }
 
-    static Matrix4f sweepPose(float time) {
+    public static Matrix4f sweepPose(float time) {
         return spin(time * -0.06F);
     }
 
