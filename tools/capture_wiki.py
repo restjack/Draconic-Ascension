@@ -90,10 +90,11 @@ def steps(ids, parts, look="OWN"):
         S += [{"cmd": "tp @s 10 185 60 0 90"}, {"wait": 4},
               {"cmd": "execute positioned 0 151 0 run function da:all_showcase", "optional": True},
               {"wait": 4}]
-        for name, cam in (("rows", pose((8, 151, 37), (0, 26, -26))),
-                          ("deco", pose((10, 151, 110), (0, 26, -26))),
+        # #360: machine rows z 3-87, decorative rows z 93-180 (da:deco_showcase runs at z 90), lights from x 30.
+        for name, cam in (("rows", pose((8, 151, 45), (0, 30, -30))),
+                          ("deco", pose((10, 151, 136), (0, 30, -30))),
                           ("lights", pose((40, 151, 20), (-24, 24, 0))),
-                          ("top", pose((20, 151, 70), (0.01, 70, 0)))):
+                          ("top", pose((20, 151, 91), (0.01, 95, 0)))):
             S += [{"cmd": f"tp @s {cam}"}, {"wait": 3}, {"shot": f"showcase_{name}"}]
     return S
 

@@ -1,6 +1,7 @@
 # Every Draconic Ascension block. One row per block, tiers west to east: Drake, Wyvern, Draconic, Chaotic, Creative.
-fill ~-1 ~-1 ~2 ~20 ~-1 ~72 minecraft:smooth_stone
-fill ~-1 ~ ~2 ~20 ~4 ~72 minecraft:air
+# ShowcaseCoverageTest (#360) fails when a DA block is in no setblock or fill here or in the functions this one runs.
+fill ~-1 ~-1 ~2 ~20 ~-1 ~90 minecraft:smooth_stone
+fill ~-1 ~ ~2 ~20 ~4 ~90 minecraft:air
 setblock ~0 ~ ~3 draconicascension:drake_rift_crystal
 setblock ~4 ~ ~3 draconicascension:wyvern_rift_crystal
 setblock ~8 ~ ~3 draconicascension:draconic_rift_crystal
@@ -12,6 +13,7 @@ setblock ~0 ~ ~12 draconicascension:drake_rift_charger
 setblock ~4 ~ ~12 draconicascension:wyvern_rift_charger
 setblock ~8 ~ ~12 draconicascension:draconic_rift_charger
 setblock ~12 ~ ~12 draconicascension:chaotic_rift_charger
+setblock ~16 ~ ~12 draconicascension:creative_rift_charger
 setblock ~0 ~ ~15 draconicascension:drake_rift_magnet
 setblock ~4 ~ ~15 draconicascension:wyvern_rift_magnet
 setblock ~8 ~ ~15 draconicascension:draconic_rift_magnet
@@ -20,34 +22,42 @@ setblock ~0 ~ ~18 draconicascension:drake_field_crystal
 setblock ~4 ~ ~18 draconicascension:wyvern_field_crystal
 setblock ~8 ~ ~18 draconicascension:draconic_field_crystal
 setblock ~12 ~ ~18 draconicascension:chaotic_field_crystal
+setblock ~16 ~ ~18 draconicascension:creative_field_crystal
 setblock ~0 ~ ~21 draconicascension:drake_ward_crystal
 setblock ~4 ~ ~21 draconicascension:wyvern_ward_crystal
 setblock ~8 ~ ~21 draconicascension:draconic_ward_crystal
 setblock ~12 ~ ~21 draconicascension:chaotic_ward_crystal
+setblock ~16 ~ ~21 draconicascension:creative_ward_crystal
 setblock ~0 ~ ~24 draconicascension:drake_solar_crystal
 setblock ~4 ~ ~24 draconicascension:wyvern_solar_crystal
 setblock ~8 ~ ~24 draconicascension:draconic_solar_crystal
 setblock ~12 ~ ~24 draconicascension:chaotic_solar_crystal
+setblock ~16 ~ ~24 draconicascension:creative_solar_crystal
 setblock ~0 ~ ~27 draconicascension:drake_compact_energy_core
 setblock ~4 ~ ~27 draconicascension:wyvern_compact_energy_core
 setblock ~8 ~ ~27 draconicascension:draconic_compact_energy_core
 setblock ~12 ~ ~27 draconicascension:chaotic_compact_energy_core
+setblock ~16 ~ ~27 draconicascension:creative_compact_energy_core
 setblock ~0 ~ ~30 draconicascension:crystal_catalyst
 setblock ~0 ~ ~33 draconicascension:fusion_conductor
 setblock ~0 ~ ~36 draconicascension:drake_dislocator_pedestal[facing=north]
 setblock ~4 ~ ~36 draconicascension:wyvern_dislocator_pedestal[facing=north]
 setblock ~8 ~ ~36 draconicascension:draconic_dislocator_pedestal[facing=north]
 setblock ~12 ~ ~36 draconicascension:chaotic_dislocator_pedestal[facing=north]
+setblock ~16 ~ ~36 draconicascension:creative_dislocator_pedestal[facing=north]
 setblock ~0 ~ ~39 draconicascension:drake_compact_generator[facing=north]
 setblock ~4 ~ ~39 draconicascension:wyvern_compact_generator[facing=north]
 setblock ~8 ~ ~39 draconicascension:draconic_compact_generator[facing=north]
 setblock ~12 ~ ~39 draconicascension:chaotic_compact_generator[facing=north]
+setblock ~16 ~ ~39 draconicascension:creative_compact_generator[facing=north]
 setblock ~4 ~ ~42 draconicascension:wyvern_mob_grinder[facing=north]
 setblock ~8 ~ ~42 draconicascension:draconic_mob_grinder[facing=north]
 setblock ~12 ~ ~42 draconicascension:chaotic_mob_grinder[facing=north]
+setblock ~16 ~ ~42 draconicascension:creative_mob_grinder[facing=north]
 setblock ~4 ~ ~45 draconicascension:wyvern_celestial_manipulator
 setblock ~8 ~ ~45 draconicascension:draconic_celestial_manipulator
 setblock ~12 ~ ~45 draconicascension:chaotic_celestial_manipulator
+setblock ~16 ~ ~45 draconicascension:creative_celestial_manipulator
 setblock ~0 ~ ~48 draconicascension:drake_sensor
 setblock ~4 ~ ~48 draconicascension:wyvern_sensor
 setblock ~8 ~ ~48 draconicascension:draconic_sensor
@@ -59,6 +69,7 @@ setblock ~0 ~ ~60 draconicascension:drake_rift_vault[facing=north]
 setblock ~4 ~ ~60 draconicascension:wyvern_rift_vault[facing=north]
 setblock ~8 ~ ~60 draconicascension:draconic_rift_vault[facing=north]
 setblock ~12 ~ ~60 draconicascension:chaotic_rift_vault[facing=north]
+setblock ~16 ~ ~60 draconicascension:creative_rift_vault[facing=north]
 setblock ~0 ~ ~63 draconicascension:drake_rift_vault[facing=north,type=left]
 setblock ~1 ~ ~63 draconicascension:drake_rift_vault[facing=north,type=right]
 setblock ~4 ~ ~63 draconicascension:wyvern_rift_vault[facing=north,type=left]
@@ -67,10 +78,35 @@ setblock ~8 ~ ~63 draconicascension:draconic_rift_vault[facing=north,type=left]
 setblock ~9 ~ ~63 draconicascension:draconic_rift_vault[facing=north,type=right]
 setblock ~12 ~ ~63 draconicascension:chaotic_rift_vault[facing=north,type=left]
 setblock ~13 ~ ~63 draconicascension:chaotic_rift_vault[facing=north,type=right]
+setblock ~16 ~ ~63 draconicascension:creative_rift_vault[facing=north,type=left]
+setblock ~17 ~ ~63 draconicascension:creative_rift_vault[facing=north,type=right]
 setblock ~0 ~1 ~67 minecraft:smooth_stone
 setblock ~0 ~1 ~66 draconicascension:core_monitor[facing=north]
 setblock ~0 ~1 ~70 minecraft:smooth_stone
 setblock ~0 ~1 ~69 draconicascension:rift_terminal[facing=north]
-execute positioned ~ ~ ~72 run function da:deco_showcase
+setblock ~0 ~ ~72 draconicascension:drake_rift_tank
+setblock ~4 ~ ~72 draconicascension:wyvern_rift_tank
+setblock ~8 ~ ~72 draconicascension:draconic_rift_tank
+setblock ~12 ~ ~72 draconicascension:chaotic_rift_tank
+setblock ~12 ~ ~75 draconicascension:chaotic_rift_nexus
+setblock ~4 ~ ~78 draconicascension:wyvern_soul_spawner
+setblock ~8 ~ ~78 draconicascension:draconic_soul_spawner
+setblock ~12 ~ ~78 draconicascension:chaotic_soul_spawner
+setblock ~16 ~ ~78 draconicascension:creative_soul_spawner
+setblock ~0 ~ ~81 draconicascension:drake_weave_io
+setblock ~4 ~ ~81 draconicascension:wyvern_weave_io
+setblock ~8 ~ ~81 draconicascension:draconic_weave_io
+setblock ~12 ~ ~81 draconicascension:chaotic_weave_io
+setblock ~16 ~ ~81 draconicascension:creative_weave_io
+setblock ~0 ~ ~84 draconicascension:drake_weave_relay
+setblock ~4 ~ ~84 draconicascension:wyvern_weave_relay
+setblock ~8 ~ ~84 draconicascension:draconic_weave_relay
+setblock ~12 ~ ~84 draconicascension:chaotic_weave_relay
+setblock ~16 ~ ~84 draconicascension:creative_weave_relay
+setblock ~0 ~ ~87 draconicascension:drake_weave_tap[facing=down]
+setblock ~4 ~ ~87 draconicascension:wyvern_weave_tap[facing=down]
+setblock ~8 ~ ~87 draconicascension:draconic_weave_tap[facing=down]
+setblock ~12 ~ ~87 draconicascension:chaotic_weave_tap[facing=down]
+execute positioned ~ ~ ~90 run function da:deco_showcase
 execute positioned ~30 ~ ~ run function da:light_shapes
-tellraw @s {"text":"All DA blocks placed south of you: one row per block, tiers west to east (Drake, Wyvern, Draconic, Chaotic, Creative). The decorative rows follow after the Rift Terminal; the 36 crystal light shapes are 30 blocks east.","color":"aqua"}
+tellraw @s {"text":"All DA blocks placed south of you: one row per block, tiers west to east (Drake, Wyvern, Draconic, Chaotic, Creative). The decorative rows follow after the Weave Taps; the 36 crystal light shapes are 30 blocks east.","color":"aqua"}
