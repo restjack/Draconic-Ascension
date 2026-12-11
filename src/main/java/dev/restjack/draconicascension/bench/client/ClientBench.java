@@ -1,0 +1,410 @@
+package dev.restjack.draconicascension.bench.client;
+
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.mojang.blaze3d.platform.GLX;
+import com.mojang.blaze3d.systems.RenderSystem;
+import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.LookConfig;
+import dev.restjack.draconicascension.bench.BenchPlan;
+import dev.restjack.draconicascension.bench.FrameStats;
+import dev.restjack.draconicascension.deco.DecoCrystal;
+import dev.restjack.draconicascension.deco.DecoCrystalBlock;
+import net.minecraft.SharedConstants;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.InactivityFpsLimit;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.common.NeoForge;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * Dev tool (#223): the client FPS bench. Does nothing unless the game starts with the system property
+ * {@link BenchPlan#PROPERTY} = true ({@code tools/run_client_bench.py}, or {@code gradlew runClient -Pbench}).
+ * <p>
+ * At the first title screen it sets a {@link BenchPlan#WIDTH} x {@link BenchPlan#HEIGHT} window, turns vsync off and the
+ * frame limit to unlimited, fixes the render distance, FOV and the inactivity limit (the AFK cap would hold the game at
+ * 30 FPS after a minute), makes a new superflat creative world ({@link BenchPlan#WORLD}, made again each run), holds the
+ * player still in the air and runs each {@link BenchPlan#steps() step}: place the step's crystals ({@link BenchPlan#layout}),
+ * wait until the client has them, warm up, then record every frame's time. It writes
+ * {@code bench/bench-<date>.json} in the game folder, puts the player's options back as they were, and quits.
+ * The window stays visible: a hidden window is throttled. The far-look step sets "Animated range" to 0 for this run
+ * only ({@link LookConfig#benchAnimatedRange}); the config file is never changed.
+ */
+public final class ClientBench {
+    private enum Phase { OFF, START, LOADING, PLACE, WARMUP, RECORD, DONE }
+
+    private static Phase phase = Phase.OFF;
+    private static List<BenchPlan.Step> steps;
+    private static final List<BenchPlan.Crystal> CRYSTALS = BenchPlan.layout(BenchPlan.MAX_CRYSTALS);
+    private static int step = -1;
+    private static long phaseStart, lastFrame;
+    private static boolean placeConfirmed;
+    private static double[] frames = new double[4096];
+    private static int frameCount;
+    /** Top face of the ground at (0, 0), found on the server once the world is there; MIN_VALUE until then. */
+    private static volatile int ground = Integer.MIN_VALUE;
+    private static Saved saved;
+    private static final JsonArray RESULTS = new JsonArray();
+    private static int ticksInWorld;
+
+    private ClientBench() {}
+
+    /** True when this run is a bench run. */
+    public static boolean requested() {
+        return Boolean.getBoolean(BenchPlan.PROPERTY);
+    }
+
+    public static void register() {
+        if (!requested()) return; // normal play: no listeners at all
+        NeoForge.EVENT_BUS.addListener(ClientBench::onInit);
+        NeoForge.EVENT_BUS.addListener(ClientBench::onTick);
+        NeoForge.EVENT_BUS.addListener(ClientBench::onFrame);
+    }
+
+    /** The player's options the bench changes, to put back at the end. */
+    private record Saved(boolean vsync, int maxFps, int renderDistance, int fov, double fovEffect, InactivityFpsLimit inactivity,
+                         boolean pauseOnLostFocus, boolean bob, CameraType camera, boolean fullscreen) {
+        static Saved of(Minecraft mc) {
+            Options o = mc.options;
+            return new Saved(o.enableVsync().get(), o.framerateLimit().get(), o.renderDistance().get(), o.fov().get(),
+                    o.fovEffectScale().get(), o.inactivityFpsLimit().get(), o.pauseOnLostFocus, o.bobView().get(),
+                    o.getCameraType(), mc.getWindow().isFullscreen());
+        }
+
+        void restore(Minecraft mc) {
+            Options o = mc.options;
+            o.enableVsync().set(vsync);
+            o.framerateLimit().set(maxFps);
+            o.renderDistance().set(renderDistance);
+            o.fov().set(fov);
+            o.fovEffectScale().set(fovEffect);
+            o.inactivityFpsLimit().set(inactivity);
+            o.pauseOnLostFocus = pauseOnLostFocus;
+            o.bobView().set(bob);
+            o.setCameraType(camera);
+            o.hideGui = false;
+            o.save();
+        }
+    }
+
+    /** The first title screen: start on the next client tick (not inside the screen's own init). */
+    private static void onInit(ScreenEvent.Init.Post event) {
+        if (phase == Phase.OFF && event.getScreen() instanceof TitleScreen) phase = Phase.START;
+    }
+
+    /** Window and options for the bench, then a new superflat world. */
+    private static void start(Minecraft mc, TitleScreen title) {
+        steps = BenchPlan.steps();
+        try {
+            saved = Saved.of(mc);
+            if (saved.fullscreen) mc.getWindow().toggleFullScreen();
+            mc.getWindow().setWindowed(BenchPlan.WIDTH, BenchPlan.HEIGHT);
+            Options o = mc.options;
+            o.enableVsync().set(false);
+            o.framerateLimit().set(Options.UNLIMITED_FRAMERATE_CUTOFF);
+            o.renderDistance().set(BenchPlan.RENDER_DISTANCE);
+            o.fov().set(BenchPlan.FOV);
+            o.fovEffectScale().set(0.0);
+            o.inactivityFpsLimit().set(InactivityFpsLimit.MINIMIZED);
+            o.pauseOnLostFocus = false;
+            o.bobView().set(false);
+            o.setCameraType(CameraType.FIRST_PERSON);
+            if (mc.getLevelSource().levelExists(BenchPlan.WORLD)) {
+                try (var access = mc.getLevelSource().createAccess(BenchPlan.WORLD)) {
+                    access.deleteLevel();
+                }
+            }
+            DraconicAscension.LOG.info("FPS bench: making the world {}", BenchPlan.WORLD);
+            phase = Phase.LOADING;
+            LevelSettings settings = new LevelSettings(BenchPlan.WORLD, GameType.CREATIVE,
+                    new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT);
+            mc.createWorldOpenFlows().createFreshLevel(BenchPlan.WORLD, settings, new WorldOptions(223L, false, false),
+                    WorldPresets::createFlatWorldDimensions, title);
+        } catch (Exception e) {
+            DraconicAscension.LOG.error("FPS bench failed to start", e);
+            finish(mc);
+        }
+    }
+
+    private static void onTick(ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (phase == Phase.OFF || phase == Phase.DONE) return;
+        if (phase == Phase.START) {
+            if (mc.screen instanceof TitleScreen title) start(mc, title);
+            return;
+        }
+        if (mc.player == null || mc.level == null) return;
+        if (phase == Phase.LOADING) {
+            if (mc.screen != null || ++ticksInWorld < 20) return;
+            IntegratedServer server = mc.getSingleplayerServer();
+            if (server == null) {
+                DraconicAscension.LOG.error("FPS bench: no local server");
+                finish(mc);
+                return;
+            }
+            server.execute(() -> setUpWorld(server));
+            phase = Phase.PLACE;
+            step = -1;
+        }
+        if (ground == Integer.MIN_VALUE) return;
+        hold(mc);
+        if (phase == Phase.PLACE) {
+            long now = System.nanoTime();
+            if (step < 0) nextStep(mc);
+            else if (placed(mc) || seconds(now) > BenchPlan.PLACE_TIMEOUT_SECONDS) {
+                placeConfirmed = placed(mc);
+                if (!placeConfirmed) DraconicAscension.LOG.warn("FPS bench: the client did not see every block of {} in time", steps.get(step).name());
+                phase = Phase.WARMUP;
+                phaseStart = now;
+            }
+        }
+    }
+
+    /** Server thread: still time and weather, no mobs, then the ground height at (0, 0). */
+    private static void setUpWorld(IntegratedServer server) {
+        ServerLevel level = server.overworld();
+        GameRules rules = level.getGameRules();
+        rules.set(GameRules.ADVANCE_TIME, false, server);
+        rules.set(GameRules.ADVANCE_WEATHER, false, server);
+        rules.set(GameRules.SPAWN_MOBS, false, server);
+        try {
+            server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "time set noon");
+            server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "weather clear");
+        } catch (RuntimeException e) {
+            DraconicAscension.LOG.warn("FPS bench: could not set the time or weather", e);
+        }
+        ground = level.getHeight(Heightmap.Types.WORLD_SURFACE, 0, 0);
+    }
+
+    /** The player stays in the air at the bench's camera, flying, the screen clear and the HUD hidden. */
+    private static void hold(Minecraft mc) {
+        var p = mc.player;
+        if (!p.getAbilities().flying) {
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+        }
+        double eye = p.getEyeHeight();
+        p.snapTo(0.5, ground + BenchPlan.EYE_HEIGHT - eye, 0.5, BenchPlan.YAW, BenchPlan.PITCH);
+        p.setDeltaMovement(Vec3.ZERO);
+        p.setYHeadRot(BenchPlan.YAW);
+        mc.options.hideGui = true;
+        if (mc.screen != null) mc.setScreen(null); // a pause menu or chat would sit over the crystals
+    }
+
+    private static void nextStep(Minecraft mc) {
+        step++;
+        LookConfig.benchAnimatedRange = null;
+        if (step >= steps.size()) {
+            finish(mc);
+            return;
+        }
+        BenchPlan.Step s = steps.get(step);
+        LookConfig.benchAnimatedRange = s.animatedRange();
+        DraconicAscension.LOG.info("FPS bench: step {} of {}, {} ({} crystals, animated range {})", step + 1, steps.size(), s.name(),
+                s.crystals(), LookConfig.animatedRange());
+        IntegratedServer server = mc.getSingleplayerServer();
+        int count = s.crystals(), y = ground;
+        server.execute(() -> {
+            ServerLevel level = server.overworld();
+            for (int i = 0; i < CRYSTALS.size(); i++) {
+                BenchPlan.Crystal c = CRYSTALS.get(i);
+                level.setBlock(new BlockPos(c.x(), y, c.z()), i < count ? state(c) : Blocks.AIR.defaultBlockState(), 3);
+            }
+        });
+        phase = Phase.PLACE;
+        phaseStart = System.nanoTime();
+    }
+
+    /** The block state for a crystal: Rift, Field and Solar by tier; Decorative in the tier colour, every other one spinning. */
+    private static BlockState state(BenchPlan.Crystal c) {
+        Identifier id = Identifier.fromNamespaceAndPath(DraconicAscension.MODID, c.blockId());
+        Block block = BuiltInRegistries.BLOCK.getValue(id);
+        BlockState st = block.defaultBlockState();
+        if (c.kind() == BenchPlan.Kind.DECORATIVE && st.hasProperty(DecoCrystalBlock.MOTION)) {
+            st = st.setValue(DecoCrystalBlock.TIER, DecoCrystal.Tier.values()[c.tier()])
+                    .setValue(DecoCrystalBlock.MOTION, c.spins() ? DecoCrystal.Motion.SPIN : DecoCrystal.Motion.STILL);
+        }
+        return st;
+    }
+
+    /** True when the client's world has this step's blocks: crystals in the first N spots, air in the rest. */
+    private static boolean placed(Minecraft mc) {
+        int count = steps.get(step).crystals();
+        for (int i = 0; i < CRYSTALS.size(); i++) {
+            BenchPlan.Crystal c = CRYSTALS.get(i);
+            boolean air = mc.level.getBlockState(new BlockPos(c.x(), ground, c.z())).isAir();
+            if (air != (i >= count)) return false;
+        }
+        return true;
+    }
+
+    private static double seconds(long now) {
+        return (now - phaseStart) / 1e9;
+    }
+
+    /** Every frame: its time while recording; the warm-up and record clocks. */
+    private static void onFrame(RenderFrameEvent.Post event) {
+        long now = System.nanoTime();
+        long last = lastFrame;
+        lastFrame = now;
+        if (phase == Phase.WARMUP && seconds(now) >= BenchPlan.WARMUP_SECONDS) {
+            phase = Phase.RECORD;
+            phaseStart = now;
+            frameCount = 0;
+            return;
+        }
+        if (phase != Phase.RECORD) return;
+        if (last > 0) {
+            if (frameCount == frames.length) frames = Arrays.copyOf(frames, frames.length * 2);
+            frames[frameCount++] = (now - last) / 1e6;
+        }
+        if (seconds(now) >= BenchPlan.RECORD_SECONDS) {
+            record(Minecraft.getInstance());
+            nextStep(Minecraft.getInstance());
+        }
+    }
+
+    private static void record(Minecraft mc) {
+        BenchPlan.Step s = steps.get(step);
+        FrameStats f = FrameStats.of(frames, frameCount);
+        JsonObject o = new JsonObject();
+        o.addProperty("name", s.name());
+        o.addProperty("crystals", s.crystals());
+        JsonObject kinds = new JsonObject();
+        for (BenchPlan.Kind k : BenchPlan.Kind.values()) kinds.addProperty(k.name().toLowerCase(), 0);
+        int spinning = 0;
+        for (BenchPlan.Crystal c : CRYSTALS.subList(0, s.crystals())) {
+            String k = c.kind().name().toLowerCase();
+            kinds.addProperty(k, kinds.get(k).getAsInt() + 1);
+            if (c.spins()) spinning++;
+        }
+        o.add("kinds", kinds);
+        o.addProperty("decorativeSpinning", spinning);
+        o.addProperty("avgFps", round(f.avgFps()));
+        o.addProperty("low1Fps", round(f.low1Fps()));
+        o.addProperty("medianMs", round(f.medianMs()));
+        o.addProperty("p99Ms", round(f.p99Ms()));
+        o.addProperty("maxMs", round(f.maxMs()));
+        o.addProperty("frames", f.frames());
+        o.addProperty("seconds", round(f.seconds()));
+        JsonObject set = new JsonObject();
+        set.addProperty("animatedRange", LookConfig.animatedRange());
+        set.addProperty("animatedRangeFrom", s.animatedRange() == null ? "config" : "bench (this run only)");
+        set.addProperty("animatedCrystals", LookConfig.animatedCrystals());
+        set.addProperty("vsync", mc.options.enableVsync().get());
+        set.addProperty("maxFps", mc.options.framerateLimit().get() >= Options.UNLIMITED_FRAMERATE_CUTOFF ? "unlimited" : String.valueOf(mc.options.framerateLimit().get()));
+        set.addProperty("renderDistance", mc.options.renderDistance().get());
+        set.addProperty("fov", mc.options.fov().get());
+        set.addProperty("warmupSeconds", BenchPlan.WARMUP_SECONDS);
+        set.addProperty("recordSeconds", BenchPlan.RECORD_SECONDS);
+        set.addProperty("blocksSeen", placeConfirmed);
+        o.add("settings", set);
+        RESULTS.add(o);
+        DraconicAscension.LOG.info("FPS bench: {} avg {} FPS, 1% low {} FPS, median {} ms, p99 {} ms ({} frames)", s.name(),
+                round(f.avgFps()), round(f.low1Fps()), round(f.medianMs()), round(f.p99Ms()), f.frames());
+    }
+
+    private static double round(double v) {
+        return Math.round(v * 100) / 100.0;
+    }
+
+    private static String modVersion(String id) {
+        return ModList.get().getModContainerById(id).map(c -> c.getModInfo().getVersion().toString()).orElse("");
+    }
+
+    private static JsonObject top(Minecraft mc) {
+        JsonObject o = new JsonObject();
+        o.addProperty("tool", "draconicascension client FPS bench (#223)");
+        o.addProperty("format", 1);
+        o.addProperty("date", LocalDateTime.now().withNano(0).toString());
+        o.addProperty("minecraft", SharedConstants.getCurrentVersion().name());
+        o.addProperty("neoforge", modVersion("neoforge"));
+        o.addProperty("mod", modVersion(DraconicAscension.MODID));
+        o.addProperty("draconicEvolution", modVersion("draconicevolution"));
+        o.addProperty("commit", System.getProperty(BenchPlan.COMMIT_PROPERTY, ""));
+        JsonObject gpu = new JsonObject();
+        try {
+            var d = RenderSystem.getDevice();
+            gpu.addProperty("renderer", d.getRenderer());
+            gpu.addProperty("vendor", d.getVendor());
+            gpu.addProperty("version", d.getVersion());
+            gpu.addProperty("backend", d.getBackendName());
+        } catch (RuntimeException e) {
+            gpu.addProperty("error", String.valueOf(e.getMessage()));
+        }
+        o.add("gpu", gpu);
+        try {
+            o.addProperty("cpu", GLX._getCpuInfo());
+        } catch (RuntimeException e) {
+            o.addProperty("cpu", "");
+        }
+        o.addProperty("java", System.getProperty("java.version"));
+        JsonObject win = new JsonObject();
+        win.addProperty("width", mc.getWindow().getWidth());
+        win.addProperty("height", mc.getWindow().getHeight());
+        o.add("window", win);
+        JsonObject cam = new JsonObject();
+        cam.addProperty("eyeHeight", BenchPlan.EYE_HEIGHT);
+        cam.addProperty("yaw", BenchPlan.YAW);
+        cam.addProperty("pitch", BenchPlan.PITCH);
+        cam.addProperty("ringCenterZ", BenchPlan.CENTER_Z);
+        o.add("camera", cam);
+        o.add("steps", RESULTS);
+        return o;
+    }
+
+    /** Writes the results (if any step ran), puts the options back and quits. */
+    private static void finish(Minecraft mc) {
+        if (phase == Phase.DONE) return;
+        phase = Phase.DONE;
+        LookConfig.benchAnimatedRange = null;
+        try {
+            Path dir = mc.gameDirectory.toPath().resolve("bench");
+            Files.createDirectories(dir);
+            Path out = dir.resolve("bench-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss")) + ".json");
+            JsonObject top = top(mc);
+            top.addProperty("complete", RESULTS.size() == steps.size());
+            Files.writeString(out, new GsonBuilder().setPrettyPrinting().create().toJson(top));
+            DraconicAscension.LOG.info("FPS bench: wrote {}", out);
+        } catch (Exception e) {
+            DraconicAscension.LOG.error("FPS bench: could not write the results", e);
+        }
+        try {
+            if (saved != null) saved.restore(mc);
+        } catch (RuntimeException e) {
+            DraconicAscension.LOG.error("FPS bench: could not put the options back", e);
+        }
+        DraconicAscension.LOG.info("FPS bench: done, quitting");
+        mc.stop();
+    }
+}

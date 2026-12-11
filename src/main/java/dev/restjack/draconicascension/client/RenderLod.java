@@ -22,6 +22,7 @@ public final class RenderLod {
      * so there is no pop. 64 is the old ramp, which ended at the view distance, so the far look never showed.
      */
     public static float crystalFar(double distSq, int range) {
+        if (range <= 0) return 1; // the FPS bench's far-look step (#223): no animated range at all
         return (float) Math.max(0, Math.min(1, (distSq - 5) / ((double) range * range)));
     }
 
