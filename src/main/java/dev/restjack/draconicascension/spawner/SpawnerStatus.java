@@ -15,7 +15,7 @@ public enum SpawnerStatus {
     OFF(3, "off", StatusState.STOPPED, false),
     /** Turned off in the server config. */
     DISABLED(4, "disabled", StatusState.STOPPED, false),
-    /** Cap reached: too many of its mob, or of any mob, nearby. */
+    /** Cap reached: too many of its mob (the player's cap, #314), or of any mob, nearby. */
     CAPPED(5, "capped", StatusState.WAITING, true),
     /** The soul's mob is not allowed (DE's list, the boss rule, {@code blockedMobs}). */
     BLOCKED(6, "blocked", StatusState.STOPPED, false),
