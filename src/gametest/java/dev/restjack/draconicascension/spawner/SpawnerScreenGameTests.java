@@ -30,7 +30,7 @@ public final class SpawnerScreenGameTests {
         return List.of(
                 new DAGameTests.Test("soul_spawner_redstone_saved_and_old_saves", DAGameTests.AIR_5x4x5, 40, SpawnerScreenGameTests::saves),
                 new DAGameTests.Test("soul_spawner_redstone_on_item", DAGameTests.AIR_5x4x5, 40, SpawnerScreenGameTests::onItem),
-                new DAGameTests.Test("soul_spawner_waiting_reasons", DAGameTests.AIR_9x5x9, 40, SpawnerScreenGameTests::reasons),
+                new DAGameTests.Test("soul_spawner_waiting_reasons", DAGameTests.AIR_9x5x9, 200, SpawnerScreenGameTests::reasons),
                 new DAGameTests.Test("soul_spawner_active_holds_on_clock", DAGameTests.AIR_9x5x9, 300, SpawnerScreenGameTests::activeHolds));
     }
 
@@ -124,32 +124,35 @@ public final class SpawnerScreenGameTests {
         }
 
         // too bright: spawn rules on, a zombie soul over a glowstone floor
+        // (#353: the caps out of reach, as mobs in the tests next to this one count for them)
         SpawnerLogic.Tuning u = SpawnerConfig.tuning();
-        SpawnerLogic.Tuning rules = new SpawnerLogic.Tuning(u.minDelay(), u.maxDelay(), u.perSpawn(), u.localCap(), u.opPerHealth(), u.buffer(),
-                u.input(), new boolean[]{false, false, false}, u.maxMobsNearby(), u.maxSpawnsPerTick(), u.obeyMobCap(), u.keepSeconds());
-        for (int x = 0; x < 9; x++) for (int z = 0; z < 9; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.GLOWSTONE);
-        t.setSoul(soul(EntityType.ZOMBIE));
-        t.opStorage.modifyEnergyStored(1_000_000);
-        cfg = SpawnerConfig.swapForTest(rules, SpawnerConfig.blockedMobs());
-        try {
-            SoulSpawnerTile.SpawnResult r = t.trySpawn(level);
-            h.assertValueEqual(r.made(), 0, "zombies made in the light");
-            h.assertValueEqual(r.status(), SpawnerLogic.ST_LIGHT, "too bright");
-        } finally {
-            SpawnerConfig.restoreForTest(cfg);
-        }
+        int[] noCap = {OUT_OF_REACH, OUT_OF_REACH, OUT_OF_REACH};
+        SpawnerLogic.Tuning rules = new SpawnerLogic.Tuning(u.minDelay(), u.maxDelay(), u.perSpawn(), noCap, u.opPerHealth(), u.buffer(),
+                u.input(), new boolean[]{false, false, false}, OUT_OF_REACH, u.maxSpawnsPerTick(), u.obeyMobCap(), u.keepSeconds());
+        onLitGlowstone(h, () -> { // #353: once the glowstone's light is there
+            t.setSoul(soul(EntityType.ZOMBIE));
+            t.opStorage.modifyEnergyStored(1_000_000);
+            Object[] old = SpawnerConfig.swapForTest(rules, SpawnerConfig.blockedMobs());
+            try {
+                SoulSpawnerTile.SpawnResult r = t.trySpawn(level);
+                h.assertValueEqual(r.made(), 0, "zombies made in the light");
+                h.assertValueEqual(r.status(), SpawnerLogic.ST_LIGHT, "too bright");
+            } finally {
+                SpawnerConfig.restoreForTest(old);
+            }
 
-        // running: the timer is the game time of the next try, the same on every tick of the countdown
-        t.setSoul(soul(EntityType.RABBIT));
-        t.tick();
-        h.assertValueEqual((int) t.status.get(), SpawnerLogic.ST_RUNNING, "running");
-        long at = t.nextAt.get();
-        h.assertTrue(at >= level.getGameTime(), "the next try is ahead: " + at);
-        h.runAfterDelay(3, () -> {
-            h.assertValueEqual(t.nextAt.get(), at, "the timer's value 3 ticks later");
-            h.assertTrue(at - level.getGameTime() >= 0, "the countdown");
-            h.killAllEntitiesOfClass(Rabbit.class);
-            h.succeed();
+            // running: the timer is the game time of the next try, the same on every tick of the countdown
+            t.setSoul(soul(EntityType.RABBIT));
+            t.tick();
+            h.assertValueEqual((int) t.status.get(), SpawnerLogic.ST_RUNNING, "running");
+            long at = t.nextAt.get();
+            h.assertTrue(at >= level.getGameTime(), "the next try is ahead: " + at);
+            h.runAfterDelay(3, () -> {
+                h.assertValueEqual(t.nextAt.get(), at, "the timer's value 3 ticks later");
+                h.assertTrue(at - level.getGameTime() >= 0, "the countdown");
+                h.killAllEntitiesOfClass(Rabbit.class);
+                h.succeed();
+            });
         });
     }
 

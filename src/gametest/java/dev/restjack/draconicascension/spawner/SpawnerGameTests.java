@@ -13,12 +13,15 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.animal.cow.Cow;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -106,6 +109,36 @@ public final class SpawnerGameTests {
         t.setSoul(soul(mob));
         t.opStorage.modifyEnergyStored(op);
         return t;
+    }
+
+    /** A local or nearby cap no test reaches (#353): a test that counts sets it, so mobs next door can't cut a batch. */
+    static final int OUT_OF_REACH = 1000;
+
+    /**
+     * A glowstone floor (relative y 0, 9 x 9; the spawner at 4, 1, 4), then {@code then} once the light engine has lit
+     * the spawn area (#353). The engine works after the tick and lags when many tests run at once, so on the tick the
+     * glowstone goes in, the spots still read dark and a zombie spawns "in the light". Waiting for the light keeps a test
+     * from reading another test's load. {@code then} ends the test.
+     */
+    static void onLitGlowstone(GameTestHelper h, Runnable then) {
+        for (int x = 0; x < 9; x++) for (int z = 0; z < 9; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.GLOWSTONE);
+        h.startSequence().thenWaitUntil(() -> {
+            for (int x = 0; x < 9; x++) for (int z = 0; z < 9; z++) for (int y = 0; y <= 2; y++) {
+                if (x == 4 && z == 4) continue; // the spawner's column (no spawn spot)
+                BlockPos p = new BlockPos(x, y, z);
+                int light = h.getLevel().getBrightness(LightLayer.BLOCK, h.absolutePos(p));
+                h.assertTrue(light >= 13, "the glowstone's light not there yet at " + p + ": " + light);
+            }
+        }).thenExecute(then);
+    }
+
+    /**
+     * Removes this test's mobs of a class at once (#353). {@code killAllEntitiesOfClass} leaves the dead mobs in place for
+     * their 20-tick death, and a dead mob still blocks a spawn spot, so a test that spawns again in the same tick gets
+     * fewer free spots each time.
+     */
+    static void removeAll(GameTestHelper h, Class<? extends Entity> type) {
+        h.getLevel().getEntitiesOfClass(type, h.getBounds().inflate(1), e -> !(e instanceof Player)).forEach(Entity::discard);
     }
 
     static boolean is(GameTestHelper h, BlockPos pos, Block b) {
