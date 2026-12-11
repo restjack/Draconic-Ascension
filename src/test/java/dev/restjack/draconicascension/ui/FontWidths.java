@@ -20,6 +20,7 @@ public final class FontWidths {
     private static final float SIZE = 9f;
     private static Map<Integer, Integer> advances;
     private static float scale;
+    private static int unitsPerEm;
     private static String skip;
 
     private FontWidths() {
@@ -57,6 +58,39 @@ public final class FontWidths {
         return (int) Math.ceil(w);
     }
 
+    /**
+     * #324: the smooth font as the game draws it, the wider of GUI scales 2 and 3. The game's TrueType provider sets
+     * FreeType to {@code round(9 * scale)} px per em (not per ascent - descent, as {@link #smooth} counts, which reads
+     * Roboto about 15% narrow) and rounds each advance to a whole pixel at that size. Each advance here is the larger of
+     * the rounded and the exact one, so the sum is never short. Characters the font skips or lacks count as in
+     * {@link #smooth}.
+     */
+    public static int smoothDrawn(String s) {
+        load();
+        float widest = 0;
+        for (int scale : new int[]{2, 3}) {
+            int ppem = Math.round(SIZE * scale);
+            float w = 0;
+            for (int i = 0; i < s.length(); ) {
+                int cp = s.codePointAt(i);
+                i += Character.charCount(cp);
+                Integer a = skip.indexOf(cp) >= 0 ? null : advances.get(cp);
+                if (a == null) w += pixelChar(cp);
+                else {
+                    float exact = a * (float) ppem / unitsPerEm;
+                    w += Math.max(Math.round(exact), exact) / scale;
+                }
+            }
+            widest = Math.max(widest, w);
+        }
+        return (int) Math.ceil(widest - 1e-4f);
+    }
+
+    /** The wider of {@link #pixel} and {@link #smoothDrawn}. */
+    public static int widestDrawn(String s) {
+        return Math.max(pixel(s), smoothDrawn(s));
+    }
+
     /** The wider of the two looks: a text fits a spot when this fits. */
     public static int widest(String s) {
         return Math.max(pixel(s), smooth(s));
@@ -84,6 +118,7 @@ public final class FontWidths {
             tables.put(new String(new byte[]{d.get(o), d.get(o + 1), d.get(o + 2), d.get(o + 3)}), d.getInt(o + 8));
         }
         int hhea = tables.get("hhea"), hmtx = tables.get("hmtx"), cmap = tables.get("cmap");
+        unitsPerEm = d.getShort(tables.get("head") + 18) & 0xFFFF;
         int ascent = d.getShort(hhea + 4), descent = d.getShort(hhea + 6), metrics = d.getShort(hhea + 34) & 0xFFFF;
         scale = SIZE / (ascent - descent);
         Map<Integer, Integer> out = new HashMap<>();

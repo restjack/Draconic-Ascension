@@ -10,6 +10,8 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.TextState;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
+import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint;
+import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoParam;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -35,6 +37,7 @@ import dev.restjack.draconicascension.ui.SidesNet;
 import dev.restjack.draconicascension.ui.SidesPicker;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.StatusState;
+import dev.restjack.draconicascension.ui.TabWidths;
 import dev.restjack.draconicascension.ui.Texts;
 import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.UiSounds;
@@ -91,13 +94,15 @@ import java.util.function.Supplier;
  * </ul>
  */
 final class WeaveView extends GadgetView {
-    private static final int W = 300, H = 240;
+    private static final int W = WeaveIoLayout.W, H = 240;
     /** The view and list: top, size; the list's left and width; a list row; the detail rows. */
     /** The top row (tabs, Links). */
     private static final int TOP = 16;
-    private static final int VY = TOP + 19, VS = 126, SQ = 108, LX = 118, LW = W - 6 - LX, ROW = SideRowLayout.ROW, DY = VY + VS + 4, R1 = DY + 12, R2 = R1 + 17;
+    /** #324: the Links button's width; the tabs fill the row from 6 px in to 2 px before it, 2 px apart. */
+    private static final int LINKS_W = WeaveIoLayout.LINKS_W, TABS_X = WeaveIoLayout.TABS_X, TAB_GAP = WeaveIoLayout.TAB_GAP, TABS_W = WeaveIoLayout.TABS_W;
+    private static final int VY = TOP + 19, VS = 126, SQ = 108, LX = WeaveIoLayout.LIST_X, LW = WeaveIoLayout.LIST_W, ROW = SideRowLayout.ROW, DY = VY + VS + 4, R1 = DY + 12, R2 = R1 + 17;
     /** In a list row: the name column, the mode strip and the chips (names get 58 px: "Grass Block" fits). */
-    private static final int STRIP_X = 64, STRIP_W = 80, CHIP_X = 146, CHIP_W = 12;
+    private static final int STRIP_X = WeaveIoLayout.LIST_STRIP_X, STRIP_W = 80, CHIP_X = 146, CHIP_W = 12;
     /** The open tab's line: items, fluids, redstone (by type id). */
     private static final int[] TAB_LINE = {0xFFD8403A, 0xFFD9A441, 0xFF3E8EDE, 0xFFB45CE0};
     private static final int REDSTONE = WeaveSides.REDSTONE, ITEMS = WeaveSides.ITEMS, FLUIDS = WeaveSides.FLUIDS, ENERGY = WeaveSides.ENERGY;
@@ -173,7 +178,7 @@ final class WeaveView extends GadgetView {
         // the top row: the tabs, then Links (the network's name is in Settings)
         GuiButton links = FlatButton.create(root, () -> tk.translate("links", i("links"), i("lmax"))).setTooltip(this::linksTip)
                 .onPress(this::flipNet).setToggleMode(() -> netView);
-        place(links, root, W - 6 - 64, TOP, 64, 15).setEnabled(this::io);
+        place(links, root, W - 6 - LINKS_W, TOP, LINKS_W, 15).setEnabled(this::io);
 
         // #214: a Relay has nothing to set here: what it does, then its links as a flat list (the Links button only
         // opened an empty Network view on a Relay)
@@ -190,12 +195,11 @@ final class WeaveView extends GadgetView {
         softStatusBox(root, 6, H - 28, W - 12, this::summary, this::second);
     }
 
-    /** Items, Fluids, Redstone with "N on" each. */
+    /** Items, Fluids, Energy, Redstone with "N on" each. #324: each tab as wide as its label (see {@link #tabLayout}). */
     private void tabs(GuiElement<?> root) {
-        int x = 6;
-        for (int t : TAB_ORDER) {
-            int w = t == REDSTONE ? 64 : 51; // #81: four tabs before Links
-            GuiButton tab = FlatButton.tab(root, () -> tabText(t), () -> TAB_LINE[t])
+        for (int k = 0; k < TAB_ORDER.length; k++) {
+            int t = TAB_ORDER[k], at = k;
+            GuiButton tab = FlatButton.tab(root, () -> tabText(t, tabLayout().shortLabels()), () -> TAB_LINE[t])
                     .setTooltip(() -> List.of(tk.translate("tab." + TYPE_IDS[t]), tk.translate("tab." + TYPE_IDS[t] + ".info").withStyle(ChatFormatting.GRAY),
                             tk.translate("tab.count", onCount(t)).withStyle(ChatFormatting.GRAY)))
                     .setToggleMode(() -> type == t).onPress(() -> {
@@ -203,18 +207,39 @@ final class WeaveView extends GadgetView {
                         typeChosen = true;
                         closePopups();
                     });
-            place(tab, root, x, TOP, w, 15);
+            placeDyn(tab, root, () -> (double) (TABS_X + tabLayout().x(at, TAB_GAP)), TOP, () -> (double) tabLayout().widths()[at], 15);
             tab.setEnabled(() -> io() && !netView);
-            x += w + 2;
         }
         place(label(root, () -> tk.translate("net.title"), Align.LEFT).setEnabled(() -> io() && netView), root, 8, TOP + 4, 200, 9);
     }
 
-    private Component tabText(int t) {
+    /** "Items 1 on", or with {@code brief} "Items 1" (#324: when the four full labels don't fit the row). */
+    private Component tabText(int t, boolean brief) {
         int n = onCount(t);
         MutableComponent c = tk.translate("tab." + TYPE_IDS[t]).copy();
-        if (n > 0) c.append(" ").append(tk.translate("tab.on", n).withStyle(ChatFormatting.DARK_GREEN));
+        if (n > 0) c.append(" ").append(tk.translate(brief ? "tab.on.short" : "tab.on", n).withStyle(ChatFormatting.DARK_GREEN));
         return c;
+    }
+
+    /**
+     * #324: the tabs' widths from their labels in the font in use (they were fixed at 51 and 64 px, which cut "Items 1 on"
+     * and "Redstone 1 on" while Fluids and Energy had room to spare). Worked out each frame: the counts and the font change.
+     */
+    private TabWidths.Layout tabLayout() {
+        var f = dev.restjack.draconicascension.ui.UiFont.current();
+        int[] full = new int[TAB_ORDER.length], brief = new int[TAB_ORDER.length];
+        for (int k = 0; k < TAB_ORDER.length; k++) {
+            full[k] = f.width(tabText(TAB_ORDER[k], false));
+            brief[k] = f.width(tabText(TAB_ORDER[k], true));
+        }
+        return TabWidths.of(full, brief, TABS_W, TAB_GAP);
+    }
+
+    /** {@link #place} with a left edge and width that follow the screen's state. */
+    private static <E extends GuiElement<?>> E placeDyn(E e, GuiElement<?> parent, Supplier<Double> x, double y, Supplier<Double> w, double h) {
+        e.constrain(GeoParam.LEFT, Constraint.relative(parent.get(GeoParam.LEFT), x)).constrain(GeoParam.TOP, Constraint.relative(parent.get(GeoParam.TOP), y))
+                .constrain(GeoParam.WIDTH, Constraint.dynamic(w)).constrain(GeoParam.HEIGHT, Constraint.literal(h));
+        return e;
     }
 
     /**
@@ -352,34 +377,42 @@ final class WeaveView extends GadgetView {
             Supplier<Boolean> red = () -> on.get() && type == REDSTONE;
             Supplier<Boolean> redOut = () -> red.get() && rowDir(row) == WeaveSides.OUT;
             Supplier<Boolean> redIn = () -> red.get() && rowDir(row) == WeaveSides.IN;
-            place(new DirLabel(root, () -> rowDir(row)).setTooltip(() -> dirTip(rowDir(row))).setEnabled(on), root, 8, y + 4, 30, 9);
+            place(new DirLabel(root, () -> rowDir(row)).setTooltip(() -> dirTip(rowDir(row))).setEnabled(on), root, WeaveIoLayout.DIR_X, y + 4, WeaveIoLayout.CHIP - WeaveIoLayout.DIR_X, 9);
             ChannelChip chip = new ChannelChip(root, () -> dyeRgb(gi(dir(side, type, rowDir(row)), "c")), () -> rowDir(row) == WeaveSides.IN,
-                    () -> openColour(side, rowDir(row), 38, y + 15), () -> chipTip(side, rowDir(row)));
-            place(chip, root, 38, y + 2, CHIP_W, 12).setEnabled(on);
-            // items and fluids: Filter, Speed, More, the rate
+                    () -> openColour(side, rowDir(row), WeaveIoLayout.CHIP, y + 15), () -> chipTip(side, rowDir(row)));
+            place(chip, root, WeaveIoLayout.CHIP, y + 2, CHIP_W, 12).setEnabled(on);
+            // items and fluids: Filter, Speed, More, the rate (#324: energy has no Filter, so its Speed, More and rate move
+            // into its place and the rate has room for "1,280,000 RF/10 ticks")
             GuiButton filter = FlatButton.create(root, () -> filterShort(dir(side, type, rowDir(row))), FlatButton.FUNNEL)
-                    .setTooltip(() -> filterTip(dir(side, type, rowDir(row)))).onPress(() -> openFilter(sideTgt(rowDir(row)), 54, y + 16));
-            place(filter, root, 54, y + 1, 52, 14).setEnabled(() -> mv.get() && type != ENERGY); // #81: energy has no filter
+                    .setTooltip(() -> filterTip(dir(side, type, rowDir(row)))).onPress(() -> openFilter(sideTgt(rowDir(row)), WeaveIoLayout.FILTER, y + 16));
+            place(filter, root, WeaveIoLayout.FILTER, y + 1, WeaveIoLayout.FILTER_W, 14).setEnabled(() -> mv.get() && type != ENERGY); // #81: energy has no filter
             GuiButton speed = FlatButton.menu(root, () -> speedText(dir(side, type, rowDir(row))), FlatButton.GAUGE)
-                    .setTooltip(() -> speedTip(rowDir(row))).onPress(() -> openSpeed(sideTgt(rowDir(row)), 108, y + 16));
-            place(speed, root, 108, y + 1, 54, 14).setEnabled(mv);
+                    .setTooltip(() -> speedTip(rowDir(row))).onPress(() -> openSpeed(sideTgt(rowDir(row)), detailX(WeaveIoLayout.SPEED), y + 16));
+            placeDyn(speed, root, () -> (double) detailX(WeaveIoLayout.SPEED), y + 1, () -> (double) WeaveIoLayout.SPEED_W, 14).setEnabled(mv);
             GuiButton more = FlatButton.create(root, () -> moreText(sideTgt(rowDir(row))), FlatButton.DOTS)
-                    .setTooltip(() -> moreTip(sideTgt(rowDir(row)))).onPress(() -> openMore(sideTgt(rowDir(row)), 110, y + 16));
-            place(more, root, 164, y + 1, 44, 14).setEnabled(() -> mv.get() || redOut.get());
-            place(label(root, () -> rateText(rowDir(row)), Align.LEFT).setTextColour(() -> dim()).setTooltip(() -> speedTip(rowDir(row)))
-                    .setEnabled(mv), root, 212, y + 4, W - 216, 9);
+                    .setTooltip(() -> moreTip(sideTgt(rowDir(row)))).onPress(() -> openMore(sideTgt(rowDir(row)), detailX(WeaveIoLayout.MORE) - 54, y + 16));
+            placeDyn(more, root, () -> (double) detailX(WeaveIoLayout.MORE), y + 1, () -> (double) WeaveIoLayout.MORE_W, 14).setEnabled(() -> mv.get() || redOut.get());
+            placeDyn(label(root, () -> rateText(rowDir(row)), Align.LEFT).setTextColour(() -> dim()).setTooltip(() -> speedTip(rowDir(row))).setEnabled(mv),
+                    root, () -> (double) detailX(WeaveIoLayout.RATE), y + 4, () -> (double) WeaveIoLayout.rateW(type == ENERGY), 9);
             // redstone: Normal / Inverted; In: what it does; Out: the power level and what it gives
             GuiButton inv = FlatButton.create(root, () -> tk.translate(gb(dir(side, type, rowDir(row)), "inv") ? "red.inverted" : "red.normal"))
                     .setTooltip(() -> invTip(rowDir(row))).onPress(() -> sendTo(sideTgt(rowDir(row)), "inv", null));
-            place(inv, root, 54, y + 1, 52, 14).setEnabled(red);
-            place(label(root, () -> redText(rowDir(row)), Align.LEFT).setTextColour(() -> dim()).setEnabled(redIn), root, 110, y + 4, W - 116, 9);
+            place(inv, root, WeaveIoLayout.FILTER, y + 1, WeaveIoLayout.FILTER_W, 14).setEnabled(red);
+            int redInX = WeaveIoLayout.FILTER + WeaveIoLayout.FILTER_W + 4;
+            place(label(root, () -> redText(rowDir(row)), Align.LEFT).setTextColour(() -> dim()).setEnabled(redIn), root, redInX, y + 4, W - 6 - redInX, 9);
             GuiButton power = FlatButton.create(root, () -> powerText(gi(dir(side, type, WeaveSides.OUT), "pw")))
                     .setTooltip(this::powerTip)
                     .onPress(() -> sendTo(sideTgt(WeaveSides.OUT), "pw", null), GuiButton.LEFT_CLICK)
                     .onPress(() -> sendTo(sideTgt(WeaveSides.OUT), "pw", m -> m.addProperty("d", -1)), GuiButton.RIGHT_CLICK);
-            place(power, root, 108, y + 1, 54, 14).setEnabled(redOut);
-            place(label(root, () -> redText(WeaveSides.OUT), Align.LEFT).setTextColour(() -> dim()).setEnabled(redOut), root, 212, y + 4, W - 216, 9);
+            place(power, root, WeaveIoLayout.SPEED, y + 1, WeaveIoLayout.SPEED_W, 14).setEnabled(redOut);
+            place(label(root, () -> redText(WeaveSides.OUT), Align.LEFT).setTextColour(() -> dim()).setEnabled(redOut), root, WeaveIoLayout.RATE, y + 4,
+                    WeaveIoLayout.rateW(false), 9);
         }
+    }
+
+    /** #324: a detail row part's left edge: one Filter slot further left on the Energy tab (it has no Filter). */
+    private int detailX(int x) {
+        return WeaveIoLayout.x(x, type == ENERGY);
     }
 
     /** How many direction rows the picked side shows: 0 (Off, or the block can't take the type), 1 or 2 (Both). */
@@ -1634,7 +1667,7 @@ final class WeaveView extends GadgetView {
             boolean in = dir.getAsInt() == WeaveSides.IN;
             int col = Palette.BG.text();
             (in ? FlatButton.ARROW_DOWN : FlatButton.ARROW_UP).draw(r, xMin(), yMin(), col);
-            r.drawString(dirName(dir.getAsInt()), xMin() + 10, yMin(), col, false);
+            r.drawString(dirName(dir.getAsInt()), xMin() + WeaveIoLayout.DIR_TEXT, yMin(), col, false);
         }
     }
 
@@ -1705,8 +1738,17 @@ final class WeaveView extends GadgetView {
                     r.drawString(Texts.trim(r.font(), threadWhere(sd).getString(), STRIP_X - 6), xMin() + 4, y + 10, dimc, false);
                 } else if (shown && !can(sd, type)) {
                     // one line: the side, then why it can't ("Empty", "Grass Block · no items"), both centred in the row
+                    // #324: a line too long for the row ("Redstone Lamp · no items" in the pixel font) wraps: the block over "no items"
                     r.drawString(WeaveCard.targetName(sd).getString(), xMin() + 4, y + 5, text, false);
-                    r.drawString(Texts.trim(r.font(), shortCant(sd, type).getString(), (int) xSize() - STRIP_X - 2), xMin() + STRIP_X, y + 5, dimc, false);
+                    int room = WeaveIoLayout.cantRoom();
+                    String line = shortCant(sd, type).getString();
+                    if (SideRowLayout.cantLines(r.font().width(line), room, gs(sideObj(sd), "b").isEmpty()) == 1)
+                        r.drawString(Texts.trim(r.font(), line, room), xMin() + STRIP_X, y + 5, dimc, false);
+                    else {
+                        r.drawString(Texts.trim(r.font(), blockName(sideObj(sd)).getString(), room), xMin() + STRIP_X, y + SideRowLayout.TOP_Y, dimc, false);
+                        r.drawString(Texts.trim(r.font(), tk.translate("row.no_type.under", typeWord(type)).getString(), room), xMin() + STRIP_X,
+                                y + SideRowLayout.UNDER_Y, dimc, false);
+                    }
                 } else if (SideRowLayout.lines(false, type == REDSTONE, true, gs(sideObj(sd), "b").isEmpty()) == 1) {
                     // #289: one line on every Redstone row, picked or not (the block is in the row tooltip and the line
                     // under the list); #194: an empty side reads "Empty" on one line (under the strip on Redstone)
