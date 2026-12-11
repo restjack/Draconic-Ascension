@@ -285,4 +285,37 @@ class DecoStaticGeoTest {
         assertNull(DecoStaticGeo.fit(null), "no box yet");
         assertNull(DecoStaticGeo.fit(new float[]{0.5F, 0.5F, 0.5F, 0.5F, 0.5F, 0.5F}), "a point");
     }
+
+    @Test
+    void onlyTheMonitorAndChaosIconsDiffer() { // #368
+        for (int style = 0; style < DecoCrystalLook.STYLES.size(); style++) {
+            assertEquals(style == DecoCrystalLook.CATALYST, DecoStaticGeo.iconCrystalOnly(style), "crystal-only icon box: " + DecoCrystalLook.STYLES.get(style));
+            assertEquals(style == DecoCrystalLook.CHAOS, DecoStaticGeo.iconLifted(style), "lifted icon: " + DecoCrystalLook.STYLES.get(style));
+        }
+    }
+
+    @Test
+    void theChaosLiftIsBrightestOnTopAndAddsLight() { // #368
+        assertEquals(6, DecoStaticGeo.LIFT.length);
+        for (float l : DecoStaticGeo.LIFT) assertTrue(l > 0 && l <= 0.5F, "adds some light, not a white-out: " + l);
+        for (int d = 0; d < 6; d++)
+            if (d != 1) assertTrue(DecoStaticGeo.LIFT[1] > DecoStaticGeo.LIFT[d], "the top catches the most light");
+        assertTrue(DecoStaticGeo.LIFT[0] < DecoStaticGeo.LIFT[2], "the bottom the least");
+        int c = DecoStaticGeo.shade(0xFF000000 | DecoStaticGeo.LIFT_RGB, DecoStaticGeo.LIFT[1]);
+        assertTrue((c >> 16 & 255) >= (c & 255), "warm, so the Chaos red stays red");
+    }
+
+    @Test
+    void liftShellFacesPointOutward() { // #368
+        float o = DecoStaticGeo.LIFT_OUT;
+        float[][] want = {{0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}};
+        for (float[] b : DecoStaticGeo.CHAOS_BOXES) {
+            float[] box = {b[0] - o, b[1] - o, b[2] - o, b[3] + o, b[4] + o, b[5] + o};
+            for (int d = 0; d < 6; d++) {
+                assertArrayEquals(want[d], DecoStaticGeo.windingNormal(DecoStaticGeo.boxFace(box, d), 0), 1e-6F, "face " + d);
+                assertEquals(d, DecoStaticGeo.face(want[d][0], want[d][1], want[d][2]));
+            }
+            for (int a = 0; a < 3; a++) assertTrue(box[a] < b[a] && box[3 + a] > b[3 + a], "the shell is outside the prism");
+        }
+    }
 }

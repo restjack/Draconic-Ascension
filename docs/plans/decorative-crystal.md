@@ -278,3 +278,21 @@ icon and the crystal was a few pixels tall.
   placed.
 - Fit / picked: the longest side of the look's box fills 95% of the icon's block, centred / other option: a fixed scale
   for every style (tall ones would be cut, small ones tiny).
+
+# Chaos and Monitor icons (#368)
+
+In the #367 icons, two styles read badly: the Chaos prism (its own texture is nearly black) was a dark bar, worst on the
+light theme, and the Monitor's wide, faint network map set the fit, so its crystal was tiny. GUI icons only; the placed
+block, hand, ground and frames do not change, nor the other seven styles' icons.
+
+- **Monitor:** the GUI icon draws the crystal alone (no network map), and the fit uses that crystal's box
+  (`DecoStaticGeo.iconCrystalOnly`; the box comes from a second capture of the icon drawing, `DecoLooks.submitIcon`).
+- **Chaos:** the GUI icon adds a light lift: a shell just outside the prism (0.05 px), drawn additively, warm grey,
+  brighter on top than on the sides and least underneath (`DecoStaticGeo.LIFT`), so the prism reads as dark red-grey
+  with its veins and its facets differ.
+
+## Picked for the owner (#368)
+
+- Monitor icon / picked: the crystal alone / other option: the map shrunk around a larger crystal.
+- Chaos icon / picked: an additive light lift, brighter on top / other options: full-bright (the texture stays black),
+  or a turn (black facets stay black).
