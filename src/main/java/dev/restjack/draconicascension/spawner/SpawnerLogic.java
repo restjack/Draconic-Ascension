@@ -157,6 +157,28 @@ public final class SpawnerLogic {
     /** One spawn's size and status, from {@link #batch}. */
     public record Batch(int count, int status) {}
 
+    // ------------------------------------------------------------------ the player's mob cap (#314)
+
+    /**
+     * The local cap a spawner uses (#314): the player's setting {@code set}, from 1 to the tier's {@code localCap} in the
+     * config. {@code set} 0 (or less) means "not set": the config's number, so old saves keep today's cap. A config
+     * lowered below a saved setting wins.
+     */
+    public static int capFor(int set, int configCap) {
+        int max = Math.max(1, configCap);
+        return set <= 0 ? max : clamp(set, 1, max);
+    }
+
+    /**
+     * What the tile saves for a cap the player picked (#314): clamped to 1 .. {@code configCap}, and 0 ("follow the
+     * config") at the config's own number, so a spawner left at the top keeps following the server's setting.
+     */
+    public static int storeCap(int value, int configCap) {
+        int max = Math.max(1, configCap);
+        int v = clamp(value, 1, max);
+        return v == max ? 0 : v;
+    }
+
     /**
      * The vanilla category cap ({@code obeyMobCap}): a natural spawn of this category may happen while the dimension's
      * count is below {@code maxPerChunk x chunks / 289} (vanilla's NaturalSpawner rule).

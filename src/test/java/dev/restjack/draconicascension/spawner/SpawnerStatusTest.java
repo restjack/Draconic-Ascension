@@ -9,7 +9,10 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** #227: the Soul Spawner's states and waiting reasons, the redstone table, and the light hold. */
+/**
+ * #227: the Soul Spawner's states and waiting reasons, the redstone table, and the light hold. #314: the player's mob
+ * cap (bounds, old saves, what is saved) and the guide's status table (the screen's words and colours).
+ */
 class SpawnerStatusTest {
 
     /** Codes are synced (and sent to Jade): they never move. New reasons go at the end. */
@@ -72,5 +75,42 @@ class SpawnerStatusTest {
         assertTrue(SpawnerLogic.lit(false, 100, 100 + SpawnerLogic.ACTIVE_HOLD - 1));
         assertFalse(SpawnerLogic.lit(false, 100, 100 + SpawnerLogic.ACTIVE_HOLD));
         assertEquals(40, SpawnerLogic.ACTIVE_HOLD);
+    }
+
+    /** #314: no setting (an old save) is the config's cap; a setting is 1 .. the config's cap; a lower config wins. */
+    @Test
+    void capBounds() {
+        assertEquals(36, SpawnerLogic.capFor(0, 36), "old save: the config's cap");
+        assertEquals(36, SpawnerLogic.capFor(-3, 36));
+        assertEquals(10, SpawnerLogic.capFor(10, 36));
+        assertEquals(36, SpawnerLogic.capFor(50, 36), "the config lowered below the setting");
+        assertEquals(1, SpawnerLogic.capFor(0, 0), "a broken config still caps at 1");
+        // saved: clamped; the top saves as 0 ("follow the config")
+        assertEquals(10, SpawnerLogic.storeCap(10, 36));
+        assertEquals(1, SpawnerLogic.storeCap(-4, 36));
+        assertEquals(0, SpawnerLogic.storeCap(36, 36));
+        assertEquals(0, SpawnerLogic.storeCap(999, 36));
+        assertEquals(1, SpawnerLogic.storeCap(1, 36));
+    }
+
+    /**
+     * #314: the guide's status table says every status line the screen and Jade show, in the lang's own words, with
+     * its colour (green working, amber waiting, red stopped). "No player in range" is not set yet, so not listed.
+     */
+    @Test
+    void guideListsTheScreensStatusLines() throws Exception {
+        var lang = com.google.gson.JsonParser.parseString(Files.readString(Path.of("src/main/resources/assets/draconicascension/lang/en_us.json")))
+                .getAsJsonObject();
+        String guide = Files.readString(Path.of("src/main/resources/assets/draconicevolution/guides/draconicevolution/guide/machines/soul_spawner_tiers.md"));
+        for (SpawnerStatus s : SpawnerStatus.values()) {
+            if (s == SpawnerStatus.NO_PLAYER) continue;
+            String words = lang.get(s.key()).getAsString();
+            String colour = switch (s.state) {
+                case WORKING -> "green";
+                case WAITING -> "amber";
+                case STOPPED -> "red";
+            };
+            assertTrue(guide.contains("| " + words + " | " + colour + " |"), "guide row for " + s.id + ": " + words + " / " + colour);
+        }
     }
 }

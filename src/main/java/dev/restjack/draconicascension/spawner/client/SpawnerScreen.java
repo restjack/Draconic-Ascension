@@ -10,10 +10,14 @@ import dev.restjack.draconicascension.spawner.SoulSpawnerTile;
 import dev.restjack.draconicascension.spawner.SpawnerLogic;
 import dev.restjack.draconicascension.spawner.SpawnerMenu;
 import dev.restjack.draconicascension.spawner.SpawnerStatus;
+import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.ui.DaContainerScreen;
+import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.FlatWindow;
 import dev.restjack.draconicascension.ui.ListColours;
+import dev.restjack.draconicascension.ui.NumberBox;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.NumberInput;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.ScreenClock;
@@ -22,6 +26,8 @@ import dev.restjack.draconicascension.ui.SidePanel;
 import dev.restjack.draconicascension.ui.SoftStatus;
 import dev.restjack.draconicascension.ui.StatRows;
 import dev.restjack.draconicascension.ui.StatusBox;
+import dev.restjack.draconicascension.ui.UiFont;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -41,11 +47,14 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * (empty until #313); a soft status box saying why it waits ({@link SpawnerStatus}); the side column: Redstone (Always
  * on / With signal / Without signal, {@link SpawnerLogic#REDSTONE}), Settings (theme) and Info (what it does, its
  * numbers, the Guide row). No player inventory: there are no slots yet (#313 adds both).
+ * <p>
+ * #314: the card's Mob cap row ("12 / 36": its mob near, the cap) and the cap stepper in Settings (- [value] +, the
+ * shared number steps and typed box, 1 to the tier's {@code localCap}); the server checks the owner and clamps.
  */
 public class SpawnerScreen extends ContainerGuiProvider<SpawnerMenu> {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.soul_spawner");
     /** Left edge of the cards (right of the energy bar), the Upgrades row and the status box row. */
-    private static final int CARD_X = 26, UPGRADES_Y = 18 + StatRows.height(7) + 4, STATUS_Y = UPGRADES_Y + StatRows.height(1) + 4;
+    private static final int CARD_X = 26, CARD_ROWS = 8, UPGRADES_Y = 18 + StatRows.height(CARD_ROWS) + 4, STATUS_Y = UPGRADES_Y + StatRows.height(1) + 4;
     static final int W = 236, H = STATUS_Y + 14 + 6;
 
     private SoulSpawnerTile tile;
@@ -109,7 +118,7 @@ public class SpawnerScreen extends ContainerGuiProvider<SpawnerMenu> {
 
         // The stats card: mob, tier, energy, next spawn, batch, cost, mobs made.
         place(StatRows.create(root, this::statRows).setTooltip(() -> List.of(TOOLKIT.translate("stats"),
-                TOOLKIT.translate("stats.info").withStyle(ChatFormatting.GRAY))), root, CARD_X, 18, W - 5 - CARD_X, StatRows.height(7));
+                TOOLKIT.translate("stats.info").withStyle(ChatFormatting.GRAY))), root, CARD_X, 18, W - 5 - CARD_X, StatRows.height(CARD_ROWS));
         // #227: the spot #313 fills with upgrade slots
         place(StatRows.create(root, () -> List.of(StatRows.row(TOOLKIT.translate("upgrades"), TOOLKIT.translate("upgrades.none"))))
                 .setTooltip(() -> List.of(TOOLKIT.translate("upgrades"), TOOLKIT.translate("upgrades.info").withStyle(ChatFormatting.GRAY))),
@@ -119,12 +128,64 @@ public class SpawnerScreen extends ContainerGuiProvider<SpawnerMenu> {
         place(SoftStatus.create(root, this::statusRow, null).setTooltip(this::statusTip), root, CARD_X, STATUS_Y, W - 5 - CARD_X, 14);
 
         // last: the windows lie over everything
-        GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 13 + SidePanel.ROW + 4, this::show);
+        GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 13 + SidePanel.ROW + 4 + 13 + SidePanel.ROW + 4, this::show);
         SidePanel.flatHeading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
         SidePanel.flatThemeRow(sb, 0, 13, this::show);
+        capRow(sb, 13 + SidePanel.ROW + 4);
         // #256: what it does, its numbers (a stats card) and the Guide row
         info.stats(this::infoStats).guide("soul_spawner")
                 .info(TOOLKIT, root, 200, 0, this::infoLines, GuiToolkit.Palette.BG::text, this::show);
+    }
+
+    // ------------------------------------------------------------------ mob cap (#314)
+
+    /** The cap's limits: 1 to the tier's {@code localCap} in the server config (the screen reads the synced numbers). */
+    private NumberInput capSpec() {
+        return NumberInput.numbers(1, tile.maxCap());
+    }
+
+    /** Settings: the "Mob cap" heading, then - [value] + and "of 36 at most". */
+    private void capRow(GuiElement<?> sb, int y) {
+        SidePanel.flatHeading(sb, 0, y, 140, TOOLKIT.translate("cap"));
+        int row = y + 13;
+        place(stepButton(sb, "-", -1), sb, 0, row, 14, 16);
+        var box = FlatButton.flatten(NumberBox.create(TOOLKIT, sb, this::capSpec, () -> tile.localCap(), Long::toString, this::typedCap));
+        box.container().setTooltip(() -> {
+            List<Component> tip = new ArrayList<>(capTip("cap"));
+            tip.addAll(ScreenKit.hints(NumberInput.typeHints()));
+            return tip;
+        });
+        place(box.container(), sb, 15, row, 32, 16);
+        place(stepButton(sb, "+", 1), sb, 48, row, 14, 16);
+        SidePanel.label(sb, 66, row + 4, TOOLKIT.translate("cap.most", tile.maxCap()));
+    }
+
+    private GuiButton stepButton(GuiElement<?> parent, String text, int dir) {
+        return FlatButton.create(parent, () -> UiFont.pixel(text)).setTooltip(() -> {
+            List<Component> tip = new ArrayList<>(capTip(dir < 0 ? "cap.less" : "cap.more"));
+            tip.addAll(ScreenKit.hints(capSpec().hints(dir)));
+            return tip;
+        }).onPress(() -> setCap(capSpec().next(tile.localCap(), dir, NumberBox.shift(), NumberBox.ctrl()), null));
+    }
+
+    private List<Component> capTip(String name) {
+        return List.of(TOOLKIT.translate(name), TOOLKIT.translate("cap.info", tile.maxCap()).withStyle(ChatFormatting.GRAY));
+    }
+
+    /** A typed cap (#88): unreadable text changes nothing, out of range snaps to the limit. */
+    private void typedCap(NumberInput.Typed typed) {
+        Component m = NumberBox.message(typed, Long::toString);
+        if (!typed.ok()) {
+            show(m);
+            return;
+        }
+        setCap((int) typed.value(), m);
+    }
+
+    /** Asks the server for the cap (it checks the owner and clamps) and says it. */
+    private void setCap(int v, Component msg) {
+        tile.requestCap(v);
+        show(msg != null ? msg : TOOLKIT.translate("cap.now", v));
     }
 
     private static <E extends GuiElement<?>> E place(E e, GuiElement<?> root, double x, double y, double w, double h) {
@@ -182,6 +243,8 @@ public class SpawnerScreen extends ContainerGuiProvider<SpawnerMenu> {
         rows.add(StatRows.row(TOOLKIT.translate("row.cost"), tile.creative() ? TOOLKIT.translate("energy.free")
                 : cost < 0 ? TOOLKIT.translate("cost.none") : TOOLKIT.translate("cost.value", NumberFormat.shortNum(cost))));
         rows.add(StatRows.row(TOOLKIT.translate("row.made"), Component.literal(NumberFormat.shortNum(tile.spawned.get()))));
+        // #314: its mob near against the cap (Jade says the same)
+        rows.add(StatRows.row(TOOLKIT.translate("row.cap"), SoulSpawnerTile.capLine(tile.mobId() != null ? tile.localCount.get() : -1, tile.localCap())));
         return rows;
     }
 

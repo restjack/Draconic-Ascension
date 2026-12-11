@@ -73,4 +73,69 @@ the mob cap setting and the Jade / guide status lines are #314. The block stays 
 
 - #313: upgrade slots in the Upgrades spot (then the player inventory, owner rule 3), a player-range check for "no
   player in range".
-- #314: the mob cap setting, and Jade / guide showing the same reasons (Jade already uses the screen's state words).
+- #314: done, see below.
+
+## #314: mob cap and Jade / guide status lines (part 3 of 3)
+
+### How the cap worked before
+
+The tier's `localCap` in `[soulSpawner]` (36 / 48 / 72): the spawner waits while that many of its soul's mob are alive
+in the cap area (the 9x3x9 spawn area plus 4 blocks every way, `SpawnerLogic.CAP_MARGIN`). Apart from it,
+`maxMobsNearby` (any mob within 16 blocks), the per-dimension tick budget and the optional `obeyMobCap`.
+
+### What it adds
+
+- **Per-spawner cap:** a saved setting `cap` on the block (`SoulSpawnerTile.capSet`). 0 means "not set" and uses the
+  tier's `localCap`, so every spawner saved before #314 keeps today's cap. The player picks 1 to the tier's
+  `localCap` (the config sets the top); the server clamps, and checks the owner (`mayEdit`). A config lowered below a
+  setting wins (`SpawnerLogic.capFor`). Setting it back to the top saves 0, so it follows the server's number again.
+- **On the item:** `settings()` carries `cap` (only when set), so a broken spawner, a kit step and the Fusion upgrade
+  keep it. A higher tier keeps the number (it may now go higher).
+- **Screen:** the stats card has an eighth row, **Mob cap** "12 / 36" (its mob near now / the cap; "waits at 36" before
+  the first count). The count is synced to open screens on each try and once a second. **Settings** has a **Mob cap**
+  heading and a - [value] + row with the shared number steps and type box (#88), and "of 36 at most".
+- **Jade:** the state line was already the screen's words and colour; now also "Mob cap: 12 / 36" (the screen's own
+  key and line, `SoulSpawnerTile.capLine`) and "Mob Grinders reaching it: 1" when a Mob Grinder's kill zone reaches
+  into the spawn area (the issue's idea; it looks in loaded chunks up to 32 blocks out, only when Jade asks).
+  The server data moved to `SoulSpawnerTile.jadeData` so a GameTest can check it.
+- **Guide:** a table of every status line in the lang's words with its colour and what to do, a Mob cap paragraph,
+  and the Jade sentence. `SpawnerStatusTest` fails if a status line or its colour is missing from the table.
+- No new status: "cap reached" (`CAPPED`) already existed. No ids or blocks change; no `Migrations` entry (a missing
+  `cap` already loads as "not set").
+
+### Picked for the owner
+
+- **Where the stepper goes:** picked the Settings window (heading "Mob cap", - [value] +) and a read-only Mob cap row on
+  the main card. Other options: the stepper on the main card (no room in the 236 px card without moving rows); the
+  Info window.
+- **Bounds:** picked 1 to the tier's `localCap` from the config (the server's number is the most). Other options: 1 to
+  1000 (the config's own range), which lets players go past the server's cap.
+- **Top of the range:** picked "at the top = follow the config" (saved as 0), so a server raising `localCap` raises
+  untouched spawners. Other option: save the number, so it stays put when the config changes.
+- **Which cap the stepper sets:** picked only the local cap (its own mob). `maxMobsNearby` (any mob within 16) stays a
+  server-only number. Other option: a second stepper for it.
+- **Grinder link:** picked a Jade line counting Mob Grinders whose zone reaches the spawn area. Other options: only a
+  grinder touching the spawner; or skip it.
+- **"No player in range":** left out of the guide table (nothing sets it before #313). Other option: list it as "later".
+
+### Tests (#314)
+
+- Unit: `SpawnerStatusTest.capBounds` (no setting, bounds, a lowered config, what is saved) and
+  `guideListsTheScreensStatusLines`.
+- GameTests (`SpawnerCapGameTests`): a cap of 5 pauses at 5 and spawns again after two mobs go, a raised cap spawns
+  more; the setting through save and load, the item, the top saved as 0, the lowest 1; an old save with no cap uses
+  the config's cap and follows a config change (a setting above it is cut down); Jade's data (status code, its mob near,
+  the cap, the soul), the shared cap line, and a Mob Grinder next to it counted.
+
+### Owner checks in game (#314)
+
+1. Settings: Mob cap - / + (Click 1, Shift 10), type a number, type 999 (snaps to the tier's top, with a message).
+2. Set the cap to 5 on a spawner with power: it stops at 5 mobs ("Waiting (too many mobs nearby)", card "5 / 5"),
+   kill two, it spawns two more.
+3. Someone not on the owner's team can't change the cap (the number springs back).
+4. Break the spawner and place it again; use a kit on it: the cap stays.
+5. An old world's spawner: card shows "n / 36" (Wyvern), Settings shows 36.
+6. Jade on the spawner: the state line matches the screen's (words and colour), "Mob cap: n / max"; place a Mob
+   Grinder next to it: "Mob Grinders reaching it: 1".
+7. The guide page's status table and Mob cap paragraph.
+8. Both themes, both fonts, GUI scale 2 and 3: the card's 8 rows and the Settings window's cap row fit.
