@@ -322,6 +322,20 @@ Part 5 is split in two (the brief allows it): 5a is everything in the game (the 
 - **Tests:** `LaserDrillLookTest` (spin-up, angles, bob, the head inside the item, lag and width, arcs, the outline
   box, the hum, the item definitions, the shafts, the hum's sound entry) and `QuestFilesTest.laserDrillQuests`.
 
+## Part 5b: what was built
+
+- **HD art** (32x in `src/hdpack`, 64x in `src/hdpack64`, the optional HD resource packs), drawn natively at each size
+  with `tools/hdkit.py` (anti-aliased shapes; never an upscale), run by `tools/make_hd_pack.py`:
+  - `tools/make_laser_drill.py --scale N`: the four icons (steel shaft with lit and dark edges and brushed grain, the
+    tier energy strip with a bright centre line, two steel bands, the crystal as a long cut diamond in a glow, one ring
+    facing you and one edge-on along the shaft; Chaotic black steel with red cracks) and the four held shafts.
+  - `tools/make_laser_modules.py --scale N`: the 20 laser module glyphs redrawn as shapes with the same dark outline,
+    and DA's module chips (`module/base_<tier>`, also under the Looting and Soulbound modules) with a finer bevel,
+    an inset panel and gold pins.
+  The first DA item textures in the HD packs; every other item stays 16x.
+- **Wiki page source** `docs/wiki/laser-drill.md`; the HD pack's wiki page names the new item textures.
+- **Tests:** `LaserDrillLookTest.hdPacksHaveTheDrillAndItsModules`; `HdPackTest` checks sizes and sources as for blocks.
+
 ## Tab placement
 
 #379 split DA's creative tab into Blocks, Deco and Items while part 1 was being built. Part 1 was merged onto it and
@@ -432,6 +446,8 @@ also in the vanilla Tools tab.
 | Outline (part 5) | the local player only, whenever a drill is held and aims in range; soft held, bright drilling; Vein per block, others one box | only while drilling; every player's |
 | Hum (part 5) | vanilla beacon hum as a DA sound event, pitch by tier, 0.4 x the wheel's volume, everyone near hears it | conduit hum; only the holder hears it |
 | Quests (part 5) | one per drill tier under the Chaos Lances; none for the modules | a quest per module |
+| HD module chips (part 5b) | the shared chips `module/base_<tier>` at HD too, so Looting and Soulbound modules get them | only the laser glyphs at HD over a 16x chip |
+| HD icon design (part 5b) | the 16x layout redrawn as smooth shapes (one ring facing, one edge-on) | new detail only at HD |
 | Showcase (part 5) | its own function (stands, frames, floor) and `--only laser` in the capture tool, like the Drake gear | rows in `da:all_showcase` |
 
 ## Left for the owner
@@ -455,4 +471,6 @@ also in the vanilla Tools tab.
   (does it stay on the hand), the outline in each mode (Vein's boxes, Tunnel's long box), the sparks and the Chaotic
   arcs, the hum's loop (gaps, pitch per tier, the volume steps), that nothing shows on a chest, the quests with the
   switch on, the showcase stand and its camera spots.
+- In game (part 5b): the HD pack on, at 32x and 64x: the drill icons and shafts, the module icons (the outline
+  weight, the chip's bevel), and the Looting and Soulbound modules on the new HD chips.
 - The AE2 link needs its own OK.

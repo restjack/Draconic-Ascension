@@ -180,6 +180,30 @@ class LaserDrillLookTest {
         }
     }
 
+    /** Part 5b: the drills (icon and shaft), every laser module glyph and the module chips under them are in both HD packs. */
+    @Test
+    void hdPacksHaveTheDrillAndItsModules() throws IOException {
+        List<String> want = new java.util.ArrayList<>();
+        for (String tier : LaserDrillMath.TIER_NAMES) {
+            want.add("item/" + tier + "_laser_drill.png");
+            want.add("item/" + tier + "_laser_drill_shaft.png");
+            want.add("module/base_" + tier + ".png");
+        }
+        try (var files = Files.list(ASSETS.resolve("textures/module"))) {
+            files.map(f -> f.getFileName().toString()).filter(n -> n.contains("_laser_")).forEach(n -> want.add("module/" + n));
+        }
+        assertTrue(want.size() >= 12 + 20, "the drills, the chips and the 20 module glyphs: " + want.size());
+        for (int scale : new int[]{2, 4}) {
+            Path pack = Path.of(scale == 2 ? "src/hdpack" : "src/hdpack64", "assets/draconicascension/textures");
+            for (String rel : want) {
+                Path hd = pack.resolve(rel);
+                assertTrue(Files.exists(hd), hd + " (run tools/make_hd_pack.py)");
+                BufferedImage img = ImageIO.read(hd.toFile());
+                assertEquals(16 * scale, img.getWidth(), hd.toString());
+            }
+        }
+    }
+
     @Test
     void humIsAVanillaSoundWithASubtitle() throws IOException {
         JsonObject sounds = JsonParser.parseString(Files.readString(ASSETS.resolve("sounds.json"))).getAsJsonObject();
