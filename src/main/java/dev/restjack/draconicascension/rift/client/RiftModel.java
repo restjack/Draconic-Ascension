@@ -59,7 +59,7 @@ public final class RiftModel {
     }
 
     /** DE's own crystal colours per tier (CrystalFXBeam: drake cyan, wyvern violet, draconic orange, chaotic red), creative pink. */
-    static final int[] TIER_COLOUR = {0x00CCFF, 0xCC1AFF, 0xFFB333, 0xFF1F1F, 0xFF6FB0};
+    public static final int[] TIER_COLOUR = {0x00CCFF, 0xCC1AFF, 0xFFB333, 0xFF1F1F, 0xFF6FB0};
     /** The Rift Void's own violet. */
     static final int VOID_COLOUR = 0x5A2A9A;
 
@@ -176,12 +176,20 @@ public final class RiftModel {
         private static final Matrix4f MAT = new Matrix4f();
 
         public void submit(PoseStack pose, net.minecraft.client.renderer.SubmitNodeCollector collector) {
-            CachedGeo.submit(pose, collector, crystal, CachedGeo.toMatrix4f(crystalMat(CCL, tier, online, time, cy), MAT));
-            CachedGeo.submit(pose, collector, ringA, ringAMat(online, time, cy, MAT));
-            CachedGeo.submit(pose, collector, ringB, ringBMat(online, time, cy, MAT));
+            submitCrystal(pose, collector);
             CachedGeo.submit(pose, collector, rim, portalMatrix(tier, time, MAT));
             // the tint fan turns in the portal plane: x to x cos(spin) - z sin(spin), which is joml's rotateY(-spin)
             CachedGeo.submit(pose, collector, tint, portalMatrix(tier, time, MAT).rotateY(-tintSpin(fl, time)));
+        }
+
+        /**
+         * #361: the crystal and its two steel rings (the first parts {@link #submit} draws, in the same order), shared
+         * with the Decorative Crystal's Rift style, which has no portal.
+         */
+        public void submitCrystal(PoseStack pose, net.minecraft.client.renderer.SubmitNodeCollector collector) {
+            CachedGeo.submit(pose, collector, crystal, CachedGeo.toMatrix4f(crystalMat(CCL, tier, online, time, cy), MAT));
+            CachedGeo.submit(pose, collector, ringA, ringAMat(online, time, cy, MAT));
+            CachedGeo.submit(pose, collector, ringB, ringBMat(online, time, cy, MAT));
         }
     }
 

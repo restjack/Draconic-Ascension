@@ -247,7 +247,7 @@ public final class ClientBench {
         phaseStart = System.nanoTime();
     }
 
-    /** The block state for a crystal: Rift, Field and Solar by tier; Decorative in the tier colour, every other one spinning. */
+    /** The block state for a crystal: Rift, Field and Solar by tier; Decorative in the tier colour, every other one Animated (#361), the rest Still. */
     private static BlockState state(BenchPlan.Crystal c) {
         Identifier id = Identifier.fromNamespaceAndPath(DraconicAscension.MODID, c.blockId());
         Block block = BuiltInRegistries.BLOCK.getValue(id);

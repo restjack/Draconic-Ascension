@@ -30,11 +30,12 @@ import org.jetbrains.annotations.Nullable;
 /**
  * #224: the Decorative Crystal. One block; the crystal of a DA block ({@link #STYLE}) in a tier colour ({@link #TIER}),
  * placed on any face like an amethyst cluster ({@link #FACING}), with or without a base ({@link #BASE}), straight or
- * leaning ({@link #TILTED}), giving one of four light levels ({@link #LIGHT}). Still by default: a baked model (no block
- * entity, no renderer), so a hall of them costs nothing per frame. The opt-in {@link #MOTION} (slow spin or bob) is the
- * only part with a block entity ({@link DecoCrystalTile}, only while it moves) and a renderer.
+ * leaning ({@link #TILTED}), giving one of four light levels ({@link #LIGHT}). #361: the crystal is the real block's
+ * look, drawn by a block entity renderer ({@code DecoCrystalRenderer}), so every crystal has a block entity
+ * ({@link DecoCrystalTile}, it saves nothing); {@link #MOTION} picks the Still look (one frozen frame) or the Animated
+ * one. The base stays a baked model.
  * <p>
- * Sneak + use with an empty hand opens the picker (style, tier, base, tilt, light, motion); the item does the same in
+ * Sneak + use with an empty hand opens the picker (style, tier, base, tilt, light, look); the item does the same in
  * hand ({@link Deco.DecoItem}). The dropped item keeps every choice (copy_state in its loot table), never anything else.
  */
 public class DecoCrystalBlock extends BaseEntityBlock {
@@ -122,10 +123,10 @@ public class DecoCrystalBlock extends BaseEntityBlock {
         return SHAPES[shapeIndex(state.getValue(STYLE), state.getValue(TILTED), state.getValue(BASE), state.getValue(FACING))];
     }
 
-    /** Only a moving crystal has a block entity (for its renderer); a still one is just its baked model. */
+    /** #361: every crystal has a block entity, for its renderer (Still and Animated). */
     @Override
     public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return state.getValue(MOTION) == DecoCrystal.Motion.STILL ? null : new DecoCrystalTile(pos, state);
+        return new DecoCrystalTile(pos, state);
     }
 
     /** Sneak + use with an empty hand: the picker for this crystal (the server waits for {@link DecoCrystalNet}). */

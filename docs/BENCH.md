@@ -37,7 +37,9 @@ sets the system property `draconicascension.bench=true` for the client run.
 3. The player flies still 10 blocks over the ground at (0.5, 0.5), looking along +z and 28 degrees down, HUD hidden.
 4. Crystals stand on the ground in rings around a point 22 blocks ahead, inner ring first, 2 blocks apart. The kinds
    take turns: Rift, Field, Solar, Decorative; the tier (drake, wyvern, draconic, chaotic) turns every four crystals.
-   Every other Decorative crystal spins (the still ones are plain baked models, #224). All of them are within 44 blocks
+   Every other Decorative crystal (style Rift) has the Animated look, the rest the Still look (#361: both are drawn by
+   the renderer now, the Rift look's crystal and rings without the portal; Still is one frozen frame in the far look, so
+   it costs about what a far Rift crystal's crystal and rings cost). All of them are within 44 blocks
    of the camera (so inside the default "Animated range" of 48) and in view.
 5. Steps, in order:
 

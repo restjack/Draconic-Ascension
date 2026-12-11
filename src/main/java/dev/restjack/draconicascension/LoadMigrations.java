@@ -25,7 +25,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedDeque;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 
 import static dev.restjack.draconicascension.DraconicAscension.LOG;
@@ -55,6 +58,20 @@ public final class LoadMigrations {
 
     private record Pending(ServerLevel level, int cx, int cz, String key) {}
 
+    /**
+     * #361: a fix for blocks that keep their id and state but need something an old save lacks (a block entity the
+     * block has since gained): {@code wants} picks the states, {@code fix} runs on each one (server thread) when its
+     * chunk loads, after the block moves, and says whether it changed anything.
+     */
+    public record BlockFix(String name, Predicate<BlockState> wants, BiPredicate<ServerLevel, BlockPos> fix) {}
+
+    private static final List<BlockFix> FIXES = new CopyOnWriteArrayList<>();
+
+    /** Adds a {@link BlockFix} (at mod setup). */
+    public static void addFix(BlockFix fix) {
+        FIXES.add(fix);
+    }
+
     // ChunkEvent.Load may fire off the server thread (same as Retrogen), so the queue is concurrent; work happens in the tick.
     private static final ConcurrentLinkedDeque<Pending> QUEUE = new ConcurrentLinkedDeque<>();
     private static final Set<String> QUEUED = ConcurrentHashMap.newKeySet();
@@ -72,7 +89,7 @@ public final class LoadMigrations {
     }
 
     private static void onChunkLoad(ChunkEvent.Load event) {
-        if (Migrations.blocks().isEmpty() || event.isNewChunk() || !(event.getLevel() instanceof ServerLevel level)) return;
+        if (Migrations.blocks().isEmpty() && FIXES.isEmpty() || event.isNewChunk() || !(event.getLevel() instanceof ServerLevel level)) return;
         int cx = event.getChunk().getPos().x(), cz = event.getChunk().getPos().z();
         String key = level.dimension().identifier() + "|" + cx + "|" + cz;
         if (QUEUED.add(key)) QUEUE.add(new Pending(level, cx, cz, key));
@@ -84,9 +101,29 @@ public final class LoadMigrations {
             QUEUED.remove(p.key());
             LevelChunk chunk = p.level().getChunkSource().getChunkNow(p.cx(), p.cz());
             if (chunk == null) continue; // unloaded again: the next load queues it again
-            int moved = convertChunk(p.level(), chunk, LoadMigrations::moveOf);
+            int moved = Migrations.blocks().isEmpty() ? 0 : convertChunk(p.level(), chunk, LoadMigrations::moveOf);
             if (moved > 0) LOG.info("[migrations] chunk {}, {} in {}: {} old blocks loaded as their new form", p.cx(), p.cz(), p.level().dimension().identifier(), moved);
+            for (BlockFix fix : FIXES) {
+                int fixed = fixChunk(p.level(), chunk, fix);
+                if (fixed > 0) LOG.info("[migrations] chunk {}, {} in {}: {} {}", p.cx(), p.cz(), p.level().dimension().identifier(), fixed, fix.name());
+            }
         }
+    }
+
+    /** #361: runs {@code fix} on every block in the chunk it wants (only sections whose palette holds one are scanned); how many it changed. */
+    public static int fixChunk(ServerLevel level, LevelChunk chunk, BlockFix fix) {
+        int fixed = 0;
+        LevelChunkSection[] sections = chunk.getSections();
+        for (int i = 0; i < sections.length; i++) {
+            if (sections[i].hasOnlyAir() || !sections[i].maybeHas(fix.wants())) continue;
+            int y0 = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(i));
+            int x0 = chunk.getPos().getMinBlockX(), z0 = chunk.getPos().getMinBlockZ();
+            for (BlockPos pos : BlockPos.betweenClosed(x0, y0, z0, x0 + 15, y0 + 15, z0 + 15)) {
+                if (!fix.wants().test(sections[i].getBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15))) continue;
+                if (fix.fix().test(level, pos.immutable())) fixed++;
+            }
+        }
+        return fixed;
     }
 
     /** Swaps every block in the chunk that {@code lookup} knows; only sections whose palette holds one are scanned. */

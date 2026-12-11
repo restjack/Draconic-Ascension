@@ -97,15 +97,23 @@ public final class DecoCrystalNet {
         if (!(state.getBlock() instanceof DecoCrystalBlock)) return false;
         BlockState next = with(state, CHOICES.get(what), value);
         if (next == state) return true;
-        // a crystal that stops moving loses its block entity first (the still look is the baked model alone)
-        if (next.getValue(DecoCrystalBlock.MOTION) == DecoCrystal.Motion.STILL) level.removeBlockEntity(pos);
-        level.setBlock(pos, next, Block.UPDATE_ALL);
+        level.setBlock(pos, next, Block.UPDATE_ALL); // #361: the block entity stays (every crystal has one)
         return true;
     }
 
     /** The state with choice {@code what} set to its {@code value}-th value. */
     public static BlockState with(BlockState state, int what, int value) {
         return with(state, CHOICES.get(what), value);
+    }
+
+    /**
+     * The picker's next value index for choice {@code what}, {@code step} 1 (click) or -1 (right-click), wrapping. #361:
+     * the look (motion) cycles only Still and Animated; an old bob counts as Animated.
+     */
+    public static int next(BlockState state, int what, int step) {
+        if (what == MOTION)
+            return Math.floorMod(DecoCrystalLook.look(index(state, what)) + step, DecoCrystalLook.LOOKS);
+        return Math.floorMod(index(state, what) + step, CHOICES.get(what).getPossibleValues().size());
     }
 
     /** The index of the state's value for choice {@code what} (in the property's value order). */

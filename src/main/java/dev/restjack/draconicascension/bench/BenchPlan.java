@@ -53,7 +53,8 @@ public final class BenchPlan {
 
     /**
      * One crystal: block (x, z) on the ground, relative to the block under the camera; its kind and tier (0-3); for a
-     * Decorative crystal, whether it spins (every other one; a still one is a plain baked model, #224).
+     * Decorative crystal (style Rift), whether it spins: every other one has the Animated look, the rest the Still look
+     * (both drawn by its block entity renderer since #361; Still is one frozen frame in the far look).
      */
     public record Crystal(int x, int z, Kind kind, int tier, boolean spins) {
         /** The block id path in the draconicascension namespace. */

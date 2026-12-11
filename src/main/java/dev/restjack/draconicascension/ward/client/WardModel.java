@@ -98,35 +98,40 @@ public final class WardModel {
         return (float) (CRYSTAL_Y + 0.03 + Math.sin(time * 0.045) * 0.03);
     }
 
-    static Matrix4f ring1Mat(float time) {
+    public static Matrix4f ring1Mat(float time) {
         return new Matrix4f().translate(0.5F, ringY(time), 0.5F).rotateX(0.3F).rotateY(time * 0.025F);
     }
 
-    static Matrix4f ring2Mat(float time) {
+    public static Matrix4f ring2Mat(float time) {
         return new Matrix4f().translate(0.5F, ringY(time), 0.5F).rotateX(time * 0.02F).rotateY(time * 0.031F).rotateX((float) (Math.PI / 2));
     }
 
     /** This frame's crystal in its own space (shader parameters set here); place it with {@link #crystalPose}. */
     CrystalLook crystal(float distance) {
         float[] c = ROSE;
-        return cache.crystal(distance, c[0], c[1], c[2], FALLBACK, Colour.packRGBA(c[0] * 1.4F, c[1] * 1.4F, c[2] * 1.4F, 1F));
+        return crystal(distance, c[0], c[1], c[2]);
+    }
+
+    /** #361: {@link #crystal(float)} in another colour (the Decorative Crystal's tier colour); the same far-look rule. */
+    public CrystalLook crystal(float distance, float r, float g, float b) {
+        return cache.crystal(distance, r, g, b, FALLBACK, Colour.packRGBA(r * 1.4F, g * 1.4F, b * 1.4F, 1F));
     }
 
     /** Scratch for {@link #crystalPose} (render thread only, extraction). */
     private static final double[] POSE_SCRATCH = new double[16];
 
     /** This frame's crystal placement: {@link #crystalMat}'s floats, with no CCL Matrix4 (#294). */
-    static Matrix4f crystalPose(float time) {
+    public static Matrix4f crystalPose(float time) {
         return dev.restjack.draconicascension.client.SocketCrystalPose.pose(0.5, SOCKET_Y - 0.005, 0.5, CRYSTAL_SCALE, time / 400F, POSE_SCRATCH);
     }
 
     /** The two gyroscope rings in their own space (static); place them with {@link #ring1Mat} / {@link #ring2Mat}. */
-    ExtractedModel ring1() {
+    public ExtractedModel ring1() {
         if (ring1 == null) ring1 = CachedGeo.capture(b -> ring(b.getBuffer(STEEL), new Matrix4f(), 0.26F, 0.018F, 0.009F));
         return ring1.frame();
     }
 
-    ExtractedModel ring2() {
+    public ExtractedModel ring2() {
         if (ring2 == null) ring2 = CachedGeo.capture(b -> ring(b.getBuffer(STEEL), new Matrix4f(), 0.215F, 0.016F, 0.008F));
         return ring2.frame();
     }

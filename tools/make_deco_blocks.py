@@ -1114,42 +1114,18 @@ def pedestal(t):
 
 # ---------------------------------------------------------------- #224: the Decorative Crystal
 # One block, decorative_crystal; style, tier, facing, base, tilt, light and motion are block properties (deco/DecoCrystalBlock).
-# The crystal is DA's own geometry as an OBJ (tools/deco_crystal_mesh.py) through NeoForge's OBJ loader: a still, baked
-# model. Its texture is the source block's own (crystal_far, fusion_conductor_crystal, field_crystal_white: pale, so the
-# tier colour, the material's Kd, tints it). The base is the deco look (graphite, polished stone, a glowing tier band).
-# No new textures: the OBJ texture corners cover the whole texture, so the HD packs' copies fit at any size.
+# #361: the crystal is drawn by the real DA block's own look code (deco/client/DecoLooks, a block entity renderer), so
+# the blockstate holds only the base (the deco look: graphite, polished stone, a glowing tier band), and a floating
+# crystal gets a part with no faces that only names its break particle. The item is the base plus a special renderer
+# (draconicascension:decorative_crystal) that draws the style's Still look. The Chaos style's prism and tip are the
+# Chaos Summoning Crystal's own two elements (block/deco/crystal/chaos, a standalone model). No new textures.
 CRYSTAL_ID = "decorative_crystal"  # DecoCrystal.ID
-CRYSTAL_TEX = {"rift": "crystal_far", "field": "crystal_far", "weave": "field_crystal_white", "celestial": "crystal_far",
-               "conductor": "fusion_conductor_crystal", "chaos": "crystal_far"}
+CRYSTAL_STYLES = ("rift", "field", "weave", "celestial", "conductor", "chaos", "ward", "solar", "catalyst")  # DecoCrystalLook.STYLES
 CRYSTAL_PROPS = ["style", "tier", "base", "tilted", "light", "motion"]  # copied to the dropped item (not facing)
 
 
 def deco_crystal():
-    import deco_crystal_mesh as CM
     i = CRYSTAL_ID
-    d = os.path.join(A, "models", TEX, "crystal")
-    os.makedirs(d, exist_ok=True)
-
-    def text(name, body):
-        path = os.path.join(d, name)
-        with open(path, "w", encoding="utf-8", newline="\n") as f:
-            f.write(body)
-        written.append(path)
-
-    for t in TIERS:
-        text(f"{t}.mtl", CM.mtl_text(t, M.TIERS[t]))
-    crystal = {}
-    for style in CM.STYLES:
-        for tilted in (False, True):
-            name = style + ("_tilted" if tilted else "")
-            text(name + ".obj", CM.obj_text(style, tilted))
-            for t in TIERS:
-                tex = f"{MOD}:block/{CRYSTAL_TEX[style]}"
-                write_json(os.path.join(d, f"{style}_{t}{'_tilted' if tilted else ''}.json"), {
-                    "parent": "minecraft:block/block", "loader": "neoforge:obj",
-                    "model": f"{MOD}:models/{TEX}crystal/{name}.obj", "mtl_override": f"{MOD}:models/{TEX}crystal/{t}.mtl",
-                    "automatic_culling": False, "textures": {"crystal": tex, "particle": tex}})
-                crystal[(style, t, tilted)] = f"{MOD}:{TEX}crystal/{style}_{t}{'_tilted' if tilted else ''}"
     base = {}
     for t in TIERS:
         tex = {"side": f"{MOD}:{TEX}graphite_post", "top": f"{MOD}:{TEX}polished_{t}", "gem": f"{MOD}:{TEX}crystal_{t}",
@@ -1162,25 +1138,25 @@ def deco_crystal():
     for t in TIERS:
         for facing, rot in FACING_ROT.items():
             parts.append({"when": {"base": "true", "tier": t, "facing": facing}, "apply": {"model": base[t], **rot}})
-    for style in CM.STYLES:
-        for t in TIERS:
-            for tilted in (False, True):
-                for facing, rot in FACING_ROT.items():
-                    parts.append({"when": {"motion": "still", "style": style, "tier": t, "tilted": str(tilted).lower(), "facing": facing},
-                                  "apply": {"model": crystal[(style, t, tilted)], **rot}})
+    for t in TIERS:
+        path = os.path.join(A, "models", TEX, "crystal", f"particle_{t}.json")
+        write_json(path, {"textures": {"particle": f"{MOD}:{TEX}crystal_{t}"}})
+        parts.append({"when": {"base": "false", "tier": t}, "apply": {"model": f"{MOD}:{TEX}crystal/particle_{t}"}})
     blockstate(i, {"multipart": parts})
+    with open(os.path.join(A, "models", "block", "chaos_summoning_crystal.json"), encoding="utf-8") as f:
+        chaos = json.load(f)
+    write_json(os.path.join(A, "models", TEX, "crystal", "chaos.json"), {
+        "parent": "minecraft:block/block", "textures": {"crystal": chaos["textures"]["crystal"], "particle": chaos["textures"]["crystal"]},
+        "elements": [e for e in chaos["elements"] if e["from"][1] >= 2]})
 
-    def look(style, t):
+    def look(t):
         return {"type": "minecraft:composite", "models": [{"type": "minecraft:model", "model": base[t]},
-                                                          {"type": "minecraft:model", "model": crystal[(style, t, False)]}]}
-
-    def by_tier(style):
-        return {"type": "minecraft:select", "property": "minecraft:block_state", "block_state_property": "tier",
-                "cases": [{"when": t, "model": look(style, t)} for t in TIERS], "fallback": look(style, TIERS[0])}
+                                                          {"type": "minecraft:special", "base": base[t],
+                                                           "model": {"type": f"{MOD}:{i}"}}]}
 
     write_json(os.path.join(A, "items", i + ".json"), {"model": {
-        "type": "minecraft:select", "property": "minecraft:block_state", "block_state_property": "style",
-        "cases": [{"when": s_, "model": by_tier(s_)} for s_ in CM.STYLES], "fallback": by_tier(CM.STYLES[0])}})
+        "type": "minecraft:select", "property": "minecraft:block_state", "block_state_property": "tier",
+        "cases": [{"when": t, "model": look(t)} for t in TIERS], "fallback": look(TIERS[0])}})
     loot(i)
     path = os.path.join(D, MOD, "loot_table", "blocks", i + ".json")
     with open(path, encoding="utf-8") as f:
@@ -1288,22 +1264,28 @@ def write_lang():
 def crystal_lang(lang):
     """#224: the Decorative Crystal's name, choices, picker and JEI page."""
     lang[f"block.{MOD}.{CRYSTAL_ID}"] = "Decorative Crystal"
-    lang[f"jei.{MOD}.info.{CRYSTAL_ID}"] = ("The crystal of a DA block, as decoration: the Rift Crystal's, the Field Crystal's, the Weave gem, the "
-                                            "Celestial crystal, the Fusion Crystal or the Chaos crystal, in any tier colour. Place it on any face. "
-                                            "Sneak + use it in your hand, or sneak + use a placed one with an empty hand, to pick the style, tier, base, "
-                                            "tilt, light and a slow spin or bob. Breaking it gives back only the Decorative Crystal.")
+    lang[f"jei.{MOD}.info.{CRYSTAL_ID}"] = ("The crystal of a DA block, as decoration, drawn just like the real one: the Rift, Field, Ward, Solar and "
+                                            "Network Monitor crystals, the Weave gem, the Celestial pendant, the Fusion Crystal or the Chaos crystal, in any "
+                                            "tier colour, with its rings. Place it on any face. Sneak + use it in your hand, or sneak + use a placed one "
+                                            "with an empty hand, to pick the style, tier, base, tilt, light and look: Animated (it moves and shimmers "
+                                            "like the real crystal) or Still. Breaking it gives back only the Decorative Crystal.")
     lang[f"tooltip.{MOD}.deco.deco_crystal"] = "Decoration. Place it on floors, walls or ceilings."
     lang[f"tooltip.{MOD}.deco_crystal.style"] = "%s, %s"
     lang[f"tooltip.{MOD}.deco_crystal.sneak"] = "pick the style, tier and options"
-    styles = {"rift": ("Rift Crystal", "The Rift Crystal's crystal."), "field": ("Field Crystal", "The half crystal of the Field and Ward Crystals."),
-              "weave": ("Weave Gem", "The Weave I/O's round gem."), "celestial": ("Celestial Crystal", "The Celestial Manipulator's pendant crystal."),
-              "conductor": ("Fusion Crystal", "The Fusion Conductor's ice crystal."), "chaos": ("Chaos Crystal", "The Chaos Summoning Crystal's prism.")}
+    styles = {"rift": ("Rift Crystal", "The Rift Crystal's crystal and its two rings."),
+              "field": ("Field Crystal", "The Field Crystal's half crystal and its ring."),
+              "weave": ("Weave Gem", "The Weave I/O's round gem."), "celestial": ("Celestial Crystal", "The Celestial Manipulator's pendant."),
+              "conductor": ("Fusion Crystal", "The Fusion Conductor's crystal and its rune ring."),
+              "chaos": ("Chaos Crystal", "The Chaos Summoning Crystal's prism. Its own colour in every tier."),
+              "ward": ("Ward Crystal", "The Ward Crystal's half crystal and its two turning rings."),
+              "solar": ("Solar Crystal", "The Solar Crystal's core, shell and gimbal rings."),
+              "catalyst": ("Monitor Crystal", "The Crystal Network Monitor's crystal and its network map.")}
     for k, (name, info) in styles.items():
         lang[f"deco_crystal.{MOD}.style.{k}"] = name
         lang[f"screen.{MOD}.deco_crystal.style.info.{k}"] = info
     for t in TIERS:
         lang[f"deco_crystal.{MOD}.tier.{t}"] = t.title()
-    for k, name in (("still", "Still"), ("spin", "Slow spin"), ("bob", "Bob")):
+    for k, name in (("still", "Still"), ("spin", "Animated"), ("bob", "Animated")):  # #361: bob is only in old saves
         lang[f"deco_crystal.{MOD}.motion.{k}"] = name
     s = f"screen.{MOD}.deco_crystal"
     lang[s] = "Decorative Crystal"
@@ -1320,7 +1302,8 @@ def crystal_lang(lang):
     for what, (label, info) in {2: ("Base: %s", "A small stand under the crystal, or none: it floats."),
                                 3: ("Tilt: %s", "Straight up from the face it stands on, or leaning."),
                                 4: ("Light: %s", "The light it gives: 0, 5, 10 or 15. The crystal glows either way."),
-                                5: ("Motion: %s", "Still costs nothing. A slow spin or bob draws the crystal each frame: use a few, not a hall.")}.items():
+                                5: ("Look: %s", "Animated: it moves and shimmers like the real crystal (plain far away). "
+                                                "Still: one frozen frame, plain, cheaper for a big hall.")}.items():
         lang[f"{s}.button.{what}"] = label
         lang[f"{s}.button.{what}.info"] = info
 

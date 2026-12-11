@@ -101,7 +101,7 @@ public final class Deco {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TrophyPedestalTile>> PEDESTAL_TILE = TILES.register("trophy_pedestal",
             () -> new BlockEntityType<>(TrophyPedestalTile::new, PEDESTALS.stream().map(DeferredHolder::get).toArray(Block[]::new)));
-    /** #224: only a moving Decorative Crystal has one (for its renderer). */
+    /** #224: a Decorative Crystal's (every one since #361, for its renderer). */
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DecoCrystalTile>> CRYSTAL_TILE = TILES.register(DecoCrystal.ID,
             () -> new BlockEntityType<>(DecoCrystalTile::new, Deco.CRYSTAL.get()));
 
@@ -272,5 +272,6 @@ public final class Deco {
         TILES.register(modBus);
         modBus.addListener(LightShapeNet::register);
         modBus.addListener(DecoCrystalNet::register); // #224
+        dev.restjack.draconicascension.LoadMigrations.addFix(DecoCrystalUpgrade.FIX); // #361: old still crystals get their block entity
     }
 }

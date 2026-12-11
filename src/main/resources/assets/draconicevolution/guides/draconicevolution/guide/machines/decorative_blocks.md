@@ -208,7 +208,7 @@ Every light has a **redstone mode**: **Always on**, **With signal** (lit only wi
 
 ## Decorative Crystal
 
-The crystal of a DA block, as decoration: the Rift Crystal, the Field Crystal, the Weave gem, the Celestial crystal, the Fusion Crystal or the Chaos crystal, in any tier colour. Place it on floors, walls or ceilings. **Sneak + use** it in your hand, or sneak + use a placed one with an empty hand, to pick the style, the tier, a base or none (it floats), straight or leaning, the light (0, 5, 10 or 15) and a slow spin or bob. Still ones cost nothing to draw; use spin and bob for a few, not a whole hall. Breaking it gives back the Decorative Crystal with your picks.
+The crystal of a DA block, as decoration, drawn just like the real one with its rings: the Rift, Field, Ward, Solar or Network Monitor crystal, the Weave gem, the Celestial pendant, the Fusion Crystal or the Chaos crystal, in any tier colour. Place it on floors, walls or ceilings. **Sneak + use** it in your hand, or sneak + use a placed one with an empty hand, to pick the style, the tier, a base or none (it floats), straight or leaning, the light (0, 5, 10 or 15) and the look: **Animated** moves and shimmers like the real crystal (plain far away, as the real crystals do), **Still** is one frozen frame, cheaper for a big hall. Breaking it gives back the Decorative Crystal with your picks.
 
 <Recipe id="draconicascension:deco/decorative_crystal" fallbackText="This recipe is switched off on this server." />
 

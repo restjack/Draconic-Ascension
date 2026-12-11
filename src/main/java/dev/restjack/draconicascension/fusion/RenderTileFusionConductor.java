@@ -51,14 +51,14 @@ import java.util.Map;
  */
 public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusionConductor, RenderTileFusionConductor.State> {
     /** Aurora colour (#174): ice blue. */
-    static final float[] ICE = {0.55F, 0.8F, 1.0F};
+    public static final float[] ICE = {0.55F, 0.8F, 1.0F};
     /** Fallback look: DA's crystal facet texture, emissive and see-through (#70). */
-    static final RenderType CRYSTAL = RenderTypes.entityTranslucentEmissive(Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "textures/block/fusion_conductor_crystal.png"));
+    public static final RenderType CRYSTAL = RenderTypes.entityTranslucentEmissive(Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "textures/block/fusion_conductor_crystal.png"));
     /** DA's own ring band and beam (Runes look, picked 2026-12; tools/make_fusion_conductor_mockups.py set 6). */
     private static final RenderType RING = RenderTypes.entitySolid(Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "textures/block/fusion_conductor_ring.png"));
     private static final RenderType BEAM = RenderTypes.entityTranslucentEmissive(Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "textures/block/fusion_conductor_beam.png"));
     private static final int LIGHT = 0xF000F0;
-    private static final float CX = 0.5F, CY = 0.5F, CZ = 0.5F;
+    public static final float CX = 0.5F, CY = 0.5F, CZ = 0.5F;
     /** Top corners of the core frame below, relative to the Conductor's block. */
     private static final float[][] CORNERS = {{0.06F, 0.06F}, {0.94F, 0.06F}, {0.06F, 0.94F}, {0.94F, 0.94F}};
 
@@ -66,9 +66,14 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
     private final CrystalCache cache;
 
     public RenderTileFusionConductor(BlockEntityRendererProvider.Context context) {
-        Map<String, CCModel> map = new OBJParser(Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "models/block/crystal.obj")).quads().ignoreMtl().parse();
-        crystal = CCModel.combine(map.values());
+        crystal = crystalModel();
         cache = new CrystalCache(crystal);
+    }
+
+    /** DA's hex crystal.obj, as this renderer reads it (#361: the Decorative Crystal's Fusion style reads it the same way). */
+    public static CCModel crystalModel() {
+        Map<String, CCModel> map = new OBJParser(Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "models/block/crystal.obj")).quads().ignoreMtl().parse();
+        return CCModel.combine(map.values());
     }
 
     public static class State extends BlockEntityRenderState {
@@ -115,7 +120,7 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
 
         // crystal + ring, as body() draws them for the item
         state.crystal = cache.crystal(CrystalCache.far(cameraPosition.distanceToSqr(pos.getCenter())), ICE[0], ICE[1], ICE[2], CRYSTAL, crystalTint(time));
-        state.crystalMat = crystalMat(time, CY + bob).toMatrix4f();
+        state.crystalMat = crystalPose(time, CY + bob);
         state.ringDeg = tile.ringAngle(partialTicks);
         state.y = CY + bob;
 
@@ -136,14 +141,24 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
     public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
         CachedGeo.submit(poseStack, collector, state.crystal, state.crystalMat);
         float deg = state.ringDeg, y = state.y;
-        collector.submitCustomGeometry(poseStack, RING, (pose, vc) -> ring(vc, pose, deg, y));
+        submitRing(poseStack, collector, deg, y);
         if (state.effects != null) state.effects.submit(poseStack, collector);
     }
 
     /** The crystal's vertex colour this frame (CCL RRGGBBAA), from {@link ConductorPulse}. */
-    static int crystalTint(float time) {
+    public static int crystalTint(float time) {
         float f = ConductorPulse.of(time);
         return Colour.packRGBA(f, f, f, 1F);
+    }
+
+    /** #361: the crystal's placement at height y as the block renderer uses it (also the Decorative Crystal's Fusion style). */
+    public static Matrix4f crystalPose(float time, float y) {
+        return crystalMat(time, y).toMatrix4f();
+    }
+
+    /** #361: the rune ring at {@code angleDeg} and height y, written at submit time (the block, and the Decorative Crystal's Fusion style). */
+    public static void submitRing(PoseStack poseStack, SubmitNodeCollector collector, float angleDeg, float y) {
+        collector.submitCustomGeometry(poseStack, RING, (pose, vc) -> ring(vc, pose, angleDeg, y));
     }
 
     /** Crystal placement: centred at height y, upside down, turning slowly. */

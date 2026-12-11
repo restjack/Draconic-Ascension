@@ -140,19 +140,13 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
             threads(s, poseStack, collector, t, g[0], g[1], g[2]);
             return;
         }
-        float bob = (float) Math.sin(t * 0.06) * 0.5F / 16F;
+        float bob = ioBob(t);
         float glow = s.on ? 0.85F + 0.15F * (float) Math.sin(t * 0.2) : 1F;
         int gemRgb = RUBY;
         float gemA = s.on ? glow : 1F;
         int light = s.on ? LookGeo.FULL_BRIGHT : 0x00A000A0;
 
-        poseStack.pushPose();
-        poseStack.translate(0.5F, GIRDLE_Y + bob, 0.5F);
-        poseStack.mulPose(Axis.YP.rotationDegrees(t * 0.8F));
-        collector.submitCustomGeometry(poseStack, s.on ? LookGeo.GLOW : LookGeo.METAL, (p, vc) -> diamond(vc, p, gemRgb, gemA, light));
-        int edge = LookGeo.argb(LookGeo.mix(gemRgb, 0xFFFFFF, s.on ? 0.55F : 0.3F), 0.9F);
-        collector.submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (p, vc) -> edges(vc, p, edge));
-        poseStack.popPose();
+        submitIoGem(poseStack, collector, t, gemRgb, gemA, light, s.on);
         StatusGlowRenderer.submit(poseStack, collector, camera, 0.5F, GIRDLE_Y + bob, 0.5F, GLOW_R, R + 0.02F, s.glow);
 
         if (s.on) { // faint beam from the gem's point down to the emitter
@@ -223,10 +217,32 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         poseStack.mulPose(d.getOpposite().getRotation()); // local up = away from the block it sits on
         poseStack.mulPose(Axis.YP.rotationDegrees(t * 0.8F));
         poseStack.scale(WeaveGemPoint.TAP_GEM_SCALE, WeaveGemPoint.TAP_GEM_SCALE, WeaveGemPoint.TAP_GEM_SCALE);
-        collector.submitCustomGeometry(poseStack, s.on ? LookGeo.GLOW : LookGeo.METAL, (p, vc) -> diamond(vc, p, RUBY, s.on ? glow : 1F, light));
-        int edge = LookGeo.argb(LookGeo.mix(RUBY, 0xFFFFFF, s.on ? 0.55F : 0.3F), 0.9F);
-        collector.submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (p, vc) -> edges(vc, p, edge));
+        submitGem(poseStack, collector, RUBY, s.on ? glow : 1F, light, s.on);
         poseStack.popPose();
+    }
+
+    /** The I/O and Relay gem's bob at {@code t} ticks: half a pixel up and down. */
+    public static float ioBob(float t) {
+        return (float) Math.sin(t * 0.06) * 0.5F / 16F;
+    }
+
+    /**
+     * #361: the I/O and Relay gem at {@code t} ticks: over the slab at its girdle height, bobbing and turning, as the
+     * block draws it (also the Decorative Crystal's Weave style). {@code on}: glowing (else the dark metal look).
+     */
+    public static void submitIoGem(PoseStack poseStack, SubmitNodeCollector collector, float t, int rgb, float alpha, int light, boolean on) {
+        poseStack.pushPose();
+        poseStack.translate(0.5F, GIRDLE_Y + ioBob(t), 0.5F);
+        poseStack.mulPose(Axis.YP.rotationDegrees(t * 0.8F));
+        submitGem(poseStack, collector, rgb, alpha, light, on);
+        poseStack.popPose();
+    }
+
+    /** #361: the round brilliant and its edge lines at the pose, in {@code rgb} (shared by the I/O, the Tap and {@link #submitIoGem}). */
+    public static void submitGem(PoseStack poseStack, SubmitNodeCollector collector, int rgb, float alpha, int light, boolean on) {
+        collector.submitCustomGeometry(poseStack, on ? LookGeo.GLOW : LookGeo.METAL, (p, vc) -> diamond(vc, p, rgb, alpha, light));
+        int edge = LookGeo.argb(LookGeo.mix(rgb, 0xFFFFFF, on ? 0.55F : 0.3F), 0.9F);
+        collector.submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (p, vc) -> edges(vc, p, edge));
     }
 
     /**

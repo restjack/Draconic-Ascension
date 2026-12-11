@@ -27,13 +27,14 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * #224: the Decorative Crystal picker, on the Crystal Light's shape screen (#144, #231 flat look): a row of the six
- * styles and a row of the four tiers as 3D item icons (the picked one in the picked blue), then four cycle buttons for
- * Base, Tilt, Light and Motion (click = next, right-click = back), then the status box. Every click sends
- * {@link DecoCrystalNet.Set} and stays open; the server checks it. Every click gets a status message.
+ * #224: the Decorative Crystal picker, on the Crystal Light's shape screen (#144, #231 flat look): a row of the nine
+ * styles (#361 added Ward, Solar and Catalyst) and a row of the four tiers as 3D item icons (the picked one in the picked
+ * blue), then four cycle buttons for Base, Tilt, Light and Look (Still / Animated, #361; click = next, right-click =
+ * back), then the status box. Every click sends {@link DecoCrystalNet.Set} and stays open; the server checks it. Every
+ * click gets a status message.
  */
 public class DecoCrystalScreen extends Screen {
-    static final int STYLES = 6, TIERS = 4, CELL = 34, ICON = 2;
+    static final int STYLES = 9, TIERS = 4, CELL = 34, ICON = 2;
     static final int WIDTH = STYLES * CELL + 2 * Panel.MARGIN;
     static final int STYLE_TOP = Panel.MARGIN + Header.HEIGHT;
     static final int TITLE_BAND = STYLE_TOP - 2;
@@ -113,7 +114,7 @@ public class DecoCrystalScreen extends Screen {
         return Component.translatable(s.nameKey());
     }
 
-    /** "Base: On", "Tilt: Leaning", "Light: 10", "Motion: Slow spin". */
+    /** "Base: On", "Tilt: Leaning", "Light: 10", "Look: Animated". */
     static Component buttonLine(BlockState s, int what) {
         Component value = switch (what) {
             case DecoCrystalNet.BASE -> Component.translatable("screen.draconicascension.deco_crystal.base." + s.getValue(DecoCrystalBlock.BASE));
@@ -194,8 +195,8 @@ public class DecoCrystalScreen extends Screen {
             pick(DecoCrystalNet.TIER, tier);
             status.say(Component.translatable("screen.draconicascension.deco_crystal.picked.tier", Component.translatable(DecoCrystal.Tier.values()[tier].nameKey())));
         } else if (button >= 0) {
-            int what = BUTTONS[button], n = DecoCrystalNet.CHOICES.get(what).getPossibleValues().size();
-            pick(what, Math.floorMod(DecoCrystalNet.index(state, what) + (b == 0 ? 1 : -1), n));
+            int what = BUTTONS[button];
+            pick(what, DecoCrystalNet.next(state, what, b == 0 ? 1 : -1));
             status.say(buttonLine(state, what));
         } else {
             // every click gets a message (style rule)
