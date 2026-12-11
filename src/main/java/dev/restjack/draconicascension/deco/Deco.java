@@ -47,7 +47,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * Decorative blocks (issue #67), feature switch {@code decorative}: per tier (Drake, Wyvern, Draconic, Chaotic) a
  * building set (polished stone, bricks, tiles, chiseled, their stairs, slabs and walls (#354), a pillar, a capital (#355) and a base
  * (#364), a glyph floor tile (#356), a crystal-capped wall), crystal fences,
- * fence gates, doors (#298) and trapdoors (#349), Crystal Glass (#371), Rift rune stone, energy trim, crystal lights, Rift lamps and crystal lanterns (each with a redstone
+ * fence gates, doors (#298) and trapdoors (#349), Crystal Glass (#371, the clear one #378), Rift rune stone, energy trim, crystal lights, Rift lamps and crystal lanterns (each with a redstone
  * mode, {@link LightMode}), a trophy pedestal and a Dragon Bust and Dragon Head (#372), a Decorative Pipe that carries nothing (#373); and one Decorative Crystal (#224, {@link DecoCrystalBlock}). The old inverted lights and lamps (#129) stay registered as hidden
  * blocks of the same class: no creative tab, recipe or JEI entry; placed ones load as the plain block in the other mode
  * ({@code Migrations}) and their items place it.
@@ -93,7 +93,7 @@ public final class Deco {
     public static final List<DeferredHolder<Block, GlyphTileBlock>> GLYPHS = new ArrayList<>();
     /** The Crystal Trapdoors, one per tier (#349). */
     public static final List<DeferredHolder<Block, CrystalTrapdoorBlock>> TRAPDOORS = new ArrayList<>();
-    /** #371: the Crystal Glass and Tinted Crystal Glass, two per tier, tier by tier. */
+    /** #371: the Crystal Glass and Tinted Crystal Glass, two per tier, tier by tier; then (#378) the Clear Crystal Glass, one per tier. */
     public static final List<DeferredHolder<Block, CrystalGlassBlock>> GLASS = new ArrayList<>();
     /** #372: the Dragon Bust and Dragon Head, two per tier, tier by tier. */
     public static final List<DeferredHolder<Block, DragonStatueBlock>> STATUES = new ArrayList<>();
@@ -147,6 +147,7 @@ public final class Deco {
                     () -> CrystalOpenings.props().isValidSpawn(Blocks::never), null)); // #349: no mob spawns on it, like vanilla's
             for (boolean tinted : new boolean[] {false, true}) // #371: framed glass; joins the very same glass
                 GLASS.add(block(id.get(tinted ? "tinted_glass" : "glass"), p -> new CrystalGlassBlock(p, tinted), () -> glass(colour), null));
+            GLASS.add(block(id.get("clear_glass"), p -> new CrystalGlassBlock(p, false), () -> glass(colour), null)); // #378: no streaks
             block(id.get("rune"), JoiningBlock::new, () -> stone.get().mapColor(colour).lightLevel(s -> 6), null);
             TRIMS.add(block(id.get("trim"), EnergyTrimBlock::new, () -> BlockBehaviour.Properties.of().mapColor(colour)
                     .strength(0.5F).noCollision().sound(SoundType.METAL).lightLevel(s -> 7).pushReaction(PushReaction.DESTROY), "trim"));

@@ -979,6 +979,22 @@
     {
       "id": "draconicascension:chaotic_decorative_pipe",
       "required": false
+    },
+    {
+      "id": "draconicascension:drake_clear_crystal_glass",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_clear_crystal_glass",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_clear_crystal_glass",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_clear_crystal_glass",
+      "required": false
     }
   ]
 }

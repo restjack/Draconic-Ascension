@@ -5,7 +5,8 @@
 # the floor; from the T a corner at z 1 up to a cross with three ends.
 # z 2: a tier stone brick wall with a mirrored double door, a single door and an open trapdoor window.
 # z 4 (#371): Crystal Glass, a 3 x 3 window (one outer frame), and Tinted Crystal Glass, an L (an inside corner).
-# z 6: three Crystal Fence Gates stacked between fence posts. z 9: stone walls into a fence, a gate and crystal walls.
+# z 6: three Crystal Fence Gates stacked between fence posts, and beside them (x 4-6 per tier, #378) a 3 x 3 window of
+# Clear Crystal Glass. z 9: stone walls into a fence, a gate and crystal walls.
 # z 12: pillars: base + two + capital, a plain stack of three, lying pillars on x and z.
 # z 18: Glyph squares 2x2 to 5x5 unlit; z 24: the same lit by a redstone block at their south edge.
 # z 30 (#372): per tier a Dragon Head hung on a Stone Bricks post, a Dragon Bust and a Trophy Pedestal with a bust on it.
@@ -431,3 +432,7 @@ setblock ~25 ~1 ~1 draconicascension:chaotic_decorative_pipe[down=pipe,up=pipe,w
 setblock ~24 ~1 ~1 draconicascension:chaotic_decorative_pipe[east=pipe]
 setblock ~26 ~1 ~1 draconicascension:chaotic_decorative_pipe[west=pipe]
 setblock ~25 ~2 ~1 draconicascension:chaotic_decorative_pipe[down=pipe]
+fill ~4 ~0 ~6 ~6 ~2 ~6 draconicascension:drake_clear_crystal_glass
+fill ~12 ~0 ~6 ~14 ~2 ~6 draconicascension:wyvern_clear_crystal_glass
+fill ~20 ~0 ~6 ~22 ~2 ~6 draconicascension:draconic_clear_crystal_glass
+fill ~28 ~0 ~6 ~30 ~2 ~6 draconicascension:chaotic_clear_crystal_glass

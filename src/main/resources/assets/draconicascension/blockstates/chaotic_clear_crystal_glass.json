@@ -1,0 +1,436 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "west": "true",
+        "north": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/y_west_north_u"
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/y_west_north_v"
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/y_west_north_m"
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/y_west_north_corner"
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "south": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/y_west_south_u"
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/y_west_south_v"
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/y_west_south_m"
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/y_west_south_corner"
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "north": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/y_east_north_u"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/y_east_north_v"
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/y_east_north_m"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/y_east_north_corner"
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "south": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/y_east_south_u"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/y_east_south_v"
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/y_east_south_m"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/y_east_south_corner"
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "down": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/z_west_down_u"
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/z_west_down_v"
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "down": "true"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/z_west_down_m"
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/z_west_down_corner"
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "up": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/z_west_up_u"
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/z_west_up_v"
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "up": "true"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/z_west_up_m"
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/z_west_up_corner"
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "down": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/z_east_down_u"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/z_east_down_v"
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "down": "true"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/z_east_down_m"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/z_east_down_corner"
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "up": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/z_east_up_u"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/z_east_up_v"
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "up": "true"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/z_east_up_m"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/z_east_up_corner"
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "down": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/x_north_down_u"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/x_north_down_v"
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "down": "true"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/x_north_down_m"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/x_north_down_corner"
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "up": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/x_north_up_u"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/x_north_up_v"
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "up": "true"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/x_north_up_m"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/x_north_up_corner"
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "down": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/x_south_down_u"
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/x_south_down_v"
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "down": "true"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/x_south_down_m"
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/x_south_down_corner"
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "up": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/x_south_up_u"
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/x_south_up_v"
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "up": "true"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/x_south_up_m"
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/join/chaotic_clear_crystal_glass/x_south_up_corner"
+      }
+    }
+  ]
+}

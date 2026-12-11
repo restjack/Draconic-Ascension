@@ -63,6 +63,7 @@ def ids(t):
         "lantern": f"{t}_crystal_lantern", "pedestal": f"{t}_trophy_pedestal", "door": f"{t}_crystal_door",
         "trapdoor": f"{t}_crystal_trapdoor",
         "glass": f"{t}_crystal_glass", "tinted_glass": f"{t}_tinted_crystal_glass",  # #371
+        "clear_glass": f"{t}_clear_crystal_glass",  # #378
         "bust": f"{t}_dragon_bust", "head": f"{t}_dragon_head",  # #372
     }
 
@@ -84,6 +85,7 @@ def names(t):
         "lantern": f"{T} Crystal Lantern", "pedestal": f"{T} Trophy Pedestal", "door": f"{T} Crystal Door",
         "trapdoor": f"{T} Crystal Trapdoor",
         "glass": f"{T} Crystal Glass", "tinted_glass": f"Tinted {T} Crystal Glass",
+        "clear_glass": f"Clear {T} Crystal Glass",
         "bust": f"{T} Dragon Bust", "head": f"{T} Dragon Head",
     }
 
@@ -1083,22 +1085,27 @@ def trapdoors(t):
 def glass(t):
     """#371: Crystal Glass and Tinted Crystal Glass. The textures, the joined blockstate and its quarter models come from
     make_deco_connect.glass (it runs at the end); here the item model (the lone block), item, loot, tags and recipes.
-    8 vanilla Glass round the tier part make 8; 8 Crystal Glass round a vanilla Tinted Glass make 8 tinted."""
+    8 vanilla Glass round the tier part make 8; 8 Crystal Glass round a vanilla Tinted Glass make 8 tinted.
+    #378: Clear Crystal Glass (no streaks): the stonecutter turns 1 Crystal Glass into 1 clear, and back."""
     i = ids(t)
-    for fam, tex in (("glass", f"crystal_glass_{t}"), ("tinted_glass", f"tinted_crystal_glass_{t}")):
+    for fam, tex in (("glass", f"crystal_glass_{t}"), ("tinted_glass", f"tinted_crystal_glass_{t}"),
+                     ("clear_glass", f"clear_crystal_glass_{t}")):
         m = model(i[fam], {"all": f"{MOD}:{TEX}{tex}"}, parent="minecraft:block/cube_all")
         item(i[fam], m)
         loot(i[fam])
         tag("block", "mineable/pickaxe", i[fam]), tag("block", "impermeable", i[fam])
     shaped(i["glass"], ["GGG", "GMG", "GGG"], {"G": "minecraft:glass", "M": MATERIAL[t]}, i["glass"], 8)
     shaped(i["tinted_glass"], ["GGG", "GTG", "GGG"], {"G": f"{MOD}:{i['glass']}", "T": "minecraft:tinted_glass"}, i["tinted_glass"], 8)
+    cut(i["glass"], i["clear_glass"])  # #378
+    cut(i["clear_glass"], i["glass"])
 
 
 def statues(t):
     """#372: the Dragon Bust (standing) and Dragon Head (on a wall plaque): DA's own carved dragon, textures and
     elements from tools/make_deco_statues.py, the plinth and plaque in the tier's Polished Stone with the capital's framed
-    top. Four facings (the snout's side; the models face north). Drops itself. 4 Polished Stone, the tier part and a
-    Bone Block make a head; a head on 3 Polished Stone Slabs makes a bust."""
+    top. Four facings (the snout's side; the models face north), each closed and open (#377: the jaw moves while it
+    gets a signal). Drops itself. 4 Polished Stone, the tier part and a Bone Block make a head; a head on 3 Polished
+    Stone Slabs makes a bust."""
     i = ids(t)
     for k, c in S.textures(t, 1).items():
         path = os.path.join(A, "textures", TEX, f"{k}_{t}.png")
@@ -1116,8 +1123,14 @@ def statues(t):
     for kind in S.KINDS:
         id_ = i[kind]
         m = model(id_, texs, S.elements(t, kind))
-        blockstate(id_, {"variants": {f"facing={f}": {"model": m, **({"y": y} if y else {})} for f, y in turn_y.items()}})
-        item(id_, m)
+        m_open = model(id_ + "_open", texs, S.elements(t, kind, open_=True))  # #377: the jaw open, while powered
+        blockstate(id_, {"variants": {f"facing={f},open={o}": {"model": m_open if o == "true" else m, **({"y": y} if y else {})}
+                                      for f, y in turn_y.items() for o in ("false", "true")}})
+        # #377: the item is closed; a Trophy Pedestal with a signal draws it with open=true (block_state component)
+        write_json(os.path.join(A, "items", id_ + ".json"), {"model": {
+            "type": "minecraft:select", "property": "minecraft:block_state", "block_state_property": "open",
+            "cases": [{"when": "true", "model": {"type": "minecraft:model", "model": m_open}}],
+            "fallback": {"type": "minecraft:model", "model": m}}})
         loot(id_)
         tag("block", "mineable/pickaxe", id_)
     polished, slab = f"{MOD}:{i['polished']}", f"{MOD}:{i['polished_slab']}"
@@ -1309,7 +1322,7 @@ def write_lang():
     lang[f"tooltip.{MOD}.deco.trim"] = "Place on floors, walls or ceilings. Joins up with the trim next to it, round corners too."
     lang[f"tooltip.{MOD}.deco.pedestal"] = "Use with an item to show it. Use with an empty hand to take it back."
     lang[f"tooltip.{MOD}.deco.pipe"] = "Decoration only: carries no energy, items or fluids. Joins the same pipe and shows a flange on DA machines."  # #373
-    lang[f"tooltip.{MOD}.deco.statue"] = "Decoration. Put it on a Trophy Pedestal and it sits on the top."  # #372
+    lang[f"tooltip.{MOD}.deco.statue"] = "Decoration. A redstone signal moves its jaw. Put it on a Trophy Pedestal and it sits on the top."  # #372
     # #356: the Glyph Tile
     lang[f"tooltip.{MOD}.deco.glyph"] = "A floor tile. Its rune glows with a redstone signal. A player or mob on it gives a signal, like a pressure plate."
     lang[f"tooltip.{MOD}.deco.glyph.next"] = "next rune (empty hand)"
@@ -1325,6 +1338,7 @@ def write_lang():
         "crystal_fence_gate": "A stone fence gate. Opens and closes like a wooden one. Two gates of the same tier stacked in a doorway join into one tall gate that opens and closes as one.",
         "crystal_door": "A stone door, 2 blocks high, with a glowing crystal handle. Opens and closes by hand or by redstone, both halves together. Villagers and zombies can't open it.",
         "crystal_glass": "Glass with a crystal frame in the tier colour. Glass next to the same glass joins: the frame runs round the outside of the group, so a window or wall of it shows one big frame. 8 Glass round the tier part make 8.",
+        "clear_crystal_glass": "Crystal Glass with plain clear glass and no streaks. Joins the same clear glass into one big frame. The stonecutter turns Crystal Glass into Clear Crystal Glass and back, one for one.",
         "tinted_crystal_glass": "Crystal Glass with dark, smoky glass. You can see through it, but it stops light, like Tinted Glass. Joins the same tinted glass into one big frame. 8 Crystal Glass round a Tinted Glass make 8.",
         "crystal_trapdoor": "A stone trapdoor with a glowing crystal in the middle. Place it in the top or bottom half of a block. Opens and closes by hand or by redstone.",
         "rift_rune_stone": "Stone with glowing Rift veins and a slow pulse. Gives light 6. Rune stone next to the same rune stone joins into one framed panel.",
@@ -1334,8 +1348,8 @@ def write_lang():
         "rift_lamp": "Works like a Redstone Lamp: light 15 while it gets a redstone signal. Sneak + use with an empty hand to change the redstone mode: With signal (at first), Without signal or Always on. Lamps next to the same lamp join into one big lamp.",
         "crystal_lantern": "A crystal lantern (light 15). Stands on a block or hangs under one. Lanterns of the same tier stack into a taller pillar. Sneak + use with an empty hand to change the redstone mode: Always on (at first), With signal or Without signal.",
         "trophy_pedestal": "Shows one item floating over it. Use it with an item to put the item on, with an empty hand to take it back. A comparator reads 15 while it holds something. A Dragon Bust or Dragon Head sits on the top instead, facing you.",
-        "dragon_bust": "A carved dragon bust on a stone plinth, in the tier colours, with glowing eyes. The horns grow with the tier. It faces you when you place it. Put it on a Trophy Pedestal and it sits on the top, facing you. A Dragon Head on 3 Polished Stone Slabs makes one.",
-        "dragon_head": "A carved dragon head on a stone plaque, to hang on a wall: place it on the side of a block. The horns grow with the tier. Put it on a Trophy Pedestal and it sits on the top. 4 Polished Stone, the tier part and a Bone Block make one.",
+        "dragon_bust": "A carved dragon bust on a stone plinth, in the tier colours, with glowing eyes. The horns grow with the tier. It faces you when you place it. Put it on a Trophy Pedestal and it sits on the top, facing you. Give it a redstone signal and its jaw opens and shuts, with one quiet growl; the Statue growl option turns the sound off. On a Trophy Pedestal, give the pedestal the signal. A Dragon Head on 3 Polished Stone Slabs makes one.",
+        "dragon_head": "A carved dragon head on a stone plaque, to hang on a wall: place it on the side of a block. The horns grow with the tier. Put it on a Trophy Pedestal and it sits on the top. Give it a redstone signal and its jaw opens and shuts, with one quiet growl; the Statue growl option turns the sound off. On a Trophy Pedestal, give the pedestal the signal. 4 Polished Stone, the tier part and a Bone Block make one.",
     }
     for fam, text in info.items():
         lang[f"jei.{MOD}.info.{fam}"] = text

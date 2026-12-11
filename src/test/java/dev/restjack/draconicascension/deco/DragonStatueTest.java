@@ -99,13 +99,19 @@ class DragonStatueTest {
                 String id = DecoIds.ids(t).get(kind), model = "draconicascension:block/deco/" + id;
                 assertEquals(t + "_dragon_" + kind, id);
                 JsonObject variants = json(ASSETS.resolve("blockstates/" + id + ".json")).getAsJsonObject("variants");
-                assertEquals(4, variants.size(), id + ": four facings");
+                assertEquals(8, variants.size(), id + ": four facings, jaw shut and open (#377)");
                 turn.forEach((f, y) -> {
-                    JsonObject v = variants.getAsJsonObject("facing=" + f);
-                    assertEquals(model, v.get("model").getAsString());
-                    assertEquals((int) y, v.has("y") ? v.get("y").getAsInt() : 0, id + " " + f);
+                    for (String open : List.of("false", "true")) {
+                        JsonObject v = variants.getAsJsonObject("facing=" + f + ",open=" + open);
+                        assertEquals(open.equals("true") ? model + "_open" : model, v.get("model").getAsString(), id + " " + f + " " + open);
+                        assertEquals((int) y, v.has("y") ? v.get("y").getAsInt() : 0, id + " " + f);
+                    }
                 });
-                assertTrue(Files.readString(ASSETS.resolve("items/" + id + ".json")).contains(model + "\""), id + " item");
+                JsonObject itemModel = json(ASSETS.resolve("items/" + id + ".json")).getAsJsonObject("model");
+                assertEquals(model, itemModel.getAsJsonObject("fallback").get("model").getAsString(), id + " item: shut");
+                assertEquals("open", itemModel.get("block_state_property").getAsString(), id + " item: open on the pedestal (#377)");
+                assertTrue(itemModel.toString().contains(model + "_open\""), id + " item: the open model");
+                assertOpenJaw(id, json(ASSETS.resolve("models/block/deco/" + id + ".json")), json(ASSETS.resolve("models/block/deco/" + id + "_open.json")));
                 JsonObject m = json(ASSETS.resolve("models/block/deco/" + id + ".json"));
                 JsonObject tex = m.getAsJsonObject("textures");
                 for (var e : tex.entrySet()) {
@@ -136,5 +142,58 @@ class DragonStatueTest {
             assertEquals("draconicascension:" + t + "_dragon_head", bust.getAsJsonObject("key").get("H").getAsString(), "a bust is a head on a plinth");
             for (JsonObject r : List.of(head, bust)) assertTrue(r.toString().contains("\"key\":\"decorative\""), "behind the decorative switch");
         }
+    }
+
+    /**
+     * #377: the open model is the shut one with only the lower jaw turned down about the x axis (snout to the north:
+     * a negative angle drops its front), everything else the same.
+     */
+    private static void assertOpenJaw(String id, JsonObject shut, JsonObject open) {
+        assertEquals(shut.get("textures"), open.get("textures"), id + ": same textures");
+        JsonArray a = shut.getAsJsonArray("elements"), b = open.getAsJsonArray("elements");
+        assertEquals(a.size(), b.size(), id + ": same parts");
+        int moved = 0;
+        for (int i = 0; i < a.size(); i++) {
+            if (a.get(i).equals(b.get(i))) continue;
+            moved++;
+            JsonObject jaw = b.get(i).getAsJsonObject();
+            assertEquals(a.get(i).getAsJsonObject().get("from"), jaw.get("from"), id + ": the jaw keeps its box");
+            JsonObject rot = jaw.getAsJsonObject("rotation");
+            assertEquals("x", rot.get("axis").getAsString(), id + ": the jaw turns about x");
+            assertTrue(rot.get("angle").getAsDouble() < 0, id + ": the jaw's front drops");
+            assertTrue(jaw.getAsJsonObject("faces").has("up"), id + ": the inside of the mouth shows");
+        }
+        assertEquals(1, moved, id + ": only the jaw moves");
+    }
+
+    @Test
+    void jawRules() {
+        assertTrue(DragonStatueRules.openOnSignal(true), "a new signal opens the jaw at once");
+        assertFalse(DragonStatueRules.openOnSignal(false), "no signal: shut");
+        assertTrue(DragonStatueRules.nextOpen(true, false));
+        assertFalse(DragonStatueRules.nextOpen(true, true), "powered: it swaps");
+        assertFalse(DragonStatueRules.nextOpen(false, true));
+        assertFalse(DragonStatueRules.nextOpen(false, false), "unpowered: always shut");
+        int n = DragonStatueRules.JAW_TICKS;
+        assertTrue(DragonStatueRules.jawOpenAt(0) && DragonStatueRules.jawOpenAt(n - 1), "on a pedestal: open for JAW_TICKS");
+        assertFalse(DragonStatueRules.jawOpenAt(n) || DragonStatueRules.jawOpenAt(2L * n - 1), "then shut as long");
+        assertTrue(DragonStatueRules.jawOpenAt(2L * n), "and open again");
+        assertTrue(DragonStatueRules.GROWL_VOLUME > 0 && DragonStatueRules.GROWL_VOLUME <= 0.5F, "the growl is quiet");
+    }
+
+    /** #381: the JEI pages, the tooltip and the guide say a redstone signal moves the jaw (#377). */
+    @Test
+    void textNamesTheRedstoneJaw() throws IOException {
+        JsonObject lang = json(ASSETS.resolve("lang/en_us.json"));
+        for (String k : List.of("jei.draconicascension.info.dragon_bust", "jei.draconicascension.info.dragon_head")) {
+            String t = lang.get(k).getAsString();
+            assertTrue(t.contains("redstone signal") && t.contains("jaw"), k + ": names the redstone jaw");
+            assertTrue(t.contains("Statue growl"), k + ": names the option that mutes the growl");
+        }
+        String tip = lang.get("tooltip.draconicascension.deco.statue").getAsString();
+        assertTrue(tip.contains("redstone signal") && tip.contains("jaw"), "the tooltip names the redstone jaw");
+        String guide = Files.readString(RES.resolve("assets/draconicevolution/guides/draconicevolution/guide/machines/decorative_blocks.md"));
+        String part = guide.substring(guide.indexOf("## Dragon busts and heads"));
+        assertTrue(part.contains("redstone signal") && part.contains("jaw") && part.contains("Statue growl"), "the guide names the redstone jaw");
     }
 }

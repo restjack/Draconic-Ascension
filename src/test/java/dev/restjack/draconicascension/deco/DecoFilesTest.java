@@ -42,8 +42,38 @@ class DecoFilesTest {
 
     @Test
     void thirtyBlocksPerTier() {
-        assertEquals(146, ids().size(), "36 per tier (#298: the door, #349: the trapdoor, #354: four stone walls, #355: pillar and capital, #356: glyph tile, #364: base, #371: two glass, #372: bust and head, #373: pipe) and the two rainbow lights");
-        assertEquals(146, new HashSet<>(ids()).size(), "duplicate ids");
+        assertEquals(150, ids().size(), "37 per tier (#298: the door, #349: the trapdoor, #354: four stone walls, #355: pillar and capital, #356: glyph tile, #364: base, #371: two glass, #372: bust and head, #373: pipe, #378: clear glass) and the two rainbow lights");
+        assertEquals(150, new HashSet<>(ids()).size(), "duplicate ids");
+    }
+
+    /**
+     * #378: Clear Crystal Glass of each tier: the stonecutter turns 1 Crystal Glass into 1 clear and back, behind the
+     * decorative switch; loot (itself), pickaxe and impermeable tags, name and JEI text; its item shows the lone block.
+     */
+    @Test
+    void clearCrystalGlassCutsBothWays() throws IOException {
+        String pickaxe = read(DATA.resolve("minecraft/tags/block/mineable/pickaxe.json"));
+        String impermeable = read(DATA.resolve("minecraft/tags/block/impermeable.json"));
+        String lang = read(ASSETS.resolve("lang/en_us.json"));
+        Path recipes = DATA.resolve("draconicascension/recipe/deco");
+        assertTrue(lang.contains("\"jei.draconicascension.info.clear_crystal_glass\""), "JEI text");
+        for (String t : DecoIds.TIERS) {
+            var id = DecoIds.ids(t);
+            String clear = id.get("clear_glass"), glass = id.get("glass");
+            for (String[] way : List.of(new String[]{glass, clear}, new String[]{clear, glass})) {
+                JsonObject cut = json(recipes.resolve(way[1] + "_from_" + way[0] + "_stonecutting.json"));
+                assertEquals("minecraft:stonecutting", cut.get("type").getAsString(), way[1]);
+                assertEquals("draconicascension:" + way[0], cut.get("ingredient").getAsString(), way[1]);
+                assertEquals("draconicascension:" + way[1], cut.getAsJsonObject("result").get("id").getAsString());
+                assertEquals(1, cut.getAsJsonObject("result").get("count").getAsInt(), way[1] + ": one for one");
+                assertTrue(cut.toString().contains("\"key\":\"decorative\""), way[1] + ": behind the decorative switch");
+            }
+            assertTrue(read(DATA.resolve("draconicascension/loot_table/blocks/" + clear + ".json")).contains("\"draconicascension:" + clear + "\""), clear + " drops itself");
+            assertTrue(pickaxe.contains("\"draconicascension:" + clear + "\""), clear + " pickaxe tag");
+            assertTrue(impermeable.contains("\"draconicascension:" + clear + "\""), clear + " impermeable tag");
+            assertTrue(lang.contains("\"block.draconicascension." + clear + "\""), clear + " name");
+            assertTrue(read(ASSETS.resolve("models/block/deco/" + clear + ".json")).contains("block/deco/clear_crystal_glass_" + t + "\""), clear + " item model");
+        }
     }
 
     /**

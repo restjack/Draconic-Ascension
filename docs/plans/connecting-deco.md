@@ -164,3 +164,40 @@ inside corners of #221 (`InnerCornerModel`). No new join code.
 - [ ] Owner's in-game look: windows, walls and L shapes of each tier, plain and tinted, from inside and outside; the
       glass through water and other translucent blocks; HD packs
 - [ ] Later, if wanted: framed panes (see the pick above)
+
+## Clear Crystal Glass (#378)
+
+The owner's in-game check of #371 (2026-12-11): the diagonal white streaks across the Crystal Glass pane show too much.
+Added a third look per tier; Crystal Glass and Tinted Crystal Glass stay as they are.
+
+- **Blocks:** `<tier>_clear_crystal_glass` ("Clear Drake Crystal Glass"), in every tier; the same `CrystalGlassBlock`
+  (not tinted: light and sky light pass), the same joined tier frame. Tab and JEI between Crystal Glass and Tinted
+  Crystal Glass.
+- **Look:** `tools/make_deco_connect.py` `GLASS_LOOKS["clear_"]`: the same frame round plain glass with no streaks, a
+  faint whitish tier tint (85% white) at alpha 40 (half the plain glass's 80), every glass pixel the same. At 16x, 32x and
+  64x; the preview `docs/mockups/connecting-deco/crystal-glass-<size>x.png` now shows per tier plain, clear, then tinted.
+- **Joins:** only the very same block, as before (clear never joins plain or tinted, tiers never mix).
+- **Recipe:** the stonecutter turns 1 Crystal Glass into 1 Clear Crystal Glass and back. Loot: drops itself. Tags:
+  `mineable/pickaxe`, `minecraft:impermeable`.
+- **Showcase:** `da:deco_showcase` z 116 (a 3 x 3 window and a lone block per tier); `da:powered_deco` z 6, x 4-6 per
+  tier (a 3 x 3 window, checked by `powered_deco_joins_hold`).
+- **Tests:** `CrystalGlassArtTest` (frames and seams of the clear pieces too; `clearGlassHasNoStreaks`),
+  `DecoJoinFilesTest` (every state and the inside corners), `DecoFilesTest` (`clearCrystalGlassCutsBothWays`), GameTest
+  `deco_glass_clear_joins_only_itself`.
+
+### Picked for the owner
+
+| Question | Picked | Other options |
+|---|---|---|
+| Name | "Clear Drake Crystal Glass" (id `drake_clear_crystal_glass`) | "Plain Drake Crystal Glass"; "Drake Crystal Window" |
+| Recipe | Stonecutter, 1 Crystal Glass to 1 Clear, and back (reversible, no loss) | 8 Crystal Glass round a Glass make 8 clear; a shapeless 1 to 1 craft |
+| Glass tint | A faint whitish tier tint at alpha 40 (half the streaked glass), so it still reads as glass | Fully clear (alpha 0, like vanilla glass's middle); the plain glass's tint (alpha 80) without the streaks |
+| Change the streaked glass instead | No: kept, as the issue asks | Drop the streaks from Crystal Glass itself |
+
+### Scope of this job
+
+- [x] Blocks, join, light, tags, loot, recipes, lang, JEI text, guide line, tab order
+- [x] Art at 16x, 32x and 64x, quarter and inside-corner models, preview pictures
+- [x] Tests and showcase rows (`da:deco_showcase`, `da:powered_deco`)
+- [ ] Owner's in-game look: clear windows of each tier, in daylight and at night, next to the streaked and tinted glass;
+      HD packs

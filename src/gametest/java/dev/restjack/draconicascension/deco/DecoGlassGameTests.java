@@ -15,6 +15,7 @@ import java.util.List;
  * #371: Crystal Glass joins the very same glass into one framed group (a window shows one outer frame), plain and tinted
  * never mix, nor do tiers; the concave block of an L gets the frame's inside corner; faces between two of the same
  * glass are not drawn; the tinted one stops light; both drop themselves.
+ * #378: Clear Crystal Glass joins only itself too (not the plain or tinted glass), lets light through and drops itself.
  */
 public final class DecoGlassGameTests {
     private DecoGlassGameTests() {}
@@ -23,7 +24,8 @@ public final class DecoGlassGameTests {
         return List.of(
                 new DAGameTests.Test("deco_glass_window_one_frame", DAGameTests.AIR_5x4x5, 40, DecoGlassGameTests::window),
                 new DAGameTests.Test("deco_glass_inside_corner_of_l", DAGameTests.AIR_5x4x5, 40, DecoGlassGameTests::insideCorner),
-                new DAGameTests.Test("deco_glass_culls_light_and_drops", DAGameTests.AIR_5x4x5, 40, DecoGlassGameTests::glassLike));
+                new DAGameTests.Test("deco_glass_culls_light_and_drops", DAGameTests.AIR_5x4x5, 40, DecoGlassGameTests::glassLike),
+                new DAGameTests.Test("deco_glass_clear_joins_only_itself", DAGameTests.AIR_5x4x5, 40, DecoGlassGameTests::clear)); // #378
     }
 
     private static Block block(String id) {
@@ -131,6 +133,33 @@ public final class DecoGlassGameTests {
             helper.assertTrue(drops.size() == 1 && drops.getFirst().is(g.asItem()) && drops.getFirst().getCount() == 1,
                     g + " drops itself: " + drops);
         }
+        helper.succeed();
+    }
+
+    /**
+     * #378: a 2 x 2 window of Clear Drake glass joins into one frame; plain Drake glass beside it and tinted Drake glass
+     * above it stay apart, and so does Clear Wyvern glass; the faces between two clear glass blocks are not drawn, but
+     * the face next to the plain glass is; it lets light through, breaks by hand and drops itself.
+     */
+    static void clear(GameTestHelper helper) {
+        Block clear = block("drake_clear_crystal_glass"), plain = block("drake_crystal_glass");
+        for (int x = 1; x < 3; x++)
+            for (int y = 1; y < 3; y++) helper.setBlock(new BlockPos(x, y, 2), clear);
+        helper.setBlock(new BlockPos(0, 1, 2), plain);
+        helper.setBlock(new BlockPos(1, 3, 2), block("drake_tinted_crystal_glass"));
+        helper.setBlock(new BlockPos(2, 1, 3), block("wyvern_clear_crystal_glass"));
+        expect(helper, new BlockPos(1, 1, 2), "up east", "bottom west (plain glass west of it does not join)");
+        expect(helper, new BlockPos(1, 2, 2), "down east", "top west (tinted glass above it does not join)");
+        expect(helper, new BlockPos(2, 1, 2), "up west", "bottom east (Wyvern clear glass south of it does not join)");
+        expect(helper, new BlockPos(0, 1, 2), "", "the plain glass");
+        expect(helper, new BlockPos(2, 1, 3), "", "the Wyvern clear glass");
+        BlockState s = helper.getBlockState(new BlockPos(1, 1, 2));
+        helper.assertTrue(s.skipRendering(helper.getBlockState(new BlockPos(2, 1, 2)), Direction.EAST), "the face between two clear glass is not drawn");
+        helper.assertTrue(!s.skipRendering(plain.defaultBlockState(), Direction.WEST), "the face next to plain glass is drawn");
+        helper.assertTrue(s.propagatesSkylightDown() && s.getLightDampening() == 0, "clear glass lets light through");
+        helper.assertTrue(!s.requiresCorrectToolForDrops(), "breaks by hand");
+        List<ItemStack> drops = Block.getDrops(s, helper.getLevel(), helper.absolutePos(new BlockPos(1, 1, 2)), null);
+        helper.assertTrue(drops.size() == 1 && drops.getFirst().is(clear.asItem()) && drops.getFirst().getCount() == 1, "drops itself: " + drops);
         helper.succeed();
     }
 }

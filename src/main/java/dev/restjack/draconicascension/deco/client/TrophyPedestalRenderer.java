@@ -4,6 +4,8 @@ import dev.restjack.draconicascension.ui.ScreenClock;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.restjack.draconicascension.deco.DragonStatueBlock;
+import dev.restjack.draconicascension.deco.DragonStatueRules;
+import dev.restjack.draconicascension.deco.TrophyPedestalBlock;
 import dev.restjack.draconicascension.deco.TrophyPedestalRules;
 import dev.restjack.draconicascension.deco.TrophyPedestalTile;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -16,7 +18,9 @@ import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.world.item.BlockItem;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.Vec3;
 
@@ -24,6 +28,8 @@ import net.minecraft.world.phys.Vec3;
  * The trophy pedestal's item: floating over the top plate, slowly turning and bobbing; still when spinning is off (#127).
  * #372: a Dragon Bust or Dragon Head sits on the top plate instead ({@link TrophyPedestalRules#seats}), facing the player
  * who put it there while still, turning without bobbing while spinning.
+ * #377: while the pedestal gets a signal a seated statue's jaw opens and shuts: every other {@link DragonStatueRules#JAW_TICKS}
+ * ticks it is drawn as an item with {@code open=true} (its item model picks the open block model).
  */
 public class TrophyPedestalRenderer implements BlockEntityRenderer<TrophyPedestalTile, TrophyPedestalRenderer.State> {
     /** Item centre height above the block's base, in blocks (the top plate ends at 15 px). */
@@ -54,11 +60,17 @@ public class TrophyPedestalRenderer implements BlockEntityRenderer<TrophyPedesta
             ModelFeatureRenderer.CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(tile, s, partialTicks, cameraPosition, breakProgress);
         s.spin = tile.spins();
-        s.seated = TrophyPedestalRules.seats(tile.item().getItem() instanceof BlockItem bi && bi.getBlock() instanceof DragonStatueBlock);
+        s.seated = TrophyPedestalBlock.seatsStatue(tile.item());
         s.face = tile.face();
         s.time = (tile.getLevel() == null ? 0 : ScreenClock.ticks(tile.getLevel().getGameTime()) % 24000) + partialTicks;
         s.itemLight = tile.getLevel() == null ? s.lightCoords : LevelRenderer.getLightCoords(tile.getLevel(), tile.getBlockPos().above());
-        items.updateForTopItem(s.item, tile.item(), ItemDisplayContext.FIXED, tile.getLevel(), null, (int) tile.getBlockPos().asLong());
+        ItemStack shown = tile.item();
+        if (s.seated && tile.getLevel() != null && tile.getBlockState().getOptionalValue(TrophyPedestalBlock.POWERED).orElse(false)
+                && DragonStatueRules.jawOpenAt((long) s.time)) { // #377: the jaw is open now (s.time: ScreenClock ticks)
+            shown = shown.copy();
+            shown.set(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY.with(DragonStatueBlock.OPEN, true));
+        }
+        items.updateForTopItem(s.item, shown, ItemDisplayContext.FIXED, tile.getLevel(), null, (int) tile.getBlockPos().asLong());
     }
 
     @Override
