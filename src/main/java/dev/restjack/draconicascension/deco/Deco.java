@@ -48,7 +48,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * building set (polished stone, bricks, tiles, chiseled, their stairs, slabs and walls (#354), a pillar, a capital (#355) and a base
  * (#364), a glyph floor tile (#356), a crystal-capped wall), crystal fences,
  * fence gates, doors (#298) and trapdoors (#349), Crystal Glass (#371), Rift rune stone, energy trim, crystal lights, Rift lamps and crystal lanterns (each with a redstone
- * mode, {@link LightMode}) and a trophy pedestal; and one Decorative Crystal (#224, {@link DecoCrystalBlock}). The old inverted lights and lamps (#129) stay registered as hidden
+ * mode, {@link LightMode}), a trophy pedestal and a Dragon Bust and Dragon Head (#372); and one Decorative Crystal (#224, {@link DecoCrystalBlock}). The old inverted lights and lamps (#129) stay registered as hidden
  * blocks of the same class: no creative tab, recipe or JEI entry; placed ones load as the plain block in the other mode
  * ({@code Migrations}) and their items place it.
  * <p>
@@ -95,6 +95,8 @@ public final class Deco {
     public static final List<DeferredHolder<Block, CrystalTrapdoorBlock>> TRAPDOORS = new ArrayList<>();
     /** #371: the Crystal Glass and Tinted Crystal Glass, two per tier, tier by tier. */
     public static final List<DeferredHolder<Block, CrystalGlassBlock>> GLASS = new ArrayList<>();
+    /** #372: the Dragon Bust and Dragon Head, two per tier, tier by tier. */
+    public static final List<DeferredHolder<Block, DragonStatueBlock>> STATUES = new ArrayList<>();
 
     private static final MapColor[] COLOUR = {MapColor.COLOR_LIGHT_BLUE, MapColor.COLOR_PURPLE, MapColor.COLOR_ORANGE, MapColor.COLOR_RED};
 
@@ -156,6 +158,9 @@ public final class Deco {
                     .pushReaction(PushReaction.DESTROY), null));
             PEDESTALS.add(block(id.get("pedestal"), TrophyPedestalBlock::new, () -> BlockBehaviour.Properties.of()
                     .mapColor(MapColor.DEEPSLATE).strength(2F, 6F).noOcclusion().sound(SoundType.METAL).lightLevel(s -> 7), "pedestal"));
+            for (boolean wall : new boolean[] {false, true}) // #372: carved dragon bust and wall head; they sit on the pedestal
+                STATUES.add(block(id.get(wall ? "head" : "bust"), p -> new DragonStatueBlock(p, wall), () -> stone.get().noOcclusion()
+                        .pushReaction(PushReaction.DESTROY), "statue"));
         }
         // Rainbow: the crystal light and inverted light again, with a texture whose colour fades through the hues
         var rainbow = DecoIds.rainbowIds();

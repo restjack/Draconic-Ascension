@@ -931,6 +931,38 @@
     {
       "id": "draconicascension:chaotic_tinted_crystal_glass",
       "required": false
+    },
+    {
+      "id": "draconicascension:drake_dragon_bust",
+      "required": false
+    },
+    {
+      "id": "draconicascension:drake_dragon_head",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_dragon_bust",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_dragon_head",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_dragon_bust",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_dragon_head",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_dragon_bust",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_dragon_head",
+      "required": false
     }
   ]
 }

@@ -55,6 +55,8 @@ public final class DecoIds {
         m.put("inv_lamp", t + "_inverted_rift_lamp");
         m.put("lantern", t + "_crystal_lantern");
         m.put("pedestal", t + "_trophy_pedestal");
+        m.put("bust", t + "_dragon_bust"); // #372: a standing dragon bust
+        m.put("head", t + "_dragon_head"); // #372: a wall-mounted dragon head
         m.put("door", t + "_crystal_door"); // #298
         m.put("trapdoor", t + "_crystal_trapdoor"); // #349
         m.put("glass", t + "_crystal_glass"); // #371: framed glass, joins the same glass

@@ -1,0 +1,26 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "decorative"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " H ",
+    "SSS"
+  ],
+  "key": {
+    "H": "draconicascension:drake_dragon_head",
+    "S": "draconicascension:polished_drake_stone_slab"
+  },
+  "result": {
+    "count": 1,
+    "id": "draconicascension:drake_dragon_bust"
+  }
+}

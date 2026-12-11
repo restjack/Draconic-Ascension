@@ -1,0 +1,28 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "decorative"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " M ",
+    "PBP",
+    " P "
+  ],
+  "key": {
+    "M": "draconicevolution:awakened_draconium_dust",
+    "P": "draconicascension:polished_draconic_stone",
+    "B": "minecraft:bone_block"
+  },
+  "result": {
+    "count": 1,
+    "id": "draconicascension:draconic_dragon_head"
+  }
+}

@@ -6,6 +6,7 @@
 # z 6: three Crystal Fence Gates stacked between fence posts. z 9: stone walls into a fence, a gate and crystal walls.
 # z 12: pillars: base + two + capital, a plain stack of three, lying pillars on x and z.
 # z 18: Glyph squares 2x2 to 5x5 unlit; z 24: the same lit by a redstone block at their south edge.
+# z 30 (#372): per tier a Dragon Head hung on a Stone Bricks post, a Dragon Bust and a Trophy Pedestal with a bust on it.
 # x 20+: Energy Trim round a raised block (floor to wall inside corners, wall to top outside corners), an L wall
 # (wall to wall inside corner) and a pillar wrapped on four sides.
 fill ~0 ~-1 ~0 ~31 ~-1 ~31 minecraft:smooth_stone
@@ -372,3 +373,19 @@ fill ~21 ~0 ~4 ~22 ~0 ~4 draconicascension:draconic_tinted_crystal_glass
 fill ~24 ~0 ~4 ~26 ~2 ~4 draconicascension:chaotic_crystal_glass
 fill ~28 ~0 ~4 ~28 ~2 ~4 draconicascension:chaotic_tinted_crystal_glass
 fill ~29 ~0 ~4 ~30 ~0 ~4 draconicascension:chaotic_tinted_crystal_glass
+fill ~1 ~0 ~31 ~1 ~1 ~31 draconicascension:drake_stone_bricks
+setblock ~1 ~1 ~30 draconicascension:drake_dragon_head[facing=north]
+setblock ~3 ~0 ~30 draconicascension:drake_dragon_bust[facing=north]
+setblock ~5 ~0 ~30 draconicascension:drake_trophy_pedestal{item:{id:"draconicascension:drake_dragon_bust",count:1},spin:0b,face:2}
+fill ~9 ~0 ~31 ~9 ~1 ~31 draconicascension:wyvern_stone_bricks
+setblock ~9 ~1 ~30 draconicascension:wyvern_dragon_head[facing=north]
+setblock ~11 ~0 ~30 draconicascension:wyvern_dragon_bust[facing=north]
+setblock ~13 ~0 ~30 draconicascension:wyvern_trophy_pedestal{item:{id:"draconicascension:wyvern_dragon_bust",count:1},spin:0b,face:2}
+fill ~17 ~0 ~31 ~17 ~1 ~31 draconicascension:draconic_stone_bricks
+setblock ~17 ~1 ~30 draconicascension:draconic_dragon_head[facing=north]
+setblock ~19 ~0 ~30 draconicascension:draconic_dragon_bust[facing=north]
+setblock ~21 ~0 ~30 draconicascension:draconic_trophy_pedestal{item:{id:"draconicascension:draconic_dragon_bust",count:1},spin:0b,face:2}
+fill ~25 ~0 ~31 ~25 ~1 ~31 draconicascension:chaotic_stone_bricks
+setblock ~25 ~1 ~30 draconicascension:chaotic_dragon_head[facing=north]
+setblock ~27 ~0 ~30 draconicascension:chaotic_dragon_bust[facing=north]
+setblock ~29 ~0 ~30 draconicascension:chaotic_trophy_pedestal{item:{id:"draconicascension:chaotic_dragon_bust",count:1},spin:0b,face:2}

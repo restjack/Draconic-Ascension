@@ -7,8 +7,10 @@
 # square lit by a redstone block at its back and an unlit 2 x 2 (the corner tile goes first: the square takes its rune).
 # Crystal Glass (#371): z 102 per tier a 3 x 3 window (it joins into one outer frame) and a lone block; z 105 the same
 # in Tinted Crystal Glass.
-fill ~-1 ~-1 ~2 ~24 ~-1 ~107 minecraft:smooth_stone
-fill ~-1 ~ ~2 ~24 ~4 ~107 minecraft:air
+# Dragon statues (#372): z 108 per tier a Dragon Bust, a Dragon Head hung on a Stone Bricks post, and a Trophy
+# Pedestal with a bust sitting on it (spin off, facing north); all face north, towards you.
+fill ~-1 ~-1 ~2 ~24 ~-1 ~110 minecraft:smooth_stone
+fill ~-1 ~ ~2 ~24 ~4 ~110 minecraft:air
 setblock ~0 ~0 ~3 draconicascension:drake_stone_bricks
 setblock ~6 ~0 ~3 draconicascension:wyvern_stone_bricks
 setblock ~12 ~0 ~3 draconicascension:draconic_stone_bricks
@@ -385,4 +387,20 @@ fill ~12 ~0 ~105 ~14 ~2 ~105 draconicascension:draconic_tinted_crystal_glass
 setblock ~16 ~0 ~105 draconicascension:draconic_tinted_crystal_glass
 fill ~18 ~0 ~105 ~20 ~2 ~105 draconicascension:chaotic_tinted_crystal_glass
 setblock ~22 ~0 ~105 draconicascension:chaotic_tinted_crystal_glass
-tellraw @s {"text":"Decorative showcase placed: rows run south of you, tiers west to east (Drake, Wyvern, Draconic, Chaotic). Redstone rows: left unpowered, right powered. Walls, pillars with bases and capitals, doors, trapdoors, the Decorative Crystal styles, the Glyph Tiles (set in the floor, then joined into rune squares) and Crystal Glass windows (plain, then tinted) follow the lanterns.","color":"aqua"}
+setblock ~0 ~0 ~108 draconicascension:drake_dragon_bust[facing=north]
+fill ~2 ~0 ~109 ~2 ~1 ~109 draconicascension:drake_stone_bricks
+setblock ~2 ~1 ~108 draconicascension:drake_dragon_head[facing=north]
+setblock ~4 ~0 ~108 draconicascension:drake_trophy_pedestal{item:{id:"draconicascension:drake_dragon_bust",count:1},spin:0b,face:2}
+setblock ~6 ~0 ~108 draconicascension:wyvern_dragon_bust[facing=north]
+fill ~8 ~0 ~109 ~8 ~1 ~109 draconicascension:wyvern_stone_bricks
+setblock ~8 ~1 ~108 draconicascension:wyvern_dragon_head[facing=north]
+setblock ~10 ~0 ~108 draconicascension:wyvern_trophy_pedestal{item:{id:"draconicascension:wyvern_dragon_bust",count:1},spin:0b,face:2}
+setblock ~12 ~0 ~108 draconicascension:draconic_dragon_bust[facing=north]
+fill ~14 ~0 ~109 ~14 ~1 ~109 draconicascension:draconic_stone_bricks
+setblock ~14 ~1 ~108 draconicascension:draconic_dragon_head[facing=north]
+setblock ~16 ~0 ~108 draconicascension:draconic_trophy_pedestal{item:{id:"draconicascension:draconic_dragon_bust",count:1},spin:0b,face:2}
+setblock ~18 ~0 ~108 draconicascension:chaotic_dragon_bust[facing=north]
+fill ~20 ~0 ~109 ~20 ~1 ~109 draconicascension:chaotic_stone_bricks
+setblock ~20 ~1 ~108 draconicascension:chaotic_dragon_head[facing=north]
+setblock ~22 ~0 ~108 draconicascension:chaotic_trophy_pedestal{item:{id:"draconicascension:chaotic_dragon_bust",count:1},spin:0b,face:2}
+tellraw @s {"text":"Decorative showcase placed: rows run south of you, tiers west to east (Drake, Wyvern, Draconic, Chaotic). Redstone rows: left unpowered, right powered. Walls, pillars with bases and capitals, doors, trapdoors, the Decorative Crystal styles, the Glyph Tiles (set in the floor, then joined into rune squares), Crystal Glass windows (plain, then tinted) and the dragon busts and heads (one on a pedestal) follow the lanterns.","color":"aqua"}

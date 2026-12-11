@@ -31,6 +31,7 @@ import make_deco_mockups as M  # noqa: E402
 import model_faces as MF  # noqa: E402
 import make_deco_pillars as P  # noqa: E402  (#355)
 import make_deco_glyphs as G  # noqa: E402  (#356)
+import make_deco_statues as S  # noqa: E402  (#372)
 
 RES = os.path.join(HERE, "..", "src", "main", "resources")
 A = os.path.join(RES, "assets", "draconicascension")
@@ -61,6 +62,7 @@ def ids(t):
         "lantern": f"{t}_crystal_lantern", "pedestal": f"{t}_trophy_pedestal", "door": f"{t}_crystal_door",
         "trapdoor": f"{t}_crystal_trapdoor",
         "glass": f"{t}_crystal_glass", "tinted_glass": f"{t}_tinted_crystal_glass",  # #371
+        "bust": f"{t}_dragon_bust", "head": f"{t}_dragon_head",  # #372
     }
 
 
@@ -81,6 +83,7 @@ def names(t):
         "lantern": f"{T} Crystal Lantern", "pedestal": f"{T} Trophy Pedestal", "door": f"{T} Crystal Door",
         "trapdoor": f"{T} Crystal Trapdoor",
         "glass": f"{T} Crystal Glass", "tinted_glass": f"Tinted {T} Crystal Glass",
+        "bust": f"{T} Dragon Bust", "head": f"{T} Dragon Head",
     }
 
 
@@ -1090,6 +1093,37 @@ def glass(t):
     shaped(i["tinted_glass"], ["GGG", "GTG", "GGG"], {"G": f"{MOD}:{i['glass']}", "T": "minecraft:tinted_glass"}, i["tinted_glass"], 8)
 
 
+def statues(t):
+    """#372: the Dragon Bust (standing) and Dragon Head (on a wall plaque): DA's own carved dragon, textures and
+    elements from tools/make_deco_statues.py, the plinth and plaque in the tier's Polished Stone with the capital's framed
+    top. Four facings (the snout's side; the models face north). Drops itself. 4 Polished Stone, the tier part and a
+    Bone Block make a head; a head on 3 Polished Stone Slabs makes a bust."""
+    i = ids(t)
+    for k, c in S.textures(t, 1).items():
+        path = os.path.join(A, "textures", TEX, f"{k}_{t}.png")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        c.save(path)
+        written.append(path)
+    if t == TIERS[0]:
+        path = os.path.join(A, "textures", TEX, "dragon_tooth.png")
+        S.tooth(1).save(path)
+        written.append(path)
+    texs = {"scales": f"{MOD}:{TEX}dragon_scales_{t}", "horn": f"{MOD}:{TEX}dragon_horn_{t}", "eye": f"{MOD}:{TEX}dragon_eye_{t}",
+            "snout": f"{MOD}:{TEX}dragon_snout_{t}", "tooth": f"{MOD}:{TEX}dragon_tooth", "plinth": f"{MOD}:{TEX}polished_{t}",
+            "plinth_top": f"{MOD}:{TEX}capital_top_{t}", "particle": f"{MOD}:{TEX}dragon_scales_{t}"}
+    turn_y = {"north": 0, "east": 90, "south": 180, "west": 270}
+    for kind in S.KINDS:
+        id_ = i[kind]
+        m = model(id_, texs, S.elements(t, kind))
+        blockstate(id_, {"variants": {f"facing={f}": {"model": m, **({"y": y} if y else {})} for f, y in turn_y.items()}})
+        item(id_, m)
+        loot(id_)
+        tag("block", "mineable/pickaxe", id_)
+    polished, slab = f"{MOD}:{i['polished']}", f"{MOD}:{i['polished_slab']}"
+    shaped(i["head"], [" M ", "PBP", " P "], {"M": MATERIAL[t], "P": polished, "B": "minecraft:bone_block"}, i["head"])
+    shaped(i["bust"], [" H ", "SSS"], {"H": f"{MOD}:{i['head']}", "S": slab}, i["bust"])
+
+
 def door_loot(id_):
     """Vanilla's door loot: only the lower half drops, so breaking either half drops one door."""
     entry = {"type": "minecraft:item", "name": f"{MOD}:{id_}", "conditions": [{"condition": "minecraft:block_state_property",
@@ -1251,6 +1285,7 @@ def write_lang():
     lang[f"tooltip.{MOD}.deco.inv_lamp"] = "Old item: places a Rift Lamp."
     lang[f"tooltip.{MOD}.deco.trim"] = "Place on floors, walls or ceilings. Joins up with the trim next to it, round corners too."
     lang[f"tooltip.{MOD}.deco.pedestal"] = "Use with an item to show it. Use with an empty hand to take it back."
+    lang[f"tooltip.{MOD}.deco.statue"] = "Decoration. Put it on a Trophy Pedestal and it sits on the top."  # #372
     # #356: the Glyph Tile
     lang[f"tooltip.{MOD}.deco.glyph"] = "A floor tile. Its rune glows with a redstone signal. A player or mob on it gives a signal, like a pressure plate."
     lang[f"tooltip.{MOD}.deco.glyph.next"] = "next rune (empty hand)"
@@ -1273,7 +1308,9 @@ def write_lang():
         "crystal_light": "A crystal that glows like a torch (light 14). Place it on any face. 36 shapes and a redstone mode: sneak + use it in your hand, or sneak + use a placed light with an empty hand. The mode starts as Without signal (a signal turns it off); With signal and Always on are the others.",
         "rift_lamp": "Works like a Redstone Lamp: light 15 while it gets a redstone signal. Sneak + use with an empty hand to change the redstone mode: With signal (at first), Without signal or Always on. Lamps next to the same lamp join into one big lamp.",
         "crystal_lantern": "A crystal lantern (light 15). Stands on a block or hangs under one. Lanterns of the same tier stack into a taller pillar. Sneak + use with an empty hand to change the redstone mode: Always on (at first), With signal or Without signal.",
-        "trophy_pedestal": "Shows one item floating over it. Use it with an item to put the item on, with an empty hand to take it back. A comparator reads 15 while it holds something.",
+        "trophy_pedestal": "Shows one item floating over it. Use it with an item to put the item on, with an empty hand to take it back. A comparator reads 15 while it holds something. A Dragon Bust or Dragon Head sits on the top instead, facing you.",
+        "dragon_bust": "A carved dragon bust on a stone plinth, in the tier colours, with glowing eyes. The horns grow with the tier. It faces you when you place it. Put it on a Trophy Pedestal and it sits on the top, facing you. A Dragon Head on 3 Polished Stone Slabs makes one.",
+        "dragon_head": "A carved dragon head on a stone plaque, to hang on a wall: place it on the side of a block. The horns grow with the tier. Put it on a Trophy Pedestal and it sits on the top. 4 Polished Stone, the tier part and a Bone Block make one.",
     }
     for fam, text in info.items():
         lang[f"jei.{MOD}.info.{fam}"] = text
@@ -1358,6 +1395,7 @@ elif __name__ == "__main__":
         trapdoors(t)  # #349
         glass(t)  # #371
         pedestal(t)
+        statues(t)  # #372
     light(RAINBOW)
     deco_crystal()  # #224
     write_tags()
