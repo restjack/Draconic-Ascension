@@ -1,0 +1,35 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "draconicascension:decorative_crystal",
+          "functions": [
+            {
+              "function": "minecraft:copy_state",
+              "block": "draconicascension:decorative_crystal",
+              "properties": [
+                "style",
+                "tier",
+                "base",
+                "tilted",
+                "light",
+                "motion"
+              ]
+            }
+          ]
+        }
+      ],
+      "rolls": 1.0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "draconicascension:blocks/decorative_crystal"
+}

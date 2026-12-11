@@ -58,6 +58,7 @@ why.
 | Rift Tank bucket, bucket slot, cauldron, liquid XP, upgrade | `TankTile` | `item.bucket.fill` / `empty`, `entity.experience_orb.pickup`, `block.beacon.power_select` | 0.3 (upgrade 0.8), at the tank | once per click or per container moved (every 5 ticks at most); off with the tank's Sounds setting (#11) |
 | Crystal Fence Gate stack opens / closes by redstone (#311) | `CrystalGateBlock.neighborChanged` | the gate's own sounds (iron trapdoor open / close) | 1 / 0.9-1, like a vanilla gate | once per stack, at the gate that changed (a single gate plays vanilla's) |
 | Crystal Door opens / closes, by hand or redstone (#298) | `CrystalOpenings.openByHand`, vanilla `DoorBlock` | iron door open / close | 1 / 0.9-1, like a vanilla door | once per use or signal change (both halves move as one) |
+| Decorative Crystal picker click (#224) | `DecoCrystalScreen` via `UiSounds.Client.click` | the shared UI click | client only, at the player | once per click on a style, tier or option |
 | Crystal Trapdoor opens / closes, by hand or redstone (#349) | `CrystalOpenings.openByHand`, vanilla `TrapDoorBlock` | iron trapdoor open / close | 1 / 0.9-1, like a vanilla trapdoor | once per use or signal change |
 | Shared sounds | `UiSounds` | click, bell, teleport whoosh and Weave chime | see above | see above |
 
@@ -74,7 +75,7 @@ Vanilla sound types on the blocks; not changed here.
 | Machines (generators, grinders, gadgets, sensors, pedestals, Rift Vaults, Celestial, Chaos crop) | `METAL` |
 | Portal cells | `GLASS` |
 | Respawn crystal | `AMETHYST` |
-| Deco: bricks / trim, pedestal, lamp / lantern / cluster | `DEEPSLATE_BRICKS` / `METAL` / `LANTERN`, `AMETHYST_CLUSTER`; the deco gate uses the iron trapdoor open / close; the Crystal Door (#298) and Crystal Trapdoor (#349) are `DEEPSLATE_BRICKS` with the iron door / trapdoor open / close (`CrystalOpenings.BLOCK_SET`) |
+| Deco: bricks / trim, pedestal, lamp / lantern / cluster | `DEEPSLATE_BRICKS` / `METAL` / `LANTERN`, `AMETHYST_CLUSTER`; the deco gate uses the iron trapdoor open / close; the Crystal Door (#298) and Crystal Trapdoor (#349) are `DEEPSLATE_BRICKS` with the iron door / trapdoor open / close (`CrystalOpenings.BLOCK_SET`); the Decorative Crystal (#224) is `AMETHYST_CLUSTER` |
 
 ## Needs an in-game listen
 

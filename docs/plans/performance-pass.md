@@ -59,11 +59,11 @@ the crystals' far look now shows past `animatedRange`.
 - **Idle guard limit:** at most one sync packet a second per idle block (a clock or countdown may tick once a second).
   Other option: zero (would forbid a once-a-second countdown on a screen-less block).
 
-## Decorative crystal (#224, parked)
+## Decorative crystal (#224, built)
 
-When it is built it should be a still model by default: a baked block model (no block entity, no renderer), so a
-hall of them costs nothing per frame. An animated look, if wanted, is an option that uses the same far look and
-range as the other crystals.
+A still model by default: a baked block model (no block entity, no renderer), so a hall of them costs nothing per
+frame. The opt-in spin or bob is the only part with a block entity and a renderer (only while it moves), and stands
+still past the same "Animated range" as the other crystals. See `docs/plans/decorative-crystal.md`.
 
 ## Done in this job
 

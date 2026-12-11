@@ -1,0 +1,4116 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "base": "true",
+        "tier": "drake",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/base_drake"
+      }
+    },
+    {
+      "when": {
+        "base": "true",
+        "tier": "drake",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/base_drake",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "base": "true",
+        "tier": "drake",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/base_drake",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "base": "true",
+        "tier": "drake",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/base_drake",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "base": "true",
+        "tier": "drake",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/base_drake",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "base": "true",
+        "tier": "drake",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/base_drake",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "base": "true",
+        "tier": "wyvern",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/base_wyvern"
+      }
+    },
+    {
+      "when": {
+        "base": "true",
+        "tier": "wyvern",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/base_wyvern",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "base": "true",
+        "tier": "wyvern",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/base_wyvern",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "base": "true",
+        "tier": "wyvern",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/base_wyvern",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "base": "true",
+        "tier": "wyvern",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/base_wyvern",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "base": "true",
+        "tier": "wyvern",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/base_wyvern",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "base": "true",
+        "tier": "draconic",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/base_draconic"
+      }
+    },
+    {
+      "when": {
+        "base": "true",
+        "tier": "draconic",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/base_draconic",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "base": "true",
+        "tier": "draconic",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/base_draconic",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "base": "true",
+        "tier": "draconic",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/base_draconic",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "base": "true",
+        "tier": "draconic",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/base_draconic",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "base": "true",
+        "tier": "draconic",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/base_draconic",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "base": "true",
+        "tier": "chaotic",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/base_chaotic"
+      }
+    },
+    {
+      "when": {
+        "base": "true",
+        "tier": "chaotic",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/base_chaotic",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "base": "true",
+        "tier": "chaotic",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/base_chaotic",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "base": "true",
+        "tier": "chaotic",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/base_chaotic",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "base": "true",
+        "tier": "chaotic",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/base_chaotic",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "base": "true",
+        "tier": "chaotic",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/base_chaotic",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_drake"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_drake",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_drake",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_drake",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_drake",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_drake",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_drake_tilted"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_drake_tilted",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_drake_tilted",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_drake_tilted",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_drake_tilted",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_drake_tilted",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_wyvern"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_wyvern",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_wyvern",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_wyvern",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_wyvern",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_wyvern",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_wyvern_tilted"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_wyvern_tilted",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_wyvern_tilted",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_wyvern_tilted",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_wyvern_tilted",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_wyvern_tilted",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_draconic"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_draconic",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_draconic",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_draconic",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_draconic",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_draconic",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_draconic_tilted"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_draconic_tilted",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_draconic_tilted",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_draconic_tilted",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_draconic_tilted",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_draconic_tilted",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_chaotic"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_chaotic",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_chaotic",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_chaotic",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_chaotic",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_chaotic",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_chaotic_tilted"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_chaotic_tilted",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_chaotic_tilted",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_chaotic_tilted",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_chaotic_tilted",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "rift",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/rift_chaotic_tilted",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_drake"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_drake",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_drake",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_drake",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_drake",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_drake",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_drake_tilted"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_drake_tilted",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_drake_tilted",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_drake_tilted",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_drake_tilted",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_drake_tilted",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_wyvern"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_wyvern",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_wyvern",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_wyvern",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_wyvern",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_wyvern",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_wyvern_tilted"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_wyvern_tilted",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_wyvern_tilted",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_wyvern_tilted",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_wyvern_tilted",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_wyvern_tilted",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_draconic"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_draconic",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_draconic",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_draconic",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_draconic",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_draconic",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_draconic_tilted"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_draconic_tilted",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_draconic_tilted",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_draconic_tilted",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_draconic_tilted",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_draconic_tilted",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_chaotic"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_chaotic",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_chaotic",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_chaotic",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_chaotic",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_chaotic",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_chaotic_tilted"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_chaotic_tilted",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_chaotic_tilted",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_chaotic_tilted",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_chaotic_tilted",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "field",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/field_chaotic_tilted",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_drake"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_drake",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_drake",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_drake",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_drake",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_drake",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_drake_tilted"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_drake_tilted",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_drake_tilted",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_drake_tilted",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_drake_tilted",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_drake_tilted",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_wyvern"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_wyvern",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_wyvern",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_wyvern",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_wyvern",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_wyvern",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_wyvern_tilted"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_wyvern_tilted",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_wyvern_tilted",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_wyvern_tilted",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_wyvern_tilted",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_wyvern_tilted",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_draconic"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_draconic",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_draconic",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_draconic",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_draconic",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_draconic",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_draconic_tilted"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_draconic_tilted",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_draconic_tilted",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_draconic_tilted",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_draconic_tilted",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_draconic_tilted",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_chaotic"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_chaotic",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_chaotic",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_chaotic",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_chaotic",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_chaotic",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_chaotic_tilted"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_chaotic_tilted",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_chaotic_tilted",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_chaotic_tilted",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_chaotic_tilted",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "weave",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/weave_chaotic_tilted",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_drake"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_drake",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_drake",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_drake",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_drake",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_drake",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_drake_tilted"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_drake_tilted",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_drake_tilted",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_drake_tilted",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_drake_tilted",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_drake_tilted",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_wyvern"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_wyvern",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_wyvern",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_wyvern",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_wyvern",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_wyvern",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_wyvern_tilted"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_wyvern_tilted",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_wyvern_tilted",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_wyvern_tilted",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_wyvern_tilted",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_wyvern_tilted",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_draconic"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_draconic",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_draconic",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_draconic",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_draconic",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_draconic",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_draconic_tilted"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_draconic_tilted",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_draconic_tilted",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_draconic_tilted",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_draconic_tilted",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_draconic_tilted",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_chaotic"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_chaotic",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_chaotic",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_chaotic",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_chaotic",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_chaotic",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_chaotic_tilted"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_chaotic_tilted",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_chaotic_tilted",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_chaotic_tilted",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_chaotic_tilted",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "celestial",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/celestial_chaotic_tilted",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_drake"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_drake",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_drake",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_drake",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_drake",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_drake",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_drake_tilted"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_drake_tilted",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_drake_tilted",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_drake_tilted",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_drake_tilted",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_drake_tilted",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_wyvern"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_wyvern",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_wyvern",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_wyvern",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_wyvern",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_wyvern",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_wyvern_tilted"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_wyvern_tilted",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_wyvern_tilted",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_wyvern_tilted",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_wyvern_tilted",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_wyvern_tilted",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_draconic"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_draconic",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_draconic",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_draconic",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_draconic",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_draconic",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_draconic_tilted"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_draconic_tilted",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_draconic_tilted",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_draconic_tilted",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_draconic_tilted",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_draconic_tilted",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_chaotic"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_chaotic",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_chaotic",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_chaotic",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_chaotic",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_chaotic",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_chaotic_tilted"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_chaotic_tilted",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_chaotic_tilted",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_chaotic_tilted",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_chaotic_tilted",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "conductor",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/conductor_chaotic_tilted",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_drake"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_drake",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_drake",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_drake",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_drake",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "drake",
+        "tilted": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_drake",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_drake_tilted"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_drake_tilted",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_drake_tilted",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_drake_tilted",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_drake_tilted",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "drake",
+        "tilted": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_drake_tilted",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_wyvern"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_wyvern",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_wyvern",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_wyvern",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_wyvern",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "wyvern",
+        "tilted": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_wyvern",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_wyvern_tilted"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_wyvern_tilted",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_wyvern_tilted",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_wyvern_tilted",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_wyvern_tilted",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "wyvern",
+        "tilted": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_wyvern_tilted",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_draconic"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_draconic",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_draconic",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_draconic",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_draconic",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "draconic",
+        "tilted": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_draconic",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_draconic_tilted"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_draconic_tilted",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_draconic_tilted",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_draconic_tilted",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_draconic_tilted",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "draconic",
+        "tilted": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_draconic_tilted",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_chaotic"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_chaotic",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_chaotic",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_chaotic",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_chaotic",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "chaotic",
+        "tilted": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_chaotic",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_chaotic_tilted"
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_chaotic_tilted",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_chaotic_tilted",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_chaotic_tilted",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_chaotic_tilted",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "still",
+        "style": "chaos",
+        "tier": "chaotic",
+        "tilted": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "draconicascension:block/deco/crystal/chaos_chaotic_tilted",
+        "x": 90,
+        "y": 270
+      }
+    }
+  ]
+}
