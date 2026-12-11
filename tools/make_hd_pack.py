@@ -37,6 +37,7 @@ SCRIPTS = [
     ("make_hd_handdrawn.py", []),  # HD only: Pedestal, Pedestal halo, Vault sheets (hand-drawn at 16x)
     ("make_deco_blocks.py", []),  # decorative blocks (deco_hd.py), then make_deco_connect cuts the joined pieces
     ("make_launch_pads.py", []),  # Launch Pads (#357), in the deco look
+    ("make_elevators.py", []),  # Elevator Crystals (#358), in the deco look
 ]
 MOD_TEX = os.path.join(H.MOD_ASSETS, "textures")
 HD_TEX = os.path.join(H.HD_ASSETS, "textures")  # the 32x pack (kept for older callers)

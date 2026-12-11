@@ -112,6 +112,7 @@ class QuestFilesTest {
             feature.put("draconicascension:" + tier + "_sensor", "sensor"); // issue #9, invisible while the switch is off
             feature.put("draconicascension:" + tier + "_rift_tank", "riftTank"); // issue #183
             feature.put("draconicascension:" + tier + "_launch_pad", "launchPad"); // issue #357, invisible while the switch is off
+            feature.put("draconicascension:" + tier + "_elevator_crystal", "elevator"); // issue #358, invisible while the switch is off
             if (tier.equals("drake")) continue; // Draconic's own Celestial Manipulator and Mob Grinder are the Drake tier
             feature.put("draconicascension:" + tier + "_celestial_manipulator", "celestial");
             feature.put("draconicascension:" + tier + "_mob_grinder", "mobGrinder");
@@ -144,7 +145,7 @@ class QuestFilesTest {
                 checked++;
             }
         }
-        assertEquals(80, checked, "the feature-switch quests");
+        assertEquals(84, checked, "the feature-switch quests");
     }
 
     /** Issue #183: the Rift Tank quests' tick-off quests (link two tanks; pair a tank with a Vault Tablet). */

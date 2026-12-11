@@ -133,6 +133,7 @@ What Draconic Ascension adds to Draconic's **Machines** section, and what it cha
 | Celestial Manipulator Tiers | Wyvern, Draconic, Chaotic | Redstone modes, weather lock, longer skips, time speed | `celestial` (on) |
 | Sensors | Drake to Chaotic | Redstone from weather, time, mobs, players or items | `sensor` (on) |
 | Launch Pads | Drake to Chaotic | Fling a player who steps on one, aimed and powered | `launchPad` (**off**) |
+| Elevator Crystals | Drake to Chaotic | Jump to go up to the next one, sneak to go down | `elevator` (**off**) |
 | Vaults, Vault Tablet, Vault Terminal | Drake to Chaotic | Chests whose items live on a channel; open them from afar | `riftVault` (on) |
 | Rift Tanks, Fluid Filter Card, Bucket Card | Drake to Chaotic | Tanks with the same colours share their fluids | `riftTank` (on) |
 
@@ -146,6 +147,7 @@ The vault page also covers the Vault Colour Key, the Vault Upgrade Kits and the 
 ### Off by default
 
 - `launchPad`: Launch Pads
+- `elevator`: Elevator Crystals
 
 ## Endgame
 

@@ -829,6 +829,32 @@
     "",
     "Guide page: &3Launch Pad&r."
   ],
+  "quest.733B7B1AB7EDD4BE.title": "&aDrake Elevator Crystal",
+  "quest.733B7B1AB7EDD4BE.quest_desc": [
+    "Stand on it and &ajump&r to go up to the next Elevator Crystal straight above, or &asneak&r to go down to the next one below. Put one on each floor, in a straight column.",
+    "",
+    "Up to 16 blocks of floor between two; the one you go to needs 2 free blocks on top. Each trip costs a little energy: feed it from a cable or a crystal.",
+    "",
+    "Guide page: &3Elevator Crystal&r."
+  ],
+  "quest.3D3980FF798FD4AA.title": "&3Wyvern Elevator Crystal",
+  "quest.3D3980FF798FD4AA.quest_desc": [
+    "Fusion upgrade of the Drake Elevator Crystal with a Wyvern Core and eyes of ender: looks &348&r blocks up and down.",
+    "",
+    "Guide page: &3Elevator Crystal&r."
+  ],
+  "quest.3FA726286DCF3A97.title": "&6Draconic Elevator Crystal",
+  "quest.3FA726286DCF3A97.quest_desc": [
+    "Fusion upgrade with an Awakened Core and shulker shells: looks &696&r blocks up and down.",
+    "",
+    "Guide page: &3Elevator Crystal&r."
+  ],
+  "quest.2C393F07E6C9B420.title": "&5Chaotic Elevator Crystal",
+  "quest.2C393F07E6C9B420.quest_desc": [
+    "Fusion upgrade with a Chaotic Core, chaos fragments and an echo shard: looks &5256&r blocks up and down.",
+    "",
+    "Guide page: &3Elevator Crystal&r."
+  ],
   "quest.781EF86F5C8CC1AB.title": "&3Wyvern Soul Spawner",
   "quest.781EF86F5C8CC1AB.quest_desc": [
     "Fusion: a Wyvern Core catalyst with a Wyvern Core, two Draconium Blocks, two Ghast Tears and a Wither Skeleton Skull make a &3Wyvern Soul Spawner Kit&r. Wyvern injectors, &316M OP&r.",
