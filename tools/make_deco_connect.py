@@ -15,7 +15,7 @@ and docs/mockups/connecting-deco/*.png: the option pictures of docs/plans/connec
 and docs/mockups/connecting-deco/rune-field-<size>x.png (#220): a 4 x 4 rune wall per tier, at 16x and in each HD run.
 and docs/mockups/connecting-deco/inner-corners-<size>x.png (#221): inside corners per tier, at 16x and in each HD run.
 and docs/mockups/connecting-deco/crystal-glass-<size>x.png (#371): Crystal Glass groups per tier, at 16x and in each HD run.
-  textures/block/deco/{,tinted_}crystal_glass_<tier>.png and join/..._{u,v,m,i}.png  Crystal Glass, drawn here (#371)
+  textures/block/deco/{,clear_,tinted_}crystal_glass_<tier>.png and join/..._{u,v,m,i}.png  Crystal Glass, drawn here (#371)
   models/block/deco/join/<block>/..._i  the inside-corner quarter models (#221; not in the blockstate)
 make_deco_blocks.py runs this at its end, so its plain blockstates never win over the joined ones.
 
@@ -327,7 +327,8 @@ UNLIT = {"OR": [{"mode": "with_signal", "lit": "false"}, {"mode": "without_signa
 def ids(t):
     return {"lamp": f"{t}_rift_lamp", "inv_lamp": f"{t}_inverted_rift_lamp", "rune": f"{t}_rift_rune_stone",
             "polished": f"polished_{t}_stone", "lantern": f"{t}_crystal_lantern",
-            "glass": f"{t}_crystal_glass", "tinted_glass": f"{t}_tinted_crystal_glass"}
+            "glass": f"{t}_crystal_glass", "tinted_glass": f"{t}_tinted_crystal_glass",
+            "clear_glass": f"{t}_clear_crystal_glass"}  # #378
 
 
 def lamp(t):
@@ -483,9 +484,13 @@ def polished(t):
 # bright crystal stud. The glass inside has two faint diagonal streaks on lines x + y = const, so they run on from
 # block to block. Plain glass is a light tier tint, mostly clear; tinted glass is dark smoke. Both are translucent:
 # the game puts them in the translucent layer by their alpha, like vanilla Tinted Glass.
+# #378: Clear Crystal Glass, the same frame round plain clear glass: a faint whitish tier tint at half the plain
+# glass's alpha, every pixel the same (no streaks).
 FRAME_W = 2
 GLASS_LOOKS = {"": {"glass": 0.6, "alpha": 80, "streak": 0.88, "streak_alpha": 130},
+               "clear_": {"glass": 0.85, "alpha": 40, "streak": None, "streak_alpha": None},  # #378
                "tinted_": {"glass": None, "alpha": 205, "streak": 0.3, "streak_alpha": 220}}
+GLASS_IDS = {"": "glass", "clear_": "clear_glass", "tinted_": "tinted_glass"}  # look -> ids() key
 SMOKE = (22, 18, 30)
 
 
@@ -494,7 +499,10 @@ def glass_rows(t, look, edges, n=16):
     s = n // 16
     a, g = TIER_RGB[t], GLASS_LOOKS[look]
     inside = (mix(a, WHITE, g["glass"]) if g["glass"] is not None else mix(SMOKE, a, 0.12)) + (g["alpha"],)
-    streak = (mix(a, WHITE, g["streak"]) if g["glass"] is not None else mix(SMOKE, a, g["streak"])) + (g["streak_alpha"],)
+    if g["streak"] is None:  # #378: clear glass, no streaks
+        streak = inside
+    else:
+        streak = (mix(a, WHITE, g["streak"]) if g["glass"] is not None else mix(SMOKE, a, g["streak"])) + (g["streak_alpha"],)
     dark, line, glint, stud = shade(a, 0.42), mix(a, WHITE, 0.22), mix(a, WHITE, 0.6), mix(a, WHITE, 0.75)
     rows = []
     for y in range(n):
@@ -523,7 +531,7 @@ GLASS_EDGES = {"corner": "ltrb", "u": "tb", "v": "lr", "m": ""}
 
 
 def glass(t, scale=1):
-    """#371: the textures of both glass looks at `scale`; at 16x also the joined blockstate, its quarter models and the
+    """#371: the textures of every glass look (plain, clear #378, tinted) at `scale`; at 16x also the joined blockstate, its quarter models and the
     inside-corner models (deco/client/InnerCornerModel), the same rule as polished stone."""
     n = 16 * scale
     for look in GLASS_LOOKS:
@@ -536,15 +544,15 @@ def glass(t, scale=1):
         tex["i"] = save_tex(f"join/{src}_i", inner(pieces["corner"], lambda _t, p: pieces[p]))
         if scale > 1:
             continue
-        i = ids(t)["tinted_glass" if look else "glass"]
+        i = ids(t)[GLASS_IDS[look]]
         inner_models(i, "", [(tex.pop("i"), 0)], tex["old"])
         parts = joined_parts(i, "", {p: [(tex[p], 0)] for p in tex}, tex["old"])
         write_json(os.path.join(A, "blockstates", i + ".json"), {"multipart": parts})
 
 
 def glass_preview(scale):
-    """#371 preview, crystal-glass-<16 * scale>x.png: per tier (one row each, drake to chaotic) plain then tinted glass,
-    each as a lone block, a 3 x 3 wall and an L with its inside corner, over a sky and grass backdrop."""
+    """#371 preview, crystal-glass-<16 * scale>x.png: per tier (one row each, drake to chaotic) plain, clear (#378)
+    and tinted glass, each as a lone block, a 3 x 3 wall and an L with its inside corner, over a sky and grass backdrop."""
     n = 16 * scale
     disp = max(1, 4 // scale)
     shapes = [{(0, 0)}, {(c, r) for c in range(3) for r in range(3)}, {(0, 0), (0, 1), (0, 2), (1, 2), (2, 2)}]

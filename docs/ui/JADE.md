@@ -69,7 +69,7 @@ neither column below, so a new block gets a provider or a reason here.
 | Stone Pillar (#355) | `StonePillarBlock` | decoration; axis and caps show in the look |
 | Stone Capital (#355) | `StoneCapitalBlock` | decoration; the sides only change the look |
 | Stone Base (#364) | `StoneBaseBlock` | decoration; the sides only change the look |
-| Crystal Glass, Tinted Crystal Glass (#371) | `CrystalGlassBlock` | decoration; the joined sides only change the look |
+| Crystal Glass, Tinted Crystal Glass (#371), Clear Crystal Glass (#378) | `CrystalGlassBlock` | decoration; the joined sides only change the look |
 | Dragon Bust, Dragon Head (#372) | `DragonStatueBlock` | decoration; only a facing, shown in the look |
 | Decorative Pipe (#373) | `DecoPipeBlock` | decoration; carries nothing, the joined sides only change the look |
 | Glyph Tile (#356) | `GlyphTileBlock` | decoration; rune, glow and pressed show in the look (the lamps show no power in Jade either) |

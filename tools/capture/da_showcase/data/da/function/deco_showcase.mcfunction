@@ -11,8 +11,9 @@
 # Pedestal with a bust sitting on it (spin off, facing north); all face north, towards you.
 # Decorative Pipes (#373): z 111 to 113 per tier a cross on the floor with three ends, its east arm into a Compact
 # Generator (a flange), its west arm a corner up into a straight riser and a T at the top with two ends.
-fill ~-1 ~-1 ~2 ~24 ~-1 ~114 minecraft:smooth_stone
-fill ~-1 ~ ~2 ~24 ~4 ~114 minecraft:air
+# Clear Crystal Glass (#378): z 116 per tier a 3 x 3 window and a lone block, like the plain glass at z 102.
+fill ~-1 ~-1 ~2 ~24 ~-1 ~117 minecraft:smooth_stone
+fill ~-1 ~ ~2 ~24 ~4 ~117 minecraft:air
 setblock ~0 ~0 ~3 draconicascension:drake_stone_bricks
 setblock ~6 ~0 ~3 draconicascension:wyvern_stone_bricks
 setblock ~12 ~0 ~3 draconicascension:draconic_stone_bricks
@@ -445,4 +446,12 @@ setblock ~19 ~1 ~112 draconicascension:chaotic_decorative_pipe[down=pipe,up=pipe
 setblock ~19 ~2 ~112 draconicascension:chaotic_decorative_pipe[down=pipe,west=pipe,east=pipe]
 setblock ~18 ~2 ~112 draconicascension:chaotic_decorative_pipe[east=pipe]
 setblock ~20 ~2 ~112 draconicascension:chaotic_decorative_pipe[west=pipe]
-tellraw @s {"text":"Decorative showcase placed: rows run south of you, tiers west to east (Drake, Wyvern, Draconic, Chaotic). Redstone rows: left unpowered, right powered. Walls, pillars with bases and capitals, doors, trapdoors, the Decorative Crystal styles, the Glyph Tiles (set in the floor, then joined into rune squares), Crystal Glass windows (plain, then tinted), the dragon busts and heads (one on a pedestal) and the Decorative Pipes (they carry nothing) follow the lanterns.","color":"aqua"}
+fill ~0 ~0 ~116 ~2 ~2 ~116 draconicascension:drake_clear_crystal_glass
+setblock ~4 ~0 ~116 draconicascension:drake_clear_crystal_glass
+fill ~6 ~0 ~116 ~8 ~2 ~116 draconicascension:wyvern_clear_crystal_glass
+setblock ~10 ~0 ~116 draconicascension:wyvern_clear_crystal_glass
+fill ~12 ~0 ~116 ~14 ~2 ~116 draconicascension:draconic_clear_crystal_glass
+setblock ~16 ~0 ~116 draconicascension:draconic_clear_crystal_glass
+fill ~18 ~0 ~116 ~20 ~2 ~116 draconicascension:chaotic_clear_crystal_glass
+setblock ~22 ~0 ~116 draconicascension:chaotic_clear_crystal_glass
+tellraw @s {"text":"Decorative showcase placed: rows run south of you, tiers west to east (Drake, Wyvern, Draconic, Chaotic). Redstone rows: left unpowered, right powered. Walls, pillars with bases and capitals, doors, trapdoors, the Decorative Crystal styles, the Glyph Tiles (set in the floor, then joined into rune squares), Crystal Glass windows (plain, then tinted), the dragon busts and heads (one on a pedestal), the Decorative Pipes (they carry nothing) and Clear Crystal Glass windows follow the lanterns.","color":"aqua"}

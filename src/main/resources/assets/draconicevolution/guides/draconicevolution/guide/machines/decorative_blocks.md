@@ -29,6 +29,7 @@ item_ids:
   - draconicascension:drake_crystal_door
   - draconicascension:drake_crystal_trapdoor
   - draconicascension:drake_crystal_glass
+  - draconicascension:drake_clear_crystal_glass
   - draconicascension:drake_tinted_crystal_glass
   - draconicascension:drake_rift_rune_stone
   - draconicascension:drake_energy_trim
@@ -63,6 +64,7 @@ item_ids:
   - draconicascension:wyvern_crystal_door
   - draconicascension:wyvern_crystal_trapdoor
   - draconicascension:wyvern_crystal_glass
+  - draconicascension:wyvern_clear_crystal_glass
   - draconicascension:wyvern_tinted_crystal_glass
   - draconicascension:wyvern_rift_rune_stone
   - draconicascension:wyvern_energy_trim
@@ -97,6 +99,7 @@ item_ids:
   - draconicascension:draconic_crystal_door
   - draconicascension:draconic_crystal_trapdoor
   - draconicascension:draconic_crystal_glass
+  - draconicascension:draconic_clear_crystal_glass
   - draconicascension:draconic_tinted_crystal_glass
   - draconicascension:draconic_rift_rune_stone
   - draconicascension:draconic_energy_trim
@@ -131,6 +134,7 @@ item_ids:
   - draconicascension:chaotic_crystal_door
   - draconicascension:chaotic_crystal_trapdoor
   - draconicascension:chaotic_crystal_glass
+  - draconicascension:chaotic_clear_crystal_glass
   - draconicascension:chaotic_tinted_crystal_glass
   - draconicascension:chaotic_rift_rune_stone
   - draconicascension:chaotic_energy_trim
@@ -214,7 +218,7 @@ Thick graphite posts with a glowing band and a crystal on top, joined by solid p
 
 ## Crystal Glass
 
-**Crystal Glass** is glass with a crystal frame in the tier colour. 8 Glass round the tier part make 8. Glass next to the same glass joins: the frame runs round the outside of the group and the glass inside runs on, so a window or a wall of it shows one big frame, round inside corners too. **Tinted Crystal Glass** (8 Crystal Glass round a Tinted Glass make 8) has dark, smoky glass: you can see through it, but it stops light, like Tinted Glass. Plain and tinted glass don't join each other, and neither do two tiers. Both drop themselves when broken, no Silk Touch needed.
+**Crystal Glass** is glass with a crystal frame in the tier colour. 8 Glass round the tier part make 8. Glass next to the same glass joins: the frame runs round the outside of the group and the glass inside runs on, so a window or a wall of it shows one big frame, round inside corners too. **Tinted Crystal Glass** (8 Crystal Glass round a Tinted Glass make 8) has dark, smoky glass: you can see through it, but it stops light, like Tinted Glass. **Clear Crystal Glass** has the same frame round plain clear glass, with no streaks; the stonecutter turns Crystal Glass into Clear Crystal Glass and back, one for one. Plain, clear and tinted glass don't join each other, and neither do two tiers. All three drop themselves when broken, no Silk Touch needed.
 
 <Recipe id="draconicascension:deco/draconic_crystal_glass" fallbackText="This recipe is switched off on this server." />
 

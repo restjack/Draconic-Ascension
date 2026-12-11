@@ -71,7 +71,7 @@ public final class InnerCornerModel extends DelegateBlockStateModel {
                     LOOKS.add(new Look(Deco.ALL.get(id.get(b)).get(), lamp + "on/", lamp + "off/", false));
                 LOOKS.add(new Look(Deco.ALL.get(id.get("rune")).get(), "block/deco/join/" + id.get("rune") + "/", null, true));
                 LOOKS.add(new Look(Deco.ALL.get(id.get("polished")).get(), "block/deco/join/" + id.get("polished") + "/", null, false));
-                for (String g : List.of("glass", "tinted_glass")) // #371: the frame's inside corner, like polished stone
+                for (String g : List.of("glass", "tinted_glass", "clear_glass")) // #371, #378: the frame's inside corner, like polished stone
                     LOOKS.add(new Look(Deco.ALL.get(id.get(g)).get(), "block/deco/join/" + id.get(g) + "/", null, false));
             }
         }

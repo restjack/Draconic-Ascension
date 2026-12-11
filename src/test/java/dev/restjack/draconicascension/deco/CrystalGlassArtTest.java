@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
  * the lone block has the frame all round; the "u" piece only along its top and bottom, the "v" piece only along its
  * left and right, the middle none, the inside corner only a little square in each corner; the glass inside repeats
  * along x + y, so its streaks run on from block to block; tinted glass is darker and less see-through than plain.
+ * #378: the same for Clear Crystal Glass, whose glass is one even colour (no streaks).
  */
 class CrystalGlassArtTest {
     private static final String DECO = "assets/draconicascension/textures/block/deco/";
@@ -41,7 +42,7 @@ class CrystalGlassArtTest {
     void piecesFrameOnlyTheirOpenSides() throws IOException {
         for (Path root : ROOTS)
             for (String t : DecoIds.TIERS)
-                for (String look : List.of("", "tinted_")) {
+                for (String look : List.of("", "clear_", "tinted_")) {
                     String src = look + "crystal_glass_" + t;
                     var pieces = new java.util.LinkedHashMap<String, String>();
                     pieces.put(src, "ltrb");
@@ -83,13 +84,35 @@ class CrystalGlassArtTest {
     void glassRunsOnAcrossBlocks() throws IOException {
         for (Path root : ROOTS)
             for (String t : DecoIds.TIERS)
-                for (String look : List.of("", "tinted_")) {
+                for (String look : List.of("", "clear_", "tinted_")) {
                     BufferedImage m = read(root, "join/" + look + "crystal_glass_" + t + "_m");
                     int n = m.getWidth();
                     for (int y = 0; y < n; y++)
                         for (int x = 0; x < n; x++)
                             assertEquals(m.getRGB(x, y), m.getRGB((x + 1) % n, (y + n - 1) % n), root + " " + look + t + " (" + x + ", " + y + ")");
                 }
+    }
+
+    /**
+     * #378: Clear Crystal Glass has no streaks: every glass pixel of every piece is the same colour, and it is clearer
+     * than the plain Crystal Glass (lower alpha) but not fully clear (it shows a faint tint, so the glass reads as glass).
+     */
+    @Test
+    void clearGlassHasNoStreaks() throws IOException {
+        for (Path root : ROOTS)
+            for (String t : DecoIds.TIERS) {
+                String src = "clear_crystal_glass_" + t;
+                int glass = read(root, "join/" + src + "_m").getRGB(0, 0);
+                for (String piece : List.of(src, "join/" + src + "_u", "join/" + src + "_v", "join/" + src + "_m", "join/" + src + "_i")) {
+                    BufferedImage img = read(root, piece);
+                    for (int y = 0; y < img.getHeight(); y++)
+                        for (int x = 0; x < img.getWidth(); x++)
+                            if (alpha(img, x, y) < 255)
+                                assertEquals(glass, img.getRGB(x, y), root + " " + piece + " (" + x + ", " + y + "): no streaks");
+                }
+                int plain = alpha(read(root, "join/crystal_glass_" + t + "_m"), 0, 0), clear = glass >>> 24;
+                assertTrue(clear > 0 && clear < plain, root + " " + t + ": clear alpha " + clear + ", plain " + plain);
+            }
     }
 
     @Test
