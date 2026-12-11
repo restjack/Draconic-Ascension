@@ -22,7 +22,8 @@ change to the DE or BC forks.
    DE's own collection (junk filter, Ender Collection, then at the player's feet). A plain beam on every client from
    the holding hand to the hit point, in the tier colour. Config `[laserDrill]`, the feature switch, fusion recipes,
    lang (names, tooltip, bar lines). `LaserDrillMathTest` and `LaserDrillGameTests`.
-   Left out on purpose: the item model files, the JEI page and the creative tab line (see "Tab placement").
+   Also a first-pass 16x icon in the Look A style, the item model files, the JEI page, the guide page and the tab line
+   (see "Tab placement").
 2. **Modes and the wheel.** Modes Area (width 1x1 to 9x9 by tier, depth 1 to 3), Ore only (`c:ores`), Vein (16 / 32 /
    64 / 128 blocks by tier), Tunnel (length 8 to 64, digs forward while held). The settings wheel on V (DA key
    category): 8 slices Mode / Size / Depth / Range / Filter / Magnet / Chest / Floor, scroll on a slice to change it,
@@ -41,9 +42,9 @@ change to the DE or BC forks.
    item from JEI onto a slot, as `DAJeiVault` does for the Vault).
 5. **Look and polish.** Look A "Rift emitter" art (steel shaft and bands, tier energy strip, a floating tier crystal in
    two crossed rings; Chaotic black steel with red cracks), the item renderer (crystal turns and bobs, rings spin faster
-   while drilling), the item model files, the creative tab line. The thick player-anchored beam that wobbles with
-   movement, particles at the hit point, Chaotic red arcs, the area outline in the tier colour, the hum loop. JEI page,
-   guide page, quests, showcase stand, FEATURES row update, the wiki page source.
+   while drilling), HD art. The thick player-anchored beam that wobbles with
+   movement, particles at the hit point, Chaotic red arcs, the area outline in the tier colour, the hum loop. The guide
+   page and JEI page brought up to date, quests, showcase stand, FEATURES row update, the wiki page source.
 
 **Later (needs a separate OK, not planned here):** the AE2 link (drops straight into ME storage, paired like AE2's
 wireless terminals). It needs the AE2 dependency (#322).
@@ -88,8 +89,8 @@ DE's Damage module does not fit (no `MELEE_WEAPON` category); the drill is not a
   All blocks crack at once (vanilla crack stages, one breaker id per block); a block that leaves the area loses its
   progress. When a timer is done the block costs the tier's OP and breaks: the block-break event first (claims, FTB
   Chunks, spawn protection and other mods can cancel it), then a normal player break with the drill as the tool (break
-  sound and particles, vanilla XP orbs). Skipped: air and fluids, unbreakable blocks (hardness below 0), tags
-  `minecraft:dragon_immune` and `draconicascension:laser_drill_immune`, blocks with a block entity unless
+  sound and particles, vanilla XP orbs). Skipped: air and fluids, unbreakable blocks (hardness below 0), the tag
+  `draconicascension:laser_drill_immune` (empty; packs add to it), blocks with a block entity unless
   `mineTileEntities`, and the block under the player's feet. Out of OP: the beam stops, a fizzle and a bar line.
   Creative players mine for free (still timed).
 - **Drops:** collected per tick and handed to DE's `ModuleHelper.handleItemCollection`: the Junk Filter voids, Ender
@@ -101,19 +102,20 @@ DE's Damage module does not fit (no `MELEE_WEAPON` category); the drill is not a
 - **Config:** `[laserDrill]` in the server file (`LaserDrillConfig`): `ticksPerHardness`, `mineTileEntities`, and per
   tier `maxSize`, `range`, `speed`, `energyPerBlock`, `capacity`, `receive`.
 - **Data:** fusion recipes in `recipe/laser_drill/` (switch `laserDrill`), the immune tag (empty), lang (names,
-  tooltip, bar lines, config), FEATURES row, sounds and messages lists.
+  tooltip, bar lines, config), JEI page `laser_drill`, guide page `equipment/laser_drill.md` (with the "not craftable
+  yet" note), FEATURES row, sounds and messages lists. Art: `tools/make_laser_drill.py` (16x, Look A first pass: steel
+  shaft, tier energy strip, steel bands, a tier crystal in two crossed rings; Chaotic black steel with red cracks; no
+  Pillow).
 - **Tests:** `LaserDrillMathTest` (numbers per tier, area shapes per face, break ticks, size cap, costs) and
-  `LaserDrillGameTests` (a 3x3 of stone breaks over time and costs 9 blocks of OP, the claim cancel keeps a block,
-  the Junk Filter voids cobblestone, keep floor, OP drain per block, nothing breaks at 0 OP, slow obsidian).
+  `LaserDrillGameTests` (a 3x3 of stone breaks all at once on stone's tick for nine blocks of OP, the cobblestone lands
+  at the player's feet; a cancelled break event keeps the block and costs nothing; looking down, the block under the
+  feet stays; nothing breaks at 0 OP; obsidian takes its full time; the store takes a charge and gives none out).
 
 ## Tab placement
 
-`TabOrderTest` fails for any item model file whose family `TabOrder` does not list, and `TabOrder.java` is being
-reworked by #379 (three creative tabs). So part 1 ships no `assets/draconicascension/items/*.json` for the drills (they
-show the missing-model look in game until then) and no JEI page (its test pairs pages with item model files). As soon
-as #379 is merged, one small follow-up adds the four item model files, `laser_drill` to the gear family list and the
-JEI page; otherwise they come with part 5. The drills still show in DA's creative tab (it is built from the registry;
-they sort last until the line is added) and in the vanilla Tools tab.
+#379 split DA's creative tab into Blocks, Deco and Items while part 1 was being built. Part 1 was merged onto it and
+adds `laser_drill` to the gear family in `TabOrder` (group and the Items tab), after the Chaos Lance. The drills are
+also in the vanilla Tools tab.
 
 ## Picked for the owner
 
@@ -128,6 +130,7 @@ they sort last until the line is added) and in the vanilla Tools tab.
 | Ranges | the spec's 12 / 16 / 24 / 32 blocks | longer |
 | Drops in part 1 | DE's collection: Junk Filter, Ender Collection, then at the player's feet | at each block |
 | XP in part 1 | vanilla orbs at the block | to the player (comes with part 3) |
+| `minecraft:dragon_immune` | not skipped: it holds obsidian, which the spec wants mined slowly; the blocks in it that matter (bedrock, portal frames) are unbreakable anyway | skip the whole tag (no obsidian) |
 | Keep floor in part 1 | always on (the switch comes with the wheel in part 2) | off until part 2 |
 | Rift crystal core (recipe) | the tier's own Rift Crystal | a new crystal core item |
 | Recipes | Drake: fusion of the Drake Pickaxe with a Drake Rift Crystal, a Draconium Core and 2 Draconium ingots (2M OP). Wyvern / Draconic / Chaotic: fusion from the previous drill with that tier's Rift Crystal, core and energy core, plus an End Crystal / a Nether Star / a Large Chaos Fragment (8M / 32M / 128M OP) | other ingredients |
@@ -139,11 +142,11 @@ they sort last until the line is added) and in the vanilla Tools tab.
 | Filter sizes (part 4) | 9 / 15 / 21 / 27 slots (Drake to Chaotic) | 9 / 18 / 27 / 27 |
 | JEI / EMI drag (part 4) | JEI's ghost-ingredient handler (EMI runs JEI plugins when both are installed) | a native EMI plugin (needs the EMI API jar, not in the build) |
 | Module tiers (part 3) | Range, Efficiency and Fortune in three tiers (Wyvern, Draconic, Chaotic), the rest one tier | one tier each |
-| Tab | gear group after the Chaos Lance, once #379 is in | its own group |
+| Tab | Items tab, gear group, after the Chaos Lance | its own group |
 | Switch | `laserDrill`, off by default | on |
 
 ## Left for the owner
 
 - In game (part 1): how the beam looks and where it starts, the break times and energy against the pack, the area
-  size and placement, the missing-model look until the art lands.
+  size and placement, the first-pass 16x icon.
 - The AE2 link needs its own OK.

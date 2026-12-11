@@ -20,6 +20,7 @@ A feature that is off can't be crafted: its recipes don't load and JEI doesn't s
 - `launchPad`: [Launch Pad](../machines/launch_pad.md)
 - `elevator`: [Elevator Crystal](../machines/elevator_crystal.md)
 - `chaosLance`: [Chaos Lance](../equipment/chaos_lance.md)
+- `laserDrill`: [Laser Drill](../equipment/laser_drill.md)
 - `riftNexus`: [Rift Nexus](../endgame/rift_nexus.md)
 
 ## Everywhere

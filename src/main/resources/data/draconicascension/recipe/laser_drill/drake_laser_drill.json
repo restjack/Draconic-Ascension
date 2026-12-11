@@ -1,0 +1,38 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "laserDrill"
+    }
+  ],
+  "type": "draconicevolution:fusion_crafting",
+  "catalyst": "draconicascension:drake_pickaxe",
+  "ingredients": [
+    {
+      "consume": true,
+      "ingredient": "draconicascension:drake_rift_crystal"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:draconium_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "#c:ingots/draconium"
+    },
+    {
+      "consume": true,
+      "ingredient": "#c:ingots/draconium"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "draconicascension:drake_laser_drill"
+  },
+  "techLevel": "draconium",
+  "totalEnergy": 2000000
+}

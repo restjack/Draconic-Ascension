@@ -1,0 +1,38 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "laserDrill"
+    }
+  ],
+  "type": "draconicevolution:fusion_crafting",
+  "catalyst": "draconicascension:wyvern_laser_drill",
+  "ingredients": [
+    {
+      "consume": true,
+      "ingredient": "draconicascension:draconic_rift_crystal"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:awakened_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:draconic_energy_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:nether_star"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "draconicascension:draconic_laser_drill"
+  },
+  "techLevel": "draconic",
+  "totalEnergy": 32000000
+}

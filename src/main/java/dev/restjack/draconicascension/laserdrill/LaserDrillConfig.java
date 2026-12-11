@@ -1,0 +1,79 @@
+package dev.restjack.draconicascension.laserdrill;
+
+import dev.restjack.draconicascension.ConfigBuilders;
+import dev.restjack.draconicascension.ConfigFiles;
+import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/**
+ * config/draconicascension-server.toml, section [laserDrill] (#375): how long a block takes and whether chests and
+ * machines may be mined, then per tier the widest area, the range, the speed, the energy per block, the built-in
+ * energy and the fill rate.
+ * <p>
+ * SERVER config: NeoForge sends it to every player, so tooltips and the beam length show the server's numbers. The
+ * numbers are kept in {@link #tuning()} and only rebuilt when the file loads.
+ */
+public final class LaserDrillConfig {
+    private LaserDrillConfig() {}
+
+    private static final ModConfigSpec.Builder B = ConfigBuilders.SERVER;
+    public static final ModConfigSpec.IntValue[] MAX_SIZE = new ModConfigSpec.IntValue[LaserDrillMath.TIERS], RANGE = new ModConfigSpec.IntValue[LaserDrillMath.TIERS];
+    public static final ModConfigSpec.DoubleValue[] SPEED = new ModConfigSpec.DoubleValue[LaserDrillMath.TIERS];
+    public static final ModConfigSpec.LongValue[] COST = new ModConfigSpec.LongValue[LaserDrillMath.TIERS],
+            CAPACITY = new ModConfigSpec.LongValue[LaserDrillMath.TIERS], RECEIVE = new ModConfigSpec.LongValue[LaserDrillMath.TIERS];
+    public static final ModConfigSpec.DoubleValue TICKS_PER_HARDNESS;
+    public static final ModConfigSpec.BooleanValue MINE_TILE_ENTITIES;
+
+    static {
+        LaserDrillMath.Tuning d = LaserDrillMath.Tuning.DEFAULT;
+        B.comment("Crystal Laser Drill: hold use to mine the blocks the beam hits, each over its own time. Each block takes energy from the drill; Rift charging refills it.", ConfigFiles.LIVE).push("laserDrill");
+        TICKS_PER_HARDNESS = B.comment("Ticks a block of hardness 1 takes at speed 1 (stone is 1.5, obsidian 50; 20 ticks = 1 s).")
+                .defineInRange("ticksPerHardness", d.ticksPerHardness(), 0.0, 1000.0);
+        MINE_TILE_ENTITIES = B.comment("The drill may mine blocks that hold things (chests, machines). They drop as if broken by hand.")
+                .define("mineTileEntities", d.mineTileEntities());
+        for (int t = 0; t < LaserDrillMath.TIERS; t++) {
+            B.push(LaserDrillMath.TIER_NAMES[t]);
+            MAX_SIZE[t] = B.comment("Widest area (3 = 3x3). The Draconic AOE module in the drill sets the size up to this.")
+                    .defineInRange("maxSize", d.maxSize()[t], 1, LaserDrillMath.MAX_SIZE);
+            RANGE[t] = B.comment("Beam length in blocks.").defineInRange("range", d.range()[t], 1, LaserDrillMath.MAX_RANGE);
+            SPEED[t] = B.comment("Mining speed (Drake 1). Draconic Speed modules multiply it.").defineInRange("speed", d.speed()[t], 0.01, 1000.0);
+            COST[t] = B.comment("Energy one broken block costs.").defineInRange("energyPerBlock", d.energyPerBlock()[t], 0L, 1_000_000_000L);
+            CAPACITY[t] = B.comment("Energy the drill holds before Energy modules.").defineInRange("capacity", d.capacity()[t], 1L, 1_000_000_000_000L);
+            RECEIVE[t] = B.comment("Energy a tick the drill takes from a charger.").defineInRange("receive", d.receive()[t], 1L, 1_000_000_000_000L);
+            B.pop();
+        }
+        B.pop();
+    }
+
+    private static volatile LaserDrillMath.Tuning tuning = LaserDrillMath.Tuning.DEFAULT;
+
+    /** The current numbers (defaults until the file is loaded, e.g. item tooltips on the title screen). */
+    public static LaserDrillMath.Tuning tuning() {
+        return tuning;
+    }
+
+    static void onConfig(ModConfigEvent e) {
+        if (e.getConfig().getSpec() == ConfigFiles.SERVER && ConfigFiles.SERVER.isLoaded()) tuning = read();
+    }
+
+    /** Leaving a world unloads the SERVER config: back to the defaults until the next world sends its numbers. */
+    static void onUnload(ModConfigEvent.Unloading e) {
+        if (e.getConfig().getSpec() == ConfigFiles.SERVER) tuning = LaserDrillMath.Tuning.DEFAULT;
+    }
+
+    private static LaserDrillMath.Tuning read() {
+        int n = LaserDrillMath.TIERS;
+        int[] size = new int[n], range = new int[n];
+        double[] speed = new double[n];
+        long[] cost = new long[n], capacity = new long[n], receive = new long[n];
+        for (int t = 0; t < n; t++) {
+            size[t] = MAX_SIZE[t].get();
+            range[t] = RANGE[t].get();
+            speed[t] = SPEED[t].get();
+            cost[t] = COST[t].get();
+            capacity[t] = CAPACITY[t].get();
+            receive[t] = RECEIVE[t].get();
+        }
+        return new LaserDrillMath.Tuning(size, range, speed, cost, capacity, receive, TICKS_PER_HARDNESS.get(), MINE_TILE_ENTITIES.get());
+    }
+}

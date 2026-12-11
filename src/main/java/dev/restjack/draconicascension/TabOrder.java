@@ -48,7 +48,7 @@ public final class TabOrder {
             // travel
             List.of("dislocator_pedestal", "dislocator_tablet", "launch_pad", "elevator_crystal"),
             // gear
-            List.of("drake_gear", "scythe", "chaos_lance", "looting", "soulbound"),
+            List.of("drake_gear", "scythe", "chaos_lance", "laser_drill", "looting", "soulbound"),
             // decorative
             List.of("deco_stone", "crystal_wall", "crystal_fence", "crystal_fence_gate", "crystal_door", "crystal_trapdoor", "crystal_glass", "clear_crystal_glass", "tinted_crystal_glass", "rift_rune_stone", "energy_trim", "decorative_pipe",
                     "crystal_light", "rift_lamp", "crystal_lantern", "trophy_pedestal", "dragon_bust", "dragon_head", "decorative_crystal"));
@@ -83,7 +83,7 @@ public final class TabOrder {
                     // travel
                     "dislocator_tablet",
                     // gear
-                    "drake_gear", "scythe", "chaos_lance", "looting", "soulbound")));
+                    "drake_gear", "scythe", "chaos_lance", "laser_drill", "looting", "soulbound")));
 
     /** Every tab that lists the family of item id path {@code path}: one for a good item, none or two is a bug. */
     public static List<Tab> tabsOf(String path) {

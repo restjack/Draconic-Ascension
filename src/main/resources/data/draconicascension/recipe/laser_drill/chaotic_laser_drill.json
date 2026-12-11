@@ -1,0 +1,38 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "laserDrill"
+    }
+  ],
+  "type": "draconicevolution:fusion_crafting",
+  "catalyst": "draconicascension:draconic_laser_drill",
+  "ingredients": [
+    {
+      "consume": true,
+      "ingredient": "draconicascension:chaotic_rift_crystal"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:chaotic_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:chaotic_energy_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:large_chaos_frag"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "draconicascension:chaotic_laser_drill"
+  },
+  "techLevel": "chaotic",
+  "totalEnergy": 128000000
+}
