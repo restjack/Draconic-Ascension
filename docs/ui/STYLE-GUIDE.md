@@ -753,6 +753,20 @@ Pairs: **Vault Terminal + Vault Tablet** open vaults; **Portal Pedestal + Portal
 Block wording already decided elsewhere (follow it there): Celestial "Weather lock" (#122); Solar Crystal "Lasts N
 nights", "Night output", "Still to come tonight", "Noon output (Drake)" (#112); Mob Grinder "Drake (DE's Mob Grinder)" (#126).
 
+### Creative tabs (#379)
+
+DA has three creative tabs, each in `TabOrder` order (#137) inside:
+
+| Tab (id) | Name | Icon | What goes in |
+|---|---|---|---|
+| `draconicascension:main` | Draconic Ascension: Blocks | Chaotic Rift Crystal | Machines and other working blocks: power, machines, storage, travel |
+| `draconicascension:deco` | Draconic Ascension: Deco Blocks | Chiseled Chaotic Stone | The decorative group: stone sets, walls, glass, doors, lights, trims, pipes, trophy pedestals, busts and heads, Decorative Crystals |
+| `draconicascension:items` | Draconic Ascension: Items | Chaotic Scythe | Everything that isn't a block: tools, gear, kits, cards, keys, tablets |
+
+The Blocks tab keeps the old single tab's id, so saved references and other mods' lookups still work. A new family goes
+in exactly one list of `TabOrder.TAB_FAMILIES` (and one group); `TabOrderTest` and the `creative_tabs_every_item_once`
+GameTest fail on an item in no tab or in two, or on a block in the Items tab.
+
 ### Stop using
 
 | Stop | Use | Count in `en_us.json` (2026-12-07) |

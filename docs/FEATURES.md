@@ -87,8 +87,8 @@ Issue #8 (2026-12-06, branch `job/issue-8-looting`, `docs/jobs/issue-8-looting.m
 | `riftTank` | `rift_tank/`: Rift Tanks (Drake to Chaotic), Fluid Filter Card, Bucket Card | on | 40 | ? | ? | ? | ? | ? | Y | ? | Y | Y | ? | Y |
 | `soulSpawner` | `soul_spawner/`: Soul Spawner Kits (Wyvern to Chaotic); a kit swaps Draconic's Stabilized Spawner for a Soul Spawner in place | off | 50 | ? | ? | N | ? | ? | Y | ? | Y | Y | ? | N |
 | `riftNexus` | `rift_nexus/`: Chaotic Rift Nexus (links its owner's Rift power, Vaults and Tanks across dimensions for an OP upkeep) | off | 40 | ? | ? | N | ? | ? | Y | ? | Y | Y | Y | ? |
-| `launchPad` | `launch_pad/`: Launch Pads (Drake to Chaotic; a Creative one in the creative tab): fling a player who steps on one, aimed by facing and angle, strength by click or redstone, a little energy a launch | off | 50 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | N |
-| `elevator` | `elevator/`: Elevator Crystals (Drake to Chaotic; a Creative one in the creative tab): jump to go up to the next one straight above, sneak to go down, a little energy a trip | off | 50 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | N |
+| `launchPad` | `launch_pad/`: Launch Pads (Drake to Chaotic; a Creative one in the Blocks creative tab): fling a player who steps on one, aimed by facing and angle, strength by click or redstone, a little energy a launch | off | 50 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | N |
+| `elevator` | `elevator/`: Elevator Crystals (Drake to Chaotic; a Creative one in the Blocks creative tab): jump to go up to the next one straight above, sneak to go down, a little energy a trip | off | 50 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | N |
 | `chaosLance` | `chaos_lance/`: Chaos Lances (Drake to Chaotic): a hand-held beam weapon; each shot hits what the player looks at at once and costs stored energy, refilled by Rift charging | off | 50 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | N |
 
 `mysticalagriculture/ore_infusion/draconium_ore.json` (a recipe fix, not a feature) has no switch.

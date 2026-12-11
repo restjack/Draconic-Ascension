@@ -4,11 +4,15 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
-/** #137: every shown item has a creative tab group, and the tab is grouped and in tier order. */
+/**
+ * #137: every shown item has a creative tab group, and the tab is grouped and in tier order. #379: every shown item is in
+ * exactly one of the three creative tabs, blocks in a block tab and items in the Items tab.
+ */
 class TabOrderTest {
     private static List<String> items() throws Exception {
         Path dir = Path.of(TabOrderTest.class.getClassLoader().getResource("assets/draconicascension/items").toURI());
@@ -70,5 +74,54 @@ class TabOrderTest {
         assertEquals(TabOrder.Group.TRAVEL, TabOrder.group("chaotic_dislocator_tablet"));
         assertEquals(TabOrder.Group.STORAGE, TabOrder.group("drake_rift_tablet"));
         assertNull(TabOrder.group("drake_inverted_crystal_light"), "hidden old id");
+    }
+
+    private static boolean isBlock(String path) {
+        return TabOrderTest.class.getClassLoader().getResource("assets/draconicascension/blockstates/" + path + ".json") != null;
+    }
+
+    @Test
+    void everyShownItemIsInExactlyOneTab() throws Exception {
+        for (String item : items()) {
+            if (Migrations.hidden(item)) continue;
+            List<TabOrder.Tab> tabs = TabOrder.tabsOf(item);
+            assertEquals(1, tabs.size(), item + " is in " + tabs + ": list its family in exactly one tab of TabOrder.TAB_FAMILIES");
+        }
+    }
+
+    @Test
+    void blocksAndItemsGoInTheRightTab() throws Exception {
+        for (String item : items()) {
+            if (Migrations.hidden(item)) continue;
+            TabOrder.Tab tab = TabOrder.tabsOf(item).getFirst();
+            if (isBlock(item)) assertNotEquals(TabOrder.Tab.ITEMS, tab, item + " is a block in the Items tab");
+            else assertEquals(TabOrder.Tab.ITEMS, tab, item + " is not a block but in the " + tab + " tab");
+        }
+    }
+
+    @Test
+    void decoTabIsTheDecorativeGroup() {
+        assertEquals(new HashSet<>(TabOrder.groupFamilies(TabOrder.Group.DECORATIVE)), new HashSet<>(TabOrder.tabFamilies(TabOrder.Tab.DECO)));
+        assertEquals(TabOrder.Tab.BLOCKS, TabOrder.tabsOf("chaotic_rift_crystal").getFirst());
+        assertEquals(TabOrder.Tab.DECO, TabOrder.tabsOf("drake_trophy_pedestal").getFirst());
+        assertEquals(TabOrder.Tab.DECO, TabOrder.tabsOf("rainbow_crystal_light").getFirst());
+        assertEquals(TabOrder.Tab.ITEMS, TabOrder.tabsOf("chaotic_chaos_lance").getFirst());
+        assertEquals(TabOrder.Tab.ITEMS, TabOrder.tabsOf("rift_colour_key").getFirst());
+        assertTrue(TabOrder.tabsOf("drake_inverted_crystal_light").isEmpty(), "hidden old id");
+    }
+
+    @Test
+    void everyGroupFamilyHasATab() {
+        int listed = 0;
+        for (TabOrder.Tab t : TabOrder.Tab.values()) listed += TabOrder.tabFamilies(t).size();
+        int grouped = 0;
+        for (TabOrder.Group g : TabOrder.Group.values()) grouped += TabOrder.groupFamilies(g).size();
+        assertEquals(grouped, listed, "the tabs list as many families as the groups");
+        for (TabOrder.Group g : TabOrder.Group.values())
+            for (String f : TabOrder.groupFamilies(g)) {
+                int n = 0;
+                for (TabOrder.Tab t : TabOrder.Tab.values()) if (TabOrder.tabFamilies(t).contains(f)) n++;
+                assertEquals(1, n, "family " + f + " is in " + n + " tabs");
+            }
     }
 }
