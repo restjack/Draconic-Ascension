@@ -277,4 +277,97 @@ class LaserDrillMathTest {
         assertEquals(7, LaserDrillMath.smeltXp(0.7F, 10, 0.99), "whole points always");
         assertEquals(0, LaserDrillMath.smeltXp(-1F, 3, 0));
     }
+
+    // ------------------------------------------------------------------ part 3b
+
+    @Test
+    void lightFillAndTankSettings() {
+        LaserDrillMath.Settings d = LaserDrillMath.Settings.DEFAULT;
+        assertTrue(d.light(), "Light on by default");
+        assertEquals(1, d.fill(), "Fill: cobblestone by default");
+        assertEquals(LaserDrillMath.TANK_FLUIDS, d.tank(), "Tank: fluids by default");
+        LaserDrillMath.Settings old = new LaserDrillMath.Settings(1, 2, 24, 8, false, 50, false, false);
+        assertTrue(old.light() && old.fill() == 1 && old.tank() == LaserDrillMath.TANK_FLUIDS, "part 3a's eight settings read 3b's defaults");
+        assertFalse(old.magnet() || old.chest(), "and keep their own");
+        assertFalse(d.with(LaserDrillMath.K_LIGHT, 0).light());
+        assertEquals(4, d.with(LaserDrillMath.K_FILL, 4).fill());
+        assertEquals(LaserDrillMath.TANK_XP, d.with(LaserDrillMath.K_TANK, 2).tank());
+        assertEquals(LaserDrillMath.FILL_BLOCKS.length, d.with(LaserDrillMath.K_FILL, 99).fill(), "clamped to the list");
+        assertEquals(0, d.with(LaserDrillMath.K_FILL, -3).fill(), "below the list: off");
+        assertEquals(LaserDrillMath.TANK_FLUIDS, d.with(LaserDrillMath.K_TANK, 7).tank(), "an unknown tank mode reads as fluids");
+        LaserDrillMath.Settings kept = d.with(LaserDrillMath.K_LIGHT, 0).with(LaserDrillMath.K_TANK, 0).with(LaserDrillMath.K_MODE, 3).withDepthSlice(40);
+        assertFalse(kept.light(), "other changes keep Light off");
+        assertEquals(0, kept.tank(), "and Tank off");
+    }
+
+    @Test
+    void wheelSlices() {
+        assertEquals(LaserDrillMath.KEYS, LaserDrillMath.KEY_NAMES.length);
+        assertEquals(11, LaserDrillMath.SLICES);
+        for (int i = 0; i < 8; i++) assertEquals(i, LaserDrillMath.sliceKey(i), "the first eight slices keep their keys");
+        assertEquals(LaserDrillMath.K_LIGHT, LaserDrillMath.sliceKey(8));
+        assertEquals(LaserDrillMath.K_FILL, LaserDrillMath.sliceKey(9));
+        assertEquals(LaserDrillMath.K_TANK, LaserDrillMath.sliceKey(10));
+        Set<Integer> keys = new HashSet<>();
+        for (int i = 0; i < LaserDrillMath.SLICES; i++) keys.add(LaserDrillMath.sliceKey(i));
+        assertFalse(keys.contains(LaserDrillMath.K_VOLUME), "the volume is the middle, not a slice");
+        assertEquals(1, LaserDrillMath.stepFill(0, 1));
+        assertEquals(0, LaserDrillMath.stepFill(LaserDrillMath.FILL_BLOCKS.length, 1), "wraps to off");
+        assertEquals(LaserDrillMath.FILL_BLOCKS.length, LaserDrillMath.stepFill(0, -1), "back from off: the last block");
+        assertEquals(LaserDrillMath.TANK_OFF, LaserDrillMath.stepTank(LaserDrillMath.TANK_XP, 1));
+        assertEquals(LaserDrillMath.TANK_XP, LaserDrillMath.stepTank(LaserDrillMath.TANK_OFF, -1));
+        assertNull(LaserDrillMath.fillBlock(0));
+        assertEquals("minecraft:cobblestone", LaserDrillMath.fillBlock(1));
+        assertNull(LaserDrillMath.fillBlock(LaserDrillMath.FILL_BLOCKS.length + 1));
+    }
+
+    @Test
+    void lightPlacer() {
+        assertEquals(0, LaserDrillMath.lightAt(0, new int[]{0, 0, 0, 0, 0, 0}));
+        assertEquals(11, LaserDrillMath.lightAt(0, new int[]{0, 12, 0, 3, 0, 0}), "a lit neighbour counts, one less");
+        assertEquals(14, LaserDrillMath.lightAt(14, new int[]{15, 0, 0, 0, 0, 0}));
+        assertTrue(LaserDrillMath.dark(7));
+        assertFalse(LaserDrillMath.dark(8), "8 is not dark");
+        List<P> torches = List.of(new P(0, 0, 0));
+        assertFalse(LaserDrillMath.spaced(torches, new P(0, 0, 5)), "5 blocks is too close");
+        assertTrue(LaserDrillMath.spaced(torches, new P(0, 0, 6)), "6 blocks is far enough");
+        assertFalse(LaserDrillMath.spaced(torches, new P(3, 3, 3)), "about 5.2 straight: too close");
+        assertTrue(LaserDrillMath.spaced(List.of(), new P(0, 0, 0)), "no torches yet");
+    }
+
+    @Test
+    void fillRingAroundATunnelLayer() {
+        P start = new P(0, 64, 0);
+        List<P> one = LaserDrillMath.tunnelRing(start, 2, false, 0, 3); // a 1x1 tunnel going +z, layer 3 at z 3
+        assertEquals(Set.of(new P(-1, 64, 3), new P(1, 64, 3), new P(0, 63, 3), new P(0, 65, 3)), new HashSet<>(one));
+        List<P> three = LaserDrillMath.tunnelRing(start, 2, false, 1, 0);
+        assertEquals(12, new HashSet<>(three).size(), "3x3: three on each side, no corners");
+        Set<P> layer = new HashSet<>(LaserDrillMath.tunnelLayer(start, 2, false, 1, 0));
+        for (P q : three) {
+            assertFalse(layer.contains(q), "the ring is outside the tunnel: " + q);
+            assertEquals(0, q.z(), "in the layer's plane");
+            int a = Math.abs(q.x()), b = Math.abs(q.y() - 64);
+            assertTrue(a == 2 && b <= 1 || b == 2 && a <= 1, "one block outside the square, no corner: " + q);
+        }
+        List<P> down = LaserDrillMath.tunnelRing(start, 1, true, 0, 2); // straight down from a top face
+        assertEquals(Set.of(new P(-1, 62, 0), new P(1, 62, 0), new P(0, 62, -1), new P(0, 62, 1)), new HashSet<>(down));
+    }
+
+    @Test
+    void xpIntoATankAndThePing() {
+        assertEquals(7, LaserDrillMath.xpToTank(7, 0, 100));
+        assertEquals(3, LaserDrillMath.xpToTank(7, 97, 100), "only the room left");
+        assertEquals(0, LaserDrillMath.xpToTank(7, 100, 100), "full: all to the player");
+        assertEquals(0, LaserDrillMath.xpToTank(7, 150, 100), "over the cap (a smaller config): none");
+        LaserDrillMath.Extras x = LaserDrillMath.Extras.DEFAULT;
+        int[] reach = {8, 16, 24, 32};
+        for (int t = 0; t < 4; t++) assertEquals(reach[t], LaserDrillMath.pingRange(x, t));
+        assertEquals(10_000, x.pingCost());
+        LaserDrillMath.Extras three = new LaserDrillMath.Extras(new int[]{1, 2, 3, 4}, 7, true);
+        assertArrayEquals(reach, three.pingRange(), "part 3a's three numbers keep the ping's defaults");
+        assertEquals(48, LaserDrillMath.pingRange(new LaserDrillMath.Extras(x.linkRange(), 0, false, new int[]{99, 0, 0, 0}, 0), 0), "at most 48");
+        P c = new P(0, 0, 0);
+        List<P> near = LaserDrillMath.nearest(List.of(new P(5, 0, 0), new P(1, 0, 0), new P(0, 3, 0)), c, 2);
+        assertEquals(List.of(new P(1, 0, 0), new P(0, 3, 0)), near, "nearest first, cut at the limit");
+    }
 }

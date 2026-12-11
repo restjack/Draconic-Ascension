@@ -71,6 +71,7 @@ why.
 | Laser Drill out of energy (#375) | `LaserDrillItem` | `block.fire.extinguish` | 0.4 / 1.6, times the drill's volume | at most once a second per player; silent at volume 0 |
 | Laser Drill block breaks (#375) | `LaserDrillItem.breakBlock` | the block's own break sound | at volume 100 vanilla's break effect; below it the block's sound times the drill's volume, pitch x0.8 | once per block; silent at volume 0 (particles stay) |
 | Laser Drill low energy (#375 part 2) | `LaserDrillItem.lowWarning` | `block.note_block.bass` | 0.6 / 0.6, times the drill's volume; only the player hears it | once each time it drops below 10% |
+| Laser Drill Ore Locate (#375 part 3b) | `LaserDrillPing.ping` | `block.note_block.chime` | 0.6 / 1.4, times the drill's volume; only the player hears it | once per use (at most every 2 s) |
 | Dragon Bust / Dragon Head growl when its redstone signal comes on (#377) | `DragonStatueBlock.growl` (block event; also for a statue on a powered Trophy Pedestal) | `entity.ender_dragon.growl` | 0.3 / 1.4-1.6, each player's computer | once per signal coming on (not per bite); off with the client option "Statue growl" |
 | Shared sounds | `UiSounds` | click, bell, teleport whoosh and Weave chime | see above | see above |
 

@@ -29,6 +29,9 @@ public final class LaserDrillConfig {
     public static final ModConfigSpec.IntValue[] LINK_RANGE = new ModConfigSpec.IntValue[LaserDrillMath.TIERS];
     public static final ModConfigSpec.LongValue CROSS_DIMENSION_FEE;
     public static final ModConfigSpec.BooleanValue HURTS_MOBS;
+    /** Part 3b: Ore Ping reach per tier and its cost. */
+    public static final ModConfigSpec.IntValue[] PING_RANGE = new ModConfigSpec.IntValue[LaserDrillMath.TIERS];
+    public static final ModConfigSpec.LongValue PING_COST;
 
     static {
         LaserDrillMath.Tuning d = LaserDrillMath.Tuning.DEFAULT;
@@ -42,6 +45,7 @@ public final class LaserDrillConfig {
                 .define("hurtsMobs", x.hurtsMobs());
         CROSS_DIMENSION_FEE = B.comment("Rift Link module: energy per item the drill pays to send drops to another dimension (Rift Vaults are free).")
                 .defineInRange("crossDimensionFee", x.crossDimensionFee(), 0L, 1_000_000_000L);
+        PING_COST = B.comment("Ore Ping module: energy one ping takes.").defineInRange("orePingCost", x.pingCost(), 0L, 1_000_000_000L);
         for (int t = 0; t < LaserDrillMath.TIERS; t++) {
             B.push(LaserDrillMath.TIER_NAMES[t]);
             MAX_SIZE[t] = B.comment("Widest area (3 = 3x3). The Draconic AOE module in the drill sets the size up to this.")
@@ -55,6 +59,7 @@ public final class LaserDrillConfig {
                     .defineInRange("veinLimit", d.veinLimit()[t], 1, LaserDrillMath.MAX_VEIN);
             LINK_RANGE[t] = B.comment("Rift Link module: how far the linked container may be, in blocks. 0 = anywhere in the same dimension, -1 = any dimension.")
                     .defineInRange("linkRange", x.linkRange()[t], -1, 1_000_000);
+            PING_RANGE[t] = B.comment("Ore Ping module: how far it finds ores, in blocks.").defineInRange("orePingRange", x.pingRange()[t], 1, 48);
             B.pop();
         }
         B.pop();
@@ -111,8 +116,11 @@ public final class LaserDrillConfig {
     }
 
     private static LaserDrillMath.Extras readExtras() {
-        int[] link = new int[LaserDrillMath.TIERS];
-        for (int t = 0; t < link.length; t++) link[t] = LINK_RANGE[t].get();
-        return new LaserDrillMath.Extras(link, CROSS_DIMENSION_FEE.get(), HURTS_MOBS.get());
+        int[] link = new int[LaserDrillMath.TIERS], ping = new int[LaserDrillMath.TIERS];
+        for (int t = 0; t < link.length; t++) {
+            link[t] = LINK_RANGE[t].get();
+            ping[t] = PING_RANGE[t].get();
+        }
+        return new LaserDrillMath.Extras(link, CROSS_DIMENSION_FEE.get(), HURTS_MOBS.get(), ping, PING_COST.get());
     }
 }

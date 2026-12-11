@@ -200,8 +200,49 @@ go; 3b (next) is the world modules and the tank.
   cost, Silk Touch drop, Fortune III and the clashes, Smelt ingot, XP to the player with no orbs, Magnet on and off,
   Rift Link in / off / unlink, full and out-of-reach fallback, usable blocks and sneaking, `hurtsMobs`).
 
-**Part 3b (left):** Light Placer, Freeze, Fill holes, Ore ping, the Rift Tank link (lava and water into a linked Rift
-Tank instead of freezing) and XP into a Rift Tank.
+## Part 3b: what was built
+
+The rest of part 3: the world modules, the Rift Tank link and XP into a Rift Tank. Five more DA modules, all one tier at
+Draconium (they fit every drill), ids `drake_laser_<name>`, items `item_drake_laser_<name>`:
+
+- **Light Placer** (`laser_light`): after each tick's breaks, one torch from the inventory on a just-dug spot (lowest
+  first, so it lands on the floor; else on a wall) where the light is below 8 (block or sky light, whichever is higher;
+  the spot's lit neighbours count one less, as the light engine lags a moment), at least 6 blocks from the drill's last
+  16 torches, so a tunnel gets one about every 7 blocks. The beam leaves torches alone while the module is in. No
+  torches: a gold note. Wheel slice **Light** on / off.
+- **Freeze** (`laser_freeze`): lava and water in the area, or right next to a block that just broke, turn solid: lava
+  to stone, water to packed ice. Frozen blocks in the area are mined like any other; the ones beside it seal the walls.
+- **Fill Holes** (`laser_fill`): Tunnel mode only. As each layer is dug, air and fluid in the ring around it (left and
+  right walls, roof, floor; not the corners) is filled with the wheel's block from the inventory, never where the
+  player stands. Wheel slice **Fill**: off, cobblestone (default), cobbled deepslate, stone, deepslate, netherrack, dirt,
+  glass. No blocks: a gold note.
+- **Ore Ping**, shown as "Ore Locate" (the style guide's word for showing things through walls; ids say ping)
+  (`laser_ping`, `laserdrill/LaserDrillPing`): sneak and use while the drill aims at nothing within its
+  range; every `c:ores` block within 8 / 16 / 24 / 32 blocks (config `orePingRange`) in loaded chunks, the nearest 256,
+  is outlined through walls in the ore's map colour for 5 seconds (`client/OrePingMarks`, LocateMarks' line drawing,
+  packet `LaserDrillNet.Ping`). 10,000 OP a ping (config `orePingCost`), again after 2 seconds.
+- **Tank Link** (`laser_tank_link`, `laserdrill/LaserDrillTank`): sneak and use on a Rift Tank links its channel (data
+  component `laser_drill_tank`, kept through fusion); on a tank of the same channel again unlinks. It goes before the
+  Rift Link (a Rift Tank holds items too). Built on the Rift Tank's own channel code, as the Bucket Card: the channel by
+  key, `TankTile.mayUse`, `TankTile.channelHandler`, and the Remote Range card (a tank on the channel holding one lets
+  it work from anywhere); without the card the reach is the Rift Link's by tier. Lava and water sources the beam meets
+  (the same blocks Freeze looks at) are pulled in a bucket each, only when the channel takes all of it; the rest
+  freezes with Freeze. Wheel slice **Tank**: off / fluids (default) / fluids and XP; "not linked" until linked.
+- **XP into a Rift Tank**: with the XP module and Tank on "fluids and XP", the blocks' and Smelt's XP goes into the
+  channel's XP store (points, up to its cap); what doesn't fit goes to the player. No liquid-XP mod is needed (the
+  tank keeps XP as points; its XP panel hands it out).
+- **Wheel:** 11 slices now: the 8 of part 2, then Light, Fill and Tank (keys 9 to 11; the volume stays the middle,
+  key 8). Each is greyed with "put a ... module in" without its module.
+- **Placing:** torches, fill blocks and frozen blocks go down as the player places them: spawn protection, then the
+  place event (claims and other mods can cancel; the block goes back). Creative needs no items. None of it takes energy.
+- **Data:** recipes in `recipe/laser_drill/modules/` (switch `laserDrill`), art from `tools/make_laser_modules.py`
+  (torch, snowflake, patched wall, rings, a drop in a rift ring), lang, JEI pages, tab families, guide page sections,
+  config `orePingCost` and `orePingRange`.
+- **Tests:** `LaserDrillMathTest` (the new settings and old saves, the wheel's slice keys, Fill and Tank steps, light
+  and spacing, the Fill ring, XP into a tank, the ping's reach and nearest-first cut) and `LaserWorldGameTests` (Light
+  Placer spot, spacing, light, no torches, creative and the beam leaving torches; Freeze lava and water; Fill Holes
+  around a 3-block tunnel with a water gap; Tank Link lava and water in, XP on fluids and on fluids-and-XP, Tank off
+  freezes, unlink; Ore Ping finds the ore, only at the air while sneaking, its energy, the wait, no energy).
 
 ## Tab placement
 
@@ -269,6 +310,22 @@ also in the vanilla Tools tab.
 | XP module (part 3) | block XP and Smelt XP straight to the player; without it, vanilla orbs at the block (Smelt XP as orbs at the player) | always to the player |
 | Smelt with Fortune (part 3) | allowed: Fortune's extra raw ore smelts too | Smelt refuses Fortune |
 | Module art (part 3) | a glyph per kind on DA's own tier chip, same glyph every tier | a different glyph per tier |
+| Part 3b module tiers | all five one tier at Draconium (every drill) | Ore Ping reach as module tiers instead of drill tiers |
+| Light Placer: when it is dark (part 3b) | raw light below 8 (block or sky), at least 6 blocks from its last torches, one torch a tick | every N blocks of tunnel whatever the light; a light-level setting on the wheel |
+| Light Placer and the beam (part 3b) | the beam leaves torches alone while the module is in | the beam mines them like any block |
+| Freeze blocks (part 3b) | lava to stone, water to packed ice (plain ice melts by torches) | water to ice; lava to obsidian (slow to mine); cobblestone for both |
+| Freeze reach (part 3b) | fluids in the area and right next to a block that just broke | the area only; a whole shell around the area every tick |
+| Freeze switch (part 3b) | none on the wheel: the module is on while fitted | a Freeze slice (a twelfth slice) |
+| Fill Holes where (part 3b) | Tunnel mode only, the ring around each layer (walls, roof, floor, no corners) | every mode's area sides; corners too |
+| Fill Holes blocks (part 3b) | the wheel steps off / cobblestone / cobbled deepslate / stone / deepslate / netherrack / dirt / glass | any block in the off hand |
+| Ore Ping's shown name (part 3b) | "Laser Ore Locate Module", "Ore Locate" on the bar (STYLE-GUIDE: Ping becomes Locate); ids keep `laser_ping` | "Ore Ping" (the issue's word; the lang check refuses it) |
+| Ore Ping trigger (part 3b) | sneak + use while no block is within the drill's range | a key; sneak + use anywhere |
+| Ore Ping numbers (part 3b) | 8 / 16 / 24 / 32 blocks by drill tier, 10,000 OP, 5 s outlines, 2 s wait, nearest 256 ores, loaded chunks only | a percent of the drill's store; ores by tag picked on the wheel |
+| Tank Link reach (part 3b) | the Rift Link's reach by drill tier, or anywhere with a Remote Range card on the channel (as the Bucket Card); no energy | the Bucket Card's 64 blocks for every tier; a fee across dimensions |
+| Tank Link pulls (part 3b) | whole sources only, a bucket each, only when the channel takes all of it; flowing fluid is left (or frozen) | flowing fluid too, as part buckets |
+| Tank and Rift Link on one Rift Tank (part 3b) | sneak + use on a Rift Tank links the tank when a Tank Link module is in | the Rift Link takes it (it holds items) |
+| Tank slice (part 3b) | off / fluids (default) / fluids and XP | separate Tank and XP switches |
+| XP into a Rift Tank (part 3b) | as points into the channel's XP store, up to its cap, the rest to the player; no liquid-XP mod needed | only when a mod adds liquid XP |
 
 ## Left for the owner
 
@@ -279,4 +336,7 @@ also in the vanilla Tools tab.
 - In game (part 3a): the module icons, the module recipes' cost, the Rift Link feel (linking, the notes, a Rift
   Vault far away), the "sneak to fire" rule on chests, Fortune and Smelt drops, and whether 2 damage for `hurtsMobs`
   is right.
+- In game (part 3b): the five module icons and recipes, the 11-slice wheel (labels may be tight), where torches land
+  and how often, packed ice for water, the Fill ring in a real tunnel, the Ore Ping outlines (colour, how long, how far,
+  the cost) and a Rift Tank far away or across dimensions.
 - The AE2 link needs its own OK.

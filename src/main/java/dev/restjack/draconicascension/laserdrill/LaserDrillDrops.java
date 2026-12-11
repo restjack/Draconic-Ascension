@@ -33,13 +33,18 @@ import java.util.function.Predicate;
  *   <li>The rest at the player's feet, ready to pick up.</li>
  * </ol>
  * XP: with the XP module, the blocks' XP and the smelting XP go straight to the player; without it the blocks' XP drops
- * as orbs at each block (vanilla) and the smelting XP as orbs at the player.
+ * as orbs at each block (vanilla) and the smelting XP as orbs at the player. Part 3b: with the XP module, a Tank Link
+ * module and the Tank slice on "fluids and XP", the XP goes into the linked Rift Tank channel first (what it has no room
+ * for still goes to the player).
  */
 public final class LaserDrillDrops {
     private LaserDrillDrops() {}
 
-    /** What happened to one tick's drops: the link's status (null = no link used) and items left on the floor. */
-    public record Routed(@Nullable LaserDrillLink.Status link, int onFloor) {}
+    /**
+     * What happened to one tick's drops: the link's status (null = no link used), items left on the floor, and part 3b
+     * the Tank Link's status for the XP (null = not used) and the XP that went into the tank.
+     */
+    public record Routed(@Nullable LaserDrillLink.Status link, int onFloor, @Nullable LaserDrillTank.Status tank, int xpToTank) {}
 
     /**
      * Routes one tick's drops. {@code xp}: the XP the XP module took from the broken blocks this tick.
@@ -87,12 +92,23 @@ public final class LaserDrillDrops {
             floor += s.getCount();
         }
 
+        LaserDrillTank.Status tankStatus = null;
+        int toTank = 0;
         if (f.xp()) {
-            if (xp + smeltXp > 0) p.giveExperiencePoints(xp + smeltXp);
+            int total = xp + smeltXp;
+            LaserDrillTank.TankLink tank = LaserDrillTank.link(drill);
+            if (total > 0 && f.tankLink() && set.tank() == LaserDrillMath.TANK_XP && tank != null) {
+                LaserDrillTank.Access a = LaserDrillTank.access(p, tier, tank);
+                tankStatus = a.status();
+                toTank = LaserDrillTank.putXp(a, total);
+                if (a.ok() && toTank < total) tankStatus = LaserDrillTank.Status.FULL;
+                total -= toTank;
+            }
+            if (total > 0) p.giveExperiencePoints(total);
         } else if (smeltXp > 0) {
             ExperienceOrb.award(level, p.position(), smeltXp);
         }
-        return new Routed(linkStatus, floor);
+        return new Routed(linkStatus, floor, tankStatus, toTank);
     }
 
     /** Smelts every stack that has a furnace recipe, in place (split into full stacks). Returns the furnace XP for them. */

@@ -78,17 +78,23 @@ public final class LaserDrills {
             Codec.BOOL.optionalFieldOf("keep_floor", LaserDrillMath.Settings.DEFAULT.keepFloor()).forGetter(LaserDrillMath.Settings::keepFloor),
             Codec.INT.optionalFieldOf("volume", LaserDrillMath.Settings.DEFAULT.volume()).forGetter(LaserDrillMath.Settings::volume),
             Codec.BOOL.optionalFieldOf("magnet", LaserDrillMath.Settings.DEFAULT.magnet()).forGetter(LaserDrillMath.Settings::magnet),
-            Codec.BOOL.optionalFieldOf("chest", LaserDrillMath.Settings.DEFAULT.chest()).forGetter(LaserDrillMath.Settings::chest)
-    ).apply(b, (m, d, l, r, f, v, mg, ch) -> new LaserDrillMath.Settings(m, d, l, r, f, v, mg, ch).clamped()));
+            Codec.BOOL.optionalFieldOf("chest", LaserDrillMath.Settings.DEFAULT.chest()).forGetter(LaserDrillMath.Settings::chest),
+            Codec.BOOL.optionalFieldOf("light", LaserDrillMath.Settings.DEFAULT.light()).forGetter(LaserDrillMath.Settings::light),
+            Codec.INT.optionalFieldOf("fill", LaserDrillMath.Settings.DEFAULT.fill()).forGetter(LaserDrillMath.Settings::fill),
+            Codec.INT.optionalFieldOf("tank", LaserDrillMath.Settings.DEFAULT.tank()).forGetter(LaserDrillMath.Settings::tank)
+    ).apply(b, (m, d, l, r, f, v, mg, ch, li, fi, ta) -> new LaserDrillMath.Settings(m, d, l, r, f, v, mg, ch, li, fi, ta).clamped()));
     static final StreamCodec<RegistryFriendlyByteBuf, LaserDrillMath.Settings> SETTINGS_STREAM = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, LaserDrillMath.Settings::mode, ByteBufCodecs.VAR_INT, LaserDrillMath.Settings::depth,
             ByteBufCodecs.VAR_INT, LaserDrillMath.Settings::length, ByteBufCodecs.VAR_INT, LaserDrillMath.Settings::range,
             ByteBufCodecs.BOOL, LaserDrillMath.Settings::keepFloor, ByteBufCodecs.VAR_INT, LaserDrillMath.Settings::volume,
             ByteBufCodecs.BOOL, LaserDrillMath.Settings::magnet, ByteBufCodecs.BOOL, LaserDrillMath.Settings::chest,
+            ByteBufCodecs.BOOL, LaserDrillMath.Settings::light, ByteBufCodecs.VAR_INT, LaserDrillMath.Settings::fill,
+            ByteBufCodecs.VAR_INT, LaserDrillMath.Settings::tank,
             LaserDrillMath.Settings::new);
     /**
      * Part 2: mode, depth, tunnel length, range, keep floor and volume (the size is Draconic's "Mining AOE" grid setting).
-     * Part 3: Magnet and Chest (a drill saved before part 3 reads them as on).
+     * Part 3: Magnet and Chest (a drill saved before part 3 reads them as on). Part 3b: Light, Fill and Tank (a drill
+     * saved before reads Light on, Fill cobblestone, Tank fluids).
      */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<LaserDrillMath.Settings>> SETTINGS = DATA.register("laser_drill_settings",
             () -> DataComponentType.<LaserDrillMath.Settings>builder().persistent(SETTINGS_CODEC).networkSynchronized(SETTINGS_STREAM).build());
@@ -96,6 +102,10 @@ public final class LaserDrills {
     /** Part 3: the container a Rift Link module sends drops to (none on a new drill). */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<LaserDrillLink.Link>> LINK = DATA.register("laser_drill_link",
             () -> DataComponentType.<LaserDrillLink.Link>builder().persistent(LaserDrillLink.Link.CODEC).networkSynchronized(LaserDrillLink.Link.STREAM_CODEC).build());
+
+    /** Part 3b: the Rift Tank channel a Tank Link module sends lava, water and XP to (none on a new drill). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<LaserDrillTank.TankLink>> TANK = DATA.register("laser_drill_tank",
+            () -> DataComponentType.<LaserDrillTank.TankLink>builder().persistent(LaserDrillTank.TankLink.CODEC).networkSynchronized(LaserDrillTank.TankLink.STREAM_CODEC).build());
 
     /** The drill's wheel settings (the defaults on a new drill). */
     public static LaserDrillMath.Settings settings(ItemStack stack) {
@@ -154,6 +164,13 @@ public final class LaserDrills {
         BlockPos tunnelStart;
         net.minecraft.core.Direction tunnelFace;
         int tunnelRadius, tunnelLength;
+        /** Part 3b: the Light Placer's last torches (for the spacing), oldest first. */
+        final java.util.ArrayDeque<BlockPos> torches = new java.util.ArrayDeque<>();
+        /** Part 3b: the last Ore Ping (game time) and how many ores it found. */
+        long lastPing = Long.MIN_VALUE;
+        int lastPingFound;
+        /** Part 3b: what the world modules did in the last tick (tests). */
+        LaserDrillWorld.Done lastWorld = LaserDrillWorld.Done.NONE;
 
         /** Forgets the locked vein and tunnel. */
         void unlock() {

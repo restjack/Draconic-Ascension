@@ -153,8 +153,21 @@ public final class LaserDrillMath {
 
     /** The wheel's settings, by number: the 8 slices clockwise from the top, then the centre (volume). */
     public static final int K_MODE = 0, K_SIZE = 1, K_DEPTH = 2, K_RANGE = 3, K_FILTER = 4, K_MAGNET = 5, K_CHEST = 6, K_FLOOR = 7,
-            K_VOLUME = 8, KEYS = 9;
-    public static final String[] KEY_NAMES = {"mode", "size", "depth", "range", "filter", "magnet", "chest", "floor", "volume"};
+            K_VOLUME = 8, K_LIGHT = 9, K_FILL = 10, K_TANK = 11, KEYS = 12;
+    public static final String[] KEY_NAMES = {"mode", "size", "depth", "range", "filter", "magnet", "chest", "floor", "volume", "light", "fill", "tank"};
+    /** Part 3b: the outer ring's slices (the first 8, then Light, Fill and Tank); the volume is the middle, not a slice. */
+    public static final int SLICES = 11;
+
+    /** The setting ({@code K_*}) of outer slice {@code i}: slices 0 to 7 are keys 0 to 7, slices 8 to 10 keys 9 to 11. */
+    public static int sliceKey(int i) {
+        return i < K_VOLUME ? i : i + 1;
+    }
+
+    /** Part 3b, Fill holes: the blocks the Fill slice steps through (1 = the first); 0 = off. Item ids. */
+    public static final String[] FILL_BLOCKS = {"minecraft:cobblestone", "minecraft:cobbled_deepslate", "minecraft:stone", "minecraft:deepslate",
+            "minecraft:netherrack", "minecraft:dirt", "minecraft:glass"};
+    /** Part 3b, the Tank slice: off, lava and water only, or lava, water and XP. */
+    public static final int TANK_OFF = 0, TANK_FLUIDS = 1, TANK_XP = 2, TANK_MODES = 3;
 
     /**
      * The drill's own settings, set on the wheel and kept on the item. The size is not here: it is Draconic's
@@ -168,13 +181,23 @@ public final class LaserDrillMath {
      * @param volume    the drill's sounds, 0 to 100 percent
      * @param magnet    part 3: with a Magnet module, drops go into the inventory (on by default)
      * @param chest     part 3: with a Rift Link module linked to a container, drops go there (on by default)
+     * @param light     part 3b: with a Light Placer module, torches go down in the dark (on by default)
+     * @param fill      part 3b: with a Fill Holes module, the block that fills gaps in tunnel walls (1 to
+     *                  {@link #FILL_BLOCKS} length, default 1 cobblestone; 0 off)
+     * @param tank      part 3b: with a Tank Link module, {@link #TANK_OFF}, {@link #TANK_FLUIDS} (default) or {@link #TANK_XP}
      */
-    public record Settings(int mode, int depth, int length, int range, boolean keepFloor, int volume, boolean magnet, boolean chest) {
-        public static final Settings DEFAULT = new Settings(AREA, 1, 16, 0, true, MAX_VOLUME, true, true);
+    public record Settings(int mode, int depth, int length, int range, boolean keepFloor, int volume, boolean magnet, boolean chest,
+                           boolean light, int fill, int tank) {
+        public static final Settings DEFAULT = new Settings(AREA, 1, 16, 0, true, MAX_VOLUME, true, true, true, 1, TANK_FLUIDS);
 
-        /** Part 2's six settings; part 3's Magnet and Chest on. */
+        /** Part 2's six settings; part 3's Magnet and Chest on, part 3b's at their defaults. */
         public Settings(int mode, int depth, int length, int range, boolean keepFloor, int volume) {
             this(mode, depth, length, range, keepFloor, volume, true, true);
+        }
+
+        /** Part 3a's eight settings; part 3b's at their defaults. */
+        public Settings(int mode, int depth, int length, int range, boolean keepFloor, int volume, boolean magnet, boolean chest) {
+            this(mode, depth, length, range, keepFloor, volume, magnet, chest, true, 1, TANK_FLUIDS);
         }
 
         /** Every value inside its range (a stored or sent value can be anything). */
@@ -183,26 +206,30 @@ public final class LaserDrillMath {
             int len = Math.max(MIN_LENGTH, Math.min(MAX_LENGTH, length));
             len = Math.round(len / (float) LENGTH_STEP) * LENGTH_STEP;
             return new Settings(m, Math.max(MIN_DEPTH, Math.min(MAX_DEPTH, depth)), len, Math.max(0, Math.min(MAX_RANGE, range)), keepFloor,
-                    Math.max(0, Math.min(MAX_VOLUME, volume)), magnet, chest);
+                    Math.max(0, Math.min(MAX_VOLUME, volume)), magnet, chest, light, Math.max(0, Math.min(FILL_BLOCKS.length, fill)),
+                    tank < 0 || tank >= TANK_MODES ? TANK_FLUIDS : tank);
         }
 
         /** A copy with one setting changed ({@code K_*}; booleans: 0 off, else on), clamped. Unknown keys change nothing. */
         public Settings with(int key, int value) {
             return switch (key) {
-                case K_MODE -> new Settings(value, depth, length, range, keepFloor, volume, magnet, chest).clamped();
-                case K_DEPTH -> new Settings(mode, value, length, range, keepFloor, volume, magnet, chest).clamped();
-                case K_RANGE -> new Settings(mode, depth, length, value, keepFloor, volume, magnet, chest).clamped();
-                case K_FLOOR -> new Settings(mode, depth, length, range, value != 0, volume, magnet, chest).clamped();
-                case K_VOLUME -> new Settings(mode, depth, length, range, keepFloor, value, magnet, chest).clamped();
-                case K_MAGNET -> new Settings(mode, depth, length, range, keepFloor, volume, value != 0, chest).clamped();
-                case K_CHEST -> new Settings(mode, depth, length, range, keepFloor, volume, magnet, value != 0).clamped();
+                case K_MODE -> new Settings(value, depth, length, range, keepFloor, volume, magnet, chest, light, fill, tank).clamped();
+                case K_DEPTH -> new Settings(mode, value, length, range, keepFloor, volume, magnet, chest, light, fill, tank).clamped();
+                case K_RANGE -> new Settings(mode, depth, length, value, keepFloor, volume, magnet, chest, light, fill, tank).clamped();
+                case K_FLOOR -> new Settings(mode, depth, length, range, value != 0, volume, magnet, chest, light, fill, tank).clamped();
+                case K_VOLUME -> new Settings(mode, depth, length, range, keepFloor, value, magnet, chest, light, fill, tank).clamped();
+                case K_MAGNET -> new Settings(mode, depth, length, range, keepFloor, volume, value != 0, chest, light, fill, tank).clamped();
+                case K_CHEST -> new Settings(mode, depth, length, range, keepFloor, volume, magnet, value != 0, light, fill, tank).clamped();
+                case K_LIGHT -> new Settings(mode, depth, length, range, keepFloor, volume, magnet, chest, value != 0, fill, tank).clamped();
+                case K_FILL -> new Settings(mode, depth, length, range, keepFloor, volume, magnet, chest, light, value, tank).clamped();
+                case K_TANK -> new Settings(mode, depth, length, range, keepFloor, volume, magnet, chest, light, fill, value).clamped();
                 default -> clamped();
             };
         }
 
         /** The Depth slice's value: tunnel length in Tunnel mode, layers deep otherwise (saved apart, so each mode keeps its own). */
         public Settings withDepthSlice(int value) {
-            return mode == TUNNEL ? new Settings(mode, depth, value, range, keepFloor, volume, magnet, chest).clamped() : with(K_DEPTH, value);
+            return mode == TUNNEL ? new Settings(mode, depth, value, range, keepFloor, volume, magnet, chest, light, fill, tank).clamped() : with(K_DEPTH, value);
         }
     }
 
@@ -349,9 +376,16 @@ public final class LaserDrillMath {
      * @param linkRange         Rift Link reach per drill tier, in blocks; 0 = the whole dimension, below 0 = any dimension
      * @param crossDimensionFee OP per item a Rift Link takes to send drops to another dimension
      * @param hurtsMobs         the beam hurts the first mob in its way
+     * @param pingRange         part 3b: Ore Ping reach per drill tier, in blocks
+     * @param pingCost          part 3b: OP one Ore Ping takes
      */
-    public record Extras(int[] linkRange, long crossDimensionFee, boolean hurtsMobs) {
-        public static final Extras DEFAULT = new Extras(new int[]{64, 256, 0, -1}, 50, false);
+    public record Extras(int[] linkRange, long crossDimensionFee, boolean hurtsMobs, int[] pingRange, long pingCost) {
+        public static final Extras DEFAULT = new Extras(new int[]{64, 256, 0, -1}, 50, false, new int[]{8, 16, 24, 32}, 10_000);
+
+        /** Part 3a's numbers; the Ore Ping's at their defaults. */
+        public Extras(int[] linkRange, long crossDimensionFee, boolean hurtsMobs) {
+            this(linkRange, crossDimensionFee, hurtsMobs, new int[]{8, 16, 24, 32}, 10_000);
+        }
     }
 
     /** Where a Rift Link's container is, seen from the player: in reach, too far, or in another dimension it can't reach. */
@@ -385,5 +419,106 @@ public final class LaserDrillMath {
         double total = Math.max(0, perItem) * Math.max(0, count);
         int whole = (int) Math.floor(total);
         return whole + (roll < total - whole ? 1 : 0);
+    }
+
+    // ------------------------------------------------------------------ part 3b: world modules, Tank Link, Ore Ping
+
+    /** Light Placer: a torch goes where the light is below this (raw light: block or sky, whichever is higher). */
+    public static final int LIGHT_BELOW = 8;
+    /** Light Placer: no torch closer than this many blocks to one it placed lately (a torch's light spreads about 7). */
+    public static final int LIGHT_SPACING = 6;
+    /** Light Placer: how many of its own torches it remembers for the spacing. */
+    public static final int LIGHT_MEMORY = 16;
+
+    /**
+     * The light at a block that was just broken. The light engine catches up a moment later, so the block itself may
+     * still read as dark: its lit neighbours count too, one less each (as light spreads).
+     */
+    public static int lightAt(int here, int[] neighbours) {
+        int best = Math.max(0, here);
+        for (int n : neighbours) best = Math.max(best, n - 1);
+        return Math.min(15, best);
+    }
+
+    /** Does a spot this dark want a torch? */
+    public static boolean dark(int light) {
+        return light < LIGHT_BELOW;
+    }
+
+    /** Is {@code q} at least {@link #LIGHT_SPACING} blocks (straight line) from every one of {@code torches}? */
+    public static boolean spaced(List<P> torches, P q) {
+        for (P t : torches) {
+            long dx = t.x() - q.x(), dy = t.y() - q.y(), dz = t.z() - q.z();
+            if (dx * dx + dy * dy + dz * dz < (long) LIGHT_SPACING * LIGHT_SPACING) return false;
+        }
+        return true;
+    }
+
+    /**
+     * Fill holes: the ring of blocks around layer {@code k} of a tunnel, in the layer's plane: the walls left and right,
+     * the roof and the floor, one block outside the square (not the corners, which no gap behind them opens).
+     */
+    public static List<P> tunnelRing(P start, int axis, boolean positive, int radius, int k) {
+        int d = k * (positive ? -1 : 1);
+        P c = switch (axis) { // the square's middle, as in tunnelLayer
+            case 0 -> new P(start.x() + d, start.y(), start.z());
+            case 1 -> new P(start.x(), start.y() + d, start.z());
+            default -> new P(start.x(), start.y(), start.z() + d);
+        };
+        List<P> out = new ArrayList<>();
+        int r = radius + 1;
+        for (int a = -radius; a <= radius; a++) {
+            for (int[] ab : new int[][]{{a, -r}, {a, r}, {-r, a}, {r, a}}) {
+                out.add(switch (axis) {
+                    case 0 -> new P(c.x(), c.y() + ab[0], c.z() + ab[1]);
+                    case 1 -> new P(c.x() + ab[0], c.y(), c.z() + ab[1]);
+                    default -> new P(c.x() + ab[0], c.y() + ab[1], c.z());
+                });
+            }
+        }
+        return out;
+    }
+
+    /** The Fill slice one step on ({@code dir} 1 or -1): off, then each of {@link #FILL_BLOCKS}, wrapping. */
+    public static int stepFill(int fill, int dir) {
+        return Math.floorMod(fill + dir, FILL_BLOCKS.length + 1);
+    }
+
+    /** The Tank slice one step on: off, fluids, fluids and XP, wrapping. */
+    public static int stepTank(int tank, int dir) {
+        return Math.floorMod(tank + dir, TANK_MODES);
+    }
+
+    /** The fill block's item id, or null when Fill is off. */
+    public static String fillBlock(int fill) {
+        return fill < 1 || fill > FILL_BLOCKS.length ? null : FILL_BLOCKS[fill - 1];
+    }
+
+    /**
+     * XP into a linked Rift Tank: of {@code points}, how many the channel takes (it holds {@code stored} of {@code cap});
+     * the rest goes to the player.
+     */
+    public static long xpToTank(long points, long stored, long cap) {
+        return Math.max(0, Math.min(points, cap - Math.max(0, stored)));
+    }
+
+    /** Most ores one Ore Ping shows (the nearest). */
+    public static final int PING_MAX = 256;
+    /** How long the ping's outlines stay, in ticks (5 s), and the wait before the next ping (2 s). */
+    public static final int PING_TICKS = 100, PING_COOLDOWN = 40;
+
+    /** Ore Ping reach of a drill tier, in blocks (at most 48). */
+    public static int pingRange(Extras x, int tier) {
+        return Math.max(1, Math.min(48, x.pingRange()[tier(tier)]));
+    }
+
+    /** The {@code max} of {@code found} nearest {@code centre}, nearest first. */
+    public static List<P> nearest(List<P> found, P centre, int max) {
+        List<P> out = new ArrayList<>(found);
+        out.sort(java.util.Comparator.comparingLong(q -> {
+            long dx = q.x() - centre.x(), dy = q.y() - centre.y(), dz = q.z() - centre.z();
+            return dx * dx + dy * dy + dz * dz;
+        }));
+        return out.size() > max ? new ArrayList<>(out.subList(0, max)) : out;
     }
 }
