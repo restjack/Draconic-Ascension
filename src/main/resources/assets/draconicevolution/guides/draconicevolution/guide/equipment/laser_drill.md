@@ -29,9 +29,27 @@ A hand-held **mining laser**. Hold use (right-click) to send a crystal beam at t
 - The beam goes where you look, up to the tier's range. The area is a square on the face you hit, centred on the block you look at.
 - A block's time follows its hardness: stone takes under half a second on a Drake drill, obsidian 15 seconds. Higher tiers and Speed modules are faster.
 - Look away and the blocks you left lose their progress.
-- It never breaks the block you stand on, unbreakable blocks, or blocks that hold things (chests, machines).
+- It never breaks unbreakable blocks or blocks that hold things (chests, machines). With **Floor** on (the default) it never breaks the block you stand on either.
 - Claims and protected areas work as for any block you break by hand.
 - With too little energy it fizzles and says so on the action bar. In creative mode it is free (but not instant).
+
+## Modes and the settings wheel
+
+Hold **V** (change it in Controls, in the Draconic Ascension group) with a drill in your hand to open the settings wheel. Point at a slice and click or scroll up to change it one step on; right-click or scroll down goes back. Let go of the key to close it. The game does not pause.
+
+- **Mode:** what the beam takes. The four modes are also in the wheel's inner ring; click one to pick it.
+  - **Area:** every block in the square, 1 to 3 layers deep.
+  - **Ore only:** only ores in the square; the stone around them stays.
+  - **Vein:** aim at an ore and the drill follows the whole vein of that ore, up to 16 (Drake), 32 (Wyvern), 64 (Draconic) or 128 (Chaotic) blocks. Every block of it cracks at once.
+  - **Tunnel:** digs straight in from the face you hit, a layer at a time, 8 to 64 blocks long. Keep holding use and walk in after it.
+- **Size:** the square's width, up to your AOE module and the tier. It is the same setting as "Mining AOE" in the module grid.
+- **Depth:** layers deep in Area and Ore only; the tunnel's length in Tunnel mode.
+- **Range:** how far the beam reaches, in steps of 4, up to the tier's range.
+- **Floor:** on keeps the block under your feet, so you can't fall through.
+- **Filter, Magnet, Chest:** greyed for now; they come with their modules in a later update.
+- **Volume:** scroll on the middle of the wheel. It sets how loud breaking and the drill's sounds are (0 is silent).
+
+While you drill, the action bar shows the mode and size, the range, where drops go, the energy left and the blocks left. Below 10% energy it warns you once with a low note.
 
 ## Modules
 
@@ -42,7 +60,7 @@ Open the drill's module grid with the Draconic module key. It takes Draconic's o
 - **Energy** holds more.
 - **Junk Filter** voids the drops you list; **Ender Collection** sends drops to your ender chest. Other drops land at your feet.
 
-More modes and DA's own modules come in later updates.
+DA's own modules come in later updates.
 
 ## Charging
 

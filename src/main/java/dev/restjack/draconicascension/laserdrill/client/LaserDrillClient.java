@@ -1,17 +1,58 @@
 package dev.restjack.draconicascension.laserdrill.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.restjack.draconicascension.laserdrill.LaserDrillItem;
+import dev.restjack.draconicascension.ui.DAKeys;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.common.NeoForge;
+import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 
 /**
- * Crystal Laser Drill client wiring (#375 part 1): the client tick goes to {@link DrillBeams}. A lambda only, so
- * Draconic's beam effect classes are not loaded during mod loading (see {@code LanceClient}).
+ * Crystal Laser Drill client wiring (#375): the client tick goes to {@link DrillBeams} (part 1) and, part 2, the wheel
+ * key: hold V (rebindable, in the Draconic Ascension group of Controls) with a drill in a hand for the settings wheel
+ * ({@link LaserDrillWheel}). Lambdas only, so Draconic's beam effect classes are not loaded during mod loading (see
+ * {@code LanceClient}).
  */
 public final class LaserDrillClient {
     private LaserDrillClient() {}
 
+    /** Hold for the settings wheel; let go to close it. */
+    public static final KeyMapping WHEEL = new KeyMapping("key.draconicascension.laser_drill_wheel", KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, DAKeys.CATEGORY);
+
     public static void register(IEventBus modBus) {
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> DrillBeams.tick());
+        modBus.addListener((RegisterKeyMappingsEvent e) -> e.register(WHEEL));
+        LaserDrillItem.wheelKey = WHEEL::getTranslatedKeyMessage;
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> {
+            DrillBeams.tick();
+            wheelKey();
+        });
+    }
+
+    private static void wheelKey() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.screen != null) return;
+        InteractionHand hand = drillHand(mc.player);
+        if (hand == null || !WHEEL.isDown()) {
+            // no drill in hand: drop the presses silently (V may be used for other things too)
+            while (WHEEL.consumeClick()) {}
+            return;
+        }
+        while (WHEEL.consumeClick()) {}
+        LaserDrillWheel.open(hand);
+    }
+
+    /** The hand holding a drill (main hand first), or null. */
+    static @Nullable InteractionHand drillHand(Player p) {
+        for (InteractionHand hand : InteractionHand.values()) if (p.getItemInHand(hand).getItem() instanceof LaserDrillItem) return hand;
+        return null;
     }
 }

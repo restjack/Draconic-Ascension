@@ -1,0 +1,364 @@
+package dev.restjack.draconicascension.laserdrill.client;
+
+import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiText;
+import com.brandon3055.brandonscore.client.gui.modular.lib.GuiProvider;
+import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
+import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
+import com.brandon3055.draconicevolution.api.capability.DECapabilities;
+import com.brandon3055.draconicevolution.api.capability.ModuleHost;
+import com.brandon3055.draconicevolution.api.config.IntegerProperty;
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.restjack.draconicascension.client.RadialWheel;
+import dev.restjack.draconicascension.laserdrill.LaserDrillConfig;
+import dev.restjack.draconicascension.laserdrill.LaserDrillItem;
+import dev.restjack.draconicascension.laserdrill.LaserDrillMath;
+import dev.restjack.draconicascension.laserdrill.LaserDrillNet;
+import dev.restjack.draconicascension.laserdrill.LaserDrills;
+import dev.restjack.draconicascension.pedestal.WheelGeo;
+import dev.restjack.draconicascension.ui.DaScreen;
+import dev.restjack.draconicascension.ui.TierColours;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint.literal;
+import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint.relative;
+import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoParam.HEIGHT;
+import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoParam.LEFT;
+import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoParam.TOP;
+import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoParam.WIDTH;
+
+/**
+ * The Laser Drill's settings wheel (#375 part 2): hold the wheel key (V) with a drill in a hand. No window, the world
+ * darkened behind, the game not paused; letting go of the key closes it. Outer ring, clockwise from the top, the 8
+ * slices Mode / Size / Depth / Range / Filter / Magnet / Chest / Floor: a click or the mouse wheel up changes a slice
+ * one step on, a right-click or the mouse wheel down one step back. Inner ring (the Mode pop-up): the four modes, a
+ * click picks one, the current one glows. The middle: the volume (mouse wheel), a click closes.
+ * <p>
+ * Filter, Magnet and Chest are greyed: their modules come in a later update. Size is Draconic's "Mining AOE" grid
+ * setting (there only with an AOE module). Every change goes to the server at once ({@link LaserDrillNet.Set}); the
+ * server checks and keeps it, and the item comes back with it. A status line under the wheel says what changed.
+ */
+public final class LaserDrillWheel implements GuiProvider {
+    static final int W = 240, H = 232, CX = W / 2, CY = 104;
+    private static final String T = "screen.draconicascension.laser_drill_wheel.";
+    /** Slice names and what each does, by {@code LaserDrillMath.K_*}. */
+    private static final String[] NAME = {T + "mode", T + "size", T + "depth", T + "range", T + "filter", T + "magnet", T + "chest", T + "floor", T + "volume"};
+    private static final String[] INFO = {T + "mode.info", T + "size.info", T + "depth.info", T + "range.info", T + "filter.info", T + "magnet.info",
+            T + "chest.info", T + "floor.info", T + "volume.info"};
+    private static final String[] MODE = {T + "mode.area", T + "mode.ore", T + "mode.vein", T + "mode.tunnel"};
+    private static final String[] MODE_INFO = {T + "mode.area.info", T + "mode.ore.info", T + "mode.vein.info", T + "mode.tunnel.info"};
+    private static final ItemStack[] MODE_ICON = {new ItemStack(Items.STONE), new ItemStack(Items.DIAMOND_ORE), new ItemStack(Items.RAW_IRON), new ItemStack(Items.RAIL)};
+    private static final ItemStack[] ICON = {ItemStack.EMPTY, new ItemStack(Items.STONE_BRICKS), new ItemStack(Items.LADDER), new ItemStack(Items.SPYGLASS),
+            new ItemStack(Items.HOPPER), new ItemStack(Items.LODESTONE), new ItemStack(Items.CHEST), new ItemStack(Items.SMOOTH_STONE_SLAB)};
+
+    private final InteractionHand hand;
+    private RadialWheel wheel;
+    /** The last change or refusal, shown for a while in the status line. */
+    private Component said;
+    private long saidAt;
+
+    LaserDrillWheel(InteractionHand hand) {
+        this.hand = hand;
+    }
+
+    /** Opens the wheel for the drill in {@code hand}. */
+    static void open(InteractionHand hand) {
+        Minecraft.getInstance().setScreen(new Screen(new LaserDrillWheel(hand)));
+    }
+
+    // ------------------------------------------------------------------ the drill
+
+    private ItemStack stack() {
+        LocalPlayer p = Minecraft.getInstance().player;
+        return p == null ? ItemStack.EMPTY : p.getItemInHand(hand);
+    }
+
+    private int tier() {
+        return stack().getItem() instanceof LaserDrillItem d ? d.tier : 0;
+    }
+
+    private LaserDrillMath.Settings settings() {
+        return LaserDrills.settings(stack());
+    }
+
+    /** Draconic's "Mining AOE" setting: {value, max}, or null without an AOE module. */
+    private int[] size() {
+        try (ModuleHost host = DECapabilities.getHost(stack())) {
+            if (host == null || !host.hasInt(LaserDrillItem.SIZE_PROP)) return null;
+            IntegerProperty prop = host.getInt(LaserDrillItem.SIZE_PROP);
+            return new int[]{prop.getValue(), prop.getMax()};
+        }
+    }
+
+    private static boolean later(int key) {
+        return key == LaserDrillMath.K_FILTER || key == LaserDrillMath.K_MAGNET || key == LaserDrillMath.K_CHEST;
+    }
+
+    /** The slice can change now (not a later module's, Size only with an AOE module, nothing that the mode ignores). */
+    private boolean usable(int key) {
+        if (later(key)) return false;
+        int mode = settings().mode();
+        if (key == LaserDrillMath.K_SIZE) return mode != LaserDrillMath.VEIN && size() != null;
+        if (key == LaserDrillMath.K_DEPTH) return mode != LaserDrillMath.VEIN;
+        return true;
+    }
+
+    // ------------------------------------------------------------------ values as text
+
+    private static MutableComponent tr(String key, Object... args) {
+        return Component.translatable(key, args);
+    }
+
+    private Component value(int key) {
+        LaserDrillMath.Settings s = settings();
+        return switch (key) {
+            case LaserDrillMath.K_MODE -> tr(MODE[s.mode()]);
+            case LaserDrillMath.K_SIZE -> {
+                if (s.mode() == LaserDrillMath.VEIN) yield tr(T + "value.vein", LaserDrillMath.veinLimit(LaserDrillConfig.tuning(), tier()));
+                int[] sz = size();
+                int w = sz == null ? 1 : 2 * sz[0] + 1;
+                yield tr(T + "value.size", w, w);
+            }
+            case LaserDrillMath.K_DEPTH -> s.mode() == LaserDrillMath.TUNNEL ? tr(T + "value.length", s.length())
+                    : s.mode() == LaserDrillMath.VEIN ? tr(T + "value.none") : tr(T + "value.depth", s.depth());
+            case LaserDrillMath.K_RANGE -> tr(T + "value.range", LaserDrillMath.range(LaserDrillConfig.tuning(), tier(), s.range()));
+            case LaserDrillMath.K_FLOOR -> tr(s.keepFloor() ? T + "value.on" : T + "value.off");
+            case LaserDrillMath.K_VOLUME -> tr(T + "value.volume", s.volume());
+            default -> tr(T + "value.later");
+        };
+    }
+
+    /** The Depth slice is the tunnel length in Tunnel mode. */
+    private String name(int key) {
+        if (key == LaserDrillMath.K_DEPTH && settings().mode() == LaserDrillMath.TUNNEL) return T + "length";
+        return NAME[key];
+    }
+
+    /** Why a slice can't change now. */
+    private Component why(int key) {
+        if (later(key)) return tr(T + "why.later");
+        if (settings().mode() == LaserDrillMath.VEIN) return tr(T + "why.vein");
+        return tr(T + "why.no_aoe");
+    }
+
+    // ------------------------------------------------------------------ changing
+
+    /** One step of a setting ({@code dir} 1 on, -1 back). */
+    private void step(int key, int dir) {
+        if (!usable(key)) {
+            say(why(key).copy().withStyle(ChatFormatting.GOLD));
+            return;
+        }
+        LaserDrillMath.Settings s = settings();
+        int value = switch (key) {
+            case LaserDrillMath.K_MODE -> LaserDrillMath.nextMode(s.mode(), dir);
+            case LaserDrillMath.K_SIZE -> {
+                int[] sz = size();
+                yield Math.max(0, Math.min(sz[1], sz[0] + dir));
+            }
+            case LaserDrillMath.K_DEPTH -> s.mode() == LaserDrillMath.TUNNEL ? LaserDrillMath.stepLength(s.length(), dir)
+                    : Math.max(LaserDrillMath.MIN_DEPTH, Math.min(LaserDrillMath.MAX_DEPTH, s.depth() + dir));
+            case LaserDrillMath.K_RANGE -> LaserDrillMath.stepRange(LaserDrillConfig.tuning(), tier(),
+                    LaserDrillMath.range(LaserDrillConfig.tuning(), tier(), s.range()), dir);
+            case LaserDrillMath.K_FLOOR -> s.keepFloor() ? 0 : 1;
+            case LaserDrillMath.K_VOLUME -> LaserDrillMath.stepVolume(s.volume(), dir);
+            default -> 0;
+        };
+        send(key, value);
+    }
+
+    private void send(int key, int value) {
+        ItemStack stack = stack();
+        if (!(stack.getItem() instanceof LaserDrillItem drill)) return;
+        int h = hand == InteractionHand.MAIN_HAND ? 0 : 1;
+        // shown at once on our copy; the server's copy comes back with the item
+        LaserDrillNet.set(stack, drill.tier, key, value);
+        var connection = Minecraft.getInstance().getConnection();
+        if (connection != null && connection.hasChannel(LaserDrillNet.Set.TYPE)) ClientPacketDistributor.sendToServer(new LaserDrillNet.Set(h, key, value));
+        say(tr(T + "changed", tr(name(key)), value(key)).withStyle(ChatFormatting.GREEN));
+    }
+
+    private void say(Component line) {
+        said = line;
+        saidAt = dev.restjack.draconicascension.ui.ScreenClock.millis();
+    }
+
+    // ------------------------------------------------------------------ status line
+
+    /** What the mouse is on, or the last change for 2 s, or how to use the wheel. */
+    private Component status() {
+        if (said != null && dev.restjack.draconicascension.ui.ScreenClock.millis() - saidAt < 2000) return said;
+        WheelGeo.Hit h = wheel == null ? WheelGeo.Hit.MISS : wheel.hover();
+        if (h.ring() == WheelGeo.OUTER_RING) return tr(T + "status.slice", tr(name(h.index())), value(h.index()));
+        if (h.ring() == WheelGeo.INNER_RING) return tr(T + "status.mode", tr(MODE[h.index()]));
+        if (h.ring() == WheelGeo.CENTRE) return tr(T + "status.centre", settings().volume());
+        return tr(T + "status.hint", LaserDrillClient.WHEEL.getTranslatedKeyMessage());
+    }
+
+    // ------------------------------------------------------------------ the screen
+
+    @Override
+    public GuiElement<?> createRootElement(ModularGui gui) {
+        return new GuiElement<>(gui);
+    }
+
+    @Override
+    public void buildGui(ModularGui gui) {
+        gui.initStandardGui(W, H);
+        gui.setPauseScreen(false);
+        GuiElement<?> root = gui.getRoot();
+        wheel = new RadialWheel(root, new Model());
+        place(wheel, root, CX - 100, CY - 100, 200, 200);
+        place(new GuiText(root, this::status).setShadow(true).setAlignment(Align.CENTER).setTrim(true), root, 4, H - 22, W - 8, 9);
+        place(new GuiText(root, () -> tr(T + "status.keys").withStyle(ChatFormatting.GRAY)).setShadow(true).setAlignment(Align.CENTER).setTrim(true),
+                root, 4, H - 11, W - 8, 9);
+    }
+
+    static <E extends GuiElement<?>> E place(E e, GuiElement<?> parent, double x, double y, double w, double h) {
+        e.constrain(LEFT, relative(parent.get(LEFT), x)).constrain(TOP, relative(parent.get(TOP), y))
+                .constrain(WIDTH, literal(w)).constrain(HEIGHT, literal(h));
+        return e;
+    }
+
+    private final class Model implements RadialWheel.Model {
+        @Override
+        public int outer() {
+            return 8;
+        }
+
+        @Override
+        public int inner() {
+            return LaserDrillMath.MODES;
+        }
+
+        @Override
+        public ItemStack icon(int ring, int i) {
+            if (ring == WheelGeo.INNER_RING) return MODE_ICON[i];
+            if (ring != WheelGeo.OUTER_RING) return ItemStack.EMPTY;
+            if (i == LaserDrillMath.K_MODE) return MODE_ICON[settings().mode()];
+            if (i == LaserDrillMath.K_DEPTH && settings().mode() == LaserDrillMath.TUNNEL) return MODE_ICON[LaserDrillMath.TUNNEL];
+            return ICON[i];
+        }
+
+        @Override
+        public String label(int ring, int i) {
+            if (ring == WheelGeo.INNER_RING) return "";
+            return tr(name(i)).getString() + " " + value(i).getString();
+        }
+
+        @Override
+        public int labelColour(int ring, int i) {
+            return ring == WheelGeo.OUTER_RING && !usable(i) ? 0xFFA0A0AC : 0xFFFFFFFF;
+        }
+
+        @Override
+        public boolean filled(int ring, int i) {
+            if (ring == WheelGeo.INNER_RING) return true;
+            return usable(i);
+        }
+
+        @Override
+        public boolean glow(int ring, int i) {
+            return ring == WheelGeo.INNER_RING && settings().mode() == i;
+        }
+
+        @Override
+        public int colour(int ring, int i) {
+            int rgb = TierColours.rgb(tier());
+            return ring == WheelGeo.INNER_RING ? (rgb >> 1) & 0x7F7F7F : rgb;
+        }
+
+        @Override
+        public List<Component> tooltip(int ring, int i) {
+            List<Component> tip = new ArrayList<>();
+            if (ring == WheelGeo.CENTRE) {
+                tip.add(tr(NAME[LaserDrillMath.K_VOLUME]));
+                tip.add(value(LaserDrillMath.K_VOLUME).copy().withStyle(ChatFormatting.LIGHT_PURPLE));
+                tip.add(tr(INFO[LaserDrillMath.K_VOLUME]).withStyle(ChatFormatting.GRAY));
+                return tip;
+            }
+            if (ring == WheelGeo.INNER_RING) {
+                tip.add(tr(MODE[i]));
+                tip.add(tr(MODE_INFO[i]).withStyle(ChatFormatting.GRAY));
+                if (settings().mode() == i) tip.add(tr(T + "mode.current").withStyle(ChatFormatting.GREEN));
+                return tip;
+            }
+            tip.add(tr(name(i)));
+            tip.add(value(i).copy().withStyle(ChatFormatting.LIGHT_PURPLE));
+            tip.add(tr(i == LaserDrillMath.K_DEPTH && settings().mode() == LaserDrillMath.TUNNEL ? T + "length.info" : INFO[i]).withStyle(ChatFormatting.GRAY));
+            if (!usable(i)) tip.add(why(i).copy().withStyle(ChatFormatting.GOLD));
+            return tip;
+        }
+
+        @Override
+        public void click(int ring, int i, int button) {
+            if (ring == WheelGeo.OUTER_RING) step(i, button == 1 ? -1 : 1);
+            else if (ring == WheelGeo.INNER_RING) send(LaserDrillMath.K_MODE, i);
+            else Minecraft.getInstance().setScreen(null);
+        }
+
+        @Override
+        public void scroll(int dir) {
+            WheelGeo.Hit h = wheel.hover();
+            // RadialWheel: 1 = the mouse wheel turned down; up is "more"
+            if (h.ring() == WheelGeo.OUTER_RING) step(h.index(), -dir);
+            else if (h.ring() == WheelGeo.INNER_RING) send(LaserDrillMath.K_MODE, LaserDrillMath.nextMode(settings().mode(), -dir));
+            else if (h.ring() == WheelGeo.CENTRE) step(LaserDrillMath.K_VOLUME, -dir);
+        }
+
+        @Override
+        public void centre(GuiRender r, double cx, double cy, double radius, WheelGeo.Hit hover) {
+            r.renderItem(stack(), cx - 8, cy - 14);
+            r.drawCenteredString(value(LaserDrillMath.K_VOLUME).getString(), cx, cy + 4, 0xFFFFFFFF, true);
+        }
+    }
+
+    /** The wheel's screen: closes when the key comes up or the drill leaves the hand. */
+    static final class Screen extends DaScreen {
+        private final LaserDrillWheel view;
+
+        Screen(LaserDrillWheel view) {
+            super(view);
+            this.view = view;
+        }
+
+        @Override
+        public boolean keyReleased(KeyEvent event) {
+            if (LaserDrillClient.WHEEL.matches(event)) {
+                onClose();
+                return true;
+            }
+            return super.keyReleased(event);
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+            if (!(view.stack().getItem() instanceof LaserDrillItem) || !down(LaserDrillClient.WHEEL)) onClose();
+        }
+
+        /** The key as it is on the keyboard now (it may come up while the game has no focus). */
+        static boolean down(KeyMapping key) {
+            Minecraft mc = Minecraft.getInstance();
+            InputConstants.Key k = key.getKey();
+            if (k.getType() == InputConstants.Type.MOUSE) return GLFW.glfwGetMouseButton(mc.getWindow().handle(), k.getValue()) == GLFW.GLFW_PRESS;
+            if (k.getType() == InputConstants.Type.KEYSYM && k.getValue() != InputConstants.UNKNOWN.getValue()) return InputConstants.isKeyDown(mc.getWindow(), k.getValue());
+            return true;
+        }
+    }
+}

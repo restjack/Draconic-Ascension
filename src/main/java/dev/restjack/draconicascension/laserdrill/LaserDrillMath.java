@@ -1,7 +1,11 @@
 package dev.restjack.draconicascension.laserdrill;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * Crystal Laser Drill maths (#375 part 1), plain Java so {@code LaserDrillMathTest} can check it: the numbers per tier,
@@ -34,13 +38,14 @@ public final class LaserDrillMath {
      * @param receive          OP a tick it takes from a charger, per tier
      * @param ticksPerHardness ticks a block of hardness 1 takes at speed 1
      * @param mineTileEntities blocks with a block entity (chests, machines) may be mined
+     * @param veinLimit        most blocks one vein takes in Vein mode, per tier (part 2)
      */
     public record Tuning(int[] maxSize, int[] range, double[] speed, long[] energyPerBlock, long[] capacity, long[] receive,
-                         double ticksPerHardness, boolean mineTileEntities) {
+                         double ticksPerHardness, boolean mineTileEntities, int[] veinLimit) {
         public static final Tuning DEFAULT = new Tuning(new int[]{3, 5, 7, 9}, new int[]{12, 16, 24, 32},
                 new double[]{1.0, 1.6, 2.5, 4.0}, new long[]{600, 900, 1_400, 2_000},
                 new long[]{1_000_000, 4_000_000, 16_000_000, 64_000_000}, new long[]{10_000, 40_000, 160_000, 640_000},
-                6.0, false);
+                6.0, false, new int[]{16, 32, 64, 128});
     }
 
     static int tier(int tier) {
@@ -126,5 +131,170 @@ public final class LaserDrillMath {
                     });
                 }
         return out;
+    }
+
+    // ------------------------------------------------------------------ part 2: modes and settings
+
+    /** Modes (the wheel's Mode slice and inner ring), saved by number. */
+    public static final int AREA = 0, ORE = 1, VEIN = 2, TUNNEL = 3, MODES = 4;
+    public static final String[] MODE_NAMES = {"area", "ore", "vein", "tunnel"};
+    /** Area and Ore only: layers deep. */
+    public static final int MIN_DEPTH = 1, MAX_DEPTH = 3;
+    /** Tunnel length in blocks, in steps of {@link #LENGTH_STEP}. */
+    public static final int MIN_LENGTH = 8, MAX_LENGTH = 64, LENGTH_STEP = 8;
+    /** The range setting moves in steps of this many blocks. */
+    public static final int RANGE_STEP = 4;
+    /** Volume in percent, in steps of {@link #VOLUME_STEP}. */
+    public static final int MAX_VOLUME = 100, VOLUME_STEP = 10;
+    /** The most a config vein limit can be. */
+    public static final int MAX_VEIN = 1024;
+    /** The low-energy warning shows below this share of a full drill. */
+    public static final int LOW_PERCENT = 10;
+
+    /** The wheel's settings, by number: the 8 slices clockwise from the top, then the centre (volume). */
+    public static final int K_MODE = 0, K_SIZE = 1, K_DEPTH = 2, K_RANGE = 3, K_FILTER = 4, K_MAGNET = 5, K_CHEST = 6, K_FLOOR = 7,
+            K_VOLUME = 8, KEYS = 9;
+    public static final String[] KEY_NAMES = {"mode", "size", "depth", "range", "filter", "magnet", "chest", "floor", "volume"};
+
+    /**
+     * The drill's own settings, set on the wheel and kept on the item. The size is not here: it is Draconic's
+     * "Mining AOE" grid setting, so the grid and the wheel show the same.
+     *
+     * @param mode      {@link #AREA}, {@link #ORE}, {@link #VEIN} or {@link #TUNNEL}
+     * @param depth     layers deep in Area and Ore only, 1 to 3
+     * @param length    tunnel length, 8 to 64
+     * @param range     beam length in blocks; 0 = the tier's full range
+     * @param keepFloor never break the block under the player's feet
+     * @param volume    the drill's sounds, 0 to 100 percent
+     */
+    public record Settings(int mode, int depth, int length, int range, boolean keepFloor, int volume) {
+        public static final Settings DEFAULT = new Settings(AREA, 1, 16, 0, true, MAX_VOLUME);
+
+        /** Every value inside its range (a stored or sent value can be anything). */
+        public Settings clamped() {
+            int m = mode < 0 || mode >= MODES ? AREA : mode;
+            int len = Math.max(MIN_LENGTH, Math.min(MAX_LENGTH, length));
+            len = Math.round(len / (float) LENGTH_STEP) * LENGTH_STEP;
+            return new Settings(m, Math.max(MIN_DEPTH, Math.min(MAX_DEPTH, depth)), len, Math.max(0, Math.min(MAX_RANGE, range)), keepFloor,
+                    Math.max(0, Math.min(MAX_VOLUME, volume)));
+        }
+
+        /** A copy with one setting changed ({@code K_*}; booleans: 0 off, else on), clamped. Unknown keys change nothing. */
+        public Settings with(int key, int value) {
+            return switch (key) {
+                case K_MODE -> new Settings(value, depth, length, range, keepFloor, volume).clamped();
+                case K_DEPTH -> new Settings(mode, value, length, range, keepFloor, volume).clamped();
+                case K_RANGE -> new Settings(mode, depth, length, value, keepFloor, volume).clamped();
+                case K_FLOOR -> new Settings(mode, depth, length, range, value != 0, volume).clamped();
+                case K_VOLUME -> new Settings(mode, depth, length, range, keepFloor, value).clamped();
+                default -> clamped();
+            };
+        }
+
+        /** The Depth slice's value: tunnel length in Tunnel mode, layers deep otherwise (saved apart, so each mode keeps its own). */
+        public Settings withDepthSlice(int value) {
+            return mode == TUNNEL ? new Settings(mode, depth, value, range, keepFloor, volume).clamped() : with(K_DEPTH, value);
+        }
+    }
+
+    /** Next mode one way round ({@code dir} 1 or -1), wrapping. */
+    public static int nextMode(int mode, int dir) {
+        return Math.floorMod(mode + dir, MODES);
+    }
+
+    /** The beam length with the range setting (0 = full): never past the tier's range, at least 1. */
+    public static int range(Tuning u, int tier, int setting) {
+        int max = range(u, tier);
+        return setting <= 0 ? max : Math.max(1, Math.min(max, setting));
+    }
+
+    /**
+     * The range setting one step from {@code current} (an effective range): {@link #RANGE_STEP} blocks a step, from
+     * one step to the tier's range. Reaching the full range stores 0 ("full"), so a later Range module adds to it.
+     */
+    public static int stepRange(Tuning u, int tier, int current, int dir) {
+        int max = range(u, tier), low = Math.min(RANGE_STEP, max);
+        int next = dir > 0 ? (current / RANGE_STEP + 1) * RANGE_STEP : ((current + RANGE_STEP - 1) / RANGE_STEP - 1) * RANGE_STEP;
+        next = Math.max(low, Math.min(max, next));
+        return next >= max ? 0 : next;
+    }
+
+    /** The tunnel length one step on ({@link #LENGTH_STEP}), 8 to 64. */
+    public static int stepLength(int length, int dir) {
+        return Math.max(MIN_LENGTH, Math.min(MAX_LENGTH, length + dir * LENGTH_STEP));
+    }
+
+    public static int stepVolume(int volume, int dir) {
+        return Math.max(0, Math.min(MAX_VOLUME, volume + dir * VOLUME_STEP));
+    }
+
+    /** Most blocks one vein takes (Drake 16 to Chaotic 128 by default). */
+    public static int veinLimit(Tuning u, int tier) {
+        return Math.max(1, Math.min(MAX_VEIN, u.veinLimit()[tier(tier)]));
+    }
+
+    /** Does a block go in this mode's area: Ore only keeps ores ({@code c:ores}); the other modes keep every block. */
+    public static boolean keeps(int mode, boolean ore) {
+        return mode != ORE || ore;
+    }
+
+    /** Below the low-energy line ({@link #LOW_PERCENT} of a full drill). */
+    public static boolean low(long stored, long max) {
+        return max > 0 && stored * 100 < max * LOW_PERCENT;
+    }
+
+    /**
+     * A vein: the blocks joined to {@code start} (by a face, an edge or a corner) for which {@code same} is true, nearest
+     * first, at most {@code limit}. {@code start} is first when {@code same} takes it; otherwise the list is empty.
+     */
+    public static List<P> vein(P start, Predicate<P> same, int limit) {
+        List<P> out = new ArrayList<>();
+        if (limit <= 0 || !same.test(start)) return out;
+        Set<P> seen = new HashSet<>();
+        ArrayDeque<P> queue = new ArrayDeque<>();
+        seen.add(start);
+        queue.add(start);
+        while (!queue.isEmpty() && out.size() < limit) {
+            P q = queue.poll();
+            out.add(q);
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dz = -1; dz <= 1; dz++) {
+                        if (dx == 0 && dy == 0 && dz == 0) continue;
+                        P n = new P(q.x() + dx, q.y() + dy, q.z() + dz);
+                        if (seen.add(n) && same.test(n)) queue.add(n);
+                    }
+        }
+        return out;
+    }
+
+    /**
+     * Layer {@code k} (0 = the face hit when the tunnel started) of a tunnel going into the surface from {@code start}:
+     * a square of side {@code 2 radius + 1} across the tunnel, centred on its line.
+     */
+    public static List<P> tunnelLayer(P start, int axis, boolean positive, int radius, int k) {
+        int into = positive ? -1 : 1, d = k * into;
+        P c = switch (axis) {
+            case 0 -> new P(start.x() + d, start.y(), start.z());
+            case 1 -> new P(start.x(), start.y() + d, start.z());
+            default -> new P(start.x(), start.y(), start.z() + d);
+        };
+        return area(c, axis, positive, radius, 1);
+    }
+
+    /**
+     * Which layer of a tunnel a block is in (0 to {@code length - 1}), or -1 when it is outside the tunnel (beside it,
+     * before its start or past its end).
+     */
+    public static int tunnelIndex(P start, int axis, boolean positive, int radius, int length, P q) {
+        int into = positive ? -1 : 1;
+        int along, a, b;
+        switch (axis) {
+            case 0 -> { along = (q.x() - start.x()) * into; a = q.y() - start.y(); b = q.z() - start.z(); }
+            case 1 -> { along = (q.y() - start.y()) * into; a = q.x() - start.x(); b = q.z() - start.z(); }
+            default -> { along = (q.z() - start.z()) * into; a = q.x() - start.x(); b = q.y() - start.y(); }
+        }
+        if (along < 0 || along >= length || Math.abs(a) > radius || Math.abs(b) > radius) return -1;
+        return along;
     }
 }

@@ -25,7 +25,10 @@ import dev.restjack.draconicascension.ui.TierColours;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -45,12 +48,14 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.common.Tags;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -69,6 +74,9 @@ import java.util.function.Supplier;
  * {@code MINING_TOOL} modules: Energy (more OP), Speed (faster), AOE (the size, capped by the tier), Junk Filter and
  * Ender Collection (the drops). It is not a Draconic mining tool, so a left-click is a plain hand hit and never
  * Draconic's instant AOE break. Its OP store is receive only: Rift charging and any charger fill it, nothing drains it.
+ * <p>
+ * Part 2: the modes Area, Ore only, Vein and Tunnel, the range, keep-floor and volume settings (set on the wheel, kept in
+ * {@link LaserDrills#SETTINGS}), the mining action bar and the low-energy warning at 10%.
  */
 public class LaserDrillItem extends Item implements IModularEnergyItem {
     /** Property id of the size slider in the module grid's config screen: Draconic's own, so its lang applies. */
@@ -77,6 +85,11 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
     static final int FAIL_GAP = 20;
     /** Hit point sparks every this many ticks. */
     static final int SPARK_GAP = 4;
+    /** Part 2: the wheel key's name as bound (set by the client; null on a server). */
+    public static Supplier<Component> wheelKey = () -> null;
+    /** Part 2: the mode names in the tooltip, by mode number. */
+    private static final String[] TIP_MODES = {"tooltip.draconicascension.laser_drill.mode.area", "tooltip.draconicascension.laser_drill.mode.ore",
+            "tooltip.draconicascension.laser_drill.mode.vein", "tooltip.draconicascension.laser_drill.mode.tunnel"};
 
     public final int tier;
     private final TechLevel level;
@@ -112,6 +125,14 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         return new ModularOPStorage(host, LaserDrillMath.capacity(u, tier), LaserDrillMath.receive(u, tier), 0).setIOMode(false, true);
     }
 
+    /** Fusion keeps the modules, OP and enchantments (Draconic's own transfer) and, part 2, the wheel's settings. */
+    @Override
+    public void transferIngredientData(ItemStack result, com.brandon3055.draconicevolution.api.crafting.IFusionInventory inventory, net.minecraft.core.HolderLookup.Provider provider) {
+        IModularEnergyItem.super.transferIngredientData(result, inventory, provider);
+        ItemStack cat = inventory.getCatalystStack();
+        if (cat.getItem() instanceof LaserDrillItem && cat.has(LaserDrills.SETTINGS.get())) LaserDrills.setSettings(result, LaserDrills.settings(cat));
+    }
+
     // ------------------------------------------------------------------ using
 
     @Override
@@ -140,7 +161,11 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
 
     @Override
     public void onStopUsing(ItemStack stack, LivingEntity entity, int count) {
-        if (entity instanceof ServerPlayer p) clear(p.level(), LaserDrills.of(p));
+        if (entity instanceof ServerPlayer p) {
+            LaserDrills.State s = LaserDrills.of(p);
+            clear(p.level(), s);
+            s.unlock();
+        }
     }
 
     @Override
@@ -156,54 +181,59 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
 
     /**
      * One tick of drilling for {@code p} holding {@code stack} (server only; what holding use runs every tick). Picks
-     * the area where the player looks, advances every block's timer, breaks the ones that are done (one block's OP
-     * each) and hands the drops to Draconic's collection (Junk Filter, Ender Collection, then the player's feet).
+     * the blocks for the drill's mode where the player looks, advances every block's timer, breaks the ones that are done
+     * (one block's OP each) and hands the drops to Draconic's collection (Junk Filter, Ender Collection, then the
+     * player's feet). Part 2: the modes (Area, Ore only, Vein, Tunnel), the range and keep-floor settings, the mining
+     * bar and the low-energy warning.
      */
     public static Tick drillTick(ServerPlayer p, ItemStack stack) {
         if (!(stack.getItem() instanceof LaserDrillItem drill)) return new Tick(Result.MISS, 0, 0, null);
         ServerLevel level = p.level();
         LaserDrillMath.Tuning u = LaserDrillConfig.tuning();
         LaserDrills.State s = LaserDrills.of(p);
+        LaserDrillMath.Settings set = LaserDrills.settings(stack);
         boolean creative = p.getAbilities().instabuild;
         long cost = LaserDrillMath.cost(u, drill.tier, creative);
         if (cost > 0 && drill.getEnergyStored(stack) < cost) {
             clear(level, s);
-            refuse(level, p, s, cost);
+            s.unlock();
+            refuse(level, p, s, cost, set.volume());
             return new Tick(Result.NO_POWER, 0, 0, null);
         }
 
+        int range = LaserDrillMath.range(u, drill.tier, set.range());
         Vec3 from = p.getEyePosition();
-        Vec3 to = from.add(p.getLookAngle().scale(LaserDrillMath.range(u, drill.tier)));
+        Vec3 to = from.add(p.getLookAngle().scale(range));
         BlockHitResult hit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
         if (hit.getType() == HitResult.Type.MISS) {
             clear(level, s);
+            if (set.mode() != LaserDrillMath.TUNNEL) s.unlock(); // a tunnel dug past the range keeps its line
             return new Tick(Result.MISS, 0, 0, to);
         }
 
         int aoe = 0, setting = -1;
         double speedModules = 0;
+        boolean ender = false;
         try (ModuleHost host = DECapabilities.getHost(stack)) {
             if (host != null) {
                 aoe = host.getModuleData(ModuleTypes.AOE, new AOEData(0)).aoe();
                 if (host.hasInt(SIZE_PROP)) setting = host.getInt(SIZE_PROP).getValue();
                 SpeedData speed = host.getModuleData(ModuleTypes.SPEED);
                 if (speed != null) speedModules = speed.speedMultiplier();
+                ender = host.getEntitiesByType(ModuleTypes.ENDER_COLLECTION).findAny().isPresent();
             }
         }
         int radius = LaserDrillMath.radius(u, drill.tier, aoe, setting);
-        Direction face = hit.getDirection();
-        BlockPos c = hit.getBlockPos();
-        List<LaserDrillMath.P> area = LaserDrillMath.area(new LaserDrillMath.P(c.getX(), c.getY(), c.getZ()),
-                face.getAxis().ordinal(), face.getAxisDirection() == Direction.AxisDirection.POSITIVE, radius, 1);
+        Aim aim = new Aim(level, p, u, set, drill.tier, radius, range, hit);
+        List<BlockPos> targets = aim.targets(s);
 
         Set<BlockPos> working = new HashSet<>();
         InventoryDynamic drops = new InventoryDynamic();
         int broken = 0, refused = 0;
         boolean outOfPower = false;
-        for (LaserDrillMath.P q : area) {
-            BlockPos pos = new BlockPos(q.x(), q.y(), q.z());
+        for (BlockPos pos : targets) {
             BlockState state = level.getBlockState(pos);
-            if (!mineable(level, p, pos, state, u)) continue;
+            if (!aim.takes(pos, state)) continue;
             working.add(pos);
             LaserDrills.Work w = s.blocks.computeIfAbsent(pos, k -> new LaserDrills.Work(crackId(p, s.nextId++)));
             w.needed = LaserDrillMath.breakTicks(u, drill.tier, state.getDestroySpeed(level, pos), speedModules);
@@ -223,7 +253,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
             level.destroyBlockProgress(w.id, pos, -1);
             s.blocks.remove(pos);
             working.remove(pos);
-            if (breakBlock(level, p, pos, state, drops)) {
+            if (breakBlock(level, p, pos, state, drops, set.volume())) {
                 drill.extractEnergy(p, stack, cost);
                 broken++;
             } else {
@@ -246,24 +276,179 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
             level.sendParticles(new DustParticleOptions(TierColours.rgb(drill.tier), 0.8F), end.x, end.y, end.z, 3, 0.1, 0.1, 0.1, 0);
         if (outOfPower) {
             clear(level, s);
-            refuse(level, p, s, cost);
+            s.unlock();
+            refuse(level, p, s, cost, set.volume());
             return new Tick(Result.NO_POWER, broken, refused, end);
         }
+        if (!creative) lowWarning(level, p, s, drill.getEnergyStored(stack), maxEnergy(stack), set.volume());
+        miningBar(level, p, s, set, aim, ender, creative ? -1 : drill.getEnergyStored(stack), working.size());
         return new Tick(Result.WORKING, broken, refused, end);
+    }
+
+    /** What one tick aims at: the hit, the settings, and which blocks the mode takes. */
+    static final class Aim {
+        final ServerLevel level;
+        final ServerPlayer p;
+        final LaserDrillMath.Tuning u;
+        final LaserDrillMath.Settings set;
+        final int tier, radius, range;
+        final BlockHitResult hit;
+        /** Vein: the block the vein is made of (null = not on a vein: aim at an ore). */
+        Block veinBlock;
+        /** Tunnel: the layer being dug (-1 = done or out of range). */
+        int layer = -1;
+
+        Aim(ServerLevel level, ServerPlayer p, LaserDrillMath.Tuning u, LaserDrillMath.Settings set, int tier, int radius, int range, BlockHitResult hit) {
+            this.level = level;
+            this.p = p;
+            this.u = u;
+            this.set = set;
+            this.tier = tier;
+            this.radius = radius;
+            this.range = range;
+            this.hit = hit;
+        }
+
+        /** May the beam work on this block in this mode (mineable, keep floor, Ore only's ore check, the vein's block). */
+        boolean takes(BlockPos pos, BlockState state) {
+            if (!mineable(level, p, pos, state, u, set.keepFloor())) return false;
+            if (set.mode() == LaserDrillMath.VEIN) return veinBlock != null && state.is(veinBlock);
+            return LaserDrillMath.keeps(set.mode(), isOre(state));
+        }
+
+        List<BlockPos> targets(LaserDrills.State s) {
+            BlockPos c = hit.getBlockPos();
+            Direction face = hit.getDirection();
+            return switch (set.mode()) {
+                case LaserDrillMath.VEIN -> vein(s, c);
+                case LaserDrillMath.TUNNEL -> tunnel(s, c, face);
+                default -> {
+                    s.unlock();
+                    List<BlockPos> out = new ArrayList<>();
+                    for (LaserDrillMath.P q : LaserDrillMath.area(p(c), face.getAxis().ordinal(), face.getAxisDirection() == Direction.AxisDirection.POSITIVE, radius, set.depth()))
+                        out.add(pos(q));
+                    yield out;
+                }
+            };
+        }
+
+        /**
+         * Vein: aiming at an ore starts a vein of that block (joined by faces, edges or corners, within range, up to the
+         * tier's limit). It stays while the beam is on one of its blocks or right next to one (a broken block lets the
+         * beam through to the stone behind); anything else forgets it.
+         */
+        private List<BlockPos> vein(LaserDrills.State s, BlockPos c) {
+            BlockState at = level.getBlockState(c);
+            if (s.vein != null) {
+                Block block = s.veinBlock;
+                s.vein.removeIf(q -> !level.getBlockState(q).is(block));
+                boolean on = !s.vein.isEmpty() && (s.vein.contains(c) || near(s.vein, c));
+                if (on && !(isOre(at) && !at.is(block))) {
+                    veinBlock = block;
+                    return new ArrayList<>(s.vein);
+                }
+                s.unlock();
+            }
+            if (!isOre(at) || !mineable(level, p, c, at, u, set.keepFloor())) return List.of();
+            Block block = at.getBlock();
+            Vec3 eye = p.getEyePosition();
+            double reach = (range + 1.0) * (range + 1.0);
+            List<LaserDrillMath.P> found = LaserDrillMath.vein(p(c), q -> {
+                BlockPos bp = pos(q);
+                BlockState st = level.getBlockState(bp);
+                return st.is(block) && bp.getCenter().distanceToSqr(eye) <= reach && mineable(level, p, bp, st, u, set.keepFloor());
+            }, LaserDrillMath.veinLimit(u, tier));
+            s.vein = new java.util.LinkedHashSet<>();
+            for (LaserDrillMath.P q : found) s.vein.add(pos(q));
+            s.veinBlock = block;
+            veinBlock = block;
+            return new ArrayList<>(s.vein);
+        }
+
+        private static boolean near(Set<BlockPos> vein, BlockPos c) {
+            for (BlockPos q : vein) if (Math.abs(q.getX() - c.getX()) <= 1 && Math.abs(q.getY() - c.getY()) <= 1 && Math.abs(q.getZ() - c.getZ()) <= 1) return true;
+            return false;
+        }
+
+        /**
+         * Tunnel: the hit face starts a tunnel of the size and the set length going straight in. It stays while the beam
+         * is inside it, so it digs forward layer by layer as you hold; the first layer that still has blocks is dug.
+         */
+        private List<BlockPos> tunnel(LaserDrills.State s, BlockPos c, Direction face) {
+            boolean keep = s.tunnelStart != null && s.tunnelRadius == radius && s.tunnelLength == set.length()
+                    && LaserDrillMath.tunnelIndex(p(s.tunnelStart), s.tunnelFace.getAxis().ordinal(),
+                    s.tunnelFace.getAxisDirection() == Direction.AxisDirection.POSITIVE, s.tunnelRadius, s.tunnelLength, p(c)) >= 0;
+            if (!keep) {
+                s.unlock();
+                s.tunnelStart = c;
+                s.tunnelFace = face;
+                s.tunnelRadius = radius;
+                s.tunnelLength = set.length();
+            }
+            Vec3 eye = p.getEyePosition();
+            double reach = (range + 1.0) * (range + 1.0);
+            for (int k = 0; k < s.tunnelLength; k++) {
+                List<BlockPos> blocks = layer(s, k);
+                boolean any = false;
+                for (BlockPos q : blocks) {
+                    if (takes(q, level.getBlockState(q))) {
+                        any = true;
+                        break;
+                    }
+                }
+                if (!any) continue;
+                if (blocks.getFirst().getCenter().distanceToSqr(eye) > reach) return List.of(); // walk closer
+                layer = k;
+                return blocks;
+            }
+            return List.of();
+        }
+
+        List<BlockPos> layer(LaserDrills.State s, int k) {
+            List<BlockPos> out = new ArrayList<>();
+            for (LaserDrillMath.P q : LaserDrillMath.tunnelLayer(p(s.tunnelStart), s.tunnelFace.getAxis().ordinal(),
+                    s.tunnelFace.getAxisDirection() == Direction.AxisDirection.POSITIVE, s.tunnelRadius, k))
+                out.add(pos(q));
+            return out;
+        }
+
+        /** Blocks still to go: the area's blocks in progress, the vein's blocks, or the tunnel's from its front layer on. */
+        int left(LaserDrills.State s, int working) {
+            if (set.mode() == LaserDrillMath.VEIN) return s.vein == null ? 0 : s.vein.size();
+            if (set.mode() != LaserDrillMath.TUNNEL) return working;
+            if (layer < 0 || s.tunnelStart == null) return 0;
+            int n = 0;
+            for (int k = layer; k < s.tunnelLength; k++) for (BlockPos q : layer(s, k)) if (takes(q, level.getBlockState(q))) n++;
+            return n;
+        }
+
+        static LaserDrillMath.P p(BlockPos b) {
+            return new LaserDrillMath.P(b.getX(), b.getY(), b.getZ());
+        }
+
+        static BlockPos pos(LaserDrillMath.P q) {
+            return new BlockPos(q.x(), q.y(), q.z());
+        }
+    }
+
+    /** An ore: the common {@code c:ores} tag. */
+    static boolean isOre(BlockState state) {
+        return state.is(Tags.Blocks.ORES);
     }
 
     /**
      * May the beam work on this block: not air or a fluid, breakable (hardness 0 or more), not tagged
-     * {@code draconicascension:laser_drill_immune}, no block entity unless {@code mineTileEntities}, and never a block
-     * the player stands on. Not {@code minecraft:dragon_immune}: that tag holds obsidian, which the drill should mine
-     * (slowly); the blocks in it that matter (bedrock, portal frames) are unbreakable anyway.
+     * {@code draconicascension:laser_drill_immune}, no block entity unless {@code mineTileEntities}, and with
+     * {@code keepFloor} (the wheel's Floor setting, on by default) never a block the player stands on. Not
+     * {@code minecraft:dragon_immune}: that tag holds obsidian, which the drill should mine (slowly); the blocks in it
+     * that matter (bedrock, portal frames) are unbreakable anyway.
      */
-    static boolean mineable(ServerLevel level, Player p, BlockPos pos, BlockState state, LaserDrillMath.Tuning u) {
+    static boolean mineable(ServerLevel level, Player p, BlockPos pos, BlockState state, LaserDrillMath.Tuning u, boolean keepFloor) {
         if (state.isAir() || state.getBlock() instanceof LiquidBlock) return false;
         if (state.getDestroySpeed(level, pos) < 0) return false;
         if (state.is(LaserDrills.IMMUNE)) return false;
         if (!u.mineTileEntities() && state.hasBlockEntity()) return false;
-        return !underFeet(p, pos);
+        return !keepFloor || !underFeet(p, pos);
     }
 
     /** Is {@code pos} one of the blocks right under the player's feet (keep floor). */
@@ -277,11 +462,20 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
     /**
      * Breaks one block as the player: spawn protection, then the block-break event (claims and other mods can cancel
      * it), then a normal player break with the held tool (sound and particles, vanilla XP); the drops go to {@code into}.
+     * Part 2: at full volume vanilla's break effect; below it the same particles and the block's break sound turned down
+     * (none at 0).
      */
-    static boolean breakBlock(ServerLevel level, ServerPlayer p, BlockPos pos, BlockState state, InventoryDynamic into) {
+    static boolean breakBlock(ServerLevel level, ServerPlayer p, BlockPos pos, BlockState state, InventoryDynamic into, int volume) {
         if (!level.mayInteract(p, pos)) return false;
         if (CommonHooks.fireBlockBreak(level, p.gameMode.getGameModeForPlayer(), p, pos, state).isCanceled()) return false;
-        level.levelEvent(null, 2001, pos, Block.getId(state));
+        if (volume >= LaserDrillMath.MAX_VOLUME) level.levelEvent(null, 2001, pos, Block.getId(state));
+        else {
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 12, 0.25, 0.25, 0.25, 0.05);
+            if (volume > 0) {
+                SoundType sound = state.getSoundType(level, pos, p);
+                level.playSound(null, pos, sound.getBreakSound(), SoundSource.BLOCKS, (sound.getVolume() + 1F) / 2F * vol(volume), sound.getPitch() * 0.8F);
+            }
+        }
         BlockToStackHelper.breakAndCollectWithPlayer(level, pos, into, p, 0);
         return true;
     }
@@ -297,13 +491,71 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         s.blocks.clear();
     }
 
-    /** A fizzle and why on the action bar, at most once a second per player. */
-    private static void refuse(ServerLevel level, ServerPlayer p, LaserDrills.State s, long cost) {
+    /** A fizzle (at the drill's volume) and why on the action bar, at most once a second per player. */
+    private static void refuse(ServerLevel level, ServerPlayer p, LaserDrills.State s, long cost, int volume) {
         long now = level.getGameTime();
         if (s.lastFail != Long.MIN_VALUE && now - s.lastFail < FAIL_GAP) return;
         s.lastFail = now;
-        level.playSound(null, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.4F, 1.6F);
+        if (volume > 0) level.playSound(null, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.4F * vol(volume), 1.6F);
         Feedback.bar(p, Feedback.Kind.FAIL, "msg.draconicascension.laser_drill.no_power", NumberFormat.full(cost));
+    }
+
+    /** The drill's full store (built-in OP plus Energy modules). */
+    static long maxEnergy(ItemStack stack) {
+        var op = EnergyUtils.getStorage(stack);
+        return op == null ? 0 : op.getMaxOPStored();
+    }
+
+    /** Volume percent as a sound factor. */
+    static float vol(int volume) {
+        return Math.max(0, Math.min(LaserDrillMath.MAX_VOLUME, volume)) / (float) LaserDrillMath.MAX_VOLUME;
+    }
+
+    /**
+     * Part 2: the low-energy warning. Once each time the drill drops below {@link LaserDrillMath#LOW_PERCENT} percent
+     * while drilling: a gold line on the action bar and a low ping only the player hears (at the drill's volume). Charged
+     * above the line again, the next drop warns again.
+     */
+    static void lowWarning(ServerLevel level, ServerPlayer p, LaserDrills.State s, long stored, long max, int volume) {
+        if (!LaserDrillMath.low(stored, max)) {
+            s.lowWarned = false;
+            return;
+        }
+        if (s.lowWarned) return;
+        s.lowWarned = true;
+        s.lastLow = level.getGameTime();
+        Feedback.bar(p, Feedback.Kind.NOTICE, "msg.draconicascension.laser_drill.low_power", LaserDrillMath.LOW_PERCENT, NumberFormat.shortNum(stored));
+        if (volume > 0 && p.connection != null)
+            p.connection.send(new ClientboundSoundPacket(SoundEvents.NOTE_BLOCK_BASS, SoundSource.PLAYERS, p.getX(), p.getEyeY(), p.getZ(),
+                    0.6F * vol(volume), 0.6F, p.getRandom().nextLong()));
+    }
+
+    /** The mining bar every this many ticks while drilling; a refusal or warning keeps the bar for this long first. */
+    static final int BAR_GAP = 10, HOLD_LINE = 40;
+
+    /**
+     * Part 2: the mining action bar while drilling, twice a second: what the mode works on (size and depth, the vein
+     * or the tunnel), the range, where drops go, the energy left and the blocks left. It waits while a refusal or the
+     * low-energy warning is still on the bar. {@code energy} below 0: creative (no energy shown).
+     */
+    static void miningBar(ServerLevel level, ServerPlayer p, LaserDrills.State s, LaserDrillMath.Settings set, Aim aim, boolean ender, long energy, int working) {
+        long now = level.getGameTime();
+        if (s.lastBar != Long.MIN_VALUE && now - s.lastBar < BAR_GAP && now >= s.lastBar) return;
+        if (s.lastFail != Long.MIN_VALUE && now - s.lastFail < HOLD_LINE && now >= s.lastFail) return;
+        if (s.lastLow != Long.MIN_VALUE && now - s.lastLow < HOLD_LINE && now >= s.lastLow) return;
+        s.lastBar = now;
+        String k = "msg.draconicascension.laser_drill.";
+        int w = 2 * aim.radius + 1;
+        Component what = switch (set.mode()) {
+            case LaserDrillMath.VEIN -> aim.veinBlock == null ? Component.translatable(k + "bar.vein_none")
+                    : Component.translatable(k + "bar.vein", LaserDrillMath.veinLimit(aim.u, aim.tier));
+            case LaserDrillMath.TUNNEL -> Component.translatable(k + "bar.tunnel", w, w, set.length());
+            case LaserDrillMath.ORE -> Component.translatable(k + "bar.ore", w, w, set.depth());
+            default -> Component.translatable(k + "bar.area", w, w, set.depth());
+        };
+        Component to = Component.translatable(k + (ender ? "bar.to_ender" : "bar.to_feet"));
+        Component op = energy < 0 ? Component.translatable(k + "bar.creative") : Component.translatable(k + "bar.energy", NumberFormat.shortNum(energy));
+        Feedback.bar(p, Feedback.Kind.INFO, k + "bar", what, aim.range, to, op, aim.left(s, working));
     }
 
     // ------------------------------------------------------------------ bar and tooltip
@@ -334,6 +586,10 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         tip.accept(Component.translatable(k + "energy", NumberFormat.full(LaserDrillMath.cost(u, tier, false))).withStyle(ChatFormatting.GOLD));
         tip.accept(Component.translatable(k + "modules").withStyle(ChatFormatting.DARK_AQUA));
         tip.accept(Component.translatable(k + "charging").withStyle(ChatFormatting.DARK_GRAY));
+        LaserDrillMath.Settings set = LaserDrills.settings(stack);
+        Component wheel = wheelKey.get();
+        tip.accept(Component.translatable(k + "mode", Component.translatable(TIP_MODES[set.mode()]),
+                wheel == null ? Component.translatable(k + "wheel_key") : wheel).withStyle(ChatFormatting.AQUA));
         KeyHints.of().rightClick(k + "use").lines((key, a) -> Component.translatable(key, a).withStyle(ChatFormatting.GRAY)).forEach(tip);
         List<Component> de = new ArrayList<>();
         addModularItemInformation(stack, context, de, flag);

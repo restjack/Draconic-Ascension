@@ -61,6 +61,8 @@ unless the "Who" column says otherwise.
 | `ElevatorBlock` | Elevator Crystal: no crystal in range, the target has no room, short of power (#358) | Bar | Fail (at most once a second per player) | `elevator.none`, `elevator.blocked` (with `elevator.above` / `.below`), `elevator.no_power` |
 | `ChaosLanceItem` | Chaos Lance short of charge (#374) | Bar | Fail (at most once a second per player) | `chaos_lance.no_power` |
 | `LaserDrillItem` | Laser Drill out of energy (#375) | Bar | Fail (at most once a second per player) | `laser_drill.no_power` |
+| `LaserDrillItem` | Laser Drill mining bar while drilling: mode and size, range, where drops go, energy and blocks left (#375 part 2) | Bar | Info (twice a second; waits 2 s after a refusal or warning) | `laser_drill.bar`, `laser_drill.bar.*` |
+| `LaserDrillItem` | Laser Drill below 10% energy (#375 part 2) | Bar | Notice (once each time it drops below the line) | `laser_drill.low_power` |
 | `LaunchPadBlock` | Launch Pad strength or angle set with a click; short of power (#357) | Bar | Done (strength, angle), Notice (strength while redstone sets it), Fail (no power, at most once a second) | `launch_pad.strength`, `launch_pad.strength_redstone`, `launch_pad.angle`, `launch_pad.no_power` |
 | `LightMode` | light's redstone mode changed with a click | Bar | Info, mode word gold | `RedstoneControl.LINE` |
 | `PictureCapture` (client) | point picture taken / gave up | Bar | Done; Notice | `picture.taken`, `picture.gave_up` |
