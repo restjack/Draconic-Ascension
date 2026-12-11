@@ -228,4 +228,136 @@ class ShowcaseCoverageTest {
         });
         assertTrue(stale.isEmpty(), "stale NOT_SHOWN entries:\n  " + String.join("\n  ", stale));
     }
+
+    // ------------------------------------------------------------------ #369: block data on showcase lines
+
+    /**
+     * Every DA block entity class that is a Draconic crystal (it keeps DE's {@code tech_level} in its saved data) and the
+     * block ids it serves. In 26.1 {@code setblock} with data loads only the given tag, so a crystal line with data and
+     * no {@code tech_level} comes out at tier 0 (Drake) for DE's link count, range and capacity.
+     */
+    static final Map<String, String> CRYSTAL_TILES = Map.of(
+            "RiftCrystalTile", ".*_rift_crystal",
+            "FieldCrystalTile", ".*_field_crystal",
+            "WardCrystalTile", ".*_ward_crystal",
+            "SolarCrystalTile", ".*_solar_crystal",
+            "CatalystTile", "crystal_catalyst");
+
+    /** Draconic Evolution's own crystals the showcase may place with data. */
+    private static final Pattern DE_CRYSTAL = Pattern.compile("(basic|wyvern|draconic|chaotic)_(relay|io|wireless)_crystal");
+    private static final Pattern EXTENDS_CRYSTAL = Pattern.compile("extends\\s+TileCrystalBase\\b");
+    /** A block with data on a line: namespace, id, then its {...} (block states in [...] skipped). */
+    private static final Pattern BLOCK_WITH_DATA = Pattern.compile("\\b(draconicascension|draconicevolution):([a-z0-9_]+)(?:\\[[^\\]]*\\])?\\{");
+    private static final Pattern TECH_LEVEL = Pattern.compile("\\btech_level:(\\d+)b\\b");
+
+    /** The tier a crystal id must save: Drake (DE basic) 0, Wyvern 1, Draconic 2, Chaotic and Creative 3; the Catalyst is Wyvern. */
+    static int crystalTier(String id) {
+        if (id.equals("crystal_catalyst")) return 1;
+        if (id.startsWith("drake_") || id.startsWith("basic_")) return 0;
+        if (id.startsWith("wyvern_")) return 1;
+        if (id.startsWith("draconic_")) return 2;
+        if (id.startsWith("chaotic_") || id.startsWith("creative_")) return 3;
+        throw new IllegalArgumentException("no tier for crystal " + id);
+    }
+
+    /** The {...} that starts at {@code open} (a '{'), braces matched; strings in the data hold no braces here. */
+    static String compound(String line, int open) {
+        int depth = 0;
+        for (int i = open; i < line.length(); i++) {
+            char c = line.charAt(i);
+            if (c == '{') depth++;
+            else if (c == '}' && --depth == 0) return line.substring(open, i + 1);
+        }
+        return line.substring(open);
+    }
+
+    @Test
+    void crystalTilesAreListed() throws IOException {
+        Set<String> found = new TreeSet<>();
+        try (Stream<Path> files = Files.walk(SOURCES)) {
+            for (Path f : files.filter(p -> p.toString().endsWith(".java")).toList()) {
+                String text = Files.readString(f, StandardCharsets.UTF_8);
+                if (!EXTENDS_CRYSTAL.matcher(text).find()) continue;
+                Matcher m = CLASS.matcher(text);
+                if (m.find()) found.add(m.group(1));
+            }
+        }
+        assertEquals(new TreeSet<>(CRYSTAL_TILES.keySet()), found,
+                "classes that extend TileCrystalBase must be in CRYSTAL_TILES (with their block ids) so the showcase tier check covers them");
+    }
+
+    @Test
+    void crystalsPlacedWithDataKeepTheirTier() throws IOException {
+        List<Pattern> daCrystals = CRYSTAL_TILES.values().stream().map(Pattern::compile).toList();
+        List<String> bad = new ArrayList<>();
+        int checked = 0;
+        try (Stream<Path> files = Files.list(FUNCTIONS)) {
+            for (Path f : files.filter(p -> p.toString().endsWith(".mcfunction")).sorted().toList()) {
+                List<String> lines = Files.readAllLines(f, StandardCharsets.UTF_8);
+                for (int i = 0; i < lines.size(); i++) {
+                    String line = lines.get(i);
+                    if (line.isBlank() || line.stripLeading().startsWith("#") || !PLACE.matcher(line).find()) continue;
+                    Matcher m = BLOCK_WITH_DATA.matcher(line);
+                    while (m.find()) {
+                        String ns = m.group(1), id = m.group(2);
+                        boolean crystal = ns.equals("draconicevolution") ? DE_CRYSTAL.matcher(id).matches()
+                                : daCrystals.stream().anyMatch(p -> p.matcher(id).matches());
+                        if (!crystal) continue;
+                        checked++;
+                        Matcher t = TECH_LEVEL.matcher(compound(line, m.end() - 1));
+                        int want = crystalTier(id);
+                        if (!t.find()) bad.add(f.getFileName() + ":" + (i + 1) + ": " + ns + ":" + id + " has no tech_level (wants " + want + "b)");
+                        else if (Integer.parseInt(t.group(1)) != want)
+                            bad.add(f.getFileName() + ":" + (i + 1) + ": " + ns + ":" + id + " has tech_level " + t.group(1) + "b, wants " + want + "b");
+                    }
+                }
+            }
+        }
+        assertTrue(checked > 20, "only " + checked + " crystal lines with data found");
+        assertTrue(bad.isEmpty(), "crystals placed with data must carry their tier (setblock data replaces the saved tag):\n  "
+                + String.join("\n  ", bad));
+    }
+
+    private static final Pattern SETBLOCK_AT = Pattern.compile("^setblock ~(-?\\d*) ~(-?\\d*) ~(-?\\d*) (\\S+)");
+
+    /**
+     * #369: the powered showcase's Soul Spawners start off: redstone mode With signal, a local cap of at most 4, and an
+     * off lever right beside each (so binding a soul does not fill the area with mobs).
+     */
+    @Test
+    void poweredSpawnersStartOff() throws IOException {
+        Map<String, String> at = new TreeMap<>();
+        List<String> spawners = new ArrayList<>();
+        for (String f : reachedPowered()) {
+            for (String line : Files.readAllLines(FUNCTIONS.resolve(f + ".mcfunction"), StandardCharsets.UTF_8)) {
+                Matcher m = SETBLOCK_AT.matcher(line.strip());
+                if (!m.find()) continue;
+                String key = num(m.group(1)) + "," + num(m.group(2)) + "," + num(m.group(3));
+                at.put(key, m.group(4));
+                if (m.group(4).contains("_soul_spawner")) spawners.add(key);
+            }
+        }
+        assertEquals(4, spawners.size(), "Soul Spawners in da:" + POWERED_START);
+        List<String> bad = new ArrayList<>();
+        for (String key : spawners) {
+            String block = at.get(key);
+            if (!block.contains("rs_mode:{value:1b}")) bad.add(block + " at " + key + ": not redstone mode With signal (rs_mode 1)");
+            Matcher cap = Pattern.compile("\\bcap:(\\d+)\\b").matcher(block);
+            if (!cap.find() || Integer.parseInt(cap.group(1)) < 1 || Integer.parseInt(cap.group(1)) > 4)
+                bad.add(block + " at " + key + ": no local cap of 1 to 4");
+            String[] c = key.split(",");
+            int x = Integer.parseInt(c[0]), y = Integer.parseInt(c[1]), z = Integer.parseInt(c[2]);
+            boolean lever = false;
+            for (int[] d : new int[][]{{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}}) {
+                String there = at.get((x + d[0]) + "," + (y + d[1]) + "," + (z + d[2]));
+                if (there != null && there.startsWith("minecraft:lever[") && there.contains("powered=false")) lever = true;
+            }
+            if (!lever) bad.add(block + " at " + key + ": no off lever beside it");
+        }
+        assertTrue(bad.isEmpty(), String.join("\n", bad));
+    }
+
+    private static int num(String s) {
+        return s.isEmpty() ? 0 : Integer.parseInt(s);
+    }
 }

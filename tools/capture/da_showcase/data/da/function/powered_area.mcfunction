@@ -87,13 +87,20 @@ setblock ~9 ~0 ~50 draconicascension:chaotic_compact_energy_core
 setblock ~12 ~0 ~46 draconicascension:creative_rift_vault[facing=north]{rv:{key:"public/14.14.11"}}
 setblock ~12 ~0 ~50 draconicascension:creative_compact_energy_core
 setblock ~6 ~0 ~57 draconicascension:chaotic_field_crystal{tech_level:3b,fc_rad:[I;7,1,3],linked_crystals:[[I;9,0,0]]}
-setblock ~0 ~0 ~55 draconicascension:wyvern_soul_spawner
+# #369: the Soul Spawners start off: redstone mode With signal (Brandon's Core's rs_mode 1) and a local mob cap of 4
+# (the tile's "cap"), with an off lever north of each, inside the glass pen. Flip one to start that spawner; its Mob
+# Grinder faces it.
+setblock ~0 ~0 ~55 draconicascension:wyvern_soul_spawner{bc_managed_data:{rs_mode:{value:1b},cap:4}}
+setblock ~0 ~0 ~54 minecraft:lever[face=floor,facing=north,powered=false]
 setblock ~0 ~0 ~59 draconicascension:wyvern_mob_grinder[facing=north]
-setblock ~4 ~0 ~55 draconicascension:draconic_soul_spawner
+setblock ~4 ~0 ~55 draconicascension:draconic_soul_spawner{bc_managed_data:{rs_mode:{value:1b},cap:4}}
+setblock ~4 ~0 ~54 minecraft:lever[face=floor,facing=north,powered=false]
 setblock ~4 ~0 ~59 draconicascension:draconic_mob_grinder[facing=north]
-setblock ~8 ~0 ~55 draconicascension:chaotic_soul_spawner
+setblock ~8 ~0 ~55 draconicascension:chaotic_soul_spawner{bc_managed_data:{rs_mode:{value:1b},cap:4}}
+setblock ~8 ~0 ~54 minecraft:lever[face=floor,facing=north,powered=false]
 setblock ~8 ~0 ~59 draconicascension:chaotic_mob_grinder[facing=north]
-setblock ~12 ~0 ~55 draconicascension:creative_soul_spawner
+setblock ~12 ~0 ~55 draconicascension:creative_soul_spawner{bc_managed_data:{rs_mode:{value:1b},cap:4}}
+setblock ~12 ~0 ~54 minecraft:lever[face=floor,facing=north,powered=false]
 setblock ~12 ~0 ~59 draconicascension:creative_mob_grinder[facing=north]
 setblock ~6 ~0 ~66 draconicascension:creative_field_crystal{tech_level:3b,fc_rad:[I;6,2,2],fc_off:[I;0,2,0]}
 setblock ~0 ~0 ~64 draconicascension:drake_elevator_crystal
