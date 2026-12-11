@@ -1,5 +1,5 @@
-"""Decorative blocks that connect (issue #71): the joined looks of the Rift lamp, Rift rune stone, polished stone and
-crystal lantern, in every tier.
+"""Decorative blocks that connect (issue #71): the joined looks of the Rift lamp, Rift rune stone, polished stone,
+Crystal Glass (#371) and crystal lantern, in every tier.
 
 Usage: python -I tools/make_deco_connect.py [--scale N]
 --scale N (N > 1; #78): only the join textures, cut by the same rule from the HD textures make_deco_blocks.py --scale N
@@ -14,6 +14,8 @@ src/main/resources/assets/draconicascension:
 and docs/mockups/connecting-deco/*.png: the option pictures of docs/plans/connecting-deco.md,
 and docs/mockups/connecting-deco/rune-field-<size>x.png (#220): a 4 x 4 rune wall per tier, at 16x and in each HD run.
 and docs/mockups/connecting-deco/inner-corners-<size>x.png (#221): inside corners per tier, at 16x and in each HD run.
+and docs/mockups/connecting-deco/crystal-glass-<size>x.png (#371): Crystal Glass groups per tier, at 16x and in each HD run.
+  textures/block/deco/{,tinted_}crystal_glass_<tier>.png and join/..._{u,v,m,i}.png  Crystal Glass, drawn here (#371)
   models/block/deco/join/<block>/..._i  the inside-corner quarter models (#221; not in the blockstate)
 make_deco_blocks.py runs this at its end, so its plain blockstates never win over the joined ones.
 
@@ -324,7 +326,8 @@ UNLIT = {"OR": [{"mode": "with_signal", "lit": "false"}, {"mode": "without_signa
 
 def ids(t):
     return {"lamp": f"{t}_rift_lamp", "inv_lamp": f"{t}_inverted_rift_lamp", "rune": f"{t}_rift_rune_stone",
-            "polished": f"polished_{t}_stone", "lantern": f"{t}_crystal_lantern"}
+            "polished": f"polished_{t}_stone", "lantern": f"{t}_crystal_lantern",
+            "glass": f"{t}_crystal_glass", "tinted_glass": f"{t}_tinted_crystal_glass"}
 
 
 def lamp(t):
@@ -470,6 +473,107 @@ def polished(t):
     inner_models(i, "", [(tex.pop("i"), 0)], tex["old"])
     parts = joined_parts(i, "", {p: [(tex[p], 0)] for p in tex}, tex["old"])
     write_json(os.path.join(A, "blockstates", i + ".json"), {"multipart": parts})
+
+
+# ---------------------------------------------------------------- #371: Crystal Glass
+# Glass in a crystal frame, drawn here (not cut from another texture) at any size: the corner piece (the lone block,
+# also the item) has the frame on all four sides, "u" only along the top and bottom (the quarter is joined left or
+# right), "v" only along the left and right, "m" none, "i" the mitred inside corner (inner()). The frame is FRAME_W
+# pixels wide: a dark outer line and a bright tier line with a glint every 8 pixels; where two framed sides meet, a
+# bright crystal stud. The glass inside has two faint diagonal streaks on lines x + y = const, so they run on from
+# block to block. Plain glass is a light tier tint, mostly clear; tinted glass is dark smoke. Both are translucent:
+# the game puts them in the translucent layer by their alpha, like vanilla Tinted Glass.
+FRAME_W = 2
+GLASS_LOOKS = {"": {"glass": 0.6, "alpha": 80, "streak": 0.88, "streak_alpha": 130},
+               "tinted_": {"glass": None, "alpha": 205, "streak": 0.3, "streak_alpha": 220}}
+SMOKE = (22, 18, 30)
+
+
+def glass_rows(t, look, edges, n=16):
+    """One glass piece, n x n (16 at 16x). edges: the framed sides, a subset of "ltrb" (left, top, right, bottom)."""
+    s = n // 16
+    a, g = TIER_RGB[t], GLASS_LOOKS[look]
+    inside = (mix(a, WHITE, g["glass"]) if g["glass"] is not None else mix(SMOKE, a, 0.12)) + (g["alpha"],)
+    streak = (mix(a, WHITE, g["streak"]) if g["glass"] is not None else mix(SMOKE, a, g["streak"])) + (g["streak_alpha"],)
+    dark, line, glint, stud = shade(a, 0.42), mix(a, WHITE, 0.22), mix(a, WHITE, 0.6), mix(a, WHITE, 0.75)
+    rows = []
+    for y in range(n):
+        row = []
+        for x in range(n):
+            d = {"l": x, "t": y, "r": n - 1 - x, "b": n - 1 - y}
+            near = sorted((d[e], e) for e in edges)
+            if near and near[0][0] < FRAME_W * s:
+                dist, e = near[0]
+                if dist < s:
+                    px = dark + (255,)
+                elif len(near) > 1 and near[1][0] < FRAME_W * s and near[1][0] >= s and {e, near[1][1]} not in ({"l", "r"}, {"t", "b"}):
+                    px = stud + (255,)  # the inner corner pixel of two framed sides: a crystal stud
+                else:
+                    along = (x if e in "tb" else y) // s
+                    px = (glint if along % 8 == 3 else line) + (255,)
+            else:
+                k = ((x + y) / s + 1) % 16  # logical x + y + 1, the same line in every block
+                px = streak if 3 <= k < 4 or 6.5 <= k < 7 else inside
+            row.append(px)
+        rows.append(row)
+    return rows
+
+
+GLASS_EDGES = {"corner": "ltrb", "u": "tb", "v": "lr", "m": ""}
+
+
+def glass(t, scale=1):
+    """#371: the textures of both glass looks at `scale`; at 16x also the joined blockstate, its quarter models and the
+    inside-corner models (deco/client/InnerCornerModel), the same rule as polished stone."""
+    n = 16 * scale
+    for look in GLASS_LOOKS:
+        src = f"{look}crystal_glass_{t}"
+        pieces = {p: glass_rows(t, look, e, n) for p, e in GLASS_EDGES.items()}
+        tex = {"old": save_tex(src, pieces["corner"])}
+        tex["corner"] = tex["old"]
+        for p in ("u", "v", "m"):
+            tex[p] = save_tex(f"join/{src}_{p}", pieces[p])
+        tex["i"] = save_tex(f"join/{src}_i", inner(pieces["corner"], lambda _t, p: pieces[p]))
+        if scale > 1:
+            continue
+        i = ids(t)["tinted_glass" if look else "glass"]
+        inner_models(i, "", [(tex.pop("i"), 0)], tex["old"])
+        parts = joined_parts(i, "", {p: [(tex[p], 0)] for p in tex}, tex["old"])
+        write_json(os.path.join(A, "blockstates", i + ".json"), {"multipart": parts})
+
+
+def glass_preview(scale):
+    """#371 preview, crystal-glass-<16 * scale>x.png: per tier (one row each, drake to chaotic) plain then tinted glass,
+    each as a lone block, a 3 x 3 wall and an L with its inside corner, over a sky and grass backdrop."""
+    n = 16 * scale
+    disp = max(1, 4 // scale)
+    shapes = [{(0, 0)}, {(c, r) for c in range(3) for r in range(3)}, {(0, 0), (0, 1), (0, 2), (1, 2), (2, 2)}]
+
+    def picture(t, look, cells):
+        cols, rws = max(c for c, _ in cells) + 1, max(r for _, r in cells) + 1
+        W, H = cols * n * disp, rws * n * disp
+        img = [[((120, 170, 230, 255) if Y < H * 2 // 3 else (90, 150, 70, 255)) for _ in range(W)] for Y in range(H)]
+        pieces = {p: glass_rows(t, look, e, n) for p, e in GLASS_EDGES.items()}
+        pieces["i"] = inner(pieces["corner"], lambda _t, p: pieces[p])
+        for (c, r) in cells:
+            j = {"left": (c - 1, r) in cells, "right": (c + 1, r) in cells, "top": (c, r - 1) in cells, "bottom": (c, r + 1) in cells}
+            for y in range(n):
+                for x in range(n):
+                    su, sv = ("left" if x < n // 2 else "right"), ("top" if y < n // 2 else "bottom")
+                    p = {"m": "m", "u": "u", "v": "v", "corner": "corner", "old": "corner"}[piece_for(j[su], j[sv], True, False)]
+                    if p == "m" and (c + (-1 if su == "left" else 1), r + (-1 if sv == "top" else 1)) not in cells:
+                        p = "i"
+                    src = pieces[p][y][x]
+                    for dy in range(disp):
+                        row = img[(r * n + y) * disp + dy]
+                        for dx in range(disp):
+                            X = (c * n + x) * disp + dx
+                            row[X] = over(row[X], src)
+        return img
+    out = []
+    for t in TIERS:
+        out.append(side_by_side([picture(t, look, sh) for look in GLASS_LOOKS for sh in shapes]))
+    write_png(os.path.join(MOCKUPS, f"crystal-glass-{n}x.png"), stack_rows(out))
 
 
 # ---------------------------------------------------------------- lantern pillars
@@ -835,8 +939,10 @@ def hd(scale):
         for k, frames in enumerate(tile_veins_hd(t, scale)):
             save_anim(f"join/rune_veins_{t}_{k}", frames)
         pieces_of(f"polished_{t}", band)
+        glass(t, scale)  # #371
     rune_field(scale)
     inner_preview(scale)
+    glass_preview(scale)
     print("make_deco_connect --scale %d: wrote %d files" % (scale, len(written)))
 
 
@@ -847,8 +953,10 @@ def main(scale=1):
         lamp(t)
         rune(t)
         polished(t)
+        glass(t)  # #371
         lantern(t)
     mockups()
+    glass_preview(1)
     print("make_deco_connect: wrote %d files" % len(written))
 
 

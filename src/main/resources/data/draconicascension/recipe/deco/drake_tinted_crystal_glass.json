@@ -1,0 +1,27 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "decorative"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "GGG",
+    "GTG",
+    "GGG"
+  ],
+  "key": {
+    "G": "draconicascension:drake_crystal_glass",
+    "T": "minecraft:tinted_glass"
+  },
+  "result": {
+    "count": 8,
+    "id": "draconicascension:drake_tinted_crystal_glass"
+  }
+}

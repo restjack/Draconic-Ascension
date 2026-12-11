@@ -13,5 +13,5 @@ setblock ~-6 ~5 ~-12 draconicevolution:reactor_stabilizer{bc_managed_data:{facin
 setblock ~6 ~5 ~-12 draconicevolution:reactor_stabilizer{bc_managed_data:{facing:{value:4b}}}
 setblock ~0 ~11 ~-12 draconicevolution:reactor_injector{bc_managed_data:{facing:{value:0b}}}
 setblock ~0 ~12 ~-12 draconicevolution:creative_op_capacitor{bc_managed_data:{power_rate:2000000L}}
-setblock ~7 ~5 ~-12 draconicascension:creative_rift_crystal{rc_set:{void:1b,mode:1,faces:[I;2,2,2,2,2,2],vcap:500000L}}
+setblock ~7 ~5 ~-12 draconicascension:creative_rift_crystal{tech_level:3b,rc_set:{void:1b,mode:1,faces:[I;2,2,2,2,2,2],vcap:500000L}}
 setblock ~-3 ~ ~-3 draconicascension:core_monitor[facing=south]

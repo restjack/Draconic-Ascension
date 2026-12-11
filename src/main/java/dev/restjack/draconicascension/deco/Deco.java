@@ -47,7 +47,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * Decorative blocks (issue #67), feature switch {@code decorative}: per tier (Drake, Wyvern, Draconic, Chaotic) a
  * building set (polished stone, bricks, tiles, chiseled, their stairs, slabs and walls (#354), a pillar, a capital (#355) and a base
  * (#364), a glyph floor tile (#356), a crystal-capped wall), crystal fences,
- * fence gates, doors (#298) and trapdoors (#349), Rift rune stone, energy trim, crystal lights, Rift lamps and crystal lanterns (each with a redstone
+ * fence gates, doors (#298) and trapdoors (#349), Crystal Glass (#371), Rift rune stone, energy trim, crystal lights, Rift lamps and crystal lanterns (each with a redstone
  * mode, {@link LightMode}) and a trophy pedestal; and one Decorative Crystal (#224, {@link DecoCrystalBlock}). The old inverted lights and lamps (#129) stay registered as hidden
  * blocks of the same class: no creative tab, recipe or JEI entry; placed ones load as the plain block in the other mode
  * ({@code Migrations}) and their items place it.
@@ -93,6 +93,8 @@ public final class Deco {
     public static final List<DeferredHolder<Block, GlyphTileBlock>> GLYPHS = new ArrayList<>();
     /** The Crystal Trapdoors, one per tier (#349). */
     public static final List<DeferredHolder<Block, CrystalTrapdoorBlock>> TRAPDOORS = new ArrayList<>();
+    /** #371: the Crystal Glass and Tinted Crystal Glass, two per tier, tier by tier. */
+    public static final List<DeferredHolder<Block, CrystalGlassBlock>> GLASS = new ArrayList<>();
 
     private static final MapColor[] COLOUR = {MapColor.COLOR_LIGHT_BLUE, MapColor.COLOR_PURPLE, MapColor.COLOR_ORANGE, MapColor.COLOR_RED};
 
@@ -139,6 +141,8 @@ public final class Deco {
             DOORS.add(block(id.get("door"), CrystalDoorBlock::new, CrystalOpenings::props, null)); // #298
             TRAPDOORS.add(block(id.get("trapdoor"), CrystalTrapdoorBlock::new,
                     () -> CrystalOpenings.props().isValidSpawn(Blocks::never), null)); // #349: no mob spawns on it, like vanilla's
+            for (boolean tinted : new boolean[] {false, true}) // #371: framed glass; joins the very same glass
+                GLASS.add(block(id.get(tinted ? "tinted_glass" : "glass"), p -> new CrystalGlassBlock(p, tinted), () -> glass(colour), null));
             block(id.get("rune"), JoiningBlock::new, () -> stone.get().mapColor(colour).lightLevel(s -> 6), null);
             TRIMS.add(block(id.get("trim"), EnergyTrimBlock::new, () -> BlockBehaviour.Properties.of().mapColor(colour)
                     .strength(0.5F).noCollision().sound(SoundType.METAL).lightLevel(s -> 7).pushReaction(PushReaction.DESTROY), "trim"));
@@ -161,6 +165,13 @@ public final class Deco {
         CRYSTAL = block(DecoCrystal.ID, DecoCrystalBlock::new, () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE)
                 .strength(1F).noOcclusion().sound(SoundType.AMETHYST_CLUSTER).lightLevel(DecoCrystalBlock::lightOf)
                 .pushReaction(PushReaction.DESTROY), "deco_crystal");
+    }
+
+    /** #371: Crystal Glass, like vanilla glass (no spawns, not solid for redstone, suffocation or view) but a little harder. */
+    private static BlockBehaviour.Properties glass(MapColor colour) {
+        return BlockBehaviour.Properties.of().mapColor(colour).instrument(net.minecraft.world.level.block.state.properties.NoteBlockInstrument.HAT)
+                .strength(0.6F).sound(SoundType.GLASS).noOcclusion().isValidSpawn(Blocks::never)
+                .isRedstoneConductor((s, l, p) -> false).isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false);
     }
 
     /** A crystal light (light 14 while its mode says lit), placing in {@code mode}. */

@@ -57,6 +57,8 @@ public final class DecoIds {
         m.put("pedestal", t + "_trophy_pedestal");
         m.put("door", t + "_crystal_door"); // #298
         m.put("trapdoor", t + "_crystal_trapdoor"); // #349
+        m.put("glass", t + "_crystal_glass"); // #371: framed glass, joins the same glass
+        m.put("tinted_glass", t + "_tinted_crystal_glass"); // #371: the same, see-through but stops light
         return m;
     }
 }
