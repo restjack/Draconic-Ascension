@@ -1,26 +1,29 @@
 package dev.restjack.draconicascension.ui;
 
 import java.io.IOException;
-import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.Map;
 
 /**
  * Text widths for layout tests (#65, #79), in GUI pixels, in both looks DA's screens can have: Minecraft's pixel font
- * (advance widths of its ASCII glyphs, as {@code RiftListLayoutTest}; anything else counted as 9, the widest) and the
- * smooth font of "Smooth screen text" (Roboto Regular at size 9, read from the jar's own TTF: each advance is
- * {@code advanceWidth * 9 / (ascent - descent)}, as Minecraft's TrueType provider scales it, summed and rounded up).
- * Characters the smooth font skips or lacks fall back to the pixel width, as in game.
+ * (advance widths of its ASCII glyphs, as {@code RiftListLayoutTest}, and the change dot "•"; anything else counted as
+ * 9, the widest) and the
+ * smooth font of "Smooth screen text" (Roboto Medium at size 9, as the game draws it: {@link #smooth}). Characters the
+ * smooth font skips or lacks fall back to the pixel width, as in game.
  */
 public final class FontWidths {
     static final Path TTF = Path.of("src/main/resources/assets/draconicascension/font/roboto-medium.ttf");
     static final Path UI_JSON = Path.of("src/main/resources/assets/draconicascension/font/ui.json");
-    private static final float SIZE = 9f;
-    private static Map<Integer, Integer> advances;
-    private static float scale;
-    private static int unitsPerEm;
+    /** Written by {@code tools/FontAdvances.java} from FreeType, the way the game loads the font. */
+    static final Path ADVANCES = Path.of("src/test/resources/font/roboto-medium-advances.txt");
+    /** GUI scales {@link #smooth} checks: the ones DA's 320x240 screens are played and exported at. */
+    static final int[] SCALES = {2, 3};
+    private static Map<Integer, int[]> advances;
     private static String skip;
 
     private FontWidths() {
@@ -34,6 +37,7 @@ public final class FontWidths {
     }
 
     private static int pixelChar(int c) {
+        if (c == '\u2022') return 3; // "•" (#327): 2 px wide in the game's nonlatin_european.png, plus 1
         if (c > 126) return 9;
         return switch (c) {
             case ' ', '"', '(', ')', '*', 'I', '[', ']', 't', '{', '}' -> 4;
@@ -45,55 +49,50 @@ public final class FontWidths {
         };
     }
 
-    /** DA's smooth font (Roboto Medium, font/ui.json). */
+    /**
+     * DA's smooth font (Roboto Medium, font/ui.json) as the game draws it (#327): the widest of GUI scales 2 and 3. At
+     * GUI scale N a DA screen uses the font with oversample N ({@code UiFont}), so FreeType renders it at
+     * {@code round(9 * N)} px per em, auto-hinted, with each advance a whole screen pixel; the game divides by N. The
+     * advances come from {@code src/test/resources/font/roboto-medium-advances.txt}. (Before #327 this scaled by ascent
+     * minus descent and read Roboto about 15% narrow.)
+     */
     public static int smooth(String s) {
+        int w = 0;
+        for (int scale : SCALES) w = Math.max(w, smoothAt(s, scale));
+        return w;
+    }
+
+    /** {@link #smooth} at one GUI scale (1 to 6), rounded up to whole GUI pixels. */
+    public static int smoothAt(String s, int guiScale) {
+        if (guiScale < 1 || guiScale > 6) throw new IllegalArgumentException("GUI scale " + guiScale);
         load();
-        float w = 0;
+        int px = 0; // screen pixels at this scale
         for (int i = 0; i < s.length(); ) {
             int cp = s.codePointAt(i);
             i += Character.charCount(cp);
-            Integer a = skip.indexOf(cp) >= 0 ? null : advances.get(cp);
-            w += a == null ? pixelChar(cp) : a * scale;
+            int[] a = skip.indexOf(cp) >= 0 ? null : advances.get(cp);
+            px += a == null ? pixelChar(cp) * guiScale : a[guiScale - 1];
         }
-        return (int) Math.ceil(w);
-    }
-
-    /**
-     * #324: the smooth font as the game draws it, the wider of GUI scales 2 and 3. The game's TrueType provider sets
-     * FreeType to {@code round(9 * scale)} px per em (not per ascent - descent, as {@link #smooth} counts, which reads
-     * Roboto about 15% narrow) and rounds each advance to a whole pixel at that size. Each advance here is the larger of
-     * the rounded and the exact one, so the sum is never short. Characters the font skips or lacks count as in
-     * {@link #smooth}.
-     */
-    public static int smoothDrawn(String s) {
-        load();
-        float widest = 0;
-        for (int scale : new int[]{2, 3}) {
-            int ppem = Math.round(SIZE * scale);
-            float w = 0;
-            for (int i = 0; i < s.length(); ) {
-                int cp = s.codePointAt(i);
-                i += Character.charCount(cp);
-                Integer a = skip.indexOf(cp) >= 0 ? null : advances.get(cp);
-                if (a == null) w += pixelChar(cp);
-                else {
-                    float exact = a * (float) ppem / unitsPerEm;
-                    w += Math.max(Math.round(exact), exact) / scale;
-                }
-            }
-            widest = Math.max(widest, w);
-        }
-        return (int) Math.ceil(widest - 1e-4f);
-    }
-
-    /** The wider of {@link #pixel} and {@link #smoothDrawn}. */
-    public static int widestDrawn(String s) {
-        return Math.max(pixel(s), smoothDrawn(s));
+        return (px + guiScale - 1) / guiScale;
     }
 
     /** The wider of the two looks: a text fits a spot when this fits. */
     public static int widest(String s) {
         return Math.max(pixel(s), smooth(s));
+    }
+
+    /**
+     * #327: texts drawn side by side in the same font (a tier name, then an owner): the wider of the two looks for the
+     * whole line. Adding {@link #widest} of each part mixes the looks (the pixel font's wide tier name with the smooth
+     * font's wide W's) and counts a line wider than either font draws it.
+     */
+    public static int widestLine(String... parts) {
+        int p = 0, s = 0;
+        for (String t : parts) {
+            p += pixel(t);
+            s += smooth(t);
+        }
+        return Math.max(p, s);
     }
 
     private static synchronized void load() {
@@ -103,48 +102,22 @@ public final class FontWidths {
             int k = json.indexOf("\"skip\"");
             int a = json.indexOf('"', json.indexOf(':', k) + 1), b = json.indexOf('"', a + 1);
             skip = k < 0 ? "" : json.substring(a + 1, b);
-            advances = parse(ByteBuffer.wrap(Files.readAllBytes(TTF)));
-        } catch (IOException e) {
+            String sha = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(TTF)));
+            Map<Integer, int[]> out = new HashMap<>();
+            boolean matches = false;
+            for (String line : Files.readAllLines(ADVANCES)) {
+                if (line.startsWith("# ttf sha256 ")) matches = line.substring(13).trim().equals(sha);
+                if (line.isBlank() || line.startsWith("#")) continue;
+                String[] p = line.trim().split(" ");
+                int[] adv = new int[p.length - 1];
+                for (int i = 1; i < p.length; i++) adv[i - 1] = Integer.parseInt(p[i]);
+                out.put(Integer.parseInt(p[0], 16), adv);
+            }
+            if (!matches)
+                throw new IllegalStateException(ADVANCES + " is not from the font in " + TTF + ": run tools/FontAdvances.java again");
+            advances = out;
+        } catch (IOException | NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
-    }
-
-    /** cmap (format 4) and hmtx of a TrueType file: code point to advance width in font units. */
-    private static Map<Integer, Integer> parse(ByteBuffer d) {
-        Map<String, Integer> tables = new HashMap<>();
-        int n = d.getShort(4) & 0xFFFF;
-        for (int i = 0; i < n; i++) {
-            int o = 12 + 16 * i;
-            tables.put(new String(new byte[]{d.get(o), d.get(o + 1), d.get(o + 2), d.get(o + 3)}), d.getInt(o + 8));
-        }
-        int hhea = tables.get("hhea"), hmtx = tables.get("hmtx"), cmap = tables.get("cmap");
-        unitsPerEm = d.getShort(tables.get("head") + 18) & 0xFFFF;
-        int ascent = d.getShort(hhea + 4), descent = d.getShort(hhea + 6), metrics = d.getShort(hhea + 34) & 0xFFFF;
-        scale = SIZE / (ascent - descent);
-        Map<Integer, Integer> out = new HashMap<>();
-        int count = d.getShort(cmap + 2) & 0xFFFF;
-        for (int t = 0; t < count; t++) {
-            int platform = d.getShort(cmap + 4 + 8 * t) & 0xFFFF, enc = d.getShort(cmap + 6 + 8 * t) & 0xFFFF;
-            int s = cmap + d.getInt(cmap + 8 + 8 * t);
-            if (platform != 3 || enc != 1 || (d.getShort(s) & 0xFFFF) != 4) continue;
-            int segs = (d.getShort(s + 6) & 0xFFFF) / 2;
-            int ends = s + 14, starts = ends + 2 * segs + 2, deltas = starts + 2 * segs, offsets = deltas + 2 * segs;
-            for (int k = 0; k < segs; k++) {
-                int end = d.getShort(ends + 2 * k) & 0xFFFF, start = d.getShort(starts + 2 * k) & 0xFFFF;
-                int delta = d.getShort(deltas + 2 * k), ro = d.getShort(offsets + 2 * k) & 0xFFFF;
-                for (int c = start; c <= end && c != 0xFFFF; c++) {
-                    int g;
-                    if (ro == 0) g = (c + delta) & 0xFFFF;
-                    else {
-                        g = d.getShort(offsets + 2 * k + ro + 2 * (c - start)) & 0xFFFF;
-                        if (g != 0) g = (g + delta) & 0xFFFF;
-                    }
-                    if (g == 0) continue;
-                    int m = Math.min(g, metrics - 1);
-                    out.put(c, d.getShort(hmtx + 4 * m) & 0xFFFF);
-                }
-            }
-        }
-        return out;
     }
 }

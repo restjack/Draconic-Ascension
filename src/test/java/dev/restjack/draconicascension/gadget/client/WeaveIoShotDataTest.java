@@ -37,7 +37,8 @@ class WeaveIoShotDataTest {
 
     @Test
     void eachShotsPickedSideHasABlockAndUsesItsTab() {
-        int[][] shots = {{WeaveSides.ITEMS, WeaveIoShotData.NORTH}, {WeaveSides.REDSTONE, WeaveIoShotData.UP}};
+        int[][] shots = {{WeaveSides.ITEMS, WeaveIoShotData.NORTH}, {WeaveSides.REDSTONE, WeaveIoShotData.UP},
+                {WeaveSides.ENERGY, WeaveIoShotData.SOUTH}};
         for (int[] shot : shots) {
             int tab = shot[0], row = shot[1];
             assertFalse(side(row).get("b").getAsString().isEmpty(), "a block on the picked side");
@@ -48,7 +49,7 @@ class WeaveIoShotDataTest {
         assertEquals(0, side(WeaveIoShotData.NORTH).get("can").getAsInt() >> WeaveSides.REDSTONE & 1, "a Chest takes no redstone: greyed there");
         int blocks = 0;
         for (int i = 0; i < 6; i++) if (!side(i).get("b").getAsString().isEmpty()) blocks++;
-        assertEquals(2, blocks, "the Chest and the lamp; the rest is air");
+        assertEquals(3, blocks, "the Chest, the lamp and the energy core; the rest is air");
     }
 
     @Test
@@ -74,8 +75,8 @@ class WeaveIoShotDataTest {
     void theNetworkListHasBothEndsOfEachColour() {
         int here = 0;
         for (JsonElement e : S.getAsJsonArray("use")) if (e.getAsJsonObject().get("h").getAsBoolean()) here++;
-        assertEquals(2, here, "the two sides that are on");
-        for (int c : new int[]{WeaveIoShotData.RED, WeaveIoShotData.BLUE}) {
+        assertEquals(3, here, "the three sides that are on");
+        for (int c : new int[]{WeaveIoShotData.RED, WeaveIoShotData.BLUE, WeaveIoShotData.MAGENTA}) {
             boolean in = false, out = false;
             for (JsonElement e : S.getAsJsonArray("use")) {
                 JsonObject u = e.getAsJsonObject();
@@ -86,5 +87,16 @@ class WeaveIoShotDataTest {
             assertTrue(in && out, "colour " + c + " has a sender and a taker");
         }
         assertEquals(WeaveIoShotData.POWER, S.getAsJsonArray("ch").get(WeaveIoShotData.BLUE).getAsInt());
+    }
+
+    /** #327: the Energy shot shows the long Draconic rate on the core side's In row, at Max. */
+    @Test
+    void theEnergyShotShowsTheLongRate() {
+        assertEquals(WeaveLogic.ENERGY_PER_MOVE[WeaveIoShotData.TIER], S.get("epm").getAsInt());
+        assertEquals(1_280_000, S.get("epm").getAsInt(), "\"1,280,000 RF/10 ticks\"");
+        JsonObject in = type(WeaveIoShotData.SOUTH, WeaveSides.ENERGY).getAsJsonObject("in");
+        assertTrue(in.get("on").getAsBoolean());
+        assertEquals(WeaveSides.MAX, in.get("sp").getAsInt());
+        assertEquals(WeaveIoShotData.MAGENTA, in.get("c").getAsInt());
     }
 }

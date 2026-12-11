@@ -131,6 +131,7 @@ Shots for single checks (#296):
 | `mob_grinder_filter_ids` | Draconic Mob Grinder, filter in its large view, with a known mob id (`minecraft:creeper`, green) and a mistyped one (`minecraft:creper`, red) typed in, for the id colour on both themes (#209) |
 | `weave_io_items` | Draconic Weave I/O, Items tab: a Chest on the north side sends items in on red, that side picked; the side list's "Threads 0/8" footer (#285) |
 | `weave_io_redstone` | The same I/O on its Redstone tab: a Redstone Lamp on top takes the blue channel's power, that side picked; the Chest side is greyed (no redstone) |
+| `weave_io_energy` | The same I/O on its Energy tab (#327): a Draconic Compact Energy Core on the south side sends energy in on magenta, that side picked; with no Filter, Speed, More and the long rate ("1,280,000 RF/10 ticks") sit one slot left |
 
 The Weave I/O's 3D view reads the blocks around it from the world, so at the title screen (no world) it stays empty;
 the side list, the picked side's rows and the status box carry the sample.

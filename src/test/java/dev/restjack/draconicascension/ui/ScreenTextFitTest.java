@@ -80,9 +80,9 @@ class ScreenTextFitTest {
             // Weave I/O (#187): the direction rows' labels and buttons, and the More / colour windows' buttons
             new Spot("screen.draconicascension.weave.dir.in", 30, "Weave direction label"),
             new Spot("screen.draconicascension.weave.dir.out", 30, "Weave direction label"),
-            new Spot("screen.draconicascension.weave.filter.btn.off", 52 - BUTTON_PAD, "Weave Filter button"),
-            new Spot("screen.draconicascension.weave.red.normal", 52 - BUTTON_PAD, "Weave Normal / Inverted button"),
-            new Spot("screen.draconicascension.weave.red.inverted", 52 - BUTTON_PAD, "Weave Normal / Inverted button"),
+            new Spot("screen.draconicascension.weave.filter.short.off", 50 - 16, "Weave Filter button (3 px a side and the funnel; #327)"),
+            new Spot("screen.draconicascension.weave.red.normal", 50 - BUTTON_PAD, "Weave Normal / Inverted button"),
+            new Spot("screen.draconicascension.weave.red.inverted", 50 - BUTTON_PAD, "Weave Normal / Inverted button"),
             new Spot("screen.draconicascension.weave.more", 36 - BUTTON_PAD - 8, "Weave More button (with its dot)"),
             new Spot("screen.draconicascension.weave.keep.on", 50 - BUTTON_PAD, "Weave Keep button"),
             new Spot("screen.draconicascension.weave.keep.off", 50 - BUTTON_PAD, "Weave Keep button"),

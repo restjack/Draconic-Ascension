@@ -146,10 +146,13 @@ class RiftListLayoutTest {
         // a tier name and a 10-letter player name side by side (Personal); a longer name is trimmed, full in the row tooltip
         for (int t = 0; t < 4; t++) {
             String tier = lang("vault.draconicascension.tier." + VaultLogic.TIER_NAMES[t]);
-            assertTrue(width(tier) + 3 + width("W".repeat(10)) <= c.nameW(), tier + " + owner");
+            // both in the row's one font (#327: not the pixel font's tier with the smooth font's W's)
+            assertTrue(FontWidths.widestLine(tier, "W".repeat(10)) + 3 <= c.nameW(), tier + " + owner");
         }
-        // a channel name of 18 wide letters in both looks (the smooth font's W is wider than the pixel font's)
-        assertTrue(width("W".repeat(18)) <= c.nameW(), "18 letters of name");
+        // a channel name of 18 wide letters in the pixel font, 15 in the smooth font (#327: its W is 8 px as drawn, not
+        // the 7 the old measure gave; the fill bar and "where" columns need their width for the pixel font's numbers)
+        assertTrue(FontWidths.pixel("W".repeat(18)) <= c.nameW(), "18 letters of name, pixel font");
+        assertTrue(FontWidths.smooth("W".repeat(15)) <= c.nameW(), "15 letters of name, smooth font");
         // section headings
         for (RiftListLogic.Section s : RiftListLogic.Section.values()) {
             String t = tr("sect." + s.id).toUpperCase(Locale.ROOT);
