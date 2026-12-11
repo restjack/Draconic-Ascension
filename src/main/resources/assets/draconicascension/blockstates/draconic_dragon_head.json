@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "draconicascension:block/deco/draconic_dragon_head"
+    },
+    "facing=east": {
+      "model": "draconicascension:block/deco/draconic_dragon_head",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "draconicascension:block/deco/draconic_dragon_head",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "draconicascension:block/deco/draconic_dragon_head",
+      "y": 270
+    }
+  }
+}

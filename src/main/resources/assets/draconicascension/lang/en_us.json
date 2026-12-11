@@ -4495,7 +4495,7 @@
   "jei.draconicascension.info.crystal_light": "A crystal that glows like a torch (light 14). Place it on any face. 36 shapes and a redstone mode: sneak + use it in your hand, or sneak + use a placed light with an empty hand. The mode starts as Without signal (a signal turns it off); With signal and Always on are the others.",
   "jei.draconicascension.info.rift_lamp": "Works like a Redstone Lamp: light 15 while it gets a redstone signal. Sneak + use with an empty hand to change the redstone mode: With signal (at first), Without signal or Always on. Lamps next to the same lamp join into one big lamp.",
   "jei.draconicascension.info.crystal_lantern": "A crystal lantern (light 15). Stands on a block or hangs under one. Lanterns of the same tier stack into a taller pillar. Sneak + use with an empty hand to change the redstone mode: Always on (at first), With signal or Without signal.",
-  "jei.draconicascension.info.trophy_pedestal": "Shows one item floating over it. Right-click with an item to put it on, with an empty hand to take it back. Sneak + right-click with an empty hand to turn spinning on or off. Only the owner (who placed it), their team or an operator can do these; anyone can look. Only you and your team can take the item out, even by breaking it: if someone else breaks it, the item stays on the pedestal they get, and placing it puts it back, still yours. A comparator reads 15 while it holds something. Four colour versions (Drake, Wyvern, Draconic, Chaotic) that all work the same. Gives light 7.",
+  "jei.draconicascension.info.trophy_pedestal": "Shows one item floating over it. Right-click with an item to put it on, with an empty hand to take it back. Sneak + right-click with an empty hand to turn spinning on or off. Only the owner (who placed it), their team or an operator can do these; anyone can look. Only you and your team can take the item out, even by breaking it: if someone else breaks it, the item stays on the pedestal they get, and placing it puts it back, still yours. A comparator reads 15 while it holds something. A Dragon Bust or Dragon Head sits on the top instead of floating, facing you. Four colour versions (Drake, Wyvern, Draconic, Chaotic) that all work the same. Gives light 7.",
   "block.draconicascension.drake_inverted_crystal_light": "Inverted Drake Crystal Light",
   "block.draconicascension.drake_inverted_rift_lamp": "Inverted Drake Rift Lamp",
   "block.draconicascension.wyvern_inverted_crystal_light": "Inverted Wyvern Crystal Light",
@@ -6682,5 +6682,16 @@
   "block.draconicascension.chaotic_crystal_glass": "Chaotic Crystal Glass",
   "block.draconicascension.chaotic_tinted_crystal_glass": "Tinted Chaotic Crystal Glass",
   "jei.draconicascension.info.crystal_glass": "Glass with a crystal frame in the tier colour. Glass next to the same glass joins: the frame runs round the outside of the group, so a window or wall of it shows one big frame. 8 Glass round the tier part make 8.",
-  "jei.draconicascension.info.tinted_crystal_glass": "Crystal Glass with dark, smoky glass. You can see through it, but it stops light, like Tinted Glass. Joins the same tinted glass into one big frame. 8 Crystal Glass round a Tinted Glass make 8."
+  "jei.draconicascension.info.tinted_crystal_glass": "Crystal Glass with dark, smoky glass. You can see through it, but it stops light, like Tinted Glass. Joins the same tinted glass into one big frame. 8 Crystal Glass round a Tinted Glass make 8.",
+  "block.draconicascension.drake_dragon_bust": "Drake Dragon Bust",
+  "block.draconicascension.drake_dragon_head": "Drake Dragon Head",
+  "block.draconicascension.wyvern_dragon_bust": "Wyvern Dragon Bust",
+  "block.draconicascension.wyvern_dragon_head": "Wyvern Dragon Head",
+  "block.draconicascension.draconic_dragon_bust": "Draconic Dragon Bust",
+  "block.draconicascension.draconic_dragon_head": "Draconic Dragon Head",
+  "block.draconicascension.chaotic_dragon_bust": "Chaotic Dragon Bust",
+  "block.draconicascension.chaotic_dragon_head": "Chaotic Dragon Head",
+  "tooltip.draconicascension.deco.statue": "Decoration. Put it on a Trophy Pedestal and it sits on the top.",
+  "jei.draconicascension.info.dragon_bust": "A carved dragon bust on a stone plinth, in the tier colours, with glowing eyes. The horns grow with the tier. It faces you when you place it. Put it on a Trophy Pedestal and it sits on the top, facing you. A Dragon Head on 3 Polished Stone Slabs makes one.",
+  "jei.draconicascension.info.dragon_head": "A carved dragon head on a stone plaque, to hang on a wall: place it on the side of a block. The horns grow with the tier. Put it on a Trophy Pedestal and it sits on the top. 4 Polished Stone, the tier part and a Bone Block make one."
 }

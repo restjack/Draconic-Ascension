@@ -37,6 +37,8 @@ import java.util.UUID;
 public class TrophyPedestalTile extends BlockEntity implements Owned {
     private ItemStack item = ItemStack.EMPTY;
     private boolean spin = TrophyPedestalRules.SPIN_DEFAULT;
+    /** #372: the way a seated statue faces (2D data value), set when an item is put on. */
+    private int face = TrophyPedestalRules.FACE_DEFAULT;
     public final MachineOwner owner = new MachineOwner();
     /** #151: the pedestal already dropped as an item that carries the shown item (not saved: the block is going). */
     private boolean carried;
@@ -53,6 +55,16 @@ public class TrophyPedestalTile extends BlockEntity implements Owned {
         item = stack.copy();
         changed();
         if (level != null) level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+    }
+
+    /** #372: the way a seated statue faces (0 south, 1 west, 2 north, 3 east). */
+    public int face() {
+        return face;
+    }
+
+    /** #372: sets the facing (before {@link #setItem}, which saves and sends it). */
+    public void setFace(int face2d) {
+        face = TrophyPedestalRules.faceOf(face2d);
     }
 
     /** Does the shown item turn (and bob)? */
@@ -136,6 +148,7 @@ public class TrophyPedestalTile extends BlockEntity implements Owned {
         super.saveAdditional(output);
         if (!item.isEmpty()) output.store("item", ItemStack.CODEC, item);
         if (spin != TrophyPedestalRules.SPIN_DEFAULT) output.putBoolean(TrophyPedestalRules.SPIN_KEY, spin);
+        if (face != TrophyPedestalRules.FACE_DEFAULT) output.putInt(TrophyPedestalRules.FACE_KEY, face);
         owner.save(output);
     }
 
@@ -144,6 +157,7 @@ public class TrophyPedestalTile extends BlockEntity implements Owned {
         super.loadAdditional(input);
         item = input.read("item", ItemStack.CODEC).orElse(ItemStack.EMPTY);
         spin = TrophyPedestalRules.spinOf(input.read(TrophyPedestalRules.SPIN_KEY, com.mojang.serialization.Codec.BOOL).orElse(null));
+        face = TrophyPedestalRules.faceOf(input.read(TrophyPedestalRules.FACE_KEY, com.mojang.serialization.Codec.INT).orElse(null));
         owner.load(input);
     }
 

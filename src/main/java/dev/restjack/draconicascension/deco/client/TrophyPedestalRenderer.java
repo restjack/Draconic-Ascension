@@ -3,6 +3,8 @@ package dev.restjack.draconicascension.deco.client;
 import dev.restjack.draconicascension.ui.ScreenClock;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import dev.restjack.draconicascension.deco.DragonStatueBlock;
+import dev.restjack.draconicascension.deco.TrophyPedestalRules;
 import dev.restjack.draconicascension.deco.TrophyPedestalTile;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -14,10 +16,15 @@ import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.Vec3;
 
-/** The trophy pedestal's item: floating over the top plate, slowly turning and bobbing; still when spinning is off (#127). */
+/**
+ * The trophy pedestal's item: floating over the top plate, slowly turning and bobbing; still when spinning is off (#127).
+ * #372: a Dragon Bust or Dragon Head sits on the top plate instead ({@link TrophyPedestalRules#seats}), facing the player
+ * who put it there while still, turning without bobbing while spinning.
+ */
 public class TrophyPedestalRenderer implements BlockEntityRenderer<TrophyPedestalTile, TrophyPedestalRenderer.State> {
     /** Item centre height above the block's base, in blocks (the top plate ends at 15 px). */
     static final float ITEM_Y = 1.3F;
@@ -31,6 +38,8 @@ public class TrophyPedestalRenderer implements BlockEntityRenderer<TrophyPedesta
     public static class State extends BlockEntityRenderState {
         float time;
         boolean spin;
+        boolean seated;
+        int face;
         int itemLight;
         final ItemStackRenderState item = new ItemStackRenderState();
     }
@@ -45,6 +54,8 @@ public class TrophyPedestalRenderer implements BlockEntityRenderer<TrophyPedesta
             ModelFeatureRenderer.CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(tile, s, partialTicks, cameraPosition, breakProgress);
         s.spin = tile.spins();
+        s.seated = TrophyPedestalRules.seats(tile.item().getItem() instanceof BlockItem bi && bi.getBlock() instanceof DragonStatueBlock);
+        s.face = tile.face();
         s.time = (tile.getLevel() == null ? 0 : ScreenClock.ticks(tile.getLevel().getGameTime()) % 24000) + partialTicks;
         s.itemLight = tile.getLevel() == null ? s.lightCoords : LevelRenderer.getLightCoords(tile.getLevel(), tile.getBlockPos().above());
         items.updateForTopItem(s.item, tile.item(), ItemDisplayContext.FIXED, tile.getLevel(), null, (int) tile.getBlockPos().asLong());
@@ -54,6 +65,15 @@ public class TrophyPedestalRenderer implements BlockEntityRenderer<TrophyPedesta
     public void submit(State s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
         if (s.item.isEmpty()) return;
         pose.pushPose();
+        if (s.seated) { // #372: on the plate; the item's fixed view is half size, so twice the seat scale
+            pose.translate(0.5F, TrophyPedestalRules.PLATE_TOP + TrophyPedestalRules.SEAT_SCALE / 2, 0.5F);
+            pose.mulPose(Axis.YP.rotationDegrees(s.spin ? s.time * 1.5F : TrophyPedestalRules.seatYaw(s.face)));
+            float k = TrophyPedestalRules.SEAT_SCALE * 2;
+            pose.scale(k, k, k);
+            s.item.submit(pose, collector, s.itemLight, OverlayTexture.NO_OVERLAY, 0);
+            pose.popPose();
+            return;
+        }
         if (s.spin) {
             pose.translate(0.5F, ITEM_Y + (float) Math.sin(s.time * 0.06) * 0.03F, 0.5F);
             pose.mulPose(Axis.YP.rotationDegrees(s.time * 1.5F));

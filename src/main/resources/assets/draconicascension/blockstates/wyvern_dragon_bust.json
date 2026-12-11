@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "draconicascension:block/deco/wyvern_dragon_bust"
+    },
+    "facing=east": {
+      "model": "draconicascension:block/deco/wyvern_dragon_bust",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "draconicascension:block/deco/wyvern_dragon_bust",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "draconicascension:block/deco/wyvern_dragon_bust",
+      "y": 270
+    }
+  }
+}

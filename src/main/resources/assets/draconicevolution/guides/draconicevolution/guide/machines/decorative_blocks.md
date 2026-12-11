@@ -36,6 +36,8 @@ item_ids:
   - draconicascension:drake_rift_lamp
   - draconicascension:drake_crystal_lantern
   - draconicascension:drake_trophy_pedestal
+  - draconicascension:drake_dragon_bust
+  - draconicascension:drake_dragon_head
   - draconicascension:polished_wyvern_stone
   - draconicascension:wyvern_stone_bricks
   - draconicascension:wyvern_stone_tiles
@@ -67,6 +69,8 @@ item_ids:
   - draconicascension:wyvern_rift_lamp
   - draconicascension:wyvern_crystal_lantern
   - draconicascension:wyvern_trophy_pedestal
+  - draconicascension:wyvern_dragon_bust
+  - draconicascension:wyvern_dragon_head
   - draconicascension:polished_draconic_stone
   - draconicascension:draconic_stone_bricks
   - draconicascension:draconic_stone_tiles
@@ -98,6 +102,8 @@ item_ids:
   - draconicascension:draconic_rift_lamp
   - draconicascension:draconic_crystal_lantern
   - draconicascension:draconic_trophy_pedestal
+  - draconicascension:draconic_dragon_bust
+  - draconicascension:draconic_dragon_head
   - draconicascension:polished_chaotic_stone
   - draconicascension:chaotic_stone_bricks
   - draconicascension:chaotic_stone_tiles
@@ -129,6 +135,8 @@ item_ids:
   - draconicascension:chaotic_rift_lamp
   - draconicascension:chaotic_crystal_lantern
   - draconicascension:chaotic_trophy_pedestal
+  - draconicascension:chaotic_dragon_bust
+  - draconicascension:chaotic_dragon_head
   - draconicascension:rainbow_crystal_light
   - draconicascension:decorative_crystal
 ---
@@ -246,6 +254,20 @@ Only you and your team can take the item out, even by breaking it:
 - **Anyone else** breaks it, or an explosion does: the item stays on the pedestal item that drops (its tooltip says what it holds and whose it is). Placing that pedestal puts the item back on, still owned by you, so they can't take it out.
 - A pedestal nobody owns yet drops the item.
 
-A comparator reads 15 while it holds something.
+A comparator reads 15 while it holds something. A Dragon Bust or Dragon Head sits on the top plate instead of floating (see Dragon busts and heads).
 
 <Recipe id="draconicascension:deco/draconic_trophy_pedestal" fallbackText="This recipe is switched off on this server." />
+
+## Dragon busts and heads
+
+A carved dragon in the tier colours, with glowing eyes: DA's own dragon. The horns grow with the tier: short ones on the Drake, longer and curling on the Wyvern, cheek spikes and glowing tips on the Draconic, and a second pair on the Chaotic.
+
+- **Dragon Bust:** the dragon's head and neck on a stone plinth. It faces you when you place it.
+- **Dragon Head:** the head on a stone plaque, for a wall. Place it on the side of a block and it hangs there, looking out. Placed on a floor, it stands upright and faces you.
+- **On a Trophy Pedestal:** right-click the pedestal with a bust or head and it sits on the top plate, facing you. With spinning on (sneak + right-click with an empty hand) it turns slowly.
+
+4 Polished Stone, the tier part and a Bone Block make a head; a head on 3 Polished Stone Slabs makes a bust. Both drop themselves when broken. A piston breaks them, like a mob head.
+
+<Recipe id="draconicascension:deco/draconic_dragon_head" fallbackText="This recipe is switched off on this server." />
+
+<Recipe id="draconicascension:deco/draconic_dragon_bust" fallbackText="This recipe is switched off on this server." />

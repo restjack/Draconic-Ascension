@@ -106,7 +106,10 @@ public class TrophyPedestalBlock extends BaseEntityBlock {
         if (!(level.getBlockEntity(pos) instanceof TrophyPedestalTile tile)
                 || TrophyPedestalRules.of(!tile.item().isEmpty(), stack.isEmpty(), player.isSecondaryUseActive()) != TrophyPedestalRules.Action.PUT)
             return InteractionResult.TRY_WITH_EMPTY_HAND;
-        if (player instanceof ServerPlayer sp && tile.mayEdit(sp)) tile.setItem(stack.consumeAndReturn(1, player));
+        if (player instanceof ServerPlayer sp && tile.mayEdit(sp)) {
+            tile.setFace(TrophyPedestalRules.faceFor(player.getDirection().get2DDataValue())); // #372: a statue looks at the player
+            tile.setItem(stack.consumeAndReturn(1, player));
+        }
         return InteractionResult.SUCCESS;
     }
 
