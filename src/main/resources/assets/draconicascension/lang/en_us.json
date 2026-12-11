@@ -6366,5 +6366,10 @@
   "block.draconicascension.wyvern_crystal_door": "Wyvern Crystal Door",
   "block.draconicascension.draconic_crystal_door": "Draconic Crystal Door",
   "block.draconicascension.chaotic_crystal_door": "Chaotic Crystal Door",
-  "jei.draconicascension.info.crystal_door": "A stone door, 2 blocks high, with a glowing crystal handle. Opens and closes by hand or by redstone, both halves together. Villagers and zombies can't open it."
+  "jei.draconicascension.info.crystal_door": "A stone door, 2 blocks high, with a glowing crystal handle. Opens and closes by hand or by redstone, both halves together. Villagers and zombies can't open it.",
+  "block.draconicascension.drake_crystal_trapdoor": "Drake Crystal Trapdoor",
+  "block.draconicascension.wyvern_crystal_trapdoor": "Wyvern Crystal Trapdoor",
+  "block.draconicascension.draconic_crystal_trapdoor": "Draconic Crystal Trapdoor",
+  "block.draconicascension.chaotic_crystal_trapdoor": "Chaotic Crystal Trapdoor",
+  "jei.draconicascension.info.crystal_trapdoor": "A stone trapdoor with a glowing crystal in the middle. Place it in the top or bottom half of a block. Opens and closes by hand or by redstone."
 }

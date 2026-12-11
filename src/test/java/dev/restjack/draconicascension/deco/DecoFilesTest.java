@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -40,9 +41,9 @@ class DecoFilesTest {
     }
 
     @Test
-    void twentyTwoBlocksPerTier() {
-        assertEquals(90, ids().size(), "22 per tier (#298: the door) and the two rainbow lights");
-        assertEquals(90, new HashSet<>(ids()).size(), "duplicate ids");
+    void twentyThreeBlocksPerTier() {
+        assertEquals(94, ids().size(), "23 per tier (#298: the door, #349: the trapdoor) and the two rainbow lights");
+        assertEquals(94, new HashSet<>(ids()).size(), "duplicate ids");
     }
 
     @Test
@@ -77,6 +78,8 @@ class DecoFilesTest {
             assertTrue(read(DATA.resolve("minecraft/tags/block/fence_gates.json")).contains(id.get("gate")));
             assertTrue(read(DATA.resolve("minecraft/tags/block/doors.json")).contains(id.get("door")), id.get("door"));
             assertTrue(read(DATA.resolve("minecraft/tags/item/doors.json")).contains(id.get("door")), id.get("door"));
+            assertTrue(read(DATA.resolve("minecraft/tags/block/trapdoors.json")).contains(id.get("trapdoor")), id.get("trapdoor"));
+            assertTrue(read(DATA.resolve("minecraft/tags/item/trapdoors.json")).contains(id.get("trapdoor")), id.get("trapdoor"));
             for (String k : List.of("polished_stairs", "brick_stairs", "tile_stairs"))
                 assertTrue(read(DATA.resolve("minecraft/tags/block/stairs.json")).contains(id.get(k)), id.get(k));
             for (String k : List.of("polished_slab", "brick_slab", "tile_slab")) {
@@ -131,6 +134,36 @@ class DecoFilesTest {
      * #298: every Crystal Door state (facing, half, hinge, open, powered) has a look: the half's own model, the handle
      * side (a / b) as vanilla's door UVs; only the lower half drops (one door); the recipe makes 3.
      */
+    /**
+     * #349: every Crystal Trapdoor state (facing, half, open) has a look: the one open model turned shut (x 270 at the
+     * bottom, x 90 at the top) and to the facing (y); it drops itself; the recipe makes 2, behind the decorative switch.
+     */
+    @Test
+    void trapdoorsHaveEveryState() throws IOException {
+        Map<String, Integer> y = Map.of("north", 0, "east", 90, "south", 180, "west", 270);
+        for (String t : DecoIds.TIERS) {
+            String trapdoor = DecoIds.ids(t).get("trapdoor");
+            JsonObject variants = JsonParser.parseString(read(ASSETS.resolve("blockstates/" + trapdoor + ".json"))).getAsJsonObject().getAsJsonObject("variants");
+            assertEquals(4 * 2 * 2, variants.size(), trapdoor + ": facing, half, open (powered and waterlogged do not change the look)");
+            for (String facing : y.keySet())
+                for (String half : List.of("bottom", "top"))
+                    for (String open : List.of("false", "true")) {
+                        String key = "facing=" + facing + ",half=" + half + ",open=" + open;
+                        JsonObject v = variants.getAsJsonObject(key);
+                        assertNotNull(v, trapdoor + " " + key);
+                        assertEquals("draconicascension:block/deco/" + trapdoor, v.get("model").getAsString(), trapdoor + " " + key);
+                        int x = open.equals("true") ? 0 : half.equals("bottom") ? 270 : 90;
+                        assertEquals(x, v.has("x") ? v.get("x").getAsInt() : 0, trapdoor + " " + key + " x");
+                        assertEquals((int) y.get(facing), v.has("y") ? v.get("y").getAsInt() : 0, trapdoor + " " + key + " y");
+                    }
+            String loot = read(DATA.resolve("draconicascension/loot_table/blocks/" + trapdoor + ".json"));
+            assertTrue(loot.contains("\"draconicascension:" + trapdoor + "\"") && !loot.contains("block_state_property"), trapdoor + ": drops itself");
+            JsonObject recipe = JsonParser.parseString(read(DATA.resolve("draconicascension/recipe/deco/" + trapdoor + ".json"))).getAsJsonObject();
+            assertEquals(2, recipe.getAsJsonObject("result").get("count").getAsInt(), trapdoor + " recipe makes 2");
+            assertTrue(recipe.toString().contains("\"key\":\"decorative\""), trapdoor + ": behind the decorative switch");
+        }
+    }
+
     @Test
     void doorsHaveEveryState() throws IOException {
         for (String t : DecoIds.TIERS) {
