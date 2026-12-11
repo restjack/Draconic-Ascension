@@ -111,6 +111,11 @@ public final class LaserDrills {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<LaserFilter.Filter>> FILTER = DATA.register("laser_drill_filter",
             () -> DataComponentType.<LaserFilter.Filter>builder().persistent(LaserFilters.CODEC).networkSynchronized(LaserFilters.STREAM).build());
 
+    private static final DeferredRegister<net.minecraft.sounds.SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, MODID);
+    /** Part 5: the hum while the beam fires (sounds.json points it at vanilla's beacon hum; DA ships no sound files). */
+    public static final DeferredHolder<net.minecraft.sounds.SoundEvent, net.minecraft.sounds.SoundEvent> HUM = SOUNDS.register("item.laser_drill.hum",
+            id -> net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id));
+
     private static final DeferredRegister<net.minecraft.world.inventory.MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MODID);
     /** Part 4: the filter screen (player inventory only; the boxes are ghost boxes). */
     public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<LaserFilterMenu>> FILTER_MENU =
@@ -212,6 +217,7 @@ public final class LaserDrills {
         ATTACHMENTS.register(modBus);
         DATA.register(modBus);
         MENUS.register(modBus); // part 4: the filter screen
+        SOUNDS.register(modBus); // part 5: the hum
         modBus.addListener(LaserDrillNet::register);
         modBus.addListener(LaserDrills::capabilities);
         LaserModules.register(modBus); // part 3: DA modules

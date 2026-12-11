@@ -881,6 +881,32 @@
     "",
     "Guide page: &3Chaos Lance&r."
   ],
+  "quest.0C279B2DE760576C.title": "&aDrake Laser Drill",
+  "quest.0C279B2DE760576C.quest_desc": [
+    "A hand-held &amining laser&r: hold right-click and the blocks in the beam crack, each breaking in its own time (stone fast, obsidian slow). Each block uses stored energy; a &3Rift Charger&r or any charger fills it.",
+    "",
+    "Fusion of a Drake Pickaxe with a Drake Rift Crystal, a Draconium Core and Draconium Ingots. Up to &a3x3&r with a Draconic AOE module, &a12&r blocks of range. Hold &3V&r for the settings wheel (modes, size, range, volume).",
+    "",
+    "Guide page: &3Laser Drill&r."
+  ],
+  "quest.468042724047891E.title": "&3Wyvern Laser Drill",
+  "quest.468042724047891E.quest_desc": [
+    "Fusion upgrade of the Drake Laser Drill with a Wyvern Rift Crystal, a Wyvern Core, a Wyvern Energy Core and an End Crystal: up to &35x5&r, &316&r blocks, faster, a 3x3 module grid.",
+    "",
+    "Guide page: &3Laser Drill&r."
+  ],
+  "quest.6DADD29C72E70A2F.title": "&6Draconic Laser Drill",
+  "quest.6DADD29C72E70A2F.quest_desc": [
+    "Fusion upgrade with a Draconic Rift Crystal, an Awakened Core, a Draconic Energy Core and a Nether Star: up to &67x7&r, &624&r blocks, a 4x4 module grid and the Laser Smelt module.",
+    "",
+    "Guide page: &3Laser Drill&r."
+  ],
+  "quest.600046653FB60F21.title": "&5Chaotic Laser Drill",
+  "quest.600046653FB60F21.quest_desc": [
+    "Fusion upgrade with a Chaotic Rift Crystal, a Chaotic Core, a Chaotic Energy Core and a Large Chaos Fragment: up to &59x9&r, &532&r blocks, the fastest, a 5x5 module grid. Black steel, red cracks and red arcs at the beam's end.",
+    "",
+    "Guide page: &3Laser Drill&r."
+  ],
   "quest.781EF86F5C8CC1AB.title": "&3Wyvern Soul Spawner",
   "quest.781EF86F5C8CC1AB.quest_desc": [
     "Fusion: a Wyvern Core catalyst with a Wyvern Core, two Draconium Blocks, two Ghast Tears and a Wither Skeleton Skull make a &3Wyvern Soul Spawner Kit&r. Wyvern injectors, &316M OP&r.",

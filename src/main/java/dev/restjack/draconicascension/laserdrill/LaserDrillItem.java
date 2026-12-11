@@ -21,12 +21,10 @@ import com.brandon3055.draconicevolution.items.equipment.IModularEnergyItem;
 import dev.restjack.draconicascension.ui.Feedback;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
-import dev.restjack.draconicascension.ui.TierColours;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.chat.Component;
@@ -84,8 +82,6 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
     public static final String SIZE_PROP = "mining_aoe";
     /** At most one "out of energy" line a second per player. */
     static final int FAIL_GAP = 20;
-    /** Hit point sparks every this many ticks. */
-    static final int SPARK_GAP = 4;
     /** Part 2: the wheel key's name as bound (set by the client; null on a server). */
     public static Supplier<Component> wheelKey = () -> null;
     /** Part 2: the mode names in the tooltip, by mode number. */
@@ -330,9 +326,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
             note(level, p, s, Feedback.Kind.NOTICE, "msg.draconicascension.laser_drill.link." + routed.link().name().toLowerCase(Locale.ROOT));
         if (routed != null && routed.tank() != null && routed.tank() != LaserDrillTank.Status.OK)
             note(level, p, s, Feedback.Kind.NOTICE, LaserDrillWorld.tankNote(routed.tank()));
-        Vec3 end = hit.getLocation();
-        if (level.getGameTime() % SPARK_GAP == 0)
-            level.sendParticles(new DustParticleOptions(TierColours.rgb(drill.tier), 0.8F), end.x, end.y, end.z, 3, 0.1, 0.1, 0.1, 0);
+        Vec3 end = hit.getLocation(); // part 5: the hit point's sparks are drawn by every client (client/DrillBeams), no packet
         if (outOfPower) {
             clear(level, s);
             s.unlock();
@@ -634,9 +628,10 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
 
     /**
      * A block you use rather than mine: one with a block entity (chests, machines, signs) or a screen of its own (a
-     * crafting table). The beam won't fire at it unless the player sneaks.
+     * crafting table). The beam won't fire at it unless the player sneaks. Part 5: the client asks it too, so the beam is
+     * not drawn while it waits.
      */
-    static boolean usable(ServerLevel level, BlockPos pos) {
+    public static boolean usable(Level level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         return state.hasBlockEntity() || state.getMenuProvider(level, pos) != null;
     }

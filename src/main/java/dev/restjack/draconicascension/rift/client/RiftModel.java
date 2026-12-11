@@ -305,20 +305,33 @@ public final class RiftModel {
 
     /** Flat steel band (outer radius r, width w, half height h), 32 segments; same as the Ward / Field Crystal ring. */
     private static void ring(VertexConsumer vc, Matrix4f m, float r, float w, float h) {
+        ring(vc, m, r, w, h, -1);
+    }
+
+    /** #375 part 5: the steel the rings are drawn in (the Laser Drill's head rings use it too). */
+    public static RenderType steel() {
+        return STEEL;
+    }
+
+    /**
+     * #375 part 5: {@link #ring} tinted {@code argb} (-1 = plain steel), for the Laser Drill's head rings (the Chaotic
+     * drill's are black steel).
+     */
+    public static void ring(VertexConsumer vc, Matrix4f m, float r, float w, float h, int argb) {
         int seg = 32;
         float ri = r - w;
         for (int i = 0; i < seg; i++) {
             double a0 = i * Math.PI * 2 / seg, a1 = a0 + Math.PI * 2 / seg;
             float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
             float cm = (float) Math.cos((a0 + a1) / 2), sm = (float) Math.sin((a0 + a1) / 2);
-            face(vc, m, 0, 1, 0, c0 * r, h, s0 * r, c1 * r, h, s1 * r, c1 * ri, h, s1 * ri, c0 * ri, h, s0 * ri);
-            face(vc, m, 0, -1, 0, c0 * ri, -h, s0 * ri, c1 * ri, -h, s1 * ri, c1 * r, -h, s1 * r, c0 * r, -h, s0 * r);
-            face(vc, m, cm, 0, sm, c0 * r, h, s0 * r, c0 * r, -h, s0 * r, c1 * r, -h, s1 * r, c1 * r, h, s1 * r);
-            face(vc, m, -cm, 0, -sm, c1 * ri, h, s1 * ri, c1 * ri, -h, s1 * ri, c0 * ri, -h, s0 * ri, c0 * ri, h, s0 * ri);
+            face(vc, m, argb, 0, 1, 0, c0 * r, h, s0 * r, c1 * r, h, s1 * r, c1 * ri, h, s1 * ri, c0 * ri, h, s0 * ri);
+            face(vc, m, argb, 0, -1, 0, c0 * ri, -h, s0 * ri, c1 * ri, -h, s1 * ri, c1 * r, -h, s1 * r, c0 * r, -h, s0 * r);
+            face(vc, m, argb, cm, 0, sm, c0 * r, h, s0 * r, c0 * r, -h, s0 * r, c1 * r, -h, s1 * r, c1 * r, h, s1 * r);
+            face(vc, m, argb, -cm, 0, -sm, c1 * ri, h, s1 * ri, c1 * ri, -h, s1 * ri, c0 * ri, -h, s0 * ri, c0 * ri, h, s0 * ri);
         }
     }
 
-    private static void face(VertexConsumer vc, Matrix4f m, float nx, float ny, float nz, float x0, float y0, float z0, float x1, float y1, float z1,
+    private static void face(VertexConsumer vc, Matrix4f m, int argb, float nx, float ny, float nz, float x0, float y0, float z0, float x1, float y1, float z1,
                              float x2, float y2, float z2, float x3, float y3, float z3) {
         Vector3f n = m.transformDirection(nx, ny, nz, N).normalize();
         Vector3f[] v = V;
@@ -326,12 +339,12 @@ public final class RiftModel {
         m.transformPosition(x1, y1, z1, v[1]);
         m.transformPosition(x2, y2, z2, v[2]);
         m.transformPosition(x3, y3, z3, v[3]);
-        for (int i = 0; i < 4; i++) steel(vc, v[i], UV[i], n, 1);
-        for (int i = 3; i >= 0; i--) steel(vc, v[i], UV[i], n, -1);
+        for (int i = 0; i < 4; i++) steel(vc, v[i], UV[i], n, 1, argb);
+        for (int i = 3; i >= 0; i--) steel(vc, v[i], UV[i], n, -1, argb);
     }
 
-    private static void steel(VertexConsumer vc, Vector3f p, float[] uv, Vector3f n, float sign) {
-        vc.addVertex(p.x, p.y, p.z).setColor(-1).setUv(uv[0], uv[1]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT)
+    private static void steel(VertexConsumer vc, Vector3f p, float[] uv, Vector3f n, float sign, int argb) {
+        vc.addVertex(p.x, p.y, p.z).setColor(argb).setUv(uv[0], uv[1]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT)
                 .setNormal(n.x * sign, n.y * sign, n.z * sign);
     }
 

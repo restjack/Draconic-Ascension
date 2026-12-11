@@ -89,6 +89,23 @@ public final class RiftBeamFX<T extends BlockEntity & IENetEffectTile> extends C
         powerLevel = power;
     }
 
+    /**
+     * #375 part 5: re-aims a {@link #free} beam when it is drawn, at the frame's partial tick, so a beam held by a moving
+     * player stays on the hand between client ticks (the Laser Drill's player-anchored beam). It may change {@code from}
+     * and {@code to} in place (the vectors {@link #aim} last gave).
+     */
+    @FunctionalInterface
+    public interface Follow {
+        void at(float partialTicks, Vector3 from, Vector3 to);
+    }
+
+    private Follow follow;
+
+    /** #375 part 5: see {@link Follow}; null to stop following. */
+    public void follow(Follow f) {
+        follow = f;
+    }
+
     @Override
     public void tick() {
         super.tick();
@@ -107,6 +124,7 @@ public final class RiftBeamFX<T extends BlockEntity & IENetEffectTile> extends C
     @Override
     public void render(VertexConsumer buffer, Camera camera, float partialTicks) {
         if (from == null || powerLevel <= 0.01F) return;
+        if (follow != null) follow.at(partialTicks, from, to);
         float scale = width * powerLevel;
         Vec3 view = camera.position();
         source.set(from).subtract(view.x, view.y, view.z);

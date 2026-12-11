@@ -1,7 +1,7 @@
 # DA sounds (#140)
 
 Every sound DA plays, as the base for the volume and repeat check. DA ships **no sound files**: every sound is
-vanilla, played through vanilla or Brandon's Core, or one of the Rift Vault's sound events, which point at vanilla
+vanilla, played through vanilla or Brandon's Core, or one of DA's sound events (the Rift Vault's, the Weave's, the Laser Drill's hum), which point at vanilla
 sounds (`assets/draconicascension/sounds.json`).
 
 Shared set: `ui.UiSounds` (#140) holds the click, the alarm bell and the repeat gap. `UiSoundsFilesTest` fails the
@@ -72,6 +72,7 @@ why.
 | Laser Drill block breaks (#375) | `LaserDrillItem.breakBlock` | the block's own break sound | at volume 100 vanilla's break effect; below it the block's sound times the drill's volume, pitch x0.8 | once per block; silent at volume 0 (particles stay) |
 | Laser Drill low energy (#375 part 2) | `LaserDrillItem.lowWarning` | `block.note_block.bass` | 0.6 / 0.6, times the drill's volume; only the player hears it | once each time it drops below 10% |
 | Laser Drill Ore Locate (#375 part 3b) | `LaserDrillPing.ping` | `block.note_block.chime` | 0.6 / 1.4, times the drill's volume; only the player hears it | once per use (at most every 2 s) |
+| Laser Drill hum (#375 part 5) | `DrillHum` (started by `DrillBeams`) | `item.laser_drill.hum` (sounds.json: vanilla `block.beacon.ambient`) | 0.4 times the drill's volume; pitch 0.7 (Drake) to 1.06 (Chaotic); everyone near hears it | a loop while the beam fires; stops when it stops or at volume 0 |
 | Dragon Bust / Dragon Head growl when its redstone signal comes on (#377) | `DragonStatueBlock.growl` (block event; also for a statue on a powered Trophy Pedestal) | `entity.ender_dragon.growl` | 0.3 / 1.4-1.6, each player's computer | once per signal coming on (not per bite); off with the client option "Statue growl" |
 | Shared sounds | `UiSounds` | click, bell, teleport whoosh and Weave chime | see above | see above |
 

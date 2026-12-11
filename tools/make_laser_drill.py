@@ -9,8 +9,13 @@ Look A, "Rift emitter" (owner pick), first pass at 16x:
                                          up-left, dark face down-right, a white glint) held in two crossed steel rings.
                                          The Chaotic one is black steel with red cracks.
   models/item/<tier>_laser_drill.json    handheld, like a tool
-  items/<tier>_laser_drill.json
-The turning crystal, spinning rings and HD art come with part 5 (item renderer).
+Part 5 (item renderer):
+  textures/item/<tier>_laser_drill_shaft.png  the same shaft and bands with no crystal or rings, a steel prong at the
+                                         top end: what the hand holds, the 3D head is drawn on it by the renderer
+  models/item/<tier>_laser_drill_held.json    handheld, layer0 the shaft
+  items/<tier>_laser_drill.json          the flat icon in a GUI slot, on the ground and in a frame; in a hand (and on a
+                                         head) the shaft plus the special renderer "draconicascension:laser_drill" (the
+                                         turning crystal in its two spinning rings, client/LaserDrillItemRenderer)
 """
 import json
 import math
@@ -43,7 +48,7 @@ def mix(a, b, t):
     return tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3))
 
 
-def draw(tier, colour):
+def draw(tier, colour, head=True):
     base = rgb(colour)
     light = mix(base, (255, 255, 255), 0.45)
     dark = mix(base, (0, 0, 0), 0.45)
@@ -64,6 +69,10 @@ def draw(tier, colour):
         px[(2, 12)] = dark
         px[(6, 9)] = base
         px[(8, 6)] = dark
+    if not head:  # part 5: the shaft alone, with a prong the renderer's rings sit on
+        px[(9, 6)] = sl
+        px[(10, 6)] = sd
+        return {p: c for p, c in px.items() if 0 <= p[0] < 16 and 0 <= p[1] < 16}
     # two crossed rings round the head, centre (11.5, 4.5)
     cx, cy = 11.5, 4.5
     for x in range(16):
@@ -97,9 +106,23 @@ def main():
         pngio.write_png(os.path.join(ASSETS, "textures", "item", name + ".png"), 16, 16, draw(tier, colour))
         write_json(os.path.join(ASSETS, "models", "item", name + ".json"),
                    {"parent": "minecraft:item/handheld", "textures": {"layer0": f"{MOD}:item/{name}"}})
-        write_json(os.path.join(ASSETS, "items", name + ".json"),
-                   {"model": {"type": "minecraft:model", "model": f"{MOD}:item/{name}"}})
-    print("Crystal Laser Drill: 4 textures, models and item definitions written")
+        pngio.write_png(os.path.join(ASSETS, "textures", "item", name + "_shaft.png"), 16, 16, draw(tier, colour, head=False))
+        write_json(os.path.join(ASSETS, "models", "item", name + "_held.json"),
+                   {"parent": "minecraft:item/handheld", "textures": {"layer0": f"{MOD}:item/{name}_shaft"}})
+        write_json(os.path.join(ASSETS, "items", name + ".json"), item_definition(name, tier))
+    print("Crystal Laser Drill: 4 icons, 4 shafts, their models and item definitions written")
+
+
+def item_definition(name, tier):
+    """Flat icon in a GUI slot, on the ground and in a frame; in hand the shaft and the renderer's 3D head."""
+    held = f"{MOD}:item/{name}_held"
+    return {"model": {
+        "type": "minecraft:select",
+        "property": "minecraft:display_context",
+        "cases": [{"when": ["gui", "ground", "fixed"], "model": {"type": "minecraft:model", "model": f"{MOD}:item/{name}"}}],
+        "fallback": {"type": "minecraft:composite", "models": [
+            {"type": "minecraft:model", "model": held},
+            {"type": "minecraft:special", "base": held, "model": {"type": f"{MOD}:laser_drill", "tier": list(TIERS).index(tier)}}]}}}
 
 
 if __name__ == "__main__":
