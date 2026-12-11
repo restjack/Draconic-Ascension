@@ -57,6 +57,18 @@ public final class WeaveLogic {
         return Math.clamp(t, 0, 3);
     }
 
+    /**
+     * #320: why a Weave Upgrade Kit that makes tier {@code kitTier} can't go on a crystal of tier {@code have} (lang key
+     * suffix under {@code msg.draconicascension.weave_kit}), or "" when it can. A kit takes only the tier just below it,
+     * like the Vault and Injector kits; Chaotic and Creative crystals are the top.
+     */
+    public static String kitRefusal(int kitTier, int have, boolean creative) {
+        if (creative || have >= CHAOTIC) return "top";
+        if (have >= kitTier) return "already";
+        if (have < kitTier - 1) return "too_low";
+        return "";
+    }
+
     /** Position of a dye in {@link #ORDER} (its jewel), or -1. */
     public static int slotOf(int dye) {
         for (int i = 0; i < ORDER.length; i++) if (ORDER[i] == dye) return i;

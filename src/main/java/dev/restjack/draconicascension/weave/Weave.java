@@ -42,7 +42,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
  * Crystal Weave part 1 (#80): Weave Relay and Weave I/O (Drake to Chaotic), the Weave Tap (#185), the redstone card, the Binder hook and the
- * config file. Feature switch {@code crystalWeave} (recipes only).
+ * config file, and (#320) the Weave Upgrade Kits. Feature switch {@code crystalWeave} (recipes only).
  */
 public final class Weave {
     private Weave() {}
@@ -114,6 +114,25 @@ public final class Weave {
         }
     }
 
+    /** #320: Weave Upgrade Kits; index = the tier the kit makes (1 Wyvern, 2 Draconic, 3 Chaotic), index 0 is null. */
+    public static final List<DeferredHolder<Item, WeaveKitItem>> KITS = new ArrayList<>();
+
+    static {
+        net.minecraft.world.item.Rarity[] rarity = {net.minecraft.world.item.Rarity.COMMON, net.minecraft.world.item.Rarity.UNCOMMON,
+                net.minecraft.world.item.Rarity.RARE, net.minecraft.world.item.Rarity.EPIC};
+        KITS.add(null);
+        for (int tier = 1; tier < 4; tier++) {
+            int t = tier;
+            KITS.add(ITEMS.register(WeaveLogic.TIER_NAMES[t] + "_weave_kit", id -> new WeaveKitItem(
+                    new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).rarity(rarity[t]), t)));
+        }
+    }
+
+    private static final DeferredRegister<net.minecraft.sounds.SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, MODID);
+    /** #320: a Weave Upgrade Kit raised a crystal. */
+    public static final DeferredHolder<net.minecraft.sounds.SoundEvent, net.minecraft.sounds.SoundEvent> SOUND_UPGRADE =
+            SOUNDS.register("block.weave.upgrade", net.minecraft.sounds.SoundEvent::createVariableRangeEvent);
+
     public static final DeferredHolder<Item, WeaveCard> REDSTONE_CARD = ITEMS.register("weave_redstone_card",
             id -> new WeaveCard(WeaveCard.REDSTONE, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))));
 
@@ -135,10 +154,12 @@ public final class Weave {
         ITEMS.register(modBus);
         TILES.register(modBus);
         DATA.register(modBus);
+        SOUNDS.register(modBus);
         modBus.addListener(Weave::capabilities);
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.REDSTONE_BLOCKS) {
                 ITEM_LIST.forEach(item -> e.accept(item.get()));
+                KITS.stream().skip(1).forEach(k -> e.accept(k.get())); // #320
                 // #189: the cards stay registered (old ones still load) but are not in the tab: threads replaced them
             }
         });

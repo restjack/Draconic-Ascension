@@ -1382,6 +1382,36 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         super.preRemoveSideEffects(pos, state);
     }
 
+    // ------------------------------------------------------------------ Weave Upgrade Kit (#320)
+
+    /**
+     * #320: this crystal's whole saved state, for the next tier's block entity at the same spot. Its threads leave the
+     * watch list here ({@link #upgradedFrom} puts them back). The links stay: the other ends list this position.
+     */
+    CompoundTag takeForKit() {
+        CompoundTag tag = new CompoundTag();
+        writeExtraNBT(tag);
+        if (level instanceof ServerLevel) for (WeaveThread th : threads) WeaveNet.unwatch(level, th.at, worldPosition);
+        return tag;
+    }
+
+    /**
+     * #320: the old tier's state goes into this new block entity. Its threads go back on the watch list, its neighbours
+     * read its outputs again, and the whole network recomputes now, so every crystal on it sees the new tier and none
+     * keeps the old block entity.
+     */
+    void upgradedFrom(CompoundTag tag) {
+        readExtraNBT(tag);
+        if (!(level instanceof ServerLevel)) return;
+        for (WeaveThread th : threads) WeaveNet.watch(level, th.at, worldPosition);
+        Block block = getBlockState().getBlock();
+        level.updateNeighborsAt(worldPosition, block);
+        for (Direction d : Direction.values()) level.updateNeighborsAt(worldPosition.relative(d), block);
+        level.updateNeighbourForOutputSignal(worldPosition, block);
+        WeaveNet.recompute(this);
+        changed();
+    }
+
     // ------------------------------------------------------------------ screen
 
     @Override

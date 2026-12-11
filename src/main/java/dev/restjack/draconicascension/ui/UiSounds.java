@@ -86,6 +86,15 @@ public final class UiSounds {
     }
 
     /**
+     * #320: a Weave Upgrade Kit raised a crystal: {@code upgrade} (the Weave's {@code block.weave.upgrade}, the beacon
+     * "power select" like the Vault kit's) at the Weave pitch, then the link chime. Once per kit use, so no repeat guard.
+     */
+    public static void weaveUpgrade(Level level, BlockPos pos, net.minecraft.sounds.SoundEvent upgrade) {
+        level.playSound(null, pos, upgrade, SoundSource.BLOCKS, 0.6F, WEAVE_PITCH);
+        weave(level, pos, true);
+    }
+
+    /**
      * A repeat guard per thing (a player, a mob), for sounds that follow a thing rather than a block (#162). Plain Java:
      * remembers the last game time per key and forgets keys that are a full gap old, so it stays small.
      */

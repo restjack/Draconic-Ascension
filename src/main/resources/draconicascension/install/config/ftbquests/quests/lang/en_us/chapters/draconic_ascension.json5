@@ -854,5 +854,13 @@
     "Two from a Draconium Ingot, a Hopper, an Ender Pearl and Redstone.",
     "",
     "Guide page: &3Crystal Weave&r."
+  ],
+  "quest.0B8DFDED53CACAD1.title": "&aWeave Upgrade Kit",
+  "quest.0B8DFDED53CACAD1.quest_desc": [
+    "Right-click a placed Weave Relay, I/O or Tap of the tier below to raise it one tier in place. Its links, sides, threads, colours, filters and names all stay; nothing drops.",
+    "",
+    "Wyvern, Draconic and Chaotic kits.",
+    "",
+    "Guide page: &3Crystal Weave&r."
   ]
 }

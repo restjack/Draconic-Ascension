@@ -6349,5 +6349,17 @@
   "screen.draconicascension.weave.hint.pick_side": "pick this side",
   "screen.draconicascension.weave.hint.switch_inv": "switch Normal / Inverted",
   "screen.draconicascension.weave.hint.alert": "go to the first one",
-  "jei.draconicascension.info.weave_tap": "Crystal Weave: a small, one-sided Weave I/O. Place it against a chest, tank or lever: it works on that block alone, with its redstone, items and fluids set in its screen. One Crystal Binder link to a Relay or another crystal, and threads to blocks further away like an I/O. Drake Taps are crafted two at a time; higher tiers by fusion."
+  "jei.draconicascension.info.weave_tap": "Crystal Weave: a small, one-sided Weave I/O. Place it against a chest, tank or lever: it works on that block alone, with its redstone, items and fluids set in its screen. One Crystal Binder link to a Relay or another crystal, and threads to blocks further away like an I/O. Drake Taps are crafted two at a time; higher tiers by fusion.",
+  "item.draconicascension.wyvern_weave_kit": "Wyvern Weave Upgrade Kit",
+  "item.draconicascension.draconic_weave_kit": "Draconic Weave Upgrade Kit",
+  "item.draconicascension.chaotic_weave_kit": "Chaotic Weave Upgrade Kit",
+  "tooltip.draconicascension.weave_kit": "Raises a placed %s Weave Relay, I/O or Tap to %s.",
+  "tooltip.draconicascension.weave_kit.keeps": "Keeps its links, sides, threads, colours, filters and names. Nothing drops. The kit is used up.",
+  "tooltip.draconicascension.weave_kit.use": "upgrade a placed Weave crystal",
+  "msg.draconicascension.weave_kit.done": "The crystal is %s now",
+  "msg.draconicascension.weave_kit.already": "This crystal is already %3$s: this kit goes on a %1$s crystal",
+  "msg.draconicascension.weave_kit.too_low": "This kit goes on a %1$s crystal: upgrade this %3$s one to %1$s first",
+  "msg.draconicascension.weave_kit.top": "This crystal is already the top tier",
+  "subtitles.draconicascension.block.weave.upgrade": "Weave crystal tiers up",
+  "jei.draconicascension.info.weave_kit": "Raises a placed Weave Relay, Weave I/O or Weave Tap one tier in place: right-click it with the kit of the next tier. Its links, sides, threads, colours, filters, names and owner all stay, and nothing drops. One kit per step: Wyvern, Draconic, Chaotic."
 }

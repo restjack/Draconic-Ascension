@@ -17,6 +17,9 @@ item_ids:
   - draconicascension:wyvern_weave_tap
   - draconicascension:draconic_weave_tap
   - draconicascension:chaotic_weave_tap
+  - draconicascension:wyvern_weave_kit
+  - draconicascension:draconic_weave_kit
+  - draconicascension:chaotic_weave_kit
   - draconicascension:weave_redstone_card
   - draconicascension:weave_item_card
   - draconicascension:weave_fluid_card
@@ -110,6 +113,10 @@ On the right edge: **Alerts** lists what can't work (click it to go there), **Ne
 - With CC: Tweaked it is a read-only peripheral `weave_crystal`: `getChannels`, `getChannel`, `getNames`, `getNetworkName`, `getTier`.
 - Server owners: the tier numbers (energy per move too) and the clock guard are in the `[weave]` section of `config/draconicascension-server.toml` (an old `draconicascension-weave.toml` moves in by itself).
 
+## Upgrading in place
+
+A **Weave Upgrade Kit** (Wyvern, Draconic or Chaotic) raises a placed Weave Relay, I/O or Tap one tier without breaking it: right-click the crystal with the kit of the next tier. Its links, sides, threads, colours, filters, names and owner all stay, and nothing drops. A higher tier only allows more (links, range, colours, threads, reach), so nothing is lost. A kit only takes the tier just below it.
+
 ## Recipes
 
 <Recipe id="draconicascension:crystal_weave/drake_weave_relay" fallbackText="This recipe is switched off on this server." />
@@ -121,3 +128,7 @@ Each tier above Drake is fused from the one below: a Wyvern Core and two Ender P
 <Recipe id="draconicascension:crystal_weave/wyvern_weave_relay" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:crystal_weave/wyvern_weave_io" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:crystal_weave/wyvern_weave_tap" fallbackText="This recipe is switched off on this server." />
+
+<Recipe id="draconicascension:crystal_weave/wyvern_weave_kit" fallbackText="This recipe is switched off on this server." />
+
+A Weave Upgrade Kit is fused from the tier's core, the two items of that tier's Weave step and a Block of Redstone.

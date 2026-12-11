@@ -193,7 +193,7 @@ class LangKeysTest {
     void reviewedItemTooltipsLeaveKeysToKeyHints() throws IOException {
         JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
         List<String> bad = new ArrayList<>();
-        for (String what : List.of("rift.upgrade", "injector_kit", "rift_vault_kit", "rift_colour_key", "rift_tablet.what",
+        for (String what : List.of("rift.upgrade", "injector_kit", "rift_vault_kit", "weave_kit", "rift_colour_key", "rift_tablet.what",
                 "rift_tablet.pair", "looting_module", "soulbound", "drake_gear", "scythe")) {
             String key = "tooltip.draconicascension." + what;
             if (!lang.has(key)) { bad.add("missing " + key); continue; }
@@ -201,7 +201,7 @@ class LangKeysTest {
             if (v.startsWith("right-click") || v.startsWith("sneak") || v.contains(". right-click") || v.contains(". sneak"))
                 bad.add(key + " = " + lang.get(key).getAsString());
         }
-        for (String use : List.of("rift.upgrade.use", "injector_kit.use", "rift_vault_kit.use", "rift_colour_key.use"))
+        for (String use : List.of("rift.upgrade.use", "injector_kit.use", "rift_vault_kit.use", "weave_kit.use", "rift_colour_key.use"))
             if (!lang.has("tooltip.draconicascension." + use)) bad.add("missing hint effect tooltip.draconicascension." + use);
         assertTrue(bad.isEmpty(), String.join("\n", bad));
     }
