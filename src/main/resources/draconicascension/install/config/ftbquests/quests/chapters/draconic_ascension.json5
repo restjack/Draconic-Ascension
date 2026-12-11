@@ -4087,6 +4087,44 @@
           "xp": 15
         }
       ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:wyvern_weave_kit",
+        "count": 1
+      },
+      "x": 2.25,
+      "y": 26.0,
+      "dependencies": [
+        "395147DC9AEC3F87"
+      ],
+      "size": 1.0,
+      "id": "0B8DFDED53CACAD1",
+      "invisible": true,
+      "tasks": [
+        {
+          "id": "071988C89676A342",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:wyvern_weave_kit",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "54E111411B849C0F",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 3
+        },
+        {
+          "id": "2130BBDBC8E3215C",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 25
+        }
+      ]
     }
   ],
   "quest_links": [

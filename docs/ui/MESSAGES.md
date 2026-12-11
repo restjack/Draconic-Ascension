@@ -80,6 +80,7 @@ unless the "Who" column says otherwise.
 | `TabletWheelView` (client) | quick wheel refusal | Bar | Fail | the server's reason |
 | `VaultTile`, `RiftTerminalTile` | locked vault, broken channel, terminal without power | Bar | Fail | `vault.draconicascension.msg.locked.*`, `.broken`, `tablet.why.power` |
 | `VaultKitItem` | vault kit used / wrong tier / not enough kits | Bar | Done; Fail | `vault...msg.kit_*` |
+| `WeaveKitItem` | Weave kit used / wrong tier / too low / top tier (#320); another team's locked crystal: the team message | Bar | Done; Fail | `weave_kit.done`, `.already`, `.too_low`, `.top` |
 | `VaultNetwork` | upgrade refused; upgrade done; items moved up (chat, "[<tier> Vault]"); re-keyed; lower tier still has items (chat "[Rift Vault]"); other notes | Bar; Chat | Fail; Done; Notice | `vault...msg.*` |
 | `RiftRemote` | Vault Tablet paired / refused / codes | Bar | Done; Fail; Row | `vault.draconicascension.tablet.*` |
 | `CelestialTile` | the Chat notice (see above) | Chat to everyone, only when on | Notice | `celestial.notice*` |

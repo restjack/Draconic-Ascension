@@ -1,0 +1,34 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "crystalWeave"
+    }
+  ],
+  "type": "draconicevolution:fusion_crafting",
+  "catalyst": "draconicevolution:chaotic_core",
+  "ingredients": [
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:medium_chaos_frag"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:medium_chaos_frag"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:redstone_block"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "draconicascension:chaotic_weave_kit"
+  },
+  "techLevel": "chaotic",
+  "totalEnergy": 256000000
+}

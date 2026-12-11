@@ -79,5 +79,14 @@
         "type": "event"
       }
     ]
+  },
+  "block.weave.upgrade": {
+    "subtitle": "subtitles.draconicascension.block.weave.upgrade",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.power_select",
+        "type": "event"
+      }
+    ]
   }
 }

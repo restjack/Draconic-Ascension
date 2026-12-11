@@ -1,0 +1,34 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "crystalWeave"
+    }
+  ],
+  "type": "draconicevolution:fusion_crafting",
+  "catalyst": "draconicevolution:awakened_core",
+  "ingredients": [
+    {
+      "consume": true,
+      "ingredient": "minecraft:ender_eye"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:ender_eye"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:redstone_block"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "draconicascension:draconic_weave_kit"
+  },
+  "techLevel": "draconic",
+  "totalEnergy": 64000000
+}
