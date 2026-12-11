@@ -41,6 +41,10 @@ public final class DecoGameTests {
                 new DAGameTests.Test("deco_lamp_item_looks_like_placed_lamp", DAGameTests.AIR_5x4x5, 40, DecoGameTests::lampItemLook),
                 new DAGameTests.Test("deco_crystal_light_shape_kept", DAGameTests.AIR_5x4x5, 40, DecoGameTests::lightShape),
                 new DAGameTests.Test("deco_energy_trim_joins", DAGameTests.AIR_5x4x5, 40, DecoGameTests::trimJoins),
+                new DAGameTests.Test("deco_energy_trim_inside_corner", DAGameTests.AIR_5x4x5, 40, DecoGameTests::trimInsideCorner),
+                new DAGameTests.Test("deco_energy_trim_outside_corner", DAGameTests.AIR_5x4x5, 40, DecoGameTests::trimOutsideCorner),
+                new DAGameTests.Test("deco_stacked_gates_open_together", DAGameTests.AIR_5x4x5, 40, DecoGameTests::stackedGates),
+                new DAGameTests.Test("deco_stacked_gates_join_rules", DAGameTests.AIR_5x4x5, 40, DecoGameTests::stackedGateRules),
                 new DAGameTests.Test("deco_trophy_pedestal_holds_and_drops", DAGameTests.AIR_5x4x5, 40, DecoGameTests::pedestal),
                 new DAGameTests.Test("deco_trophy_pedestal_old_save_claimed", DAGameTests.AIR_5x4x5, 40, DecoGameTests::pedestalOldSave),
                 new DAGameTests.Test("deco_trophy_pedestal_placer_owns", DAGameTests.AIR_5x4x5, 40, DecoGameTests::pedestalPlacerOwns),
@@ -354,6 +358,132 @@ public final class DecoGameTests {
             helper.assertBlockPresent(Blocks.AIR, b);
             helper.assertTrue(!helper.getBlockState(a).getValue(PipeBlock.EAST), "the trim left alone no longer joins east");
         });
+    }
+
+    /**
+     * #295: a floor trim against a wall and a wall trim one block up join into one bend: the floor trim bends up (inside
+     * corner), the wall trim's arm runs down to it. A wall trim of another tier does not join.
+     */
+    static void trimInsideCorner(GameTestHelper helper) {
+        BlockPos floor = new BlockPos(2, 2, 2), wall = floor.above();
+        helper.setBlock(floor.below(), Blocks.STONE);
+        helper.setBlock(floor.south(), Blocks.STONE);
+        helper.setBlock(wall.south(), Blocks.STONE);
+        EnergyTrimBlock trim = Deco.TRIMS.get(2).get(), other = Deco.TRIMS.get(3).get();
+        helper.setBlock(floor, trim.defaultBlockState());
+        helper.setBlock(wall, trim.connect(trim.defaultBlockState().setValue(EnergyTrimBlock.FACING, Direction.NORTH),
+                helper.getLevel(), helper.absolutePos(wall)));
+        var level = helper.getLevel();
+        helper.assertTrue(EnergyTrimBlock.kind(helper.getBlockState(floor), level, helper.absolutePos(floor), Direction.SOUTH) == TrimJoin.Kind.INNER,
+                "the floor trim bends up the wall");
+        helper.assertTrue(EnergyTrimBlock.kind(helper.getBlockState(floor), level, helper.absolutePos(floor), Direction.NORTH) == TrimJoin.Kind.NONE,
+                "only on the wall side");
+        helper.assertTrue(helper.getBlockState(wall).getValue(PipeBlock.DOWN), "the wall trim's arm runs down to the bend");
+        helper.assertTrue(helper.getBlockState(wall).getLightEmission() == 7 && helper.getBlockState(floor).getLightEmission() == 7, "light 7 as before");
+        helper.assertTrue(helper.getBlockState(floor).getCollisionShape(level, helper.absolutePos(floor)).isEmpty(), "still walk-through");
+        helper.setBlock(wall, other.defaultBlockState().setValue(EnergyTrimBlock.FACING, Direction.NORTH));
+        helper.assertTrue(EnergyTrimBlock.kind(helper.getBlockState(floor), level, helper.absolutePos(floor), Direction.SOUTH) == TrimJoin.Kind.NONE,
+                "another tier does not bend");
+        helper.assertTrue(!other.connect(helper.getBlockState(wall), level, helper.absolutePos(wall)).getValue(PipeBlock.DOWN),
+                "nor join down");
+        helper.succeed();
+    }
+
+    /**
+     * #312: a trim on top of a block and one on its side join over the edge; a trim on the next face of a pillar joins
+     * round it. Another tier does not join.
+     */
+    static void trimOutsideCorner(GameTestHelper helper) {
+        BlockPos block = new BlockPos(2, 1, 2), top = block.above(), side = block.south(), round = block.east();
+        helper.setBlock(block, Blocks.STONE);
+        EnergyTrimBlock trim = Deco.TRIMS.get(0).get(), other = Deco.TRIMS.get(1).get();
+        helper.setBlock(top, trim.defaultBlockState());
+        helper.setBlock(side, trim.defaultBlockState().setValue(EnergyTrimBlock.FACING, Direction.SOUTH));
+        helper.setBlock(round, trim.defaultBlockState().setValue(EnergyTrimBlock.FACING, Direction.EAST));
+        var level = helper.getLevel();
+        helper.assertTrue(EnergyTrimBlock.kind(helper.getBlockState(top), level, helper.absolutePos(top), Direction.SOUTH) == TrimJoin.Kind.OUTER,
+                "the top trim wraps over the south edge");
+        helper.assertTrue(EnergyTrimBlock.kind(helper.getBlockState(side), level, helper.absolutePos(side), Direction.UP) == TrimJoin.Kind.OUTER,
+                "the side trim wraps up over it");
+        helper.assertTrue(EnergyTrimBlock.kind(helper.getBlockState(side), level, helper.absolutePos(side), Direction.EAST) == TrimJoin.Kind.OUTER,
+                "the south face trim wraps round to the east face");
+        helper.assertTrue(EnergyTrimBlock.kind(helper.getBlockState(round), level, helper.absolutePos(round), Direction.SOUTH) == TrimJoin.Kind.OUTER,
+                "and the east face trim round to the south face");
+        helper.assertTrue(EnergyTrimBlock.kind(helper.getBlockState(top), level, helper.absolutePos(top), Direction.NORTH) == TrimJoin.Kind.NONE,
+                "no trim on the north side");
+        helper.assertTrue(helper.getBlockState(top).getCollisionShape(level, helper.absolutePos(top)).isEmpty(), "still walk-through");
+        helper.setBlock(side, other.defaultBlockState().setValue(EnergyTrimBlock.FACING, Direction.SOUTH));
+        helper.assertTrue(EnergyTrimBlock.kind(helper.getBlockState(top), level, helper.absolutePos(top), Direction.SOUTH) == TrimJoin.Kind.NONE,
+                "another tier does not wrap");
+        helper.succeed();
+    }
+
+    /** Sets a crystal gate the way placing it does: joined to the gates above and below. */
+    private static void gate(GameTestHelper helper, BlockPos pos, int tier, Direction facing) {
+        BlockState s = Deco.GATES.get(tier).get().defaultBlockState().setValue(CrystalGateBlock.FACING, facing);
+        helper.setBlock(pos, CrystalGateBlock.connect(s, helper.getLevel(), helper.absolutePos(pos)));
+    }
+
+    /**
+     * #311: two gates of the same tier and facing, stacked 1 wide and 2 high, join into one tall gate: both open when
+     * either is used, both close again, and a redstone signal on one opens both. Breaking one leaves a normal gate.
+     */
+    static void stackedGates(GameTestHelper helper) {
+        BlockPos low = new BlockPos(2, 1, 2), high = low.above();
+        gate(helper, low, 1, Direction.NORTH);
+        gate(helper, high, 1, Direction.NORTH);
+        helper.assertTrue(helper.getBlockState(low).getValue(CrystalGateBlock.UP), "the bottom gate joins the one above");
+        helper.assertTrue(helper.getBlockState(high).getValue(CrystalGateBlock.DOWN), "the top gate joins the one below");
+        FakePlayer p = fake(helper, "gate");
+        click(helper, p, low, false);
+        for (BlockPos g : List.of(low, high))
+            helper.assertTrue(helper.getBlockState(g).getValue(CrystalGateBlock.OPEN), "using the bottom gate opens both: " + g);
+        helper.assertTrue(helper.getBlockState(low).getValue(CrystalGateBlock.FACING) == helper.getBlockState(high).getValue(CrystalGateBlock.FACING),
+                "both swing the same way");
+        helper.assertTrue(helper.getBlockState(low).getValue(CrystalGateBlock.UP) && helper.getBlockState(high).getValue(CrystalGateBlock.DOWN),
+                "still one gate after opening");
+        click(helper, p, high, false);
+        for (BlockPos g : List.of(low, high))
+            helper.assertTrue(!helper.getBlockState(g).getValue(CrystalGateBlock.OPEN), "using the top gate closes both: " + g);
+        helper.setBlock(low.west(), Blocks.REDSTONE_BLOCK);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(helper.getBlockState(low).getValue(CrystalGateBlock.OPEN), "the powered gate opens");
+            helper.assertTrue(helper.getBlockState(high).getValue(CrystalGateBlock.OPEN), "and the one stacked on it");
+            helper.assertTrue(helper.getBlockState(low).getValue(CrystalGateBlock.POWERED) && !helper.getBlockState(high).getValue(CrystalGateBlock.POWERED),
+                    "each keeps its own signal");
+        });
+    }
+
+    /**
+     * #311: only the same tier and facing join; breaking one leaves a normal gate; a gate saved before #311 (no up /
+     * down) loads as a single gate with its open state.
+     */
+    static void stackedGateRules(GameTestHelper helper) {
+        BlockPos a = new BlockPos(1, 1, 1), b = new BlockPos(3, 1, 1), c = new BlockPos(1, 1, 3);
+        gate(helper, a, 0, Direction.NORTH);
+        gate(helper, a.above(), 2, Direction.NORTH);
+        helper.assertTrue(!helper.getBlockState(a).getValue(CrystalGateBlock.UP), "another tier does not join");
+        gate(helper, b, 0, Direction.NORTH);
+        gate(helper, b.above(), 0, Direction.EAST);
+        helper.assertTrue(!helper.getBlockState(b).getValue(CrystalGateBlock.UP), "another facing does not join");
+        gate(helper, c, 3, Direction.SOUTH);
+        gate(helper, c.above(), 3, Direction.SOUTH);
+        helper.assertTrue(helper.getBlockState(c).getValue(CrystalGateBlock.UP), "joined");
+        helper.setBlock(c.above(), Blocks.AIR);
+        helper.assertTrue(!helper.getBlockState(c).getValue(CrystalGateBlock.UP), "breaking the top one leaves a normal gate");
+        CompoundTag old = new CompoundTag();
+        old.putString("Name", "draconicascension:chaotic_crystal_fence_gate");
+        CompoundTag props = new CompoundTag();
+        props.putString("facing", "west");
+        props.putString("in_wall", "false");
+        props.putString("open", "true");
+        props.putString("powered", "false");
+        old.put("Properties", props);
+        BlockState loaded = BlockState.CODEC.parse(NbtOps.INSTANCE, old).getOrThrow();
+        helper.assertTrue(loaded.is(Deco.GATES.get(3).get()), "the old gate loads as the gate");
+        helper.assertTrue(loaded.getValue(CrystalGateBlock.OPEN) && loaded.getValue(CrystalGateBlock.FACING) == Direction.WEST, "keeps open and facing");
+        helper.assertTrue(!loaded.getValue(CrystalGateBlock.UP) && !loaded.getValue(CrystalGateBlock.DOWN), "and is a single gate");
+        helper.succeed();
     }
 
     /** A pedestal keeps the item it was given, and drops it when broken. */

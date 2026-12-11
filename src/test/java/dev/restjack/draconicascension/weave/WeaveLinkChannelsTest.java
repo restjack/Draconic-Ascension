@@ -64,6 +64,23 @@ class WeaveLinkChannelsTest {
     }
 
     @Test
+    void energyCrossesLinksAfterFluidsBeforeRedstone() {
+        // #321: energy channels show on links too, in the order items, fluids, energy, redstone
+        List<List<Strand>> s = WeaveLinkChannels.compute(2, new int[][]{{0, 1}},
+                List.of(List.of(in(WeaveSides.REDSTONE, RED), in(WeaveSides.ENERGY, RED), in(WeaveSides.FLUIDS, RED), in(WeaveSides.ITEMS, RED)),
+                        List.of(out(WeaveSides.REDSTONE, RED), out(WeaveSides.ENERGY, RED), out(WeaveSides.FLUIDS, RED), out(WeaveSides.ITEMS, RED))));
+        assertEquals(List.of(WeaveSides.ITEMS, WeaveSides.FLUIDS, WeaveSides.ENERGY, WeaveSides.REDSTONE), s.get(0).stream().map(Strand::type).toList());
+        assertEquals(new Strand(WeaveSides.ENERGY, RED, true, false), s.get(0).get(2));
+    }
+
+    @Test
+    void unknownTypeNeverCrosses() {
+        List<List<Strand>> s = WeaveLinkChannels.compute(2, new int[][]{{0, 1}},
+                List.of(List.of(in(WeaveSides.TYPES, RED)), List.of(out(WeaveSides.TYPES, RED))));
+        assertTrue(s.get(0).isEmpty());
+    }
+
+    @Test
     void bothWays() {
         List<List<Strand>> s = WeaveLinkChannels.compute(2, new int[][]{{0, 1}},
                 List.of(List.of(in(WeaveSides.ITEMS, RED), out(WeaveSides.ITEMS, RED)), List.of(in(WeaveSides.ITEMS, RED), out(WeaveSides.ITEMS, RED))));

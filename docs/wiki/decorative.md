@@ -27,7 +27,7 @@ The tier part of every recipe:
 | Block | Recipe | Notes |
 |---|---|---|
 | Crystal Fence | Polished Stone and Amethyst Shard, fence shape: 3 | Thick posts, glowing band and crystal, solid panels. Light 7 |
-| Crystal Fence Gate | Amethyst Shard and Polished Stone, gate shape | Opens like a wooden gate, iron sounds |
+| Crystal Fence Gate | Amethyst Shard and Polished Stone, gate shape | Opens like a wooden gate, iron sounds. Two of the same tier and facing stacked in a 1 by 2 opening join into one tall gate (no frame line between) that opens and closes as one, by hand or redstone |
 
 ## Lights
 
@@ -50,7 +50,7 @@ items still place it. You can no longer craft them.
 | Block | Recipe | Light | Notes |
 |---|---|---|---|
 | Rift Rune Stone | 8 Polished Stone around an Ender Pearl: 8 | 6 | Glowing cracks with a pulse running through them |
-| Energy Trim | 2 Glass Panes, the tier part, 2 Polished Stone Slabs, Redstone: 16 | 7 | A 2 px strip with a flowing line. Floors, walls, ceilings; strips on the same face join. No collision |
+| Energy Trim | 2 Glass Panes, the tier part, 2 Polished Stone Slabs, Redstone: 16 | 7 | A 2 px strip with a flowing line. Floors, walls, ceilings; strips on the same face join, and strips that meet on two faces bend round the corner: inside corners, over block edges and round pillars (same tier only). No collision |
 
 ## Trophy Pedestal
 

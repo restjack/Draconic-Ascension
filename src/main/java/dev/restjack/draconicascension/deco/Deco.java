@@ -19,7 +19,6 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.FenceBlock;
-import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
@@ -74,6 +73,8 @@ public final class Deco {
     /** Hidden since #129 (old saves only): same class as {@link #LAMPS}, Without signal. */
     public static final List<DeferredHolder<Block, RiftLampBlock>> INVERTED_LAMPS = new ArrayList<>();
     public static final List<DeferredHolder<Block, EnergyTrimBlock>> TRIMS = new ArrayList<>();
+    /** The crystal fence gates, one per tier (#311: stacked ones join). */
+    public static final List<DeferredHolder<Block, CrystalGateBlock>> GATES = new ArrayList<>();
 
     private static final MapColor[] COLOUR = {MapColor.COLOR_LIGHT_BLUE, MapColor.COLOR_PURPLE, MapColor.COLOR_ORANGE, MapColor.COLOR_RED};
 
@@ -99,8 +100,8 @@ public final class Deco {
             block(id.get("tile_slab"), SlabBlock::new, stone, null);
             block(id.get("wall"), WallBlock::new, () -> stone.get().forceSolidOn().lightLevel(s -> 7), null);
             block(id.get("fence"), FenceBlock::new, () -> stone.get().forceSolidOn().lightLevel(s -> 7), null);
-            block(id.get("gate"), p -> new FenceGateBlock(p, SoundEvents.IRON_TRAPDOOR_OPEN, SoundEvents.IRON_TRAPDOOR_CLOSE),
-                    () -> stone.get().forceSolidOn(), null);
+            GATES.add(block(id.get("gate"), p -> new CrystalGateBlock(p, SoundEvents.IRON_TRAPDOOR_OPEN, SoundEvents.IRON_TRAPDOOR_CLOSE),
+                    () -> stone.get().forceSolidOn(), null)); // #311: stacked gates join
             block(id.get("rune"), JoiningBlock::new, () -> stone.get().mapColor(colour).lightLevel(s -> 6), null);
             TRIMS.add(block(id.get("trim"), EnergyTrimBlock::new, () -> BlockBehaviour.Properties.of().mapColor(colour)
                     .strength(0.5F).noCollision().sound(SoundType.METAL).lightLevel(s -> 7).pushReaction(PushReaction.DESTROY), "trim"));

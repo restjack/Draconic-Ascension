@@ -1,78 +1,306 @@
 {
   "variants": {
-    "facing=east,in_wall=false,open=false": {
+    "facing=east,in_wall=false,open=false,down=false,up=false": {
       "model": "draconicascension:block/deco/draconic_crystal_fence_gate",
       "uvlock": true,
       "y": 270
     },
-    "facing=east,in_wall=false,open=true": {
+    "facing=east,in_wall=false,open=false,down=false,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_bottom",
+      "uvlock": true,
+      "y": 270
+    },
+    "facing=east,in_wall=false,open=false,down=true,up=false": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_top",
+      "uvlock": true,
+      "y": 270
+    },
+    "facing=east,in_wall=false,open=false,down=true,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_middle",
+      "uvlock": true,
+      "y": 270
+    },
+    "facing=east,in_wall=false,open=true,down=false,up=false": {
       "model": "draconicascension:block/deco/draconic_crystal_fence_gate_open",
       "uvlock": true,
       "y": 270
     },
-    "facing=east,in_wall=true,open=false": {
+    "facing=east,in_wall=false,open=true,down=false,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_open_bottom",
+      "uvlock": true,
+      "y": 270
+    },
+    "facing=east,in_wall=false,open=true,down=true,up=false": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_open_top",
+      "uvlock": true,
+      "y": 270
+    },
+    "facing=east,in_wall=false,open=true,down=true,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_open_middle",
+      "uvlock": true,
+      "y": 270
+    },
+    "facing=east,in_wall=true,open=false,down=false,up=false": {
       "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall",
       "uvlock": true,
       "y": 270
     },
-    "facing=east,in_wall=true,open=true": {
+    "facing=east,in_wall=true,open=false,down=false,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall_bottom",
+      "uvlock": true,
+      "y": 270
+    },
+    "facing=east,in_wall=true,open=false,down=true,up=false": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall_top",
+      "uvlock": true,
+      "y": 270
+    },
+    "facing=east,in_wall=true,open=false,down=true,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall_middle",
+      "uvlock": true,
+      "y": 270
+    },
+    "facing=east,in_wall=true,open=true,down=false,up=false": {
       "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall_open",
       "uvlock": true,
       "y": 270
     },
-    "facing=north,in_wall=false,open=false": {
+    "facing=east,in_wall=true,open=true,down=false,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall_open_bottom",
+      "uvlock": true,
+      "y": 270
+    },
+    "facing=east,in_wall=true,open=true,down=true,up=false": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall_open_top",
+      "uvlock": true,
+      "y": 270
+    },
+    "facing=east,in_wall=true,open=true,down=true,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall_open_middle",
+      "uvlock": true,
+      "y": 270
+    },
+    "facing=north,in_wall=false,open=false,down=false,up=false": {
       "model": "draconicascension:block/deco/draconic_crystal_fence_gate",
       "uvlock": true,
       "y": 180
     },
-    "facing=north,in_wall=false,open=true": {
+    "facing=north,in_wall=false,open=false,down=false,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_bottom",
+      "uvlock": true,
+      "y": 180
+    },
+    "facing=north,in_wall=false,open=false,down=true,up=false": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_top",
+      "uvlock": true,
+      "y": 180
+    },
+    "facing=north,in_wall=false,open=false,down=true,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_middle",
+      "uvlock": true,
+      "y": 180
+    },
+    "facing=north,in_wall=false,open=true,down=false,up=false": {
       "model": "draconicascension:block/deco/draconic_crystal_fence_gate_open",
       "uvlock": true,
       "y": 180
     },
-    "facing=north,in_wall=true,open=false": {
+    "facing=north,in_wall=false,open=true,down=false,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_open_bottom",
+      "uvlock": true,
+      "y": 180
+    },
+    "facing=north,in_wall=false,open=true,down=true,up=false": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_open_top",
+      "uvlock": true,
+      "y": 180
+    },
+    "facing=north,in_wall=false,open=true,down=true,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_open_middle",
+      "uvlock": true,
+      "y": 180
+    },
+    "facing=north,in_wall=true,open=false,down=false,up=false": {
       "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall",
       "uvlock": true,
       "y": 180
     },
-    "facing=north,in_wall=true,open=true": {
+    "facing=north,in_wall=true,open=false,down=false,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall_bottom",
+      "uvlock": true,
+      "y": 180
+    },
+    "facing=north,in_wall=true,open=false,down=true,up=false": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall_top",
+      "uvlock": true,
+      "y": 180
+    },
+    "facing=north,in_wall=true,open=false,down=true,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall_middle",
+      "uvlock": true,
+      "y": 180
+    },
+    "facing=north,in_wall=true,open=true,down=false,up=false": {
       "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall_open",
       "uvlock": true,
       "y": 180
     },
-    "facing=south,in_wall=false,open=false": {
+    "facing=north,in_wall=true,open=true,down=false,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall_open_bottom",
+      "uvlock": true,
+      "y": 180
+    },
+    "facing=north,in_wall=true,open=true,down=true,up=false": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall_open_top",
+      "uvlock": true,
+      "y": 180
+    },
+    "facing=north,in_wall=true,open=true,down=true,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall_open_middle",
+      "uvlock": true,
+      "y": 180
+    },
+    "facing=south,in_wall=false,open=false,down=false,up=false": {
       "model": "draconicascension:block/deco/draconic_crystal_fence_gate",
       "uvlock": true
     },
-    "facing=south,in_wall=false,open=true": {
+    "facing=south,in_wall=false,open=false,down=false,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_bottom",
+      "uvlock": true
+    },
+    "facing=south,in_wall=false,open=false,down=true,up=false": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_top",
+      "uvlock": true
+    },
+    "facing=south,in_wall=false,open=false,down=true,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_middle",
+      "uvlock": true
+    },
+    "facing=south,in_wall=false,open=true,down=false,up=false": {
       "model": "draconicascension:block/deco/draconic_crystal_fence_gate_open",
       "uvlock": true
     },
-    "facing=south,in_wall=true,open=false": {
+    "facing=south,in_wall=false,open=true,down=false,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_open_bottom",
+      "uvlock": true
+    },
+    "facing=south,in_wall=false,open=true,down=true,up=false": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_open_top",
+      "uvlock": true
+    },
+    "facing=south,in_wall=false,open=true,down=true,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_open_middle",
+      "uvlock": true
+    },
+    "facing=south,in_wall=true,open=false,down=false,up=false": {
       "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall",
       "uvlock": true
     },
-    "facing=south,in_wall=true,open=true": {
+    "facing=south,in_wall=true,open=false,down=false,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall_bottom",
+      "uvlock": true
+    },
+    "facing=south,in_wall=true,open=false,down=true,up=false": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall_top",
+      "uvlock": true
+    },
+    "facing=south,in_wall=true,open=false,down=true,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall_middle",
+      "uvlock": true
+    },
+    "facing=south,in_wall=true,open=true,down=false,up=false": {
       "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall_open",
       "uvlock": true
     },
-    "facing=west,in_wall=false,open=false": {
+    "facing=south,in_wall=true,open=true,down=false,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall_open_bottom",
+      "uvlock": true
+    },
+    "facing=south,in_wall=true,open=true,down=true,up=false": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall_open_top",
+      "uvlock": true
+    },
+    "facing=south,in_wall=true,open=true,down=true,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall_open_middle",
+      "uvlock": true
+    },
+    "facing=west,in_wall=false,open=false,down=false,up=false": {
       "model": "draconicascension:block/deco/draconic_crystal_fence_gate",
       "uvlock": true,
       "y": 90
     },
-    "facing=west,in_wall=false,open=true": {
+    "facing=west,in_wall=false,open=false,down=false,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_bottom",
+      "uvlock": true,
+      "y": 90
+    },
+    "facing=west,in_wall=false,open=false,down=true,up=false": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_top",
+      "uvlock": true,
+      "y": 90
+    },
+    "facing=west,in_wall=false,open=false,down=true,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_middle",
+      "uvlock": true,
+      "y": 90
+    },
+    "facing=west,in_wall=false,open=true,down=false,up=false": {
       "model": "draconicascension:block/deco/draconic_crystal_fence_gate_open",
       "uvlock": true,
       "y": 90
     },
-    "facing=west,in_wall=true,open=false": {
+    "facing=west,in_wall=false,open=true,down=false,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_open_bottom",
+      "uvlock": true,
+      "y": 90
+    },
+    "facing=west,in_wall=false,open=true,down=true,up=false": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_open_top",
+      "uvlock": true,
+      "y": 90
+    },
+    "facing=west,in_wall=false,open=true,down=true,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_open_middle",
+      "uvlock": true,
+      "y": 90
+    },
+    "facing=west,in_wall=true,open=false,down=false,up=false": {
       "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall",
       "uvlock": true,
       "y": 90
     },
-    "facing=west,in_wall=true,open=true": {
+    "facing=west,in_wall=true,open=false,down=false,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall_bottom",
+      "uvlock": true,
+      "y": 90
+    },
+    "facing=west,in_wall=true,open=false,down=true,up=false": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall_top",
+      "uvlock": true,
+      "y": 90
+    },
+    "facing=west,in_wall=true,open=false,down=true,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall_middle",
+      "uvlock": true,
+      "y": 90
+    },
+    "facing=west,in_wall=true,open=true,down=false,up=false": {
       "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall_open",
+      "uvlock": true,
+      "y": 90
+    },
+    "facing=west,in_wall=true,open=true,down=false,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall_open_bottom",
+      "uvlock": true,
+      "y": 90
+    },
+    "facing=west,in_wall=true,open=true,down=true,up=false": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall_open_top",
+      "uvlock": true,
+      "y": 90
+    },
+    "facing=west,in_wall=true,open=true,down=true,up=true": {
+      "model": "draconicascension:block/deco/draconic_crystal_fence_gate_wall_open_middle",
       "uvlock": true,
       "y": 90
     }
