@@ -14,6 +14,8 @@ package dev.restjack.draconicascension.gadget.client;
  *     <li>#327: Speed (54 px) cut "Quarter", so its button shows the speed as a share of the tier's amount ("Max", "1/2",
  *     "1/4", "1/16"; the list and tooltip keep the names). More is 3 px wider for "More •" (the dot says something in it
  *     is changed), taken from the Filter, which needs no more than "Allow 9".</li>
+ *     <li>#328: the rate's place on items and fluids (86 px) also shows the warnings, in short words ("Vault blocks it",
+ *     "Nothing to pair"), and on Redstone the Out line; the tooltips say the rest.</li>
  * </ul>
  */
 final class WeaveIoLayout {
