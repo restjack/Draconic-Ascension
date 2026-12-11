@@ -29,9 +29,14 @@ public final class SpawnerConfig {
             PER_SPAWN = new ModConfigSpec.IntValue[TIERS], LOCAL_CAP = new ModConfigSpec.IntValue[TIERS], OP_PER_HP = new ModConfigSpec.IntValue[TIERS];
     private static final ModConfigSpec.LongValue[] BUFFER = new ModConfigSpec.LongValue[TIERS], INPUT = new ModConfigSpec.LongValue[TIERS];
     private static final ModConfigSpec.BooleanValue[] IGNORE_RULES = new ModConfigSpec.BooleanValue[TIERS];
+    /** #313: upgrade card slots and the player check, per tier; the cards' own numbers. */
+    private static final ModConfigSpec.IntValue[] UP_SLOTS = new ModConfigSpec.IntValue[TIERS], PLAYER_RANGE = new ModConfigSpec.IntValue[TIERS];
+    private static final ModConfigSpec.IntValue SPEED_DELAY, COUNT_PCT, RANGE_AREA, RANGE_PLAYER;
+    private static final ModConfigSpec.IntValue[] CARD_COST = new ModConfigSpec.IntValue[SpawnerUpgrades.Kind.values().length];
 
     static {
         SpawnerLogic.Tuning d = SpawnerLogic.Tuning.DEFAULT;
+        SpawnerUpgrades.Tuning up = SpawnerUpgrades.Tuning.DEFAULT;
         B.comment("Soul Spawner: the Wyvern, Draconic and Chaotic tiers above Draconic Evolution's Stabilized Spawner.",
                 "Draconic Evolution's spawnerList, spawnerListWhiteList and allowBossSouls are checked when it spawns.", ConfigFiles.LIVE).push("soulSpawner");
         ENABLED = B.comment("Master switch: when false, the Soul Spawners spawn nothing.").define("enabled", true);
@@ -60,13 +65,39 @@ public final class SpawnerConfig {
             INPUT[t] = B.comment("Most OP per tick it takes in.").defineInRange("inputPerTick", d.input()[t], 1L, Long.MAX_VALUE / 4);
             IGNORE_RULES[t] = B.comment("Ignore the mob's own spawn rules (light level, ground). Free space is always needed.")
                     .define("ignoreSpawnRules", d.ignoreSpawnRules()[t]);
+            UP_SLOTS[t] = B.comment("Upgrade card slots that work on this tier (#313).").defineInRange("upgradeSlots", up.slots()[t], 0, SpawnerUpgrades.MAX_SLOTS);
+            PLAYER_RANGE[t] = B.comment("It waits until a player is this many blocks away or closer. 0: no player needed (the default).",
+                    "The No Player card removes the check; the Range card makes it longer.").defineInRange("playerRange", up.playerRange()[t], 0, 128);
             B.pop();
         }
+        B.comment("Soul Spawner upgrade cards (#313). Each card in use adds its cost percent to the OP every mob costs.").push("upgrades");
+        SPEED_DELAY = B.comment("Speed card: the waits between spawns, in percent of the tier's.").defineInRange("speedDelayPercent", up.speedDelayPercent(), 10, 100);
+        COUNT_PCT = B.comment("Count card: mobs each spawn, in percent of the tier's (at least one more).").defineInRange("countPercent", up.countPercent(), 100, 400);
+        RANGE_AREA = B.comment("Range card: the spawn area reaches this many blocks around on X and Z (without it: 4).")
+                .defineInRange("rangeSpawnArea", up.rangeSpawnArea(), SpawnerLogic.SPAWN_RANGE, SpawnerUpgrades.MAX_RANGE);
+        RANGE_PLAYER = B.comment("Range card: the player check, in percent of the tier's playerRange.").defineInRange("rangePlayerPercent", up.rangePlayerPercent(), 100, 1000);
+        for (SpawnerUpgrades.Kind k : SpawnerUpgrades.Kind.values())
+            CARD_COST[k.ordinal()] = B.comment("Extra OP a mob while this card is in use, in percent. A card that does nothing here costs nothing.")
+                    .defineInRange(k.configId() + "CostPercent", up.cost(k), 0, 1000);
+        B.pop();
         B.pop();
     }
 
     private static volatile SpawnerLogic.Tuning tuning = SpawnerLogic.Tuning.DEFAULT;
     private static volatile List<String> blocked = List.of();
+    private static volatile SpawnerUpgrades.Tuning upgrades = SpawnerUpgrades.Tuning.DEFAULT;
+
+    /** #313: the upgrade cards' numbers. */
+    public static SpawnerUpgrades.Tuning upgrades() {
+        return upgrades;
+    }
+
+    /** GameTests only (#313): swaps the upgrade numbers; returns the old ones. */
+    static SpawnerUpgrades.Tuning swapUpgradesForTest(SpawnerUpgrades.Tuning t) {
+        SpawnerUpgrades.Tuning old = upgrades;
+        upgrades = t;
+        return old;
+    }
 
     /** {@code blockedMobs}: DA's own list of mobs the Soul Spawners never make (empty outside a world). */
     public static List<String> blockedMobs() {
@@ -104,6 +135,7 @@ public final class SpawnerConfig {
         if (e.getConfig().getSpec() == ConfigFiles.SERVER) {
             tuning = SpawnerLogic.Tuning.DEFAULT;
             blocked = List.of();
+            upgrades = SpawnerUpgrades.Tuning.DEFAULT;
         }
     }
 
@@ -112,6 +144,7 @@ public final class SpawnerConfig {
         int[] min = new int[TIERS], max = new int[TIERS], per = new int[TIERS], cap = new int[TIERS], op = new int[TIERS];
         long[] buf = new long[TIERS], in = new long[TIERS];
         boolean[] ignore = new boolean[TIERS];
+        int[] slots = new int[TIERS], player = new int[TIERS], cost = new int[CARD_COST.length];
         for (int t = 0; t < TIERS; t++) {
             min[t] = MIN[t].get();
             max[t] = Math.max(min[t], MAX[t].get());
@@ -121,11 +154,17 @@ public final class SpawnerConfig {
             buf[t] = BUFFER[t].get();
             in[t] = INPUT[t].get();
             ignore[t] = IGNORE_RULES[t].get();
+            slots[t] = UP_SLOTS[t].get();
+            player[t] = PLAYER_RANGE[t].get();
         }
+        for (int k = 0; k < cost.length; k++) cost[k] = CARD_COST[k].get();
+        upgrades = new SpawnerUpgrades.Tuning(slots, player, SPEED_DELAY.get(), COUNT_PCT.get(), RANGE_AREA.get(), RANGE_PLAYER.get(), cost);
         blocked = List.copyOf(BLOCKED.get().stream().map(String::valueOf).toList());
         tuning = new SpawnerLogic.Tuning(min, max, per, cap, op, buf, in, ignore, NEARBY.get(), PER_TICK.get(), OBEY_MOB_CAP.get(), KEEP.get());
         DraconicAscension.LOG.info("Soul Spawner config: delay {}-{} ticks x{} mobs, local cap {}, {} OP/HP, buffer {} in {}, nearby cap {}, {} a tick, blocked {}",
                 Arrays.toString(min), Arrays.toString(max), Arrays.toString(per), Arrays.toString(cap), Arrays.toString(op),
                 Arrays.toString(buf), Arrays.toString(in), NEARBY.get(), PER_TICK.get(), blocked);
+        DraconicAscension.LOG.info("Soul Spawner upgrades: slots {}, player range {}, speed {}%, count {}%, range {}, cost % {}",
+                Arrays.toString(slots), Arrays.toString(player), SPEED_DELAY.get(), COUNT_PCT.get(), RANGE_AREA.get(), Arrays.toString(cost));
     }
 }

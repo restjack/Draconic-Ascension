@@ -117,6 +117,7 @@ class QuestFilesTest {
             feature.put("draconicascension:" + tier + "_soul_spawner", "soulSpawner"); // issue #16, invisible while the switch is off
         }
         feature.put("draconicascension:rainbow_crystal_light", "decorative"); // issue #67
+        feature.put("draconicascension:spawner_speed_card", "soulSpawner"); // issue #313, invisible while the switch is off
         for (String gear : List.of("bow", "sword", "pickaxe", "chestpiece")) feature.put("draconicascension:drake_" + gear, "drakeGear");
         for (String item : List.of("rift_colour_key", "rift_terminal", "drake_stack_card", "wyvern_rift_vault_kit", "remote_range_card"))
             feature.put("draconicascension:" + item, "riftVault");
@@ -142,7 +143,7 @@ class QuestFilesTest {
                 checked++;
             }
         }
-        assertEquals(75, checked, "the feature-switch quests");
+        assertEquals(76, checked, "the feature-switch quests");
     }
 
     /** Issue #183: the Rift Tank quests' tick-off quests (link two tanks; pair a tank with a Vault Tablet). */

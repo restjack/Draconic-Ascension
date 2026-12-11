@@ -95,7 +95,7 @@ class SpawnerStatusTest {
 
     /**
      * #314: the guide's status table says every status line the screen and Jade show, in the lang's own words, with
-     * its colour (green working, amber waiting, red stopped). "No player in range" is not set yet, so not listed.
+     * its colour (green working, amber waiting, red stopped). #313: "No player in range" is set now, so listed too.
      */
     @Test
     void guideListsTheScreensStatusLines() throws Exception {
@@ -103,7 +103,6 @@ class SpawnerStatusTest {
                 .getAsJsonObject();
         String guide = Files.readString(Path.of("src/main/resources/assets/draconicevolution/guides/draconicevolution/guide/machines/soul_spawner_tiers.md"));
         for (SpawnerStatus s : SpawnerStatus.values()) {
-            if (s == SpawnerStatus.NO_PLAYER) continue;
             String words = lang.get(s.key()).getAsString();
             String colour = switch (s.state) {
                 case WORKING -> "green";

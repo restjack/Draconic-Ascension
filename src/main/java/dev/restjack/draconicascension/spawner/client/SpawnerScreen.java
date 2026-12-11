@@ -3,6 +3,13 @@ package dev.restjack.draconicascension.spawner.client;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiSlots;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiText;
+import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
+import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
+import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
+import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
+import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerGuiProvider;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerScreenAccess;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
@@ -10,9 +17,11 @@ import dev.restjack.draconicascension.spawner.SoulSpawnerTile;
 import dev.restjack.draconicascension.spawner.SpawnerLogic;
 import dev.restjack.draconicascension.spawner.SpawnerMenu;
 import dev.restjack.draconicascension.spawner.SpawnerStatus;
+import dev.restjack.draconicascension.spawner.SpawnerUpgrades;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.ui.DaContainerScreen;
 import dev.restjack.draconicascension.ui.FlatButton;
+import dev.restjack.draconicascension.ui.FlatSlots;
 import dev.restjack.draconicascension.ui.FlatWindow;
 import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.NumberBox;
@@ -46,16 +55,22 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * mob, tier, energy, the next spawn, the batch and rate, the cost of one mob and mobs made; the Upgrades spot under it
  * (empty until #313); a soft status box saying why it waits ({@link SpawnerStatus}); the side column: Redstone (Always
  * on / With signal / Without signal, {@link SpawnerLogic#REDSTONE}), Settings (theme) and Info (what it does, its
- * numbers, the Guide row). No player inventory: there are no slots yet (#313 adds both).
+ * numbers, the Guide row).
  * <p>
  * #314: the card's Mob cap row ("12 / 36": its mob near, the cap) and the cap stepper in Settings (- [value] +, the
  * shared number steps and typed box, 1 to the tier's {@code localCap}); the server checks the owner and clamps.
+ * <p>
+ * #313: the Upgrades row holds the five card slots (flat slots, a red bar on the ones this tier lacks, "2 of 5 work"),
+ * and the player inventory sits at the bottom, so the window is 238 high. The card's rates, the cost and the Info
+ * window's area, wait and player check follow the cards ({@link SoulSpawnerTile#effect()}).
  */
 public class SpawnerScreen extends ContainerGuiProvider<SpawnerMenu> {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.soul_spawner");
     /** Left edge of the cards (right of the energy bar), the Upgrades row and the status box row. */
-    private static final int CARD_X = 26, CARD_ROWS = 8, UPGRADES_Y = 18 + StatRows.height(CARD_ROWS) + 4, STATUS_Y = UPGRADES_Y + StatRows.height(1) + 4;
-    static final int W = 236, H = STATUS_Y + 14 + 6;
+    private static final int CARD_X = 26, CARD_ROWS = 8, UPGRADES_Y = 18 + StatRows.height(CARD_ROWS) + 2, STATUS_Y = UPGRADES_Y + 18 + 2;
+    /** #313: where the card slots start (right of the "Upgrades" word) and the player inventory's height with its title. */
+    private static final int SLOTS_X = CARD_X + 48, INVENTORY_H = 15 + 76 + 7;
+    static final int W = 236, H = STATUS_Y + 14 + INVENTORY_H;
 
     private SoulSpawnerTile tile;
     private Supplier<Component> flash;
@@ -119,10 +134,22 @@ public class SpawnerScreen extends ContainerGuiProvider<SpawnerMenu> {
         // The stats card: mob, tier, energy, next spawn, batch, cost, mobs made.
         place(StatRows.create(root, this::statRows).setTooltip(() -> List.of(TOOLKIT.translate("stats"),
                 TOOLKIT.translate("stats.info").withStyle(ChatFormatting.GRAY))), root, CARD_X, 18, W - 5 - CARD_X, StatRows.height(CARD_ROWS));
-        // #227: the spot #313 fills with upgrade slots
-        place(StatRows.create(root, () -> List.of(StatRows.row(TOOLKIT.translate("upgrades"), TOOLKIT.translate("upgrades.none"))))
-                .setTooltip(() -> List.of(TOOLKIT.translate("upgrades"), TOOLKIT.translate("upgrades.info").withStyle(ChatFormatting.GRAY))),
-                root, CARD_X, UPGRADES_Y, W - 5 - CARD_X, StatRows.height(1));
+        // #313: the Upgrades row (the word, five flat card slots, "2 of 5 work") and the player inventory
+        FlatSlots flatSlots = FlatSlots.under(root);
+        SpawnerMenu menu = screenAccess.getMenu();
+        var playInv = GuiSlots.player(root, screenAccess, menu.main, menu.hotBar);
+        playInv.stream().forEach(flatSlots::add);
+        Constraints.placeInside(playInv.container(), root, Constraints.LayoutPos.BOTTOM_CENTER, 0, -7);
+        TOOLKIT.playerInvTitle(playInv.container());
+        place(new GuiText(root, () -> TOOLKIT.translate("upgrades")).setTextColour(GuiToolkit.Palette.BG::text).setShadow(false)
+                .setAlignment(Align.LEFT).setTrim(true).setTooltip(this::upgradesTip), root, CARD_X + 1, UPGRADES_Y + 5, SLOTS_X - CARD_X - 3, 9);
+        GuiSlots cards = flatSlots.add(new GuiSlots(root, screenAccess, menu.upgrades, SpawnerUpgrades.MAX_SLOTS)).setTooltip(this::upgradesTip);
+        Constraints.placeInside(cards, root, Constraints.LayoutPos.TOP_LEFT, SLOTS_X, UPGRADES_Y);
+        place(new LockMarks(root), root, SLOTS_X, UPGRADES_Y, 18 * SpawnerUpgrades.MAX_SLOTS, 18);
+        int hintX = SLOTS_X + 18 * SpawnerUpgrades.MAX_SLOTS + 4;
+        place(new GuiText(root, () -> TOOLKIT.translate("upgrades.slots", tile.upgradeSlots(), SpawnerUpgrades.MAX_SLOTS))
+                .setTextColour(GuiToolkit.Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true).setTooltip(this::upgradesTip),
+                root, hintX, UPGRADES_Y + 5, W - 5 - hintX, 9);
 
         // The status box: the state and why it waits, or a click's message for 2 s.
         place(SoftStatus.create(root, this::statusRow, null).setTooltip(this::statusTip), root, CARD_X, STATUS_Y, W - 5 - CARD_X, 14);
@@ -135,6 +162,37 @@ public class SpawnerScreen extends ContainerGuiProvider<SpawnerMenu> {
         // #256: what it does, its numbers (a stats card) and the Guide row
         info.stats(this::infoStats).guide("soul_spawner")
                 .info(TOOLKIT, root, 200, 0, this::infoLines, GuiToolkit.Palette.BG::text, this::show);
+    }
+
+    // ------------------------------------------------------------------ upgrades (#313)
+
+    /** The Upgrades row's tooltip: what the slots take, how many work here, and the cards in use. */
+    private List<Component> upgradesTip() {
+        List<Component> tip = new ArrayList<>();
+        tip.add(TOOLKIT.translate("upgrades"));
+        tip.add(TOOLKIT.translate("upgrades.info", tile.upgradeSlots(), SpawnerUpgrades.MAX_SLOTS).withStyle(ChatFormatting.GRAY));
+        var on = tile.activeCards();
+        tip.add((on.isEmpty() ? TOOLKIT.translate("upgrades.none") : TOOLKIT.translate("upgrades.on", SoulSpawnerTile.cardList(on)))
+                .withStyle(ChatFormatting.DARK_GRAY));
+        if (tile.effect().costPercent() > 0)
+            tip.add(TOOLKIT.translate("upgrades.cost", tile.effect().costPercent()).withStyle(ChatFormatting.DARK_GRAY));
+        return tip;
+    }
+
+    /** #313: the Rift Vault's locked-socket mark: a red bar across each empty card slot this tier lacks. */
+    private final class LockMarks extends GuiElement<LockMarks> implements BackgroundRender {
+        LockMarks(GuiParent<?> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
+            for (int i = tile.upgradeSlots(); i < SpawnerUpgrades.MAX_SLOTS; i++) {
+                if (!tile.upgrades.getStackInSlot(i).isEmpty()) continue;
+                double sx = xMin() + i * 18, sy = yMin();
+                for (int d = 2; d < 16; d++) r.rect(sx + d, sy + 17 - d, 2, 1, 0xC0A03030);
+            }
+        }
     }
 
     // ------------------------------------------------------------------ mob cap (#314)
@@ -226,7 +284,6 @@ public class SpawnerScreen extends ContainerGuiProvider<SpawnerMenu> {
 
     private List<StatRows.Row> statRows() {
         int t = tile.tier();
-        SpawnerLogic.Tuning u = tile.tuning();
         List<StatRows.Row> rows = new ArrayList<>();
         Identifier mob = tile.mobId();
         rows.add(StatRows.row(TOOLKIT.translate("row.mob"), mob == null ? TOOLKIT.translate("mob.none") : SoulSpawnerTile.mobName(mob.toString()),
@@ -237,8 +294,9 @@ public class SpawnerScreen extends ContainerGuiProvider<SpawnerMenu> {
         long next = ticksToNext();
         rows.add(StatRows.row(TOOLKIT.translate("row.next"), next < 0 ? TOOLKIT.translate("next.none")
                 : TOOLKIT.translate("next.value", NumberFormat.seconds(next))));
-        rows.add(StatRows.row(TOOLKIT.translate("row.batch"), TOOLKIT.translate("batch.value", u.perSpawn()[t],
-                NumberFormat.decimal(SpawnerLogic.mobsPerSecond(u.minDelay()[t], u.maxDelay()[t], u.perSpawn()[t])))));
+        SpawnerUpgrades.Effect fx = tile.effect(); // #313: the cards' rates
+        rows.add(StatRows.row(TOOLKIT.translate("row.batch"), TOOLKIT.translate("batch.value", fx.perSpawn(),
+                NumberFormat.decimal(fx.mobsPerSecond()))));
         long cost = tile.mobCost.get();
         rows.add(StatRows.row(TOOLKIT.translate("row.cost"), tile.creative() ? TOOLKIT.translate("energy.free")
                 : cost < 0 ? TOOLKIT.translate("cost.none") : TOOLKIT.translate("cost.value", NumberFormat.shortNum(cost))));
@@ -258,14 +316,18 @@ public class SpawnerScreen extends ContainerGuiProvider<SpawnerMenu> {
         int t = tile.tier();
         SpawnerLogic.Tuning u = tile.tuning();
         List<StatRows.Row> rows = new ArrayList<>();
-        int side = SpawnerLogic.SPAWN_RANGE * 2 + 1, high = SpawnerLogic.SPAWN_DOWN + SpawnerLogic.SPAWN_UP + 1;
+        SpawnerUpgrades.Effect fx = tile.effect(); // #313: with the cards
+        int side = fx.spawnRange() * 2 + 1, high = SpawnerLogic.SPAWN_DOWN + SpawnerLogic.SPAWN_UP + 1;
         rows.add(StatRows.row(TOOLKIT.translate("info.area"), TOOLKIT.translate("info.area.value", side, high, side)));
-        rows.add(StatRows.row(TOOLKIT.translate("info.delay"), TOOLKIT.translate("info.delay.value", NumberFormat.seconds(u.minDelay()[t]),
-                NumberFormat.seconds(Math.max(u.minDelay()[t], u.maxDelay()[t])))));
+        rows.add(StatRows.row(TOOLKIT.translate("info.delay"), TOOLKIT.translate("info.delay.value", NumberFormat.seconds(fx.minDelay()),
+                NumberFormat.seconds(fx.maxDelay()))));
+        rows.add(StatRows.row(TOOLKIT.translate("info.player"), fx.playerRange() > 0
+                ? TOOLKIT.translate("info.player.value", fx.playerRange()) : TOOLKIT.translate("info.player.none")));
         rows.add(StatRows.row(TOOLKIT.translate("info.local"), TOOLKIT.translate("info.local.value", u.localCap()[t])));
         rows.add(StatRows.row(TOOLKIT.translate("info.nearby"), Component.literal(Integer.toString(u.maxMobsNearby()))));
         if (!tile.creative()) {
             rows.add(StatRows.row(TOOLKIT.translate("info.per_health"), TOOLKIT.translate("cost.value", NumberFormat.shortNum(u.opPerHealth()[t]))));
+            if (fx.costPercent() > 0) rows.add(StatRows.row(TOOLKIT.translate("info.upgrade_cost"), TOOLKIT.translate("info.upgrade_cost.value", fx.costPercent())));
             rows.add(StatRows.row(TOOLKIT.translate("info.input"), Component.literal(NumberFormat.opt(u.input()[t]))));
         }
         return rows;

@@ -27,8 +27,10 @@ public final class TabOrder {
             List.of("rift_crystal", "rift_dimensional_upgrade", "rift_nexus", "compact_energy_core", "compact_generator",
                     "solar_crystal", "field_crystal", "crystal_catalyst", "core_monitor", "rift_charger", "rift_link_card"),
             // machines
-            List.of("fusion_conductor", "injector_kit", "mob_grinder", "soul_spawner", "soul_spawner_kit", "celestial_manipulator", "sensor", "ward_crystal",
-                    "rift_magnet", "chaos_crux", "chaos_feeder", "chaos_summoning_crystal", "weave_relay", "weave_io", "weave_tap", "weave_kit", "weave_design_card",
+            List.of("fusion_conductor", "injector_kit", "mob_grinder", "soul_spawner", "soul_spawner_kit",
+                    "spawner_speed_card", "spawner_count_card", "spawner_range_card", "spawner_no_player_card", "spawner_light_card",
+                    "celestial_manipulator", "sensor", "ward_crystal", "rift_magnet", "chaos_crux", "chaos_feeder", "chaos_summoning_crystal",
+                    "weave_relay", "weave_io", "weave_tap", "weave_kit", "weave_design_card",
                     "weave_redstone_card", "weave_item_card", "weave_fluid_card"),
             // storage: the Vault family
             List.of("rift_vault", "rift_vault_kit", "rift_colour_key", "stack_card", "void_card", "compacting_card",

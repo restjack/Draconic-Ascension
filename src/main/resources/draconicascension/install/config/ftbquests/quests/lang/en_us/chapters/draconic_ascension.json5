@@ -811,6 +811,14 @@
     "",
     "Guide page: &3Soul Spawner Tiers&r."
   ],
+  "quest.3C4858D9D3BDB12C.title": "&3Soul Spawner Upgrade Cards",
+  "quest.3C4858D9D3BDB12C.quest_desc": [
+    "Cards for the spawner's &3Upgrades&r row: &3Speed&r (shorter waits) and &3Count&r (more mobs each spawn). Range, No Player and Light cards too. Each card in use makes every mob cost a little more OP.",
+    "",
+    "Crafted from Draconium Ingots and a Wyvern Core. Wyvern spawners use 2 card slots, Draconic 3, Chaotic 5.",
+    "",
+    "Guide page: &3Soul Spawner Tiers&r."
+  ],
   "quest.36043106A85F68B6.title": "&dDraconic Soul Spawner",
   "quest.36043106A85F68B6.quest_desc": [
     "Fusion: a Draconic Core catalyst with a Draconic Core, two Awakened Draconium Blocks, two Ghast Tears and a Nether Star make a &dDraconic Soul Spawner Kit&r. Draconic injectors, &d128M OP&r.",
