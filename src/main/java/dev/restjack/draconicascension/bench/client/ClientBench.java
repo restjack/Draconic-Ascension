@@ -13,6 +13,8 @@ import dev.restjack.draconicascension.deco.DecoCrystal;
 import dev.restjack.draconicascension.deco.DecoCrystalBlock;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.CloudStatus;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.InactivityFpsLimit;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
@@ -37,6 +39,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -99,16 +102,17 @@ public final class ClientBench {
         NeoForge.EVENT_BUS.addListener(ClientBench::onInit);
         NeoForge.EVENT_BUS.addListener(ClientBench::onTick);
         NeoForge.EVENT_BUS.addListener(ClientBench::onFrame);
+        NeoForge.EVENT_BUS.addListener(ClientBench::onOpaqueBlocks);
     }
 
     /** The player's options the bench changes, to put back at the end. */
     private record Saved(boolean vsync, int maxFps, int renderDistance, int fov, double fovEffect, InactivityFpsLimit inactivity,
-                         boolean pauseOnLostFocus, boolean bob, CameraType camera, boolean fullscreen) {
+                         boolean pauseOnLostFocus, boolean bob, CameraType camera, boolean fullscreen, CloudStatus clouds) {
         static Saved of(Minecraft mc) {
             Options o = mc.options;
             return new Saved(o.enableVsync().get(), o.framerateLimit().get(), o.renderDistance().get(), o.fov().get(),
                     o.fovEffectScale().get(), o.inactivityFpsLimit().get(), o.pauseOnLostFocus, o.bobView().get(),
-                    o.getCameraType(), mc.getWindow().isFullscreen());
+                    o.getCameraType(), mc.getWindow().isFullscreen(), o.cloudStatus().get());
         }
 
         void restore(Minecraft mc) {
@@ -122,6 +126,7 @@ public final class ClientBench {
             o.pauseOnLostFocus = pauseOnLostFocus;
             o.bobView().set(bob);
             o.setCameraType(camera);
+            o.cloudStatus().set(clouds);
             o.hideGui = false;
             o.save();
         }
@@ -151,6 +156,7 @@ public final class ClientBench {
             o.pauseOnLostFocus = false;
             o.bobView().set(false);
             o.setCameraType(CameraType.FIRST_PERSON);
+            if (shots) o.cloudStatus().set(CloudStatus.OFF); // #376: clouds drift with the game time; the shot run hides them
             if (mc.getLevelSource().levelExists(BenchPlan.WORLD)) {
                 try (var access = mc.getLevelSource().createAccess(BenchPlan.WORLD)) {
                     access.deleteLevel();
@@ -300,6 +306,27 @@ public final class ClientBench {
         return (now - phaseStart) / 1e9;
     }
 
+    /**
+     * #376 shot run: vanilla's {@code GameTime} shader uniform (what turns the End-portal starfield in the Rift crystal's
+     * portal disc) comes from the level's game time, which runs on even with daylight stopped. Before the block entities
+     * draw, write the uniform again from {@link dev.restjack.draconicascension.ui.ScreenClock}, so every shot has the
+     * same starfield. Only in the shot run; normal play and the measured bench never get here.
+     */
+    private static void onOpaqueBlocks(RenderLevelStageEvent.AfterOpaqueBlocks event) {
+        if (!shots || !dev.restjack.draconicascension.ui.ScreenClock.fixed()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        long t = dev.restjack.draconicascension.ui.ScreenClock.ticks(mc.level.getGameTime());
+        Options o = mc.options;
+        mc.gameRenderer.getGlobalSettingsUniform().update(mc.getWindow().getWidth(), mc.getWindow().getHeight(), o.glintStrength().get(), t,
+                DeltaTracker.ZERO, o.getMenuBackgroundBlurriness(), mc.gameRenderer.getMainCamera().position(),
+                o.textureFiltering().get() == net.minecraft.client.TextureFilteringMethod.RGSS);
+        shaderTime = dev.restjack.draconicascension.ui.ScreenClock.shaderTime(t, 0F);
+    }
+
+    /** #376: the starfield's shader time the last shot frame used (the same in every shot). */
+    private static float shaderTime = Float.NaN;
+
     /** Every frame: its time while recording; the warm-up and record clocks. */
     private static void onFrame(RenderFrameEvent.Post event) {
         long now = System.nanoTime();
@@ -358,6 +385,7 @@ public final class ClientBench {
             o.addProperty("gpuGlass", LookConfig.gpuGlass());
             o.addProperty("check", String.valueOf(dev.restjack.draconicascension.client.SteelDraw.lastCheck));
             o.addProperty("blocksSeen", placeConfirmed);
+            o.addProperty("shaderTime", shaderTime);
             SHOTS.add(o);
             dev.restjack.draconicascension.client.SteelDraw.lastCheck = null;
             close = true;
