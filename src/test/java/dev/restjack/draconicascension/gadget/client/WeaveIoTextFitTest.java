@@ -291,6 +291,41 @@ class WeaveIoTextFitTest {
         assertEquals(List.of(), bad);
     }
 
+    /**
+     * #352: the Settings window's Design buttons show their labels whole in the pixel font and in the smooth font at every
+     * GUI scale (1 to 6): "Keep colours" beside Copy and Paste, and the "Designs" menu (with its caret). "Keep my colours"
+     * and "Saved designs" were cut in the pixel font (export 2d8c335); the tooltips keep those full names.
+     */
+    @Test
+    void designButtonLabelsFit() {
+        List<String> bad = new ArrayList<>();
+        String[][] buttons = {{lang("design.copy"), "" + WeaveIoLayout.DESIGN_BW, "" + WeaveIoLayout.PAD},
+                {lang("design.paste"), "" + WeaveIoLayout.DESIGN_BW, "" + WeaveIoLayout.PAD},
+                {lang("design.keep"), "" + WeaveIoLayout.KEEP_W, "" + WeaveIoLayout.PAD},
+                {lang("list.open"), "" + WeaveIoLayout.SAVED_W, "" + WeaveIoLayout.CARET_PAD}};
+        for (String[] b : buttons) {
+            int room = Integer.parseInt(b[1]) - Integer.parseInt(b[2]);
+            button(bad, FontWidths::pixel, b[0], room, "the Design row (pixel)");
+            for (int scale = 1; scale <= 6; scale++) {
+                int sc = scale;
+                button(bad, t -> FontWidths.smoothAt(t, sc), b[0], room, "the Design row (smooth, GUI scale " + scale + ")");
+            }
+        }
+        assertEquals(List.of(), bad);
+        assertEquals("Keep my colours", lang("design.keep.full"), "the tooltip says it in full");
+        assertEquals("Saved designs", lang("list.open.full"), "the tooltip says it in full");
+        assertTrue(FontWidths.pixel(lang("design.keep.full")) > WeaveIoLayout.KEEP_W - WeaveIoLayout.PAD, "the issue's cut: Keep my colours");
+        assertTrue(FontWidths.pixel(lang("list.open.full")) > WeaveIoLayout.SAVED_W - WeaveIoLayout.CARET_PAD, "the issue's cut: Saved designs");
+        assertEquals(WeaveIoLayout.SETTINGS_ROW_W, 2 * (WeaveIoLayout.DESIGN_BW + 2) + WeaveIoLayout.KEEP_W, "Keep colours ends at the row's end");
+        String gadget;
+        try {
+            gadget = Files.readString(Path.of("src/main/java/dev/restjack/draconicascension/gadget/client/GadgetView.java"));
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        assertTrue(gadget.contains("SETTINGS_W = " + (WeaveIoLayout.SETTINGS_ROW_W + 10) + ","), "the Settings window is still SETTINGS_ROW_W + 10 wide");
+    }
+
     private static void button(List<String> bad, ToIntFunction<String> font, String text, int room, String where) {
         if (font.applyAsInt(text) > room) bad.add("\"" + text + "\" is " + font.applyAsInt(text) + " px on " + where + ", room " + room);
     }

@@ -90,7 +90,7 @@ Weave energy is **local**: it only reaches the blocks this I/O or Tap touches an
 
 ## Designs
 
-A **design** is a crystal's whole setup: every side's modes, colours, filters, speeds, priority and Keep amounts, its redstone options, its threads and the colour names. Sneak-click a Weave I/O or Tap with the **Crystal Binder** to copy its design (it also saves the crystal for linking, as before); the Binder's tooltip names it. Then open another I/O or Tap, **Settings**, **Paste**. **Keep my colours** (beside Paste) keeps the colours already picked on the new crystal; off, it takes the design's.
+A **design** is a crystal's whole setup: every side's modes, colours, filters, speeds, priority and Keep amounts, its redstone options, its threads and the colour names. Sneak-click a Weave I/O or Tap with the **Crystal Binder** to copy its design (it also saves the crystal for linking, as before); the Binder's tooltip names it. Then open another I/O or Tap, **Settings**, **Paste**. **Keep colours** (beside Paste) keeps the colours already picked on the new crystal; off, it takes the design's.
 
 - An I/O's design turns with you: face the way you faced when you copied it and its sides land where they were; face the other way and they turn with you (up and down stay). A Tap's design goes front to front onto another Tap, and its threads turn with it.
 - Threads are made only where the same block sits at the same spot from the new crystal, within its reach and thread count; the others are left out (the message says how many). The crystal's own threads stay.
@@ -103,7 +103,7 @@ A **Weave Design Card** holds one design, to hand to a team mate or keep in a ch
 
 ### Saved designs
 
-The Crystal Binder keeps up to **8 named designs**. In Settings, **Saved designs** opens the list: type a name (up to 24 letters) and **Save** to keep this crystal's design (the same name replaces it); pick a design to **Paste**, **Rename** or **Delete** it. **To card** writes the picked design on a design card you carry, **From card** saves a written card's design on the list.
+The Crystal Binder keeps up to **8 named designs**. In Settings, **Designs** (beside the saved count) opens the list: type a name (up to 24 letters) and **Save** to keep this crystal's design (the same name replaces it); pick a design to **Paste**, **Rename** or **Delete** it. **To card** writes the picked design on a design card you carry, **From card** saves a written card's design on the list.
 
 ## The screen
 
