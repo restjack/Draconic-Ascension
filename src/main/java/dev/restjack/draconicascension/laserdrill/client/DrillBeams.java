@@ -76,15 +76,12 @@ public final class DrillBeams {
 
     private static final Map<Integer, Held> HELD = new HashMap<>();
     private static BeamAnchor anchor;
-    private static ClientLevel anchorLevel;
+    private static final LevelSwitch<ClientLevel> LEVEL = new LevelSwitch<>();
 
     static void tick() {
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level != anchorLevel) {
-            clear();
-            if (level == null) return;
-            anchorLevel = level;
-        }
+        // #383: the level is null on the title screen and while no world is loaded; then nothing is drawn
+        ClientLevel level = LEVEL.tick(Minecraft.getInstance().level, DrillBeams::clear);
+        if (level == null) return;
         long now = ScreenClock.ticks(level.getGameTime());
         Set<Integer> seen = new HashSet<>();
         for (Player p : level.players()) {
@@ -235,7 +232,7 @@ public final class DrillBeams {
         HELD.values().forEach(DrillBeams::drop);
         HELD.clear();
         anchor = null;
-        anchorLevel = null;
+        LEVEL.reset();
         DrillMarks.clear();
     }
 }
