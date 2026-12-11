@@ -46,7 +46,8 @@ public class FieldCrystalRenderer implements BlockEntityRenderer<FieldCrystalTil
     private static final Random JITTER = new Random();
 
     public static class State extends BlockEntityRenderState {
-        ExtractedModel crystal, ring;
+        ExtractedModel ring;
+        dev.restjack.draconicascension.client.CrystalLook crystal;
         Matrix4f crystalMat, ringMat;
         AABB box;
         int look, glow;

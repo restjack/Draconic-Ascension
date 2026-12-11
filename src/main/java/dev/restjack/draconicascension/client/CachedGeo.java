@@ -69,6 +69,28 @@ public final class CachedGeo {
         return new ExtractedModel(out);
     }
 
+    /**
+     * #260: the shader batches' vertices as x, y, z, u, v each, in the order they were captured (what the old draw sent
+     * the shader), for {@link AuroraBatch}.
+     */
+    public float[] shaderXyzuv() {
+        int n = 0;
+        for (int i = 0; i < shaded.length; i++) if (shaded[i]) n += batches.get(i).vertices().size();
+        float[] out = new float[n * 5];
+        int o = 0;
+        for (int i = 0; i < shaded.length; i++) {
+            if (!shaded[i]) continue;
+            for (ExtractedModel.Vertex v : batches.get(i).vertices()) {
+                out[o++] = v.x();
+                out[o++] = v.y();
+                out[o++] = v.z();
+                out[o++] = v.u();
+                out[o++] = v.v();
+            }
+        }
+        return out;
+    }
+
     /** Vertices held (for the report / debugging). */
     public int vertices() {
         int n = 0;
@@ -104,6 +126,11 @@ public final class CachedGeo {
         pose.mulPose(mat);
         model.submit(pose, collector);
         pose.popPose();
+    }
+
+    /** #260: submits this frame's crystal ({@link CrystalCache#crystal}) through {@code mat}, like a model. */
+    public static void submit(PoseStack pose, SubmitNodeCollector collector, CrystalLook crystal, Matrix4fc mat) {
+        if (crystal != null) crystal.submit(pose, collector, mat);
     }
 
     /**

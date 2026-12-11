@@ -24,6 +24,7 @@ screen; the screen's tooltips say so.
 - **3D sides view** (client option, on by default): Sides pages draw the block in 3D with its real neighbours; click a face to set that side, drag to turn, a red "!" marks a side whose neighbour takes nothing. `sides3d` in `[screens]` of `config/draconicascension-client.toml` turns it off.
 - **Animated crystals** (client option, on by default): DA's crystals draw with DA's own animated shader up close, two light ribbons in the tier colour drifting up. Off gives the plain crystal texture everywhere, for slow computers or shader packs. `animatedCrystals` in `[crystals]` of `config/draconicascension-client.toml`.
 - **Animated range** (client option, 48 blocks by default): how far the animated shader reaches. Past it the crystals use the plain far look, which costs much less with many crystals in view. 64 gives the old look. `animatedRange` in `[crystals]` of `config/draconicascension-client.toml`.
+- **Batched draws** (client option, on by default): many crystals share one draw, which is faster with many crystals in view; the look is the same. Off draws each crystal on its own, as before, to compare or if something looks wrong. `batchedDraws` in `[crystals]` of `config/draconicascension-client.toml`.
 - In our pack: a Draconic Evolution quest chapter and a Draconic Ascension chapter that follows The Tier Ladder.
 
 ## Fusion Crafting

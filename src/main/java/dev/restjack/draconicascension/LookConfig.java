@@ -17,7 +17,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * "Animated crystals" (#174): DA's crystals draw with DA's aurora shader up close (default); false gives the plain
  * crystal texture everywhere, for slow computers or shader packs. Not a look choice: the plain texture is the fallback
  * the crystals also use far away. "Animated range" (#223): how far the shader reaches (48 blocks by default; 64 is the
- * old reach, the view distance).
+ * old reach, the view distance). "Batched draws" (#260): many crystals in one draw (default); false gives the old draw per
+ * crystal, to compare or if something looks wrong.
  * <p>
  * "Moving dashes" (#188): the Crystal Weave strands seen with a Crystal Binder move from In to Out (default); false
  * keeps them still.
@@ -39,6 +40,9 @@ public final class LookConfig {
     /** #223: the default of "Animated range" (blocks); 64 is the old ramp, which ended at the view distance. */
     public static final int ANIMATED_RANGE_DEFAULT = 48;
     private static final ModConfigSpec.IntValue ANIMATED_RANGE;
+    /** #260: the default of "Batched draws". */
+    public static final boolean BATCHED_DRAWS_DEFAULT = true;
+    private static final ModConfigSpec.BooleanValue BATCHED_DRAWS;
     /** #188: the default of "Moving dashes". */
     public static final boolean MOVING_DASHES_DEFAULT = true;
     private static final ModConfigSpec.BooleanValue MOVING_DASHES;
@@ -62,6 +66,9 @@ public final class LookConfig {
         ANIMATED_RANGE = B.comment("How far (blocks) the animated shader reaches; past it the crystals use the plain far look, which",
                         "is much cheaper with many crystals. The shader fades out over the same distance. 64 gives the old look.")
                 .defineInRange("animatedRange", ANIMATED_RANGE_DEFAULT, 16, 64);
+        BATCHED_DRAWS = B.comment("true (default): many crystals share one draw (faster with many crystals in view; the same look).",
+                        "false: each crystal is drawn on its own, as before. To compare, or if something looks wrong.")
+                .define("batchedDraws", BATCHED_DRAWS_DEFAULT);
         B.pop();
         B.comment("Crystal Weave: the link strands you see while holding a Crystal Binder.", ConfigFiles.LIVE).push("weave");
         MOVING_DASHES = B.comment("true (default): the dashes on each strand move from the In end to the Out end.",
@@ -116,6 +123,19 @@ public final class LookConfig {
             return ConfigFiles.CLIENT.isLoaded() ? ANIMATED_RANGE.get() : ANIMATED_RANGE_DEFAULT;
         } catch (RuntimeException e) {
             return ANIMATED_RANGE_DEFAULT;
+        }
+    }
+
+    /** FPS bench only (#260, {@code bench.client.ClientBench}): "Batched draws" for this run, null to follow the setting. Never saved. */
+    public static Boolean benchBatchedDraws;
+
+    /** "Batched draws" (#260); the default while the file is not loaded. */
+    public static boolean batchedDraws() {
+        if (benchBatchedDraws != null) return benchBatchedDraws;
+        try {
+            return ConfigFiles.CLIENT.isLoaded() ? BATCHED_DRAWS.get() : BATCHED_DRAWS_DEFAULT;
+        } catch (RuntimeException e) {
+            return BATCHED_DRAWS_DEFAULT;
         }
     }
 

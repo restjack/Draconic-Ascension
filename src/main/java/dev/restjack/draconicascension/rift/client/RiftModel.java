@@ -12,6 +12,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.restjack.draconicascension.client.CachedGeo;
 import dev.restjack.draconicascension.client.CrystalCache;
+import dev.restjack.draconicascension.client.CrystalLook;
 import dev.restjack.draconicascension.rift.RiftLogic;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -164,7 +165,8 @@ public final class RiftModel {
      * matrix (each is copied into the pose at once), the same matrices as before without five new ones a frame.
      */
     public static final class Frame {
-        public ExtractedModel crystal, ringA, ringB, rim, tint;
+        public ExtractedModel ringA, ringB, rim, tint;
+        public CrystalLook crystal;
         int tier, fl;
         boolean online;
         float time;

@@ -39,7 +39,8 @@ public class SolarRenderer implements BlockEntityRenderer<SolarCrystalTile, Sola
     public SolarRenderer(BlockEntityRendererProvider.Context context) {}
 
     public static class State extends BlockEntityRenderState {
-        ExtractedModel core, shell, gemLit, gemDim, posts, ringUpright, ringLevel;
+        ExtractedModel shell, gemLit, gemDim, posts, ringUpright, ringLevel;
+        dev.restjack.draconicascension.client.CrystalLook core;
         float aim, ring, time;
         int links, bound;
         float beamAlpha;

@@ -14,6 +14,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.restjack.draconicascension.catalyst.Catalyst;
 import dev.restjack.draconicascension.client.CachedGeo;
 import dev.restjack.draconicascension.client.CrystalCache;
+import dev.restjack.draconicascension.client.CrystalLook;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -67,7 +68,7 @@ public final class CatalystModel {
     }
 
     /** This frame's crystal in its own space (shader parameters set here); place it with {@link #crystalPose}. */
-    ExtractedModel crystal(float distance) {
+    CrystalLook crystal(float distance) {
         return cache.crystal(distance, GREEN[0], GREEN[1], GREEN[2], FALLBACK, Colour.packRGBA(GREEN[0] * 1.6F, GREEN[1] * 1.6F, GREEN[2] * 1.6F, 1F));
     }
 

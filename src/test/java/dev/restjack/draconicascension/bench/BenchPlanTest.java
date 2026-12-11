@@ -17,9 +17,12 @@ class BenchPlanTest {
     @Test
     void stepsAre0To200ThenTheFarLook() {
         List<BenchPlan.Step> steps = BenchPlan.steps();
-        assertEquals(List.of(0, 50, 100, 200, 200), steps.stream().map(BenchPlan.Step::crystals).toList());
+        assertEquals(List.of(0, 50, 100, 200, 200, 200), steps.stream().map(BenchPlan.Step::crystals).toList());
         for (int i = 0; i < 4; i++) assertNull(steps.get(i).animatedRange(), "config range for " + steps.get(i).name());
         assertEquals(0, steps.get(4).animatedRange());
+        // #260: the first five follow "Batched draws"; the last is crystals_200 with it off
+        for (int i = 0; i < 5; i++) assertNull(steps.get(i).batchedDraws(), "config batching for " + steps.get(i).name());
+        assertEquals(new BenchPlan.Step("crystals_200_unbatched", 200, null, false), steps.get(5));
         assertEquals(steps.size(), steps.stream().map(BenchPlan.Step::name).distinct().count());
     }
 

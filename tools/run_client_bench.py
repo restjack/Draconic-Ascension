@@ -50,9 +50,11 @@ def new_results(folder, since):
 
 def table(result):
     """The result as plain text lines, one per step."""
-    lines = [f"{'step':<18}{'crystals':>9}{'range':>7}{'avg FPS':>10}{'1% low':>9}{'median ms':>11}{'p99 ms':>9}{'frames':>8}"]
+    lines = [f"{'step':<28}{'crystals':>9}{'range':>7}{'batched':>9}{'avg FPS':>10}{'1% low':>9}{'median ms':>11}{'p99 ms':>9}"
+             f"{'frames':>8}"]
     for s in result.get("steps", []):
-        lines.append(f"{s['name']:<18}{s['crystals']:>9}{s['settings']['animatedRange']:>7}{s['avgFps']:>10.1f}"
+        batched = {True: "on", False: "off"}.get(s["settings"].get("batchedDraws"), "?")  # #260; "?" in older results
+        lines.append(f"{s['name']:<28}{s['crystals']:>9}{s['settings']['animatedRange']:>7}{batched:>9}{s['avgFps']:>10.1f}"
                      f"{s['low1Fps']:>9.1f}{s['medianMs']:>11.2f}{s['p99Ms']:>9.2f}{s['frames']:>8}")
     gpu = result.get("gpu", {})
     lines.append(f"GPU: {gpu.get('renderer', '?')} ({gpu.get('backend', '?')}), window {result['window']['width']}x"
@@ -170,7 +172,9 @@ def self_test():
               "gpu": {"renderer": "Some GPU", "backend": "OpenGL"}, "window": {"width": 1600, "height": 900},
               "mod": "1.10.0", "commit": "abc1234"}
     lines = table(sample)
-    assert lines[1].split() == ["crystals_200_far", "200", "0", "143.5", "88.1", "6.91", "11.20", "4300"], lines[1]
+    assert lines[1].split() == ["crystals_200_far", "200", "0", "?", "143.5", "88.1", "6.91", "11.20", "4300"], lines[1]
+    sample["steps"][0]["settings"]["batchedDraws"] = False
+    assert table(sample)[1].split()[3] == "off"
     assert "1600x900" in lines[-1] and "abc1234" in lines[-1]
     assert rce.classify("[Render thread/INFO] FPS bench: step 2 of 5") is None
     print("self-test OK")

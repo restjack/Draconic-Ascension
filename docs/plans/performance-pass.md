@@ -131,3 +131,10 @@ No look change in any of them: the same vertices, colours, UVs, light and timing
   built once; the Field and Ward crystals place their crystal with `SocketCrystalPose` (CCL's steps on a scratch array,
   no Matrix4, PoseStack or Vector3s a frame). No look change: GameTests `socket_crystal_pose_matches_ccl` and
   `fusion_beam_math_matches_ccl` run the old code on the real CCL and the new code, and compare the floats bit for bit.
+
+## #260 batched crystal draws
+
+The aurora crystals inside "Animated range" share one draw per 128 crystals (was one draw, two render types and a GPU
+uniform buffer each). The far look was one draw already; its cost per crystal is the CPU vertex work of the steel
+parts (follow-up in the plan). Client config `batchedDraws` (default on) gives the old path. Plan, costs and design: `docs/plans/batched-crystal-draws.md`.
+Needs Brandon's Core port.7 (`ShaderDraw.capture(type, extra)`).

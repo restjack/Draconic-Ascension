@@ -18,7 +18,7 @@ python tools/run_client_bench.py
 - `--dry-run` checks `libs/` and prints the Gradle command without starting anything; `--self-test` checks the script.
 - `--timeout` (default 1200 s) and `--stall` (default 240 s) work as in `tools/run_client_export.py`, whose watchdog
   rules it shares.
-- It takes about 4 minutes once the game is up (5 steps of 10 s warm-up and 30 s recording, plus making the world).
+- It takes about 5 minutes once the game is up (6 steps of 10 s warm-up and 30 s recording, plus making the world).
   Don't touch the game while it runs, and keep its window visible and not minimised: a hidden or minimised window is
   throttled, so there is no hidden mode.
 - At the end it prints a table and the result file's path. Exit 0 only when the game quit by itself and wrote a
@@ -41,16 +41,17 @@ sets the system property `draconicascension.bench=true` for the client run.
    of the camera (so inside the default "Animated range" of 48) and in view.
 5. Steps, in order:
 
-   | Step | Crystals | Animated range |
-   |---|---|---|
-   | `crystals_0` | 0 | the client config value |
-   | `crystals_50` | 50 | the client config value |
-   | `crystals_100` | 100 | the client config value |
-   | `crystals_200` | 200 | the client config value |
-   | `crystals_200_far` | 200 | 0: the far look only |
+   | Step | Crystals | Animated range | Batched draws (#260) |
+   |---|---|---|---|
+   | `crystals_0` | 0 | the client config value | the client config value |
+   | `crystals_50` | 50 | the client config value | the client config value |
+   | `crystals_100` | 100 | the client config value | the client config value |
+   | `crystals_200` | 200 | the client config value | the client config value |
+   | `crystals_200_far` | 200 | 0: the far look only | the client config value |
+   | `crystals_200_unbatched` | 200 | the client config value | off: each crystal drawn on its own, as before |
 
-   The far-look step sets the range to 0 for this run only (the config's own minimum is 16); the config file is never
-   changed, and the value used is in the result. Each step places its crystals, waits until the client has them (at most
+   The far-look step sets the range to 0 for this run only (the config's own minimum is 16), and the unbatched step
+   turns "Batched draws" off for this run only; the config file is never changed, and the values used are in the result. Each step places its crystals, waits until the client has them (at most
    20 s), warms up for 10 s, then records the time of every frame for 30 s.
 6. It writes `bench/bench-<date>.json` in the game folder (`run/client/bench/` in dev), puts the options it changed
    back (the script also puts `run/client/options.txt` back byte for byte), and quits.
@@ -82,13 +83,17 @@ Each step:
 | `low1Fps` | "1% low": 1000 / the mean frame time of the slowest 1% of frames |
 | `medianMs`, `p99Ms`, `maxMs` | median, 99th percentile (nearest rank) and slowest frame time, in ms |
 | `frames`, `seconds` | frames recorded, and their total time |
-| `settings` | `animatedRange` used and `animatedRangeFrom` (`config` or `bench (this run only)`), `animatedCrystals` (client config), `vsync`, `maxFps`, `renderDistance`, `fov`, `warmupSeconds`, `recordSeconds`, `blocksSeen` (false if the client had not shown every block of the step in time) |
+| `settings` | `animatedRange` used and `animatedRangeFrom` (`config` or `bench (this run only)`), `animatedCrystals` (client config), `batchedDraws` used and `batchedDrawsFrom` (#260), `vsync`, `maxFps`, `renderDistance`, `fov`, `warmupSeconds`, `recordSeconds`, `blocksSeen` (false if the client had not shown every block of the step in time) |
 
 ## Reading it for #260
 
 `crystals_200` against `crystals_0` is what 200 animated crystals in view cost; `crystals_200_far` against
 `crystals_200` is how much of that the shader draws are (the far look is one batched draw). If `crystals_200` keeps a
 good average and 1% low on the owner's PC, #260 is not needed.
+
+Since #260 (`docs/plans/batched-crystal-draws.md`), `crystals_200_unbatched` is the `crystals_200` scene with "Batched
+draws" off, drawn the way it was before, so one run gives before and after. The far look has no batched path (it was
+already one draw), so `crystals_200_far` is the same with batching on or off.
 
 The code: `bench/BenchPlan` (steps, ring layout, camera; unit tested), `bench/FrameStats` (the numbers; unit tested),
 `bench/client/ClientBench` (the run in the game), `tools/run_client_bench.py`.

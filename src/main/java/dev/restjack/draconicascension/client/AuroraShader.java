@@ -33,16 +33,25 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  */
 public final class AuroraShader extends BCShader<AuroraShader> {
     /** The one instance; its clock is set from the client's render time each time a draw takes its parameters. */
-    public static final AuroraShader AURORA = new AuroraShader()
+    public static final AuroraShader AURORA = new AuroraShader(false)
+            .onShaderApplied(s -> s.getTimeUniform().glUniform1f(AuroraLayout.seconds(ClientUtils.getRenderTime())));
+    /**
+     * #260: the same look for many crystals in one draw ({@link AuroraBatch}): the same GLSL with {@code DA_BATCHED}, each
+     * crystal's matrix, colour and distance in an entry after the shared block ({@link AuroraBatchLayout}). Only its
+     * clock is set here; the same clock as {@link #AURORA}.
+     */
+    public static final AuroraShader BATCHED = new AuroraShader(true)
             .onShaderApplied(s -> s.getTimeUniform().glUniform1f(AuroraLayout.seconds(ClientUtils.getRenderTime())));
     private static final Matrix4fc IDENTITY = new Matrix4f();
     private static final Matrix4fc FLIP_Y = new Matrix4f().scale(1, -1, 1);
-    private static RenderType type;
+    private static RenderType type, batchedType;
 
     private final Map<VertexFormat.Mode, RenderPipeline> pipelines = new EnumMap<>(VertexFormat.Mode.class);
+    private final boolean batched;
 
-    private AuroraShader() {
+    private AuroraShader(boolean batched) {
         super(Identifier.fromNamespaceAndPath(MODID, "aurora_crystal"), DefaultVertexFormat.POSITION_TEX);
+        this.batched = batched;
     }
 
     /** Registers the shader's pipelines so they build with the other shaders on resource load. */
@@ -50,6 +59,7 @@ public final class AuroraShader extends BCShader<AuroraShader> {
         modBus.addListener((RegisterRenderPipelinesEvent e) -> {
             e.registerPipeline(AURORA.pipeline(VertexFormat.Mode.QUADS));
             e.registerPipeline(AURORA.pipeline(VertexFormat.Mode.TRIANGLES));
+            e.registerPipeline(BATCHED.pipeline(VertexFormat.Mode.QUADS));
         });
     }
 
@@ -59,18 +69,27 @@ public final class AuroraShader extends BCShader<AuroraShader> {
         return type;
     }
 
+    /** #260: the render type of the batched draw (quads, no texture); {@link AuroraBatch} gives each draw its entries. */
+    public static RenderType batchedType() {
+        if (batchedType == null) batchedType = BATCHED.renderType("da_aurora_crystal_batched", null, VertexFormat.Mode.QUADS);
+        return batchedType;
+    }
+
     @Override
     public RenderPipeline pipeline(VertexFormat.Mode mode) {
-        return pipelines.computeIfAbsent(mode, m -> RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
-                .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/aurora_crystal_" + m.name().toLowerCase(Locale.ROOT)))
-                .withVertexShader(Identifier.fromNamespaceAndPath(MODID, AuroraLayout.SHADER))
-                .withFragmentShader(Identifier.fromNamespaceAndPath(MODID, AuroraLayout.SHADER))
-                .withVertexFormat(DefaultVertexFormat.POSITION_TEX, m)
-                .withUniform(AuroraLayout.BLOCK, UniformType.UNIFORM_BUFFER)
-                .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-                .withDepthStencilState(DepthStencilState.DEFAULT)
-                .withCull(false)
-                .build());
+        return pipelines.computeIfAbsent(mode, m -> {
+            var builder = RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
+                    .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/aurora_crystal_" + (batched ? "batched_" : "") + m.name().toLowerCase(Locale.ROOT)))
+                    .withVertexShader(Identifier.fromNamespaceAndPath(MODID, AuroraLayout.SHADER))
+                    .withFragmentShader(Identifier.fromNamespaceAndPath(MODID, AuroraLayout.SHADER))
+                    .withVertexFormat(DefaultVertexFormat.POSITION_TEX, m)
+                    .withUniform(AuroraLayout.BLOCK, UniformType.UNIFORM_BUFFER)
+                    .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+                    .withDepthStencilState(DepthStencilState.DEFAULT)
+                    .withCull(false);
+            if (batched) builder.withShaderDefine(AuroraBatchLayout.DEFINE).withShaderDefine(AuroraBatchLayout.SLOTS_DEFINE, AuroraBatchLayout.SLOTS);
+            return builder.build();
+        });
     }
 
     /**

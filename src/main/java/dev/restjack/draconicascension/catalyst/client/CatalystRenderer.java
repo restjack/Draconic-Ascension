@@ -53,7 +53,8 @@ public class CatalystRenderer implements BlockEntityRenderer<CatalystTile, Catal
     public CatalystRenderer(BlockEntityRendererProvider.Context context) {}
 
     public static class State extends BlockEntityRenderState {
-        ExtractedModel crystal, circle, links, sweep, dots;
+        ExtractedModel circle, links, sweep, dots;
+        dev.restjack.draconicascension.client.CrystalLook crystal;
         Matrix4f crystalMat, mapMat, sweepMat;
         /** the overlay's fixed lines (the cache's own arrays, not copied) */
         Lines stat;

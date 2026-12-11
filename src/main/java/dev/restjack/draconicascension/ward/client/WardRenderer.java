@@ -32,7 +32,8 @@ public class WardRenderer implements BlockEntityRenderer<WardCrystalTile, WardRe
     public WardRenderer(BlockEntityRendererProvider.Context context) {}
 
     public static class State extends BlockEntityRenderState {
-        ExtractedModel crystal, ring1, ring2;
+        ExtractedModel ring1, ring2;
+        dev.restjack.draconicascension.client.CrystalLook crystal;
         Matrix4f crystalMat, ring1Mat, ring2Mat, domeMat;
         float[] dome;
         int domeColour, glow;
