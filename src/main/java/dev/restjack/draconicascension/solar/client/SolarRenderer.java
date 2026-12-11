@@ -65,7 +65,7 @@ public class SolarRenderer implements BlockEntityRenderer<SolarCrystalTile, Sola
     public void extractRenderState(SolarCrystalTile tile, State state, float partialTicks, Vec3 cameraPosition, ModelFeatureRenderer.CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(tile, state, partialTicks, cameraPosition, breakProgress);
         BlockPos pos = tile.getBlockPos();
-        float time = ScreenClock.ticks(TimeKeeper.getClientTick()) + partialTicks;
+        float time = ScreenClock.ticks(TimeKeeper.getClientTick()) + ScreenClock.partialTick(partialTicks);
         float dt = tile.renderTime < 0 ? 0 : Math.max(0, Math.min(20, time - tile.renderTime));
         tile.renderTime = time;
         float frac = tile.frac();

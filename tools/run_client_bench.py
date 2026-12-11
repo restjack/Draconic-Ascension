@@ -1,6 +1,7 @@
 """Run the client FPS bench (#223) in the dev client, with the same watchdog as the screen export.
 
     python tools/run_client_bench.py                # the whole bench (about 5 minutes once the game is up)
+    python tools/run_client_bench.py --shots        # #359: side-by-side shots of "GPU steel" on and off, and their diff
     python tools/run_client_bench.py --dry-run      # check libs/ and print the command; starts nothing
     python tools/run_client_bench.py --self-test
 
@@ -14,22 +15,72 @@ What it does (docs/BENCH.md):
    The window stays visible on purpose: a hidden or minimised window is throttled. Don't touch the game while it runs.
 5. Kills the client when the log shows a load error or crash, stops moving for --stall seconds, or passes --timeout.
    Exit 0 only when the game quit by itself and a new, complete result file is there; then it prints the table.
+6. --shots (#359): instead of measuring, the game shoots the mixed 200 crystals (far look, clock stood still) with
+   "GPU steel" on, off, and "GPU glass" on, each from the bench camera and from close by, into run/client/screenshots/,
+   and checks the old and new vertex data in game (the "check" line). The script then compares the shots pixel by
+   pixel (tools/pngio.py, no Pillow) and writes diff_<a>__<b>_<view>.png next to them: differing pixels in red.
 Set JAVA_HOME to JDK 25 first, or pass --java-home.
 """
 import argparse, glob, json, os, shutil, subprocess, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import run_client_export as rce  # noqa: E402  (shared watchdog rules)
+import pngio  # noqa: E402  (plain-Python PNG, #359 shot diffs)
 
 BENCH_DIR = os.path.join("run", "client", "bench")
+SHOT_DIR = os.path.join("run", "client", "screenshots")
+# #359: the shot pairs to compare: (a, b) step names; each with its _wide and _close view
+SHOT_PAIRS = [("shot_steel_gpu", "shot_steel_cpu"), ("shot_glass_gpu", "shot_steel_cpu")]
 
 
-def gradle_args(commit):
-    """The runClient arguments of a bench run."""
+def gradle_args(commit, shots=False):
+    """The runClient arguments of a bench run (#359: -Pbench_shots for the shot run)."""
     args = ["runClient", "--no-daemon", "-q", "-Pbench"]
+    if shots:
+        args.append("-Pbench_shots")
     if commit:
         args.append("-Pbench_commit=" + commit)
     return args
+
+
+def diff_pixels(a, b):
+    """#359: two images as (w, h, px) from pngio.read_png: (differing pixels, largest channel difference, diff pixels).
+    The diff image is the first image darkened, with every differing pixel red. None when the sizes differ."""
+    (wa, ha, pa), (wb, hb, pb) = a, b
+    if (wa, ha) != (wb, hb):
+        return None
+    count, worst, out = 0, 0, []
+    for p, q in zip(pa, pb):
+        d = max(abs(p[0] - q[0]), abs(p[1] - q[1]), abs(p[2] - q[2]))
+        if d:
+            count += 1
+            worst = max(worst, d)
+            out.append((255, 0, 0, 255))
+        else:
+            out.append((p[0] // 3, p[1] // 3, p[2] // 3, 255))
+    return count, worst, out
+
+
+def compare_shots(folder):
+    """#359: compares each shot pair in folder; writes the diff images there; returns text lines."""
+    lines = []
+    for a, b in SHOT_PAIRS:
+        for view in ("wide", "close"):
+            fa, fb = os.path.join(folder, f"{a}_{view}.png"), os.path.join(folder, f"{b}_{view}.png")
+            if not (os.path.exists(fa) and os.path.exists(fb)):
+                lines.append(f"{a} / {b} {view}: missing shot")
+                continue
+            ia, ib = pngio.read_png(fa), pngio.read_png(fb)
+            r = diff_pixels(ia, ib)
+            if r is None:
+                lines.append(f"{a} / {b} {view}: different sizes")
+                continue
+            count, worst, px = r
+            out = os.path.join(folder, f"diff_{a}__{b}_{view}.png")
+            pngio.write_png(out, ia[0], ia[1], px)
+            verdict = "SAME" if count == 0 else f"{count} pixels differ (largest {worst}/255)"
+            lines.append(f"{a} / {b} {view}: {verdict}  -> {out}")
+    return lines
 
 
 def git_commit(root):
@@ -61,12 +112,15 @@ def split(step):
 
 def table(result):
     """The result as plain text lines, one per step."""
-    lines = [f"{'step':<28}{'crystals':>9}{'real':>6}{'deco s/a':>10}{'range':>7}{'batched':>9}{'avg FPS':>10}{'1% low':>9}"
-             f"{'median ms':>11}{'p99 ms':>9}{'frames':>8}"]
+    lines = [f"{'step':<28}{'crystals':>9}{'real':>6}{'deco s/a':>10}{'range':>7}{'batched':>9}{'steel':>7}{'glass':>7}{'avg FPS':>10}"
+             f"{'1% low':>9}{'median ms':>11}{'p99 ms':>9}{'frames':>8}"]
+    onoff = {True: "gpu", False: "cpu"}
     for s in result.get("steps", []):
         batched = {True: "on", False: "off"}.get(s["settings"].get("batchedDraws"), "?")  # #260; "?" in older results
+        steel = onoff.get(s["settings"].get("gpuSteel"), "?")  # #359; "?" in older results
+        glass = onoff.get(s["settings"].get("gpuGlass"), "?")
         real, deco = split(s)
-        lines.append(f"{s['name']:<28}{s['crystals']:>9}{real:>6}{deco:>10}{s['settings']['animatedRange']:>7}{batched:>9}"
+        lines.append(f"{s['name']:<28}{s['crystals']:>9}{real:>6}{deco:>10}{s['settings']['animatedRange']:>7}{batched:>9}{steel:>7}{glass:>7}"
                      f"{s['avgFps']:>10.1f}{s['low1Fps']:>9.1f}{s['medianMs']:>11.2f}{s['p99Ms']:>9.2f}{s['frames']:>8}")
     gpu = result.get("gpu", {})
     lines.append(f"GPU: {gpu.get('renderer', '?')} ({gpu.get('backend', '?')}), window {result['window']['width']}x"
@@ -82,6 +136,7 @@ def parser():
     ap.add_argument("--java-home")
     ap.add_argument("--root", help="DA checkout to run (default: the one holding this script)")
     ap.add_argument("--dry-run", action="store_true", help="check libs/ and print the command, start nothing")
+    ap.add_argument("--shots", action="store_true", help="#359: side-by-side shots of GPU steel on / off and their pixel diff")
     ap.add_argument("--self-test", action="store_true")
     return ap
 
@@ -103,7 +158,7 @@ def main():
     gradlew = os.path.join(root, "gradlew.bat" if os.name == "nt" else "gradlew")
     if a.dry_run:
         print("Mods:", ", ".join(os.path.basename(j) for j in jars))
-        print("Would run:", gradlew, " ".join(gradle_args(commit)))
+        print("Would run:", gradlew, " ".join(gradle_args(commit, a.shots)))
         print("Result in:", os.path.join(root, BENCH_DIR))
         return 0
     if rce.game_running():
@@ -127,7 +182,7 @@ def main():
 def run(a, root, game, gradlew, commit, env):
     log = os.path.join(game, "logs", "latest.log")
     started = time.time()
-    proc = subprocess.Popen([gradlew] + gradle_args(commit), cwd=root, env=env)
+    proc = subprocess.Popen([gradlew] + gradle_args(commit, a.shots), cwd=root, env=env)
     size, moved, seen, log_seen, reason = -1, time.time(), 0, False, None
     while proc.poll() is None:
         time.sleep(5)
@@ -160,6 +215,8 @@ def run(a, root, game, gradlew, commit, env):
     if reason:
         print(f"FAILED after {took} s. See run/client/logs/latest.log.")
         return 1
+    if a.shots:
+        return shot_results(root, started, took)
     found = new_results(os.path.join(root, BENCH_DIR), started)
     if not found:
         print(f"FAILED: the game quit after {took} s but wrote no result in {BENCH_DIR}.")
@@ -174,9 +231,34 @@ def run(a, root, game, gradlew, commit, env):
     return 0
 
 
+def shot_results(root, started, took):
+    """#359: the shot run's list (the in-game check per shot) and the pixel diffs."""
+    found = [f for f in glob.glob(os.path.join(root, BENCH_DIR, "shots-*.json")) if os.path.getmtime(f) >= started]
+    if not found:
+        print(f"FAILED: the game quit after {took} s but wrote no shot list in {BENCH_DIR}.")
+        return 1
+    result = json.load(open(sorted(found, key=os.path.getmtime)[-1], encoding="utf-8"))
+    for s in result.get("shots", []):
+        print(f"{s['name']:<18} GPU steel {s['gpuSteel']}, GPU glass {s['gpuGlass']}: check {s.get('check')}")
+    print("\n".join(compare_shots(os.path.join(root, SHOT_DIR))))
+    if not result.get("complete"):
+        print("FAILED: the shot run stopped before its last shot.")
+        return 1
+    print(f"OK in {took} s.")
+    return 0
+
+
 def self_test():
     assert gradle_args("abc1234") == ["runClient", "--no-daemon", "-q", "-Pbench", "-Pbench_commit=abc1234"]
     assert gradle_args("") == ["runClient", "--no-daemon", "-q", "-Pbench"]
+    assert gradle_args("abc", True) == ["runClient", "--no-daemon", "-q", "-Pbench", "-Pbench_shots", "-Pbench_commit=abc"]
+    assert parser().parse_args(["--shots"]).shots is True
+    # #359: the pixel diff
+    img = (2, 1, [(10, 20, 30, 255), (40, 50, 60, 255)])
+    assert diff_pixels(img, img)[:2] == (0, 0)
+    r = diff_pixels(img, (2, 1, [(10, 20, 30, 255), (40, 53, 60, 255)]))
+    assert r[:2] == (1, 3) and r[2][1] == (255, 0, 0, 255) and r[2][0] == (3, 6, 10, 255)
+    assert diff_pixels(img, (1, 1, [(0, 0, 0, 255)])) is None
     assert parser().parse_args([]).dry_run is False and parser().parse_args(["--dry-run"]).dry_run is True
     assert parser().parse_args([]).timeout == 1200 and parser().parse_args([]).stall == 240
     sample = {"steps": [{"name": "crystals_200_far", "crystals": 200, "settings": {"animatedRange": 0}, "avgFps": 143.456,
@@ -184,9 +266,11 @@ def self_test():
               "gpu": {"renderer": "Some GPU", "backend": "OpenGL"}, "window": {"width": 1600, "height": 900},
               "mod": "1.10.0", "commit": "abc1234"}
     lines = table(sample)
-    assert lines[1].split() == ["crystals_200_far", "200", "?", "?", "0", "?", "143.5", "88.1", "6.91", "11.20", "4300"], lines[1]
+    assert lines[1].split() == ["crystals_200_far", "200", "?", "?", "0", "?", "?", "?", "143.5", "88.1", "6.91", "11.20", "4300"], lines[1]
     sample["steps"][0]["settings"]["batchedDraws"] = False
     assert table(sample)[1].split()[5] == "off"
+    sample["steps"][0]["settings"].update(gpuSteel=False, gpuGlass=True)  # #359
+    assert table(sample)[1].split()[6:8] == ["cpu", "gpu"]
     # #365: real crystals and Decorative still/animated; an older result has no decorativeStill
     sample["steps"][0]["kinds"] = {"rift": 50, "field": 50, "solar": 50, "decorative": 50}
     sample["steps"][0]["decorativeSpinning"] = 25

@@ -30,11 +30,49 @@ class BenchPlanTest {
     @Test
     void theDecoAndRealSplitSteps() { // #365
         List<BenchPlan.Step> steps = BenchPlan.steps();
-        assertEquals(10, steps.size());
+        assertEquals(13, steps.size());
         assertEquals(new BenchPlan.Step("crystals_200_real_only", 200, null, null, BenchPlan.Mix.REAL_ONLY), steps.get(6));
         assertEquals(new BenchPlan.Step("deco_200_still", 200, null, null, BenchPlan.Mix.DECO_STILL), steps.get(7));
         assertEquals(new BenchPlan.Step("deco_200_animated", 200, null, null, BenchPlan.Mix.DECO_ANIMATED), steps.get(8));
         assertEquals(new BenchPlan.Step("deco_200_animated_far", 200, 0, null, BenchPlan.Mix.DECO_ANIMATED), steps.get(9));
+    }
+
+    @Test
+    void theGpuSteelSteps() { // #359: the steps before keep the config's switches; the last three set them
+        List<BenchPlan.Step> steps = BenchPlan.steps();
+        for (int i = 0; i < 10; i++) {
+            assertNull(steps.get(i).gpuSteel(), steps.get(i).name());
+            assertNull(steps.get(i).gpuGlass(), steps.get(i).name());
+        }
+        assertEquals(new BenchPlan.Step("crystals_200_steel_cpu", 200, null, null, BenchPlan.Mix.MIXED, false, null), steps.get(10));
+        assertEquals(new BenchPlan.Step("crystals_200_far_steel_cpu", 200, 0, null, BenchPlan.Mix.MIXED, false, null), steps.get(11));
+        assertEquals(new BenchPlan.Step("crystals_200_far_glass_gpu", 200, 0, null, BenchPlan.Mix.MIXED, true, true), steps.get(12));
+        // the shot run: the far 200, steel on, off, glass on
+        List<BenchPlan.Step> shots = BenchPlan.shotSteps();
+        assertEquals(List.of("shot_steel_gpu", "shot_steel_cpu", "shot_glass_gpu"), shots.stream().map(BenchPlan.Step::name).toList());
+        for (BenchPlan.Step s : shots) {
+            assertEquals(200, s.crystals());
+            assertEquals(0, s.animatedRange(), "far look: no shader, so the shots differ by the switch only");
+            assertEquals(BenchPlan.Mix.MIXED, s.mix());
+        }
+        assertEquals(List.of(true, false, true), shots.stream().map(BenchPlan.Step::gpuSteel).toList());
+        assertEquals(List.of(false, false, true), shots.stream().map(BenchPlan.Step::gpuGlass).toList());
+    }
+
+    @Test
+    void theCloseShotSeesTheInnerRing() { // #359: the close camera has the first ring's crystals in view
+        double[] eye = BenchPlan.CLOSE_EYE;
+        double pitch = Math.toRadians(BenchPlan.CLOSE_PITCH);
+        int seen = 0;
+        for (BenchPlan.Crystal c : BenchPlan.layout(12)) {
+            double vx = c.x() + 0.5 - eye[0], vy = 0.5 - eye[1], vz = c.z() + 0.5 - eye[2];
+            double depth = vy * -Math.sin(pitch) + vz * Math.cos(pitch);
+            assertTrue(depth > 2, c + " too close to the close camera");
+            double up = vy * Math.cos(pitch) + vz * Math.sin(pitch);
+            double t = Math.tan(Math.toRadians(BenchPlan.FOV / 2.0));
+            if (Math.abs(up / depth) < t && Math.abs(vx / depth) < t * BenchPlan.WIDTH / BenchPlan.HEIGHT) seen++;
+        }
+        assertTrue(seen >= 8, "only " + seen + " of the first 12 crystals in the close shot");
     }
 
     @Test

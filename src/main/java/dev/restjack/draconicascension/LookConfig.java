@@ -18,7 +18,10 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * crystal texture everywhere, for slow computers or shader packs. Not a look choice: the plain texture is the fallback
  * the crystals also use far away. "Animated range" (#223): how far the shader reaches (48 blocks by default; 64 is the
  * old reach, the view distance). "Batched draws" (#260): many crystals in one draw (default); false gives the old draw per
- * crystal, to compare or if something looks wrong.
+ * crystal, to compare or if something looks wrong. "GPU steel" (#359): the crystals' still steel parts (rings, the Rift
+ * rim, the Solar posts) sit in GPU buffers and are drawn with one matrix each (default); false writes their vertices
+ * every frame, as before. "GPU glass" (#359, off by default): the same for the see-through parts (Rift tint, Solar shell
+ * and gems, the far-look crystals); not the same look in every case (draw order), so only to compare.
  * <p>
  * "Moving dashes" (#188): the Crystal Weave strands seen with a Crystal Binder move from In to Out (default); false
  * keeps them still.
@@ -43,6 +46,12 @@ public final class LookConfig {
     /** #260: the default of "Batched draws". */
     public static final boolean BATCHED_DRAWS_DEFAULT = true;
     private static final ModConfigSpec.BooleanValue BATCHED_DRAWS;
+    /** #359: the default of "GPU steel" (the same look: the same maths on the graphics card). */
+    public static final boolean GPU_STEEL_DEFAULT = true;
+    private static final ModConfigSpec.BooleanValue GPU_STEEL;
+    /** #359: the default of "GPU glass" (off: the draw order of see-through parts differs, see client/SteelDraw). */
+    public static final boolean GPU_GLASS_DEFAULT = false;
+    private static final ModConfigSpec.BooleanValue GPU_GLASS;
     /** #188: the default of "Moving dashes". */
     public static final boolean MOVING_DASHES_DEFAULT = true;
     private static final ModConfigSpec.BooleanValue MOVING_DASHES;
@@ -69,6 +78,12 @@ public final class LookConfig {
         BATCHED_DRAWS = B.comment("true (default): many crystals share one draw (faster with many crystals in view; the same look).",
                         "false: each crystal is drawn on its own, as before. To compare, or if something looks wrong.")
                 .define("batchedDraws", BATCHED_DRAWS_DEFAULT);
+        GPU_STEEL = B.comment("true (default): the still steel parts (rings, Rift rim, Solar posts) are kept on the graphics card and",
+                        "only moved each frame (faster with many crystals; the same look). false: rebuilt every frame, as before.")
+                .define("gpuSteel", GPU_STEEL_DEFAULT);
+        GPU_GLASS = B.comment("false (default): the see-through parts (Rift tint, Solar shell and gems, far crystals) are rebuilt every frame.",
+                        "true: kept on the graphics card too. Test only: where see-through parts overlap, they can draw in another order.")
+                .define("gpuGlass", GPU_GLASS_DEFAULT);
         B.pop();
         B.comment("Crystal Weave: the link strands you see while holding a Crystal Binder.", ConfigFiles.LIVE).push("weave");
         MOVING_DASHES = B.comment("true (default): the dashes on each strand move from the In end to the Out end.",
@@ -136,6 +151,29 @@ public final class LookConfig {
             return ConfigFiles.CLIENT.isLoaded() ? BATCHED_DRAWS.get() : BATCHED_DRAWS_DEFAULT;
         } catch (RuntimeException e) {
             return BATCHED_DRAWS_DEFAULT;
+        }
+    }
+
+    /** FPS bench only (#359): "GPU steel" / "GPU glass" for this run, null to follow the setting. Never saved. */
+    public static Boolean benchGpuSteel, benchGpuGlass;
+
+    /** "GPU steel" (#359); the default while the file is not loaded. */
+    public static boolean gpuSteel() {
+        if (benchGpuSteel != null) return benchGpuSteel;
+        try {
+            return ConfigFiles.CLIENT.isLoaded() ? GPU_STEEL.get() : GPU_STEEL_DEFAULT;
+        } catch (RuntimeException e) {
+            return GPU_STEEL_DEFAULT;
+        }
+    }
+
+    /** "GPU glass" (#359); the default while the file is not loaded. */
+    public static boolean gpuGlass() {
+        if (benchGpuGlass != null) return benchGpuGlass;
+        try {
+            return ConfigFiles.CLIENT.isLoaded() ? GPU_GLASS.get() : GPU_GLASS_DEFAULT;
+        } catch (RuntimeException e) {
+            return GPU_GLASS_DEFAULT;
         }
     }
 
