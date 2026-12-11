@@ -1322,7 +1322,7 @@ def write_lang():
     lang[f"tooltip.{MOD}.deco.trim"] = "Place on floors, walls or ceilings. Joins up with the trim next to it, round corners too."
     lang[f"tooltip.{MOD}.deco.pedestal"] = "Use with an item to show it. Use with an empty hand to take it back."
     lang[f"tooltip.{MOD}.deco.pipe"] = "Decoration only: carries no energy, items or fluids. Joins the same pipe and shows a flange on DA machines."  # #373
-    lang[f"tooltip.{MOD}.deco.statue"] = "Decoration. Put it on a Trophy Pedestal and it sits on the top."  # #372
+    lang[f"tooltip.{MOD}.deco.statue"] = "Decoration. A redstone signal moves its jaw. Put it on a Trophy Pedestal and it sits on the top."  # #372
     # #356: the Glyph Tile
     lang[f"tooltip.{MOD}.deco.glyph"] = "A floor tile. Its rune glows with a redstone signal. A player or mob on it gives a signal, like a pressure plate."
     lang[f"tooltip.{MOD}.deco.glyph.next"] = "next rune (empty hand)"
@@ -1348,8 +1348,8 @@ def write_lang():
         "rift_lamp": "Works like a Redstone Lamp: light 15 while it gets a redstone signal. Sneak + use with an empty hand to change the redstone mode: With signal (at first), Without signal or Always on. Lamps next to the same lamp join into one big lamp.",
         "crystal_lantern": "A crystal lantern (light 15). Stands on a block or hangs under one. Lanterns of the same tier stack into a taller pillar. Sneak + use with an empty hand to change the redstone mode: Always on (at first), With signal or Without signal.",
         "trophy_pedestal": "Shows one item floating over it. Use it with an item to put the item on, with an empty hand to take it back. A comparator reads 15 while it holds something. A Dragon Bust or Dragon Head sits on the top instead, facing you.",
-        "dragon_bust": "A carved dragon bust on a stone plinth, in the tier colours, with glowing eyes. The horns grow with the tier. It faces you when you place it. Put it on a Trophy Pedestal and it sits on the top, facing you. A Dragon Head on 3 Polished Stone Slabs makes one.",
-        "dragon_head": "A carved dragon head on a stone plaque, to hang on a wall: place it on the side of a block. The horns grow with the tier. Put it on a Trophy Pedestal and it sits on the top. 4 Polished Stone, the tier part and a Bone Block make one.",
+        "dragon_bust": "A carved dragon bust on a stone plinth, in the tier colours, with glowing eyes. The horns grow with the tier. It faces you when you place it. Put it on a Trophy Pedestal and it sits on the top, facing you. Give it a redstone signal and its jaw opens and shuts, with one quiet growl; the Statue growl option turns the sound off. On a Trophy Pedestal, give the pedestal the signal. A Dragon Head on 3 Polished Stone Slabs makes one.",
+        "dragon_head": "A carved dragon head on a stone plaque, to hang on a wall: place it on the side of a block. The horns grow with the tier. Put it on a Trophy Pedestal and it sits on the top. Give it a redstone signal and its jaw opens and shuts, with one quiet growl; the Statue growl option turns the sound off. On a Trophy Pedestal, give the pedestal the signal. 4 Polished Stone, the tier part and a Bone Block make one.",
     }
     for fam, text in info.items():
         lang[f"jei.{MOD}.info.{fam}"] = text
