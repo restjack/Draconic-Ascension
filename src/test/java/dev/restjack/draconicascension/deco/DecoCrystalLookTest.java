@@ -54,10 +54,10 @@ class DecoCrystalLookTest {
         assertEquals(n, DecoCrystalLook.Y0.length);
         assertEquals(n, DecoCrystalLook.Y1.length);
         // blocks with a colour per tier keep theirs
-        for (int s : new int[]{DecoCrystalLook.RIFT, DecoCrystalLook.FIELD, DecoCrystalLook.CELESTIAL, DecoCrystalLook.SOLAR})
+        for (int s : new int[]{DecoCrystalLook.RIFT, DecoCrystalLook.CELESTIAL, DecoCrystalLook.SOLAR})
             assertEquals(DecoCrystalLook.OWN_TIERS, DecoCrystalLook.COLOUR[s], DecoCrystalLook.STYLES.get(s));
-        // one-colour blocks take DE's tier colours
-        for (int s : new int[]{DecoCrystalLook.WEAVE, DecoCrystalLook.CONDUCTOR, DecoCrystalLook.WARD, DecoCrystalLook.CATALYST})
+        // one-colour blocks take DE's tier colours; #370: the Field Crystal too (one teal, its tier on the slab strip)
+        for (int s : new int[]{DecoCrystalLook.FIELD, DecoCrystalLook.WEAVE, DecoCrystalLook.CONDUCTOR, DecoCrystalLook.WARD, DecoCrystalLook.CATALYST})
             assertEquals(DecoCrystalLook.DE_TIERS, DecoCrystalLook.COLOUR[s], DecoCrystalLook.STYLES.get(s));
         assertEquals(DecoCrystalLook.OWN_TEXTURE, DecoCrystalLook.COLOUR[DecoCrystalLook.CHAOS], "Chaos keeps its texture");
         // the real slabs are 5 px, the deco foot 3 px

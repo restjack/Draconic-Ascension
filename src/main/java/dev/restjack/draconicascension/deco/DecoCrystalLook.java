@@ -40,11 +40,12 @@ public final class DecoCrystalLook {
     /** #361: where a style's tier colour comes from. */
     public static final int OWN_TIERS = 0, DE_TIERS = 1, OWN_TEXTURE = 2;
     /**
-     * Per style: {@link #OWN_TIERS} (the real block has a colour per tier: Rift, Field, Celestial, Solar),
-     * {@link #DE_TIERS} (it has one colour, so the tier picks Draconic Evolution's crystal colour, the Rift table: Weave,
-     * Fusion, Ward, Catalyst) or {@link #OWN_TEXTURE} (its colour is its texture, the same in every tier: Chaos).
+     * Per style: {@link #OWN_TIERS} (the real block has a colour per tier: Rift, Celestial, Solar), {@link #DE_TIERS}
+     * (it has one colour, so the tier picks Draconic Evolution's crystal colour, the Rift table: Weave, Fusion, Ward,
+     * Catalyst; #370: and Field, whose real crystal is the same teal in every tier and shows its tier on the slab's
+     * strip, in these colours) or {@link #OWN_TEXTURE} (its colour is its texture, the same in every tier: Chaos).
      */
-    public static final int[] COLOUR = {OWN_TIERS, OWN_TIERS, DE_TIERS, OWN_TIERS, DE_TIERS, OWN_TEXTURE, DE_TIERS, OWN_TIERS, DE_TIERS};
+    public static final int[] COLOUR = {OWN_TIERS, DE_TIERS, DE_TIERS, OWN_TIERS, DE_TIERS, OWN_TEXTURE, DE_TIERS, OWN_TIERS, DE_TIERS};
     /** Tier names, as {@code DecoIds.TIERS} (drake, wyvern, draconic, chaotic). */
     static final String[] TIER_NAMES = {"drake", "wyvern", "draconic", "chaotic"};
 
