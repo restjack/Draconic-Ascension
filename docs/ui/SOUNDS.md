@@ -57,7 +57,7 @@ why.
 | Weave Upgrade Kit (#320) | `WeaveKitItem` via `UiSounds.weaveUpgrade` | `block.weave.upgrade` (`block.beacon.power_select`), then the Weave chime | 0.6 / 1.4, then 0.5 / 1.4 | once per kit use |
 | Rift Tank bucket, bucket slot, cauldron, liquid XP, upgrade | `TankTile` | `item.bucket.fill` / `empty`, `entity.experience_orb.pickup`, `block.beacon.power_select` | 0.3 (upgrade 0.8), at the tank | once per click or per container moved (every 5 ticks at most); off with the tank's Sounds setting (#11) |
 | Crystal Fence Gate stack opens / closes by redstone (#311) | `CrystalGateBlock.neighborChanged` | the gate's own sounds (iron trapdoor open / close) | 1 / 0.9-1, like a vanilla gate | once per stack, at the gate that changed (a single gate plays vanilla's) |
-| Crystal Door opens / closes, by hand or redstone (#298) | `CrystalOpenings.openByHand`, vanilla `DoorBlock` | iron door open / close | 1 / 0.9-1, like a vanilla door | once per use or signal change (both halves move as one) |
+| Crystal Door opens / closes, by hand or redstone (#298) | `CrystalOpenings.openByHand`, vanilla `DoorBlock`, `CrystalDoorBlock.neighborChanged` (double door, #362) | iron door open / close | 1 / 0.9-1, like a vanilla door | once per use or signal change (both halves move as one; a double door (#362) plays once, at the door used or powered) |
 | Decorative Crystal picker click (#224) | `DecoCrystalScreen` via `UiSounds.Client.click` | the shared UI click | client only, at the player | once per click on a style, tier or option |
 | Crystal Trapdoor opens / closes, by hand or redstone (#349) | `CrystalOpenings.openByHand`, vanilla `TrapDoorBlock` | iron trapdoor open / close | 1 / 0.9-1, like a vanilla trapdoor | once per use or signal change |
 | Glyph Tile rune turned; pressed / let go (#356) | `GlyphTileBlock` | `block.deepslate_bricks.hit`; stone pressure plate click on / off | 0.6 / 1.2; like a stone plate | once per click; once per press and per release (it re-checks every 20 ticks with no sound) |
@@ -99,5 +99,5 @@ Vanilla sound types on the blocks; not changed here.
    soft next to a busy redstone build, still heard? Holding right-click with the binder gives one sound, not a
    stream.
 9. Crystal Door (#298): the iron door open / close sound, once per use, and once (not twice, one per half) when a
-   signal opens it.
+   signal opens it. A double door (#362): one sound for both doors, by hand or by a signal.
 10. Crystal Trapdoor (#349): the iron trapdoor open / close sound, once per use or signal change.

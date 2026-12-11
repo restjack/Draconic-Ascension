@@ -173,7 +173,7 @@ Thick graphite posts with a glowing band and a crystal on top, joined by solid p
 <Recipe id="draconicascension:deco/draconic_crystal_fence" fallbackText="This recipe is switched off on this server." />
 
 - **Crystal Fence Gate:** opens like a wooden gate. Two gates of the same tier stacked in a doorway join into one tall gate.
-- **Crystal Door:** a 2 block high door with a dark frame, a tier-coloured strip and a glowing crystal handle. It opens by hand or by a redstone signal, both halves together. Villagers and zombies can't open it. 5 Polished Stone and an Amethyst Shard make 3.
+- **Crystal Door:** a 2 block high door with a dark frame, a tier-coloured strip and a glowing crystal handle. It opens by hand or by a redstone signal, both halves together. Two doors of the same tier side by side with their hinges on the outside make a double door: both open and close together, and a signal at either one opens both. Villagers and zombies can't open it. 5 Polished Stone and an Amethyst Shard make 3.
 
 <Recipe id="draconicascension:deco/draconic_crystal_door" fallbackText="This recipe is switched off on this server." />
 
