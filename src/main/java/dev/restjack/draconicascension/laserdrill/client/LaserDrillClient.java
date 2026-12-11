@@ -22,7 +22,8 @@ import org.lwjgl.glfw.GLFW;
 /**
  * Crystal Laser Drill client wiring (#375): the client tick goes to {@link DrillBeams} (part 1) and, part 2, the wheel
  * key: hold V (rebindable, in the Draconic Ascension group of Controls) with a drill in a hand for the settings wheel
- * ({@link LaserDrillWheel}). Part 3b: the Ore Ping's outlines ({@link OrePingMarks}). Lambdas only, so Draconic's beam effect classes are not loaded during mod loading (see
+ * ({@link LaserDrillWheel}). Part 3b: the Ore Ping's outlines ({@link OrePingMarks}). Part 4: the filter screen
+ * ({@link LaserFilterScreen}). Lambdas only, so Draconic's beam effect classes are not loaded during mod loading (see
  * {@code LanceClient}).
  */
 public final class LaserDrillClient {
@@ -44,6 +45,9 @@ public final class LaserDrillClient {
                 (payload, context) -> context.enqueueWork(() -> OrePingMarks.receive(payload))));
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent.AfterTranslucentParticles e) -> OrePingMarks.render(e));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> OrePingMarks.clear());
+        // part 4: the filter screen
+        modBus.addListener((net.neoforged.neoforge.client.event.RegisterMenuScreensEvent e) ->
+                e.register(dev.restjack.draconicascension.laserdrill.LaserDrills.FILTER_MENU.get(), LaserFilterScreen.Screen::new));
     }
 
     private static void wheelKey() {

@@ -244,6 +244,44 @@ Draconium (they fit every drill), ids `drake_laser_<name>`, items `item_drake_la
   around a 3-block tunnel with a water gap; Tank Link lava and water in, XP on fluids and on fluids-and-XP, Tank off
   freezes, unlink; Ore Ping finds the ore, only at the air while sneaking, its energy, the wait, no energy).
 
+## Part 4: what was built
+
+- **Filter module** (`laser_filter`, `item_drake_laser_filter`): one tier at Draconium, so it fits every drill. The
+  drill's tier sets the boxes: 9 Drake, 15 Wyvern, 21 Draconic, 27 Chaotic (`LaserFilter.slots`).
+- **Rules** (`laserdrill/LaserFilter`, plain Java, and `LaserFilters`): each box holds one item, or one of that item's
+  tags, and an action: **Keep** (never into the linked container; on to Ender Collection, the inventory or the feet),
+  **Void** (gone) or **Chest** (the usual way: into the linked container when there is one). One **Everything else**
+  rule covers drops no box names (Chest at first, so a new filter changes nothing). The lowest box that names a drop
+  decides. **Preset** adds Void boxes for cobblestone, cobbled deepslate, dirt, gravel, netherrack and tuff in the first
+  empty boxes, skipping items already listed. Saved on the drill as the component `laser_drill_filter` (on / off,
+  everything else, the boxes by number), kept when the module comes out and through fusion. A drill saved before part 4
+  has no component and reads as the empty filter, so nothing in an old save changes.
+- **Drop order** (`LaserDrillDrops`): Filter (the drops as mined), Smelt, Draconic's Junk Filter, the linked container
+  (all but Keep drops), Ender Collection, the inventory (Magnet, or what the container did not take), the feet.
+- **Wheel:** the Filter slice works with the module: click or scroll turns the filter on or off; Shift + click opens the
+  filter screen (packet `LaserDrillNet.OpenFilter`; the server checks the drill and the module). Its tooltip shows the
+  boxes in use. Without the module it is greyed, "put a Laser Filter module in".
+- **Filter screen** (`laserdrill/client/LaserFilterScreen`, menu `LaserFilterMenu`): the flat look (style guide 1b),
+  220 x 236, `ScreenKit` / `DaContainerScreen`, title only, side column Settings (theme) and Info (text, a stats card,
+  the Guide button to the drill's page). 27 ghost boxes in three rows of 9; the ones the tier lacks are greyed with a
+  lock. Click a box with an item to put it there (nothing is used up), click empty-handed to pick it, Shift + click for
+  its next action, right-click to empty it. Each filled box shows its item, a `#` for a tag, and its action letter (K,
+  V, C) in the action's colour. Under the boxes: the picked box's Keep / Void / Chest pill and its Item / Tag button
+  (click: next tag of the item, `c:` tags first, then back to the item; right-click: back), the Everything else pill,
+  the Filter switch, Preset and Clear; then the soft status box (state with its icon, or the last click) and the player
+  inventory. The drill can't be moved while the screen is open. Every edit is one menu packet
+  (`LaserFilterMenu.PKT_EDIT` to `LaserFilters.edit`); the drill item syncs back.
+- **JEI:** `compat/DAJeiLaserFilter`, a ghost-ingredient handler (JEI's supported API): drag an item from JEI's list onto
+  a box (the tier's boxes, `LaserFilter.boxes`, the same the screen draws); JEI's shift-click puts it in the first empty
+  box. EMI runs JEI plugins, so EMI with JEI installed works too.
+- **Data:** recipe `laser_drill/modules/item_drake_laser_filter` (switch `laserDrill`), art from
+  `tools/make_laser_modules.py` (a funnel with a green drop out and a red cross), lang, JEI page, tab family, guide
+  page section, `GuidePages` entry `laser_filter`.
+- **Tests:** `LaserFilterTest` (boxes per tier, first box wins, everything else, off, boxes past the tier, set keeps the
+  action, one rule a box, preset, first free box, tag steps, action steps, the screen's boxes and JEI's targets) and
+  `LaserFilterGameTests` (Void by item, by tag and as everything else; Keep skips a linked chest; Chest with everything
+  else on Keep; off on the wheel and without the module; before Smelt; the screen's edits, boxes per tier, tag steps).
+
 ## Tab placement
 
 #379 split DA's creative tab into Blocks, Deco and Items while part 1 was being built. Part 1 was merged onto it and
@@ -326,6 +364,23 @@ also in the vanilla Tools tab.
 | Tank and Rift Link on one Rift Tank (part 3b) | sneak + use on a Rift Tank links the tank when a Tank Link module is in | the Rift Link takes it (it holds items) |
 | Tank slice (part 3b) | off / fluids (default) / fluids and XP | separate Tank and XP switches |
 | XP into a Rift Tank (part 3b) | as points into the channel's XP store, up to its cap, the rest to the player; no liquid-XP mod needed | only when a mod adds liquid XP |
+| Filter boxes (part 4) | by drill tier, 9 / 15 / 21 / 27, from one Filter module (Draconium, every drill) | a Filter module in four tiers that sets the boxes |
+| Where the filter is kept (part 4) | a DA component on the drill: it stays when the module comes out, and through fusion | inside the module (lost when it comes out) |
+| Filter and Draconic's Junk Filter (part 4) | the Laser Filter first, then Smelt, then the Junk Filter still voids what it lists; both may be fitted | the grid refuses the Junk Filter next to the Filter; the Junk Filter first |
+| Filter and Smelt (part 4) | the Filter sees the drops as mined (before Smelt), so a cobblestone box and the preset still work with Smelt | after Smelt (boxes would name stone and ingots) |
+| Keep (part 4) | never into the linked container; on to Ender Collection, the inventory (Magnet) or the feet | always into the inventory |
+| Everything else at first (part 4) | Chest, the usual way, so a new filter changes nothing | Keep; Void |
+| A new box's action (part 4) | Void (Keep when everything else voids) | always Keep |
+| Item or tag (part 4) | an Item / Tag button steps through the box item's own tags (`c:` first) and back | a typed tag field (the shared filter's text box) |
+| Opening the filter screen (part 4) | Shift + click on the wheel's Filter slice; click and scroll turn it on or off | a key of its own; sneak + use at the air (Ore Locate has it) |
+| Filter on / off (part 4) | on the wheel and as a switch on the screen, kept with the filter | on the wheel only |
+| Box clicks (part 4) | ghost boxes: click with an item puts it (nothing used up), empty-handed picks, Shift + click next action, right-click empties | real slots that take a copy |
+| Boxes the tier lacks (part 4) | shown greyed with a lock and "fuse it to the next tier for more" | hidden |
+| Preset items (part 4) | cobblestone, cobbled deepslate (what deepslate drops), dirt, gravel, netherrack, tuff, as Void in the first empty boxes; listed items skipped | deepslate itself; the preset replaces every box |
+| JEI (part 4) | the ghost handler's drag, plus JEI's shift-click into the first empty box | drag only |
+| Screen without the module (part 4) | doesn't open; the slice says "put a Laser Filter module in" | opens to edit before the module is in |
+| Filter recipe (part 4) | iron, two comparators, a hopper and a module core | other ingredients |
+| Box marks (part 4) | the action's letter (K / V / C) in its colour and a `#` for a tag, over the item | coloured corners only |
 
 ## Left for the owner
 
@@ -339,4 +394,8 @@ also in the vanilla Tools tab.
 - In game (part 3b): the five module icons and recipes, the 11-slice wheel (labels may be tight), where torches land
   and how often, packed ice for water, the Fill ring in a real tunnel, the Ore Ping outlines (colour, how long, how far,
   the cost) and a Rift Tank far away or across dimensions.
+- In game (part 4): the filter screen's look in both themes and both fonts (the pills' width, the action letters over
+  the items, the locked boxes, the Settings and Info windows), the Shift + click on the wheel's Filter slice, the Laser
+  Filter module icon, JEI drag and shift-click onto the boxes (and with EMI), the Keep / Void / Chest routing with a
+  linked chest.
 - The AE2 link needs its own OK.

@@ -180,7 +180,7 @@ class LaserDrillMathTest {
         assertEquals(1, d.with(LaserDrillMath.K_DEPTH, -2).depth());
         assertFalse(d.with(LaserDrillMath.K_FLOOR, 0).keepFloor());
         assertEquals(0, d.with(LaserDrillMath.K_VOLUME, -5).volume());
-        assertEquals(d, d.with(LaserDrillMath.K_FILTER, 1), "Filter changes nothing yet");
+        assertEquals(d, d.with(LaserDrillMath.K_FILTER, 1), "Filter on / off is kept with the filter (part 4), not here");
         assertEquals(40, new LaserDrillMath.Settings(0, 1, 37, 0, true, 100).clamped().length(), "rounded to a step of 8");
         // the Depth slice is the length in Tunnel mode, and each keeps its own
         LaserDrillMath.Settings t = d.with(LaserDrillMath.K_MODE, LaserDrillMath.TUNNEL).withDepthSlice(32);

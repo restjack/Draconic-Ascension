@@ -107,6 +107,15 @@ public final class LaserDrills {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<LaserDrillTank.TankLink>> TANK = DATA.register("laser_drill_tank",
             () -> DataComponentType.<LaserDrillTank.TankLink>builder().persistent(LaserDrillTank.TankLink.CODEC).networkSynchronized(LaserDrillTank.TankLink.STREAM_CODEC).build());
 
+    /** Part 4: the Filter module's boxes and rules ({@link LaserFilters}); kept when the module comes out and through fusion. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<LaserFilter.Filter>> FILTER = DATA.register("laser_drill_filter",
+            () -> DataComponentType.<LaserFilter.Filter>builder().persistent(LaserFilters.CODEC).networkSynchronized(LaserFilters.STREAM).build());
+
+    private static final DeferredRegister<net.minecraft.world.inventory.MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MODID);
+    /** Part 4: the filter screen (player inventory only; the boxes are ghost boxes). */
+    public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<LaserFilterMenu>> FILTER_MENU =
+            MENUS.register("laser_filter", () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(LaserFilterMenu::new));
+
     /** The drill's wheel settings (the defaults on a new drill). */
     public static LaserDrillMath.Settings settings(ItemStack stack) {
         return stack.getOrDefault(SETTINGS.get(), LaserDrillMath.Settings.DEFAULT).clamped();
@@ -202,6 +211,7 @@ public final class LaserDrills {
         ITEMS.register(modBus);
         ATTACHMENTS.register(modBus);
         DATA.register(modBus);
+        MENUS.register(modBus); // part 4: the filter screen
         modBus.addListener(LaserDrillNet::register);
         modBus.addListener(LaserDrills::capabilities);
         LaserModules.register(modBus); // part 3: DA modules

@@ -126,7 +126,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         return new ModularOPStorage(host, LaserDrillMath.capacity(u, tier), LaserDrillMath.receive(u, tier), 0).setIOMode(false, true);
     }
 
-    /** Fusion keeps the modules, OP and enchantments (Draconic's own transfer) and, part 2, the wheel's settings. */
+    /** Fusion keeps the modules, OP and enchantments (Draconic's own transfer) and, part 2, the wheel's settings; part 3 / 3b the links, part 4 the filter. */
     @Override
     public void transferIngredientData(ItemStack result, com.brandon3055.draconicevolution.api.crafting.IFusionInventory inventory, net.minecraft.core.HolderLookup.Provider provider) {
         IModularEnergyItem.super.transferIngredientData(result, inventory, provider);
@@ -134,6 +134,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         if (cat.getItem() instanceof LaserDrillItem && cat.has(LaserDrills.SETTINGS.get())) LaserDrills.setSettings(result, LaserDrills.settings(cat));
         if (cat.getItem() instanceof LaserDrillItem && cat.has(LaserDrills.LINK.get())) result.set(LaserDrills.LINK.get(), cat.get(LaserDrills.LINK.get()));
         if (cat.getItem() instanceof LaserDrillItem && cat.has(LaserDrills.TANK.get())) result.set(LaserDrills.TANK.get(), cat.get(LaserDrills.TANK.get()));
+        if (cat.getItem() instanceof LaserDrillItem && cat.has(LaserDrills.FILTER.get())) result.set(LaserDrills.FILTER.get(), cat.get(LaserDrills.FILTER.get()));
     }
 
     // ------------------------------------------------------------------ using

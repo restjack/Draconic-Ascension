@@ -141,7 +141,7 @@ public final class LaserDrillModeGameTests {
     /** The wheel's settings as the server keeps them. */
     static void settings(GameTestHelper h) {
         ItemStack plain = drill(0, LaserDrillMath.capacity(u(), 0), false);
-        h.assertTrue(!LaserDrillNet.set(plain, 0, LaserDrillMath.K_FILTER, 1), "Filter comes later");
+        h.assertTrue(!LaserDrillNet.set(plain, 0, LaserDrillMath.K_FILTER, 1), "no Filter module, no Filter switch");
         h.assertTrue(!LaserDrillNet.set(plain, 0, LaserDrillMath.K_SIZE, 1), "no AOE module, no size");
         h.assertValueEqual(LaserDrills.settings(plain), LaserDrillMath.Settings.DEFAULT, "a new drill has the defaults");
 

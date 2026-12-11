@@ -13,6 +13,8 @@ Each icon is two layers, like the Looting and Soulbound modules:
             light       a torch                          freeze      a pale blue snowflake
             fill        a stone wall with a bright patch ping        rings out from a gold dot
             tank_link   a purple rift ring around a drop
+          part 4:
+            filter      a funnel with a green drop out and a red cross
   models/item/item_<id>.json, items/item_<id>.json
 """
 import json
@@ -30,7 +32,7 @@ OUTLINE = (20, 12, 28, 255)
 # module id -> (base tier, glyph kind); the same list as LaserModules
 MODULES = [(t, k) for k in ("range", "efficiency", "fortune") for t in ("wyvern", "draconic", "chaotic")] + [
     ("drake", "silk"), ("drake", "magnet"), ("draconic", "smelt"), ("drake", "xp"), ("drake", "rift_link"),
-    ("drake", "light"), ("drake", "freeze"), ("drake", "fill"), ("drake", "ping"), ("drake", "tank_link")]
+    ("drake", "light"), ("drake", "freeze"), ("drake", "fill"), ("drake", "ping"), ("drake", "tank_link"), ("drake", "filter")]
 
 GLYPHS = {
     "range": ("""
@@ -255,6 +257,23 @@ GLYPHS = {
 ................
 ................
 ................""", {"p": (190, 110, 255, 255), "b": (60, 130, 230, 255), "w": (200, 230, 255, 255)}),
+    "filter": ("""
+................
+..wwwwwwwwwwww..
+..wssssssssssw..
+...wssssssssw...
+....wssssssw....
+.....wssssw.....
+......wssw......
+......wssw..r.r.
+......wssw...r..
+......wssw..r.r.
+.......gg.......
+.......gg.......
+................
+.......gg.......
+................
+................""", {"w": (235, 235, 245, 255), "s": (150, 160, 180, 255), "g": (110, 230, 90, 255), "r": (230, 70, 70, 255)}),
 }
 
 
