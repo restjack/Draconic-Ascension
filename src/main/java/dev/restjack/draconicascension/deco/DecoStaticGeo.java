@@ -233,4 +233,45 @@ public final class DecoStaticGeo {
         float s = ICON_FILL / longest;
         return new float[]{s, 0.5F - (box[0] + box[3]) / 2 * s, 0.5F - (box[1] + box[4]) / 2 * s, 0.5F - (box[2] + box[5]) / 2 * s};
     }
+
+    /**
+     * #368: whether a style's GUI icon draws only its crystal: the Monitor (Catalyst look), whose wide, faint network map
+     * would set the fit and leave the crystal tiny. Every other icon draws the whole look.
+     */
+    public static boolean iconCrystalOnly(int style) {
+        return style == DecoCrystalLook.CATALYST;
+    }
+
+    /**
+     * #368: whether a style's GUI icon gets a light lift over its own texture: the Chaos prism, whose texture is nearly
+     * black, so the icon reads on both themes. Every other icon is drawn as the look is.
+     */
+    public static boolean iconLifted(int style) {
+        return style == DecoCrystalLook.CHAOS;
+    }
+
+    /** The Chaos prism's two boxes in pixels (the Chaos Summoning Crystal's prism and tip, block/deco/crystal/chaos). */
+    public static final float[][] CHAOS_BOXES = {{6, 2, 6, 10, 13, 10}, {7, 13, 7, 9, 15, 9}};
+    /** How far the lift's shell sits out from the prism (pixels), so it draws over it without fighting its faces. */
+    public static final float LIFT_OUT = 0.05F;
+    /**
+     * The light added to each face of the lifted icon (0 to 1, by Direction ordinal: down, up, north, south, west, east),
+     * brighter on top as a lit prism's facets are: the near-black texture reads as dark red-grey with its veins.
+     */
+    public static final float[] LIFT = {0.12F, 0.42F, 0.30F, 0.30F, 0.22F, 0.22F};
+    /** The lift's colour (0xRRGGBB): a warm grey, so the Chaos red stays red. */
+    public static final int LIFT_RGB = 0xFFD8DC;
+
+    /** The four corners (12 floats, front face outward) of face {@code d} (Direction ordinal) of box {@code b} (min x y z, max x y z). */
+    public static float[] boxFace(float[] b, int d) {
+        float x0 = b[0], y0 = b[1], z0 = b[2], x1 = b[3], y1 = b[4], z1 = b[5];
+        return switch (d) {
+            case 0 -> new float[]{x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1};
+            case 1 -> new float[]{x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0};
+            case 2 -> new float[]{x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0};
+            case 3 -> new float[]{x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1};
+            case 4 -> new float[]{x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0};
+            default -> new float[]{x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1};
+        };
+    }
 }

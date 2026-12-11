@@ -26,7 +26,8 @@ import java.util.function.Consumer;
  * #367: with {@code fit} (the item model's GUI case: inventory slots and the picker's buttons) the crystal alone, with
  * no base, is scaled to fill the icon's block ({@link DecoStaticGeo#fit}, from the look's box in the static mesh
  * capture, {@link DecoStaticMeshes#box}), so the icon shows the real look at a size that reads. In hand, on the ground
- * and in frames it is the placed crystal's size on its base.
+ * and in frames it is the placed crystal's size on its base. #368: the GUI icon draws the Monitor's crystal alone and lifts
+ * the nearly black Chaos prism ({@link DecoLooks#submitIcon}).
  */
 public record DecoCrystalItemRenderer(DecoLooks looks, boolean fit) implements SpecialModelRenderer<DecoLooks.Frame> {
 
@@ -64,7 +65,8 @@ public record DecoCrystalItemRenderer(DecoLooks looks, boolean fit) implements S
             pose.translate(f[1], f[2], f[3]);
             pose.scale(f[0], f[0], f[0]);
         } else DecoLooks.place(pose, Direction.UP, false, frame.style);
-        looks.submit(frame, pose, collector);
+        if (f != null) looks.submitIcon(frame, pose, collector); // #368: the GUI icon's own drawing (Monitor, Chaos)
+        else looks.submit(frame, pose, collector);
         pose.popPose();
     }
 

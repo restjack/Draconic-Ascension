@@ -20,6 +20,8 @@ import dev.restjack.draconicascension.weave.client.WeaveRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import dev.restjack.draconicascension.deco.DecoStaticGeo;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.ModelDebugName;
@@ -207,6 +209,36 @@ final class DecoLooks {
     }
 
     private static final int[] NO_TINT = new int[0];
+
+    /**
+     * #368: {@code f} as the GUI icon draws it: the look as {@link #submit} draws it, except the Monitor's crystal alone
+     * ({@link DecoStaticGeo#iconCrystalOnly}: its network map is left out) and the Chaos prism with a light lift
+     * ({@link DecoStaticGeo#iconLifted}: a shell just outside it adds light, brighter on top, as its texture is nearly black).
+     */
+    void submitIcon(Frame f, PoseStack pose, SubmitNodeCollector collector) {
+        if (DecoStaticGeo.iconCrystalOnly(f.style)) {
+            CachedGeo.submit(pose, collector, f.crystal, CatalystModel.crystalPose(f.time));
+            return;
+        }
+        submit(f, pose, collector);
+        if (DecoStaticGeo.iconLifted(f.style)) collector.submitCustomGeometry(pose, RenderTypes.lightning(), (p, buf) -> {
+            float o = DecoStaticGeo.LIFT_OUT;
+            for (float[] b : DecoStaticGeo.CHAOS_BOXES)
+                liftBox(p, buf, (b[0] - o) / 16F, (b[1] - o) / 16F, (b[2] - o) / 16F, (b[3] + o) / 16F, (b[4] + o) / 16F, (b[5] + o) / 16F);
+        });
+    }
+
+    /** One lift shell: the six faces of a box, each with its face's light (added on top of what is there). */
+    private static void liftBox(PoseStack.Pose p, com.mojang.blaze3d.vertex.VertexConsumer buf, float x0, float y0, float z0, float x1, float y1, float z1) {
+        float[] box = {x0, y0, z0, x1, y1, z1};
+        int rgb = DecoStaticGeo.LIFT_RGB;
+        for (int d = 0; d < 6; d++) {
+            float l = DecoStaticGeo.LIFT[d];
+            int c = DecoStaticGeo.shade(0xFF000000 | rgb, l);
+            float[] q = DecoStaticGeo.boxFace(box, d);
+            for (int k = 0; k < 4; k++) buf.addVertex(p, q[k * 3], q[k * 3 + 1], q[k * 3 + 2]).setColor(c);
+        }
+    }
 
     /**
      * The pose from the deco block's corner to the real look's space: the face it stands on (the blockstate's x / y turns,
