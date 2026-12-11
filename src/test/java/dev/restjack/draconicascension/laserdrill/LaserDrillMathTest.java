@@ -209,4 +209,72 @@ class LaserDrillMathTest {
         assertFalse(LaserDrillMath.low(0, 0), "no store, no warning");
         assertTrue(LaserDrillMath.low(6_399_999, 64_000_000));
     }
+
+    // ------------------------------------------------------------------ part 3
+
+    @Test
+    void magnetAndChestSettings() {
+        LaserDrillMath.Settings d = LaserDrillMath.Settings.DEFAULT;
+        assertTrue(d.magnet(), "Magnet on by default");
+        assertTrue(d.chest(), "Chest on by default");
+        assertFalse(d.with(LaserDrillMath.K_MAGNET, 0).magnet());
+        assertTrue(d.with(LaserDrillMath.K_MAGNET, 0).chest(), "the other stays");
+        assertFalse(d.with(LaserDrillMath.K_CHEST, 0).chest());
+        LaserDrillMath.Settings old = new LaserDrillMath.Settings(1, 2, 24, 8, false, 50);
+        assertTrue(old.magnet() && old.chest(), "part 2's six settings read Magnet and Chest as on");
+        LaserDrillMath.Settings off = d.with(LaserDrillMath.K_MAGNET, 0).with(LaserDrillMath.K_DEPTH, 3).with(LaserDrillMath.K_MODE, 3).withDepthSlice(40);
+        assertFalse(off.magnet(), "other changes keep Magnet off");
+    }
+
+    @Test
+    void rangeModules() {
+        assertEquals(4, LaserDrillMath.rangeBonus(1));
+        assertEquals(12, LaserDrillMath.rangeBonus(3));
+        assertEquals(0, LaserDrillMath.rangeBonus(-1));
+        assertEquals(20, LaserDrillMath.maxRange(U, 1, 4), "Wyvern 16 + 4");
+        assertEquals(LaserDrillMath.MAX_RANGE, LaserDrillMath.maxRange(U, 3, 100), "never past 64");
+        assertEquals(20, LaserDrillMath.range(U, 1, 0, 4), "full with the module");
+        assertEquals(18, LaserDrillMath.range(U, 1, 18, 4));
+        assertEquals(16, LaserDrillMath.range(U, 1, 18, 0), "without, the tier caps it");
+        assertEquals(0, LaserDrillMath.stepRange(U, 1, 4, 16, 1), "16 + a step is the full 20, kept as 0");
+        assertEquals(16, LaserDrillMath.stepRange(U, 1, 8, 12, 1), "steps of 4 up to the new range");
+        assertEquals(LaserDrillMath.stepRange(U, 1, 12, -1), LaserDrillMath.stepRange(U, 1, 0, 12, -1), "no bonus is part 2's step");
+    }
+
+    @Test
+    void efficiencyModules() {
+        assertEquals(600, LaserDrillMath.cost(U, 0, false, 0));
+        assertEquals(510, LaserDrillMath.cost(U, 0, false, 1), "-15%");
+        assertEquals(1_400, LaserDrillMath.cost(U, 3, false, 2), "-30% of 2,000");
+        assertEquals(1_100, LaserDrillMath.cost(U, 3, false, 3), "-45%");
+        assertEquals(1_100, LaserDrillMath.cost(U, 3, false, 9), "never past -45%");
+        assertEquals(0, LaserDrillMath.cost(U, 3, true, 3), "creative is free");
+        assertEquals(600, LaserDrillMath.cost(U, 0, false, -2));
+    }
+
+    @Test
+    void riftLinkReach() {
+        LaserDrillMath.Extras x = LaserDrillMath.Extras.DEFAULT;
+        assertEquals(LaserDrillMath.Reach.OK, LaserDrillMath.reach(x, 0, false, true, 64 * 64));
+        assertEquals(LaserDrillMath.Reach.TOO_FAR, LaserDrillMath.reach(x, 0, false, true, 64 * 64 + 1));
+        assertEquals(LaserDrillMath.Reach.OTHER_DIMENSION, LaserDrillMath.reach(x, 0, false, false, 1));
+        assertEquals(LaserDrillMath.Reach.OK, LaserDrillMath.reach(x, 1, false, true, 256 * 256));
+        assertEquals(LaserDrillMath.Reach.TOO_FAR, LaserDrillMath.reach(x, 1, false, true, 300 * 300));
+        assertEquals(LaserDrillMath.Reach.OK, LaserDrillMath.reach(x, 2, false, true, 1e12), "Draconic: the whole dimension");
+        assertEquals(LaserDrillMath.Reach.OTHER_DIMENSION, LaserDrillMath.reach(x, 2, false, false, 0));
+        assertEquals(LaserDrillMath.Reach.OK, LaserDrillMath.reach(x, 3, false, false, 0), "Chaotic: any dimension");
+        assertEquals(LaserDrillMath.Reach.OK, LaserDrillMath.reach(x, 1, true, false, 0), "a Rift Vault from Wyvern up, anywhere");
+        assertEquals(LaserDrillMath.Reach.OTHER_DIMENSION, LaserDrillMath.reach(x, 0, true, false, 0), "not from a Drake drill");
+        assertEquals(0, LaserDrillMath.linkFee(x, false, true, 64), "same dimension is free");
+        assertEquals(0, LaserDrillMath.linkFee(x, true, false, 64), "a Rift Vault is free");
+        assertEquals(50 * 64, LaserDrillMath.linkFee(x, false, false, 64));
+    }
+
+    @Test
+    void smeltXp() {
+        assertEquals(0, LaserDrillMath.smeltXp(0.1F, 1, 0.5), "0.1 with a roll of 0.5: none");
+        assertEquals(1, LaserDrillMath.smeltXp(0.1F, 1, 0.05), "0.1 with a roll of 0.05: one");
+        assertEquals(7, LaserDrillMath.smeltXp(0.7F, 10, 0.99), "whole points always");
+        assertEquals(0, LaserDrillMath.smeltXp(-1F, 3, 0));
+    }
 }

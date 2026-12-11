@@ -13,9 +13,11 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.restjack.draconicascension.client.RadialWheel;
 import dev.restjack.draconicascension.laserdrill.LaserDrillConfig;
 import dev.restjack.draconicascension.laserdrill.LaserDrillItem;
+import dev.restjack.draconicascension.laserdrill.LaserDrillLink;
 import dev.restjack.draconicascension.laserdrill.LaserDrillMath;
 import dev.restjack.draconicascension.laserdrill.LaserDrillNet;
 import dev.restjack.draconicascension.laserdrill.LaserDrills;
+import dev.restjack.draconicascension.laserdrill.LaserModules;
 import dev.restjack.draconicascension.pedestal.WheelGeo;
 import dev.restjack.draconicascension.ui.DaScreen;
 import dev.restjack.draconicascension.ui.TierColours;
@@ -49,7 +51,8 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * one step on, a right-click or the mouse wheel down one step back. Inner ring (the Mode pop-up): the four modes, a
  * click picks one, the current one glows. The middle: the volume (mouse wheel), a click closes.
  * <p>
- * Filter, Magnet and Chest are greyed: their modules come in a later update. Size is Draconic's "Mining AOE" grid
+ * Filter is greyed: its module comes in a later update. Part 3: Magnet and Chest turn on with the Magnet and Rift Link
+ * modules (Chest shows "not linked" until a container is linked); Range goes up to the tier's range plus Range modules. Size is Draconic's "Mining AOE" grid
  * setting (there only with an AOE module). Every change goes to the server at once ({@link LaserDrillNet.Set}); the
  * server checks and keeps it, and the item comes back with it. A status line under the wheel says what changed.
  */
@@ -105,13 +108,40 @@ public final class LaserDrillWheel implements GuiProvider {
         }
     }
 
+    /** Filter comes with its module in part 4. */
     private static boolean later(int key) {
-        return key == LaserDrillMath.K_FILTER || key == LaserDrillMath.K_MAGNET || key == LaserDrillMath.K_CHEST;
+        return key == LaserDrillMath.K_FILTER;
     }
 
-    /** The slice can change now (not a later module's, Size only with an AOE module, nothing that the mode ignores). */
+    private ItemStack fittedOf;
+    private long fittedAt = Long.MIN_VALUE;
+    private LaserModules.Fitted fitted = LaserModules.Fitted.NONE;
+
+    /** The drill's DA modules, read at most every 50 ms (the wheel asks for them many times a frame). */
+    private LaserModules.Fitted fitted() {
+        ItemStack s = stack();
+        long now = dev.restjack.draconicascension.ui.ScreenClock.millis() / 50;
+        if (s != fittedOf || now != fittedAt) {
+            fitted = LaserModules.fitted(s);
+            fittedOf = s;
+            fittedAt = now;
+        }
+        return fitted;
+    }
+
+    /** The beam's longest range: the tier's plus Range modules. */
+    private int rangeBonus() {
+        return fitted().rangeBonus();
+    }
+
+    /**
+     * The slice can change now (not Filter yet, Size only with an AOE module, Magnet and Chest only with their modules,
+     * nothing that the mode ignores).
+     */
     private boolean usable(int key) {
         if (later(key)) return false;
+        if (key == LaserDrillMath.K_MAGNET) return fitted().magnet();
+        if (key == LaserDrillMath.K_CHEST) return fitted().riftLink();
         int mode = settings().mode();
         if (key == LaserDrillMath.K_SIZE) return mode != LaserDrillMath.VEIN && size() != null;
         if (key == LaserDrillMath.K_DEPTH) return mode != LaserDrillMath.VEIN;
@@ -136,8 +166,11 @@ public final class LaserDrillWheel implements GuiProvider {
             }
             case LaserDrillMath.K_DEPTH -> s.mode() == LaserDrillMath.TUNNEL ? tr(T + "value.length", s.length())
                     : s.mode() == LaserDrillMath.VEIN ? tr(T + "value.none") : tr(T + "value.depth", s.depth());
-            case LaserDrillMath.K_RANGE -> tr(T + "value.range", LaserDrillMath.range(LaserDrillConfig.tuning(), tier(), s.range()));
+            case LaserDrillMath.K_RANGE -> tr(T + "value.range", LaserDrillMath.range(LaserDrillConfig.tuning(), tier(), s.range(), rangeBonus()));
             case LaserDrillMath.K_FLOOR -> tr(s.keepFloor() ? T + "value.on" : T + "value.off");
+            case LaserDrillMath.K_MAGNET -> fitted().magnet() ? tr(s.magnet() ? T + "value.on" : T + "value.off") : tr(T + "value.none");
+            case LaserDrillMath.K_CHEST -> !fitted().riftLink() ? tr(T + "value.none")
+                    : LaserDrillLink.link(stack()) == null ? tr(T + "value.unlinked") : tr(s.chest() ? T + "value.on" : T + "value.off");
             case LaserDrillMath.K_VOLUME -> tr(T + "value.volume", s.volume());
             default -> tr(T + "value.later");
         };
@@ -152,6 +185,8 @@ public final class LaserDrillWheel implements GuiProvider {
     /** Why a slice can't change now. */
     private Component why(int key) {
         if (later(key)) return tr(T + "why.later");
+        if (key == LaserDrillMath.K_MAGNET) return tr(T + "why.no_magnet");
+        if (key == LaserDrillMath.K_CHEST) return tr(T + "why.no_link");
         if (settings().mode() == LaserDrillMath.VEIN) return tr(T + "why.vein");
         return tr(T + "why.no_aoe");
     }
@@ -173,9 +208,11 @@ public final class LaserDrillWheel implements GuiProvider {
             }
             case LaserDrillMath.K_DEPTH -> s.mode() == LaserDrillMath.TUNNEL ? LaserDrillMath.stepLength(s.length(), dir)
                     : Math.max(LaserDrillMath.MIN_DEPTH, Math.min(LaserDrillMath.MAX_DEPTH, s.depth() + dir));
-            case LaserDrillMath.K_RANGE -> LaserDrillMath.stepRange(LaserDrillConfig.tuning(), tier(),
-                    LaserDrillMath.range(LaserDrillConfig.tuning(), tier(), s.range()), dir);
+            case LaserDrillMath.K_RANGE -> LaserDrillMath.stepRange(LaserDrillConfig.tuning(), tier(), rangeBonus(),
+                    LaserDrillMath.range(LaserDrillConfig.tuning(), tier(), s.range(), rangeBonus()), dir);
             case LaserDrillMath.K_FLOOR -> s.keepFloor() ? 0 : 1;
+            case LaserDrillMath.K_MAGNET -> s.magnet() ? 0 : 1;
+            case LaserDrillMath.K_CHEST -> s.chest() ? 0 : 1;
             case LaserDrillMath.K_VOLUME -> LaserDrillMath.stepVolume(s.volume(), dir);
             default -> 0;
         };
@@ -301,6 +338,10 @@ public final class LaserDrillWheel implements GuiProvider {
             tip.add(tr(name(i)));
             tip.add(value(i).copy().withStyle(ChatFormatting.LIGHT_PURPLE));
             tip.add(tr(i == LaserDrillMath.K_DEPTH && settings().mode() == LaserDrillMath.TUNNEL ? T + "length.info" : INFO[i]).withStyle(ChatFormatting.GRAY));
+            if (i == LaserDrillMath.K_CHEST && LaserDrillLink.link(stack()) instanceof LaserDrillLink.Link l) {
+                var lvl = Minecraft.getInstance().level;
+                tip.add(tr(T + "chest.linked", l.describe(lvl == null ? null : lvl.dimension().identifier().toString())).withStyle(ChatFormatting.DARK_AQUA));
+            } else if (i == LaserDrillMath.K_CHEST && fitted().riftLink()) tip.add(tr(T + "chest.how").withStyle(ChatFormatting.DARK_GRAY));
             if (!usable(i)) tip.add(why(i).copy().withStyle(ChatFormatting.GOLD));
             return tip;
         }

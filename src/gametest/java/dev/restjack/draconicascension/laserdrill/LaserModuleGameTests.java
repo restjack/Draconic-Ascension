@@ -1,0 +1,265 @@
+package dev.restjack.draconicascension.laserdrill;
+
+import com.brandon3055.draconicevolution.api.modules.Module;
+import com.brandon3055.draconicevolution.api.modules.lib.InstallResult;
+import dev.restjack.draconicascension.DAGameTests;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.animal.cow.Cow;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.util.FakePlayer;
+
+import java.util.List;
+
+import static dev.restjack.draconicascension.laserdrill.LaserDrillGameTests.aim;
+import static dev.restjack.draconicascension.laserdrill.LaserDrillGameTests.drill;
+import static dev.restjack.draconicascension.laserdrill.LaserDrillGameTests.energy;
+import static dev.restjack.draconicascension.laserdrill.LaserDrillGameTests.install;
+import static dev.restjack.draconicascension.laserdrill.LaserDrillGameTests.player;
+import static dev.restjack.draconicascension.laserdrill.LaserDrillGameTests.u;
+
+/**
+ * #375 part 3: the Laser Drill's own modules and the Rift Link, with the fake player of {@link LaserDrillGameTests}.
+ * Range reaches a wall past the tier's range and lets the wheel's range go further; Efficiency pays 15% less a block;
+ * Silk Touch drops the ore block; Fortune gives the drill Fortune III and doesn't fit with Silk Touch; Smelt drops an
+ * iron ingot; XP goes to the player with no orbs; Magnet fills the inventory (off on the wheel: the floor); the Rift
+ * Link sends drops to a linked chest, then the inventory when it is full or out of reach, and unlinks; the beam waits on
+ * a chest unless the player sneaks; {@code hurtsMobs} hurts a cow in the beam.
+ */
+public final class LaserModuleGameTests {
+    private LaserModuleGameTests() {}
+
+    public static List<DAGameTests.Test> tests() {
+        return List.of(
+                new DAGameTests.Test("laser_module_range", DAGameTests.AIR_32x4x32, 40, LaserModuleGameTests::range),
+                new DAGameTests.Test("laser_module_efficiency", DAGameTests.AIR_9x5x9, 40, LaserModuleGameTests::efficiency),
+                new DAGameTests.Test("laser_module_silk", DAGameTests.AIR_9x5x9, 40, LaserModuleGameTests::silk),
+                new DAGameTests.Test("laser_module_fortune", DAGameTests.AIR_5x4x5, 40, LaserModuleGameTests::fortune),
+                new DAGameTests.Test("laser_module_smelt", DAGameTests.AIR_9x5x9, 40, LaserModuleGameTests::smelt),
+                new DAGameTests.Test("laser_module_xp", DAGameTests.AIR_9x5x9, 40, LaserModuleGameTests::xp),
+                new DAGameTests.Test("laser_module_magnet", DAGameTests.AIR_9x5x9, 40, LaserModuleGameTests::magnet),
+                new DAGameTests.Test("laser_module_rift_link", DAGameTests.AIR_9x5x9, 40, LaserModuleGameTests::riftLink),
+                new DAGameTests.Test("laser_module_link_fallback", DAGameTests.AIR_9x5x9, 40, LaserModuleGameTests::linkFallback),
+                new DAGameTests.Test("laser_drill_usable_block", DAGameTests.AIR_9x5x9, 40, LaserModuleGameTests::usableBlock),
+                new DAGameTests.Test("laser_drill_hurts_mobs", DAGameTests.AIR_9x5x9, 60, LaserModuleGameTests::hurtsMobs));
+    }
+
+    /** The module of item {@code item_<id>}. */
+    static Module<?> module(String id) {
+        for (var holder : LaserModules.ITEM_LIST)
+            if (holder.getId().getPath().equals("item_" + id)) return holder.get().getModule();
+        throw new IllegalArgumentException(id);
+    }
+
+    static ItemStack drillWith(int tier, String... modules) {
+        ItemStack s = drill(tier, LaserDrillMath.capacity(u(), tier), false);
+        for (String m : modules) install(s, module(m));
+        return s;
+    }
+
+    /** One block at (4, 2, 4), aimed at; runs until it breaks (at most 400 ticks of drilling). */
+    static int mineOne(GameTestHelper h, FakePlayer p, ItemStack stack, Block block) {
+        BlockPos at = new BlockPos(4, 2, 4);
+        h.setBlock(at, block);
+        aim(h, p, at);
+        int broken = 0;
+        for (int i = 0; i < 400 && broken == 0; i++) broken = LaserDrillItem.drillTick(p, stack).broken();
+        h.assertValueEqual(broken, 1, "the block broke");
+        return broken;
+    }
+
+    static int floorCount(GameTestHelper h, FakePlayer p, Item item) {
+        int n = 0;
+        for (ItemEntity e : h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(2)))
+            if (e.getItem().is(item)) n += e.getItem().getCount();
+        return n;
+    }
+
+    /** A Wyvern drill reaches 16 blocks; with a Wyvern Range module 20, so a wall 19.5 blocks away is in reach. */
+    static void range(GameTestHelper h) {
+        BlockPos wall = new BlockPos(4, 2, 21);
+        h.setBlock(wall, Blocks.STONE);
+        ItemStack plain = drillWith(1);
+        FakePlayer p = player(h, plain);
+        aim(h, p, wall);
+        h.assertValueEqual(LaserDrillItem.drillTick(p, plain).result(), LaserDrillItem.Result.MISS, "16 blocks don't reach");
+        ItemStack ranged = drillWith(1, "wyvern_laser_range");
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ranged);
+        h.assertValueEqual(LaserDrillItem.drillTick(p, ranged).result(), LaserDrillItem.Result.WORKING, "20 blocks reach");
+        h.assertValueEqual(LaserModules.fitted(ranged).rangeBonus(), 4, "a Wyvern Range module adds 4");
+        // the wheel's range goes past the tier's 16 now; the full 20 is kept as 0
+        h.assertTrue(LaserDrillNet.set(ranged, 1, LaserDrillMath.K_RANGE, 18), "range set");
+        h.assertValueEqual(LaserDrills.settings(ranged).range(), 18, "18 kept with the module");
+        LaserDrillNet.set(plain, 1, LaserDrillMath.K_RANGE, 18);
+        h.assertValueEqual(LaserDrills.settings(plain).range(), 0, "18 is past a plain Wyvern's range: full");
+        h.succeed();
+    }
+
+    /** A Wyvern Efficiency module: a block costs 15% less (765 of 900 OP). */
+    static void efficiency(GameTestHelper h) {
+        ItemStack stack = drillWith(1, "wyvern_laser_efficiency");
+        FakePlayer p = player(h, stack);
+        long before = energy(stack);
+        mineOne(h, p, stack, Blocks.STONE);
+        long cost = LaserDrillMath.cost(u(), 1, false);
+        h.assertValueEqual(before - energy(stack), cost * 85 / 100, "15% less energy");
+        h.succeed();
+    }
+
+    /** Silk Touch: diamond ore drops itself. */
+    static void silk(GameTestHelper h) {
+        ItemStack stack = drillWith(0, "drake_laser_silk");
+        FakePlayer p = player(h, stack);
+        mineOne(h, p, stack, Blocks.DIAMOND_ORE);
+        h.assertValueEqual(floorCount(h, p, Items.DIAMOND_ORE.asItem()), 1, "the ore block itself");
+        h.assertValueEqual(floorCount(h, p, Items.DIAMOND), 0, "no diamond");
+        h.succeed();
+    }
+
+    /** A Chaotic Fortune module gives the drill Fortune III; Fortune and Silk Touch don't share a grid. */
+    static void fortune(GameTestHelper h) {
+        ItemStack stack = drillWith(3, "chaotic_laser_fortune");
+        var fortune = h.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.FORTUNE);
+        h.assertValueEqual(EnchantmentHelper.getItemEnchantmentLevel(fortune, stack), 3, "Fortune III");
+        InstallResult r = module("chaotic_laser_fortune").areModulesCompatible(module("drake_laser_silk"));
+        h.assertValueEqual(r.resultType, InstallResult.InstallResultType.NO, "Fortune refuses Silk Touch");
+        InstallResult r2 = module("drake_laser_silk").areModulesCompatible(module("draconic_laser_smelt"));
+        h.assertValueEqual(r2.resultType, InstallResult.InstallResultType.NO, "Silk Touch refuses Smelt");
+        h.succeed();
+    }
+
+    /** Smelt on a Draconic drill: iron ore comes out as an iron ingot. */
+    static void smelt(GameTestHelper h) {
+        ItemStack stack = drillWith(2, "draconic_laser_smelt");
+        FakePlayer p = player(h, stack);
+        mineOne(h, p, stack, Blocks.IRON_ORE);
+        h.assertValueEqual(floorCount(h, p, Items.IRON_INGOT), 1, "an iron ingot");
+        h.assertValueEqual(floorCount(h, p, Items.RAW_IRON), 0, "no raw iron");
+        h.succeed();
+    }
+
+    /** XP module: diamond ore's XP (3 to 7) goes to the player, no orbs. */
+    static void xp(GameTestHelper h) {
+        ItemStack stack = drillWith(0, "drake_laser_xp");
+        FakePlayer p = player(h, stack);
+        int before = p.totalExperience;
+        mineOne(h, p, stack, Blocks.DIAMOND_ORE);
+        h.assertTrue(p.totalExperience - before >= 3, "the ore's XP went to the player: " + (p.totalExperience - before));
+        h.assertTrue(h.getLevel().getEntitiesOfClass(ExperienceOrb.class, new AABB(h.absolutePos(BlockPos.ZERO)).inflate(12)).isEmpty(), "no orbs");
+        h.succeed();
+    }
+
+    /** Magnet: the cobblestone goes into the inventory; with Magnet off on the wheel, at the feet. */
+    static void magnet(GameTestHelper h) {
+        ItemStack stack = drillWith(0, "drake_laser_magnet");
+        FakePlayer p = player(h, stack);
+        mineOne(h, p, stack, Blocks.STONE);
+        h.assertValueEqual(p.getInventory().countItem(Items.COBBLESTONE), 1, "in the inventory");
+        h.assertValueEqual(floorCount(h, p, Items.COBBLESTONE), 0, "none on the floor");
+        h.assertTrue(LaserDrillNet.set(stack, 0, LaserDrillMath.K_MAGNET, 0), "Magnet off");
+        mineOne(h, p, stack, Blocks.STONE);
+        h.assertValueEqual(p.getInventory().countItem(Items.COBBLESTONE), 1, "still one in the inventory");
+        h.assertValueEqual(floorCount(h, p, Items.COBBLESTONE), 1, "the second at the feet");
+        h.succeed();
+    }
+
+    static final BlockPos CHEST = new BlockPos(6, 1, 0);
+
+    static ChestBlockEntity chest(GameTestHelper h) {
+        h.setBlock(CHEST, Blocks.CHEST);
+        return (ChestBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(CHEST));
+    }
+
+    /** Rift Link: sneak-use links the chest, drops go in; on the same chest again, it unlinks. */
+    static void riftLink(GameTestHelper h) {
+        ItemStack stack = drillWith(0, "drake_laser_rift_link");
+        FakePlayer p = player(h, stack);
+        ChestBlockEntity chest = chest(h);
+        h.assertTrue(LaserDrillLink.use(p, stack, h.absolutePos(CHEST), Direction.UP), "linked");
+        h.assertTrue(LaserDrillLink.link(stack) != null, "the drill holds the link");
+        h.assertTrue(!LaserDrillLink.use(p, stack, h.absolutePos(new BlockPos(3, 0, 1)), Direction.UP), "stone is no container");
+        mineOne(h, p, stack, Blocks.STONE);
+        h.assertValueEqual(chest.countItem(Items.COBBLESTONE), 1, "in the chest");
+        h.assertValueEqual(floorCount(h, p, Items.COBBLESTONE), 0, "not on the floor");
+        h.assertTrue(LaserDrillNet.set(stack, 0, LaserDrillMath.K_CHEST, 0), "Chest off");
+        mineOne(h, p, stack, Blocks.STONE);
+        h.assertValueEqual(chest.countItem(Items.COBBLESTONE), 1, "Chest off: not in the chest");
+        h.assertValueEqual(floorCount(h, p, Items.COBBLESTONE), 1, "Chest off: at the feet");
+        h.assertTrue(LaserDrillLink.use(p, stack, h.absolutePos(CHEST), Direction.UP), "unlinked");
+        h.assertTrue(LaserDrillLink.link(stack) == null, "no link left");
+        h.succeed();
+    }
+
+    /** A full chest, then a chest out of reach (link range 2): the drops go to the inventory instead. */
+    static void linkFallback(GameTestHelper h) {
+        ItemStack stack = drillWith(0, "drake_laser_rift_link");
+        FakePlayer p = player(h, stack);
+        ChestBlockEntity chest = chest(h);
+        LaserDrillLink.use(p, stack, h.absolutePos(CHEST), Direction.UP);
+        for (int i = 0; i < chest.getContainerSize(); i++) chest.setItem(i, new ItemStack(Items.DIRT, 64));
+        mineOne(h, p, stack, Blocks.STONE);
+        h.assertValueEqual(p.getInventory().countItem(Items.COBBLESTONE), 1, "full chest: to the inventory");
+        chest.clearContent();
+        LaserDrillMath.Extras d = LaserDrillMath.Extras.DEFAULT;
+        LaserDrillConfig.testExtras(new LaserDrillMath.Extras(new int[]{1, 256, 0, -1}, d.crossDimensionFee(), false));
+        try {
+            mineOne(h, p, stack, Blocks.STONE);
+        } finally {
+            LaserDrillConfig.testExtras(null);
+        }
+        h.assertValueEqual(chest.countItem(Items.COBBLESTONE), 0, "out of reach: not in the chest");
+        h.assertValueEqual(p.getInventory().countItem(Items.COBBLESTONE), 2, "out of reach: to the inventory");
+        h.succeed();
+    }
+
+    /** Aimed at a chest the beam waits; sneaking, it fires (the chest itself still isn't mined). */
+    static void usableBlock(GameTestHelper h) {
+        ItemStack stack = drillWith(0);
+        FakePlayer p = player(h, stack);
+        BlockPos at = new BlockPos(4, 2, 4);
+        h.setBlock(at, Blocks.CHEST);
+        aim(h, p, at);
+        h.assertValueEqual(LaserDrillItem.drillTick(p, stack).result(), LaserDrillItem.Result.USABLE, "waits on a chest");
+        h.setBlock(at, Blocks.CRAFTING_TABLE);
+        h.assertValueEqual(LaserDrillItem.drillTick(p, stack).result(), LaserDrillItem.Result.USABLE, "waits on a crafting table");
+        p.setShiftKeyDown(true);
+        h.assertValueEqual(LaserDrillItem.drillTick(p, stack).result(), LaserDrillItem.Result.WORKING, "sneaking, it fires");
+        h.succeed();
+    }
+
+    /** hurtsMobs on: a cow in the beam gets hurt; off (the default) it would be left alone. */
+    static void hurtsMobs(GameTestHelper h) {
+        ItemStack stack = drillWith(0);
+        FakePlayer p = player(h, stack);
+        h.setBlock(new BlockPos(4, 1, 5), Blocks.STONE);
+        Cow cow = h.spawn(EntityType.COW, new BlockPos(4, 1, 3));
+        cow.setNoAi(true);
+        aim(h, p, new BlockPos(4, 1, 5));
+        float full = cow.getHealth();
+        for (int i = 0; i < 20; i++) LaserDrillItem.hurtMob(h.getLevel(), p, p.getEyePosition(), cow.position().add(0, 0.5, 2));
+        h.assertValueEqual(cow.getHealth(), full, "off by default: unhurt");
+        LaserDrillMath.Extras d = LaserDrillMath.Extras.DEFAULT;
+        LaserDrillConfig.testExtras(new LaserDrillMath.Extras(d.linkRange(), d.crossDimensionFee(), true));
+        h.succeedWhen(() -> {
+            try {
+                LaserDrillItem.drillTick(p, stack);
+            } finally {
+                if (cow.getHealth() < full) LaserDrillConfig.testExtras(null);
+            }
+            h.assertTrue(cow.getHealth() < full, "the cow is hurt");
+        });
+    }
+}

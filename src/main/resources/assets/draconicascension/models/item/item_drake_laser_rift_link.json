@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "draconicascension:module/base_drake",
+    "layer1": "draconicascension:module/drake_laser_rift_link"
+  }
+}

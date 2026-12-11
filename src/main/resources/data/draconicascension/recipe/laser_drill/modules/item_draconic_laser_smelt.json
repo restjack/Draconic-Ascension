@@ -1,0 +1,30 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "laserDrill"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "#C#",
+    "ABA",
+    "#D#"
+  ],
+  "key": {
+    "#": "#c:nuggets/draconium_awakened",
+    "A": "draconicevolution:wyvern_core",
+    "B": "draconicevolution:module_core",
+    "C": "minecraft:blast_furnace",
+    "D": "minecraft:magma_block"
+  },
+  "result": {
+    "count": 1,
+    "id": "draconicascension:item_draconic_laser_smelt"
+  }
+}

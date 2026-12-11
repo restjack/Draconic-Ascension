@@ -9,6 +9,20 @@ item_ids:
   - draconicascension:wyvern_laser_drill
   - draconicascension:draconic_laser_drill
   - draconicascension:chaotic_laser_drill
+  - draconicascension:item_wyvern_laser_range
+  - draconicascension:item_draconic_laser_range
+  - draconicascension:item_chaotic_laser_range
+  - draconicascension:item_wyvern_laser_efficiency
+  - draconicascension:item_draconic_laser_efficiency
+  - draconicascension:item_chaotic_laser_efficiency
+  - draconicascension:item_wyvern_laser_fortune
+  - draconicascension:item_draconic_laser_fortune
+  - draconicascension:item_chaotic_laser_fortune
+  - draconicascension:item_drake_laser_silk
+  - draconicascension:item_drake_laser_magnet
+  - draconicascension:item_draconic_laser_smelt
+  - draconicascension:item_drake_laser_xp
+  - draconicascension:item_drake_laser_rift_link
 ---
 
 # Laser Drill
@@ -30,6 +44,7 @@ A hand-held **mining laser**. Hold use (right-click) to send a crystal beam at t
 - A block's time follows its hardness: stone takes under half a second on a Drake drill, obsidian 15 seconds. Higher tiers and Speed modules are faster.
 - Look away and the blocks you left lose their progress.
 - It never breaks unbreakable blocks or blocks that hold things (chests, machines). With **Floor** on (the default) it never breaks the block you stand on either.
+- It won't fire while you aim at something you use (a chest, a machine, a crafting table) unless you sneak, so a slip of the aim never digs into your base.
 - Claims and protected areas work as for any block you break by hand.
 - With too little energy it fizzles and says so on the action bar. In creative mode it is free (but not instant).
 
@@ -44,9 +59,11 @@ Hold **V** (change it in Controls, in the Draconic Ascension group) with a drill
   - **Tunnel:** digs straight in from the face you hit, a layer at a time, 8 to 64 blocks long. Keep holding use and walk in after it.
 - **Size:** the square's width, up to your AOE module and the tier. It is the same setting as "Mining AOE" in the module grid.
 - **Depth:** layers deep in Area and Ore only; the tunnel's length in Tunnel mode.
-- **Range:** how far the beam reaches, in steps of 4, up to the tier's range.
+- **Range:** how far the beam reaches, in steps of 4, up to the tier's range plus your Range modules.
 - **Floor:** on keeps the block under your feet, so you can't fall through.
-- **Filter, Magnet, Chest:** greyed for now; they come with their modules in a later update.
+- **Magnet:** with a Laser Magnet module, drops go straight into your inventory. Off, they go on as without it.
+- **Chest:** with a Laser Rift Link module, drops go to the linked container. It says "not linked" until you link one.
+- **Filter:** greyed for now; it comes with its module in a later update.
 - **Volume:** scroll on the middle of the wheel. It sets how loud breaking and the drill's sounds are (0 is silent).
 
 While you drill, the action bar shows the mode and size, the range, where drops go, the energy left and the blocks left. Below 10% energy it warns you once with a low note.
@@ -60,7 +77,24 @@ Open the drill's module grid with the Draconic module key. It takes Draconic's o
 - **Energy** holds more.
 - **Junk Filter** voids the drops you list; **Ender Collection** sends drops to your ender chest. Other drops land at your feet.
 
-DA's own modules come in later updates.
+And its own **Laser Drill modules**, which fit nothing else:
+
+| Module | Tiers | What it does |
+|---|---|---|
+| Laser Range | Wyvern, Draconic, Chaotic | The beam reaches +4, +8 or +12 blocks further. Several add up, to 64 blocks. |
+| Laser Efficiency | Wyvern, Draconic, Chaotic | Each block uses 15%, 30% or 45% less energy. Several add up, to 45%. |
+| Laser Fortune | Wyvern, Draconic, Chaotic | Fortune I, II or III. Not with Silk Touch. |
+| Laser Silk Touch | one | Silk Touch: ores and glass drop as themselves. Not with Fortune or Smelt. |
+| Laser Magnet | one | Drops go into your inventory; what doesn't fit lands at your feet. |
+| Laser Smelt | Draconic (fits Draconic and Chaotic drills) | Drops come out smelted, with the furnace's XP. Not with Silk Touch. |
+| Laser XP | one | The XP of what you mine goes straight to you, no orbs. |
+| Laser Rift Link | one | Drops go to a linked container (below). |
+
+### Rift Link
+
+Sneak and use the drill on a chest, barrel, drawer controller or [Rift Vault](../machines/rift_vault.md) to link it; do it again on the same container to unlink. The tooltip and the Chest slice show the link. How far it reaches depends on the drill: Drake 64 blocks, Wyvern 256, Draconic anywhere in the same dimension, Chaotic any dimension (for a little energy per item). A Rift Vault is reached from anywhere with a Wyvern drill or better. Only a container you may use takes drops (claims and team rules count). When it is full, too far or its area isn't loaded, the drops go to your inventory, then to your feet, and the action bar says why.
+
+Where drops go, in order: the Junk Filter voids what it lists, then the linked container, then Ender Collection, then your inventory (with the Magnet, or what the container didn't take), then your feet.
 
 ## Charging
 

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "draconicascension:module/base_draconic",
+    "layer1": "draconicascension:module/draconic_laser_range"
+  }
+}

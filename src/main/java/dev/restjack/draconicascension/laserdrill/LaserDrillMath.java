@@ -166,9 +166,16 @@ public final class LaserDrillMath {
      * @param range     beam length in blocks; 0 = the tier's full range
      * @param keepFloor never break the block under the player's feet
      * @param volume    the drill's sounds, 0 to 100 percent
+     * @param magnet    part 3: with a Magnet module, drops go into the inventory (on by default)
+     * @param chest     part 3: with a Rift Link module linked to a container, drops go there (on by default)
      */
-    public record Settings(int mode, int depth, int length, int range, boolean keepFloor, int volume) {
-        public static final Settings DEFAULT = new Settings(AREA, 1, 16, 0, true, MAX_VOLUME);
+    public record Settings(int mode, int depth, int length, int range, boolean keepFloor, int volume, boolean magnet, boolean chest) {
+        public static final Settings DEFAULT = new Settings(AREA, 1, 16, 0, true, MAX_VOLUME, true, true);
+
+        /** Part 2's six settings; part 3's Magnet and Chest on. */
+        public Settings(int mode, int depth, int length, int range, boolean keepFloor, int volume) {
+            this(mode, depth, length, range, keepFloor, volume, true, true);
+        }
 
         /** Every value inside its range (a stored or sent value can be anything). */
         public Settings clamped() {
@@ -176,24 +183,26 @@ public final class LaserDrillMath {
             int len = Math.max(MIN_LENGTH, Math.min(MAX_LENGTH, length));
             len = Math.round(len / (float) LENGTH_STEP) * LENGTH_STEP;
             return new Settings(m, Math.max(MIN_DEPTH, Math.min(MAX_DEPTH, depth)), len, Math.max(0, Math.min(MAX_RANGE, range)), keepFloor,
-                    Math.max(0, Math.min(MAX_VOLUME, volume)));
+                    Math.max(0, Math.min(MAX_VOLUME, volume)), magnet, chest);
         }
 
         /** A copy with one setting changed ({@code K_*}; booleans: 0 off, else on), clamped. Unknown keys change nothing. */
         public Settings with(int key, int value) {
             return switch (key) {
-                case K_MODE -> new Settings(value, depth, length, range, keepFloor, volume).clamped();
-                case K_DEPTH -> new Settings(mode, value, length, range, keepFloor, volume).clamped();
-                case K_RANGE -> new Settings(mode, depth, length, value, keepFloor, volume).clamped();
-                case K_FLOOR -> new Settings(mode, depth, length, range, value != 0, volume).clamped();
-                case K_VOLUME -> new Settings(mode, depth, length, range, keepFloor, value).clamped();
+                case K_MODE -> new Settings(value, depth, length, range, keepFloor, volume, magnet, chest).clamped();
+                case K_DEPTH -> new Settings(mode, value, length, range, keepFloor, volume, magnet, chest).clamped();
+                case K_RANGE -> new Settings(mode, depth, length, value, keepFloor, volume, magnet, chest).clamped();
+                case K_FLOOR -> new Settings(mode, depth, length, range, value != 0, volume, magnet, chest).clamped();
+                case K_VOLUME -> new Settings(mode, depth, length, range, keepFloor, value, magnet, chest).clamped();
+                case K_MAGNET -> new Settings(mode, depth, length, range, keepFloor, volume, value != 0, chest).clamped();
+                case K_CHEST -> new Settings(mode, depth, length, range, keepFloor, volume, magnet, value != 0).clamped();
                 default -> clamped();
             };
         }
 
         /** The Depth slice's value: tunnel length in Tunnel mode, layers deep otherwise (saved apart, so each mode keeps its own). */
         public Settings withDepthSlice(int value) {
-            return mode == TUNNEL ? new Settings(mode, depth, value, range, keepFloor, volume).clamped() : with(K_DEPTH, value);
+            return mode == TUNNEL ? new Settings(mode, depth, value, range, keepFloor, volume, magnet, chest).clamped() : with(K_DEPTH, value);
         }
     }
 
@@ -204,7 +213,17 @@ public final class LaserDrillMath {
 
     /** The beam length with the range setting (0 = full): never past the tier's range, at least 1. */
     public static int range(Tuning u, int tier, int setting) {
-        int max = range(u, tier);
+        return range(u, tier, setting, 0);
+    }
+
+    /** Part 3: the longest beam with Range modules ({@code bonus} blocks), never past {@link #MAX_RANGE}. */
+    public static int maxRange(Tuning u, int tier, int bonus) {
+        return Math.max(1, Math.min(MAX_RANGE, range(u, tier) + Math.max(0, bonus)));
+    }
+
+    /** The beam length with the range setting (0 = full) and Range modules ({@code bonus} blocks). */
+    public static int range(Tuning u, int tier, int setting, int bonus) {
+        int max = maxRange(u, tier, bonus);
         return setting <= 0 ? max : Math.max(1, Math.min(max, setting));
     }
 
@@ -213,7 +232,12 @@ public final class LaserDrillMath {
      * one step to the tier's range. Reaching the full range stores 0 ("full"), so a later Range module adds to it.
      */
     public static int stepRange(Tuning u, int tier, int current, int dir) {
-        int max = range(u, tier), low = Math.min(RANGE_STEP, max);
+        return stepRange(u, tier, 0, current, dir);
+    }
+
+    /** {@link #stepRange(Tuning, int, int, int)} up to the range with Range modules ({@code bonus} blocks). */
+    public static int stepRange(Tuning u, int tier, int bonus, int current, int dir) {
+        int max = maxRange(u, tier, bonus), low = Math.min(RANGE_STEP, max);
         int next = dir > 0 ? (current / RANGE_STEP + 1) * RANGE_STEP : ((current + RANGE_STEP - 1) / RANGE_STEP - 1) * RANGE_STEP;
         next = Math.max(low, Math.min(max, next));
         return next >= max ? 0 : next;
@@ -296,5 +320,70 @@ public final class LaserDrillMath {
         }
         if (along < 0 || along >= length || Math.abs(a) > radius || Math.abs(b) > radius) return -1;
         return along;
+    }
+
+    // ------------------------------------------------------------------ part 3: DA modules and links
+
+    /** Blocks one step of Range module adds (Wyvern 1 step, Draconic 2, Chaotic 3). */
+    public static final int RANGE_PER_STEP = 4;
+    /** Percent of a block's energy one step of Efficiency module saves, and the most steps that count (-45%). */
+    public static final int EFFICIENCY_PERCENT = 15, MAX_EFFICIENCY = 3;
+    /** Highest Fortune a module gives (Chaotic). */
+    public static final int MAX_FORTUNE = 3;
+
+    /** Blocks a Range module of {@code step} (1 Wyvern to 3 Chaotic) adds. */
+    public static int rangeBonus(int step) {
+        return RANGE_PER_STEP * Math.max(0, step);
+    }
+
+    /** OP one block costs with {@code efficiency} steps of Efficiency modules (capped at {@link #MAX_EFFICIENCY}). */
+    public static long cost(Tuning u, int tier, boolean creative, int efficiency) {
+        long base = cost(u, tier, creative);
+        int steps = Math.max(0, Math.min(MAX_EFFICIENCY, efficiency));
+        return base * (100 - EFFICIENCY_PERCENT * steps) / 100;
+    }
+
+    /**
+     * Part 3 config numbers ([laserDrill] of the server config).
+     *
+     * @param linkRange         Rift Link reach per drill tier, in blocks; 0 = the whole dimension, below 0 = any dimension
+     * @param crossDimensionFee OP per item a Rift Link takes to send drops to another dimension
+     * @param hurtsMobs         the beam hurts the first mob in its way
+     */
+    public record Extras(int[] linkRange, long crossDimensionFee, boolean hurtsMobs) {
+        public static final Extras DEFAULT = new Extras(new int[]{64, 256, 0, -1}, 50, false);
+    }
+
+    /** Where a Rift Link's container is, seen from the player: in reach, too far, or in another dimension it can't reach. */
+    public enum Reach { OK, TOO_FAR, OTHER_DIMENSION }
+
+    /**
+     * Can a drill of {@code tier} send drops to its linked container? {@code vault}: a Rift Vault, which a Wyvern drill or
+     * better reaches anywhere. Otherwise the tier's link range: blocks in the same dimension, 0 the whole dimension,
+     * below 0 any dimension.
+     */
+    public static Reach reach(Extras x, int tier, boolean vault, boolean sameDimension, double distanceSq) {
+        if (vault && tier(tier) >= 1) return Reach.OK;
+        int r = x.linkRange()[tier(tier)];
+        if (r < 0) return Reach.OK;
+        if (!sameDimension) return Reach.OTHER_DIMENSION;
+        if (r == 0) return Reach.OK;
+        return distanceSq <= (double) r * r ? Reach.OK : Reach.TOO_FAR;
+    }
+
+    /** OP a Rift Link takes to send {@code items} items: the fee per item only to another dimension, never to a Rift Vault. */
+    public static long linkFee(Extras x, boolean vault, boolean sameDimension, int items) {
+        if (vault || sameDimension || items <= 0) return 0;
+        return Math.max(0, x.crossDimensionFee()) * items;
+    }
+
+    /**
+     * Smelting XP for {@code count} items at {@code perItem} each: the whole points, plus one more with the chance of the
+     * part left ({@code roll} in 0 to 1), as a furnace pays.
+     */
+    public static int smeltXp(float perItem, int count, double roll) {
+        double total = Math.max(0, perItem) * Math.max(0, count);
+        int whole = (int) Math.floor(total);
+        return whole + (roll < total - whole ? 1 : 0);
     }
 }

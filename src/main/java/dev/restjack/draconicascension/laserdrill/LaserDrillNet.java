@@ -27,7 +27,7 @@ public final class LaserDrillNet {
      * @param hand  0 main hand, 1 off hand
      * @param key   a {@code LaserDrillMath.K_*} setting
      * @param value the new value: a mode number, a size radius, depth (or tunnel length in Tunnel mode), a range (0 =
-     *              full), 0 / 1 for Floor, a volume percent
+     *              full), 0 / 1 for Floor, Magnet and Chest, a volume percent
      */
     public record Set(int hand, int key, int value) implements CustomPacketPayload {
         public static final Type<Set> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "laser_drill_set"));
@@ -66,11 +66,12 @@ public final class LaserDrillNet {
         if (key == LaserDrillMath.K_SIZE) return setSize(stack, value);
         LaserDrillMath.Settings now = LaserDrills.settings(stack);
         LaserDrillMath.Settings next = switch (key) {
-            case LaserDrillMath.K_MODE, LaserDrillMath.K_FLOOR, LaserDrillMath.K_VOLUME -> now.with(key, value);
+            case LaserDrillMath.K_MODE, LaserDrillMath.K_FLOOR, LaserDrillMath.K_VOLUME, LaserDrillMath.K_MAGNET, LaserDrillMath.K_CHEST -> now.with(key, value);
             case LaserDrillMath.K_DEPTH -> now.withDepthSlice(value);
-            // the tier's full range (or more) is kept as 0, "full"
-            case LaserDrillMath.K_RANGE -> now.with(key, value >= LaserDrillMath.range(LaserDrillConfig.tuning(), tier) ? 0 : Math.max(0, value));
-            default -> null; // Filter, Magnet and Chest come with their modules
+            // the full range (the tier's plus Range modules, or more) is kept as 0, "full"
+            case LaserDrillMath.K_RANGE -> now.with(key, value >= LaserDrillMath.maxRange(LaserDrillConfig.tuning(), tier,
+                    LaserModules.fitted(stack).rangeBonus()) ? 0 : Math.max(0, value));
+            default -> null; // Filter comes with its module (part 4)
         };
         if (next == null) return false;
         LaserDrills.setSettings(stack, next);
