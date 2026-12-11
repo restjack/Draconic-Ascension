@@ -16,9 +16,10 @@ python tools/run_client_bench.py
 ```
 
 - `--dry-run` checks `libs/` and prints the Gradle command without starting anything; `--self-test` checks the script.
+- `--shots` (#359): side-by-side shots instead of measuring; see "Side-by-side shots (#359)" below.
 - `--timeout` (default 1200 s) and `--stall` (default 240 s) work as in `tools/run_client_export.py`, whose watchdog
   rules it shares.
-- It takes about 5 minutes once the game is up (6 steps of 10 s warm-up and 30 s recording, plus making the world).
+- It takes about 9 minutes once the game is up (13 steps of 10 s warm-up and 30 s recording, plus making the world).
   Don't touch the game while it runs, and keep its window visible and not minimised: a hidden or minimised window is
   throttled, so there is no hidden mode.
 - At the end it prints a table and the result file's path. Exit 0 only when the game quit by itself and wrote a
@@ -55,6 +56,9 @@ sets the system property `draconicascension.bench=true` for the client run.
    | `deco_200_still` | 200 Decorative, all Still | the client config value | the client config value |
    | `deco_200_animated` | 200 Decorative, all Animated | the client config value | the client config value |
    | `deco_200_animated_far` | 200 Decorative, all Animated | 0: the frozen static look only | the client config value |
+   | `crystals_200_steel_cpu` | 200 | the client config value | the client config value; "GPU steel" off (#359) |
+   | `crystals_200_far_steel_cpu` | 200 | 0: the far look only | the client config value; "GPU steel" off (#359) |
+   | `crystals_200_far_glass_gpu` | 200 | 0: the far look only | the client config value; "GPU steel" and "GPU glass" on (#359) |
 
    The last four (#365) split the cost of the Decorative crystals from the real ones: the same spots, filled with only
    real crystals or only Decorative crystals (style Rift, the spot's tier).
@@ -93,7 +97,7 @@ Each step:
 | `low1Fps` | "1% low": 1000 / the mean frame time of the slowest 1% of frames |
 | `medianMs`, `p99Ms`, `maxMs` | median, 99th percentile (nearest rank) and slowest frame time, in ms |
 | `frames`, `seconds` | frames recorded, and their total time |
-| `settings` | `animatedRange` used and `animatedRangeFrom` (`config` or `bench (this run only)`), `animatedCrystals` (client config), `batchedDraws` used and `batchedDrawsFrom` (#260), `vsync`, `maxFps`, `renderDistance`, `fov`, `warmupSeconds`, `recordSeconds`, `blocksSeen` (false if the client had not shown every block of the step in time) |
+| `settings` | `animatedRange` used and `animatedRangeFrom` (`config` or `bench (this run only)`), `animatedCrystals` (client config), `batchedDraws` used and `batchedDrawsFrom` (#260), `gpuSteel` / `gpuSteelFrom` and `gpuGlass` / `gpuGlassFrom` (#359), `vsync`, `maxFps`, `renderDistance`, `fov`, `warmupSeconds`, `recordSeconds`, `blocksSeen` (false if the client had not shown every block of the step in time) |
 
 ## Reading it for #260
 
@@ -115,3 +119,30 @@ vertex written a frame). The script's table shows each step's real crystals and 
 
 The code: `bench/BenchPlan` (steps, ring layout, camera; unit tested), `bench/FrameStats` (the numbers; unit tested),
 `bench/client/ClientBench` (the run in the game), `tools/run_client_bench.py`.
+
+## Reading it for #359
+
+"GPU steel" (client config `gpuSteel` in `[crystals]`, on by default) keeps the crystals' still steel parts (the rings,
+the Rift rim, the Solar posts) in GPU buffers and only moves them each frame; off writes every vertex every frame, as
+before (`client/SteelDraw`). `crystals_200_steel_cpu` against `crystals_200`, and `crystals_200_far_steel_cpu` against
+`crystals_200_far`, are the before and after (the far pair is where the issue measured about 7 ms of vertex work).
+`crystals_200_far_glass_gpu` also turns on "GPU glass" (off by default): the see-through parts from GPU buffers too.
+The script's table has a `steel` and a `glass` column (`gpu` or `cpu`).
+
+## Side-by-side shots (#359)
+
+```
+python tools/run_client_bench.py --shots
+```
+
+The same world, crystals and window, but no measuring: the mixed 200 crystals in the far look (no shader), the clock
+stood still (`ui/ScreenClock`, so every crystal is at the same angle in every shot), shot three times: `shot_steel_gpu`
+("GPU steel" on), `shot_steel_cpu` (off: the old path) and `shot_glass_gpu` ("GPU glass" on too). Each from the bench
+camera (`<name>_wide.png`) and from close by (`<name>_close.png`, eye 3 blocks up at z 13.5, looking at the inner
+rings), into `run/client/screenshots/`. On the first shot of each it also runs the in-game check: every listed part's
+vertices written the old way (Minecraft's `BufferBuilder`, the old pose) and the new way (`client/SteelMath`, the
+shader's twin), compared byte for byte; the line is in the log (`GPU steel check (#359)`) and in
+`run/client/bench/shots-<date>.json`. Then the script compares the shots pixel by pixel and writes
+`diff_<a>__<b>_<view>.png` next to them (differing pixels red on a darkened shot). `shot_steel_gpu` against
+`shot_steel_cpu` should say SAME; `shot_glass_gpu` against `shot_steel_cpu` shows what "GPU glass" changes (see
+`docs/plans/gpu-steel-parts.md`). About 2 minutes once the game is up; keep the window visible.

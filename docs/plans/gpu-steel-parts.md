@@ -1,0 +1,83 @@
+# Crystal parts from GPU buffers (#359)
+
+Follow-up of #260 (batched aurora draws) and #365 (static meshes). The bench showed the far look still cost about 7 ms
+at 200 crystals, and that cost was CPU vertex work: each frame the still steel parts were written again, vertex by
+vertex, through the pose (a Rift Crystal about 3,300 vertices: two steel rings and the rim at about 1,024 each).
+
+Owner's look decision (2026-12-11): an exact match of today's look. Anything that cannot match stays behind a switch
+that is off by default, with what differs written down here.
+
+## What it does
+
+- `client/SteelDraw`: the first time a still part (a `CachedGeo` model: a ring, the Rift rim, the Solar posts) is
+  drawn in the level, its vertices go into a GPU buffer, in its own space. Each frame the block renderer lists it with
+  the pose the old path used (`CachedGeo.submit` calls `SteelDraw.take`). After the solid features (entities, block
+  entities; NeoForge's `AfterOpaqueFeatures` stage) every listed part is drawn in one render pass, one draw per part
+  with its own uniform block (`DASteel`: the part's matrix, normal matrix and whether its normals are trusted).
+- The pipeline is a twin of Minecraft's: `RenderPipelines.ENTITY_SOLID.toBuilder()` with only the vertex shader and
+  the vertex format changed. So the same texture and sampler (read from the render type), light map, overlay texture,
+  culling, depth test and write, blend, Minecraft's own fragment shader (`core/entity.fsh`), and the light directions,
+  fog, projection and model-view uniforms of the solid feature pass.
+- The vertex shader (`shaders/core/steel_gpu.vsh`) is Minecraft's `core/entity.vsh` line for line, except that it
+  places the vertex (`PartModel * Position`) and turns the normal (`PartNormal`, normalised unless the pose's normals are
+  trusted, as `PoseStack.Pose.transformNormal` does) and then rounds the normal to the byte the old path wrote
+  (`BufferBuilder`: `(int) (n * 127)`), so the light from the two light directions comes out the same.
+- Colour (tier colours, the #370 FarTint channel cap), uv, overlay (`NO_OVERLAY`) and light (the parts carry
+  `0xF000F0`, full bright, as before: they never used the block's light) are copied from the cached vertices into the
+  buffer, so they are the old values. The fog is worked out from the placed position, as before.
+- Not used: in a GUI (icons, screen previews: another collector, or outside the level window), with a shader-pack mod
+  (Iris swaps the entity pipelines), or for a model with a shader batch (the aurora: #260 already batches it).
+- Meshes are kept per model (identity), freed when not drawn for 600 frames once more than 1,024 are kept.
+
+## Why not #365's buffers as they are
+
+#365 (`deco/client/DecoFarDraw`) bakes block quads in the chunk vertex format and draws them with the terrain
+pipelines: one light per crystal and the up shade baked into the vertex colour, the look of a block model. The steel
+parts are lit as entities (`entitySolid`: the two light directions on the normal every frame, overlay, light map), and
+they turn, so that lighting cannot be baked. The structure is reused (a GPU buffer per mesh, one uniform block per
+crystal, one pass with `drawMultipleIndexed`), the lighting is not.
+
+## Exact match, per part
+
+| Part | Switch | Exact? |
+|---|---|---|
+| Rift rings (2), rim | `gpuSteel` (on) | Yes (same maths; see "float rounding") |
+| Solar posts and both gimbal rings | `gpuSteel` (on) | Yes |
+| Field ring | `gpuSteel` (on) | Yes |
+| Ward rings (2), the Decorative Crystal's rings and posts (Rift, Field, Ward, Solar styles) | `gpuSteel` (on) | Yes |
+| Rift tint, Solar shell and gems, far-look crystals, Catalyst flats (see-through) | `gpuGlass` (off) | No: draw order |
+
+Float rounding: the card may add the matrix terms in another order than JOML does on the CPU (or fuse them), so a
+position can differ in its last bit (about 1e-7 of a block, far under a pixel) and, at an exact rounding edge, a normal
+byte by one step (a light change under half a percent on that vertex). The GL driver's reading of a normalised byte
+(byte / 127 on GL 4.2 and later drivers) is assumed for the old path; a driver using the older (2c + 1) / 255 rule would
+light the old path's normals a hair differently. The shot run below decides: the GPU and CPU shots should compare SAME.
+If they do not, set `LookConfig.GPU_STEEL_DEFAULT` to false before merging and look at the diff image.
+
+What differs with "GPU glass" on (why it stays off):
+
+- The old path wrote every see-through quad of the frame into one buffer per render type and sorted the quads back to
+  front (`sortOnUpload`), across all crystals. The GPU path sorts whole parts back to front; a part's own quads keep their
+  captured order. Where see-through parts overlap (the Solar shell around its far-look core, two crystals behind each
+  other, a part's own back and front faces) the blend order can differ.
+- The old path drew them in the translucent feature pass, among other see-through entities and block entities; the GPU
+  path draws them right after that pass (still before translucent terrain such as water), so over other see-through
+  features rather than mixed with them.
+
+## Proof
+
+- `SteelMathTest` (unit): the shader's twin (`client/SteelMath`) against the old path's maths: normal bytes against
+  `BufferBuilder`'s formula, a turned ring's positions and normals bit for bit, the vertex layout and the uniform block
+  (std140, and the shader's block read from the GLSL), and the shader's lines.
+- In game (`tools/run_client_bench.py --shots`, docs/BENCH.md): every listed part's vertices written both ways (the old
+  way through Minecraft's own `BufferBuilder` with the old pose) and compared byte for byte; the shots with the switch
+  on and off, compared pixel by pixel.
+- FPS: the bench steps `crystals_200_steel_cpu`, `crystals_200_far_steel_cpu` and `crystals_200_far_glass_gpu`.
+
+## Fix after the first PC run (2026-12-11)
+
+The first shot run crashed at its first GPU frame: `SteelDraw` looked up the parts' textures while its render pass was
+open, and a texture's first load writes to the card, which is refused while a pass is open. Now `draw` prepares
+everything first (textures and samplers, the uniform blocks, the model view block, the index buffer) and
+`recordPass` only binds and draws; textures are also loaded once when a part's mesh is made. `SteelDrawPassTest`
+reads `SteelDraw` and fails if the pass calls anything outside its bind-and-draw list.

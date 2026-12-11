@@ -81,12 +81,18 @@ public final class BenchPlan {
      * One measured step on the first {@code crystals} spots of the rings, filled as {@code mix} says. {@code animatedRange}
      * null keeps the player's config value; a number is set for the bench only (the far-look steps use 0, under the
      * config's minimum of 16). {@code batchedDraws} (#260) likewise: null keeps the config value, false draws each crystal
-     * on its own as before batching.
+     * on its own as before batching. {@code gpuSteel} and {@code gpuGlass} (#359) likewise: "GPU steel" and "GPU glass"
+     * for this step, null to keep the config value.
      */
-    public record Step(String name, int crystals, Integer animatedRange, Boolean batchedDraws, Mix mix) {
+    public record Step(String name, int crystals, Integer animatedRange, Boolean batchedDraws, Mix mix, Boolean gpuSteel, Boolean gpuGlass) {
         /** A step with the four kinds mixed (the steps before #365). */
         public Step(String name, int crystals, Integer animatedRange, Boolean batchedDraws) {
             this(name, crystals, animatedRange, batchedDraws, Mix.MIXED);
+        }
+
+        /** A step that keeps "GPU steel" and "GPU glass" as the config has them (the steps before #359). */
+        public Step(String name, int crystals, Integer animatedRange, Boolean batchedDraws, Mix mix) {
+            this(name, crystals, animatedRange, batchedDraws, mix, null, null);
         }
     }
 
@@ -95,7 +101,9 @@ public final class BenchPlan {
      * off (#260), so one run gives the numbers before and after batching. (The far look has no batched path.) Then the
      * #365 split, so deco and real crystal costs are seen apart: the 200 spots with only the real crystals (150), then
      * 200 Decorative crystals all Still (chunk mesh), all Animated (block renderer), and all Animated past
-     * "Animated range" (the frozen static look).
+     * "Animated range" (the frozen static look). Then the #359 pair: the mixed 200, near and far, with "GPU steel" off
+     * (the steel parts written every frame, as before), against {@code crystals_200} and {@code crystals_200_far}; and the
+     * far 200 with "GPU glass" on as well (the see-through parts from GPU buffers too, off by default).
      */
     public static List<Step> steps() {
         return List.of(new Step("crystals_0", 0, null, null), new Step("crystals_50", 50, null, null), new Step("crystals_100", 100, null, null),
@@ -104,8 +112,30 @@ public final class BenchPlan {
                 new Step("crystals_200_real_only", 200, null, null, Mix.REAL_ONLY),
                 new Step("deco_200_still", 200, null, null, Mix.DECO_STILL),
                 new Step("deco_200_animated", 200, null, null, Mix.DECO_ANIMATED),
-                new Step("deco_200_animated_far", 200, 0, null, Mix.DECO_ANIMATED));
+                new Step("deco_200_animated_far", 200, 0, null, Mix.DECO_ANIMATED),
+                new Step("crystals_200_steel_cpu", 200, null, null, Mix.MIXED, false, null),
+                new Step("crystals_200_far_steel_cpu", 200, 0, null, Mix.MIXED, false, null),
+                new Step("crystals_200_far_glass_gpu", 200, 0, null, Mix.MIXED, true, true));
     }
+
+    /** The system property for the shot run ({@code -Pbench_shots}; tools/run_client_bench.py --shots), #359. */
+    public static final String SHOTS_PROPERTY = "draconicascension.bench.shots";
+
+    /**
+     * #359: the side-by-side shots instead of the measured steps: the mixed 200 in the far look (no shader, so nothing
+     * but the switch differs between two shots), with the clock stood still. "GPU steel" on, then off (the old path),
+     * then "GPU glass" on as well. Each is shot from the bench camera ({@code <name>_wide.png}) and from
+     * {@link #CLOSE_EYE} ({@code <name>_close.png}) in {@code screenshots/} of the game folder.
+     */
+    public static List<Step> shotSteps() {
+        return List.of(new Step("shot_steel_gpu", 200, 0, null, Mix.MIXED, true, false),
+                new Step("shot_steel_cpu", 200, 0, null, Mix.MIXED, false, false),
+                new Step("shot_glass_gpu", 200, 0, null, Mix.MIXED, true, true));
+    }
+
+    /** The close shot's camera (#359): eye x, height over the ground, z; it looks along +z and down by {@link #CLOSE_PITCH}. */
+    public static final double[] CLOSE_EYE = {0.5, 3.0, 13.5};
+    public static final float CLOSE_PITCH = 18F;
 
     /**
      * What a step puts on each of the {@link #MAX_CRYSTALS} spots of {@link #layout}, in its order: a crystal, or null

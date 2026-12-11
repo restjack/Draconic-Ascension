@@ -47,6 +47,7 @@ public final class DAClient {
         dev.restjack.draconicascension.ui.DAKeys.register(modBus); // one "Draconic Ascension" group in Controls (#130)
         dev.restjack.draconicascension.client.AuroraShader.register(modBus); // DA's crystal shader (#174)
         dev.restjack.draconicascension.client.AuroraBatch.register(); // many crystals in one draw (#260)
+        dev.restjack.draconicascension.client.SteelDraw.register(modBus); // still crystal parts from GPU buffers (#359)
         // job 17: the server's pedestal, tablet and chaos crop numbers, kept while playing on it
         modBus.addListener(dev.restjack.draconicascension.ui.SidesSceneRender::register); // 3D sides view (#182)
         modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(dev.restjack.draconicascension.ui.SidesNet.Answer.TYPE,
