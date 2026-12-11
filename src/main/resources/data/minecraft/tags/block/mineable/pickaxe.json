@@ -201,6 +201,26 @@
       "required": false
     },
     {
+      "id": "draconicascension:drake_launch_pad",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_launch_pad",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_launch_pad",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_launch_pad",
+      "required": false
+    },
+    {
+      "id": "draconicascension:creative_launch_pad",
+      "required": false
+    },
+    {
       "id": "draconicascension:wyvern_celestial_manipulator",
       "required": false
     },

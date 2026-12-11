@@ -58,6 +58,7 @@ unless the "Who" column says otherwise.
 | `SoulSpawners`, `SoulSpawnerTile` | Soul Spawner Kit used on a spawner; a soul put in or taken out | Bar | Done; Fail | `soul_spawner_kit.done`, `.already`, `.too_low`; `soul_spawner.soul_in`, `.soul_out` (#16) |
 | `TrophyPedestalBlock` | spin switched | Bar | Row | `trophy_pedestal.spin_on` / `spin_off` |
 | `GlyphTileBlock` | Glyph Tile rune turned with a click (#356) | Bar | Info | `glyph.rune`, `rune.draconicascension.glyph.*` |
+| `LaunchPadBlock` | Launch Pad strength or angle set with a click; short of power (#357) | Bar | Done (strength, angle), Notice (strength while redstone sets it), Fail (no power, at most once a second) | `launch_pad.strength`, `launch_pad.strength_redstone`, `launch_pad.angle`, `launch_pad.no_power` |
 | `LightMode` | light's redstone mode changed with a click | Bar | Info, mode word gold | `RedstoneControl.LINE` |
 | `PictureCapture` (client) | point picture taken / gave up | Bar | Done; Notice | `picture.taken`, `picture.gave_up` |
 | `CatalystClient`, `CatalystRenderer` (client) | Network Monitor flows shown / hidden / too many lines | Bar | Row; Notice | `crystal_catalyst.overlay_*` |

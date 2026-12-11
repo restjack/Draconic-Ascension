@@ -17,6 +17,7 @@ A feature that is off can't be crafted: its recipes don't load and JEI doesn't s
 
 - `crystalWeave`: [Crystal Weave](../machines/crystal_weave.md)
 - `soulSpawner`: [Soul Spawner Tiers](../machines/soul_spawner_tiers.md)
+- `launchPad`: [Launch Pad](../machines/launch_pad.md)
 - `riftNexus`: [Rift Nexus](../endgame/rift_nexus.md)
 
 ## Everywhere
