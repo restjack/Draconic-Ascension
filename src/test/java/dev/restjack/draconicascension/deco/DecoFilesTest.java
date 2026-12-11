@@ -42,8 +42,8 @@ class DecoFilesTest {
 
     @Test
     void thirtyBlocksPerTier() {
-        assertEquals(126, ids().size(), "31 per tier (#298: the door, #349: the trapdoor, #354: four stone walls, #355: pillar and capital, #356: glyph tile, #364: base) and the two rainbow lights");
-        assertEquals(126, new HashSet<>(ids()).size(), "duplicate ids");
+        assertEquals(134, ids().size(), "33 per tier (#298: the door, #349: the trapdoor, #354: four stone walls, #355: pillar and capital, #356: glyph tile, #364: base, #371: two glass) and the two rainbow lights");
+        assertEquals(134, new HashSet<>(ids()).size(), "duplicate ids");
     }
 
     /**

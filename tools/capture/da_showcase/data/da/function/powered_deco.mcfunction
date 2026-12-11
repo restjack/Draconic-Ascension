@@ -2,6 +2,7 @@
 # the GameTest powered_deco_joins_hold runs it on a test plot and checks every block keeps its state when its
 # neighbours are read again (the joins written here are the ones the game works out).
 # z 2: a tier stone brick wall with a mirrored double door, a single door and an open trapdoor window.
+# z 4 (#371): Crystal Glass, a 3 x 3 window (one outer frame), and Tinted Crystal Glass, an L (an inside corner).
 # z 6: three Crystal Fence Gates stacked between fence posts. z 9: stone walls into a fence, a gate and crystal walls.
 # z 12: pillars: base + two + capital, a plain stack of three, lying pillars on x and z.
 # z 18: Glyph squares 2x2 to 5x5 unlit; z 24: the same lit by a redstone block at their south edge.
@@ -359,3 +360,15 @@ setblock ~23 ~2 ~23 draconicascension:drake_energy_trim[facing=up,north=true,eas
 setblock ~24 ~2 ~23 draconicascension:drake_energy_trim[facing=up,north=true,east=true,south=false,west=true]
 setblock ~25 ~2 ~23 draconicascension:drake_energy_trim[facing=up,north=true,east=false,south=false,west=true]
 setblock ~21 ~2 ~28 draconicascension:draconic_energy_trim[facing=up,north=false,east=false,south=false,west=false]
+fill ~0 ~0 ~4 ~2 ~2 ~4 draconicascension:drake_crystal_glass
+fill ~4 ~0 ~4 ~4 ~2 ~4 draconicascension:drake_tinted_crystal_glass
+fill ~5 ~0 ~4 ~6 ~0 ~4 draconicascension:drake_tinted_crystal_glass
+fill ~8 ~0 ~4 ~10 ~2 ~4 draconicascension:wyvern_crystal_glass
+fill ~12 ~0 ~4 ~12 ~2 ~4 draconicascension:wyvern_tinted_crystal_glass
+fill ~13 ~0 ~4 ~14 ~0 ~4 draconicascension:wyvern_tinted_crystal_glass
+fill ~16 ~0 ~4 ~18 ~2 ~4 draconicascension:draconic_crystal_glass
+fill ~20 ~0 ~4 ~20 ~2 ~4 draconicascension:draconic_tinted_crystal_glass
+fill ~21 ~0 ~4 ~22 ~0 ~4 draconicascension:draconic_tinted_crystal_glass
+fill ~24 ~0 ~4 ~26 ~2 ~4 draconicascension:chaotic_crystal_glass
+fill ~28 ~0 ~4 ~28 ~2 ~4 draconicascension:chaotic_tinted_crystal_glass
+fill ~29 ~0 ~4 ~30 ~0 ~4 draconicascension:chaotic_tinted_crystal_glass

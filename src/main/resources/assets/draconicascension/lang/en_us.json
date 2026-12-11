@@ -6672,5 +6672,15 @@
   "rune.draconicascension.glyph.wing": "Wings",
   "rune.draconicascension.glyph.eye": "Eye",
   "rune.draconicascension.glyph.crown": "Crown",
-  "rune.draconicascension.glyph.star": "Star"
+  "rune.draconicascension.glyph.star": "Star",
+  "block.draconicascension.drake_crystal_glass": "Drake Crystal Glass",
+  "block.draconicascension.drake_tinted_crystal_glass": "Tinted Drake Crystal Glass",
+  "block.draconicascension.wyvern_crystal_glass": "Wyvern Crystal Glass",
+  "block.draconicascension.wyvern_tinted_crystal_glass": "Tinted Wyvern Crystal Glass",
+  "block.draconicascension.draconic_crystal_glass": "Draconic Crystal Glass",
+  "block.draconicascension.draconic_tinted_crystal_glass": "Tinted Draconic Crystal Glass",
+  "block.draconicascension.chaotic_crystal_glass": "Chaotic Crystal Glass",
+  "block.draconicascension.chaotic_tinted_crystal_glass": "Tinted Chaotic Crystal Glass",
+  "jei.draconicascension.info.crystal_glass": "Glass with a crystal frame in the tier colour. Glass next to the same glass joins: the frame runs round the outside of the group, so a window or wall of it shows one big frame. 8 Glass round the tier part make 8.",
+  "jei.draconicascension.info.tinted_crystal_glass": "Crystal Glass with dark, smoky glass. You can see through it, but it stops light, like Tinted Glass. Joins the same tinted glass into one big frame. 8 Crystal Glass round a Tinted Glass make 8."
 }

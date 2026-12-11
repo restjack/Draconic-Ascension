@@ -233,6 +233,15 @@ class DecoJoinFilesTest {
             check(DecoIds.ids(t).get("polished"), List.of(Map.of()), true, (p, s) -> List.of(piece("polished_" + t, p)));
     }
 
+    /** #371: Crystal Glass and Tinted Crystal Glass follow the polished stone rule (the lone block has its own frame). */
+    @Test
+    void crystalGlassFollowsTheRules() throws IOException {
+        for (String t : DecoIds.TIERS) {
+            check(DecoIds.ids(t).get("glass"), List.of(Map.of()), true, (p, s) -> List.of(piece("crystal_glass_" + t, p)));
+            check(DecoIds.ids(t).get("tinted_glass"), List.of(Map.of()), true, (p, s) -> List.of(piece("tinted_crystal_glass_" + t, p)));
+        }
+    }
+
     /** All sides false draws the textures of the old single-block model on every face. */
     @Test
     void singleIsTheOldLook() throws IOException {
@@ -277,7 +286,7 @@ class DecoJoinFilesTest {
     /**
      * #221: the inside-corner quarter models the client model loads (deco.client.InnerCornerModel): for every joining
      * block, look and quarter pair, a model with exactly that quarter of both faces of the axis, drawing the "_i"
-     * piece (lamps lit and unlit, polished stone; the rune stone only its frame), and the texture exists at 16x.
+     * piece (lamps lit and unlit, polished stone, Crystal Glass; the rune stone only its frame), and the texture exists at 16x.
      */
     @Test
     void insideCornerModels() throws IOException {
@@ -288,6 +297,8 @@ class DecoJoinFilesTest {
             looks.put(id.get("lamp") + "/off/", List.of("join/lamp_off_" + t + "_i"));
             looks.put(id.get("rune") + "/", List.of("join/rune_frame_" + t + "_i"));
             looks.put(id.get("polished") + "/", List.of("join/polished_" + t + "_i"));
+            looks.put(id.get("glass") + "/", List.of("join/crystal_glass_" + t + "_i")); // #371
+            looks.put(id.get("tinted_glass") + "/", List.of("join/tinted_crystal_glass_" + t + "_i"));
             for (var look : looks.entrySet()) {
                 for (DecoJoin.Pair pair : DecoJoin.PAIRS) {
                     JsonArray parts = new JsonArray();

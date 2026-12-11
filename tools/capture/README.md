@@ -47,7 +47,8 @@ and Mob Grinder don't list their relay in their own screen.
   strip.
 - **Weave loops** (x 20, z 4-16): per tier a switched-on lever, a Weave I/O, a Weave Relay and a Weave Tap on a lamp.
   After bind the lamps light through the Weave; flip a lever to see it.
-- **Deco joins** (x 20-51, z 24-55): tier walls with a mirrored double door, a single door and an open trapdoor; stacked
+- **Deco joins** (x 20-51, z 24-55): tier walls with a mirrored double door, a single door and an open trapdoor; Crystal
+  Glass windows and Tinted Crystal Glass L shapes (#371); stacked
   fence gates; stone walls into a fence, a gate and crystal walls; pillars (base, two, capital; a plain stack; lying on
   x and z); Glyph squares 2x2 to 5x5 unlit and lit; Energy Trim round a raised block, an L wall and a pillar (inside and
   outside corners).

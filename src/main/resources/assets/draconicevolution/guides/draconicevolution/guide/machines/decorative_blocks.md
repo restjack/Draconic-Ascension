@@ -28,6 +28,8 @@ item_ids:
   - draconicascension:drake_crystal_fence_gate
   - draconicascension:drake_crystal_door
   - draconicascension:drake_crystal_trapdoor
+  - draconicascension:drake_crystal_glass
+  - draconicascension:drake_tinted_crystal_glass
   - draconicascension:drake_rift_rune_stone
   - draconicascension:drake_energy_trim
   - draconicascension:drake_crystal_light
@@ -57,6 +59,8 @@ item_ids:
   - draconicascension:wyvern_crystal_fence_gate
   - draconicascension:wyvern_crystal_door
   - draconicascension:wyvern_crystal_trapdoor
+  - draconicascension:wyvern_crystal_glass
+  - draconicascension:wyvern_tinted_crystal_glass
   - draconicascension:wyvern_rift_rune_stone
   - draconicascension:wyvern_energy_trim
   - draconicascension:wyvern_crystal_light
@@ -86,6 +90,8 @@ item_ids:
   - draconicascension:draconic_crystal_fence_gate
   - draconicascension:draconic_crystal_door
   - draconicascension:draconic_crystal_trapdoor
+  - draconicascension:draconic_crystal_glass
+  - draconicascension:draconic_tinted_crystal_glass
   - draconicascension:draconic_rift_rune_stone
   - draconicascension:draconic_energy_trim
   - draconicascension:draconic_crystal_light
@@ -115,6 +121,8 @@ item_ids:
   - draconicascension:chaotic_crystal_fence_gate
   - draconicascension:chaotic_crystal_door
   - draconicascension:chaotic_crystal_trapdoor
+  - draconicascension:chaotic_crystal_glass
+  - draconicascension:chaotic_tinted_crystal_glass
   - draconicascension:chaotic_rift_rune_stone
   - draconicascension:chaotic_energy_trim
   - draconicascension:chaotic_crystal_light
@@ -173,6 +181,7 @@ Some blocks join the same block next to them, so a group reads as one larger pie
 - **Crystal Lantern:** stand a lantern on a lantern of the same tier for a taller pillar.
 - **Stone Pillar:** pillars of the same tier in a line (standing or lying) share one cap at each end.
 - **Glyph Tile:** tiles of the same tier in a filled square of up to 5 x 5 show one big rune (see Glyph tiles).
+- **Crystal Glass:** one big window, with the crystal frame round the outside (see Crystal Glass).
 
 A server can switch joining off (`[decorativeBlocks] connect` in the common config).
 
@@ -190,6 +199,14 @@ Thick graphite posts with a glowing band and a crystal on top, joined by solid p
 - **Crystal Trapdoor:** the door's look in one block, with a glowing crystal in the middle. Place it in the top or bottom half of a block, like any trapdoor. It opens by hand or by a redstone signal. 5 Polished Stone and an Amethyst Shard make 2.
 
 <Recipe id="draconicascension:deco/draconic_crystal_trapdoor" fallbackText="This recipe is switched off on this server." />
+
+## Crystal Glass
+
+**Crystal Glass** is glass with a crystal frame in the tier colour. 8 Glass round the tier part make 8. Glass next to the same glass joins: the frame runs round the outside of the group and the glass inside runs on, so a window or a wall of it shows one big frame, round inside corners too. **Tinted Crystal Glass** (8 Crystal Glass round a Tinted Glass make 8) has dark, smoky glass: you can see through it, but it stops light, like Tinted Glass. Plain and tinted glass don't join each other, and neither do two tiers. Both drop themselves when broken, no Silk Touch needed.
+
+<Recipe id="draconicascension:deco/draconic_crystal_glass" fallbackText="This recipe is switched off on this server." />
+
+<Recipe id="draconicascension:deco/draconic_tinted_crystal_glass" fallbackText="This recipe is switched off on this server." />
 
 ## Lights
 
