@@ -34,9 +34,10 @@ following TEMPLATE.md, and delete this file.
   In and Out colour, painted on the 3D view. Each direction has its own Filter, Speed (Max, Half, Quarter, Slow) and
   More (priority, order, face, Keep); a redstone Out has a power level. The status line always says what the I/O does.
   Old I/Os keep every setting.
-- Crystal Weave link strands (#188): hold a Crystal Binder and each link shows one strand per channel crossing it, in
-  that colour (items dashed, fluids wavy, redstone dotted), moving from In to Out. Up to 8, then "+N". Jade lists a
-  crystal's links with their channels. Client option "Moving dashes" stops the movement.
+- Crystal Weave link strands (#188): hold a Crystal Binder and each link shows as a glass tube with two stripes
+  winding round it, taking the colour of each channel crossing it in turn (every channel), turning from In to Out.
+  Threads show one strand per channel in its colour (items dashed, fluids wavy, redstone dotted), moving from In to
+  Out. Jade lists a crystal's links with their channels. Client option "Moving dashes" stops the movement.
 - Crystal Weave energy strands (#321): with a Crystal Binder in hand, an energy thread is a zigzag in its colour with
   bright sparks running fast from In to Out (it looked like redstone). Energy channels now show on links too, as
   bands that flicker toward white on the striped tube, and in Jade's link lines.
