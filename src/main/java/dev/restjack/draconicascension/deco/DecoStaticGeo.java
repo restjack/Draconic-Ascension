@@ -216,4 +216,21 @@ public final class DecoStaticGeo {
         for (int k = 0; k < 4; k++) System.arraycopy(q, (3 - k) * 3, r, k * 3, 3);
         return r;
     }
+
+    // ---------------------------------------------------------------- icons (#367)
+
+    /** How much of the icon's block the fitted crystal fills (a small margin, so its glow is not cut). */
+    public static final float ICON_FILL = 0.95F;
+
+    /**
+     * #367: the move that fits a look's box ({@code min x y z, max x y z}) into the unit block, centred, its longest side
+     * {@link #ICON_FILL} long: {scale, x, y, z}, so a point p goes to p x scale + (x, y, z). Null for no box.
+     */
+    public static float[] fit(float[] box) {
+        if (box == null) return null;
+        float dx = box[3] - box[0], dy = box[4] - box[1], dz = box[5] - box[2], longest = Math.max(dx, Math.max(dy, dz));
+        if (!(longest > 1e-6F)) return null;
+        float s = ICON_FILL / longest;
+        return new float[]{s, 0.5F - (box[0] + box[3]) / 2 * s, 0.5F - (box[1] + box[4]) / 2 * s, 0.5F - (box[2] + box[5]) / 2 * s};
+    }
 }

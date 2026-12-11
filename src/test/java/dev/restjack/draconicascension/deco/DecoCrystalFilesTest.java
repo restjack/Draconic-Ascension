@@ -135,6 +135,17 @@ class DecoCrystalFilesTest {
         String item = read(ASSETS.resolve("items/" + ID + ".json"));
         for (String tier : TIERS) assertTrue(item.contains("\"draconicascension:block/deco/crystal/base_" + tier + "\""), "the item's base in " + tier);
         assertTrue(item.contains("\"type\": \"draconicascension:decorative_crystal\""), "the item draws the look with its special renderer");
+        // #367: per tier, the GUI (slots, the picker's buttons) shows the crystal alone fitted to the icon; elsewhere base + crystal
+        for (JsonElement c : json(ASSETS.resolve("items/" + ID + ".json")).getAsJsonObject("model").getAsJsonArray("cases")) {
+            JsonObject byContext = c.getAsJsonObject().getAsJsonObject("model");
+            assertEquals("minecraft:display_context", byContext.get("property").getAsString());
+            JsonObject gui = byContext.getAsJsonArray("cases").get(0).getAsJsonObject();
+            assertEquals("gui", gui.get("when").getAsString());
+            JsonObject icon = gui.getAsJsonObject("model");
+            assertEquals("minecraft:special", icon.get("type").getAsString(), "the icon is the look only, no base model");
+            assertTrue(icon.getAsJsonObject("model").get("fit").getAsBoolean(), "fitted to the icon");
+            assertEquals("minecraft:composite", byContext.getAsJsonObject("fallback").get("type").getAsString(), "in hand and on the ground: base + crystal");
+        }
         try (var files = Files.list(ASSETS.resolve("models/block/deco/crystal"))) {
             for (Path f : files.toList()) {
                 String n = f.getFileName().toString();
