@@ -28,6 +28,7 @@ A feature that is off can't be crafted: its recipes don't load and JEI doesn't s
 - Draconium ore works in other mods' crushers (Ender IO, Energized Power, FTB IC, LTXI, Oritech): switch `crusherOreRecipes`, on, in `[features]` in `config/draconicascension-common.toml`.
 - Mystical Agriculture's Draconium ore infusion recipe is fixed.
 - Sneak + right-click any DA block with a wrench to pick it up with its settings and energy.
+- In creative mode DA has three tabs: **Draconic Ascension: Blocks** (machines and other working blocks), **Deco Blocks** (stone sets, walls, glass, lights, statues, pipes and more) and **Items** (tools, gear, kits, cards and keys).
 - DA's screens, tooltips, Jade lines, chat and JEI pages show energy as **RF** (RF/t for rates) by default. It is the same energy as Draconic's OP, 1:1, so this guide, like the rest of Draconic's guide, says OP. To see OP in DA's text too: Mods, Draconic Ascension, Config, Units (`energyUnit` in `config/draconicascension-client.toml`).
 - In our pack: a Draconic Evolution quest chapter and a Draconic Ascension chapter that follows [The Tier Ladder](../fusion_crafting/tier_ladder.md).
 
