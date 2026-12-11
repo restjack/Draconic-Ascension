@@ -28,6 +28,9 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * <p>
  * "Drake gear look" (#180): DA's own 3D models for the Drake pickaxe, sword, bow and chestpiece (default), or Draconic
  * Evolution's modular models with DA's skins, as before. The change shows at once.
+ * <p>
+ * "Statue growl" (#377): a Dragon Bust or Dragon Head growls quietly when its redstone signal comes on (default); false
+ * mutes it on this computer.
  */
 public final class LookConfig {
     private LookConfig() {}
@@ -56,6 +59,9 @@ public final class LookConfig {
     public static final boolean MOVING_DASHES_DEFAULT = true;
     private static final ModConfigSpec.BooleanValue MOVING_DASHES;
     private static final ModConfigSpec.EnumValue<DrakeLook> DRAKE_LOOK;
+    /** #377: the default of "Statue growl". */
+    public static final boolean STATUE_GROWL_DEFAULT = true;
+    private static final ModConfigSpec.BooleanValue STATUE_GROWL;
 
     static {
         B.comment("Celestial Manipulator: how it looks on this computer.", ConfigFiles.LIVE).push("celestialManipulator");
@@ -96,6 +102,19 @@ public final class LookConfig {
                         "The inventory icons are the same for both.")
                 .defineEnum("drakeLook", DrakeLook.DEFAULT);
         B.pop();
+        B.comment("Dragon Busts and Dragon Heads: their jaw moves while they get a redstone signal.", ConfigFiles.LIVE).push("dragonStatues");
+        STATUE_GROWL = B.comment("true (default): a quiet growl when the signal comes on. false: no sound.")
+                .define("statueGrowl", STATUE_GROWL_DEFAULT);
+        B.pop();
+    }
+
+    /** "Statue growl" (#377); the default while the file is not loaded. */
+    public static boolean statueGrowl() {
+        try {
+            return ConfigFiles.CLIENT.isLoaded() ? STATUE_GROWL.get() : STATUE_GROWL_DEFAULT;
+        } catch (RuntimeException e) {
+            return STATUE_GROWL_DEFAULT;
+        }
     }
 
     /** "Moving dashes" (#188); the default while the file is not loaded. */

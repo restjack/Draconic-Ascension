@@ -4,6 +4,9 @@ package dev.restjack.draconicascension.deco;
  * Issue #372: the plain-Java parts of the Dragon Busts and Dragon Heads (no Minecraft classes, so the unit test needs
  * no game): their hit boxes per facing and which way a new one faces. The look is built by tools/make_deco_statues.py;
  * the boxes here follow its plinth, plaque and head, in model pixels with the snout to the north.
+ * <p>
+ * #377: the jaw. While a statue gets a redstone signal its jaw opens and shuts every {@link #JAW_TICKS} ticks; with
+ * none it is shut. On a Trophy Pedestal the pedestal's own signal moves the seated statue's jaw ({@link #jawOpenAt}).
  */
 public final class DragonStatueRules {
     private DragonStatueRules() {}
@@ -53,5 +56,28 @@ public final class DragonStatueRules {
     public static int placeFacing(boolean wall, int clickedFace2d, int playerFacing2d) {
         if (wall && clickedFace2d >= 0) return clickedFace2d;
         return (playerFacing2d + 2) % 4;
+    }
+
+    /** #377: ticks the jaw stays open, then shut, while a signal is on (a full bite takes twice this: one second). */
+    public static final int JAW_TICKS = 10;
+    /** #377: the growl when the signal comes on: quiet (vanilla's dragon is 5), and high (a small dragon). */
+    public static final float GROWL_VOLUME = 0.3F, GROWL_PITCH = 1.4F;
+
+    /** #377: the jaw when the signal changes: a new signal opens it at once (the first bite), no signal shuts it. */
+    public static boolean openOnSignal(boolean powered) {
+        return powered;
+    }
+
+    /** #377: the jaw after one step of {@link #JAW_TICKS}: it swaps while powered and is always shut without a signal. */
+    public static boolean nextOpen(boolean powered, boolean open) {
+        return powered && !open;
+    }
+
+    /**
+     * #377: a statue seated on a Trophy Pedestal that gets a signal: is the jaw open at this game time? Worked out by the
+     * client from the clock (the pedestal saves nothing new): open for {@link #JAW_TICKS}, shut for as long, and so on.
+     */
+    public static boolean jawOpenAt(long gameTime) {
+        return Math.floorMod(gameTime / JAW_TICKS, 2L) == 0;
     }
 }
