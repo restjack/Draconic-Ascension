@@ -41,9 +41,49 @@ class DecoFilesTest {
     }
 
     @Test
-    void twentyThreeBlocksPerTier() {
-        assertEquals(94, ids().size(), "23 per tier (#298: the door, #349: the trapdoor) and the two rainbow lights");
-        assertEquals(94, new HashSet<>(ids()).size(), "duplicate ids");
+    void twentySixBlocksPerTier() {
+        assertEquals(106, ids().size(), "26 per tier (#298: the door, #349: the trapdoor, #354: three stone walls) and the two rainbow lights");
+        assertEquals(106, new HashSet<>(ids()).size(), "duplicate ids");
+    }
+
+    /**
+     * #354: each building set (polished, brick, tile) has a plain wall: vanilla wall models with the set's own texture,
+     * the wall tags, a loot table that drops itself, 6 blocks in two rows make 6, and the stonecutter makes 1 from 1.
+     */
+    @Test
+    void everySetHasAWall() throws IOException {
+        String blockWalls = read(DATA.resolve("minecraft/tags/block/walls.json"));
+        String itemWalls = read(DATA.resolve("minecraft/tags/item/walls.json"));
+        Path recipes = DATA.resolve("draconicascension/recipe/deco");
+        for (String t : DecoIds.TIERS) {
+            var id = DecoIds.ids(t);
+            for (String[] set : List.of(new String[] {"polished", "polished", "polished"}, new String[] {"brick", "bricks", "bricks"},
+                    new String[] {"tile", "tiles", "tiles"})) {
+                String wall = id.get(set[0] + "_wall"), base = id.get(set[1]), tex = "draconicascension:block/deco/" + set[2] + "_" + t;
+                assertTrue(blockWalls.contains("\"draconicascension:" + wall + "\""), wall + " block walls tag");
+                assertTrue(itemWalls.contains("\"draconicascension:" + wall + "\""), wall + " item walls tag");
+                JsonObject loot = JsonParser.parseString(read(DATA.resolve("draconicascension/loot_table/blocks/" + wall + ".json"))).getAsJsonObject();
+                JsonObject entry = loot.getAsJsonArray("pools").get(0).getAsJsonObject().getAsJsonArray("entries").get(0).getAsJsonObject();
+                assertEquals("draconicascension:" + wall, entry.get("name").getAsString(), wall + " drops itself");
+                for (String part : List.of("_post", "_side", "_side_tall", "_inventory")) {
+                    JsonObject m = JsonParser.parseString(read(ASSETS.resolve("models/block/deco/" + wall + part + ".json"))).getAsJsonObject();
+                    String parent = part.equals("_inventory") ? "wall_inventory" : "template_wall" + part;
+                    assertEquals("minecraft:block/" + parent, m.get("parent").getAsString(), wall + part);
+                    assertEquals(tex, m.getAsJsonObject("textures").get("wall").getAsString(), wall + part + ": the set's own texture");
+                }
+                assertTrue(read(ASSETS.resolve("blockstates/" + wall + ".json")).contains("\"multipart\""), wall + " blockstate");
+                JsonObject craft = JsonParser.parseString(read(recipes.resolve(wall + ".json"))).getAsJsonObject();
+                assertEquals("[\"XXX\",\"XXX\"]", craft.get("pattern").toString(), wall + " pattern");
+                assertEquals("draconicascension:" + base, craft.getAsJsonObject("key").get("X").getAsString(), wall + " key");
+                assertEquals(6, craft.getAsJsonObject("result").get("count").getAsInt(), wall + " makes 6");
+                JsonObject cut = JsonParser.parseString(read(recipes.resolve(wall + "_from_" + base + "_stonecutting.json"))).getAsJsonObject();
+                assertEquals("draconicascension:" + base, cut.get("ingredient").getAsString(), wall + " stonecutter");
+                assertEquals(1, cut.getAsJsonObject("result").get("count").getAsInt(), wall + " stonecutter makes 1");
+            }
+            // the Crystal Wall no longer shares the brick wall's shape: it takes an Amethyst Shard
+            JsonObject crystal = JsonParser.parseString(read(recipes.resolve(id.get("wall") + ".json"))).getAsJsonObject();
+            assertNotEquals("[\"XXX\",\"XXX\"]", crystal.get("pattern").toString(), id.get("wall") + " must not clash with the brick wall");
+        }
     }
 
     @Test
