@@ -150,6 +150,7 @@ SHAPES = {
     "chaotic": {"horns": [(5.0, 2.2, -10), (4.0, 1.6, -30), (2.6, 1.0, -55)], "spread": 2.5, "glow": True, "crest": 3, "cheek": True,
                 "lower": True},
 }
+JAW_OPEN = 25  # #377: how far the lower jaw turns down (degrees) in the open model
 HORN_GLOW = 12  # light_emission of a glowing horn tip
 EYE_GLOW = 15
 
@@ -210,9 +211,10 @@ def horn_chain(xc, y, z, segs, glow, lift=0.0, out=1):
     return els
 
 
-def head_elements(t, dy=0.0, dz=0.0, lift=0.0):
+def head_elements(t, dy=0.0, dz=0.0, lift=0.0, open_=False):
     """The dragon's head (skull, snout, jaw, fangs, brows, eyes, crest, horns) in bust position moved by dy, dz.
-    The skull is x 5-11, y 9-14, z 5-11 at the bust; the snout reaches z 0.5."""
+    The skull is x 5-11, y 9-14, z 5-11 at the bust; the snout reaches z 0.5. open_ (#377): the lower jaw turned
+    down by JAW_OPEN degrees about its hinge at the back of the snout, its top (the inside of the mouth) shown."""
     sh = SHAPES[t]
 
     def p(x, y, z):
@@ -224,7 +226,8 @@ def head_elements(t, dy=0.0, dz=0.0, lift=0.0):
         box(p(6, 10, 0.5), p(10, 13, 5), {"side": "#scales", "north": "#snout"}, faces=("north", "east", "west", "up", "down"),
             full=("north",)),  # snout (its back is inside the skull)
         box(p(7, 13, 1.5), p(9, 13.6, 5), side, faces=("north", "east", "west", "up")),  # the ridge down the snout
-        box(p(6.5, 9, 1.2), p(9.5, 10, 5), side, faces=("north", "east", "west", "down")),  # lower jaw
+        box(p(6.5, 9, 1.2), p(9.5, 10, 5), side, faces=("north", "east", "west", "down") + (("up",) if open_ else ()),
+            rot=("x", -JAW_OPEN, p(8, 10, 5)) if open_ else None),  # lower jaw (#377: turns down when open)
         box(p(6.1, 9.2, 1.0), p(6.7, 10, 1.6), "#tooth", faces=("north", "east", "west", "south", "down")),  # fangs
         box(p(9.3, 9.2, 1.0), p(9.9, 10, 1.6), "#tooth", faces=("north", "east", "west", "south", "down")),
         box(p(4.8, 13, 4.4), p(7, 14.6, 6.6), side),  # brow ridges
@@ -249,8 +252,8 @@ def head_elements(t, dy=0.0, dz=0.0, lift=0.0):
     return els
 
 
-def bust_elements(t):
-    """The bust: plinth (two steps), a neck leaning forward, the head on top."""
+def bust_elements(t, open_=False):
+    """The bust: plinth (two steps), a neck leaning forward, the head on top (its jaw open with open_, #377)."""
     plinth = {"side": "#plinth", "up": "#plinth_top", "down": "#plinth"}
     els = [
         box((3, 0, 3), (13, 2, 13), {"side": "#plinth", "up": "#plinth", "down": "#plinth"}, cull=("down",)),
@@ -258,10 +261,10 @@ def bust_elements(t):
         box((5.5, 3, 7.5), (10.5, 7.5, 12), {"side": "#scales"}, faces=("north", "east", "south", "west", "up")),  # neck
         box((6, 7, 7), (10, 10, 11.6), {"side": "#scales"}, faces=("north", "east", "south", "west")),
     ]
-    return els + head_elements(t)
+    return els + head_elements(t, open_=open_)
 
 
-def head_wall_elements(t):
+def head_wall_elements(t, open_=False):
     """The wall head: a shield-shaped plaque against the wall to the south, the head out from it on a short neck. The
     head sits 3 px lower and 2 px further south than on the bust; its horns turn up 25 degrees more, up the plaque."""
     plaque = {"side": "#plinth", "north": "#plinth_top"}
@@ -272,11 +275,12 @@ def head_wall_elements(t):
         box((5, 14, 14), (11, 15, 16), {"side": "#plinth"}, faces=("north", "east", "south", "west", "up"), cull=("south",)),
         box((5.5, 5, 12.5), (10.5, 10.5, 14), {"side": "#scales"}, faces=("north", "east", "west", "up", "down")),  # neck stub
     ]
-    return els + head_elements(t, dy=-3, dz=2, lift=-25)
+    return els + head_elements(t, dy=-3, dz=2, lift=-25, open_=open_)
 
 
-def elements(t, kind):
-    return bust_elements(t) if kind == "bust" else head_wall_elements(t)
+def elements(t, kind, open_=False):
+    """The model elements of a bust or head; open_ (#377): the jaw open (the <id>_open model)."""
+    return bust_elements(t, open_) if kind == "bust" else head_wall_elements(t, open_)
 
 
 def bounds(els):

@@ -24,6 +24,9 @@ import java.util.List;
  * of a block hangs there facing out, and on a floor looks back at the player; the hit box turns with the facing. On a
  * Trophy Pedestal a bust is put on like any item and faces the player who put it there, saved with the pedestal (an old
  * pedestal save loads facing north). Both drop themselves.
+ * <p>
+ * #377: a signal opens the jaw at once and it keeps opening and shutting; no signal shuts it and it stays shut (on the
+ * floor, on a wall, and placed next to a signal). A Trophy Pedestal keeps its own signal for a seated statue's jaw.
  */
 public final class DecoStatueGameTests {
     private DecoStatueGameTests() {}
@@ -32,7 +35,10 @@ public final class DecoStatueGameTests {
         return List.of(
                 new DAGameTests.Test("deco_statue_placing_faces", DAGameTests.AIR_5x4x5, 40, DecoStatueGameTests::placing),
                 new DAGameTests.Test("deco_statue_on_pedestal_faces_player", DAGameTests.AIR_5x4x5, 40, DecoStatueGameTests::onPedestal),
-                new DAGameTests.Test("deco_statue_drops_itself", DAGameTests.AIR_5x4x5, 40, DecoStatueGameTests::drops));
+                new DAGameTests.Test("deco_statue_drops_itself", DAGameTests.AIR_5x4x5, 40, DecoStatueGameTests::drops),
+                new DAGameTests.Test("deco_statue_jaw_moves_on_redstone", DAGameTests.AIR_5x4x5, 200, DecoStatueGameTests::jaw),
+                new DAGameTests.Test("deco_statue_wall_head_jaw_and_placing_powered", DAGameTests.AIR_5x4x5, 200, DecoStatueGameTests::wallJaw),
+                new DAGameTests.Test("deco_statue_pedestal_signal", DAGameTests.AIR_5x4x5, 100, DecoStatueGameTests::pedestalSignal));
     }
 
     private static Block block(String id) {
@@ -115,6 +121,87 @@ public final class DecoStatueGameTests {
             List<ItemStack> drops = Block.getDrops(helper.getBlockState(at), helper.getLevel(), helper.absolutePos(at), null);
             helper.assertTrue(drops.size() == 1 && drops.getFirst().is(b.asItem()) && drops.getFirst().getCount() == 1, b + " drops itself: " + drops);
         }
+        helper.succeed();
+    }
+
+    private static boolean open(GameTestHelper helper, BlockPos pos) {
+        return helper.getBlockState(pos).getValue(DragonStatueBlock.OPEN);
+    }
+
+    private static boolean powered(GameTestHelper helper, BlockPos pos) {
+        return helper.getBlockState(pos).getValue(DragonStatueBlock.POWERED);
+    }
+
+    /** #377: a bust on the floor: the signal opens the jaw, it opens and shuts while powered, and shuts for good without. */
+    static void jaw(GameTestHelper helper) {
+        BlockPos at = new BlockPos(2, 1, 2), signal = at.east();
+        helper.setBlock(at, block("draconic_dragon_bust"));
+        helper.assertTrue(!open(helper, at) && !powered(helper, at), "no signal: shut");
+        int[] bites = {0};
+        helper.startSequence()
+                .thenIdle(2 * DragonStatueRules.JAW_TICKS)
+                .thenExecute(() -> helper.assertTrue(!open(helper, at), "no signal: still shut, nothing ticks"))
+                .thenExecute(() -> helper.setBlock(signal, Blocks.REDSTONE_BLOCK))
+                .thenExecute(() -> helper.assertTrue(powered(helper, at) && open(helper, at), "the signal opens the jaw at once"))
+                .thenWaitUntil(() -> helper.assertTrue(!open(helper, at), "then it shuts"))
+                .thenWaitUntil(() -> helper.assertTrue(open(helper, at), "and opens again while the signal stays"))
+                .thenWaitUntil(() -> helper.assertTrue(!open(helper, at), "and shuts again"))
+                .thenExecute(() -> helper.setBlock(signal, Blocks.AIR))
+                .thenExecute(() -> helper.assertTrue(!powered(helper, at) && !open(helper, at), "no signal: shut at once"))
+                .thenExecute(() -> {
+                    helper.setBlock(signal, Blocks.REDSTONE_BLOCK); // on, then off in the same tick: no stray bite later
+                    helper.setBlock(signal, Blocks.AIR);
+                })
+                .thenExecuteFor(3 * DragonStatueRules.JAW_TICKS, () -> {
+                    if (open(helper, at)) bites[0]++;
+                })
+                .thenExecute(() -> helper.assertValueEqual(bites[0], 0, "without a signal the jaw stays shut"))
+                .thenSucceed();
+    }
+
+    /** #377: a head hung on a block with a signal on it bites; a bust placed next to a signal starts at once. */
+    static void wallJaw(GameTestHelper helper) {
+        BlockPos wall = new BlockPos(2, 1, 3), head = wall.east(), bustAt = new BlockPos(1, 1, 1);
+        helper.setBlock(wall, Blocks.STONE);
+        FakePlayer p = looking(helper, Direction.WEST);
+        ItemStack h = new ItemStack(block("wyvern_dragon_head"));
+        p.setItemInHand(InteractionHand.MAIN_HAND, h);
+        helper.placeAt(p, h, wall, Direction.EAST);
+        helper.assertTrue(!open(helper, head), "hung with no signal: shut");
+        // a bust placed next to a redstone block starts biting without any neighbour change
+        helper.setBlock(bustAt.north(), Blocks.REDSTONE_BLOCK);
+        ItemStack b = new ItemStack(block("drake_dragon_bust"));
+        p.setItemInHand(InteractionHand.MAIN_HAND, b);
+        helper.placeAt(p, b, bustAt.below(), Direction.UP);
+        helper.assertTrue(powered(helper, bustAt) && open(helper, bustAt), "placed next to a signal: open at once");
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(!open(helper, bustAt), "and it shuts after a moment"))
+                .thenWaitUntil(() -> helper.assertTrue(open(helper, bustAt), "and bites again"))
+                .thenExecute(() -> helper.setBlock(head.below(), Blocks.REDSTONE_BLOCK))
+                .thenExecute(() -> helper.assertTrue(powered(helper, head) && open(helper, head), "the wall head's signal opens its jaw"))
+                .thenWaitUntil(() -> helper.assertTrue(!open(helper, head), "then shuts"))
+                .thenWaitUntil(() -> helper.assertTrue(open(helper, head), "and opens again"))
+                .thenExecute(() -> helper.setBlock(head.below(), Blocks.AIR))
+                .thenExecute(() -> helper.assertTrue(!open(helper, head) && !powered(helper, head), "no signal: shut"))
+                .thenSucceed();
+    }
+
+    /** #377: the pedestal keeps its own signal (a seated statue's jaw follows it on the client); old saves load unpowered. */
+    static void pedestalSignal(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(2, 1, 2), signal = pos.west();
+        helper.setBlock(pos, Deco.PEDESTALS.get(1).get());
+        helper.assertTrue(!helper.getBlockState(pos).getValue(TrophyPedestalBlock.POWERED), "a new pedestal: no signal");
+        FakePlayer p = looking(helper, Direction.NORTH);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(block("chaotic_dragon_head")));
+        DecoGameTests.click(helper, p, pos, false);
+        TrophyPedestalTile tile = helper.getBlockEntity(pos, TrophyPedestalTile.class);
+        helper.assertTrue(TrophyPedestalBlock.seatsStatue(tile.item()), "the head sits on the plate");
+        helper.setBlock(signal, Blocks.REDSTONE_BLOCK);
+        helper.assertTrue(helper.getBlockState(pos).getValue(TrophyPedestalBlock.POWERED), "the signal is kept on the pedestal");
+        helper.assertTrue(tile.item().is(block("chaotic_dragon_head").asItem()), "the head stays on");
+        helper.setBlock(signal, Blocks.AIR);
+        helper.assertTrue(!helper.getBlockState(pos).getValue(TrophyPedestalBlock.POWERED), "and dropped when it goes");
+        helper.assertTrue(!TrophyPedestalBlock.seatsStatue(new ItemStack(Blocks.STONE)), "other items still float");
         helper.succeed();
     }
 }

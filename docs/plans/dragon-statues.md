@@ -56,3 +56,35 @@ traced from Draconic Evolution's dragon or the vanilla Ender Dragon.
   model's north; if it faces away, flip `TrophyPedestalRules.seatYaw` by 180).
 - The inventory icons (vanilla block view: the snout to the front right).
 - HD textures are drawn (32x, 64x) but not looked at in game.
+
+## The jaw on redstone (#377)
+
+From the owner's in-game check of #372: a bust or head opens and shuts its mouth while it gets a redstone signal, like
+the vanilla dragon head. Only the jaw moves; with no signal it is shut.
+
+- **Floor and wall:** two new block properties, `powered` (it gets a signal) and `open` (the jaw). The signal coming on
+  opens the jaw at once; a scheduled tick then swaps it every 10 ticks (`DragonStatueRules.JAW_TICKS`: half a second
+  open, half shut) for as long as the signal stays. The signal going shuts it at once and the ticks stop. No signal, no
+  ticks and no block entity. A wall head takes the signal like any block (from the block it hangs on only if that block
+  is powered, as for a lamp).
+- **Look:** a second model per statue, `<id>_open` (`make_deco_statues.py`, `open_`): the same parts, the lower jaw
+  turned down 25 degrees (`JAW_OPEN`) about its hinge at the back of the snout, with its top (the inside of the mouth)
+  shown. The blockstate picks it with `open=true`. The item stays shut.
+- **Trophy Pedestal:** the pedestal's own signal (a new `powered` property on the pedestal; old saves load without a
+  signal). The renderer draws a seated statue with the open model every other 10 ticks of the game clock while the
+  pedestal has a signal (the item model's `select` on the `open` block state). Nothing new is saved or ticked.
+- **Sound:** a quiet, high vanilla Ender Dragon growl (volume 0.3, pitch 1.4 to 1.6) once when the signal comes on, on
+  the floor, on a wall and on a pedestal with a statue. Played on each player's computer (a block event), so each player
+  can mute it: client option `dragonStatues.statueGrowl` ("Statue growl", on by default).
+- **Tests:** `DragonStatueTest` (eight variants, the item's open case, the open model moves only the jaw, the jaw rules),
+  GameTests `deco_statue_jaw_moves_on_redstone`, `deco_statue_wall_head_jaw_and_placing_powered`,
+  `deco_statue_pedestal_signal`.
+
+### Picked for the owner (#377)
+
+| Question | Picked | Other options |
+| --- | --- | --- |
+| What moves the jaw on a pedestal | The pedestal's own redstone signal | A signal at the statue's spot above the pedestal; always shut on a pedestal |
+| How it moves | Snaps between shut and open (two block models), half a second each, no block entity | A block entity renderer with a smooth swing while powered (smoother, costs a block entity per statue) |
+| How far it opens | 25 degrees | 15 (subtle); 35 (wide) |
+| Growl | Once when the signal comes on, quiet and high, each player can mute it | On every bite (loud with a clock); never |

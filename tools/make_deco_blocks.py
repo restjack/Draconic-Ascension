@@ -1097,8 +1097,9 @@ def glass(t):
 def statues(t):
     """#372: the Dragon Bust (standing) and Dragon Head (on a wall plaque): DA's own carved dragon, textures and
     elements from tools/make_deco_statues.py, the plinth and plaque in the tier's Polished Stone with the capital's framed
-    top. Four facings (the snout's side; the models face north). Drops itself. 4 Polished Stone, the tier part and a
-    Bone Block make a head; a head on 3 Polished Stone Slabs makes a bust."""
+    top. Four facings (the snout's side; the models face north), each closed and open (#377: the jaw moves while it
+    gets a signal). Drops itself. 4 Polished Stone, the tier part and a Bone Block make a head; a head on 3 Polished
+    Stone Slabs makes a bust."""
     i = ids(t)
     for k, c in S.textures(t, 1).items():
         path = os.path.join(A, "textures", TEX, f"{k}_{t}.png")
@@ -1116,8 +1117,14 @@ def statues(t):
     for kind in S.KINDS:
         id_ = i[kind]
         m = model(id_, texs, S.elements(t, kind))
-        blockstate(id_, {"variants": {f"facing={f}": {"model": m, **({"y": y} if y else {})} for f, y in turn_y.items()}})
-        item(id_, m)
+        m_open = model(id_ + "_open", texs, S.elements(t, kind, open_=True))  # #377: the jaw open, while powered
+        blockstate(id_, {"variants": {f"facing={f},open={o}": {"model": m_open if o == "true" else m, **({"y": y} if y else {})}
+                                      for f, y in turn_y.items() for o in ("false", "true")}})
+        # #377: the item is closed; a Trophy Pedestal with a signal draws it with open=true (block_state component)
+        write_json(os.path.join(A, "items", id_ + ".json"), {"model": {
+            "type": "minecraft:select", "property": "minecraft:block_state", "block_state_property": "open",
+            "cases": [{"when": "true", "model": {"type": "minecraft:model", "model": m_open}}],
+            "fallback": {"type": "minecraft:model", "model": m}}})
         loot(id_)
         tag("block", "mineable/pickaxe", id_)
     polished, slab = f"{MOD}:{i['polished']}", f"{MOD}:{i['polished_slab']}"
