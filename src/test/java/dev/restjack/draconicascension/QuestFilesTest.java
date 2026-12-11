@@ -121,7 +121,7 @@ class QuestFilesTest {
         for (String item : List.of("rift_colour_key", "rift_terminal", "drake_stack_card", "wyvern_rift_vault_kit", "remote_range_card"))
             feature.put("draconicascension:" + item, "riftVault");
         for (String item : List.of("fluid_filter_card", "bucket_card")) feature.put("draconicascension:" + item, "riftTank"); // issue #183
-        for (String item : List.of("drake_weave_io", "drake_weave_tap", "wyvern_weave_kit")) feature.put("draconicascension:" + item, "crystalWeave"); // issues #185, #320
+        for (String item : List.of("drake_weave_io", "drake_weave_tap", "wyvern_weave_kit", "weave_design_card")) feature.put("draconicascension:" + item, "crystalWeave"); // issues #185, #320, #318
         feature.put("draconicascension:chaotic_rift_nexus", "riftNexus"); // issue #12
         // Tick-off quests whose icon is not their feature's item (issue #183: link two tanks, pair a tank with a Vault Tablet)
         java.util.Map<String, String> byQuest = java.util.Map.of(RIFT_TANK_LINK, "riftTank", RIFT_TANK_TABLET, "riftTank");
@@ -142,7 +142,7 @@ class QuestFilesTest {
                 checked++;
             }
         }
-        assertEquals(74, checked, "the feature-switch quests");
+        assertEquals(75, checked, "the feature-switch quests");
     }
 
     /** Issue #183: the Rift Tank quests' tick-off quests (link two tanks; pair a tank with a Vault Tablet). */

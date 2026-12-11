@@ -20,6 +20,7 @@ item_ids:
   - draconicascension:wyvern_weave_kit
   - draconicascension:draconic_weave_kit
   - draconicascension:chaotic_weave_kit
+  - draconicascension:weave_design_card
   - draconicascension:weave_redstone_card
   - draconicascension:weave_item_card
   - draconicascension:weave_fluid_card
@@ -91,10 +92,18 @@ Weave energy is **local**: it only reaches the blocks this I/O or Tap touches an
 
 A **design** is a crystal's whole setup: every side's modes, colours, filters, speeds, priority and Keep amounts, its redstone options, its threads and the colour names. Sneak-click a Weave I/O or Tap with the **Crystal Binder** to copy its design (it also saves the crystal for linking, as before); the Binder's tooltip names it. Then open another I/O or Tap, **Settings**, **Paste**. **Keep my colours** (beside Paste) keeps the colours already picked on the new crystal; off, it takes the design's.
 
-- An I/O's sides go on the same sides (north stays north). A Tap's design goes front to front onto another Tap, and its threads turn with it.
+- An I/O's design turns with you: face the way you faced when you copied it and its sides land where they were; face the other way and they turn with you (up and down stay). A Tap's design goes front to front onto another Tap, and its threads turn with it.
 - Threads are made only where the same block sits at the same spot from the new crystal, within its reach and thread count; the others are left out (the message says how many). The crystal's own threads stay.
 - Colour names fill only colours the new network has not named. The network name never changes.
-- Sneak + right-click the air with the Binder clears it (the design too).
+- Sneak + right-click the air with the Binder clears it (the design too, but not its saved designs).
+
+### Design cards
+
+A **Weave Design Card** holds one design, to hand to a team mate or keep in a chest. Sneak + right-click a Weave I/O or Tap with a card to copy its design onto it (from a stack of blank cards, one card is written). With a card in your hand, **Copy** in Settings writes the card and **Paste** reads it before the Binder. To make copies, craft a written card with up to 8 blank cards: the written card stays. Sneak + right-click the air with a written card to wipe it.
+
+### Saved designs
+
+The Crystal Binder keeps up to **8 named designs**. In Settings, **Saved designs** opens the list: type a name (up to 24 letters) and **Save** to keep this crystal's design (the same name replaces it); pick a design to **Paste**, **Rename** or **Delete** it. **To card** writes the picked design on a design card you carry, **From card** saves a written card's design on the list.
 
 ## The screen
 
@@ -132,3 +141,5 @@ Each tier above Drake is fused from the one below: a Wyvern Core and two Ender P
 <Recipe id="draconicascension:crystal_weave/wyvern_weave_kit" fallbackText="This recipe is switched off on this server." />
 
 A Weave Upgrade Kit is fused from the tier's core, the two items of that tier's Weave step and a Block of Redstone.
+
+<Recipe id="draconicascension:crystal_weave/weave_design_card" fallbackText="This recipe is switched off on this server." />

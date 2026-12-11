@@ -4125,6 +4125,44 @@
           "xp": 25
         }
       ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:weave_design_card",
+        "count": 1
+      },
+      "x": 3.75,
+      "y": 26.0,
+      "dependencies": [
+        "505EBCA2A8A1D413"
+      ],
+      "size": 1.0,
+      "id": "372F0EC6A02C92A4",
+      "invisible": true,
+      "tasks": [
+        {
+          "id": "635F3B6B2942EC64",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:weave_design_card",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "3472D17FC36E27F8",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 2
+        },
+        {
+          "id": "6E33550A993F3BDC",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 15
+        }
+      ]
     }
   ],
   "quest_links": [
