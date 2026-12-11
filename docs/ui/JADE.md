@@ -62,6 +62,8 @@ neither column below, so a new block gets a provider or a reason here.
 | Crystal Fence Gate (#311) | `CrystalGateBlock` | decoration; up / down only join stacked gates into one look |
 | Crystal Door (#298) | `CrystalDoorBlock` | decoration; a door, open / closed shows in the look |
 | Crystal Trapdoor (#349) | `CrystalTrapdoorBlock` | decoration; a trapdoor, open / closed shows in the look |
+| Stone and Crystal Walls (#354) | `DecoWallBlock` | decoration; a wall, which sides join shows in the look |
+| Crystal Fence (#354) | `CrystalFenceBlock` | decoration; a fence, which sides join shows in the look |
 | Decorative Crystal (#224) | `DecoCrystalBlock` | decoration; style, tier and options show in the look (the picker and the item tooltip name them) |
 | Chaos crop | `ChaosCropBlock` | Mystical Agriculture's crop; the Chaos Crux and planter lines give its progress |
 | Bricks, tiles, chiseled, stairs, slabs, walls, fences, gates | vanilla classes | decoration, no state |

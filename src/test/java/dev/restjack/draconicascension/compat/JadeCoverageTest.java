@@ -33,6 +33,8 @@ class JadeCoverageTest {
             "CrystalGateBlock", "decoration (#311): up / down only join stacked gates into one look",
             "CrystalDoorBlock", "decoration (#298): a door; open / closed shows in the look",
             "CrystalTrapdoorBlock", "decoration (#349): a trapdoor; open / closed shows in the look",
+            "DecoWallBlock", "decoration (#354): a wall; which sides join shows in the look",
+            "CrystalFenceBlock", "decoration (#354): a fence; which sides join shows in the look",
             "DecoCrystalBlock", "decoration (#224): style, tier and options show in the look; the picker names them",
             "ChaosCropBlock", "Mystical Agriculture's crop; the Crux and planter lines give its progress");
 

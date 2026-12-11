@@ -19,7 +19,7 @@ The tier part of every recipe:
 | Stone Bricks | 4 Polished Stone: 4, or the stonecutter | |
 | Stone Tiles | 4 Stone Bricks: 4, or the stonecutter | |
 | Chiseled Stone | 2 Polished Stone Slabs, or the stonecutter | |
-| Stairs, slabs and walls | Usual shapes (walls: 6 in two rows make 6), or the stonecutter | Of the polished stone, the bricks and the tiles |
+| Stairs, slabs and walls | Usual shapes (walls: 6 in two rows make 6), or the stonecutter (1 block to 1 wall) | Of the polished stone, the bricks and the tiles; walls of the chiseled stone too. Walls join Crystal Fences and Fence Gates |
 | Crystal Wall | 5 Stone Bricks and an Amethyst Shard: 6, or the stonecutter | A glowing crystal on each post, light 7 |
 
 ## Fences, gates, doors and trapdoors

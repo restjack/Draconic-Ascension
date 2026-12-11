@@ -63,6 +63,22 @@
     {
       "id": "draconicascension:chaotic_stone_tile_wall",
       "required": false
+    },
+    {
+      "id": "draconicascension:chiseled_drake_stone_wall",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chiseled_wyvern_stone_wall",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chiseled_draconic_stone_wall",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chiseled_chaotic_stone_wall",
+      "required": false
     }
   ]
 }

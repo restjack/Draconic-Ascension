@@ -4441,7 +4441,7 @@
   "config.jade.plugin_draconicascension.trophy_pedestal": "Trophy Pedestal",
   "jei.draconicascension.info.deco_stone": "Decorative stone in the four tier colours. Polished stone is the base: make bricks, tiles, chiseled stone, stairs, slabs and walls from it in the crafting grid or the stonecutter. Polished stone next to the same polished stone joins into one big panel.",
   "jei.draconicascension.info.crystal_wall": "A decorative wall with a glowing crystal on each post. Gives light 7.",
-  "jei.draconicascension.info.crystal_fence": "A heavy stone fence with glowing crystal bands. Gives light 7.",
+  "jei.draconicascension.info.crystal_fence": "A heavy stone fence with glowing crystal bands. Joins the DA stone and crystal walls. Gives light 7.",
   "jei.draconicascension.info.crystal_fence_gate": "A stone fence gate. Opens and closes like a wooden one. Two gates of the same tier stacked in a doorway join into one tall gate that opens and closes as one.",
   "jei.draconicascension.info.rift_rune_stone": "Stone with glowing Rift veins and a slow pulse. Gives light 6. Rune stone next to the same rune stone joins into one framed panel.",
   "jei.draconicascension.info.energy_trim": "A thin glowing strip for floors, walls and ceilings. Strips on the same face join up, and a strip that meets one on the next wall or over a block edge bends round the corner. You can walk through it. Gives light 7.",
@@ -6574,5 +6574,9 @@
   "block.draconicascension.draconic_stone_tile_wall": "Draconic Stone Tile Wall",
   "block.draconicascension.polished_chaotic_stone_wall": "Polished Chaotic Stone Wall",
   "block.draconicascension.chaotic_stone_brick_wall": "Chaotic Stone Brick Wall",
-  "block.draconicascension.chaotic_stone_tile_wall": "Chaotic Stone Tile Wall"
+  "block.draconicascension.chaotic_stone_tile_wall": "Chaotic Stone Tile Wall",
+  "block.draconicascension.chiseled_drake_stone_wall": "Chiseled Drake Stone Wall",
+  "block.draconicascension.chiseled_wyvern_stone_wall": "Chiseled Wyvern Stone Wall",
+  "block.draconicascension.chiseled_draconic_stone_wall": "Chiseled Draconic Stone Wall",
+  "block.draconicascension.chiseled_chaotic_stone_wall": "Chiseled Chaotic Stone Wall"
 }

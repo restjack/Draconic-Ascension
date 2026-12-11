@@ -18,6 +18,7 @@ item_ids:
   - draconicascension:polished_drake_stone_wall
   - draconicascension:drake_stone_brick_wall
   - draconicascension:drake_stone_tile_wall
+  - draconicascension:chiseled_drake_stone_wall
   - draconicascension:drake_crystal_wall
   - draconicascension:drake_crystal_fence
   - draconicascension:drake_crystal_fence_gate
@@ -42,6 +43,7 @@ item_ids:
   - draconicascension:polished_wyvern_stone_wall
   - draconicascension:wyvern_stone_brick_wall
   - draconicascension:wyvern_stone_tile_wall
+  - draconicascension:chiseled_wyvern_stone_wall
   - draconicascension:wyvern_crystal_wall
   - draconicascension:wyvern_crystal_fence
   - draconicascension:wyvern_crystal_fence_gate
@@ -66,6 +68,7 @@ item_ids:
   - draconicascension:polished_draconic_stone_wall
   - draconicascension:draconic_stone_brick_wall
   - draconicascension:draconic_stone_tile_wall
+  - draconicascension:chiseled_draconic_stone_wall
   - draconicascension:draconic_crystal_wall
   - draconicascension:draconic_crystal_fence
   - draconicascension:draconic_crystal_fence_gate
@@ -90,6 +93,7 @@ item_ids:
   - draconicascension:polished_chaotic_stone_wall
   - draconicascension:chaotic_stone_brick_wall
   - draconicascension:chaotic_stone_tile_wall
+  - draconicascension:chiseled_chaotic_stone_wall
   - draconicascension:chaotic_crystal_wall
   - draconicascension:chaotic_crystal_fence
   - draconicascension:chaotic_crystal_fence_gate
@@ -111,7 +115,7 @@ Blocks to build with, in four colour versions: **Drake** (blue), **Wyvern** (pur
 
 ## Building set
 
-**Polished Stone**: 8 Cobbled Deepslate around the tier part makes 8. From it, in the stonecutter or the crafting grid: **Stone Bricks**, **Stone Tiles**, **Chiseled Stone**, stairs, slabs and walls of the polished stone, bricks and tiles (6 blocks in two rows make 6 walls), and the **Crystal Wall** (5 bricks and an Amethyst Shard make 6; a glowing crystal on each post).
+**Polished Stone**: 8 Cobbled Deepslate around the tier part makes 8. From it, in the stonecutter or the crafting grid: **Stone Bricks**, **Stone Tiles**, **Chiseled Stone**, stairs and slabs of the polished stone, bricks and tiles, walls of those and of the chiseled stone (6 blocks in two rows make 6 walls, or 1 makes 1 in the stonecutter; walls join Crystal Fences and Fence Gates), and the **Crystal Wall** (5 bricks and an Amethyst Shard make 6; a glowing crystal on each post).
 
 <Recipe id="draconicascension:deco/polished_draconic_stone" fallbackText="This recipe is switched off on this server." />
 
