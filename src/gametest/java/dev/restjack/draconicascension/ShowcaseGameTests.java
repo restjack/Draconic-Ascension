@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.restjack.draconicascension.deco.GlyphTileBlock;
+import dev.restjack.draconicascension.grinder.MobGrinderTile;
 import dev.restjack.draconicascension.launchpad.LaunchPadTile;
 import dev.restjack.draconicascension.rift.RiftChannel;
 import dev.restjack.draconicascension.rift.RiftCrystalTile;
@@ -13,6 +14,7 @@ import dev.restjack.draconicascension.rift.RiftEngine;
 import dev.restjack.draconicascension.riftcharge.ChargerTile;
 import dev.restjack.draconicascension.showcase.DevShowcase;
 import dev.restjack.draconicascension.spawner.SoulSpawnerTile;
+import dev.restjack.draconicascension.spawner.SpawnerLogic;
 import dev.restjack.draconicascension.tank.TankTile;
 import dev.restjack.draconicascension.vault.VaultTile;
 import net.minecraft.core.BlockPos;
@@ -228,15 +230,23 @@ public final class ShowcaseGameTests {
         });
     }
 
+    /** #369: the spawner as da:powered_area places it (its data must match the showcase's spawner lines). */
+    static final String SPAWNER_DATA = "{bc_managed_data:{rs_mode:{value:1b},cap:4}}";
+    static final String SPAWNER_LINE = "setblock ~7 ~0 ~3 draconicascension:wyvern_soul_spawner" + SPAWNER_DATA;
+
     /**
      * A small copy of the powered rows, in the same command forms as da:powered_area: a Creative OP Capacitor and an I/O
      * Crystal feed a relay linked (DE's saved offsets, this crystal minus the other) to a Charger, a Drake Rift Crystal (In) and a Drake Field Crystal whose
      * box holds a Launch Pad, a Rift Tank, a Rift Vault and a Soul Spawner; a Creative Rift Crystal (Void) and a Meter
      * wait for a channel. After /da devshowcase bind's work: the Charger lists the relay and fills, the Rift Crystals
      * and Meter share the showcase channel and the Void eats what the In crystal sends, the Field Crystal powers the
-     * pad, the tank and vault are on their public channels, and the spawner has a soul.
+     * pad, the tank and vault are on their public channels, and the spawner has a soul. #369: the spawner is placed as
+     * da:powered_area places it (With signal, cap 4, an off lever north of it, a Mob Grinder 4 south facing it): it
+     * stays off and makes no mob without a signal, and the grinder's box covers its spawn area.
      */
     static void bindFeedsMachines(GameTestHelper helper) {
+        for (String l : function(helper, "powered_area"))
+            if (l.contains("_soul_spawner")) helper.assertTrue(l.endsWith("_soul_spawner" + SPAWNER_DATA), "powered_area spawner line differs from this test's: " + l);
         List<String> lines = List.of(
                 "fill ~-4 ~-1 ~-4 ~20 ~-1 ~20 minecraft:smooth_stone",
                 "setblock ~0 ~0 ~0 draconicevolution:creative_op_capacitor",
@@ -250,7 +260,9 @@ public final class ShowcaseGameTests {
                 "setblock ~8 ~0 ~5 draconicascension:drake_launch_pad[facing=south]",
                 "setblock ~10 ~0 ~5 draconicascension:drake_rift_tank{tank:{c:[I;14,14,11],scope:0}}",
                 "setblock ~11 ~0 ~3 draconicascension:drake_rift_vault[facing=north]{rv:{key:\"public/14.14.11\"}}",
-                "setblock ~7 ~0 ~3 draconicascension:wyvern_soul_spawner");
+                SPAWNER_LINE,
+                "setblock ~7 ~0 ~2 minecraft:lever[face=floor,facing=north,powered=false]",
+                "setblock ~7 ~0 ~7 draconicascension:wyvern_mob_grinder[facing=north]");
         BlockPos min = worldMin(helper, 32, 32), o = min.offset(4, 1, 4);
         List<String> bad = runLines(helper, lines, o);
         helper.assertTrue(bad.isEmpty(), "lines failed:\n" + String.join("\n", bad));
@@ -271,12 +283,21 @@ public final class ShowcaseGameTests {
         helper.assertTrue(charger.getLinks().contains(relay), "the Charger lists the relay");
         helper.assertTrue(in.channel() != null && in.channel().equals(sink.channel()) && in.channel().equals(meter.channel()), "one channel for the Rift blocks");
         helper.assertTrue(!spawner.soul.get().isEmpty(), "the spawner has a soul");
+        helper.assertValueEqual(spawner.redstoneCode(), 1, "the spawner's redstone mode (With signal)");
+        helper.assertValueEqual(spawner.localCap(), Math.min(4, spawner.maxCap()), "the spawner's local cap");
+        MobGrinderTile grinder = tile(helper, o.offset(7, 0, 7), MobGrinderTile.class);
+        helper.assertTrue(grinder.zone().intersects(spawner.spawnArea()), "the Mob Grinder's box covers the spawner's area");
+        long start = helper.getLevel().getGameTime();
         helper.succeedWhen(() -> {
             helper.assertTrue(charger.opStorage.getOPStored() > 0, "the Charger fills from the relay");
             helper.assertTrue(sink.voidTotal() > 0, "the Void eats what the In crystal takes from the relay");
             helper.assertTrue(pad.energy.getOPStored() > 0, "the Field Crystal powers the Launch Pad");
             helper.assertTrue(tank.channelKey() != null, "the tank is on its public channel");
             helper.assertTrue(vault.channelId() != null, "the vault is on its public channel");
+            helper.assertTrue(helper.getLevel().getGameTime() - start >= 100, "the spawner has had 5 seconds to start");
+            helper.assertTrue(!spawner.redstoneLetsRun(), "the spawner must not run without a signal");
+            helper.assertValueEqual((int) spawner.status.get(), SpawnerLogic.ST_OFF, "the spawner's status (off by redstone)");
+            helper.assertValueEqual(spawner.spawned.get(), 0L, "mobs made with the lever off");
             helper.killAllEntitiesOfClass(Cow.class);
             dropChannel(helper, p);
         });

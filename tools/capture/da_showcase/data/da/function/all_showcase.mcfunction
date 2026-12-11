@@ -7,7 +7,7 @@ setblock ~4 ~ ~3 draconicascension:wyvern_rift_crystal
 setblock ~8 ~ ~3 draconicascension:draconic_rift_crystal
 setblock ~12 ~ ~3 draconicascension:chaotic_rift_crystal
 setblock ~16 ~ ~3 draconicascension:creative_rift_crystal
-setblock ~16 ~ ~6 draconicascension:creative_rift_crystal{rc_set:{void:1b,mode:1,faces:[I;2,2,2,2,2,2]}}
+setblock ~16 ~ ~6 draconicascension:creative_rift_crystal{tech_level:3b,rc_set:{void:1b,mode:1,faces:[I;2,2,2,2,2,2]}}
 setblock ~0 ~ ~9 draconicascension:rift_meter
 setblock ~0 ~ ~12 draconicascension:drake_rift_charger
 setblock ~4 ~ ~12 draconicascension:wyvern_rift_charger
