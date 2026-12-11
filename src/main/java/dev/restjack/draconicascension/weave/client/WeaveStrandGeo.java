@@ -13,10 +13,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.DyeColor;
 
 /**
- * The Binder strands on a Weave link (#188, mockup v6): one thin line per channel crossing the link, side by side,
- * in the channel's colour. Items are dashed, fluids wavy, energy a zigzag spark, redstone a dotted glow
- * ({@link WeaveStrandLook}, #321). The dashes, waves, zigzags, sparks and dots move from the In end to the Out end (still when the channel goes both ways, or with "Moving dashes" off). At most
- * {@link WeaveLinkChannels#MAX_DRAWN}; the rest show as "+N" over the link.
+ * The Binder strands (#188, mockup v6): one thin line per channel, side by side, in the channel's colour; threads draw
+ * these (#189). Items are dashed, fluids wavy, energy a zigzag spark, redstone a dotted glow
+ * ({@link WeaveStrandLook}, #321). The dashes, waves, zigzags, sparks and dots move from the In end to the Out end (still
+ * when the channel goes both ways, or with "Moving dashes" off). At most {@link WeaveLinkChannels#MAX_DRAWN}. Links draw
+ * as {@link #spiral} instead (option C). #325: no allocation per frame.
  */
 final class WeaveStrandGeo {
     private WeaveStrandGeo() {}
@@ -51,9 +52,8 @@ final class WeaveStrandGeo {
             WeaveStrandLook.Look look = WeaveStrandLook.of(type);
             float speed = SPEED * WeaveStrandLook.speed(look);
             float shift = flags == 1 ? t * speed : flags == 2 ? -t * speed : 0;
-            Seg seg = (a, b, col, w) -> LineGeo.line(vc, p, sx + dx * a, sy + dy * a, sz + dz * a, sx + dx * b, sy + dy * b, sz + dz * b, col, w);
             if (look == WeaveStrandLook.Look.DASHES) {
-                dashes(seg, len, DASH, DASH_GAP, shift, LookGeo.argb(rgb, 0.95F), 2.5F);
+                dashes(vc, p, sx, sy, sz, dx, dy, dz, len, DASH, DASH_GAP, shift, LookGeo.argb(rgb, 0.95F), 2.5F);
             } else if (look == WeaveStrandLook.Look.WAVE) {
                 int col = LookGeo.argb(rgb, 0.95F);
                 int steps = Math.max(8, (int) (len / WAVE * 8));
@@ -78,10 +78,10 @@ final class WeaveStrandGeo {
                     py = qy;
                     pz = qz;
                 }
-                dashes(seg, len, SPARK, SPARK_GAP, shift, LookGeo.argb(LookGeo.mix(rgb, 0xFFFFFF, 0.7F), 1F), 4F);
+                dashes(vc, p, sx, sy, sz, dx, dy, dz, len, SPARK, SPARK_GAP, shift, LookGeo.argb(LookGeo.mix(rgb, 0xFFFFFF, 0.7F), 1F), 4F);
             } else {
-                seg.line(0, len, LookGeo.argb(rgb, 0.3F), 4.5F); // the glow
-                dashes(seg, len, DOT, DOT_GAP, shift, LookGeo.argb(LookGeo.mix(rgb, 0xFFFFFF, 0.35F), 1F), 3F);
+                seg(vc, p, sx, sy, sz, dx, dy, dz, 0, len, LookGeo.argb(rgb, 0.3F), 4.5F); // the glow
+                dashes(vc, p, sx, sy, sz, dx, dy, dz, len, DOT, DOT_GAP, shift, LookGeo.argb(LookGeo.mix(rgb, 0xFFFFFF, 0.35F), 1F), 3F);
             }
         }
     }
@@ -103,7 +103,7 @@ final class WeaveStrandGeo {
         float ux = ul < 1e-3F ? 1 : -dz / ul, uy = 0, uz = ul < 1e-3F ? 0 : dx / ul;
         float vx = dy * uz - dz * uy, vy = dz * ux - dx * uz, vz = dx * uy - dy * ux;
         int n = st.length / 3;
-        int[] rgb = new int[n];
+        int[] rgb = rgbScratch(n);
         int r = 0, g = 0, b = 0, ab = 0, ba = 0;
         for (int i = 0; i < n; i++) {
             rgb[i] = DyeColor.byId(Math.clamp(st[i * 3 + 1], 0, 15)).getTextureDiffuseColor() & 0xFFFFFF;
@@ -143,16 +143,29 @@ final class WeaveStrandGeo {
         }
     }
 
-    private interface Seg {
-        void line(float a, float b, int col, float width);
+    /** #325: the channel colours of {@link #spiral}, reused every frame (render thread only); grows when a link has more channels. */
+    private static int[] channelRgb = new int[16];
+
+    private static int[] rgbScratch(int n) {
+        if (channelRgb.length < n) channelRgb = new int[Math.max(n, channelRgb.length * 2)];
+        return channelRgb;
     }
 
-    /** Dashes of length {@code on} with gaps {@code off}, moved {@code shift} along the link. */
-    private static void dashes(Seg seg, float len, float on, float off, float shift, int col, float width) {
+    /**
+     * The part of a strand from {@code a} to {@code b} blocks along it; the strand starts at (sx, sy, sz) and runs
+     * along (dx, dy, dz). #325: a plain method, so no lambda is made per strand per frame.
+     */
+    private static void seg(VertexConsumer vc, PoseStack.Pose p, float sx, float sy, float sz, float dx, float dy, float dz, float a, float b, int col, float width) {
+        LineGeo.line(vc, p, sx + dx * a, sy + dy * a, sz + dz * a, sx + dx * b, sy + dy * b, sz + dz * b, col, width);
+    }
+
+    /** Dashes of length {@code on} with gaps {@code off} on a strand ({@link #seg}), moved {@code shift} along the link. */
+    private static void dashes(VertexConsumer vc, PoseStack.Pose p, float sx, float sy, float sz, float dx, float dy, float dz, float len,
+                               float on, float off, float shift, int col, float width) {
         float period = on + off, start = Math.floorMod((int) Math.floor(shift / period * 1000), 1000) / 1000F * period - period;
         for (float a = start; a < len; a += period) {
             float a0 = Math.max(0, a), a1 = Math.min(len, a + on);
-            if (a1 > a0) seg.line(a0, a1, col, width);
+            if (a1 > a0) seg(vc, p, sx, sy, sz, dx, dy, dz, a0, a1, col, width);
         }
     }
 
