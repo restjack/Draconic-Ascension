@@ -47,6 +47,12 @@ public final class LaserDrillGameTests {
     private static boolean listening;
 
     public static List<DAGameTests.Test> tests() {
+        List<DAGameTests.Test> all = new java.util.ArrayList<>(partOne());
+        all.addAll(LaserDrillModeGameTests.tests()); // part 2: modes and settings
+        return all;
+    }
+
+    private static List<DAGameTests.Test> partOne() {
         return List.of(
                 new DAGameTests.Test("laser_drill_mines_3x3", DAGameTests.AIR_9x5x9, 40, LaserDrillGameTests::mines3x3),
                 new DAGameTests.Test("laser_drill_claim_cancel", DAGameTests.AIR_9x5x9, 40, LaserDrillGameTests::claimCancel),

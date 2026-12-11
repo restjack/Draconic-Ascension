@@ -7,7 +7,13 @@ import com.brandon3055.draconicevolution.api.capability.DECapabilities;
 import com.brandon3055.draconicevolution.api.modules.lib.ModularOPStorage;
 import com.brandon3055.draconicevolution.api.modules.lib.ModuleHostImpl;
 import com.brandon3055.draconicevolution.init.TechProperties;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -61,6 +67,34 @@ public final class LaserDrills {
 
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, MODID);
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, MODID);
+    private static final DeferredRegister<DataComponentType<?>> DATA = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MODID);
+
+    /** Part 2: the wheel's settings, saved by name so later parts can add more; a missing field takes its default. */
+    static final Codec<LaserDrillMath.Settings> SETTINGS_CODEC = RecordCodecBuilder.create(b -> b.group(
+            Codec.INT.optionalFieldOf("mode", LaserDrillMath.Settings.DEFAULT.mode()).forGetter(LaserDrillMath.Settings::mode),
+            Codec.INT.optionalFieldOf("depth", LaserDrillMath.Settings.DEFAULT.depth()).forGetter(LaserDrillMath.Settings::depth),
+            Codec.INT.optionalFieldOf("length", LaserDrillMath.Settings.DEFAULT.length()).forGetter(LaserDrillMath.Settings::length),
+            Codec.INT.optionalFieldOf("range", LaserDrillMath.Settings.DEFAULT.range()).forGetter(LaserDrillMath.Settings::range),
+            Codec.BOOL.optionalFieldOf("keep_floor", LaserDrillMath.Settings.DEFAULT.keepFloor()).forGetter(LaserDrillMath.Settings::keepFloor),
+            Codec.INT.optionalFieldOf("volume", LaserDrillMath.Settings.DEFAULT.volume()).forGetter(LaserDrillMath.Settings::volume)
+    ).apply(b, (m, d, l, r, f, v) -> new LaserDrillMath.Settings(m, d, l, r, f, v).clamped()));
+    static final StreamCodec<RegistryFriendlyByteBuf, LaserDrillMath.Settings> SETTINGS_STREAM = StreamCodec.composite(
+            ByteBufCodecs.VAR_INT, LaserDrillMath.Settings::mode, ByteBufCodecs.VAR_INT, LaserDrillMath.Settings::depth,
+            ByteBufCodecs.VAR_INT, LaserDrillMath.Settings::length, ByteBufCodecs.VAR_INT, LaserDrillMath.Settings::range,
+            ByteBufCodecs.BOOL, LaserDrillMath.Settings::keepFloor, ByteBufCodecs.VAR_INT, LaserDrillMath.Settings::volume,
+            LaserDrillMath.Settings::new);
+    /** Part 2: mode, depth, tunnel length, range, keep floor and volume (the size is Draconic's "Mining AOE" grid setting). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<LaserDrillMath.Settings>> SETTINGS = DATA.register("laser_drill_settings",
+            () -> DataComponentType.<LaserDrillMath.Settings>builder().persistent(SETTINGS_CODEC).networkSynchronized(SETTINGS_STREAM).build());
+
+    /** The drill's wheel settings (the defaults on a new drill). */
+    public static LaserDrillMath.Settings settings(ItemStack stack) {
+        return stack.getOrDefault(SETTINGS.get(), LaserDrillMath.Settings.DEFAULT).clamped();
+    }
+
+    public static void setSettings(ItemStack stack, LaserDrillMath.Settings s) {
+        stack.set(SETTINGS.get(), s.clamped());
+    }
 
     /** ITEM_LIST.get(tier), 0 Drake to 3 Chaotic. */
     public static final List<DeferredHolder<Item, LaserDrillItem>> ITEM_LIST = new ArrayList<>();
@@ -89,11 +123,33 @@ public final class LaserDrills {
         }
     }
 
-    /** One player's drilling: the blocks in progress, their crack ids and the last refusal time. */
+    /**
+     * One player's drilling: the blocks in progress, their crack ids, the last refusal and bar times, and (part 2) the
+     * locked vein or tunnel.
+     */
     public static final class State {
         final Map<BlockPos, Work> blocks = new HashMap<>();
         int nextId;
         long lastFail = Long.MIN_VALUE;
+        /** Part 2: the last mining bar and the last low-energy warning (game time). */
+        long lastBar = Long.MIN_VALUE, lastLow = Long.MIN_VALUE;
+        /** Part 2: the low-energy warning was given and the drill has not been above the line since. */
+        boolean lowWarned;
+        /** Part 2, Vein: the vein being mined (null = none). */
+        java.util.Set<BlockPos> vein;
+        Block veinBlock;
+        /** Part 2, Tunnel: where it started, its axis and way, size and length (null start = none). */
+        BlockPos tunnelStart;
+        net.minecraft.core.Direction tunnelFace;
+        int tunnelRadius, tunnelLength;
+
+        /** Forgets the locked vein and tunnel. */
+        void unlock() {
+            vein = null;
+            veinBlock = null;
+            tunnelStart = null;
+            tunnelFace = null;
+        }
 
         /** Blocks in progress (for tests). */
         public int working() {
@@ -116,6 +172,8 @@ public final class LaserDrills {
         dev.restjack.draconicascension.DraconicAscension.aliasRenamed(ITEMS);
         ITEMS.register(modBus);
         ATTACHMENTS.register(modBus);
+        DATA.register(modBus);
+        modBus.addListener(LaserDrillNet::register);
         modBus.addListener(LaserDrills::capabilities);
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) ITEM_LIST.forEach(item -> e.accept(item.get()));

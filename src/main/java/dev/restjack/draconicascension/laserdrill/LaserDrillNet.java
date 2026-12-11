@@ -1,0 +1,90 @@
+package dev.restjack.draconicascension.laserdrill;
+
+import com.brandon3055.draconicevolution.api.capability.DECapabilities;
+import com.brandon3055.draconicevolution.api.capability.ModuleHost;
+import com.brandon3055.draconicevolution.api.config.IntegerProperty;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+
+import static dev.restjack.draconicascension.DraconicAscension.MODID;
+
+/**
+ * Crystal Laser Drill wheel packet (#375 part 2), client to server: one setting of the drill in a hand changed on the
+ * wheel. The server checks the hand holds a drill, clamps the value and saves it on the item; the item syncs back, so
+ * the wheel shows what the server kept.
+ */
+public final class LaserDrillNet {
+    private LaserDrillNet() {}
+
+    /**
+     * @param hand  0 main hand, 1 off hand
+     * @param key   a {@code LaserDrillMath.K_*} setting
+     * @param value the new value: a mode number, a size radius, depth (or tunnel length in Tunnel mode), a range (0 =
+     *              full), 0 / 1 for Floor, a volume percent
+     */
+    public record Set(int hand, int key, int value) implements CustomPacketPayload {
+        public static final Type<Set> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "laser_drill_set"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Set> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Set::hand, ByteBufCodecs.VAR_INT, Set::key, ByteBufCodecs.VAR_INT, Set::value, Set::new);
+
+        @Override
+        public Type<Set> type() {
+            return TYPE;
+        }
+    }
+
+    static void register(RegisterPayloadHandlersEvent event) {
+        event.registrar("1").optional().playToServer(Set.TYPE, Set.CODEC, (p, context) -> {
+            if (context.player() instanceof ServerPlayer player) apply(player, p);
+        });
+    }
+
+    /** The server half: false when refused (no drill in that hand, a setting that comes in a later part). */
+    public static boolean apply(ServerPlayer player, Set p) {
+        if (p.hand() < 0 || p.hand() > 1) return false;
+        ItemStack stack = player.getItemInHand(p.hand() == 0 ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
+        if (!(stack.getItem() instanceof LaserDrillItem drill)) return false;
+        boolean done = set(stack, drill.tier, p.key(), p.value());
+        if (done) {
+            // a new shape starts over: the blocks in progress and the locked vein or tunnel go
+            LaserDrills.State s = LaserDrills.of(player);
+            LaserDrillItem.clear(player.level(), s);
+            s.unlock();
+        }
+        return done;
+    }
+
+    /** Sets one setting on a drill stack (server; GameTests call it too). */
+    public static boolean set(ItemStack stack, int tier, int key, int value) {
+        if (key == LaserDrillMath.K_SIZE) return setSize(stack, value);
+        LaserDrillMath.Settings now = LaserDrills.settings(stack);
+        LaserDrillMath.Settings next = switch (key) {
+            case LaserDrillMath.K_MODE, LaserDrillMath.K_FLOOR, LaserDrillMath.K_VOLUME -> now.with(key, value);
+            case LaserDrillMath.K_DEPTH -> now.withDepthSlice(value);
+            // the tier's full range (or more) is kept as 0, "full"
+            case LaserDrillMath.K_RANGE -> now.with(key, value >= LaserDrillMath.range(LaserDrillConfig.tuning(), tier) ? 0 : Math.max(0, value));
+            default -> null; // Filter, Magnet and Chest come with their modules
+        };
+        if (next == null) return false;
+        LaserDrills.setSettings(stack, next);
+        return true;
+    }
+
+    /** The size is Draconic's "Mining AOE" grid setting, there only with an AOE module; clamped to its range. */
+    static boolean setSize(ItemStack stack, int radius) {
+        try (ModuleHost host = DECapabilities.getHost(stack)) {
+            if (host == null || !host.hasInt(LaserDrillItem.SIZE_PROP)) return false;
+            IntegerProperty prop = host.getInt(LaserDrillItem.SIZE_PROP);
+            prop.setValue(radius);
+            prop.onValueChanged(stack);
+            return true;
+        }
+    }
+}

@@ -111,6 +111,53 @@ DE's Damage module does not fit (no `MELEE_WEAPON` category); the drill is not a
   at the player's feet; a cancelled break event keeps the block and costs nothing; looking down, the block under the
   feet stays; nothing breaks at 0 OP; obsidian takes its full time; the store takes a charge and gives none out).
 
+## Part 2: what was built
+
+- **Settings on the item:** a DA data component `laser_drill_settings` (mode, depth, tunnel length, range, keep floor,
+  volume), saved by name with defaults for missing fields, so an older drill loads with the defaults and later parts can
+  add fields. The size stays Draconic's "Mining AOE" grid setting (`mining_aoe`), so the grid and the wheel show the
+  same value. Fusion to the next tier keeps the settings (on top of Draconic's own transfer).
+- **Modes** (`LaserDrillItem.Aim`, maths in `LaserDrillMath`):
+  - **Area:** the size square in the plane of the hit face, 1 to 3 layers deep (`LaserDrillMath.area`).
+  - **Ore only:** the same square and depth, only blocks in `c:ores`; the rest stays.
+  - **Vein:** aiming at an ore (`c:ores`) locks a vein: the blocks of that same block joined by a face, an edge or a
+    corner, within range, nearest first, up to the tier's limit (`LaserDrillMath.vein`; config `veinLimit` per tier,
+    16 / 32 / 64 / 128). All of them crack at once, each on its own timer. The vein stays while the beam is on one of its
+    blocks or next to one (a broken block lets the beam through to the stone behind); aiming elsewhere forgets it.
+    Aimed at anything else, Vein does nothing and the bar says "aim at an ore".
+  - **Tunnel:** the hit face locks a tunnel of the size square and the set length (8 to 64) going straight in
+    (`LaserDrillMath.tunnelLayer` / `tunnelIndex`). Each tick the first layer that still has blocks is worked, so it digs
+    forward a layer at a time while use is held and the beam stays inside the tunnel; a layer out of range waits until
+    you walk closer. Aiming outside the tunnel starts a new one.
+- **Keep floor** is the Floor setting (on by default); off, the block underfoot can break too.
+- **Range** setting: steps of 4 blocks up to the tier's range; the full range is kept as 0, so part 3's Range module
+  adds to it. The client beam uses it too.
+- **Volume:** 0 to 100% in steps of 10. At 100 the break effect is vanilla's; below it the same particles and the
+  block's break sound turned down (none at 0). The fizzle and the low-energy note follow it; part 5's hum will too.
+- **The wheel** (`laserdrill/client/LaserDrillWheel`, on DA's shared `RadialWheel`): hold V (`key.draconicascension.
+  laser_drill_wheel`, DA key group, rebindable) with a drill in either hand. No window, the game not paused, letting go
+  closes it. Outer ring clockwise from the top: Mode / Size / Depth / Range / Filter / Magnet / Chest / Floor. A click
+  or the mouse wheel up is one step on, a right-click or the mouse wheel down one step back. The inner ring is the Mode
+  pop-up (the four modes, the current one glows). The middle shows the drill and the volume; scroll there for the
+  volume, a click closes. In Tunnel mode the Depth slice is the tunnel length; in Vein mode Size and Depth are greyed
+  (the vein sets its own size). Filter, Magnet and Chest are greyed with "comes with its module in a later update".
+  Size without an AOE module is greyed ("put an AOE module in"). A tooltip on every slice and a status line under the
+  wheel (what the mouse is on, or what just changed).
+- **Packet:** `LaserDrillNet.Set(hand, key, value)`, client to server. The server checks the hand holds a drill, clamps
+  the value and saves it; a later-part setting is refused. A change clears the blocks in progress and any locked vein
+  or tunnel.
+- **Mining action bar:** twice a second while drilling: the mode and size ("Area 3x3, 1 deep", "Vein, up to 16 blocks",
+  "Tunnel 3x3, 16 long"), the range, where drops go (at your feet, or your ender chest with Ender Collection), the
+  energy stored (or "free in creative") and the blocks left (in progress for Area and Ore only, the vein's, or the
+  tunnel's from its front layer on). It waits 2 s after a refusal or the low-energy warning.
+- **Low-energy warning:** when a break takes the drill below 10%, a gold action bar line and a low note only the player
+  hears; once per drop below the line (charged above it, the next drop warns again). At 0 the part 1 fizzle stays.
+- **Tooltip:** the mode and the wheel key ("Mode: Area. Hold V for the settings wheel.").
+- **Tests:** `LaserDrillMathTest` (vein limits per tier, nearest first, corner joins; tunnel layers and inside / beside /
+  past the end; Ore only keeps; settings clamp and steps; range steps; the 10% line) and `LaserDrillModeGameTests`
+  (Area two deep; Ore only leaves the stone; Vein stops at the Drake limit and ignores stone; Tunnel goes a layer at a
+  time and leaves the block beside it; Floor off; the settings the server keeps; the low-energy warning).
+
 ## Tab placement
 
 #379 split DA's creative tab into Blocks, Deco and Items while part 1 was being built. Part 1 was merged onto it and
@@ -144,9 +191,28 @@ also in the vanilla Tools tab.
 | Module tiers (part 3) | Range, Efficiency and Fortune in three tiers (Wyvern, Draconic, Chaotic), the rest one tier | one tier each |
 | Tab | Items tab, gear group, after the Chaos Lance | its own group |
 | Switch | `laserDrill`, off by default | on |
+| Where the wheel's settings live (part 2) | a DA data component on the drill; the size stays Draconic's "Mining AOE" grid setting | all as Draconic grid properties (Draconic has no list property in this version, so modes would show as bare numbers in its grid) |
+| Mode pop-up (part 2) | the wheel's inner ring holds the four modes, always shown | a separate pop-up when the Mode slice is clicked |
+| Wheel key and feel (part 2) | hold V, let go to close; the game not paused; movement keys do not pass through | press to open, press again to close; walk while it is open as the Portal Tablet wheel does |
+| Changing a slice (part 2) | click or mouse wheel up: next; right-click or mouse wheel down: back; sent at once | an Apply button |
+| Volume place (part 2) | the wheel's middle (scroll there) | a ninth slice |
+| Vein start and shape (part 2) | only on a `c:ores` block; the same block joined by faces, edges or corners, within range, nearest first | any block (a tree feller too); faces only |
+| Vein timing (part 2) | the whole vein cracks at once, each block on its own timer | one block after another |
+| Tunnel length slice (part 2) | the Depth slice turns into Length in Tunnel mode (8 to 64 in steps of 8, default 16, not capped by tier) | its own slice; a cap by tier |
+| Tunnel shape (part 2) | locked at the first hit face, the size square, one layer at a time | the area follows where you look |
+| Range setting (part 2) | steps of 4 up to the tier's range; the full range kept as "full" so part 3's Range module adds | any number of blocks |
+| Volume effect (part 2) | 0 to 100% in steps of 10; breaks, fizzle and the low note (part 5's hum later); at 100 vanilla's break effect | the hum only |
+| Filter / Magnet / Chest slices before their modules (part 2) | shown greyed, "comes with its module in a later update" | hidden until parts 3 and 4 |
+| Size slice without an AOE module (part 2) | greyed, "put an AOE module in" | a free 3x3 |
+| Mining bar (part 2) | twice a second while drilling, held back 2 s after a refusal or warning | only when something changes |
+| Low-energy warning (part 2) | once each drop below 10%: a gold bar line and a low note only the player hears | repeat every few seconds while low |
+| Vein limit (part 2) | config `veinLimit` per tier (16 / 32 / 64 / 128) | fixed numbers |
+| Settings through fusion (part 2) | kept when the drill is fused to the next tier | reset to the defaults |
 
 ## Left for the owner
 
 - In game (part 1): how the beam looks and where it starts, the break times and energy against the pack, the area
   size and placement, the first-pass 16x icon.
+- In game (part 2): the wheel's look (slice labels, icons, the inner ring, the middle), whether V clashes with another
+  mod's key, Vein and Tunnel feel, the mining bar's length on a narrow screen, the volume steps.
 - The AE2 link needs its own OK.

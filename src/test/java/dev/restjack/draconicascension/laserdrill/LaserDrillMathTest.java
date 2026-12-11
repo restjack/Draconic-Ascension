@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/** #375 part 1: the Crystal Laser Drill's numbers, area, break times and size cap. */
+/** #375: the Crystal Laser Drill's numbers, area, break times and size cap (part 1); vein limits, tunnel shape, Ore only, settings, range and the low-energy line (part 2). */
 class LaserDrillMathTest {
     private static final LaserDrillMath.Tuning U = LaserDrillMath.Tuning.DEFAULT;
 
@@ -38,7 +38,7 @@ class LaserDrillMathTest {
         assertEquals(2, LaserDrillMath.radius(U, 3, 5, 2), "the grid slider picks a smaller one");
         assertEquals(1, LaserDrillMath.radius(U, 1, 1, 3), "the slider can't pass the module");
         LaserDrillMath.Tuning even = new LaserDrillMath.Tuning(new int[]{4, 4, 4, 4}, U.range(), U.speed(), U.energyPerBlock(),
-                U.capacity(), U.receive(), U.ticksPerHardness(), false);
+                U.capacity(), U.receive(), U.ticksPerHardness(), false, U.veinLimit());
         assertEquals(1, LaserDrillMath.maxRadius(even, 0), "an even width rounds down");
     }
 
@@ -92,5 +92,121 @@ class LaserDrillMathTest {
         Set<Integer> xs = new HashSet<>();
         for (P p : LaserDrillMath.area(hit, 0, true, 1, 2)) xs.add(p.x());
         assertEquals(Set.of(10, 9), xs);
+    }
+
+    // ------------------------------------------------------------------ part 2: modes and settings
+
+    /** A solid block of 10x10x10 around the origin. */
+    private static boolean solid(P q) {
+        return Math.abs(q.x()) < 5 && Math.abs(q.y()) < 5 && Math.abs(q.z()) < 5;
+    }
+
+    @Test
+    void veinLimitsByTier() {
+        int[] limit = {16, 32, 64, 128};
+        for (int t = 0; t < 4; t++) {
+            assertEquals(limit[t], LaserDrillMath.veinLimit(U, t), "tier " + t);
+            List<P> v = LaserDrillMath.vein(new P(0, 0, 0), LaserDrillMathTest::solid, LaserDrillMath.veinLimit(U, t));
+            assertEquals(limit[t], v.size(), "a big vein stops at the limit, tier " + t);
+            assertEquals(new P(0, 0, 0), v.getFirst(), "the aimed block first");
+            assertEquals(v.size(), new HashSet<>(v).size(), "no repeats");
+        }
+        // nearest first: the first 27 of a big vein are the 3x3x3 around the start
+        for (P q : LaserDrillMath.vein(new P(0, 0, 0), LaserDrillMathTest::solid, 27))
+            assertTrue(Math.abs(q.x()) <= 1 && Math.abs(q.y()) <= 1 && Math.abs(q.z()) <= 1, "near first: " + q);
+        LaserDrillMath.Tuning big = new LaserDrillMath.Tuning(U.maxSize(), U.range(), U.speed(), U.energyPerBlock(), U.capacity(), U.receive(),
+                U.ticksPerHardness(), false, new int[]{0, 5000, 7, 7});
+        assertEquals(1, LaserDrillMath.veinLimit(big, 0), "at least one block");
+        assertEquals(LaserDrillMath.MAX_VEIN, LaserDrillMath.veinLimit(big, 1), "capped");
+    }
+
+    @Test
+    void veinFollowsEdgesAndCornersOnly() {
+        // a diagonal line of ore: joined by corners
+        Set<P> ore = Set.of(new P(0, 0, 0), new P(1, 1, 1), new P(2, 2, 2), new P(5, 5, 5));
+        List<P> v = LaserDrillMath.vein(new P(0, 0, 0), ore::contains, 16);
+        assertEquals(Set.of(new P(0, 0, 0), new P(1, 1, 1), new P(2, 2, 2)), new HashSet<>(v), "corners join; a far ore does not");
+        assertEquals(List.of(), LaserDrillMath.vein(new P(9, 9, 9), ore::contains, 16), "not on an ore: nothing");
+        assertEquals(List.of(), LaserDrillMath.vein(new P(0, 0, 0), ore::contains, 0), "limit 0: nothing");
+    }
+
+    @Test
+    void tunnelShape() {
+        P start = new P(10, 64, -5);
+        // a wall facing north (z negative): the tunnel goes +z, a 3x3 across it
+        for (int k = 0; k < 4; k++) {
+            List<P> layer = LaserDrillMath.tunnelLayer(start, 2, false, 1, k);
+            assertEquals(9, layer.size());
+            assertEquals(new P(10, 64, -5 + k), layer.getFirst(), "the line's block first");
+            for (P q : layer) {
+                assertEquals(-5 + k, q.z(), "one layer, k = " + k);
+                assertTrue(Math.abs(q.x() - 10) <= 1 && Math.abs(q.y() - 64) <= 1);
+            }
+        }
+        // the top of a block (y positive): the tunnel goes down
+        assertEquals(new P(10, 61, -5), LaserDrillMath.tunnelLayer(start, 1, true, 0, 3).getFirst());
+        assertEquals(0, LaserDrillMath.tunnelIndex(start, 2, false, 1, 16, start));
+        assertEquals(7, LaserDrillMath.tunnelIndex(start, 2, false, 1, 16, new P(11, 63, 2)), "inside, a corner of layer 7");
+        assertEquals(-1, LaserDrillMath.tunnelIndex(start, 2, false, 1, 16, new P(12, 64, 0)), "beside the tunnel");
+        assertEquals(-1, LaserDrillMath.tunnelIndex(start, 2, false, 1, 16, new P(10, 64, -6)), "before its start");
+        assertEquals(-1, LaserDrillMath.tunnelIndex(start, 2, false, 1, 16, new P(10, 64, 11)), "past its end");
+        assertEquals(15, LaserDrillMath.tunnelIndex(start, 2, false, 1, 16, new P(10, 64, 10)), "the last layer");
+        // length steps of 8, 8 to 64
+        assertEquals(24, LaserDrillMath.stepLength(16, 1));
+        assertEquals(8, LaserDrillMath.stepLength(8, -1));
+        assertEquals(64, LaserDrillMath.stepLength(64, 1));
+    }
+
+    @Test
+    void oreOnlyKeepsOres() {
+        assertTrue(LaserDrillMath.keeps(LaserDrillMath.ORE, true));
+        assertFalse(LaserDrillMath.keeps(LaserDrillMath.ORE, false), "Ore only leaves stone");
+        for (int m : new int[]{LaserDrillMath.AREA, LaserDrillMath.VEIN, LaserDrillMath.TUNNEL}) {
+            assertTrue(LaserDrillMath.keeps(m, false), "mode " + m + " keeps stone");
+            assertTrue(LaserDrillMath.keeps(m, true));
+        }
+    }
+
+    @Test
+    void settingsClampAndStep() {
+        LaserDrillMath.Settings d = LaserDrillMath.Settings.DEFAULT;
+        assertEquals(LaserDrillMath.AREA, d.mode());
+        assertTrue(d.keepFloor(), "keep floor is on by default");
+        assertEquals(100, d.volume());
+        assertEquals(1, d.depth());
+        assertEquals(LaserDrillMath.AREA, d.with(LaserDrillMath.K_MODE, 9).mode(), "a bad mode is Area");
+        assertEquals(LaserDrillMath.VEIN, d.with(LaserDrillMath.K_MODE, 2).mode());
+        assertEquals(3, d.with(LaserDrillMath.K_DEPTH, 7).depth());
+        assertEquals(1, d.with(LaserDrillMath.K_DEPTH, -2).depth());
+        assertFalse(d.with(LaserDrillMath.K_FLOOR, 0).keepFloor());
+        assertEquals(0, d.with(LaserDrillMath.K_VOLUME, -5).volume());
+        assertEquals(d, d.with(LaserDrillMath.K_FILTER, 1), "Filter changes nothing yet");
+        assertEquals(40, new LaserDrillMath.Settings(0, 1, 37, 0, true, 100).clamped().length(), "rounded to a step of 8");
+        // the Depth slice is the length in Tunnel mode, and each keeps its own
+        LaserDrillMath.Settings t = d.with(LaserDrillMath.K_MODE, LaserDrillMath.TUNNEL).withDepthSlice(32);
+        assertEquals(32, t.length());
+        assertEquals(1, t.depth(), "depth kept");
+        assertEquals(LaserDrillMath.TUNNEL, LaserDrillMath.nextMode(LaserDrillMath.AREA, -1), "wraps");
+        assertEquals(90, LaserDrillMath.stepVolume(100, -1));
+        assertEquals(100, LaserDrillMath.stepVolume(100, 1));
+    }
+
+    @Test
+    void rangeSetting() {
+        assertEquals(12, LaserDrillMath.range(U, 0, 0), "0 is the full range");
+        assertEquals(8, LaserDrillMath.range(U, 0, 8));
+        assertEquals(12, LaserDrillMath.range(U, 0, 40), "never past the tier");
+        assertEquals(8, LaserDrillMath.stepRange(U, 0, 12, -1));
+        assertEquals(4, LaserDrillMath.stepRange(U, 0, 4, -1), "one step is the least");
+        assertEquals(0, LaserDrillMath.stepRange(U, 0, 8, 1), "back to full is kept as 0");
+        assertEquals(28, LaserDrillMath.stepRange(U, 3, 32, -1));
+    }
+
+    @Test
+    void lowEnergyLine() {
+        assertTrue(LaserDrillMath.low(99, 1000));
+        assertFalse(LaserDrillMath.low(100, 1000), "10% is not below 10%");
+        assertFalse(LaserDrillMath.low(0, 0), "no store, no warning");
+        assertTrue(LaserDrillMath.low(6_399_999, 64_000_000));
     }
 }

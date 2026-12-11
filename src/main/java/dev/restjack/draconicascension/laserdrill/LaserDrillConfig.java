@@ -21,6 +21,8 @@ public final class LaserDrillConfig {
     public static final ModConfigSpec.DoubleValue[] SPEED = new ModConfigSpec.DoubleValue[LaserDrillMath.TIERS];
     public static final ModConfigSpec.LongValue[] COST = new ModConfigSpec.LongValue[LaserDrillMath.TIERS],
             CAPACITY = new ModConfigSpec.LongValue[LaserDrillMath.TIERS], RECEIVE = new ModConfigSpec.LongValue[LaserDrillMath.TIERS];
+    /** Part 2: most blocks one vein takes in Vein mode. */
+    public static final ModConfigSpec.IntValue[] VEIN_LIMIT = new ModConfigSpec.IntValue[LaserDrillMath.TIERS];
     public static final ModConfigSpec.DoubleValue TICKS_PER_HARDNESS;
     public static final ModConfigSpec.BooleanValue MINE_TILE_ENTITIES;
 
@@ -40,6 +42,8 @@ public final class LaserDrillConfig {
             COST[t] = B.comment("Energy one broken block costs.").defineInRange("energyPerBlock", d.energyPerBlock()[t], 0L, 1_000_000_000L);
             CAPACITY[t] = B.comment("Energy the drill holds before Energy modules.").defineInRange("capacity", d.capacity()[t], 1L, 1_000_000_000_000L);
             RECEIVE[t] = B.comment("Energy a tick the drill takes from a charger.").defineInRange("receive", d.receive()[t], 1L, 1_000_000_000_000L);
+            VEIN_LIMIT[t] = B.comment("Vein mode: the most blocks of one ore vein the drill follows.")
+                    .defineInRange("veinLimit", d.veinLimit()[t], 1, LaserDrillMath.MAX_VEIN);
             B.pop();
         }
         B.pop();
@@ -63,7 +67,7 @@ public final class LaserDrillConfig {
 
     private static LaserDrillMath.Tuning read() {
         int n = LaserDrillMath.TIERS;
-        int[] size = new int[n], range = new int[n];
+        int[] size = new int[n], range = new int[n], vein = new int[n];
         double[] speed = new double[n];
         long[] cost = new long[n], capacity = new long[n], receive = new long[n];
         for (int t = 0; t < n; t++) {
@@ -73,7 +77,8 @@ public final class LaserDrillConfig {
             cost[t] = COST[t].get();
             capacity[t] = CAPACITY[t].get();
             receive[t] = RECEIVE[t].get();
+            vein[t] = VEIN_LIMIT[t].get();
         }
-        return new LaserDrillMath.Tuning(size, range, speed, cost, capacity, receive, TICKS_PER_HARDNESS.get(), MINE_TILE_ENTITIES.get());
+        return new LaserDrillMath.Tuning(size, range, speed, cost, capacity, receive, TICKS_PER_HARDNESS.get(), MINE_TILE_ENTITIES.get(), vein);
     }
 }
