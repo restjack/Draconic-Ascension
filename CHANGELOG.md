@@ -59,6 +59,8 @@ CodeChicken Lib `port.3`.
   corners, and the whole box between them is filled back in the background, a few columns a tick, in loaded chunks
   only; it stops when blocks or energy run out and goes on when refilled, shows its progress on the drill, sneak + use
   cancels it, and one Undo takes the whole job back (#438).
+- Laser Restore store: Shift + click the middle of the Restore page to take the dirt and stone out of the drill's
+  store into your inventory; what doesn't fit stays in the store, and the page shows how full the store is (#467).
 
 ### Changed
 

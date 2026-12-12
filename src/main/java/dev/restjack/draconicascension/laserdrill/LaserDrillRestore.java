@@ -219,6 +219,83 @@ public final class LaserDrillRestore {
         };
     }
 
+    // ------------------------------------------------------------------ #467: take the store out
+
+    /** #467: how a Take out went: refused (no drill in that hand), the store empty, all out, part out, nothing fit. */
+    public enum TakeOut { REFUSED, EMPTY, ALL, PART, FULL }
+
+    /** #467: blocks moved to the inventory and blocks still in the store. */
+    public record Took(int moved, int kept) {}
+
+    /**
+     * #467: moves the drill's store into {@code slots} (the inventory's main slots): onto plain stacks of the same item
+     * first, then into empty slots. What doesn't fit stays in the store, so nothing is lost or made twice.
+     */
+    public static Took takeOut(ItemStack drill, List<ItemStack> slots) {
+        LaserRestore.Store st = store(drill);
+        Map<String, Integer> left = new java.util.LinkedHashMap<>(st.counts());
+        int moved = 0;
+        for (var e : st.counts().entrySet()) {
+            Item item = BuiltInRegistries.ITEM.getValue(Identifier.parse(e.getKey()));
+            int put = put(slots, item, e.getValue());
+            left.put(e.getKey(), e.getValue() - put);
+            moved += put;
+        }
+        LaserRestore.Store rest = new LaserRestore.Store(left);
+        if (moved > 0) setStore(drill, rest);
+        return new Took(moved, rest.total());
+    }
+
+    /** Puts up to {@code n} {@code item} into {@code slots}; returns how many went in. */
+    private static int put(List<ItemStack> slots, Item item, int n) {
+        int put = 0;
+        for (ItemStack s : slots) {
+            if (put >= n) return put;
+            if (s.is(item) && s.isComponentsPatchEmpty() && s.getCount() < s.getMaxStackSize()) {
+                int k = Math.min(n - put, s.getMaxStackSize() - s.getCount());
+                s.grow(k);
+                put += k;
+            }
+        }
+        int max = new ItemStack(item).getMaxStackSize();
+        for (int i = 0; i < slots.size() && put < n; i++) {
+            if (!slots.get(i).isEmpty()) continue;
+            int k = Math.min(n - put, max);
+            slots.set(i, new ItemStack(item, k));
+            put += k;
+        }
+        return put;
+    }
+
+    /**
+     * #467, the server half of {@link LaserDrillNet.TakeOut}: the store of the drill in {@code hand} (0 main, 1 off)
+     * into the player's inventory; the rest stays in the store. Allowed while an area job runs: the job then takes
+     * its blocks from the inventory. Says in chat how it went.
+     */
+    public static TakeOut takeOut(ServerPlayer p, int hand) {
+        if (hand < 0 || hand > 1) return TakeOut.REFUSED;
+        ItemStack stack = p.getItemInHand(hand == 0 ? net.minecraft.world.InteractionHand.MAIN_HAND : net.minecraft.world.InteractionHand.OFF_HAND);
+        if (!(stack.getItem() instanceof LaserDrillItem)) return TakeOut.REFUSED;
+        if (store(stack).total() == 0) {
+            Feedback.bar(p, Feedback.Kind.NOTICE, K + "take_out.empty");
+            return TakeOut.EMPTY;
+        }
+        Took t = takeOut(stack, p.getInventory().getNonEquipmentItems());
+        p.getInventory().setChanged();
+        var name = Feedback.from("laser_drill");
+        if (t.moved() == 0) {
+            Feedback.chat(p, name, Feedback.Kind.FAIL, K + "take_out.full", dev.restjack.draconicascension.ui.NumberFormat.full(t.kept()));
+            return TakeOut.FULL;
+        }
+        if (t.kept() > 0) {
+            Feedback.chat(p, name, Feedback.Kind.NOTICE, K + "take_out.part", dev.restjack.draconicascension.ui.NumberFormat.full(t.moved()),
+                    dev.restjack.draconicascension.ui.NumberFormat.full(t.kept()));
+            return TakeOut.PART;
+        }
+        Feedback.chat(p, name, Feedback.Kind.DONE, K + "take_out.all", dev.restjack.draconicascension.ui.NumberFormat.full(t.moved()));
+        return TakeOut.ALL;
+    }
+
     /** One block put down, for the undo: what went down and the item it took (null: none, in creative). */
     public record Placed(BlockState state, @Nullable Item item) {}
 

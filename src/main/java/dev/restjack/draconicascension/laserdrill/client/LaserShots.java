@@ -10,6 +10,8 @@ import com.brandon3055.draconicevolution.api.modules.lib.StackModuleContext;
 import com.brandon3055.draconicevolution.init.DEModules;
 import dev.restjack.draconicascension.laserdrill.LaserDrillConfig;
 import dev.restjack.draconicascension.laserdrill.LaserDrillMath;
+import dev.restjack.draconicascension.laserdrill.LaserDrillRestore;
+import dev.restjack.draconicascension.laserdrill.LaserRestore;
 import dev.restjack.draconicascension.laserdrill.LaserDrills;
 import dev.restjack.draconicascension.laserdrill.LaserFilter;
 import dev.restjack.draconicascension.laserdrill.LaserFilterMenu;
@@ -67,7 +69,13 @@ public final class LaserShots {
                 // #408: Draconic's item config screen (C) with #395's "More drill settings: hold V" line, as it first
                 // opens: the Draconic drill (its AOE settings listed) and the Wyvern drill with no modules
                 new Shot("laser_config_hint", configScreen(LaserShots::fullDrill), DrillConfigHint::attach, LaserShots::configPlayer),
-                new Shot("laser_config_hint_no_modules", configScreen(LaserShots::plainDrill), DrillConfigHint::attach, LaserShots::configPlayer));
+                new Shot("laser_config_hint_no_modules", configScreen(LaserShots::plainDrill), DrillConfigHint::attach, LaserShots::configPlayer),
+                // #467: the Restore page (#437, #438): a Wyvern drill (Original, Plants, Trees, Flowing water and Area greyed:
+                // locked to higher tiers), a Chaotic drill (every option open), and the filler store line under the page
+                new Shot("laser_wheel_restore", restore(() -> restoreDrill(WYVERN, null)), NONE),
+                new Shot("laser_wheel_restore_chaotic", restore(() -> restoreDrill(3, null)), NONE),
+                new Shot("laser_wheel_restore_store", restore(() -> restoreDrill(DRACONIC, new LaserRestore.Store(java.util.Map.of(
+                        "minecraft:dirt", 812, "minecraft:cobblestone", 430, "minecraft:cobbled_deepslate", 96)))), NONE));
     }
 
     /** The stand-in player the last {@link #configScreen} was built on (the export builds a shot's screen before it asks). */
@@ -123,6 +131,14 @@ public final class LaserShots {
         return () -> {
             ItemStack drill = make.get();
             return new LaserDrillWheel.Screen(new LaserDrillWheel(InteractionHand.MAIN_HAND, () -> drill));
+        };
+    }
+
+    /** #467: the V wheel's Restore page for the drill {@code make} builds. */
+    private static Supplier<Screen> restore(Supplier<ItemStack> make) {
+        return () -> {
+            ItemStack drill = make.get();
+            return new LaserDrillWheel.Screen(LaserDrillWheel.restorePage(InteractionHand.MAIN_HAND, () -> drill));
         };
     }
 
@@ -218,6 +234,19 @@ public final class LaserShots {
         ItemStack s = drill(WYVERN);
         LaserDrills.setSettings(s, new LaserDrillMath.Settings(LaserDrillMath.TUNNEL, 1, 32, 0, true, 100));
         LaserFilters.setFilter(s, LaserFilter.preset(LaserFilter.Filter.DEFAULT, LaserFilter.slots(WYVERN)));
+        return s;
+    }
+
+    /**
+     * #467: a drill of {@code tier} with a Restore module: Topsoil (2 layers) and Mine ores on; on a Chaotic drill
+     * Flowing water and Area too; {@code store} in its filler store (null: empty).
+     */
+    static ItemStack restoreDrill(int tier, LaserRestore.Store store) {
+        ItemStack s = drill(tier);
+        install(s, module("wyvern_" + LaserModules.RESTORE));
+        boolean chaotic = tier >= 3;
+        LaserDrillRestore.setSettings(s, new LaserRestore.Settings(LaserRestore.DIRT_STONE, true, 2, false, false, chaotic, true, chaotic));
+        if (store != null) LaserDrillRestore.setStore(s, store);
         return s;
     }
 

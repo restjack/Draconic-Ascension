@@ -67,7 +67,10 @@ public final class LaserRestoreGameTests {
                 new DAGameTests.Test("laser_restore_mine_and_undo", DAGameTests.AIR_9x5x9, 40, LaserRestoreGameTests::mineAndUndo),
                 new DAGameTests.Test("laser_restore_store_collects", DAGameTests.AIR_9x5x9, 40, LaserRestoreGameTests::storeCollects),
                 new DAGameTests.Test("laser_restore_store_order", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::storeOrder),
-                new DAGameTests.Test("laser_restore_tiers", DAGameTests.AIR_5x4x5, 20, LaserRestoreGameTests::tiers));
+                new DAGameTests.Test("laser_restore_tiers", DAGameTests.AIR_5x4x5, 20, LaserRestoreGameTests::tiers),
+                // #467: Take out
+                new DAGameTests.Test("laser_restore_store_take_out", DAGameTests.AIR_5x4x5, 20, LaserRestoreGameTests::takeOut),
+                new DAGameTests.Test("laser_restore_store_take_out_partial", DAGameTests.AIR_5x4x5, 20, LaserRestoreGameTests::takeOutPartial));
     }
 
     // ------------------------------------------------------------------ a fake seed
@@ -676,6 +679,58 @@ public final class LaserRestoreGameTests {
         h.assertValueEqual(f.take(List.of(Items.STONE, Items.COBBLESTONE)), Items.COBBLESTONE, "the store first");
         h.assertValueEqual(f.take(List.of(Items.STONE, Items.COBBLESTONE)), Items.STONE, "then the inventory");
         h.assertTrue(f.take(List.of(Items.STONE, Items.COBBLESTONE)) == null, "nothing is free");
+        h.succeed();
+    }
+
+    /**
+     * #467: Take out moves the whole store into the inventory (onto the stack already there, then empty slots): every
+     * block once, the store left empty. A second Take out (the packet sent twice) finds it empty and gives nothing.
+     * No drill in that hand, or a hand that isn't one, is refused.
+     */
+    static void takeOut(GameTestHelper h) {
+        ItemStack stack = drill(1, 0, false);
+        install(stack, LaserModuleGameTests.module("wyvern_laser_restore"));
+        FakePlayer p = player(h, stack);
+        p.getInventory().setItem(5, new ItemStack(Items.DIRT, 10));
+        LaserDrillRestore.setStore(stack, LaserRestore.Store.EMPTY.plus("minecraft:dirt", 100).plus("minecraft:cobblestone", 70));
+        h.assertValueEqual(LaserDrillRestore.takeOut(p, 0), LaserDrillRestore.TakeOut.ALL, "all out");
+        h.assertValueEqual(LaserDrillRestore.store(stack).total(), 0, "the store is empty");
+        h.assertValueEqual(p.getInventory().countItem(Items.DIRT), 110, "100 dirt added to the 10");
+        h.assertValueEqual(p.getInventory().getItem(5).getCount(), 64, "the stack there filled first");
+        h.assertValueEqual(p.getInventory().countItem(Items.COBBLESTONE), 70, "70 cobblestone");
+        h.assertValueEqual(LaserDrillRestore.takeOut(p, 0), LaserDrillRestore.TakeOut.EMPTY, "again: the store is empty");
+        h.assertTrue(p.getInventory().countItem(Items.DIRT) == 110 && p.getInventory().countItem(Items.COBBLESTONE) == 70, "nothing made twice");
+        h.assertValueEqual(LaserDrillRestore.takeOut(p, 1), LaserDrillRestore.TakeOut.REFUSED, "no drill in the off hand");
+        h.assertValueEqual(LaserDrillRestore.takeOut(p, 2), LaserDrillRestore.TakeOut.REFUSED, "no such hand");
+        h.succeed();
+    }
+
+    /**
+     * #467: an inventory with room for 68 dirt: those go out, the other 32 dirt and the 70 cobblestone stay in the store
+     * (nothing dropped, nothing lost); with no room at all nothing moves. A renamed dirt stack is not added to.
+     */
+    static void takeOutPartial(GameTestHelper h) {
+        ItemStack stack = drill(1, 0, false);
+        install(stack, LaserModuleGameTests.module("wyvern_laser_restore"));
+        FakePlayer p = player(h, stack);
+        var slots = p.getInventory().getNonEquipmentItems();
+        for (int i = 1; i < slots.size(); i++) p.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
+        ItemStack named = new ItemStack(Items.DIRT, 1);
+        named.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("keep"));
+        p.getInventory().setItem(33, named);
+        p.getInventory().setItem(34, new ItemStack(Items.DIRT, 60));
+        p.getInventory().setItem(35, ItemStack.EMPTY);
+        LaserDrillRestore.setStore(stack, LaserRestore.Store.EMPTY.plus("minecraft:dirt", 100).plus("minecraft:cobblestone", 70));
+        h.assertValueEqual(LaserDrillRestore.takeOut(p, 0), LaserDrillRestore.TakeOut.PART, "part out");
+        LaserRestore.Store left = LaserDrillRestore.store(stack);
+        h.assertValueEqual(left.count("minecraft:dirt"), 32, "32 dirt stay");
+        h.assertValueEqual(left.count("minecraft:cobblestone"), 70, "the cobblestone stays");
+        h.assertValueEqual(p.getInventory().getItem(33).getCount(), 1, "the renamed stack is left alone");
+        h.assertValueEqual(p.getInventory().countItem(Items.DIRT) - 1 + left.count("minecraft:dirt"), 160, "dirt: 60 + 100 in all, no more, no less");
+        h.assertTrue(h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(4)).isEmpty(),
+                "nothing dropped");
+        h.assertValueEqual(LaserDrillRestore.takeOut(p, 0), LaserDrillRestore.TakeOut.FULL, "full: nothing moves");
+        h.assertValueEqual(LaserDrillRestore.store(stack), left, "the store as it was");
         h.succeed();
     }
 

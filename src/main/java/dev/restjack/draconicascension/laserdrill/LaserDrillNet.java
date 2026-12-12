@@ -162,6 +162,21 @@ public final class LaserDrillNet {
     }
 
     /**
+     * #467, client to server: take the Restore store of the drill in {@code hand} (0 main, 1 off) out into the
+     * inventory. The Restore page's middle, Shift + click. The server checks the hand holds a drill
+     * ({@link LaserDrillRestore#takeOut(ServerPlayer, int)}); what doesn't fit stays in the store.
+     */
+    public record TakeOut(int hand) implements CustomPacketPayload {
+        public static final Type<TakeOut> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "laser_drill_take_out"));
+        static final StreamCodec<RegistryFriendlyByteBuf, TakeOut> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, TakeOut::hand, TakeOut::new);
+
+        @Override
+        public Type<TakeOut> type() {
+            return TYPE;
+        }
+    }
+
+    /**
      * #437 part 2 (437b), server to client (the player only): the Restore hole highlight, the spots the drill in hand
      * would fill where it aims (block positions as longs, at most {@link LaserDrillRestore#HOLE_MAX}); empty clears it.
      * Client handler: {@code LaserDrillClient}.
@@ -206,6 +221,9 @@ public final class LaserDrillNet {
         }));
         registrar.playToServer(Undo.TYPE, Undo.CODEC, (p, context) -> context.enqueueWork(() -> { // #418
             if (context.player() instanceof ServerPlayer player) LaserDrillUndo.request(player, p.hand());
+        }));
+        registrar.playToServer(TakeOut.TYPE, TakeOut.CODEC, (p, context) -> context.enqueueWork(() -> { // #467
+            if (context.player() instanceof ServerPlayer player) LaserDrillRestore.takeOut(player, p.hand());
         }));
         registrar.playToClient(UndoInfo.TYPE, UndoInfo.CODEC); // #418, client handler: LaserDrillClient
         registrar.playToClient(Holes.TYPE, Holes.CODEC); // #437 (437b), client handler: LaserDrillClient

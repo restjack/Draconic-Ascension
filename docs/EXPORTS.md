@@ -196,6 +196,9 @@ constructor. The drill sits in the first hotbar slot.
 | `laser_module_guide_creative` | #401: Draconic's module screen for the Creative drill (the grid full of its built-in modules) with the module guide: each kind "Built in" (Silk Touch "Built in, switched off"), "Power: none" |
 | `laser_config_hint` | #408: Draconic's item config screen (C) for the Draconic drill (its AOE settings listed), as it first opens (no resize): #395's line "More drill settings: hold V" just above the inventory part |
 | `laser_config_hint_no_modules` | #408: the same screen for the Wyvern drill with no modules: the line shows here too |
+| `laser_wheel_restore` | #467: the wheel's Restore page (#437) for a Wyvern drill with a Restore module: 8 slices (Material "Dirt & stone", Topsoil on, Layers 2, Plants, Trees, Flowing water, Mine ores on, Area); Original, Plants, Trees, Flowing water and Area greyed (they need a Draconic or Chaotic drill); the middle "Restore"; the line "Store: 0 / 2,048 blocks" under the wheel |
+| `laser_wheel_restore_chaotic` | #467: the same page for a Chaotic drill: every option open, Flowing water and Area (#438) on |
+| `laser_wheel_restore_store` | #467: the page for a Draconic drill with blocks in its filler store: "Store: 1,338 / 2,048 blocks" under the wheel (812 dirt, 430 cobblestone, 96 cobbled deepslate; the middle's tooltip lists each, with "Shift + click: take the store out") |
 
 The wheel has no window: it is drawn over the darkened world in play and over the title panorama here, so its picture
 is the whole 240 x 234 wheel area (#404: 2 px taller for the no-modules line). Both themes and fonts as for the other screens, e.g.
