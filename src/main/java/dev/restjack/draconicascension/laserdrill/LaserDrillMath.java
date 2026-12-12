@@ -16,6 +16,14 @@ import java.util.function.Predicate;
 public final class LaserDrillMath {
     private LaserDrillMath() {}
 
+    /**
+     * #396: whether the mining bar shows "N blocks left": only while a dig is running (blocks are being worked, a vein
+     * or a tunnel has blocks to go). Aimed at nothing it would say "0 blocks left", which reads like a used-up drill.
+     */
+    public static boolean showLeft(int left) {
+        return left > 0;
+    }
+
     public static final String[] TIER_NAMES = {"drake", "wyvern", "draconic", "chaotic"};
     public static final int TIERS = TIER_NAMES.length, CHAOTIC = 3;
     /** Module grid size per tier (square): Drake 2x2 to Chaotic 5x5. */

@@ -601,7 +601,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
 
     /**
      * Part 2: the mining action bar while drilling, twice a second: what the mode works on (size and depth, the vein
-     * or the tunnel), the range, where drops go, the energy left and the blocks left. It waits while a refusal or the
+     * or the tunnel), the range, where drops go, the energy left and the blocks left (#396: only while a dig is running). It waits while a refusal or the
      * low-energy warning is still on the bar. {@code energy} below 0: creative (no energy shown).
      */
     static void miningBar(ServerLevel level, ServerPlayer p, LaserDrills.State s, LaserDrillMath.Settings set, Aim aim, Component to, long energy, int working) {
@@ -621,7 +621,10 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
             default -> Component.translatable(k + "bar.area", w, w, set.depth());
         };
         Component op = energy < 0 ? Component.translatable(k + "bar.creative") : Component.translatable(k + "bar.energy", NumberFormat.shortNum(energy));
-        Feedback.bar(p, Feedback.Kind.INFO, k + "bar", what, aim.range, to, op, aim.left(s, working));
+        int left = aim.left(s, working);
+        // #396: "blocks left" only while a dig is running; aimed at nothing, "0 blocks left" read like a used-up drill
+        if (LaserDrillMath.showLeft(left)) Feedback.bar(p, Feedback.Kind.INFO, k + "bar", what, aim.range, to, op, left);
+        else Feedback.bar(p, Feedback.Kind.INFO, k + "bar.idle", what, aim.range, to, op);
     }
 
     // ------------------------------------------------------------------ part 3 helpers

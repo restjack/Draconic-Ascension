@@ -92,6 +92,31 @@ class LaserFilterLayoutTest {
         }
     }
 
+    /**
+     * #393: the green "filter on" status line fits its box in one row in both fonts, at the worst case: every box of a
+     * Chaotic drill filled (two-digit counts), the widest other-drops word, and the state icon in front.
+     */
+    @Test
+    void statusLineFits() {
+        // the screen's status box: W - 10 wide, text from StatusBox.SOFT_TEXT_X (7) to 3 px short of the right edge
+        int room = (LaserFilterScreen.W - 10) - 7 - 3;
+        int boxes = dev.restjack.draconicascension.laserdrill.LaserFilter.slots(3);
+        assertEquals(27, boxes, "Chaotic box count");
+        for (var font : fonts()) {
+            for (String a : new String[]{"keep", "void", "chest"}) {
+                for (int n : new int[]{boxes, dev.restjack.draconicascension.laserdrill.LaserFilter.slots(2)}) {
+                    String line = "\u2714 " + String.format(lang("state.on"), n, boxes, lang("action." + a));
+                    int w = font.width.applyAsInt(line);
+                    assertTrue(w <= room, font.name + ": \"" + line + "\" " + w + " px, room " + room);
+                }
+            }
+            for (String k : new String[]{"state.off", "state.no_module"}) {
+                String line = "\u2714 " + lang(k);
+                assertTrue(font.width.applyAsInt(line) <= room, font.name + ": \"" + line + "\"");
+            }
+        }
+    }
+
     private record Font(String name, ToIntFunction<String> width) {
     }
 
