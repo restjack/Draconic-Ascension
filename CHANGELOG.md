@@ -44,6 +44,8 @@ CodeChicken Lib `port.3`.
 - The Laser Drill with the Shears module aims at plants by their outline (#423).
 - A too-old Draconic Evolution, Brandon's Core or CodeChicken Lib now shows a clear message at start naming the
   version needed, instead of crashing later (#455).
+- Clearer names for DA's keys in Controls ("Rift Charging: open your charging page", "Portal Tablet: open a portal
+  Back"); the default keys were checked against common mods and kept (#452).
 
 ### Fixed
 
