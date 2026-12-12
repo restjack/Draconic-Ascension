@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.compat;
 
+import dan200.computercraft.api.ComputerCraftAPI;
 import dan200.computercraft.api.peripheral.PeripheralCapability;
 import dev.restjack.draconicascension.DAContent;
 import dev.restjack.draconicascension.fusion.PeripheralFusionConductor;
@@ -19,6 +20,24 @@ public final class DAComputers {
                 (be, side) -> new dev.restjack.draconicascension.compactcore.PeripheralCompactCore(be));
         event.registerBlockEntity(PeripheralCapability.get(), dev.restjack.draconicascension.pedestal.Pedestals.TILE.get(), // Portal Pedestal
                 (be, side) -> new dev.restjack.draconicascension.pedestal.PeripheralPedestal(be));
+    }
+
+    /**
+     * #460: the newer machines, as generic sources: their methods join CC's own ones (inventory, fluid_storage,
+     * energy_storage) on the same peripheral, so scripts that already use those keep working. Read state on all; the
+     * redstone control on the Repair Station, Compact Generator, Mob Grinder and Solar Crystal; the rest are read only.
+     * The rules are in {@link ComputerAccess}.
+     */
+    public static void registerSources() {
+        ComputerCraftAPI.registerGenericSource(new dev.restjack.draconicascension.repair.PeripheralRepairStation());
+        ComputerCraftAPI.registerGenericSource(new dev.restjack.draconicascension.enchanter.PeripheralEnchanter());
+        ComputerCraftAPI.registerGenericSource(new dev.restjack.draconicascension.generator.PeripheralCompactGenerator());
+        ComputerCraftAPI.registerGenericSource(new dev.restjack.draconicascension.grinder.PeripheralMobGrinder());
+        ComputerCraftAPI.registerGenericSource(new dev.restjack.draconicascension.solar.PeripheralSolarCrystal());
+        ComputerCraftAPI.registerGenericSource(new dev.restjack.draconicascension.vault.PeripheralVault());
+        ComputerCraftAPI.registerGenericSource(new dev.restjack.draconicascension.tank.PeripheralTank());
+        ComputerCraftAPI.registerGenericSource(new dev.restjack.draconicascension.riftcharge.PeripheralRiftCharger());
+        ComputerCraftAPI.registerGenericSource(new dev.restjack.draconicascension.ward.PeripheralWardCrystal());
     }
 
     /** Sensor (job 09): read-only peripheral "draconic_sensor". */

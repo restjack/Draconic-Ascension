@@ -37,6 +37,9 @@ CodeChicken Lib `port.3`.
   config and the last DA warnings, with no personal data; it is copied to your clipboard (#453).
 - `/da export` (ops) moves your Rift Vault items into vanilla shulker boxes in barrels next to you, so nothing is
   lost if DA is removed from a world; `/da export all` does every player's, and both ask you to confirm first (#451).
+- ComputerCraft: computers can read Repair Stations, Enchanters, Compact Generators, Mob Grinders, Solar Crystals,
+  Rift Vaults, Rift Tanks, Rift Chargers and Ward Crystals, and set the redstone mode of an owned Repair Station,
+  Compact Generator, Mob Grinder or Solar Crystal (#460).
 
 ### Changed
 

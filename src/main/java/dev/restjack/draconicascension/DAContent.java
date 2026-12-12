@@ -71,6 +71,10 @@ public final class DAContent {
         TILES.register(modBus);
         MENUS.register(modBus);
         modBus.addListener(DAContent::capabilities);
+        // #460: CC: Tweaked methods for the newer machines (generic sources, registered once at startup)
+        modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> {
+            if (ModList.get().isLoaded("computercraft")) e.enqueueWork(() -> dev.restjack.draconicascension.compat.DAComputers.registerSources());
+        });
         dev.restjack.draconicascension.monitor.CompactCoreBinding.register(); // #107: Monitors watch Compact Cores too
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
