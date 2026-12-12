@@ -103,6 +103,6 @@ public final class RepairStations {
     private static void capabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(CapabilityOP.OP, TILE.get(), (t, side) -> t.energy);
         event.registerBlockEntity(Capabilities.Energy.BLOCK, TILE.get(), (t, side) -> t.energy);
-        event.registerBlockEntity(Capabilities.Item.BLOCK, TILE.get(), (t, side) -> t.automation);
+        event.registerBlockEntity(Capabilities.Item.BLOCK, TILE.get(), (t, side) -> t.itemsFor(side)); // #436: by side
     }
 }

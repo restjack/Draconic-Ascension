@@ -254,4 +254,17 @@ class RepairLogicTest {
             if (t > 0) assertTrue(speed(U, t) > speed(U, t - 1), "higher tiers repair faster");
         }
     }
+
+    /** #436: finished items and ones it never repairs go on to the output; ones it works on or waits for stay. */
+    @Test
+    void passesToOutput() {
+        for (State s : State.values()) {
+            boolean want = s == State.DONE || s == State.TOO_COSTLY || s == State.NO_DURABILITY || s == State.ENERGY
+                    || s == State.BLOCKED || s == State.TOO_HARD;
+            assertEquals(want, passes(s), s.name());
+        }
+        assertFalse(passes(State.OFF), "redstone off keeps the item");
+        assertFalse(passes(State.NO_POWER), "waiting for energy keeps it");
+        assertFalse(passes(State.EMPTY));
+    }
 }

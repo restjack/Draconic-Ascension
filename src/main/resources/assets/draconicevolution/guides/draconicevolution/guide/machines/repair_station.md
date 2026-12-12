@@ -12,7 +12,7 @@ item_ids:
 
 # Repair Station
 
-A **Repair Station** repairs the item in its slot with energy. No XP, no materials: put in a damaged tool, weapon or piece of armour, feed it energy, and its durability goes back up a few points every tick. It comes in three tiers: the Wyvern, Draconic and Chaotic Repair Station. Higher tiers repair faster and take harder items.
+A **Repair Station** repairs the item in its input slot with energy. No XP, no materials: put in a damaged tool, weapon or piece of armour, feed it energy, and its durability goes back up a few points every tick. It comes in three tiers: the Wyvern, Draconic and Chaotic Repair Station. Higher tiers repair faster and take harder items.
 
 **Not craftable yet on most servers.** This feature is still being tested, so its recipes are switched off by default. Server owners: `/da feature repairStation on` (ops), or set `repairStation = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
 
@@ -37,18 +37,24 @@ The screen shows what the next point costs and the energy to finish the item. A 
 - Items that **run on energy**, even if they also have durability: Draconic Evolution's tools and armour, Draconic Ascension's gear, other mods' powered tools. Charge those instead.
 - Items on the server's **blocklist**, and items that need a **higher tier**.
 
-A skipped item stays in the slot, and pipes may take it out.
+A skipped item goes **straight to the output slot**, so it never blocks the input. So does an item whose next point costs more than the station can ever hold.
 
 It never adds Mending or any other enchantment, and never changes the anvil's repair cost: after a Repair Station the item works at an anvil the same as before.
 
+## Input and output
+
+A finished item moves from the input slot to the **output slot** at once, so the next item can go in. When the output is full, the finished item waits in the input until the output is free.
+
 ## Redstone
 
-- While a fully repaired item waits in the slot, it gives a **redstone signal of 15** on every side (a comparator reads 15 too). Use it to tell a pipe or a dropper to take the item out.
-- The Redstone button on the screen sets when it works: always, with a signal, without one, or never.
+- The Redstone button on the screen sets when it works: always, with a signal, without one, or never (off). While it is stopped it repairs nothing and moves nothing to the output; it still takes in energy.
+- While a fully repaired item waits, a **comparator** next to it reads 15. It gives no direct signal, so hoppers next to it keep working.
 
-## Pipes
+## Pipes and sides
 
-Pipes and hoppers put in only an item this station can repair, and take out only a finished or skipped one, so a pipe loop repairs a stack of tools one after the other.
+Pipes and hoppers can put any item into the input (it can't go into the output), and take items out of the output. From the input they only take a finished or skipped item, never one it is still repairing.
+
+The **Sides** button on the screen sets each side: **In** (pipes put items in), **Out** (pipes take items out), **Both**, or **Off**. Every side is Both until you change it. A hopper on top and a hopper underneath repair a whole chest of tools one after the other.
 
 ## Good to know
 

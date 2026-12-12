@@ -48,7 +48,7 @@ public final class RepairLogic {
             return name().toLowerCase(Locale.ROOT);
         }
 
-        /** True for the states that mean "this item will never be repaired here": pipes may take it out. */
+        /** True for the states that mean "this item will never be repaired here": it goes on to the output (#436). */
         public boolean skipped() {
             return this == NO_DURABILITY || this == ENERGY || this == BLOCKED || this == TOO_HARD;
         }
@@ -290,8 +290,17 @@ public final class RepairLogic {
         return null;
     }
 
-    /** The redstone output: 15 while a fully repaired item waits in the slot, else 0. */
+    /** The redstone output: 15 while a fully repaired item waits, else 0. */
     public static int signal(State s) {
         return s == State.DONE ? 15 : 0;
+    }
+
+    /**
+     * #436: the item in the input slot goes on to the output slot: it is finished ({@code DONE}) or will never be
+     * repaired here (skipped, or a point costs more than the station can ever hold). Only while the station runs
+     * ({@code OFF} keeps it), so redstone and the master switch stop the whole station.
+     */
+    public static boolean passes(State s) {
+        return s == State.DONE || s == State.TOO_COSTLY || s.skipped();
     }
 }

@@ -11,6 +11,10 @@ import com.brandon3055.brandonscore.lib.datamanager.ManagedInt;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedLong;
 import com.brandon3055.draconicevolution.inventory.ManagedItemHandler;
 import dev.restjack.draconicascension.MachineOwner;
+import dev.restjack.draconicascension.MachineSides;
+import dev.restjack.draconicascension.SidedItems;
+import codechicken.lib.data.MCDataInput;
+import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -41,21 +45,35 @@ import java.util.Set;
 import static dev.restjack.draconicascension.repair.RepairLogic.State;
 
 /**
- * Repair Station (#421): one slot, an energy store. Each tick, while the item in the slot can be repaired here and the
- * store can pay, it takes up to the tier's points of damage off the item, each point paid at its own price
+ * Repair Station (#421): an input slot, an output slot (#436), an energy store. Each tick, while the item in the input
+ * can be repaired here and the store can pay, it takes up to the tier's points of damage off the item, each point paid at its own price
  * ({@link RepairLogic#pointCost}). Only the damage value changes: no enchantment is added (no Mending) and the anvil's
  * repair cost is never read or written. Items with no vanilla durability and items that run on energy (OP or FE, Draconic
  * Evolution's and Draconic Ascension's tools too) are skipped, as are blocklisted ones and ones the tier rules give a
  * higher tier.
  * <p>
- * A redstone signal of 15 while a fully repaired item waits (the block state {@code done}). Pipes put in only items it
- * can repair and take out only finished or skipped ones. Energy in from cables and crystals (OP and FE).
+ * A comparator reads 15 while a fully repaired item waits (the block state {@code done}; #436: no direct signal). Energy
+ * in from cables and crystals (OP and FE).
+ * <p>
+ * #436 automation: while it runs (redstone control and the master switch), a finished item and one it will never repair
+ * (runs on energy, blocklisted, needs a higher tier, no durability, a point it can never pay) go on from the input slot
+ * to the output slot, so nothing blocks the input. Pipes put any item into the input and take from the output (and a
+ * finished or skipped item from the input), only on sides set In, Out or Both ({@link MachineSides}, all Both by
+ * default and in old saves).
  */
 public class RepairStationTile extends TileBCore implements IRSSwitchable, MenuProvider, IInteractTile,
         com.brandon3055.brandonscore.lib.ITilePlaceListener, dev.restjack.draconicascension.team.Owned {
+    /** The slots (#436): the item to repair, and where finished and passed-on items wait. An old save's one slot is slot 0. */
+    public static final int SLOT_IN = 0, SLOT_OUT = 1;
+    /** Client to server: set one side ({@code side}, {@code code} as bytes). */
+    public static final int PKT_SIDE = 60;
+
     private final int tier;
-    public final ManagedItemHandler items = new ManagedItemHandler(this, 1);
+    public final ManagedItemHandler items = new ManagedItemHandler(this, 2);
     public final OPStorage energy;
+    /** What pipes see, by side (#436). */
+    public final SidedItems pipes;
+    /** Pipes with no side (Jade, a wrench, tests): the station's own rules alone. */
     public final ResourceHandler<ItemResource> automation;
     public final MachineOwner owner = new MachineOwner();
 
@@ -67,6 +85,10 @@ public class RepairStationTile extends TileBCore implements IRSSwitchable, MenuP
     public final ManagedLong toFinish = register(new ManagedLong("to_finish", 0L, DataFlags.SYNC_CONTAINER));
     /** Points repaired last tick. */
     public final ManagedInt rate = register(new ManagedInt("rate", 0, DataFlags.SYNC_CONTAINER));
+    /** #436: the pipe sides ({@link MachineSides}); saved in our own tag, so an old station loads with all Both. */
+    public final ManagedInt sides = register(new ManagedInt("sides", MachineSides.ALL_BOTH, DataFlags.SYNC_TILE));
+    /** #436: why the item in the output slot is there ({@link State} index: DONE, a skip, TOO_COSTLY; EMPTY when none). */
+    public final ManagedByte outState = register(new ManagedByte("out_state", (byte) 0, DataFlags.SYNC_CONTAINER));
 
     /** True once a point was repaired on the item now in the slot: finishing it then counts for the worn counter. */
     private boolean repairedSome;
@@ -83,8 +105,10 @@ public class RepairStationTile extends TileBCore implements IRSSwitchable, MenuP
         capManager.setManaged("energy", CapabilityOP.OP, energy).saveTile().syncContainer();
         capManager.setInternalManaged("slots", Capabilities.Item.BLOCK, items).saveTile();
         items.setSlotLimit(1);
+        items.setSlotValidator(SLOT_OUT, stack -> false); // only the station puts items there
         items.setContentsChangeListener(slot -> setChanged());
-        automation = items.view((slot, stack) -> canInsert(stack), (slot, stack) -> canExtract(stack));
+        pipes = new SidedItems(items, sides::get, this::canInsert, this::canExtract);
+        automation = pipes.side(null);
         installIOTracker(energy);
     }
 
@@ -157,20 +181,50 @@ public class RepairStationTile extends TileBCore implements IRSSwitchable, MenuP
         RepairLogic.Tuning u = tuning();
         RepairLogic.Item f = factsOf(s, u);
         long next = f == null || !s.isDamageableItem() ? 0 : RepairLogic.pointCost(u, s.getDamageValue(), s.getMaxDamage(), weight, worn(s));
-        return RepairLogic.state(u, tier, f, s.isDamageableItem() ? s.getDamageValue() : 0, RepairConfig.enabled() && isTileEnabled(), next,
+        return RepairLogic.state(u, tier, f, s.isDamageableItem() ? s.getDamageValue() : 0, running(), next,
                 energy.getOPStored(), energy.getMaxOPStored());
     }
 
-    /** Pipes put in only an item this station can repair now. */
-    private boolean canInsert(ItemStack stack) {
-        RepairLogic.Item f = facts(stack);
-        return f != null && stack.isDamaged() && RepairLogic.skip(tuning(), tier, f) == null;
+    /** Pipes put any item into the input slot (#436: one it can't repair goes on to the output); never into the output. */
+    private boolean canInsert(int slot, ItemStack stack) {
+        return slot == SLOT_IN && !stack.isEmpty();
     }
 
-    /** Pipes take out a finished item or one this station never repairs; never one it is still working on. */
-    private boolean canExtract(ItemStack stack) {
+    /**
+     * Pipes take anything from the output; from the input only a finished item or one this station never repairs
+     * (when the output is full or the station is off), never one it is still working on.
+     */
+    private boolean canExtract(int slot, ItemStack stack) {
+        if (slot == SLOT_OUT) return true;
         RepairLogic.Item f = facts(stack);
         return f == null || !stack.isDamaged() || RepairLogic.skip(tuning(), tier, f) != null;
+    }
+
+    /** The item handler pipes see on {@code side} (#436). */
+    public ResourceHandler<ItemResource> itemsFor(@Nullable Direction side) {
+        return pipes.side(side);
+    }
+
+    public int side(int side) {
+        return MachineSides.code(sides.get(), side);
+    }
+
+    /** Sets one pipe side (0 to 5, {@link MachineSides} code); pipes next to it look again. */
+    public void setSide(int side, int code) {
+        int now = MachineSides.with(sides.get(), side, code);
+        if (now == sides.get()) return;
+        sides.set(now);
+        setChanged();
+        if (level != null && !level.isClientSide()) invalidateCapabilities();
+    }
+
+    public State outStateNow() {
+        return State.of(outState.get());
+    }
+
+    /** True while the station may work: the master switch and its redstone control. */
+    public boolean running() {
+        return RepairConfig.enabled() && isTileEnabled();
     }
 
     // ------------------------------------------------------------------ tick
@@ -186,7 +240,7 @@ public class RepairStationTile extends TileBCore implements IRSSwitchable, MenuP
         long in = RepairLogic.input(u, tier);
         if (energy.maxReceive() != in) energy.setMaxReceive(in);
 
-        ItemStack s = items.getStackInSlot(0);
+        ItemStack s = items.getStackInSlot(SLOT_IN);
         if (s.isEmpty()) repairedSome = false;
         State st = stateOf(s);
         int points = 0;
@@ -203,18 +257,28 @@ public class RepairStationTile extends TileBCore implements IRSSwitchable, MenuP
                     if (u.worn()) c.set(RepairStations.WORN.get(), Math.min(1_000_000, worn(c) + 1));
                     repairedSome = false;
                 }
-                items.setStackInSlot(0, c);
+                items.setStackInSlot(SLOT_IN, c);
                 s = c;
                 st = stateOf(s);
             }
         }
+        // #436: a finished item, or one it never repairs, goes on to the output while the station runs
+        if (!s.isEmpty() && RepairLogic.passes(st) && running() && items.getStackInSlot(SLOT_OUT).isEmpty()) {
+            items.setStackInSlot(SLOT_OUT, s);
+            items.setStackInSlot(SLOT_IN, ItemStack.EMPTY);
+            dev.restjack.draconicascension.ManagedBytes.set(outState, st.ordinal());
+            repairedSome = false;
+            s = ItemStack.EMPTY;
+            st = stateOf(s);
+        }
+        if (items.getStackInSlot(SLOT_OUT).isEmpty()) dev.restjack.draconicascension.ManagedBytes.set(outState, State.EMPTY.ordinal());
         rate.set(points);
         dev.restjack.draconicascension.ManagedBytes.set(state, st.ordinal()); // #223: only on a change
         boolean damaged = facts != null && s.isDamageableItem() && s.isDamaged();
         cost.set(damaged ? RepairLogic.pointCost(u, s.getDamageValue(), s.getMaxDamage(), weight, worn(s)) : 0);
         if (onInterval(10) || !damaged)
             toFinish.set(damaged ? RepairLogic.fullCost(u, s.getDamageValue(), s.getMaxDamage(), weight, worn(s)) : 0);
-        setLook(points > 0, st == State.DONE);
+        setLook(points > 0, st == State.DONE || outStateNow() == State.DONE);
     }
 
     private void setLook(boolean active, boolean done) {
@@ -252,18 +316,35 @@ public class RepairStationTile extends TileBCore implements IRSSwitchable, MenuP
     @Override public java.util.UUID accessOwner() { return owner.get(); }
     @Override public String accessOwnerName() { return owner.name(); }
 
-    /** May this player change settings (the redstone switch)? Claims an unowned station. */
+    /** Sides (#436) from the screen: the owner, their team or an op only. */
+    @Override
+    public void receivePacketFromClient(MCDataInput data, ServerPlayer client, int id) {
+        if (id != PKT_SIDE) {
+            super.receivePacketFromClient(data, client, id);
+            return;
+        }
+        int side = data.readByte(), code = data.readByte();
+        if (!mayEdit(client)) {
+            dev.restjack.draconicascension.ui.Feedback.bar(client, dev.restjack.draconicascension.team.TeamAccess.blocked(owner.name()));
+            return;
+        }
+        setSide(side, code);
+    }
+
+    /** May this player change settings (the redstone switch, the sides)? Claims an unowned station. */
     public boolean mayEdit(ServerPlayer player) {
         return owner.edit(player, this::setChanged);
     }
 
-    /** Broken: the item drops; the stored energy is lost. */
+    /** Broken: the items drop; the stored energy is lost. */
     @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         if (level instanceof ServerLevel) {
-            ItemStack s = items.getStackInSlot(0);
-            if (!s.isEmpty()) Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, s.copy());
-            items.setStackInSlot(0, ItemStack.EMPTY);
+            for (int i = 0; i < items.getSlots(); i++) {
+                ItemStack s = items.getStackInSlot(i);
+                if (!s.isEmpty()) Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, s.copy());
+                items.setStackInSlot(i, ItemStack.EMPTY);
+            }
         }
         super.preRemoveSideEffects(pos, state);
     }
@@ -275,6 +356,7 @@ public class RepairStationTile extends TileBCore implements IRSSwitchable, MenuP
         super.writeExtraNBT(tag);
         CompoundTag t = new CompoundTag();
         t.putBoolean("some", repairedSome);
+        t.putInt("sides", sides.get());
         owner.save(t);
         tag.put("repair", t);
     }
@@ -284,6 +366,7 @@ public class RepairStationTile extends TileBCore implements IRSSwitchable, MenuP
         super.readExtraNBT(tag);
         tag.getCompound("repair").ifPresent(t -> {
             repairedSome = t.getBooleanOr("some", false);
+            sides.set(MachineSides.load(t.getIntOr("sides", MachineSides.ALL_BOTH))); // #436: none saved = every side Both, as before
             owner.load(t);
         });
         dev.restjack.draconicascension.EnergyStores.clampToCapacity(energy); // buffer lowered (#165)

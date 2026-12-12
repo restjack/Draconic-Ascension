@@ -230,9 +230,11 @@ The Repair Station (#421, prefix `repair_station`), default config numbers:
 |---|---|
 | `repair_station_wyvern` | Repairing a diamond pickaxe at 3/5 damage: the state with its speed, the next point and the energy to finish, the store 3/5 full |
 | `repair_station_draconic` | A netherite sword at 2/5 damage, waiting for energy (900 OP stored) |
-| `repair_station_chaotic` | An undamaged elytra: Done, the redstone signal on |
+| `repair_station_chaotic` | An undamaged elytra waiting in the output slot (#436): "Done (take it out)", the input free, the comparator signal on |
 | `repair_station_empty` | The Wyvern station with nothing in the slot: no durability bar, "-" in the stats card |
 | `repair_station_settings`, `repair_station_info` | The Chaotic one's Settings and Info windows (what it skips, the redstone output, speed, base price, store, what it takes) |
+| `repair_station_passed` | #436: a Wyvern station that passed a damaged netherite pickaxe straight to the output ("Passed on (needs a higher tier)"), the input free |
+| `repair_station_sides` | #436: the Draconic one's Sides window (the shared 3D sides picker): top In, bottom Out, north Off, the rest Both |
 
 Both themes and fonts as for the other screens, e.g. `python tools/run_client_export.py --only repair_station theme=light font=smooth`.
 
