@@ -191,6 +191,11 @@ public final class LaserDrills {
         /** Part 3b: the last Ore Ping (game time) and how many ores it found. */
         long lastPing = Long.MIN_VALUE;
         int lastPingFound;
+        /** #402: the last tick a drill in a hand ticked, the summary line last worked out, one waiting, how many sent (tests). */
+        long lastHeld = Long.MIN_VALUE;
+        Object lastSummary;
+        boolean summaryPending;
+        int summaries;
         /** Part 3b: what the world modules did in the last tick (tests). */
         LaserDrillWorld.Done lastWorld = LaserDrillWorld.Done.NONE;
 

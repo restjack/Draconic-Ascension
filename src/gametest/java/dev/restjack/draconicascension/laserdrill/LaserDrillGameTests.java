@@ -63,7 +63,31 @@ public final class LaserDrillGameTests {
                 new DAGameTests.Test("laser_drill_keeps_floor", DAGameTests.AIR_9x5x9, 40, LaserDrillGameTests::keepsFloor),
                 new DAGameTests.Test("laser_drill_no_power", DAGameTests.AIR_9x5x9, 40, LaserDrillGameTests::noPower),
                 new DAGameTests.Test("laser_drill_obsidian_slow", DAGameTests.AIR_9x5x9, 40, LaserDrillGameTests::obsidianSlow),
-                new DAGameTests.Test("laser_drill_charge_only", DAGameTests.AIR_5x4x5, 40, LaserDrillGameTests::chargeOnly));
+                new DAGameTests.Test("laser_drill_charge_only", DAGameTests.AIR_5x4x5, 40, LaserDrillGameTests::chargeOnly),
+                new DAGameTests.Test("laser_drill_hud_summary", DAGameTests.AIR_9x5x9, 20, LaserDrillGameTests::hudSummary));
+    }
+
+    /**
+     * #402: the summary line (size, range, drops) goes out once when the drill comes into the hand, not again the same
+     * tick, and what it says follows the settings; no "free in creative" anywhere.
+     */
+    static void hudSummary(GameTestHelper h) {
+        ItemStack s = drill(2, 1_000_000, false);
+        FakePlayer p = player(h, s);
+        LaserDrills.State st = LaserDrills.of(p);
+        LaserDrillItem.hud(h.getLevel(), p, s, 2);
+        h.assertValueEqual(st.summaries, 1, "shown when the drill comes into the hand");
+        LaserDrillItem.hud(h.getLevel(), p, s, 2);
+        h.assertValueEqual(st.summaries, 1, "not again while it stays");
+        LaserDrillItem.Summary before = LaserDrillItem.summary(h.getLevel(), s, 2);
+        h.assertValueEqual(before.range(), LaserDrillMath.range(u(), 2, 0, 0), "full range");
+        h.assertTrue(before.to().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
+                && t.getKey().endsWith("bar.to_feet"), "drops: feet");
+        LaserDrillNet.set(s, 2, LaserDrillMath.K_RANGE, 5);
+        LaserDrillItem.Summary after = LaserDrillItem.summary(h.getLevel(), s, 2);
+        h.assertValueEqual(after.range(), 5, "a setting change shows in the summary");
+        h.assertTrue(!after.equals(before), "so it is shown again");
+        h.succeed();
     }
 
     static LaserDrillMath.Tuning u() {

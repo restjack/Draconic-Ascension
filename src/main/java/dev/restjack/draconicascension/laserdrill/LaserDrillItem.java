@@ -56,6 +56,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.Tags;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -349,7 +350,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
             return new Tick(Result.NO_POWER, broken, refused, end);
         }
         if (!creative) lowWarning(level, p, s, drill.getEnergyStored(stack), maxEnergy(stack), set.volume());
-        miningBar(level, p, s, set, aim, destination(stack, fitted, set, ender, dim), creative ? -1 : drill.getEnergyStored(stack), cost, working.size());
+        miningBar(level, p, s, creative ? 0 : cost, aim.left(s, working.size()));
         return new Tick(Result.WORKING, broken, refused, end);
     }
 
@@ -614,35 +615,90 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
     /** The mining bar every this many ticks while drilling; a refusal or warning keeps the bar for this long first. */
     static final int BAR_GAP = 10, HOLD_LINE = 40;
 
+    /** Is a refusal, the low-energy warning or a note still on the bar (the mining bar and the summary wait for it). */
+    static boolean holding(LaserDrills.State s, long now) {
+        return s.lastFail != Long.MIN_VALUE && now - s.lastFail < HOLD_LINE && now >= s.lastFail
+                || s.lastLow != Long.MIN_VALUE && now - s.lastLow < HOLD_LINE && now >= s.lastLow
+                || s.lastNote != Long.MIN_VALUE && now - s.lastNote < HOLD_LINE && now >= s.lastNote;
+    }
+
     /**
-     * Part 2: the mining action bar while drilling, twice a second: what the mode works on (size and depth, the vein
-     * or the tunnel), the range, where drops go, the energy left and (#400) the energy a block, and the blocks left (#396: only while a dig is
-     * running). It waits while a refusal or the low-energy warning is still on the bar. {@code energy} below 0: creative (no energy shown).
+     * Part 2, #396, #402: the mining bar while a dig runs, twice a second: "N blocks left" and (#400) the energy a block
+     * ({@code perBlock}; 0 in creative, then the count alone). Nothing while no dig runs (aimed at air, nothing left), so
+     * the last line fades out (see {@link LaserDrillHud}). It waits while a refusal or warning is still on the bar.
      */
-    static void miningBar(ServerLevel level, ServerPlayer p, LaserDrills.State s, LaserDrillMath.Settings set, Aim aim, Component to, long energy, long perBlock,
-                          int working) {
+    static void miningBar(ServerLevel level, ServerPlayer p, LaserDrills.State s, long perBlock, int left) {
         long now = level.getGameTime();
         if (s.lastBar != Long.MIN_VALUE && now - s.lastBar < BAR_GAP && now >= s.lastBar) return;
-        if (s.lastFail != Long.MIN_VALUE && now - s.lastFail < HOLD_LINE && now >= s.lastFail) return;
-        if (s.lastLow != Long.MIN_VALUE && now - s.lastLow < HOLD_LINE && now >= s.lastLow) return;
-        if (s.lastNote != Long.MIN_VALUE && now - s.lastNote < HOLD_LINE && now >= s.lastNote) return;
+        if (holding(s, now)) return;
+        // #396: "blocks left" only while a dig is running; aimed at nothing, "0 blocks left" read like a used-up drill
+        if (!LaserDrillMath.showLeft(left)) return;
         s.lastBar = now;
         String k = "msg.draconicascension.laser_drill.";
-        int w = 2 * aim.radius + 1;
+        if (perBlock > 0) Feedback.bar(p, Feedback.Kind.INFO, k + "bar", left, NumberFormat.full(perBlock));
+        else Feedback.bar(p, Feedback.Kind.INFO, k + "bar.left", left);
+    }
+
+    /** #402: the summary line's parts: what the mode works on, the range, where drops go (compared to see a change). */
+    record Summary(Component what, int range, Component to) {}
+
+    /** #402: the summary of the drill {@code stack} as set now. */
+    static Summary summary(ServerLevel level, ItemStack stack, int tier) {
+        LaserDrillMath.Tuning u = LaserDrillConfig.tuning();
+        LaserDrillMath.Settings set = LaserDrills.settings(stack);
+        int aoe = 0, setting = -1;
+        boolean ender = false;
+        LaserModules.Fitted fitted;
+        try (ModuleHost host = DECapabilities.getHost(stack)) {
+            fitted = LaserModules.active(stack, host);
+            if (host != null) {
+                if (LaserModules.deOn(stack, host, ModuleTypes.AOE)) aoe = host.getModuleData(ModuleTypes.AOE, new AOEData(0)).aoe();
+                if (host.hasInt(SIZE_PROP)) setting = host.getInt(SIZE_PROP).getValue();
+                ender = LaserModules.deOn(stack, host, ModuleTypes.ENDER_COLLECTION);
+            }
+        }
+        int w = 2 * LaserDrillMath.radius(u, tier, aoe, setting) + 1;
+        String k = "msg.draconicascension.laser_drill.bar.";
         Component what = switch (set.mode()) {
-            case LaserDrillMath.VEIN -> aim.veinBlock == null ? Component.translatable(k + "bar.vein_none")
-                    : Component.translatable(k + "bar.vein", LaserDrillMath.veinLimit(aim.u, aim.tier));
-            case LaserDrillMath.TUNNEL -> Component.translatable(k + "bar.tunnel", w, w, set.length());
-            case LaserDrillMath.ORE -> Component.translatable(k + "bar.ore", w, w, set.depth());
-            default -> Component.translatable(k + "bar.area", w, w, set.depth());
+            case LaserDrillMath.VEIN -> Component.translatable(k + "vein", LaserDrillMath.veinLimit(u, tier));
+            case LaserDrillMath.TUNNEL -> Component.translatable(k + "tunnel", w, w, set.length());
+            case LaserDrillMath.ORE -> Component.translatable(k + "ore", w, w, set.depth());
+            default -> Component.translatable(k + "area", w, w, set.depth());
         };
-        // #400: the energy a block with the active modules, next to the energy left
-        Component op = energy < 0 ? Component.translatable(k + "bar.creative")
-                : Component.translatable(k + "bar.energy", NumberFormat.shortNum(energy), NumberFormat.full(perBlock));
-        int left = aim.left(s, working);
-        // #396: "blocks left" only while a dig is running; aimed at nothing, "0 blocks left" read like a used-up drill
-        if (LaserDrillMath.showLeft(left)) Feedback.bar(p, Feedback.Kind.INFO, k + "bar", what, aim.range, to, op, left);
-        else Feedback.bar(p, Feedback.Kind.INFO, k + "bar.idle", what, aim.range, to, op);
+        return new Summary(what, LaserDrillMath.range(u, tier, set.range(), fitted.rangeBonus()),
+                destination(stack, fitted, set, ender));
+    }
+
+    /**
+     * #402: the drill in a hand ticks: the summary line (area, range, where drops go) when it comes into the hand or
+     * what it says changes; the game shows it a few seconds and fades it. With a drill in each hand the main hand's speaks.
+     */
+    @Override
+    public void inventoryTick(ItemStack stack, ServerLevel level, net.minecraft.world.entity.Entity owner, @Nullable net.minecraft.world.entity.EquipmentSlot slot) {
+        if (!(owner instanceof ServerPlayer p) || slot == null || slot.getType() != net.minecraft.world.entity.EquipmentSlot.Type.HAND) return;
+        if (slot != net.minecraft.world.entity.EquipmentSlot.MAINHAND && p.getMainHandItem().getItem() instanceof LaserDrillItem) return;
+        hud(level, p, stack, tier);
+    }
+
+    /** #402: one held tick of the summary line (GameTests call it too). */
+    static void hud(ServerLevel level, ServerPlayer p, ItemStack stack, int tier) {
+        LaserDrills.State s = LaserDrills.of(p);
+        long now = level.getGameTime();
+        boolean fresh = LaserDrillHud.newlyHeld(now, s.lastHeld);
+        s.lastHeld = now;
+        if (!LaserDrillHud.check(now, fresh, s.summaryPending)) return;
+        Summary line = summary(level, stack, tier);
+        boolean changed = !line.equals(s.lastSummary);
+        s.lastSummary = line;
+        switch (LaserDrillHud.summary(fresh || changed, s.summaryPending, p.isUsingItem(), holding(s, now))) {
+            case SHOW -> {
+                s.summaryPending = false;
+                s.summaries++;
+                Feedback.bar(p, Feedback.Kind.INFO, "msg.draconicascension.laser_drill.bar.summary", line.what(), line.range(), line.to());
+            }
+            case WAIT -> s.summaryPending = true;
+            case NONE -> s.summaryPending = false;
+        }
     }
 
     // ------------------------------------------------------------------ part 3 helpers
@@ -681,11 +737,11 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         if (hit != null && hit.getEntity() instanceof LivingEntity l) l.hurtServer(level, p.damageSources().playerAttack(p), HURT_DAMAGE);
     }
 
-    /** Where this tick's drops go, for the mining bar. */
-    static Component destination(ItemStack stack, LaserModules.Fitted f, LaserDrillMath.Settings set, boolean ender, String dim) {
+    /** Where drops go, for the summary line (#402: short, "drops: feet"). */
+    static Component destination(ItemStack stack, LaserModules.Fitted f, LaserDrillMath.Settings set, boolean ender) {
         String k = "msg.draconicascension.laser_drill.bar.";
         LaserDrillLink.Link link = LaserDrillLink.link(stack);
-        if (f.riftLink() && set.chest() && link != null) return Component.translatable(k + "to_link", link.describe(dim));
+        if (f.riftLink() && set.chest() && link != null) return Component.translatable(k + "to_link", link.shortName());
         if (ender) return Component.translatable(k + "to_ender");
         if (f.magnet() && set.magnet()) return Component.translatable(k + "to_inventory");
         return Component.translatable(k + "to_feet");
