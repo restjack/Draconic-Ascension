@@ -63,8 +63,11 @@ class SmoothTextTest {
     @Test
     void robotoShipsWithItsLicence() throws IOException {
         assertTrue(Files.size(FONT.resolve("roboto-medium.ttf")) > 100_000);
-        assertTrue(Files.readString(FONT.resolve("ROBOTO-LICENSE.txt")).contains("Apache License"));
-        assertTrue(Files.readString(FONT.resolve("ROBOTO-NOTICE.txt")).contains("Apache License, Version 2.0"));
+        // #413: the licence files live in META-INF/licenses (upper-case names are invalid resource paths in assets).
+        Path licenses = Path.of("src/main/resources/META-INF/licenses");
+        assertTrue(Files.readString(licenses.resolve("ROBOTO-LICENSE.txt")).contains("Apache License"));
+        assertTrue(Files.readString(licenses.resolve("ROBOTO-NOTICE.txt")).contains("Apache License, Version 2.0"));
+        assertFalse(Files.exists(FONT.resolve("ROBOTO-LICENSE.txt")) || Files.exists(FONT.resolve("ROBOTO-NOTICE.txt")));
         String ui = Files.readString(FONT.resolve("ui.json"));
         assertTrue(ui.contains("draconicascension:roboto-medium.ttf") && ui.contains("\"skip\"") && ui.contains("minecraft:default"), ui);
         assertTrue(Files.readString(FONT.resolve("pixel.json")).contains("minecraft:default"));
