@@ -15,7 +15,7 @@ run: it refuses to start while another Minecraft runs, copies DE, Brandon's Core
 mods"; older versions of those jars already in `run/client/mods/` are removed first, #389, other mods there stay), and
 kills the client when the log shows a load error or crash, stops moving for `--stall` seconds (default 240)
 or the run passes `--timeout` (default 1200). `--only <prefixes>`, `--shapes`, `--extra jei`. Exit 0 only when the
-export ran; per-shot errors are listed at the end. `--self-test` checks the log rules and the flags.
+export ran; per-shot errors are listed at the end, and any shot error makes the run exit 1 (#410). `--self-test` checks the log rules and the flags.
 
 **Hidden run (#274).** `python tools/run_client_export.py --hidden` (opt-in; the visible run stays the default) keeps
 the game window out of the way so the owner can keep working:
@@ -39,7 +39,7 @@ so a slow Gradle start is not a stall (`--timeout` covers that).
 **Client smoke checks (#384).** After the game quits, the export also fails on a new crash report
 (`run/client/crash-reports/`) or JVM crash file (`hs_err_pid*.log`), a non-zero exit of the game, or an ERROR / FATAL
 log line from DA (its logger, a message naming `draconicascension`, or a stack trace through a DA class). A failed shot
-is still only listed as a shot error. `--no-smoke` skips these checks. The export does not run the in-game smoke run
+is listed as a shot error (it fails the run, see above). `--no-smoke` skips these checks. The export does not run the in-game smoke run
 (title screen, a world, back); that is `python tools/run_client_bench.py --smoke` (docs/BENCH.md).
 
 **Same pictures every run (#282).** The title panorama behind the shots normally turns with real time; in the screen
