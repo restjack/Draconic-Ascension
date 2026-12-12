@@ -24,8 +24,9 @@ import java.util.Map;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * DA's own animated crystal shader, the "aurora" look (#174, owner's pick 2026-12-08): two wavy light ribbons in the
- * tier colour wrap the crystal and drift upward. It replaces Draconic Evolution's energy-crystal shader on every DA
+ * DA's own animated crystal shader (#174, still named "aurora"). Since #441 it draws the owner's pick "Heartbeat": a
+ * double heartbeat glow at the crystal's waist, with a bright band running out to both tips on each beat (it was two
+ * wavy light ribbons from #174 until then). It replaces Draconic Evolution's energy-crystal shader on every DA
  * crystal (Ward, Field, Solar, Rift, Crystal Network Monitor, Fusion Conductor). Built on Brandon's Core's public
  * {@link BCShader} (the same base Draconic Evolution's crystal shader uses); the GLSL is DA's own
  * ({@code shaders/core/aurora_crystal.*}). Parameters: tier colour, time, distance and the crystal's own space

@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Issue #174: DA's aurora crystal shader. Nothing can draw it in a unit test (no graphics card), so this checks what can
+ * Issue #174: DA's aurora crystal shader (the Heartbeat look since #441). Nothing can draw it in a unit test (no graphics card), so this checks what can
  * be checked without one: the three GLSL files exist and hang together (version line, imports, matching in / out
  * names, balanced brackets), the parameter block's std140 layout matches the offsets {@link AuroraShader} writes
  * ({@link AuroraLayout}), the shader reads its parameters, and every crystal renderer uses it on both draw paths.
@@ -95,11 +95,23 @@ class AuroraShaderTest {
     @Test
     void fragmentFollowsTheApprovedMockup() throws IOException {
         String fsh = Files.readString(FSH).replaceAll("\\s+", " ");
-        // the mockup's key lines (issue #174, owner 2026-12-08): two ribbons around the crystal, drifting up
-        for (String line : List.of("float ang = atan(p.z, p.x);", "sin(ang * 3.0 + t * 1.2 + p.y * 4.0) * 0.12 + sin(ang * 5.0 - t * 0.8) * 0.05",
-                "fract(p.y * 1.1 + wave - t * 0.22) - 0.5", "fract(p.y * 1.1 + wave * 1.6 - t * 0.22 + 0.33) - 0.5", "mix(bc, bc.zxy, 0.45)",
-                "pow(1.0 - abs(dot(nView, toEye)), 2.0)"))
+        // #441: the owner's pick C "Heartbeat" (2026-12-12) replaced the #174 aurora ribbons; its key lines
+        for (String line : List.of("float a = abs(p.y) / 0.75;", "float ph = fract(t / 1.3);",
+                "float beat = exp(-ph * 12.0) + 0.6 * step(0.2, ph) * exp(-(ph - 0.2) * 12.0);", "float core = exp(-a * 3.0);",
+                "float w = a - ph * 1.25;", "(1.0 - smoothstep(0.0, 0.12 / sharp, abs(w))) * (1.0 - ph)",
+                "mix(bc, vec3(1.0), 0.4) * band * 1.1", "c = c * lit + bc * rim * 0.7;", "pow(1.0 - abs(dot(nView, toEye)), 2.0)"))
             assertTrue(fsh.contains(line), "fragment stage lost the mockup line: " + line);
+        assertFalse(fsh.contains("ang * 3.0"), "the aurora ribbons are gone since #441");
+    }
+
+    /** #441: GLSL leaves smoothstep undefined when edge0 >= edge1, so every call with number edges has them in order. */
+    @Test
+    void smoothstepEdgesAreInOrder() throws IOException {
+        String code = Files.readString(FSH).replaceAll("//[^\n]*", ""); // comments may quote the mockup
+        Matcher m = Pattern.compile("smoothstep\\(\\s*([0-9.]+)\\s*,\\s*([0-9.]+)").matcher(code);
+        while (m.find())
+            assertTrue(Double.parseDouble(m.group(1)) < Double.parseDouble(m.group(2)), "smoothstep edges out of order: " + m.group());
+        assertFalse(code.matches("(?s).*smoothstep\\(\\s*[0-9.]+\\s*/.*"), "a computed first edge may pass the second");
     }
 
     @Test
