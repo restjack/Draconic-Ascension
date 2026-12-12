@@ -2,7 +2,8 @@ package dev.restjack.draconicascension.riftmagnet;
 
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
-import dan200.computercraft.api.peripheral.IPeripheral;
+import dan200.computercraft.api.peripheral.GenericPeripheral;
+import dan200.computercraft.api.peripheral.PeripheralType;
 import dev.restjack.draconicascension.rift.api.RiftApi;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
@@ -17,44 +18,42 @@ import java.util.UUID;
 /**
  * CC: Tweaked peripheral "rift_magnet" (#59). Reads and sets the magnet like its screen does, and reads Rift channels
  * through {@link RiftApi} only, as the magnet's owner: a computer sees exactly the channels the owner may draw from.
- * Energy is in OP. Only loaded when computercraft is installed (DAComputers).
+ * Energy is in OP. Since #463 a generic source, so CC's own inventory, fluid_storage and energy_storage methods stay on
+ * the block. Registered by DAComputers.registerSources only when computercraft is installed.
  */
-public class PeripheralMagnet implements IPeripheral {
+public class PeripheralMagnet implements GenericPeripheral {
     private static final String[] MODES = {"off", "allow", "deny"};
-    private final MagnetTile tile;
 
-    public PeripheralMagnet(MagnetTile tile) {
-        this.tile = tile;
+    /** The source id CC keys this on. */
+    @Override
+    public String id() {
+        return "draconicascension:rift_magnet";
     }
 
+    /** The peripheral type scripts see ("rift_magnet"), next to CC's own types such as "inventory". */
     @Override
-    public String getType() {
-        return "rift_magnet";
-    }
-
-    @Override
-    public boolean equals(IPeripheral other) {
-        return other instanceof PeripheralMagnet o && o.tile == tile;
+    public PeripheralType getType() {
+        return PeripheralType.ofType("rift_magnet");
     }
 
     /** "running", "off", "redstone", "no_power", "no_channel_power" or "full". */
     @LuaFunction(mainThread = true)
-    public final String getState() { return tile.state(); }
+    public static String getState(MagnetTile tile) { return tile.state(); }
 
     @LuaFunction(mainThread = true)
-    public final boolean isEnabled() { return tile.enabled(); }
+    public static boolean isEnabled(MagnetTile tile) { return tile.enabled(); }
 
     @LuaFunction(mainThread = true)
-    public final void setEnabled(boolean on) { tile.setEnabled(on); }
+    public static void setEnabled(MagnetTile tile, boolean on) { tile.setEnabled(on); }
 
     @LuaFunction(mainThread = true)
-    public final int getRange() { return tile.range(); }
+    public static int getRange(MagnetTile tile) { return tile.range(); }
 
     @LuaFunction(mainThread = true)
-    public final int getMaxRange() { return MagnetTile.maxRange(tile.tier()); }
+    public static int getMaxRange(MagnetTile tile) { return MagnetTile.maxRange(tile.tier()); }
 
     @LuaFunction(mainThread = true)
-    public final int setRange(int range) throws LuaException {
+    public static int setRange(MagnetTile tile, int range) throws LuaException {
         if (range < 1) throw new LuaException("Range must be at least 1");
         tile.setRange(range);
         return tile.range();
@@ -62,7 +61,7 @@ public class PeripheralMagnet implements IPeripheral {
 
     /** The pull box: radius and offset per axis, plus its corners relative to the magnet and its size. */
     @LuaFunction(mainThread = true)
-    public final Map<String, Object> getBox() {
+    public static Map<String, Object> getBox(MagnetTile tile) {
         int[] r = tile.radius(), o = tile.offset(), b = tile.box();
         return Map.of("radius", xyz(r[0], r[1], r[2]), "offset", xyz(o[0], o[1], o[2]),
                 "min", xyz(b[0], b[1], b[2]), "max", xyz(b[3], b[4], b[5]), "size", MagnetLogic.size(r), "volume", tile.volume(),
@@ -71,9 +70,9 @@ public class PeripheralMagnet implements IPeripheral {
 
     /** Set the box (radius and offset per axis); clamped to the tier's reach. Returns the box it ended up with. */
     @LuaFunction(mainThread = true)
-    public final Map<String, Object> setBox(int rx, int ry, int rz, Optional<Integer> ox, Optional<Integer> oy, Optional<Integer> oz) {
+    public static Map<String, Object> setBox(MagnetTile tile, int rx, int ry, int rz, Optional<Integer> ox, Optional<Integer> oy, Optional<Integer> oz) {
         tile.setBox(new int[]{rx, ry, rz}, new int[]{ox.orElse(0), oy.orElse(0), oz.orElse(0)});
-        return getBox();
+        return getBox(tile);
     }
 
     private static Map<String, Integer> xyz(int x, int y, int z) {
@@ -81,20 +80,20 @@ public class PeripheralMagnet implements IPeripheral {
     }
 
     @LuaFunction(mainThread = true)
-    public final long getEnergy() { return tile.energy.getOPStored(); }
+    public static long getEnergy(MagnetTile tile) { return tile.energy.getOPStored(); }
 
     @LuaFunction(mainThread = true)
-    public final long getEnergyCapacity() { return tile.energy.getMaxOPStored(); }
+    public static long getEnergyCapacity(MagnetTile tile) { return tile.energy.getMaxOPStored(); }
 
     @LuaFunction(mainThread = true)
-    public final int getXp() { return tile.xp(); }
+    public static int getXp(MagnetTile tile) { return tile.xp(); }
 
     @LuaFunction(mainThread = true)
-    public final int getXpCapacity() { return MagnetTile.tankSize(tile.tier()); }
+    public static int getXpCapacity(MagnetTile tile) { return MagnetTile.tankSize(tile.tier()); }
 
     /** Every buffer slot that holds something: {name = "minecraft:cobblestone", count = 64, slot = 1}. */
     @LuaFunction(mainThread = true)
-    public final List<Map<String, Object>> getBuffer() {
+    public static List<Map<String, Object>> getBuffer(MagnetTile tile) {
         List<Map<String, Object>> out = new ArrayList<>();
         for (int i = 0; i < MagnetTile.SLOTS; i++) {
             ItemStack s = tile.buffer.getStackInSlot(i);
@@ -109,7 +108,7 @@ public class PeripheralMagnet implements IPeripheral {
     }
 
     @LuaFunction(mainThread = true)
-    public final Map<String, Object> getStats() {
+    public static Map<String, Object> getStats(MagnetTile tile) {
         Map<String, Object> m = new HashMap<>();
         m.put("itemsPulled", tile.pulledItems());
         m.put("xpPulled", tile.pulledXp());
@@ -119,10 +118,10 @@ public class PeripheralMagnet implements IPeripheral {
     }
 
     @LuaFunction(mainThread = true)
-    public final String getFilterMode() { return MODES[tile.filterMode()]; }
+    public static String getFilterMode(MagnetTile tile) { return MODES[tile.filterMode()]; }
 
     @LuaFunction(mainThread = true)
-    public final void setFilterMode(String mode) throws LuaException {
+    public static void setFilterMode(MagnetTile tile, String mode) throws LuaException {
         for (int i = 0; i < MODES.length; i++) if (MODES[i].equalsIgnoreCase(mode)) {
             tile.setFilterMode(i);
             return;
@@ -131,38 +130,38 @@ public class PeripheralMagnet implements IPeripheral {
     }
 
     @LuaFunction(mainThread = true)
-    public final List<String> getFilter() { return tile.filter(); }
+    public static List<String> getFilter(MagnetTile tile) { return tile.filter(); }
 
     /** "minecraft:cobblestone", "@create" (a mod) or "#c:ores" (a tag). Returns the stored entry. */
     @LuaFunction(mainThread = true)
-    public final String addFilter(String entry) throws LuaException {
+    public static String addFilter(MagnetTile tile, String entry) throws LuaException {
         String e = tile.addFilter(entry);
         if (e == null) throw new LuaException("Not added: invalid entry, already listed, or the filter is full (" + MagnetLogic.FILTER_MAX + ")");
         return e;
     }
 
     @LuaFunction(mainThread = true)
-    public final boolean removeFilter(String entry) { return tile.removeFilter(entry); }
+    public static boolean removeFilter(MagnetTile tile, String entry) { return tile.removeFilter(entry); }
 
     // ------------------------------------------------------------------ Rift channels (through RiftApi only)
 
     /** The channel the magnet draws from, or nil for cable only. */
     @LuaFunction(mainThread = true)
-    public final Map<String, Object> getChannel() {
+    public static Map<String, Object> getChannel(MagnetTile tile) {
         UUID c = tile.channel();
         return c == null ? null : RiftApi.channels().view(c).map(PeripheralMagnet::channel).orElseGet(() -> missing(c));
     }
 
     /** Channels the magnet's owner may draw from. */
     @LuaFunction(mainThread = true)
-    public final List<Map<String, Object>> listChannels() {
+    public static List<Map<String, Object>> listChannels(MagnetTile tile) {
         if (tile.owner() == null) return List.of();
         return RiftApi.channels().drawableBy(tile.owner()).stream().map(PeripheralMagnet::channel).toList();
     }
 
     /** One channel by id, if the owner may draw from it (privacy: other channels read as nil). */
     @LuaFunction(mainThread = true)
-    public final Map<String, Object> getChannelInfo(String id) throws LuaException {
+    public static Map<String, Object> getChannelInfo(MagnetTile tile, String id) throws LuaException {
         UUID c = uuid(id);
         if (tile.owner() == null || !RiftApi.channels().canDraw(c, tile.owner())) return null;
         Optional<RiftApi.ChannelView> v = RiftApi.channels().view(c);
@@ -171,7 +170,7 @@ public class PeripheralMagnet implements IPeripheral {
 
     /** Draw from this channel (id), or nil / "" for cable only. False if the owner may not draw from it. */
     @LuaFunction(mainThread = true)
-    public final boolean setChannel(Optional<String> id) throws LuaException {
+    public static boolean setChannel(MagnetTile tile, Optional<String> id) throws LuaException {
         return tile.setChannel(id.isEmpty() || id.get().isEmpty() ? null : uuid(id.get()));
     }
 

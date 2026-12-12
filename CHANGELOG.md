@@ -72,6 +72,8 @@ CodeChicken Lib `port.3`.
 - Many smaller fixes from the UI review and the perf pass (#209, #219, #234, #238, #271, #280, #383, #386, #409).
 - The Sides window (Repair Station and other machines) now stays fully on screen on small screens, and its picture
   in the screen export is no longer cut off (#439).
+- ComputerCraft: the Fusion Conductor, Rift Magnet, Compact Energy Core and Portal Pedestal now keep ComputerCraft's
+  own item, fluid and energy methods next to DA's; every DA method name stays the same (#463).
 
 ## [1.10.0] - 2026-12-08
 
