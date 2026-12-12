@@ -279,3 +279,27 @@ entity's renderer and ticker, its own scheduled tick, random ticks, particles) a
 or item that draws or ticks is in no kind and not in `PerfPlan.SKIPPED` with a reason, and when the file in docs/ is
 out of date (copy `build/perf-inventory/PERF-INVENTORY.md` over it). `perf_kinds_place` builds each kind's distinct
 units on a test plot and checks every block is in place. `PerfPlanTest` (unit) checks the layouts and the file's rows.
+
+## Network traffic (#448)
+
+Method: GameTest `perf_net_traffic` builds 20 units of each server kind above and counts what one player who has the
+chunk would get over 100 ticks (tile sync packets, block updates with their block entity data; bytes before compression),
+plus what one open screen of that block gets; numbers are per unit, so 200 units send 200 times as much. Per-player
+packets (screen polls, Binder links, Laser Drill) and Draconic's crystal effect packets are not in it.
+Budget per unit: idle 0 (at most 1 packet and 40 B a second for a live value), working at most 2 packets and 100 B a
+second unless a visible animation needs more, an open screen under 2 KB a second. The test fails above it.
+
+| Kind | Idle packets/s | Idle B/s | Working packets/s | Working B/s | Screen open B/s |
+|---|---|---|---|---|---|
+| statues_powered (jaw animation, allowed) | 2.00 | 28 | - | - | 0 |
+| rift_crystals (bound channel) | - | - | 0.03 | 19 | 0 |
+| weave (bound, lever on) | - | - | 0 | 0 | 0 |
+| rift_devices (bound) | - | - | 0 | 0 | 0 |
+| solar_crystals (in the sun) | 0 | 0 | - | - | 1022 (energy) |
+| compact_generators (coal, working) | 0 | 0 | 0 | 0 | 713 (fuel left) |
+| repair_stations (damaged sword, working) | 0 | 0 | 0.18 | 39 | 1290 (energy) |
+| every other kind (idle) | 0 | 0 | - | - | 0 |
+
+PC check: in the 200-of-each bench world with a real client, read the received network traffic on the debug screen (its
+network graph, or a packet logger mod) next to rift_crystals, repair_stations and statues_powered, and with a Rift Crystal,
+Solar Crystal and Repair Station screen open: expect about 4, 8 and 6 KB/s for 200 of each and under 2 KB/s per screen.

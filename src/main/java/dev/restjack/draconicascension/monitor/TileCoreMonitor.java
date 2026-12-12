@@ -77,7 +77,10 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
     public final ManagedBool loaded = register(new ManagedBool("loaded", DataFlags.SAVE_NBT_SYNC_TILE));
     /** #175: the linked spot's chunk is loaded (so a core that is not {@link #loaded} is not built there, not far away). */
     public final ManagedBool chunkLoaded = register(new ManagedBool("chunk_loaded", DataFlags.SAVE_NBT_SYNC_TILE));
-    public final ManagedLong lastSeen = register(new ManagedLong("last_seen", DataFlags.SAVE_NBT_SYNC_TILE));
+    /** When the watched core was last read (saved, not sent: it moves every second while the core is loaded, #448). */
+    public final ManagedLong lastSeen = register(new ManagedLong("last_seen", DataFlags.SAVE_NBT));
+    /** #448: {@link #lastSeen} as the screen shows it ("last seen 5 min ago"): copied only while not loaded, so it is sent once. */
+    public final ManagedLong seenShown = register(new ManagedLong("seen_shown", DataFlags.SYNC_TILE));
     // Round B: copies of the core's limits, the player who linked it, and which lines the screen shows.
     public final ManagedLong limIn = register(new ManagedLong("lim_in", DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedLong limOut = register(new ManagedLong("lim_out", DataFlags.SAVE_NBT_SYNC_TILE));
@@ -242,6 +245,13 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
     public void tick() {
         super.tick();
         if (level == null || level.isClientSide() || tick++ % 20 != 0) return;
+        second();
+        // #448: the screen reads the time only while the core is not loaded, so it goes to players only then
+        if (!loaded.get()) seenShown.set(lastSeen.get());
+    }
+
+    /** The once-a-second work: poll the watched core, channel or reactor and set the synced numbers. */
+    private void second() {
         if (showVersion.get() < 1) { // panels placed before the graph/stats bits existed: switch them on once
             show.set(show.get() | SHOW_GRAPH | SHOW_STATS);
             showVersion.set((byte) 1);
