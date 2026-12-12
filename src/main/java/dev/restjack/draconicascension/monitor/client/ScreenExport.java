@@ -585,16 +585,14 @@ public final class ScreenExport {
 
     private static net.minecraft.client.player.LocalPlayer standIn;
 
-    /** A LocalPlayer and ClientLevel allocated without constructors (nothing set up), only so item drawing has an owner. */
-    private static net.minecraft.client.player.LocalPlayer standInPlayer() throws ReflectiveOperationException {
+    /**
+     * A LocalPlayer and ClientLevel allocated without constructors (nothing set up), only so item drawing has an owner.
+     * #418: the player comes from {@code StandInPlayer.allocate}, which fills the fields a real player never leaves null.
+     */
+    private static net.minecraft.client.player.LocalPlayer standInPlayer() {
         if (standIn == null) {
-            Class<?> u = Class.forName("sun.misc.Unsafe");
-            Field f = u.getDeclaredField("theUnsafe");
-            f.setAccessible(true);
-            Object unsafe = f.get(null);
-            var alloc = u.getMethod("allocateInstance", Class.class);
-            var player = (net.minecraft.client.player.LocalPlayer) alloc.invoke(unsafe, net.minecraft.client.player.LocalPlayer.class);
-            Object level = alloc.invoke(unsafe, net.minecraft.client.multiplayer.ClientLevel.class);
+            var player = dev.restjack.draconicascension.export.client.StandInPlayer.allocate(net.minecraft.client.player.LocalPlayer.class);
+            Object level = dev.restjack.draconicascension.export.client.StandInPlayer.allocateRaw(net.minecraft.client.multiplayer.ClientLevel.class);
             setField(player, net.minecraft.world.entity.Entity.class, "level", level);
             EntityEquipment equipment = new EntityEquipment();
             setField(player, net.minecraft.world.entity.LivingEntity.class, "equipment", equipment);
