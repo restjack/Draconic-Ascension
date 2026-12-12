@@ -245,6 +245,16 @@ public final class LaserDrills {
         /** #406: lock messages made (tests). */
         int locksSent;
 
+        /** #418: the last digs the undo can put back (never saved: gone on logout), the last undo and what the client was told. */
+        final LaserUndo.History<net.minecraft.world.level.block.state.BlockState> undo = new LaserUndo.History<>();
+        long lastUndo = Long.MIN_VALUE;
+        int undoSentDigs = -1, undoSentBlocks = -1;
+
+        /** #418: digs that can be undone now (tests). */
+        public int undoDigs() {
+            return undo.size();
+        }
+
         /** Forgets the locked vein and tunnel (the aim's memory; not the sneak lock). */
         void unlock() {
             vein = null;

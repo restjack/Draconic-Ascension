@@ -51,6 +51,10 @@ public final class LaserDrillClient {
         // #420: a drill sound from the server, turned down or off by the client option "Laser Drill sounds"
         modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(LaserDrillNet.Sound.TYPE,
                 (payload, context) -> context.enqueueWork(() -> playSound(payload))));
+        // #418: how many digs the wheel's Undo slice can put back
+        modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(LaserDrillNet.UndoInfo.TYPE,
+                (payload, context) -> context.enqueueWork(() -> LaserDrillWheel.undoInfo(payload))));
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> LaserDrillWheel.undoInfo(new LaserDrillNet.UndoInfo(0, 0)));
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent.AfterTranslucentParticles e) -> OrePingMarks.render(e));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> OrePingMarks.clear());
         // part 5: the head's renderer (crystal and rings), the area outline and Chaotic arcs

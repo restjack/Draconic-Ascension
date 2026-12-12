@@ -22,6 +22,10 @@ broken block uses energy stored in the drill; Rift charging (or any charger) fil
   to 16 / 32 / 64 / 128 blocks by tier) and Tunnel (8 to 64 long, digs forward while held). The wheel also sets the
   range, Floor (never the block you stand on, on by default) and the sound: the Volume slice mutes or unmutes with a
   click and sets the break sounds with the mouse wheel; the middle sets the laser hum.
+- **Undo** (on the wheel, click twice): puts your last dig back (one hold of use), up to your last 3 digs within 10
+  minutes (config `undoDigs`, `undoMinutes`). Each block needs its own item from your inventory, then the linked chest
+  (cobblestone for stone, dirt for grass; ores need the ore); what is missing stays empty and is listed in chat. Chests
+  and machines never come back, a spot changed since keeps its change, and claims count. Free and exact in creative.
 - **Modules:** Draconic's own (AOE sets the size, Speed, Energy, Junk Filter, Ender Collection) and the drill's own:
   Range, Efficiency, Fortune or Silk Touch, Magnet, Smelt, XP, Rift Link (drops into a linked chest or Rift Vault),
   Light Placer, Freeze, Fill Holes, Ore Locate, Tank Link (lava and water into a Rift Tank), Filter (Keep / Void /

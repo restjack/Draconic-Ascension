@@ -94,6 +94,7 @@ Hold **V** (change it in Controls, in the Draconic Ascension group) with a drill
 - **Filter:** with a Laser Filter module, turns the filter on or off. Shift-click it to open the filter screen (below).
 - **Modules:** opens the module page: one slice per kind of module in the drill. Click one to switch it on or off; scroll for the next page; click the middle to go back. The middle shows the energy a block.
 - **Volume:** scroll on the middle of the wheel. It sets how loud breaking and the drill's sounds are (0 is silent).
+- **Undo:** puts your last dig back (below). Click it, then click again within 3 seconds; right-click takes it back. It shows how many digs are ready.
 
 When you pick the drill or change a setting, a short line above the hotbar shows the size, the range and where drops go, then fades. While a dig runs it shows the blocks left and the energy a block. Below 10% energy it warns you once with a low note.
 
@@ -202,6 +203,20 @@ With a Laser Filter module, Shift-click the **Filter** slice on the wheel to ope
 Click a box with an item to put it there (nothing is used up), or drag an item in from JEI. Click a box with an empty hand to pick it, then set its action and choose **Item** or **Tag** under the boxes; Shift-click a box for its next action, right-click to empty it. **Everything else** says what happens to drops no box names (Chest at first, so nothing changes until you add boxes). **Preset** adds Void boxes for cobblestone, cobbled deepslate, dirt, gravel, netherrack and tuff.
 
 The filter looks at the drops as they are mined, before Smelt, so a box of cobblestone still catches it with a Smelt module in. The first box that names a drop decides. The boxes stay on the drill when the module comes out, and through fusion.
+
+## Undo
+
+Dug the wrong thing? The wheel's **Undo** slice puts your last dig back. One dig is one hold of use: everything the beam broke from pressing use until you let go. The drill remembers your last **3 digs** for **10 minutes** (server config `undoDigs` and `undoMinutes`), and forgets them when you log out. Each click (twice, to be sure) undoes the newest one; click again for the one before.
+
+- **Items:** each block needs its own item: dirt for dirt, stone for stone, an ore needs the ore block (mined with Silk Touch). Without stone, cobblestone goes back in its place; without grass, dirt. Items come from your inventory first, then the linked chest or Rift Vault (with a Rift Link module on). All of them are taken before any block goes down.
+- **Missing:** a block with no item stays empty. The chat lists what was missing ("Dirt x3, Diamond Ore x2").
+- **Not from an item:** crops, redstone wire, doors and other blocks whose item is something else stay empty too, and are listed.
+- **Never:** chests, machines and other blocks that held things; water and lava that Liquid Void cleared or Freeze froze.
+- **Changed since:** if a spot is not empty any more (someone built there, a torch went down), that change stays.
+- **Protected:** every block goes down as if you placed it, so claims, wards and spawn protection count. A block that may not go down gives its item back.
+- You must be within 64 blocks of the dig, in the same dimension.
+- **Creative:** in creative mode, or with the Creative Laser Drill, undo needs no items and puts every block back exactly as it was (still never chests and machines).
+- A huge dig keeps its first 4,096 blocks; the chat says so when there were more.
 
 ## Creative Laser Drill
 

@@ -161,33 +161,12 @@ public final class LaserDrillLink {
      */
     public static Result deliver(ServerPlayer p, ItemStack drill, int tier, Link link, List<ItemStack> stacks, boolean creative) {
         if (stacks.isEmpty()) return new Result(stacks, Status.SENT);
-        MinecraftServer server = p.level().getServer();
         String here = p.level().dimension().identifier().toString();
         boolean same = here.equals(link.dimension());
-        double dist = same ? p.position().distanceToSqr(link.blockPos().getCenter()) : Double.MAX_VALUE;
         LaserDrillMath.Extras x = LaserDrillConfig.extras();
-        ResourceHandler<ItemResource> target;
-        if (link.isVault()) {
-            UUID id = link.vaultId();
-            VaultData.Channel ch = id == null ? null : VaultNetwork.indexOf(server).channel(id);
-            if (ch == null) return new Result(stacks, Status.GONE);
-            Status reach = reach(x, tier, true, same, dist);
-            if (reach != Status.SENT) return new Result(stacks, reach);
-            if (!VaultNetwork.mayUse(p, ch.key)) return new Result(stacks, Status.NOT_ALLOWED);
-            VaultStorage st = VaultNetwork.storage(server, id);
-            if (st == null) return new Result(stacks, Status.GONE);
-            target = st;
-        } else {
-            Status reach = reach(x, tier, false, same, dist);
-            if (reach != Status.SENT) return new Result(stacks, reach);
-            ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.parse(link.dimension())));
-            if (level == null) return new Result(stacks, Status.GONE);
-            BlockPos pos = link.blockPos();
-            if (!level.isLoaded(pos)) return new Result(stacks, Status.UNLOADED);
-            if (!mayUse(p, level, pos)) return new Result(stacks, Status.NOT_ALLOWED);
-            target = level.getCapability(Capabilities.Item.BLOCK, pos, null);
-            if (target == null) return new Result(stacks, Status.GONE);
-        }
+        Target t = target(p, tier, link);
+        if (t.handler() == null) return new Result(stacks, t.status());
+        ResourceHandler<ItemResource> target = t.handler();
         long feePer = creative ? 0 : LaserDrillMath.linkFee(x, link.isVault(), same, 1);
         LaserDrillItem drillItem = (LaserDrillItem) drill.getItem();
         List<ItemStack> left = new ArrayList<>();
@@ -205,6 +184,41 @@ public final class LaserDrillLink {
             }
         }
         return new Result(left, left.isEmpty() ? Status.SENT : full ? Status.FULL : broke ? Status.NO_POWER : Status.FULL);
+    }
+
+    /** The linked container's items and why there are none (SENT: reachable and allowed). */
+    record Target(@Nullable ResourceHandler<ItemResource> handler, Status status) {}
+
+    /**
+     * The linked container as {@code p} may use it now: within the tier's reach, loaded, allowed (claims, owned blocks,
+     * a Vault channel's scope). #418: the undo takes items from it too, under the same rules.
+     */
+    static Target target(ServerPlayer p, int tier, Link link) {
+        MinecraftServer server = p.level().getServer();
+        String here = p.level().dimension().identifier().toString();
+        boolean same = here.equals(link.dimension());
+        double dist = same ? p.position().distanceToSqr(link.blockPos().getCenter()) : Double.MAX_VALUE;
+        LaserDrillMath.Extras x = LaserDrillConfig.extras();
+        if (link.isVault()) {
+            UUID id = link.vaultId();
+            VaultData.Channel ch = id == null ? null : VaultNetwork.indexOf(server).channel(id);
+            if (ch == null) return new Target(null, Status.GONE);
+            Status reach = reach(x, tier, true, same, dist);
+            if (reach != Status.SENT) return new Target(null, reach);
+            if (!VaultNetwork.mayUse(p, ch.key)) return new Target(null, Status.NOT_ALLOWED);
+            VaultStorage st = VaultNetwork.storage(server, id);
+            if (st == null) return new Target(null, Status.GONE);
+            return new Target(st, Status.SENT);
+        }
+        Status reach = reach(x, tier, false, same, dist);
+        if (reach != Status.SENT) return new Target(null, reach);
+        ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.parse(link.dimension())));
+        if (level == null) return new Target(null, Status.GONE);
+        BlockPos pos = link.blockPos();
+        if (!level.isLoaded(pos)) return new Target(null, Status.UNLOADED);
+        if (!mayUse(p, level, pos)) return new Target(null, Status.NOT_ALLOWED);
+        ResourceHandler<ItemResource> h = level.getCapability(Capabilities.Item.BLOCK, pos, null);
+        return h == null ? new Target(null, Status.GONE) : new Target(h, Status.SENT);
     }
 
     private static Status reach(LaserDrillMath.Extras x, int tier, boolean vault, boolean same, double dist) {
