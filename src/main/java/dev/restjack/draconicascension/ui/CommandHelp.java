@@ -78,7 +78,9 @@ public final class CommandHelp {
             // config files (admins, #75)
             op("/da config list <file> [<path>]", "da.config.list"),
             op("/da config get <file> <path>", "da.config.get"),
-            op("/da config set <file> <path> <value>", "da.config.set"));
+            op("/da config set <file> <path> <value>", "da.config.set"),
+            // bug report for an issue (admins, #453)
+            op("/da report", "da.report"));
 
     /** The rows help shows for a typed start ("/rift", "/rift party", "/rift set <channel>"), in table order. */
     public static List<Entry> under(String prefix, boolean isOp) {
