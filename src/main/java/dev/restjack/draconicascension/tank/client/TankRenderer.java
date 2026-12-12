@@ -71,7 +71,7 @@ public class TankRenderer implements BlockEntityRenderer<TankTile, TankRenderer.
     public void extractRenderState(TankTile tile, State s, float partialTicks, Vec3 camera, ModelFeatureRenderer.CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(tile, s, partialTicks, camera, breakProgress);
         s.time = tile.getLevel() == null ? 0 : (ScreenClock.ticks(tile.getLevel().getGameTime()) % 72_000L) + partialTicks;
-        String raw = tile.look.get();
+        String raw = tile.lookJson();
         // #223: the render state is new every frame, so the parsed look is kept per tank and only read again when it changes
         State look = LOOKS.computeIfAbsent(tile, t -> new State());
         if (!raw.equals(look.raw)) {

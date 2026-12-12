@@ -587,12 +587,25 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
         }
         coolDown = Math.max(0, u.interval()[tier] - 1);
         int a = hit.get(0), b = hit.size() > 1 ? hit.get(1) : -1;
-        sendPacketToChunk(out -> out.writeInt(a).writeInt(b), PKT_XP);
+        // #462: only players close enough to see the sword (its renderer draws it up to 64 blocks); was everyone with the chunk
+        var packet = sendPacketToClient(out -> out.writeInt(a).writeInt(b), PKT_XP);
+        for (ServerPlayer p : strikeWatchers(sl.players(), worldPosition)) packet.sendToPlayer(p);
         if (UiSounds.due(sl.getGameTime(), lastStrikeSound, UiSounds.MACHINE_GAP_TICKS)) { // #140: strikes come every 2-4 ticks
             lastStrikeSound = sl.getGameTime();
             sl.playSound(null, worldPosition, SoundEvents.TRIDENT_THROW.value(), SoundSource.BLOCKS, 0.7F, 0.55F + sl.getRandom().nextFloat() * 0.1F);
         }
         return GrinderLogic.ST_RUNNING;
+    }
+
+    /** #462: how far (blocks) a strike's sword animation is sent: the block entity renderer's default view distance. */
+    static final double STRIKE_SEEN = 64;
+
+    /** #462: the players a strike's sword animation goes to: those within {@link #STRIKE_SEEN} blocks. */
+    public static List<ServerPlayer> strikeWatchers(List<? extends ServerPlayer> players, BlockPos at) {
+        List<ServerPlayer> out = new ArrayList<>();
+        var c = at.getCenter();
+        for (ServerPlayer p : players) if (p.distanceToSqr(c) <= STRIKE_SEEN * STRIKE_SEEN) out.add(p);
+        return out;
     }
 
     private boolean valid(LivingEntity e) {

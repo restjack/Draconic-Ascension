@@ -229,6 +229,8 @@ public final class PerfBench {
                         if (d == null) break;
                         if (d.flags().syncContainer) screenValue(w, c, g.getKey(), d.getName(), List.of(t, "d", i), bytes(t, d::toBytes));
                     }
+                    // #462: a ScreenCapRate block sends its capabilities to the screen only every few ticks
+                    if (t instanceof dev.restjack.draconicascension.ScreenCapRate && !dev.restjack.draconicascension.ScreenCapRate.due(t)) continue;
                     List<?> caps = (List<?>) capList.get(t.getCapManager());
                     for (int i = 0; i < caps.size(); i++) {
                         SerializationFlags<?> f = (SerializationFlags<?>) caps.get(i);

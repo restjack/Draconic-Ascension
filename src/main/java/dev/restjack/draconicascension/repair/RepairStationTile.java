@@ -62,7 +62,7 @@ import static dev.restjack.draconicascension.repair.RepairLogic.State;
  * default and in old saves).
  */
 public class RepairStationTile extends TileBCore implements IRSSwitchable, MenuProvider, IInteractTile,
-        com.brandon3055.brandonscore.lib.ITilePlaceListener, dev.restjack.draconicascension.team.Owned {
+        com.brandon3055.brandonscore.lib.ITilePlaceListener, dev.restjack.draconicascension.team.Owned, dev.restjack.draconicascension.ScreenCapRate {
     /** The slots (#436): the item to repair, and where finished and passed-on items wait. An old save's one slot is slot 0. */
     public static final int SLOT_IN = 0, SLOT_OUT = 1;
     /** Client to server: set one side ({@code side}, {@code code} as bytes). */
@@ -228,6 +228,12 @@ public class RepairStationTile extends TileBCore implements IRSSwitchable, MenuP
     }
 
     // ------------------------------------------------------------------ tick
+
+    /** #462: the open screen gets the energy store every {@link dev.restjack.draconicascension.ScreenCapRate#EVERY} ticks. */
+    @Override
+    public void detectAndSendChanges(boolean containerListeners) {
+        if (!dev.restjack.draconicascension.ScreenCapRate.holdCaps(this, containerListeners)) super.detectAndSendChanges(containerListeners);
+    }
 
     @Override
     public void tick() {

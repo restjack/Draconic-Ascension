@@ -521,11 +521,31 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
                 && LoadedLookup.blockEntity(cl, pos) instanceof TileEnergyPylon p && p.getCore() == core));
     }
 
-    /** Graph and stat cards on the in-world screen: players near the screen get the stats every 5 seconds. */
+    /**
+     * Graph and stat cards on the in-world screen: players near the screen get the stats, checked every 5 seconds.
+     * #462: only when they changed since the last send, or to a player who just came near (was 1-2 KB to every
+     * player near every 5 seconds, changed or not).
+     */
     private void pushStatsToNearby() {
+        List<ServerPlayer> near = new ArrayList<>();
         for (var p : level.players()) {
-            if (p instanceof ServerPlayer sp && p.distanceToSqr(worldPosition.getCenter()) < 64 * 64) sendStats(sp);
+            if (p instanceof ServerPlayer sp && p.distanceToSqr(worldPosition.getCenter()) < 64 * 64) near.add(sp);
         }
+        pushStats(near);
+    }
+
+    /** #462: who near the screen has the current stats. Not saved. */
+    private final dev.restjack.draconicascension.SendOnChange<ServerPlayer> statsPush = new dev.restjack.draconicascension.SendOnChange<>();
+    /** #462: stats packets sent by the 5-second push (tests). */
+    public int statsPushed;
+
+    /** #462: sends the stats to the players in {@code near} that do not have them yet; returns how many got them. */
+    public int pushStats(List<ServerPlayer> near) {
+        Stats s = stats();
+        if (s == null || near.isEmpty()) return 0;
+        int n = statsPush.push(near, s.key(), sp -> sendPacketToClient(sp, s::write, MSG_STATS_DATA));
+        statsPushed += n;
+        return n;
     }
 
     /** Unit label for this monitor. */
@@ -700,52 +720,68 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
     // ### Stats
 
     private void sendStats(ServerPlayer player) {
+        Stats s = stats();
+        if (s != null) sendPacketToClient(player, s::write, MSG_STATS_DATA);
+    }
+
+    /** #462: what one stats packet holds: averages and the 5 min, 1 h and 24 h series. */
+    record Stats(long avg, long peakIn, long peakOut, float low, int minutes, long[][] series) {
+        void write(codechicken.lib.data.MCDataOutput out) {
+            out.writeLong(avg); out.writeLong(peakIn); out.writeLong(peakOut); out.writeFloat(low); out.writeVarInt(minutes);
+            for (long[] s : series) { out.writeVarInt(s.length); for (long v : s) out.writeLong(v); }
+        }
+
+        /** Every value in one array, to tell whether anything changed. */
+        long[] key() {
+            int n = 5;
+            for (long[] s : series) n += 1 + s.length;
+            long[] k = new long[n];
+            k[0] = avg; k[1] = peakIn; k[2] = peakOut; k[3] = Float.floatToIntBits(low); k[4] = minutes;
+            int i = 5;
+            for (long[] s : series) {
+                k[i++] = s.length;
+                for (long v : s) k[i++] = v;
+            }
+            return k;
+        }
+    }
+
+    /** The stats to send, or null when there is nothing to send (the core's chunk is not loaded, no rift history). */
+    @Nullable
+    private Stats stats() {
         if (watchesRift()) { // #107: the channel's last minute, in minus out (no hourly or daily history)
             long[] recent = dev.restjack.draconicascension.rift.RiftWatch.netHistory(riftId());
-            if (recent.length == 0) return;
-            sendPacketToClient(player, out -> {
-                out.writeLong(0); out.writeLong(0); out.writeLong(0); out.writeFloat(-1); out.writeVarInt(0);
-                out.writeVarInt(recent.length); for (long v : recent) out.writeLong(v);
-                out.writeVarInt(0); out.writeVarInt(0);
-            }, MSG_STATS_DATA);
-            return;
+            if (recent.length == 0) return null;
+            return new Stats(0, 0, 0, -1, 0, new long[][]{recent, new long[0], new long[0]});
         }
         TileEnergyCore core = findCore();
         // Core's chunk not loaded: send nothing, so the graph and stat cards keep the last series like the main
         // numbers keep their "last seen" values (DA 1.1.1). Before, empty arrays blanked them.
-        if (core == null) return;
+        if (core == null) return null;
         long[] recent = core.recentHistory();
-        int n = core == null ? 0 : core.minuteCount;
+        int n = core.minuteCount;
         long sum = 0, peakIn = 0, peakOut = 0;
         float low = 2;
-        long[] hour = new long[Math.min(60, n)], day = new long[0];
-        if (core != null) {
-            int last = TileEnergyCore.MINUTE_SAMPLES;
-            for (int i = 0; i < hour.length; i++) {
-                int j = last - hour.length + i;
-                hour[i] = core.minuteNet[j];
-                sum += core.minuteNet[j];
-                peakIn = Math.max(peakIn, core.minutePeakIn[j]);
-                peakOut = Math.max(peakOut, core.minutePeakOut[j]);
-            }
-            for (int i = last - n; i < last; i++) if (core.minuteLowFill[i] >= 0) low = Math.min(low, core.minuteLowFill[i]);
-            int bars = Math.min(60, (n + 23) / 24); // 24 minutes per bar, newest on the right
-            day = new long[bars];
-            for (int b = 0; b < bars; b++) {
-                int end = last - (bars - 1 - b) * 24, start = Math.max(last - n, end - 24);
-                long s = 0;
-                for (int i = start; i < end; i++) s += core.minuteNet[i];
-                day[b] = end > start ? s / (end - start) : 0;
-            }
+        long[] hour = new long[Math.min(60, n)], day;
+        int last = TileEnergyCore.MINUTE_SAMPLES;
+        for (int i = 0; i < hour.length; i++) {
+            int j = last - hour.length + i;
+            hour[i] = core.minuteNet[j];
+            sum += core.minuteNet[j];
+            peakIn = Math.max(peakIn, core.minutePeakIn[j]);
+            peakOut = Math.max(peakOut, core.minutePeakOut[j]);
+        }
+        for (int i = last - n; i < last; i++) if (core.minuteLowFill[i] >= 0) low = Math.min(low, core.minuteLowFill[i]);
+        int bars = Math.min(60, (n + 23) / 24); // 24 minutes per bar, newest on the right
+        day = new long[bars];
+        for (int b = 0; b < bars; b++) {
+            int end = last - (bars - 1 - b) * 24, start = Math.max(last - n, end - 24);
+            long s = 0;
+            for (int i = start; i < end; i++) s += core.minuteNet[i];
+            day[b] = end > start ? s / (end - start) : 0;
         }
         long avg = hour.length == 0 ? 0 : sum / hour.length;
-        long pi = peakIn, po = peakOut;
-        float lw = low > 1 ? -1 : low * 100;
-        long[][] series = {recent, hour, day};
-        sendPacketToClient(player, out -> {
-            out.writeLong(avg); out.writeLong(pi); out.writeLong(po); out.writeFloat(lw); out.writeVarInt(n);
-            for (long[] s : series) { out.writeVarInt(s.length); for (long v : s) out.writeLong(v); }
-        }, MSG_STATS_DATA);
+        return new Stats(avg, peakIn, peakOut, low > 1 ? -1 : low * 100, n, new long[][]{recent, hour, day});
     }
 
     /** A TEST through one way, to this player only (#123, shared alert model). */

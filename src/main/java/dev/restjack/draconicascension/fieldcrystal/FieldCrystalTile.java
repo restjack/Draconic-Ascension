@@ -100,6 +100,12 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
     private boolean blocked, empty;
     /** Synced: redstone is what stops it (the core glow tells "off" from "no power", #97). */
     private boolean rsStopped;
+    /**
+     * #462: {@link #blocked} (bit 1) and {@link #rsStopped} (bit 2) for the client. On a redstone clock they change with
+     * every pulse; this one byte goes instead of the whole block entity. Not saved (the save keeps its own keys).
+     */
+    private final com.brandon3055.brandonscore.lib.datamanager.ManagedByte stateSync = register(new com.brandon3055.brandonscore.lib.datamanager.ManagedByte(
+            "fc_state", (byte) 0, com.brandon3055.brandonscore.lib.datamanager.DataFlags.SYNC_TILE, com.brandon3055.brandonscore.lib.datamanager.DataFlags.DONT_DIRTY));
 
     private static final class Machine {
         final BlockPos pos;
@@ -122,6 +128,11 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
         opStorage.setCapacity(cap).setMaxTransfer(cap);
         defaultMax = FieldLogic.perMachineMax(getTier());
         scanTimer = Math.floorMod(pos.hashCode(), 20);
+        stateSync.addValueListener(b -> {
+            if (level == null || !level.isClientSide()) return;
+            blocked = (b & 1) != 0;
+            rsStopped = (b & 2) != 0;
+        });
     }
 
     // ------------------------------------------------------------------ Draconic network behaviour
@@ -199,7 +210,7 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
         if (nowBlocked != blocked || rsStop != rsStopped) {
             blocked = nowBlocked;
             rsStopped = rsStop;
-            updateBlock();
+            stateSync.set((byte) ((blocked ? 1 : 0) | (rsStopped ? 2 : 0))); // #462: was updateBlock(), the whole block entity
         }
         if (rsStop) return;
         for (Machine m : powered) {
@@ -616,6 +627,7 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
         targets = tag.getLongArray("fc_targets").orElse(targets);
         blocked = tag.getBooleanOr("fc_blocked", false);
         rsStopped = tag.getBooleanOr("fc_rs_stop", false);
+        if (level == null || !level.isClientSide()) stateSync.set((byte) ((blocked ? 1 : 0) | (rsStopped ? 2 : 0))); // #462
         if (!lifeMoved) { // #110: read once; the client's update tag never carries them
             oldOxygen = tag.getBooleanOr("fc_oxy", oldOxygen);
             oldFood = tag.getBooleanOr("fc_food", oldFood);

@@ -97,6 +97,9 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
     public final ManagedByte faces = register(new ManagedByte("faces", (byte) ALL_FACES, DataFlags.SYNC_TILE));
 
     private double burnBuffer, makeBuffer;
+    /** #462: ticks in a row with nothing made (not saved); a full buffer turns the lit look off after {@link #OFF_AFTER}. */
+    private int idleTicks;
+    static final int OFF_AFTER = 10;
     private int lastComparator = -1;
 
     public CompactGeneratorTile(BlockPos pos, BlockState state) {
@@ -309,7 +312,10 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
             }
         }
         rate.set((long) make);
-        setActive(make > 0);
+        // #462: at a full buffer with a consumer that draws now and then, it made OP every few ticks and the lit look
+        // (a block state change, light and a block update) flipped each time; it now stays lit through short full spells
+        idleTicks = make > 0 ? 0 : idleTicks + 1;
+        setActive(make > 0 || active.get() && stored >= cap && idleTicks < OFF_AFTER);
         if (burnsFluid(tier)) {
             Fluid f = tankFluid();
             tankFluid.set(f == Fluids.EMPTY ? "" : BuiltInRegistries.FLUID.getKey(f).toString());
