@@ -233,6 +233,12 @@ public final class LaserDrillNet {
             LaserFilters.setFilter(stack, LaserFilters.filter(stack).withOn(value != 0));
             return true;
         }
+        // #437: the Restore slice's material is kept apart ({@code laser_drill_restore}), there only with a Restore module
+        if (key == LaserDrillMath.K_RESTORE) {
+            if (!LaserModules.fitted(stack).restore()) return false;
+            LaserDrillRestore.setSettings(stack, new LaserRestore.Settings(value));
+            return true;
+        }
         LaserDrillMath.Settings now = LaserDrills.settings(stack);
         LaserDrillMath.Settings next = switch (key) {
             case LaserDrillMath.K_MODE, LaserDrillMath.K_FLOOR, LaserDrillMath.K_VOLUME, LaserDrillMath.K_MAGNET, LaserDrillMath.K_CHEST,

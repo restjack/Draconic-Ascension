@@ -35,6 +35,7 @@ item_ids:
   - draconicascension:item_drake_laser_shears
   - draconicascension:item_drake_laser_muffler
   - draconicascension:item_drake_laser_liquid_void
+  - draconicascension:item_wyvern_laser_restore
 ---
 
 # Laser Drill
@@ -129,6 +130,7 @@ And its own **Laser Drill modules**, which fit nothing else:
 | Laser Shears | one | Like shears: leaves, vines, cobwebs, grass, ferns and seagrass drop as themselves (below). |
 | Laser Muffler | one | Quiet for everyone near: break sounds, fizzle and hum at 20% (below). |
 | Laser Liquid Void | one | Lava and water in the dig area are cleared away (below). |
+| Laser Restore | one (Wyvern drills and up) | Puts back ground that was dug away, only where the world seed had it (below). |
 
 ### Switching modules off
 
@@ -179,6 +181,12 @@ With a Laser Liquid Void module, lava and water blocks in the beam's dig area, s
 3. **Liquid Void** clears the rest: flowing fluid the tank doesn't take, and sources when the tank is full or out of reach.
 
 Only inside the dig area: fluid right beside it stays (Freeze seals that, if it is on). Only plain water and lava count; other fluids and waterlogged blocks are left alone (when the beam mines a waterlogged block, the water it leaves is cleared next). Claims and protected areas count, as for any block you break.
+
+### Restore
+
+With a Laser Restore module, the beam fills holes instead of digging: it puts dirt and stone (or, set to **Original**, the blocks the world first had) back only where the spot is empty now and the world seed says it was solid. It never replaces a block, never raises land or fills caves the seed had, and ores never come back (their stone does). When the drill cannot tell what the seed had there, nothing is filled. Each block it puts back uses filler from your inventory and a little energy. Claims and protected areas count, as for any block you place. **Undo** takes a restore back.
+
+Off by default: server owners set `laserRestore = true` (and `laserDrill = true`) in the `[features]` section, or use `/da feature laserRestore on`.
 
 ### Ore Locate
 

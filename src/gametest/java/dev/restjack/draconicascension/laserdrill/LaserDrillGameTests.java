@@ -56,6 +56,7 @@ public final class LaserDrillGameTests {
         all.addAll(LaserDrillLockGameTests.tests()); // #406: sneak to lock the dig
         all.addAll(LaserCreativeGameTests.tests()); // #401: the Creative Laser Drill
         all.addAll(LaserUndoGameTests.tests()); // #418: undo the last digs
+        all.addAll(LaserRestoreGameTests.tests()); // #437: the Restore module
         return all;
     }
 

@@ -78,7 +78,7 @@ class FeatureSwitchesTest {
             Map.entry("machines/launch_pad", List.of("launchPad")),
             Map.entry("machines/elevator_crystal", List.of("elevator")),
             Map.entry("equipment/chaos_lance", List.of("chaosLance")),
-            Map.entry("equipment/laser_drill", List.of("laserDrill")),
+            Map.entry("equipment/laser_drill", List.of("laserDrill", "laserRestore")), // #437: the Restore module has its own switch
             Map.entry("machines/draconic_enchanter", List.of("enchanter")),
             Map.entry("machines/repair_station", List.of("repairStation")));
 
@@ -87,6 +87,7 @@ class FeatureSwitchesTest {
         if (rel.equals("crystal_catalyst.json")) return List.of("machines");
         if (rel.equals("modules/item_wyvern_soulbound.json")) return List.of("soulbound");
         if (rel.matches("modules/item_[a-z]+_looting\\.json")) return List.of("looting", "scythe");
+        if (rel.equals("laser_drill/modules/item_wyvern_laser_restore.json")) return List.of("laserDrill", "laserRestore"); // #437
         String folder = rel.contains("/") ? rel.substring(0, rel.indexOf('/')) : "";
         List<String> keys = FOLDERS.get(folder);
         assertNotNull(keys, "recipe in no feature: " + rel + " (add its folder to Features, the plan and this test)");
@@ -119,7 +120,7 @@ class FeatureSwitchesTest {
 
     @Test
     void tableIsAsDecided() {
-        assertEquals(33, Features.ALL.size());
+        assertEquals(34, Features.ALL.size());
         Set<String> on = new HashSet<>();
         for (Features.Feature f : Features.ALL) if (f.defaultOn()) on.add(f.key());
         assertEquals(Set.of("rift", "riftCharging", "gadgets", "fieldCrystal", "wardCrystal", "machines", "solarCrystal",

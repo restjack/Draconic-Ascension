@@ -22,6 +22,8 @@ import dev.restjack.draconicascension.laserdrill.LaserDrillNet;
 import dev.restjack.draconicascension.laserdrill.LaserDrillTank;
 import dev.restjack.draconicascension.laserdrill.LaserDrills;
 import dev.restjack.draconicascension.laserdrill.LaserModules;
+import dev.restjack.draconicascension.laserdrill.LaserDrillRestore;
+import dev.restjack.draconicascension.laserdrill.LaserRestore;
 import dev.restjack.draconicascension.pedestal.WheelGeo;
 import dev.restjack.draconicascension.ui.DaScreen;
 import dev.restjack.draconicascension.ui.KeyHints;
@@ -90,10 +92,10 @@ public final class LaserDrillWheel implements GuiProvider {
     private static final String T = "screen.draconicascension.laser_drill_wheel.";
     /** Slice names and what each does, by {@code LaserDrillMath.K_*}. */
     private static final String[] NAME = {T + "mode", T + "size", T + "depth", T + "range", T + "filter", T + "magnet", T + "chest", T + "floor", T + "volume",
-            T + "light", T + "fill", T + "tank", T + "modules", T + "hum", T + "volume", T + "undo"};
+            T + "light", T + "fill", T + "tank", T + "modules", T + "hum", T + "volume", T + "undo", T + "restore"};
     private static final String[] INFO = {T + "mode.info", T + "size.info", T + "depth.info", T + "range.info", T + "filter.info", T + "magnet.info",
             T + "chest.info", T + "floor.info", T + "volume.info", T + "light.info", T + "fill.info", T + "tank.info", T + "modules.info", T + "hum.info",
-            T + "volume.info", T + "undo.info"};
+            T + "volume.info", T + "undo.info", T + "restore.info"};
     /** Part 3b: the Tank slice's values, by {@code LaserDrillMath.TANK_*}. */
     private static final String[] TANK = {T + "value.off", T + "value.fluids", T + "value.fluids_xp"};
     private static final String[] MODE = {T + "mode.area", T + "mode.ore", T + "mode.vein", T + "mode.tunnel"};
@@ -102,7 +104,7 @@ public final class LaserDrillWheel implements GuiProvider {
     private static final ItemStack[] ICON = {ItemStack.EMPTY, new ItemStack(Items.STONE_BRICKS), new ItemStack(Items.LADDER), new ItemStack(Items.SPYGLASS),
             new ItemStack(Items.HOPPER), new ItemStack(Items.LODESTONE), new ItemStack(Items.CHEST), new ItemStack(Items.SMOOTH_STONE_SLAB), new ItemStack(Items.NOTE_BLOCK),
             new ItemStack(Items.TORCH), new ItemStack(Items.COBBLESTONE), new ItemStack(Items.BUCKET), new ItemStack(Items.LEVER), ItemStack.EMPTY, ItemStack.EMPTY,
-            new ItemStack(Items.RECOVERY_COMPASS)}; // #382: RadialWheel draws it with LiveItemIcon (a fixed frame in the export)
+            new ItemStack(Items.RECOVERY_COMPASS), new ItemStack(Items.GRASS_BLOCK)}; // #382: RadialWheel draws it with LiveItemIcon (a fixed frame in the export)
     /** #418: a second click on Undo within this long (ms) undoes; after it, the first click asks again. */
     static final long UNDO_CONFIRM = 3000;
     /** #418: what the server last said: digs the undo can put back, and the newest one's blocks ({@link LaserDrillNet.UndoInfo}). */
@@ -204,7 +206,7 @@ public final class LaserDrillWheel implements GuiProvider {
             var lvl = Minecraft.getInstance().level;
             perBlock = s.getItem() instanceof LaserDrillItem d ? LaserModules.perBlock(s, d.tier, false, lvl == null ? null : lvl.dimension().identifier().toString()) : 0;
             keys = LaserDrillMath.wheelSlices(size(s) != null, fitted.filter(), fitted.magnet(), fitted.riftLink(), fitted.light(), fitted.fill(),
-                    fitted.tankLink(), !kinds.isEmpty(), LaserDrillConfig.undoDigs() > 0);
+                    fitted.tankLink(), !kinds.isEmpty(), LaserDrillConfig.undoDigs() > 0, active.restore());
             fittedOf = s;
             fittedAt = now;
         }
@@ -263,6 +265,7 @@ public final class LaserDrillWheel implements GuiProvider {
         if (key == LaserDrillMath.K_TANK) return fitted().tankLink();
         if (key == LaserDrillMath.K_MODULES) return !kinds().isEmpty();
         if (key == LaserDrillMath.K_UNDO) return undoDigs > 0; // #418
+        if (key == LaserDrillMath.K_RESTORE) return fitted().restore(); // #437
         int mode = settings().mode();
         if (key == LaserDrillMath.K_SIZE) return mode != LaserDrillMath.VEIN && size() != null;
         if (key == LaserDrillMath.K_DEPTH) return mode != LaserDrillMath.VEIN;
@@ -305,8 +308,15 @@ public final class LaserDrillWheel implements GuiProvider {
                     : tr(T + "value.modules", kinds().stream().filter(LaserModules.Kind::on).count(), kinds().size());
             // #418: "Sure?" after the first click, else the digs that can be undone
             case LaserDrillMath.K_UNDO -> undoAsked() ? tr(T + "value.sure") : undoDigs == 0 ? tr(T + "value.none") : tr(T + "value.digs", undoDigs);
+            // #437: the Restore module's material
+            case LaserDrillMath.K_RESTORE -> fitted().restore() ? tr(restoreKey()) : tr(T + "value.none");
             default -> tr(T + "value.none");
         };
+    }
+
+    /** #437: the lang key of the drill's Restore material ("Dirt & stone", "Original"). */
+    private String restoreKey() {
+        return T + "value." + LaserRestore.MATERIAL_KEYS[LaserDrillRestore.settings(stack()).material()];
     }
 
     /** Part 3b: the Fill slice's block as an item (empty when off). */
@@ -331,6 +341,7 @@ public final class LaserDrillWheel implements GuiProvider {
         if (key == LaserDrillMath.K_TANK) return tr(T + "why.no_tank");
         if (key == LaserDrillMath.K_MODULES) return tr(T + "why.no_modules");
         if (key == LaserDrillMath.K_UNDO) return tr(T + "why.no_undo");
+        if (key == LaserDrillMath.K_RESTORE) return tr(T + "why.no_restore");
         if (settings().mode() == LaserDrillMath.VEIN) return tr(T + "why.vein");
         return tr(T + "why.no_aoe");
     }
@@ -369,6 +380,7 @@ public final class LaserDrillWheel implements GuiProvider {
             case LaserDrillMath.K_LIGHT -> s.light() ? 0 : 1;
             case LaserDrillMath.K_FILL -> LaserDrillMath.stepFill(s.fill(), dir);
             case LaserDrillMath.K_TANK -> LaserDrillMath.stepTank(s.tank(), dir);
+            case LaserDrillMath.K_RESTORE -> LaserRestore.stepMaterial(LaserDrillRestore.settings(stack()).material(), dir);
             default -> 0;
         };
         send(key, value);
@@ -539,6 +551,7 @@ public final class LaserDrillWheel implements GuiProvider {
                     : ladder(T + "value.modules", kinds().stream().filter(LaserModules.Kind::on).count(), kinds().size());
             case LaserDrillMath.K_VOLUME -> s.muted() ? ladder(T + "value.muted") : List.of(full);
             case LaserDrillMath.K_UNDO -> undoAsked() ? ladder(T + "value.sure") : undoDigs == 0 ? List.of(full) : ladder(T + "value.digs", undoDigs);
+            case LaserDrillMath.K_RESTORE -> fitted().restore() ? ladder(restoreKey()) : List.of(full);
             default -> List.of(full);
         };
     }

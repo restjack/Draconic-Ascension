@@ -19,7 +19,7 @@ when a block or item that draws or ticks is in no kind (`bench/PerfPlan.kinds()`
 | | Count | Draw or tick | In a bench kind |
 |---|---|---|---|
 | Blocks | 260 | 123 | 139 |
-| Items (not block items) | 91 | 19 | 5 |
+| Items (not block items) | 92 | 19 | 5 |
 
 The 258 block items share their block's row.
 
@@ -356,6 +356,7 @@ The 258 block items share their block's row.
 | `item_wyvern_laser_efficiency` | - | - | no (nothing to measure) |
 | `item_wyvern_laser_fortune` | - | - | no (nothing to measure) |
 | `item_wyvern_laser_range` | - | - | no (nothing to measure) |
+| `item_wyvern_laser_restore` | - | - | no (nothing to measure) |
 | `item_wyvern_looting` | - | - | no (nothing to measure) |
 | `item_wyvern_soulbound` | - | - | no (nothing to measure) |
 | `push_pull_card` | - | - | no (nothing to measure) |

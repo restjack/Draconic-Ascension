@@ -1,0 +1,34 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "laserDrill"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "laserRestore"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "#C#",
+    "ABA",
+    "#D#"
+  ],
+  "key": {
+    "#": "#c:ingots/draconium",
+    "A": "draconicevolution:draconium_core",
+    "B": "draconicevolution:module_core",
+    "C": "minecraft:grass_block",
+    "D": "minecraft:recovery_compass"
+  },
+  "result": {
+    "count": 1,
+    "id": "draconicascension:item_wyvern_laser_restore"
+  }
+}

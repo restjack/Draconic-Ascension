@@ -24,6 +24,7 @@ A feature that is off can't be crafted: its recipes don't load and JEI doesn't s
 - `laserDrill`: [Laser Drill](../equipment/laser_drill.md)
 - `enchanter`: [Enchanter Tiers](../machines/draconic_enchanter.md)
 - `riftNexus`: [Rift Nexus](../endgame/rift_nexus.md)
+- `laserRestore`: [Laser Drill](../equipment/laser_drill.md) (the Restore module)
 
 ## Everywhere
 

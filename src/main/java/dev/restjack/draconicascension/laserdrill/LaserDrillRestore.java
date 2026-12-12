@@ -1,0 +1,464 @@
+package dev.restjack.draconicascension.laserdrill;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.restjack.draconicascension.ui.Feedback;
+import it.unimi.dsi.fastutil.longs.LongIterator;
+import it.unimi.dsi.fastutil.longs.LongSet;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FallingBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.levelgen.Beardifier;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.neoforged.neoforge.common.CommonHooks;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static dev.restjack.draconicascension.DraconicAscension.MODID;
+
+/**
+ * #437 part 1 (437a): the Restore module, the game side. While the module is fitted and switched on, holding use with
+ * the drill fills instead of digging ({@link LaserDrillItem#drillTick} hands the tick here): per column of the drill's
+ * grid around the aimed spot, lowest first, every spot that is air now and solid in the seed ({@link SeedTerrain}) gets
+ * its block back, as the player placing it.
+ * <ul>
+ *   <li>The rule is {@link LaserRestore#fills}: never replaces anything, never builds where the seed had air or water,
+ *       never on a fluid or a block entity, never where an entity stands.</li>
+ *   <li>The seed check ({@link SeedTerrain.Source#verdict}) must say the ground around matches; otherwise, or while the
+ *       copies are being made, nothing is filled and the action bar says why.</li>
+ *   <li>Guarded ({@link #guarded}): inside a structure's pieces (a village's terrain shaping too), beside a geode shell
+ *       ({@link #STOP}); claims, wards and spawn protection through {@link LaserDrillWorld#place}.</li>
+ *   <li>Material ({@link LaserRestore.Settings}): Dirt and stone, or Original; ores come back as their stone.</li>
+ *   <li>Nothing is free: one item a block from the inventory ({@link Filler}), and energy a block
+ *       ({@code [laserDrill.moduleCost] restore}). Creative mode and the Creative drill need neither.</li>
+ *   <li>Each hold of use is one entry of the drill's Undo ({@link #takeBack}): the blocks it put down go again, unless
+ *       changed since, and their items come back.</li>
+ * </ul>
+ * Hooks: 437b's highlight and options reuse the same checks ({@link LaserRestore#fills}, the verdict, {@link #guarded});
+ * 437c puts its filler store behind {@link Filler} and its tiers in {@link #tick}; #438's area job calls {@link #fill}
+ * with its own columns, budget and power.
+ */
+public final class LaserDrillRestore {
+    private LaserDrillRestore() {}
+
+    private static final String K = "msg.draconicascension.laser_drill.restore.";
+
+    /** Blocks whose neighbours are never filled: geode shells, whose hollow the seed copy can't know about. Packs add. */
+    public static final TagKey<Block> STOP = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(MODID, "laser_restore_stop"));
+
+    static final Codec<LaserRestore.Settings> SETTINGS_CODEC = RecordCodecBuilder.create(b -> b.group(
+            Codec.INT.optionalFieldOf("material", LaserRestore.DIRT_STONE).forGetter(LaserRestore.Settings::material)
+    ).apply(b, m -> new LaserRestore.Settings(m).clamped()));
+    static final StreamCodec<RegistryFriendlyByteBuf, LaserRestore.Settings> SETTINGS_STREAM = StreamCodec.composite(
+            ByteBufCodecs.VAR_INT, LaserRestore.Settings::material, m -> new LaserRestore.Settings(m).clamped());
+
+    /** The drill's Restore settings (the defaults on a new drill). */
+    public static LaserRestore.Settings settings(ItemStack drill) {
+        return drill.getOrDefault(LaserDrills.RESTORE.get(), LaserRestore.Settings.DEFAULT).clamped();
+    }
+
+    public static void setSettings(ItemStack drill, LaserRestore.Settings s) {
+        drill.set(LaserDrills.RESTORE.get(), s.clamped());
+    }
+
+    /** One block put down, for the undo: what went down and the item it took (null: none, in creative). */
+    public record Placed(BlockState state, @Nullable Item item) {}
+
+    /**
+     * What one tick did: blocks {@code placed}; spots skipped for want of an item ({@code missing}, the first such
+     * item {@code missingItem}); spots whose chunk is {@code waiting} for its copy, does not match the seed
+     * ({@code mismatch}) or is not sure ({@code unsure}); {@code guarded} and {@code blocked} (claims) spots;
+     * {@code noPower}: it stopped for energy; {@code unsupported}: the seed can't be asked in this world.
+     */
+    public record Done(int placed, int missing, @Nullable Item missingItem, int waiting, int mismatch, int unsure, int guarded, int blocked,
+                       boolean noPower, boolean unsupported) {
+        public static final Done NONE = new Done(0, 0, null, 0, 0, 0, 0, 0, false, false);
+    }
+
+    /** Where the items come from: the inventory now; 437c puts the Restore store and a linked chest in front. */
+    public interface Filler {
+        /** Takes one of the first of {@code items} there is; null when there is none of any. */
+        @Nullable Item take(List<Item> items);
+
+        /** An item taken for a block that could not go down. */
+        void giveBack(Item item);
+    }
+
+    /** Creative: every item there, none taken. */
+    static final Filler FREE = new Filler() {
+        @Override
+        public @Nullable Item take(List<Item> items) {
+            return items.isEmpty() ? Items.AIR : items.getFirst();
+        }
+
+        @Override
+        public void giveBack(Item item) {}
+    };
+
+    /** The player's inventory (not armour or the off-hand's equipment slots). */
+    static Filler inventory(ServerPlayer p) {
+        return new Filler() {
+            @Override
+            public @Nullable Item take(List<Item> items) {
+                for (Item item : items)
+                    for (ItemStack st : p.getInventory().getNonEquipmentItems())
+                        if (!st.isEmpty() && st.is(item)) {
+                            st.shrink(1);
+                            p.getInventory().setChanged();
+                            return item;
+                        }
+                return null;
+            }
+
+            @Override
+            public void giveBack(Item item) {
+                p.getInventory().placeItemBackInInventory(new ItemStack(item));
+            }
+        };
+    }
+
+    /** The energy a block: can it be paid now, and pay it (after the block went down). */
+    public interface Power {
+        boolean can();
+
+        void pay();
+    }
+
+    static final Power NO_COST = new Power() {
+        @Override
+        public boolean can() {
+            return true;
+        }
+
+        @Override
+        public void pay() {}
+    };
+
+    /** Where the copies come from for this player: a GameTest's, else the level's own. */
+    static SeedTerrain.Source source(ServerLevel level, LaserDrills.State s) {
+        return s.restoreSource != null ? s.restoreSource : SeedTerrain.of(level);
+    }
+
+    // ------------------------------------------------------------------ one tick
+
+    /**
+     * One tick of restoring at the aim (drillTick's hand-off): the columns of the grid ({@code radius}) around the spot
+     * in front of the hit face, from a little under it to {@link LaserRestore#UP} over it, within the beam's
+     * {@code range}; at most {@link LaserRestore#perTick} blocks; {@code each} energy a block from the drill.
+     */
+    static Done tick(ServerLevel level, ServerPlayer p, ItemStack stack, LaserDrillItem drill, LaserDrills.State s, BlockHitResult hit, int radius,
+                     int range, boolean free, long each) {
+        SeedTerrain.Source src = source(level, s);
+        if (!src.supported()) {
+            Done d = new Done(0, 0, null, 0, 0, 0, 0, 0, false, true);
+            tell(level, p, s, d);
+            return s.lastRestore = d;
+        }
+        BlockPos c = hit.getBlockPos().relative(hit.getDirection());
+        int[] win = LaserRestore.window(c.getY(), radius, level.getMinY(), level.getMaxY());
+        Filler filler = free ? FREE : inventory(p);
+        Power power = free || each <= 0 ? NO_COST : new Power() {
+            @Override
+            public boolean can() {
+                return drill.getEnergyStored(stack) >= each;
+            }
+
+            @Override
+            public void pay() {
+                drill.extractEnergy(p, stack, each);
+            }
+        };
+        List<BlockPos> at = new ArrayList<>();
+        List<Placed> put = new ArrayList<>();
+        Done d = fill(level, p, s, src, LaserRestore.columns(c.getX(), c.getZ(), radius), win[0], win[1], settings(stack).material(), filler, power,
+                LaserRestore.perTick(radius), p.getEyePosition(), range + 1.0, at, put);
+        record(level, s, at, put);
+        tell(level, p, s, d);
+        return s.lastRestore = d;
+    }
+
+    /**
+     * Fills what the rule allows among {@code columns} (block x, z) from {@code yLow} to {@code yHigh}, lowest first,
+     * at most {@code budget} blocks; spots farther than {@code reach} from {@code eye} are left (no eye: no limit).
+     * Each placed block goes into {@code at} and {@code put}. GameTests call it with their own source.
+     */
+    public static Done fill(ServerLevel level, ServerPlayer p, LaserDrills.State s, SeedTerrain.Source src, List<int[]> columns, int yLow, int yHigh,
+                            int material, Filler filler, Power power, int budget, @Nullable Vec3 eye, double reach, List<BlockPos> at, List<Placed> put) {
+        int placed = 0, missing = 0, waiting = 0, mismatch = 0, unsure = 0, guarded = 0, blocked = 0;
+        Item missingItem = null;
+        boolean noPower = false;
+        s.restoreGuards.clear();
+        Map<Long, LaserRestore.Verdict> verdicts = new HashMap<>();
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        AABB body = p.getBoundingBox();
+        spots:
+        for (int y = yLow; y <= yHigh; y++) {
+            for (int[] col : columns) {
+                q.set(col[0], y, col[1]);
+                if (eye != null && Vec3.atCenterOf(q).distanceToSqr(eye) > reach * reach) continue;
+                if (!level.isLoaded(q)) continue;
+                BlockState now = level.getBlockState(q);
+                if (!now.isAir()) continue; // the core rule's first half: empty now (cheapest first)
+                int cx = col[0] >> 4, cz = col[1] >> 4;
+                long ck = ChunkPos.pack(cx, cz);
+                SeedTerrain.Copy copy = src.copy(cx, cz);
+                if (copy == null && src.failed(cx, cz)) {
+                    unsure++;
+                    continue;
+                }
+                if (!verdicts.containsKey(ck)) verdicts.put(ck, copy == null ? null : src.verdict(level, cx, cz));
+                LaserRestore.Verdict v = verdicts.get(ck);
+                if (copy == null || v == null) {
+                    waiting++; // the copies are being made: asked again next tick
+                    continue;
+                }
+                if (v == LaserRestore.Verdict.MISMATCH) {
+                    mismatch++;
+                    continue;
+                }
+                if (v != LaserRestore.Verdict.OK) {
+                    unsure++;
+                    continue;
+                }
+                BlockState seed = copy.at(col[0], y, col[1]);
+                LaserRestore.Seed kind = seed.isAir() || !seed.getFluidState().isEmpty() ? LaserRestore.Seed.OPEN : LaserRestore.Seed.SOLID;
+                if (!LaserRestore.fills(LaserRestore.Now.AIR, kind, false)) continue;
+                BlockPos pos = q.immutable();
+                if (guarded(level, s, pos) || body.intersects(new AABB(pos))) {
+                    guarded++;
+                    continue;
+                }
+                LaserRestore.Put what = LaserRestore.put(material, seed.is(Blocks.GRASS_BLOCK), seedOre(seed), copy.top(col[0], col[1]) - y);
+                List<Option> options = options(what, seed);
+                if (options.isEmpty()) {
+                    missing++;
+                    continue;
+                }
+                if (!power.can()) {
+                    noPower = true;
+                    break spots;
+                }
+                Item item = filler.take(items(options));
+                if (item == null) {
+                    missing++;
+                    if (missingItem == null) missingItem = options.getFirst().item();
+                    continue;
+                }
+                BlockState state = stateFor(options, item);
+                if (state.getBlock() instanceof FallingBlock && fallsFrom(level, pos)
+                        || !level.isUnobstructed(state, pos, CollisionContext.empty())) {
+                    filler.giveBack(item);
+                    guarded++;
+                    continue;
+                }
+                if (!LaserDrillWorld.place(level, p, pos, state)) {
+                    filler.giveBack(item);
+                    blocked++;
+                    continue;
+                }
+                power.pay();
+                placed++;
+                at.add(pos);
+                put.add(new Placed(state, filler == FREE ? null : item));
+                if (placed >= budget) break spots;
+            }
+        }
+        return new Done(placed, missing, missingItem, waiting, mismatch, unsure, guarded, blocked, noPower, false);
+    }
+
+    /** Would a sand or gravel block at {@code pos} fall: air or a fluid under it. */
+    private static boolean fallsFrom(ServerLevel level, BlockPos pos) {
+        BlockState below = level.getBlockState(pos.below());
+        return below.isAir() || !below.getFluidState().isEmpty();
+    }
+
+    /** An ore in the seed copy: an ore (the {@code c:ores} tag) or an ore vein's raw block. */
+    static boolean seedOre(BlockState seed) {
+        if (LaserDrillItem.isOre(seed)) return true;
+        String path = BuiltInRegistries.BLOCK.getKey(seed.getBlock()).getPath();
+        return path.startsWith("raw_") && path.endsWith("_block");
+    }
+
+    /** One way to fill a spot: this item puts down this block. */
+    record Option(Item item, BlockState state) {}
+
+    private static List<Item> items(List<Option> options) {
+        List<Item> out = new ArrayList<>(options.size());
+        for (Option o : options) out.add(o.item());
+        return out;
+    }
+
+    private static BlockState stateFor(List<Option> options, Item item) {
+        for (Option o : options) if (o.item() == item) return o.state();
+        return options.getFirst().state();
+    }
+
+    private static Block block(String id) {
+        return BuiltInRegistries.BLOCK.getValue(Identifier.parse(id));
+    }
+
+    /**
+     * The ways to fill a spot, best first. Dirt and stone: grass from dirt (or a grass block), dirt from dirt, stone from
+     * stone or cobblestone. Original: the seed's own block from its item; grass, stone and deepslate also from dirt,
+     * cobblestone and cobbled deepslate; other blocks with a plain drop ({@link LaserUndo#standIn}) as that block. An ore's
+     * spot gets its stone. Empty when no item makes it.
+     */
+    static List<Option> options(LaserRestore.Put what, BlockState seed) {
+        List<Option> out = new ArrayList<>(2);
+        switch (what) {
+            case GRASS -> {
+                out.add(new Option(Items.DIRT, Blocks.GRASS_BLOCK.defaultBlockState()));
+                out.add(new Option(Items.GRASS_BLOCK, Blocks.GRASS_BLOCK.defaultBlockState()));
+            }
+            case DIRT -> out.add(new Option(Items.DIRT, Blocks.DIRT.defaultBlockState()));
+            case STONE -> {
+                out.add(new Option(Items.STONE, Blocks.STONE.defaultBlockState()));
+                out.add(new Option(Items.COBBLESTONE, Blocks.STONE.defaultBlockState()));
+            }
+            case ORE_STONE -> {
+                Block stone = block(LaserRestore.oreStone(BuiltInRegistries.BLOCK.getKey(seed.getBlock()).getPath()));
+                own(out, stone.defaultBlockState());
+            }
+            case ORIGINAL -> own(out, seed);
+        }
+        return out;
+    }
+
+    /** The seed's own block from its item, then its stand-in (grass, stone and deepslate stay themselves). */
+    private static void own(List<Option> out, BlockState seed) {
+        Block b = seed.getBlock();
+        String id = BuiltInRegistries.BLOCK.getKey(b).toString();
+        if (b.asItem() instanceof BlockItem bi && bi.getBlock() == b) out.add(new Option(bi, seed));
+        String stand = LaserUndo.standIn(id, false);
+        if (stand == null) return;
+        Block sb = block(stand);
+        if (sb.asItem() == Items.AIR) return;
+        boolean keep = b == Blocks.GRASS_BLOCK || b == Blocks.STONE || b == Blocks.DEEPSLATE;
+        out.add(new Option(sb.asItem(), keep ? seed : sb.defaultBlockState()));
+    }
+
+    /**
+     * Is a spot guarded: inside a structure's piece (by 12 blocks for one that shapes the ground, a village; 1 for the
+     * rest, a mineshaft's corridor), or a chunk whose structure start is not loaded (not sure), or beside a block in
+     * {@link #STOP}. Structure boxes are read once a tick per chunk from the loaded chunks only; nothing is loaded.
+     */
+    static boolean guarded(ServerLevel level, LaserDrills.State s, BlockPos pos) {
+        long ck = ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4);
+        List<BoundingBox> boxes = s.restoreGuards.computeIfAbsent(ck, k -> boxes(level, pos.getX() >> 4, pos.getZ() >> 4));
+        if (boxes == null) return true;
+        for (BoundingBox b : boxes) if (b.isInside(pos)) return true;
+        for (Direction d : Direction.values()) if (level.getBlockState(pos.relative(d)).is(STOP)) return true;
+        return false;
+    }
+
+    /** The structure pieces reaching into a loaded chunk, grown by their shaping; null when a start is not loaded. */
+    private static @Nullable List<BoundingBox> boxes(ServerLevel level, int cx, int cz) {
+        LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+        if (chunk == null) return null;
+        List<BoundingBox> out = new ArrayList<>();
+        for (Map.Entry<Structure, LongSet> e : chunk.getAllReferences().entrySet()) {
+            Structure structure = e.getKey();
+            int grow = structure.terrainAdaptation() != TerrainAdjustment.NONE ? Beardifier.BEARD_KERNEL_RADIUS : 1;
+            for (LongIterator it = e.getValue().iterator(); it.hasNext(); ) {
+                long ref = it.nextLong();
+                LevelChunk startChunk = level.getChunkSource().getChunkNow(ChunkPos.getX(ref), ChunkPos.getZ(ref));
+                if (startChunk == null) return null;
+                StructureStart start = startChunk.getStartForStructure(structure);
+                if (start == null || !start.isValid()) continue;
+                for (StructurePiece piece : start.getPieces()) out.add(piece.getBoundingBox().inflatedBy(grow));
+            }
+        }
+        return out;
+    }
+
+    // ------------------------------------------------------------------ the undo
+
+    /** The blocks one tick put down, into the player's current restore (one hold of use is one entry). */
+    static void record(ServerLevel level, LaserDrills.State s, List<BlockPos> at, List<Placed> put) {
+        if (at.isEmpty()) return;
+        int max = LaserDrillConfig.undoDigs();
+        long now = level.getGameTime();
+        String dim = level.dimension().identifier().toString();
+        for (int i = 0; i < at.size(); i++) {
+            BlockPos q = at.get(i);
+            s.restoreUndo.record(now, dim, q.getX(), q.getY(), q.getZ(), put.get(i), max);
+        }
+    }
+
+    /** What taking a restore back did: blocks {@code taken}, {@code changed} since (left), {@code blocked} (claims). */
+    public record Back(int kept, int taken, int changed, int blocked) {}
+
+    /**
+     * Takes a restore back: each block it put down that is still that block goes (highest first, so nothing is left
+     * hanging), as the player breaking it (spawn protection and the break event), with no drops; its item goes back to
+     * the inventory (or the feet). A spot someone changed since keeps their change.
+     */
+    static Back takeBack(ServerLevel level, ServerPlayer p, LaserUndo.Entry<Placed> e) {
+        int taken = 0, changed = 0, blocked = 0;
+        List<Integer> order = new ArrayList<>(LaserUndo.order(e));
+        java.util.Collections.reverse(order);
+        for (int i : order) {
+            BlockPos pos = new BlockPos(e.x(i), e.y(i), e.z(i));
+            Placed was = e.state(i);
+            BlockState now = level.isLoaded(pos) ? level.getBlockState(pos) : null;
+            if (now == null || now != was.state()) {
+                changed++;
+                continue;
+            }
+            if (!level.mayInteract(p, pos) || CommonHooks.fireBlockBreak(level, p.gameMode.getGameModeForPlayer(), p, pos, now).isCanceled()
+                    || !level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3)) {
+                blocked++;
+                continue;
+            }
+            taken++;
+            if (was.item() != null && was.item() != Items.AIR) p.getInventory().placeItemBackInInventory(new ItemStack(was.item()));
+        }
+        return new Back(e.size(), taken, changed, blocked);
+    }
+
+    // ------------------------------------------------------------------ telling the player
+
+    /** What the tick did, on the action bar at most once a second: why nothing went down, else how many did. */
+    static void tell(ServerLevel level, ServerPlayer p, LaserDrills.State s, Done d) {
+        if (d.unsupported()) LaserDrillItem.note(level, p, s, Feedback.Kind.FAIL, K + "unsupported");
+        else if (d.noPower()) LaserDrillItem.note(level, p, s, Feedback.Kind.FAIL, K + "no_power");
+        else if (d.placed() > 0) LaserDrillItem.note(level, p, s, Feedback.Kind.DONE, K + "placed", d.placed());
+        else if (d.mismatch() > 0) LaserDrillItem.note(level, p, s, Feedback.Kind.FAIL, K + "mismatch");
+        else if (d.unsure() > 0) LaserDrillItem.note(level, p, s, Feedback.Kind.NOTICE, K + "unsure");
+        else if (d.waiting() > 0) LaserDrillItem.note(level, p, s, Feedback.Kind.NOTICE, K + "waiting");
+        else if (d.missing() > 0 && d.missingItem() != null)
+            LaserDrillItem.note(level, p, s, Feedback.Kind.NOTICE, K + "missing", new ItemStack(d.missingItem()).getHoverName());
+        else if (d.missing() > 0) LaserDrillItem.note(level, p, s, Feedback.Kind.NOTICE, K + "no_item");
+        else LaserDrillItem.note(level, p, s, Feedback.Kind.NOTICE, K + "nothing");
+    }
+}

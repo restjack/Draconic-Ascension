@@ -22,6 +22,7 @@ What Draconic Ascension adds to Draconic's **Tools, Armour & Modules** section, 
 | [Soulbound Module](../equipment/soulbound.md) | Wyvern | The piece stays with you when you die | `soulbound` (on) |
 | [Portal Pedestal](../equipment/dislocator_pedestal.md) | Drake to Chaotic | Walk-through portals to saved points | `pedestal` (on) |
 | [Portal Tablet](../equipment/dislocator_tablet.md) | Drake to Chaotic | A handheld pedestal: a portal in front of you | `tablet` (on) |
+| Laser Restore Module (on the laser drill page) | Wyvern | Puts back dug-away ground where the world seed had it; also needs `laserDrill` | `laserRestore` (**off**) |
 
 ## Changes to Draconic
 
@@ -32,3 +33,4 @@ What Draconic Ascension adds to Draconic's **Tools, Armour & Modules** section, 
 
 - `chaosLance`: [Chaos Lance](../equipment/chaos_lance.md)
 - `laserDrill`: [Laser Drill](../equipment/laser_drill.md)
+- `laserRestore`: [Laser Drill](../equipment/laser_drill.md) (the Restore module)

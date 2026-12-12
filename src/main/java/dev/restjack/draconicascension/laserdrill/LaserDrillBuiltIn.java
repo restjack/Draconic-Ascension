@@ -38,6 +38,8 @@ import java.util.Set;
  *   <li>#416: a Creative drill saved before a kind was added (the Shears module) gets that kind in a free spot.</li>
  *   <li>#417: the Liquid Void is in and switched on, on a new drill and by the top-up alike: Freeze is on too and goes
  *       first, so it only clears fluid once Freeze is switched off.</li>
+ *   <li>#437: the Restore module is in but starts switched off (new drill and top-up), so the Creative drill still digs
+ *       until it is switched on.</li>
  * </ul>
  */
 public final class LaserDrillBuiltIn {
@@ -109,7 +111,7 @@ public final class LaserDrillBuiltIn {
      */
     public static boolean fill(ItemStack stack) {
         if (!is(stack)) return false;
-        boolean put = false, muffler = false;
+        boolean put = false, muffler = false, restore = false;
         try (ModuleHost host = DECapabilities.getHost(stack)) {
             if (host == null) return false;
             List<ModuleEntity<?>> had = host.getModuleEntities();
@@ -134,11 +136,13 @@ public final class LaserDrillBuiltIn {
                 host.addModule(e, new StackModuleContext(stack, null, EquipmentSlot.MAINHAND));
                 put = true;
                 muffler |= LaserModules.MUFFLER.equals(modules.get(i).getType().getName());
+                restore |= LaserModules.RESTORE.equals(modules.get(i).getType().getName());
             }
         }
         // #419: the Muffler starts switched off (outside the host: the off list is the drill's own data). #416: also when
         // it comes in by a top-up, so an old Creative drill sounds as before until the player switches it on.
         if (muffler) LaserModules.setOn(stack, LaserModules.MUFFLER, false);
+        if (restore) LaserModules.setOn(stack, LaserModules.RESTORE, false); // #437: fills instead of digging, so off at first
         return put;
     }
 

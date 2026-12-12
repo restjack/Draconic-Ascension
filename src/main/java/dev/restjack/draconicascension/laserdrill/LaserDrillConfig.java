@@ -43,7 +43,7 @@ public final class LaserDrillConfig {
     public static final ModConfigSpec.IntValue[] COST_RANGE = new ModConfigSpec.IntValue[LaserDrillMath.TIERS],
             COST_FORTUNE = new ModConfigSpec.IntValue[LaserDrillMath.TIERS];
     public static final ModConfigSpec.IntValue COST_SILK, COST_SMELT, COST_MAGNET, COST_XP, COST_RIFT_LINK, COST_RIFT_LINK_OTHER, COST_FILTER,
-            COST_SPEED, COST_TANK_LINK, COST_FREEZE, COST_FILL, COST_LIGHT, COST_SHEARS, COST_LIQUID_VOID;
+            COST_SPEED, COST_TANK_LINK, COST_FREEZE, COST_FILL, COST_LIGHT, COST_SHEARS, COST_LIQUID_VOID, COST_RESTORE;
 
     static {
         LaserDrillMath.Tuning d = LaserDrillMath.Tuning.DEFAULT;
@@ -110,6 +110,8 @@ public final class LaserDrillConfig {
         COST_LIGHT = B.comment("Laser Light Placer module: per torch it places.").defineInRange("lightPlacer", c.light(), 0, 1000);
         COST_LIQUID_VOID = B.comment("Laser Liquid Void module (#417): per block of lava or water it clears away.")
                 .defineInRange("liquidVoid", c.liquidVoid(), 0, 1000);
+        COST_RESTORE = B.comment("Laser Restore module (#437): per block it puts back (the block's item is taken too).")
+                .defineInRange("restore", c.restore(), 0, 1000);
         B.pop();
         B.pop();
     }
@@ -222,7 +224,7 @@ public final class LaserDrillConfig {
         }
         return new LaserDrillMath.ModuleCosts(range, fortune, COST_SILK.get(), COST_SMELT.get(), COST_MAGNET.get(), COST_XP.get(), COST_RIFT_LINK.get(),
                 COST_RIFT_LINK_OTHER.get(), COST_FILTER.get(), COST_SPEED.get(), COST_TANK_LINK.get(), COST_FREEZE.get(), COST_FILL.get(), COST_LIGHT.get(),
-                COST_SHEARS.get(), COST_LIQUID_VOID.get());
+                COST_SHEARS.get(), COST_LIQUID_VOID.get(), COST_RESTORE.get());
     }
 
     private static LaserDrillMath.Extras readExtras() {

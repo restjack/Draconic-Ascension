@@ -119,6 +119,7 @@ public final class LaserModuleGameTests {
                 h.assertValueEqual(tiers.get(LaserModules.EFFICIENCY), List.of(0, 1, 2, 3), "Efficiency tiers");
                 h.assertValueEqual(tiers.get(LaserModules.FORTUNE), List.of(1, 2, 3), "Fortune tiers");
                 h.assertValueEqual(tiers.get(LaserModules.SMELT), List.of(2), "Smelt tiers");
+                h.assertValueEqual(tiers.get(LaserModules.RESTORE), List.of(1), "#437: Restore is one Wyvern module");
             }
         }
         h.succeed();
