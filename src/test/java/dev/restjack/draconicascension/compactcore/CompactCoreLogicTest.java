@@ -140,4 +140,12 @@ class CompactCoreLogicTest {
         assertEquals(24, keys.size());
         assertNotEquals(CompactCoreLogic.ringKey(1, 0, 0.18F), CompactCoreLogic.ringKey(1, 0, Math.nextUp(0.18F)));
     }
+
+    /** #441: the inner sphere turns at half its old speed (it was time / 2 degrees). */
+    @Test
+    void innerSphereTurnsAtHalfTheOldSpeed() {
+        assertEquals(0F, CompactCoreLogic.innerSpin(0F));
+        assertEquals(25F, CompactCoreLogic.innerSpin(100F), 1e-6F);
+        assertEquals(0.5F * (200F / 2F), CompactCoreLogic.innerSpin(200F), 1e-6F, "half of the old time / 2");
+    }
 }
