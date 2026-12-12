@@ -37,6 +37,8 @@ CodeChicken Lib `port.3`.
   config and the last DA warnings, with no personal data; it is copied to your clipboard (#453).
 - `/da export` (ops) moves your Rift Vault items into vanilla shulker boxes in barrels next to you, so nothing is
   lost if DA is removed from a world; `/da export all` does every player's, and both ask you to confirm first (#451).
+- The Draconic Ascension advancement tab grows from 10 to 39 advancements that walk you up the tiers: Rift, Vault,
+  portal, Weave, every machine family, Drake and Chaotic gear; a feature that is switched off shows none (#444).
 - ComputerCraft: computers can read Repair Stations, Enchanters, Compact Generators, Mob Grinders, Solar Crystals,
   Rift Vaults, Rift Tanks, Rift Chargers and Ward Crystals, and set the redstone mode of an owned Repair Station,
   Compact Generator, Mob Grinder or Solar Crystal (#460).
@@ -60,6 +62,9 @@ CodeChicken Lib `port.3`.
   (#449).
 - Less network traffic: a Crystal Network Monitor watching a loaded core no longer sends its "last seen" time
   every second; it is sent once, when the core is no longer loaded (#448).
+- Pack makers: every DA recipe can be added, replaced or removed with a datapack or a KubeJS `event.custom` script,
+  listed with examples in `docs/RECIPES-SCRIPTING.md`; a Rift Vault Compacting card stops using a removed block
+  recipe after `/reload`, not only after a restart (#459).
 
 ### Fixed
 

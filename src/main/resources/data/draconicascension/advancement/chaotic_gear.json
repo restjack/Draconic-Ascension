@@ -1,0 +1,50 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    }
+  ],
+  "parent": "draconicascension:tier_chaotic",
+  "display": {
+    "icon": {
+      "id": "draconicevolution:chaotic_sword"
+    },
+    "title": {
+      "translate": "advancement.draconicascension.chaotic_gear.title"
+    },
+    "description": {
+      "translate": "advancement.draconicascension.chaotic_gear.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "gear": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "draconicevolution:chaotic_sword",
+              "draconicevolution:chaotic_pickaxe",
+              "draconicevolution:chaotic_axe",
+              "draconicevolution:chaotic_shovel",
+              "draconicevolution:chaotic_hoe",
+              "draconicevolution:chaotic_bow",
+              "draconicevolution:chaotic_staff",
+              "draconicevolution:chaotic_chestpiece"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "gear"
+    ]
+  ]
+}

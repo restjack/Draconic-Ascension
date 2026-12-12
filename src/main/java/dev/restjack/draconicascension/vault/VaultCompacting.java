@@ -1,11 +1,11 @@
 package dev.restjack.draconicascension.vault;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.transfer.item.ItemResource;
@@ -34,9 +34,12 @@ public final class VaultCompacting {
         return Math.max(0, count) / 9;
     }
 
-    /** item -> its block (or empty), per server; cleared with the recipes. */
+    /**
+     * item -> its block (or empty), per recipe set. #459: keyed on the recipe manager, which {@code /reload} replaces, so a
+     * block recipe a datapack or script removes stops compacting at once (not only after a restart).
+     */
     private static final Map<Item, Optional<Item>> CACHE = new HashMap<>();
-    private static MinecraftServer cachedFor;
+    private static RecipeManager cachedFor;
 
     static void clear() {
         CACHE.clear();
@@ -45,7 +48,7 @@ public final class VaultCompacting {
 
     /** The block 9 of {@code item} craft into, when it is an ingot or gem and the block crafts back into 9 of it. */
     static Optional<Item> blockFor(ServerLevel level, Item item) {
-        MinecraftServer s = level.getServer();
+        RecipeManager s = level.getServer().getRecipeManager();
         if (cachedFor != s) {
             CACHE.clear();
             cachedFor = s;

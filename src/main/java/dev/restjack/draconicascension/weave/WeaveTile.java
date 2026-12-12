@@ -698,6 +698,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         other.changed();
         tell(p, "linked", Feedback.Kind.DONE, other.worldPosition.toShortString());
         sound(true);
+        dev.restjack.draconicascension.advancement.DATriggers.fire(dev.restjack.draconicascension.advancement.DATriggers.WEAVE_LINKED, p); // #444
     }
 
     /** Links this crystal may have: the tier's, or {@link WeaveLogic#TAP_LINKS} for a Tap (#185). */
