@@ -199,6 +199,17 @@ The wheel has no window: it is drawn over the darkened world in play and over th
 is the whole 240 x 234 wheel area (#404: 2 px taller for the no-modules line). Both themes and fonts as for the other screens, e.g.
 `python tools/run_client_export.py --only laser theme=light font=smooth`.
 
+The shared channel pick page (#93; shots added by #391, prefix `channel_picker`), as the Rift Charger opens it
+("Rift channel"). No block screen behind it: the page is drawn alone. The rows have the keys the server sends (name,
+colour, Personal / Team / Public, member count); the channel names are made up.
+
+| Name | What |
+|---|---|
+| `channel_picker` | "No channel" first, then six channels (Main Grid, Reactor Line, Nether Outpost, Storage Hall, Farm Ring, Spare Power) in Personal, Team and Public, member counts 1 to 128; the block is on Reactor Line, so that row has the "Joined" marker (#85) |
+| `channel_picker_empty` | No channels the player may use and the block on none: only the "No channel" row (Joined). The list's empty text does not show, since "No channel" is always a row |
+
+Both themes and fonts as for the other screens, e.g. `python tools/run_client_export.py --only channel_picker theme=light font=smooth`.
+
 ## Draconic Evolution's screens (#409)
 
 For the review of Draconic Evolution's screens (issue #409): every DE screen a player uses, in every look, with one
