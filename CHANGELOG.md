@@ -74,6 +74,8 @@ CodeChicken Lib `port.3`.
 - Less network traffic from busy blocks: Core Monitors, Rift Crystals, Solar Crystals, Rift Tanks, Mob Grinders,
   Field Crystals, Weaves and Compact Generators send only what changed, or only to players close enough to see it;
   open Solar Crystal and Repair Station screens update their energy 5 times a second (#462).
+- Every push and pull request is built and tested on GitHub Actions, with Draconic Evolution, Brandon's Core and
+  CodeChicken Lib built from the public forks at pinned commits (`ci/forks.properties`) (#461).
 
 ### Fixed
 
