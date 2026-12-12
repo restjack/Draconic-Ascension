@@ -10,6 +10,10 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerGuiProvider;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerScreenAccess;
+import com.brandon3055.brandonscore.lib.IRSSwitchable;
+import dev.restjack.draconicascension.MachineSides;
+import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
+import dev.restjack.draconicascension.enchanter.EnchanterQueue;
 import dev.restjack.draconicascension.enchanter.EnchantText;
 import dev.restjack.draconicascension.enchanter.EnchanterJob;
 import dev.restjack.draconicascension.enchanter.EnchanterLibrary;
@@ -24,6 +28,13 @@ import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.FlatSlots;
 import dev.restjack.draconicascension.ui.FlatWindow;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.RedstoneButton;
+import dev.restjack.draconicascension.ui.RedstoneControl;
+import dev.restjack.draconicascension.ui.SideControl;
+import dev.restjack.draconicascension.ui.SidesNet;
+import dev.restjack.draconicascension.ui.SidesPicker;
+import dev.restjack.draconicascension.ui.SidesPopup;
+import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.ScreenClock;
 import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.ui.SidePanel;
@@ -68,6 +79,12 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * has (curses left out), learned ones lit with their level, missing ones grey, "23 of 41 learned" on top and a
  * "Fits item" toggle by the search box.
  * <p>
+ * #435 automation, the Repair Station's parts: an output slot right of the Item slot; in the side column the shared 3D
+ * Sides picker (Off / In / Out / Both, every side Off until set), the Redstone button and the Auto switch; the Settings
+ * window holds the Auto switch again and the job list (each row: name and level, {@code -} / {@code +} for the level,
+ * {@code x} to remove; Add opens a {@link DropPicker} of the learned enchantments) and what the list would cost the
+ * item in the slot.
+ * <p>
  * The screen only asks: the server checks every request again ({@link EnchanterRules}) and replies in the status box.
  */
 public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
@@ -97,6 +114,14 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
     private boolean lastFits;
     private List<DropPicker.Entry> libraryEntries = List.of();
     private static final int LIBRARY_X = CARD_X + 128, LIBRARY_W = W - 5 - 18 - 2 - LIBRARY_X;
+    /** #435: the output slot's left edge (between the Item and Book slots). */
+    private static final int OUT_X = CARD_X + 50;
+    /** #435: the Settings window: width, where the job list starts, one row's height. */
+    private static final int SET_W = 176, LIST_Y = 66, LIST_ROW = 12;
+    /** #435: the "add to the job list" picker (the learned enchantments). */
+    private final DropPicker addPicker = DropPicker.of(SET_W - 8, 7);
+    private List<EnchanterView.LibraryRow> lastAddRows;
+    private List<DropPicker.Entry> addEntries = List.of();
     /** Tooltip text width (px): the description wraps here. */
     private static final int TIP_W = 170;
     /** At most this many per-level cost rows in a tooltip. */
@@ -200,7 +225,13 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
 
         SidePanel settings = SidePanel.create("settings").flat(true), info = SidePanel.create("info").flat(true);
         SidePanel.pair(settings, info);
+        // #435: Sides, Redstone and Auto, as on the Repair Station; then Settings (the job list) and Info
+        SidesPopup sidesWin = SidesPopup.create().flat(true);
         SideButtons side = SideButtons.of(TOOLKIT, root, W, 16).flat(true);
+        side.toggle(() -> FieldCrystalClient.TEX.get(SidesPopup.ICON), sidesWin::isOpen, () -> sidesWin.tip(sides(), sideCodes()), sidesWin::toggle);
+        side.button(() -> FieldCrystalClient.TEX.get(rsMode().sprite()), () -> RedstoneButton.tooltip(rsMode(), TOOLKIT.translate("redstone.info")),
+                () -> cycleRs(1), () -> cycleRs(-1));
+        side.toggle(() -> UiIcons.Client.material(UiIcons.AUTO), tile.auto::get, this::autoTip, this::toggleAuto);
         side.settings(settings::isOpen, settings::toggle);
         side.info(info::isOpen, info::toggle);
 
@@ -218,7 +249,10 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
         Constraints.placeInside(playInv.container(), root, Constraints.LayoutPos.BOTTOM_CENTER, 0, -7);
         TOOLKIT.playerInvTitle(playInv.container());
         slot(root, flatSlots, screenAccess, menu.target, CARD_X, "item");
-        label(root, CARD_X + 20, 52, "item");
+        label(root, CARD_X + 20, OUT_X - CARD_X - 22, "item");
+        // #435: the output slot (finished and passed-on items)
+        GuiSlots outSlot = flatSlots.add(GuiSlots.singleSlot(root, screenAccess, menu.output, 0)).setTooltip(this::outputTip);
+        Constraints.placeInside(outSlot, root, Constraints.LayoutPos.TOP_LEFT, OUT_X, SLOTS_Y);
         slot(root, flatSlots, screenAccess, menu.book, CARD_X + 76, "book");
         label(root, CARD_X + 96, LIBRARY_X - CARD_X - 96 - 2, "book");
         // #434: the library view
@@ -265,9 +299,11 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
 
         place(SoftStatus.create(root, this::statusRow, null).setTooltip(this::statusTip), root, CARD_X, STATUS_Y, W - 5 - CARD_X, 14);
 
-        GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 13 + SidePanel.ROW + 4, this::show);
-        SidePanel.flatHeading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
+        sidesWin.attach(TOOLKIT, root, sides(), this::show);
+        GuiElement<?> sb = settings.attach(TOOLKIT, root, SET_W, SidePanel.TITLE + LIST_Y + EnchanterQueue.MAX * LIST_ROW + 2 + 16 + 2 + 9 + 4, this::show);
+        SidePanel.flatHeading(sb, 0, 0, SET_W - 10, Component.translatable("ui.draconicascension.side.look"));
         SidePanel.flatThemeRow(sb, 0, 13, this::show);
+        buildJobList(sb);
         info.stats(this::infoStats).guide("enchanter")
                 .info(TOOLKIT, root, 200, 0, this::infoLines, GuiToolkit.Palette.BG::text, this::show);
 
@@ -313,6 +349,210 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
                 })
                 .onRefused(e -> show(StatusBox.paint(TOOLKIT.translate("library.missing"), StatusState.WAITING)))
                 .attach(TOOLKIT, root);
+
+        // #435: the learned enchantments to add to the job list, over the Settings window
+        addPicker.entries(this::addEntries).picked(() -> "").title(() -> TOOLKIT.translate("jobs.add.title"))
+                .emptyText(() -> TOOLKIT.translate("jobs.add.empty"))
+                .tooltip(e -> libraryRowTip(e.id()))
+                .onPick(e -> {
+                    EnchanterView.LibraryRow r = libraryRow(e.id());
+                    if (r != null && r.learned() > 0) tile.requestListAdd(r.id(), r.learned());
+                })
+                .attach(TOOLKIT, root);
+    }
+
+    // ------------------------------------------------------------------ automation (#435)
+
+    /** Redstone control: Brandon's Core's RSMode index is the shared code (0 always on ... 3 always off). */
+    private RedstoneControl.Mode rsMode() {
+        return RedstoneControl.STANDARD.mode(tile.getRSMode().index);
+    }
+
+    private void cycleRs(int step) {
+        int next = RedstoneControl.STANDARD.step(tile.getRSMode().index, step);
+        tile.setRSMode(IRSSwitchable.RSMode.values()[next]);
+        show(RedstoneButton.said(RedstoneControl.STANDARD.mode(next)));
+    }
+
+    private void toggleAuto() {
+        tile.requestAuto(!tile.auto.get());
+    }
+
+    private List<Component> autoTip() {
+        List<Component> t = new ArrayList<>(tip("auto"));
+        t.add(TOOLKIT.translate(tile.auto.get() ? "auto.on" : "auto.off").withStyle(ChatFormatting.GOLD));
+        t.add(TOOLKIT.translate("auto.count", tile.queue().size()).withStyle(ChatFormatting.DARK_GRAY));
+        return t;
+    }
+
+    private int[] sideCodes() {
+        return MachineSides.codes(tile.sides.get());
+    }
+
+    private SidesPicker sidesPicker;
+
+    /** Off / In / Out / Both by world side ({@link MachineSides}); the server sets a side. */
+    private SidesPicker sides() {
+        if (sidesPicker != null) return sidesPicker;
+        sidesPicker = SidesPicker.world(MachineSides.TABLE, new SidesPicker.Host() {
+            @Override
+            public int code(int side) {
+                return tile.side(side);
+            }
+
+            @Override
+            public boolean change(int side, int code, boolean back) {
+                if (code != tile.side(side))
+                    tile.sendPacketToServer(o -> o.writeByte(side).writeByte(code), EnchanterTile.PKT_SIDE);
+                return true;
+            }
+
+            @Override
+            public void say(Component message) {
+                show(message);
+            }
+
+            @Override
+            public Component info(SideControl.Mode mode) {
+                return TOOLKIT.translate("side." + mode.id);
+            }
+
+            @Override
+            public List<Component> notes() {
+                return List.of(TOOLKIT.translate("sides.info"));
+            }
+        }).look(SidesPicker.Look.theme(TierColours.argb(tile.tier() + 1))).at(tile::getBlockPos, SidesNet.Flow.ITEMS);
+        return sidesPicker;
+    }
+
+    /** The output slot's tooltip: what it is, and why the item in it is there. */
+    private List<Component> outputTip() {
+        List<Component> l = new ArrayList<>(tip("out"));
+        if (!tile.items.getStackInSlot(EnchanterTile.OUTPUT_SLOT).isEmpty())
+            l.add(TOOLKIT.translate(tile.outDone.get() ? "out.done" : "out.passed").withStyle(ChatFormatting.GOLD));
+        return l;
+    }
+
+    /** The Settings window's automation part: a heading, the Auto switch, the job list rows, Add, and the price line. */
+    private void buildJobList(GuiElement<?> body) {
+        int w = SET_W - 8;
+        SidePanel.flatHeading(body, 0, 13 + SidePanel.ROW + 4, w - 2, TOOLKIT.translate("jobs"));
+        SidePanel.toggleRow(TOOLKIT, body, 0, 48, () -> UiIcons.Client.material(UiIcons.AUTO), tile.auto::get, this::toggleAuto,
+                TOOLKIT.translate("auto"), this::autoTip);
+        for (int i = 0; i < EnchanterQueue.MAX; i++) {
+            int n = i;
+            double y = LIST_Y + i * LIST_ROW;
+            place(new GuiText(body, () -> rowText(n)).setTextColour(() -> rowColour(n)).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
+                    .setTooltip(() -> rowTip(n)).setEnabled(() -> n < tile.queue().size()), body, 0, y + 2, w - 3 * 13, 9);
+            place(FlatButton.create(body, () -> UiFont.pixel("-")).setTooltip(() -> tip("jobs.less")).setEnabled(() -> n < tile.queue().size())
+                    .onPress(() -> changeLevel(n, -1)), body, w - 3 * 13 + 1, y, 12, 11);
+            place(FlatButton.create(body, () -> UiFont.pixel("+")).setTooltip(() -> tip("jobs.more")).setEnabled(() -> n < tile.queue().size())
+                    .onPress(() -> changeLevel(n, 1)), body, w - 2 * 13 + 1, y, 12, 11);
+            place(FlatButton.create(body, () -> UiFont.pixel("x")).setTooltip(() -> tip("jobs.remove")).setEnabled(() -> n < tile.queue().size())
+                    .onPress(() -> tile.requestListRemove(n)), body, w - 13 + 1, y, 12, 11);
+        }
+        place(new GuiText(body, () -> TOOLKIT.translate("jobs.empty")).setTextColour(FlatButton::hint).setShadow(false)
+                .setAlignment(Align.LEFT).setTrim(true).setEnabled(() -> tile.queue().isEmpty()), body, 0, LIST_Y + 2, w, 9);
+        int addY = LIST_Y + EnchanterQueue.MAX * LIST_ROW + 2;
+        GuiButton add = FlatButton.create(body, () -> TOOLKIT.translate("jobs.add")).setTooltip(() -> tip("jobs.add"))
+                .setDisabled(() -> tile.queue().full());
+        add.onPress(() -> {
+            if (addPicker.isOpen()) addPicker.close();
+            else addPicker.openBelow(add);
+        });
+        place(add, body, 0, addY, 70, 16);
+        place(new GuiText(body, this::planLine).setTextColour(GuiToolkit.Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
+                .setTooltip(this::planTip), body, 0, addY + 18, w, 9);
+    }
+
+    private static Component name(EnchanterView.LibraryRow r, String id) {
+        return r != null ? r.name() : Component.literal(id);
+    }
+
+    private Component rowText(int i) {
+        List<EnchanterQueue.Entry> l = tile.queue().entries();
+        if (i >= l.size()) return Component.empty();
+        EnchanterQueue.Entry e = l.get(i);
+        return Component.literal((i + 1) + ". ").append(name(libraryRow(e.id()), e.id()).copy()).append(" ").append(levelText(e.level()));
+    }
+
+    /** A row the Enchanter has learned up to its level in the theme's text colour, else the hint grey. */
+    private int rowColour(int i) {
+        List<EnchanterQueue.Entry> l = tile.queue().entries();
+        if (i < l.size() && tile.library().level(l.get(i).id()) >= l.get(i).level()) return GuiToolkit.Palette.BG.text();
+        return FlatButton.hint();
+    }
+
+    private List<Component> rowTip(int i) {
+        List<EnchanterQueue.Entry> l = tile.queue().entries();
+        if (i >= l.size()) return List.of();
+        EnchanterQueue.Entry e = l.get(i);
+        int learned = tile.library().level(e.id());
+        List<Component> t = new ArrayList<>();
+        t.add(rowText(i));
+        t.add((learned <= 0 ? TOOLKIT.translate("jobs.row.none") : learned < e.level() ? TOOLKIT.translate("jobs.row.part", levelText(learned))
+                : TOOLKIT.translate("jobs.row.ok")).withStyle(learned >= e.level() ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GRAY));
+        t.add(TOOLKIT.translate("jobs.row.info").withStyle(ChatFormatting.DARK_GRAY));
+        return t;
+    }
+
+    /** {@code -} / {@code +} on a row: the level one lower or higher (1 to the game's top). */
+    private void changeLevel(int i, int dir) {
+        List<EnchanterQueue.Entry> l = tile.queue().entries();
+        if (i >= l.size()) return;
+        EnchanterQueue.Entry e = l.get(i);
+        int to = EnchanterLogic.clamp(e.level() + dir, 1, EnchanterLogic.GAME_MAX);
+        if (to != e.level()) tile.requestListAdd(e.id(), to);
+    }
+
+    /** Add picker rows: the learned enchantments, with their learned level. */
+    private List<DropPicker.Entry> addEntries() {
+        List<EnchanterView.LibraryRow> rows = source().library();
+        if (rows != lastAddRows) {
+            lastAddRows = rows;
+            List<DropPicker.Entry> out = new ArrayList<>();
+            for (EnchanterView.LibraryRow r : rows)
+                if (r.learned() > 0) out.add(new DropPicker.Entry(r.id(), r.name(), levelText(r.learned()), true, List.of(modName(r.id()))));
+            addEntries = out;
+        }
+        return addEntries;
+    }
+
+    /** The job list on the item in the slot, priced as Auto will do it; null with no item. */
+    private EnchanterQueue.Plan plan() {
+        if (!hasItem()) return null;
+        java.util.Map<String, EnchanterQueue.Info> info = new java.util.HashMap<>();
+        java.util.Map<String, Integer> on = new java.util.HashMap<>();
+        for (EnchanterView.Pick k : picks()) {
+            info.put(k.id(), new EnchanterQueue.Info(k.vanillaMax(), k.weight(), k.cap(), !EnchanterRules.NOT_OFFERED.equals(k.why())));
+            if (k.current() > 0) on.put(k.id(), k.current());
+        }
+        var level = Minecraft.getInstance().level;
+        return tile.queue().plan(tile.tuning(), on, tile.library(), id -> info.getOrDefault(id, new EnchanterQueue.Info(1, 1, 0, false)),
+                (a, b) -> {
+                    if (level == null) return false;
+                    var ha = EnchanterRules.byId(level.registryAccess(), a);
+                    var hb = EnchanterRules.byId(level.registryAccess(), b);
+                    return ha != null && hb != null && !net.minecraft.world.item.enchantment.Enchantment.areCompatible(ha, hb);
+                });
+    }
+
+    /** "For this item: 2 steps, 12M {E}"; or what to do to see it. */
+    private Component planLine() {
+        EnchanterQueue.Plan p = plan();
+        if (tile.queue().isEmpty()) return TOOLKIT.translate("plan.no_list");
+        if (p == null) return TOOLKIT.translate("plan.no_item");
+        if (p.empty()) return TOOLKIT.translate("plan.nothing");
+        return TOOLKIT.translate("plan.value", p.steps().size(), NumberFormat.shortNum(p.total().op()));
+    }
+
+    private List<Component> planTip() {
+        List<Component> t = new ArrayList<>(tip("plan"));
+        EnchanterQueue.Plan p = plan();
+        if (p != null) for (EnchanterQueue.Step st : p.steps())
+            t.add(TOOLKIT.translate("plan.step", name(libraryRow(st.id()), st.id()).copy().append(" ").append(levelText(st.to())),
+                    NumberFormat.shortNum(st.cost().op())).withStyle(ChatFormatting.DARK_GRAY));
+        return t;
     }
 
     // ------------------------------------------------------------------ the library view (#434)
@@ -666,11 +906,13 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
 
     private MutableComponent hint() {
         EnchanterJob job = tile.job();
+        // #435: redstone control (or the master switch) holds the job / Auto
+        if (!tile.running() && (job.active() || tile.auto.get())) return StatusBox.paint(TOOLKIT.translate("state.off"), StatusState.STOPPED);
         if (job.active()) return tile.opStorage.getOPStored() <= 0
                 ? StatusBox.paint(TOOLKIT.translate("state.waiting_power", job.percent()), StatusState.WAITING)
                 : StatusBox.paint(TOOLKIT.translate("state.working", job.percent()), StatusState.WORKING);
         if (tile.items.getStackInSlot(EnchanterTile.TARGET_SLOT).isEmpty())
-            return StatusBox.paint(TOOLKIT.translate("state.no_item"), StatusState.WAITING);
+            return StatusBox.paint(TOOLKIT.translate(tile.auto.get() ? "state.auto_wait" : "state.no_item"), StatusState.WAITING);
         EnchanterView.Pick k = picked();
         if (k == null) {
             EnchanterView.MergeView m = source().merge();
@@ -691,7 +933,7 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
     // ------------------------------------------------------------------ Info
 
     private List<Component> infoLines() {
-        return List.of(Component.translatable("tooltip.draconicascension.enchanter.what"), TOOLKIT.translate("info.text"));
+        return List.of(Component.translatable("tooltip.draconicascension.enchanter.what"), TOOLKIT.translate("info.text"), TOOLKIT.translate("info.auto"));
     }
 
     private List<StatRows.Row> infoStats() {

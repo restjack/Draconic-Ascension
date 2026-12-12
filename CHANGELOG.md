@@ -45,6 +45,9 @@ CodeChicken Lib `port.3`.
 - With FTB Quests installed, a "Draconic Ascension Path" quest chapter that follows the advancements from Draconium
   to the Chaotic tier, with small XP rewards; turn on `questChapter` in the startup config to add it once, and a pack can edit or delete
   it (#445).
+- Enchanter automation: a job list and an Auto switch (off by default) that put every listed enchantment the Enchanter
+  has learned on each item that comes in, paid in energy only (no XP), with an output slot, pipe sides (all off until
+  you set them), redstone control, and items no job fits passed on (#435).
 
 ### Changed
 

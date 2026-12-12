@@ -20,7 +20,10 @@ import java.util.UUID;
  * is left out, the book is used up and the price is paid; a book merges into a book too. #433: the picker's rows (grey
  * ones with their reason) and DA's own description for every vanilla enchantment. #434: the price is paid over time
  * (a job; the tests feed the buffer and step it by hand), learning books (no XP for learned levels), cancel gives
- * everything back, and the learned library survives a break, a place, the tier upgrade and an old save.
+ * everything back, and the learned library survives a break, a place, the tier upgrade and an old save. #435: Auto runs
+ * the job list on each item (learned levels only, no XP) and passes on what no job fits; pipe sides (all Off by default)
+ * and hoppers; redstone control holds the work; an old save loads with Auto off, no list, every side Off, its three
+ * slots in place.
  */
 public final class EnchanterGameTests {
     private EnchanterGameTests() {}
@@ -32,7 +35,14 @@ public final class EnchanterGameTests {
                 new DAGameTests.Test("enchanter_merges_books", DAGameTests.AIR_5x4x5, 20, EnchanterGameTests::mergeBooks),
                 new DAGameTests.Test("enchanter_list_rows", DAGameTests.AIR_5x4x5, 20, EnchanterGameTests::listRows),
                 new DAGameTests.Test("enchanter_learns_books", DAGameTests.AIR_5x4x5, 20, EnchanterGameTests::learnBooks),
-                new DAGameTests.Test("enchanter_keeps_library", DAGameTests.AIR_5x4x5, 20, EnchanterGameTests::keepsLibrary));
+                new DAGameTests.Test("enchanter_keeps_library", DAGameTests.AIR_5x4x5, 20, EnchanterGameTests::keepsLibrary),
+                // #435 automation
+                new DAGameTests.Test("enchanter_auto_runs_list", DAGameTests.AIR_5x4x5, 200, EnchanterGameTests::autoRunsList),
+                new DAGameTests.Test("enchanter_auto_passes_refused", DAGameTests.AIR_5x4x5, 100, EnchanterGameTests::autoPassesRefused),
+                new DAGameTests.Test("enchanter_pipe_sides", DAGameTests.AIR_5x4x5, 40, EnchanterGameTests::pipeSides),
+                new DAGameTests.Test("enchanter_hoppers", DAGameTests.AIR_5x4x5, 300, EnchanterGameTests::hoppers),
+                new DAGameTests.Test("enchanter_redstone_stops", DAGameTests.AIR_5x4x5, 200, EnchanterGameTests::redstoneStops),
+                new DAGameTests.Test("enchanter_auto_old_save", DAGameTests.AIR_5x4x5, 20, EnchanterGameTests::autoOldSave));
     }
 
     private static final BlockPos AT = new BlockPos(2, 1, 2);
@@ -393,6 +403,234 @@ public final class EnchanterGameTests {
         old.readExtraNBT(tag);
         h.assertValueEqual(old.opStorage.getOPStored(), 5_000L, "old save: the OP");
         h.assertTrue(!old.working() && old.library().isEmpty(), "old save: idle, nothing learned");
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ #435 automation
+
+    static ItemStack target(EnchanterTile t) {
+        return t.items.getStackInSlot(EnchanterTile.TARGET_SLOT);
+    }
+
+    static ItemStack output(EnchanterTile t) {
+        return t.items.getStackInSlot(EnchanterTile.OUTPUT_SLOT);
+    }
+
+    /** An Auto Enchanter (Chaotic, full buffer) that knows Sharpness V and Unbreaking III, with a job list. */
+    static EnchanterTile auto(GameTestHelper h, BlockPos at, EnchanterQueue list) {
+        EnchanterTile t = enchanter(h, at, EnchanterLogic.CHAOTIC, 1_000_000_000L);
+        t.setLibrary(EnchanterLibrary.of(java.util.Map.of("minecraft:sharpness", 5, "minecraft:unbreaking", 3, "minecraft:smite", 5)));
+        t.setQueue(list);
+        t.auto.set(true);
+        return t;
+    }
+
+    static EnchanterQueue swordList() {
+        return EnchanterQueue.EMPTY.with("minecraft:sharpness", 5).with("minecraft:smite", 5).with("minecraft:unbreaking", 3);
+    }
+
+    /**
+     * Auto runs the list on a sword: Sharpness V, then Smite is skipped (it clashes with Sharpness), then Unbreaking III;
+     * the sword goes on to the output, the OP paid is the list's price to the point, and no XP is involved (every job
+     * holds none).
+     */
+    static void autoRunsList(GameTestHelper h) {
+        EnchanterTile t = auto(h, AT, swordList());
+        Holder<Enchantment> sharp = ench(h, "minecraft:sharpness"), unb = ench(h, "minecraft:unbreaking"), smite = ench(h, "minecraft:smite");
+        EnchanterLogic.Tuning u = t.tuning();
+        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        EnchanterLogic.Cost price = EnchanterRules.enchantCost(sword, sharp, 5, u, t.library())
+                .plus(EnchanterRules.enchantCost(EnchanterRules.enchanted(sword, sharp, 5), unb, 3, u, t.library()));
+        h.assertValueEqual(price.xp(), 0L, "learned levels: no XP");
+        h.assertTrue(price.op() < t.opStorage.getMaxOPStored(), "the buffer holds the whole list");
+        long start = t.opStorage.getOPStored();
+        t.items.setStackInSlot(EnchanterTile.TARGET_SLOT, sword);
+        h.onEachTick(() -> h.assertTrue(t.job().xp() == 0, "an Auto job holds no XP"));
+        h.succeedWhen(() -> {
+            ItemStack out = output(t);
+            h.assertTrue(out.is(Items.DIAMOND_SWORD), "the sword went on to the output");
+            h.assertTrue(target(t).isEmpty(), "the Item slot is free again");
+            h.assertValueEqual(level(out, sharp), 5, "Sharpness V");
+            h.assertValueEqual(level(out, unb), 3, "Unbreaking III");
+            h.assertValueEqual(level(out, smite), 0, "Smite skipped: it clashes");
+            h.assertValueEqual(t.done.get(), 2L, "two jobs done");
+            h.assertTrue(t.outDone.get(), "the output says done");
+            h.assertValueEqual(start - t.opStorage.getOPStored(), price.op(), "the list's price, to the point");
+        });
+    }
+
+    /**
+     * Refused items are passed on: a stick (no job fits) goes straight to the output and says so; with the output full
+     * the next item waits in the Item slot untouched; a sword whose levels are already there passes untouched too.
+     */
+    static void autoPassesRefused(GameTestHelper h) {
+        EnchanterTile t = auto(h, AT, swordList());
+        long e = t.opStorage.getOPStored();
+        t.items.setStackInSlot(EnchanterTile.TARGET_SLOT, new ItemStack(Items.STICK));
+        h.runAfterDelay(3, () -> {
+            h.assertTrue(output(t).is(Items.STICK), "the stick went on");
+            h.assertTrue(!t.outDone.get(), "passed on, not done");
+            h.assertValueEqual(t.opStorage.getOPStored(), e, "no OP used");
+            ItemStack done = EnchanterRules.enchanted(EnchanterRules.enchanted(new ItemStack(Items.IRON_SWORD), ench(h, "minecraft:sharpness"), 5),
+                    ench(h, "minecraft:unbreaking"), 3);
+            t.items.setStackInSlot(EnchanterTile.TARGET_SLOT, done.copy());
+            h.runAfterDelay(3, () -> {
+                h.assertTrue(ItemStack.matches(target(t), done), "output full: it waits untouched");
+                h.assertTrue(!t.working(), "no job for it");
+                t.items.setStackInSlot(EnchanterTile.OUTPUT_SLOT, ItemStack.EMPTY);
+                h.runAfterDelay(3, () -> {
+                    h.assertTrue(ItemStack.matches(output(t), done), "then it goes on untouched");
+                    h.assertValueEqual(t.opStorage.getOPStored(), e, "still no OP used");
+                    h.assertValueEqual(t.done.get(), 0L, "nothing done");
+                    h.succeed();
+                });
+            });
+        });
+    }
+
+    /**
+     * Pipe sides: every side is Off at first (pipes see nothing, as before #435). In takes items into the Item slot
+     * only while Auto is on; Out gives from the output only; Both does both; nothing goes into the output, the Book or
+     * the Battery slot.
+     */
+    static void pipeSides(GameTestHelper h) {
+        EnchanterTile t = enchanter(h, AT, EnchanterLogic.CHAOTIC, 0L);
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+            h.assertValueEqual(t.side(d.get3DDataValue()), dev.restjack.draconicascension.MachineSides.OFF, "default Off: " + d);
+            try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                h.assertValueEqual(t.itemsFor(d).insert(net.neoforged.neoforge.transfer.item.ItemResource.of(sword), 1, tx), 0, "Off: nothing in, " + d);
+            }
+        }
+        t.setRSMode(com.brandon3055.brandonscore.lib.IRSSwitchable.RSMode.NEVER_ACTIVE); // nothing moves on while the test looks
+        t.setSide(net.minecraft.core.Direction.UP.get3DDataValue(), dev.restjack.draconicascension.MachineSides.IN);
+        t.setSide(net.minecraft.core.Direction.DOWN.get3DDataValue(), dev.restjack.draconicascension.MachineSides.OUT);
+        t.setSide(net.minecraft.core.Direction.EAST.get3DDataValue(), dev.restjack.draconicascension.MachineSides.BOTH);
+        var res = net.neoforged.neoforge.transfer.item.ItemResource.of(sword);
+        try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+            h.assertValueEqual(t.itemsFor(net.minecraft.core.Direction.UP).insert(res, 1, tx), 0, "Auto off: In takes nothing");
+        }
+        t.auto.set(true);
+        try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+            h.assertValueEqual(t.itemsFor(net.minecraft.core.Direction.DOWN).insert(res, 1, tx), 0, "Out: no input");
+            h.assertValueEqual(t.itemsFor(net.minecraft.core.Direction.UP).insert(EnchanterTile.OUTPUT_SLOT, res, 1, tx), 0, "never into the output");
+            h.assertValueEqual(t.itemsFor(net.minecraft.core.Direction.UP).insert(EnchanterTile.BOOK_SLOT,
+                    net.neoforged.neoforge.transfer.item.ItemResource.of(new ItemStack(Items.ENCHANTED_BOOK)), 1, tx), 0, "never into the Book slot");
+            h.assertValueEqual(t.itemsFor(net.minecraft.core.Direction.UP).insert(res, 1, tx), 1, "In, Auto on: into the Item slot");
+            tx.commit();
+        }
+        h.assertTrue(target(t).is(Items.IRON_SWORD), "in the Item slot");
+        try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+            h.assertValueEqual(t.itemsFor(net.minecraft.core.Direction.EAST).extract(res, 1, tx), 0, "the Item slot is not taken from");
+        }
+        t.items.setStackInSlot(EnchanterTile.OUTPUT_SLOT, new ItemStack(Items.STICK));
+        var stick = net.neoforged.neoforge.transfer.item.ItemResource.of(new ItemStack(Items.STICK));
+        try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+            h.assertValueEqual(t.itemsFor(net.minecraft.core.Direction.UP).extract(stick, 1, tx), 0, "In: no output");
+            h.assertValueEqual(t.itemsFor(net.minecraft.core.Direction.NORTH).extract(stick, 1, tx), 0, "Off: no output");
+            h.assertValueEqual(t.itemsFor(net.minecraft.core.Direction.DOWN).extract(stick, 1, tx), 1, "Out: output");
+        }
+        try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+            h.assertValueEqual(t.itemsFor(net.minecraft.core.Direction.EAST).extract(stick, 1, tx), 1, "Both: output");
+        }
+        h.succeed();
+    }
+
+    /**
+     * The issue's done-when: a hopper over the Enchanter (top side In) feeds an iron sword and a stick; a hopper under
+     * it (bottom side Out) takes the sword out enchanted by the list and the stick passed on.
+     */
+    static void hoppers(GameTestHelper h) {
+        EnchanterTile t = auto(h, AT, swordList());
+        t.setSide(net.minecraft.core.Direction.UP.get3DDataValue(), dev.restjack.draconicascension.MachineSides.IN);
+        t.setSide(net.minecraft.core.Direction.DOWN.get3DDataValue(), dev.restjack.draconicascension.MachineSides.OUT);
+        h.setBlock(AT.above(), net.minecraft.world.level.block.Blocks.HOPPER.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.HopperBlock.FACING, net.minecraft.core.Direction.DOWN));
+        h.setBlock(AT.below(), net.minecraft.world.level.block.Blocks.HOPPER.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.HopperBlock.FACING, net.minecraft.core.Direction.EAST));
+        var feed = h.getBlockEntity(AT.above(), net.minecraft.world.level.block.entity.HopperBlockEntity.class);
+        var take = h.getBlockEntity(AT.below(), net.minecraft.world.level.block.entity.HopperBlockEntity.class);
+        feed.setItem(0, new ItemStack(Items.IRON_SWORD));
+        feed.setItem(1, new ItemStack(Items.STICK));
+        Holder<Enchantment> sharp = ench(h, "minecraft:sharpness"), unb = ench(h, "minecraft:unbreaking");
+        h.succeedWhen(() -> {
+            ItemStack sword = ItemStack.EMPTY;
+            boolean stick = false;
+            for (int i = 0; i < take.getContainerSize(); i++) {
+                ItemStack s = take.getItem(i);
+                if (s.is(Items.IRON_SWORD)) sword = s;
+                if (s.is(Items.STICK)) stick = true;
+            }
+            h.assertTrue(sword.is(Items.IRON_SWORD), "the sword came out at the bottom");
+            h.assertValueEqual(level(sword, sharp), 5, "with Sharpness V");
+            h.assertValueEqual(level(sword, unb), 3, "and Unbreaking III");
+            h.assertTrue(stick, "the stick (no job fits) passed through");
+            h.assertTrue(feed.isEmpty(), "the feeding hopper is empty");
+            h.assertTrue(target(t).isEmpty() && output(t).isEmpty(), "nothing left in the Enchanter");
+        });
+    }
+
+    /**
+     * Redstone control "needs a signal" with no signal: Auto starts nothing and moves nothing on, and a running job is
+     * not paid; a redstone block next to it lets it work: the sword comes out enchanted.
+     */
+    static void redstoneStops(GameTestHelper h) {
+        EnchanterTile t = auto(h, AT, swordList());
+        t.setRSMode(com.brandon3055.brandonscore.lib.IRSSwitchable.RSMode.ACTIVE_HIGH);
+        long e = t.opStorage.getOPStored();
+        t.items.setStackInSlot(EnchanterTile.TARGET_SLOT, new ItemStack(Items.DIAMOND_SWORD));
+        h.runAfterDelay(10, () -> {
+            h.assertTrue(!t.working(), "no signal: no job started");
+            h.assertTrue(target(t).is(Items.DIAMOND_SWORD) && output(t).isEmpty(), "no signal: nothing moved on");
+            h.assertValueEqual(t.opStorage.getOPStored(), e, "no OP used");
+            // a job that is running holds too (a manual one here: Auto off, a player with XP)
+            t.auto.set(false);
+            FakePlayer p = player(h, 60);
+            t.opStorage.modifyEnergyStored(-t.opStorage.getOPStored());
+            ok(h, t.enchant(p, "minecraft:sharpness", 1), "a manual job");
+            t.opStorage.modifyEnergyStored(t.opStorage.getMaxOPStored());
+            h.runAfterDelay(5, () -> {
+                h.assertTrue(t.working() && t.job().paid() == 0, "no signal: the job is not paid");
+                t.auto.set(true);
+                h.setBlock(AT.west(), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK);
+                h.succeedWhen(() -> {
+                    h.assertTrue(output(t).is(Items.DIAMOND_SWORD), "with a signal: done and moved on");
+                    h.assertValueEqual(level(output(t), ench(h, "minecraft:sharpness")), 5, "Sharpness V");
+                });
+            });
+        });
+    }
+
+    /**
+     * An Enchanter saved before #435: Auto off, no job list, every side Off (pipes saw nothing before), and its three
+     * slots (Item, Book, Battery) load in their places with the new output slot empty and usable.
+     */
+    static void autoOldSave(GameTestHelper h) {
+        EnchanterTile t = enchanter(h, AT, EnchanterLogic.WYVERN, 0L);
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag(), en = new net.minecraft.nbt.CompoundTag();
+        en.putLong("e", 5_000L);
+        tag.put("en", en);
+        t.readExtraNBT(tag);
+        h.assertTrue(!t.auto.get(), "old save: Auto off");
+        h.assertTrue(t.queue().isEmpty(), "old save: no job list");
+        h.assertValueEqual(t.sides.get(), dev.restjack.draconicascension.MachineSides.ALL_OFF, "old save: every side Off");
+        h.assertTrue(t.getRSMode() == com.brandon3055.brandonscore.lib.IRSSwitchable.RSMode.ALWAYS_ACTIVE, "old save: redstone always on");
+
+        // the old three-slot inventory, as an Enchanter before #435 saved it
+        com.brandon3055.draconicevolution.inventory.ManagedItemHandler old = new com.brandon3055.draconicevolution.inventory.ManagedItemHandler(t, 3);
+        old.setStackInSlot(EnchanterTile.TARGET_SLOT, new ItemStack(Items.DIAMOND_SWORD));
+        old.setStackInSlot(EnchanterTile.BOOK_SLOT, new ItemStack(Items.ENCHANTED_BOOK));
+        old.setStackInSlot(EnchanterTile.BATTERY_SLOT, new ItemStack(Items.STICK));
+        t.items.deserializeNBT(old.serializeNBT());
+        t.items.loadPending();
+        h.assertValueEqual(t.items.getSlots(), 4, "four slots now");
+        h.assertTrue(target(t).is(Items.DIAMOND_SWORD), "old save: the Item slot");
+        h.assertTrue(t.items.getStackInSlot(EnchanterTile.BOOK_SLOT).is(Items.ENCHANTED_BOOK), "old save: the Book slot");
+        h.assertTrue(t.items.getStackInSlot(EnchanterTile.BATTERY_SLOT).is(Items.STICK), "old save: the Battery slot");
+        h.assertTrue(output(t).isEmpty(), "the new output slot is empty");
+        t.items.setStackInSlot(EnchanterTile.OUTPUT_SLOT, new ItemStack(Items.IRON_SWORD));
+        h.assertTrue(output(t).is(Items.IRON_SWORD), "and usable");
+        h.assertTrue(!t.working(), "idle: nothing moved by itself");
         h.succeed();
     }
 }

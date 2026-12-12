@@ -110,5 +110,6 @@ public final class Enchanters {
     private static void capabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(CapabilityOP.OP, TILE.get(), (t, side) -> t.opStorage);
         event.registerBlockEntity(Capabilities.Energy.BLOCK, TILE.get(), (t, side) -> t.opStorage);
+        event.registerBlockEntity(Capabilities.Item.BLOCK, TILE.get(), (t, side) -> t.itemsFor(side)); // #435: by side, all Off by default
     }
 }
