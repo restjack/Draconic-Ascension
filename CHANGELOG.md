@@ -59,6 +59,9 @@ CodeChicken Lib `port.3`.
   (#449).
 - Less network traffic: a Crystal Network Monitor watching a loaded core no longer sends its "last seen" time
   every second; it is sent once, when the core is no longer loaded (#448).
+- Pack makers: every DA recipe can be added, replaced or removed with a datapack or a KubeJS `event.custom` script,
+  listed with examples in `docs/RECIPES-SCRIPTING.md`; a Rift Vault Compacting card stops using a removed block
+  recipe after `/reload`, not only after a restart (#459).
 
 ### Fixed
 

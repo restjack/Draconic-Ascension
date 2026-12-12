@@ -1,0 +1,13 @@
+{
+  "type": "draconicevolution:fusion_crafting",
+  "catalyst": "minecraft:dirt",
+  "ingredients": [
+    { "consume": true, "ingredient": "minecraft:cobblestone" }
+  ],
+  "result": {
+    "count": 1,
+    "id": "draconicascension:fusion_conductor"
+  },
+  "techLevel": "draconium",
+  "totalEnergy": 1000
+}
