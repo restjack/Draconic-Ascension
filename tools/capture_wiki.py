@@ -371,7 +371,7 @@ def main():
     the_steps = steps([b for b in block_ids(repo) if re.search(a.match, b)], a.only.split(","), a.drake_look)
     latest = run_steps(harness, repo, a.java_home, a.devbridge_jar, "capture", the_steps, a.keep_open)
     n = collect(latest, Path(a.out))
-    print(f"{n} pictures -> {a.out}  (run report: {runs[-1] / 'summary.md'})")
+    print(f"{n} pictures -> {a.out}  (run report: {latest / 'summary.md'})")
     if a.site:
         print(f"{to_site(Path(a.out), Path(a.site))} pictures -> {a.site}/ingame")
 
