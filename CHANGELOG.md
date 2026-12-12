@@ -43,7 +43,8 @@ CodeChicken Lib `port.3`.
   Rift Vaults, Rift Tanks, Rift Chargers and Ward Crystals, and set the redstone mode of an owned Repair Station,
   Compact Generator, Mob Grinder or Solar Crystal (#460).
 - With FTB Quests installed, a "Draconic Ascension Path" quest chapter that follows the advancements from Draconium
-  to the Chaotic tier, with small XP rewards; it is added once, and a pack can edit or delete it (#445).
+  to the Chaotic tier, with small XP rewards; turn on `questChapter` in the startup config to add it once, and a pack can edit or delete
+  it (#445).
 
 ### Changed
 

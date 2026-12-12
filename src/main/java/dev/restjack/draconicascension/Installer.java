@@ -48,8 +48,8 @@ final class Installer {
     private static final net.neoforged.neoforge.common.ModConfigSpec.BooleanValue QUEST_CHAPTER = B
             .comment("With FTB Quests: copy the Draconic Ascension Path quest chapter into config/ftbquests/quests/ once.",
                     "It is never overwritten, and once deleted it stays deleted. Not with packInstaller (the pack has its own chapter).",
-                    "Read when the game starts: a change needs a game restart.")
-            .gameRestart().define("questChapter", true);
+                    "Off by default: set true to add the chapter. Read when the game starts: a change needs a game restart.")
+            .gameRestart().define("questChapter", false);
     private static final net.neoforged.neoforge.common.ModConfigSpec SPEC = B.build();
     private static boolean enabled;
 
