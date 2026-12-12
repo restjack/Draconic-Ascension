@@ -192,6 +192,8 @@ Sneak and use the drill on a [Rift Tank](../machines/rift_tank.md) to link its c
 
 With a Laser Shears module, the drill cuts like shears: leaves drop as leaves, cobwebs as cobwebs, and vines, glow lichen, grass, ferns, dead bushes, seagrass, hanging roots and the like as themselves. Wool drops as wool anyway. Each block's own loot decides, as it does for real shears, so blocks from other mods that drop themselves to shears do too (packs can add more to the block tag `draconicascension:laser_shearable`). It works with Silk Touch, Fortune and Smelt, and the drops go the usual way: Filter, linked container, Magnet. Other blocks drop as before.
 
+While Shears is on, the beam stops on cobwebs, vines, grass, ferns, flowers, torches and snow layers instead of going through them, so you can aim at one plant and cut just that. Switch Shears off on the Modules page to dig the stone behind the grass again. Water and lava are still passed through.
+
 ### Filter
 
 With a Laser Filter module, Shift-click the **Filter** slice on the wheel to open the filter screen. It has 9 boxes on a Drake drill, 15 on Wyvern, 21 on Draconic and 27 on Chaotic (the rest show a lock). Each box names one item, or one of its tags, and what happens to it:

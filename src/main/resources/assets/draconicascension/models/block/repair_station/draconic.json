@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "draconicascension:block/repair_station/top_draconic",
+    "side": "draconicascension:block/repair_station/side_draconic",
+    "bottom": "draconicascension:block/repair_station/bottom",
+    "particle": "draconicascension:block/repair_station/side_draconic"
+  }
+}

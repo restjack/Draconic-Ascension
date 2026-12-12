@@ -90,6 +90,7 @@ public final class ScreenExport {
             "dev.restjack.draconicascension.generator.client.GeneratorShots",
             "dev.restjack.draconicascension.grinder.client.GrinderShots",
             "dev.restjack.draconicascension.spawner.client.SpawnerShots",
+            "dev.restjack.draconicascension.enchanter.client.EnchanterShots", // #422
             "dev.restjack.draconicascension.celestial.client.CelestialShots",
             "dev.restjack.draconicascension.gadget.client.SensorShots",
             "dev.restjack.draconicascension.vault.client.VaultShots",
@@ -99,6 +100,7 @@ public final class ScreenExport {
             "dev.restjack.draconicascension.laserdrill.client.LaserShots", // #390: after the others, so the shots before it stay as they were
             "dev.restjack.draconicascension.export.client.DeShots", // #409: Draconic Evolution's item screens (prefix de_)
             "dev.restjack.draconicascension.ui.ChannelPickerShots", // #391: the shared channel pick page (prefix channel_picker)
+            "dev.restjack.draconicascension.repair.client.RepairShots", // #421: the Repair Station (after the others, so their shots stay as they were)
     };
     private static final int WARMUP = 30, PER_SHOT = 10, TAIL = 30, MARGIN = 4;
     /** #282: the panorama's fixed turn (degrees) behind every shot, so the background is the same in every run. */
@@ -585,16 +587,14 @@ public final class ScreenExport {
 
     private static net.minecraft.client.player.LocalPlayer standIn;
 
-    /** A LocalPlayer and ClientLevel allocated without constructors (nothing set up), only so item drawing has an owner. */
-    private static net.minecraft.client.player.LocalPlayer standInPlayer() throws ReflectiveOperationException {
+    /**
+     * A LocalPlayer and ClientLevel allocated without constructors (nothing set up), only so item drawing has an owner.
+     * #418: the player comes from {@code StandInPlayer.allocate}, which fills the fields a real player never leaves null.
+     */
+    private static net.minecraft.client.player.LocalPlayer standInPlayer() {
         if (standIn == null) {
-            Class<?> u = Class.forName("sun.misc.Unsafe");
-            Field f = u.getDeclaredField("theUnsafe");
-            f.setAccessible(true);
-            Object unsafe = f.get(null);
-            var alloc = u.getMethod("allocateInstance", Class.class);
-            var player = (net.minecraft.client.player.LocalPlayer) alloc.invoke(unsafe, net.minecraft.client.player.LocalPlayer.class);
-            Object level = alloc.invoke(unsafe, net.minecraft.client.multiplayer.ClientLevel.class);
+            var player = dev.restjack.draconicascension.export.client.StandInPlayer.allocate(net.minecraft.client.player.LocalPlayer.class);
+            Object level = dev.restjack.draconicascension.export.client.StandInPlayer.allocateRaw(net.minecraft.client.multiplayer.ClientLevel.class);
             setField(player, net.minecraft.world.entity.Entity.class, "level", level);
             EntityEquipment equipment = new EntityEquipment();
             setField(player, net.minecraft.world.entity.LivingEntity.class, "equipment", equipment);

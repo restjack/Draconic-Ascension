@@ -700,6 +700,20 @@ public final class LaserDrillMath {
         return tagged || shearsSpeed > 1F;
     }
 
+    /** #423: the shape the drill's look stops on ({@link LaserDrillAim} turns it into the game's clip shape). */
+    public enum AimShape { COLLIDER, OUTLINE }
+
+    /**
+     * #423: by outline while the Shears module is on (cobwebs, vines, grass and flowers stop the beam, so one can be cut on
+     * purpose), else by collision box as before (grass in front of stone is passed through to the stone).
+     */
+    public static AimShape aimShape(boolean shears) {
+        return shears ? AimShape.OUTLINE : AimShape.COLLIDER;
+    }
+
+    /** #423: the drill's look never stops on water or lava, Shears or not. */
+    public static final boolean AIM_HITS_FLUIDS = false;
+
     // ------------------------------------------------------------------ #417: the Liquid Void module
 
     /** #417: what can take a lava or water block the drill meets, in the order they try. */

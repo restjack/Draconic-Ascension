@@ -212,6 +212,30 @@ colour, Personal / Team / Public, member count); the channel names are made up.
 
 Both themes and fonts as for the other screens, e.g. `python tools/run_client_export.py --only channel_picker theme=light font=smooth`.
 
+The Draconic Enchanter (#422, prefix `enchanter`) is drawn with fixed rows (no world: the live screen reads the item's
+enchantments from the game's registries). Vanilla items only; the prices are the default config's.
+
+| Name | What |
+|---|---|
+| `enchanter_chaotic` | Chaotic Enchanter, 60% energy, a Diamond Sword with Sharpness V: Sharpness picked at level VI (cap VII), the Price card with the OP from the buffer and the XP points from the player |
+| `enchanter_merge` | Draconic Enchanter, 40% energy, a sword and an enchanted book: the merge card (2 enchantments raised, 1 left out for clashing) and its price |
+| `enchanter_empty` | Wyvern Enchanter, nearly empty, no item: the status "Waiting (put an item or a book in)" |
+| `enchanter_settings`, `enchanter_info` | The Settings and Info windows open (Info: the tier's numbers, the rules text and the guide button) |
+
+Both themes and fonts as for the other screens, e.g. `python tools/run_client_export.py --only enchanter theme=light font=smooth`.
+
+The Repair Station (#421, prefix `repair_station`), default config numbers:
+
+| Name | What |
+|---|---|
+| `repair_station_wyvern` | Repairing a diamond pickaxe at 3/5 damage: the state with its speed, the next point and the energy to finish, the store 3/5 full |
+| `repair_station_draconic` | A netherite sword at 2/5 damage, waiting for energy (900 OP stored) |
+| `repair_station_chaotic` | An undamaged elytra: Done, the redstone signal on |
+| `repair_station_empty` | The Wyvern station with nothing in the slot: no durability bar, "-" in the stats card |
+| `repair_station_settings`, `repair_station_info` | The Chaotic one's Settings and Info windows (what it skips, the redstone output, speed, base price, store, what it takes) |
+
+Both themes and fonts as for the other screens, e.g. `python tools/run_client_export.py --only repair_station theme=light font=smooth`.
+
 ## Draconic Evolution's screens (#409)
 
 For the review of Draconic Evolution's screens (issue #409): every DE screen a player uses, in every look, with one

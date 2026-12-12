@@ -16,10 +16,12 @@ What Draconic Ascension adds to Draconic's **Machines** section, and what it cha
 |---|---|---|---|
 | [Mob Grinder Tiers](../machines/mob_grinder_tiers.md) | Wyvern, Draconic, Chaotic | Bigger zone, Looting, faster kills, a bigger XP tank | `mobGrinder` (on) |
 | [Soul Spawner Tiers](../machines/soul_spawner_tiers.md) | Wyvern, Draconic, Chaotic | Draconic's spawner, faster, more mobs, OP per mob, caps | `soulSpawner` (**off**) |
+| [Enchanter Tiers](../machines/draconic_enchanter.md) | Wyvern, Draconic, Chaotic | Pick the enchantment and level, past the vanilla max; merge books | `enchanter` (**off**) |
 | [Celestial Manipulator Tiers](../machines/celestial_tiers.md) | Wyvern, Draconic, Chaotic | Redstone modes, weather lock, longer skips, time speed | `celestial` (on) |
 | [Sensor](../machines/draconic_sensor.md) | Drake to Chaotic | Redstone from weather, time, mobs, players or items | `sensor` (on) |
 | [Launch Pad](../machines/launch_pad.md) | Drake to Chaotic | Flings a player who steps on it, aimed and powered | `launchPad` (**off**) |
 | [Elevator Crystal](../machines/elevator_crystal.md) | Drake to Chaotic | Jump to go up to the next one, sneak to go down | `elevator` (**off**) |
+| [Repair Station](../machines/repair_station.md) | Wyvern, Draconic, Chaotic | Repairs an item's durability with energy, no XP | `repairStation` (**off**) |
 | [Crystal Weave](../machines/crystal_weave.md) | Drake to Chaotic | Redstone on 16 colour channels between linked crystals | `crystalWeave` (**off**) |
 | [Rift Tanks](../machines/rift_tank.md) | Drake to Chaotic | Tanks with the same colours share their fluids | `riftTank` (on) |
 | [Decorative Blocks](../machines/decorative_blocks.md) | Drake to Chaotic | Building blocks, fences and walls, lights, lamps, lanterns, a trophy pedestal | `decorative` (on) |
@@ -38,3 +40,5 @@ The vault page also covers the Vault Colour Key, the Vault Upgrade Kits and the 
 - `soulSpawner`: [Soul Spawner Tiers](../machines/soul_spawner_tiers.md)
 - `launchPad`: [Launch Pad](../machines/launch_pad.md)
 - `elevator`: [Elevator Crystal](../machines/elevator_crystal.md)
+- `enchanter`: [Enchanter Tiers](../machines/draconic_enchanter.md)
+- `repairStation`: [Repair Station](../machines/repair_station.md)

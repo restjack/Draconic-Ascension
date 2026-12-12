@@ -9,7 +9,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
@@ -46,7 +45,7 @@ public final class LaserDrillPing {
         int range = LaserDrillMath.range(LaserDrillConfig.tuning(), drill.tier, LaserDrills.settings(stack).range(), f.rangeBonus());
         Vec3 from = p.getEyePosition();
         Vec3 to = from.add(p.getLookAngle().scale(range));
-        return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getType() == HitResult.Type.MISS;
+        return LaserDrillAim.clip(level, p, from, to, f.shears()).getType() == HitResult.Type.MISS; // #423: the same look as the dig
     }
 
     /** Pings for {@code p} (server): pays, finds the ores, sends their places and says how many on the action bar. */

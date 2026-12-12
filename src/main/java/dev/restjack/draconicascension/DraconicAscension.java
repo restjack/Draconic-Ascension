@@ -71,10 +71,12 @@ public final class DraconicAscension {
         dev.restjack.draconicascension.elevator.Elevators.register(modBus); // Elevator Crystals (#358)
         dev.restjack.draconicascension.lance.ChaosLances.register(modBus); // Chaos Lance (#374)
         dev.restjack.draconicascension.laserdrill.LaserDrills.register(modBus); // Crystal Laser Drill (#375)
+        dev.restjack.draconicascension.repair.RepairStations.register(modBus); // Repair Stations (#421)
         dev.restjack.draconicascension.weave.Weave.register(modBus, container); // Crystal Weave part 1 (#80)
         dev.restjack.draconicascension.celestial.Celestials.register(modBus, container); // Celestial Manipulator tiers
         dev.restjack.draconicascension.grinder.MobGrinders.register(modBus, container); // Mob Grinder tiers (job 12)
         dev.restjack.draconicascension.spawner.SoulSpawners.register(modBus, container); // Soul Spawner tiers (#16)
+        dev.restjack.draconicascension.enchanter.Enchanters.register(modBus); // Draconic Enchanter (#422)
         dev.restjack.draconicascension.pedestal.Pedestals.register(modBus, container); // Portal Pedestal
         dev.restjack.draconicascension.vault.RiftVaults.register(modBus, container); // Rift Vault (job 19)
         dev.restjack.draconicascension.tank.Tanks.register(modBus, container); // Rift Tanks (#11)
@@ -90,6 +92,7 @@ public final class DraconicAscension {
             dev.restjack.draconicascension.celestial.client.CelestialClient.register(modBus);
             dev.restjack.draconicascension.grinder.client.GrinderClient.register(modBus);
             dev.restjack.draconicascension.spawner.client.SpawnerClient.register(modBus); // Soul Spawner screen (#227)
+            dev.restjack.draconicascension.enchanter.client.EnchanterClient.register(modBus); // Draconic Enchanter screen (#422)
             dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient.register(modBus);
             dev.restjack.draconicascension.catalyst.client.CatalystClient.register(modBus);
             dev.restjack.draconicascension.ward.client.WardClient.register(modBus);
@@ -111,6 +114,7 @@ public final class DraconicAscension {
             dev.restjack.draconicascension.elevator.client.ElevatorClient.register(modBus); // Elevator Crystal jump / sneak keys (#358)
             dev.restjack.draconicascension.lance.client.LanceClient.register(modBus); // Chaos Lance beams (#374)
             dev.restjack.draconicascension.laserdrill.client.LaserDrillClient.register(modBus); // Crystal Laser Drill beams (#375)
+            dev.restjack.draconicascension.repair.client.RepairClient.register(modBus); // Repair Station screen (#421)
             if (net.neoforged.fml.ModList.get().isLoaded("mysticalagriculture"))
                 dev.restjack.draconicascension.chaoscrop.client.CropTooltips.register(); // Chaos Seeds / Essence hints (job 17)
         }

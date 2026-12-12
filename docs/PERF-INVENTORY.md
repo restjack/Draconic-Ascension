@@ -18,10 +18,10 @@ when a block or item that draws or ticks is in no kind (`bench/PerfPlan.kinds()`
 
 | | Count | Draw or tick | In a bench kind |
 |---|---|---|---|
-| Blocks | 254 | 117 | 133 |
+| Blocks | 260 | 123 | 139 |
 | Items (not block items) | 90 | 18 | 4 |
 
-The 252 block items share their block's row.
+The 258 block items share their block's row.
 
 ## Blocks
 
@@ -47,12 +47,14 @@ The 252 block items share their block's row.
 | `chaotic_dragon_bust` | - | scheduled | yes: statues, statues_powered |
 | `chaotic_dragon_head` | - | scheduled | yes: statues, statues_powered |
 | `chaotic_elevator_crystal` | - | - | yes: elevators |
+| `chaotic_enchanter` | - | block entity | yes: enchanters |
 | `chaotic_energy_trim` | - | - | no (nothing to measure) |
 | `chaotic_field_crystal` | BER | block entity | yes: field_crystals |
 | `chaotic_inverted_crystal_light` | - | - | no (nothing to measure) |
 | `chaotic_inverted_rift_lamp` | - | scheduled | skipped: a lamp: its only tick is the vanilla lamp's short delay when its signal goes off; nothing runs while it stands |
 | `chaotic_launch_pad` | - | - | yes: launch_pads |
 | `chaotic_mob_grinder` | BER | block entity | yes: mob_grinders |
+| `chaotic_repair_station` | - | block entity | yes: repair_stations |
 | `chaotic_rift_charger` | BER | block entity | yes: rift_chargers |
 | `chaotic_rift_crystal` | BER | block entity | yes: rift_crystals |
 | `chaotic_rift_lamp` | - | scheduled | skipped: a lamp: its only tick is the vanilla lamp's short delay when its signal goes off; nothing runs while it stands |
@@ -127,12 +129,14 @@ The 252 block items share their block's row.
 | `draconic_dragon_bust` | - | scheduled | yes: statues, statues_powered |
 | `draconic_dragon_head` | - | scheduled | yes: statues, statues_powered |
 | `draconic_elevator_crystal` | - | - | yes: elevators |
+| `draconic_enchanter` | - | block entity | yes: enchanters |
 | `draconic_energy_trim` | - | - | no (nothing to measure) |
 | `draconic_field_crystal` | BER | block entity | yes: field_crystals |
 | `draconic_inverted_crystal_light` | - | - | no (nothing to measure) |
 | `draconic_inverted_rift_lamp` | - | scheduled | skipped: a lamp: its only tick is the vanilla lamp's short delay when its signal goes off; nothing runs while it stands |
 | `draconic_launch_pad` | - | - | yes: launch_pads |
 | `draconic_mob_grinder` | BER | block entity | yes: mob_grinders |
+| `draconic_repair_station` | - | block entity | yes: repair_stations |
 | `draconic_rift_charger` | BER | block entity | yes: rift_chargers |
 | `draconic_rift_crystal` | BER | block entity | yes: rift_crystals |
 | `draconic_rift_lamp` | - | scheduled | skipped: a lamp: its only tick is the vanilla lamp's short delay when its signal goes off; nothing runs while it stands |
@@ -247,12 +251,14 @@ The 252 block items share their block's row.
 | `wyvern_dragon_bust` | - | scheduled | yes: statues, statues_powered |
 | `wyvern_dragon_head` | - | scheduled | yes: statues, statues_powered |
 | `wyvern_elevator_crystal` | - | - | yes: elevators |
+| `wyvern_enchanter` | - | block entity | yes: enchanters |
 | `wyvern_energy_trim` | - | - | no (nothing to measure) |
 | `wyvern_field_crystal` | BER | block entity | yes: field_crystals |
 | `wyvern_inverted_crystal_light` | - | - | no (nothing to measure) |
 | `wyvern_inverted_rift_lamp` | - | scheduled | skipped: a lamp: its only tick is the vanilla lamp's short delay when its signal goes off; nothing runs while it stands |
 | `wyvern_launch_pad` | - | - | yes: launch_pads |
 | `wyvern_mob_grinder` | BER | block entity | yes: mob_grinders |
+| `wyvern_repair_station` | - | block entity | yes: repair_stations |
 | `wyvern_rift_charger` | BER | block entity | yes: rift_chargers |
 | `wyvern_rift_crystal` | BER | block entity | yes: rift_crystals |
 | `wyvern_rift_lamp` | - | scheduled | skipped: a lamp: its only tick is the vanilla lamp's short delay when its signal goes off; nothing runs while it stands |

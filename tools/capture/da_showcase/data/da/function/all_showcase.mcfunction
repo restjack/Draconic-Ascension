@@ -1,7 +1,7 @@
 # Every Draconic Ascension block. One row per block, tiers west to east: Drake, Wyvern, Draconic, Chaotic, Creative.
 # ShowcaseCoverageTest (#360) fails when a DA block is in no setblock or fill here or in the functions this one runs.
-fill ~-1 ~-1 ~2 ~20 ~-1 ~93 minecraft:smooth_stone
-fill ~-1 ~ ~2 ~20 ~4 ~93 minecraft:air
+fill ~-1 ~-1 ~2 ~20 ~-1 ~96 minecraft:smooth_stone
+fill ~-1 ~ ~2 ~20 ~4 ~96 minecraft:air
 setblock ~0 ~ ~3 draconicascension:drake_rift_crystal
 setblock ~4 ~ ~3 draconicascension:wyvern_rift_crystal
 setblock ~8 ~ ~3 draconicascension:draconic_rift_crystal
@@ -93,6 +93,10 @@ setblock ~4 ~ ~78 draconicascension:wyvern_soul_spawner
 setblock ~8 ~ ~78 draconicascension:draconic_soul_spawner
 setblock ~12 ~ ~78 draconicascension:chaotic_soul_spawner
 setblock ~16 ~ ~78 draconicascension:creative_soul_spawner
+# Draconic Enchanters (#422): in the free row after the Core Monitor
+setblock ~4 ~ ~66 draconicascension:wyvern_enchanter
+setblock ~8 ~ ~66 draconicascension:draconic_enchanter
+setblock ~12 ~ ~66 draconicascension:chaotic_enchanter
 setblock ~0 ~ ~81 draconicascension:drake_weave_io
 setblock ~4 ~ ~81 draconicascension:wyvern_weave_io
 setblock ~8 ~ ~81 draconicascension:draconic_weave_io
@@ -124,6 +128,10 @@ setblock ~12 ~ ~93 draconicascension:chaotic_elevator_crystal
 setblock ~12 ~4 ~93 draconicascension:chaotic_elevator_crystal
 setblock ~16 ~ ~93 draconicascension:creative_elevator_crystal
 setblock ~16 ~4 ~93 draconicascension:creative_elevator_crystal
-execute positioned ~ ~ ~93 run function da:deco_showcase
+# Repair Stations (#421): Wyvern, Draconic, Chaotic (no Drake or Creative one); the deco floor starts two rows on
+setblock ~4 ~ ~96 draconicascension:wyvern_repair_station
+setblock ~8 ~ ~96 draconicascension:draconic_repair_station
+setblock ~12 ~ ~96 draconicascension:chaotic_repair_station
+execute positioned ~ ~ ~96 run function da:deco_showcase
 execute positioned ~30 ~ ~ run function da:light_shapes
-tellraw @s {"text":"All DA blocks placed south of you: one row per block, tiers west to east (Drake, Wyvern, Draconic, Chaotic, Creative). The Launch Pads and the Elevator Crystal pairs close the machine rows, then the decorative rows follow; the 36 crystal light shapes are 30 blocks east.","color":"aqua"}
+tellraw @s {"text":"All DA blocks placed south of you: one row per block, tiers west to east (Drake, Wyvern, Draconic, Chaotic, Creative). The Launch Pads, the Elevator Crystal pairs and the Repair Stations close the machine rows, then the decorative rows follow; the 36 crystal light shapes are 30 blocks east.","color":"aqua"}

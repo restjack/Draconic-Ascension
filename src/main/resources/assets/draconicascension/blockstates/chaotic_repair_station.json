@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "active=false,done=false": {
+      "model": "draconicascension:block/repair_station/chaotic"
+    },
+    "active=false,done=true": {
+      "model": "draconicascension:block/repair_station/chaotic"
+    },
+    "active=true,done=false": {
+      "model": "draconicascension:block/repair_station/chaotic"
+    },
+    "active=true,done=true": {
+      "model": "draconicascension:block/repair_station/chaotic"
+    }
+  }
+}

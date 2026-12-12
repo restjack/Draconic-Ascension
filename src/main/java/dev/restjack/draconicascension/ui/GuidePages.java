@@ -22,6 +22,7 @@ public final class GuidePages {
             Map.entry("rift_tank", "machines/rift_tank.md"),
             Map.entry("mob_grinder", "machines/mob_grinder_tiers.md"),
             Map.entry("soul_spawner", "machines/soul_spawner_tiers.md"), // #227
+            Map.entry("enchanter", "machines/draconic_enchanter.md"), // #422
             Map.entry("solar_crystal", "energy_network/solar_crystal.md"),
             Map.entry("rift_nexus", "endgame/rift_nexus.md"),
             Map.entry("rift_crystal", "energy_network/rift_crystal.md"), // #272: the Rift screens' Guide button (all kinds)
@@ -36,7 +37,8 @@ public final class GuidePages {
             Map.entry("sensor", "machines/draconic_sensor.md"),
             Map.entry("rift_magnet", "energy_network/rift_magnet.md"),
             Map.entry("weave", "machines/crystal_weave.md"),
-            Map.entry("laser_filter", "equipment/laser_drill.md")); // #375 part 4: the Laser Drill's filter screen
+            Map.entry("laser_filter", "equipment/laser_drill.md"), // #375 part 4: the Laser Drill's filter screen
+            Map.entry("repair_station", "machines/repair_station.md")); // #421
 
     /** The guide page for a screen's Info window, or null when it has none. */
     public static String page(String screen) {
