@@ -58,4 +58,6 @@ with a clear message (#455); newer builds of the same line load.
 <Copy the Requirements and "Building Draconic Evolution for 26.1.2" sections from the last release and change the
 version numbers.>
 
+Build the release jar with `gradlew build -Prelease` (plain X.Y.Z; any other build is X.Y.Z-dev+<commit>, #464).
+
 SHA-256 of `DraconicAscension-26.1.2-X.Y.Z.jar`: `<hash>`
