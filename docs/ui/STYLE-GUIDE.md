@@ -194,6 +194,7 @@ DA block screen moves to in #196. Until a screen is moved it keeps section 1. Wo
 | Progress bar | A thin sunken track with a rounded fill (a craft's progress under the status box, #213). | `FlatBar.create` |
 | Entity filter | Brandon's Core's filter in the list colours, plain text buttons, mob ids green / red for both themes (#213). | `FlatEntityFilter.skin` |
 | Tall status box | A 34 px status box lets a long state wrap over two rows, with the counts on the third (#213). | `SoftStatus.create`, 34 px high |
+| Drop-down picker | A menu button with the picked name and a caret opens a list window under it: a search box (every typed word in the name, id or mod), then 14 px list rows, the picked one lavender; rows that can't be picked are grey with a short note on the right and the reason in the tooltip. Enter picks the first match, Esc closes, the wheel scrolls (#433). | `DropPicker`, `PickSearch` |
 
 ### Colours
 

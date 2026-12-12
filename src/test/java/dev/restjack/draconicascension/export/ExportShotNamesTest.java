@@ -40,7 +40,8 @@ class ExportShotNamesTest {
             "channel_picker", "channel_picker_empty", // #391: the shared channel pick page
             "enchanter_chaotic", "enchanter_merge", "enchanter_empty", // #422: the Draconic Enchanter
             "repair_station_empty", // #421: the Repair Station with nothing in the slot
-            "chaos_lance_icons"); // #428: the Chaos Lance icons, the Creative one too
+            "chaos_lance_icons", // #428: the Chaos Lance icons, the Creative one too
+            "enchanter_picker", "enchanter_picker_search"); // #433: the Enchanter's drop-down list
     /** #409: the export's Draconic Evolution shots: only DeShots makes de_ shots, so {@code --only de_} takes them alone. */
     private static final String DE_SHOTS = "dev.restjack.draconicascension.export.client.DeShots";
     /**

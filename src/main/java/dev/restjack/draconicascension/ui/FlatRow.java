@@ -9,6 +9,7 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Supplier;
 
@@ -17,14 +18,23 @@ import java.util.function.Supplier;
  * left, hover a light grey, nothing else. The text is drawn in the row's colour (the list text, the picked text, or the
  * list grey when the row can't be picked), so a locked row still reads on both themes (#209). Rows of a pick list (the
  * Sensor's watches); place it inside a {@link FlatButton#box}. Client only.
+ * <p>
+ * #433: an optional short note on the right in the list grey (why a row can't be picked, in the drop-down picker
+ * {@link DropPicker}); the label is trimmed to leave room for it.
  */
 public final class FlatRow {
     private FlatRow() {}
 
     /** A row reading {@code label}; {@code picked}: the lavender fill; {@code usable} false: grey text (still clickable, to say why). */
     public static GuiButton create(@NotNull GuiElement<?> parent, Supplier<Component> label, Supplier<Boolean> picked, Supplier<Boolean> usable) {
+        return create(parent, label, picked, usable, null);
+    }
+
+    /** #433: as {@link #create}, with {@code note} (may give null or empty: none) on the right of the row. */
+    public static GuiButton create(@NotNull GuiElement<?> parent, Supplier<Component> label, Supplier<Boolean> picked, Supplier<Boolean> usable,
+                                   @Nullable Supplier<Component> note) {
         GuiButton b = new GuiButton(parent);
-        Constraints.bind(new Face(b, label, picked, usable), b);
+        Constraints.bind(new Face(b, label, picked, usable, note), b);
         return b;
     }
 
@@ -32,13 +42,16 @@ public final class FlatRow {
         private final GuiButton b;
         private final Supplier<Component> label;
         private final Supplier<Boolean> picked, usable;
+        private final @Nullable Supplier<Component> note;
 
-        Face(@NotNull GuiParent<?> parent, Supplier<Component> label, Supplier<Boolean> picked, Supplier<Boolean> usable) {
+        Face(@NotNull GuiParent<?> parent, Supplier<Component> label, Supplier<Boolean> picked, Supplier<Boolean> usable,
+             @Nullable Supplier<Component> note) {
             super(parent);
             this.b = (GuiButton) parent;
             this.label = label;
             this.picked = picked;
             this.usable = usable;
+            this.note = note;
         }
 
         @Override
@@ -57,6 +70,13 @@ public final class FlatRow {
             Font f = r.font();
             String text = label.get().getString();
             int room = (int) w - 10;
+            Component n = note == null ? null : note.get();
+            String ns = n == null ? "" : n.getString();
+            if (!ns.isEmpty()) {
+                int nw = f.width(ns);
+                r.drawString(ns, x + w - 4 - nw, y + (h - 8) / 2.0, on ? colour : ListColours.dim(), false);
+                room -= nw + 6;
+            }
             r.drawString(f.width(text) > room ? Texts.trim(f, text, room) : text, x + 6, y + (h - 8) / 2.0, colour, false);
         }
     }

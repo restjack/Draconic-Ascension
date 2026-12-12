@@ -19,6 +19,11 @@ books into an item past the anvil's limit, with no "too expensive".
 
 - **Pick:** only enchantments the item supports (the game's own lists) and that don't clash with one already on it.
   A plain book works too and becomes an enchanted book.
+- **List (#433):** click the enchantment's name for a drop-down list with a search box (name, id or mod). Ones the
+  item can hold but that can't be raised here are grey, with the reason (clashes, at the top level, kept at the
+  vanilla max, treasure off). The tooltip on each says what it does, its vanilla max, rarity (anvil cost 1 to 8), the
+  cost of each level on this tier and the mod it comes from. Modded enchantments use the common
+  `enchantment.<mod>.<id>.desc` text when their mod gives one.
 - **Level:** from one above the item's level up to the tier's cap.
 - **Price:** each level gained costs the level times the enchantment's anvil weight, in units of 250,000 OP and 20 XP
   points. Each level above the vanilla max costs four times more again (`steepFactor`). Sharpness I to V: 3.75M OP and
