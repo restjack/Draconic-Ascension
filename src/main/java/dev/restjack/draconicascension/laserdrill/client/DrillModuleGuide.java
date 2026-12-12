@@ -109,13 +109,22 @@ public final class DrillModuleGuide {
      * frame). False when {@code s} is not such a screen.
      */
     public static boolean attach(Screen s, double scroll) {
+        return attach(s, scroll, false);
+    }
+
+    /**
+     * As {@link #attach(Screen, double)}; {@code openOver} opens the guide also where it would lie over the window
+     * (closed there until the button is pressed in game). The screen export passes true, so its shots show the guide at
+     * any GUI scale (#410).
+     */
+    public static boolean attach(Screen s, double scroll, boolean openOver) {
         if (!(s instanceof ModularGuiContainer<?> screen) || !(screen.getMenu() instanceof ModularItemMenu menu)) return false;
         if (!(menu.hostStack.getItem() instanceof LaserDrillItem)) return false;
         GuiElement<?> root = screen.getModularGui().getRoot();
         removeOld(root); // added on an earlier init (a resize): built again at the new size
         new Pending(root, () -> {
             try {
-                build(screen, menu, root, scroll);
+                build(screen, menu, root, scroll, openOver);
             } catch (RuntimeException | LinkageError e) {
                 // Draconic's screen changed in a way this can't follow: the screen stays as Draconic made it
                 if (!failed) DraconicAscension.LOG.warn("Laser Drill module guide: could not add it to Draconic's module screen", e);
@@ -130,7 +139,7 @@ public final class DrillModuleGuide {
 
 
     /** Builds the guide once the window's parts are in place; false (nothing added) when its layout isn't the known one. */
-    private static boolean build(ModularGuiContainer<?> screen, ModularItemMenu menu, GuiElement<?> root, double scrollTo) {
+    private static boolean build(ModularGuiContainer<?> screen, ModularItemMenu menu, GuiElement<?> root, double scrollTo, boolean openOver) {
         GuiElement<?> icon = find(root, DE_ICON_CLASS);
         if (icon == null) return false; // Draconic's layout changed: show nothing rather than guess
         // what sits beside the window: the Curios column on the left, the info panel on the right
@@ -143,7 +152,7 @@ public final class DrillModuleGuide {
         Supplier<Double> leftEdge = () -> edge(left, root.xMin(), true), rightEdge = () -> edge(right, root.xMax(), false);
         Place place = ModuleGuideLayout.place(screen.width, leftEdge.get(), rightEdge.get(), root.xSize());
         boolean over = place.side() == Side.OVER;
-        boolean[] overOpen = {false};
+        boolean[] overOpen = {openOver};
         Supplier<Boolean> open = over ? () -> overOpen[0] : () -> shown;
 
         Guide guide = new Guide(root, menu, place.width());
