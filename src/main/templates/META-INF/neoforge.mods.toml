@@ -1,6 +1,7 @@
 modLoader="javafml"
 loaderVersion="${loader_version_range}"
 license="CoFH Don't Be a Jerk License (see LICENSE.md)"
+issueTrackerURL="https://github.com/restjack/Draconic-Ascension/issues"
 
 [[mods]]
 modId="${mod_id}"
@@ -11,6 +12,10 @@ logoFile="logo.png"
 logoBlur=false
 authors="${mod_authors}"
 description='''${mod_description}'''
+displayURL="https://restjack.github.io/Draconic-Ascension/"
+# #442: NeoForge reads this file at start and shows "update available" in the Mods list. Bump update.json at release.
+updateJSONURL="https://raw.githubusercontent.com/restjack/Draconic-Ascension/main/update.json"
+credits="Built on Draconic Evolution and Brandon's Core by the Draconic-Inc team, and CodeChicken Lib by the CodeChicken team. Unofficial; not affiliated with or endorsed by them."
 
 [[dependencies.${mod_id}]]
 modId="neoforge"

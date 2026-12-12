@@ -5,7 +5,8 @@ All notable changes to Draconic Ascension, newest first. The format follows
 
 Every job that lands on `main` adds one plain-language line under **Unreleased** (what a player notices, with the issue
 number). At release time the Unreleased section becomes the version's section, and the GitHub release notes are copied
-from it. Older versions (1.8.x and before) are in the README's changelog and the GitHub releases.
+from it. Also bump `update.json` (the Mods list update check) to the new version. Older versions (1.8.x and before)
+are in the README's changelog and the GitHub releases.
 
 ## [Unreleased]
 
@@ -30,6 +31,8 @@ CodeChicken Lib `port.3`.
   stone walls and pillars, glyph tiles, rune circles, launch pads, elevator crystals, framed and clear crystal glass,
   decorative pipes, dragon statues (#71, #78, #221, #224, #298, #349, #354-#358, #362-#365, #371-#373, #378).
 - Creative tabs per tier and a JEI "da" alias (#379, #380); Creative tier items (#181, #193, #215).
+- The Mods list shows links to the issue tracker and the wiki, credits, and an "update available" notice from
+  `update.json` (#442).
 
 ### Changed
 
