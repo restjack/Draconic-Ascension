@@ -30,6 +30,8 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * {@code lance_op} charge component, OP / FE capabilities (receive only, so Rift charging fills it), the per-player
  * cooldown (never saved) and the shot packet ({@link LanceNet}). Numbers in [chaosLance] of the server config; recipes
  * behind the {@code chaosLance} feature switch, the items are always registered. Only called with Draconic Evolution loaded.
+ * <p>#428: and {@link #CREATIVE}, the Creative Chaos Lance: creative tabs only, no recipe, no charge (no energy
+ * capabilities, so chargers leave it alone).
  */
 public final class ChaosLances {
     private ChaosLances() {}
@@ -66,6 +68,14 @@ public final class ChaosLances {
         }
     }
 
+    /**
+     * #428: the Creative Chaos Lance: its own numbers ({@link LanceConfig#creative()}, never below the Chaotic lance's),
+     * no energy cost and a wait from the config (none by default). Creative tabs only; no recipe makes it.
+     */
+    public static final DeferredHolder<Item, ChaosLanceItem> CREATIVE = ITEMS.register("creative_chaos_lance", id -> new ChaosLanceItem(
+            new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).rarity(Rarity.EPIC).stacksTo(1).fireResistant(),
+            LanceMath.CHAOTIC, true));
+
     /** The player's state, made on first use. */
     static State of(Entity e) {
         return e.getData(STATE.get());
@@ -81,7 +91,9 @@ public final class ChaosLances {
         modBus.addListener(ChaosLances::capabilities);
         modBus.addListener(LanceNet::register);
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.COMBAT) ITEM_LIST.forEach(item -> e.accept(item.get()));
+            if (e.getTabKey() != CreativeModeTabs.COMBAT) return;
+            ITEM_LIST.forEach(item -> e.accept(item.get()));
+            e.accept(CREATIVE.get()); // #428
         });
     }
 
