@@ -26,7 +26,8 @@ import org.joml.Matrix4f;
 /**
  * Gimbal, cored crystal, corner gems (model) and the light beams from the crystal into the cells (lines), plus the core
  * glow that shows the state (#97, {@link StatusGlow}). #261: every part is built once ({@link SolarModel#core} and the
- * rest) and placed through the pose each frame; it used to run the whole crystal through CCL six times a frame.
+ * rest) and placed through the pose each frame; it used to run the whole crystal through CCL six times a frame. #431:
+ * the see-through shell and gems are drawn from GPU buffers with "GPU steel" (docs/plans/gpu-steel-parts.md).
  */
 public class SolarRenderer implements BlockEntityRenderer<SolarCrystalTile, SolarRenderer.State> {
     /** Most tilt toward the sun at dawn and dusk, degrees. */
@@ -45,6 +46,8 @@ public class SolarRenderer implements BlockEntityRenderer<SolarCrystalTile, Sola
         int links, bound;
         float beamAlpha;
         int beamRgb, glow;
+        /** #431: the shell and gems from GPU buffers ({@link dev.restjack.draconicascension.LookConfig#solarGpuGlass}). */
+        boolean glassOnCard;
     }
 
     /** Placement scratch: each matrix is copied into the pose by {@link CachedGeo#submit} at once (render thread only). */
@@ -84,6 +87,7 @@ public class SolarRenderer implements BlockEntityRenderer<SolarCrystalTile, Sola
         state.gemLit = model.gem(true);
         state.gemDim = model.gem(false);
         state.posts = model.posts();
+        state.glassOnCard = dev.restjack.draconicascension.LookConfig.solarGpuGlass();
         state.ringUpright = model.ringUpright();
         state.ringLevel = model.ringLevel();
         state.aim = tile.renderAim;
@@ -102,9 +106,10 @@ public class SolarRenderer implements BlockEntityRenderer<SolarCrystalTile, Sola
     public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
         // the same parts, in the same order, as SolarModel.emit draws them
         CachedGeo.submit(poseStack, collector, state.core, SolarModel.coreMat(state.aim, state.time, MAT));
-        CachedGeo.submit(poseStack, collector, state.shell, SolarModel.shellMat(state.aim, state.time, MAT));
+        // #431: the see-through shell and gems on the GPU glass draw (Solar Crystals only; the old path where it cannot run)
+        CachedGeo.submit(poseStack, collector, state.shell, SolarModel.shellMat(state.aim, state.time, MAT), state.glassOnCard);
         for (int i = 0; i < state.links && i < 4; i++)
-            CachedGeo.submit(poseStack, collector, i < state.bound ? state.gemLit : state.gemDim, SolarModel.gemMat(i, state.time, MAT));
+            CachedGeo.submit(poseStack, collector, i < state.bound ? state.gemLit : state.gemDim, SolarModel.gemMat(i, state.time, MAT), state.glassOnCard);
         CachedGeo.submit(poseStack, collector, state.posts, null);
         CachedGeo.submit(poseStack, collector, state.ringUpright, SolarModel.ringUprightMat(state.ring, MAT));
         CachedGeo.submit(poseStack, collector, state.ringLevel, SolarModel.ringLevelMat(state.ring, MAT));

@@ -100,7 +100,7 @@ Each step:
 | `low1Fps` | "1% low": 1000 / the mean frame time of the slowest 1% of frames |
 | `medianMs`, `p99Ms`, `maxMs` | median, 99th percentile (nearest rank) and slowest frame time, in ms |
 | `frames`, `seconds` | frames recorded, and their total time |
-| `settings` | `animatedRange` used and `animatedRangeFrom` (`config` or `bench (this run only)`), `animatedCrystals` (client config), `batchedDraws` used and `batchedDrawsFrom` (#260), `gpuSteel` / `gpuSteelFrom` and `gpuGlass` / `gpuGlassFrom` (#359), `vsync`, `maxFps`, `renderDistance`, `fov`, `warmupSeconds`, `recordSeconds`, `blocksSeen` (false if the client had not shown every block of the step in time) |
+| `settings` | `animatedRange` used and `animatedRangeFrom` (`config` or `bench (this run only)`), `animatedCrystals` (client config), `batchedDraws` used and `batchedDrawsFrom` (#260), `gpuSteel` / `gpuSteelFrom` and `gpuGlass` / `gpuGlassFrom` (#359), `solarGlass` / `solarGlassFrom` (#431), `vsync`, `maxFps`, `renderDistance`, `fov`, `warmupSeconds`, `recordSeconds`, `blocksSeen` (false if the client had not shown every block of the step in time) |
 
 ## Reading it for #260
 
@@ -130,6 +130,8 @@ the Rift rim, the Solar posts) in GPU buffers and only moves them each frame; of
 before (`client/SteelDraw`). `crystals_200_steel_cpu` against `crystals_200`, and `crystals_200_far_steel_cpu` against
 `crystals_200_far`, are the before and after (the far pair is where the issue measured about 7 ms of vertex work).
 `crystals_200_far_glass_gpu` also turns on "GPU glass" (off by default): the see-through parts from GPU buffers too.
+#431: the Solar Crystal's shell and gems follow "GPU steel" (or "GPU glass"), so they are on the card in `crystals_200`
+and on the CPU in the `_steel_cpu` steps; the step settings have `solarGlass` / `solarGlassFrom`.
 The script's table has a `steel` and a `glass` column (`gpu` or `cpu`).
 
 ## Side-by-side shots (#359)
@@ -139,8 +141,10 @@ python tools/run_client_bench.py --shots
 ```
 
 The same world, crystals and window, but no measuring: the mixed 200 crystals in the far look (no shader), the clock
-stood still (`ui/ScreenClock`, so every crystal is at the same angle in every shot), shot three times: `shot_steel_gpu`
-("GPU steel" on), `shot_steel_cpu` (off: the old path) and `shot_glass_gpu` ("GPU glass" on too). Each from the bench
+stood still (`ui/ScreenClock`, so every crystal is at the same angle in every shot), shot four times: `shot_steel_gpu`
+("GPU steel" on), `shot_steel_cpu` (off: the old path), `shot_glass_gpu` ("GPU glass" on too) and (#431)
+`shot_solar_glass_gpu` ("GPU steel" on with the Solar shell and gems on the card; the first two keep the Solar glass
+on the old path, so they compare the steel parts alone). Each from the bench
 camera (`<name>_wide.png`) and from close by (`<name>_close.png`, eye 3 blocks up at z 13.5, looking at the inner
 rings), into `run/client/screenshots/`. On the first shot of each it also runs the in-game check: every listed part's
 vertices written the old way (Minecraft's `BufferBuilder`, the old pose) and the new way (`client/SteelMath`, the
@@ -150,7 +154,9 @@ shader's twin), compared byte for byte; the line is in the log (`GPU steel check
 `shot_steel_cpu` should say SAME (#376: the Rift crystals' portal starfield is frozen too, its shader time written from
 `ScreenClock` before the block entities draw, and the shot run turns clouds off, since they drift with the game time;
 each shot's `shaderTime` in the JSON should be the same number; up to 16 differing pixels still print SAME with the count, since GPU float order can move a pixel or two); `shot_glass_gpu` against `shot_steel_cpu` shows what "GPU glass" changes (see
-`docs/plans/gpu-steel-parts.md`). About 2 minutes once the game is up; keep the window visible.
+`docs/plans/gpu-steel-parts.md`); `shot_solar_glass_gpu` against `shot_steel_cpu` shows what the Solar glass on the card
+changes (only where Solar glass overlaps other see-through parts), and its check line ends with
+`Solar glass (#431) N parts, M vertices, K differ` (K should be 0, or only last-bit position differences: the line's largest). About 2 minutes once the game is up; keep the window visible.
 
 ## Client smoke run (#384)
 

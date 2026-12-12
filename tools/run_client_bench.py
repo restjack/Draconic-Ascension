@@ -24,8 +24,8 @@ What it does (docs/BENCH.md):
 5. Kills the client when the log shows a load error or crash, stops moving for --stall seconds, or passes --timeout.
    Exit 0 only when the game quit by itself and a new, complete result file is there; then it prints the table.
 6. --shots (#359): instead of measuring, the game shoots the mixed 200 crystals (far look, clock stood still) with
-   "GPU steel" on, off, and "GPU glass" on, each from the bench camera and from close by, into run/client/screenshots/,
-   and checks the old and new vertex data in game (the "check" line). The script then compares the shots pixel by
+   "GPU steel" on, off, and "GPU glass" on (#431: and "GPU steel" with the Solar shell and gems on the card), each
+   from the bench camera and from close by, into run/client/screenshots/, and checks the old and new vertex data in game (the "check" line). The script then compares the shots pixel by
    pixel (tools/pngio.py, no Pillow) and writes diff_<a>__<b>_<view>.png next to them: differing pixels in red.
 7. The client smoke run (#384, -Psmoke) goes first, unless --no-smoke: about 5 s on the title screen (where #383
    crashed), a small superflat world for 3 s, back to the title screen, then the bench (or with --smoke, quit).
@@ -49,7 +49,8 @@ import run_server_bench as rsb  # noqa: E402  (#382: the server half of --perf, 
 BENCH_DIR = os.path.join("run", "client", "bench")
 SHOT_DIR = os.path.join("run", "client", "screenshots")
 # #359: the shot pairs to compare: (a, b) step names; each with its _wide and _close view
-SHOT_PAIRS = [("shot_steel_gpu", "shot_steel_cpu"), ("shot_glass_gpu", "shot_steel_cpu")]
+SHOT_PAIRS = [("shot_steel_gpu", "shot_steel_cpu"), ("shot_glass_gpu", "shot_steel_cpu"),
+              ("shot_solar_glass_gpu", "shot_steel_cpu")]  # #431: differs only where Solar glass overlaps glass
 
 
 def gradle_args(commit, shots=False, smoke=True, bench=True, perf=None):
@@ -459,6 +460,11 @@ def perf_rest(a, root, commit, client, client_path):
     return code
 
 
+def shot_line(s):
+    """#359: one shot's switches and its in-game check line (#431: the Solar glass switch; '?' in older lists)."""
+    return f"{s['name']:<22} GPU steel {s['gpuSteel']}, GPU glass {s['gpuGlass']}, Solar glass {s.get('solarGlass', '?')}: check {s.get('check')}"
+
+
 def shot_results(root, started, took):
     """#359: the shot run's list (the in-game check per shot) and the pixel diffs."""
     found = [f for f in glob.glob(os.path.join(root, BENCH_DIR, "shots-*.json")) if os.path.getmtime(f) >= started]
@@ -467,7 +473,7 @@ def shot_results(root, started, took):
         return 1
     result = json.load(open(sorted(found, key=os.path.getmtime)[-1], encoding="utf-8"))
     for s in result.get("shots", []):
-        print(f"{s['name']:<18} GPU steel {s['gpuSteel']}, GPU glass {s['gpuGlass']}: check {s.get('check')}")
+        print(shot_line(s))
     print("\n".join(compare_shots(os.path.join(root, SHOT_DIR))))
     if not result.get("complete"):
         print("FAILED: the shot run stopped before its last shot.")
@@ -505,6 +511,10 @@ def self_test():
     sample["steps"][0]["settings"]["batchedDraws"] = False
     assert table(sample)[1].split()[5] == "off"
     sample["steps"][0]["settings"].update(gpuSteel=False, gpuGlass=True)  # #359
+    # #431: the shot line names the Solar glass switch; an older list has none
+    assert "Solar glass True" in shot_line({"name": "shot_solar_glass_gpu", "gpuSteel": True, "gpuGlass": False, "solarGlass": True, "check": "x"})
+    assert "Solar glass ?" in shot_line({"name": "shot_steel_gpu", "gpuSteel": True, "gpuGlass": False})
+    assert ("shot_solar_glass_gpu", "shot_steel_cpu") in SHOT_PAIRS
     assert table(sample)[1].split()[6:8] == ["cpu", "gpu"]
     # #365: real crystals and Decorative still/animated; an older result has no decorativeStill
     sample["steps"][0]["kinds"] = {"rift": 50, "field": 50, "solar": 50, "decorative": 50}

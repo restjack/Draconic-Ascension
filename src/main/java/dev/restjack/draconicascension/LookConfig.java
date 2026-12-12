@@ -21,8 +21,10 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * old reach, the view distance). "Batched draws" (#260): many crystals in one draw (default); false gives the old draw per
  * crystal, to compare or if something looks wrong. "GPU steel" (#359): the crystals' still steel parts (rings, the Rift
  * rim, the Solar posts) sit in GPU buffers and are drawn with one matrix each (default); false writes their vertices
- * every frame, as before. "GPU glass" (#359, off by default): the same for the see-through parts (Rift tint, Solar shell
- * and gems, the far-look crystals); not the same look in every case (draw order), so only to compare.
+ * every frame, as before. "GPU glass" (#359, off by default): the same for the see-through parts (Rift tint, the
+ * far-look crystals); not the same look in every case (draw order), so only to compare. #431: the Solar Crystal's shell
+ * and gems go on the card with "GPU steel" (owner's pick: the draw order of overlapping glass may differ), see
+ * {@link #solarGpuGlass}.
  * <p>
  * "Moving dashes" (#188): the Crystal Weave strands seen with a Crystal Binder move from In to Out (default); false
  * keeps them still.
@@ -94,9 +96,10 @@ public final class LookConfig {
                         "false: each crystal is drawn on its own, as before. To compare, or if something looks wrong.")
                 .define("batchedDraws", BATCHED_DRAWS_DEFAULT);
         GPU_STEEL = B.comment("true (default): the still steel parts (rings, Rift rim, Solar posts) are kept on the graphics card and",
-                        "only moved each frame (faster with many crystals; the same look). false: rebuilt every frame, as before.")
+                        "only moved each frame (faster with many crystals; the same look), and the Solar Crystal's shell and gems (#431).",
+                        "false: rebuilt every frame, as before.")
                 .define("gpuSteel", GPU_STEEL_DEFAULT);
-        GPU_GLASS = B.comment("false (default): the see-through parts (Rift tint, Solar shell and gems, far crystals) are rebuilt every frame.",
+        GPU_GLASS = B.comment("false (default): the see-through parts (Rift tint, far crystals) are rebuilt every frame. The Solar Crystal's shell and gems follow gpuSteel (#431).",
                         "true: kept on the graphics card too. Test only: where see-through parts overlap, they can draw in another order.")
                 .define("gpuGlass", GPU_GLASS_DEFAULT);
         B.pop();
@@ -212,6 +215,20 @@ public final class LookConfig {
         } catch (RuntimeException e) {
             return GPU_STEEL_DEFAULT;
         }
+    }
+
+    /** FPS bench only (#431): the Solar Crystal's glass on the card for this run, null to follow {@link #solarGpuGlass}'s rule. */
+    public static Boolean benchSolarGlass;
+
+    /**
+     * #431 (owner: "go on GPU glass for Solar Crystals"): the Solar Crystal's see-through shell and gems are drawn from
+     * GPU buffers ({@code CachedGeo.submit} with glass on the card) whenever "GPU steel" or "GPU glass" is on. "GPU glass"
+     * keeps its default and its meaning for every other part. With both off the Solar glass is written every frame, as
+     * before, so "GPU steel" off still gives the whole old path to compare.
+     */
+    public static boolean solarGpuGlass() {
+        if (benchSolarGlass != null) return benchSolarGlass;
+        return dev.restjack.draconicascension.client.SteelMath.solarGlassOnCard(gpuSteel(), gpuGlass());
     }
 
     /** "GPU glass" (#359); the default while the file is not loaded. */
