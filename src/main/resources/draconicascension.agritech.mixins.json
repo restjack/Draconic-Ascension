@@ -1,0 +1,16 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "dev.restjack.draconicascension.chaoscrop.agritech.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "AdvancedPlanterHarvestMixin",
+    "AdvancedPlanterInventoryMixin",
+    "BasicFertilizerSlotMixin",
+    "PlanterHarvestMixin",
+    "PlanterInventoryMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

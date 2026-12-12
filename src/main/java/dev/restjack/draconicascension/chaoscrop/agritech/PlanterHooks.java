@@ -2,6 +2,7 @@ package dev.restjack.draconicascension.chaoscrop.agritech;
 
 import com.misterd.agritechevolved.blockentity.custom.AdvancedPlanterBlockEntity;
 import com.misterd.agritechevolved.blockentity.custom.PlanterBlockEntity;
+import com.misterd.agritechevolved.datamap.ATEDataMaps;
 import com.misterd.agritechevolved.integration.PlanterPostHarvestEvent;
 import com.misterd.agritechevolved.integration.PlanterProcessingTimeEvent;
 import dev.restjack.draconicascension.DraconicAscension;
@@ -10,10 +11,13 @@ import dev.restjack.draconicascension.chaoscrop.ChaosFeederTile;
 import dev.restjack.draconicascension.chaoscrop.CropConfig;
 import dev.restjack.draconicascension.chaoscrop.CropLogic;
 import dev.restjack.draconicascension.chaoscrop.PlanterState;
+import dev.restjack.draconicascension.ui.Feedback;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 import java.lang.reflect.Field;
 
@@ -30,6 +34,10 @@ import java.lang.reflect.Field;
  * harvest lasts 5,333 or 5,334 ticks (81 of them = 6 h exactly), whatever modules, soil or fertilizer are in.
  * {@link PlanterPostHarvestEvent} then sets the drops to exactly {@code essencePerHarvest} Chaos Essence: yield
  * modules and fertilizer can't multiply it, and no seeds come out.
+ * <p>
+ * Fertilizer does nothing here, so the planter takes none while Chaos Seeds are planted ({@link ChaosFertilizer}, #385):
+ * the mixins block the fertilizer slot and the harvest's fertilizer use, and {@link #onUse} blocks right-clicking the
+ * planter with fertilizer.
  */
 public final class PlanterHooks {
     private PlanterHooks() {}
@@ -40,6 +48,8 @@ public final class PlanterHooks {
     public static void register() {
         NeoForge.EVENT_BUS.addListener(PlanterHooks::onProcessingTime);
         NeoForge.EVENT_BUS.addListener(PlanterHooks::onPostHarvest);
+        NeoForge.EVENT_BUS.addListener(PlanterHooks::onUse);
+        ChaosFertilizer.on = true;
     }
 
     private static Field field(Class<?> c, String name) {
@@ -141,5 +151,27 @@ public final class PlanterHooks {
         e.getDrops().add(new ItemStack(ChaosCrop.essence(), CropConfig.tuning().essencePerHarvest()));
         be.getData(ChaosCrop.PLANTER.get()).newCycle();
         be.setChanged();
+    }
+
+    /** The seed slot of a basic or advanced planter, or empty for any other block entity. */
+    static ItemStack seedOf(BlockEntity be) {
+        if (be instanceof PlanterBlockEntity p) return p.getStack(0);
+        if (be instanceof AdvancedPlanterBlockEntity a) return a.getStack(0);
+        return ItemStack.EMPTY;
+    }
+
+    /**
+     * #385: right-clicking a Chaos planter with fertilizer would use one up to push the planter's own count, which DA
+     * ignores. Refuse it (both sides, so the hand doesn't swing) and say why. Crouching still opens the screen.
+     */
+    private static void onUse(PlayerInteractEvent.RightClickBlock e) {
+        if (e.getEntity().isCrouching()) return;
+        ItemStack held = e.getItemStack();
+        if (held.isEmpty() || held.getItem().builtInRegistryHolder().getData(ATEDataMaps.FERTILIZERS) == null) return;
+        if (!ChaosFertilizer.refusesFor(seedOf(e.getLevel().getBlockEntity(e.getPos())))) return;
+        e.setCanceled(true);
+        e.setCancellationResult(InteractionResult.FAIL);
+        if (!e.getLevel().isClientSide())
+            Feedback.bar(e.getEntity(), Feedback.Kind.NOTICE, "msg.draconicascension.chaos_planter.no_fertilizer");
     }
 }
