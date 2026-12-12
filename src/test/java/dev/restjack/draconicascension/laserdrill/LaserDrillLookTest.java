@@ -158,6 +158,26 @@ class LaserDrillLookTest {
         }
     }
 
+    /** #401: the Creative drill: Chaotic's head renderer with its white crystal, its own icon and shaft, in both HD packs. */
+    @Test
+    void creativeDrillHasItsOwnLook() throws IOException {
+        String name = "creative_laser_drill";
+        JsonObject model = JsonParser.parseString(Files.readString(ASSETS.resolve("items/" + name + ".json"))).getAsJsonObject().getAsJsonObject("model");
+        assertEquals("draconicascension:item/" + name, model.getAsJsonArray("cases").get(0).getAsJsonObject().getAsJsonObject("model").get("model").getAsString());
+        JsonObject special = model.getAsJsonObject("fallback").getAsJsonArray("models").get(1).getAsJsonObject().getAsJsonObject("model");
+        assertEquals(LaserDrillMath.CHAOTIC, special.get("tier").getAsInt());
+        assertTrue(special.get("creative").getAsBoolean());
+        JsonObject heldModel = JsonParser.parseString(Files.readString(ASSETS.resolve("models/item/" + name + "_held.json"))).getAsJsonObject();
+        assertEquals("draconicascension:item/" + name + "_shaft", heldModel.getAsJsonObject("textures").get("layer0").getAsString());
+        assertTrue(heldModel.has("display"), "held like the Chaotic drill");
+        for (String f : new String[]{name + ".png", name + "_shaft.png"}) {
+            assertTrue(Files.exists(ASSETS.resolve("textures/item/" + f)), f);
+            for (String pack : new String[]{"src/hdpack", "src/hdpack64"})
+                assertTrue(Files.exists(Path.of(pack, "assets/draconicascension/textures/item/" + f)), pack + " " + f);
+        }
+        assertNotEquals(dev.restjack.draconicascension.ui.TierColours.rgb(LaserDrillMath.CHAOTIC), LaserDrillLook.CREATIVE_RGB, "a beam of its own");
+    }
+
     @Test
     void shaftTexturesAreTheIconWithoutTheHead() throws IOException {
         for (String tier : LaserDrillMath.TIER_NAMES) {

@@ -121,7 +121,8 @@ class ShowcaseCoverageTest {
 
     /** Power-taking classes the powered showcase leaves out on purpose, and why. */
     static final Map<String, String> NOT_POWERED = Map.of(
-            "CompactGeneratorTile", "makes power from fuel and gives it out; it takes none (da:all_showcase has every tier)");
+            "CompactGeneratorTile", "makes power from fuel and gives it out; it takes none (da:all_showcase has every tier)",
+            "LaserDrillBuiltIn", "#401: an item, not a block; its endless store only pays the Creative Laser Drill's Ender Collection");
 
     /** Machines that take no power but are bound by /da devshowcase bind, so they belong in the powered rows too. */
     static final List<String> ALSO_POWERED = List.of(".*_weave_io", ".*_weave_relay", ".*_weave_tap", "rift_meter");

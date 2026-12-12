@@ -537,4 +537,45 @@ class LaserDrillMathTest {
         assertEquals(LaserDrillMath.DIG_LOUDER_MAX, LaserDrillMath.digLoudness(49), "a 7x7 is a bit louder, not 49 times");
         assertTrue(LaserDrillMath.digLoudness(5) <= LaserDrillMath.DIG_LOUDER_MAX);
     }
+
+    /** #401: the Creative drill's numbers: 64 blocks of range from its Range modules, its grid fits them all, Fortune or Silk Touch. */
+    @Test
+    void creativeDrill() {
+        int n = LaserDrillMath.creativeRangeModules(U);
+        assertEquals(3, n, "32 + 3 x 12 reaches 64");
+        assertEquals(LaserDrillMath.MAX_RANGE, LaserDrillMath.maxRange(U, LaserDrillMath.CHAOTIC, n * LaserDrillMath.rangeBlocks(LaserDrillMath.CHAOTIC)));
+        LaserDrillMath.Tuning shortBeam = new LaserDrillMath.Tuning(U.maxSize(), new int[]{12, 16, 24, 1}, U.speed(), U.energyPerBlock(),
+                U.capacity(), U.receive(), U.ticksPerHardness(), U.mineTileEntities(), U.veinLimit());
+        assertEquals(6, LaserDrillMath.creativeRangeModules(shortBeam), "a 1-block Chaotic beam still gets to 64");
+        assertTrue(LaserDrillMath.creativeRangeModules(new LaserDrillMath.Tuning(U.maxSize(), new int[]{12, 16, 24, 64}, U.speed(),
+                U.energyPerBlock(), U.capacity(), U.receive(), U.ticksPerHardness(), U.mineTileEntities(), U.veinLimit())) >= 1, "always one");
+
+        // AOE 3x3, Junk Filter and Ender Collection 2x2, then the 1x1s: 3 Range, 8 Speed and the 13 other Laser kinds
+        List<int[]> sizes = new java.util.ArrayList<>(List.of(new int[]{3, 3}, new int[]{2, 2}, new int[]{2, 2}));
+        for (int i = 0; i < 3 + LaserDrillMath.CREATIVE_SPEED_MODULES + 13; i++) sizes.add(new int[]{1, 1});
+        int[][] at = LaserDrillMath.pack(LaserDrillMath.CREATIVE_GRID, sizes);
+        boolean[][] used = new boolean[LaserDrillMath.CREATIVE_GRID][LaserDrillMath.CREATIVE_GRID];
+        for (int i = 0; i < sizes.size(); i++) {
+            assertNotNull(at[i], "module " + i + " fits");
+            for (int dy = 0; dy < sizes.get(i)[1]; dy++)
+                for (int dx = 0; dx < sizes.get(i)[0]; dx++) {
+                    assertFalse(used[at[i][1] + dy][at[i][0] + dx], "no two modules on one cell");
+                    used[at[i][1] + dy][at[i][0] + dx] = true;
+                }
+        }
+        assertArrayEquals(new int[]{0, 0}, at[0], "the biggest top left");
+        assertArrayEquals(new int[]{3, 0}, at[1]);
+        assertNull(LaserDrillMath.pack(2, List.of(new int[]{3, 3}))[0], "no room: left out");
+
+        // Fortune and Silk Touch: only one works
+        assertFalse(LaserDrillMath.silkWorks(true, true, true), "both on: Fortune wins");
+        assertTrue(LaserDrillMath.silkWorks(true, true, false), "Fortune off: Silk Touch works");
+        assertTrue(LaserDrillMath.silkWorks(true, false, true), "no Fortune fitted (any other drill): Silk Touch works");
+        assertFalse(LaserDrillMath.silkWorks(false, true, false), "Silk Touch off");
+        assertEquals(Set.of("laser_fortune"), LaserDrillMath.switched(Set.of(), "laser_silk", true, true), "Silk Touch on: Fortune off");
+        assertEquals(Set.of("laser_silk"), LaserDrillMath.switched(Set.of("laser_fortune"), "laser_fortune", true, true), "and back");
+        assertEquals(Set.of("laser_fortune", "laser_silk"), LaserDrillMath.switched(Set.of("laser_silk"), "laser_fortune", false, true), "both may be off");
+        assertEquals(Set.of(), LaserDrillMath.switched(Set.of("laser_silk"), "laser_silk", true, false), "one of them alone: nothing else changes");
+        assertEquals(Set.of("laser_xp"), LaserDrillMath.switched(Set.of(), "laser_xp", false, true));
+    }
 }
