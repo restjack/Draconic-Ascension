@@ -59,6 +59,7 @@ public final class CommandGameTests {
         // so it is not in the players' help table
         tree.removeIf(p -> p.startsWith("/da devshowcase"));
         tree.removeIf(p -> p.startsWith("/da devlook")); // #409: the DE screen capture's look switch, dev only as well
+        tree.removeIf(p -> p.startsWith("/da devshot")); // #409: the DE screen capture's cropped picture, dev only as well
         TreeSet<String> table = new TreeSet<>();
         for (CommandHelp.Entry e : CommandHelp.ALL) table.addAll(CommandHelp.allForms(e));
         TreeSet<String> notInTable = new TreeSet<>(tree);

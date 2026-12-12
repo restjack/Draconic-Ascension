@@ -208,7 +208,7 @@ colour, Personal / Team / Public, member count); the channel names are made up.
 | Name | What |
 |---|---|
 | `channel_picker` | "No channel" first, then six channels (Main Grid, Reactor Line, Nether Outpost, Storage Hall, Farm Ring, Spare Power) in Personal, Team and Public, member counts 1 to 128; the block is on Reactor Line, so that row has the "Joined" marker (#85) |
-| `channel_picker_empty` | No channels the player may use and the block on none: only the "No channel" row (Joined). The list's empty text does not show, since "No channel" is always a row |
+| `channel_picker_empty` | No channels the player may use and the block on none: only the "No channel" row (Joined), with the list's empty text under it ("No channels you may use: make one at a Rift Crystal.", #415) |
 
 Both themes and fonts as for the other screens, e.g. `python tools/run_client_export.py --only channel_picker theme=light font=smooth`.
 
@@ -224,20 +224,24 @@ python tools/capture_de_screens.py --harness <devbridge-runner> --mods <a mods f
 
 - Looks: dark and light theme, pixel and smooth font, GUI scale 2 and 3 (8 looks; `--themes light`, `--fonts pixel`,
   `--scales 3` take fewer). A look is one word, `<dark|light>-<pixel|smooth>-gui<scale>`, e.g. `light-smooth-gui3`.
-  Draconic's own text is always the pixel font: the font only changes DA's parts on its screens.
+  Draconic draws its own text, so the font only changes DA's parts on its screens: only `de_tool_modules` (DA's guide
+  panel) is shot in both fonts, every other shot only in the first font asked for (pixel by default). 64 pictures.
 - Pictures: `<out>/<look>-<shot>.png`, e.g. `light-smooth-gui3-de_reactor.png`. `<out>` is `--out`, else the private
   notes repo (`--notes`, `$DA_NOTES`, or the notes folder next to this checkout) under
-  `exports/<date>-<commit>-de-screens/`, so later runs can be compared.
+  `exports/<date>-<commit>-de-screens/`, so later runs can be compared. In the notes repo the script then commits the
+  folder (`git add` + `git commit` of that folder only, message `#409 DE screens, <taken> of <all> (<commit>)`; no
+  push, the push command is printed). `--no-commit` leaves it uncommitted and prints the commit command.
 - The run goes on past a screen that does not open, then lists every missing picture and exits 1 (also when a look
   could not be set or an export failed). `--only items` or `--only blocks` for one half; `--hidden` keeps the export's
   window hidden (items); `--self-test` checks the look words, the block table against `da:de_screens`, the shot names
   against `DeShots` and the picture names, offline.
 
 **Item screens** come from the screen export (`tools/run_client_export.py`, once per look with the request lines
-`de_`, `theme=`, `font=`, `scale=`). Each shot builds a stand-in player (`export/client/StandInPlayer`: an inventory,
+naming the look's shots, and `theme=`, `font=`, `scale=`). Each shot builds a stand-in player (`export/client/StandInPlayer`: an inventory,
 the registries, an open menu, alive) holding the item in the first hotbar slot; while the screen is set up, ticked and
 drawn that player and its level stand in for the game's player and level (`Shot.player`), since Draconic's item config
-screen reads both. Cropped to the screen like the other shots.
+screen reads both. Cropped to the screen like the other shots; the item config screen fills the whole screen, so it is
+cropped to what its parts cover (`ExportCrop.window`).
 
 | Name | What |
 |---|---|
@@ -247,10 +251,13 @@ screen reads both. Cropped to the screen like the other shots.
 
 **Block screens** need a world: devbridge-runner (as `tools/capture_wiki.py`, same `--harness` and `--mods`) plays one
 script in the capture world. `/function da:de_screens` (showcase datapack, `tools/capture/README.md`) builds the
-blocks; for each look `/da devlook <look>` sets the theme, font and GUI scale for the run (registered only in a dev
-run, like `/da devshowcase`; nothing saved; `/da devlook reset` puts the run's own look back), then for each block the
-player faces it, right-clicks it with an empty hand, the mouse goes to the corner (no tooltip) and the whole window is
-shot. Shots: `de_generator`, `de_grinder`, `de_disenchanter`, `de_energy_core` (tier 1, four stabilizers),
+blocks, all on the floor, and `/da devshowcase form` forms the Energy Core (DE's own Activate); for each look
+`/da devlook <look>` sets the theme, font and GUI scale for the run (registered only in a dev run, like
+`/da devshowcase`; nothing saved; `/da devlook reset` puts the run's own look back), then for each block the player
+faces it, right-clicks it with an empty hand, the mouse goes to the corner (no tooltip) and the window is shot:
+`/da devshot <look>-<shot>` (dev only) writes the open screen cropped to its window like the export
+(`run/client/de-screens/`). Where that picture is missing the whole-window devbridge shot is kept and the run lists it
+as not cropped. Shots: `de_generator`, `de_grinder`, `de_disenchanter`, `de_energy_core` (tier 1, four stabilizers, formed),
 `de_energy_transfuser`, `de_flow_gate` (the Flux Gate), `de_reactor` (formed and cold with fuel, opened from a
 stabilizer), `de_fusion_crafting_core` (two Basic Injectors), `de_celestial_manipulator`, `de_dislocation_inhibitor`,
 `de_entity_detector` (the basic one), `de_draconium_chest`.

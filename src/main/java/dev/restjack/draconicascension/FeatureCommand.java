@@ -31,6 +31,8 @@ public final class FeatureCommand {
         if (dev.restjack.draconicascension.showcase.DevShowcase.enabled()) root.then(dev.restjack.draconicascension.showcase.DevShowcase.node());
         // #409: /da devlook <look>|reset, the screen look for the DE screen capture; dev runs only, as devshowcase
         if (dev.restjack.draconicascension.showcase.DevShowcase.enabled()) root.then(dev.restjack.draconicascension.showcase.DevLook.node());
+        // #409: /da devshot <name>, a cropped picture of the open screen for the DE screen capture; dev runs only
+        if (dev.restjack.draconicascension.showcase.DevShowcase.enabled()) root.then(dev.restjack.draconicascension.showcase.DevShot.node());
         d.register(root
                 .executes(new CommandFeedback.Help("/da"))
                 .then(Commands.literal("help").executes(new CommandFeedback.Help("/da")))

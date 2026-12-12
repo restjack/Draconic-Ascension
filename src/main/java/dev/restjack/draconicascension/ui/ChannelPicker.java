@@ -28,7 +28,8 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * Core storage, the Rift Vault's push card, the Rift Magnet and the Portal Pedestal's power page, #156): the {@link ChannelList} with "No channel" first, over the block's screen.
  * Click a channel to join it ("Click: join MyNetwork"; the joined one has the "Joined" marker, #85); the page closes
  * and the block's screen comes back (Esc or Back: nothing changes). Making
- * channels, members and roles stay on a Rift Crystal's Channel page.
+ * channels, members and roles stay on a Rift Crystal's Channel page. With no channels to pick, the list's empty text
+ * ("make one at a Rift Crystal") shows under the "No channel" row (#415).
  * <p>
  * The block's screen stays open behind it (a container screen keeps its menu); the rows are the ones that screen last
  * got from the server. Client only, Brandon's Core.
@@ -36,6 +37,8 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 public final class ChannelPicker extends DaScreen {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("ui.draconicascension.channel");
     private static final int W = 220, H = 196;
+    /** The channel list's width (its scroll bar to the right); #415: the empty text's fit test reads it. */
+    static final int LIST_W = W - 26;
 
     private final Screen parent;
 
@@ -108,7 +111,7 @@ public final class ChannelPicker extends DaScreen {
             gui.initStandardGui(W, H);
             GuiElement<?> root = gui.getRoot();
             TOOLKIT.createHeading(root, gui.getGuiTitle(), true);
-            ChannelList.build(TOOLKIT, root, 8, 18, W - 26, H - 48, () -> ChannelList.tr("picker.empty"), new ChannelList.Host() {
+            ChannelList.build(TOOLKIT, root, 8, 18, LIST_W, H - 48, () -> ChannelList.tr("picker.empty"), new ChannelList.Host() {
                 @Override
                 public JsonArray channels() {
                     return rows;

@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension;
 
+import com.brandon3055.draconicevolution.blocks.reactor.tileentity.TileReactorCore;
+import com.brandon3055.draconicevolution.blocks.tileentity.TileEnergyCore;
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -20,6 +22,7 @@ import dev.restjack.draconicascension.vault.VaultTile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.functions.CommandFunction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
@@ -40,6 +43,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
@@ -48,7 +53,8 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * #360: the showcase datapack (tools/capture/da_showcase) on the real command parser. ShowcaseCoverageTest checks that
  * all_showcase places every blockstate file's block; here the blockstate files must match the registered DA blocks, and
  * every command line of every showcase function must parse (block ids, block states, data) on this Minecraft version.
- * The functions are not run: the showcase is far bigger than a test plot. Files are read from the checkout, found by
+ * The big functions are not run: the showcase is far bigger than a test plot (the powered rows' parts and, #409,
+ * da:de_screens whole are, below). Files are read from the checkout, found by
  * walking up from the server's folder.
  */
 public final class ShowcaseGameTests {
@@ -63,7 +69,8 @@ public final class ShowcaseGameTests {
                 new DAGameTests.Test("showcase_commands_parse", DAGameTests.AIR_5x4x5, 20, ShowcaseGameTests::commandsParse),
                 new DAGameTests.Test("powered_deco_joins_hold", DAGameTests.AIR_32x6x32, 40, ShowcaseGameTests::decoJoinsHold), // #366
                 new DAGameTests.Test("powered_weave_lamps_light", DAGameTests.AIR_32x4x32, 100, ShowcaseGameTests::weaveLampsLight), // #366
-                new DAGameTests.Test("powered_bind_feeds_machines", DAGameTests.AIR_32x4x32, 300, ShowcaseGameTests::bindFeedsMachines)); // #366
+                new DAGameTests.Test("powered_bind_feeds_machines", DAGameTests.AIR_32x4x32, 300, ShowcaseGameTests::bindFeedsMachines), // #366
+                new DAGameTests.Test("de_screens_function_builds", DAGameTests.AIR_40x12x30, 40, ShowcaseGameTests::deScreensBuilds)); // #409
     }
 
     /** The checkout root: the nearest folder up from the server's working folder that holds the showcase. */
@@ -301,5 +308,71 @@ public final class ShowcaseGameTests {
             helper.killAllEntitiesOfClass(Cow.class);
             dropChannel(helper, p);
         });
+    }
+
+    // ------------------------------------------------------------------ #409: the DE screen capture's blocks
+
+    /** A {@code setblock ~x ~y ~z ns:id...} line of a showcase function: the offset and the block id. */
+    private static final Pattern SETBLOCK = Pattern.compile("^setblock ~(-?\\d*) ~(-?\\d*) ~(-?\\d*) ([a-z0-9_]+:[a-z0-9_]+)");
+
+    private static int offset(String s) {
+        return s.isEmpty() || s.equals("-") ? 0 : Integer.parseInt(s);
+    }
+
+    /**
+     * #409: da:de_screens RUN as a function (the way {@code /function} runs it, not only parsed), on a plot: every block
+     * it names is where it says, the reactor core has its fuel, and both multiblocks form: the Energy Core with
+     * {@code /da devshowcase form}'s code, the reactor as an empty hand on a stabilizer does. On a miss, each line is run
+     * again alone to name the one that fails.
+     */
+    static void deScreensBuilds(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        BlockPos min = worldMin(helper, 40, 30), o = min.offset(4, 1, 4);
+        List<String> lines = function(helper, "de_screens");
+        CommandSourceStack src = server.createCommandSourceStack().withLevel(helper.getLevel())
+                .withPosition(Vec3.atLowerCornerOf(o)).withSuppressedOutput();
+        CommandFunction<CommandSourceStack> fn = CommandFunction.fromLines(Identifier.fromNamespaceAndPath("da", "de_screens"),
+                server.getCommands().getDispatcher(), src, lines);
+        server.getFunctions().execute(fn, src);
+        List<String> missing = new ArrayList<>();
+        int placed = 0;
+        for (String raw : lines) {
+            Matcher m = SETBLOCK.matcher(raw.strip());
+            if (!m.find()) continue;
+            placed++;
+            BlockPos at = o.offset(offset(m.group(1)), offset(m.group(2)), offset(m.group(3)));
+            String got = BuiltInRegistries.BLOCK.getKey(helper.getLevel().getBlockState(at).getBlock()).toString();
+            if (!got.equals(m.group(4))) missing.add(raw.strip() + " -> " + got);
+        }
+        if (!missing.isEmpty()) {
+            List<String> alone = new ArrayList<>();
+            for (String raw : lines) {
+                String line = raw.strip();
+                if (line.isEmpty() || line.startsWith("#")) continue;
+                try {
+                    server.getCommands().getDispatcher().execute(line, src);
+                } catch (CommandSyntaxException e) {
+                    if (!(line.startsWith("fill ") && e.getMessage().contains("No blocks were filled"))) alone.add(line + " -> " + e.getMessage());
+                } catch (RuntimeException e) {
+                    alone.add(line + " -> " + e);
+                }
+            }
+            helper.assertTrue(false, missing.size() + " block(s) of da:de_screens missing after the function ran:\n"
+                    + String.join("\n", missing) + "\nlines that fail alone:\n" + String.join("\n", alone));
+        }
+        helper.assertTrue(placed >= 23, "only " + placed + " setblock lines in da:de_screens");
+        TileReactorCore reactor = tile(helper, o.offset(26, 0, 12), TileReactorCore.class);
+        helper.assertValueEqual(reactor.reactableFuel.get(), 5184.0, "the reactor's fuel");
+        reactor.attemptInitialization();
+        helper.assertTrue(reactor.structureValid.get(), "the reactor forms (four stabilizers and the injector)");
+        helper.assertValueEqual(reactor.reactorState.get(), TileReactorCore.ReactorState.COLD, "the formed reactor's state");
+        TileEnergyCore core = tile(helper, o.offset(14, 0, 12), TileEnergyCore.class);
+        int[] formed = DevShowcase.form(DevShowcase.tiles(helper.getLevel(), min, min.offset(39, 11, 29)));
+        helper.assertValueEqual(formed[0], 1, "Energy Cores formed by /da devshowcase form");
+        helper.assertTrue(core.active.get(), "the Energy Core is formed");
+        helper.assertValueEqual(DevShowcase.form(DevShowcase.tiles(helper.getLevel(), min, min.offset(39, 11, 29)))[2], 1,
+                "a second form finds the core already formed");
+        core.deactivateCore(); // puts its structure back before the plot is cleared
+        helper.succeed();
     }
 }

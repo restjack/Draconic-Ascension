@@ -33,6 +33,30 @@ public final class ExportCrop {
     }
 
     /**
+     * #409: the window of a screen whose root fills the whole screen (Brandon's Core's full-screen screens, e.g.
+     * Draconic's item config screen, C): the root is no window there, so the window is what its shown children cover.
+     * Children with no size, and children that fill the screen themselves, are left out. Any other root is returned as
+     * it is, and so is a full-screen root with nothing else to go by.
+     */
+    public static Box window(Box root, List<Box> shown, double width, double height) {
+        if (!fills(root, width, height)) return root;
+        double x0 = Double.MAX_VALUE, y0 = Double.MAX_VALUE, x1 = -Double.MAX_VALUE, y1 = -Double.MAX_VALUE;
+        for (Box c : shown) {
+            if (c.x1() <= c.x0() || c.y1() <= c.y0() || fills(c, width, height)) continue;
+            x0 = Math.min(x0, c.x0());
+            y0 = Math.min(y0, c.y0());
+            x1 = Math.max(x1, c.x1());
+            y1 = Math.max(y1, c.y1());
+        }
+        return x1 < x0 ? root : new Box(x0, y0, x1, y1);
+    }
+
+    /** True when {@code b} covers the whole {@code width} x {@code height} screen. */
+    public static boolean fills(Box b, double width, double height) {
+        return b.x0() <= 0 && b.y0() <= 0 && b.x1() >= width && b.y1() >= height;
+    }
+
+    /**
      * The crop in frame pixels, {@code {left, top, right, bottom}} (right and bottom exclusive): {@code area} plus
      * {@code margin} GUI pixels each side, times {@code scale}, kept inside a {@code width} x {@code height} frame.
      */

@@ -2,6 +2,7 @@ package dev.restjack.draconicascension.showcase;
 
 import com.brandon3055.draconicevolution.api.energy.ICrystalLink;
 import com.brandon3055.draconicevolution.blocks.energynet.tileentity.TileCrystalBase;
+import com.brandon3055.draconicevolution.blocks.tileentity.TileEnergyCore;
 import com.brandon3055.draconicevolution.init.DEContent;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -56,6 +57,9 @@ import java.util.TreeMap;
  * It is not a player feature: the command only exists in a dev run (runClient, runServer, the GameTest server: FML's
  * production flag is off) or with {@code -Ddraconicascension.devshowcase=true}. Running it again changes nothing that
  * is already bound.
+ * <p>
+ * #409: {@code /da devshowcase form} forms every Draconic Energy Core near the command (DE's own Activate), so the DE
+ * screen capture ({@code da:de_screens}, tools/capture_de_screens.py) shoots a working core's screen.
  */
 public final class DevShowcase {
     private DevShowcase() {}
@@ -75,7 +79,42 @@ public final class DevShowcase {
 
     /** {@code devshowcase bind}, under {@code /da} (ops). */
     public static LiteralArgumentBuilder<CommandSourceStack> node() {
-        return Commands.literal("devshowcase").then(Commands.literal("bind").executes(DevShowcase::bindCommand));
+        return Commands.literal("devshowcase").then(Commands.literal("bind").executes(DevShowcase::bindCommand))
+                .then(Commands.literal("form").executes(DevShowcase::formCommand));
+    }
+
+    /** #409: how far round the command {@code form} looks for Energy Cores (blocks, each way; up and down half that). */
+    public static final int FORM_REACH = 48;
+
+    private static int formCommand(CommandContext<CommandSourceStack> c) {
+        BlockPos at = BlockPos.containing(c.getSource().getPosition());
+        int[] r = form(tiles(c.getSource().getLevel(), at.offset(-FORM_REACH, -FORM_REACH / 2, -FORM_REACH), at.offset(FORM_REACH, FORM_REACH / 2, FORM_REACH)));
+        if (r[0] == 0) {
+            c.getSource().sendFailure(Component.literal("No Energy Core formed (" + r[1] + " found, " + r[2] + " already formed)."));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal("Energy Cores formed: " + r[0]).withStyle(ChatFormatting.AQUA), true);
+        return r[0];
+    }
+
+    /**
+     * #409: forms each Energy Core in {@code tiles} whose structure is valid, as its Activate button does. Returns
+     * {formed now, cores found, already formed}.
+     */
+    public static int[] form(List<BlockEntity> tiles) {
+        int formed = 0, found = 0, already = 0;
+        for (BlockEntity be : tiles) {
+            if (!(be instanceof TileEnergyCore core)) continue;
+            found++;
+            if (core.active.get()) {
+                already++;
+                continue;
+            }
+            if (!core.validateStructure()) continue;
+            core.toggleActivation();
+            if (core.active.get()) formed++;
+        }
+        return new int[]{formed, found, already};
     }
 
     /** What one bind did. */
@@ -136,7 +175,7 @@ public final class DevShowcase {
     }
 
     /** Block entities in the box, from the loaded chunks it touches (no chunk is loaded for this). */
-    static List<BlockEntity> tiles(ServerLevel level, BlockPos min, BlockPos max) {
+    public static List<BlockEntity> tiles(ServerLevel level, BlockPos min, BlockPos max) {
         List<BlockEntity> out = new ArrayList<>();
         for (int cx = min.getX() >> 4; cx <= max.getX() >> 4; cx++)
             for (int cz = min.getZ() >> 4; cz <= max.getZ() >> 4; cz++) {
