@@ -3,7 +3,6 @@ package dev.restjack.draconicascension.compat;
 import dan200.computercraft.api.ComputerCraftAPI;
 import dan200.computercraft.api.peripheral.PeripheralCapability;
 import dev.restjack.draconicascension.DAContent;
-import dev.restjack.draconicascension.fusion.PeripheralFusionConductor;
 import dev.restjack.draconicascension.monitor.PeripheralCoreMonitor;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 
@@ -11,15 +10,14 @@ import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 public final class DAComputers {
     private DAComputers() {}
 
+    /**
+     * The older capability-style peripherals, on blocks with no item, fluid or energy port (the Core Monitor here; the
+     * Sensor and Weave below), so there are no CC methods to hide. #463 moved the Fusion Conductor, Rift Magnet, Compact
+     * Energy Core and Portal Pedestal to {@link #registerSources}: a peripheral capability replaces CC's own inventory /
+     * fluid_storage / energy_storage methods on a block.
+     */
     public static void register(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(PeripheralCapability.get(), DAContent.TILE_CORE_MONITOR.get(), (be, side) -> new PeripheralCoreMonitor(be));
-        event.registerBlockEntity(PeripheralCapability.get(), DAContent.TILE_FUSION_CONDUCTOR.get(), (be, side) -> new PeripheralFusionConductor(be));
-        event.registerBlockEntity(PeripheralCapability.get(), dev.restjack.draconicascension.gadget.Gadgets.TILE_MAGNET.get(), // 1.4.0
-                (be, side) -> new dev.restjack.draconicascension.riftmagnet.PeripheralMagnet(be));
-        event.registerBlockEntity(PeripheralCapability.get(), dev.restjack.draconicascension.gadget.Gadgets.TILE_CORE.get(),
-                (be, side) -> new dev.restjack.draconicascension.compactcore.PeripheralCompactCore(be));
-        event.registerBlockEntity(PeripheralCapability.get(), dev.restjack.draconicascension.pedestal.Pedestals.TILE.get(), // Portal Pedestal
-                (be, side) -> new dev.restjack.draconicascension.pedestal.PeripheralPedestal(be));
     }
 
     /**
@@ -38,6 +36,11 @@ public final class DAComputers {
         ComputerCraftAPI.registerGenericSource(new dev.restjack.draconicascension.tank.PeripheralTank());
         ComputerCraftAPI.registerGenericSource(new dev.restjack.draconicascension.riftcharge.PeripheralRiftCharger());
         ComputerCraftAPI.registerGenericSource(new dev.restjack.draconicascension.ward.PeripheralWardCrystal());
+        // #463: older peripherals on blocks with item / fluid / energy ports; same type and method names as before
+        ComputerCraftAPI.registerGenericSource(new dev.restjack.draconicascension.fusion.PeripheralFusionConductor());
+        ComputerCraftAPI.registerGenericSource(new dev.restjack.draconicascension.riftmagnet.PeripheralMagnet());
+        ComputerCraftAPI.registerGenericSource(new dev.restjack.draconicascension.compactcore.PeripheralCompactCore());
+        ComputerCraftAPI.registerGenericSource(new dev.restjack.draconicascension.pedestal.PeripheralPedestal());
     }
 
     /** Sensor (job 09): read-only peripheral "draconic_sensor". */
