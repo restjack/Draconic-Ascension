@@ -7,6 +7,7 @@ import dev.restjack.draconicascension.laserdrill.LaserDrillHold;
 import dev.restjack.draconicascension.laserdrill.LaserDrillItem;
 import dev.restjack.draconicascension.laserdrill.LaserDrillLook;
 import dev.restjack.draconicascension.laserdrill.LaserDrillMath;
+import dev.restjack.draconicascension.laserdrill.LaserDrillNet;
 import dev.restjack.draconicascension.laserdrill.LaserDrills;
 import dev.restjack.draconicascension.laserdrill.LaserModules;
 import dev.restjack.draconicascension.rift.client.RiftBeamFX;
@@ -53,7 +54,8 @@ import java.util.Set;
  * and it swells while moving, then settles ({@link LaserDrillLook#lag}, {@link LaserDrillLook#beamWidth}). Sparks, tier
  * dust and crumbs of the block fly at the hit point; the Chaotic drill adds red arcs ({@link DrillMarks}). The hum
  * ({@link DrillHum}) plays while it fires. The beam is not drawn while the drill waits on a chest or machine (the server's
- * "sneak to fire" rule, {@link LaserDrillItem#usable}). For every player holding a drill this also keeps the head's spin
+ * "sneak to fire" rule, {@link LaserDrillItem#usable}). #406: while the server says a player's dig is locked (sneak while
+ * firing, {@link LaserDrillNet.Lock}), that player's beam ends on the lock, not where they look. For every player holding a drill this also keeps the head's spin
  * ({@link #extra}): the rings spin up while drilling and slow down after, and (#402) the forward push ({@link #push},
  * drawn by {@link DrillHand}).
  */
@@ -79,6 +81,8 @@ public final class DrillBeams {
         long crystalAt = Long.MIN_VALUE;
         BlockHitResult hit;
         ItemStack stack = ItemStack.EMPTY;
+        /** #406: the server's sneak lock for this player (null = not locked): the beam ends at its end, not the look. */
+        @Nullable LaserDrillNet.Lock lock;
 
         Held(Player player) {
             this.player = player;
@@ -86,6 +90,11 @@ public final class DrillBeams {
     }
 
     private static final Map<Integer, Held> HELD = new HashMap<>();
+    /** #406: the locks the server told about, by player id, and when (client game time). */
+    private static final Map<Integer, LaserDrillNet.Lock> LOCKS = new HashMap<>();
+    private static final Map<Integer, Long> LOCK_TIME = new HashMap<>();
+    /** #406: a lock not heard of for this long (ticks) is forgotten; the server says it again every second. */
+    static final int LOCK_STALE = 50;
     private static BeamAnchor anchor;
     private static final LevelSwitch<ClientLevel> LEVEL = new LevelSwitch<>();
 
@@ -112,8 +121,15 @@ public final class DrillBeams {
                     LaserModules.active(stack).rangeBonus());
             h.right = (p.getMainArm() == HumanoidArm.RIGHT) == (!using || p.getUsedItemHand() == InteractionHand.MAIN_HAND);
             Vec3 eye = p.getEyePosition();
-            h.hit = level.clip(new ClipContext(eye, eye.add(p.getLookAngle().scale(h.range)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
-            boolean waits = h.hit.getType() == HitResult.Type.BLOCK && !p.isShiftKeyDown() && LaserDrillItem.usable(level, h.hit.getBlockPos());
+            // #406: a locked dig: the beam ends where the server's lock digs, wherever the player looks
+            h.lock = using ? lock(p.getId(), now) : null;
+            if (h.lock != null) {
+                Direction f = Direction.from3DDataValue(h.lock.face());
+                Vec3 end = new Vec3(h.lock.x(), h.lock.y(), h.lock.z());
+                h.hit = new BlockHitResult(end, f, BlockPos.containing(end.subtract(f.getStepX() * 0.5, f.getStepY() * 0.5, f.getStepZ() * 0.5)), false);
+            } else
+                h.hit = level.clip(new ClipContext(eye, eye.add(p.getLookAngle().scale(h.range)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+            boolean waits = h.lock == null && h.hit.getType() == HitResult.Type.BLOCK && !p.isShiftKeyDown() && LaserDrillItem.usable(level, h.hit.getBlockPos());
             h.firing = using && !waits;
             // the head's spin
             h.lastExtra = h.extra;
@@ -188,7 +204,8 @@ public final class DrillBeams {
             Vec3 right = new Vec3(-Mth.cos(yaw), 0, -Mth.sin(yaw));
             start = eye.add(dir.scale(0.6)).add(right.scale((h.right ? 0.3 : -0.3) + h.lagSide)).add(0, -0.2 + h.lagUp, 0);
         }
-        Vec3 end = p.level().clip(new ClipContext(eye, eye.add(dir.scale(h.range)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getLocation();
+        Vec3 end = h.lock != null ? new Vec3(h.lock.x(), h.lock.y(), h.lock.z()) // #406: locked, the beam stays on the lock
+                : p.level().clip(new ClipContext(eye, eye.add(dir.scale(h.range)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getLocation();
         from.set(start.x, start.y, start.z);
         to.set(end.x, end.y, end.z);
     }
@@ -288,6 +305,31 @@ public final class DrillBeams {
         return HELD.values();
     }
 
+    /** #406: the server's lock message (on or off) for a player. */
+    static void receive(LaserDrillNet.Lock msg) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!msg.on()) {
+            LOCKS.remove(msg.player());
+            LOCK_TIME.remove(msg.player());
+            return;
+        }
+        LOCKS.put(msg.player(), msg);
+        LOCK_TIME.put(msg.player(), mc.level == null ? 0L : ScreenClock.ticks(mc.level.getGameTime()));
+    }
+
+    /** #406: the lock of the player with this id, unless not heard of for {@link #LOCK_STALE} ticks. */
+    static @Nullable LaserDrillNet.Lock lock(int player, long now) {
+        LaserDrillNet.Lock l = LOCKS.get(player);
+        if (l == null) return null;
+        Long at = LOCK_TIME.get(player);
+        if (at == null || now - at > LOCK_STALE || now < at) {
+            LOCKS.remove(player);
+            LOCK_TIME.remove(player);
+            return null;
+        }
+        return l;
+    }
+
     /** Is this player's drill firing (the hum stops when it isn't). */
     static boolean firing(Player p) {
         Held h = HELD.get(p.getId());
@@ -314,6 +356,8 @@ public final class DrillBeams {
     public static void clear() {
         HELD.values().forEach(DrillBeams::drop);
         HELD.clear();
+        LOCKS.clear();
+        LOCK_TIME.clear();
         anchor = null;
         LEVEL.reset();
         DrillMarks.clear();

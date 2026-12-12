@@ -213,12 +213,45 @@ public final class LaserDrills {
         /** Part 3b: what the world modules did in the last tick (tests). */
         LaserDrillWorld.Done lastWorld = LaserDrillWorld.Done.NONE;
 
-        /** Forgets the locked vein and tunnel. */
+        /** #406: the sneak lock ({@link LaserDrillLock}): its phase, the block and face it started at, its box and the beam's end. */
+        LaserDrillLock.Phase lock = LaserDrillLock.Phase.OFF;
+        BlockPos lockAt;
+        net.minecraft.core.Direction lockFace;
+        int[] lockBox;
+        net.minecraft.world.phys.Vec3 lockTarget;
+        /** #406: what the watchers were last told (phase on, the beam's end) and when (game time). */
+        boolean lockSentOn;
+        net.minecraft.world.phys.Vec3 lockSentTarget;
+        long lockSentAt = Long.MIN_VALUE;
+        /** #406: lock messages made (tests). */
+        int locksSent;
+
+        /** Forgets the locked vein and tunnel (the aim's memory; not the sneak lock). */
         void unlock() {
             vein = null;
             veinBlock = null;
             tunnelStart = null;
             tunnelFace = null;
+        }
+
+        /** Starts over: {@link #unlock} and #406 the sneak lock too. */
+        void release() {
+            unlock();
+            lock = LaserDrillLock.Phase.OFF;
+            lockAt = null;
+            lockFace = null;
+            lockBox = null;
+            lockTarget = null;
+        }
+
+        /** #406: is the dig locked to its box (tests). */
+        public boolean locked() {
+            return lock == LaserDrillLock.Phase.ON;
+        }
+
+        /** #406: the sneak lock's phase (tests). */
+        public LaserDrillLock.Phase lockPhase() {
+            return lock;
         }
 
         /** Blocks in progress (for tests). */

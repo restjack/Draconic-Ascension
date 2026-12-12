@@ -160,6 +160,15 @@ public final class LaserDrillLook {
         return b;
     }
 
+    /** #406: the locked outline: fully solid and a third of the way to white, so it reads as held. */
+    public static int lockedOutline(int rgb) {
+        int r = rgb >> 16 & 0xFF, g = rgb >> 8 & 0xFF, b = rgb & 0xFF;
+        r += (0xFF - r) / 3;
+        g += (0xFF - g) / 3;
+        b += (0xFF - b) / 3;
+        return 0xFF << 24 | r << 16 | g << 8 | b;
+    }
+
     /** The outline's alpha: soft while only held, bright while drilling. */
     public static int outlineAlpha(boolean drilling) {
         return drilling ? 0xE0 : 0x70;

@@ -44,6 +44,9 @@ public final class LaserDrillClient {
         // part 3b: the Ore Ping's outlines
         modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(LaserDrillNet.Ping.TYPE,
                 (payload, context) -> context.enqueueWork(() -> OrePingMarks.receive(payload))));
+        // #406: the sneak lock (the locked beam for everyone, the bright outline for the player)
+        modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(LaserDrillNet.Lock.TYPE,
+                (payload, context) -> context.enqueueWork(() -> DrillBeams.receive(payload))));
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent.AfterTranslucentParticles e) -> OrePingMarks.render(e));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> OrePingMarks.clear());
         // part 5: the head's renderer (crystal and rings), the area outline and Chaotic arcs

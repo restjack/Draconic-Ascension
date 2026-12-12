@@ -85,6 +85,37 @@ public final class LaserDrillNet {
         }
     }
 
+    /**
+     * #406, server to client (the player and everyone near): {@code player}'s dig is locked ({@code on}) to the box
+     * {@code box} {min x, y, z, max x, y, z}, the beam ending at {@code x, y, z} on face {@code face} (a Direction
+     * index); or unlocked ({@code on} false, the rest unused). Sent when it changes and once a second while locked.
+     * Client handler: {@code LaserDrillClient}.
+     */
+    public record Lock(int player, boolean on, int[] box, double x, double y, double z, int face) implements CustomPacketPayload {
+        public static final Type<Lock> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "laser_drill_lock"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Lock> CODEC = StreamCodec.of((buf, l) -> {
+            buf.writeVarInt(l.player());
+            buf.writeBoolean(l.on());
+            if (!l.on()) return;
+            for (int i = 0; i < 6; i++) buf.writeVarInt(l.box()[i]);
+            buf.writeDouble(l.x());
+            buf.writeDouble(l.y());
+            buf.writeDouble(l.z());
+            buf.writeByte(l.face());
+        }, buf -> {
+            int player = buf.readVarInt();
+            if (!buf.readBoolean()) return new Lock(player, false, new int[6], 0, 0, 0, 0);
+            int[] box = new int[6];
+            for (int i = 0; i < 6; i++) box[i] = buf.readVarInt();
+            return new Lock(player, true, box, buf.readDouble(), buf.readDouble(), buf.readDouble(), Math.floorMod(buf.readByte(), 6));
+        });
+
+        @Override
+        public Type<Lock> type() {
+            return TYPE;
+        }
+    }
+
     static void register(RegisterPayloadHandlersEvent event) {
         var registrar = event.registrar("1").optional();
         registrar.playToServer(Set.TYPE, Set.CODEC, (p, context) -> {
@@ -98,6 +129,7 @@ public final class LaserDrillNet {
                 LaserFilters.open(player, p.hand() == 0 ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
         }));
         registrar.playToClient(Ping.TYPE, Ping.CODEC); // client handler: LaserDrillClient
+        registrar.playToClient(Lock.TYPE, Lock.CODEC); // #406, client handler: LaserDrillClient
     }
 
     /** The server half: false when refused (no drill in that hand, a setting that comes in a later part). */
@@ -110,7 +142,7 @@ public final class LaserDrillNet {
             // a new shape starts over: the blocks in progress and the locked vein or tunnel go
             LaserDrills.State s = LaserDrills.of(player);
             LaserDrillItem.clear(player.level(), s);
-            s.unlock();
+            LaserDrillItem.release(player, s);
         }
         return done;
     }
@@ -123,7 +155,7 @@ public final class LaserDrillNet {
         // what the beam works on may change (AOE, Range): start over
         LaserDrills.State s = LaserDrills.of(player);
         LaserDrillItem.clear(player.level(), s);
-        s.unlock();
+        LaserDrillItem.release(player, s);
         return true;
     }
 

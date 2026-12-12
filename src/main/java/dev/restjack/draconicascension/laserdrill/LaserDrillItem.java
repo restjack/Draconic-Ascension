@@ -52,6 +52,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.Tags;
@@ -195,7 +196,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         if (entity instanceof ServerPlayer p) {
             LaserDrills.State s = LaserDrills.of(p);
             clear(p.level(), s);
-            s.unlock();
+            release(p, s);
         }
     }
 
@@ -220,7 +221,8 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
      * the blocks for the drill's mode where the player looks, advances every block's timer, breaks the ones that are done
      * (one block's OP each) and hands the drops to Draconic's collection (Junk Filter, Ender Collection, then the
      * player's feet). Part 2: the modes (Area, Ore only, Vein, Tunnel), the range and keep-floor settings, the mining
-     * bar and the low-energy warning.
+     * bar and the low-energy warning. #406: sneaking while it fires locks the dig to the box planned then
+     * ({@link LaserDrillLock}).
      */
     public static Tick drillTick(ServerPlayer p, ItemStack stack) {
         if (!(stack.getItem() instanceof LaserDrillItem drill)) return new Tick(Result.MISS, 0, 0, null);
@@ -252,7 +254,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         long cost = LaserDrillMath.perBlock(base, LaserDrillMath.extraPercent(LaserDrillConfig.moduleCosts(), load), fitted.efficiency());
         if (cost > 0 && drill.getEnergyStored(stack) < cost) {
             clear(level, s);
-            s.unlock();
+            release(p, s);
             refuse(level, p, s, cost, set.humLevel());
             return new Tick(Result.NO_POWER, 0, 0, null);
         }
@@ -261,6 +263,33 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         Vec3 from = p.getEyePosition();
         Vec3 to = from.add(p.getLookAngle().scale(range));
         BlockHitResult hit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+        // #406: sneak while firing locks the dig to the box planned then; the server checks the box's range and chunks
+        boolean sneaking = p.isShiftKeyDown();
+        boolean inRange = true, loaded = true;
+        if (s.lock == LaserDrillLock.Phase.ON && s.lockBox != null) {
+            inRange = LaserDrillLock.inRange(from.x, from.y, from.z, s.lockBox, range);
+            loaded = loaded(level, s.lockBox);
+        }
+        LaserDrillLock.Step lockStep = s.lock == LaserDrillLock.Phase.ON && (s.lockBox == null || s.lockAt == null || s.lockTarget == null)
+                ? LaserDrillLock.Step.DROP
+                : LaserDrillLock.step(s.lock, set.mode(), sneaking, hit.getType() == HitResult.Type.BLOCK, inRange, loaded);
+        s.lock = LaserDrillLock.next(s.lock, lockStep, sneaking);
+        switch (lockStep) {
+            // locked: the tick works as if the beam hit where the lock started, wherever the player looks
+            case KEEP -> hit = new BlockHitResult(s.lockTarget, s.lockFace, s.lockAt, false);
+            case DROP -> {
+                // too far from the box, or part of it unloaded: let go (the dig follows the aim again) and say why
+                clear(level, s);
+                forgetLock(s);
+                note(level, p, s, Feedback.Kind.NOTICE, "msg.draconicascension.laser_drill.lock." + (loaded ? "far" : "unloaded"));
+                syncLock(p, s);
+            }
+            case UNLOCK -> {
+                forgetLock(s);
+                syncLock(p, s);
+            }
+            default -> {}
+        }
         hurtMob(level, p, from, hit.getType() == HitResult.Type.MISS ? to : hit.getLocation());
         if (hit.getType() == HitResult.Type.MISS) {
             clear(level, s);
@@ -277,6 +306,11 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         Aim aim = new Aim(level, p, u, set, drill.tier, radius, range, hit);
         aim.keepTorches = fitted.light();
         List<BlockPos> targets = aim.targets(s);
+        if (lockStep == LaserDrillLock.Step.LOCK) lockTo(s, set, radius, hit);
+        if (s.lock == LaserDrillLock.Phase.ON) {
+            s.lockTarget = lockTarget(s, set, aim);
+            syncLock(p, s);
+        }
         List<BlockPos> brokenAt = new ArrayList<>();
         List<BlockState> brokenStates = new ArrayList<>();
         // #403: one break sound per dig (after the loop) unless the config asks for one per block
@@ -357,12 +391,12 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         Vec3 end = hit.getLocation(); // part 5: the hit point's sparks are drawn by every client (client/DrillBeams), no packet
         if (outOfPower) {
             clear(level, s);
-            s.unlock();
+            release(p, s);
             refuse(level, p, s, cost, set.humLevel());
             return new Tick(Result.NO_POWER, broken, refused, end, sounds);
         }
         if (!creative) lowWarning(level, p, s, drill.getEnergyStored(stack), maxEnergy(stack), set.humLevel());
-        miningBar(level, p, s, creative ? 0 : cost, aim.left(s, working.size()));
+        miningBar(level, p, s, creative ? 0 : cost, aim.left(s, working.size()), s.locked());
         return new Tick(Result.WORKING, broken, refused, end, sounds);
     }
 
@@ -597,6 +631,94 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         return -(1 + (p.getId() & 0xFFFFF) * 1024 + (n & 1023));
     }
 
+    // ------------------------------------------------------------------ #406 sneak lock
+
+    /** Locked watchers are told again this often (ticks), so a player who comes near sees the locked beam too. */
+    static final int LOCK_RESEND = 20;
+    /** Players this close (blocks) are told about a lock (about the distance players are seen at). */
+    static final double LOCK_WATCH = 160;
+
+    /** Starts over (the wheel, a module switched, out of energy, use let go): the aim's memory and the sneak lock. */
+    static void release(ServerPlayer p, LaserDrills.State s) {
+        s.release();
+        syncLock(p, s);
+    }
+
+    private static void forgetLock(LaserDrills.State s) {
+        s.lockAt = null;
+        s.lockFace = null;
+        s.lockBox = null;
+        s.lockTarget = null;
+    }
+
+    /** Takes the lock: the tunnel being dug (its start and way), or the area at the hit; and the box the outline showed. */
+    static void lockTo(LaserDrills.State s, LaserDrillMath.Settings set, int radius, BlockHitResult hit) {
+        if (set.mode() == LaserDrillMath.TUNNEL && s.tunnelStart != null) {
+            s.lockAt = s.tunnelStart;
+            s.lockFace = s.tunnelFace;
+            List<LaserDrillMath.P> ends = new ArrayList<>(LaserDrillMath.tunnelLayer(Aim.p(s.tunnelStart), s.tunnelFace.getAxis().ordinal(),
+                    s.tunnelFace.getAxisDirection() == Direction.AxisDirection.POSITIVE, s.tunnelRadius, 0));
+            ends.addAll(LaserDrillMath.tunnelLayer(Aim.p(s.tunnelStart), s.tunnelFace.getAxis().ordinal(),
+                    s.tunnelFace.getAxisDirection() == Direction.AxisDirection.POSITIVE, s.tunnelRadius, Math.max(0, s.tunnelLength - 1)));
+            s.lockBox = LaserDrillLook.bounds(ends);
+        } else {
+            s.lockAt = hit.getBlockPos();
+            s.lockFace = hit.getDirection();
+            s.lockBox = LaserDrillLook.bounds(LaserDrillMath.area(Aim.p(s.lockAt), s.lockFace.getAxis().ordinal(),
+                    s.lockFace.getAxisDirection() == Direction.AxisDirection.POSITIVE, radius, set.depth()));
+        }
+        if (s.lockBox == null) s.lockBox = new int[]{s.lockAt.getX(), s.lockAt.getY(), s.lockAt.getZ(), s.lockAt.getX() + 1, s.lockAt.getY() + 1, s.lockAt.getZ() + 1};
+    }
+
+    /**
+     * Where the locked beam ends: in Tunnel mode the face of the layer being dug (kept while none is), else the face of
+     * the block the lock started at.
+     */
+    static Vec3 lockTarget(LaserDrills.State s, LaserDrillMath.Settings set, Aim aim) {
+        Direction f = s.lockFace;
+        if (set.mode() == LaserDrillMath.TUNNEL && s.tunnelStart != null) {
+            if (aim.layer < 0) return s.lockTarget != null ? s.lockTarget : Vec3.atCenterOf(s.lockAt).add(f.getStepX() * 0.5, f.getStepY() * 0.5, f.getStepZ() * 0.5);
+            int[] b = LaserDrillLook.bounds(LaserDrillMath.tunnelLayer(Aim.p(s.tunnelStart), s.tunnelFace.getAxis().ordinal(),
+                    s.tunnelFace.getAxisDirection() == Direction.AxisDirection.POSITIVE, s.tunnelRadius, aim.layer));
+            if (b != null) {
+                Vec3 c = new Vec3((b[0] + b[3]) / 2.0, (b[1] + b[4]) / 2.0, (b[2] + b[5]) / 2.0);
+                return c.add(f.getStepX() * 0.5, f.getStepY() * 0.5, f.getStepZ() * 0.5);
+            }
+        }
+        return Vec3.atCenterOf(s.lockAt).add(f.getStepX() * 0.5, f.getStepY() * 0.5, f.getStepZ() * 0.5);
+    }
+
+    /** Are all the chunks under the box loaded. */
+    static boolean loaded(ServerLevel level, int[] box) {
+        for (int cx = box[0] >> 4; cx <= (box[3] - 1) >> 4; cx++)
+            for (int cz = box[2] >> 4; cz <= (box[5] - 1) >> 4; cz++)
+                if (!level.hasChunk(cx, cz)) return false;
+        return true;
+    }
+
+    /**
+     * Tells the player and everyone near about the lock when it changes (on, off, the beam's end moved) and once a
+     * {@link #LOCK_RESEND} while on, so their clients draw the locked beam and the player's bright outline.
+     */
+    static void syncLock(ServerPlayer p, LaserDrills.State s) {
+        boolean on = s.lock == LaserDrillLock.Phase.ON && s.lockBox != null && s.lockTarget != null && s.lockFace != null;
+        long now = p.level().getGameTime();
+        boolean changed = on != s.lockSentOn || on && !s.lockTarget.equals(s.lockSentTarget);
+        boolean again = on && (s.lockSentAt == Long.MIN_VALUE || now - s.lockSentAt >= LOCK_RESEND || now < s.lockSentAt);
+        if (!changed && !again) return;
+        s.lockSentOn = on;
+        s.lockSentTarget = on ? s.lockTarget : null;
+        s.lockSentAt = now;
+        LaserDrillNet.Lock msg = on
+                ? new LaserDrillNet.Lock(p.getId(), true, s.lockBox, s.lockTarget.x, s.lockTarget.y, s.lockTarget.z, s.lockFace.get3DDataValue())
+                : new LaserDrillNet.Lock(p.getId(), false, new int[6], 0, 0, 0, 0);
+        for (ServerPlayer w : p.level().players())
+            if ((w == p || w.distanceToSqr(p) < LOCK_WATCH * LOCK_WATCH) && !(w instanceof FakePlayer) && w.connection != null
+                    && w.connection.hasChannel(LaserDrillNet.Lock.TYPE))
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(w, msg);
+        s.locksSent++;
+    }
+
     /** Drops every block in progress and its cracks. */
     static void clear(ServerLevel level, LaserDrills.State s) {
         s.blocks.forEach((pos, w) -> level.destroyBlockProgress(w.id, pos, -1));
@@ -657,7 +779,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
      * ({@code perBlock}; 0 in creative, then the count alone). Nothing while no dig runs (aimed at air, nothing left), so
      * the last line fades out (see {@link LaserDrillHud}). It waits while a refusal or warning is still on the bar.
      */
-    static void miningBar(ServerLevel level, ServerPlayer p, LaserDrills.State s, long perBlock, int left) {
+    static void miningBar(ServerLevel level, ServerPlayer p, LaserDrills.State s, long perBlock, int left, boolean locked) {
         long now = level.getGameTime();
         if (s.lastBar != Long.MIN_VALUE && now - s.lastBar < BAR_GAP && now >= s.lastBar) return;
         if (holding(s, now)) return;
@@ -665,8 +787,9 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         if (!LaserDrillMath.showLeft(left)) return;
         s.lastBar = now;
         String k = "msg.draconicascension.laser_drill.";
-        if (perBlock > 0) Feedback.bar(p, Feedback.Kind.INFO, k + "bar", left, NumberFormat.full(perBlock));
-        else Feedback.bar(p, Feedback.Kind.INFO, k + "bar.left", left);
+        String lock = locked ? ".locked" : ""; // #406: "· Locked" while sneak holds the dig to its box
+        if (perBlock > 0) Feedback.bar(p, Feedback.Kind.INFO, k + "bar" + lock, left, NumberFormat.full(perBlock));
+        else Feedback.bar(p, Feedback.Kind.INFO, k + "bar.left" + lock, left);
     }
 
     /** #402: the summary line's parts: what the mode works on, the range, where drops go (compared to see a change). */
