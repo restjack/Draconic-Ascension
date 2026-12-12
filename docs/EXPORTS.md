@@ -184,7 +184,7 @@ constructor. The drill sits in the first hotbar slot.
 
 | Name | What |
 |---|---|
-| `laser_filter` | Draconic drill (21 boxes, the last 6 locked) with the Filter module and nine more: 14 boxes named (junk on Void, diamond, emerald and lapis on Keep, a `#c:raw_materials` tag box and coal on Chest), "Everything else" on Chest, the Filter on; the first box (cobblestone, Void) picked |
+| `laser_filter` | Draconic drill (21 boxes, the last 6 locked) with the Filter module and nine more: 14 boxes named (junk on Void, diamond, emerald and lapis on Keep, a `#c:raw_materials` tag box and coal on Chest), "Other drops" on Chest, the Filter on; the first box (cobblestone, Void) picked |
 | `laser_filter_settings`, `laser_filter_info` | The same with the Settings and Info windows open (Info: "14 / 21" boxes) |
 | `laser_filter_no_module` | Wyvern drill (15 boxes) with no modules: the preset's six boxes under the grey wash and "no Filter module" in the status box |
 | `laser_wheel` | The V settings wheel for the same Draconic drill: Area mode, 3 deep, AOE, Range, Filter, Magnet, Light, Fill (stone) and Tank usable; Chest and Tank "not linked"; volume 60. The mouse is off the wheel, so the status line shows the key hint |
