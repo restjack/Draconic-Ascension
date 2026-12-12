@@ -5,7 +5,6 @@ Usage: python -I tools/make_de_leftover_art.py
                                                            into src/hdpack, drawn again with finer detail; no OBJ, no preview)
 
 Writes (every pixel and vertex is drawn here from shapes and colour maths; no DE, Brandon's Core or vanilla file is read):
-  assets/draconicascension/textures/block/rift_rim.png                  16x16  Rift portal rim (was DE's draconium_block)
   assets/draconicascension/textures/block/rift_beam.png                 32x32  Rift crystal beams (was DE's energy_beam_highlight)
   assets/draconicascension/textures/block/fusion_conductor_crystal.png  32x32  Fusion Conductor crystal (was DE's energy-crystal shader)
   assets/draconicascension/textures/block/compact_core_shell.png        64x32  Compact Core swirl shell (was DE's core shader + overlay)
@@ -14,6 +13,9 @@ Writes (every pixel and vertex is drawn here from shapes and colour maths; no DE
 
 Not written any more: compact_core_inner.png (16x, 32x and 64x). #441 (owner picked mockup E) replaced the pale
 plasma with a nebula swirl drawn for that issue; core_inner() below is the old plasma, kept for reference only.
+Not written any more: rift_rim.png (16x, 32x and 64x). #441 (owner picked mockup B, "Circuit rail") replaced the violet
+panel with a graphite rail and a glowing cyan channel drawn for that issue; rift_rim() below is the old panel, kept for
+reference only.
 
 Texture shapes follow the renderers:
   rift_rim: every band face of RiftModel.ring maps the whole 0..1 square.
@@ -98,7 +100,10 @@ def value_noise(x, y, cell, wrap_x, seed):
 # ---------------------------------------------------------------------- textures
 
 def rift_rim(s=1):
-    """Dark violet panel: brushed rows, light top bevel, dark bottom bevel, a small glowing rune slot in the middle."""
+    """Dark violet panel: brushed rows, light top bevel, dark bottom bevel, a small glowing rune slot in the middle.
+
+    Old art, not written any more (#441: the owner picked the "Circuit rail" rim, drawn for that issue). Kept for reference.
+    """
     if s > 1:
         return rift_rim_hd(s)
     base = (0x4E, 0x34, 0x7A)
@@ -297,8 +302,8 @@ def preview(textures):
 def hd(scale):
     """The textures at scale (2 = 32x) into the HD pack source (#78)."""
     tex = H.tex_dir(scale, "block")
-    for name, f in (("rift_rim", rift_rim), ("rift_beam", rift_beam), ("fusion_conductor_crystal", fusion_crystal),
-                    ("compact_core_shell", core_shell)):  # not compact_core_inner since #441 (see the top)
+    for name, f in (("rift_beam", rift_beam), ("fusion_conductor_crystal", fusion_crystal),
+                    ("compact_core_shell", core_shell)):  # not compact_core_inner or rift_rim since #441 (see the top)
         write_png(os.path.join(tex, name + ".png"), f(scale))
 
 
@@ -307,7 +312,6 @@ def main():
     if scale > 1:
         return hd(scale)
     made = {
-        "rift_rim": rift_rim(),
         "rift_beam": rift_beam(),
         "fusion_conductor_crystal": fusion_crystal(),
         "compact_core_shell": core_shell(),

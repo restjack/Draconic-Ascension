@@ -1,7 +1,7 @@
 #version 330
 
 // DA's aurora crystal (#174), vertex stage: passes the position in the crystal's own space and in view space on to
-// the fragment stage, which draws the ribbons.
+// the fragment stage, which draws the look (the heartbeat since #441).
 // DA_BATCHED (#260): many crystals in one draw; each vertex reads its crystal's entry (UV0.x) instead of the shared
 // block, and hands the crystal's colour and distance to the fragment stage. The maths is the same.
 
