@@ -344,7 +344,7 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
 
         @Override
         protected void onRootCommit(Long original) {
-            if (at != null) at.changed();
+            if (at != null && at.op != original) at.changed(); // #386: no change, no save
         }
     }
 

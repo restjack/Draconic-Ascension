@@ -30,7 +30,8 @@ public final class TankGameTests {
                 new DAGameTests.Test("rift_tank_drain_only", DAGameTests.AIR_9x5x9, 100, TankGameTests::drainOnly),
                 new DAGameTests.Test("rift_tank_cauldron_mode", DAGameTests.AIR_9x5x9, 200, TankGameTests::cauldron),
                 new DAGameTests.Test("rift_tank_side_fluid", DAGameTests.AIR_9x5x9, 100, TankGameTests::sideFluid),
-                new DAGameTests.Test("rift_tank_shared_power", DAGameTests.AIR_9x5x9, 100, TankGameTests::sharedPower));
+                new DAGameTests.Test("rift_tank_shared_power", DAGameTests.AIR_9x5x9, 100, TankGameTests::sharedPower),
+                new DAGameTests.Test("rift_tank_idle_no_save", DAGameTests.AIR_9x5x9, 100, TankGameTests::idleNoSave));
     }
 
     static TankTile place(GameTestHelper h, int tier, BlockPos at) {
@@ -156,5 +157,42 @@ public final class TankGameTests {
                 .thenWaitUntil(() -> h.assertTrue(h.getBlockState(below).is(Blocks.WATER_CAULDRON), "cauldron not filled: " + h.getBlockState(below)))
                 .thenExecute(() -> h.assertTrue(t.channel().store.drain(FluidResource.of(Fluids.WATER), Long.MAX_VALUE, true) == 3000, "water not taken from the channel"))
                 .thenSucceed();
+    }
+
+    /**
+     * #386: an idle channel no longer marks rift_tank.dat changed every minute; a real change, a new slot or a
+     * transaction that moved fluid still does, a transaction that moved nothing does not.
+     */
+    static void idleNoSave(GameTestHelper h) {
+        TankChannels d = new TankChannels();
+        TankChannels.Channel c = new TankChannels.Channel("test386", 0, 2, 1000);
+        c.owner = d;
+        FluidResource water = FluidResource.of(Fluids.WATER);
+        c.store.fill(water, 500, false);
+        for (int i = 0; i < TankLogic.SAMPLES; i++) c.sample();
+        h.assertTrue(d.isDirty(), "the first hour did not save");
+        d.setDirty(false);
+        for (int i = 0; i < 2 * TankLogic.SAMPLES + 3; i++) c.sample();
+        h.assertFalse(d.isDirty(), "an idle channel saved");
+        try (Transaction tx = Transaction.openRoot()) {
+            c.journal.touch(tx);
+            tx.commit();
+        }
+        h.assertFalse(d.isDirty(), "a transaction that moved nothing saved");
+        try (Transaction tx = Transaction.openRoot()) {
+            c.journal.touch(tx);
+            c.store.fill(water, 100, false);
+            tx.commit();
+        }
+        h.assertTrue(d.isDirty(), "a transaction that moved fluid did not save");
+        d.setDirty(false);
+        c.sample();
+        h.assertTrue(d.isDirty(), "a new level did not save");
+        for (int i = 0; i < TankLogic.SAMPLES; i++) c.sample();
+        d.setDirty(false);
+        c.store.grow(3);
+        c.sample();
+        h.assertTrue(d.isDirty(), "a new slot's history did not save");
+        h.succeed();
     }
 }
