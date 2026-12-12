@@ -251,7 +251,8 @@ cropped to what its parts cover (`ExportCrop.window`).
 
 **Block screens** need a world: devbridge-runner (as `tools/capture_wiki.py`, same `--harness` and `--mods`) plays one
 script in the capture world. `/function da:de_screens` (showcase datapack, `tools/capture/README.md`) builds the
-blocks, all on the floor, and `/da devshowcase form` forms the Energy Core (DE's own Activate); for each look
+blocks, all on the floor, and `/da devshowcase form` forms the Energy Core (DE's own Activate) and has the Fusion
+Crafting Core find its recipe (DE's own check when an item goes in; the craft is not started); for each look
 `/da devlook <look>` sets the theme, font and GUI scale for the run (registered only in a dev run, like
 `/da devshowcase`; nothing saved; `/da devlook reset` puts the run's own look back), then for each block the player
 faces it, right-clicks it with an empty hand, the mouse goes to the corner (no tooltip) and the window is shot:
@@ -259,7 +260,8 @@ faces it, right-clicks it with an empty hand, the mouse goes to the corner (no t
 (`run/client/de-screens/`). Where that picture is missing the whole-window devbridge shot is kept and the run lists it
 as not cropped. Shots: `de_generator`, `de_grinder`, `de_disenchanter`, `de_energy_core` (tier 1, four stabilizers, formed),
 `de_energy_transfuser`, `de_flow_gate` (the Flux Gate), `de_reactor` (formed and cold with fuel, opened from a
-stabilizer), `de_fusion_crafting_core` (two Basic Injectors), `de_celestial_manipulator`, `de_dislocation_inhibitor`,
+stabilizer), `de_fusion_crafting_core` (six Wyvern Injectors loaded with the
+Wyvern Pickaxe recipe, ready, not started), `de_celestial_manipulator`, `de_dislocation_inhibitor`,
 `de_entity_detector` (the basic one), `de_draconium_chest`.
 
 Draconic's `WhatsBrokenGui` is not shot: nothing opens it in the port and its screen builds nothing.
