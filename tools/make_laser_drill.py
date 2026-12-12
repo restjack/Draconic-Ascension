@@ -1,6 +1,9 @@
 """Crystal Laser Drill (#375): the four item textures, their item models and item definitions.
 
-Usage: python -I tools/make_laser_drill.py [--scale 2|4]
+Usage: python -I tools/make_laser_drill.py [--scale 2|4] [--models-only] [--check] [--self-test]
+--models-only: write only the JSON (item models, item definitions), not the PNGs.
+--check: write nothing; list each JSON file that a run would change and exit 1 if there is one.
+--self-test: check every _held model keeps a "display" block, then exit (0 = good).
 --scale 2 / 4 (part 5b, run by tools/make_hd_pack.py): the icons and shafts for the HD packs (src/hdpack 32x,
 src/hdpack64 64x), drawn natively at that size with tools/hdkit.py (anti-aliased shapes, never an upscale).
 Plain Python (tools/pngio.py, no Pillow). DA's own art, drawn here pixel by pixel; no pixels from DE or any other pack.
@@ -15,7 +18,10 @@ Look A, "Rift emitter" (owner pick), first pass at 16x:
 Part 5 (item renderer):
   textures/item/<tier>_laser_drill_shaft.png  the same shaft and bands with no crystal or rings, a steel prong at the
                                          top end: what the hand holds, the 3D head is drawn on it by the renderer
-  models/item/<tier>_laser_drill_held.json    handheld, layer0 the shaft
+  models/item/<tier>_laser_drill_held.json    handheld, layer0 the shaft, and a "display" block that sets how the
+                                         shaft sits in first person (#411: HELD_DISPLAY below is the one shared
+                                         source; a display block already in the file is kept as it is, so a hand
+                                         edit is never lost)
   items/<tier>_laser_drill.json          the flat icon in a GUI slot, on the ground and in a frame; in a hand (and on a
                                          head) the shaft plus the special renderer "draconicascension:laser_drill" (the
                                          turning crystal in its two spinning rings, client/LaserDrillItemRenderer)
@@ -226,24 +232,119 @@ def main_hd(scale):
     print(f"Crystal Laser Drill HD ({16 * scale}x): 5 icons, 5 shafts")
 
 
+# #411: how the held shaft sits in first person (set by hand in #375 part 5; the Creative one copies the Chaotic one).
+# The one shared source for the _held models' "display" block. A display block already in a file wins over this.
+HELD_DISPLAY = {
+    "firstperson_righthand": {"rotation": [0, -90, 25], "translation": [1.13, 2.18, 0.76], "scale": [0.51, 0.51, 0.51]},
+    "firstperson_lefthand": {"rotation": [0, 90, -25], "translation": [1.13, 2.18, 0.76], "scale": [0.51, 0.51, 0.51]},
+}
+
+
+def json_text(data):
+    """indent 2 like json.dump, but a list of plain numbers stays on one line ([0, -90, 25]), as in the hand-edited models."""
+    def out(v, ind):
+        pad = "  " * (ind + 1)
+        if isinstance(v, dict):
+            if not v:
+                return "{}"
+            items = [f"{pad}{json.dumps(k)}: {out(x, ind + 1)}" for k, x in v.items()]
+            return "{\n" + ",\n".join(items) + "\n" + "  " * ind + "}"
+        if isinstance(v, list):
+            if all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in v):
+                return "[" + ", ".join(json.dumps(x) for x in v) + "]"
+            if not v:
+                return "[]"
+            return "[\n" + ",\n".join(pad + out(x, ind + 1) for x in v) + "\n" + "  " * ind + "]"
+        return json.dumps(v)
+    return out(data, 0) + "\n"
+
+
 def write_json(path, data):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", newline="\n") as f:
-        json.dump(data, f, indent=2)
-        f.write("\n")
+        f.write(json_text(data))
 
 
-def main():
-    for tier, colour in DRILLS.items():
+def read_json(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def held_model(name, path):
+    """The _held model: the shaft, plus the display block already in the file, else the shared HELD_DISPLAY."""
+    old = read_json(path)
+    display = old.get("display") if isinstance(old, dict) and old.get("display") else HELD_DISPLAY
+    return {"parent": "minecraft:item/handheld", "textures": {"layer0": f"{MOD}:item/{name}_shaft"},
+            "display": display}
+
+
+def json_files():
+    """(path, data) for every JSON file this script writes."""
+    files = []
+    for tier in DRILLS:
         name = f"{tier}_laser_drill"
-        pngio.write_png(os.path.join(ASSETS, "textures", "item", name + ".png"), 16, 16, draw(tier, colour))
-        write_json(os.path.join(ASSETS, "models", "item", name + ".json"),
-                   {"parent": "minecraft:item/handheld", "textures": {"layer0": f"{MOD}:item/{name}"}})
-        pngio.write_png(os.path.join(ASSETS, "textures", "item", name + "_shaft.png"), 16, 16, draw(tier, colour, head=False))
-        write_json(os.path.join(ASSETS, "models", "item", name + "_held.json"),
-                   {"parent": "minecraft:item/handheld", "textures": {"layer0": f"{MOD}:item/{name}_shaft"}})
-        write_json(os.path.join(ASSETS, "items", name + ".json"), item_definition(name, tier))
-    print("Crystal Laser Drill: 5 icons, 5 shafts, their models and item definitions written")
+        files.append((os.path.join(ASSETS, "models", "item", name + ".json"),
+                      {"parent": "minecraft:item/handheld", "textures": {"layer0": f"{MOD}:item/{name}"}}))
+        held = os.path.join(ASSETS, "models", "item", name + "_held.json")
+        files.append((held, held_model(name, held)))
+        files.append((os.path.join(ASSETS, "items", name + ".json"), item_definition(name, tier)))
+    return files
+
+
+def self_test():
+    """#411: fail if a _held model would lose its display block, on disk or in what a run writes."""
+    bad = []
+    for tier in DRILLS:
+        name = f"{tier}_laser_drill"
+        path = os.path.join(ASSETS, "models", "item", name + "_held.json")
+        old = read_json(path)
+        new = held_model(name, path)
+        if not new.get("display"):
+            bad.append(f"{name}_held: a run would write no display block")
+        if isinstance(old, dict) and old.get("display") and new["display"] != old["display"]:
+            bad.append(f"{name}_held: a run would change its display block")
+        if not (isinstance(old, dict) and old.get("display")):
+            bad.append(f"{name}_held: the file on disk has no display block")
+    # a new file (or one with no display block) gets the shared one
+    if held_model("drake_laser_drill", os.path.join(HERE, "no-such-file.json"))["display"] != HELD_DISPLAY:
+        bad.append("the shared HELD_DISPLAY is not used for a new file")
+    for b in bad:
+        print("FAIL:", b)
+    print("make_laser_drill self-test:", "FAILED" if bad else f"ok ({len(DRILLS)} held models keep their display)")
+    return 1 if bad else 0
+
+
+def check():
+    """Write nothing; list each JSON file a run would change."""
+    changed = []
+    for path, data in json_files():
+        try:
+            with open(path, encoding="utf-8", newline="") as f:
+                same = f.read() == json_text(data)
+        except OSError:
+            same = False
+        if not same:
+            changed.append(os.path.relpath(path, os.path.join(HERE, "..")))
+    for p in changed:
+        print("would change:", p)
+    print("make_laser_drill check:", f"{len(changed)} JSON file(s) would change" if changed else "no JSON changes")
+    return 1 if changed else 0
+
+
+def main(models_only=False):
+    if not models_only:
+        for tier, colour in DRILLS.items():
+            name = f"{tier}_laser_drill"
+            pngio.write_png(os.path.join(ASSETS, "textures", "item", name + ".png"), 16, 16, draw(tier, colour))
+            pngio.write_png(os.path.join(ASSETS, "textures", "item", name + "_shaft.png"), 16, 16,
+                            draw(tier, colour, head=False))
+    for path, data in json_files():
+        write_json(path, data)
+    print("Crystal Laser Drill: " + ("" if models_only else "5 icons, 5 shafts, ")
+          + "their models and item definitions written")
 
 
 def item_definition(name, tier):
@@ -261,7 +362,11 @@ def item_definition(name, tier):
 
 
 if __name__ == "__main__":
+    if "--self-test" in sys.argv:
+        sys.exit(self_test())
+    if "--check" in sys.argv:
+        sys.exit(check())
     if H.scale_arg() > 1:
         main_hd(H.scale_arg())
     else:
-        main()
+        main(models_only="--models-only" in sys.argv)
