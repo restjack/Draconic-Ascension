@@ -7696,6 +7696,7 @@
   "screen.draconicascension.enchanter.plan.no_item": "Put an item in to see the price",
   "screen.draconicascension.enchanter.plan.nothing": "No job fits this item",
   "screen.draconicascension.enchanter.plan.value": "This item: %s jobs, %s {E}",
+  "screen.draconicascension.enchanter.plan.value_one": "This item: %s job, %s {E}",
   "screen.draconicascension.enchanter.plan.step": "%s: %s {E}",
   "screen.draconicascension.enchanter.state.off": "Off (redstone control)",
   "screen.draconicascension.enchanter.state.auto_wait": "Auto: waiting for an item",
