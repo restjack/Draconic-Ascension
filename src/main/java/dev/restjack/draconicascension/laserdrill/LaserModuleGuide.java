@@ -33,10 +33,10 @@ public final class LaserModuleGuide {
             new Group("speed", List.of(LaserModules.SPEED)),
             new Group("energy", List.of(ENERGY, LaserModules.EFFICIENCY, LaserModules.ENERGY_LINK)),
             new Group("range", List.of(LaserModules.RANGE)),
-            new Group("fortune", List.of(LaserModules.FORTUNE, LaserModules.SILK)),
+            new Group("fortune", List.of(LaserModules.FORTUNE, LaserModules.SILK, LaserModules.SHEARS)),
             new Group("drops", List.of(LaserModules.MAGNET, LaserModules.RIFT_LINK, LaserModules.ENDER_COLLECTION, LaserModules.TANK_LINK, LaserModules.XP)),
             new Group("extras", List.of(LaserModules.SMELT, LaserModules.FILTER, LaserModules.JUNK_FILTER, LaserModules.LIGHT, LaserModules.FREEZE,
-                    LaserModules.FILL, LaserModules.PING, LaserModules.MUFFLER, LaserModules.SOULBOUND)));
+                    LaserModules.FILL, LaserModules.PING, LaserModules.MUFFLER, LaserModules.LIQUID_VOID, LaserModules.SOULBOUND)));
 
     /** Every kind the guide knows, in guide order. */
     public static List<String> known() {
@@ -119,6 +119,7 @@ public final class LaserModuleGuide {
             case LaserModules.MAGNET -> new Line(KEY + "cost.block", List.of(c.magnet()));
             case LaserModules.XP -> new Line(KEY + "cost.block", List.of(c.xp()));
             case LaserModules.FILTER -> new Line(KEY + "cost.block", List.of(c.filter()));
+            case LaserModules.SHEARS -> new Line(KEY + "cost.block", List.of(c.shears()));
             case LaserModules.RIFT_LINK -> new Line(KEY + "cost.rift_link", List.of(c.riftLink(), c.riftLinkOtherDimension()));
             case LaserModules.TANK_LINK -> new Line(KEY + "cost.tank_link", List.of(c.tankLink()));
             case LaserModules.FREEZE -> new Line(KEY + "cost.freeze", List.of(c.freeze()));
@@ -127,6 +128,7 @@ public final class LaserModuleGuide {
             case LaserModules.PING -> new Line(KEY + "cost.ping", List.of(x.pingCost()));
             case LaserModules.SOULBOUND -> new Line(KEY + "cost.soulbound", List.of(soulboundOp));
             case LaserModules.MUFFLER -> new Line(KEY + "cost.none", List.of()); // #419: no energy
+            case LaserModules.LIQUID_VOID -> new Line(KEY + "cost.liquid_void", List.of(c.liquidVoid()));
             default -> new Line(KEY + "cost.none", List.of());
         };
     }

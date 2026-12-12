@@ -24,12 +24,15 @@ import dev.restjack.draconicascension.ui.NumberFormat;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -117,6 +120,12 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
     @Override
     public TechLevel getTechLevel() {
         return level;
+    }
+
+    /** #416: shears for the loot while the drill breaks a shear-able block with its Shears module on ({@link LaserShears}). */
+    @Override
+    public boolean canPerformAction(net.minecraft.world.item.ItemInstance stack, net.neoforged.neoforge.common.ItemAbility ability) {
+        return LaserShears.canShear(stack, ability) || super.canPerformAction(stack, ability);
     }
 
     @Override
@@ -385,8 +394,8 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
             level.destroyBlockProgress(e.getValue().id, e.getKey(), -1);
             return true;
         });
-        // part 3b: Tank Link, Freeze, Fill Holes (Tunnel), Light Placer
-        if (fitted.freeze() || fitted.tankLink() || fitted.fill() || fitted.light()) {
+        // part 3b: Tank Link, Freeze, Fill Holes (Tunnel), Light Placer; #417 Liquid Void
+        if (fitted.freeze() || fitted.tankLink() || fitted.fill() || fitted.light() || fitted.liquidVoid()) {
             List<BlockPos> ring = List.of();
             if (fitted.fill() && set.mode() == LaserDrillMath.TUNNEL && aim.layer >= 0 && s.tunnelStart != null) {
                 ring = new ArrayList<>();
@@ -398,7 +407,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
             // #400: the work-only modules pay for what they did (a share of the base block each), as far as the drill has energy
             LaserDrillWorld.Done d = s.lastWorld;
             long work = LaserDrillMath.workCost(base, LaserDrillMath.workPercent(LaserDrillConfig.moduleCosts(), d.pulled(), d.frozen(), d.filled(),
-                    d.torch() == null ? 0 : 1), fitted.efficiency());
+                    d.torch() == null ? 0 : 1, d.voided()), fitted.efficiency());
             if (work > 0) drill.extractEnergy(p, stack, Math.min(work, drill.getEnergyStored(stack)));
         }
         LaserDrillDrops.Routed routed = null;
@@ -615,21 +624,26 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         if (!level.mayInteract(p, pos)) return false;
         if (CommonHooks.fireBlockBreak(level, p.gameMode.getGameModeForPlayer(), p, pos, state).isCanceled()) return false;
         if (!withSound) volume = 0;
-        if (volume >= LaserDrillMath.MAX_VOLUME) level.levelEvent(null, 2001, pos, Block.getId(state));
-        else {
-            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 12, 0.25, 0.25, 0.25, 0.05);
-            if (volume > 0) {
-                SoundType sound = state.getSoundType(level, pos, p);
-                level.playSound(null, pos, sound.getBreakSound(), SoundSource.BLOCKS, (sound.getVolume() + 1F) / 2F * vol(volume), sound.getPitch() * 0.8F);
-            }
+        // #420: always these particles and the sound through drillSound (vanilla's break effect, event 2001, plays its
+        // sound on every computer, so the client option "Laser Drill sounds" could not turn it down)
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 12, 0.25, 0.25, 0.25, 0.05);
+        if (volume > 0) {
+            SoundType sound = state.getSoundType(level, pos, p);
+            drillSound(level, null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, sound.getBreakSound(), SoundSource.BLOCKS,
+                    (sound.getVolume() + 1F) / 2F * vol(volume), sound.getPitch() * 0.8F);
         }
         // part 3: the loot sees the drill's Silk Touch or Fortune module, and the XP module takes the block's XP
+        // #416: and shears, with the Shears module on and a shear-able block (a stand-in Shears when held in the off hand)
+        boolean shear = fitted.shears() && LaserShears.shearable(state);
+        ItemStack had = LaserShears.standIn(p, drill, shear);
         LaserModules.Breaking b = new LaserModules.Breaking(p.getMainHandItem(), drill, fitted, pos);
+        b.shear = shear;
         LaserModules.breaking = b;
         try {
             BlockToStackHelper.breakAndCollectWithPlayer(level, pos, into, p, 0);
         } finally {
             LaserModules.breaking = null;
+            LaserShears.restore(p, had);
         }
         xp[0] += b.xp;
         return true;
@@ -646,9 +660,34 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         if (pick == null) return false;
         BlockPos pos = ai >= 0 ? aimed : at.get(states.indexOf(pick));
         SoundType sound = pick.getSoundType(level, pos, p);
-        level.playSound(null, pos, sound.getBreakSound(), SoundSource.BLOCKS,
+        drillSound(level, null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, sound.getBreakSound(), SoundSource.BLOCKS,
                 (sound.getVolume() + 1F) / 2F * vol(volume) * LaserDrillMath.digLoudness(at.size()), sound.getPitch() * 0.8F);
         return true;
+    }
+
+    /**
+     * #420: plays a Laser Drill sound as the level would for a sound with no source player (NeoForge's sound event first, then every
+     * player in range, the holder too), or only to {@code only} (the pings). Each player gets DA's own packet
+     * ({@link LaserDrillNet.Sound}), so their client option "Laser Drill sounds" can turn it down or off; a player
+     * without DA's channel gets vanilla's sound packet. {@code volume} already holds the holder's level and the Muffler.
+     */
+    static void drillSound(ServerLevel level, @Nullable ServerPlayer only, double x, double y, double z, SoundEvent sound, SoundSource source,
+                           float volume, float pitch) {
+        var event = net.neoforged.neoforge.event.EventHooks.onPlaySoundAtPosition(level, x, y, z, BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound),
+                source, volume, pitch);
+        if (event.isCanceled() || event.getSound() == null) return;
+        Holder<SoundEvent> s = event.getSound();
+        SoundSource src = event.getSource();
+        float v = event.getNewVolume(), pi = event.getNewPitch();
+        double range = s.value().getRange(v);
+        long seed = level.getRandom().nextLong();
+        for (ServerPlayer w : only != null ? List.of(only) : level.players()) {
+            if (w instanceof FakePlayer || w.connection == null) continue;
+            if (only == null && w.distanceToSqr(x, y, z) >= range * range) continue;
+            if (w.connection.hasChannel(LaserDrillNet.Sound.TYPE))
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(w, new LaserDrillNet.Sound(s, src, x, y, z, v, pi, seed));
+            else w.connection.send(new ClientboundSoundPacket(s, src, x, y, z, v, pi, seed));
+        }
     }
 
     /** A crack id per block in progress: negative, so it is never an entity's id; unique per player. */
@@ -755,7 +794,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         long now = level.getGameTime();
         if (s.lastFail != Long.MIN_VALUE && now - s.lastFail < FAIL_GAP) return;
         s.lastFail = now;
-        if (volume > 0) level.playSound(null, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.4F * vol(volume), 1.6F);
+        if (volume > 0) drillSound(level, null, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.4F * vol(volume), 1.6F);
         Feedback.bar(p, Feedback.Kind.FAIL, "msg.draconicascension.laser_drill.no_power", NumberFormat.full(cost));
     }
 
@@ -784,9 +823,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         s.lowWarned = true;
         s.lastLow = level.getGameTime();
         Feedback.bar(p, Feedback.Kind.NOTICE, "msg.draconicascension.laser_drill.low_power", LaserDrillMath.LOW_PERCENT, NumberFormat.shortNum(stored));
-        if (volume > 0 && p.connection != null)
-            p.connection.send(new ClientboundSoundPacket(SoundEvents.NOTE_BLOCK_BASS, SoundSource.PLAYERS, p.getX(), p.getEyeY(), p.getZ(),
-                    0.6F * vol(volume), 0.6F, p.getRandom().nextLong()));
+        if (volume > 0) drillSound(level, p, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.PLAYERS, 0.6F * vol(volume), 0.6F);
     }
 
     /** The mining bar every this many ticks while drilling; a refusal or warning keeps the bar for this long first. */

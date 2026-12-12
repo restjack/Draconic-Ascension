@@ -24,8 +24,9 @@ broken block uses energy stored in the drill; Rift charging (or any charger) fil
   click and sets the break sounds with the mouse wheel; the middle sets the laser hum.
 - **Modules:** Draconic's own (AOE sets the size, Speed, Energy, Junk Filter, Ender Collection) and the drill's own:
   Range, Efficiency, Fortune or Silk Touch, Magnet, Smelt, XP, Rift Link (drops into a linked chest or Rift Vault),
-  Light Placer, Freeze, Fill Holes, Ore Locate, Tank Link (lava and water into a Rift Tank) and Filter (Keep / Void /
-  Chest per item or tag, with JEI drag-and-drop).
+  Light Placer, Freeze, Fill Holes, Ore Locate, Tank Link (lava and water into a Rift Tank), Filter (Keep / Void /
+  Chest per item or tag, with JEI drag-and-drop), Shears (leaves, vines, cobwebs and grass drop as themselves) and
+  Liquid Void (lava and water in the dig area are cleared away; a linked Rift Tank and Freeze go first).
 - **Safe:** breaks go through the normal block-break event, so claims and spawn protection hold. It never breaks
   unbreakable blocks, the `draconicascension:laser_drill_immune` tag, or chests and machines (config
   `mineTileEntities`), and it won't fire at a chest or machine unless you sneak.

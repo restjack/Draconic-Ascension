@@ -556,12 +556,12 @@ public final class LaserDrillMath {
     /**
      * #400 config numbers ([laserDrill.moduleCost]): percent of the drill's base energy a block that each active module
      * adds. Per module tier (0 Drake to 3 Chaotic) for Range and Fortune (Fortune has no Drake module); work-only modules
-     * pay per thing they do (a bucket moved, a block frozen, a block placed, a torch).
+     * pay per thing they do (a bucket moved, a block frozen, a block placed, a torch, #417 a lava or water block cleared).
      */
     public record ModuleCosts(int[] range, int[] fortune, int silk, int smelt, int magnet, int xp, int riftLink, int riftLinkOtherDimension,
-                              int filter, int speed, int tankLink, int freeze, int fill, int light) {
+                              int filter, int speed, int tankLink, int freeze, int fill, int light, int shears, int liquidVoid) {
         public static final ModuleCosts DEFAULT = new ModuleCosts(new int[]{2, 5, 10, 15}, new int[]{0, 10, 20, 30}, 10, 25, 5, 5, 10, 20,
-                5, 10, 10, 10, 5, 5);
+                5, 10, 10, 10, 5, 5, 5, 5);
     }
 
     /**
@@ -572,9 +572,11 @@ public final class LaserDrillMath {
      * @param fortune  Fortune level 0 to 3 (1 Wyvern to 3 Chaotic)
      * @param riftLink 0 not sending, 1 sending in the same dimension (or to a Rift Vault), 2 to another dimension
      * @param speed    active Draconic Speed modules
+     * @param shears   #416: the Shears module is on
      */
-    public record Load(int[] range, int fortune, boolean silk, boolean smelt, boolean magnet, boolean xp, int riftLink, boolean filter, int speed) {
-        public static final Load NONE = new Load(new int[4], 0, false, false, false, false, 0, false, 0);
+    public record Load(int[] range, int fortune, boolean silk, boolean smelt, boolean magnet, boolean xp, int riftLink, boolean filter, int speed,
+                       boolean shears) {
+        public static final Load NONE = new Load(new int[4], 0, false, false, false, false, 0, false, 0, false);
     }
 
     /** #400: the extra percent of the base a block costs with {@code load}. */
@@ -589,13 +591,15 @@ public final class LaserDrillMath {
         if (load.riftLink() == 1) x += c.riftLink();
         else if (load.riftLink() >= 2) x += c.riftLinkOtherDimension();
         if (load.filter()) x += c.filter();
+        if (load.shears()) x += c.shears();
         x += Math.max(0, load.speed()) * c.speed();
         return Math.max(0, x);
     }
 
-    /** #400: the percent of the base one tick's work cost (buckets moved, blocks frozen and placed, torches). */
-    public static int workPercent(ModuleCosts c, int pulled, int frozen, int filled, int torches) {
-        return Math.max(0, pulled) * c.tankLink() + Math.max(0, frozen) * c.freeze() + Math.max(0, filled) * c.fill() + Math.max(0, torches) * c.light();
+    /** #400: the percent of the base one tick's work cost (buckets moved, blocks frozen and placed, torches, #417 blocks voided). */
+    public static int workPercent(ModuleCosts c, int pulled, int frozen, int filled, int torches, int voided) {
+        return Math.max(0, pulled) * c.tankLink() + Math.max(0, frozen) * c.freeze() + Math.max(0, filled) * c.fill() + Math.max(0, torches) * c.light()
+                + Math.max(0, voided) * c.liquidVoid();
     }
 
     private static int at(int[] a, int i) {
@@ -608,7 +612,7 @@ public final class LaserDrillMath {
      */
     public static final List<String> SWITCHABLE = List.of("laser_range", "laser_efficiency", "laser_fortune", "laser_silk", "laser_magnet",
             "laser_smelt", "laser_xp", "laser_rift_link", "laser_light", "laser_freeze", "laser_fill", "laser_ping", "laser_tank_link", "laser_filter",
-            "laser_muffler", "aoe", "speed", "junk_filter", "ender_collection", "energy_link", "soulbound");
+            "laser_shears", "laser_muffler", "laser_liquid_void", "aoe", "speed", "junk_filter", "ender_collection", "energy_link", "soulbound");
 
     // ------------------------------------------------------------------ #419: the Muffler module
 
@@ -629,6 +633,47 @@ public final class LaserDrillMath {
         return Math.max(1, (l * p + MAX_VOLUME / 2) / MAX_VOLUME);
     }
 
+    // ------------------------------------------------------------------ #420: the client sound setting
+
+    /**
+     * #420: "Laser Drill sounds" in the client config ({@code [laserDrill] sounds}): how loud this computer plays every
+     * Laser Drill sound it hears, the player's own drill and other players' drills. FULL as sent, QUIET at
+     * {@code quietPercent} ({@link #QUIET_PERCENT} by default), OFF silent.
+     */
+    public enum HeardSounds { FULL, QUIET, OFF }
+
+    /** #420: the default of {@code quietPercent}: QUIET plays drill sounds at 30% (a bit louder than the Muffler's 20%). */
+    public static final int QUIET_PERCENT = 30;
+
+    /** #420: the client setting as a percent: 100, {@code quietPercent} (clamped to 0 to 100) or 0. */
+    public static int clientPercent(HeardSounds sounds, int quietPercent) {
+        if (sounds == null) return MAX_VOLUME;
+        return switch (sounds) {
+            case FULL -> MAX_VOLUME;
+            case QUIET -> Math.max(0, Math.min(MAX_VOLUME, quietPercent));
+            case OFF -> 0;
+        };
+    }
+
+    /**
+     * #420: a drill sound's level (0 to 100 percent) as this computer plays it: the holder's own level (Volume slice or
+     * hum, #403), times the Muffler's percent when it is fitted and on (#419), times this player's client percent
+     * ({@link #clientPercent}). Volume 60%, a 20% Muffler and QUIET at 30% play at 4% (60 x 20 = 12, x 30 = 3.6). Each step
+     * is rounded but never down to 0 while both sides are above 0, so only mute, Volume 0, a 0% Muffler or OFF are silent.
+     */
+    public static int heard(int level, boolean muffler, int mufflerPercent, int clientPercent) {
+        return muffled(muffled(level, muffler, mufflerPercent), true, clientPercent);
+    }
+
+    /**
+     * #420: a sound volume the server sent (it already holds the holder's level and the Muffler) as this computer plays
+     * it: times the client percent. 0 when OFF.
+     */
+    public static float heardVolume(float sent, int clientPercent) {
+        int p = Math.max(0, Math.min(MAX_VOLUME, clientPercent));
+        return Math.max(0F, sent) * p / MAX_VOLUME;
+    }
+
     /** Can a module of this type be switched off on a drill. */
     public static boolean switchable(String type) {
         return SWITCHABLE.contains(type);
@@ -638,6 +683,47 @@ public final class LaserDrillMath {
     public static int pageOrder(String type) {
         int i = SWITCHABLE.indexOf(type);
         return i >= 0 ? i : SWITCHABLE.size();
+    }
+
+    // ------------------------------------------------------------------ #416: the Shears module
+
+    /**
+     * #416: does the Shears module count a block as shear-able. {@code shearsSpeed}: what vanilla shears' own tool rules
+     * give the block (1 when no rule names it; cobweb 15, leaves 15, wool 5, vines and glow lichen 2); {@code tagged}: it
+     * is in the {@code draconicascension:laser_shearable} block tag (vanilla's blocks whose loot asks for shears that the
+     * tool rules leave out, and whatever packs add).
+     */
+    public static boolean shearable(float shearsSpeed, boolean tagged) {
+        return tagged || shearsSpeed > 1F;
+    }
+
+    // ------------------------------------------------------------------ #417: the Liquid Void module
+
+    /** #417: what can take a lava or water block the drill meets, in the order they try. */
+    public enum LiquidStep { TANK, FREEZE, VOID }
+
+    /**
+     * #417: does Liquid Void clear a block. Only plain fluid blocks ({@code liquidBlock}: source or flowing, not a
+     * waterlogged block, whose water stays until the beam mines the block) of water or lava (the fluid tags, so a pack's
+     * fluid tagged as water or lava counts, as for Freeze). Other fluids (a modded oil, say) are left alone.
+     */
+    public static boolean voidable(boolean liquidBlock, boolean water, boolean lava) {
+        return liquidBlock && (water || lava);
+    }
+
+    /**
+     * #417: who gets one lava or water block, in the order they try; the first that takes it wins. A linked Rift Tank
+     * first ({@code tank}: Tank Link on, the Tank slice on and a channel linked; it takes sources only, while it can reach
+     * and hold them), then Freeze ({@code freeze}: it turns the block solid), then Liquid Void ({@code liquidVoid}), but
+     * Void only for a block inside the dig area ({@code inArea}): the tank and Freeze also take fluid right beside a broken
+     * block, Void never clears outside the area.
+     */
+    public static List<LiquidStep> liquidSteps(boolean tank, boolean freeze, boolean liquidVoid, boolean inArea) {
+        List<LiquidStep> out = new ArrayList<>(3);
+        if (tank) out.add(LiquidStep.TANK);
+        if (freeze) out.add(LiquidStep.FREEZE);
+        if (liquidVoid && inArea) out.add(LiquidStep.VOID);
+        return out;
     }
 
     // ------------------------------------------------------------------ #401: the Creative Laser Drill
@@ -662,7 +748,15 @@ public final class LaserDrillMath {
      * first free spot reading along each row from the top. An entry is null when a module has no room.
      */
     public static int[][] pack(int grid, List<int[]> sizes) {
-        boolean[][] used = new boolean[grid][grid];
+        return pack(new boolean[grid][grid], sizes);
+    }
+
+    /**
+     * #416: {@link #pack} into a grid that already has cells taken ({@code used[y][x]}, square; filled in as modules
+     * go in), so a Creative drill saved before a new kind gets it in a free spot.
+     */
+    public static int[][] pack(boolean[][] used, List<int[]> sizes) {
+        int grid = used.length;
         int[][] out = new int[sizes.size()][];
         for (int i = 0; i < sizes.size(); i++) {
             int w = sizes.get(i)[0], h = sizes.get(i)[1];

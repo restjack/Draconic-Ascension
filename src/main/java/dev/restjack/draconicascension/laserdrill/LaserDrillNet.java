@@ -3,12 +3,15 @@ package dev.restjack.draconicascension.laserdrill;
 import com.brandon3055.draconicevolution.api.capability.DECapabilities;
 import com.brandon3055.draconicevolution.api.capability.ModuleHost;
 import com.brandon3055.draconicevolution.api.config.IntegerProperty;
+import net.minecraft.core.Holder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -116,6 +119,33 @@ public final class LaserDrillNet {
         }
     }
 
+    /**
+     * #420, server to client: a Laser Drill sound (break sound, fizzle, ping) for the player to play, in place of
+     * vanilla's sound packet, so each player's "Laser Drill sounds" client setting ({@code LookConfig}) can turn it down
+     * or off, other players' drills too. {@code volume} already holds the holder's Volume or hum and the Muffler.
+     * Client handler: {@code LaserDrillClient}. Sent by {@link LaserDrillItem#drillSound}.
+     */
+    public record Sound(Holder<SoundEvent> sound, SoundSource source, double x, double y, double z, float volume, float pitch, long seed)
+            implements CustomPacketPayload {
+        public static final Type<Sound> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "laser_drill_sound"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Sound> CODEC = StreamCodec.of((buf, s) -> {
+            SoundEvent.STREAM_CODEC.encode(buf, s.sound());
+            buf.writeEnum(s.source());
+            buf.writeDouble(s.x());
+            buf.writeDouble(s.y());
+            buf.writeDouble(s.z());
+            buf.writeFloat(s.volume());
+            buf.writeFloat(s.pitch());
+            buf.writeLong(s.seed());
+        }, buf -> new Sound(SoundEvent.STREAM_CODEC.decode(buf), buf.readEnum(SoundSource.class), buf.readDouble(), buf.readDouble(), buf.readDouble(),
+                buf.readFloat(), buf.readFloat(), buf.readLong()));
+
+        @Override
+        public Type<Sound> type() {
+            return TYPE;
+        }
+    }
+
     static void register(RegisterPayloadHandlersEvent event) {
         var registrar = event.registrar("1").optional();
         registrar.playToServer(Set.TYPE, Set.CODEC, (p, context) -> {
@@ -130,6 +160,7 @@ public final class LaserDrillNet {
         }));
         registrar.playToClient(Ping.TYPE, Ping.CODEC); // client handler: LaserDrillClient
         registrar.playToClient(Lock.TYPE, Lock.CODEC); // #406, client handler: LaserDrillClient
+        registrar.playToClient(Sound.TYPE, Sound.CODEC); // #420, client handler: LaserDrillClient
     }
 
     /** The server half: false when refused (no drill in that hand, a setting that comes in a later part). */

@@ -32,7 +32,9 @@ item_ids:
   - draconicascension:item_drake_laser_ping
   - draconicascension:item_drake_laser_tank_link
   - draconicascension:item_drake_laser_filter
+  - draconicascension:item_drake_laser_shears
   - draconicascension:item_drake_laser_muffler
+  - draconicascension:item_drake_laser_liquid_void
 ---
 
 # Laser Drill
@@ -69,6 +71,7 @@ A hand-held **mining laser**. Hold use (right-click) to send a crystal beam at t
 - A low **hum** plays while the beam fires, deeper on a Drake drill and higher up to Chaotic. The volume on the settings wheel sets it (0 is silent).
 - Other players see your beam and hear your hum. Nothing shows while the drill waits on a chest or machine.
 - A **Laser Muffler** module makes the drill quiet for everyone near: its break sounds, fizzle and hum play at 20% (below).
+- **Laser Drill sounds** is your own choice for every drill you hear, yours and other players': **FULL**, **QUIET** (30%) or **OFF**. Set it in Mods, Draconic Ascension, Config, the client file, under Crystal Laser Drill. It covers break sounds, the fizzle, the hum and the pings, and changes nothing for anyone else. It multiplies with the drill's Volume and the Muffler: Volume 50% on QUIET plays at 15%, a muffled drill on QUIET at 6%. The quiet percent is a setting there too.
 
 ## Modes and the settings wheel
 
@@ -122,7 +125,9 @@ And its own **Laser Drill modules**, which fit nothing else:
 | Laser Ore Locate | one | Sneak and use at the air: ores nearby show through the walls (below). |
 | Laser Tank Link | one | Lava, water and XP go to a linked Rift Tank (below). |
 | Laser Filter | one | Keep, void or send each kind of drop (below). |
+| Laser Shears | one | Like shears: leaves, vines, cobwebs, grass, ferns and seagrass drop as themselves (below). |
 | Laser Muffler | one | Quiet for everyone near: break sounds, fizzle and hum at 20% (below). |
+| Laser Liquid Void | one | Lava and water in the dig area are cleared away (below). |
 
 ### Switching modules off
 
@@ -138,17 +143,17 @@ Each module that is on adds a share of the drill's energy a block (numbers in `[
 | Laser Fortune | +10% / +20% / +30% (I / II / III) |
 | Laser Silk Touch | +10% |
 | Laser Smelt | +25% |
-| Laser Magnet, Laser XP, Laser Filter | +5% each |
+| Laser Magnet, Laser XP, Laser Filter, Laser Shears | +5% each |
 | Laser Rift Link | +10% while it sends drops; +20% to another dimension |
 | Draconic Speed | +10% each |
 
-Some pay only for what they do, a share of the drill's energy a block each time: Tank Link +10% a bucket, Freeze +10% a block frozen, Fill Holes +5% a block placed, Light Placer +5% a torch. Ore Locate keeps its own cost a use. Efficiency, AOE, Energy, Energy Link, Junk Filter, Ender Collection, Muffler and Soulbound add nothing.
+Some pay only for what they do, a share of the drill's energy a block each time: Tank Link +10% a bucket, Freeze +10% a block frozen, Fill Holes +5% a block placed, Light Placer +5% a torch, Liquid Void +5% a block cleared. Ore Locate keeps its own cost a use. Efficiency, AOE, Energy, Energy Link, Junk Filter, Ender Collection, Muffler and Soulbound add nothing.
 
 Efficiency comes off last, from the total. Example: a Chaotic drill with Fortune III, Smelt, Rift Link and Magnet pays 100 + 30 + 25 + 10 + 5 = 170% of its energy a block; with Chaotic Efficiency (-45%) that is about 94%.
 
 ### Muffler
 
-For shared worlds: with a Laser Muffler module in (and on), the drill's break sounds, its out-of-energy fizzle and its laser hum play at 20% for **everyone near**, you too. The server sets the number (`mufflerPercent` in `[laserDrill]` of the server config). Your own **Volume** slice and hum on the wheel still count, and the two multiply: Volume 50% with the Muffler's 20% plays at 10%; mute is still silent. The Volume slice's tooltip shows what they play at with the Muffler. Switch it off on the Modules page to be heard again. The low-energy and Ore Locate pings only you hear, so the Muffler leaves them alone. It uses no energy.
+For shared worlds: with a Laser Muffler module in (and on), the drill's break sounds, its out-of-energy fizzle and its laser hum play at 20% for **everyone near**, you too. The server sets the number (`mufflerPercent` in `[laserDrill]` of the server config). Your own **Volume** slice and hum on the wheel still count, and the two multiply: Volume 50% with the Muffler's 20% plays at 10%; mute is still silent. The Volume slice's tooltip shows what they play at with the Muffler. Switch it off on the Modules page to be heard again. The low-energy and Ore Locate pings only you hear, so the Muffler leaves them alone. It uses no energy. Each player's own **Laser Drill sounds** choice (FULL, QUIET or OFF, above) comes on top.
 
 ### Rift Link
 
@@ -164,6 +169,16 @@ Where drops go, in order: the Laser Filter (below), Smelt, the Junk Filter voids
 
 These place blocks as you would: claims and protected areas count, and in creative mode they need no items.
 
+### Liquid Void
+
+With a Laser Liquid Void module, lava and water blocks in the beam's dig area, sources and flowing, are cleared away; nothing is kept. It is the drill's answer to lava and water when you have no Rift Tank. Who gets the fluid, in order:
+
+1. A linked [Rift Tank](../machines/rift_tank.md) (Tank Link) takes the sources, while it can reach and hold them.
+2. **Freeze**, when it is on, turns what is left to stone or packed ice. Freeze wins: with both on, nothing is voided that Freeze can freeze.
+3. **Liquid Void** clears the rest: flowing fluid the tank doesn't take, and sources when the tank is full or out of reach.
+
+Only inside the dig area: fluid right beside it stays (Freeze seals that, if it is on). Only plain water and lava count; other fluids and waterlogged blocks are left alone (when the beam mines a waterlogged block, the water it leaves is cleared next). Claims and protected areas count, as for any block you break.
+
 ### Ore Locate
 
 Sneak and use the drill while it aims at nothing (no block within its range): every ore within 8 (Drake), 16 (Wyvern), 24 (Draconic) or 32 (Chaotic) blocks is outlined through the walls for 5 seconds, the nearest 256 at most. Each use takes 10,000 energy, and it works again after 2 seconds.
@@ -171,6 +186,10 @@ Sneak and use the drill while it aims at nothing (no block within its range): ev
 ### Tank Link
 
 Sneak and use the drill on a [Rift Tank](../machines/rift_tank.md) to link its channel; do it again on a tank of that channel to unlink. Lava and water sources the beam meets are pulled into the channel, a bucket each, before Freeze gets them; when the tank is full or out of reach, Freeze takes over (or the fluid stays). With an XP module and the Tank slice on "fluids and XP", the XP of what you mine goes into the channel's XP store, and the rest to you. It reaches as far as the Rift Link does, or anywhere while a tank on the channel holds a Remote Range card.
+
+### Shears
+
+With a Laser Shears module, the drill cuts like shears: leaves drop as leaves, cobwebs as cobwebs, and vines, glow lichen, grass, ferns, dead bushes, seagrass, hanging roots and the like as themselves. Wool drops as wool anyway. Each block's own loot decides, as it does for real shears, so blocks from other mods that drop themselves to shears do too (packs can add more to the block tag `draconicascension:laser_shearable`). It works with Silk Touch, Fortune and Smelt, and the drops go the usual way: Filter, linked container, Magnet. Other blocks drop as before.
 
 ### Filter
 
@@ -186,7 +205,7 @@ The filter looks at the drops as they are mined, before Smelt, so a box of cobbl
 
 ## Creative Laser Drill
 
-For creative mode, tests, showcases and map makers: in the creative tab only, and no recipe makes it. It is a Chaotic drill with **every module built in**: all the Laser Drill modules at their best tier (Range up to 64 blocks, Efficiency, Fortune III, Silk Touch, Magnet, Smelt, XP, Rift Link, Light Placer, Freeze, Fill Holes, Ore Locate, Tank Link, Filter, Muffler) and Draconic's AOE, 8 Speed, Junk Filter and Ender Collection. Its size goes up to **15x15**, its own limit (Chaotic's is 9x9). There is no grid to fill: its module screen shows them, and they can't be taken out.
+For creative mode, tests, showcases and map makers: in the creative tab only, and no recipe makes it. It is a Chaotic drill with **every module built in**: all the Laser Drill modules at their best tier (Range up to 64 blocks, Efficiency, Fortune III, Silk Touch, Magnet, Smelt, XP, Rift Link, Light Placer, Freeze, Fill Holes, Ore Locate, Tank Link, Filter, Shears, Muffler, Liquid Void) and Draconic's AOE, 8 Speed, Junk Filter and Ender Collection. Its size goes up to **15x15**, its own limit (Chaotic's is 9x9). There is no grid to fill: its module screen shows them, and they can't be taken out.
 
 - It **needs no energy**, in survival too (mining, Rift Link, Ore Locate).
 - Switch any module off and on again on the wheel's Modules page, to try one at a time.

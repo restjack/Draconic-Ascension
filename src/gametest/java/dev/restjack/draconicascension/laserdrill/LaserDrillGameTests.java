@@ -174,14 +174,25 @@ public final class LaserDrillGameTests {
         h.succeed();
     }
 
+    /** A stand-in claim: every break event of a player in {@link #CLAIMED} is cancelled (#417: shared with the Liquid Void test). */
+    static synchronized void listenForClaims() {
+        if (listening) return;
+        listening = true;
+        NeoForge.EVENT_BUS.addListener((BreakBlockEvent e) -> {
+            if (e.getPlayer() != null && CLAIMED.contains(e.getPlayer().getUUID())) e.setCanceled(true);
+        });
+    }
+
+    /** #417: {@code id} is inside the stand-in claim ({@code on}) or not. */
+    static void claimed(UUID id, boolean on) {
+        listenForClaims();
+        if (on) CLAIMED.add(id);
+        else CLAIMED.remove(id);
+    }
+
     /** A claim (any mod) cancels the break event: the block stays and the energy is not spent. */
     static void claimCancel(GameTestHelper h) {
-        if (!listening) {
-            listening = true;
-            NeoForge.EVENT_BUS.addListener((BreakBlockEvent e) -> {
-                if (e.getPlayer() != null && CLAIMED.contains(e.getPlayer().getUUID())) e.setCanceled(true);
-            });
-        }
+        listenForClaims();
         long full = LaserDrillMath.capacity(u(), 0);
         ItemStack stack = drill(0, full, false);
         FakePlayer p = player(h, stack);
