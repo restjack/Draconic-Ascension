@@ -421,12 +421,15 @@ public final class LaserModuleGameTests {
         for (int i = 0; i < 20; i++) LaserDrillItem.hurtMob(h.getLevel(), p, p.getEyePosition(), cow.position().add(0, 0.5, 2));
         h.assertValueEqual(cow.getHealth(), full, "off by default: unhurt");
         LaserDrillMath.Extras d = LaserDrillMath.Extras.DEFAULT;
-        LaserDrillConfig.testExtras(new LaserDrillMath.Extras(d.linkRange(), d.crossDimensionFee(), true));
+        LaserDrillMath.Extras on = new LaserDrillMath.Extras(d.linkRange(), d.crossDimensionFee(), true);
+        // #432: hurtsMobs is on only for this drill tick, never between ticks: the config is shared by every test running
+        // at the same time, and another test putting the file's numbers back (off) used to switch it off for this one
         h.succeedWhen(() -> {
+            LaserDrillConfig.testExtras(on);
             try {
                 LaserDrillItem.drillTick(p, stack);
             } finally {
-                if (cow.getHealth() < full) LaserDrillConfig.testExtras(null);
+                LaserDrillConfig.testExtras(null);
             }
             h.assertTrue(cow.getHealth() < full, "the cow is hurt");
         });

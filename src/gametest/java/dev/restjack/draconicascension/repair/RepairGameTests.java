@@ -20,6 +20,9 @@ import java.util.List;
  * signal comes on; the worn counter only counts while it is on. Blocklisted items and items that need a higher tier are
  * left alone, and so are items that run on energy (Draconic Ascension's Drake Pickaxe, even with durability forced on
  * it) and items with no durability.
+ * <p>
+ * #432: a test that needs other numbers sets them on its own station ({@link RepairStationTile#testTuning}), never in
+ * the shared config: tests run side by side, and a swapped config once left the blocklist on for another test's station.
  */
 public final class RepairGameTests {
     private RepairGameTests() {}
@@ -90,29 +93,19 @@ public final class RepairGameTests {
         RepairLogic.Tuning d = RepairConfig.tuning();
         RepairLogic.Tuning on = new RepairLogic.Tuning(d.pointsPerTick(), d.buffer(), d.input(), d.opPerPoint(), d.missingScale(),
                 d.enchantScale(), true, d.wornStep(), d.wornMax(), d.rules(), d.otherTier(), d.blocklist());
-        RepairLogic.Tuning old = RepairConfig.swapForTest(on);
-        RepairStationTile t;
-        try {
-            t = station(h, RepairLogic.CHAOTIC);
-            ItemStack sword = damaged(new ItemStack(Items.IRON_SWORD), 40);
-            sword.set(RepairStations.WORN.get(), 2);
-            t.items.setStackInSlot(0, sword);
-        } catch (RuntimeException e) {
-            RepairConfig.restoreForTest(old);
-            throw e;
-        }
+        RepairStationTile t = station(h, RepairLogic.CHAOTIC);
+        t.testTuning = on; // #432: this station only; the config others run on stays as it is
+        ItemStack sword = damaged(new ItemStack(Items.IRON_SWORD), 40);
+        sword.set(RepairStations.WORN.get(), 2);
+        t.items.setStackInSlot(0, sword);
         long start = t.energy.getOPStored();
         long need = RepairLogic.fullCost(on, 40, Items.IRON_SWORD.getDefaultInstance().getMaxDamage(), 0, 2);
         h.assertTrue(need > RepairLogic.fullCost(on, 40, Items.IRON_SWORD.getDefaultInstance().getMaxDamage(), 0, 0), "worn costs more");
         h.runAfterDelay(30, () -> {
-            try {
-                ItemStack s = t.items.getStackInSlot(0);
-                h.assertValueEqual(s.getDamageValue(), 0, "repaired");
-                h.assertValueEqual(s.get(RepairStations.WORN.get()), 3, "one more repair counted");
-                h.assertValueEqual(start - t.energy.getOPStored(), need, "paid at the worn price");
-            } finally {
-                RepairConfig.restoreForTest(old);
-            }
+            ItemStack s = t.items.getStackInSlot(0);
+            h.assertValueEqual(s.getDamageValue(), 0, "repaired");
+            h.assertValueEqual(s.get(RepairStations.WORN.get()), 3, "one more repair counted");
+            h.assertValueEqual(start - t.energy.getOPStored(), need, "paid at the worn price");
             h.succeed();
         });
     }
@@ -125,33 +118,25 @@ public final class RepairGameTests {
         RepairLogic.Tuning d = RepairConfig.tuning();
         RepairLogic.Tuning blocked = new RepairLogic.Tuning(d.pointsPerTick(), d.buffer(), d.input(), d.opPerPoint(), d.missingScale(),
                 d.enchantScale(), d.worn(), d.wornStep(), d.wornMax(), d.rules(), d.otherTier(), List.of("minecraft:diamond_pickaxe"));
-        RepairLogic.Tuning old = RepairConfig.swapForTest(blocked);
-        RepairStationTile chaotic, wyvern;
         BlockPos second = AT.west(2);
-        try {
-            chaotic = station(h, RepairLogic.CHAOTIC);
-            chaotic.items.setStackInSlot(0, damaged(new ItemStack(Items.DIAMOND_PICKAXE), 200));
-            h.setBlock(second, RepairStations.BLOCK_LIST.get(RepairLogic.WYVERN).get().defaultBlockState());
-            wyvern = h.getBlockEntity(second, RepairStationTile.class);
-            wyvern.energy.modifyEnergyStored(wyvern.energy.getMaxOPStored());
-            wyvern.items.setStackInSlot(0, damaged(new ItemStack(Items.NETHERITE_SWORD), 200));
-        } catch (RuntimeException e) {
-            RepairConfig.restoreForTest(old);
-            throw e;
-        }
+        // #432: the blocklist is set on these two stations only; the config others run on stays as it is
+        RepairStationTile chaotic = station(h, RepairLogic.CHAOTIC);
+        chaotic.testTuning = blocked;
+        chaotic.items.setStackInSlot(0, damaged(new ItemStack(Items.DIAMOND_PICKAXE), 200));
+        h.setBlock(second, RepairStations.BLOCK_LIST.get(RepairLogic.WYVERN).get().defaultBlockState());
+        RepairStationTile wyvern = h.getBlockEntity(second, RepairStationTile.class);
+        wyvern.testTuning = blocked;
+        wyvern.energy.modifyEnergyStored(wyvern.energy.getMaxOPStored());
+        wyvern.items.setStackInSlot(0, damaged(new ItemStack(Items.NETHERITE_SWORD), 200));
         long e1 = chaotic.energy.getOPStored(), e2 = wyvern.energy.getOPStored();
         h.runAfterDelay(20, () -> {
-            try {
-                h.assertValueEqual(chaotic.items.getStackInSlot(0).getDamageValue(), 200, "blocklisted: not repaired");
-                h.assertValueEqual(chaotic.stateNow(), RepairLogic.State.BLOCKED, "blocklisted state");
-                h.assertValueEqual(chaotic.energy.getOPStored(), e1, "blocklisted: no energy used");
-                h.assertValueEqual(wyvern.items.getStackInSlot(0).getDamageValue(), 200, "netherite in a Wyvern station: not repaired");
-                h.assertValueEqual(wyvern.stateNow(), RepairLogic.State.TOO_HARD, "needs a higher tier");
-                h.assertValueEqual(wyvern.energy.getOPStored(), e2, "too hard: no energy used");
-                h.assertValueEqual(signal(h), 0, "no signal for a skipped item");
-            } finally {
-                RepairConfig.restoreForTest(old);
-            }
+            h.assertValueEqual(chaotic.items.getStackInSlot(0).getDamageValue(), 200, "blocklisted: not repaired");
+            h.assertValueEqual(chaotic.stateNow(), RepairLogic.State.BLOCKED, "blocklisted state");
+            h.assertValueEqual(chaotic.energy.getOPStored(), e1, "blocklisted: no energy used");
+            h.assertValueEqual(wyvern.items.getStackInSlot(0).getDamageValue(), 200, "netherite in a Wyvern station: not repaired");
+            h.assertValueEqual(wyvern.stateNow(), RepairLogic.State.TOO_HARD, "needs a higher tier");
+            h.assertValueEqual(wyvern.energy.getOPStored(), e2, "too hard: no energy used");
+            h.assertValueEqual(signal(h), 0, "no signal for a skipped item");
             h.succeed();
         });
     }

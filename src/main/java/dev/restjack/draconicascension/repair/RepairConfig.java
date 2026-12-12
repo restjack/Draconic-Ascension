@@ -102,15 +102,4 @@ public final class RepairConfig {
         return new RepairLogic.Tuning(speed, buffer, input, OP_PER_POINT.get(), MISSING_SCALE.get(), ENCHANT_SCALE.get(), WORN.get(),
                 WORN_STEP.get(), WORN_MAX.get(), rules, other < 0 ? RepairLogic.CHAOTIC : other, List.copyOf(BLOCKLIST.get()));
     }
-
-    /** GameTests only: use these numbers until {@link #restoreForTest}; returns the ones in use. */
-    public static RepairLogic.Tuning swapForTest(RepairLogic.Tuning t) {
-        RepairLogic.Tuning old = tuning;
-        tuning = t;
-        return old;
-    }
-
-    public static void restoreForTest(RepairLogic.Tuning old) {
-        tuning = old;
-    }
 }
