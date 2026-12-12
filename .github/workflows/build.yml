@@ -1,0 +1,83 @@
+# Builds DA and runs its unit tests and GameTests (#461).
+# Draconic Evolution, Brandon's Core and CodeChicken Lib are built from the public forks at the commits pinned in
+# ci/forks.properties (cached by those commits); the other mods come from their public Maven / Modrinth files listed in
+# ci/mods.txt. All of them go into libs/ on the runner only. Only test reports are uploaded: no artifact holds a
+# dependency jar (DE's and Brandon's Core's licence forbids uploading theirs), and the DA jar is not uploaded either.
+name: Build
+
+# DRAFT: manual runs only until the owner's go. The intended triggers are:
+#   on:
+#     push:
+#       branches: [main]
+#     pull_request:
+#     workflow_dispatch:
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out DA
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle (dependency cache)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Pins match gradle.properties
+        run: |
+          . ci/forks.properties
+          for v in de bc ccl; do
+            want="$(grep "^${v}_version=" gradle.properties | cut -d= -f2)"
+            name="${v}_jar"; jar="${!name}"
+            case "$jar" in *"$want"*) ;; *) echo "::error::${v}_jar $jar is not version $want"; exit 1 ;; esac
+          done
+
+      # The three fork jars, keyed by the pins. A cache is not an artifact: it is only readable by this repo's runs.
+      - name: Restore fork jars
+        id: forks
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/fork-jars
+          key: forks-${{ hashFiles('ci/forks.properties', 'ci/build-forks.sh') }}
+
+      - name: Build the forks
+        if: steps.forks.outputs.cache-hit != 'true'
+        run: bash ci/build-forks.sh "$RUNNER_TEMP/forks" "$RUNNER_TEMP/fork-jars"
+
+      - name: Fill libs/ (runner only)
+        run: |
+          mkdir -p libs
+          cp "$RUNNER_TEMP"/fork-jars/*.jar libs/
+          bash ci/fetch-mods.sh libs
+          ls -1 libs
+
+      - name: Build, unit tests and GameTests
+        run: bash ./gradlew build runGameTestServer testCounts --no-daemon
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          retention-days: 14
+          if-no-files-found: warn
+          # Reports only: XML/HTML results, never anything from libs/ or build/libs/.
+          path: |
+            build/test-results/
+            build/reports/tests/
+            build/gametest/report.xml
