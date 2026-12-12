@@ -983,6 +983,26 @@
     "",
     "Guide page: &3Crystal Weave&r."
   ],
+  "quest.5D212743A7895E33.title": "&3Wyvern Repair Station",
+  "quest.5D212743A7895E33.quest_desc": [
+    "A machine that &3repairs gear with energy&r: no XP, no materials. Put a damaged tool, weapon or piece of armour in its slot and feed it OP; &320&r points of durability a second.",
+    "",
+    "Fusion of an Anvil with Wyvern Cores, Draconium Blocks and Diamond Blocks. Takes vanilla iron, gold and diamond gear. Skips items without durability and items that run on energy.",
+    "",
+    "Guide page: &3Repair Station&r."
+  ],
+  "quest.479801617D0C53C6.title": "&6Draconic Repair Station",
+  "quest.479801617D0C53C6.quest_desc": [
+    "Fusion upgrade with Awakened Cores, Awakened Draconium Blocks and Netherite Ingots: &680&r points a second, and it also takes netherite gear, elytras, maces and tridents.",
+    "",
+    "Guide page: &3Repair Station&r."
+  ],
+  "quest.3F706C4598FE22C3.title": "&5Chaotic Repair Station",
+  "quest.3F706C4598FE22C3.quest_desc": [
+    "Fusion upgrade with Chaotic Cores, Large Chaos Fragments and a Nether Star: &5320&r points a second, and it takes anything with durability, other mods' gear too.",
+    "",
+    "Guide page: &3Repair Station&r."
+  ],
   "quest.629850EAFB4F599B.title": "&3Wyvern Enchanter",
   "quest.629850EAFB4F599B.quest_desc": [
     "Pick the &aexact enchantment and level&r an item can take, and pay for it in &aenergy and XP&r: no random table, no lapis. The Wyvern one goes up to each enchantment's normal maximum.",

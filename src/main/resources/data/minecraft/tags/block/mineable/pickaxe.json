@@ -1007,6 +1007,18 @@
     {
       "id": "draconicascension:chaotic_enchanter",
       "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_repair_station",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_repair_station",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_repair_station",
+      "required": false
     }
   ]
 }

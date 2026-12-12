@@ -5,6 +5,7 @@
     python tools/capture_de_screens.py --only items --hidden                # item screens only (no harness needed)
     python tools/capture_de_screens.py ... --themes light --scales 3        # fewer looks
     python tools/capture_de_screens.py ... --no-commit                      # leave the pictures uncommitted
+    python tools/capture_de_screens.py ... --only blocks --blocks de_fusion_crafting_core   # one block screen again
     python tools/capture_de_screens.py --self-test
 
 Dev client only (runClient from this checkout): never a real instance. Game closed; one client at a time.
@@ -20,7 +21,8 @@ were the same bytes).
    Cropped to the screen like every export shot.
 2. Block screens (--only blocks): devbridge-runner (as tools/capture_wiki.py) plays one script in the capture world:
    /function da:de_screens builds the 12 blocks on the floor (Reactor, Energy Core and Fusion with a small structure,
-   tools/capture/da_showcase), /da devshowcase form forms the Energy Core, then for each look /da devlook <look> (dev
+   tools/capture/da_showcase; the Fusion core with six loaded injectors), /da devshowcase form forms the Energy Core
+   and has the Fusion core find its recipe (ready, not started), then for each look /da devlook <look> (dev
    runs only) and, for each block, the player faces it, right-clicks it with an empty hand and the window is shot:
    /da devshot writes it cropped to the screen's window (as the export crops) to run/client/de-screens/; when that
    picture is missing the full-window devbridge shot is kept and listed as not cropped.
@@ -124,9 +126,20 @@ def block_looks(the_looks):
     return looks_for(BLOCKS[0].shot, the_looks)
 
 
-def total_shots(the_looks, parts):
+def total_shots(the_looks, parts, blocks=BLOCKS):
     n = sum(len(looks_for(s, the_looks)) for s in ITEM_SHOTS) if "items" in parts else 0
-    return n + (len(block_looks(the_looks)) * len(BLOCKS) if "blocks" in parts else 0)
+    return n + (len(block_looks(the_looks)) * len(blocks) if "blocks" in parts else 0)
+
+
+def chosen_blocks(names):
+    """The blocks --blocks names (comma list of shot names, in BLOCKS order); all for an empty list. ValueError for an
+    unknown name."""
+    wanted = [n for n in (names or "").split(",") if n]
+    known = {b.shot for b in BLOCKS}
+    for n in wanted:
+        if n not in known:
+            raise ValueError(f"--blocks {n}: one of {', '.join(b.shot for b in BLOCKS)}")
+    return tuple(b for b in BLOCKS if not wanted or b.shot in wanted)
 
 
 def export_args(look, shots=ITEM_SHOTS):
@@ -160,7 +173,7 @@ def block_steps(the_looks, blocks=BLOCKS):
          {"cmd": f"tp @s {x + 12} {y + 4} {z - 6}"}, {"wait": 3},
          # a function "fails" with result 0 even when it ran (capture_wiki); the shots tell whether it built
          {"cmd": f"execute positioned {x} {y} {z} run function da:de_screens", "optional": True}, {"wait": 4},
-         # DE's Activate for the Energy Core (dev only), so its screen shows a working core
+         # DE's Activate for the Energy Core and the Fusion core's recipe check (dev only): a working core, a recipe ready
          {"cmd": f"execute positioned {x} {y} {z} run da devshowcase form", "optional": True}, {"wait": 1}]
     for look in block_looks(the_looks):
         S += [{"cmd": f"da devlook {look}"}, {"wait": 1}]
@@ -241,7 +254,7 @@ def run_items(repo, out, the_looks, hidden):
     return problems
 
 
-def run_blocks(a, repo, out, the_looks):
+def run_blocks(a, repo, out, the_looks, blocks=BLOCKS):
     """The block shots: one devbridge run for every block look. Returns (problems, shots kept full-window)."""
     if not (a.harness and a.mods):
         return ["blocks: --harness and --mods are needed (or --only items)"], []
@@ -249,9 +262,9 @@ def run_blocks(a, repo, out, the_looks):
     capture_wiki.install_deps(Path(a.mods), repo / "run" / "client")
     cropped = repo / "run" / "client" / DEVSHOT_DIR
     shutil.rmtree(cropped, ignore_errors=True)   # no picture from an earlier run stands in for a missing one
-    print(f"== blocks: {len(block_looks(the_looks))} look(s) x {len(BLOCKS)} blocks through devbridge", flush=True)
-    results = capture_wiki.run_steps(harness, repo, a.java_home, a.devbridge_jar, "de-screens", block_steps(the_looks), a.keep_open)
-    return collect_blocks(results, out, the_looks, cropped=cropped)
+    print(f"== blocks: {len(block_looks(the_looks))} look(s) x {len(blocks)} blocks through devbridge", flush=True)
+    results = capture_wiki.run_steps(harness, repo, a.java_home, a.devbridge_jar, "de-screens", block_steps(the_looks, blocks), a.keep_open)
+    return collect_blocks(results, out, the_looks, blocks, cropped=cropped)
 
 
 def commit_message(sha, total, problems, full):
@@ -296,6 +309,7 @@ def parser():
     ap.add_argument("--out", help="picture folder (default: the notes repo, see --notes)")
     ap.add_argument("--notes", default=os.environ.get("DA_NOTES"), help="the private notes repo checkout")
     ap.add_argument("--only", default="items,blocks", help="items, blocks or both (default)")
+    ap.add_argument("--blocks", default="", help="blocks: only these block shots, e.g. de_fusion_crafting_core (default all)")
     ap.add_argument("--themes", default=",".join(THEMES))
     ap.add_argument("--fonts", default=",".join(FONTS))
     ap.add_argument("--scales", default=",".join(map(str, SCALES)))
@@ -334,6 +348,7 @@ def main():
         return 2
     try:
         the_looks = chosen_looks(a)
+        blocks = chosen_blocks(a.blocks)
     except ValueError as e:
         print(e)
         return 2
@@ -352,13 +367,13 @@ def main():
     if "items" in parts:
         problems += run_items(repo, out, the_looks, a.hidden)
     if "blocks" in parts:
-        p, full = run_blocks(a, repo, out, the_looks)
+        p, full = run_blocks(a, repo, out, the_looks, blocks)
         problems += p
     for p in problems:
         print("MISSING:", p)
     for f in full:
         print("NOT CROPPED (full window kept, /da devshot wrote nothing):", f)
-    total = total_shots(the_looks, parts)
+    total = total_shots(the_looks, parts, blocks)
     if notes is not None and out.is_dir() and any(out.glob("*.png")):
         message = commit_message(sha, total, len(problems), len(full))
         if a.no_commit:
@@ -408,6 +423,18 @@ def self_test():
     assert block_looks(smooth) == smooth and looks_for("de_dislocator", []) == []
     assert total_shots(ls, ["items", "blocks"]) == 8 + 4 * 2 + 4 * 12 == 64
     assert total_shots(ls, ["items"]) == 16 and total_shots(smooth, ["blocks"]) == 48
+    # --blocks: one block screen again (still built and formed first); unknown names refused
+    fusion = chosen_blocks("de_fusion_crafting_core")
+    assert [b.shot for b in fusion] == ["de_fusion_crafting_core"] and chosen_blocks("") == BLOCKS
+    assert total_shots(ls, ["blocks"], fusion) == 4
+    one = block_steps(ls, fusion)
+    assert [s["shot"] for s in one if "shot" in s] == [f"{lk}_de_fusion_crafting_core" for lk in block_looks(ls)]
+    assert any("function da:de_screens" in s.get("cmd", "") for s in one) and any(s.get("cmd", "").endswith("devshowcase form") for s in one)
+    try:
+        chosen_blocks("de_nope")
+        raise AssertionError("an unknown --blocks name was taken")
+    except ValueError:
+        pass
     assert out_name("dark-pixel-gui2", "de_reactor") == "dark-pixel-gui2-de_reactor.png"
     # the flags
     a = parser().parse_args([])
@@ -439,11 +466,21 @@ def self_test():
     # #409: the 2 px high Entity Detector is aimed at its foot; the others at the face's middle
     assert [b.shot for b in BLOCKS if b.px] == ["de_entity_detector"]
     assert all(0 <= u <= 16 and 0 <= v < 2 for b in BLOCKS if b.px for u, v in [b.px])
-    # the multiblocks' parts: two injectors facing the fusion core, four core stabilizers round the y axis 4 away,
-    # four reactor stabilizers 6 away and an injector above
+    # the multiblocks' parts: six wyvern injectors facing the fusion core (3 west facing east, 3 east facing west, on
+    # the floor, each with one item of the Wyvern Pickaxe recipe; the pickaxe's catalyst in the core), four core
+    # stabilizers round the y axis 4 away, four reactor stabilizers 6 away and an injector above
     text = FUNCTION.read_text(encoding="utf-8")
-    assert "basic_crafting_injector[facing=east]" in text and "basic_crafting_injector[facing=west]" in text
-    assert placed[(-1, 0, 12)] == placed[(5, 0, 12)] == "basic_crafting_injector"
+    lines = text.splitlines()
+    for x, face in ((-1, "east"), (5, "west")):
+        for z in (11, 12, 13):
+            assert placed[(x, 0, z)] == "wyvern_crafting_injector", (x, z)
+            line = next(ln for ln in lines if ln.startswith(f"setblock ~{x} ~ ~{z} "))
+            assert f"[facing={face}]" in line and 'Items:[{Slot:0,id:"' in line, line
+    items = sorted(re.findall(r'wyvern_crafting_injector\[[^]]*\]\{.*?id:"draconicevolution:([a-z_]+)"', text))
+    assert items == ["basic_relay_crystal", "basic_relay_crystal", "draconium_core", "draconium_ingot",
+                     "draconium_ingot", "wyvern_energy_core"], items
+    assert 'crafting_core{bc_caps:{inventory:{Items:[{Slot:0,id:"minecraft:diamond_pickaxe",count:1}]}}}' in text
+    assert "basic_crafting_injector" not in text
     assert all(placed[p] == "energy_core_stabilizer" for p in ((10, 0, 12), (18, 0, 12), (14, 0, 8), (14, 0, 16)))
     assert all(placed[p] == "reactor_stabilizer" for p in ((26, 0, 6), (26, 0, 18), (20, 0, 12), (32, 0, 12)))
     assert placed[(26, 6, 12)] == "reactor_injector"

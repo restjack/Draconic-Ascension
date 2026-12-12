@@ -137,6 +137,7 @@ What Draconic Ascension adds to Draconic's **Machines** section, and what it cha
 | Sensors | Drake to Chaotic | Redstone from weather, time, mobs, players or items | `sensor` (on) |
 | Launch Pads | Drake to Chaotic | Fling a player who steps on one, aimed and powered | `launchPad` (**off**) |
 | Elevator Crystals | Drake to Chaotic | Jump to go up to the next one, sneak to go down | `elevator` (**off**) |
+| Repair Stations | Wyvern, Draconic, Chaotic | Repair an item's durability with energy, no XP | `repairStation` (**off**) |
 | Draconic Enchanters | Wyvern, Draconic, Chaotic | Pick an enchantment and its level, up to two past the vanilla max; merge books with no "too expensive" | `enchanter` (**off**) |
 | Vaults, Vault Tablet, Vault Terminal | Drake to Chaotic | Chests whose items live on a channel; open them from afar | `riftVault` (on) |
 | Rift Tanks, Fluid Filter Card, Bucket Card | Drake to Chaotic | Tanks with the same colours share their fluids | `riftTank` (on) |
@@ -152,6 +153,7 @@ The vault page also covers the Vault Colour Key, the Vault Upgrade Kits and the 
 
 - `launchPad`: Launch Pads
 - `elevator`: Elevator Crystals
+- `repairStation`: Repair Stations
 - `enchanter`: Draconic Enchanters
 
 ## Endgame

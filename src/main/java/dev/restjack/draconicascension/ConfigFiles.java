@@ -66,6 +66,7 @@ public final class ConfigFiles {
             dev.restjack.draconicascension.elevator.ElevatorConfig.class, // #358
             dev.restjack.draconicascension.lance.LanceConfig.class, // #374
             dev.restjack.draconicascension.laserdrill.LaserDrillConfig.class, // #375
+            dev.restjack.draconicascension.repair.RepairConfig.class, // #421
             dev.restjack.draconicascension.weave.WeaveConfig.class,
             dev.restjack.draconicascension.tank.TankConfig.class,
             dev.restjack.draconicascension.nexus.NexusConfig.class, // #12

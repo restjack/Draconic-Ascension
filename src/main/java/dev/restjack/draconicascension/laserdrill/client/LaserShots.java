@@ -281,23 +281,16 @@ public final class LaserShots {
      * registries, client side).
      */
     private static Inventory standInInventory() {
-        try {
-            Class<?> u = Class.forName("sun.misc.Unsafe");
-            java.lang.reflect.Field f = u.getDeclaredField("theUnsafe");
-            f.setAccessible(true);
-            Object unsafe = f.get(null);
-            var alloc = u.getMethod("allocateInstance", Class.class);
-            var player = (net.minecraft.client.player.LocalPlayer) alloc.invoke(unsafe, net.minecraft.client.player.LocalPlayer.class);
-            ScreenExport.setField(player, net.minecraft.world.entity.Entity.class, "level", alloc.invoke(unsafe, StandInLevel.class));
-            var equipment = new net.minecraft.world.entity.EntityEquipment();
-            ScreenExport.setField(player, net.minecraft.world.entity.LivingEntity.class, "equipment", equipment);
-            Inventory inv = new Inventory(player, equipment);
-            ScreenExport.setField(player, net.minecraft.world.entity.player.Player.class, "inventory", inv);
-            ScreenExport.setField(player, net.minecraft.world.entity.player.Player.class, "cooldowns", new net.minecraft.world.item.ItemCooldowns());
-            return inv;
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("could not make a stand-in player", e);
-        }
+        // #418: allocated (and filled) by StandInPlayer, the one place that makes stand-in players
+        var player = dev.restjack.draconicascension.export.client.StandInPlayer.allocate(net.minecraft.client.player.LocalPlayer.class);
+        ScreenExport.setField(player, net.minecraft.world.entity.Entity.class, "level",
+                dev.restjack.draconicascension.export.client.StandInPlayer.allocateRaw(StandInLevel.class));
+        var equipment = new net.minecraft.world.entity.EntityEquipment();
+        ScreenExport.setField(player, net.minecraft.world.entity.LivingEntity.class, "equipment", equipment);
+        Inventory inv = new Inventory(player, equipment);
+        ScreenExport.setField(player, net.minecraft.world.entity.player.Player.class, "inventory", inv);
+        ScreenExport.setField(player, net.minecraft.world.entity.player.Player.class, "cooldowns", new net.minecraft.world.item.ItemCooldowns());
+        return inv;
     }
 
     /** A ClientLevel shell: no constructor run, so only the lookups below are safe to call. */

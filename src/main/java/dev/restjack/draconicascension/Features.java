@@ -53,7 +53,8 @@ public final class Features {
             new Feature("elevator", false, "Elevator Crystals (Drake to Chaotic): jump to go up to the next one, sneak to go down, for a little energy."),
             new Feature("chaosLance", false, "Chaos Lances (Drake to Chaotic): a hand-held beam weapon that runs on stored energy, refilled by Rift charging."),
             new Feature("laserDrill", false, "Crystal Laser Drills (Drake to Chaotic): a hand-held mining laser with a Draconic module grid, running on stored energy."),
-            new Feature("enchanter", false, "Draconic Enchanters (Wyvern to Chaotic): pick an enchantment and its level past the vanilla max, merge books, for energy and XP."));
+            new Feature("enchanter", false, "Draconic Enchanters (Wyvern to Chaotic): pick an enchantment and its level past the vanilla max, merge books, for energy and XP."),
+            new Feature("repairStation", false, "Repair Stations (Wyvern to Chaotic): repair an item's durability with energy, no XP, no materials."));
 
     private static final Map<String, Feature> BY_KEY = new LinkedHashMap<>();
 

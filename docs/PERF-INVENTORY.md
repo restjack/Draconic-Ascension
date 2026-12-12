@@ -18,10 +18,10 @@ when a block or item that draws or ticks is in no kind (`bench/PerfPlan.kinds()`
 
 | | Count | Draw or tick | In a bench kind |
 |---|---|---|---|
-| Blocks | 257 | 120 | 136 |
+| Blocks | 260 | 123 | 139 |
 | Items (not block items) | 90 | 18 | 4 |
 
-The 255 block items share their block's row.
+The 258 block items share their block's row.
 
 ## Blocks
 
@@ -54,6 +54,7 @@ The 255 block items share their block's row.
 | `chaotic_inverted_rift_lamp` | - | scheduled | skipped: a lamp: its only tick is the vanilla lamp's short delay when its signal goes off; nothing runs while it stands |
 | `chaotic_launch_pad` | - | - | yes: launch_pads |
 | `chaotic_mob_grinder` | BER | block entity | yes: mob_grinders |
+| `chaotic_repair_station` | - | block entity | yes: repair_stations |
 | `chaotic_rift_charger` | BER | block entity | yes: rift_chargers |
 | `chaotic_rift_crystal` | BER | block entity | yes: rift_crystals |
 | `chaotic_rift_lamp` | - | scheduled | skipped: a lamp: its only tick is the vanilla lamp's short delay when its signal goes off; nothing runs while it stands |
@@ -135,6 +136,7 @@ The 255 block items share their block's row.
 | `draconic_inverted_rift_lamp` | - | scheduled | skipped: a lamp: its only tick is the vanilla lamp's short delay when its signal goes off; nothing runs while it stands |
 | `draconic_launch_pad` | - | - | yes: launch_pads |
 | `draconic_mob_grinder` | BER | block entity | yes: mob_grinders |
+| `draconic_repair_station` | - | block entity | yes: repair_stations |
 | `draconic_rift_charger` | BER | block entity | yes: rift_chargers |
 | `draconic_rift_crystal` | BER | block entity | yes: rift_crystals |
 | `draconic_rift_lamp` | - | scheduled | skipped: a lamp: its only tick is the vanilla lamp's short delay when its signal goes off; nothing runs while it stands |
@@ -256,6 +258,7 @@ The 255 block items share their block's row.
 | `wyvern_inverted_rift_lamp` | - | scheduled | skipped: a lamp: its only tick is the vanilla lamp's short delay when its signal goes off; nothing runs while it stands |
 | `wyvern_launch_pad` | - | - | yes: launch_pads |
 | `wyvern_mob_grinder` | BER | block entity | yes: mob_grinders |
+| `wyvern_repair_station` | - | block entity | yes: repair_stations |
 | `wyvern_rift_charger` | BER | block entity | yes: rift_chargers |
 | `wyvern_rift_crystal` | BER | block entity | yes: rift_crystals |
 | `wyvern_rift_lamp` | - | scheduled | skipped: a lamp: its only tick is the vanilla lamp's short delay when its signal goes off; nothing runs while it stands |
