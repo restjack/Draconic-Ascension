@@ -1,6 +1,8 @@
 package dev.restjack.draconicascension.enchanter.client;
 
 import codechicken.lib.data.MCDataOutput;
+import dev.restjack.draconicascension.enchanter.EnchanterJob;
+import dev.restjack.draconicascension.enchanter.EnchanterLibrary;
 import dev.restjack.draconicascension.enchanter.EnchanterLogic;
 import dev.restjack.draconicascension.enchanter.EnchanterMenu;
 import dev.restjack.draconicascension.enchanter.EnchanterTile;
@@ -24,7 +26,9 @@ import java.util.function.Consumer;
  * so the enchantment rows are fixed ({@link EnchanterView#fixed}): a Chaotic one with a diamond sword (Sharpness V to
  * VII), a Draconic one with a sword and a book to merge, a Wyvern one with no item, and the Settings and Info windows.
  * #433: the drop-down list open on the Chaotic one (grey rows: Smite and Bane of Arthropods clash with Sharpness,
- * Mending is treasure), and the same with "sh" typed in its search box. Default config numbers.
+ * Mending is treasure), and the same with "sh" typed in its search box. #434: a job running (Sharpness VII on the
+ * Chaotic one, 40% paid: the Cancel button and the progress bar), and the library view (all, then "Fits item" on with
+ * the sword in). Default config numbers.
  */
 public final class EnchanterShots {
     private EnchanterShots() {}
@@ -44,6 +48,39 @@ public final class EnchanterShots {
             SHARPNESS, pick("sweeping_edge", 0, 5, 3, 4, null), pick("unbreaking", 0, 5, 3, 2, null),
             pick("bane_of_arthropods", 0, 7, 5, 2, "conflict"), pick("mending", 0, 1, 1, 4, "not_offered"),
             pick("smite", 0, 7, 5, 2, "conflict"));
+
+    /**
+     * #434: the library view's rows: the vanilla enchantments (curses left out) by name, with what a Chaotic Enchanter
+     * that has read a few books knows, and whether a diamond sword can hold each. Ids, max level and anvil cost.
+     */
+    private static final String[][] VANILLA = {
+            {"aqua_affinity", "1", "4", ""}, {"bane_of_arthropods", "5", "2", "s"}, {"binding_curse", "", "", ""},
+            {"blast_protection", "4", "4", ""}, {"breach", "4", "4", ""}, {"channeling", "1", "8", ""}, {"density", "5", "2", ""},
+            {"depth_strider", "3", "4", ""}, {"efficiency", "5", "1", ""}, {"feather_falling", "4", "2", ""},
+            {"fire_aspect", "2", "4", "s"}, {"fire_protection", "4", "2", ""}, {"flame", "1", "4", ""}, {"fortune", "3", "4", ""},
+            {"frost_walker", "2", "4", ""}, {"impaling", "5", "4", ""}, {"infinity", "1", "8", ""}, {"knockback", "2", "2", "s"},
+            {"looting", "3", "4", "s"}, {"loyalty", "3", "1", ""}, {"luck_of_the_sea", "3", "4", ""}, {"lure", "3", "4", ""},
+            {"mending", "1", "4", "s"}, {"multishot", "1", "4", ""}, {"piercing", "4", "1", ""}, {"power", "5", "1", ""},
+            {"projectile_protection", "4", "2", ""}, {"protection", "4", "1", ""}, {"punch", "2", "4", ""},
+            {"quick_charge", "3", "2", ""}, {"respiration", "3", "4", ""}, {"riptide", "3", "4", ""}, {"sharpness", "5", "1", "s"},
+            {"silk_touch", "1", "8", ""}, {"smite", "5", "2", "s"}, {"soul_speed", "3", "8", ""}, {"sweeping_edge", "3", "4", "s"},
+            {"swift_sneak", "3", "8", ""}, {"thorns", "3", "8", ""}, {"unbreaking", "3", "2", "s"}, {"vanishing_curse", "", "", ""},
+            {"wind_burst", "3", "4", ""}};
+    private static final EnchanterLibrary KNOWN = EnchanterLibrary.of(java.util.Map.of("minecraft:sharpness", 5, "minecraft:unbreaking", 3,
+            "minecraft:efficiency", 5, "minecraft:protection", 4, "minecraft:looting", 3, "minecraft:fire_aspect", 2, "minecraft:mending", 1,
+            "minecraft:feather_falling", 4, "minecraft:silk_touch", 1));
+
+    private static List<EnchanterView.LibraryRow> libraryRows() {
+        List<EnchanterView.LibraryRow> out = new ArrayList<>();
+        for (String[] v : VANILLA) {
+            if (v[1].isEmpty()) continue; // curses are left out
+            String id = "minecraft:" + v[0];
+            out.add(new EnchanterView.LibraryRow(id, Component.translatable("enchantment.minecraft." + v[0]), KNOWN.level(id), "s".equals(v[3]),
+                    Integer.parseInt(v[1]), Integer.parseInt(v[2])));
+        }
+        out.sort(java.util.Comparator.comparing(r -> r.name().getString()));
+        return out;
+    }
 
     private static EnchanterView.Pick pick(String path, int current, int cap, int vanillaMax, int weight, String why) {
         return new EnchanterView.Pick("minecraft:" + path, Component.translatable("enchantment.minecraft." + path), current, cap, vanillaMax,
@@ -67,6 +104,20 @@ public final class EnchanterShots {
                 EnchanterView.fixed(SWORD_LIST, null)), s -> ((EnchanterScreen.Screen) s).exportPicker("")));
         list.add(new Shot("enchanter_picker_search", () -> screen(EnchanterLogic.CHAOTIC, new ItemStack(Items.DIAMOND_SWORD), ItemStack.EMPTY, 0.6,
                 EnchanterView.fixed(SWORD_LIST, null)), s -> ((EnchanterScreen.Screen) s).exportPicker("sh")));
+        // #434: a job running, 40% paid (Sharpness VI to VII on Chaotic), and the library view
+        EnchanterView.Pick sharpVi = new EnchanterView.Pick("minecraft:sharpness", Component.translatable("enchantment.minecraft.sharpness"), 6, 7, 5, 1,
+                null, null, 5);
+        long vii = EnchanterLogic.enchantCost(u, 6, 7, 5, 1, 5, 1).op();
+        list.add(new Shot("enchanter_working", () -> {
+            Screen sc = screen(EnchanterLogic.CHAOTIC, new ItemStack(Items.DIAMOND_SWORD), ItemStack.EMPTY, 0.3,
+                    EnchanterView.fixed(List.of(sharpVi, UNBREAKING), null, libraryRows()));
+            ((EnchanterScreen.Screen) sc).getMenu().tile.setJob(new EnchanterJob(EnchanterJob.ENCHANT, "minecraft:sharpness", 7, vii, vii * 2 / 5, 0));
+            return sc;
+        }, s -> {}));
+        list.add(new Shot("enchanter_library", () -> screen(EnchanterLogic.CHAOTIC, new ItemStack(Items.DIAMOND_SWORD), ItemStack.EMPTY, 0.6,
+                EnchanterView.fixed(SWORD_LIST, null, libraryRows())), s -> ((EnchanterScreen.Screen) s).exportLibrary(false)));
+        list.add(new Shot("enchanter_library_fits", () -> screen(EnchanterLogic.CHAOTIC, new ItemStack(Items.DIAMOND_SWORD), ItemStack.EMPTY, 0.6,
+                EnchanterView.fixed(SWORD_LIST, null, libraryRows())), s -> ((EnchanterScreen.Screen) s).exportLibrary(true)));
         return list;
     }
 
@@ -79,6 +130,7 @@ public final class EnchanterShots {
         tile.items.setStackInSlot(EnchanterTile.TARGET_SLOT, item);
         tile.items.setStackInSlot(EnchanterTile.BOOK_SLOT, book);
         tile.opStorage.modifyEnergyStored(Math.round(tile.opStorage.getMaxOPStored() * full));
+        tile.setLibrary(KNOWN);
         Inventory inv = ScreenExport.noPlayerInventory();
         return new EnchanterScreen.Screen(new EnchanterMenu(0, inv, tile), inv, block.getName(), view);
     }

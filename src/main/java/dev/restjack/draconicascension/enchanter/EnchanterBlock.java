@@ -36,6 +36,8 @@ public class EnchanterBlock extends EntityBlockBCore {
         if (saved != null) {
             long e = saved.copyTag().getLongOr("e", 0L);
             if (e > 0) tooltip.add(Component.translatable("tooltip.draconicascension.enchanter.stored", NumberFormat.fullOp(e)).withStyle(ChatFormatting.AQUA));
+            int known = EnchanterTile.library(saved.copyTag()).size();
+            if (known > 0) tooltip.add(Component.translatable(dev.restjack.draconicascension.ui.Plural.key("tooltip.draconicascension.enchanter.knows", known), known).withStyle(ChatFormatting.LIGHT_PURPLE));
         }
         super.appendHoverText(stack, tooltip);
     }

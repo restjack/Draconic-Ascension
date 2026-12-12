@@ -34,6 +34,9 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * <p>
  * The screen owns the entries and the pick; this part only shows them, so a later screen can reuse it as it is. Call
  * {@link #attach} last in the screen's build, so the list lies over everything. Client only, Brandon's Core.
+ * <p>
+ * #434: an optional small toggle right of the search box ({@link #option}), e.g. the Enchanter library's "Fits item"
+ * filter; the screen keeps its state and filters its entries itself.
  */
 public final class DropPicker {
     /**
@@ -64,6 +67,12 @@ public final class DropPicker {
     private Consumer<Entry> onPick = e -> {}, onRefused = e -> {};
     private Function<Entry, List<Component>> tooltip = e -> List.of(e.name());
     private Supplier<Component> title = Component::empty, empty = () -> Component.translatable(K + "empty");
+    /** #434: the optional toggle right of the search box (null: none). */
+    private @Nullable Supplier<Component> optLabel;
+    private Supplier<Boolean> optOn = () -> false;
+    private Runnable optClick = () -> {};
+    private Supplier<List<Component>> optTip = List::of;
+    private int optW;
     private @Nullable GuiElement<?> root;
     private @Nullable GuiTextField field;
     private String query = "";
@@ -127,6 +136,19 @@ public final class DropPicker {
     /** The text in the list when there are no entries at all (a search that finds nothing says so itself). */
     public DropPicker emptyText(Supplier<Component> empty) {
         this.empty = empty;
+        return this;
+    }
+
+    /**
+     * #434: a toggle {@code width} px wide right of the search box: {@code label}, the house word toggle (green when on, red corner when off), a
+     * click runs {@code click}. Call before {@link #attach}.
+     */
+    public DropPicker option(int width, Supplier<Component> label, Supplier<Boolean> on, Runnable click, Supplier<List<Component>> tip) {
+        this.optW = Math.max(16, Math.min(width, w / 2));
+        this.optLabel = label;
+        this.optOn = on;
+        this.optClick = click;
+        this.optTip = tip;
         return this;
     }
 
@@ -207,7 +229,17 @@ public final class DropPicker {
         new EscKey(box, this::close);
 
         var tf = FlatButton.flatField(box);
-        place(tf.container(), box, 3, FIELD_Y, w - 6, FIELD_H);
+        int fieldW = optLabel == null ? w - 6 : w - 6 - optW - 2;
+        place(tf.container(), box, 3, FIELD_Y, fieldW, FIELD_H);
+        if (optLabel != null) {
+            Supplier<Component> label = optLabel;
+            GuiButton opt = FlatButton.create(box, label).setTooltip(optTip).onPress(() -> {
+                optClick.run();
+                scroll = 0;
+            });
+            UiIcons.Client.wordLook(opt, optOn); // the house toggle: green when on, red corner when off
+            place(opt, box, 3 + fieldW + 2, FIELD_Y, optW, FIELD_H);
+        }
         field = tf.field().setMaxLength(64).setSuggestion(() -> Component.translatable(K + "search")).setSuggestionShadow(false)
                 .setEnterPressed(() -> {
                     for (Entry e : shown())

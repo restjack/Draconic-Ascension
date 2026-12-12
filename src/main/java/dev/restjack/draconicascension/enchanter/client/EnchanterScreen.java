@@ -11,12 +11,15 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerGuiProvider;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerScreenAccess;
 import dev.restjack.draconicascension.enchanter.EnchantText;
+import dev.restjack.draconicascension.enchanter.EnchanterJob;
+import dev.restjack.draconicascension.enchanter.EnchanterLibrary;
 import dev.restjack.draconicascension.enchanter.EnchanterLogic;
 import dev.restjack.draconicascension.enchanter.EnchanterMenu;
 import dev.restjack.draconicascension.enchanter.EnchanterRules;
 import dev.restjack.draconicascension.enchanter.EnchanterTile;
 import dev.restjack.draconicascension.ui.DaContainerScreen;
 import dev.restjack.draconicascension.ui.DropPicker;
+import dev.restjack.draconicascension.ui.FlatBar;
 import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.FlatSlots;
 import dev.restjack.draconicascension.ui.FlatWindow;
@@ -28,6 +31,7 @@ import dev.restjack.draconicascension.ui.SoftStatus;
 import dev.restjack.draconicascension.ui.StatRows;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.StatusState;
+import dev.restjack.draconicascension.ui.TierColours;
 import dev.restjack.draconicascension.ui.UiFont;
 import dev.restjack.draconicascension.ui.XpMath;
 import net.minecraft.ChatFormatting;
@@ -58,6 +62,12 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * reply for a few seconds); the player inventory. Side column: Settings (theme) and Info (the tier's caps and prices,
  * the Guide row).
  * <p>
+ * #434: the price is paid over time. While a job runs, the Enchant button is Cancel, a bar right of the level shows how
+ * much is paid, and the slots it uses are locked. Learn book teaches the Enchanter the book in the Book slot; the
+ * Library button (right of the Book slot) opens the library view: a {@link DropPicker} of every enchantment the game
+ * has (curses left out), learned ones lit with their level, missing ones grey, "23 of 41 learned" on top and a
+ * "Fits item" toggle by the search box.
+ * <p>
  * The screen only asks: the server checks every request again ({@link EnchanterRules}) and replies in the status box.
  */
 public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
@@ -80,6 +90,13 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
     private final DropPicker picker = DropPicker.of(W - 5 - CARD_X - 15, 7);
     private List<EnchanterView.Pick> lastPicks;
     private List<DropPicker.Entry> entries = List.of();
+    /** #434: the library view, and its "fits this item" filter. */
+    private final DropPicker libraryPicker = DropPicker.of(W - 5 - CARD_X - 15, 7);
+    private boolean libraryFits;
+    private List<EnchanterView.LibraryRow> lastLibrary;
+    private boolean lastFits;
+    private List<DropPicker.Entry> libraryEntries = List.of();
+    private static final int LIBRARY_X = CARD_X + 128, LIBRARY_W = W - 5 - 18 - 2 - LIBRARY_X;
     /** Tooltip text width (px): the description wraps here. */
     private static final int TIP_W = 170;
     /** At most this many per-level cost rows in a tooltip. */
@@ -146,8 +163,14 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
         pickedLevel = v > k.cap() ? lo : v < lo ? k.cap() : v; // wraps, as the picker does
     }
 
+    /** #434: the price with the learned levels and the work cost (each other enchantment on the item). */
     private EnchanterLogic.Cost cost(EnchanterView.Pick k) {
-        return EnchanterLogic.enchantCost(tile.tuning(), k.current(), level(k), k.vanillaMax(), k.weight());
+        return EnchanterLogic.enchantCost(tile.tuning(), k.current(), level(k), k.vanillaMax(), k.weight(), k.learned(), others(k));
+    }
+
+    /** #434: the other enchantments on the item (the work cost). */
+    private int others(EnchanterView.Pick k) {
+        return Math.max(0, source().onItem() - (k.current() > 0 ? 1 : 0));
     }
 
     private static MutableComponent levelText(int level) {
@@ -195,9 +218,15 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
         Constraints.placeInside(playInv.container(), root, Constraints.LayoutPos.BOTTOM_CENTER, 0, -7);
         TOOLKIT.playerInvTitle(playInv.container());
         slot(root, flatSlots, screenAccess, menu.target, CARD_X, "item");
-        label(root, CARD_X + 20, "item");
+        label(root, CARD_X + 20, 52, "item");
         slot(root, flatSlots, screenAccess, menu.book, CARD_X + 76, "book");
-        label(root, CARD_X + 96, "book");
+        label(root, CARD_X + 96, LIBRARY_X - CARD_X - 96 - 2, "book");
+        // #434: the library view
+        GuiButton libButton = FlatButton.create(root, () -> TOOLKIT.translate("library")).setTooltip(this::libraryTip).onPress(() -> {
+            if (libraryPicker.isOpen()) libraryPicker.close();
+            else libraryPicker.openAt(CARD_X + 15, SLOTS_Y + 18);
+        });
+        place(libButton, root, LIBRARY_X, SLOTS_Y + 1, LIBRARY_W, 16);
         slot(root, flatSlots, screenAccess, menu.battery, W - 5 - 18, "battery");
 
         // the picker: < name >
@@ -214,20 +243,25 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
         place(FlatButton.create(root, () -> UiFont.pixel("+")).setTooltip(() -> tip("more"))
                 .onPress(() -> stepLevel(1)), root, CARD_X + 96, LEVEL_Y, 14, 16);
         place(new GuiText(root, this::capText).setTextColour(GuiToolkit.Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
-                .setTooltip(this::levelTip), root, CARD_X + 114, LEVEL_Y + 4, W - 5 - CARD_X - 114, 9);
+                .setTooltip(this::levelTip), root, CARD_X + 114, LEVEL_Y + 4, W - 5 - CARD_X - 114, 9).setEnabled(() -> !tile.working());
+        // #434: while a job runs, how much of its price is paid
+        place(FlatBar.create(root, () -> tile.job().fraction(), () -> TierColours.argb(tile.tier() + 1)).setTooltip(this::progressTip),
+                root, CARD_X + 114, LEVEL_Y + 6, W - 5 - CARD_X - 114, 5).setEnabled(tile::working);
 
         // the price card
         place(StatRows.create(root, this::cardRows).setTooltip(() -> List.of(TOOLKIT.translate("card"),
                 TOOLKIT.translate("card.info").withStyle(ChatFormatting.GRAY))), root, CARD_X, CARD_Y, W - 5 - CARD_X, StatRows.height(CARD_ROWS));
 
-        // Enchant and Merge book
-        int half = (W - 5 - CARD_X - 2) / 2;
-        place(FlatButton.create(root, () -> TOOLKIT.translate("enchant")).setTooltip(this::enchantTip).setDisabled(() -> picked() == null)
-                .onPress(this::enchant), root, CARD_X, BUTTONS_Y, half, 16);
+        // Enchant (Cancel while a job runs), Merge book and (#434) Learn book
+        int third = (W - 5 - CARD_X - 4) / 3;
+        place(FlatButton.create(root, () -> TOOLKIT.translate(tile.working() ? "cancel" : "enchant")).setTooltip(this::enchantTip)
+                .setDisabled(() -> !tile.working() && picked() == null).onPress(this::enchant), root, CARD_X, BUTTONS_Y, third, 16);
         place(FlatButton.create(root, () -> TOOLKIT.translate("merge")).setTooltip(this::mergeTip).setDisabled(() -> {
             EnchanterView.MergeView m = source().merge();
-            return m == null || m.changes() == 0;
-        }).onPress(this::merge), root, CARD_X + half + 2, BUTTONS_Y, W - 5 - CARD_X - half - 2, 16);
+            return tile.working() || m == null || m.changes() == 0;
+        }).onPress(this::merge), root, CARD_X + third + 2, BUTTONS_Y, third, 16);
+        place(FlatButton.create(root, () -> TOOLKIT.translate("learn")).setTooltip(this::learnTip).setDisabled(() -> teaches() == 0)
+                .onPress(this::learn), root, CARD_X + 2 * third + 4, BUTTONS_Y, W - 5 - CARD_X - 2 * third - 4, 16);
 
         place(SoftStatus.create(root, this::statusRow, null).setTooltip(this::statusTip), root, CARD_X, STATUS_Y, W - 5 - CARD_X, 14);
 
@@ -258,6 +292,87 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
                     if (k != null) show(StatusBox.paint(why(k), StatusState.WAITING));
                 })
                 .attach(TOOLKIT, root);
+
+        // #434: the library view, over everything too
+        libraryPicker.entries(this::libraryEntries).picked(() -> {
+                    EnchanterView.Pick k = picked();
+                    return k == null ? "" : k.id();
+                }).title(this::libraryTitle).emptyText(() -> TOOLKIT.translate(libraryFits ? "library.empty_fits" : "library.empty"))
+                .option(54, () -> TOOLKIT.translate("library.fits"), () -> libraryFits, () -> {
+                    libraryFits = !libraryFits;
+                    show(StatusBox.paint(TOOLKIT.translate(libraryFits ? "library.fits.on" : "library.fits.off"), StatusState.WORKING));
+                }, () -> List.of(TOOLKIT.translate("library.fits"), TOOLKIT.translate("library.fits.info").withStyle(ChatFormatting.GRAY)))
+                .tooltip(e -> libraryRowTip(e.id()))
+                .onPick(e -> {
+                    EnchanterView.Pick k = byId(e.id());
+                    if (k != null && k.usable()) {
+                        pickedId = k.id();
+                        pickedLevel = 0;
+                        show(StatusBox.paint(TOOLKIT.translate("library.picked", k.name()), StatusState.WORKING));
+                    } else show(StatusBox.paint(TOOLKIT.translate("library.not_here"), StatusState.WAITING));
+                })
+                .onRefused(e -> show(StatusBox.paint(TOOLKIT.translate("library.missing"), StatusState.WAITING)))
+                .attach(TOOLKIT, root);
+    }
+
+    // ------------------------------------------------------------------ the library view (#434)
+
+    private @Nullable EnchanterView.LibraryRow libraryRow(String id) {
+        for (EnchanterView.LibraryRow r : source().library()) if (r.id().equals(id)) return r;
+        return null;
+    }
+
+    /** The view's rows: every enchantment, or (Fits item on, an item in) the ones the item can hold. */
+    private List<DropPicker.Entry> libraryEntries() {
+        List<EnchanterView.LibraryRow> rows = source().library();
+        boolean fits = libraryFits && hasItem();
+        if (rows != lastLibrary || fits != lastFits) {
+            lastLibrary = rows;
+            lastFits = fits;
+            List<DropPicker.Entry> out = new ArrayList<>(rows.size());
+            for (EnchanterView.LibraryRow r : rows) {
+                if (fits && !r.fits()) continue;
+                Component note = r.learned() > 0 ? levelText(r.learned()) : TOOLKIT.translate("library.missing.short");
+                out.add(new DropPicker.Entry(r.id(), r.name(), note, r.learned() > 0, List.of(modName(r.id()))));
+            }
+            libraryEntries = out;
+        }
+        return libraryEntries;
+    }
+
+    private boolean hasItem() {
+        return !tile.items.getStackInSlot(EnchanterTile.TARGET_SLOT).isEmpty();
+    }
+
+    /** "Library: 23 of 41 learned". */
+    private Component libraryTitle() {
+        int known = 0;
+        List<EnchanterView.LibraryRow> rows = source().library();
+        for (EnchanterView.LibraryRow r : rows) if (r.learned() > 0) known++;
+        return TOOLKIT.translate("library.title", known, rows.size());
+    }
+
+    private List<Component> libraryTip() {
+        List<Component> t = new ArrayList<>(tip("library"));
+        t.add(libraryTitle().copy().withStyle(ChatFormatting.DARK_GRAY));
+        return t;
+    }
+
+    /** A library row's tooltip: the name, what it does, learned or not, the vanilla max, rarity, fits the item, the mod. */
+    private List<Component> libraryRowTip(String id) {
+        EnchanterView.LibraryRow r = libraryRow(id);
+        if (r == null) return List.of();
+        List<Component> t = new ArrayList<>();
+        t.add(r.name());
+        t.addAll(wrap(description(r.id()), ChatFormatting.GRAY));
+        t.add(r.learned() > 0 ? TOOLKIT.translate("library.learned", levelText(r.learned())).withStyle(ChatFormatting.LIGHT_PURPLE)
+                : TOOLKIT.translate("library.missing").withStyle(ChatFormatting.GRAY));
+        t.add(TOOLKIT.translate("library.max", levelText(r.vanillaMax())).withStyle(ChatFormatting.GRAY));
+        t.add(TOOLKIT.translate("tip.rarity", TOOLKIT.translate("rarity." + EnchantText.rarity(r.weight())), r.weight()).withStyle(ChatFormatting.GRAY));
+        if (hasItem()) t.add(TOOLKIT.translate(r.fits() ? "library.row_fits" : "library.row_no_fit").withStyle(ChatFormatting.GRAY));
+        t.add(TOOLKIT.translate("tip.mod", modName(r.id())).withStyle(ChatFormatting.BLUE));
+        if (r.learned() > 0) t.add(TOOLKIT.translate("list.click").withStyle(ChatFormatting.DARK_GRAY));
+        return t;
     }
 
     // ------------------------------------------------------------------ the drop-down list (#433)
@@ -347,6 +462,10 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
         t.add(TOOLKIT.translate("tip.max", levelText(k.vanillaMax()), levelText(k.cap())).withStyle(ChatFormatting.GRAY));
         t.add(TOOLKIT.translate("tip.rarity", TOOLKIT.translate("rarity." + EnchantText.rarity(k.weight())), k.weight())
                 .withStyle(ChatFormatting.GRAY));
+        t.add(k.learned() > 0 ? TOOLKIT.translate("tip.learned", levelText(k.learned())).withStyle(ChatFormatting.LIGHT_PURPLE)
+                : TOOLKIT.translate("tip.not_learned").withStyle(ChatFormatting.GRAY));
+        if (others(k) > 0) t.add(TOOLKIT.translate("tip.work", others(k), EnchanterLogic.workPercent(tile.tuning(), others(k)) - 100)
+                .withStyle(ChatFormatting.GRAY));
         int from = k.current() + 1;
         if (from > k.cap()) t.add(TOOLKIT.translate("tip.cost.none").withStyle(ChatFormatting.GRAY));
         else {
@@ -354,7 +473,7 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
             EnchanterLogic.Tuning u = tile.tuning();
             int last = Math.min(k.cap(), from + COST_ROWS - 1);
             for (int l = from; l <= last; l++) {
-                EnchanterLogic.Cost c = EnchanterLogic.enchantCost(u, l - 1, l, k.vanillaMax(), k.weight());
+                EnchanterLogic.Cost c = EnchanterLogic.stepCost(u, l, k.vanillaMax(), k.weight(), l <= k.learned(), others(k));
                 t.add(TOOLKIT.translate("tip.cost.row", levelText(l), NumberFormat.shortNum(c.op()), NumberFormat.shortNum(c.xp()))
                         .withStyle(ChatFormatting.DARK_GRAY));
             }
@@ -370,9 +489,9 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
         Constraints.placeInside(s, root, Constraints.LayoutPos.TOP_LEFT, x, SLOTS_Y);
     }
 
-    private void label(GuiElement<?> root, int x, String name) {
+    private void label(GuiElement<?> root, int x, int w, String name) {
         place(new GuiText(root, () -> TOOLKIT.translate(name)).setTextColour(GuiToolkit.Palette.BG::text).setShadow(false)
-                .setAlignment(Align.LEFT).setTrim(true).setTooltip(() -> tip(name)), root, x, SLOTS_Y + 5, 52, 9);
+                .setAlignment(Align.LEFT).setTrim(true).setTooltip(() -> tip(name)), root, x, SLOTS_Y + 5, w, 9);
     }
 
     private static <E extends GuiElement<?>> E place(E e, GuiElement<?> root, double x, double y, double w, double h) {
@@ -422,12 +541,17 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
     private List<StatRows.Row> cardRows() {
         List<StatRows.Row> rows = new ArrayList<>();
         EnchanterView.Pick k = picked();
-        if (k == null) {
+        EnchanterJob job = tile.job();
+        if (job.active()) {
+            rows.add(StatRows.row(TOOLKIT.translate("row.paid"), TOOLKIT.translate("paid.value", NumberFormat.shortNum(job.paid()),
+                    NumberFormat.shortNum(job.total()), job.percent())));
+        } else if (k == null) {
             rows.add(StatRows.row(TOOLKIT.translate("row.cost"), TOOLKIT.translate("cost.none")));
         } else {
             EnchanterLogic.Cost c = cost(k);
             rows.add(StatRows.row(TOOLKIT.translate("row.cost"), TOOLKIT.translate("cost.value", NumberFormat.shortNum(c.op()),
-                    freeXp() ? TOOLKIT.translate("xp.free") : TOOLKIT.translate("xp.value", NumberFormat.shortNum(c.xp())))));
+                    freeXp() ? TOOLKIT.translate("xp.free") : c.xp() <= 0 ? TOOLKIT.translate("xp.learned")
+                            : TOOLKIT.translate("xp.value", NumberFormat.shortNum(c.xp())))));
         }
         long pts = playerPoints();
         rows.add(StatRows.row(TOOLKIT.translate("row.xp"), pts < 0 ? Component.literal("-")
@@ -440,6 +564,12 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
     }
 
     private List<Component> enchantTip() {
+        if (tile.working()) {
+            List<Component> t = new ArrayList<>(tip("cancel"));
+            List<Component> p = progressTip();
+            t.addAll(p.subList(1, p.size()));
+            return t;
+        }
         List<Component> t = new ArrayList<>(tip("enchant"));
         EnchanterView.Pick k = picked();
         if (k != null) {
@@ -454,12 +584,56 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
         List<Component> t = new ArrayList<>(tip("merge"));
         EnchanterView.MergeView m = source().merge();
         if (m != null && m.skipped() > 0) t.add(TOOLKIT.translate("merge.skipped", m.skipped()).withStyle(ChatFormatting.DARK_GRAY));
+        if (tile.working()) t.add(TOOLKIT.translate("busy").withStyle(ChatFormatting.DARK_GRAY));
         return t;
+    }
+
+    /** #434: how many enchantments the book in the Book slot would teach or raise (0: none, or a merge holds the book). */
+    private int teaches() {
+        if (!tile.slotFree(EnchanterTile.BOOK_SLOT)) return 0;
+        var book = tile.items.getStackInSlot(EnchanterTile.BOOK_SLOT);
+        if (book.isEmpty()) return 0;
+        EnchanterLibrary lib = tile.library();
+        return lib.raisedIn(lib.learnAll(EnchanterRules.teaches(book)));
+    }
+
+    private List<Component> learnTip() {
+        List<Component> t = new ArrayList<>(tip("learn"));
+        int n = teaches();
+        boolean book = !tile.items.getStackInSlot(EnchanterTile.BOOK_SLOT).isEmpty();
+        t.add((n > 0 ? TOOLKIT.translate("learn.what", n) : TOOLKIT.translate(book ? "learn.nothing" : "learn.no_book"))
+                .withStyle(ChatFormatting.DARK_GRAY));
+        return t;
+    }
+
+    /** #434: the progress bar's tooltip: what the job makes, and how much is paid. */
+    private List<Component> progressTip() {
+        EnchanterJob j = tile.job();
+        List<Component> t = new ArrayList<>();
+        t.add(TOOLKIT.translate("progress"));
+        if (!j.active()) return t;
+        t.add(TOOLKIT.translate("progress.what", jobName(j)).withStyle(ChatFormatting.GRAY));
+        t.add(TOOLKIT.translate("paid.value", NumberFormat.shortNum(j.paid()), NumberFormat.shortNum(j.total()), j.percent())
+                .withStyle(ChatFormatting.GRAY));
+        t.add(TOOLKIT.translate("progress.info").withStyle(ChatFormatting.DARK_GRAY));
+        return t;
+    }
+
+    /** "Sharpness VI" for an enchant job, "the book merge" for a merge. */
+    private Component jobName(EnchanterJob j) {
+        if (j.kind() == EnchanterJob.MERGE) return Component.translatable("msg.draconicascension.enchanter.merge_job");
+        EnchanterView.Pick k = byId(j.id());
+        Component name = k != null ? k.name() : Component.literal(j.id());
+        return name.copy().append(" ").append(levelText(j.level()));
     }
 
     // ------------------------------------------------------------------ actions
 
     private void enchant() {
+        if (tile.working()) {
+            tile.requestCancel();
+            return;
+        }
         EnchanterView.Pick k = picked();
         if (k == null) return;
         tile.requestEnchant(k.id(), level(k));
@@ -468,6 +642,10 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
 
     private void merge() {
         tile.requestMerge();
+    }
+
+    private void learn() {
+        tile.requestLearn();
     }
 
     // ------------------------------------------------------------------ status
@@ -487,6 +665,10 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
     }
 
     private MutableComponent hint() {
+        EnchanterJob job = tile.job();
+        if (job.active()) return tile.opStorage.getOPStored() <= 0
+                ? StatusBox.paint(TOOLKIT.translate("state.waiting_power", job.percent()), StatusState.WAITING)
+                : StatusBox.paint(TOOLKIT.translate("state.working", job.percent()), StatusState.WORKING);
         if (tile.items.getStackInSlot(EnchanterTile.TARGET_SLOT).isEmpty())
             return StatusBox.paint(TOOLKIT.translate("state.no_item"), StatusState.WAITING);
         EnchanterView.Pick k = picked();
@@ -496,10 +678,9 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
             return StatusBox.paint(TOOLKIT.translate("state.nothing"), StatusState.WAITING);
         }
         EnchanterLogic.Cost c = cost(k);
-        if (c.op() > tile.opStorage.getMaxOPStored()) return StatusBox.paint(TOOLKIT.translate("state.too_big"), StatusState.STOPPED);
-        if (c.op() > tile.opStorage.getOPStored()) return StatusBox.paint(TOOLKIT.translate("state.no_power"), StatusState.WAITING);
         long pts = playerPoints();
         if (!freeXp() && pts >= 0 && pts < c.xp()) return StatusBox.paint(TOOLKIT.translate("state.no_xp"), StatusState.WAITING);
+        if (c.op() > tile.opStorage.getOPStored()) return StatusBox.paint(TOOLKIT.translate("state.ready_slow"), StatusState.WORKING);
         return StatusBox.paint(TOOLKIT.translate("state.ready"), StatusState.WORKING);
     }
 
@@ -519,9 +700,12 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
         List<StatRows.Row> rows = new ArrayList<>();
         rows.add(StatRows.row(TOOLKIT.translate("info.cap"), u.bonus()[t] > 0 ? TOOLKIT.translate("info.cap.value", u.bonus()[t])
                 : TOOLKIT.translate("info.cap.vanilla")));
-        rows.add(StatRows.row(TOOLKIT.translate("info.unit"), TOOLKIT.translate("info.unit.value", NumberFormat.shortNum(u.opPerUnit()),
-                NumberFormat.shortNum(u.xpPerUnit()))));
+        rows.add(StatRows.row(TOOLKIT.translate("info.unit"), TOOLKIT.translate("info.unit.value", NumberFormat.shortNum(u.baseOp()))));
+        rows.add(StatRows.row(TOOLKIT.translate("info.xp"), TOOLKIT.translate("info.xp.value", NumberFormat.shortNum(u.xpPerUnit()))));
         rows.add(StatRows.row(TOOLKIT.translate("info.steep"), TOOLKIT.translate("info.steep.value", u.steep())));
+        rows.add(StatRows.row(TOOLKIT.translate("info.work"), TOOLKIT.translate("info.work.value", u.workPercent())));
+        rows.add(StatRows.row(TOOLKIT.translate("info.learned"), TOOLKIT.translate("info.learned.value", u.learnedPercent())));
+        rows.add(StatRows.row(TOOLKIT.translate("info.library"), TOOLKIT.translate("info.library.value", tile.library().size())));
         rows.add(StatRows.row(TOOLKIT.translate("info.merge"), TOOLKIT.translate("info.merge.value", u.mergePercent())));
         rows.add(StatRows.row(TOOLKIT.translate("info.treasure"), TOOLKIT.translate(u.allowTreasure() ? "info.yes" : "info.no")));
         rows.add(StatRows.row(TOOLKIT.translate("info.buffer"), Component.literal(NumberFormat.op(u.buffer()[t]))));
@@ -549,6 +733,12 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
         /** #433, screen export only: the drop-down list open under the name, {@code search} typed in its box. */
         public void exportPicker(String search) {
             provider.picker.exportOpen(CARD_X + 15, PICK_Y + 17, search);
+        }
+
+        /** #434, screen export only: the library view open, "Fits item" on or off. */
+        public void exportLibrary(boolean fits) {
+            provider.libraryFits = fits;
+            provider.libraryPicker.exportOpen(CARD_X + 15, SLOTS_Y + 18, "");
         }
     }
 }
