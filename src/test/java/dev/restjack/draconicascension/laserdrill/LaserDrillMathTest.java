@@ -370,4 +370,20 @@ class LaserDrillMathTest {
         List<P> near = LaserDrillMath.nearest(List.of(new P(5, 0, 0), new P(1, 0, 0), new P(0, 3, 0)), c, 2);
         assertEquals(List.of(new P(1, 0, 0), new P(0, 3, 0)), near, "nearest first, cut at the limit");
     }
+
+    /** #396: "blocks left" on the mining bar only while a dig is running; the idle line has no count at all. */
+    @Test
+    void blocksLeftOnlyWhileDigging() throws java.io.IOException {
+        assertFalse(LaserDrillMath.showLeft(0), "aimed at nothing: no \"0 blocks left\"");
+        assertFalse(LaserDrillMath.showLeft(-1));
+        assertTrue(LaserDrillMath.showLeft(1));
+        assertTrue(LaserDrillMath.showLeft(15));
+        var lang = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(
+                java.nio.file.Path.of("src/main/resources/assets/draconicascension/lang/en_us.json"))).getAsJsonObject();
+        String digging = lang.get("msg.draconicascension.laser_drill.bar").getAsString();
+        String idle = lang.get("msg.draconicascension.laser_drill.bar.idle").getAsString();
+        assertTrue(digging.endsWith("%s blocks left"), digging);
+        assertFalse(idle.contains("left"), idle);
+        assertEquals(digging.substring(0, digging.lastIndexOf(" · ")), idle, "the idle line is the digging line without the count");
+    }
 }
