@@ -18,6 +18,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.InactivityFpsLimit;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
@@ -157,27 +158,36 @@ public final class ClientBench {
             o.bobView().set(false);
             o.setCameraType(CameraType.FIRST_PERSON);
             if (shots) o.cloudStatus().set(CloudStatus.OFF); // #376: clouds drift with the game time; the shot run hides them
-            if (mc.getLevelSource().levelExists(BenchPlan.WORLD)) {
-                try (var access = mc.getLevelSource().createAccess(BenchPlan.WORLD)) {
-                    access.deleteLevel();
-                }
-            }
             DraconicAscension.LOG.info("FPS bench: making the world {}", BenchPlan.WORLD);
             phase = Phase.LOADING;
-            LevelSettings settings = new LevelSettings(BenchPlan.WORLD, GameType.CREATIVE,
-                    new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT);
-            mc.createWorldOpenFlows().createFreshLevel(BenchPlan.WORLD, settings, new WorldOptions(223L, false, false),
-                    WorldPresets::createFlatWorldDimensions, title);
+            makeFlatWorld(mc, title, BenchPlan.WORLD, 223L);
         } catch (Exception e) {
             DraconicAscension.LOG.error("FPS bench failed to start", e);
             finish(mc);
         }
     }
 
+    /**
+     * A new superflat creative world (peaceful, no structures), deleted first if it is there; the game loads it next.
+     * Shared by the bench and the smoke run (#384, {@link ClientSmoke}).
+     */
+    static void makeFlatWorld(Minecraft mc, Screen back, String name, long seed) throws java.io.IOException {
+        if (mc.getLevelSource().levelExists(name)) {
+            try (var access = mc.getLevelSource().createAccess(name)) {
+                access.deleteLevel();
+            }
+        }
+        LevelSettings settings = new LevelSettings(name, GameType.CREATIVE,
+                new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT);
+        mc.createWorldOpenFlows().createFreshLevel(name, settings, new WorldOptions(seed, false, false),
+                WorldPresets::createFlatWorldDimensions, back);
+    }
+
     private static void onTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (phase == Phase.OFF || phase == Phase.DONE) return;
         if (phase == Phase.START) {
+            if (ClientSmoke.busy()) return; // #384: the smoke run goes first, then the bench starts from the title screen
             if (mc.screen instanceof TitleScreen title) start(mc, title);
             return;
         }

@@ -21,6 +21,10 @@ What it does (docs/EXPORTS.md):
 6. --hang (dev only, #282): sets DA_EXPORT_HANG=1, so the screen export stops on purpose before its first shot. With
    --stall 30 the watchdog must kill the game about 30 s later and the script exits 1 ("log unchanged"). The stall clock
    starts when the run's log first appears, so a slow Gradle start is not taken for a stall.
+7. The client smoke checks (#384, on unless --no-smoke): after the game quits, the run also fails on a new crash report
+   (run/client/crash-reports/) or JVM crash file (hs_err_pid*.log), a non-zero exit of the game, or an ERROR / FATAL log
+   line from DA (its logger, or a message or stack trace naming draconicascension). One failed shot is not counted
+   here: it is listed as a shot error, as before. tools/run_client_bench.py --smoke uses the same checks.
 Set JAVA_HOME to JDK 25 first, or pass --java-home.
 """
 import argparse, glob, os, re, shutil, subprocess, sys, time
@@ -29,6 +33,10 @@ import argparse, glob, os, re, shutil, subprocess, sys, time
 MODS = ["Draconic-Evolution-*.jar", "BrandonsCore-*.jar", "codechickenlib-*.jar", "Quack-*.jar", "Jade-*.jar"]
 HIDDEN_ENV = "DA_EXPORT_HIDDEN"  # read by ExportWindow / HiddenExportWindow in the mod
 HANG_ENV = "DA_EXPORT_HANG"  # read by ExportWindow / ScreenExport: hang on purpose, a watchdog test (#282)
+# #384: the client smoke checks, shared with tools/run_client_bench.py
+DA_NAME = "draconicascension"  # DA's mod id; its logger is "DraconicAscension", its package dev.restjack.draconicascension
+LEVEL_RE = re.compile(r"/(ERROR|FATAL)\]")
+SMOKE_PASSED = "Client smoke: passed"  # SmokePlan.PASSED in the mod
 FAIL_EXACT = ["Error loading mods", "Missing or unsupported mandatory dependencies", "Crash report saved",
               "---- Minecraft Crash Report ----", "Exception in thread \"Render thread\"", "export failed"]
 
@@ -40,6 +48,54 @@ def classify(line):
     if "requires" in line and "is not installed" in line:
         return "fail"
     return None
+
+
+def da_errors(lines, skip=None):
+    """#384: the ERROR / FATAL lines of a client log that come from DA: from its logger, naming the mod in the message, or
+    with a stack trace (the lines after it that don't start with "[") through a DA class. skip(line) True drops a line
+    the caller already reports another way."""
+    out, i = [], 0
+    while i < len(lines):
+        line = lines[i]
+        j = i + 1
+        while j < len(lines) and not lines[j].startswith("["):
+            j += 1
+        if LEVEL_RE.search(line) and not (skip and skip(line)):
+            if DA_NAME in line.lower() or any(DA_NAME in t for t in lines[i + 1:j]):
+                out.append(line.strip()[:300])
+        i = j
+    return out
+
+
+def new_crash_files(game, since):
+    """#384: crash reports and JVM crash files the run wrote (modified at or after since), oldest first."""
+    files = glob.glob(os.path.join(game, "crash-reports", "crash-*.txt")) + glob.glob(os.path.join(game, "hs_err_pid*.log"))
+    return sorted((f for f in files if os.path.getmtime(f) >= since), key=os.path.getmtime)
+
+
+def smoke_problems(lines, crashes, returncode, need_passed=False, skip=None):
+    """#384: what the client smoke checks found, as text lines; empty when the run is clean. need_passed: the in-game
+    smoke run (-Psmoke) was on, so the log must hold its "passed" line."""
+    problems = ["crash file: " + c for c in crashes]
+    if returncode:
+        problems.append(f"the game exited with code {returncode}")
+    problems += ["DA error in the log: " + e for e in da_errors(lines, skip)]
+    if need_passed and not any(SMOKE_PASSED in line for line in lines):
+        problems.append(f"the smoke run did not finish (no \"{SMOKE_PASSED}\" in the log)")
+    return problems
+
+
+def read_log(log, since):
+    """The run's log lines; empty when the log is older than the run (the game never wrote one)."""
+    if not os.path.exists(log) or os.path.getmtime(log) < since:
+        return []
+    with open(log, encoding="utf-8", errors="replace") as f:
+        return f.read().splitlines()
+
+
+def shot_error(line):
+    """One failed export shot (listed on its own; the export goes on)."""
+    return " export: " in line and "failed" in line
 
 
 def game_running():
@@ -106,6 +162,8 @@ def parser():
                     help="keep the game window hidden (no focus steal); shots still 1280x720 (#274)")
     ap.add_argument("--hang", action="store_true",
                     help="dev only: the export hangs on purpose, to show the watchdog stops it (use with --stall 30) (#282)")
+    ap.add_argument("--no-smoke", action="store_true",
+                    help="skip the client smoke checks (#384): crash files, the exit code and DA errors in the log")
     ap.add_argument("--self-test", action="store_true")
     return ap
 
@@ -178,7 +236,7 @@ def run(a, root, game, request, env):
             with open(log, encoding="utf-8", errors="replace") as f:
                 lines = f.read().splitlines()
             for line in lines[seen:]:
-                if " export: " in line and "failed" in line:
+                if shot_error(line):
                     shot_errors.append(line.strip()[:200])
                 if classify(line):
                     reason = "log: " + line.strip()[:200]
@@ -199,8 +257,15 @@ def run(a, root, game, request, env):
     for e in shot_errors:
         print("Shot error:", e)
     took = int(time.time() - started)
+    problems = [] if a.no_smoke else smoke_problems(read_log(log, started), new_crash_files(game, started),
+                                                    None if reason else proc.returncode, skip=shot_error)
+    for p in problems:
+        print("Smoke check (#384):", p)
     if reason:
         print(f"FAILED after {took} s. See run/client/logs/latest.log.")
+        return 1
+    if problems:
+        print(f"FAILED: the client smoke checks found {len(problems)} problem(s) (--no-smoke skips them).")
         return 1
     if os.path.exists(request):
         print(f"FAILED: the game quit after {took} s but the export did not run (request file still there).")
@@ -236,6 +301,29 @@ def self_test():
     assert not stalled(100, 0, 80, True, 30)  # log moved 20 s ago
     assert stalled(100, 0, 60, True, 30)  # log still for 40 s
     assert not stalled(20, 0, -50, True, 30)  # run younger than stall
+    # the client smoke checks (#384)
+    log = ["[11Dec2026 10:00:00.000] [Render thread/INFO] [DraconicAscension/]: Client smoke: passed",
+           "[11Dec2026 10:00:01.000] [Render thread/ERROR] [DraconicAscension/]: FPS bench: could not write the results",
+           "[11Dec2026 10:00:02.000] [Render thread/ERROR] [net.minecraft.client.Minecraft/]: Something else broke",
+           "[11Dec2026 10:00:03.000] [Render thread/ERROR] [net.minecraft.client.Minecraft/]: Unreported exception thrown!",
+           "java.lang.NullPointerException: Cannot invoke \"net.minecraft.client.multiplayer.ClientLevel.getGameTime()\"",
+           "\tat TRANSFORMER/draconicascension@1.10.0/dev.restjack.draconicascension.laserdrill.client.DrillBeams.tick(DrillBeams.java:88)",
+           "[11Dec2026 10:00:04.000] [Render thread/WARN] [DraconicAscension/]: FPS bench: the client did not see every block",
+           "[11Dec2026 10:00:05.000] [Worker-Main-1/ERROR] [net.minecraft.client.resources.model.ModelManager/]: Missing model draconicascension:block/x",
+           "[11Dec2026 10:00:06.000] [Render thread/ERROR] [DraconicAscension/]: Screen export: rift_vault failed"]
+    errs = da_errors(log)
+    assert len(errs) == 4, errs
+    assert "could not write" in errs[0] and "Unreported exception" in errs[1] and "Missing model" in errs[2]
+    assert not any("Something else" in e for e in errs)  # another mod's error with no DA class in it
+    assert len(da_errors(log, shot_error)) == 3  # the export lists failed shots on its own
+    assert da_errors(log[:1] + log[6:7]) == []  # INFO and WARN never count
+    assert smoke_problems(log[:1], [], 0, need_passed=True) == []
+    assert smoke_problems([], [], 0) == []
+    p = smoke_problems(log[:3], ["crash-reports/crash-1.txt"], 1)
+    assert p[0] == "crash file: crash-reports/crash-1.txt" and p[1] == "the game exited with code 1" and len(p) == 3, p
+    assert "did not finish" in smoke_problems(log[2:3], [], 0, need_passed=True)[0]
+    assert smoke_problems([], [], None) == []  # killed by the watchdog: the reason is printed instead
+    assert parser().parse_args([]).no_smoke is False and parser().parse_args(["--no-smoke"]).no_smoke is True
     assert early_window_off(None) == "earlyWindowControl = false\n"
     assert early_window_off("a = 1\nearlyWindowControl = true\nb = 2\n") == "a = 1\nearlyWindowControl = false\nb = 2\n"
     assert early_window_off("a = 1") == "a = 1\nearlyWindowControl = false\n"

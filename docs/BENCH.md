@@ -16,6 +16,7 @@ python tools/run_client_bench.py
 ```
 
 - `--dry-run` checks `libs/` and prints the Gradle command without starting anything; `--self-test` checks the script.
+- `--smoke` (#384): only the client smoke run, no bench; `--no-smoke` skips it before the bench. See "Client smoke run (#384)" below.
 - `--shots` (#359): side-by-side shots instead of measuring; see "Side-by-side shots (#359)" below.
 - `--timeout` (default 1200 s) and `--stall` (default 240 s) work as in `tools/run_client_export.py`, whose watchdog
   rules it shares.
@@ -148,3 +149,36 @@ shader's twin), compared byte for byte; the line is in the log (`GPU steel check
 `ScreenClock` before the block entities draw, and the shot run turns clouds off, since they drift with the game time;
 each shot's `shaderTime` in the JSON should be the same number; up to 16 differing pixels still print SAME with the count, since GPU float order can move a pixel or two); `shot_glass_gpu` against `shot_steel_cpu` shows what "GPU glass" changes (see
 `docs/plans/gpu-steel-parts.md`). About 2 minutes once the game is up; keep the window visible.
+
+## Client smoke run (#384)
+
+```
+python tools/run_client_bench.py --smoke
+```
+
+#383 crashed the client on the title screen (a client tick with no world loaded), which unit tests and GameTests never
+run. The smoke run starts the dev client and, in the game (`bench/client/ClientSmoke`, steps in `bench/SmokePlan`, unit
+tested):
+
+1. waits about 5 s (100 ticks) on the first title screen,
+2. makes a superflat creative world `da-smoke` in `saves/` (made again each run, the same way as the bench's world),
+   stays in it about 3 s (60 ticks),
+3. leaves it as the pause menu's button does, waits about 2 s (40 ticks) on the title screen,
+4. logs `Client smoke: passed` and quits.
+
+It fails (exit 1) on any of:
+
+- a new crash report in `run/client/crash-reports/` or a JVM crash file (`run/client/hs_err_pid*.log`),
+- a non-zero exit of the game,
+- an ERROR or FATAL line in `run/client/logs/latest.log` from DA: its logger (`DraconicAscension`), a message naming
+  `draconicascension`, or a stack trace through a `dev.restjack.draconicascension` class,
+- no `Client smoke: passed` line (the world did not load, or the title screen did not come back, within about 2 minutes).
+
+The watchdog (`--timeout`, `--stall`) is the same as for the bench. About a minute once the game is up; the window can
+stay in the background (a pause menu from lost focus still counts as in the world).
+
+The smoke run also goes first in every bench and `--shots` run (about 15 s more); the bench starts from the title screen
+it ends on, and never after a failed smoke run. `--no-smoke` skips the smoke run and its checks. The screen export
+(`tools/run_client_export.py`, docs/EXPORTS.md) runs the same log, crash and exit checks after its own run, without the
+world step (it works on the title screen). By hand: `gradlew runClient -Psmoke` (sets `draconicascension.smoke=true`);
+then read the log yourself.

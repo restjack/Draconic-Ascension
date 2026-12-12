@@ -35,6 +35,12 @@ screen export logs `Screen export: hanging on purpose` and stops before its firs
 counts while a request file is there (never in normal play). The stall clock starts when the run's log first appears,
 so a slow Gradle start is not a stall (`--timeout` covers that).
 
+**Client smoke checks (#384).** After the game quits, the export also fails on a new crash report
+(`run/client/crash-reports/`) or JVM crash file (`hs_err_pid*.log`), a non-zero exit of the game, or an ERROR / FATAL
+log line from DA (its logger, a message naming `draconicascension`, or a stack trace through a DA class). A failed shot
+is still only listed as a shot error. `--no-smoke` skips these checks. The export does not run the in-game smoke run
+(title screen, a world, back); that is `python tools/run_client_bench.py --smoke` (docs/BENCH.md).
+
 **Same pictures every run (#282).** The title panorama behind the shots normally turns with real time; in the screen
 export it is drawn at a fixed angle, so two runs of one build (hidden or visible) give byte-identical PNGs. Screen
 animations (pulses, flow dots, the energy bar's shine, spins, flash timers) read one clock, `ui/ScreenClock`, which

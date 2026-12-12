@@ -2,6 +2,8 @@
 
     python tools/run_client_bench.py                # the whole bench (about 5 minutes once the game is up)
     python tools/run_client_bench.py --shots        # #359: side-by-side shots of "GPU steel" on and off, and their diff
+    python tools/run_client_bench.py --smoke        # #384: only the client smoke run (about 1 minute once the game is up)
+    python tools/run_client_bench.py --no-smoke     # the bench without the smoke run before it
     python tools/run_client_bench.py --dry-run      # check libs/ and print the command; starts nothing
     python tools/run_client_bench.py --self-test
 
@@ -19,6 +21,10 @@ What it does (docs/BENCH.md):
    "GPU steel" on, off, and "GPU glass" on, each from the bench camera and from close by, into run/client/screenshots/,
    and checks the old and new vertex data in game (the "check" line). The script then compares the shots pixel by
    pixel (tools/pngio.py, no Pillow) and writes diff_<a>__<b>_<view>.png next to them: differing pixels in red.
+7. The client smoke run (#384, -Psmoke) goes first, unless --no-smoke: about 5 s on the title screen (where #383
+   crashed), a small superflat world for 3 s, back to the title screen, then the bench (or with --smoke, quit).
+   The run fails on a new crash report or JVM crash file, a non-zero exit of the game, an ERROR / FATAL log line from
+   DA, or no "Client smoke: passed" line (the checks are in tools/run_client_export.py, shared with the export).
 Set JAVA_HOME to JDK 25 first, or pass --java-home.
 """
 import argparse, glob, json, os, shutil, subprocess, sys, time
@@ -33,12 +39,17 @@ SHOT_DIR = os.path.join("run", "client", "screenshots")
 SHOT_PAIRS = [("shot_steel_gpu", "shot_steel_cpu"), ("shot_glass_gpu", "shot_steel_cpu")]
 
 
-def gradle_args(commit, shots=False):
-    """The runClient arguments of a bench run (#359: -Pbench_shots for the shot run)."""
-    args = ["runClient", "--no-daemon", "-q", "-Pbench"]
-    if shots:
-        args.append("-Pbench_shots")
-    if commit:
+def gradle_args(commit, shots=False, smoke=True, bench=True):
+    """The runClient arguments of a bench run (#359: -Pbench_shots for the shot run; #384: -Psmoke for the smoke run
+    first, bench=False for the smoke run alone)."""
+    args = ["runClient", "--no-daemon", "-q"]
+    if bench:
+        args.append("-Pbench")
+        if shots:
+            args.append("-Pbench_shots")
+    if smoke:
+        args.append("-Psmoke")
+    if bench and commit:
         args.append("-Pbench_commit=" + commit)
     return args
 
@@ -150,6 +161,8 @@ def parser():
     ap.add_argument("--root", help="DA checkout to run (default: the one holding this script)")
     ap.add_argument("--dry-run", action="store_true", help="check libs/ and print the command, start nothing")
     ap.add_argument("--shots", action="store_true", help="#359: side-by-side shots of GPU steel on / off and their pixel diff")
+    ap.add_argument("--smoke", action="store_true", help="#384: only the client smoke run (title screen, a world, back), no bench")
+    ap.add_argument("--no-smoke", action="store_true", help="#384: skip the smoke run and its checks before the bench")
     ap.add_argument("--self-test", action="store_true")
     return ap
 
@@ -158,6 +171,9 @@ def main():
     a = parser().parse_args()
     if a.self_test:
         return self_test()
+    if a.smoke and (a.no_smoke or a.shots):
+        print("--smoke runs only the smoke run: it goes with neither --no-smoke nor --shots.")
+        return 2
     root = os.path.abspath(a.root) if a.root else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     game = os.path.join(root, "run", "client")
     jars = []
@@ -171,8 +187,8 @@ def main():
     gradlew = os.path.join(root, "gradlew.bat" if os.name == "nt" else "gradlew")
     if a.dry_run:
         print("Mods:", ", ".join(os.path.basename(j) for j in jars))
-        print("Would run:", gradlew, " ".join(gradle_args(commit, a.shots)))
-        print("Result in:", os.path.join(root, BENCH_DIR))
+        print("Would run:", gradlew, " ".join(args(a, commit)))
+        print("Result in:", os.path.join(root, "run", "client", "logs") if a.smoke else os.path.join(root, BENCH_DIR))
         return 0
     if rce.game_running():
         print("A Minecraft client is running (the owner's game or another dev client): close it first.")
@@ -192,10 +208,15 @@ def main():
                 f.write(options_before)
 
 
+def args(a, commit):
+    """The runClient arguments for these options."""
+    return gradle_args(commit, a.shots, smoke=not a.no_smoke, bench=not a.smoke)
+
+
 def run(a, root, game, gradlew, commit, env):
     log = os.path.join(game, "logs", "latest.log")
     started = time.time()
-    proc = subprocess.Popen([gradlew] + gradle_args(commit, a.shots), cwd=root, env=env)
+    proc = subprocess.Popen([gradlew] + args(a, commit), cwd=root, env=env)
     size, moved, seen, log_seen, reason = -1, time.time(), 0, False, None
     while proc.poll() is None:
         time.sleep(5)
@@ -206,8 +227,9 @@ def run(a, root, game, gradlew, commit, env):
             with open(log, encoding="utf-8", errors="replace") as f:
                 lines = f.read().splitlines()
             for line in lines[seen:]:
-                if "FPS bench: " in line:
-                    print(line.strip()[line.find("FPS bench: "):][:200])
+                for mark in ("FPS bench: ", "Client smoke: "):
+                    if mark in line:
+                        print(line.strip()[line.find(mark):][:200])
                 if rce.classify(line) or "FPS bench failed" in line:
                     reason = "log: " + line.strip()[:200]
                     break
@@ -225,9 +247,19 @@ def run(a, root, game, gradlew, commit, env):
             break
     proc.wait()
     took = int(time.time() - started)
+    problems = [] if a.no_smoke else rce.smoke_problems(rce.read_log(log, started), rce.new_crash_files(game, started),
+                                                        None if reason else proc.returncode, need_passed=not reason)
+    for p in problems:
+        print("Smoke check (#384):", p)
     if reason:
         print(f"FAILED after {took} s. See run/client/logs/latest.log.")
         return 1
+    if problems:
+        print(f"FAILED: the client smoke checks found {len(problems)} problem(s). See run/client/logs/latest.log.")
+        return 1
+    if a.smoke:
+        print(f"Client smoke OK in {took} s.")
+        return 0
     if a.shots:
         return shot_results(root, started, took)
     found = new_results(os.path.join(root, BENCH_DIR), started)
@@ -262,10 +294,16 @@ def shot_results(root, started, took):
 
 
 def self_test():
-    assert gradle_args("abc1234") == ["runClient", "--no-daemon", "-q", "-Pbench", "-Pbench_commit=abc1234"]
-    assert gradle_args("") == ["runClient", "--no-daemon", "-q", "-Pbench"]
-    assert gradle_args("abc", True) == ["runClient", "--no-daemon", "-q", "-Pbench", "-Pbench_shots", "-Pbench_commit=abc"]
+    assert gradle_args("abc1234") == ["runClient", "--no-daemon", "-q", "-Pbench", "-Psmoke", "-Pbench_commit=abc1234"]
+    assert gradle_args("", smoke=False) == ["runClient", "--no-daemon", "-q", "-Pbench"]
+    assert gradle_args("abc", True) == ["runClient", "--no-daemon", "-q", "-Pbench", "-Pbench_shots", "-Psmoke", "-Pbench_commit=abc"]
     assert parser().parse_args(["--shots"]).shots is True
+    # #384: the smoke run goes first by default; --no-smoke skips it; --smoke is the smoke run alone
+    assert args(parser().parse_args([]), "c") == ["runClient", "--no-daemon", "-q", "-Pbench", "-Psmoke", "-Pbench_commit=c"]
+    assert args(parser().parse_args(["--no-smoke"]), "c") == ["runClient", "--no-daemon", "-q", "-Pbench", "-Pbench_commit=c"]
+    assert args(parser().parse_args(["--smoke"]), "c") == ["runClient", "--no-daemon", "-q", "-Psmoke"]
+    assert args(parser().parse_args(["--shots", "--no-smoke"]), "") == ["runClient", "--no-daemon", "-q", "-Pbench", "-Pbench_shots"]
+    assert rce.classify("[Render thread/INFO] [DraconicAscension/]: Client smoke: passed") is None
     # #359: the pixel diff
     img = (2, 1, [(10, 20, 30, 255), (40, 50, 60, 255)])
     assert diff_pixels(img, img)[:2] == (0, 0)
