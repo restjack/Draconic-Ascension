@@ -50,6 +50,9 @@ CodeChicken Lib `port.3`.
   Back"); the default keys were checked against common mods and kept (#452).
 - Shorter item tooltips: every DA item and block item shows what it is and its key state; numbers, tier limits and
   hints show while you hold Shift ("Hold Shift for details") (#447).
+- Smaller world saves over long play: a broken Vault Terminal's pins, pairs of removed Vault and Tank channels,
+  Rift Tank channels with no tank and nothing in them, and tablets never paired or given a point are no longer kept
+  (#449).
 
 ### Fixed
 

@@ -55,6 +55,13 @@ public class RiftTerminalTile extends TileBCore implements IInteractTile {
         return !isRemoved() && energy.getOPStored() > 0 && p.distanceToSqr(worldPosition.getCenter()) <= TerminalStatus.REACH_SQ;
     }
 
+    /** #449: broken, so every player's pins and labels on this terminal go from the save. */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (level instanceof ServerLevel sl) RiftTabletData.get(sl.getServer()).forgetTerminal(sl.dimension().identifier().toString(), pos);
+        super.preRemoveSideEffects(pos, state);
+    }
+
     @Override
     public void tick() {
         super.tick();

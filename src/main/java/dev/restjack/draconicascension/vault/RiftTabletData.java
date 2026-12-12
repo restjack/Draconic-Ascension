@@ -40,6 +40,8 @@ public final class RiftTabletData extends SavedData {
         public UUID owner;
         public String ownerName = "";
         public int tier;
+        /** #449: a terminal entry's terminal ("dimension|x|y|z"), so breaking the terminal drops it; "" for a tablet. */
+        public String place = "";
         public final List<Pair> pairs = new ArrayList<>();
 
         public Pair pair(UUID channel) {
@@ -64,6 +66,7 @@ public final class RiftTabletData extends SavedData {
                 tb.owner = VaultTile.uuid(t.getStringOr("owner", ""));
                 tb.ownerName = t.getStringOr("owner_name", "");
                 tb.tier = VaultLogic.tier(t.getIntOr("tier", 0));
+                tb.place = t.getStringOr("place", "");
                 t.getList("pairs").ifPresent(pl -> {
                     for (int j = 0; j < pl.size(); j++) {
                         CompoundTag p = pl.getCompoundOrEmpty(j);
@@ -87,11 +90,13 @@ public final class RiftTabletData extends SavedData {
         ListTag l = new ListTag();
         for (Map.Entry<UUID, Tablet> e : tablets.entrySet()) {
             Tablet tb = e.getValue();
+            if (tb.pairs.isEmpty()) continue; // #449: nothing to keep (made again on the next use)
             CompoundTag c = new CompoundTag();
             c.putString("id", e.getKey().toString());
             if (tb.owner != null) c.putString("owner", tb.owner.toString());
             c.putString("owner_name", tb.ownerName);
             c.putInt("tier", tb.tier);
+            if (!tb.place.isEmpty()) c.putString("place", tb.place);
             ListTag pl = new ListTag();
             for (Pair p : tb.pairs) {
                 CompoundTag pc = new CompoundTag();
@@ -123,11 +128,42 @@ public final class RiftTabletData extends SavedData {
      * A player's pins, recent opens and labels on one Vault Terminal (design A, 2026-12-05), kept as a tablet entry with
      * no owner under a key made from the terminal's place and the player, so it needs no format of its own. Its pairs
      * are only the channels the player pinned, labelled or opened there.
-     * ponytail: a broken terminal's entries stay (a few bytes each); prune by terminal place if that ever matters.
+     * #449: the entry keeps the terminal's place, and breaking the terminal drops it ({@link #forgetTerminal}).
      */
     public Tablet terminal(String dimension, net.minecraft.core.BlockPos pos, UUID player) {
-        return tablet(UUID.nameUUIDFromBytes(("terminal|" + dimension + "|" + pos.getX() + "|" + pos.getY() + "|" + pos.getZ() + "|" + player)
-                .getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        String place = place(dimension, pos);
+        Tablet tb = tablet(UUID.nameUUIDFromBytes(("terminal|" + place + "|" + player).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        if (!place.equals(tb.place)) {
+            tb.place = place; // entries saved before #449 get their place on their next use
+            setDirty();
+        }
+        return tb;
+    }
+
+    static String place(String dimension, net.minecraft.core.BlockPos pos) {
+        return dimension + "|" + pos.getX() + "|" + pos.getY() + "|" + pos.getZ();
+    }
+
+    /** #449: a Vault Terminal was broken: every player's pins and labels on it go. Returns how many entries went. */
+    public int forgetTerminal(String dimension, net.minecraft.core.BlockPos pos) {
+        String place = place(dimension, pos);
+        int before = tablets.size();
+        tablets.values().removeIf(tb -> tb.owner == null && place.equals(tb.place));
+        int gone = before - tablets.size();
+        if (gone > 0) setDirty();
+        return gone;
+    }
+
+    /** #449: a Vault or Tank channel was removed: every tablet's and terminal's pair naming it goes. Returns how many. */
+    public int forgetChannel(UUID channel) {
+        int gone = 0;
+        for (Tablet tb : tablets.values()) {
+            int before = tb.pairs.size();
+            tb.pairs.removeIf(p -> p.channel.equals(channel));
+            gone += before - tb.pairs.size();
+        }
+        if (gone > 0) setDirty();
+        return gone;
     }
 
     /** The pair for {@code channel}, added when missing. */

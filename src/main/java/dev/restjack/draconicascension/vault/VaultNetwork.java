@@ -315,6 +315,7 @@ public final class VaultNetwork {
                 st.kill();
                 STORAGES.remove(id);
                 data.remove(ch);
+                RiftTabletData.get(s).forgetChannel(id); // #449: tablet and terminal pairs naming it go too
             }
         }
     }
