@@ -35,6 +35,8 @@ public final class DraconicAscension {
         dev.restjack.draconicascension.advancement.DATriggers.register(modBus); // advancement triggers (issue #13)
         Installer.setup(container, FMLPaths.GAMEDIR.get(), FMLPaths.CONFIGDIR.get()); // audit L33: packInstaller
         Installer.run(FMLPaths.GAMEDIR.get());
+        // #445: data files only, no FTB Quests class; copied once when FTB Quests is installed
+        Installer.installQuestChapter(FMLPaths.GAMEDIR.get(), net.neoforged.fml.ModList.get().isLoaded("ftbquests"));
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) -> Installer.applyDraconicRuntime());
         // #301: a dedicated server's own strings (its console) fill DA's energy unit tokens with the default unit
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) -> {

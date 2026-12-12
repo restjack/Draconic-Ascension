@@ -5576,6 +5576,7 @@
   "draconicascension.configuration.pullIntervalTicks": "Pull interval ticks",
   "draconicascension.configuration.purposeMultiplier": "Purpose multiplier",
   "draconicascension.configuration.pushPull": "Push / pull",
+  "draconicascension.configuration.questChapter": "Quest chapter (with FTB Quests)",
   "draconicascension.configuration.rainMultiplier": "Rain multiplier",
   "draconicascension.configuration.range": "Range",
   "draconicascension.configuration.rate": "Rate ({E/t})",

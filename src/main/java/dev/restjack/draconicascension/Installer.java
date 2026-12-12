@@ -45,6 +45,11 @@ final class Installer {
                     "and retire our old KubeJS scripts at every start. Leave false when using the mod on its own.",
                     "Read when the game starts: a change needs a game restart.")
             .gameRestart().define("packInstaller", false);
+    private static final net.neoforged.neoforge.common.ModConfigSpec.BooleanValue QUEST_CHAPTER = B
+            .comment("With FTB Quests: copy the Draconic Ascension Path quest chapter into config/ftbquests/quests/ once.",
+                    "It is never overwritten, and once deleted it stays deleted. Not with packInstaller (the pack has its own chapter).",
+                    "Off by default: set true to add the chapter. Read when the game starts: a change needs a game restart.")
+            .gameRestart().define("questChapter", false);
     private static final net.neoforged.neoforge.common.ModConfigSpec SPEC = B.build();
     private static boolean enabled;
 
@@ -80,6 +85,16 @@ final class Installer {
             retireOldKubeJs(gameDir);
         } catch (IOException e) {
             LOG.error("Install step failed; the game still starts, but quests/config may be stale", e);
+        }
+    }
+
+    /** Issue #445: the quest chapter for any pack with FTB Quests ({@link QuestChapter}); a failure never stops the game. */
+    static void installQuestChapter(Path gameDir, boolean ftbQuests) {
+        try {
+            for (String rel : QuestChapter.install(gameDir, ftbQuests, enabled, QUEST_CHAPTER.get()))
+                LOG.info("Installed quest file {}/{}", QuestChapter.QUEST_DIR, rel);
+        } catch (IOException e) {
+            LOG.warn("Could not copy the Draconic Ascension Path quest chapter", e);
         }
     }
 

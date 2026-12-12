@@ -99,6 +99,27 @@ class OptionalModsTest {
         assertTrue(bad.isEmpty(), String.join("\n", bad));
     }
 
+    /**
+     * Issue #445: the quest chapter is data only. No FTB Quests class is named anywhere, and the one call that copies
+     * the chapter sits behind an isLoaded("ftbquests") check, so DA loads the same without FTB Quests.
+     */
+    @Test
+    void ftbQuestsIsNeverNamed() throws IOException {
+        List<String> bad = new ArrayList<>();
+        int calls = 0;
+        for (Src s : sources()) {
+            if (Pattern.compile("dev\\.ftb\\.mods\\.ftbquests|dev\\.ftb\\.quests").matcher(s.code()).find()) bad.add(s.rel() + " names FTB Quests");
+            int at = -1;
+            while ((at = s.code().indexOf("Installer.installQuestChapter(", at + 1)) >= 0) {
+                calls++;
+                String line = s.code().substring(at, s.code().indexOf(';', at));
+                if (!line.contains("isLoaded(\"ftbquests\")")) bad.add(s.rel() + " copies the quest chapter without an isLoaded(\"ftbquests\") check");
+            }
+        }
+        assertEquals(1, calls, "the quest chapter copy is called once, from the mod constructor");
+        assertTrue(bad.isEmpty(), String.join("\n", bad));
+    }
+
     @Test
     void curiosIsNeverNamed() throws IOException {
         List<String> bad = new ArrayList<>();

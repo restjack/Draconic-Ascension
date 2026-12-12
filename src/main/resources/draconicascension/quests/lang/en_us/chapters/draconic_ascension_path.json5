@@ -1,0 +1,218 @@
+{
+  "chapter.1DC4312B7D7BDE4B.title": "Draconic Ascension Path",
+  "chapter.1DC4312B7D7BDE4B.chapter_subtitle": [
+    "Follows the Draconic Ascension advancements, Drake to Chaotic"
+  ],
+  "quest.2672605DA4ACA671.title": "Draconic Ascension",
+  "quest.2672605DA4ACA671.quest_subtitle": "Find Draconium: the first step up the dragon tiers",
+  "quest.2672605DA4ACA671.quest_desc": [
+    "Draconic Ascension adds blocks on top of Draconic Evolution, in the same tiers as Draconic's own gear: Drake, Wyvern, Draconic and Chaotic.",
+    "",
+    "Mine Draconium ore to start. Each core you make opens the next tier of this chapter."
+  ],
+  "quest.7BA313A74B1CAA17.title": "Drake Tier",
+  "quest.7BA313A74B1CAA17.quest_subtitle": "Make a Draconium Core",
+  "quest.7BA313A74B1CAA17.quest_desc": [
+    "The Draconium Core is the Drake tier. Most DA blocks start here as a cheap Drake version."
+  ],
+  "quest.32912178889A4F47.title": "Wyvern Tier",
+  "quest.32912178889A4F47.quest_subtitle": "Make a Wyvern Core",
+  "quest.32912178889A4F47.quest_desc": [
+    "The Wyvern Core opens the Wyvern tier. Most Drake blocks go up a tier by Fusion Crafting, with the block as the catalyst."
+  ],
+  "quest.1E031095F942B408.title": "Draconic Tier",
+  "quest.1E031095F942B408.quest_subtitle": "Make a Draconic Core",
+  "quest.1E031095F942B408.quest_desc": [
+    "The Draconic Core opens the Draconic tier."
+  ],
+  "quest.3C5D9BB4CBCC9FF5.title": "Chaotic Tier",
+  "quest.3C5D9BB4CBCC9FF5.quest_subtitle": "Make a Chaotic Core: the top of the ladder",
+  "quest.3C5D9BB4CBCC9FF5.quest_desc": [
+    "The Chaotic Core opens the Chaotic tier, the top of the ladder."
+  ],
+  "quest.1B27B5C4421C58A8.title": "Into the Rift",
+  "quest.1B27B5C4421C58A8.quest_subtitle": "Get a Rift Crystal",
+  "quest.1B27B5C4421C58A8.quest_desc": [
+    "Rift Crystals move power without wires on a channel. Right-click one to make a channel."
+  ],
+  "quest.57483CBDE3FBAD43.title": "A Vault of Your Own",
+  "quest.57483CBDE3FBAD43.quest_subtitle": "Place a Vault",
+  "quest.57483CBDE3FBAD43.quest_desc": [
+    "A Vault is a chest that shares its items with every Vault on the same channel."
+  ],
+  "quest.28A0ABA3F9CAB11A.title": "Tablet in Hand",
+  "quest.28A0ABA3F9CAB11A.quest_subtitle": "Get a Portal Tablet or a Vault Tablet",
+  "quest.28A0ABA3F9CAB11A.quest_desc": [
+    "A Portal Tablet opens a portal to a saved point. A Vault Tablet opens your Vault from afar."
+  ],
+  "quest.5507273A1BDE6357.title": "Liquid Assets",
+  "quest.5507273A1BDE6357.quest_subtitle": "Place a Rift Tank",
+  "quest.5507273A1BDE6357.quest_desc": [
+    "Rift Tanks with the same three colours share their fluids."
+  ],
+  "quest.1D5E3BCD04139590.title": "Pocket Power",
+  "quest.1D5E3BCD04139590.quest_subtitle": "Get a Compact Energy Core or a Rift Magnet",
+  "quest.1D5E3BCD04139590.quest_desc": [
+    "Compact Energy Cores store power in one block. Rift Magnets pull in items around you."
+  ],
+  "quest.59A08C917CB1EB26.title": "Weaver",
+  "quest.59A08C917CB1EB26.quest_subtitle": "Place a Weave Relay, Weave I/O or Weave Tap",
+  "quest.59A08C917CB1EB26.quest_desc": [
+    "The Crystal Weave links crystals with threads that carry power, items and fluids.",
+    "",
+    "This feature is off by default, so this quest stays hidden until you finish it. A server admin turns it on with &ecrystalWeave&r in the [features] section of config/draconicascension-common.toml."
+  ],
+  "quest.7E0FE5A7412B92DA.title": "Charged Up",
+  "quest.7E0FE5A7412B92DA.quest_subtitle": "Place a Rift Charger",
+  "quest.7E0FE5A7412B92DA.quest_desc": [
+    "A Rift Charger charges the gear of a player standing on it, or of everyone in its area."
+  ],
+  "quest.32B25B0DC217CFA5.title": "Bottomless",
+  "quest.32B25B0DC217CFA5.quest_subtitle": "Get a Chaotic Vault or a Chaotic Vault Upgrade Kit",
+  "quest.32B25B0DC217CFA5.quest_desc": [
+    "The biggest Vault. Make it from a lower Vault with Upgrade Kits."
+  ],
+  "quest.1500E014D5CE3469.title": "Gateway",
+  "quest.1500E014D5CE3469.quest_subtitle": "Place a Portal Pedestal",
+  "quest.1500E014D5CE3469.quest_desc": [
+    "A Portal Pedestal holds a list of points and opens portals to them."
+  ],
+  "quest.5A070897350CFF8C.title": "Threads Joined",
+  "quest.5A070897350CFF8C.quest_subtitle": "Link two Weave crystals with a Crystal Binder",
+  "quest.5A070897350CFF8C.quest_desc": [
+    "Use a Crystal Binder to link two Weave crystals, then tick this quest.",
+    "",
+    "This feature is off by default, so this quest stays hidden until you finish it. A server admin turns it on with &ecrystalWeave&r in the [features] section of config/draconicascension-common.toml."
+  ],
+  "quest.17DB1CF26E094161.title": "Suited Up",
+  "quest.17DB1CF26E094161.quest_subtitle": "Get a piece of Drake gear: sword, pickaxe, bow or chestpiece",
+  "quest.17DB1CF26E094161.quest_desc": [
+    "Drake gear sits below Draconic's Wyvern gear and upgrades to it."
+  ],
+  "quest.6B6073CD830691A4.title": "Reaper",
+  "quest.6B6073CD830691A4.quest_subtitle": "Get a Scythe",
+  "quest.6B6073CD830691A4.quest_desc": [
+    "A Scythe is a weapon for swarms and mob farms: a full-strength hit also strikes every mob in an arc in front of you."
+  ],
+  "quest.6054B0B61A5419A5.title": "Mining Laser",
+  "quest.6054B0B61A5419A5.quest_subtitle": "Get a Laser Drill",
+  "quest.6054B0B61A5419A5.quest_desc": [
+    "A hand-held mining laser that runs on stored power. Its modules change what it mines.",
+    "",
+    "This feature is off by default, so this quest stays hidden until you finish it. A server admin turns it on with &elaserDrill&r in the [features] section of config/draconicascension-common.toml."
+  ],
+  "quest.2EDC3ACDE96C551C.title": "Beam Me Up",
+  "quest.2EDC3ACDE96C551C.quest_subtitle": "Get a Chaos Lance",
+  "quest.2EDC3ACDE96C551C.quest_desc": [
+    "A hand-held beam weapon that runs on stored power.",
+    "",
+    "This feature is off by default, so this quest stays hidden until you finish it. A server admin turns it on with &echaosLance&r in the [features] section of config/draconicascension-common.toml."
+  ],
+  "quest.1EE8264C73DE5F2B.title": "Extra Drops",
+  "quest.1EE8264C73DE5F2B.quest_subtitle": "Get a Looting Module",
+  "quest.1EE8264C73DE5F2B.quest_desc": [
+    "A Looting Module gives a Scythe Looting."
+  ],
+  "quest.109C8920172F142C.title": "Force Field",
+  "quest.109C8920172F142C.quest_subtitle": "Place a Field Crystal",
+  "quest.109C8920172F142C.quest_desc": [
+    "A Field Crystal powers every machine in a box around it, fed from a Draconic crystal network."
+  ],
+  "quest.7D61ADBC44CFCDDE.title": "Keep Out",
+  "quest.7D61ADBC44CFCDDE.quest_subtitle": "Place a Ward Crystal",
+  "quest.7D61ADBC44CFCDDE.quest_desc": [
+    "A Ward Crystal protects the chunks you pick on its map."
+  ],
+  "quest.708EE1A1668ACA80.title": "Sun Catcher",
+  "quest.708EE1A1668ACA80.quest_subtitle": "Place a Solar Crystal",
+  "quest.708EE1A1668ACA80.quest_desc": [
+    "A Solar Crystal makes power from daylight."
+  ],
+  "quest.2E9DDB57370B00D5.title": "Small but Mighty",
+  "quest.2E9DDB57370B00D5.quest_subtitle": "Place a Compact Generator",
+  "quest.2E9DDB57370B00D5.quest_desc": [
+    "A small generator that burns fuel into power."
+  ],
+  "quest.5EFBE288B065DE4C.title": "Watching",
+  "quest.5EFBE288B065DE4C.quest_subtitle": "Place a Sensor",
+  "quest.5EFBE288B065DE4C.quest_desc": [
+    "A Sensor turns weather, time or nearby entities into redstone."
+  ],
+  "quest.52CEA7BDD20164ED.title": "Eyes on the Network",
+  "quest.52CEA7BDD20164ED.quest_subtitle": "Place a Monitor, a Fusion Conductor or a Crystal Network Monitor",
+  "quest.52CEA7BDD20164ED.quest_desc": [
+    "The Monitor watches an Energy Core or a Rift channel. The Fusion Conductor automates Fusion Crafting. The Crystal Network Monitor shows where a crystal network's power goes."
+  ],
+  "quest.602D32316245518F.title": "Lift Off",
+  "quest.602D32316245518F.quest_subtitle": "Place a Launch Pad",
+  "quest.602D32316245518F.quest_desc": [
+    "Step on a Launch Pad to be thrown the way it faces.",
+    "",
+    "This feature is off by default, so this quest stays hidden until you finish it. A server admin turns it on with &elaunchPad&r in the [features] section of config/draconicascension-common.toml."
+  ],
+  "quest.5C9260F16AC16FE3.title": "Going Up",
+  "quest.5C9260F16AC16FE3.quest_subtitle": "Place an Elevator Crystal",
+  "quest.5C9260F16AC16FE3.quest_desc": [
+    "Jump on an Elevator Crystal to go up to the next one; sneak to go down.",
+    "",
+    "This feature is off by default, so this quest stays hidden until you finish it. A server admin turns it on with &eelevator&r in the [features] section of config/draconicascension-common.toml."
+  ],
+  "quest.2777DC5CDDF7B3A8.title": "Upgraded Injection",
+  "quest.2777DC5CDDF7B3A8.quest_subtitle": "Get an Injector Upgrade Kit",
+  "quest.2777DC5CDDF7B3A8.quest_desc": [
+    "An Injector Upgrade Kit raises a fusion injector one tier in place."
+  ],
+  "quest.66C79744046D251F.title": "Bound to You",
+  "quest.66C79744046D251F.quest_subtitle": "Get a Wyvern Soulbound Module",
+  "quest.66C79744046D251F.quest_desc": [
+    "The gear piece it is installed in stays with you when you die."
+  ],
+  "quest.6D5964DC8D8F1195.title": "Weather Maker",
+  "quest.6D5964DC8D8F1195.quest_subtitle": "Place a Celestial Manipulator",
+  "quest.6D5964DC8D8F1195.quest_desc": [
+    "A Celestial Manipulator changes the time of day and the weather for the whole server."
+  ],
+  "quest.30C9016F91C7F982.title": "Soul Keeper",
+  "quest.30C9016F91C7F982.quest_subtitle": "Get a Soul Spawner Kit",
+  "quest.30C9016F91C7F982.quest_desc": [
+    "A Soul Spawner Kit turns Draconic's Stabilized Spawner into a Soul Spawner that spawns its mob for power.",
+    "",
+    "This feature is off by default, so this quest stays hidden until you finish it. A server admin turns it on with &esoulSpawner&r in the [features] section of config/draconicascension-common.toml."
+  ],
+  "quest.4EF0414F1E03231D.title": "Grind Time",
+  "quest.4EF0414F1E03231D.quest_subtitle": "Place a Mob Grinder",
+  "quest.4EF0414F1E03231D.quest_desc": [
+    "A Mob Grinder kills mobs in front of it with power and keeps their drops and XP."
+  ],
+  "quest.4D5588711B7099FC.title": "Past the Limit",
+  "quest.4D5588711B7099FC.quest_subtitle": "Place an Enchanter",
+  "quest.4D5588711B7099FC.quest_desc": [
+    "An Enchanter puts on an enchantment of your choice, past the vanilla levels.",
+    "",
+    "This feature is off by default, so this quest stays hidden until you finish it. A server admin turns it on with &eenchanter&r in the [features] section of config/draconicascension-common.toml."
+  ],
+  "quest.664362887F14A31E.title": "Good as New",
+  "quest.664362887F14A31E.quest_subtitle": "Place a Repair Station",
+  "quest.664362887F14A31E.quest_desc": [
+    "A Repair Station repairs items with power: no XP, no materials.",
+    "",
+    "This feature is off by default, so this quest stays hidden until you finish it. A server admin turns it on with &erepairStation&r in the [features] section of config/draconicascension-common.toml."
+  ],
+  "quest.50F9458373ADF5C9.title": "Round Two",
+  "quest.50F9458373ADF5C9.quest_subtitle": "Bring back the Chaos Guardian with four Chaos Summoning Crystals",
+  "quest.50F9458373ADF5C9.quest_desc": [
+    "Place four Chaos Summoning Crystals around a beaten Chaos Island, one due north, east, south and west. The fourth brings the Chaos Guardian back. Then tick this quest."
+  ],
+  "quest.7A27CB9A4000C6A3.title": "Chaos in Hand",
+  "quest.7A27CB9A4000C6A3.quest_subtitle": "Get a piece of Chaotic gear: a tool, the bow, the staff or the chestpiece",
+  "quest.7A27CB9A4000C6A3.quest_desc": [
+    "The top tier of Draconic gear."
+  ],
+  "quest.1FE98FBF488E91C9.title": "Everywhere at Once",
+  "quest.1FE98FBF488E91C9.quest_subtitle": "Place a Chaotic Rift Nexus",
+  "quest.1FE98FBF488E91C9.quest_desc": [
+    "The Chaotic Rift Nexus links your Rift power, Vaults and Tanks across dimensions.",
+    "",
+    "This feature is off by default, so this quest stays hidden until you finish it. A server admin turns it on with &eriftNexus&r in the [features] section of config/draconicascension-common.toml."
+  ]
+}
