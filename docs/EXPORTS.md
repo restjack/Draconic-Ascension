@@ -198,3 +198,48 @@ constructor. The drill sits in the first hotbar slot.
 The wheel has no window: it is drawn over the darkened world in play and over the title panorama here, so its picture
 is the whole 240 x 234 wheel area (#404: 2 px taller for the no-modules line). Both themes and fonts as for the other screens, e.g.
 `python tools/run_client_export.py --only laser theme=light font=smooth`.
+
+## Draconic Evolution's screens (#409)
+
+For the review of Draconic Evolution's screens (issue #409): every DE screen a player uses, in every look, with one
+command. Dev client only (`runClient` from the checkout): never a real instance or a pack. Nothing in Draconic
+Evolution, Brandon's Core or CodeChickenLib changes; the shots are only taken.
+
+```
+python tools/capture_de_screens.py --harness <devbridge-runner> --mods <a mods folder with DE, BC, CCL, Jade, MA>
+```
+
+- Looks: dark and light theme, pixel and smooth font, GUI scale 2 and 3 (8 looks; `--themes light`, `--fonts pixel`,
+  `--scales 3` take fewer). A look is one word, `<dark|light>-<pixel|smooth>-gui<scale>`, e.g. `light-smooth-gui3`.
+  Draconic's own text is always the pixel font: the font only changes DA's parts on its screens.
+- Pictures: `<out>/<look>-<shot>.png`, e.g. `light-smooth-gui3-de_reactor.png`. `<out>` is `--out`, else the private
+  notes repo (`--notes`, `$DA_NOTES`, or the notes folder next to this checkout) under
+  `exports/<date>-<commit>-de-screens/`, so later runs can be compared.
+- The run goes on past a screen that does not open, then lists every missing picture and exits 1 (also when a look
+  could not be set or an export failed). `--only items` or `--only blocks` for one half; `--hidden` keeps the export's
+  window hidden (items); `--self-test` checks the look words, the block table against `da:de_screens`, the shot names
+  against `DeShots` and the picture names, offline.
+
+**Item screens** come from the screen export (`tools/run_client_export.py`, once per look with the request lines
+`de_`, `theme=`, `font=`, `scale=`). Each shot builds a stand-in player (`export/client/StandInPlayer`: an inventory,
+the registries, an open menu, alive) holding the item in the first hotbar slot; while the screen is set up, ticked and
+drawn that player and its level stand in for the game's player and level (`Shot.player`), since Draconic's item config
+screen reads both. Cropped to the screen like the other shots.
+
+| Name | What |
+|---|---|
+| `de_tool_config` | Draconic's item config screen (C) for a Draconic pickaxe at 70% energy with Draconic AOE, two Draconic Speed and a Draconic Energy module: its settings listed |
+| `de_tool_modules` | Draconic's module screen (Shift + C) for the same pickaxe, with two Draconic Speed, a Draconic Damage and a Junk Filter module in the inventory |
+| `de_dislocator` | The Advanced Dislocator's screen: five made-up targets (Home, Mine locked and picked, Nether hub, End city, Farm), 40 fuel |
+
+**Block screens** need a world: devbridge-runner (as `tools/capture_wiki.py`, same `--harness` and `--mods`) plays one
+script in the capture world. `/function da:de_screens` (showcase datapack, `tools/capture/README.md`) builds the
+blocks; for each look `/da devlook <look>` sets the theme, font and GUI scale for the run (registered only in a dev
+run, like `/da devshowcase`; nothing saved; `/da devlook reset` puts the run's own look back), then for each block the
+player faces it, right-clicks it with an empty hand, the mouse goes to the corner (no tooltip) and the whole window is
+shot. Shots: `de_generator`, `de_grinder`, `de_disenchanter`, `de_energy_core` (tier 1, four stabilizers),
+`de_energy_transfuser`, `de_flow_gate` (the Flux Gate), `de_reactor` (formed and cold with fuel, opened from a
+stabilizer), `de_fusion_crafting_core` (two Basic Injectors), `de_celestial_manipulator`, `de_dislocation_inhibitor`,
+`de_entity_detector` (the basic one), `de_draconium_chest`.
+
+Draconic's `WhatsBrokenGui` is not shot: nothing opens it in the port and its screen builds nothing.

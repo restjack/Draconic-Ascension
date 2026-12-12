@@ -58,6 +58,7 @@ public final class CommandGameTests {
         // #366: the showcase binder is a dev-only command (registered here because the GameTest server is a dev run),
         // so it is not in the players' help table
         tree.removeIf(p -> p.startsWith("/da devshowcase"));
+        tree.removeIf(p -> p.startsWith("/da devlook")); // #409: the DE screen capture's look switch, dev only as well
         TreeSet<String> table = new TreeSet<>();
         for (CommandHelp.Entry e : CommandHelp.ALL) table.addAll(CommandHelp.allForms(e));
         TreeSet<String> notInTable = new TreeSet<>(tree);

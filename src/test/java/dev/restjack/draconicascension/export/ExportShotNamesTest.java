@@ -34,7 +34,10 @@ class ExportShotNamesTest {
             "laser_wheel", "laser_wheel_no_modules",
             "laser_wheel_modules", "laser_wheel_modules_chaotic", // #400: the wheel's module page
             "laser_wheel_modules_off", // #404: modules switched off, their slices dimmer
-            "laser_wheel_modules_creative", "laser_module_guide_creative"); // #401: the Creative Laser Drill
+            "laser_wheel_modules_creative", "laser_module_guide_creative", // #401: the Creative Laser Drill
+            "de_tool_config", "de_tool_modules", "de_dislocator"); // #409: Draconic Evolution's item screens
+    /** #409: the export's Draconic Evolution shots: only DeShots makes de_ shots, so {@code --only de_} takes them alone. */
+    private static final String DE_SHOTS = "dev.restjack.draconicascension.export.client.DeShots";
     /**
      * #390: screen classes with no shot of their own, and why. Every other screen class (a Brandon's Core screen
      * provider or screen) must be named in a file that makes shots, so a new screen is not left out of the export.
@@ -108,6 +111,21 @@ class ExportShotNamesTest {
         }
         assertTrue(screens > 20, "screen classes found: " + screens);
         assertTrue(missing.isEmpty(), "screens with no export shot (add shots, or a reason to NO_SHOT): " + missing);
+    }
+
+    @Test
+    void deShotsHaveThePrefix() throws IOException {
+        Map<String, String> all = shots();
+        List<String> de = new java.util.ArrayList<>();
+        all.forEach((name, cls) -> {
+            if (cls.equals(DE_SHOTS)) {
+                assertTrue(name.startsWith("de_"), name + " (a Draconic Evolution shot) starts with de_");
+                de.add(name);
+            } else {
+                assertFalse(name.startsWith("de_"), name + " starts with de_ but is made in " + cls + ", not " + DE_SHOTS);
+            }
+        });
+        assertEquals(3, de.size(), "DE item shots: " + de);
     }
 
     @Test

@@ -29,6 +29,8 @@ public final class FeatureCommand {
         var root = Commands.literal("da").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
         // #366: /da devshowcase bind, dev runs only (FML's production flag off, or -Ddraconicascension.devshowcase=true)
         if (dev.restjack.draconicascension.showcase.DevShowcase.enabled()) root.then(dev.restjack.draconicascension.showcase.DevShowcase.node());
+        // #409: /da devlook <look>|reset, the screen look for the DE screen capture; dev runs only, as devshowcase
+        if (dev.restjack.draconicascension.showcase.DevShowcase.enabled()) root.then(dev.restjack.draconicascension.showcase.DevLook.node());
         d.register(root
                 .executes(new CommandFeedback.Help("/da"))
                 .then(Commands.literal("help").executes(new CommandFeedback.Help("/da")))

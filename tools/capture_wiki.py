@@ -35,8 +35,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-from PIL import Image
-
 HERE = Path(__file__).resolve().parent
 PROJECT = "da-capture"
 PORT = 8613
@@ -281,6 +279,7 @@ def collect(results, out):
         name = re.sub(r"^\d+-", "", png.stem)
         kind, _, what = name.partition("_")
         if kind == "block":   # centre square, the block fills most of it
+            from PIL import Image   # only here and in to_site (#409: the rest runs, and imports, without Pillow)
             im = Image.open(png)
             w, h = im.size
             im.crop(((w - h) // 2, 0, (w + h) // 2, h)).resize((512, 512), Image.LANCZOS).save(out / "blocks" / f"{what}.png")
@@ -295,6 +294,7 @@ def collect(results, out):
 def to_site(out, site):
     """Pictures into the site as webp (site/ingame/<kind>/<id>.webp) and their names into CAPTURE_FILES in the
     pages, which show them on each block's page."""
+    from PIL import Image
     names = {}
     for kind in ("blocks", "screens", "showcase"):
         dest = site / "ingame" / kind
@@ -312,6 +312,35 @@ def to_site(out, site):
             sys.exit(f"no CAPTURE_FILES line in {path}")
         path.write_bytes(text.replace("\n", "\r\n").encode("utf-8"))   # read_text gave LF; the pages are CRLF
     return sum(map(len, names.values()))
+
+
+def run_steps(harness, repo, java_home, devbridge_jar, name, the_steps, keep_open=False):
+    """Plays the step list the_steps as <name>.json in the dev client of repo through devbridge-runner (the capture
+    world, with the showcase datapack); returns the run's results folder (its pictures are in <results>/<name>/).
+    The dependency jars must be in run/client/mods already (install_deps). Also used by tools/capture_de_screens.py
+    (#409)."""
+    jar = devbridge_jar or json.loads((harness / "projects" / "draconic-ascension.json").read_text())["devbridgeJar"]
+    cfg = {"about": "Wiki capture (tools/capture_wiki.py in Draconic Ascension). Rewritten each run.",
+           "repo": str(repo), "runDir": "run/client", "gradleTask": "runClient", "javaHome": java_home,
+           "port": PORT, "devbridgeJar": jar, "scripts": [name + ".json"]}
+    (harness / "projects" / f"{PROJECT}.json").write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+    mctest = [sys.executable, str(harness / "mctest.py"), "run", PROJECT]
+
+    if not add_datapack(harness):   # first time: a flat creative world, kept as the template
+        subprocess.run(mctest + ["--scripts", "da-setup.json", "--make-template"], cwd=harness)
+        if not add_datapack(harness):
+            sys.exit("could not make the capture world template (see the harness results/)")
+
+    script = harness / "results" / (name + ".json")
+    script.parent.mkdir(exist_ok=True)
+    script.write_text(json.dumps({"steps": the_steps}, indent=1), encoding="utf-8")
+    # The scripts' own pass/fail is not the point here (optional steps); the pictures are.
+    subprocess.run(mctest + ["--scripts", str(script), "--accept-log"] + (["--keep-open"] if keep_open else []),
+                   cwd=harness)
+    runs = sorted((harness / "results").glob(f"{PROJECT}-*"))
+    if not runs:
+        sys.exit("no results")
+    return runs[-1]
 
 
 def main():
@@ -336,32 +365,12 @@ def main():
         sys.exit("--harness and --mods are needed to run the game")
     harness, repo = Path(a.harness), Path(a.repo)
     run_dir = repo / "run" / "client"
-    jar = a.devbridge_jar or json.loads((harness / "projects" / "draconic-ascension.json").read_text())["devbridgeJar"]
-
     install_deps(Path(a.mods), run_dir)
     if "gear" in a.only.split(","):
         set_drake_look(run_dir, a.drake_look)
-    cfg = {"about": "Wiki capture (tools/capture_wiki.py in Draconic Ascension). Rewritten each run.",
-           "repo": str(repo), "runDir": "run/client", "gradleTask": "runClient", "javaHome": a.java_home,
-           "port": PORT, "devbridgeJar": jar, "scripts": ["capture.json"]}
-    (harness / "projects" / f"{PROJECT}.json").write_text(json.dumps(cfg, indent=2), encoding="utf-8")
-    mctest = [sys.executable, str(harness / "mctest.py"), "run", PROJECT]
-
-    if not add_datapack(harness):   # first time: a flat creative world, kept as the template
-        subprocess.run(mctest + ["--scripts", "da-setup.json", "--make-template"], cwd=harness)
-        if not add_datapack(harness):
-            sys.exit("could not make the capture world template (see the harness results/)")
-
-    script = harness / "results" / "capture.json"
-    script.parent.mkdir(exist_ok=True)
-    script.write_text(json.dumps({"steps": steps([b for b in block_ids(repo) if re.search(a.match, b)], a.only.split(","), a.drake_look)}, indent=1), encoding="utf-8")
-    # The scripts' own pass/fail is not the point here (optional steps); the pictures are.
-    subprocess.run(mctest + ["--scripts", str(script), "--accept-log"] + (["--keep-open"] if a.keep_open else []),
-                   cwd=harness)
-    runs = sorted((harness / "results").glob(f"{PROJECT}-*"))
-    if not runs:
-        sys.exit("no results")
-    n = collect(runs[-1], Path(a.out))
+    the_steps = steps([b for b in block_ids(repo) if re.search(a.match, b)], a.only.split(","), a.drake_look)
+    latest = run_steps(harness, repo, a.java_home, a.devbridge_jar, "capture", the_steps, a.keep_open)
+    n = collect(latest, Path(a.out))
     print(f"{n} pictures -> {a.out}  (run report: {runs[-1] / 'summary.md'})")
     if a.site:
         print(f"{to_site(Path(a.out), Path(a.site))} pictures -> {a.site}/ingame")
