@@ -7,7 +7,7 @@ Numbers are the defaults in `[repairStation]` in `config/draconicascension-serve
 
 ## What it does
 
-One block family, the **Repair Station**, in three tiers (Wyvern, Draconic and Chaotic): one slot and an energy store.
+One block family, the **Repair Station**, in three tiers (Wyvern, Draconic and Chaotic): an input slot, an output slot and an energy store.
 Put a damaged tool, weapon or piece of armour in, feed it energy, and its durability goes back up a few points every
 tick. No XP and no materials.
 
@@ -31,15 +31,18 @@ tick. No XP and no materials.
 
 - Skipped: items without vanilla durability, items that run on energy (an OP or FE item capability: Draconic
   Evolution's and Draconic Ascension's tools, other mods' powered gear), items on `blocklist`, and items a tier rule
-  gives a higher tier.
+  gives a higher tier. A skipped item (and one whose next point costs more than the buffer) goes straight to the output
+  slot, so it never blocks the input; a finished one moves there too.
 - Tier rules (`tierRules`), first match wins: `minecraft:netherite_*=draconic`, `minecraft:elytra=draconic`,
   `minecraft:mace=draconic`, `minecraft:trident=draconic`, `minecraft:*=wyvern`; anything else needs
   `otherItemsTier` (chaotic). Patterns: an item id (`*` for any letters), a tag (`#c:tools`) or a mod (`@somemod`).
 - It never adds Mending or any enchantment and never reads or writes the anvil's repair cost.
-- Redstone: a signal of 15 on every side (and comparator 15) while a fully repaired item waits in the slot. The
-  screen's Redstone button sets when it works.
-- Pipes put in only items it can repair and take out only finished or skipped ones.
-- Breaking it drops its item; stored energy is lost.
+- Redstone: a comparator reads 15 while a fully repaired item waits (no direct signal, so hoppers next to it are not
+  locked). The screen's Redstone button sets when it works (always, with a signal, without one, never); while stopped
+  nothing is repaired or moved to the output.
+- Pipes and hoppers put any item into the input and take from the output (from the input only a finished or skipped
+  item). The screen's Sides button sets each side In, Out, Both or Off (all Both by default).
+- Breaking it drops its items; stored energy is lost.
 
 ## Recipes
 

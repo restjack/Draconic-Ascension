@@ -25,6 +25,11 @@ import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.ScreenClock;
 import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.ui.SidePanel;
+import dev.restjack.draconicascension.ui.SideControl;
+import dev.restjack.draconicascension.ui.SidesNet;
+import dev.restjack.draconicascension.ui.SidesPicker;
+import dev.restjack.draconicascension.ui.SidesPopup;
+import dev.restjack.draconicascension.MachineSides;
 import dev.restjack.draconicascension.ui.SoftStatus;
 import dev.restjack.draconicascension.ui.StatRows;
 import dev.restjack.draconicascension.ui.StatusBox;
@@ -47,15 +52,18 @@ import static dev.restjack.draconicascension.repair.RepairLogic.State;
 
 /**
  * Repair Station screen (#421), 236 x 200 in the flat look (style guide 1b), like the Compact Generator's: the energy
- * bar on the left; the item slot with its durability bar under it; a stats card (durability, the next point's price,
- * energy to finish, speed, and the worn count when the server counts it); the side column (Redstone, Settings, Info); a
- * soft status box (the state, or a click's message); the player inventory.
+ * bar on the left; the input slot with its durability bar under it and the output slot beside it (#436); a stats card
+ * (durability, the next point's price, energy to finish, speed, and the worn count when the server counts it); the side
+ * column (Sides, Redstone, Settings, Info; #436: the shared 3D sides picker, Off / In / Out / Both); a soft status box
+ * (the state, or a click's message); the player inventory.
  */
 public class RepairScreen extends ContainerGuiProvider<RepairMenu> {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.repair_station");
     private static final int W = 236, H = 200;
     /** The stats card's left edge, and the row of the status box. */
     private static final int STATS_X = 70, STATUS_Y = 88;
+    /** #436: the input and output slots' left edges. */
+    private static final int IN_X = 25, OUT_X = 47;
 
     private RepairStationTile tile;
     private Supplier<Component> flash;
@@ -93,7 +101,9 @@ public class RepairScreen extends ContainerGuiProvider<RepairMenu> {
         // #86 / #100: title only in the header; Redstone, Settings and Info in the side column
         SidePanel settings = SidePanel.create("settings").flat(true), info = SidePanel.create("info").flat(true);
         SidePanel.pair(settings, info);
+        SidesPopup sidesWin = SidesPopup.create().flat(true);
         SideButtons side = SideButtons.of(TOOLKIT, root, W, 16).flat(true);
+        side.toggle(() -> FieldCrystalClient.TEX.get(SidesPopup.ICON), sidesWin::isOpen, () -> sidesWin.tip(sides(), sideCodes()), sidesWin::toggle);
         side.button(() -> FieldCrystalClient.TEX.get(rsMode().sprite()), () -> RedstoneButton.tooltip(rsMode(), TOOLKIT.translate("redstone.info")),
                 () -> cycleRs(1), () -> cycleRs(-1));
         side.settings(settings::isOpen, settings::toggle);
@@ -113,17 +123,23 @@ public class RepairScreen extends ContainerGuiProvider<RepairMenu> {
                 .constrain(BOTTOM, relative(root.get(TOP), 84))
                 .constrain(WIDTH, literal(14));
 
-        // The item slot, its durability bar and a label under it.
+        // The input slot, its durability bar and a label under it; the output slot beside it (#436).
         GuiSlots slot = flatSlots.add(new GuiSlots(root, screenAccess, menu.input, 1))
                 .setTooltip(() -> List.of(TOOLKIT.translate("slot"), TOOLKIT.translate("slot.info").withStyle(ChatFormatting.GRAY)));
-        Constraints.placeInside(slot, root, Constraints.LayoutPos.TOP_LEFT, 35, 26);
-        place(FlatBar.create(root, this::durabilityShare, () -> TierColours.argb(tile.tier() + 1)).setTooltip(this::durabilityTip), root, 30, 48, 28, 4);
+        Constraints.placeInside(slot, root, Constraints.LayoutPos.TOP_LEFT, IN_X, 26);
+        place(FlatBar.create(root, this::durabilityShare, () -> TierColours.argb(tile.tier() + 1)).setTooltip(this::durabilityTip), root, IN_X - 2, 48, 22, 4);
         place(new GuiText(root, () -> TOOLKIT.translate("slot.label")).setTextColour(GuiToolkit.Palette.BG::text)
-                .setShadow(false).setAlignment(Align.CENTER).setTrim(true), root, 26, 56, 36, 9);
+                .setShadow(false).setAlignment(Align.CENTER).setTrim(true), root, IN_X - 3, 56, 24, 9);
+        GuiSlots out = flatSlots.add(new GuiSlots(root, screenAccess, menu.output, 1)).setTooltip(this::outputTip);
+        Constraints.placeInside(out, root, Constraints.LayoutPos.TOP_LEFT, OUT_X, 26);
+        place(new GuiText(root, () -> TOOLKIT.translate("out.label")).setTextColour(GuiToolkit.Palette.BG::text)
+                .setShadow(false).setAlignment(Align.CENTER).setTrim(true), root, OUT_X - 3, 56, 24, 9);
 
         place(StatRows.create(root, this::statRows).setTooltip(() -> List.of(TOOLKIT.translate("stats"),
                 TOOLKIT.translate("stats.info").withStyle(ChatFormatting.GRAY))), root, STATS_X, 18, W - 5 - STATS_X, StatRows.height(5));
 
+        // last: the windows lie over everything. Pipe sides (#436): the shared sides picker (#87, 3D #182).
+        sidesWin.attach(TOOLKIT, root, sides(), this::show);
         GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 13 + SidePanel.ROW + 4, this::show);
         SidePanel.flatHeading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
         SidePanel.flatThemeRow(sb, 0, 13, this::show);
@@ -138,7 +154,65 @@ public class RepairScreen extends ContainerGuiProvider<RepairMenu> {
     }
 
     private ItemStack item() {
-        return tile.items.getStackInSlot(0);
+        return tile.items.getStackInSlot(RepairStationTile.SLOT_IN);
+    }
+
+    /** The output slot's tooltip: what it is, and why the item in it is there (#436). */
+    private List<Component> outputTip() {
+        List<Component> l = new ArrayList<>();
+        l.add(TOOLKIT.translate("out"));
+        l.add(TOOLKIT.translate("out.info").withStyle(ChatFormatting.GRAY));
+        State why = tile.outStateNow();
+        if (why != State.EMPTY && !tile.items.getStackInSlot(RepairStationTile.SLOT_OUT).isEmpty())
+            l.add(passed(why).withStyle(ChatFormatting.GOLD));
+        return l;
+    }
+
+    /** Why the item in the output is there: "Done (take it from Out)", "Passed on (runs on energy)". */
+    private static MutableComponent passed(State why) {
+        return why == State.DONE ? TOOLKIT.translate("out.done") : TOOLKIT.translate("out.passed", TOOLKIT.translate("why." + why.key()));
+    }
+
+    // ------------------------------------------------------------------ sides (#436)
+
+    private int[] sideCodes() {
+        return MachineSides.codes(tile.sides.get());
+    }
+
+    private SidesPicker sidesPicker;
+
+    /** Off / In / Out / Both by world side, the Rift Vault's states ({@link MachineSides}); the server sets a side. */
+    private SidesPicker sides() {
+        if (sidesPicker != null) return sidesPicker;
+        sidesPicker = SidesPicker.world(MachineSides.TABLE, new SidesPicker.Host() {
+            @Override
+            public int code(int side) {
+                return tile.side(side);
+            }
+
+            @Override
+            public boolean change(int side, int code, boolean back) {
+                if (code != tile.side(side))
+                    tile.sendPacketToServer(o -> o.writeByte(side).writeByte(code), RepairStationTile.PKT_SIDE);
+                return true;
+            }
+
+            @Override
+            public void say(Component message) {
+                show(message);
+            }
+
+            @Override
+            public Component info(SideControl.Mode mode) {
+                return TOOLKIT.translate("side." + mode.id);
+            }
+
+            @Override
+            public List<Component> notes() {
+                return List.of(TOOLKIT.translate("sides.info"));
+            }
+        }).look(SidesPicker.Look.theme(TierColours.argb(tile.tier() + 1))).at(tile::getBlockPos, SidesNet.Flow.ITEMS);
+        return sidesPicker;
     }
 
     /** Durability left, 0 to 1; below 0 (no bar) when the slot holds nothing with durability. */
@@ -186,9 +260,15 @@ public class RepairScreen extends ContainerGuiProvider<RepairMenu> {
         };
     }
 
-    /** The state line: "Repairing: 80 a second", "Done", "Skipped (runs on energy)". */
+    /**
+     * The state line: "Repairing: 80 a second", "Done", "Skipped (runs on energy)"; #436: with the input empty and an
+     * item in the output, why it is there ("Passed on (runs on energy)").
+     */
     private MutableComponent stateLine() {
         State s = tile.stateNow();
+        State out = tile.outStateNow();
+        if (s == State.EMPTY && out != State.EMPTY && !tile.items.getStackInSlot(RepairStationTile.SLOT_OUT).isEmpty())
+            return StatusBox.paint(passed(out), out == State.DONE ? StatusState.WORKING : StatusState.WAITING);
         Component words = s == State.REPAIRING ? TOOLKIT.translate("state.repairing.rate", NumberFormat.full(tile.rate.get() * 20L))
                 : TOOLKIT.translate("state." + s.key());
         return StatusBox.paint(words, colour(s));

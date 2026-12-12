@@ -17,8 +17,11 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import java.util.List;
 
 /**
- * Repair Station (#421), one block entity type for the three tiers. {@code active} glows while it repairs; {@code done}
- * gives a redstone signal of 15 on every side while a fully repaired item waits in the slot.
+ * Repair Station (#421), one block entity type for the three tiers. {@code active} glows while it repairs; {@code done}:
+ * a comparator reads 15 while a fully repaired item waits.
+ * <p>
+ * #436: comparator only, no direct signal any more: a direct signal on every side locked the hoppers next to it, so a
+ * hopper under it could never take the finished item out (and the one above stopped feeding it).
  */
 public class RepairStationBlock extends EntityBlockBCore {
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
@@ -40,16 +43,6 @@ public class RepairStationBlock extends EntityBlockBCore {
     @Override
     public int getLightEmission(BlockState state, BlockGetter level, BlockPos pos) {
         return state.getValue(ACTIVE) ? 7 : 0;
-    }
-
-    @Override
-    public boolean isSignalSource(BlockState state) {
-        return true;
-    }
-
-    @Override
-    public int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
-        return state.getValue(DONE) ? 15 : 0;
     }
 
     @Override
