@@ -12,6 +12,7 @@ import dev.restjack.draconicascension.client.StatusGlow;
 import dev.restjack.draconicascension.client.StatusGlowRenderer;
 import dev.restjack.draconicascension.gadget.client.LookGeo;
 import dev.restjack.draconicascension.pedestal.PedestalLogic;
+import dev.restjack.draconicascension.pedestal.PedestalLook;
 import dev.restjack.draconicascension.pedestal.PedestalTile;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -48,6 +49,11 @@ import java.util.List;
  * 1,024, floor ring and marks about 950, the Dislocator about 550, orb core 384), nearly all see-through, so they are
  * written and depth-sorted on the CPU each frame. The gyro rings drop to fewer segments once the difference is under
  * half a pixel ({@link RenderLod#roundSegments}); the rest is the approved look and stays.
+ * <p>
+ * #429 (owner's option 1): while no portal is open or loading, a simpler idle look ({@link PedestalLook}): no turning
+ * Advanced Dislocator and, on the floor, only the ring's thin line (32 segments instead of 64) and the spot markers; the
+ * ring's soft edges and the 36 rune dashes go. About 1,800 vertices idle instead of 3,100. The full look fades back in
+ * over half a second when a portal starts loading (the extras fade, the Dislocator grows in) and out when the last closes.
  */
 public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, PedestalRenderer.State> {
     static final float PX = 1F / 16F;
@@ -80,6 +86,8 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
         double distSq;
         /** Stored OP as 0-1 of the buffer. */
         float stored, time, turn;
+        /** #429: how much of the full look shows ({@link PedestalLook#amount}): 0 idle, 1 a portal open or loading. */
+        float look = 1;
         /** The core's status glow ({@link StatusGlow#argb}; 0 = none). */
         int glow;
         List<PedestalLogic.Spot> spots = List.of();
@@ -103,6 +111,7 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
         s.distSq = cameraPosition == null ? 0 : cameraPosition.distanceToSqr(Vec3.atCenterOf(tile.getBlockPos()));
         s.far = s.distSq > DETAIL_DISTANCE * DETAIL_DISTANCE;
         s.active = tile.anyOpen() || tile.anyLoading();
+        s.look = tile.clientLook(partialTicks);
         s.power = tile.powerState();
         s.stored = tile.storedFraction();
         s.rift = tile.riftLinked();
@@ -123,11 +132,13 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
         pose.translate(0.5F, 0, 0.5F);
         pose.mulPose(Axis.YP.rotationDegrees(s.turn));
         // the decorative Advanced Dislocator, between the claws under the orb
-        if (!s.item.isEmpty() && !s.far) {
+        // #429: not drawn while idle; it grows in with the full look
+        float size = 0.4F * PedestalLook.ease(s.look);
+        if (!s.item.isEmpty() && !s.far && size > 0.004F) {
             pose.pushPose();
             pose.translate(0, ITEM_Y + (float) Math.sin(s.time * 0.08) * 0.012F, 0);
             pose.mulPose(Axis.YP.rotationDegrees(s.time * (s.active ? 5F : 2F)));
-            pose.scale(0.4F, 0.4F, 0.4F);
+            pose.scale(size, size, size);
             s.item.submit(pose, collector, LookGeo.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
             pose.popPose();
         }
@@ -245,13 +256,18 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
         float ringA = grey ? 0.22F : low ? 0.45F * (0.6F + 0.4F * flicker) : 0.85F + 0.15F * pulse;
         int ringC = grey ? LookGeo.SILVER : c;
         float rad = s.radius;
+        // #429: idle (look 0) keeps the ring's thin line at 32 segments and the spot markers; the soft edges and the
+        // rune dashes fade with the full look
+        float extra = Math.clamp(s.look, 0, 1);
         out.submitCustomGeometry(pose, LookGeo.GLOW, (p, vc) -> {
             if (!s.one) {
-                float line = 1.2F * PX;
-                annulus(vc, p, rad - line, rad + line, LookGeo.argb(ringC, ringA), LookGeo.argb(ringC, ringA));
-                annulus(vc, p, rad - 0.2F, rad - line, LookGeo.argb(ringC, 0), LookGeo.argb(ringC, ringA * 0.35F));
-                annulus(vc, p, rad + line, rad + 0.2F, LookGeo.argb(ringC, ringA * 0.35F), LookGeo.argb(ringC, 0));
-                int dash = LookGeo.argb(grey ? LookGeo.SILVER : lite, ringA * 0.7F);
+                annulus(vc, p, extra > 0 ? FLOOR_RING : FLOOR_RING_IDLE, rad - line(), rad + line(), LookGeo.argb(ringC, ringA), LookGeo.argb(ringC, ringA));
+            }
+            if (!s.one && extra > 0) {
+                float ea = ringA * extra;
+                annulus(vc, p, FLOOR_RING, rad - 0.2F, rad - line(), LookGeo.argb(ringC, 0), LookGeo.argb(ringC, ea * 0.35F));
+                annulus(vc, p, FLOOR_RING, rad + line(), rad + 0.2F, LookGeo.argb(ringC, ea * 0.35F), LookGeo.argb(ringC, 0));
+                int dash = LookGeo.argb(grey ? LookGeo.SILVER : lite, ea * 0.7F);
                 float dr = rad - 0.57F;
                 for (int i = 0; i < 36; i++) {
                     double a = Math.toRadians(i * 10 + t * 0.2);
@@ -284,10 +300,16 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
 
     /** #261: the floor ring's sin / cos, built once ({@link RoundTables}) instead of three times a frame. */
     private static final float[] FLOOR_RING = RoundTables.indexed(64);
+    /** #429: the idle ring line's table: 32 segments (the line is 2.4 px wide; the corners stay under a tenth of it). */
+    private static final float[] FLOOR_RING_IDLE = RoundTables.indexed(32);
 
-    /** A flat ring on the floor with its colour running from inner to outer edge (64 segments). */
-    private static void annulus(VertexConsumer vc, PoseStack.Pose p, float r0, float r1, int in, int outC) {
-        float[] t = FLOOR_RING;
+    /** Half the floor ring line's width. */
+    private static float line() {
+        return 1.2F * PX;
+    }
+
+    /** A flat ring on the floor with its colour running from inner to outer edge ({@code t}: its segment table). */
+    private static void annulus(VertexConsumer vc, PoseStack.Pose p, float[] t, float r0, float r1, int in, int outC) {
         for (int o = 0; o < t.length; o += RoundTables.STRIDE) {
             float c0 = t[o], s0 = t[o + 1], c1 = t[o + 2], s1 = t[o + 3];
             vertex(vc, p, c0 * r0, FLOOR_Y, s0 * r0, in, 0.5F, 0.5F);

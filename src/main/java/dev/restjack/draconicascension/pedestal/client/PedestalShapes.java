@@ -13,7 +13,8 @@ import java.util.List;
  * Shape export source (see {@link ShapeExport}): the Portal Pedestal's moving parts (job 14: orb, claw tips and
  * beams, gauge bar, floor ring and spot markers; all DA, may go on the public site; the decorative Dislocator item and
  * the halo use Draconic's art and are left out). Every tier filling and idle with its default circle, plus the Draconic
- * one with a portal open. Then one Riftglass portal pane per tier, loading (the swirl, no picture). The clock is the frame.
+ * one with a portal open. #429: the idle ones show the simpler idle look ({@code PedestalLook}: the floor ring's thin
+ * line only), the open one the full look. Then one Riftglass portal pane per tier, loading (the swirl, no picture). The clock is the frame.
  */
 public final class PedestalShapes {
     private PedestalShapes() {}
@@ -46,6 +47,7 @@ public final class PedestalShapes {
             s.power = PedestalLogic.FILLING;
             s.stored = 0.6F;
             s.active = active;
+            s.look = active ? 1 : 0; // #429: idle look while no portal is open
             s.far = false; // the export always draws every piece
             s.time = frame;
             s.radius = t.ringRadius();
