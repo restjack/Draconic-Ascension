@@ -122,6 +122,12 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         return level;
     }
 
+    /** #416: shears for the loot while the drill breaks a shear-able block with its Shears module on ({@link LaserShears}). */
+    @Override
+    public boolean canPerformAction(net.minecraft.world.item.ItemInstance stack, net.neoforged.neoforge.common.ItemAbility ability) {
+        return LaserShears.canShear(stack, ability) || super.canPerformAction(stack, ability);
+    }
+
     @Override
     public @NotNull ModuleHostImpl instantiateHost(ItemStack stack) {
         int g = everything ? LaserDrillMath.CREATIVE_GRID : LaserDrillMath.GRID[tier];
@@ -627,12 +633,17 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
                     (sound.getVolume() + 1F) / 2F * vol(volume), sound.getPitch() * 0.8F);
         }
         // part 3: the loot sees the drill's Silk Touch or Fortune module, and the XP module takes the block's XP
+        // #416: and shears, with the Shears module on and a shear-able block (a stand-in Shears when held in the off hand)
+        boolean shear = fitted.shears() && LaserShears.shearable(state);
+        ItemStack had = LaserShears.standIn(p, drill, shear);
         LaserModules.Breaking b = new LaserModules.Breaking(p.getMainHandItem(), drill, fitted, pos);
+        b.shear = shear;
         LaserModules.breaking = b;
         try {
             BlockToStackHelper.breakAndCollectWithPlayer(level, pos, into, p, 0);
         } finally {
             LaserModules.breaking = null;
+            LaserShears.restore(p, had);
         }
         xp[0] += b.xp;
         return true;

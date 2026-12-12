@@ -70,6 +70,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  *       (lava, water and XP into a linked Rift Tank, {@link LaserDrillTank}). The world ones are {@link LaserDrillWorld}.</li>
  *   <li>Part 4, Drake (every drill): Filter, boxes of Keep / Void / Chest rules ({@link LaserFilters}); the drill's
  *       tier sets how many boxes.</li>
+ *   <li>#416, Drake (every drill): Shears, shear-able blocks drop as if cut with shears ({@link LaserShears}).</li>
  *   <li>#419, Drake (every drill): Muffler, the drill's break sounds, fizzle and beam hum play at
  *       {@code [laserDrill] mufflerPercent} (20%) for everyone near; the holder's own Volume and hum multiply with it
  *       ({@link LaserDrillMath#muffled}). No energy.</li>
@@ -167,6 +168,8 @@ public final class LaserModules {
     public static final String LIGHT = "laser_light", FREEZE = "laser_freeze", FILL = "laser_fill", PING = "laser_ping", TANK_LINK = "laser_tank_link";
     /** Part 4. */
     public static final String FILTER = "laser_filter";
+    /** #416. */
+    public static final String SHEARS = "laser_shears";
     /** #419. */
     public static final String MUFFLER = "laser_muffler";
 
@@ -177,6 +180,7 @@ public final class LaserModules {
     private static ModuleType<FortuneData> fortuneType;
     private static ModuleType<NoData> silkType, magnetType, smeltType, xpType, linkType;
     private static ModuleType<NoData> lightType, freezeType, fillType, pingType, tankType, filterType, mufflerType;
+    private static ModuleType<NoData> shearsType;
 
     public static synchronized ModuleType<RangeData> rangeType() {
         if (rangeType == null) rangeType = new Type<>(RANGE, -1, Set::of);
@@ -248,6 +252,11 @@ public final class LaserModules {
         return filterType;
     }
 
+    public static synchronized ModuleType<NoData> shearsType() {
+        if (shearsType == null) shearsType = new Type<>(SHEARS, 1, Set::of);
+        return shearsType;
+    }
+
     public static synchronized ModuleType<NoData> mufflerType() {
         if (mufflerType == null) mufflerType = new Type<>(MUFFLER, 1, Set::of);
         return mufflerType;
@@ -276,6 +285,8 @@ public final class LaserModules {
         single("drake", TANK_LINK, TechLevel.DRACONIUM, Rarity.COMMON, LaserModules::tankType);
         // part 4: one tier; the drill's tier sets its boxes (9 / 15 / 21 / 27)
         single("drake", FILTER, TechLevel.DRACONIUM, Rarity.COMMON, LaserModules::filterType);
+        // #416: one tier, every drill
+        single("drake", SHEARS, TechLevel.DRACONIUM, Rarity.COMMON, LaserModules::shearsType);
         // #419: one tier, every drill, 1x1
         single("drake", MUFFLER, TechLevel.DRACONIUM, Rarity.COMMON, LaserModules::mufflerType);
     }
@@ -328,6 +339,7 @@ public final class LaserModules {
             case PING -> "tooltip.draconicascension.laser_ping";
             case TANK_LINK -> "tooltip.draconicascension.laser_tank_link";
             case FILTER -> "tooltip.draconicascension.laser_filter";
+            case SHEARS -> "tooltip.draconicascension.laser_shears";
             case MUFFLER -> "tooltip.draconicascension.laser_muffler";
             default -> "tooltip.draconicascension.laser_rift_link";
         };
@@ -360,15 +372,16 @@ public final class LaserModules {
      * @param fortune    Fortune level (0 none)
      */
     public record Fitted(int rangeBonus, int efficiency, int fortune, boolean silk, boolean magnet, boolean smelt, boolean xp, boolean riftLink,
-                         boolean light, boolean freeze, boolean fill, boolean ping, boolean tankLink, boolean filter, boolean muffler) {
-        public static final Fitted NONE = new Fitted(0, 0, 0, false, false, false, false, false, false, false, false, false, false, false, false);
+                         boolean light, boolean freeze, boolean fill, boolean ping, boolean tankLink, boolean filter, boolean shears, boolean muffler) {
+        public static final Fitted NONE = new Fitted(0, 0, 0, false, false, false, false, false, false, false, false, false, false, false, false, false);
 
         /** #400: this with every kind {@code on} says is off left out (Range and Efficiency count 0). */
         public Fitted only(Predicate<String> on) {
             return new Fitted(on.test(RANGE) ? rangeBonus : 0, on.test(EFFICIENCY) ? efficiency : 0, on.test(FORTUNE) ? fortune : 0,
                     silk && on.test(SILK), magnet && on.test(MAGNET), smelt && on.test(SMELT), xp && on.test(XP), riftLink && on.test(RIFT_LINK),
                     light && on.test(LIGHT), freeze && on.test(FREEZE), fill && on.test(FILL), ping && on.test(PING), tankLink && on.test(TANK_LINK),
-                    filter && on.test(FILTER), muffler && on.test(MUFFLER));
+                    filter && on.test(FILTER), shears && on.test(SHEARS),
+                    muffler && on.test(MUFFLER));
         }
     }
 
@@ -388,7 +401,7 @@ public final class LaserModules {
         return new Fitted(r == null ? 0 : r.blocks(), e == null ? 0 : e.percent(), f == null ? 0 : f.level(), has(host, silkType()),
                 has(host, magnetType()), has(host, smeltType()), has(host, xpType()), has(host, linkType()),
                 has(host, lightType()), has(host, freezeType()), has(host, fillType()), has(host, pingType()), has(host, tankType()),
-                has(host, filterType()), has(host, mufflerType()));
+                has(host, filterType()), has(host, shearsType()), has(host, mufflerType()));
     }
 
     private static boolean has(ModuleHost host, ModuleType<?> type) {
@@ -547,7 +560,7 @@ public final class LaserModules {
 
     /**
      * The active modules that cost a share of every block: Range per module tier, Fortune, Silk Touch, Smelt, Magnet,
-     * XP, Rift Link (only while it sends: Chest on and linked; to another dimension unless it is a Rift Vault), Filter
+     * XP, #416 Shears, Rift Link (only while it sends: Chest on and linked; to another dimension unless it is a Rift Vault), Filter
      * and Draconic Speed. {@code dimension}: the player's (null: same as the link).
      */
     public static LaserDrillMath.Load load(ItemStack stack, @Nullable ModuleHost host, Fitted active, @Nullable String dimension) {
@@ -560,7 +573,7 @@ public final class LaserModules {
         if (l != null) link = l.vault().isEmpty() && dimension != null && !dimension.equals(l.dimension()) ? 2 : 1;
         int speed = deOn(stack, host, ModuleTypes.SPEED) ? (int) host.getEntitiesByType(ModuleTypes.SPEED).count() : 0;
         return new LaserDrillMath.Load(range, active.fortune(), active.silk(), active.smelt() && !active.silk(), active.magnet(), active.xp(), link,
-                active.filter(), speed);
+                active.filter(), speed, active.shears());
     }
 
     /** Module tier 0 Drake to 3 Chaotic of a tech level. */
@@ -594,6 +607,8 @@ public final class LaserModules {
         final Fitted fitted;
         final BlockPos pos;
         int xp;
+        /** #416: the Shears module is on and this block is shear-able, so the loot sees shears ({@link LaserShears}). */
+        boolean shear;
 
         Breaking(ItemStack tool, ItemStack drill, Fitted fitted, BlockPos pos) {
             this.tool = tool;

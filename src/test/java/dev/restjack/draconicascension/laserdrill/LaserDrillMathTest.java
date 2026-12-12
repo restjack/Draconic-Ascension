@@ -442,7 +442,7 @@ class LaserDrillMathTest {
     private static final LaserDrillMath.ModuleCosts C = LaserDrillMath.ModuleCosts.DEFAULT;
 
     private static LaserDrillMath.Load load(int[] range, int fortune, boolean silk, boolean smelt, boolean magnet, boolean xp, int link, boolean filter, int speed) {
-        return new LaserDrillMath.Load(range, fortune, silk, smelt, magnet, xp, link, filter, speed);
+        return new LaserDrillMath.Load(range, fortune, silk, smelt, magnet, xp, link, filter, speed, false);
     }
 
     @Test
@@ -461,7 +461,19 @@ class LaserDrillMathTest {
         assertEquals(10, C.freeze());
         assertEquals(5, C.fill());
         assertEquals(5, C.light());
+        assertEquals(5, C.shears(), "#416: Shears +5%, as Magnet, XP and Filter");
         assertEquals(0, LaserDrillMath.extraPercent(C, LaserDrillMath.Load.NONE), "no modules, no extra");
+    }
+
+    @Test
+    void shearsCostsAShareOfEveryBlock() {
+        // #416: Shears on adds its +5%, like Magnet; off (not in the load) adds nothing
+        LaserDrillMath.Load on = new LaserDrillMath.Load(new int[4], 0, false, false, false, false, 0, false, 0, true);
+        assertEquals(5, LaserDrillMath.extraPercent(C, on));
+        assertEquals(0, LaserDrillMath.extraPercent(C, load(new int[4], 0, false, false, false, false, 0, false, 0)));
+        assertEquals(10, LaserDrillMath.extraPercent(C, new LaserDrillMath.Load(new int[4], 0, false, false, true, false, 0, false, 0, true)),
+                "with Magnet: 5 + 5");
+        assertTrue(LaserDrillMath.switchable(LaserModules.SHEARS), "Shears can be switched off on the wheel");
     }
 
     @Test
@@ -576,9 +588,9 @@ class LaserDrillMathTest {
         assertTrue(LaserDrillMath.creativeRangeModules(new LaserDrillMath.Tuning(U.maxSize(), new int[]{12, 16, 24, 64}, U.speed(),
                 U.energyPerBlock(), U.capacity(), U.receive(), U.ticksPerHardness(), U.mineTileEntities(), U.veinLimit())) >= 1, "always one");
 
-        // AOE 3x3, Junk Filter and Ender Collection 2x2, then the 1x1s: 3 Range, 8 Speed and the 13 other Laser kinds
+        // AOE 3x3, Junk Filter and Ender Collection 2x2, then the 1x1s: 3 Range, 8 Speed and the 15 other Laser kinds (#416 Shears, #419 Muffler)
         List<int[]> sizes = new java.util.ArrayList<>(List.of(new int[]{3, 3}, new int[]{2, 2}, new int[]{2, 2}));
-        for (int i = 0; i < 3 + LaserDrillMath.CREATIVE_SPEED_MODULES + 13; i++) sizes.add(new int[]{1, 1});
+        for (int i = 0; i < 3 + LaserDrillMath.CREATIVE_SPEED_MODULES + 15; i++) sizes.add(new int[]{1, 1});
         int[][] at = LaserDrillMath.pack(LaserDrillMath.CREATIVE_GRID, sizes);
         boolean[][] used = new boolean[LaserDrillMath.CREATIVE_GRID][LaserDrillMath.CREATIVE_GRID];
         for (int i = 0; i < sizes.size(); i++) {
@@ -592,6 +604,15 @@ class LaserDrillMathTest {
         assertArrayEquals(new int[]{0, 0}, at[0], "the biggest top left");
         assertArrayEquals(new int[]{3, 0}, at[1]);
         assertNull(LaserDrillMath.pack(2, List.of(new int[]{3, 3}))[0], "no room: left out");
+
+        // #416: a Creative drill saved before a kind was added: the new kind goes in a free cell, never on a taken one
+        boolean[][] taken = new boolean[3][3];
+        taken[0][0] = taken[0][1] = taken[0][2] = taken[1][0] = true;
+        int[][] more = LaserDrillMath.pack(taken, List.of(new int[]{1, 1}, new int[]{2, 2}, new int[]{1, 1}));
+        assertArrayEquals(new int[]{1, 1}, more[0], "the first free cell, reading along the rows");
+        assertNull(more[1], "a 2x2 has no room left");
+        assertArrayEquals(new int[]{2, 1}, more[2]);
+        assertTrue(taken[1][1] && taken[1][2], "the cells it used are marked");
 
         // Fortune and Silk Touch: only one works
         assertFalse(LaserDrillMath.silkWorks(true, true, true), "both on: Fortune wins");

@@ -32,6 +32,7 @@ item_ids:
   - draconicascension:item_drake_laser_ping
   - draconicascension:item_drake_laser_tank_link
   - draconicascension:item_drake_laser_filter
+  - draconicascension:item_drake_laser_shears
   - draconicascension:item_drake_laser_muffler
 ---
 
@@ -123,6 +124,7 @@ And its own **Laser Drill modules**, which fit nothing else:
 | Laser Ore Locate | one | Sneak and use at the air: ores nearby show through the walls (below). |
 | Laser Tank Link | one | Lava, water and XP go to a linked Rift Tank (below). |
 | Laser Filter | one | Keep, void or send each kind of drop (below). |
+| Laser Shears | one | Like shears: leaves, vines, cobwebs, grass, ferns and seagrass drop as themselves (below). |
 | Laser Muffler | one | Quiet for everyone near: break sounds, fizzle and hum at 20% (below). |
 
 ### Switching modules off
@@ -139,7 +141,7 @@ Each module that is on adds a share of the drill's energy a block (numbers in `[
 | Laser Fortune | +10% / +20% / +30% (I / II / III) |
 | Laser Silk Touch | +10% |
 | Laser Smelt | +25% |
-| Laser Magnet, Laser XP, Laser Filter | +5% each |
+| Laser Magnet, Laser XP, Laser Filter, Laser Shears | +5% each |
 | Laser Rift Link | +10% while it sends drops; +20% to another dimension |
 | Draconic Speed | +10% each |
 
@@ -173,6 +175,10 @@ Sneak and use the drill while it aims at nothing (no block within its range): ev
 
 Sneak and use the drill on a [Rift Tank](../machines/rift_tank.md) to link its channel; do it again on a tank of that channel to unlink. Lava and water sources the beam meets are pulled into the channel, a bucket each, before Freeze gets them; when the tank is full or out of reach, Freeze takes over (or the fluid stays). With an XP module and the Tank slice on "fluids and XP", the XP of what you mine goes into the channel's XP store, and the rest to you. It reaches as far as the Rift Link does, or anywhere while a tank on the channel holds a Remote Range card.
 
+### Shears
+
+With a Laser Shears module, the drill cuts like shears: leaves drop as leaves, cobwebs as cobwebs, and vines, glow lichen, grass, ferns, dead bushes, seagrass, hanging roots and the like as themselves. Wool drops as wool anyway. Each block's own loot decides, as it does for real shears, so blocks from other mods that drop themselves to shears do too (packs can add more to the block tag `draconicascension:laser_shearable`). It works with Silk Touch, Fortune and Smelt, and the drops go the usual way: Filter, linked container, Magnet. Other blocks drop as before.
+
 ### Filter
 
 With a Laser Filter module, Shift-click the **Filter** slice on the wheel to open the filter screen. It has 9 boxes on a Drake drill, 15 on Wyvern, 21 on Draconic and 27 on Chaotic (the rest show a lock). Each box names one item, or one of its tags, and what happens to it:
@@ -187,7 +193,7 @@ The filter looks at the drops as they are mined, before Smelt, so a box of cobbl
 
 ## Creative Laser Drill
 
-For creative mode, tests, showcases and map makers: in the creative tab only, and no recipe makes it. It is a Chaotic drill with **every module built in**: all the Laser Drill modules at their best tier (Range up to 64 blocks, Efficiency, Fortune III, Silk Touch, Magnet, Smelt, XP, Rift Link, Light Placer, Freeze, Fill Holes, Ore Locate, Tank Link, Filter, Muffler) and Draconic's AOE, 8 Speed, Junk Filter and Ender Collection. Its size goes up to **15x15**, its own limit (Chaotic's is 9x9). There is no grid to fill: its module screen shows them, and they can't be taken out.
+For creative mode, tests, showcases and map makers: in the creative tab only, and no recipe makes it. It is a Chaotic drill with **every module built in**: all the Laser Drill modules at their best tier (Range up to 64 blocks, Efficiency, Fortune III, Silk Touch, Magnet, Smelt, XP, Rift Link, Light Placer, Freeze, Fill Holes, Ore Locate, Tank Link, Filter, Shears, Muffler) and Draconic's AOE, 8 Speed, Junk Filter and Ender Collection. Its size goes up to **15x15**, its own limit (Chaotic's is 9x9). There is no grid to fill: its module screen shows them, and they can't be taken out.
 
 - It **needs no energy**, in survival too (mining, Rift Link, Ore Locate).
 - Switch any module off and on again on the wheel's Modules page, to try one at a time.
