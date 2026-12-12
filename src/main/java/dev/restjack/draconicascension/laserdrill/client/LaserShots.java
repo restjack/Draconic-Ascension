@@ -51,6 +51,8 @@ public final class LaserShots {
                 new Shot("laser_filter_no_module", filter(null, LaserShots::plainDrill), NONE),
                 new Shot("laser_wheel", wheel(LaserShots::fullDrill), NONE),
                 new Shot("laser_wheel_no_modules", wheel(LaserShots::plainDrill), NONE),
+                // #404: Magnet and Fill switched off on the module page: their slices dimmer
+                new Shot("laser_wheel_modules_off", wheel(LaserShots::someOffDrill), NONE),
                 // #400: the module page (Modules slice): the Draconic drill as it opens, and page 2 of a full Chaotic build
                 new Shot("laser_wheel_modules", modules(LaserShots::fullDrill, 0), NONE),
                 new Shot("laser_wheel_modules_chaotic", modules(LaserShots::chaoticDrill, 1), NONE),
@@ -160,6 +162,18 @@ public final class LaserShots {
             install(s, module(m));
         LaserDrills.setSettings(s, new LaserDrillMath.Settings(LaserDrillMath.AREA, 3, 16, 0, true, 60, true, true, true, 3, LaserDrillMath.TANK_FLUIDS, 40, false));
         LaserFilters.setFilter(s, new LaserFilter.Filter(true, LaserFilter.CHEST, sampleRules()));
+        return s;
+    }
+
+    /**
+     * #404: a Draconic drill with only Magnet, Light Placer and Fill Holes (9 slices), Magnet and Fill switched off on the
+     * module page; walls filled with stone.
+     */
+    static ItemStack someOffDrill() {
+        ItemStack s = drill(DRACONIC);
+        for (String m : new String[]{"drake_" + LaserModules.MAGNET, "drake_" + LaserModules.LIGHT, "drake_" + LaserModules.FILL}) install(s, module(m));
+        LaserDrills.setSettings(s, new LaserDrillMath.Settings(LaserDrillMath.AREA, 2, 16, 0, true, 80, true, true, true, 3, LaserDrillMath.TANK_FLUIDS, 50, false));
+        for (String off : new String[]{LaserModules.MAGNET, LaserModules.FILL}) LaserModules.setOn(s, off, false);
         return s;
     }
 

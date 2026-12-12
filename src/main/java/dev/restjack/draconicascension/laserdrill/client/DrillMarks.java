@@ -40,7 +40,8 @@ import java.util.List;
  *   its depth as one box, the Tunnel's whole length as one box from the hit face, and in Vein mode each block of the
  *   ore vein under the cross-hair (up to the tier's limit, worked out again only when the aim moves to another block).
  *   The client works it out from the same maths as the server ({@link LaserDrillMath}), so no packet. Nothing is drawn
- *   on a chest or machine the beam would wait on, or on air and fluids.</li>
+ *   on a chest or machine the beam would wait on, or on air and fluids. #406: while the dig is locked (sneak while
+ *   firing) the box is the server's locked one ({@link DrillBeams}), brighter and paler ({@link LaserDrillLook#lockedOutline}).</li>
  *   <li><b>Chaotic arcs:</b> while a Chaotic drill fires (anyone's), a few small red arcs jump out of the hit face, a new
  *   shape every {@link LaserDrillLook#ARC_TICKS} ticks ({@link LaserDrillLook#arcs}).</li>
  * </ul>
@@ -68,6 +69,13 @@ public final class DrillMarks {
         DrillBeams.Held me = null;
         for (DrillBeams.Held h : DrillBeams.held()) if (h.player == mc.player) me = h;
         if (me == null || me.hit == null || me.hit.getType() != HitResult.Type.BLOCK) {
+            veinAt = null;
+            return;
+        }
+        if (me.lock != null) {
+            // #406: locked: the box the server holds, brighter, whatever the cross-hair is on
+            BOXES.add(me.lock.box().clone());
+            argb = LaserDrillLook.lockedOutline(me.rgb);
             veinAt = null;
             return;
         }

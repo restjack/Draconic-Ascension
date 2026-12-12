@@ -186,6 +186,50 @@ public final class LaserDrillMath {
         return i < K_VOLUME ? i : i + 1;
     }
 
+    /** #404: the slices that need nothing fitted: Mode, Depth, Range, Floor and Volume. */
+    public static final int[] BASIC_SLICES = {K_MODE, K_DEPTH, K_RANGE, K_FLOOR, K_VOLUME};
+
+    /**
+     * #404: the wheel shows only what the drill can do now. The outer ring's slices ({@code K_*}) in the
+     * {@link #sliceKey} order, each module slice only with its module fitted (on or off): Size with an AOE module,
+     * Filter, Magnet, Chest (Rift Link), Light, Fill and Tank with theirs, Modules with any module. With nothing fitted,
+     * {@link #BASIC_SLICES}.
+     */
+    public static int[] wheelSlices(boolean aoe, boolean filter, boolean magnet, boolean chest, boolean light, boolean fill, boolean tank,
+                                    boolean modules) {
+        boolean[] has = new boolean[KEYS];
+        for (int k : BASIC_SLICES) has[k] = true;
+        has[K_SIZE] = aoe;
+        has[K_FILTER] = filter;
+        has[K_MAGNET] = magnet;
+        has[K_CHEST] = chest;
+        has[K_LIGHT] = light;
+        has[K_FILL] = fill;
+        has[K_TANK] = tank;
+        has[K_MODULES] = modules;
+        int[] out = new int[SLICES];
+        int n = 0;
+        for (int i = 0; i < SLICES; i++) if (has[sliceKey(i)]) out[n++] = sliceKey(i);
+        return java.util.Arrays.copyOf(out, n);
+    }
+
+    /**
+     * #404: the module kind ({@link #SWITCHABLE} type name) behind a module slice, or null for a basic slice. A slice
+     * whose kind is switched off on the module page is drawn dimmer.
+     */
+    public static String sliceModule(int key) {
+        return switch (key) {
+            case K_SIZE -> "aoe";
+            case K_FILTER -> "laser_filter";
+            case K_MAGNET -> "laser_magnet";
+            case K_CHEST -> "laser_rift_link";
+            case K_LIGHT -> "laser_light";
+            case K_FILL -> "laser_fill";
+            case K_TANK -> "laser_tank_link";
+            default -> null;
+        };
+    }
+
     /** Part 3b, Fill holes: the blocks the Fill slice steps through (1 = the first); 0 = off. Item ids. */
     public static final String[] FILL_BLOCKS = {"minecraft:cobblestone", "minecraft:cobbled_deepslate", "minecraft:stone", "minecraft:deepslate",
             "minecraft:netherrack", "minecraft:dirt", "minecraft:glass"};
