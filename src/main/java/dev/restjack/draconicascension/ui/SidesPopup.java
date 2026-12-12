@@ -28,7 +28,8 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 /**
  * Sides picker (#87) behind a button, for a screen with no room for the drawing (the Rift Magnet). The button has the
  * Sides icon ({@code ui/sides}); a click opens the full picker in a window over the screen. A click outside it, or its
- * x, closes it. The tooltip of the button lists the sides that are not Off.
+ * x, closes it. The tooltip of the button lists the sides that are not Off. #439: the window is centred on the
+ * screen's window and kept on the screen ({@link PopupSpot}), and the export picture holds all of it.
  * <p>
  * Call {@link #add} last in the screen's build, so the window lies over everything else. Client only, Brandon's Core
  * screens.
@@ -125,10 +126,12 @@ public final class SidesPopup {
         int pw = picker.square() + 4 + LIST_W + 8, ph = 14 + picker.height(SidesPicker.Layout.FULL) + 4;
         GuiElement<?> win = flat ? new FlatFrame(root) : new GuiRectangle(root)
                 .shadedRect(Palette.BG::accentLight, Palette.BG::accentDark, Palette.BG::fill);
+        SidePanel.markExportWindow(win);
         win.setOpaque(true);
         win.setEnabled(() -> p.open);
-        win.constrain(LEFT, dynamic(() -> root.xMin() + Math.round((root.xSize() - pw) / 2)))
-                .constrain(TOP, dynamic(() -> root.yMin() + Math.round((root.ySize() - ph) / 2)))
+        // #439: centred on the window, kept on the screen (PopupSpot); in the export picture like the Info windows
+        win.constrain(LEFT, dynamic(() -> PopupSpot.at(root.xMin(), root.xSize(), pw, root.scaledScreenWidth())))
+                .constrain(TOP, dynamic(() -> PopupSpot.at(root.yMin(), root.ySize(), ph, root.scaledScreenHeight())))
                 .constrain(WIDTH, literal(pw)).constrain(HEIGHT, literal(ph));
         new GuiText(win, () -> Component.translatable(SideControl.LABEL)).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT)
                 .constrain(LEFT, relative(win.get(LEFT), 5)).constrain(TOP, relative(win.get(TOP), 4))

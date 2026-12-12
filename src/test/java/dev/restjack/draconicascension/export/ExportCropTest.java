@@ -48,6 +48,13 @@ class ExportCropTest {
     }
 
     @Test
+    void sidesPopupWiderThanTheWindowIsKept() {
+        // #439: repair_station_sides: the Sides popup sticks out of the block window on the left and right
+        Box sides = new Box(350, 230, 690, 380);
+        assertEquals(new Box(350, 200, 690, 400), ExportCrop.area(ROOT, List.of(sides), List.of(sides)));
+    }
+
+    @Test
     void cropStaysInsideTheFrame() {
         Box big = new Box(-10, -5, 700, 400);
         assertArrayEquals(new int[]{0, 0, 1280, 720}, ExportCrop.pixels(big, 4, 2, 1280, 720));
