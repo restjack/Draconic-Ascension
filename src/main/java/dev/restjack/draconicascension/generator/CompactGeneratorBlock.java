@@ -72,21 +72,23 @@ public class CompactGeneratorBlock extends EntityBlockBCore {
 
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
+        var tip = new dev.restjack.draconicascension.ui.ShiftTooltip();
         GeneratorLogic.Tuning u = GeneratorConfig.tuning();
-        tooltip.add(Component.translatable("tooltip.draconicascension.compact_generator.what").withStyle(ChatFormatting.GRAY));
-        if (creative) CreativeTier.tooltip(tooltip, "compact_generator");
+        tip.add(Component.translatable("tooltip.draconicascension.compact_generator.what").withStyle(ChatFormatting.GRAY));
+        if (creative) CreativeTier.tooltip(tip.details(), "compact_generator");
         else {
-            tooltip.add(Component.translatable("tooltip.draconicascension.compact_generator.stats",
+            tip.detail(Component.translatable("tooltip.draconicascension.compact_generator.stats",
                     NumberFormat.shortNum(GeneratorLogic.modeOutput(u, tier, GeneratorLogic.NORMAL)), u.opPerBurnTick()[tier]).withStyle(ChatFormatting.GOLD));
-            tooltip.add(Component.translatable(GeneratorLogic.burnsFluid(tier) ? "tooltip.draconicascension.compact_generator.fluid"
+            tip.detail(Component.translatable(GeneratorLogic.burnsFluid(tier) ? "tooltip.draconicascension.compact_generator.fluid"
                     : "tooltip.draconicascension.compact_generator.solid").withStyle(ChatFormatting.DARK_GRAY));
         }
         var saved = stack.get(CompactGenerators.GEN_DATA.get());
         if (saved != null) {
             long e = saved.copyTag().getLongOr("e", 0L);
-            if (e > 0) tooltip.add(Component.translatable("tooltip.draconicascension.compact_generator.stored", NumberFormat.shortNum(e)).withStyle(ChatFormatting.AQUA));
-            tooltip.add(SavedSettings.line(Component::translatable).withStyle(ChatFormatting.AQUA));
+            if (e > 0) tip.add(Component.translatable("tooltip.draconicascension.compact_generator.stored", NumberFormat.shortNum(e)).withStyle(ChatFormatting.AQUA));
+            tip.add(SavedSettings.line(Component::translatable).withStyle(ChatFormatting.AQUA));
         }
+        tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
     }
 }

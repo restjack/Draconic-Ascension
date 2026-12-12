@@ -46,6 +46,8 @@ CodeChicken Lib `port.3`.
   version needed, instead of crashing later (#455).
 - Clearer names for DA's keys in Controls ("Rift Charging: open your charging page", "Portal Tablet: open a portal
   Back"); the default keys were checked against common mods and kept (#452).
+- Shorter item tooltips: every DA item and block item shows what it is and its key state; numbers, tier limits and
+  hints show while you hold Shift ("Hold Shift for details") (#447).
 
 ### Fixed
 

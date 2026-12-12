@@ -45,6 +45,7 @@ public final class DAClient {
         AutoJoin.register(); // test instances: open a set world from the title screen
         dev.restjack.draconicascension.client.EnergyLanguage.register(); // RF or OP in DA's text (#301)
         dev.restjack.draconicascension.ui.DAKeys.register(modBus); // one "Draconic Ascension" group in Controls (#130)
+        dev.restjack.draconicascension.ui.ShiftTooltip.shiftDown = () -> net.minecraft.client.Minecraft.getInstance().hasShiftDown(); // short tooltips, details with Shift (#447)
         dev.restjack.draconicascension.client.AuroraShader.register(modBus); // DA's crystal shader (#174)
         dev.restjack.draconicascension.client.AuroraBatch.register(); // many crystals in one draw (#260)
         dev.restjack.draconicascension.client.SteelDraw.register(modBus); // still crystal parts from GPU buffers (#359)

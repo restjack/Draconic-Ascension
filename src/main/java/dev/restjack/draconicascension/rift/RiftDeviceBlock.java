@@ -45,14 +45,16 @@ public class RiftDeviceBlock extends EntityBlockBCore implements IHudBlock {
 
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
-        tooltip.add(Component.translatable("tooltip.draconicascension.rift.meter").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.draconicascension.rift.meter2").withStyle(ChatFormatting.DARK_GRAY));
+        var tip = new dev.restjack.draconicascension.ui.ShiftTooltip();
+        tip.add(Component.translatable("tooltip.draconicascension.rift.meter").withStyle(ChatFormatting.GRAY));
+        tip.detail(Component.translatable("tooltip.draconicascension.rift.meter2").withStyle(ChatFormatting.DARK_GRAY));
         var saved = stack.get(RiftContent.SETTINGS.get());
         if (saved != null) {
             boolean ch = !saved.copyTag().getStringOr("ch", "").isEmpty();
-            tooltip.add((ch ? SavedSettings.line(Component::translatable, SavedSettings.part("tooltip.draconicascension.rift.saved.channel"))
+            tip.add((ch ? SavedSettings.line(Component::translatable, SavedSettings.part("tooltip.draconicascension.rift.saved.channel"))
                     : SavedSettings.line(Component::translatable)).withStyle(ChatFormatting.AQUA));
         }
+        tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
     }
 

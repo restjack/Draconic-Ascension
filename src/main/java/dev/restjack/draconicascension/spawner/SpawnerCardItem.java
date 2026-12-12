@@ -36,6 +36,7 @@ public class SpawnerCardItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, TooltipDisplay display, Consumer<Component> tip, TooltipFlag flag) {
+        var tips = new dev.restjack.draconicascension.ui.ShiftTooltip();
         String k = "tooltip.draconicascension.spawner_card.";
         SpawnerUpgrades.Tuning up = SpawnerConfig.upgrades();
         Component what = switch (kind) {
@@ -48,10 +49,11 @@ public class SpawnerCardItem extends Item {
             case NO_PLAYER -> Component.translatable(k + "no_player");
             case LIGHT -> Component.translatable(k + "light");
         };
-        tip.accept(what.copy().withStyle(ChatFormatting.GRAY));
-        tip.accept(Component.translatable(k + "cost", NumberFormat.full(up.cost(kind))).withStyle(ChatFormatting.DARK_GRAY));
+        tips.add(what.copy().withStyle(ChatFormatting.GRAY));
+        tips.detail(Component.translatable(k + "cost", NumberFormat.full(up.cost(kind))).withStyle(ChatFormatting.DARK_GRAY));
         if (kind == SpawnerUpgrades.Kind.NO_PLAYER || kind == SpawnerUpgrades.Kind.LIGHT)
-            tip.accept(Component.translatable(k + kind.id() + ".when").withStyle(ChatFormatting.DARK_GRAY));
-        tip.accept(Component.translatable(k + "where").withStyle(ChatFormatting.DARK_GRAY));
+            tips.detail(Component.translatable(k + kind.id() + ".when").withStyle(ChatFormatting.DARK_GRAY));
+        tips.detail(Component.translatable(k + "where").withStyle(ChatFormatting.DARK_GRAY));
+        tips.into(tip);
     }
 }

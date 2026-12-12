@@ -71,12 +71,13 @@ public class WardCrystalBlock extends EntityBlockBCore implements IHudBlock {
 
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
+        var tip = new dev.restjack.draconicascension.ui.ShiftTooltip();
         int t = techLevel.index;
         var tu = Config.ward();
-        tooltip.add(Component.translatable("tooltip.draconicascension.ward_crystal.what").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.draconicascension.ward_crystal.stats", 2 * tu.range()[t] + 1, 2 * tu.range()[t] + 1,
+        tip.add(Component.translatable("tooltip.draconicascension.ward_crystal.what").withStyle(ChatFormatting.GRAY));
+        tip.detail(Component.translatable("tooltip.draconicascension.ward_crystal.stats", 2 * tu.range()[t] + 1, 2 * tu.range()[t] + 1,
                 tu.budget()[t], tu.extraLoaded()[t], NumberFormat.full(tu.scaled(tu.perChunk()))).withStyle(ChatFormatting.LIGHT_PURPLE));
-        if (creative) dev.restjack.draconicascension.ui.CreativeTier.tooltip(tooltip, "ward_crystal");
+        if (creative) dev.restjack.draconicascension.ui.CreativeTier.tooltip(tip.details(), "ward_crystal");
         var saved = stack.get(WardCrystals.SETTINGS.get());
         if (saved != null) {
             var tag = saved.copyTag();
@@ -92,9 +93,10 @@ public class WardCrystalBlock extends EntityBlockBCore implements IHudBlock {
             }
             if (WardLogic.has(o, WardLogic.TP_LEAVE) || WardLogic.has(o, WardLogic.TP_ENTER)) w.add(SavedSettings.part(p + "tp"));
             if (WardLogic.has(o, WardLogic.GRIEF_PICK) || WardLogic.has(o, WardLogic.GRIEF_BLAST)) w.add(SavedSettings.part(p + "grief"));
-            tooltip.add(SavedSettings.line(Component::translatable, w).withStyle(ChatFormatting.AQUA));
-            tooltip.add(Component.translatable("tooltip.draconicascension.ward_crystal.configured.info").withStyle(ChatFormatting.DARK_GRAY));
+            tip.add(SavedSettings.line(Component::translatable, w).withStyle(ChatFormatting.AQUA));
+            tip.detail(Component.translatable("tooltip.draconicascension.ward_crystal.configured.info").withStyle(ChatFormatting.DARK_GRAY));
         }
+        tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
     }
 

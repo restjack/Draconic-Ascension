@@ -59,18 +59,20 @@ public class CompactCoreBlock extends EntityBlockBCore {
 
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
-        tooltip.add(Component.translatable("tooltip.draconicascension.compact_core.what").withStyle(ChatFormatting.GRAY));
-        if (creative) CreativeTier.tooltip(tooltip, "compact_energy_core");
-        else tooltip.add(Component.translatable("tooltip.draconicascension.compact_core.stats", NumberFormat.shortNum(CompactCoreTile.capacity(tier)),
+        var tip = new dev.restjack.draconicascension.ui.ShiftTooltip();
+        tip.add(Component.translatable("tooltip.draconicascension.compact_core.what").withStyle(ChatFormatting.GRAY));
+        if (creative) CreativeTier.tooltip(tip.details(), "compact_energy_core");
+        else tip.detail(Component.translatable("tooltip.draconicascension.compact_core.stats", NumberFormat.shortNum(CompactCoreTile.capacity(tier)),
                 NumberFormat.shortNum(CompactCoreTile.rate(tier))).withStyle(ChatFormatting.GOLD));
         var saved = stack.get(Gadgets.CORE_DATA.get());
         if (saved != null && !creative) {
             long e = saved.copyTag().getLongOr("e", 0L);
-            tooltip.add(Component.translatable("tooltip.draconicascension.compact_core.stored", NumberFormat.full(e),
+            tip.add(Component.translatable("tooltip.draconicascension.compact_core.stored", NumberFormat.full(e),
                     NumberFormat.shortNum(CompactCoreTile.capacity(tier))).withStyle(ChatFormatting.AQUA));
-            tooltip.add(SavedSettings.line(Component::translatable).withStyle(ChatFormatting.AQUA));
+            tip.add(SavedSettings.line(Component::translatable).withStyle(ChatFormatting.AQUA));
         }
-        if (CompactCoreLogic.canUpgrade(tier) && !creative) tooltip.add(Component.translatable("tooltip.draconicascension.compact_core.upgrade").withStyle(ChatFormatting.DARK_GRAY));
+        if (CompactCoreLogic.canUpgrade(tier) && !creative) tip.detail(Component.translatable("tooltip.draconicascension.compact_core.upgrade").withStyle(ChatFormatting.DARK_GRAY));
+        tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
     }
 }

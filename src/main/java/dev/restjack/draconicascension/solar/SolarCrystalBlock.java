@@ -57,16 +57,18 @@ public class SolarCrystalBlock extends EntityBlockBCore implements IHudBlock {
 
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
+        var tip = new dev.restjack.draconicascension.ui.ShiftTooltip();
         int t = techLevel.index;
         SolarLogic.Tuning u = SolarConfig.tuning();
-        tooltip.add(Component.translatable("tooltip.draconicascension.solar_crystal.what").withStyle(ChatFormatting.GRAY));
-        if (creative) CreativeTier.tooltip(tooltip, "solar_crystal");
+        tip.add(Component.translatable("tooltip.draconicascension.solar_crystal.what").withStyle(ChatFormatting.GRAY));
+        if (creative) CreativeTier.tooltip(tip.details(), "solar_crystal");
         else {
-            tooltip.add(Component.translatable(dev.restjack.draconicascension.ui.Plural.key("tooltip.draconicascension.solar_crystal.stats", SolarLogic.links(t)), NumberFormat.shortNum(u.peak()[t]),
+            tip.detail(Component.translatable(dev.restjack.draconicascension.ui.Plural.key("tooltip.draconicascension.solar_crystal.stats", SolarLogic.links(t)), NumberFormat.shortNum(u.peak()[t]),
                     SolarLogic.links(t), Math.round(u.nightFloor()[t] * 100)).withStyle(ChatFormatting.GOLD));
-            tooltip.add(Component.translatable("tooltip.draconicascension.solar_crystal.where." + t).withStyle(ChatFormatting.DARK_GRAY));
+            tip.detail(Component.translatable("tooltip.draconicascension.solar_crystal.where." + t).withStyle(ChatFormatting.DARK_GRAY));
         }
-        if (stack.get(SolarCrystals.SETTINGS.get()) != null) tooltip.add(SavedSettings.line(Component::translatable).withStyle(ChatFormatting.AQUA));
+        if (stack.get(SolarCrystals.SETTINGS.get()) != null) tip.add(SavedSettings.line(Component::translatable).withStyle(ChatFormatting.AQUA));
+        tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
     }
 

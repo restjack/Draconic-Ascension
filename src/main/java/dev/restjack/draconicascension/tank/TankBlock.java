@@ -47,13 +47,15 @@ public class TankBlock extends EntityBlockBCore {
 
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
+        var tip = new dev.restjack.draconicascension.ui.ShiftTooltip();
         TankLogic.Tuning u = TankConfig.tuning();
-        tooltip.add(Component.translatable("tooltip.draconicascension.rift_tank.what").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.draconicascension.rift_tank.stats", u.fluids(tier),
+        tip.add(Component.translatable("tooltip.draconicascension.rift_tank.what").withStyle(ChatFormatting.GRAY));
+        tip.detail(Component.translatable("tooltip.draconicascension.rift_tank.stats", u.fluids(tier),
                 TankLogic.amount(u.capacity(tier), TankLogic.UNIT_B)).withStyle(ChatFormatting.GOLD));
-        tooltip.add(Component.translatable(u.crosses(tier) ? "tooltip.draconicascension.rift_tank.dims" : "tooltip.draconicascension.rift_tank.one_dim")
+        tip.detail(Component.translatable(u.crosses(tier) ? "tooltip.draconicascension.rift_tank.dims" : "tooltip.draconicascension.rift_tank.one_dim")
                 .withStyle(ChatFormatting.DARK_GRAY));
-        if (stack.get(Tanks.TANK_DATA.get()) != null) tooltip.add(SavedSettings.line(Component::translatable).withStyle(ChatFormatting.AQUA));
+        if (stack.get(Tanks.TANK_DATA.get()) != null) tip.add(SavedSettings.line(Component::translatable).withStyle(ChatFormatting.AQUA));
+        tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
     }
 }

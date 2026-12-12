@@ -66,20 +66,22 @@ public class CelestialBlock extends EntityBlockBCore {
 
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
+        var tip = new dev.restjack.draconicascension.ui.ShiftTooltip();
         Tuning u = CelestialConfig.tuning();
-        tooltip.add(Component.translatable("tooltip.draconicascension.celestial.what").withStyle(ChatFormatting.GRAY));
-        if (creative) dev.restjack.draconicascension.ui.CreativeTier.tooltip(tooltip, "celestial_manipulator");
-        else tooltip.add(Component.translatable(dev.restjack.draconicascension.ui.Plural.key("tooltip.draconicascension.celestial.costs", u.maxDays()[tier]), NumberFormat.shortNum(u.weatherCost()[tier]), NumberFormat.shortNum(u.opPerSkippedTick()[tier]),
+        tip.add(Component.translatable("tooltip.draconicascension.celestial.what").withStyle(ChatFormatting.GRAY));
+        if (creative) dev.restjack.draconicascension.ui.CreativeTier.tooltip(tip.details(), "celestial_manipulator");
+        else tip.detail(Component.translatable(dev.restjack.draconicascension.ui.Plural.key("tooltip.draconicascension.celestial.costs", u.maxDays()[tier]), NumberFormat.shortNum(u.weatherCost()[tier]), NumberFormat.shortNum(u.opPerSkippedTick()[tier]),
                 u.maxDays()[tier]).withStyle(ChatFormatting.GOLD));
-        tooltip.add(Component.translatable("tooltip.draconicascension.celestial.tier." + TIER_NAMES[tier]).withStyle(ChatFormatting.AQUA));
-        tooltip.add(Component.translatable("tooltip.draconicascension.celestial.rule." + RULE_NAMES[u.rule()[tier]].toLowerCase(java.util.Locale.ROOT))
+        tip.detail(Component.translatable("tooltip.draconicascension.celestial.tier." + TIER_NAMES[tier]).withStyle(ChatFormatting.AQUA));
+        tip.detail(Component.translatable("tooltip.draconicascension.celestial.rule." + RULE_NAMES[u.rule()[tier]].toLowerCase(java.util.Locale.ROOT))
                 .withStyle(ChatFormatting.DARK_GRAY));
         var saved = stack.get(Celestials.DATA.get());
         if (saved != null) {
             long e = saved.copyTag().getLongOr("e", 0L);
-            if (e > 0) tooltip.add(Component.translatable("tooltip.draconicascension.celestial.stored", NumberFormat.shortNum(e)).withStyle(ChatFormatting.AQUA));
-            tooltip.add(SavedSettings.line(Component::translatable).withStyle(ChatFormatting.AQUA));
+            if (e > 0) tip.add(Component.translatable("tooltip.draconicascension.celestial.stored", NumberFormat.shortNum(e)).withStyle(ChatFormatting.AQUA));
+            tip.add(SavedSettings.line(Component::translatable).withStyle(ChatFormatting.AQUA));
         }
+        tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
     }
 }

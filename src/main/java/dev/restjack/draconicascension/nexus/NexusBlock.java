@@ -40,15 +40,17 @@ public class NexusBlock extends EntityBlockBCore {
 
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
+        var tip = new dev.restjack.draconicascension.ui.ShiftTooltip();
         NexusLogic.Tuning u = NexusConfig.tuning();
-        tooltip.add(Component.translatable("tooltip.draconicascension.rift_nexus.what").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.draconicascension.rift_nexus.upkeep", NumberFormat.shortNum(u.upkeep())).withStyle(ChatFormatting.GOLD));
-        tooltip.add(Component.translatable("tooltip.draconicascension.rift_nexus.safe").withStyle(ChatFormatting.DARK_GRAY));
+        tip.add(Component.translatable("tooltip.draconicascension.rift_nexus.what").withStyle(ChatFormatting.GRAY));
+        tip.detail(Component.translatable("tooltip.draconicascension.rift_nexus.upkeep", NumberFormat.shortNum(u.upkeep())).withStyle(ChatFormatting.GOLD));
+        tip.detail(Component.translatable("tooltip.draconicascension.rift_nexus.safe").withStyle(ChatFormatting.DARK_GRAY));
         var saved = stack.get(Nexus.DATA.get());
         if (saved != null) {
             long e = saved.copyTag().getLongOr("e", 0L);
-            if (e > 0) tooltip.add(Component.translatable("tooltip.draconicascension.rift_nexus.stored", NumberFormat.shortNum(e)).withStyle(ChatFormatting.AQUA));
+            if (e > 0) tip.add(Component.translatable("tooltip.draconicascension.rift_nexus.stored", NumberFormat.shortNum(e)).withStyle(ChatFormatting.AQUA));
         }
+        tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
     }
 }

@@ -91,20 +91,22 @@ public class PedestalBlock extends EntityBlockBCore {
 
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
+        var tip = new dev.restjack.draconicascension.ui.ShiftTooltip();
         PedestalLogic.Tuning u = PedestalConfig.tuning();
-        tooltip.add(Component.translatable("tooltip.draconicascension.dislocator_pedestal.what").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable(dev.restjack.draconicascension.ui.Plural.key("tooltip.draconicascension.dislocator_pedestal.stats", u.spots()[tier]), u.spots()[tier], u.width()[tier], u.height())
+        tip.add(Component.translatable("tooltip.draconicascension.dislocator_pedestal.what").withStyle(ChatFormatting.GRAY));
+        tip.detail(Component.translatable(dev.restjack.draconicascension.ui.Plural.key("tooltip.draconicascension.dislocator_pedestal.stats", u.spots()[tier]), u.spots()[tier], u.width()[tier], u.height())
                 .withStyle(ChatFormatting.GOLD));
-        tooltip.add(Component.translatable(PedestalLogic.crossDimAllowed(u, tier) ? "tooltip.draconicascension.dislocator_pedestal.dim_yes"
+        tip.detail(Component.translatable(PedestalLogic.crossDimAllowed(u, tier) ? "tooltip.draconicascension.dislocator_pedestal.dim_yes"
                 : "tooltip.draconicascension.dislocator_pedestal.dim_no").withStyle(ChatFormatting.DARK_PURPLE));
-        if (creative) dev.restjack.draconicascension.ui.CreativeTier.tooltip(tooltip, "dislocator_pedestal");
+        if (creative) dev.restjack.draconicascension.ui.CreativeTier.tooltip(tip.details(), "dislocator_pedestal");
         var saved = stack.get(Pedestals.DATA.get());
         if (saved != null && !saved.copyTag().getStringOr("id", "").isEmpty())
-            tooltip.add(SavedSettings.line(Component::translatable, SavedSettings.part("tooltip.draconicascension.dislocator_pedestal.saved"))
+            tip.add(SavedSettings.line(Component::translatable, SavedSettings.part("tooltip.draconicascension.dislocator_pedestal.saved"))
                     .withStyle(ChatFormatting.AQUA));
-        if (tier < 3) tooltip.add(Component.translatable("tooltip.draconicascension.dislocator_pedestal.upgrade").withStyle(ChatFormatting.DARK_GRAY));
-        tooltip.add(Component.translatable("tooltip.draconicascension.dislocator_pedestal.add").withStyle(ChatFormatting.GRAY)); // #84: how points get in
-        tooltip.addAll(USE_HINTS.lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)));
+        if (tier < 3) tip.detail(Component.translatable("tooltip.draconicascension.dislocator_pedestal.upgrade").withStyle(ChatFormatting.DARK_GRAY));
+        tip.detail(Component.translatable("tooltip.draconicascension.dislocator_pedestal.add").withStyle(ChatFormatting.GRAY)); // #84: how points get in
+        tip.details().addAll(USE_HINTS.lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)));
+        tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
     }
 }

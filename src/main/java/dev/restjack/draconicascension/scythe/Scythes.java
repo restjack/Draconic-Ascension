@@ -149,9 +149,11 @@ public final class Scythes {
         /** #131: what it gives, the lowest scythe it fits (its own tier), and the enchantment rule. Draconic adds the level. */
         @Override
         public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> output, TooltipFlag flag) {
-            output.accept(Component.translatable("tooltip.draconicascension.looting_module",
+            var tips = new dev.restjack.draconicascension.ui.ShiftTooltip();
+            tips.add(Component.translatable("tooltip.draconicascension.looting_module",
                     Component.translatable(SCYTHES[tier].get().getDescriptionId())).withStyle(ChatFormatting.GRAY));
-            output.accept(Component.translatable("tooltip.draconicascension.looting_module.enchant").withStyle(ChatFormatting.DARK_GRAY));
+            tips.detail(Component.translatable("tooltip.draconicascension.looting_module.enchant").withStyle(ChatFormatting.DARK_GRAY));
+            tips.into(output);
             super.appendHoverText(stack, context, display, output, flag);
         }
     }

@@ -216,19 +216,21 @@ public class LaunchPadBlock extends EntityBlockBCore {
 
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
+        var tip = new dev.restjack.draconicascension.ui.ShiftTooltip();
         LaunchMath.Tuning u = LaunchConfig.tuning();
         int steps = LaunchMath.steps(u, tier);
         double[] up = LaunchMath.flight(0, steps), far = LaunchMath.flight(3, steps);
-        tooltip.add(Component.translatable("tooltip.draconicascension.launch_pad.what").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.draconicascension.launch_pad.stats", steps, Math.round(up[0]), Math.round(far[1]))
+        tip.add(Component.translatable("tooltip.draconicascension.launch_pad.what").withStyle(ChatFormatting.GRAY));
+        tip.detail(Component.translatable("tooltip.draconicascension.launch_pad.stats", steps, Math.round(up[0]), Math.round(far[1]))
                 .withStyle(ChatFormatting.LIGHT_PURPLE));
-        if (creative) CreativeTier.tooltip(tooltip, "launch_pad");
-        else tooltip.add(Component.translatable("tooltip.draconicascension.launch_pad.energy", NumberFormat.full(LaunchMath.cost(u, tier, false)),
+        if (creative) CreativeTier.tooltip(tip.details(), "launch_pad");
+        else tip.detail(Component.translatable("tooltip.draconicascension.launch_pad.energy", NumberFormat.full(LaunchMath.cost(u, tier, false)),
                 NumberFormat.full(LaunchMath.buffer(u, tier))).withStyle(ChatFormatting.GOLD));
-        HINTS.lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(tooltip::add);
-        tooltip.add(Component.translatable("tooltip.draconicascension.launch_pad.redstone").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.draconicascension.launch_pad.safe").withStyle(ChatFormatting.DARK_GRAY));
-        if (!creative && tier < LaunchMath.CHAOTIC) tooltip.add(Component.translatable("tooltip.draconicascension.launch_pad.upgrade").withStyle(ChatFormatting.DARK_GRAY));
+        HINTS.lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(tip::detail);
+        tip.detail(Component.translatable("tooltip.draconicascension.launch_pad.redstone").withStyle(ChatFormatting.GRAY));
+        tip.detail(Component.translatable("tooltip.draconicascension.launch_pad.safe").withStyle(ChatFormatting.DARK_GRAY));
+        if (!creative && tier < LaunchMath.CHAOTIC) tip.detail(Component.translatable("tooltip.draconicascension.launch_pad.upgrade").withStyle(ChatFormatting.DARK_GRAY));
+        tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
     }
 }
