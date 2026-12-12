@@ -25,11 +25,21 @@ public final class LaserDrillHold {
     // ------------------------------------------------------------------ the held pose (vanilla's numbers)
 
     /**
-     * The drill's first-person display transforms: rotation (degrees x, y, z), translation (pixels), scale. The held
-     * model's parent is {@code minecraft:item/handheld}, which sets these; the drill's own model sets none.
+     * The drill's first-person display transforms: rotation (degrees x, y, z), translation (pixels), scale. Each tier's
+     * held model ({@code <tier>_laser_drill_held}) sets these in its display block; third person, ground, frame and GUI
+     * keep the parent's ({@code minecraft:item/handheld}).
+     * <p>
+     * #397: a quarter smaller than vanilla's handheld (scale 0.68 to 0.51), first person only. The translation moves so
+     * the grip ({@link #GRIP}) stays where vanilla's pose puts it: the drill shrinks towards the hand, it does not float.
      */
-    public static final float[] FIRST_PERSON_RIGHT = {0, -90, 25, 1.13F, 3.2F, 1.13F, 0.68F, 0.68F, 0.68F};
-    public static final float[] FIRST_PERSON_LEFT = {0, 90, -25, 1.13F, 3.2F, 1.13F, 0.68F, 0.68F, 0.68F};
+    public static final float[] FIRST_PERSON_RIGHT = {0, -90, 25, 1.13F, 2.18F, 0.76F, 0.51F, 0.51F, 0.51F};
+    public static final float[] FIRST_PERSON_LEFT = {0, 90, -25, 1.13F, 2.18F, 0.76F, 0.51F, 0.51F, 0.51F};
+    /** Vanilla's handheld first-person right hand, the pose before #397 (the left hand is its mirror). */
+    public static final float[] VANILLA_FIRST_PERSON_RIGHT = {0, -90, 25, 1.13F, 3.2F, 1.13F, 0.68F, 0.68F, 0.68F};
+    /** #397: how much of vanilla's held size the drill keeps in first person. */
+    public static final float FIRST_PERSON_SHRINK = 0.75F;
+    /** #397: the grip on the item (item units, 0..1): the shaft's lower part, pixel (3, 12), where the hand holds it. */
+    public static final float[] GRIP = {3.5F / 16F, 3.5F / 16F, 0.5F};
     /** Vanilla's arm place for a held item ({@code applyItemArmTransform}): sideways, down, forward; the equip drop. */
     public static final float ARM_X = 0.56F, ARM_Y = -0.52F, ARM_Z = -0.72F, ARM_EQUIP = -0.6F;
     /** Vanilla's hand sway: this share of how far the look ran ahead of the smoothed look ({@code xBob}, {@code yBob}). */
@@ -39,8 +49,11 @@ public final class LaserDrillHold {
 
     // ------------------------------------------------------------------ #402 part 2: the forward push while firing
 
-    /** How far forward (blocks, view space) the drill pushes at full push. Small: long digs must not shake the view. */
-    public static final float PUSH = 0.07F;
+    /**
+     * How far forward (blocks, view space) the drill pushes at full push. Small: long digs must not shake the view.
+     * #397: 0.07 scaled with the smaller held drill (times {@link #FIRST_PERSON_SHRINK}), so the kick looks the same size.
+     */
+    public static final float PUSH = 0.0525F;
     /** The share of the way to full push made each tick when firing starts (quick), and back after release (slower). */
     public static final float PUSH_IN = 0.5F, PUSH_OUT = 0.25F;
 
@@ -92,7 +105,20 @@ public final class LaserDrillHold {
 
     /** The hand's pose with the item: the arm's place and the first-person display transform of that side. */
     public static double[] handPose(boolean right, float equip, float push) {
-        return mul(arm(right, equip, push), display(right ? FIRST_PERSON_RIGHT : FIRST_PERSON_LEFT, !right));
+        return handPose(right, equip, push, right ? FIRST_PERSON_RIGHT : FIRST_PERSON_LEFT);
+    }
+
+    /** {@link #handPose} with that side's display transform {@code d} (as the model's block writes it for that hand). */
+    public static double[] handPose(boolean right, float equip, float push, float[] d) {
+        return mul(arm(right, equip, push), display(d, !right));
+    }
+
+    /** The left hand's block for a right hand's {@code d}: the same numbers with the y and z turns flipped, as vanilla's models. */
+    public static float[] leftOf(float[] d) {
+        float[] l = d.clone();
+        l[1] = -l[1];
+        l[2] = -l[2];
+        return l;
     }
 
     /** Vanilla's hand sway: turns by {@link #SWAY} of {@code lookX - bobX} about x, then of {@code lookY - bobY} about y (degrees). */
