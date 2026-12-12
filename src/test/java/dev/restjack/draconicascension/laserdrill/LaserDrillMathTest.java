@@ -501,8 +501,9 @@ class LaserDrillMathTest {
         assertEquals(5 + 5, LaserDrillMath.extraPercent(C, load(new int[4], 0, false, false, false, true, 0, true, 0)), "XP and Filter");
         assertEquals(20, LaserDrillMath.extraPercent(C, load(new int[4], 0, false, false, false, false, 2, false, 0)), "Rift Link to another dimension");
         assertEquals(80, LaserDrillMath.extraPercent(C, load(new int[4], 0, false, false, false, false, 0, false, 8)), "8 Speed modules");
-        assertEquals(0, LaserDrillMath.workPercent(C, 0, 0, 0, 0));
-        assertEquals(2 * 10 + 10 + 3 * 5 + 5, LaserDrillMath.workPercent(C, 2, 1, 3, 1), "Tank Link, Freeze, Fill, Light per thing done");
+        assertEquals(0, LaserDrillMath.workPercent(C, 0, 0, 0, 0, 0));
+        assertEquals(2 * 10 + 10 + 3 * 5 + 5, LaserDrillMath.workPercent(C, 2, 1, 3, 1, 0), "Tank Link, Freeze, Fill, Light per thing done");
+        assertEquals(2 * 10 + 10 + 3 * 5 + 5 + 4 * 5, LaserDrillMath.workPercent(C, 2, 1, 3, 1, 4), "#417: Liquid Void +5% a block cleared");
         assertEquals(60, LaserDrillMath.workCost(600, 10, 0), "10% of a Drake block");
         assertEquals(33, LaserDrillMath.workCost(600, 10, 45), "then Efficiency");
         assertEquals(0, LaserDrillMath.workCost(600, 0, 0));
@@ -588,9 +589,9 @@ class LaserDrillMathTest {
         assertTrue(LaserDrillMath.creativeRangeModules(new LaserDrillMath.Tuning(U.maxSize(), new int[]{12, 16, 24, 64}, U.speed(),
                 U.energyPerBlock(), U.capacity(), U.receive(), U.ticksPerHardness(), U.mineTileEntities(), U.veinLimit())) >= 1, "always one");
 
-        // AOE 3x3, Junk Filter and Ender Collection 2x2, then the 1x1s: 3 Range, 8 Speed and the 15 other Laser kinds (#416 Shears, #419 Muffler)
+        // AOE 3x3, Junk Filter and Ender Collection 2x2, then the 1x1s: 3 Range, 8 Speed and the 16 other Laser kinds (#416 Shears, #419 Muffler, #417 Liquid Void)
         List<int[]> sizes = new java.util.ArrayList<>(List.of(new int[]{3, 3}, new int[]{2, 2}, new int[]{2, 2}));
-        for (int i = 0; i < 3 + LaserDrillMath.CREATIVE_SPEED_MODULES + 15; i++) sizes.add(new int[]{1, 1});
+        for (int i = 0; i < 3 + LaserDrillMath.CREATIVE_SPEED_MODULES + 16; i++) sizes.add(new int[]{1, 1});
         int[][] at = LaserDrillMath.pack(LaserDrillMath.CREATIVE_GRID, sizes);
         boolean[][] used = new boolean[LaserDrillMath.CREATIVE_GRID][LaserDrillMath.CREATIVE_GRID];
         for (int i = 0; i < sizes.size(); i++) {

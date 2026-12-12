@@ -34,6 +34,7 @@ item_ids:
   - draconicascension:item_drake_laser_filter
   - draconicascension:item_drake_laser_shears
   - draconicascension:item_drake_laser_muffler
+  - draconicascension:item_drake_laser_liquid_void
 ---
 
 # Laser Drill
@@ -126,6 +127,7 @@ And its own **Laser Drill modules**, which fit nothing else:
 | Laser Filter | one | Keep, void or send each kind of drop (below). |
 | Laser Shears | one | Like shears: leaves, vines, cobwebs, grass, ferns and seagrass drop as themselves (below). |
 | Laser Muffler | one | Quiet for everyone near: break sounds, fizzle and hum at 20% (below). |
+| Laser Liquid Void | one | Lava and water in the dig area are cleared away (below). |
 
 ### Switching modules off
 
@@ -145,7 +147,7 @@ Each module that is on adds a share of the drill's energy a block (numbers in `[
 | Laser Rift Link | +10% while it sends drops; +20% to another dimension |
 | Draconic Speed | +10% each |
 
-Some pay only for what they do, a share of the drill's energy a block each time: Tank Link +10% a bucket, Freeze +10% a block frozen, Fill Holes +5% a block placed, Light Placer +5% a torch. Ore Locate keeps its own cost a use. Efficiency, AOE, Energy, Energy Link, Junk Filter, Ender Collection, Muffler and Soulbound add nothing.
+Some pay only for what they do, a share of the drill's energy a block each time: Tank Link +10% a bucket, Freeze +10% a block frozen, Fill Holes +5% a block placed, Light Placer +5% a torch, Liquid Void +5% a block cleared. Ore Locate keeps its own cost a use. Efficiency, AOE, Energy, Energy Link, Junk Filter, Ender Collection, Muffler and Soulbound add nothing.
 
 Efficiency comes off last, from the total. Example: a Chaotic drill with Fortune III, Smelt, Rift Link and Magnet pays 100 + 30 + 25 + 10 + 5 = 170% of its energy a block; with Chaotic Efficiency (-45%) that is about 94%.
 
@@ -166,6 +168,16 @@ Where drops go, in order: the Laser Filter (below), Smelt, the Junk Filter voids
 - **Fill Holes:** in Tunnel mode, as each layer is dug, air and fluid in the ring around it (left and right walls, roof and floor) is filled with the Fill slice's block from your inventory. It never fills where you stand.
 
 These place blocks as you would: claims and protected areas count, and in creative mode they need no items.
+
+### Liquid Void
+
+With a Laser Liquid Void module, lava and water blocks in the beam's dig area, sources and flowing, are cleared away; nothing is kept. It is the drill's answer to lava and water when you have no Rift Tank. Who gets the fluid, in order:
+
+1. A linked [Rift Tank](../machines/rift_tank.md) (Tank Link) takes the sources, while it can reach and hold them.
+2. **Freeze**, when it is on, turns what is left to stone or packed ice. Freeze wins: with both on, nothing is voided that Freeze can freeze.
+3. **Liquid Void** clears the rest: flowing fluid the tank doesn't take, and sources when the tank is full or out of reach.
+
+Only inside the dig area: fluid right beside it stays (Freeze seals that, if it is on). Only plain water and lava count; other fluids and waterlogged blocks are left alone (when the beam mines a waterlogged block, the water it leaves is cleared next). Claims and protected areas count, as for any block you break.
 
 ### Ore Locate
 
@@ -193,7 +205,7 @@ The filter looks at the drops as they are mined, before Smelt, so a box of cobbl
 
 ## Creative Laser Drill
 
-For creative mode, tests, showcases and map makers: in the creative tab only, and no recipe makes it. It is a Chaotic drill with **every module built in**: all the Laser Drill modules at their best tier (Range up to 64 blocks, Efficiency, Fortune III, Silk Touch, Magnet, Smelt, XP, Rift Link, Light Placer, Freeze, Fill Holes, Ore Locate, Tank Link, Filter, Shears, Muffler) and Draconic's AOE, 8 Speed, Junk Filter and Ender Collection. Its size goes up to **15x15**, its own limit (Chaotic's is 9x9). There is no grid to fill: its module screen shows them, and they can't be taken out.
+For creative mode, tests, showcases and map makers: in the creative tab only, and no recipe makes it. It is a Chaotic drill with **every module built in**: all the Laser Drill modules at their best tier (Range up to 64 blocks, Efficiency, Fortune III, Silk Touch, Magnet, Smelt, XP, Rift Link, Light Placer, Freeze, Fill Holes, Ore Locate, Tank Link, Filter, Shears, Muffler, Liquid Void) and Draconic's AOE, 8 Speed, Junk Filter and Ender Collection. Its size goes up to **15x15**, its own limit (Chaotic's is 9x9). There is no grid to fill: its module screen shows them, and they can't be taken out.
 
 - It **needs no energy**, in survival too (mining, Rift Link, Ore Locate).
 - Switch any module off and on again on the wheel's Modules page, to try one at a time.
