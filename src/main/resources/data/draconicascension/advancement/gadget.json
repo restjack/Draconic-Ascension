@@ -1,0 +1,54 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "gadgets"
+    }
+  ],
+  "parent": "draconicascension:tier_drake",
+  "display": {
+    "icon": {
+      "id": "draconicascension:drake_compact_energy_core"
+    },
+    "title": {
+      "translate": "advancement.draconicascension.gadget.title"
+    },
+    "description": {
+      "translate": "advancement.draconicascension.gadget.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "gadget": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "draconicascension:drake_compact_energy_core",
+              "draconicascension:wyvern_compact_energy_core",
+              "draconicascension:draconic_compact_energy_core",
+              "draconicascension:chaotic_compact_energy_core",
+              "draconicascension:drake_rift_magnet",
+              "draconicascension:wyvern_rift_magnet",
+              "draconicascension:draconic_rift_magnet",
+              "draconicascension:chaotic_rift_magnet"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "gadget"
+    ]
+  ]
+}

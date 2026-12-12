@@ -1,0 +1,49 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "injectorKits"
+    }
+  ],
+  "parent": "draconicascension:tier_wyvern",
+  "display": {
+    "icon": {
+      "id": "draconicascension:wyvern_injector_kit"
+    },
+    "title": {
+      "translate": "advancement.draconicascension.injector_kit.title"
+    },
+    "description": {
+      "translate": "advancement.draconicascension.injector_kit.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "kit": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "draconicascension:wyvern_injector_kit",
+              "draconicascension:draconic_injector_kit",
+              "draconicascension:chaotic_injector_kit"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "kit"
+    ]
+  ]
+}

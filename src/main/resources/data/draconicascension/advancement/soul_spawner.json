@@ -1,0 +1,49 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "soulSpawner"
+    }
+  ],
+  "parent": "draconicascension:tier_wyvern",
+  "display": {
+    "icon": {
+      "id": "draconicascension:wyvern_soul_spawner_kit"
+    },
+    "title": {
+      "translate": "advancement.draconicascension.soul_spawner.title"
+    },
+    "description": {
+      "translate": "advancement.draconicascension.soul_spawner.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "kit": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "draconicascension:wyvern_soul_spawner_kit",
+              "draconicascension:draconic_soul_spawner_kit",
+              "draconicascension:chaotic_soul_spawner_kit"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "kit"
+    ]
+  ]
+}

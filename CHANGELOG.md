@@ -37,6 +37,8 @@ CodeChicken Lib `port.3`.
   config and the last DA warnings, with no personal data; it is copied to your clipboard (#453).
 - `/da export` (ops) moves your Rift Vault items into vanilla shulker boxes in barrels next to you, so nothing is
   lost if DA is removed from a world; `/da export all` does every player's, and both ask you to confirm first (#451).
+- The Draconic Ascension advancement tab grows from 10 to 39 advancements that walk you up the tiers: Rift, Vault,
+  portal, Weave, every machine family, Drake and Chaotic gear; a feature that is switched off shows none (#444).
 
 ### Changed
 

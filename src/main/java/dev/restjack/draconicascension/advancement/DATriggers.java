@@ -11,7 +11,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * DA's own advancement triggers (issue #13), for the milestones no vanilla trigger can see. Each is vanilla's
+ * DA's own advancement triggers (issue #13, #444), for the milestones no vanilla trigger can see. Each is vanilla's
  * {@link PlayerTrigger} (no options beyond the usual {@code player} predicate) under our own id, so a criterion is just
  * {@code {"trigger": "draconicascension:guardian_respawned"}}. The rest of the tree uses vanilla triggers
  * ({@code inventory_changed}, {@code placed_block}); the files are in {@code data/draconicascension/advancement/}.
@@ -27,6 +27,9 @@ public final class DATriggers {
     /** A player broke a fully grown Chaos crop (planter users get the milestone from the essence instead). */
     public static final DeferredHolder<CriterionTrigger<?>, PlayerTrigger> CHAOS_CROP_HARVESTED =
             TRIGGERS.register("chaos_crop_harvested", PlayerTrigger::new);
+    /** #444: a player linked two Weave crystals with a Crystal Binder (unlinking does not count). */
+    public static final DeferredHolder<CriterionTrigger<?>, PlayerTrigger> WEAVE_LINKED =
+            TRIGGERS.register("weave_linked", PlayerTrigger::new);
 
     public static void register(IEventBus modBus) {
         TRIGGERS.register(modBus);
