@@ -47,7 +47,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * Cost: one crystal and two 32-segment rings per held drill per frame, the same as a held Rift Crystal. Every number is
  * in {@link LaserDrillLook}; the time comes from {@link ScreenClock}.
  */
-public record LaserDrillItemRenderer(CCModel crystal, int tier) implements SpecialModelRenderer<LaserDrillItemRenderer.Drawn> {
+public record LaserDrillItemRenderer(CCModel crystal, int tier, boolean creative) implements SpecialModelRenderer<LaserDrillItemRenderer.Drawn> {
 
     /** #402: what one held drill draws, and which stack it is and where its crystal sits (item units), for the beam's start. */
     public record Drawn(ExtractedModel model, ItemStack stack, float cx, float cy, float cz) {}
@@ -56,9 +56,11 @@ public record LaserDrillItemRenderer(CCModel crystal, int tier) implements Speci
     private static final Vector3 AXIS = new Vector3(LaserDrillLook.AXIS_X, LaserDrillLook.AXIS_Y, LaserDrillLook.AXIS_Z);
     private static final Vector3 Z_AXIS = new Vector3(0, 0, 1);
 
-    public record Unbaked(int tier) implements SpecialModelRenderer.Unbaked<Drawn> {
+    /** {@code creative} (#401): the Creative drill's white crystal. */
+    public record Unbaked(int tier, boolean creative) implements SpecialModelRenderer.Unbaked<Drawn> {
         public static final MapCodec<Unbaked> MAP_CODEC = RecordCodecBuilder.mapCodec(b -> b.group(
-                Codec.INT.optionalFieldOf("tier", 0).forGetter(Unbaked::tier)).apply(b, Unbaked::new));
+                Codec.INT.optionalFieldOf("tier", 0).forGetter(Unbaked::tier),
+                Codec.BOOL.optionalFieldOf("creative", false).forGetter(Unbaked::creative)).apply(b, Unbaked::new));
 
         @Override
         public MapCodec<Unbaked> type() {
@@ -68,7 +70,7 @@ public record LaserDrillItemRenderer(CCModel crystal, int tier) implements Speci
         @Override
         public SpecialModelRenderer<Drawn> bake(SpecialModelRenderer.BakingContext context) {
             CCModel full = CCModel.combine(new OBJParser(Identifier.fromNamespaceAndPath(MODID, "models/block/crystal.obj")).quads().ignoreMtl().parse().values());
-            return new LaserDrillItemRenderer(full.backfacedCopy(), tier);
+            return new LaserDrillItemRenderer(full.backfacedCopy(), tier, creative);
         }
     }
 
@@ -96,7 +98,7 @@ public record LaserDrillItemRenderer(CCModel crystal, int tier) implements Speci
         mat.rotate(LaserDrillLook.crystalAngle(t, extra), AXIS);
         mat.rotate(-Math.PI / 4, Z_AXIS);
         mat.scale(-LaserDrillLook.CRYSTAL_SCALE);
-        int rgb = RiftModel.crystalRgb(tier, false);
+        int rgb = creative ? LaserDrillLook.CREATIVE_RGB : RiftModel.crystalRgb(tier, false);
         float r = (rgb >> 16 & 255) / 255F, g = (rgb >> 8 & 255) / 255F, b = (rgb & 255) / 255F;
         CrystalCache.bind(ccrs, buffers, mat, 0F, r * 0.8F, g * 0.8F, b * 0.8F, FALLBACK,
                 codechicken.lib.colour.Colour.packRGBA(Math.min(1, r * 1.3F), Math.min(1, g * 1.3F), Math.min(1, b * 1.3F), 1F));

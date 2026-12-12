@@ -33,7 +33,8 @@ class ExportShotNamesTest {
             "laser_filter", "laser_filter_settings", "laser_filter_info", "laser_filter_no_module", // #390: the Laser Drill (#375)
             "laser_wheel", "laser_wheel_no_modules",
             "laser_wheel_modules", "laser_wheel_modules_chaotic", // #400: the wheel's module page
-            "laser_wheel_modules_off"); // #404: modules switched off, their slices dimmer
+            "laser_wheel_modules_off", // #404: modules switched off, their slices dimmer
+            "laser_wheel_modules_creative", "laser_module_guide_creative"); // #401: the Creative Laser Drill
     /**
      * #390: screen classes with no shot of their own, and why. Every other screen class (a Brandon's Core screen
      * provider or screen) must be named in a file that makes shots, so a new screen is not left out of the export.

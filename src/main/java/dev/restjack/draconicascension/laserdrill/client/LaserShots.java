@@ -60,7 +60,10 @@ public final class LaserShots {
                 // scrolled to Extras, and an empty Drake drill
                 new Shot("laser_module_guide", moduleScreen(LaserShots::chaoticDrill, LaserShots::chaoticCarried), s -> guide(s, 0)),
                 new Shot("laser_module_guide_extras", moduleScreen(LaserShots::chaoticDrill, LaserShots::chaoticCarried), s -> guide(s, 1)),
-                new Shot("laser_module_guide_drake", moduleScreen(LaserShots::drakeDrill, LaserShots::drakeCarried), s -> guide(s, 0)));
+                new Shot("laser_module_guide_drake", moduleScreen(LaserShots::drakeDrill, LaserShots::drakeCarried), s -> guide(s, 0)),
+                // #401: the Creative drill: its module page (every kind built in, Silk Touch off for Fortune) and its guide
+                new Shot("laser_wheel_modules_creative", modules(dev.restjack.draconicascension.laserdrill.LaserDrillBuiltIn::stack, 0), NONE),
+                new Shot("laser_module_guide_creative", moduleScreen(dev.restjack.draconicascension.laserdrill.LaserDrillBuiltIn::stack, List::of), s -> guide(s, 0)));
     }
 
     /** No page to pick: each screen shows as it opens. */

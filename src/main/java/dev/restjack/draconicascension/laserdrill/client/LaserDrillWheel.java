@@ -402,6 +402,7 @@ public final class LaserDrillWheel implements GuiProvider {
     /** #400: the energy a block now, as the module page's middle and status show it. */
     private Component perBlockText() {
         refresh();
+        if (dev.restjack.draconicascension.laserdrill.LaserDrillBuiltIn.is(stack())) return tr(T + "value.free"); // #401: no energy
         return tr(T + "value.per_block", dev.restjack.draconicascension.ui.NumberFormat.full(perBlock));
     }
 

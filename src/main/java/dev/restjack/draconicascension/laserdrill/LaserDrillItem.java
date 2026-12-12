@@ -78,6 +78,9 @@ import java.util.function.Supplier;
  * <p>
  * Part 2: the modes Area, Ore only, Vein and Tunnel, the range, keep-floor and volume settings (set on the wheel, kept in
  * {@link LaserDrills#SETTINGS}), the mining action bar and the low-energy warning at 10%.
+ * <p>
+ * #401: the Creative Laser Drill is this item with {@link #everything}: Chaotic numbers, every module built in
+ * ({@link LaserDrillBuiltIn}), no energy cost, its own white beam.
  */
 public class LaserDrillItem extends Item implements IModularEnergyItem {
     /** Property id of the size slider in the module grid's config screen: Draconic's own, so its lang applies. */
@@ -91,12 +94,24 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
             "tooltip.draconicascension.laser_drill.mode.vein", "tooltip.draconicascension.laser_drill.mode.tunnel"};
 
     public final int tier;
+    /** #401: the Creative Laser Drill: every module built in ({@link LaserDrillBuiltIn}), no energy cost. */
+    public final boolean everything;
     private final TechLevel level;
 
     public LaserDrillItem(TechLevel level, TechProperties props, int tier) {
+        this(level, props, tier, false);
+    }
+
+    public LaserDrillItem(TechLevel level, TechProperties props, int tier, boolean everything) {
         super(props);
         this.level = level;
         this.tier = tier;
+        this.everything = everything;
+    }
+
+    /** #401: the beam's and sparks' colour: the tier's, white on the Creative drill. */
+    public int beamRgb() {
+        return everything ? LaserDrillLook.CREATIVE_RGB : dev.restjack.draconicascension.ui.TierColours.rgb(tier);
     }
 
     @Override
@@ -106,8 +121,9 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
 
     @Override
     public @NotNull ModuleHostImpl instantiateHost(ItemStack stack) {
-        int g = LaserDrillMath.GRID[tier];
-        ModuleHostImpl host = new ModuleHostImpl(level, g, g, "da_laser_drill", ModuleCfg.removeInvalidModules);
+        int g = everything ? LaserDrillMath.CREATIVE_GRID : LaserDrillMath.GRID[tier];
+        ModuleHostImpl host = everything ? new LaserDrillBuiltIn.Host(level, g, "da_laser_drill", ModuleCfg.removeInvalidModules)
+                : new ModuleHostImpl(level, g, g, "da_laser_drill", ModuleCfg.removeInvalidModules);
         host.addCategories(ModuleCategory.MINING_TOOL, LaserModules.CATEGORY);
         host.addPropertyBuilder(props -> {
             AOEData aoe = host.getModuleData(ModuleTypes.AOE);
@@ -231,6 +247,9 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         LaserDrills.State s = LaserDrills.of(p);
         LaserDrillMath.Settings set = LaserDrills.settings(stack);
         boolean creative = p.getAbilities().instabuild;
+        // #401: the Creative drill gets its modules if it has none yet, and never uses energy
+        LaserDrillBuiltIn.fill(stack);
+        boolean free = creative || drill.everything;
         int aoe = 0, setting = -1;
         double speedModules = 0;
         boolean ender = false, junk = false;
@@ -250,7 +269,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
                 junk = LaserModules.deOn(stack, host, ModuleTypes.JUNK_FILTER);
             }
         }
-        long base = LaserDrillMath.cost(u, drill.tier, creative);
+        long base = LaserDrillMath.cost(u, drill.tier, free);
         long cost = LaserDrillMath.perBlock(base, LaserDrillMath.extraPercent(LaserDrillConfig.moduleCosts(), load), fitted.efficiency());
         if (cost > 0 && drill.getEnergyStored(stack) < cost) {
             clear(level, s);
@@ -380,8 +399,9 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         LaserDrillDrops.Routed routed = null;
         if (!drops.isEmpty() || xp[0] > 0) {
             try (ModuleHost host = DECapabilities.getHost(stack)) {
-                if (host != null) routed = LaserDrillDrops.route(p, stack, drill.tier, host, EnergyUtils.getStorage(stack), fitted, set,
-                        drops.getStacks(), xp[0], creative, junk, ender);
+                // #401: the Creative drill's Ender Collection draws on an endless store, not the drill
+                if (host != null) routed = LaserDrillDrops.route(p, stack, drill.tier, host, drill.everything ? LaserDrillBuiltIn.endless() : EnergyUtils.getStorage(stack), fitted, set,
+                        drops.getStacks(), xp[0], free, junk, ender);
             }
         }
         if (routed != null && routed.link() != null && routed.link() != LaserDrillLink.Status.SENT)
@@ -395,8 +415,8 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
             refuse(level, p, s, cost, set.humLevel());
             return new Tick(Result.NO_POWER, broken, refused, end, sounds);
         }
-        if (!creative) lowWarning(level, p, s, drill.getEnergyStored(stack), maxEnergy(stack), set.humLevel());
-        miningBar(level, p, s, creative ? 0 : cost, aim.left(s, working.size()), s.locked());
+        if (!free) lowWarning(level, p, s, drill.getEnergyStored(stack), maxEnergy(stack), set.humLevel());
+        miningBar(level, p, s, free ? 0 : cost, aim.left(s, working.size()), s.locked());
         return new Tick(Result.WORKING, broken, refused, end, sounds);
     }
 
@@ -828,6 +848,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
      */
     @Override
     public void inventoryTick(ItemStack stack, ServerLevel level, net.minecraft.world.entity.Entity owner, @Nullable net.minecraft.world.entity.EquipmentSlot slot) {
+        LaserDrillBuiltIn.fill(stack); // #401: a Creative drill from /give gets its modules
         if (!(owner instanceof ServerPlayer p) || slot == null || slot.getType() != net.minecraft.world.entity.EquipmentSlot.Type.HAND) return;
         if (slot != net.minecraft.world.entity.EquipmentSlot.MAINHAND && p.getMainHandItem().getItem() instanceof LaserDrillItem) return;
         hud(level, p, stack, tier);
@@ -904,7 +925,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
 
     @Override
     public boolean isBarVisible(ItemStack stack) {
-        return damageBarVisible(stack);
+        return !everything && damageBarVisible(stack); // #401: the Creative drill has no energy to show
     }
 
     @Override
@@ -923,7 +944,8 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         LaserDrillMath.Tuning u = LaserDrillConfig.tuning();
         int w = 2 * LaserDrillMath.maxRadius(u, tier) + 1;
         tip.accept(Component.translatable(k + "what").withStyle(ChatFormatting.GRAY));
-        tip.accept(Component.translatable(k + "stats", w, w, LaserDrillMath.range(u, tier), fmt(LaserDrillMath.speed(u, tier)))
+        int reach = everything ? LaserDrillMath.MAX_RANGE : LaserDrillMath.range(u, tier); // #401: its Range modules are built in
+        tip.accept(Component.translatable(k + "stats", w, w, reach, fmt(LaserDrillMath.speed(u, tier)))
                 .withStyle(ChatFormatting.LIGHT_PURPLE));
         // #400: the energy a block with the active modules, and how it is made up when modules change it
         long base = LaserDrillMath.cost(u, tier, false);
@@ -934,11 +956,16 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
             extra = LaserDrillMath.extraPercent(LaserDrillConfig.moduleCosts(), LaserModules.load(stack, host, a, dim));
             eff = Math.min(LaserDrillMath.MAX_EFFICIENCY, a.efficiency());
         }
-        tip.accept(Component.translatable(k + "energy", NumberFormat.full(LaserDrillMath.perBlock(base, extra, eff))).withStyle(ChatFormatting.GOLD));
-        if (extra > 0 || eff > 0)
-            tip.accept(Component.translatable(k + "energy.breakdown", NumberFormat.full(base), extra, eff).withStyle(ChatFormatting.DARK_GRAY));
-        tip.accept(Component.translatable(k + "modules").withStyle(ChatFormatting.DARK_AQUA));
-        tip.accept(Component.translatable(k + "charging").withStyle(ChatFormatting.DARK_GRAY));
+        if (everything) { // #401
+            tip.accept(Component.translatable(k + "energy.free").withStyle(ChatFormatting.GOLD));
+            tip.accept(Component.translatable(k + "built_in").withStyle(ChatFormatting.DARK_AQUA));
+        } else {
+            tip.accept(Component.translatable(k + "energy", NumberFormat.full(LaserDrillMath.perBlock(base, extra, eff))).withStyle(ChatFormatting.GOLD));
+            if (extra > 0 || eff > 0)
+                tip.accept(Component.translatable(k + "energy.breakdown", NumberFormat.full(base), extra, eff).withStyle(ChatFormatting.DARK_GRAY));
+            tip.accept(Component.translatable(k + "modules").withStyle(ChatFormatting.DARK_AQUA));
+            tip.accept(Component.translatable(k + "charging").withStyle(ChatFormatting.DARK_GRAY));
+        }
         LaserDrillMath.Settings set = LaserDrills.settings(stack);
         Component wheel = wheelKey.get();
         tip.accept(Component.translatable(k + "mode", Component.translatable(TIP_MODES[set.mode()]),

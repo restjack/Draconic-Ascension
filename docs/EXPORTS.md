@@ -192,6 +192,8 @@ constructor. The drill sits in the first hotbar slot.
 | `laser_wheel_modules_off` | #404: a Draconic drill with only Magnet, Light Placer and Fill Holes (9 slices): Magnet and Fill switched off on the module page, their slices drawn dimmer with grey labels; Light on |
 | `laser_wheel_modules` | #400: the wheel's module page (the Modules slice) for the Draconic drill: AOE and the nine Laser modules, all on; the middle shows the energy a block. #407: each slice shows the module's short name over "on" ("Range", "Smelt"; "Efficiency" as "Effic" where the slice is narrow), no icons (no room for icons and words at 10 slices) |
 | `laser_wheel_modules_chaotic` | #400: the module page for a Chaotic drill with the full build and an Energy Link (20 kinds): page 2 of 2, Ore Locate and Speed off (grey), Energy Capacity "always on" (Smelt, off, is on page 1). #407: each slice shows its short name over on / off ("Speed", "Junk", "Energy"; "always on" shortened to "on" where the slice is narrow), no icons |
+| `laser_wheel_modules_creative` | #401: the module page of the Creative Laser Drill (every kind built in: the 14 Laser kinds, AOE, Speed, Junk Filter, Ender Collection; 18 kinds), page 1 of 2: all on but Silk Touch (off while Fortune is on); the middle says "free" |
+| `laser_module_guide_creative` | #401: Draconic's module screen for the Creative drill (the grid full of its built-in modules) with the module guide: each kind "Built in" (Silk Touch "Built in, switched off"), "Power: none" |
 
 The wheel has no window: it is drawn over the darkened world in play and over the title panorama here, so its picture
 is the whole 240 x 234 wheel area (#404: 2 px taller for the no-modules line). Both themes and fonts as for the other screens, e.g.

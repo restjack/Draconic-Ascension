@@ -9,6 +9,7 @@ item_ids:
   - draconicascension:wyvern_laser_drill
   - draconicascension:draconic_laser_drill
   - draconicascension:chaotic_laser_drill
+  - draconicascension:creative_laser_drill
   - draconicascension:item_drake_laser_range
   - draconicascension:item_wyvern_laser_range
   - draconicascension:item_draconic_laser_range
@@ -175,6 +176,15 @@ With a Laser Filter module, Shift-click the **Filter** slice on the wheel to ope
 Click a box with an item to put it there (nothing is used up), or drag an item in from JEI. Click a box with an empty hand to pick it, then set its action and choose **Item** or **Tag** under the boxes; Shift-click a box for its next action, right-click to empty it. **Everything else** says what happens to drops no box names (Chest at first, so nothing changes until you add boxes). **Preset** adds Void boxes for cobblestone, cobbled deepslate, dirt, gravel, netherrack and tuff.
 
 The filter looks at the drops as they are mined, before Smelt, so a box of cobblestone still catches it with a Smelt module in. The first box that names a drop decides. The boxes stay on the drill when the module comes out, and through fusion.
+
+## Creative Laser Drill
+
+For creative mode, tests, showcases and map makers: in the creative tab only, and no recipe makes it. It is a Chaotic drill with **every module built in**: all the Laser Drill modules at their best tier (Range up to 64 blocks, Efficiency, Fortune III, Silk Touch, Magnet, Smelt, XP, Rift Link, Light Placer, Freeze, Fill Holes, Ore Locate, Tank Link, Filter) and Draconic's AOE (the widest area), 8 Speed, Junk Filter and Ender Collection. There is no grid to fill: its module screen shows them, and they can't be taken out.
+
+- It **needs no energy**, in survival too (mining, Rift Link, Ore Locate).
+- Switch any module off and on again on the wheel's Modules page, to try one at a time.
+- **Fortune and Silk Touch:** only one is on at a time. Fortune is on at first; switching Silk Touch on switches Fortune off, and back.
+- Its beam, sparks and crystal are white.
 
 ## Charging
 

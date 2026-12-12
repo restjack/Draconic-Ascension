@@ -596,6 +596,70 @@ public final class LaserDrillMath {
         return i >= 0 ? i : SWITCHABLE.size();
     }
 
+    // ------------------------------------------------------------------ #401: the Creative Laser Drill
+
+    /** #401: Speed modules built into the Creative drill: as many as Draconic lets one item take (full speed). */
+    public static final int CREATIVE_SPEED_MODULES = 8;
+
+    /**
+     * #401: Chaotic Range modules built into the Creative drill: enough to take the Chaotic beam to {@link #MAX_RANGE}
+     * (3 at the default 32 blocks), at least one.
+     */
+    public static int creativeRangeModules(Tuning u) {
+        int need = MAX_RANGE - range(u, CHAOTIC);
+        return Math.max(1, (need + rangeBlocks(CHAOTIC) - 1) / rangeBlocks(CHAOTIC));
+    }
+
+    /** #401: the Creative drill's grid (square): the Chaotic size; its built-in modules fill most of it. */
+    public static final int CREATIVE_GRID = 8;
+
+    /**
+     * #401: where modules of these sizes ({@code {width, height}}, placed in this order) go in a square {@code grid}: the
+     * first free spot reading along each row from the top. An entry is null when a module has no room.
+     */
+    public static int[][] pack(int grid, List<int[]> sizes) {
+        boolean[][] used = new boolean[grid][grid];
+        int[][] out = new int[sizes.size()][];
+        for (int i = 0; i < sizes.size(); i++) {
+            int w = sizes.get(i)[0], h = sizes.get(i)[1];
+            search:
+            for (int y = 0; y + h <= grid; y++)
+                for (int x = 0; x + w <= grid; x++) {
+                    if (!free(used, x, y, w, h)) continue;
+                    for (int dy = 0; dy < h; dy++) for (int dx = 0; dx < w; dx++) used[y + dy][x + dx] = true;
+                    out[i] = new int[]{x, y};
+                    break search;
+                }
+        }
+        return out;
+    }
+
+    private static boolean free(boolean[][] used, int x, int y, int w, int h) {
+        for (int dy = 0; dy < h; dy++) for (int dx = 0; dx < w; dx++) if (used[y + dy][x + dx]) return false;
+        return true;
+    }
+
+    /**
+     * #401: does Silk Touch work. Fortune and Silk Touch never work together: with both fitted (only the Creative drill
+     * has both) and both switched on, Fortune counts and Silk Touch reads off.
+     */
+    public static boolean silkWorks(boolean silkSwitchedOn, boolean fortuneFitted, boolean fortuneSwitchedOn) {
+        return silkSwitchedOn && !(fortuneFitted && fortuneSwitchedOn);
+    }
+
+    /**
+     * #400 / #401: the off list after switching {@code type} on or off. With {@code both} (Fortune and Silk Touch both
+     * fitted), switching one of them on switches the other off, so only one is ever on.
+     */
+    public static java.util.SortedSet<String> switched(java.util.Collection<String> off, String type, boolean on, boolean both) {
+        java.util.TreeSet<String> next = new java.util.TreeSet<>(off);
+        if (on) next.remove(type);
+        else next.add(type);
+        if (on && both && "laser_fortune".equals(type)) next.add("laser_silk");
+        if (on && both && "laser_silk".equals(type)) next.add("laser_fortune");
+        return next;
+    }
+
     /** The wheel's module page: kinds per page. */
     public static final int PAGE_SIZE = 10;
 

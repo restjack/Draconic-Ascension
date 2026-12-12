@@ -10,6 +10,7 @@ Look A, "Rift emitter" (owner pick), first pass at 16x:
                                          edge and two bright steel bands; at the head a tier crystal (light face
                                          up-left, dark face down-right, a white glint) held in two crossed steel rings.
                                          The Chaotic one is black steel with red cracks.
+                                         #401: the Creative one is black steel with a rainbow strip and a white crystal.
   models/item/<tier>_laser_drill.json    handheld, like a tool
 Part 5 (item renderer):
   textures/item/<tier>_laser_drill_shaft.png  the same shaft and bands with no crystal or rings, a steel prong at the
@@ -33,6 +34,11 @@ ASSETS = os.path.join(HERE, "..", "src", "main", "resources", "assets", "draconi
 MOD = "draconicascension"
 
 TIERS = {"drake": 0x3A7DFF, "wyvern": 0x9B4DFF, "draconic": 0xFF8A2A, "chaotic": 0xD0202A}
+# #401: the Creative Laser Drill: Chaotic numbers (tier 3), white crystal and beam (LaserDrillLook.CREATIVE_RGB)
+CREATIVE = 0xF4F7FF
+DRILLS = dict(TIERS, creative=CREATIVE)
+# its energy strip, butt to head
+RAINBOW = [(0xFF, 0x4A, 0x4A), (0xFF, 0xC8, 0x3A), (0x4A, 0xE0, 0x6A), (0x48, 0x9A, 0xFF), (0xB0, 0x5A, 0xFF)]
 
 STEEL = (0x9A, 0x9E, 0xAA)
 STEEL_LIGHT = (0xC8, 0xCC, 0xD6)
@@ -56,13 +62,15 @@ def draw(tier, colour, head=True):
     light = mix(base, (255, 255, 255), 0.45)
     dark = mix(base, (0, 0, 0), 0.45)
     chaotic = tier == "chaotic"
-    s, sl, sd = (BLACK, BLACK_LIGHT, BLACK_DARK) if chaotic else (STEEL, STEEL_LIGHT, STEEL_DARK)
+    creative = tier == "creative"
+    s, sl, sd = (BLACK, BLACK_LIGHT, BLACK_DARK) if chaotic or creative else (STEEL, STEEL_LIGHT, STEEL_DARK)
     px = {}
     # shaft from (1, 14) up to (8, 7): light edge above, energy strip, dark edge below
     for t in range(8):
         x, y = 1 + t, 14 - t
         px[(x, y - 1)] = sl
-        px[(x, y)] = base if 1 <= t <= 6 else s
+        strip = RAINBOW[{1: 0, 2: 1, 3: 1, 4: 2, 5: 3, 6: 3}.get(t, 0)] if creative else base
+        px[(x, y)] = strip if 1 <= t <= 6 else s
         px[(x + 1, y)] = sd
     for t in (2, 5):  # steel bands across the strip
         x, y = 1 + t, 14 - t
@@ -141,7 +149,8 @@ def draw_hd(tier, colour, s, head=True):
     base = H.rgba(rgb(colour))
     light, dark = H.mix(base, (255, 255, 255, 255), 0.45), H.shade(base, 0.55)
     chaotic = tier == "chaotic"
-    st, sl, sd = ((BLACK, BLACK_LIGHT, BLACK_DARK) if chaotic else (STEEL, STEEL_LIGHT, STEEL_DARK))
+    creative = tier == "creative"
+    st, sl, sd = ((BLACK, BLACK_LIGHT, BLACK_DARK) if chaotic or creative else (STEEL, STEEL_LIGHT, STEEL_DARK))
     st, sl, sd = H.rgba(st), H.rgba(sl), H.rgba(sd)
     c = H.Canvas(16, 16, s)
     box = (0, 0, 16, 16)
@@ -160,9 +169,18 @@ def draw_hd(tier, colour, s, head=True):
         return H.shade(old, 1 + g + 0.06 * o / w)
     c.fn(grain)
     # the energy strip down the middle, brighter in its centre line
-    c.shape(_across(0.12, 0.9, -0.42, 0.42), dark, box)
-    c.shape(_across(0.12, 0.9, -0.26, 0.26), base, box)
-    c.shape(_across(0.12, 0.9, -0.08, 0.08), light, box)
+    if creative:  # #401: a rainbow strip, one colour after the other from the butt to the head
+        n = len(RAINBOW)
+        for k, col in enumerate(RAINBOW):
+            t0, t1 = 0.12 + 0.78 * k / n, 0.12 + 0.78 * (k + 1) / n
+            b = H.rgba(col)
+            c.shape(_across(t0, t1, -0.42, 0.42), H.shade(b, 0.55), box)
+            c.shape(_across(t0, t1, -0.26, 0.26), b, box)
+            c.shape(_across(t0, t1, -0.08, 0.08), H.mix(b, (255, 255, 255, 255), 0.45), box)
+    else:
+        c.shape(_across(0.12, 0.9, -0.42, 0.42), dark, box)
+        c.shape(_across(0.12, 0.9, -0.26, 0.26), base, box)
+        c.shape(_across(0.12, 0.9, -0.08, 0.08), light, box)
     for t in (0.3, 0.64):  # two bright steel bands across the strip
         c.shape(_across(t, t + 0.07, -w - 0.1, w + 0.1), sl, box)
         c.shape(_across(t + 0.045, t + 0.07, -w - 0.1, w + 0.1), sd, box)
@@ -201,11 +219,11 @@ def draw_hd(tier, colour, s, head=True):
 
 
 def main_hd(scale):
-    for tier, colour in TIERS.items():
+    for tier, colour in DRILLS.items():
         name = f"{tier}_laser_drill"
         draw_hd(tier, colour, scale).save(H.tex_dir(scale, "item", name + ".png"))
         draw_hd(tier, colour, scale, head=False).save(H.tex_dir(scale, "item", name + "_shaft.png"))
-    print(f"Crystal Laser Drill HD ({16 * scale}x): 4 icons, 4 shafts")
+    print(f"Crystal Laser Drill HD ({16 * scale}x): 5 icons, 5 shafts")
 
 
 def write_json(path, data):
@@ -216,7 +234,7 @@ def write_json(path, data):
 
 
 def main():
-    for tier, colour in TIERS.items():
+    for tier, colour in DRILLS.items():
         name = f"{tier}_laser_drill"
         pngio.write_png(os.path.join(ASSETS, "textures", "item", name + ".png"), 16, 16, draw(tier, colour))
         write_json(os.path.join(ASSETS, "models", "item", name + ".json"),
@@ -225,19 +243,21 @@ def main():
         write_json(os.path.join(ASSETS, "models", "item", name + "_held.json"),
                    {"parent": "minecraft:item/handheld", "textures": {"layer0": f"{MOD}:item/{name}_shaft"}})
         write_json(os.path.join(ASSETS, "items", name + ".json"), item_definition(name, tier))
-    print("Crystal Laser Drill: 4 icons, 4 shafts, their models and item definitions written")
+    print("Crystal Laser Drill: 5 icons, 5 shafts, their models and item definitions written")
 
 
 def item_definition(name, tier):
     """Flat icon in a GUI slot, on the ground and in a frame; in hand the shaft and the renderer's 3D head."""
     held = f"{MOD}:item/{name}_held"
+    special = {"type": f"{MOD}:laser_drill", "tier": 3, "creative": True} if tier == "creative" \
+        else {"type": f"{MOD}:laser_drill", "tier": list(TIERS).index(tier)}
     return {"model": {
         "type": "minecraft:select",
         "property": "minecraft:display_context",
         "cases": [{"when": ["gui", "ground", "fixed"], "model": {"type": "minecraft:model", "model": f"{MOD}:item/{name}"}}],
         "fallback": {"type": "minecraft:composite", "models": [
             {"type": "minecraft:model", "model": held},
-            {"type": "minecraft:special", "base": held, "model": {"type": f"{MOD}:laser_drill", "tier": list(TIERS).index(tier)}}]}}}
+            {"type": "minecraft:special", "base": held, "model": special}]}}}
 
 
 if __name__ == "__main__":

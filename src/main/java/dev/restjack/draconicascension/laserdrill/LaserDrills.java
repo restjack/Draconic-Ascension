@@ -167,6 +167,25 @@ public final class LaserDrills {
         }
     }
 
+    /**
+     * #401: the Creative Laser Drill: the Chaotic drill (tier 3) with every module built in ({@link LaserDrillBuiltIn})
+     * and no energy cost. Creative tab only; no recipe makes it.
+     */
+    public static final DeferredHolder<Item, LaserDrillItem> CREATIVE = ITEMS.register("creative_laser_drill", id -> {
+        TechProperties p = new TechProperties(TechLevel.CHAOTIC);
+        p.rarity(Rarity.EPIC).stacksTo(1).fireResistant();
+        p.setId(ResourceKey.create(Registries.ITEM, id));
+        return new LaserDrillItem(TechLevel.CHAOTIC, p, LaserDrillMath.CHAOTIC, true);
+    });
+
+    /** Every drill item: the four tiers and #401 the Creative one. */
+    public static List<LaserDrillItem> all() {
+        List<LaserDrillItem> out = new ArrayList<>();
+        for (DeferredHolder<Item, LaserDrillItem> h : ITEM_LIST) out.add(h.get());
+        out.add(CREATIVE.get());
+        return out;
+    }
+
     /** One block the beam is working on. */
     static final class Work {
         final int id;
@@ -282,15 +301,16 @@ public final class LaserDrills {
         modBus.addListener(LaserDrills::capabilities);
         LaserModules.register(modBus); // part 3: DA modules
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) ITEM_LIST.forEach(item -> e.accept(item.get()));
+            if (e.getTabKey() != CreativeModeTabs.TOOLS_AND_UTILITIES) return;
+            ITEM_LIST.forEach(item -> e.accept(item.get()));
+            e.accept(LaserDrillBuiltIn.stack()); // #401: with its modules in
         });
     }
 
     // ------------------------------------------------------------------ capabilities (copy of Draconic's CapabilityData)
 
     private static void capabilities(RegisterCapabilitiesEvent event) {
-        for (DeferredHolder<Item, LaserDrillItem> holder : ITEM_LIST) {
-            LaserDrillItem item = holder.get();
+        for (LaserDrillItem item : all()) {
             event.registerItem(DECapabilities.Host.ITEM, (stack, v) -> hostCap(stack), item);
             event.registerItem(CapabilityOP.ITEM, (stack, access) -> opCap(stack), item);
             event.registerItem(Capabilities.Energy.ITEM, (stack, access) -> new ItemEnergy(item, access), item);

@@ -58,7 +58,7 @@ public final class LaserDrillPing {
         long now = level.getGameTime();
         if (s.lastPing != Long.MIN_VALUE && now - s.lastPing < LaserDrillMath.PING_COOLDOWN && now >= s.lastPing) return Result.WAIT;
         LaserDrillMath.Extras x = LaserDrillConfig.extras();
-        boolean creative = p.getAbilities().instabuild;
+        boolean creative = p.getAbilities().instabuild || LaserDrillBuiltIn.is(stack); // #401: the Creative drill pings free
         long cost = creative ? 0 : Math.max(0, x.pingCost());
         if (cost > 0 && drill.getEnergyStored(stack) < cost) {
             Feedback.bar(p, Feedback.Kind.FAIL, "msg.draconicascension.laser_drill.ping.no_power", NumberFormat.full(cost));
