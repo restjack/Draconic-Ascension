@@ -68,6 +68,19 @@ class ComputerMethodsTest {
     static final List<String> NEW = List.of("repair_station", "enchanter", "compact_generator", "mob_grinder", "solar_crystal",
             "rift_vault", "rift_tank", "rift_charger", "ward_crystal");
 
+    /**
+     * #463: the older blocks with an item, fluid or energy port are generic sources too (same names as before), since a
+     * peripheral capability hides CC's own inventory / fluid_storage / energy_storage methods on its block.
+     */
+    static final List<String> MOVED = List.of("compact_energy_core", "fusion_conductor", "dislocator_pedestal", "rift_magnet");
+
+    /** The older blocks with no such port: they keep the peripheral capability (there are no CC methods to hide). */
+    static final List<String> CAPABILITY = List.of("draconic_monitor", "draconic_sensor", "weave_crystal");
+
+    /** CC: Tweaked's own generic methods: inventory, fluid_storage, then energy_storage. */
+    static final List<String> CC_OWN = List.of("size", "list", "getItemDetail", "getItemLimit", "pushItems", "pullItems",
+            "tanks", "pushFluid", "pullFluid", "getEnergy", "getEnergyCapacity");
+
     private static final Pattern TYPE = Pattern.compile("getType\\(\\)\\s*\\{\\s*return \"(\\w+)\"");
     private static final Pattern GENERIC_TYPE = Pattern.compile("PeripheralType\\.ofType\\(\"(\\w+)\"\\)");
     private static final Pattern METHOD = Pattern.compile("@LuaFunction[^\\n]*\\n\\s*public (?:final|static) [\\w.<>, \\[\\]]+? (\\w+)\\(");
@@ -141,6 +154,62 @@ class ComputerMethodsTest {
         String content = Files.readString(SRC.resolve("DAContent.java"));
         assertTrue(content.contains("isLoaded(\"computercraft\")) e.enqueueWork(() -> dev.restjack.draconicascension.compat.DAComputers.registerSources())"),
                 "registerSources runs once at common setup, only with CC: Tweaked");
+    }
+
+    @Test
+    void olderBlocksWithPortsAreGenericSources() throws IOException {
+        List<String> all = new ArrayList<>(NEW);
+        all.addAll(MOVED);
+        all.addAll(CAPABILITY);
+        assertEquals(PINNED.keySet(), new java.util.HashSet<>(all), "every peripheral is in NEW, MOVED or CAPABILITY");
+        String glue = Files.readString(SRC.resolve("compat/DAComputers.java"));
+        int sources = glue.indexOf("registerSources()");
+        for (Peripheral p : peripherals()) {
+            if (MOVED.contains(p.type())) {
+                assertTrue(p.generic(), p.type() + " is a generic source (#463)");
+                assertFalse(p.code().contains("IPeripheral"), p.type() + " is no longer a peripheral capability");
+                assertEquals(glue.indexOf("." + p.cls() + "("), glue.lastIndexOf("." + p.cls() + "("), p.cls() + " is registered once");
+                assertTrue(glue.indexOf("." + p.cls() + "()") > sources, p.cls() + " is registered in registerSources");
+            }
+            if (CAPABILITY.contains(p.type())) assertFalse(p.generic(), p.type() + " keeps its peripheral capability");
+        }
+    }
+
+    /** A block that keeps the peripheral capability must have no item, fluid or energy port (else move it, as #463 did). */
+    @Test
+    void capabilityBlocksHaveNoPorts() throws IOException {
+        List<String> bad = new ArrayList<>();
+        try (Stream<Path> files = Files.walk(SRC)) {
+            for (Path p : files.filter(f -> f.toString().endsWith(".java")).toList()) {
+                String rel = SRC.relativize(p).toString().replace('\\', '/');
+                String code = Files.readString(p).replace("\r", "");
+                boolean own = rel.startsWith("monitor/") || rel.startsWith("sensor/") || rel.startsWith("weave/");
+                int at = -1;
+                while ((at = code.indexOf("registerBlockEntity(", at + 1)) >= 0) {
+                    int end = code.indexOf(';', at);
+                    String call = code.substring(at, end < 0 ? code.length() : end);
+                    if (call.contains("PeripheralCapability")) continue;
+                    boolean tile = call.contains("TILE_CORE_MONITOR") || call.contains("Sensors.TILE") || call.contains("Weave.TILE")
+                            || (own && call.contains("TILE.get()"));
+                    if (tile) bad.add(rel + ": " + call.lines().findFirst().orElse(""));
+                }
+                if (own && code.contains("CapabilityOP.registerBlockEntity(")) bad.add(rel + ": CapabilityOP.registerBlockEntity");
+            }
+        }
+        assertTrue(bad.isEmpty(), "a capability-style peripheral block has a port; make it a generic source (#463):\n" + String.join("\n", bad));
+    }
+
+    /**
+     * Where a DA method has the name of one of CC's own (#463): only getEnergy and getEnergyCapacity. Both read the same
+     * store as CC's energy_storage (OP = FE), so a script gets the block's energy whichever one CC picks.
+     */
+    @Test
+    void onlyTheEnergyPairSharesANameWithCc() throws IOException {
+        for (Peripheral p : peripherals()) {
+            if (!p.generic()) continue;
+            for (String m : p.methods())
+                if (CC_OWN.contains(m)) assertTrue(m.equals("getEnergy") || m.equals("getEnergyCapacity"), p.type() + "." + m + " hides a CC method");
+        }
     }
 
     @Test

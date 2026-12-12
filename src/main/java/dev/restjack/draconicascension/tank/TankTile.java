@@ -92,6 +92,11 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
     public final MachineOwner owner = new MachineOwner();
     /** Look for the renderer and Jade (fluid shown, fill, colours, linked, nearby tanks on the channel). */
     public final ManagedString look = register(new ManagedString("look", "", DataFlags.SYNC_TILE));
+    /**
+     * #462: the look's fill (band heights, ripple, percent, slots used), sent apart from {@link #look} because it moves
+     * while the contents change; {@link #lookJson} puts the two together. Not saved.
+     */
+    public final ManagedString fill = register(new ManagedString("fill", "", DataFlags.SYNC_TILE, DataFlags.DONT_DIRTY));
     /** The screen's copy of everything (only sent to players with the screen open). */
     public final ManagedString view = register(new ManagedString("view", "{}", DataFlags.SYNC_CONTAINER));
 
@@ -775,6 +780,19 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
 
     // ------------------------------------------------------------------ look (renderer, Jade)
 
+    private String mergedLook = "", mergedOf = "", mergedFill = "";
+
+    /** #462: the whole look JSON (look and fill put together), for the renderer and Jade; kept until either changes. */
+    public String lookJson() {
+        String l = look.get(), f = fill.get();
+        if (!l.equals(mergedOf) || !f.equals(mergedFill)) {
+            mergedLook = TankLogic.mergeLook(l, f);
+            mergedOf = l;
+            mergedFill = f;
+        }
+        return mergedLook;
+    }
+
     private void updateLook(@Nullable TankChannels.Channel ch) {
         JsonObject o = new JsonObject();
         JsonArray k = new JsonArray();
@@ -836,8 +854,9 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
         o.addProperty("st", status(ch));
         o.addProperty("beam", beam);
         o.addProperty("t", tier);
-        String s = o.toString();
-        if (!s.equals(look.get())) look.set(s);
+        String[] parts = TankLogic.splitLook(o); // #462: the fill goes apart from the rest
+        if (!parts[0].equals(look.get())) look.set(parts[0]);
+        if (!parts[1].equals(fill.get())) fill.set(parts[1]);
         BlockState bs = getBlockState();
         if (bs.hasProperty(TankBlock.LIGHT) && bs.getValue(TankBlock.LIGHT) != Math.clamp(light, 0, 15)) {
             level.setBlock(worldPosition, bs.setValue(TankBlock.LIGHT, Math.clamp(light, 0, 15)), 3);

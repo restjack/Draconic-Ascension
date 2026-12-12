@@ -68,6 +68,9 @@ CodeChicken Lib `port.3`.
 - Pack makers: every DA recipe can be added, replaced or removed with a datapack or a KubeJS `event.custom` script,
   listed with examples in `docs/RECIPES-SCRIPTING.md`; a Rift Vault Compacting card stops using a removed block
   recipe after `/reload`, not only after a restart (#459).
+- Less network traffic from busy blocks: Core Monitors, Rift Crystals, Solar Crystals, Rift Tanks, Mob Grinders,
+  Field Crystals, Weaves and Compact Generators send only what changed, or only to players close enough to see it;
+  open Solar Crystal and Repair Station screens update their energy 5 times a second (#462).
 
 ### Fixed
 
@@ -75,6 +78,8 @@ CodeChicken Lib `port.3`.
 - Many smaller fixes from the UI review and the perf pass (#209, #219, #234, #238, #271, #280, #383, #386, #409).
 - The Sides window (Repair Station and other machines) now stays fully on screen on small screens, and its picture
   in the screen export is no longer cut off (#439).
+- ComputerCraft: the Fusion Conductor, Rift Magnet, Compact Energy Core and Portal Pedestal now keep ComputerCraft's
+  own item, fluid and energy methods next to DA's; every DA method name stays the same (#463).
 
 ## [1.10.0] - 2026-12-08
 

@@ -76,6 +76,12 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
 
     // runtime (channels and lit also go to the client for the renderer)
     private int[] channels = new int[WeaveLogic.COLOURS];
+    /**
+     * #462: the colours that are on ({@link #litMask}) for the client's jewels and gem. On a redstone clock they change
+     * with every pulse; this one value goes instead of the whole block entity. Not saved.
+     */
+    private final com.brandon3055.brandonscore.lib.datamanager.ManagedInt litSync = register(new com.brandon3055.brandonscore.lib.datamanager.ManagedInt(
+            "lit", 0, com.brandon3055.brandonscore.lib.datamanager.DataFlags.SYNC_TILE, com.brandon3055.brandonscore.lib.datamanager.DataFlags.DONT_DIRTY));
     private final int[] sideOut = new int[6];
     private boolean dirty = true;
     private long nextWake = -1;
@@ -536,7 +542,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
             RedstoneChannels.feed(sl.outRules(), sl.st, ch[sl.s.colour()], now, limit);
         }
         refresh(now);
-        if (visual) updateBlock();
+        if (visual) litSync.set(lit(channels)); // #462: was updateBlock(), the whole block entity
     }
 
     private void runTimers(long now) {
@@ -582,7 +588,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     }
 
     public int litMask() {
-        return lit(channels);
+        return level != null && level.isClientSide() ? litSync.get() : lit(channels);
     }
 
     /** Colours this I/O uses (a side that is In or Out, or a card), as a bit mask (its jewels light only for these). */
@@ -2106,6 +2112,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
             links.clear();
             t.getLongArray("links").ifPresent(a -> { for (long l : a) links.add(BlockPos.of(l)); });
             t.getIntArray("ch").filter(a -> a.length == WeaveLogic.COLOURS).ifPresent(a -> channels = a.clone());
+            if (level == null || !level.isClientSide()) litSync.set(lit(channels)); // #462
             t.getIntArray("side").filter(a -> a.length == 6).ifPresent(a -> System.arraycopy(a, 0, sideOut, 0, 6));
             name = t.getStringOr("name", "");
             t.getList("cn").ifPresent(l -> { for (int i = 0; i < Math.min(l.size(), chanNames.length); i++) chanNames[i] = l.getStringOr(i, ""); });

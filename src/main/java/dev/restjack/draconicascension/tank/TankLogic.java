@@ -240,4 +240,51 @@ public final class TankLogic {
     public static boolean alertBad(boolean above, int pct, int nowPct) {
         return above ? nowPct >= pct : nowPct <= pct;
     }
+
+    // ------------------------------------------------------------------ #462: the look, split
+
+    /**
+     * #462: splits the tank's look into the part that changes only with its settings and fluids ({@code [0]}, the look
+     * JSON without the fill) and the fill, which moves while the contents change ({@code [1]}: each band's height, then
+     * ripple, percent and slots used: {@code "h1,h2|rip|pct|used"}, "" when there is none). Sent as two values, so a
+     * fill change no longer resends the whole look.
+     */
+    public static String[] splitLook(com.google.gson.JsonObject full) {
+        com.google.gson.JsonObject o = full.deepCopy();
+        if (!o.has("pct")) return new String[]{o.toString(), ""};
+        StringBuilder h = new StringBuilder();
+        com.google.gson.JsonArray ly = o.getAsJsonArray("ly");
+        if (ly != null) for (int i = 0; i < ly.size(); i++) {
+            com.google.gson.JsonObject b = ly.get(i).getAsJsonObject();
+            if (i > 0) h.append(',');
+            h.append(b.has("h") ? b.get("h").getAsInt() : 0);
+            b.remove("h");
+        }
+        boolean rip = o.has("rip") && o.get("rip").getAsBoolean();
+        int pct = o.get("pct").getAsInt(), used = o.has("used") ? o.get("used").getAsInt() : 0;
+        o.remove("rip");
+        o.remove("pct");
+        o.remove("used");
+        return new String[]{o.toString(), h + "|" + (rip ? 1 : 0) + "|" + pct + "|" + used};
+    }
+
+    /** #462: the whole look again from {@link #splitLook}'s two parts (what the renderer and Jade read). */
+    public static String mergeLook(String look, String fill) {
+        if (look.isEmpty() || fill.isEmpty()) return look;
+        String[] p = fill.split("\\|", -1);
+        if (p.length != 4) return look;
+        try {
+            com.google.gson.JsonObject o = com.google.gson.JsonParser.parseString(look).getAsJsonObject();
+            com.google.gson.JsonArray ly = o.getAsJsonArray("ly");
+            String[] h = p[0].isEmpty() ? new String[0] : p[0].split(",");
+            if (ly != null) for (int i = 0; i < ly.size(); i++)
+                ly.get(i).getAsJsonObject().addProperty("h", i < h.length ? Integer.parseInt(h[i]) : 0);
+            o.addProperty("rip", p[1].equals("1"));
+            o.addProperty("pct", Integer.parseInt(p[2]));
+            o.addProperty("used", Integer.parseInt(p[3]));
+            return o.toString();
+        } catch (RuntimeException e) {
+            return look;
+        }
+    }
 }

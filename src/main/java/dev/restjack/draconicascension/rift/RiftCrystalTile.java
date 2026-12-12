@@ -90,6 +90,14 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
     private final long[] voidHist = new long[200];
     private int voidIdx;
 
+    /**
+     * #462: what the Draconic HUD and the status glow read on the client: the four flow numbers and the status
+     * ("sent|got|faceIn|faceOut|status"). Sent alone (about 50 bytes) when only it changed; before, the whole block
+     * entity went (about 600 bytes). Not saved.
+     */
+    private final com.brandon3055.brandonscore.lib.datamanager.ManagedString hudSync = register(new com.brandon3055.brandonscore.lib.datamanager.ManagedString(
+            "hud", "", com.brandon3055.brandonscore.lib.datamanager.DataFlags.SYNC_TILE, com.brandon3055.brandonscore.lib.datamanager.DataFlags.DONT_DIRTY));
+
     /** Set by the client: the beams (RiftBeamFX) every client tick, and forgetting them when the tile goes. */
     public static java.util.function.Consumer<RiftCrystalTile> clientTick = t -> {}, clientGone = t -> {};
 
@@ -97,6 +105,28 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
         super(RiftContent.CRYSTAL_TILE.get(), techOf(state), pos, state);
         clock = new dev.restjack.draconicascension.SecondClock(pos.hashCode());
         resize();
+        hudSync.addValueListener(this::readHud);
+    }
+
+    /** #462: the client takes the HUD values from {@link #hudSync}. */
+    private void readHud(String v) {
+        if (level == null || !level.isClientSide()) return;
+        String[] p = v.split("\\|", 5);
+        if (p.length != 5) return;
+        try {
+            long ls = Long.parseLong(p[0]), lg = Long.parseLong(p[1]), fi = Long.parseLong(p[2]), fo = Long.parseLong(p[3]);
+            lastSent = ls;
+            lastGot = lg;
+            faceIn = fi;
+            faceOut = fo;
+            status = p[4];
+        } catch (NumberFormatException ignored) {
+        }
+    }
+
+    /** #462: the HUD value as sent (tests). */
+    public String hudSync() {
+        return hudSync.get();
     }
 
     /** A Creative Rift Crystal in Void mode: destroys every OP it receives (#128; was the Creative Rift Void Crystal). */
@@ -603,9 +633,10 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
         List<BlockPos> pe = peers(sl, ch);
         // the Draconic HUD reads the client copy: send status + flow when what it shows changed
         String hud = status + "|" + NumberFormat.shortNum(lastSent + faceIn) + "|" + NumberFormat.shortNum(lastGot + faceOut);
-        boolean hudChanged = !hud.equals(lastHud);
+        // #462: alone, a HUD change sends only the small hudSync value, not the whole block entity
+        if (!hud.equals(lastHud)) hudSync.set(lastSent + "|" + lastGot + "|" + faceIn + "|" + faceOut + "|" + status);
         lastHud = hud;
-        if (col != colour || ic != icon || fl != flowLevel || !pe.equals(peers) || was != online || hudChanged) {
+        if (col != colour || ic != icon || fl != flowLevel || !pe.equals(peers) || was != online) {
             colour = col;
             icon = ic;
             flowLevel = fl;

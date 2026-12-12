@@ -96,6 +96,15 @@ public final class SolarLogic {
         return Math.round(u.peak()[tier] * Math.max(0, Math.min(1, frac)));
     }
 
+    /**
+     * #462: the output the world view (the crystal's tilt and the HUD) is sent, given the one it has: moves in steps of
+     * 1% of the peak (at least 1 OP/t), and straight to 0 or the peak. The screen still gets the exact output.
+     */
+    public static long shownOutput(long shown, long now, long peak) {
+        if (now == shown || now <= 0 || shown <= 0 || now >= peak) return now;
+        return Math.abs(now - shown) >= Math.max(1, peak / 100) ? now : shown;
+    }
+
     /** Buffer in OP: bufferSeconds of peak, times the capacitor (0 = none, 1 Wyvern, 2 Draconic, 3 Chaotic). */
     public static long buffer(Tuning u, int tier, int capTier) {
         return Math.max(1, u.peak()[tier] * 20L * u.bufferSeconds() * u.capMult()[Math.max(0, Math.min(3, capTier))]);
