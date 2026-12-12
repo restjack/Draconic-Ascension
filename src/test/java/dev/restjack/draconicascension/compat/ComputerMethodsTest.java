@@ -1,0 +1,170 @@
+package dev.restjack.draconicascension.compat;
+
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * #460: every CC: Tweaked peripheral's type name and Lua method list, pinned. A script depends on these names, so a
+ * rename or a removed method must show up here (add new methods at will, but never rename an old one). Read from the
+ * sources: CC: Tweaked is not on the test classpath.
+ * <p>
+ * The older seven keep their own names (some differ: the Portal Pedestal's {@code getMaxEnergy} and {@code status},
+ * the Core Monitor's {@code getStored} / {@code getCapacity} and number tier). The #460 ones share one style: every one
+ * has getState, getTier, getEnergy and getEnergyCapacity; names start with get, set or is; the only setter is
+ * setRedstoneMode, and it goes through the block's {@code computerRedstone} ({@link ComputerAccess}).
+ */
+class ComputerMethodsTest {
+    private static final Path SRC = Path.of("src/main/java/dev/restjack/draconicascension");
+
+    /** Type name -> methods, in source order. */
+    static final Map<String, List<String>> PINNED = new LinkedHashMap<>();
+
+    static {
+        // the older seven (job 09, #59, #80, unofficial-1.17, Core Monitor, Portal Pedestal)
+        PINNED.put("compact_energy_core", List.of("getEnergy", "getEnergyCapacity", "getInputRate", "getOutputRate", "getMaxRate",
+                "getTier", "getSides", "setSide"));
+        PINNED.put("fusion_conductor", List.of("getStatus", "isCrafting", "start", "getLock", "setLock", "getBatch", "setBatch",
+                "setAutoCraft", "setPowerInjectors", "getStats"));
+        PINNED.put("draconic_monitor", List.of("getWatch", "getChannel", "getReactor", "isLinked", "isLoaded", "getStored", "getCapacity",
+                "getPercent", "getInput", "getOutput", "getNet", "getTier", "isActive", "stabilizersValid", "getEta", "getLimits", "setActive"));
+        PINNED.put("dislocator_pedestal", List.of("getPoints", "getSpots", "open", "openSpot", "close", "getEnergy", "getMaxEnergy", "status"));
+        PINNED.put("rift_magnet", List.of("getState", "isEnabled", "setEnabled", "getRange", "getMaxRange", "setRange", "getBox", "setBox",
+                "getEnergy", "getEnergyCapacity", "getXp", "getXpCapacity", "getBuffer", "getStats", "getFilterMode", "setFilterMode",
+                "getFilter", "addFilter", "removeFilter", "getChannel", "listChannels", "getChannelInfo", "setChannel"));
+        PINNED.put("draconic_sensor", List.of("getSignal", "getValue", "getWatch", "getStatus", "getTier", "getSeen"));
+        PINNED.put("weave_crystal", List.of("getChannels", "getChannel", "getNames", "getNetworkName", "getTier"));
+        // #460
+        PINNED.put("repair_station", List.of("getState", "getTier", "getEnergy", "getEnergyCapacity", "getItems", "getProgress",
+                "getRedstoneMode", "setRedstoneMode"));
+        PINNED.put("enchanter", List.of("getState", "getTier", "getEnergy", "getEnergyCapacity", "getJob", "getLearned", "getDone", "getItems"));
+        PINNED.put("compact_generator", List.of("getState", "getTier", "getEnergy", "getEnergyCapacity", "getRate", "getMode", "getFuel",
+                "getItems", "getRedstoneMode", "setRedstoneMode"));
+        PINNED.put("mob_grinder", List.of("getState", "getTier", "getEnergy", "getEnergyCapacity", "getXp", "getXpCapacity", "getKills",
+                "getItems", "getRedstoneMode", "setRedstoneMode"));
+        PINNED.put("solar_crystal", List.of("getState", "getTier", "getEnergy", "getEnergyCapacity", "getRate", "getFlow",
+                "getRedstoneMode", "setRedstoneMode"));
+        PINNED.put("rift_vault", List.of("getState", "getTier", "getName", "getChannelName", "getEnergy", "getEnergyCapacity", "getFill",
+                "getItems", "getItemCount"));
+        PINNED.put("rift_tank", List.of("getState", "getTier", "getChannelName", "getEnergy", "getEnergyCapacity", "getFluids", "getFill"));
+        PINNED.put("rift_charger", List.of("getState", "getTier", "getName", "getEnergy", "getEnergyCapacity", "getSent", "getCardCount",
+                "getItems"));
+        PINNED.put("ward_crystal", List.of("getState", "isActive", "getTier", "getEnergy", "getEnergyCapacity", "getUpkeep", "getChunks",
+                "getFood", "getRedstoneMode"));
+    }
+
+    /** The #460 peripherals (generic sources). */
+    static final List<String> NEW = List.of("repair_station", "enchanter", "compact_generator", "mob_grinder", "solar_crystal",
+            "rift_vault", "rift_tank", "rift_charger", "ward_crystal");
+
+    private static final Pattern TYPE = Pattern.compile("getType\\(\\)\\s*\\{\\s*return \"(\\w+)\"");
+    private static final Pattern GENERIC_TYPE = Pattern.compile("PeripheralType\\.ofType\\(\"(\\w+)\"\\)");
+    private static final Pattern METHOD = Pattern.compile("@LuaFunction[^\\n]*\\n\\s*public (?:final|static) [\\w.<>, \\[\\]]+? (\\w+)\\(");
+
+    record Peripheral(String rel, String cls, String type, boolean generic, List<String> methods, String code) {}
+
+    static List<Peripheral> peripherals() throws IOException {
+        List<Peripheral> out = new ArrayList<>();
+        try (Stream<Path> files = Files.walk(SRC)) {
+            for (Path p : files.filter(f -> f.getFileName().toString().matches("Peripheral\\w*\\.java")).sorted().toList()) {
+                String code = Files.readString(p).replace("\r", "").replaceAll("(?s)/\\*.*?\\*/", "");
+                Matcher t = TYPE.matcher(code), g = GENERIC_TYPE.matcher(code);
+                boolean generic = g.find();
+                String type = generic ? g.group(1) : t.find() ? t.group(1) : null;
+                List<String> methods = new ArrayList<>();
+                Matcher m = METHOD.matcher(code);
+                while (m.find()) methods.add(m.group(1));
+                int annotations = code.split("@LuaFunction", -1).length - 1;
+                assertEquals(annotations, methods.size(), p + ": every @LuaFunction method must be read (check the pattern)");
+                String name = p.getFileName().toString();
+                out.add(new Peripheral(SRC.relativize(p).toString().replace('\\', '/'), name.substring(0, name.length() - 5), type, generic, methods, code));
+            }
+        }
+        return out;
+    }
+
+    @Test
+    void methodListsArePinned() throws IOException {
+        Map<String, List<String>> found = new LinkedHashMap<>();
+        for (Peripheral p : peripherals()) {
+            assertNotNull(p.type(), p.rel() + ": no type name");
+            assertNull(found.put(p.type(), p.methods()), "type name used twice: " + p.type());
+        }
+        assertEquals(PINNED.keySet(), found.keySet(), "peripheral type names");
+        for (var e : PINNED.entrySet()) assertEquals(e.getValue(), found.get(e.getKey()), e.getKey() + " methods");
+    }
+
+    @Test
+    void newPeripheralsShareOneStyle() throws IOException {
+        for (Peripheral p : peripherals()) {
+            if (!NEW.contains(p.type())) continue;
+            assertTrue(p.generic(), p.type() + " is a generic source (CC's inventory / fluid / energy methods stay)");
+            for (String m : List.of("getState", "getTier", "getEnergy", "getEnergyCapacity"))
+                assertTrue(p.methods().contains(m), p.type() + " has " + m);
+            for (String m : p.methods()) {
+                assertTrue(m.matches("(get|set|is)[A-Z]\\w*"), p.type() + "." + m + ": get / set / is names");
+                if (m.startsWith("set")) assertEquals("setRedstoneMode", m, p.type() + ": the only control is the redstone mode");
+            }
+            if (p.methods().contains("setRedstoneMode"))
+                assertTrue(p.code().contains("tile.computerRedstone(mode)"), p.type() + ": setRedstoneMode goes through the block's computerRedstone");
+        }
+    }
+
+    /** The Enchanter starts and cancels nothing (XP comes from and goes back to a player); the Ward Crystal changes nothing. */
+    @Test
+    void readOnlyWhereThereIsNoPlayer() {
+        for (String t : List.of("enchanter", "rift_vault", "rift_tank", "rift_charger", "ward_crystal"))
+            for (String m : PINNED.get(t)) assertFalse(m.startsWith("set") || m.equals("start") || m.equals("cancel"), t + "." + m);
+    }
+
+    @Test
+    void everyNewPeripheralIsRegistered() throws IOException {
+        String glue = Files.readString(SRC.resolve("compat/DAComputers.java"));
+        int sources = glue.indexOf("registerSources()");
+        assertTrue(sources > 0, "DAComputers.registerSources");
+        for (Peripheral p : peripherals()) {
+            if (!p.generic()) continue;
+            int at = glue.indexOf("." + p.cls() + "()");
+            assertTrue(at > sources, p.cls() + " is registered in DAComputers.registerSources");
+        }
+        String content = Files.readString(SRC.resolve("DAContent.java"));
+        assertTrue(content.contains("isLoaded(\"computercraft\")) e.enqueueWork(() -> dev.restjack.draconicascension.compat.DAComputers.registerSources())"),
+                "registerSources runs once at common setup, only with CC: Tweaked");
+    }
+
+    @Test
+    void redstoneWords() {
+        assertEquals("always_on", ComputerAccess.redstoneName(0));
+        assertEquals("with_signal", ComputerAccess.redstoneName(1));
+        assertEquals("without_signal", ComputerAccess.redstoneName(2));
+        assertEquals("always_off", ComputerAccess.redstoneName(3));
+        assertEquals("always_on", ComputerAccess.redstoneName(99), "a broken saved code reads as Always on");
+        for (int i = 0; i < 4; i++) assertEquals(i, ComputerAccess.redstoneCode(ComputerAccess.redstoneName(i)));
+        assertEquals(3, ComputerAccess.redstoneCode(" Always_Off "), "any case, trimmed");
+        assertEquals(-1, ComputerAccess.redstoneCode("pulse"), "Pulse is not on these blocks");
+        assertEquals(-1, ComputerAccess.redstoneCode(null));
+    }
+
+    @Test
+    void setRedstoneNeedsAnOwnerAndAKnownWord() {
+        java.util.UUID owner = java.util.UUID.randomUUID();
+        int[] got = {-1};
+        assertEquals(ComputerAccess.NO_OWNER, ComputerAccess.setRedstone(null, "always_off", c -> got[0] = c));
+        assertEquals(-1, got[0], "nothing set on a block with no owner");
+        assertNotNull(ComputerAccess.setRedstone(owner, "sometimes", c -> got[0] = c));
+        assertEquals(-1, got[0], "nothing set for an unknown word");
+        assertNull(ComputerAccess.setRedstone(owner, "without_signal", c -> got[0] = c));
+        assertEquals(2, got[0]);
+    }
+}

@@ -39,6 +39,9 @@ CodeChicken Lib `port.3`.
   lost if DA is removed from a world; `/da export all` does every player's, and both ask you to confirm first (#451).
 - The Draconic Ascension advancement tab grows from 10 to 39 advancements that walk you up the tiers: Rift, Vault,
   portal, Weave, every machine family, Drake and Chaotic gear; a feature that is switched off shows none (#444).
+- ComputerCraft: computers can read Repair Stations, Enchanters, Compact Generators, Mob Grinders, Solar Crystals,
+  Rift Vaults, Rift Tanks, Rift Chargers and Ward Crystals, and set the redstone mode of an owned Repair Station,
+  Compact Generator, Mob Grinder or Solar Crystal (#460).
 
 ### Changed
 
