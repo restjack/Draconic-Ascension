@@ -12,10 +12,13 @@ import java.util.Locale;
  * blocklist, a treasure enchantment while treasure is off, and (by default) a one-level enchantment stay at the
  * vanilla max. Nothing passes 255, the game's own top.
  * <p>
- * Costs: every level L an item gains costs {@code L x weight} units, where weight is the enchantment's anvil cost
- * (registry data: 1 common .. 8 rare). Each level above the vanilla max multiplies that by {@link Tuning#steep} once
- * more (4x, 16x, ...). One unit is {@link Tuning#opPerUnit} OP and {@link Tuning#xpPerUnit} XP points. A book merge
- * pays {@link Tuning#mergePercent} of the same price for the levels the target gains.
+ * Costs (#434): one step to level L costs {@code baseOp x weight x L^2} OP, where weight is the enchantment's anvil
+ * cost (registry data: 1 common .. 8 rare). Each level above the vanilla max multiplies that by {@link Tuning#steep}
+ * once more (4x, 16x, ...). Each other enchantment already on the item adds {@link Tuning#workPercent} (the anvil's
+ * prior-work idea). XP stays as before #434: {@code L x weight} units (steep above the max too) of
+ * {@link Tuning#xpPerUnit} points, with the same work cost. A level the Enchanter has learned from a book
+ * ({@link EnchanterLibrary}) costs no XP and {@link Tuning#learnedPercent} of the OP. A book merge pays
+ * {@link Tuning#mergePercent} of the plain price for the levels the target gains.
  */
 public final class EnchanterLogic {
     private EnchanterLogic() {}
@@ -29,10 +32,10 @@ public final class EnchanterLogic {
      * The server config's numbers. {@code bonus}, {@code buffer}, {@code input} per tier; {@code blocked} holds
      * enchantment ids ("minecraft:fortune") or whole mods ("somemod:*").
      */
-    public record Tuning(int[] bonus, long[] buffer, long[] input, long opPerUnit, long xpPerUnit, int steep, int mergePercent,
-                         boolean allowTreasure, boolean raiseSingleLevel, List<String> blocked) {
+    public record Tuning(int[] bonus, long[] buffer, long[] input, long baseOp, long xpPerUnit, int steep, int mergePercent,
+                         int workPercent, int learnedPercent, boolean allowTreasure, boolean raiseSingleLevel, List<String> blocked) {
         public static final Tuning DEFAULT = new Tuning(new int[]{0, 1, 2}, new long[]{16_000_000L, 128_000_000L, 1_000_000_000L},
-                new long[]{64_000L, 512_000L, 4_000_000L}, 250_000L, 20L, 4, 50, false, false,
+                new long[]{64_000L, 512_000L, 4_000_000L}, 4_000_000L, 20L, 4, 50, 25, 150, false, false,
                 List.of("minecraft:fortune", "minecraft:looting", "minecraft:luck_of_the_sea", "minecraft:mending", "minecraft:quick_charge"));
     }
 
@@ -87,50 +90,82 @@ public final class EnchanterLogic {
         return r < 0 ? Long.MAX_VALUE : r;
     }
 
-    /** Cost units of reaching {@code level} (one step): level x weight, times steep once per level above the vanilla max. */
-    public static long units(Tuning u, int level, int vanillaMax, int weight) {
-        long v = satMul(Math.max(1, level), Math.max(1, weight));
+    /** {@code v} times steep once per level above the vanilla max. */
+    static long steep(Tuning u, long v, int level, int vanillaMax) {
         for (int i = Math.max(1, vanillaMax); i < level; i++) v = satMul(v, Math.max(1, u.steep()));
         return v;
     }
 
-    /** Units of going from {@code from} to {@code to} (each level in between paid once); 0 when it does not go up. */
+    /** #434: OP units of the step to {@code level}: weight x level^2, times steep once per level above the vanilla max. */
+    public static long opUnits(Tuning u, int level, int vanillaMax, int weight) {
+        long l = Math.max(1, level);
+        return steep(u, satMul(satMul(l, l), Math.max(1, weight)), level, vanillaMax);
+    }
+
+    /** XP units of the step to {@code level} (as before #434): level x weight, times steep once per level above the vanilla max. */
+    public static long units(Tuning u, int level, int vanillaMax, int weight) {
+        return steep(u, satMul(Math.max(1, level), Math.max(1, weight)), level, vanillaMax);
+    }
+
+    /** XP units of going from {@code from} to {@code to} (each level in between paid once); 0 when it does not go up. */
     public static long unitsBetween(Tuning u, int from, int to, int vanillaMax, int weight) {
         long sum = 0;
         for (int l = Math.max(0, from) + 1; l <= to; l++) sum = satAdd(sum, units(u, l, vanillaMax, weight));
         return sum;
     }
 
-    /** OP and XP points of a number of units, at {@code percent} of the full price (100 = enchanting, mergePercent = merging). */
+    /** OP and XP points. */
     public record Cost(long op, long xp) {
         public static final Cost NONE = new Cost(0, 0);
 
         public Cost plus(Cost o) {
             return new Cost(satAdd(op, o.op), satAdd(xp, o.xp));
         }
-    }
 
-    public static Cost price(Tuning u, long units, int percent) {
-        if (units <= 0) return Cost.NONE;
-        long op = satMul(units, u.opPerUnit()), xp = satMul(units, u.xpPerUnit());
-        int p = clamp(percent, 0, 1000);
-        if (p != 100) {
-            op = percentOf(op, p);
-            xp = percentOf(xp, p);
+        /** Both at {@code percent} (rounded up). */
+        public Cost percent(int percent) {
+            int p = clamp(percent, 0, 100_000);
+            return p == 100 ? this : new Cost(percentOf(op, p), percentOf(xp, p));
         }
-        return new Cost(op, xp);
     }
 
     /** {@code v x p / 100}, rounded up, with no overflow. */
     static long percentOf(long v, int p) {
         if (v <= 0 || p <= 0) return 0;
-        if (v > Long.MAX_VALUE / 1000) return satMul(v / 100, p);
+        if (v > Long.MAX_VALUE / 100_000) return satMul(v / 100, p);
         return (v * p + 99) / 100;
     }
 
-    /** What raising one enchantment from {@code from} to {@code to} costs at the Enchanter. */
+    /** #434: the work cost in percent when {@code others} other enchantments are on the item: 100 + workPercent each. */
+    public static int workPercent(Tuning u, int others) {
+        long p = 100L + (long) Math.max(0, u.workPercent()) * Math.max(0, others);
+        return (int) Math.min(100_000L, p);
+    }
+
+    /**
+     * #434: one step to {@code level}. Learned: no XP and learnedPercent of the OP. {@code others}: the other
+     * enchantments on the item (work cost, on OP and XP).
+     */
+    public static Cost stepCost(Tuning u, int level, int vanillaMax, int weight, boolean learned, int others) {
+        long op = satMul(opUnits(u, level, vanillaMax, weight), u.baseOp());
+        long xp = learned ? 0 : satMul(units(u, level, vanillaMax, weight), u.xpPerUnit());
+        if (learned) op = percentOf(op, clamp(u.learnedPercent(), 0, 100_000));
+        return new Cost(op, xp).percent(workPercent(u, others));
+    }
+
+    /**
+     * What raising one enchantment from {@code from} to {@code to} costs at the Enchanter: each level in between once.
+     * Levels up to {@code learned} (the Enchanter's learned level, 0 none) are learned steps.
+     */
+    public static Cost enchantCost(Tuning u, int from, int to, int vanillaMax, int weight, int learned, int others) {
+        Cost sum = Cost.NONE;
+        for (int l = Math.max(0, from) + 1; l <= to; l++) sum = sum.plus(stepCost(u, l, vanillaMax, weight, l <= learned, others));
+        return sum;
+    }
+
+    /** {@link #enchantCost(Tuning, int, int, int, int, int, int)} with nothing learned and nothing else on the item. */
     public static Cost enchantCost(Tuning u, int from, int to, int vanillaMax, int weight) {
-        return price(u, unitsBetween(u, from, to, vanillaMax, weight), 100);
+        return enchantCost(u, from, to, vanillaMax, weight, 0, 0);
     }
 
     // ------------------------------------------------------------------ book merge
@@ -147,6 +182,6 @@ public final class EnchanterLogic {
 
     /** What a merge that lifts one enchantment from {@code from} to {@code to} costs. */
     public static Cost mergeCost(Tuning u, int from, int to, int vanillaMax, int weight) {
-        return price(u, unitsBetween(u, from, to, vanillaMax, weight), u.mergePercent());
+        return enchantCost(u, from, to, vanillaMax, weight).percent(u.mergePercent());
     }
 }

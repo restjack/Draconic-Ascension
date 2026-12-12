@@ -223,6 +223,9 @@ enchantments from the game's registries). Vanilla items only; the prices are the
 | `enchanter_settings`, `enchanter_info` | The Settings and Info windows open (Info: the tier's numbers, the rules text and the guide button) |
 | `enchanter_picker` | #433: the Chaotic one's drop-down list open under the name: Fire Aspect to Unbreaking to pick (Sharpness picked, "V" on the right), then grey Bane of Arthropods and Smite ("clashes") and Mending ("treasure"); the search box empty |
 | `enchanter_picker_search` | The same list with "sh" typed in the search box: only Sharpness |
+| `enchanter_working` | #434: the Chaotic one working on Sharpness VII, 40% paid: Cancel in place of Enchant, the progress bar right of the level, the Paid row |
+| `enchanter_library` | #434: the library view open: every vanilla enchantment (curses left out), the learned ones lit with their level, the rest grey "missing", "Library: 9 of 41 learned" on top, "Fits item" off |
+| `enchanter_library_fits` | The same with "Fits item" on (a diamond sword in): only what a sword can hold |
 
 Both themes and fonts as for the other screens, e.g. `python tools/run_client_export.py --only enchanter theme=light font=smooth`.
 

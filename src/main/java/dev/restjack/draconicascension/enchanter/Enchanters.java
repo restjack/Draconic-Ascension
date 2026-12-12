@@ -49,7 +49,7 @@ public final class Enchanters {
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MODID);
     private static final DeferredRegister<DataComponentType<?>> COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MODID);
 
-    /** Stored OP of a broken Enchanter; copied by the loot table, carried up by the fusion upgrade. */
+    /** Stored OP and (#434) the learned library of a broken Enchanter; copied by the loot table, carried up by the fusion upgrade. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> DATA = COMPONENTS.register("enchanter_data",
             () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
 
@@ -78,7 +78,7 @@ public final class Enchanters {
     public static final DeferredHolder<MenuType<?>, MenuType<EnchanterMenu>> MENU = MENUS.register("enchanter",
             () -> IMenuTypeExtension.create(EnchanterMenu::new));
 
-    /** The block item: the fusion upgrade (lower tier as catalyst) carries the stored OP onto the result. */
+    /** The block item: the fusion upgrade (lower tier as catalyst) carries the stored OP and the learned library (#434) onto the result. */
     public static final class EnchanterItem extends ItemBlockBCore implements IFusionDataTransfer {
         EnchanterItem(Block block, Item.Properties properties) {
             super(block, properties);

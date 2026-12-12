@@ -23,23 +23,29 @@ public final class EnchanterConfig {
     private static final ModConfigSpec.Builder B = ConfigBuilders.SERVER;
     public static final ModConfigSpec.BooleanValue ENABLED;
     private static final ModConfigSpec.BooleanValue TREASURE, SINGLE;
-    private static final ModConfigSpec.LongValue OP_UNIT, XP_UNIT;
-    private static final ModConfigSpec.IntValue STEEP, MERGE;
+    private static final ModConfigSpec.LongValue BASE_OP, XP_UNIT;
+    private static final ModConfigSpec.IntValue STEEP, MERGE, WORK, LEARNED;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> BLOCKED;
     private static final ModConfigSpec.IntValue[] BONUS = new ModConfigSpec.IntValue[TIERS];
     private static final ModConfigSpec.LongValue[] BUFFER = new ModConfigSpec.LongValue[TIERS], INPUT = new ModConfigSpec.LongValue[TIERS];
 
     static {
         EnchanterLogic.Tuning d = EnchanterLogic.Tuning.DEFAULT;
-        B.comment("Draconic Enchanter: pick an enchantment and its level, pay OP and XP. Wyvern to Chaotic.", ConfigFiles.LIVE).push("enchanter");
+        B.comment("Draconic Enchanter: pick an enchantment and its level, pay OP and XP (or teach it books: no XP). Wyvern to Chaotic.", ConfigFiles.LIVE).push("enchanter");
         ENABLED = B.comment("Master switch: when false, the Enchanters enchant and merge nothing.").define("enabled", true);
-        OP_UNIT = B.comment("OP per cost unit. A level L costs L x the enchantment's anvil cost (1 to 8) units;",
-                "each level above the vanilla max multiplies that by steepFactor once more.").defineInRange("opPerUnit", d.opPerUnit(), 0L, Long.MAX_VALUE / 4);
-        XP_UNIT = B.comment("XP points per cost unit, taken from the player who presses the button (none in creative mode).")
-                .defineInRange("xpPerUnit", d.xpPerUnit(), 0L, 1_000_000L);
+        BASE_OP = B.comment("OP of one step: the step to level L costs baseOP x the enchantment's anvil cost (1 common to 8 rare) x L x L.",
+                "Each level above the vanilla max multiplies that by steepFactor once more. The Enchanter fills the cost over time",
+                "from its buffer, so a step may cost more than the buffer holds. (Replaces opPerUnit from before 2026-12.)")
+                .defineInRange("baseOP", d.baseOp(), 0L, Long.MAX_VALUE / 4);
+        XP_UNIT = B.comment("XP points per cost unit (a level L is L x the anvil cost units), taken from the player who presses the button",
+                "(none in creative mode, none for a learned level).").defineInRange("xpPerUnit", d.xpPerUnit(), 0L, 1_000_000L);
         STEEP = B.comment("How much more each level above the vanilla max costs: 4 = the first extra level costs 4x, the next 16x.")
                 .defineInRange("steepFactor", d.steep(), 1, 100);
         MERGE = B.comment("A book merge costs this percent of what enchanting the same levels costs.").defineInRange("mergeCostPercent", d.mergePercent(), 0, 1000);
+        WORK = B.comment("Work cost: each other enchantment already on the item adds this percent to the price (OP and XP).")
+                .defineInRange("workCostPercent", d.workPercent(), 0, 1000);
+        LEARNED = B.comment("A level the Enchanter has learned from a book costs no XP and this percent of the OP.")
+                .defineInRange("learnedOpPercent", d.learnedPercent(), 0, 10000);
         TREASURE = B.comment("Offer treasure enchantments (Mending, Frost Walker, Soul Speed ...) and let them pass the vanilla max.",
                 "Off: they can't be picked, and a book merge keeps them at the vanilla max. Curses are never offered.").define("allowTreasure", d.allowTreasure());
         SINGLE = B.comment("Let one-level enchantments (Silk Touch, Infinity ...) go above level 1 on the higher tiers.").define("raiseSingleLevel", d.raiseSingleLevel());
@@ -61,13 +67,6 @@ public final class EnchanterConfig {
         return tuning;
     }
 
-    /** GameTests only: swaps the numbers; returns the old ones so the test puts them back. */
-    static EnchanterLogic.Tuning swapForTest(EnchanterLogic.Tuning t) {
-        EnchanterLogic.Tuning old = tuning;
-        tuning = t;
-        return old;
-    }
-
     /** The master switch (true outside a world). */
     public static boolean enabled() {
         return !ConfigFiles.SERVER.isLoaded() || ENABLED.get();
@@ -87,8 +86,10 @@ public final class EnchanterConfig {
             in[t] = INPUT[t].get();
         }
         List<String> blocked = BLOCKED.get().stream().map(String::valueOf).toList();
-        tuning = new EnchanterLogic.Tuning(bonus, buf, in, OP_UNIT.get(), XP_UNIT.get(), STEEP.get(), MERGE.get(), TREASURE.get(), SINGLE.get(), blocked);
-        DraconicAscension.LOG.info("Draconic Enchanter config: levels above max {}, buffer {} in {}, {} OP and {} XP a unit, steep x{}, merge {}%, treasure {}, blocked {}",
-                Arrays.toString(bonus), Arrays.toString(buf), Arrays.toString(in), OP_UNIT.get(), XP_UNIT.get(), STEEP.get(), MERGE.get(), TREASURE.get(), blocked);
+        tuning = new EnchanterLogic.Tuning(bonus, buf, in, BASE_OP.get(), XP_UNIT.get(), STEEP.get(), MERGE.get(), WORK.get(), LEARNED.get(),
+                TREASURE.get(), SINGLE.get(), blocked);
+        DraconicAscension.LOG.info("Draconic Enchanter config: levels above max {}, buffer {} in {}, base {} OP, {} XP a unit, steep x{}, merge {}%, work +{}%, learned {}%, treasure {}, blocked {}",
+                Arrays.toString(bonus), Arrays.toString(buf), Arrays.toString(in), BASE_OP.get(), XP_UNIT.get(), STEEP.get(), MERGE.get(), WORK.get(),
+                LEARNED.get(), TREASURE.get(), blocked);
     }
 }
