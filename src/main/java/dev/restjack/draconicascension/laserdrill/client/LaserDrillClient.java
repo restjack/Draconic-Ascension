@@ -62,6 +62,8 @@ public final class LaserDrillClient {
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.client.event.ViewportEvent.ComputeFov e) -> DrillHand.fov(e));
         // #395: a hint line on Draconic's item config screen (C) pointing to the wheel
         DrillConfigHint.register();
+        // #405: the module guide beside Draconic's module screen (Shift + C)
+        DrillModuleGuide.register();
         // part 4: the filter screen
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterMenuScreensEvent e) ->
                 e.register(dev.restjack.draconicascension.laserdrill.LaserDrills.FILTER_MENU.get(), LaserFilterScreen.Screen::new));

@@ -501,6 +501,24 @@ public final class LaserModules {
     }
 
     /**
+     * #405: every module the drill's host takes, any tier (the module guide shows the tiers a drill can't take yet too),
+     * by kind in Draconic's registry order, each kind's modules lowest tier first. Draconic's "supported modules" icon
+     * reads the same registry and host check.
+     */
+    public static Map<ModuleType<?>, List<Module<?>>> accepted(ModuleHost host) {
+        Map<ModuleType<?>, List<Module<?>>> by = new java.util.LinkedHashMap<>();
+        for (Module<?> m : com.brandon3055.draconicevolution.api.modules.ModuleRegistry.getRegistry()) {
+            try {
+                if (host.isModuleSupported(m.createEntity())) by.computeIfAbsent(m.getType(), t -> new ArrayList<>()).add(m);
+            } catch (RuntimeException ignored) {
+                // a module that can't make an entity here is left out
+            }
+        }
+        by.values().forEach(l -> l.sort(java.util.Comparator.comparingInt(m -> m.getModuleTechLevel().index)));
+        return by;
+    }
+
+    /**
      * The active modules that cost a share of every block: Range per module tier, Fortune, Silk Touch, Smelt, Magnet,
      * XP, Rift Link (only while it sends: Chest on and linked; to another dimension unless it is a Rift Vault), Filter
      * and Draconic Speed. {@code dimension}: the player's (null: same as the link).
