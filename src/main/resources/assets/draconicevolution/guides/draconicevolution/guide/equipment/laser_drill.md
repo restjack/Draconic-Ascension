@@ -88,7 +88,7 @@ Hold **V** (change it in Controls, in the Draconic Ascension group) with a drill
 - **Modules:** opens the module page: one slice per kind of module in the drill. Click one to switch it on or off; scroll for the next page; click the middle to go back. The middle shows the energy a block.
 - **Volume:** scroll on the middle of the wheel. It sets how loud breaking and the drill's sounds are (0 is silent).
 
-While you drill, the action bar shows the mode and size, the range, where drops go, the energy left and the energy a block, and the blocks left. Below 10% energy it warns you once with a low note.
+When you pick the drill or change a setting, a short line above the hotbar shows the size, the range and where drops go, then fades. While a dig runs it shows the blocks left and the energy a block. Below 10% energy it warns you once with a low note.
 
 ## Modules
 

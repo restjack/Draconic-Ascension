@@ -378,7 +378,7 @@ class LaserDrillMathTest {
         assertEquals(List.of(new P(1, 0, 0), new P(0, 3, 0)), near, "nearest first, cut at the limit");
     }
 
-    /** #396: "blocks left" on the mining bar only while a dig is running; the idle line has no count at all. */
+    /** #396: "blocks left" on the mining bar only while a dig is running; #402: the short lines. */
     @Test
     void blocksLeftOnlyWhileDigging() throws java.io.IOException {
         assertFalse(LaserDrillMath.showLeft(0), "aimed at nothing: no \"0 blocks left\"");
@@ -388,10 +388,24 @@ class LaserDrillMathTest {
         var lang = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(
                 java.nio.file.Path.of("src/main/resources/assets/draconicascension/lang/en_us.json"))).getAsJsonObject();
         String digging = lang.get("msg.draconicascension.laser_drill.bar").getAsString();
-        String idle = lang.get("msg.draconicascension.laser_drill.bar.idle").getAsString();
-        assertTrue(digging.endsWith("%s blocks left"), digging);
-        assertFalse(idle.contains("left"), idle);
-        assertEquals(digging.substring(0, digging.lastIndexOf(" · ")), idle, "the idle line is the digging line without the count");
+        String left = lang.get("msg.draconicascension.laser_drill.bar.left").getAsString();
+        String summary = lang.get("msg.draconicascension.laser_drill.bar.summary").getAsString();
+        assertTrue(digging.startsWith(left + " · "), "#402: the dig line is the count, then the energy a block: " + digging);
+        assertEquals("%s blocks left", left);
+        assertFalse(summary.contains("left"), "the summary has no count: " + summary);
+        // #402: short lines; no "free in creative", no energy stored
+        for (String k : new String[]{"bar", "bar.left", "bar.summary"}) {
+            String v = lang.get("msg.draconicascension.laser_drill." + k).getAsString();
+            assertFalse(v.contains("creative") || v.contains("stored"), v);
+        }
+        assertFalse(lang.has("msg.draconicascension.laser_drill.bar.creative"));
+        assertFalse(lang.has("msg.draconicascension.laser_drill.bar.idle"));
+        for (String to : new String[]{"to_feet", "to_ender", "to_inventory", "to_link"})
+            assertTrue(lang.get("msg.draconicascension.laser_drill.bar." + to).getAsString().startsWith("drops: "), to);
+        // the owner's example, "1x1 · range 32 · drops: feet": the longest summary stays short
+        String longest = String.format(summary, String.format(lang.get("msg.draconicascension.laser_drill.bar.tunnel").getAsString(), 15, 15, 64),
+                64, "drops: ender chest");
+        assertTrue(longest.length() <= 56, "fits above the hotbar: " + longest);
     }
 
     // ------------------------------------------------------------------ #400: power for active modules

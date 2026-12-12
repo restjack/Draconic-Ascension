@@ -24,7 +24,7 @@ import org.lwjgl.glfw.GLFW;
  * key: hold V (rebindable, in the Draconic Ascension group of Controls) with a drill in a hand for the settings wheel
  * ({@link LaserDrillWheel}). Part 3b: the Ore Ping's outlines ({@link OrePingMarks}). Part 4: the filter screen
  * ({@link LaserFilterScreen}). Part 5: the head's item renderer ({@link LaserDrillItemRenderer}), the outline and the
- * Chaotic arcs ({@link DrillMarks}), the hum ({@link DrillHum}, from {@link DrillBeams}). Lambdas only, so Draconic's beam effect classes are not loaded during mod loading (see
+ * Chaotic arcs ({@link DrillMarks}), the hum ({@link DrillHum}, from {@link DrillBeams}). #402: the first-person push ({@link DrillHand}). Lambdas only, so Draconic's beam effect classes are not loaded during mod loading (see
  * {@code LanceClient}).
  */
 public final class LaserDrillClient {
@@ -52,6 +52,11 @@ public final class LaserDrillClient {
                 LaserDrillItemRenderer.Unbaked.MAP_CODEC));
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent.AfterTranslucentParticles e) -> DrillMarks.render(e));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> DrillBeams.clear());
+        // #402: the first-person push while firing, and the hand's field of view for the beam's start
+        modBus.addListener((net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent e) -> {
+            for (var drill : dev.restjack.draconicascension.laserdrill.LaserDrills.ITEM_LIST) e.registerItem(DrillHand.INSTANCE, drill.get());
+        });
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.client.event.ViewportEvent.ComputeFov e) -> DrillHand.fov(e));
         // #395: a hint line on Draconic's item config screen (C) pointing to the wheel
         DrillConfigHint.register();
         // part 4: the filter screen

@@ -13,6 +13,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.restjack.draconicascension.client.CrystalCache;
+import dev.restjack.draconicascension.laserdrill.LaserDrillHold;
 import dev.restjack.draconicascension.laserdrill.LaserDrillLook;
 import dev.restjack.draconicascension.rift.client.RiftModel;
 import dev.restjack.draconicascension.ui.ScreenClock;
@@ -40,16 +41,22 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * is the item model's flat layer ({@code <tier>_laser_drill_held}); in a GUI slot, on the ground and in a frame the
  * item shows its flat icon instead (the item definition's display-context select), so this runs only for held drills.
  * <p>
+ * #402: the crystal's spot ({@link LaserDrillHold#crystalOnItem}) is also where the beam starts: drawn on a body, the
+ * spot is handed to {@link DrillBeams#drawn}; in first person {@link DrillBeams} works it out from the hand's pose.
+ * <p>
  * Cost: one crystal and two 32-segment rings per held drill per frame, the same as a held Rift Crystal. Every number is
  * in {@link LaserDrillLook}; the time comes from {@link ScreenClock}.
  */
-public record LaserDrillItemRenderer(CCModel crystal, int tier) implements SpecialModelRenderer<ExtractedModel> {
+public record LaserDrillItemRenderer(CCModel crystal, int tier) implements SpecialModelRenderer<LaserDrillItemRenderer.Drawn> {
+
+    /** #402: what one held drill draws, and which stack it is and where its crystal sits (item units), for the beam's start. */
+    public record Drawn(ExtractedModel model, ItemStack stack, float cx, float cy, float cz) {}
 
     private static final RenderType FALLBACK = RenderTypes.entityTranslucent(Identifier.fromNamespaceAndPath(MODID, "textures/block/crystal_far.png"));
     private static final Vector3 AXIS = new Vector3(LaserDrillLook.AXIS_X, LaserDrillLook.AXIS_Y, LaserDrillLook.AXIS_Z);
     private static final Vector3 Z_AXIS = new Vector3(0, 0, 1);
 
-    public record Unbaked(int tier) implements SpecialModelRenderer.Unbaked<ExtractedModel> {
+    public record Unbaked(int tier) implements SpecialModelRenderer.Unbaked<Drawn> {
         public static final MapCodec<Unbaked> MAP_CODEC = RecordCodecBuilder.mapCodec(b -> b.group(
                 Codec.INT.optionalFieldOf("tier", 0).forGetter(Unbaked::tier)).apply(b, Unbaked::new));
 
@@ -59,25 +66,25 @@ public record LaserDrillItemRenderer(CCModel crystal, int tier) implements Speci
         }
 
         @Override
-        public SpecialModelRenderer<ExtractedModel> bake(SpecialModelRenderer.BakingContext context) {
+        public SpecialModelRenderer<Drawn> bake(SpecialModelRenderer.BakingContext context) {
             CCModel full = CCModel.combine(new OBJParser(Identifier.fromNamespaceAndPath(MODID, "models/block/crystal.obj")).quads().ignoreMtl().parse().values());
             return new LaserDrillItemRenderer(full.backfacedCopy(), tier);
         }
     }
 
     @Override
-    public ExtractedModel extractArgument(ItemStack stack) {
+    public Drawn extractArgument(ItemStack stack) {
         ExtractedModel.Capture capture = new ExtractedModel.Capture();
         float t = (float) ((ScreenClock.millis() % 3_600_000L) / 50.0); // ticks, smooth between ticks
         emit(capture, t, DrillBeams.extra(stack));
-        return capture.finish();
+        double[] c = LaserDrillHold.crystalOnItem(t);
+        return new Drawn(capture.finish(), stack, (float) c[0], (float) c[1], (float) c[2]);
     }
 
     /** The crystal and its two rings at time {@code t} (ticks), the rings {@code extra} further on (drilling spin). */
     private void emit(MultiBufferSource buffers, float t, float extra) {
-        float bob = LaserDrillLook.bob(t);
-        float cx = LaserDrillLook.HEAD_X + LaserDrillLook.AXIS_X * bob, cy = LaserDrillLook.HEAD_Y + LaserDrillLook.AXIS_Y * bob,
-                cz = LaserDrillLook.HEAD_Z;
+        double[] c = LaserDrillHold.crystalOnItem(t); // the crystal's spot, also the beam's start (#402)
+        float cx = (float) c[0], cy = (float) c[1], cz = (float) c[2];
         CCRenderState ccrs = CCRenderState.instance();
         ccrs.reset();
         ccrs.brightness = 240;
@@ -111,8 +118,12 @@ public record LaserDrillItemRenderer(CCModel crystal, int tier) implements Speci
     }
 
     @Override
-    public void submit(ExtractedModel geometry, PoseStack pose, SubmitNodeCollector collector, int light, int overlay, boolean hasFoil, int outlineColor) {
-        if (geometry != null) geometry.submit(pose, collector);
+    public void submit(Drawn drawn, PoseStack pose, SubmitNodeCollector collector, int light, int overlay, boolean hasFoil, int outlineColor) {
+        if (drawn == null) return;
+        drawn.model().submit(pose, collector);
+        // #402: where the crystal is drawn on a body (third person), for the beam's start
+        Vector3f at = pose.last().pose().transformPosition(drawn.cx(), drawn.cy(), drawn.cz(), new Vector3f());
+        DrillBeams.drawn(drawn.stack(), at.x, at.y, at.z);
     }
 
     @Override
