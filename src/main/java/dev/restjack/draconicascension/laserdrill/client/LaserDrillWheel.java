@@ -80,6 +80,9 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * its slice, drawn dimmer; a click on it switches it back on. With no modules a line under the wheel says how to fit
  * them. #398: every slice shows its name and value ("Range" / "44"), shortened where the slice is narrow
  * ({@link WheelLabels}); the icon above them when every slice has room for one.
+ * <p>
+ * #407: the module page's slices show the kind's short name over its on / off ("Range" / "on"), fitted the same way
+ * (names in the lang, {@code module.<type>} and its {@code .short}).
  */
 public final class LaserDrillWheel implements GuiProvider {
     /** #404: 2 px taller than before for the no-modules line; the wheel sits 2 px higher. */
@@ -369,6 +372,17 @@ public final class LaserDrillWheel implements GuiProvider {
         return tr("module_type.draconicevolution." + k.type() + ".name");
     }
 
+    /** #407: a module page slice's name ("Range", "Smelt"), longest first; Draconic's own name for a kind without one. */
+    private static List<String> kindNames(LaserModules.Kind k) {
+        String key = T + "module." + k.type();
+        return Language.getInstance().has(key) ? ladder(key) : List.of(kindName(k).getString());
+    }
+
+    /** #400: a kind's state on the module page: on, off, or always on (one DA can't switch). */
+    private static String stateKey(LaserModules.Kind k) {
+        return T + (!k.switchable() ? "value.always_on" : k.on() ? "value.on" : "value.off");
+    }
+
     /** #400: switches a kind on the module page on or off; the server checks it and the item comes back. */
     private void toggle(LaserModules.Kind k) {
         if (!k.switchable()) {
@@ -553,17 +567,20 @@ public final class LaserDrillWheel implements GuiProvider {
         public String label(int ring, int i) {
             if (modulePage) {
                 LaserModules.Kind k = kind(ring, i);
-                return k == null ? "" : tr(!k.switchable() ? T + "value.always_on" : k.on() ? T + "value.on" : T + "value.off").getString();
+                return k == null ? "" : tr(stateKey(k)).getString();
             }
             if (ring == WheelGeo.INNER_RING) return "";
             int key = key(i);
             return tr(name(key)).getString() + " " + value(key).getString();
         }
 
-        /** #398: name and value lines on every settings slice; the module page keeps its plain on / off labels. */
+        /** #398: name and value lines on every settings slice; #407: on the module page the kind's name over its on / off. */
         @Override
         public WheelLabels.Text labelText(int i) {
-            if (modulePage) return null;
+            if (modulePage) {
+                LaserModules.Kind k = kind(WheelGeo.OUTER_RING, i);
+                return k == null ? null : new WheelLabels.Text(kindNames(k), ladder(stateKey(k)));
+            }
             int key = key(i);
             return new WheelLabels.Text(ladder(name(key)), valueTexts(key));
         }
@@ -618,7 +635,7 @@ public final class LaserDrillWheel implements GuiProvider {
                 LaserModules.Kind k = kind(ring, i);
                 if (k == null) return tip;
                 tip.add(k.count() > 1 ? tr(T + "modules.count", kindName(k), k.count()) : kindName(k));
-                tip.add(tr(!k.switchable() ? T + "value.always_on" : k.on() ? T + "value.on" : T + "value.off").withStyle(ChatFormatting.LIGHT_PURPLE));
+                tip.add(tr(stateKey(k)).withStyle(ChatFormatting.LIGHT_PURPLE));
                 if (!k.switchable()) tip.add(tr(T + "modules.always_on.info").withStyle(ChatFormatting.GRAY));
                 else {
                     tip.add(tr(T + "modules.off.info").withStyle(ChatFormatting.GRAY));
