@@ -18,7 +18,7 @@ import java.util.function.ToIntFunction;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * #398 / #404: the V wheel's slice labels ("Range" / "44") and the lines under the wheel fit in both fonts
+ * #398 / #404 / #407: the V wheel's slice labels (and the module page's) ("Range" / "44") and the lines under the wheel fit in both fonts
  * ({@link FontWidths}) at every slice count the wheel can have. The texts are built as {@code LaserDrillWheel} builds
  * them: each lang key, then its {@code .short} and {@code .shorter} forms when the lang has them, the first that fits.
  */
@@ -197,6 +197,81 @@ class LaserWheelLabelTest {
                 int w = font.width.applyAsInt(line);
                 assertTrue(w <= LINE_ROOM, font.name + ": \"" + line + "\" " + w + " px, room " + LINE_ROOM);
             }
+    }
+
+    // ------------------------------------------------------------------ #407: the module page
+
+    /** Every module kind a drill can hold: the ones DA can switch, and Draconic's energy storage (always on). */
+    private static List<String> moduleKinds() {
+        List<String> out = new ArrayList<>(LaserDrillMath.SWITCHABLE);
+        out.add("energy_storage");
+        return out;
+    }
+
+    /** As {@code LaserDrillWheel.kindNames}: the kind's slice name and its shorter forms. */
+    private static List<String> kindName(String type) {
+        return ladder(T + "module." + type);
+    }
+
+    /** As {@code LaserDrillWheel.stateKey}: every state a kind's slice can show. */
+    private static List<List<String>> states(String type) {
+        return LaserDrillMath.switchable(type) ? List.of(ladder(T + "value.on"), ladder(T + "value.off")) : List.of(ladder(T + "value.always_on"));
+    }
+
+    /**
+     * #407: every module kind's name and each of its states fit whole on every slice of a module page with 1 to
+     * {@link LaserDrillMath#PAGE_SIZE} slices, in both fonts, so the page never trims a name.
+     */
+    @Test
+    void everyModuleNameFitsEveryPageSlice() {
+        for (Font font : fonts())
+            for (int n = 1; n <= LaserDrillMath.PAGE_SIZE; n++)
+                for (int i = 0; i < n; i++) {
+                    WheelLabels.Room room = WheelLabels.room(n, i, WheelLabels.height(false, 2));
+                    for (String type : moduleKinds()) {
+                        String where = font.name + ", " + n + " slices, slice " + i + ", room " + room.width() + ", " + type;
+                        assertTrue(fits(font.width, kindName(type), room.width()), where + ": name " + kindName(type));
+                        for (List<String> state : states(type)) assertTrue(fits(font.width, state, room.width()), where + ": state " + state);
+                    }
+                }
+    }
+
+    /**
+     * #407: a drill holding every kind: each page (in page order, every kind on or always on) lays out whole; a page of
+     * one or two kinds keeps the full names and the icons.
+     */
+    @Test
+    void modulePagesLayOutWhole() {
+        List<String> all = new ArrayList<>(moduleKinds());
+        all.sort(java.util.Comparator.comparingInt(LaserDrillMath::pageOrder));
+        for (Font font : fonts()) {
+            for (int from = 0; from < all.size(); from += LaserDrillMath.PAGE_SIZE) {
+                List<WheelLabels.Text> page = new ArrayList<>();
+                for (String type : all.subList(from, Math.min(all.size(), from + LaserDrillMath.PAGE_SIZE)))
+                    page.add(new WheelLabels.Text(kindName(type), states(type).get(0)));
+                List<WheelLabels.Label> labels = WheelLabels.layout(font.width, page);
+                for (int i = 0; i < page.size(); i++) assertTrue(WheelLabels.whole(page.get(i), labels.get(i)), font.name + ": " + labels.get(i));
+            }
+            for (String type : all) {
+                for (int n = 1; n <= 2; n++) {
+                    List<WheelLabels.Text> page = new ArrayList<>();
+                    for (int k = 0; k < n; k++) page.add(new WheelLabels.Text(kindName(type), states(type).get(0)));
+                    WheelLabels.Label l = WheelLabels.layout(font.width, page).get(0);
+                    assertTrue(l.icon(), font.name + ", " + n + " x " + type + ": icon");
+                    assertEquals(kindName(type).get(0), l.name(), font.name + ", " + n + " x " + type + ": full name");
+                }
+            }
+        }
+    }
+
+    /** #407: each name is short (its shortest form at most 6 letters, as the slices' own short names) and the forms get shorter. */
+    @Test
+    void moduleNamesAreShort() {
+        for (String type : moduleKinds()) {
+            List<String> forms = kindName(type);
+            assertTrue(forms.get(forms.size() - 1).length() <= 6, type + ": " + forms);
+            for (int k = 1; k < forms.size(); k++) assertTrue(forms.get(k).length() < forms.get(k - 1).length(), type + ": " + forms);
+        }
     }
 
     /** #404: the slices of a drill. */
