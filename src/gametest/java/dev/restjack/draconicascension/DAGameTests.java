@@ -114,6 +114,7 @@ public final class DAGameTests {
             list.addAll(ConfigRestartGameTests.tests()); // issue #77
             list.addAll(ConfigFollowUpGameTests.tests()); // issue #165
             list.addAll(dev.restjack.draconicascension.ui.UiSoundsGameTests.tests()); // issue #140
+            list.addAll(dev.restjack.draconicascension.ui.LiveItemIconGameTests.tests()); // issue #382 (job 382d)
             list.addAll(CommandGameTests.tests()); // issue #132
             list.addAll(ConfigCommandGameTests.tests()); // issue #75
             list.addAll(ConfigEditGameTests.tests()); // issue #75

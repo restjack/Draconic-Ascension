@@ -34,11 +34,22 @@ class LiveItemIconTest {
         assertNull(LiveItemIcon.frame("minecraft:lodestone"));
     }
 
-    /** The items atlas holds the {@code textures/item} folder as {@code item/...} (checked by hand: these three are in 26.1.2's client jar). */
+    /** Each frame is the item's own texture; the GameTest {@code live_item_icon_atlas} checks the files are in the items atlas. */
     @Test
-    void framesAreItemsAtlasSprites() {
+    void framesAreTheItemsOwnTextures() {
         for (String id : List.of("minecraft:recovery_compass", "minecraft:compass", "minecraft:clock"))
             assertTrue(LiveItemIcon.frame(id).startsWith("minecraft:item/" + id.substring("minecraft:".length()) + "_"), id);
+    }
+
+    @Test
+    void drawUsesTheTextureId() throws IOException {
+        String text = Files.readString(MAIN.resolve("ui/LiveItemIcon.java"));
+        assertTrue(text.contains("Material.fromAtlas(atlas(), frame)"), "the fixed frame must use LiveItemIcon.atlas()");
+        // AtlasIds.ITEMS is the atlas definition id (minecraft:items); BC's Material.fromAtlas -> AtlasManager.get needs the
+        // texture id (TextureAtlas.LOCATION_ITEMS), or the export throws "Invalid atlas texture id" (job 382d). Unit tests
+        // have no Minecraft classes; the GameTest live_item_icon_atlas checks the real id.
+        assertTrue(text.contains("return TextureAtlas.LOCATION_ITEMS;"), "LiveItemIcon.atlas() must be the items atlas texture id");
+        assertFalse(text.contains("AtlasIds"), "AtlasIds are atlas definition ids; Material.fromAtlas needs the texture id");
     }
 
     @Test

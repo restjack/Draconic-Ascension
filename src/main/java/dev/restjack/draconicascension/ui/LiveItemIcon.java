@@ -4,7 +4,8 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.brandon3055.brandonscore.client.gui.modular.sprite.Material;
 import dev.restjack.draconicascension.monitor.client.ScreenExport;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.data.AtlasIds;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -20,11 +21,21 @@ import org.jetbrains.annotations.Nullable;
 public final class LiveItemIcon {
     private LiveItemIcon() {}
 
+    /**
+     * The items atlas by its texture id ({@code minecraft:textures/atlas/items.png}), the key BC's
+     * {@code Material.fromAtlas} looks up in the client's {@code AtlasManager}. Not the atlas definition id
+     * ({@code minecraft:items}, the data-gen constant): with that the lookup throws "Invalid atlas texture id" (job 382d).
+     * A method, not a field, so plain tests can load this class without Minecraft's client classes.
+     */
+    public static Identifier atlas() {
+        return TextureAtlas.LOCATION_ITEMS;
+    }
+
     /** Draws {@code stack} at (x, y); during the screen export a live-world item is a fixed frame of its texture. */
     public static void draw(GuiRender r, ItemStack stack, double x, double y) {
         if (stack == null || stack.isEmpty()) return;
         String frame = ScreenExport.running() ? frame(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()) : null;
-        if (frame != null) r.texRect(Material.fromAtlas(AtlasIds.ITEMS, frame), x, y, 16, 16);
+        if (frame != null) r.texRect(Material.fromAtlas(atlas(), frame), x, y, 16, 16);
         else r.renderItem(stack, x, y);
     }
 
