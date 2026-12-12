@@ -208,7 +208,7 @@ colour, Personal / Team / Public, member count); the channel names are made up.
 | Name | What |
 |---|---|
 | `channel_picker` | "No channel" first, then six channels (Main Grid, Reactor Line, Nether Outpost, Storage Hall, Farm Ring, Spare Power) in Personal, Team and Public, member counts 1 to 128; the block is on Reactor Line, so that row has the "Joined" marker (#85) |
-| `channel_picker_empty` | No channels the player may use and the block on none: only the "No channel" row (Joined). The list's empty text does not show, since "No channel" is always a row |
+| `channel_picker_empty` | No channels the player may use and the block on none: only the "No channel" row (Joined), with the list's empty text under it ("No channels you may use: make one at a Rift Crystal.", #415) |
 
 Both themes and fonts as for the other screens, e.g. `python tools/run_client_export.py --only channel_picker theme=light font=smooth`.
 

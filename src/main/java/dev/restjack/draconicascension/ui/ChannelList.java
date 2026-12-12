@@ -83,7 +83,8 @@ public final class ChannelList {
 
     /**
      * Builds the list in a list box ({@link ListColours}) at (x, y), {@code w} x {@code h} inside {@code page}, with its scroll bar to the
-     * right (10 px more). {@code empty} is the text shown while there are no rows.
+     * right (10 px more). {@code empty} is the text shown while there are no channels (#415: under the "No channel" row
+     * when there is one, {@link ChannelEmptyNote}).
      */
     public static ChannelList build(GuiToolkit tk, GuiElement<?> page, double x, double y, double w, double h, Supplier<Component> empty, Host host) {
         return build(tk, page, x, y, w, h, empty, host, false);
@@ -98,7 +99,11 @@ public final class ChannelList {
         ChannelList cl = new ChannelList(host, l);
         l.setDisplayBuilder((parent, k) -> cl.new Row(parent, k));
         Constraints.bind(l, frame, 1);
-        place(new Note(frame, empty), frame, 4, 6, w - 8, 9).setEnabled(() -> l.getList().isEmpty());
+        // #415: the empty text shows while there are no channels, under the "No channel" row when the list has one
+        boolean none = host.offerNone();
+        int lines = ChannelEmptyNote.lines(none);
+        place(new Note(frame, empty, lines), frame, ChannelEmptyNote.SIDE, ChannelEmptyNote.top(none), ChannelEmptyNote.width(w),
+                (lines - 1) * ChannelEmptyNote.LINE + 9).setEnabled(() -> ChannelEmptyNote.shows(host.channels().size()));
         if (flat) {
             var bar = FlatButton.scrollBar(page, Axis.Y);
             place(bar.container(), page, x + w + 1, y, 9, h);
@@ -223,18 +228,30 @@ public final class ChannelList {
         return 3 + 5 + 2 + font.width(tr("joined").getString()) + 3;
     }
 
-    /** One line of dim text (the empty list's note). */
+    /** One line of dim text (the empty list's note); #415: or two, split at a word gap ({@link Texts#twoLines}). */
     static final class Note extends GuiElement<Note> implements BackgroundRender {
         private final Supplier<Component> text;
+        private final int lines;
 
         Note(@NotNull GuiParent<?> parent, Supplier<Component> text) {
+            this(parent, text, 1);
+        }
+
+        Note(@NotNull GuiParent<?> parent, Supplier<Component> text, int lines) {
             super(parent);
             this.text = text;
+            this.lines = lines;
         }
 
         @Override
         public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
-            r.drawString(Texts.trim(r.font(), text.get(), (int) xSize()), xMin(), yMin(), ListColours.dim(), false);
+            if (lines < 2) {
+                r.drawString(Texts.trim(r.font(), text.get(), (int) xSize()), xMin(), yMin(), ListColours.dim(), false);
+                return;
+            }
+            String[] ls = Texts.twoLines(r.font(), text.get().getString(), xSize());
+            for (int i = 0; i < ls.length; i++)
+                r.drawString(ls[i], xMin(), yMin() + i * ChannelEmptyNote.LINE, ListColours.dim(), false);
         }
     }
 
