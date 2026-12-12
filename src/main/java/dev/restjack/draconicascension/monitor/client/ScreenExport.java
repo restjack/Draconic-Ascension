@@ -454,21 +454,41 @@ public final class ScreenExport {
     private static void capture(String name, Screen s) {
         Minecraft mc = Minecraft.getInstance();
         int scale = (int) mc.getWindow().getGuiScale();
-        ModularGui gui = gui(s);
-        int[] px;
-        if (gui != null) {
-            // #86: a side-button tab sticks out on the right; #282: an open Settings / Info window may grow past the root
-            GuiElement<?> root = gui.getRoot();
-            List<ExportCrop.Box> shown = new ArrayList<>(), windows = new ArrayList<>();
-            for (GuiElement<?> c : root.getChildren()) if (c.isEnabled()) shown.add(box(c));
-            openWindows(root, windows);
-            px = ExportCrop.pixels(ExportCrop.area(box(root), shown, windows), MARGIN, scale, Integer.MAX_VALUE, Integer.MAX_VALUE);
-        } else {
-            px = new int[]{0, 0, Integer.MAX_VALUE, Integer.MAX_VALUE};
-        }
-        int x0 = px[0], y0 = px[1], x1 = px[2], y1 = px[3];
+        int[] px = cropPixels(s);
         Path out = dir.resolve("screen-export").resolve(name + ".png");
-        writeButtons(name, s, gui, scale, x0, y0);
+        writeButtons(name, s, gui(s), scale, px[0], px[1]);
+        writeCropped(out, px);
+    }
+
+    /**
+     * Where a picture of screen {@code s} is cropped, in frame pixels {@code {left, top, right, bottom}} (right and
+     * bottom may be {@link Integer#MAX_VALUE}: the frame's edge). A Brandon's Core screen is cropped to its window
+     * (#282, #86; #409: a full-screen one to what its parts cover); any other screen is the whole frame. Also used by
+     * {@code /da devshot} (#409).
+     */
+    public static int[] cropPixels(Screen s) {
+        Minecraft mc = Minecraft.getInstance();
+        int scale = (int) mc.getWindow().getGuiScale();
+        ModularGui gui = gui(s);
+        if (gui == null) return new int[]{0, 0, Integer.MAX_VALUE, Integer.MAX_VALUE};
+        // #86: a side-button tab sticks out on the right; #282: an open Settings / Info window may grow past the root
+        GuiElement<?> root = gui.getRoot();
+        List<ExportCrop.Box> shown = new ArrayList<>(), windows = new ArrayList<>();
+        for (GuiElement<?> c : root.getChildren()) if (c.isEnabled()) shown.add(box(c));
+        openWindows(root, windows);
+        ExportCrop.Box window = ExportCrop.window(box(root), shown, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+        return ExportCrop.pixels(ExportCrop.area(window, shown, windows), MARGIN, scale, Integer.MAX_VALUE, Integer.MAX_VALUE);
+    }
+
+    /** True for a Brandon's Core screen, the kind {@link #cropPixels} crops to its window (#409). */
+    public static boolean croppable(Screen s) {
+        return gui(s) != null;
+    }
+
+    /** Grabs the next finished frame and writes the {@code px} part of it ({@link #cropPixels}) to {@code out}. */
+    public static void writeCropped(Path out, int[] px) {
+        Minecraft mc = Minecraft.getInstance();
+        int x0 = px[0], y0 = px[1], x1 = px[2], y1 = px[3];
         // the main render target is an offscreen texture (1280x720 here, also in a hidden run, #274), not the window
         Screenshot.takeScreenshot(mc.getMainRenderTarget(), image -> {
             try (NativeImage full = image) {

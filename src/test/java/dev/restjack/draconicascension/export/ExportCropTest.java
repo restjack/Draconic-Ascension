@@ -58,4 +58,39 @@ class ExportCropTest {
     void scaleThreeRounds() {
         assertArrayEquals(new int[]{11, 14, 34, 41}, ExportCrop.pixels(new Box(7.6, 8.7, 7.3, 9.8), 4, 3, 1280, 720));
     }
+
+    // #409: a full-screen root (Draconic's item config screen) is cropped to what its children cover
+
+    private static final Box SCREEN = new Box(0, 0, 640, 360);
+
+    @Test
+    void ordinaryRootIsTheWindow() {
+        assertEquals(ROOT, ExportCrop.window(ROOT, List.of(new Box(10, 10, 20, 20)), 640, 360));
+    }
+
+    @Test
+    void fullScreenRootTakesItsChildren() {
+        Box main = new Box(211, 60, 429, 300), curios = new Box(180, 60, 209, 140);
+        assertEquals(new Box(180, 60, 429, 300), ExportCrop.window(SCREEN, List.of(main, curios), 640, 360));
+    }
+
+    @Test
+    void fullScreenRootSkipsEmptyAndFullScreenChildren() {
+        Box main = new Box(211, 60, 429, 300);
+        List<Box> shown = List.of(main, new Box(0, 0, 640, 360), new Box(5, 5, 5, 30), new Box(-2, -2, 700, 400));
+        assertEquals(main, ExportCrop.window(SCREEN, shown, 640, 360));
+    }
+
+    @Test
+    void fullScreenRootWithNothingElseStays() {
+        assertEquals(SCREEN, ExportCrop.window(SCREEN, List.of(), 640, 360));
+        assertEquals(SCREEN, ExportCrop.window(SCREEN, List.of(new Box(0, 0, 640, 360)), 640, 360));
+    }
+
+    @Test
+    void fillsNeedsEveryEdge() {
+        assertTrue(ExportCrop.fills(SCREEN, 640, 360));
+        assertFalse(ExportCrop.fills(new Box(0, 0, 640, 359), 640, 360));
+        assertFalse(ExportCrop.fills(new Box(1, 0, 640, 360), 640, 360));
+    }
 }

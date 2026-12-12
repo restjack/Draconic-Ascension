@@ -42,6 +42,8 @@ public final class DAGameTests {
     public static final String AIR_32x4x32 = "gametest/air_32x4x32";
     /** 32 x 32 and six high (#366: the powered showcase's deco join square, pillars four high on a floor). */
     public static final String AIR_32x6x32 = "gametest/air_32x6x32";
+    /** 40 x 30 and twelve high (#409: the DE screen capture's blocks, da:de_screens, built whole). */
+    public static final String AIR_40x12x30 = "gametest/air_40x12x30";
 
     /** One test: its name, the air structure it stands in, its tick limit and its code. */
     public record Test(String name, String structure, int maxTicks, Consumer<GameTestHelper> code) {}
