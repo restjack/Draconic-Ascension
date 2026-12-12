@@ -57,6 +57,7 @@ public final class LaserDrillGameTests {
         all.addAll(LaserCreativeGameTests.tests()); // #401: the Creative Laser Drill
         all.addAll(LaserUndoGameTests.tests()); // #418: undo the last digs
         all.addAll(LaserRestoreGameTests.tests()); // #437: the Restore module
+        all.addAll(LaserRestoreAreaGameTests.tests()); // #438: area restore
         return all;
     }
 

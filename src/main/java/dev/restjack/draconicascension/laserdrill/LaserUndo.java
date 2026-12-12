@@ -50,12 +50,20 @@ public final class LaserUndo {
         /** Game time of the last block kept or counted. */
         long last;
         boolean open = true;
+        /** Most blocks this entry keeps: {@link #MAX_BLOCKS}, or #438 an area restore's own cap. */
+        final int cap;
         private int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
         private int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
 
         Entry(String dimension, long now) {
+            this(dimension, now, MAX_BLOCKS);
+        }
+
+        /** #438: an entry that keeps up to {@code cap} blocks (an area restore's whole job). */
+        Entry(String dimension, long now, int cap) {
             this.dimension = dimension;
             this.last = now;
+            this.cap = Math.max(0, cap);
         }
 
         /** Blocks kept. */
@@ -91,13 +99,20 @@ public final class LaserUndo {
             return last;
         }
 
+        /** #438: half the kept blocks' box across (block units), for an area restore's reach check; 0 when none are kept. */
+        public double halfSpan() {
+            if (size == 0) return 0;
+            double dx = maxX - minX + 1, dy = maxY - minY + 1, dz = maxZ - minZ + 1;
+            return Math.sqrt(dx * dx + dy * dy + dz * dz) / 2;
+        }
+
         boolean add(int x, int y, int z, S state) {
-            if (size >= MAX_BLOCKS) {
+            if (size >= cap) {
                 truncated = true;
                 return false;
             }
             if (size == states.length) {
-                states = Arrays.copyOf(states, Math.min(MAX_BLOCKS, size * 2));
+                states = Arrays.copyOf(states, Math.min(cap, size * 2));
                 xyz = Arrays.copyOf(xyz, states.length * 3);
             }
             xyz[size * 3] = x;

@@ -76,7 +76,7 @@ public final class LaserRestoreGameTests {
      * A seed copy in test coordinates: solid from relative y 0 up to {@code top} (grass on top when {@code grass}, stone below),
      * air above; air at {@code cave}; {@code ore} at {@code oreAt}.
      */
-    private record FakeCopy(int y0, int top, boolean grass, @Nullable BlockPos cave, @Nullable BlockPos oreAt, Block ore) implements SeedTerrain.Copy {
+    record FakeCopy(int y0, int top, boolean grass, @Nullable BlockPos cave, @Nullable BlockPos oreAt, Block ore) implements SeedTerrain.Copy {
         /** {@code cave} and {@code oreAt} relative; kept as world positions. */
         FakeCopy(GameTestHelper h, int top, boolean grass, @Nullable BlockPos cave, @Nullable BlockPos oreAt, Block ore) {
             this(h.absolutePos(BlockPos.ZERO).getY(), h.absolutePos(BlockPos.ZERO).getY() + top, grass, cave == null ? null : h.absolutePos(cave),
@@ -99,7 +99,7 @@ public final class LaserRestoreGameTests {
     }
 
     /** A source that always has {@code copy} ready, with the verdict given (null: still being made). */
-    private record FakeSource(SeedTerrain.@Nullable Copy copy, LaserRestore.@Nullable Verdict verdict, boolean failed) implements SeedTerrain.Source {
+    record FakeSource(SeedTerrain.@Nullable Copy copy, LaserRestore.@Nullable Verdict verdict, boolean failed) implements SeedTerrain.Source {
         @Override
         public boolean supported() {
             return true;

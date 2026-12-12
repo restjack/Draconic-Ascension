@@ -321,3 +321,22 @@ holds each per world; a 1-byte value, and a delay would change when the lock let
 PC check: in the 200-of-each bench world with a real client, read the received network traffic on the debug screen (its
 network graph, or a packet logger mod) next to rift_crystals, repair_stations and statues_powered, and with a Rift Crystal,
 Solar Crystal and Repair Station screen open: expect about 4, 8 and 6 KB/s for 200 of each and under 2 KB/s per screen.
+
+## Laser Restore area (#438)
+
+Method: GameTest `perf_laser_restore_area` (its own batch) runs a 64x64-column, 8-high area job (the config's default
+biggest box) far from the other tests, on real seed copies (the overworld's noise generator, made off the server thread
+by the Restore module's own worker), at the default 16 columns and 64 blocks a tick, with the Creative drill (no item
+or energy cost). The flat test world is air where the copy has deepslate, so nearly every spot is filled: the heaviest
+job of that size. Each tick of the job is timed (what it adds to the server's tick), then the whole-job Undo the same
+way. It logs "DA-PERF laser_restore_area" and writes `da-perf.txt`. Timing on a shared build server is noisy.
+
+| What | Result (build server, three runs) |
+|---|---|
+| Job size | 32,389 blocks placed (4,096 columns, 36 chunks of seed copies with the ring the seed check reads) |
+| Working ticks | 731, so about 37 s at 20 TPS; the seed copies took about 3 s of wall time on the worker, overlapped |
+| Extra MSPT while it works | mean 0.26-0.29 ms a working tick; over all ticks mean 0.07-0.09 ms, median 0.05-0.06 ms, p95 0.14-0.26 ms, p99 0.34-0.39 ms |
+| Slowest tick | 1.9, 8.6 and 16.7 ms in the three runs (one tick in thousands: the first tick, or a JIT / GC pause on the shared server) |
+| Whole-job Undo (256 blocks a tick) | 127 ticks, mean 0.94-0.99 ms, max 9.8-12.2 ms (the first tick sorts the 32k-block list) |
+
+Lower `restoreAreaColumnsPerTick` / `restoreAreaBlocksPerTick` to trade a slower job for less per tick.

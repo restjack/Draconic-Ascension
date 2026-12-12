@@ -100,11 +100,38 @@ public final class LaserDrillRestore {
             Codec.BOOL.optionalFieldOf("plants", false).forGetter(LaserRestore.Settings::plants),
             Codec.BOOL.optionalFieldOf("trees", false).forGetter(LaserRestore.Settings::trees),
             Codec.BOOL.optionalFieldOf("flowing", false).forGetter(LaserRestore.Settings::flowing),
-            Codec.BOOL.optionalFieldOf("mine", false).forGetter(LaserRestore.Settings::mine)
-    ).apply(b, (m, t, l, pl, tr, f, mi) -> new LaserRestore.Settings(m, t, l, pl, tr, f, mi).clamped()));
+            Codec.BOOL.optionalFieldOf("mine", false).forGetter(LaserRestore.Settings::mine),
+            Codec.BOOL.optionalFieldOf("area", false).forGetter(LaserRestore.Settings::area) // #438
+    ).apply(b, (m, t, l, pl, tr, f, mi, ar) -> new LaserRestore.Settings(m, t, l, pl, tr, f, mi, ar).clamped()));
     /** On the wire as {@link LaserRestore.Settings#pack}. */
     static final StreamCodec<RegistryFriendlyByteBuf, LaserRestore.Settings> SETTINGS_STREAM = ByteBufCodecs.VAR_INT.map(
             LaserRestore.Settings::unpack, LaserRestore.Settings::pack).cast();
+
+    /** #438: an area corner, saved as x, y, z. */
+    private static final Codec<LaserRestore.Corner> CORNER_CODEC = BlockPos.CODEC.xmap(p -> new LaserRestore.Corner(p.getX(), p.getY(), p.getZ()),
+            c -> new BlockPos(c.x(), c.y(), c.z()));
+    /** #438: the drill's area restore ({@code laser_drill_restore_area}), saved by name; a field it doesn't know is dropped. */
+    static final Codec<LaserRestore.Area> AREA_CODEC = RecordCodecBuilder.create(b -> b.group(
+            Codec.STRING.fieldOf("dimension").forGetter(LaserRestore.Area::dim),
+            CORNER_CODEC.fieldOf("a").forGetter(LaserRestore.Area::a),
+            CORNER_CODEC.optionalFieldOf("b").forGetter(a -> java.util.Optional.ofNullable(a.b())),
+            Codec.LONG.optionalFieldOf("id", 0L).forGetter(LaserRestore.Area::id),
+            Codec.INT.optionalFieldOf("done", 0).forGetter(LaserRestore.Area::done),
+            Codec.LONG.listOf().optionalFieldOf("todo", List.of()).forGetter(LaserRestore.Area::todo),
+            Codec.INT.optionalFieldOf("column", 0).forGetter(LaserRestore.Area::col),
+            Codec.INT.optionalFieldOf("placed", 0).forGetter(LaserRestore.Area::placed),
+            Codec.INT.optionalFieldOf("skipped", 0).forGetter(LaserRestore.Area::skipped),
+            Codec.INT.optionalFieldOf("status", 0).forGetter(LaserRestore.Area::status),
+            Codec.STRING.optionalFieldOf("missing", "").forGetter(LaserRestore.Area::missing)
+    ).apply(b, (dim, a, bb, id, done, todo, col, placed, skipped, status, missing) ->
+            new LaserRestore.Area(dim, a, bb.orElse(null), id, done, todo, col, placed, skipped, status, missing)));
+    /** On the wire as its saved form (small: corners, numbers and at most a few hundred chunk keys). */
+    static final StreamCodec<io.netty.buffer.ByteBuf, LaserRestore.Area> AREA_STREAM = ByteBufCodecs.fromCodec(AREA_CODEC);
+
+    /** #438: the drill's area restore: a first corner, or the job that runs; null when none. */
+    public static LaserRestore.@Nullable Area area(ItemStack drill) {
+        return drill.get(LaserDrills.RESTORE_AREA.get());
+    }
 
     /** The drill's Restore settings (the defaults on a new drill). */
     public static LaserRestore.Settings settings(ItemStack drill) {
@@ -712,22 +739,28 @@ public final class LaserDrillRestore {
         List<Integer> order = new ArrayList<>(LaserUndo.order(e));
         java.util.Collections.reverse(order);
         for (int i : order) {
-            BlockPos pos = new BlockPos(e.x(i), e.y(i), e.z(i));
-            Placed was = e.state(i);
-            BlockState now = level.isLoaded(pos) ? level.getBlockState(pos) : null;
-            if (now == null || now != was.state()) {
-                changed++;
-                continue;
+            switch (takeBackOne(level, p, e, i)) {
+                case 0 -> taken++;
+                case 1 -> changed++;
+                default -> blocked++;
             }
-            if (!level.mayInteract(p, pos) || CommonHooks.fireBlockBreak(level, p.gameMode.getGameModeForPlayer(), p, pos, now).isCanceled()
-                    || !level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3)) {
-                blocked++;
-                continue;
-            }
-            taken++;
-            if (was.item() != null && was.item() != Items.AIR) p.getInventory().placeItemBackInInventory(new ItemStack(was.item()));
         }
         return new Back(e.size(), taken, changed, blocked);
+    }
+
+    /**
+     * Takes back block {@code i} of a restore (#438's area Undo calls it a share a tick): 0 taken (its item given back),
+     * 1 changed since or not loaded (left), 2 protected (left).
+     */
+    static int takeBackOne(ServerLevel level, ServerPlayer p, LaserUndo.Entry<Placed> e, int i) {
+        BlockPos pos = new BlockPos(e.x(i), e.y(i), e.z(i));
+        Placed was = e.state(i);
+        BlockState now = level.isLoaded(pos) ? level.getBlockState(pos) : null;
+        if (now == null || now != was.state()) return 1;
+        if (!level.mayInteract(p, pos) || CommonHooks.fireBlockBreak(level, p.gameMode.getGameModeForPlayer(), p, pos, now).isCanceled()
+                || !level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3)) return 2;
+        if (was.item() != null && was.item() != Items.AIR) p.getInventory().placeItemBackInInventory(new ItemStack(was.item()));
+        return 0;
     }
 
     // ------------------------------------------------------------------ telling the player

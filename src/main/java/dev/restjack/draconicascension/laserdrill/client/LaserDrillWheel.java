@@ -325,7 +325,7 @@ public final class LaserDrillWheel implements GuiProvider {
 
     /** The page's slice icons, by {@code LaserRestore.OPT_*}. */
     private static final ItemStack[] RESTORE_ICON = {new ItemStack(Items.GRASS_BLOCK), new ItemStack(Items.DIRT), new ItemStack(Items.LADDER),
-            new ItemStack(Items.POPPY), new ItemStack(Items.OAK_SAPLING), new ItemStack(Items.WATER_BUCKET), new ItemStack(Items.IRON_ORE)};
+            new ItemStack(Items.POPPY), new ItemStack(Items.OAK_SAPLING), new ItemStack(Items.WATER_BUCKET), new ItemStack(Items.IRON_ORE), new ItemStack(Items.MAP)};
 
     private LaserRestore.Settings restoreSettings() {
         return LaserDrillRestore.settings(stack());
@@ -374,6 +374,17 @@ public final class LaserDrillWheel implements GuiProvider {
         for (var e : st.counts().entrySet())
             out.add(tr(T + "restore.store.item", dev.restjack.draconicascension.ui.NumberFormat.full(e.getValue()),
                     new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(e.getKey()))).getHoverName()).withStyle(ChatFormatting.DARK_GRAY));
+        return out;
+    }
+
+    /** #438: the drill's area restore lines: a first corner, or how far the job is; how to use it. */
+    private List<Component> areaLines() {
+        List<Component> out = new ArrayList<>();
+        LaserRestore.Area a = LaserDrillRestore.area(stack());
+        String k = "tooltip.draconicascension.laser_drill.area.";
+        if (a != null && !a.running()) out.add(tr(k + "first", a.a().x(), a.a().y(), a.a().z()).withStyle(ChatFormatting.DARK_AQUA));
+        else if (a != null) out.add(tr(k + "progress", a.percent(), dev.restjack.draconicascension.ui.NumberFormat.full(a.placed())).withStyle(ChatFormatting.DARK_AQUA));
+        out.add(tr(T + "restore.area.how").withStyle(ChatFormatting.GRAY));
         return out;
     }
 
@@ -798,6 +809,7 @@ public final class LaserDrillWheel implements GuiProvider {
                 if (locked(i)) tip.add(lockedLine(i).copy().withStyle(ChatFormatting.GOLD)); // 437c: the tier it needs
                 else if (!LaserRestore.used(restoreSettings(), i)) tip.add(tr(T + "restore.why." + LaserRestore.OPTION_KEYS[i]).withStyle(ChatFormatting.GOLD));
                 if (i == LaserRestore.OPT_MATERIAL) tip.addAll(storeLines()); // 437c: what the drill has to fill with
+                if (i == LaserRestore.OPT_AREA) tip.addAll(areaLines()); // #438: the job on this drill
                 if (!locked(i)) tip.addAll(ScreenKit.hints(KeyHints.of().click(T + "hint.next").rightClick(T + "hint.back_value")));
                 return tip;
             }
