@@ -141,6 +141,14 @@ public final class LaserDrills {
             () -> DataComponentType.<LaserRestore.Settings>builder().persistent(LaserDrillRestore.SETTINGS_CODEC)
                     .networkSynchronized(LaserDrillRestore.SETTINGS_STREAM).build());
 
+    /**
+     * #437 (437c): the Restore store, the dirt and stone the drill keeps for filling ({@link LaserRestore.Store}); missing
+     * on a new drill and when empty. Kept when the module comes out, so nothing in it is lost.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<LaserRestore.Store>> RESTORE_STORE = DATA.register("laser_drill_restore_store",
+            () -> DataComponentType.<LaserRestore.Store>builder().persistent(LaserDrillRestore.STORE_CODEC)
+                    .networkSynchronized(LaserDrillRestore.STORE_STREAM).build());
+
     private static final DeferredRegister<net.minecraft.sounds.SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, MODID);
     /** Part 5: the hum while the beam fires (sounds.json points it at vanilla's beacon hum; DA ships no sound files). */
     public static final DeferredHolder<net.minecraft.sounds.SoundEvent, net.minecraft.sounds.SoundEvent> HUM = SOUNDS.register("item.laser_drill.hum",

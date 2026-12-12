@@ -36,6 +36,8 @@ public final class LaserDrillConfig {
     public static final ModConfigSpec.IntValue MUFFLER;
     /** #418: digs the undo keeps per player (0 = undo off) and for how long (minutes, 0 = until logout). */
     public static final ModConfigSpec.IntValue UNDO_DIGS, UNDO_MINUTES;
+    /** #437 (437c): the Restore store's size (blocks) and the Original material's energy (percent of a restored block's). */
+    public static final ModConfigSpec.IntValue RESTORE_STORE, RESTORE_ORIGINAL_PERCENT;
     /** Part 3b: Ore Ping reach per tier and its cost. */
     public static final ModConfigSpec.IntValue[] PING_RANGE = new ModConfigSpec.IntValue[LaserDrillMath.TIERS];
     public static final ModConfigSpec.LongValue PING_COST;
@@ -65,6 +67,12 @@ public final class LaserDrillConfig {
                 .defineInRange("undoDigs", LaserUndo.DEFAULT_DIGS, 0, LaserUndo.MAX_DIGS);
         UNDO_MINUTES = B.comment("Undo: minutes a dig can still be undone. 0 = until the player logs out.")
                 .defineInRange("undoMinutes", LaserUndo.DEFAULT_MINUTES, 0, LaserUndo.MAX_MINUTES);
+        RESTORE_STORE = B.comment("Laser Restore module (#437): how many blocks of dirt and stone a drill keeps in its own Restore store, all kinds together.",
+                        "A drill with the module fitted puts the dirt and stone it digs there first; filling takes from it first, then the inventory. 0 = no store.")
+                .defineInRange("restoreStore", LaserRestore.STORE_CAP, 0, LaserRestore.MAX_STORE_CAP);
+        RESTORE_ORIGINAL_PERCENT = B.comment("Laser Restore module (#437): energy of a block put back with the Original material, in percent of a Dirt & stone block (200 = twice).",
+                        "Original still takes the real block (or its plain drop) from the store or inventory.")
+                .defineInRange("restoreOriginalPercent", LaserRestore.ORIGINAL_PERCENT, 100, LaserRestore.MAX_ORIGINAL_PERCENT);
         CROSS_DIMENSION_FEE = B.comment("Rift Link module: energy per item the drill pays to send drops to another dimension (Rift Vaults are free).")
                 .defineInRange("crossDimensionFee", x.crossDimensionFee(), 0L, 1_000_000_000L);
         PING_COST = B.comment("Ore Ping module: energy one ping takes.").defineInRange("orePingCost", x.pingCost(), 0L, 1_000_000_000L);
@@ -124,6 +132,17 @@ public final class LaserDrillConfig {
     private static volatile Boolean testOneBreakSound;
     private static volatile int mufflerPercent = LaserDrillMath.MUFFLER_PERCENT;
     private static volatile int undoDigs = LaserUndo.DEFAULT_DIGS, undoMinutes = LaserUndo.DEFAULT_MINUTES;
+    private static volatile int restoreStore = LaserRestore.STORE_CAP, restoreOriginalPercent = LaserRestore.ORIGINAL_PERCENT;
+
+    /** #437 (437c): blocks a drill's Restore store holds (0 = no store). */
+    public static int restoreStore() {
+        return restoreStore;
+    }
+
+    /** #437 (437c): the Original material's energy, percent of a Dirt & stone block's. */
+    public static int restoreOriginalPercent() {
+        return restoreOriginalPercent;
+    }
 
     /** #418: digs the undo keeps per player (0 = undo off). The SERVER config reaches every player, so the wheel knows too. */
     public static int undoDigs() {
@@ -183,6 +202,8 @@ public final class LaserDrillConfig {
             mufflerPercent = MUFFLER.get();
             undoDigs = UNDO_DIGS.get();
             undoMinutes = UNDO_MINUTES.get();
+            restoreStore = RESTORE_STORE.get();
+            restoreOriginalPercent = RESTORE_ORIGINAL_PERCENT.get();
         }
     }
 
@@ -196,6 +217,8 @@ public final class LaserDrillConfig {
             mufflerPercent = LaserDrillMath.MUFFLER_PERCENT;
             undoDigs = LaserUndo.DEFAULT_DIGS;
             undoMinutes = LaserUndo.DEFAULT_MINUTES;
+            restoreStore = LaserRestore.STORE_CAP;
+            restoreOriginalPercent = LaserRestore.ORIGINAL_PERCENT;
         }
     }
 

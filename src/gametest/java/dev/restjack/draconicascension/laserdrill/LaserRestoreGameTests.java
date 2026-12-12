@@ -61,7 +61,13 @@ public final class LaserRestoreGameTests {
                 new DAGameTests.Test("laser_restore_plants_and_undo", DAGameTests.AIR_9x5x9, 40, LaserRestoreGameTests::plantsAndUndo),
                 new DAGameTests.Test("laser_restore_flowing_water", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::flowingWater),
                 new DAGameTests.Test("laser_restore_lava_guard", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::lavaGuard),
-                new DAGameTests.Test("laser_restore_highlight", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::highlight));
+                new DAGameTests.Test("laser_restore_highlight", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::highlight),
+                // 437c
+                new DAGameTests.Test("laser_restore_mine_ores", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::mineOres),
+                new DAGameTests.Test("laser_restore_mine_and_undo", DAGameTests.AIR_9x5x9, 40, LaserRestoreGameTests::mineAndUndo),
+                new DAGameTests.Test("laser_restore_store_collects", DAGameTests.AIR_9x5x9, 40, LaserRestoreGameTests::storeCollects),
+                new DAGameTests.Test("laser_restore_store_order", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::storeOrder),
+                new DAGameTests.Test("laser_restore_tiers", DAGameTests.AIR_5x4x5, 20, LaserRestoreGameTests::tiers));
     }
 
     // ------------------------------------------------------------------ a fake seed
@@ -494,6 +500,214 @@ public final class LaserRestoreGameTests {
                 for (int y = minY; y <= top; y += 7)
                     h.assertTrue(a.at(x0 + x, y, z0 + z) == b.at(x0 + x, y, z0 + z), "the same seed, the same blocks");
             }
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ 437c
+
+    /** A test miner: breaks the ore (to air), counts it; {@code refuse} says no to every ore (a claim). */
+    private static final class TestMiner implements LaserDrillRestore.Miner {
+        final ServerLevel level;
+        final boolean refuse;
+        int mined;
+
+        TestMiner(ServerLevel level, boolean refuse) {
+            this.level = level;
+            this.refuse = refuse;
+        }
+
+        @Override
+        public boolean can() {
+            return true;
+        }
+
+        @Override
+        public boolean mine(BlockPos pos, BlockState state) {
+            if (refuse) return false;
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            mined++;
+            return true;
+        }
+    }
+
+    /**
+     * Mine ores (Dirt and stone): every ore in the grid whose spot the seed had solid is mined and gets stone (deep down)
+     * in the same step; an ore in a seed cave stays; Mine off or a miner that says no leaves every ore. (The drill's
+     * own test checks nothing goes above the seed's top.)
+     */
+    static void mineOres(GameTestHelper h) {
+        FakePlayer p = player(h, ItemStack.EMPTY);
+        List<int[]> cols = area(h);
+        h.setBlock(new BlockPos(3, 0, 6), Blocks.IRON_ORE);
+        h.setBlock(new BlockPos(5, 0, 6), Blocks.DEEPSLATE_IRON_ORE);
+        h.setBlock(new BlockPos(4, 1, 6), Blocks.COAL_ORE); // in the seed's cave: never the drill's to fill
+        SeedTerrain.Copy seed = new FakeCopy(h, 4, false, new BlockPos(4, 1, 6), null, Blocks.IRON_ORE);
+        FakeSource src = new FakeSource(seed, LaserRestore.Verdict.OK, false);
+        int y0 = h.absolutePos(BlockPos.ZERO).getY();
+        LaserRestore.Settings mine = new LaserRestore.Settings(LaserRestore.DIRT_STONE, false, 4, false, false, false, true);
+        // Mine off: the ores stay (only air is filled)
+        LaserDrillRestore.Done off = LaserDrillRestore.fill(h.getLevel(), p, LaserDrills.of(p), src, cols, y0, y0 + 4,
+                new LaserRestore.Settings(LaserRestore.DIRT_STONE), LaserDrillRestore.FREE, LaserDrillRestore.NO_COST, 1000, null, 0, new ArrayList<>(),
+                new ArrayList<>(), new TestMiner(h.getLevel(), false));
+        h.assertValueEqual(off.mined(), 0, "Mine off: nothing mined");
+        h.assertTrue(is(h, 3, 0, 6, Blocks.IRON_ORE), "Mine off: the ore stays");
+        // a miner that says no (a claim): the ores stay and nothing is used up
+        LaserDrillRestore.Done no = LaserDrillRestore.fill(h.getLevel(), p, LaserDrills.of(p), src, cols, y0, y0 + 4, mine, LaserDrillRestore.FREE,
+                LaserDrillRestore.NO_COST, 1000, null, 0, new ArrayList<>(), new ArrayList<>(), new TestMiner(h.getLevel(), true));
+        h.assertTrue(no.mined() == 0 && no.blocked() == 2, "refused: both ores blocked");
+        h.assertTrue(is(h, 3, 0, 6, Blocks.IRON_ORE) && is(h, 5, 0, 6, Blocks.DEEPSLATE_IRON_ORE), "refused: the ores stay");
+        TestMiner miner = new TestMiner(h.getLevel(), false);
+        List<BlockPos> at = new ArrayList<>();
+        LaserDrillRestore.Done d = LaserDrillRestore.fill(h.getLevel(), p, LaserDrills.of(p), src, cols, y0, y0 + 4, mine, LaserDrillRestore.FREE,
+                LaserDrillRestore.NO_COST, 1000, null, 0, at, new ArrayList<>(), miner);
+        h.assertValueEqual(d.mined(), 2, "both ores the seed had solid");
+        h.assertValueEqual(miner.mined, 2, "each mined once");
+        h.assertValueEqual(d.placed(), 2, "and each spot filled");
+        h.assertTrue(is(h, 3, 0, 6, Blocks.STONE) && is(h, 5, 0, 6, Blocks.STONE), "ores removed, stone back (deep under the top)");
+        h.assertTrue(is(h, 4, 1, 6, Blocks.COAL_ORE), "an ore in the seed's cave stays");
+        h.assertTrue(at.contains(h.absolutePos(new BlockPos(3, 0, 6))), "the fill is kept for undo");
+        // the highlight lists an ore it would mine
+        h.setBlock(new BlockPos(6, 1, 7), Blocks.GOLD_ORE);
+        List<BlockPos> holes = LaserDrillRestore.holes(h.getLevel(), p, LaserDrills.of(p), src, cols, y0, y0 + 4, mine, 100, null, 0);
+        h.assertValueEqual(holes, List.of(h.absolutePos(new BlockPos(6, 1, 7))), "the highlight shows the ore to mine");
+        h.succeed();
+    }
+
+    /**
+     * Mine ores with the drill itself (a Draconic drill, Original): aimed at an ore, the grid is around the aimed block;
+     * each ore is mined (its drops come out, energy is used) and stone put back from the drill's store; nothing above
+     * the seed's top. Undo takes the stone back (to the inventory) and leaves the ores mined: nothing doubled, nothing lost.
+     */
+    static void mineAndUndo(GameTestHelper h) {
+        ItemStack stack = drill(2, LaserDrillMath.capacity(u(), 2), false);
+        install(stack, LaserModuleGameTests.module("wyvern_laser_restore"));
+        LaserDrillRestore.setSettings(stack, new LaserRestore.Settings(LaserRestore.ORIGINAL, false, 4, false, false, false, true));
+        LaserDrillRestore.setStore(stack, LaserRestore.Store.EMPTY.plus("minecraft:stone", 1).plus("minecraft:cobblestone", 5));
+        FakePlayer p = player(h, stack);
+        LaserDrills.State s = LaserDrills.of(p);
+        h.setBlock(new BlockPos(4, 0, 4), Blocks.IRON_ORE);
+        h.setBlock(new BlockPos(4, 1, 4), Blocks.STONE);
+        h.setBlock(new BlockPos(4, 2, 4), Blocks.COAL_ORE);
+        s.restoreSource = new FakeSource(new FakeCopy(h, 2, false, null, null, Blocks.IRON_ORE), LaserRestore.Verdict.OK, false);
+        aim(h, p, new BlockPos(4, 2, 4));
+        LaserDrillItem item = (LaserDrillItem) stack.getItem();
+        long before = item.getEnergyStored(stack);
+        int mined = 0;
+        for (int i = 0; i < 4; i++) {
+            LaserDrillItem.drillTick(p, stack);
+            mined += s.lastRestore.mined();
+        }
+        h.assertValueEqual(mined, 2, "both ores mined");
+        h.assertTrue(is(h, 4, 0, 4, Blocks.STONE) && is(h, 4, 2, 4, Blocks.STONE), "ores removed, stone back");
+        h.assertTrue(is(h, 4, 1, 4, Blocks.STONE), "the stone between untouched");
+        h.assertTrue(is(h, 4, 3, 4, Blocks.AIR) && is(h, 4, 4, 4, Blocks.AIR), "nothing above the seed's top");
+        h.assertValueEqual(LaserDrillRestore.store(stack), LaserRestore.Store.EMPTY.plus("minecraft:cobblestone", 4), "the store's stone, then a cobblestone");
+        h.assertTrue(item.getEnergyStored(stack) < before, "it used energy");
+        int raw = drops(h, p, Items.RAW_IRON), coal = drops(h, p, Items.COAL);
+        h.assertTrue(raw >= 1 && coal >= 1, "the ores' drops came out: " + raw + " raw iron, " + coal + " coal");
+        LaserDrillUndo.endDig(p);
+        LaserDrillUndo.Result r = LaserDrillUndo.undo(p, 0);
+        h.assertTrue(r.restore(), "the restore is undone");
+        h.assertValueEqual(r.restored(), 2, "both stones taken back");
+        h.assertTrue(is(h, 4, 0, 4, Blocks.AIR) && is(h, 4, 2, 4, Blocks.AIR), "the ores stay mined");
+        h.assertTrue(p.getInventory().countItem(Items.STONE) == 1 && p.getInventory().countItem(Items.COBBLESTONE) == 1, "the stone and cobblestone given back");
+        h.assertValueEqual(drops(h, p, Items.RAW_IRON), raw, "no ore came back to be mined twice");
+        h.succeed();
+    }
+
+    /** Items of {@code item} in the player's inventory and on the ground of the test. */
+    private static int drops(GameTestHelper h, FakePlayer p, net.minecraft.world.item.Item item) {
+        int n = p.getInventory().countItem(item);
+        var box = new net.minecraft.world.phys.AABB(h.absolutePos(BlockPos.ZERO)).expandTowards(9, 5, 9).inflate(2);
+        for (var e : h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box))
+            if (e.getItem().is(item)) n += e.getItem().getCount();
+        return n;
+    }
+
+    /**
+     * The Restore store: a drill with the module fitted (switched off, so it digs) puts the dirt it digs in its store
+     * instead of dropping it; the store keeps only dirt and stone, up to its size; it survives save and load.
+     */
+    static void storeCollects(GameTestHelper h) {
+        ItemStack stack = drill(1, LaserDrillMath.capacity(u(), 1), false);
+        install(stack, LaserModuleGameTests.module("wyvern_laser_restore"));
+        LaserModules.setOn(stack, LaserModules.RESTORE, false);
+        FakePlayer p = player(h, stack);
+        LaserDrillGameTests.wall(h, p, Blocks.DIRT);
+        for (int i = 0; i < 60 && !h.getBlockState(new BlockPos(4, 2, 4)).isAir(); i++) LaserDrillItem.drillTick(p, stack);
+        h.assertTrue(h.getBlockState(new BlockPos(4, 2, 4)).isAir(), "the dirt is dug");
+        h.assertValueEqual(LaserDrillRestore.store(stack).count("minecraft:dirt"), 1, "the dirt went into the store");
+        h.assertValueEqual(drops(h, p, Items.DIRT), 0, "not dropped too");
+        // only dirt and stone, up to the size
+        List<ItemStack> drops = List.of(new ItemStack(Items.COBBLESTONE, 10), new ItemStack(Items.DIAMOND, 2), new ItemStack(Items.DIRT, 5));
+        h.assertValueEqual(LaserDrillRestore.collect(stack, drops, 4), 3, "room for 3 more under a size of 4");
+        h.assertTrue(drops.get(0).getCount() == 7 && drops.get(1).getCount() == 2 && drops.get(2).getCount() == 5, "the rest goes where drops go");
+        h.assertValueEqual(LaserDrillRestore.store(stack).total(), 4, "full");
+        // saved and loaded with the drill
+        ItemStack loaded = LaserPowerGameTests.saveAndLoad(h, stack);
+        h.assertValueEqual(LaserDrillRestore.store(loaded), LaserDrillRestore.store(stack), "the store survives save and load");
+        h.assertValueEqual(LaserDrillRestore.store(loaded).count("minecraft:cobblestone"), 3, "with its counts");
+        LaserDrillRestore.setSettings(stack, new LaserRestore.Settings(LaserRestore.DIRT_STONE, false, 4, false, false, false, true));
+        h.assertTrue(LaserDrillRestore.settings(LaserPowerGameTests.saveAndLoad(h, stack)).mine(), "Mine ores is saved too");
+        h.assertTrue(!LaserDrillRestore.settings(LaserPowerGameTests.saveAndLoad(h, drill(1, 0, false))).mine(), "a drill without it: off");
+        h.succeed();
+    }
+
+    /** Filling takes from the store first, then the inventory; an item given back goes back where it came from; nothing is free. */
+    static void storeOrder(GameTestHelper h) {
+        ItemStack stack = drill(1, LaserDrillMath.capacity(u(), 1), false);
+        FakePlayer p = player(h, stack);
+        p.getInventory().add(new ItemStack(Items.DIRT, 2));
+        LaserDrillRestore.setStore(stack, LaserRestore.Store.EMPTY.plus("minecraft:dirt", 1));
+        LaserDrillRestore.Filler f = LaserDrillRestore.stored(stack, LaserDrillRestore.inventory(p));
+        h.assertValueEqual(f.take(List.of(Items.DIRT)), Items.DIRT, "one dirt");
+        h.assertValueEqual(LaserDrillRestore.store(stack).total(), 0, "from the store first");
+        h.assertValueEqual(p.getInventory().countItem(Items.DIRT), 2, "the inventory not yet");
+        f.giveBack(Items.DIRT);
+        h.assertValueEqual(LaserDrillRestore.store(stack).count("minecraft:dirt"), 1, "given back to the store it came from");
+        f.take(List.of(Items.DIRT));
+        h.assertValueEqual(f.take(List.of(Items.DIRT)), Items.DIRT, "then the inventory");
+        h.assertValueEqual(p.getInventory().countItem(Items.DIRT), 1, "one from the inventory");
+        f.giveBack(Items.DIRT);
+        h.assertTrue(p.getInventory().countItem(Items.DIRT) == 2 && LaserDrillRestore.store(stack).total() == 0, "given back to the inventory it came from");
+        // a list of choices: the store's kind wins even when the inventory has the first
+        LaserDrillRestore.setStore(stack, LaserRestore.Store.EMPTY.plus("minecraft:cobblestone", 1));
+        p.getInventory().add(new ItemStack(Items.STONE, 1));
+        h.assertValueEqual(f.take(List.of(Items.STONE, Items.COBBLESTONE)), Items.COBBLESTONE, "the store first");
+        h.assertValueEqual(f.take(List.of(Items.STONE, Items.COBBLESTONE)), Items.STONE, "then the inventory");
+        h.assertTrue(f.take(List.of(Items.STONE, Items.COBBLESTONE)) == null, "nothing is free");
+        h.succeed();
+    }
+
+    /**
+     * The tier table: a Wyvern drill works with Dirt and stone, Topsoil and Mine ores only (the rest locked, saved as it
+     * was); Draconic adds Original and Plants; Chaotic adds Flowing water; the Creative drill has everything. The wheel
+     * can't switch a locked option on.
+     */
+    static void tiers(GameTestHelper h) {
+        LaserRestore.Settings all = new LaserRestore.Settings(LaserRestore.ORIGINAL, true, 3, true, true, true, true);
+        ItemStack wyvern = drill(1, 0, false), draconic = drill(2, 0, false), chaotic = drill(3, 0, false);
+        ItemStack creative = new ItemStack(LaserDrills.CREATIVE.get());
+        for (ItemStack st : List.of(wyvern, draconic, chaotic)) install(st, LaserModuleGameTests.module("wyvern_laser_restore"));
+        for (ItemStack st : List.of(wyvern, draconic, chaotic, creative)) LaserDrillRestore.setSettings(st, all);
+        h.assertValueEqual(LaserDrillRestore.effective(wyvern), new LaserRestore.Settings(LaserRestore.DIRT_STONE, true, 3, false, false, false, true),
+                "Wyvern: dirt and stone, topsoil, mine ores");
+        h.assertValueEqual(LaserDrillRestore.effective(draconic), new LaserRestore.Settings(LaserRestore.ORIGINAL, true, 3, true, true, false, true),
+                "Draconic: Original and plants, no flowing water");
+        h.assertValueEqual(LaserDrillRestore.effective(chaotic), all, "Chaotic: everything");
+        h.assertValueEqual(LaserDrillRestore.effective(creative), all, "the Creative drill: everything");
+        h.assertValueEqual(LaserDrillRestore.settings(wyvern), all, "what is saved stays (a drill fused up gets it back)");
+        // the wheel's packet on a Wyvern drill: a locked option keeps its value, an allowed one changes
+        ItemStack w2 = drill(1, 0, false);
+        install(w2, LaserModuleGameTests.module("wyvern_laser_restore"));
+        h.assertTrue(LaserDrillNet.set(w2, 1, LaserDrillMath.K_RESTORE, all.pack()), "the packet is taken");
+        h.assertValueEqual(LaserDrillRestore.settings(w2), new LaserRestore.Settings(LaserRestore.DIRT_STONE, true, 3, false, false, false, true),
+                "Original, plants and flowing water stay off on a Wyvern drill");
+        ItemStack d2 = drill(2, 0, false);
+        install(d2, LaserModuleGameTests.module("wyvern_laser_restore"));
+        LaserDrillNet.set(d2, 2, LaserDrillMath.K_RESTORE, all.pack());
+        h.assertValueEqual(LaserDrillRestore.settings(d2).material(), LaserRestore.ORIGINAL, "Draconic: Original");
+        h.assertTrue(!LaserDrillRestore.settings(d2).flowing(), "Draconic: no flowing water");
         h.succeed();
     }
 }

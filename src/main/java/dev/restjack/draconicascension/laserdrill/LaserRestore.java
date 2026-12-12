@@ -1,7 +1,9 @@
 package dev.restjack.draconicascension.laserdrill;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * #437 part 1 (437a): the Laser Drill's Restore module, the plain-Java rules (unit tested). The game side is
@@ -13,8 +15,11 @@ import java.util.List;
  * sure, nothing is filled.
  * <p>
  * 437b (part 2) adds the options: flowing water in {@link #fills}, topsoil only ({@link #inTopsoil}) and plants back
- * ({@link #plant}, {@link #sapling}); the hole highlight uses the same rules. Later: 437c the filler store
- * ({@code LaserDrillRestore.Filler}) and tiers; #438 the area job, which calls the same per-spot step.
+ * ({@link #plant}, {@link #sapling}); the hole highlight uses the same rules.
+ * <p>
+ * 437c (part 3) adds Mine ores ({@link Settings#mine}: ores in the grid are mined and their spot filled), the drill's own
+ * filler store ({@link Store}), the tier table ({@link #needs}, {@link #gate}, {@link #radius}) and Original's higher
+ * energy ({@link #blockCost}). Later: #438 the area job, which calls the same per-spot step.
  */
 public final class LaserRestore {
     private LaserRestore() {}
@@ -33,31 +38,38 @@ public final class LaserRestore {
      * The Restore module's settings on the drill ({@code laser_drill_restore}). Each field has its default, so a drill
      * saved before a field came reads the same. 437b: {@code topsoil} (fill only the top {@code layers} of a hole),
      * {@code plants} (grass and flowers back on restored grass), {@code trees} (a sapling now and then, with plants),
-     * {@code flowing} (flowing water or lava in a hole may be filled; sources never). 437c adds mine-and-restore.
+     * {@code flowing} (flowing water or lava in a hole may be filled; sources never). 437c: {@code mine} (Mine ores:
+     * ores in the grid are mined and their spot filled as it goes; off by default).
      */
-    public record Settings(int material, boolean topsoil, int layers, boolean plants, boolean trees, boolean flowing) {
+    public record Settings(int material, boolean topsoil, int layers, boolean plants, boolean trees, boolean flowing, boolean mine) {
         public static final Settings DEFAULT = new Settings(DIRT_STONE);
 
-        /** Only the material; every 437b option at its default (off, 4 layers). */
+        /** Only the material; every 437b and 437c option at its default (off, 4 layers). */
         public Settings(int material) {
             this(material, false, TOPSOIL_LAYERS, false, false, false);
         }
 
+        /** 437b's settings; Mine ores off. */
+        public Settings(int material, boolean topsoil, int layers, boolean plants, boolean trees, boolean flowing) {
+            this(material, topsoil, layers, plants, trees, flowing, false);
+        }
+
         public Settings clamped() {
-            return new Settings(LaserRestore.material(material), topsoil, LaserRestore.layers(layers), plants, trees, flowing);
+            return new Settings(LaserRestore.material(material), topsoil, LaserRestore.layers(layers), plants, trees, flowing, mine);
         }
 
         /** The settings as one number, for the wheel's packet: material in bits 0-1, layers 2-5, then the switches. */
         public int pack() {
             Settings c = clamped();
-            return c.material | c.layers << 2 | (c.topsoil ? 1 << 6 : 0) | (c.plants ? 1 << 7 : 0) | (c.trees ? 1 << 8 : 0) | (c.flowing ? 1 << 9 : 0);
+            return c.material | c.layers << 2 | (c.topsoil ? 1 << 6 : 0) | (c.plants ? 1 << 7 : 0) | (c.trees ? 1 << 8 : 0) | (c.flowing ? 1 << 9 : 0)
+                    | (c.mine ? 1 << 10 : 0);
         }
 
         /** The settings from {@link #pack}; a plain material number (437a's packet) reads as that material. */
         public static Settings unpack(int v) {
             int layers = v >> 2 & 15;
             return new Settings(v & 3, (v & 1 << 6) != 0, layers == 0 ? TOPSOIL_LAYERS : layers, (v & 1 << 7) != 0, (v & 1 << 8) != 0,
-                    (v & 1 << 9) != 0).clamped();
+                    (v & 1 << 9) != 0, (v & 1 << 10) != 0).clamped();
         }
     }
 
@@ -74,20 +86,21 @@ public final class LaserRestore {
     // ------------------------------------------------------------------ 437b: the wheel's Restore page
 
     /** The Restore page's slices, in order (a click on the wheel's Restore slice opens it). */
-    public static final int OPT_MATERIAL = 0, OPT_TOPSOIL = 1, OPT_LAYERS = 2, OPT_PLANTS = 3, OPT_TREES = 4, OPT_FLOWING = 5, OPTIONS = 6;
+    public static final int OPT_MATERIAL = 0, OPT_TOPSOIL = 1, OPT_LAYERS = 2, OPT_PLANTS = 3, OPT_TREES = 4, OPT_FLOWING = 5, OPT_MINE = 6, OPTIONS = 7;
     /** Lang words of the page's slices, by number. */
-    public static final String[] OPTION_KEYS = {"material", "topsoil", "layers", "plants", "trees", "flowing"};
+    public static final String[] OPTION_KEYS = {"material", "topsoil", "layers", "plants", "trees", "flowing", "mine"};
 
     /** The settings with one page slice stepped one way ({@code dir} 1 or -1): the material or layers round, a switch flipped. */
     public static Settings step(Settings s, int option, int dir) {
         Settings c = s.clamped();
         return switch (option) {
-            case OPT_MATERIAL -> new Settings(stepMaterial(c.material(), dir), c.topsoil(), c.layers(), c.plants(), c.trees(), c.flowing());
-            case OPT_TOPSOIL -> new Settings(c.material(), !c.topsoil(), c.layers(), c.plants(), c.trees(), c.flowing());
-            case OPT_LAYERS -> new Settings(c.material(), c.topsoil(), stepLayers(c.layers(), dir), c.plants(), c.trees(), c.flowing());
-            case OPT_PLANTS -> new Settings(c.material(), c.topsoil(), c.layers(), !c.plants(), c.trees(), c.flowing());
-            case OPT_TREES -> new Settings(c.material(), c.topsoil(), c.layers(), c.plants(), !c.trees(), c.flowing());
-            case OPT_FLOWING -> new Settings(c.material(), c.topsoil(), c.layers(), c.plants(), c.trees(), !c.flowing());
+            case OPT_MATERIAL -> new Settings(stepMaterial(c.material(), dir), c.topsoil(), c.layers(), c.plants(), c.trees(), c.flowing(), c.mine());
+            case OPT_TOPSOIL -> new Settings(c.material(), !c.topsoil(), c.layers(), c.plants(), c.trees(), c.flowing(), c.mine());
+            case OPT_LAYERS -> new Settings(c.material(), c.topsoil(), stepLayers(c.layers(), dir), c.plants(), c.trees(), c.flowing(), c.mine());
+            case OPT_PLANTS -> new Settings(c.material(), c.topsoil(), c.layers(), !c.plants(), c.trees(), c.flowing(), c.mine());
+            case OPT_TREES -> new Settings(c.material(), c.topsoil(), c.layers(), c.plants(), !c.trees(), c.flowing(), c.mine());
+            case OPT_FLOWING -> new Settings(c.material(), c.topsoil(), c.layers(), c.plants(), c.trees(), !c.flowing(), c.mine());
+            case OPT_MINE -> new Settings(c.material(), c.topsoil(), c.layers(), c.plants(), c.trees(), c.flowing(), !c.mine());
             default -> c;
         };
     }
@@ -108,8 +121,139 @@ public final class LaserRestore {
             case OPT_PLANTS -> s.plants();
             case OPT_TREES -> s.plants() && s.trees();
             case OPT_FLOWING -> s.flowing();
+            case OPT_MINE -> s.mine();
             default -> true;
         };
+    }
+
+    // ------------------------------------------------------------------ 437c: the tier table
+
+    /** Drill tiers (as {@code LaserDrillMath.TIER_NAMES}): the module fits Wyvern drills and up. */
+    public static final int WYVERN = 1, DRACONIC = 2, CHAOTIC = 3;
+
+    /**
+     * The tier a page slice needs: Wyvern for Dirt and stone, Topsoil and Mine ores; Draconic for the Original material
+     * (the Material slice) and Plants (and Trees); Chaotic for Flowing water. The Creative drill has every one.
+     */
+    public static int needs(int option) {
+        return switch (option) {
+            case OPT_MATERIAL, OPT_PLANTS, OPT_TREES -> DRACONIC;
+            case OPT_FLOWING -> CHAOTIC;
+            default -> WYVERN;
+        };
+    }
+
+    /** May a drill of {@code tier} (or the Creative drill) use a page slice. */
+    public static boolean allowed(int tier, boolean creative, int option) {
+        return creative || tier >= needs(option);
+    }
+
+    /**
+     * The settings a drill of {@code tier} works with: what its tier may not use is off (Original reads as Dirt and
+     * stone). What is saved on the drill is kept, so a drill fused up a tier gets its options back.
+     */
+    public static Settings gate(Settings s, int tier, boolean creative) {
+        Settings c = s.clamped();
+        return new Settings(allowed(tier, creative, OPT_MATERIAL) ? c.material() : DIRT_STONE, c.topsoil(), c.layers(),
+                c.plants() && allowed(tier, creative, OPT_PLANTS), c.trees() && allowed(tier, creative, OPT_TREES),
+                c.flowing() && allowed(tier, creative, OPT_FLOWING), c.mine() && allowed(tier, creative, OPT_MINE));
+    }
+
+    /**
+     * A change from the wheel ({@code next}) as a drill of {@code tier} may make it: each option its tier may not use
+     * keeps the value it had ({@code now}), so a packet can't switch a locked option on.
+     */
+    public static Settings keepLocked(Settings now, Settings next, int tier, boolean creative) {
+        Settings o = now.clamped(), n = next.clamped();
+        return new Settings(allowed(tier, creative, OPT_MATERIAL) ? n.material() : o.material(), n.topsoil(), n.layers(),
+                allowed(tier, creative, OPT_PLANTS) ? n.plants() : o.plants(), allowed(tier, creative, OPT_TREES) ? n.trees() : o.trees(),
+                allowed(tier, creative, OPT_FLOWING) ? n.flowing() : o.flowing(), allowed(tier, creative, OPT_MINE) ? n.mine() : o.mine());
+    }
+
+    /** A Wyvern drill restores with a small grid: at most this wide (3 = 3x3). Draconic and up use the drill's own grid. */
+    public static final int WYVERN_WIDTH = 3;
+
+    /** The grid's radius a restore uses: the drill's, capped to {@link #WYVERN_WIDTH} below Draconic (not the Creative drill). */
+    public static int radius(int radius, int tier, boolean creative) {
+        int r = Math.max(0, radius);
+        return creative || tier >= DRACONIC ? r : Math.min(r, WYVERN_WIDTH / 2);
+    }
+
+    /** Original costs more energy than Dirt and stone: this percent of a block's restore energy (config {@code restoreOriginalPercent}). */
+    public static final int ORIGINAL_PERCENT = 200, MAX_ORIGINAL_PERCENT = 1000;
+
+    /** The energy one restored block costs: {@code each}, times {@code originalPercent} / 100 with the Original material. */
+    public static long blockCost(long each, int material, int originalPercent) {
+        if (material(material) != ORIGINAL || each <= 0) return Math.max(0, each);
+        int pct = Math.max(100, Math.min(MAX_ORIGINAL_PERCENT, originalPercent));
+        return each * pct / 100;
+    }
+
+    // ------------------------------------------------------------------ 437c: the filler store
+
+    /**
+     * The items the drill's Restore store keeps (item ids): dirt and stone of the plain kinds. Anything else the drill
+     * mines goes where drops go.
+     */
+    public static final List<String> STORE_ITEMS = List.of("minecraft:dirt", "minecraft:cobblestone", "minecraft:stone", "minecraft:cobbled_deepslate",
+            "minecraft:deepslate");
+    /** How many blocks the store holds by default, all kinds together (config {@code restoreStore}), and the most the config allows. */
+    public static final int STORE_CAP = 2048, MAX_STORE_CAP = 1_000_000;
+
+    /** Does the store keep this item. */
+    public static boolean storable(String id) {
+        return STORE_ITEMS.contains(id);
+    }
+
+    /**
+     * The drill's Restore store (#437 437c): how many of each {@link #STORE_ITEMS} item it holds, saved on the drill
+     * ({@code laser_drill_restore_store}). Dirt and stone the drill digs go here first, up to the cap; filling takes from
+     * here first, then the inventory. Unknown ids and counts under 1 are dropped when read.
+     */
+    public record Store(Map<String, Integer> counts) {
+        public static final Store EMPTY = new Store(Map.of());
+
+        public Store {
+            Map<String, Integer> m = new LinkedHashMap<>();
+            for (String id : STORE_ITEMS) {
+                Integer n = counts == null ? null : counts.get(id);
+                if (n != null && n > 0) m.put(id, n);
+            }
+            counts = java.util.Collections.unmodifiableMap(m);
+        }
+
+        public int count(String id) {
+            return counts.getOrDefault(id, 0);
+        }
+
+        /** Every block in the store. */
+        public int total() {
+            long t = 0;
+            for (int n : counts.values()) t += n;
+            return (int) Math.min(Integer.MAX_VALUE, t);
+        }
+
+        /** How many more it takes under {@code cap}. */
+        public int room(int cap) {
+            return Math.max(0, cap - total());
+        }
+
+        /** With {@code n} more of {@code id} (no cap: the caller asks {@link #room} first); unchanged for an item it doesn't keep. */
+        public Store plus(String id, int n) {
+            if (!storable(id) || n <= 0) return this;
+            Map<String, Integer> m = new LinkedHashMap<>(counts);
+            m.merge(id, n, (a, b) -> (int) Math.min(Integer.MAX_VALUE, (long) a + b));
+            return new Store(m);
+        }
+
+        /** With one {@code id} less; null when there is none. */
+        public Store minusOne(String id) {
+            int n = count(id);
+            if (n <= 0) return null;
+            Map<String, Integer> m = new LinkedHashMap<>(counts);
+            m.put(id, n - 1);
+            return new Store(m);
+        }
     }
 
     // ------------------------------------------------------------------ the core rule
