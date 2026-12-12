@@ -1,15 +1,18 @@
 package dev.restjack.draconicascension.enchanter.client;
 
 import codechicken.lib.data.MCDataOutput;
+import dev.restjack.draconicascension.MachineSides;
 import dev.restjack.draconicascension.enchanter.EnchanterJob;
 import dev.restjack.draconicascension.enchanter.EnchanterLibrary;
 import dev.restjack.draconicascension.enchanter.EnchanterLogic;
 import dev.restjack.draconicascension.enchanter.EnchanterMenu;
+import dev.restjack.draconicascension.enchanter.EnchanterQueue;
 import dev.restjack.draconicascension.enchanter.EnchanterTile;
 import dev.restjack.draconicascension.enchanter.Enchanters;
 import dev.restjack.draconicascension.monitor.client.ScreenExport;
 import dev.restjack.draconicascension.monitor.client.ScreenExport.Shot;
 import dev.restjack.draconicascension.ui.SidePanel;
+import dev.restjack.draconicascension.ui.SidesPopup;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -28,7 +31,8 @@ import java.util.function.Consumer;
  * #433: the drop-down list open on the Chaotic one (grey rows: Smite and Bane of Arthropods clash with Sharpness,
  * Mending is treasure), and the same with "sh" typed in its search box. #434: a job running (Sharpness VII on the
  * Chaotic one, 40% paid: the Cancel button and the progress bar), and the library view (all, then "Fits item" on with
- * the sword in). Default config numbers.
+ * the sword in). #465: the automation parts (#435): the Settings job list filled, the Add picker, the Sides window, and
+ * Auto working with an item in the output slot. Default config numbers.
  */
 public final class EnchanterShots {
     private EnchanterShots() {}
@@ -118,10 +122,43 @@ public final class EnchanterShots {
                 EnchanterView.fixed(SWORD_LIST, null, libraryRows())), s -> ((EnchanterScreen.Screen) s).exportLibrary(false)));
         list.add(new Shot("enchanter_library_fits", () -> screen(EnchanterLogic.CHAOTIC, new ItemStack(Items.DIAMOND_SWORD), ItemStack.EMPTY, 0.6,
                 EnchanterView.fixed(SWORD_LIST, null, libraryRows())), s -> ((EnchanterScreen.Screen) s).exportLibrary(true)));
+        // #465: the automation parts (#435): the job list in Settings (Smite greyed: not learned), the Add picker open on
+        // it, the Sides window (top In, bottom Out), and Auto on and working with a finished item waiting in the output slot
+        list.add(new Shot("enchanter_jobs", SidePanel.exportOpen("settings", EnchanterShots::jobs), s -> {}));
+        list.add(new Shot("enchanter_jobs_add", SidePanel.exportOpen("settings", EnchanterShots::jobs), s -> ((EnchanterScreen.Screen) s).exportAdd()));
+        list.add(new Shot("enchanter_sides", SidesPopup.exportOpen(() -> screen(EnchanterLogic.DRACONIC, new ItemStack(Items.DIAMOND_SWORD),
+                ItemStack.EMPTY, 0.6, EnchanterView.fixed(List.of(SHARPNESS, UNBREAKING), null, libraryRows()), tile -> tile.sides.set(SIDES))), s -> {}));
+        list.add(new Shot("enchanter_auto", () -> screen(EnchanterLogic.CHAOTIC, new ItemStack(Items.DIAMOND_SWORD), ItemStack.EMPTY, 0.5,
+                EnchanterView.fixed(List.of(sharpVi, UNBREAKING), null, libraryRows()), tile -> {
+                    tile.setQueue(JOBS);
+                    tile.auto.set(true);
+                    tile.items.setStackInSlot(EnchanterTile.OUTPUT_SLOT, new ItemStack(Items.DIAMOND_PICKAXE));
+                    tile.outDone.set(true);
+                    tile.setJob(new EnchanterJob(EnchanterJob.ENCHANT, "minecraft:sharpness", 7, vii, vii * 3 / 5, 0));
+                }), s -> {}));
         return list;
     }
 
+    /** #465: a job list of three: Sharpness V and Unbreaking III (learned), Smite V (not learned, so greyed). */
+    private static final EnchanterQueue JOBS = EnchanterQueue.of(List.of(new EnchanterQueue.Entry("minecraft:sharpness", 5),
+            new EnchanterQueue.Entry("minecraft:unbreaking", 3), new EnchanterQueue.Entry("minecraft:smite", 5)));
+    /** #465: the Sides window's setting: top In, bottom Out, the rest Off. */
+    private static final int SIDES = MachineSides.with(MachineSides.with(MachineSides.ALL_OFF, 1, MachineSides.IN), 0, MachineSides.OUT);
+
+    /** #465: a Chaotic Enchanter with a sword in, Auto on and the job list filled. */
+    private static Screen jobs() {
+        return screen(EnchanterLogic.CHAOTIC, new ItemStack(Items.DIAMOND_SWORD), ItemStack.EMPTY, 0.6,
+                EnchanterView.fixed(SWORD_LIST, null, libraryRows()), tile -> {
+                    tile.setQueue(JOBS);
+                    tile.auto.set(true);
+                });
+    }
+
     private static Screen screen(int t, ItemStack item, ItemStack book, double full, EnchanterView.Source view) {
+        return screen(t, item, book, full, view, tile -> {});
+    }
+
+    private static Screen screen(int t, ItemStack item, ItemStack book, double full, EnchanterView.Source view, Consumer<EnchanterTile> set) {
         var block = Enchanters.BLOCK_LIST.get(t).get();
         EnchanterTile tile = new EnchanterTile(POS, block.defaultBlockState()) {
             @Override
@@ -131,6 +168,7 @@ public final class EnchanterShots {
         tile.items.setStackInSlot(EnchanterTile.BOOK_SLOT, book);
         tile.opStorage.modifyEnergyStored(Math.round(tile.opStorage.getMaxOPStored() * full));
         tile.setLibrary(KNOWN);
+        set.accept(tile);
         Inventory inv = ScreenExport.noPlayerInventory();
         return new EnchanterScreen.Screen(new EnchanterMenu(0, inv, tile), inv, block.getName(), view);
     }

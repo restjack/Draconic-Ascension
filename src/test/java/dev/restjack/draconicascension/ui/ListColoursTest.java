@@ -101,4 +101,15 @@ class ListColoursTest {
             if (SHRINK.matcher(Files.readString(p)).find()) bad.add(SRC.relativize(p).toString().replace('\\', '/'));
         assertEquals(List.of(), bad, "trim with Texts.trim (full text in the tooltip), never scale text down");
     }
+
+    /** #465: the Enchanter library's learned rows show their level in the plain text colour; missing rows stay grey. */
+    @Test
+    void litNotesOnlyOnUsableRows() {
+        for (boolean dark : new boolean[]{true, false}) {
+            assertEquals(ListColours.text(dark), ListColours.note(true, true, dark), "learned row, lit notes");
+            assertEquals(ListColours.dim(dark), ListColours.note(false, true, dark), "missing row stays grey");
+            assertEquals(ListColours.dim(dark), ListColours.note(true, false, dark), "other lists keep grey notes");
+            assertEquals(ListColours.dim(dark), ListColours.note(false, false, dark));
+        }
+    }
 }
