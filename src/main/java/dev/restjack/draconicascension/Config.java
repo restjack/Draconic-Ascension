@@ -108,7 +108,9 @@ public final class Config {
                 "(a pack with disableConfigWatcher in fml.toml reads this file only at startup: use /da feature <key> on|off, then /reload).",
                 "What each switch covers and its default: docs/FEATURES.md in the mod's repository.",
                 "features.wardCrystal only gates the Ward Crystal recipes;",
-                "the [wardCrystal] section holds its numbers.").push("features");
+                "the [wardCrystal] section holds its numbers.",
+                "Removing Draconic Ascension from a world: items in Rift Vaults are lost with it. Run /da export (or /da export all)",
+                "first to move them into vanilla shulker boxes and barrels. Rift Tank fluids, liquid XP and power can't be moved.").push("features");
         for (Features.Feature f : Features.ALL) {
             // own lang key: several feature keys are also section names in other files (rift, sensor, pedestal...)
             FEATURE_VALUES.put(f.key(), B.comment(f.items()).translation(FEATURE_LANG + f.key()).define(f.key(), f.defaultOn()));

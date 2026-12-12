@@ -80,7 +80,11 @@ public final class CommandHelp {
             op("/da config get <file> <path>", "da.config.get"),
             op("/da config set <file> <path> <value>", "da.config.set"),
             // bug report for an issue (admins, #453)
-            op("/da report", "da.report"));
+            op("/da report", "da.report"),
+            // before removing DA: Vault items into vanilla containers (admins, #451)
+            op("/da export", "da.export"),
+            op("/da export all [<pos>]", "da.export.all"),
+            op("/da export confirm", "da.export.confirm"));
 
     /** The rows help shows for a typed start ("/rift", "/rift party", "/rift set <channel>"), in table order. */
     public static List<Entry> under(String prefix, boolean isOp) {
