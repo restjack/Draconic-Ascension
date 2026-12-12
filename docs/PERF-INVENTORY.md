@@ -19,7 +19,7 @@ when a block or item that draws or ticks is in no kind (`bench/PerfPlan.kinds()`
 | | Count | Draw or tick | In a bench kind |
 |---|---|---|---|
 | Blocks | 254 | 117 | 133 |
-| Items (not block items) | 88 | 18 | 4 |
+| Items (not block items) | 90 | 18 | 4 |
 
 The 252 block items share their block's row.
 
@@ -335,11 +335,13 @@ The 252 block items share their block's row.
 | `item_drake_laser_filter` | - | - | no (nothing to measure) |
 | `item_drake_laser_freeze` | - | - | no (nothing to measure) |
 | `item_drake_laser_light` | - | - | no (nothing to measure) |
+| `item_drake_laser_liquid_void` | - | - | no (nothing to measure) |
 | `item_drake_laser_magnet` | - | - | no (nothing to measure) |
 | `item_drake_laser_muffler` | - | - | no (nothing to measure) |
 | `item_drake_laser_ping` | - | - | no (nothing to measure) |
 | `item_drake_laser_range` | - | - | no (nothing to measure) |
 | `item_drake_laser_rift_link` | - | - | no (nothing to measure) |
+| `item_drake_laser_shears` | - | - | no (nothing to measure) |
 | `item_drake_laser_silk` | - | - | no (nothing to measure) |
 | `item_drake_laser_tank_link` | - | - | no (nothing to measure) |
 | `item_drake_laser_xp` | - | - | no (nothing to measure) |
