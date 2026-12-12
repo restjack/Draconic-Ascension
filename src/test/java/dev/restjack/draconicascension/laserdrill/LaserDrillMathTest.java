@@ -309,15 +309,18 @@ class LaserDrillMathTest {
     @Test
     void wheelSlices() {
         assertEquals(LaserDrillMath.KEYS, LaserDrillMath.KEY_NAMES.length);
-        assertEquals(12, LaserDrillMath.SLICES);
+        assertEquals(13, LaserDrillMath.SLICES);
         for (int i = 0; i < 8; i++) assertEquals(i, LaserDrillMath.sliceKey(i), "the first eight slices keep their keys");
         assertEquals(LaserDrillMath.K_LIGHT, LaserDrillMath.sliceKey(8));
         assertEquals(LaserDrillMath.K_FILL, LaserDrillMath.sliceKey(9));
         assertEquals(LaserDrillMath.K_TANK, LaserDrillMath.sliceKey(10));
         assertEquals(LaserDrillMath.K_MODULES, LaserDrillMath.sliceKey(11), "#400: Modules is the 12th slice");
+        assertEquals(LaserDrillMath.K_VOLUME, LaserDrillMath.sliceKey(12), "#403: Volume is the 13th slice");
         Set<Integer> keys = new HashSet<>();
         for (int i = 0; i < LaserDrillMath.SLICES; i++) keys.add(LaserDrillMath.sliceKey(i));
-        assertFalse(keys.contains(LaserDrillMath.K_VOLUME), "the volume is the middle, not a slice");
+        assertEquals(LaserDrillMath.SLICES, keys.size(), "each slice its own setting");
+        assertFalse(keys.contains(LaserDrillMath.K_HUM), "the hum is the middle, not a slice");
+        assertFalse(keys.contains(LaserDrillMath.K_MUTE), "mute is a click on the Volume slice");
         assertEquals(1, LaserDrillMath.stepFill(0, 1));
         assertEquals(0, LaserDrillMath.stepFill(LaserDrillMath.FILL_BLOCKS.length, 1), "wraps to off");
         assertEquals(LaserDrillMath.FILL_BLOCKS.length, LaserDrillMath.stepFill(0, -1), "back from off: the last block");
@@ -486,5 +489,52 @@ class LaserDrillMathTest {
         assertEquals(1, LaserDrillMath.pages(0));
         assertEquals(1, LaserDrillMath.pages(LaserDrillMath.PAGE_SIZE));
         assertEquals(3, LaserDrillMath.pages(2 * LaserDrillMath.PAGE_SIZE + 1));
+    }
+
+    /** #403: break sounds and hum apart, mute keeps both levels, a level change unmutes; an old drill's volume goes to both. */
+    @Test
+    void soundSettings() {
+        LaserDrillMath.Settings d = LaserDrillMath.Settings.DEFAULT;
+        assertEquals(100, d.hum());
+        assertFalse(d.muted());
+        LaserDrillMath.Settings s = d.with(LaserDrillMath.K_VOLUME, 30).with(LaserDrillMath.K_HUM, 60);
+        assertEquals(30, s.breakLevel());
+        assertEquals(60, s.humLevel());
+        LaserDrillMath.Settings m = s.with(LaserDrillMath.K_MUTE, 1);
+        assertTrue(m.muted());
+        assertEquals(0, m.breakLevel(), "muted: no break sounds");
+        assertEquals(0, m.humLevel(), "muted: no hum");
+        assertEquals(30, m.volume(), "levels kept");
+        assertEquals(60, m.hum(), "levels kept");
+        assertEquals(s, m.with(LaserDrillMath.K_MUTE, 0), "unmute gives the same levels back");
+        assertFalse(m.with(LaserDrillMath.K_VOLUME, 40).muted(), "a break level change unmutes");
+        assertFalse(m.with(LaserDrillMath.K_HUM, 40).muted(), "a hum change unmutes");
+        assertTrue(m.with(LaserDrillMath.K_MODE, 2).muted(), "other changes keep mute");
+        assertEquals(100, d.with(LaserDrillMath.K_HUM, 250).hum(), "clamped");
+        assertEquals(0, d.with(LaserDrillMath.K_HUM, -5).hum(), "clamped");
+        // an old drill: no saved hum, so it takes the old volume
+        assertEquals(40, LaserDrillMath.hum(null, 40));
+        assertEquals(70, LaserDrillMath.hum(70, 40), "a saved hum is kept");
+        LaserDrillMath.Settings old = new LaserDrillMath.Settings(0, 1, 16, 0, true, 40, true, true, true, 1, LaserDrillMath.TANK_FLUIDS);
+        assertEquals(40, old.hum(), "the eleven-setting form carries the volume into the hum");
+        assertEquals(40, old.volume());
+        assertFalse(old.muted());
+        // part 2's six-setting form too
+        assertEquals(50, new LaserDrillMath.Settings(1, 2, 24, 8, false, 50).hum());
+    }
+
+    /** #403: which block's break sound a dig plays and how loud (how many: LaserDrillModeGameTests.oneBreakSound). */
+    @Test
+    void oneBreakSoundPerDig() {
+        assertEquals("ore", LaserDrillMath.digSound(List.of("stone", "stone", "ore", "stone"), "ore"), "the aimed block if it broke");
+        assertEquals("stone", LaserDrillMath.digSound(List.of("dirt", "stone", "stone", "ore"), "glass"), "else the most common");
+        assertEquals("stone", LaserDrillMath.digSound(List.of("dirt", "stone", "stone", "ore"), null), "no aim: the most common");
+        assertEquals("dirt", LaserDrillMath.digSound(List.of("dirt", "stone", "stone", "dirt"), null), "a tie: the first");
+        assertNull(LaserDrillMath.digSound(List.of(), "stone"), "nothing broke: no sound");
+        assertEquals(1F, LaserDrillMath.digLoudness(1));
+        assertEquals(1F, LaserDrillMath.digLoudness(0));
+        assertEquals(1.1F, LaserDrillMath.digLoudness(2), 1e-6);
+        assertEquals(LaserDrillMath.DIG_LOUDER_MAX, LaserDrillMath.digLoudness(49), "a 7x7 is a bit louder, not 49 times");
+        assertTrue(LaserDrillMath.digLoudness(5) <= LaserDrillMath.DIG_LOUDER_MAX);
     }
 }

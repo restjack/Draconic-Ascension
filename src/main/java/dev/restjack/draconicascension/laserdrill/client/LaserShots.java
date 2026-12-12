@@ -118,7 +118,8 @@ public final class LaserShots {
 
     /**
      * A Draconic drill (21 boxes) at 70% energy with an AOE module and DA's Draconic Range, Efficiency and Fortune,
-     * Filter, Magnet, Rift Link, Light, Fill and Tank Link; Area mode 3 deep, walls filled with stone; 14 boxes named.
+     * Filter, Magnet, Rift Link, Light, Fill and Tank Link; Area mode 3 deep, walls filled with stone; 14 boxes named;
+     * #403 break sounds 60%, laser hum 40%.
      */
     static ItemStack fullDrill() {
         ItemStack s = drill(DRACONIC);
@@ -127,7 +128,7 @@ public final class LaserShots {
                 "drake_" + LaserModules.FILTER, "drake_" + LaserModules.MAGNET, "drake_" + LaserModules.RIFT_LINK, "drake_" + LaserModules.LIGHT,
                 "drake_" + LaserModules.FILL, "drake_" + LaserModules.TANK_LINK})
             install(s, module(m));
-        LaserDrills.setSettings(s, new LaserDrillMath.Settings(LaserDrillMath.AREA, 3, 16, 0, true, 60, true, true, true, 3, LaserDrillMath.TANK_FLUIDS));
+        LaserDrills.setSettings(s, new LaserDrillMath.Settings(LaserDrillMath.AREA, 3, 16, 0, true, 60, true, true, true, 3, LaserDrillMath.TANK_FLUIDS, 40, false));
         LaserFilters.setFilter(s, new LaserFilter.Filter(true, LaserFilter.CHEST, sampleRules()));
         return s;
     }

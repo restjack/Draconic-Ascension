@@ -30,7 +30,8 @@ public final class LaserDrillNet {
      * @param key   a {@code LaserDrillMath.K_*} setting
      * @param value the new value: a mode number, a size radius, depth (or tunnel length in Tunnel mode), a range (0 =
      *              full), 0 / 1 for Floor, Magnet, Chest and Light, a volume percent, the Fill block (0 off) or the Tank
-     *              mode (part 3b), 0 / 1 for Filter (part 4)
+     *              mode (part 3b), 0 / 1 for Filter (part 4); #403 the break sounds percent (Volume), the hum percent
+     *              or 0 / 1 for Mute
      */
     public record Set(int hand, int key, int value) implements CustomPacketPayload {
         public static final Type<Set> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "laser_drill_set"));
@@ -138,7 +139,7 @@ public final class LaserDrillNet {
         LaserDrillMath.Settings now = LaserDrills.settings(stack);
         LaserDrillMath.Settings next = switch (key) {
             case LaserDrillMath.K_MODE, LaserDrillMath.K_FLOOR, LaserDrillMath.K_VOLUME, LaserDrillMath.K_MAGNET, LaserDrillMath.K_CHEST,
-                 LaserDrillMath.K_LIGHT, LaserDrillMath.K_FILL, LaserDrillMath.K_TANK -> now.with(key, value);
+                 LaserDrillMath.K_LIGHT, LaserDrillMath.K_FILL, LaserDrillMath.K_TANK, LaserDrillMath.K_HUM, LaserDrillMath.K_MUTE -> now.with(key, value);
             case LaserDrillMath.K_DEPTH -> now.withDepthSlice(value);
             // the full range (the tier's plus Range modules, or more) is kept as 0, "full"
             case LaserDrillMath.K_RANGE -> now.with(key, value >= LaserDrillMath.maxRange(LaserDrillConfig.tuning(), tier,

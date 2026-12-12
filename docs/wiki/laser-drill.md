@@ -20,7 +20,8 @@ broken block uses energy stored in the drill; Rift charging (or any charger) fil
 
 - **Modes** (hold V for the settings wheel): Area (the square, 1 to 3 deep), Ore only, Vein (follows an ore vein, up
   to 16 / 32 / 64 / 128 blocks by tier) and Tunnel (8 to 64 long, digs forward while held). The wheel also sets the
-  range, Floor (never the block you stand on, on by default) and the volume.
+  range, Floor (never the block you stand on, on by default) and the sound: the Volume slice mutes or unmutes with a
+  click and sets the break sounds with the mouse wheel; the middle sets the laser hum.
 - **Modules:** Draconic's own (AOE sets the size, Speed, Energy, Junk Filter, Ender Collection) and the drill's own:
   Range, Efficiency, Fortune or Silk Touch, Magnet, Smelt, XP, Rift Link (drops into a linked chest or Rift Vault),
   Light Placer, Freeze, Fill Holes, Ore Locate, Tank Link (lava and water into a Rift Tank) and Filter (Keep / Void /
@@ -35,7 +36,9 @@ broken block uses energy stored in the drill; Rift charging (or any charger) fil
   while the beam fires. The Chaotic drill is black steel with red cracks.
 - The beam is thick, in the tier colour, and stays on your hand as you move. Sparks fly where it hits; the Chaotic one
   throws small red arcs. The blocks it will mine are outlined in the tier colour. Other players see your beam.
-- A low hum while it fires (vanilla's beacon hum, pitched by tier), at the wheel's volume.
+- A low hum while it fires (vanilla's beacon hum, pitched by tier), at the wheel's Laser hum setting.
+- One break sound per dig (the aimed block's, a bit louder for a big dig), not one per block; every block still
+  throws its particles. Config `oneBreakSoundPerDig` (on) goes back to one per block.
 - The optional HD resource pack has the drills and their modules at 32x and 64x.
 
 ## Recipes
@@ -48,5 +51,5 @@ links and the filter. The modules use Draconic's module recipes (a module core a
 ## Config
 
 `[laserDrill]` in the server file: per tier the widest size, range, speed, energy a block, store and charge rate, the
-vein limit, link reach and Ore Locate reach; `ticksPerHardness`, `mineTileEntities`, `hurtsMobs` (off),
+vein limit, link reach and Ore Locate reach; `ticksPerHardness`, `mineTileEntities`, `hurtsMobs` (off), `oneBreakSoundPerDig` (on),
 `crossDimensionFee`, `orePingCost`. The switch: `laserDrill` in `[features]` of `config/draconicascension-common.toml`.

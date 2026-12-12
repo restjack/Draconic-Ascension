@@ -23,7 +23,8 @@ import static dev.restjack.draconicascension.laserdrill.LaserDrillGameTests.wall
  * Area two layers deep; Ore only leaves the stone; Vein stops at the Drake limit; Tunnel digs a line one layer at a
  * time and leaves the block beside it; Floor off breaks the block underfoot; the wheel's settings are checked and kept
  * (Filter refused, Size only with an AOE module, a short range misses a far wall); the low-energy warning comes once
- * the drill drops below 10%.
+ * the drill drops below 10%. #403: one break sound per dig (one per block with the config off, none muted); an old
+ * drill's single Volume shows in both Break sounds and Laser hum; mute and unmute.
  */
 public final class LaserDrillModeGameTests {
     private LaserDrillModeGameTests() {}
@@ -36,7 +37,9 @@ public final class LaserDrillModeGameTests {
                 new DAGameTests.Test("laser_drill_tunnel", DAGameTests.AIR_9x5x9, 40, LaserDrillModeGameTests::tunnel),
                 new DAGameTests.Test("laser_drill_floor_off", DAGameTests.AIR_9x5x9, 40, LaserDrillModeGameTests::floorOff),
                 new DAGameTests.Test("laser_drill_settings", DAGameTests.AIR_9x5x9, 40, LaserDrillModeGameTests::settings),
-                new DAGameTests.Test("laser_drill_low_warning", DAGameTests.AIR_9x5x9, 40, LaserDrillModeGameTests::lowWarning));
+                new DAGameTests.Test("laser_drill_low_warning", DAGameTests.AIR_9x5x9, 40, LaserDrillModeGameTests::lowWarning),
+                new DAGameTests.Test("laser_drill_one_break_sound", DAGameTests.AIR_9x5x9, 40, LaserDrillModeGameTests::oneBreakSound),
+                new DAGameTests.Test("laser_drill_old_volume", DAGameTests.AIR_9x5x9, 40, LaserDrillModeGameTests::oldVolume));
     }
 
     static void set(ItemStack stack, int key, int value) {
@@ -175,6 +178,83 @@ public final class LaserDrillModeGameTests {
         h.assertValueEqual(run(p, stack, 1), 1, "the block breaks");
         h.assertTrue(LaserDrills.of(p).lowWarned, "below the line: warned");
         h.assertTrue(LaserDrills.of(p).lastLow != Long.MIN_VALUE, "the warning line went out");
+        h.succeed();
+    }
+
+    /**
+     * #403: a dig of 18 stone (3x3, two deep) plays one break sound for everyone near (one {@code playSound} with no
+     * source player), 18 with the config set to one per block, none when muted; all 18 break each time.
+     */
+    static void oneBreakSound(GameTestHelper h) {
+        int ticks = LaserDrillMath.breakTicks(u(), 0, 1.5F, 0);
+        try {
+            int[] perDig = dig(h, true, false, ticks), perBlock = dig(h, false, false, ticks), muted = dig(h, true, true, ticks);
+            h.assertValueEqual(perDig[0], 18, "one sound: all 18 break");
+            h.assertValueEqual(perDig[1], 1, "one break sound for the dig");
+            h.assertValueEqual(perBlock[0], 18, "per block: all 18 break");
+            h.assertValueEqual(perBlock[1], 18, "config off: one sound per block");
+            h.assertValueEqual(muted[0], 18, "muted: all 18 break");
+            h.assertValueEqual(muted[1], 0, "muted: no break sound");
+        } finally {
+            LaserDrillConfig.testOneBreakSound(null);
+        }
+        h.succeed();
+    }
+
+    /** A fresh 3x3 two deep of stone dug with the config and mute as given: {blocks broken, break sounds played}. */
+    private static int[] dig(GameTestHelper h, boolean onePerDig, boolean mute, int ticks) {
+        LaserDrillConfig.testOneBreakSound(onePerDig);
+        ItemStack stack = drill(0, LaserDrillMath.capacity(u(), 0), true);
+        set(stack, LaserDrillMath.K_DEPTH, 2);
+        if (mute) set(stack, LaserDrillMath.K_MUTE, 1);
+        FakePlayer p = player(h, stack);
+        for (int x = 3; x <= 5; x++) for (int y = 1; y <= 3; y++) h.setBlock(new BlockPos(x, y, 5), Blocks.STONE);
+        wall(h, p, Blocks.STONE);
+        int broken = 0, sounds = 0;
+        for (int i = 0; i < ticks; i++) {
+            LaserDrillItem.Tick t = LaserDrillItem.drillTick(p, stack);
+            broken += t.broken();
+            sounds += t.sounds();
+        }
+        return new int[]{broken, sounds};
+    }
+
+    /**
+     * #403: a drill saved before #403 (one "volume", no "hum") loads with that volume in both Break sounds and Laser
+     * hum, not muted; mute keeps both levels and a level change unmutes; a saved drill keeps its own hum.
+     */
+    static void oldVolume(GameTestHelper h) {
+        var ops = net.minecraft.resources.RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE, h.getLevel().registryAccess());
+        net.minecraft.nbt.CompoundTag tag = (net.minecraft.nbt.CompoundTag) ItemStack.CODEC.encodeStart(ops, drill(0, 0, false)).getOrThrow();
+        net.minecraft.nbt.CompoundTag old = new net.minecraft.nbt.CompoundTag();
+        old.putInt("mode", LaserDrillMath.TUNNEL);
+        old.putInt("volume", 40);
+        net.minecraft.nbt.CompoundTag components = tag.getCompoundOrEmpty("components");
+        components.put(LaserDrills.SETTINGS.getId().toString(), old);
+        tag.put("components", components);
+        ItemStack loaded = ItemStack.CODEC.parse(ops, tag).getOrThrow();
+        LaserDrillMath.Settings s = LaserDrills.settings(loaded);
+        h.assertValueEqual(s.mode(), LaserDrillMath.TUNNEL, "the old mode loads");
+        h.assertValueEqual(s.volume(), 40, "the old volume is the break sounds");
+        h.assertValueEqual(s.hum(), 40, "and the laser hum");
+        h.assertTrue(!s.muted(), "an old drill is not muted");
+
+        set(loaded, LaserDrillMath.K_HUM, 70);
+        set(loaded, LaserDrillMath.K_MUTE, 1);
+        s = LaserDrills.settings(loaded);
+        h.assertTrue(s.muted() && s.breakLevel() == 0 && s.humLevel() == 0, "muted: both silent");
+        h.assertValueEqual(s.volume(), 40, "muting keeps the break sounds level");
+        set(loaded, LaserDrillMath.K_MUTE, 0);
+        h.assertValueEqual(LaserDrills.settings(loaded).humLevel(), 70, "unmuted: the hum is back at its level");
+        set(loaded, LaserDrillMath.K_MUTE, 1);
+        set(loaded, LaserDrillMath.K_VOLUME, 50);
+        h.assertTrue(!LaserDrills.settings(loaded).muted(), "a level change unmutes");
+
+        // saved again, the two levels stay apart
+        net.minecraft.nbt.Tag again = ItemStack.CODEC.encodeStart(ops, loaded).getOrThrow();
+        LaserDrillMath.Settings back = LaserDrills.settings(ItemStack.CODEC.parse(ops, again).getOrThrow());
+        h.assertValueEqual(back.volume(), 50, "break sounds saved");
+        h.assertValueEqual(back.hum(), 70, "laser hum saved");
         h.succeed();
     }
 }
