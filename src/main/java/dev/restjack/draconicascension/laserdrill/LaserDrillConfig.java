@@ -159,7 +159,10 @@ public final class LaserDrillConfig {
         return extras;
     }
 
-    /** GameTests: other part 3 numbers for a while ({@code null} puts the file's back). */
+    /**
+     * GameTests: other part 3 numbers for a while ({@code null} puts the file's back). Set and put back within one step
+     * of one test, never across ticks: tests run side by side and all read these (#432).
+     */
     public static void testExtras(LaserDrillMath.Extras x) {
         extras = x != null ? x : ConfigFiles.SERVER.isLoaded() ? readExtras() : LaserDrillMath.Extras.DEFAULT;
     }

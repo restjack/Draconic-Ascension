@@ -92,8 +92,14 @@ public class RepairStationTile extends TileBCore implements IRSSwitchable, MenuP
         return tier;
     }
 
+    /**
+     * GameTests only (#432): this station's own numbers instead of the config's, never saved. A test that needs other
+     * numbers sets them here, on its own station, so it never changes the numbers another test's station runs on.
+     */
+    @Nullable RepairLogic.Tuning testTuning;
+
     public RepairLogic.Tuning tuning() {
-        return RepairConfig.tuning();
+        return testTuning != null ? testTuning : RepairConfig.tuning();
     }
 
     public State stateNow() {
