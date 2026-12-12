@@ -114,6 +114,8 @@ public final class LaserShots {
             for (int i = 0; i < more.size(); i++) inv.setItem(9 + i, more.get(i));
             var menu = new com.brandon3055.draconicevolution.inventory.ModularItemMenu(0, inv,
                     new com.brandon3055.brandonscore.inventory.PlayerSlot(0, com.brandon3055.brandonscore.inventory.PlayerSlot.EnumInvCategory.MAIN));
+            // #410: Draconic's module grid reads player.containerMenu.getCarried() on tick; in game the open menu is this one.
+            ScreenExport.setField(inv.player, net.minecraft.world.entity.player.Player.class, "containerMenu", menu);
             Component title = drill.getHoverName().plainCopy().append(" ").append(Component.translatable("gui.draconicevolution.modular_item.modules"));
             return new com.brandon3055.draconicevolution.client.gui.modular.ModularItemGui.Screen(menu, inv, title);
         };

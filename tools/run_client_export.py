@@ -25,6 +25,7 @@ What it does (docs/EXPORTS.md):
    (run/client/crash-reports/) or JVM crash file (hs_err_pid*.log), a non-zero exit of the game, or an ERROR / FATAL log
    line from DA (its logger, or a message or stack trace naming draconicascension). One failed shot is not counted
    here: it is listed as a shot error, as before. tools/run_client_bench.py --smoke uses the same checks.
+8. Shot errors (#410): the export goes on past a failed shot, but the run then exits 1 ("FAILED: N shot error(s)").
 Set JAVA_HOME to JDK 25 first, or pass --java-home.
 """
 import argparse, glob, os, re, shutil, subprocess, sys, time
@@ -288,6 +289,9 @@ def run(a, root, game, request, env):
         return 1
     if os.path.exists(request):
         print(f"FAILED: the game quit after {took} s but the export did not run (request file still there).")
+        return 1
+    if shot_errors:  # #410: a failed shot fails the run (the other shots are still taken)
+        print(f"FAILED: {len(shot_errors)} shot error(s); the other pictures are in run/client/screen-export/.")
         return 1
     print(f"OK in {took} s{' (hidden)' if a.hidden else ''}. Pictures in run/client/screen-export/.")
     return 0
