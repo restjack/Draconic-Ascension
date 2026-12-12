@@ -35,6 +35,8 @@ summon minecraft:item_frame ~7 ~3 ~1 {Facing:3b,Fixed:1b,Item:{id:"draconicascen
 summon minecraft:item_frame ~8 ~3 ~1 {Facing:3b,Fixed:1b,Item:{id:"draconicascension:item_drake_laser_ping",count:1}}
 summon minecraft:item_frame ~9 ~3 ~1 {Facing:3b,Fixed:1b,Item:{id:"draconicascension:item_drake_laser_tank_link",count:1}}
 summon minecraft:item_frame ~10 ~3 ~1 {Facing:3b,Fixed:1b,Item:{id:"draconicascension:item_drake_laser_filter",count:1}}
+summon minecraft:item_frame ~11 ~2 ~1 {Facing:3b,Fixed:1b,Item:{id:"draconicascension:item_drake_laser_range",count:1}}
+summon minecraft:item_frame ~11 ~3 ~1 {Facing:3b,Fixed:1b,Item:{id:"draconicascension:item_drake_laser_efficiency",count:1}}
 summon minecraft:item ~4.5 ~ ~6.5 {Item:{id:"draconicascension:drake_laser_drill",count:1},PickupDelay:32767s,Age:-32768s,NoGravity:1b,Motion:[0d,0d,0d]}
 summon minecraft:item ~5.5 ~ ~6.5 {Item:{id:"draconicascension:wyvern_laser_drill",count:1},PickupDelay:32767s,Age:-32768s,NoGravity:1b,Motion:[0d,0d,0d]}
 summon minecraft:item ~6.5 ~ ~6.5 {Item:{id:"draconicascension:draconic_laser_drill",count:1},PickupDelay:32767s,Age:-32768s,NoGravity:1b,Motion:[0d,0d,0d]}

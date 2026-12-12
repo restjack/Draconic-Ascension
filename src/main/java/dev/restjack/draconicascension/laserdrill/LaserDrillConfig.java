@@ -8,7 +8,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 /**
  * config/draconicascension-server.toml, section [laserDrill] (#375): how long a block takes and whether chests and
  * machines may be mined, then per tier the widest area, the range, the speed, the energy per block, the built-in
- * energy and the fill rate.
+ * energy and the fill rate. #400: [laserDrill.moduleCost], what each active module adds to the energy a block.
  * <p>
  * SERVER config: NeoForge sends it to every player, so tooltips and the beam length show the server's numbers. The
  * numbers are kept in {@link #tuning()} and only rebuilt when the file loads.
@@ -32,6 +32,11 @@ public final class LaserDrillConfig {
     /** Part 3b: Ore Ping reach per tier and its cost. */
     public static final ModConfigSpec.IntValue[] PING_RANGE = new ModConfigSpec.IntValue[LaserDrillMath.TIERS];
     public static final ModConfigSpec.LongValue PING_COST;
+    /** #400: [laserDrill.moduleCost], percent of the base energy a block each active module adds. */
+    public static final ModConfigSpec.IntValue[] COST_RANGE = new ModConfigSpec.IntValue[LaserDrillMath.TIERS],
+            COST_FORTUNE = new ModConfigSpec.IntValue[LaserDrillMath.TIERS];
+    public static final ModConfigSpec.IntValue COST_SILK, COST_SMELT, COST_MAGNET, COST_XP, COST_RIFT_LINK, COST_RIFT_LINK_OTHER, COST_FILTER,
+            COST_SPEED, COST_TANK_LINK, COST_FREEZE, COST_FILL, COST_LIGHT;
 
     static {
         LaserDrillMath.Tuning d = LaserDrillMath.Tuning.DEFAULT;
@@ -62,11 +67,41 @@ public final class LaserDrillConfig {
             PING_RANGE[t] = B.comment("Ore Ping module: how far it finds ores, in blocks.").defineInRange("orePingRange", x.pingRange()[t], 1, 48);
             B.pop();
         }
+        LaserDrillMath.ModuleCosts c = LaserDrillMath.ModuleCosts.DEFAULT;
+        B.comment("Energy for active modules: each module that is in the drill and switched on adds this many percent of the drill's",
+                "energy a block. Efficiency modules then take their share off the total. A module switched off on the wheel costs nothing.").push("moduleCost");
+        String[] tiers = {"Drake", "Wyvern", "Draconic", "Chaotic"};
+        String[] range = {"rangeDrake", "rangeWyvern", "rangeDraconic", "rangeChaotic"}, fortune = {null, "fortuneWyvern", "fortuneDraconic", "fortuneChaotic"};
+        for (int t = 0; t < LaserDrillMath.TIERS; t++) {
+            COST_RANGE[t] = B.comment(tiers[t] + " Laser Range module, each.").defineInRange(range[t], c.range()[t], 0, 1000);
+            if (t > 0) COST_FORTUNE[t] = B.comment(tiers[t] + " Laser Fortune module.").defineInRange(fortune[t], c.fortune()[t], 0, 1000);
+        }
+        COST_SILK = B.comment("Laser Silk Touch module.").defineInRange("silkTouch", c.silk(), 0, 1000);
+        COST_SMELT = B.comment("Laser Smelt module.").defineInRange("smelt", c.smelt(), 0, 1000);
+        COST_MAGNET = B.comment("Laser Magnet module (Magnet on).").defineInRange("laserMagnet", c.magnet(), 0, 1000);
+        COST_XP = B.comment("Laser XP module.").defineInRange("xp", c.xp(), 0, 1000);
+        COST_RIFT_LINK = B.comment("Laser Rift Link module while it sends drops (Chest on, linked), same dimension or a Rift Vault.")
+                .defineInRange("riftLink", c.riftLink(), 0, 1000);
+        COST_RIFT_LINK_OTHER = B.comment("Laser Rift Link module sending to a container in another dimension.")
+                .defineInRange("riftLinkOtherDimension", c.riftLinkOtherDimension(), 0, 1000);
+        COST_FILTER = B.comment("Laser Filter module (Filter on).").defineInRange("filter", c.filter(), 0, 1000);
+        COST_SPEED = B.comment("Draconic Speed module, each.").defineInRange("speedModule", c.speed(), 0, 1000);
+        COST_TANK_LINK = B.comment("Laser Tank Link module: per bucket of lava or water it moves (not per block).").defineInRange("tankLink", c.tankLink(), 0, 1000);
+        COST_FREEZE = B.comment("Laser Freeze module: per block of lava or water it turns solid.").defineInRange("freeze", c.freeze(), 0, 1000);
+        COST_FILL = B.comment("Laser Fill Holes module: per block it places.").defineInRange("fillHoles", c.fill(), 0, 1000);
+        COST_LIGHT = B.comment("Laser Light Placer module: per torch it places.").defineInRange("lightPlacer", c.light(), 0, 1000);
+        B.pop();
         B.pop();
     }
 
     private static volatile LaserDrillMath.Tuning tuning = LaserDrillMath.Tuning.DEFAULT;
     private static volatile LaserDrillMath.Extras extras = LaserDrillMath.Extras.DEFAULT;
+    private static volatile LaserDrillMath.ModuleCosts moduleCosts = LaserDrillMath.ModuleCosts.DEFAULT;
+
+    /** #400: the active module costs (defaults until the file is loaded). */
+    public static LaserDrillMath.ModuleCosts moduleCosts() {
+        return moduleCosts;
+    }
 
     /** Part 3: the Rift Link and mob numbers (defaults until the file is loaded). */
     public static LaserDrillMath.Extras extras() {
@@ -87,6 +122,7 @@ public final class LaserDrillConfig {
         if (e.getConfig().getSpec() == ConfigFiles.SERVER && ConfigFiles.SERVER.isLoaded()) {
             tuning = read();
             extras = readExtras();
+            moduleCosts = readCosts();
         }
     }
 
@@ -95,6 +131,7 @@ public final class LaserDrillConfig {
         if (e.getConfig().getSpec() == ConfigFiles.SERVER) {
             tuning = LaserDrillMath.Tuning.DEFAULT;
             extras = LaserDrillMath.Extras.DEFAULT;
+            moduleCosts = LaserDrillMath.ModuleCosts.DEFAULT;
         }
     }
 
@@ -113,6 +150,16 @@ public final class LaserDrillConfig {
             vein[t] = VEIN_LIMIT[t].get();
         }
         return new LaserDrillMath.Tuning(size, range, speed, cost, capacity, receive, TICKS_PER_HARDNESS.get(), MINE_TILE_ENTITIES.get(), vein);
+    }
+
+    private static LaserDrillMath.ModuleCosts readCosts() {
+        int[] range = new int[LaserDrillMath.TIERS], fortune = new int[LaserDrillMath.TIERS];
+        for (int t = 0; t < range.length; t++) {
+            range[t] = COST_RANGE[t].get();
+            fortune[t] = COST_FORTUNE[t] == null ? 0 : COST_FORTUNE[t].get();
+        }
+        return new LaserDrillMath.ModuleCosts(range, fortune, COST_SILK.get(), COST_SMELT.get(), COST_MAGNET.get(), COST_XP.get(), COST_RIFT_LINK.get(),
+                COST_RIFT_LINK_OTHER.get(), COST_FILTER.get(), COST_SPEED.get(), COST_TANK_LINK.get(), COST_FREEZE.get(), COST_FILL.get(), COST_LIGHT.get());
     }
 
     private static LaserDrillMath.Extras readExtras() {

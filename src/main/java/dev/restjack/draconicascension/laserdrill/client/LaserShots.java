@@ -49,7 +49,10 @@ public final class LaserShots {
                 new Shot("laser_filter_info", filter("info", LaserShots::fullDrill), NONE),
                 new Shot("laser_filter_no_module", filter(null, LaserShots::plainDrill), NONE),
                 new Shot("laser_wheel", wheel(LaserShots::fullDrill), NONE),
-                new Shot("laser_wheel_no_modules", wheel(LaserShots::plainDrill), NONE));
+                new Shot("laser_wheel_no_modules", wheel(LaserShots::plainDrill), NONE),
+                // #400: the module page (Modules slice): the Draconic drill as it opens, and page 2 of a full Chaotic build
+                new Shot("laser_wheel_modules", modules(LaserShots::fullDrill, 0), NONE),
+                new Shot("laser_wheel_modules_chaotic", modules(LaserShots::chaoticDrill, 1), NONE));
     }
 
     /** No page to pick: each screen shows as it opens. */
@@ -81,7 +84,37 @@ public final class LaserShots {
         };
     }
 
+    /** #400: the V wheel's module page {@code page} (0 = the first) for the drill {@code make} builds. */
+    private static Supplier<Screen> modules(Supplier<ItemStack> make, int page) {
+        return () -> {
+            ItemStack drill = make.get();
+            return new LaserDrillWheel.Screen(new LaserDrillWheel(InteractionHand.MAIN_HAND, () -> drill, page));
+        };
+    }
+
     // ### the drills
+
+    /**
+     * #400: a Chaotic drill (8x8) with the full build: AOE, 8 Speed, Junk Filter, Ender Collection, Energy, Energy Link, Soulbound and
+     * one of each Laser module kind (Fortune, not Silk Touch); Smelt, Speed and Ore Locate switched off. 20 kinds: 2 pages of 10.
+     */
+    static ItemStack chaoticDrill() {
+        ItemStack s = drill(3);
+        install(s, DEModules.CHAOTIC_AOE.get());
+        for (int i = 0; i < 8; i++) install(s, DEModules.CHAOTIC_SPEED.get());
+        install(s, DEModules.WYVERN_JUNK_FILTER.get());
+        install(s, DEModules.WYVERN_ENDER_COLLECTION.get());
+        install(s, DEModules.CHAOTIC_ENERGY.get());
+        install(s, DEModules.CHAOTIC_ENERGY_LINK.get());
+        install(s, dev.restjack.draconicascension.soulbound.Soulbound.MODULE.get());
+        for (String m : new String[]{"chaotic_" + LaserModules.RANGE, "chaotic_" + LaserModules.EFFICIENCY, "chaotic_" + LaserModules.FORTUNE,
+                "draconic_" + LaserModules.SMELT, "drake_" + LaserModules.MAGNET, "drake_" + LaserModules.XP, "drake_" + LaserModules.RIFT_LINK,
+                "drake_" + LaserModules.LIGHT, "drake_" + LaserModules.FREEZE, "drake_" + LaserModules.FILL, "drake_" + LaserModules.PING,
+                "drake_" + LaserModules.TANK_LINK, "drake_" + LaserModules.FILTER})
+            install(s, module(m));
+        for (String off : new String[]{LaserModules.SMELT, LaserModules.SPEED, LaserModules.PING}) LaserModules.setOn(s, off, false);
+        return s;
+    }
 
     /**
      * A Draconic drill (21 boxes) at 70% energy with an AOE module and DA's Draconic Range, Efficiency and Fortune,

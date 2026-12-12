@@ -51,10 +51,11 @@ public final class LaserDrillDrops {
     public record Routed(@Nullable LaserDrillLink.Status link, int onFloor, @Nullable LaserDrillTank.Status tank, int xpToTank, int filtered) {}
 
     /**
-     * Routes one tick's drops. {@code xp}: the XP the XP module took from the broken blocks this tick.
+     * Routes one tick's drops. {@code xp}: the XP the XP module took from the broken blocks this tick. #400: {@code f} is
+     * what is switched on, and {@code junkOn} / {@code enderOn} say whether Draconic's Junk Filter and Ender Collection are.
      */
     public static Routed route(ServerPlayer p, ItemStack drill, int tier, ModuleHost host, @Nullable IOPStorage op, LaserModules.Fitted f,
-                               LaserDrillMath.Settings set, List<ItemStack> stacks, int xp, boolean creative) {
+                               LaserDrillMath.Settings set, List<ItemStack> stacks, int xp, boolean creative, boolean junkOn, boolean enderOn) {
         ServerLevel level = p.level();
         List<ItemStack> items = new ArrayList<>();
         for (ItemStack s : stacks) if (!s.isEmpty()) items.add(s);
@@ -73,7 +74,7 @@ public final class LaserDrillDrops {
         }
 
         Predicate<ItemStack> junk = null;
-        for (ModuleEntity<?> e : host.getEntitiesByType(ModuleTypes.JUNK_FILTER).toList()) {
+        for (ModuleEntity<?> e : junkOn ? host.getEntitiesByType(ModuleTypes.JUNK_FILTER).toList() : List.<ModuleEntity<?>>of()) {
             Predicate<ItemStack> t = ((FilteredModuleEntity<?>) e).createFilterTest();
             junk = junk == null ? t : junk.or(t);
         }
@@ -91,7 +92,7 @@ public final class LaserDrillDrops {
         }
         items.addAll(keep); // Keep drops never went to the container; on with the rest
 
-        if (!items.isEmpty() && host.getEntitiesByType(ModuleTypes.ENDER_COLLECTION).findAny().orElse(null) instanceof EnderCollectionEntity ender)
+        if (!items.isEmpty() && enderOn && host.getEntitiesByType(ModuleTypes.ENDER_COLLECTION).findAny().orElse(null) instanceof EnderCollectionEntity ender)
             items = new ArrayList<>(ender.insertStacks(p, items, op));
 
         if (!items.isEmpty() && (f.magnet() && set.magnet() || linkStatus != null && linkStatus != LaserDrillLink.Status.SENT)) {

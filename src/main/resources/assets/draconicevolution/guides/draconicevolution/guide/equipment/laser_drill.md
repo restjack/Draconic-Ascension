@@ -9,9 +9,11 @@ item_ids:
   - draconicascension:wyvern_laser_drill
   - draconicascension:draconic_laser_drill
   - draconicascension:chaotic_laser_drill
+  - draconicascension:item_drake_laser_range
   - draconicascension:item_wyvern_laser_range
   - draconicascension:item_draconic_laser_range
   - draconicascension:item_chaotic_laser_range
+  - draconicascension:item_drake_laser_efficiency
   - draconicascension:item_wyvern_laser_efficiency
   - draconicascension:item_draconic_laser_efficiency
   - draconicascension:item_chaotic_laser_efficiency
@@ -39,10 +41,12 @@ A hand-held **mining laser**. Hold use (right-click) to send a crystal beam at t
 
 | Tier | Widest area | Range | Speed | Energy a block | Holds | Module grid |
 |---|---|---|---|---|---|---|
-| Drake | 3x3 | 12 blocks | 1x | 600 OP | 1M OP | 2x2 (Draconium modules) |
-| Wyvern | 5x5 | 16 blocks | 1.6x | 900 OP | 4M OP | 3x3 |
-| Draconic | 7x7 | 24 blocks | 2.5x | 1,400 OP | 16M OP | 4x4 |
-| Chaotic | 9x9 | 32 blocks | 4x | 2,000 OP | 64M OP | 5x5 |
+| Drake | 3x3 | 12 blocks | 1x | 600 OP | 1M OP | 4x4 (Draconium modules) |
+| Wyvern | 5x5 | 16 blocks | 1.6x | 900 OP | 4M OP | 5x5 |
+| Draconic | 7x7 | 24 blocks | 2.5x | 1,400 OP | 16M OP | 7x7 |
+| Chaotic | 9x9 | 32 blocks | 4x | 2,000 OP | 64M OP | 8x8 |
+
+"Energy a block" is the drill alone. Modules that are on add to it, and Efficiency takes its share off last (see "Energy for modules" below). The tooltip shows the energy a block with your modules.
 
 ## Mining
 
@@ -81,9 +85,10 @@ Hold **V** (change it in Controls, in the Draconic Ascension group) with a drill
 - **Fill:** with a Laser Fill Holes module, the block that fills gaps in tunnel walls: cobblestone, cobbled deepslate, stone, deepslate, netherrack, dirt or glass, or off.
 - **Tank:** with a Laser Tank Link module, what goes to the linked Rift Tank: off, fluids (lava and water), or fluids and XP. It says "not linked" until you link one.
 - **Filter:** with a Laser Filter module, turns the filter on or off. Shift-click it to open the filter screen (below).
+- **Modules:** opens the module page: one slice per kind of module in the drill. Click one to switch it on or off; scroll for the next page; click the middle to go back. The middle shows the energy a block.
 - **Volume:** scroll on the middle of the wheel. It sets how loud breaking and the drill's sounds are (0 is silent).
 
-While you drill, the action bar shows the mode and size, the range, where drops go, the energy left and the blocks left. Below 10% energy it warns you once with a low note.
+While you drill, the action bar shows the mode and size, the range, where drops go, the energy left and the energy a block, and the blocks left. Below 10% energy it warns you once with a low note.
 
 ## Modules
 
@@ -93,13 +98,14 @@ Open the drill's module grid with the Draconic module key. It takes Draconic's o
 - **Speed** mines faster.
 - **Energy** holds more.
 - **Junk Filter** voids the drops you list; **Ender Collection** sends drops to your ender chest. Other drops land at your feet.
+- **Energy Link** charges the drill from a linked Energy Core.
 
 And its own **Laser Drill modules**, which fit nothing else:
 
 | Module | Tiers | What it does |
 |---|---|---|
-| Laser Range | Wyvern, Draconic, Chaotic | The beam reaches +4, +8 or +12 blocks further. Several add up, to 64 blocks. |
-| Laser Efficiency | Wyvern, Draconic, Chaotic | Each block uses 15%, 30% or 45% less energy. Several add up, to 45%. |
+| Laser Range | Drake, Wyvern, Draconic, Chaotic | The beam reaches +2, +4, +8 or +12 blocks further. Several add up, to 64 blocks. |
+| Laser Efficiency | Drake, Wyvern, Draconic, Chaotic | Each block uses 8%, 15%, 30% or 45% less energy. Several add up, to 45%. |
 | Laser Fortune | Wyvern, Draconic, Chaotic | Fortune I, II or III. Not with Silk Touch. |
 | Laser Silk Touch | one | Silk Touch: ores and glass drop as themselves. Not with Fortune or Smelt. |
 | Laser Magnet | one | Drops go into your inventory; what doesn't fit lands at your feet. |
@@ -112,6 +118,28 @@ And its own **Laser Drill modules**, which fit nothing else:
 | Laser Ore Locate | one | Sneak and use at the air: ores nearby show through the walls (below). |
 | Laser Tank Link | one | Lava, water and XP go to a linked Rift Tank (below). |
 | Laser Filter | one | Keep, void or send each kind of drop (below). |
+
+### Switching modules off
+
+Every module in the drill can be switched off on the wheel's **Modules** page and stays in the grid. A module that is off does nothing and costs no energy: AOE off mines 1x1, Speed off mines at the tier's own speed, and so on. Magnet, Light Placer, Rift Link (the Chest slice) and Filter use the switch they already had, so the slice and the page always agree; Energy Link uses Draconic's own "enabled" setting. Soulbound off means the drill drops when you die. Energy modules can't be switched off (the drill would lose the energy they hold).
+
+### Energy for modules
+
+Each module that is on adds a share of the drill's energy a block (numbers in `[laserDrill.moduleCost]` of the server config):
+
+| Module | Adds to each block |
+|---|---|
+| Laser Range | +2% Drake, +5% Wyvern, +10% Draconic, +15% Chaotic, each |
+| Laser Fortune | +10% / +20% / +30% (I / II / III) |
+| Laser Silk Touch | +10% |
+| Laser Smelt | +25% |
+| Laser Magnet, Laser XP, Laser Filter | +5% each |
+| Laser Rift Link | +10% while it sends drops; +20% to another dimension |
+| Draconic Speed | +10% each |
+
+Some pay only for what they do, a share of the drill's energy a block each time: Tank Link +10% a bucket, Freeze +10% a block frozen, Fill Holes +5% a block placed, Light Placer +5% a torch. Ore Locate keeps its own cost a use. Efficiency, AOE, Energy, Energy Link, Junk Filter, Ender Collection and Soulbound add nothing.
+
+Efficiency comes off last, from the total. Example: a Chaotic drill with Fortune III, Smelt, Rift Link and Magnet pays 100 + 30 + 25 + 10 + 5 = 170% of its energy a block; with Chaotic Efficiency (-45%) that is about 94%.
 
 ### Rift Link
 

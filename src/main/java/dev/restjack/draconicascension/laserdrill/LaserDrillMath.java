@@ -26,8 +26,12 @@ public final class LaserDrillMath {
 
     public static final String[] TIER_NAMES = {"drake", "wyvern", "draconic", "chaotic"};
     public static final int TIERS = TIER_NAMES.length, CHAOTIC = 3;
-    /** Module grid size per tier (square): Drake 2x2 to Chaotic 5x5. */
-    public static final int[] GRID = {2, 3, 4, 5};
+    /**
+     * Module grid size per tier (square). #400: Drake 4x4, Wyvern 5x5, Draconic 7x7, Chaotic 8x8 (was 2x2 to 5x5).
+     * Draconic does not save the size on the item, only each module's cell, so an older drill loads at the new size with
+     * every module where it was (grids only grow).
+     */
+    public static final int[] GRID = {4, 5, 7, 8};
     /** The longest range the config allows, in blocks. */
     public static final int MAX_RANGE = 64;
     /** The widest area the config allows (an odd number). */
@@ -161,12 +165,15 @@ public final class LaserDrillMath {
 
     /** The wheel's settings, by number: the 8 slices clockwise from the top, then the centre (volume). */
     public static final int K_MODE = 0, K_SIZE = 1, K_DEPTH = 2, K_RANGE = 3, K_FILTER = 4, K_MAGNET = 5, K_CHEST = 6, K_FLOOR = 7,
-            K_VOLUME = 8, K_LIGHT = 9, K_FILL = 10, K_TANK = 11, KEYS = 12;
-    public static final String[] KEY_NAMES = {"mode", "size", "depth", "range", "filter", "magnet", "chest", "floor", "volume", "light", "fill", "tank"};
-    /** Part 3b: the outer ring's slices (the first 8, then Light, Fill and Tank); the volume is the middle, not a slice. */
-    public static final int SLICES = 11;
+            K_VOLUME = 8, K_LIGHT = 9, K_FILL = 10, K_TANK = 11, K_MODULES = 12, KEYS = 13;
+    public static final String[] KEY_NAMES = {"mode", "size", "depth", "range", "filter", "magnet", "chest", "floor", "volume", "light", "fill", "tank", "modules"};
+    /**
+     * Part 3b: the outer ring's slices (the first 8, then Light, Fill and Tank; #400 Modules, which opens the module
+     * page); the volume is the middle, not a slice.
+     */
+    public static final int SLICES = 12;
 
-    /** The setting ({@code K_*}) of outer slice {@code i}: slices 0 to 7 are keys 0 to 7, slices 8 to 10 keys 9 to 11. */
+    /** The setting ({@code K_*}) of outer slice {@code i}: slices 0 to 7 are keys 0 to 7, slices 8 to 11 keys 9 to 12. */
     public static int sliceKey(int i) {
         return i < K_VOLUME ? i : i + 1;
     }
@@ -359,23 +366,124 @@ public final class LaserDrillMath {
 
     // ------------------------------------------------------------------ part 3: DA modules and links
 
-    /** Blocks one step of Range module adds (Wyvern 1 step, Draconic 2, Chaotic 3). */
-    public static final int RANGE_PER_STEP = 4;
-    /** Percent of a block's energy one step of Efficiency module saves, and the most steps that count (-45%). */
-    public static final int EFFICIENCY_PERCENT = 15, MAX_EFFICIENCY = 3;
+    /** #400: blocks a Range module adds, by the module's tier (Drake +2, Wyvern +4, Draconic +8, Chaotic +12). */
+    public static final int[] RANGE_BLOCKS = {2, 4, 8, 12};
+    /** #400: percent less energy a block an Efficiency module gives, by its tier (Drake 8 to Chaotic 45). */
+    public static final int[] EFFICIENCY_PERCENTS = {8, 15, 30, 45};
+    /** Efficiency modules add up to at most this many percent. */
+    public static final int MAX_EFFICIENCY = 45;
     /** Highest Fortune a module gives (Chaotic). */
     public static final int MAX_FORTUNE = 3;
 
-    /** Blocks a Range module of {@code step} (1 Wyvern to 3 Chaotic) adds. */
-    public static int rangeBonus(int step) {
-        return RANGE_PER_STEP * Math.max(0, step);
+    /** Blocks a Range module of module tier {@code tier} (0 Drake to 3 Chaotic) adds. */
+    public static int rangeBlocks(int tier) {
+        return RANGE_BLOCKS[tier(tier)];
     }
 
-    /** OP one block costs with {@code efficiency} steps of Efficiency modules (capped at {@link #MAX_EFFICIENCY}). */
+    /** Percent an Efficiency module of module tier {@code tier} (0 Drake to 3 Chaotic) saves. */
+    public static int efficiencyPercent(int tier) {
+        return EFFICIENCY_PERCENTS[tier(tier)];
+    }
+
+    /** OP one block costs with {@code efficiency} percent of Efficiency modules (capped at {@link #MAX_EFFICIENCY}). */
     public static long cost(Tuning u, int tier, boolean creative, int efficiency) {
-        long base = cost(u, tier, creative);
-        int steps = Math.max(0, Math.min(MAX_EFFICIENCY, efficiency));
-        return base * (100 - EFFICIENCY_PERCENT * steps) / 100;
+        return perBlock(cost(u, tier, creative), 0, efficiency);
+    }
+
+    // ------------------------------------------------------------------ #400: power for active modules
+
+    /**
+     * #400: the energy a block with modules: {@code base} x (100 + {@code extra}) % x (100 - {@code efficiency}) %, the
+     * Efficiency last and capped at {@link #MAX_EFFICIENCY}, rounded to the nearest OP.
+     */
+    public static long perBlock(long base, int extra, int efficiency) {
+        long b = Math.max(0, base);
+        int e = Math.max(0, Math.min(MAX_EFFICIENCY, efficiency));
+        long x = Math.max(0, extra);
+        return (b * (100 + x) * (100 - e) + 5_000) / 10_000;
+    }
+
+    /** #400: OP for work done by the work-only modules: {@code percent} of the base block, then Efficiency, rounded. */
+    public static long workCost(long base, int percent, int efficiency) {
+        if (percent <= 0) return 0;
+        int e = Math.max(0, Math.min(MAX_EFFICIENCY, efficiency));
+        return (Math.max(0, base) * percent * (100 - e) + 5_000) / 10_000;
+    }
+
+    /**
+     * #400 config numbers ([laserDrill.moduleCost]): percent of the drill's base energy a block that each active module
+     * adds. Per module tier (0 Drake to 3 Chaotic) for Range and Fortune (Fortune has no Drake module); work-only modules
+     * pay per thing they do (a bucket moved, a block frozen, a block placed, a torch).
+     */
+    public record ModuleCosts(int[] range, int[] fortune, int silk, int smelt, int magnet, int xp, int riftLink, int riftLinkOtherDimension,
+                              int filter, int speed, int tankLink, int freeze, int fill, int light) {
+        public static final ModuleCosts DEFAULT = new ModuleCosts(new int[]{2, 5, 10, 15}, new int[]{0, 10, 20, 30}, 10, 25, 5, 5, 10, 20,
+                5, 10, 10, 10, 5, 5);
+    }
+
+    /**
+     * #400: the active modules that cost a share of every block. A module that is switched off (or, for Rift Link, not
+     * sending) is not here.
+     *
+     * @param range    active Range modules per module tier (0 Drake to 3 Chaotic)
+     * @param fortune  Fortune level 0 to 3 (1 Wyvern to 3 Chaotic)
+     * @param riftLink 0 not sending, 1 sending in the same dimension (or to a Rift Vault), 2 to another dimension
+     * @param speed    active Draconic Speed modules
+     */
+    public record Load(int[] range, int fortune, boolean silk, boolean smelt, boolean magnet, boolean xp, int riftLink, boolean filter, int speed) {
+        public static final Load NONE = new Load(new int[4], 0, false, false, false, false, 0, false, 0);
+    }
+
+    /** #400: the extra percent of the base a block costs with {@code load}. */
+    public static int extraPercent(ModuleCosts c, Load load) {
+        int x = 0;
+        for (int t = 0; t < Math.min(4, load.range().length); t++) x += Math.max(0, load.range()[t]) * at(c.range(), t);
+        if (load.fortune() > 0) x += at(c.fortune(), Math.min(MAX_FORTUNE, load.fortune()));
+        if (load.silk()) x += c.silk();
+        if (load.smelt()) x += c.smelt();
+        if (load.magnet()) x += c.magnet();
+        if (load.xp()) x += c.xp();
+        if (load.riftLink() == 1) x += c.riftLink();
+        else if (load.riftLink() >= 2) x += c.riftLinkOtherDimension();
+        if (load.filter()) x += c.filter();
+        x += Math.max(0, load.speed()) * c.speed();
+        return Math.max(0, x);
+    }
+
+    /** #400: the percent of the base one tick's work cost (buckets moved, blocks frozen and placed, torches). */
+    public static int workPercent(ModuleCosts c, int pulled, int frozen, int filled, int torches) {
+        return Math.max(0, pulled) * c.tankLink() + Math.max(0, frozen) * c.freeze() + Math.max(0, filled) * c.fill() + Math.max(0, torches) * c.light();
+    }
+
+    private static int at(int[] a, int i) {
+        return i >= 0 && i < a.length ? Math.max(0, a[i]) : 0;
+    }
+
+    /**
+     * #400: the module kinds (Draconic module type names) a drill can switch off. DA reads every one of these in its own
+     * code, or (Energy Link) Draconic's own enabled setting. Energy storage and modules DA does not read stay on.
+     */
+    public static final List<String> SWITCHABLE = List.of("laser_range", "laser_efficiency", "laser_fortune", "laser_silk", "laser_magnet",
+            "laser_smelt", "laser_xp", "laser_rift_link", "laser_light", "laser_freeze", "laser_fill", "laser_ping", "laser_tank_link", "laser_filter",
+            "aoe", "speed", "junk_filter", "ender_collection", "energy_link", "soulbound");
+
+    /** Can a module of this type be switched off on a drill. */
+    public static boolean switchable(String type) {
+        return SWITCHABLE.contains(type);
+    }
+
+    /** The order kinds show on the wheel's module page: switchable ones in {@link #SWITCHABLE} order, then the rest by name. */
+    public static int pageOrder(String type) {
+        int i = SWITCHABLE.indexOf(type);
+        return i >= 0 ? i : SWITCHABLE.size();
+    }
+
+    /** The wheel's module page: kinds per page. */
+    public static final int PAGE_SIZE = 10;
+
+    /** How many module pages {@code kinds} kinds take (at least 1). */
+    public static int pages(int kinds) {
+        return Math.max(1, (kinds + PAGE_SIZE - 1) / PAGE_SIZE);
     }
 
     /**

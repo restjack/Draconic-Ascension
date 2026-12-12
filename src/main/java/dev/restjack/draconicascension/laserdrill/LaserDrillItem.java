@@ -122,7 +122,10 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         return new ModularOPStorage(host, LaserDrillMath.capacity(u, tier), LaserDrillMath.receive(u, tier), 0).setIOMode(false, true);
     }
 
-    /** Fusion keeps the modules, OP and enchantments (Draconic's own transfer) and, part 2, the wheel's settings; part 3 / 3b the links, part 4 the filter. */
+    /**
+     * Fusion keeps the modules, OP and enchantments (Draconic's own transfer) and, part 2, the wheel's settings; part 3 /
+     * 3b the links, part 4 the filter, #400 the modules switched off.
+     */
     @Override
     public void transferIngredientData(ItemStack result, com.brandon3055.draconicevolution.api.crafting.IFusionInventory inventory, net.minecraft.core.HolderLookup.Provider provider) {
         IModularEnergyItem.super.transferIngredientData(result, inventory, provider);
@@ -131,6 +134,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         if (cat.getItem() instanceof LaserDrillItem && cat.has(LaserDrills.LINK.get())) result.set(LaserDrills.LINK.get(), cat.get(LaserDrills.LINK.get()));
         if (cat.getItem() instanceof LaserDrillItem && cat.has(LaserDrills.TANK.get())) result.set(LaserDrills.TANK.get(), cat.get(LaserDrills.TANK.get()));
         if (cat.getItem() instanceof LaserDrillItem && cat.has(LaserDrills.FILTER.get())) result.set(LaserDrills.FILTER.get(), cat.get(LaserDrills.FILTER.get()));
+        if (cat.getItem() instanceof LaserDrillItem && cat.has(LaserDrills.OFF.get())) result.set(LaserDrills.OFF.get(), cat.get(LaserDrills.OFF.get())); // #400
     }
 
     // ------------------------------------------------------------------ using
@@ -221,19 +225,25 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         boolean creative = p.getAbilities().instabuild;
         int aoe = 0, setting = -1;
         double speedModules = 0;
-        boolean ender = false;
+        boolean ender = false, junk = false;
         LaserModules.Fitted fitted;
+        LaserDrillMath.Load load;
+        String dim = level.dimension().identifier().toString();
         try (ModuleHost host = DECapabilities.getHost(stack)) {
-            fitted = LaserModules.fitted(host);
+            // #400: what is fitted and switched on; a module switched off does nothing and costs nothing
+            fitted = LaserModules.active(stack, host);
+            load = LaserModules.load(stack, host, fitted, dim);
             if (host != null) {
-                aoe = host.getModuleData(ModuleTypes.AOE, new AOEData(0)).aoe();
+                if (LaserModules.deOn(stack, host, ModuleTypes.AOE)) aoe = host.getModuleData(ModuleTypes.AOE, new AOEData(0)).aoe();
                 if (host.hasInt(SIZE_PROP)) setting = host.getInt(SIZE_PROP).getValue();
-                SpeedData speed = host.getModuleData(ModuleTypes.SPEED);
+                SpeedData speed = LaserModules.deOn(stack, host, ModuleTypes.SPEED) ? host.getModuleData(ModuleTypes.SPEED) : null;
                 if (speed != null) speedModules = speed.speedMultiplier();
-                ender = host.getEntitiesByType(ModuleTypes.ENDER_COLLECTION).findAny().isPresent();
+                ender = LaserModules.deOn(stack, host, ModuleTypes.ENDER_COLLECTION);
+                junk = LaserModules.deOn(stack, host, ModuleTypes.JUNK_FILTER);
             }
         }
-        long cost = LaserDrillMath.cost(u, drill.tier, creative, fitted.efficiency());
+        long base = LaserDrillMath.cost(u, drill.tier, creative);
+        long cost = LaserDrillMath.perBlock(base, LaserDrillMath.extraPercent(LaserDrillConfig.moduleCosts(), load), fitted.efficiency());
         if (cost > 0 && drill.getEnergyStored(stack) < cost) {
             clear(level, s);
             s.unlock();
@@ -314,12 +324,17 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
                     ring.add(Aim.pos(q));
             }
             s.lastWorld = LaserDrillWorld.afterTick(level, p, stack, drill.tier, fitted, set, s, targets, brokenAt, ring, creative);
+            // #400: the work-only modules pay for what they did (a share of the base block each), as far as the drill has energy
+            LaserDrillWorld.Done d = s.lastWorld;
+            long work = LaserDrillMath.workCost(base, LaserDrillMath.workPercent(LaserDrillConfig.moduleCosts(), d.pulled(), d.frozen(), d.filled(),
+                    d.torch() == null ? 0 : 1), fitted.efficiency());
+            if (work > 0) drill.extractEnergy(p, stack, Math.min(work, drill.getEnergyStored(stack)));
         }
         LaserDrillDrops.Routed routed = null;
         if (!drops.isEmpty() || xp[0] > 0) {
             try (ModuleHost host = DECapabilities.getHost(stack)) {
                 if (host != null) routed = LaserDrillDrops.route(p, stack, drill.tier, host, EnergyUtils.getStorage(stack), fitted, set,
-                        drops.getStacks(), xp[0], creative);
+                        drops.getStacks(), xp[0], creative, junk, ender);
             }
         }
         if (routed != null && routed.link() != null && routed.link() != LaserDrillLink.Status.SENT)
@@ -334,7 +349,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
             return new Tick(Result.NO_POWER, broken, refused, end);
         }
         if (!creative) lowWarning(level, p, s, drill.getEnergyStored(stack), maxEnergy(stack), set.volume());
-        miningBar(level, p, s, set, aim, destination(stack, fitted, set, ender, level.dimension().identifier().toString()), creative ? -1 : drill.getEnergyStored(stack), working.size());
+        miningBar(level, p, s, set, aim, destination(stack, fitted, set, ender, dim), creative ? -1 : drill.getEnergyStored(stack), cost, working.size());
         return new Tick(Result.WORKING, broken, refused, end);
     }
 
@@ -601,10 +616,11 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
 
     /**
      * Part 2: the mining action bar while drilling, twice a second: what the mode works on (size and depth, the vein
-     * or the tunnel), the range, where drops go, the energy left and the blocks left (#396: only while a dig is running). It waits while a refusal or the
-     * low-energy warning is still on the bar. {@code energy} below 0: creative (no energy shown).
+     * or the tunnel), the range, where drops go, the energy left and (#400) the energy a block, and the blocks left (#396: only while a dig is
+     * running). It waits while a refusal or the low-energy warning is still on the bar. {@code energy} below 0: creative (no energy shown).
      */
-    static void miningBar(ServerLevel level, ServerPlayer p, LaserDrills.State s, LaserDrillMath.Settings set, Aim aim, Component to, long energy, int working) {
+    static void miningBar(ServerLevel level, ServerPlayer p, LaserDrills.State s, LaserDrillMath.Settings set, Aim aim, Component to, long energy, long perBlock,
+                          int working) {
         long now = level.getGameTime();
         if (s.lastBar != Long.MIN_VALUE && now - s.lastBar < BAR_GAP && now >= s.lastBar) return;
         if (s.lastFail != Long.MIN_VALUE && now - s.lastFail < HOLD_LINE && now >= s.lastFail) return;
@@ -620,7 +636,9 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
             case LaserDrillMath.ORE -> Component.translatable(k + "bar.ore", w, w, set.depth());
             default -> Component.translatable(k + "bar.area", w, w, set.depth());
         };
-        Component op = energy < 0 ? Component.translatable(k + "bar.creative") : Component.translatable(k + "bar.energy", NumberFormat.shortNum(energy));
+        // #400: the energy a block with the active modules, next to the energy left
+        Component op = energy < 0 ? Component.translatable(k + "bar.creative")
+                : Component.translatable(k + "bar.energy", NumberFormat.shortNum(energy), NumberFormat.full(perBlock));
         int left = aim.left(s, working);
         // #396: "blocks left" only while a dig is running; aimed at nothing, "0 blocks left" read like a used-up drill
         if (LaserDrillMath.showLeft(left)) Feedback.bar(p, Feedback.Kind.INFO, k + "bar", what, aim.range, to, op, left);
@@ -698,7 +716,18 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         tip.accept(Component.translatable(k + "what").withStyle(ChatFormatting.GRAY));
         tip.accept(Component.translatable(k + "stats", w, w, LaserDrillMath.range(u, tier), fmt(LaserDrillMath.speed(u, tier)))
                 .withStyle(ChatFormatting.LIGHT_PURPLE));
-        tip.accept(Component.translatable(k + "energy", NumberFormat.full(LaserDrillMath.cost(u, tier, false))).withStyle(ChatFormatting.GOLD));
+        // #400: the energy a block with the active modules, and how it is made up when modules change it
+        long base = LaserDrillMath.cost(u, tier, false);
+        String dim = context.level() == null ? null : context.level().dimension().identifier().toString();
+        int extra, eff;
+        try (ModuleHost host = DECapabilities.getHost(stack)) {
+            LaserModules.Fitted a = LaserModules.active(stack, host);
+            extra = LaserDrillMath.extraPercent(LaserDrillConfig.moduleCosts(), LaserModules.load(stack, host, a, dim));
+            eff = Math.min(LaserDrillMath.MAX_EFFICIENCY, a.efficiency());
+        }
+        tip.accept(Component.translatable(k + "energy", NumberFormat.full(LaserDrillMath.perBlock(base, extra, eff))).withStyle(ChatFormatting.GOLD));
+        if (extra > 0 || eff > 0)
+            tip.accept(Component.translatable(k + "energy.breakdown", NumberFormat.full(base), extra, eff).withStyle(ChatFormatting.DARK_GRAY));
         tip.accept(Component.translatable(k + "modules").withStyle(ChatFormatting.DARK_AQUA));
         tip.accept(Component.translatable(k + "charging").withStyle(ChatFormatting.DARK_GRAY));
         LaserDrillMath.Settings set = LaserDrills.settings(stack);

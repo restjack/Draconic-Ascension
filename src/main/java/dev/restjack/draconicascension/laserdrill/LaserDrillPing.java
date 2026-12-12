@@ -42,7 +42,7 @@ public final class LaserDrillPing {
      */
     public static boolean wants(Level level, Player p, ItemStack stack) {
         if (!(stack.getItem() instanceof LaserDrillItem drill) || !p.isSecondaryUseActive()) return false;
-        LaserModules.Fitted f = LaserModules.fitted(stack);
+        LaserModules.Fitted f = LaserModules.active(stack); // #400: a switched-off Ore Locate does nothing
         if (!f.ping()) return false;
         int range = LaserDrillMath.range(LaserDrillConfig.tuning(), drill.tier, LaserDrills.settings(stack).range(), f.rangeBonus());
         Vec3 from = p.getEyePosition();

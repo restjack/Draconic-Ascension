@@ -58,6 +58,21 @@ public final class LaserDrillNet {
         }
     }
 
+    /**
+     * #400, client to server: switch module kind {@code kind} (a Draconic module type name) on or off on the drill in
+     * {@code hand} (0 main, 1 off). The wheel's module page.
+     */
+    public record Toggle(int hand, String kind, boolean on) implements CustomPacketPayload {
+        public static final Type<Toggle> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "laser_drill_toggle"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Toggle> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Toggle::hand, ByteBufCodecs.stringUtf8(64), Toggle::kind, ByteBufCodecs.BOOL, Toggle::on, Toggle::new);
+
+        @Override
+        public Type<Toggle> type() {
+            return TYPE;
+        }
+    }
+
     /** Part 4, client to server: open the filter screen for the drill in {@code hand} (0 main, 1 off). The wheel's Filter slice, Shift + click. */
     public record OpenFilter(int hand) implements CustomPacketPayload {
         public static final Type<OpenFilter> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "laser_drill_filter"));
@@ -74,6 +89,9 @@ public final class LaserDrillNet {
         registrar.playToServer(Set.TYPE, Set.CODEC, (p, context) -> {
             if (context.player() instanceof ServerPlayer player) apply(player, p);
         });
+        registrar.playToServer(Toggle.TYPE, Toggle.CODEC, (p, context) -> context.enqueueWork(() -> {
+            if (context.player() instanceof ServerPlayer player) toggle(player, p);
+        }));
         registrar.playToServer(OpenFilter.TYPE, OpenFilter.CODEC, (p, context) -> context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer player && (p.hand() == 0 || p.hand() == 1))
                 LaserFilters.open(player, p.hand() == 0 ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
@@ -96,6 +114,18 @@ public final class LaserDrillNet {
         return done;
     }
 
+    /** #400, the server half of {@link Toggle}: false when refused (no drill in that hand, a kind it can't switch or hasn't fitted). */
+    public static boolean toggle(ServerPlayer player, Toggle p) {
+        if (p.hand() < 0 || p.hand() > 1) return false;
+        ItemStack stack = player.getItemInHand(p.hand() == 0 ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
+        if (!LaserModules.setOn(stack, p.kind(), p.on())) return false;
+        // what the beam works on may change (AOE, Range): start over
+        LaserDrills.State s = LaserDrills.of(player);
+        LaserDrillItem.clear(player.level(), s);
+        s.unlock();
+        return true;
+    }
+
     /** Sets one setting on a drill stack (server; GameTests call it too). */
     public static boolean set(ItemStack stack, int tier, int key, int value) {
         if (key == LaserDrillMath.K_SIZE) return setSize(stack, value);
@@ -112,7 +142,7 @@ public final class LaserDrillNet {
             case LaserDrillMath.K_DEPTH -> now.withDepthSlice(value);
             // the full range (the tier's plus Range modules, or more) is kept as 0, "full"
             case LaserDrillMath.K_RANGE -> now.with(key, value >= LaserDrillMath.maxRange(LaserDrillConfig.tuning(), tier,
-                    LaserModules.fitted(stack).rangeBonus()) ? 0 : Math.max(0, value));
+                    LaserModules.active(stack).rangeBonus()) ? 0 : Math.max(0, value));
             default -> null;
         };
         if (next == null) return false;
