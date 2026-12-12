@@ -83,13 +83,21 @@ public final class LaserDrillWheel implements GuiProvider {
             new ItemStack(Items.TORCH), new ItemStack(Items.COBBLESTONE), new ItemStack(Items.BUCKET)};
 
     private final InteractionHand hand;
+    /** #390: the dev screen export's drill (no player there); null in play, where the drill is read from the hand. */
+    private final java.util.function.Supplier<ItemStack> held;
     private RadialWheel wheel;
     /** The last change or refusal, shown for a while in the status line. */
     private Component said;
     private long saidAt;
 
     LaserDrillWheel(InteractionHand hand) {
+        this(hand, null);
+    }
+
+    /** #390, dev screen export only ({@link LaserShots}): the wheel drawn for {@code held} instead of the player's hand. */
+    LaserDrillWheel(InteractionHand hand, java.util.function.Supplier<ItemStack> held) {
         this.hand = hand;
+        this.held = held;
     }
 
     /** Opens the wheel for the drill in {@code hand}. */
@@ -100,6 +108,7 @@ public final class LaserDrillWheel implements GuiProvider {
     // ------------------------------------------------------------------ the drill
 
     private ItemStack stack() {
+        if (held != null) return held.get();
         LocalPlayer p = Minecraft.getInstance().player;
         return p == null ? ItemStack.EMPTY : p.getItemInHand(hand);
     }

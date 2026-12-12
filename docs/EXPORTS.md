@@ -176,3 +176,20 @@ real summary code; four Monitors in three dimensions:
 For the flat-look check (style guide 1b) export them in both themes, both fonts and GUI scale 2 and 3: request lines
 `theme=dark` / `theme=light`, `font=pixel` / `font=smooth`, `scale=2` / `scale=3`, plus the prefix `network_map`
 (eight runs). The Portal Tablet's shots (`tablet_points` and the other `tablet_` pages) show its new Map button in the side column.
+
+The Crystal Laser Drill (#375; shots added by #390, prefix `laser`). No player and no server: each shot builds a drill
+stack (70% energy, modules fitted as the GameTests fit them, the filter and wheel settings in its data) and the screens
+read it in place of the hand. The filter screen's menu returns that stack; the wheel takes it through an export-only
+constructor. The drill sits in the first hotbar slot.
+
+| Name | What |
+|---|---|
+| `laser_filter` | Draconic drill (21 boxes, the last 6 locked) with the Filter module and nine more: 14 boxes named (junk on Void, diamond, emerald and lapis on Keep, a `#c:raw_materials` tag box and coal on Chest), "Everything else" on Chest, the Filter on; the first box (cobblestone, Void) picked |
+| `laser_filter_settings`, `laser_filter_info` | The same with the Settings and Info windows open (Info: "14 / 21" boxes) |
+| `laser_filter_no_module` | Wyvern drill (15 boxes) with no modules: the preset's six boxes under the grey wash and "no Filter module" in the status box |
+| `laser_wheel` | The V settings wheel for the same Draconic drill: Area mode, 3 deep, AOE, Range, Filter, Magnet, Light, Fill (stone) and Tank usable; Chest and Tank "not linked"; volume 60. The mouse is off the wheel, so the status line shows the key hint |
+| `laser_wheel_no_modules` | The wheel for the Wyvern drill with no modules, in Tunnel mode (length 32): the module slices grey |
+
+The wheel has no window: it is drawn over the darkened world in play and over the title panorama here, so its picture
+is the whole 240 x 232 wheel area. Both themes and fonts as for the other screens, e.g.
+`python tools/run_client_export.py --only laser theme=light font=smooth`.
