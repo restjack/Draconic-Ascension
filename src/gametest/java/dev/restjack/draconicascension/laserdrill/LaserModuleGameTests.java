@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
 import java.util.List;
@@ -59,7 +60,9 @@ public final class LaserModuleGameTests {
                 new DAGameTests.Test("laser_module_shears", DAGameTests.AIR_9x5x9, 100, LaserModuleGameTests::shears),
                 new DAGameTests.Test("laser_module_shears_off_hand", DAGameTests.AIR_9x5x9, 40, LaserModuleGameTests::shearsOffHand),
                 new DAGameTests.Test("laser_shears_covers_loot", DAGameTests.AIR_5x4x5, 20, LaserModuleGameTests::shearsCoverLoot),
-                new DAGameTests.Test("laser_module_muffler", DAGameTests.AIR_9x5x9, 40, LaserModuleGameTests::muffler));
+                new DAGameTests.Test("laser_module_muffler", DAGameTests.AIR_9x5x9, 40, LaserModuleGameTests::muffler),
+                new DAGameTests.Test("laser_aim_shears_plants", DAGameTests.AIR_9x5x9, 40, LaserModuleGameTests::aimShearsPlants),
+                new DAGameTests.Test("laser_aim_stone_unchanged", DAGameTests.AIR_9x5x9, 40, LaserModuleGameTests::aimStoneUnchanged));
     }
 
     /** The module of item {@code item_<id>}. */
@@ -198,7 +201,7 @@ public final class LaserModuleGameTests {
     /**
      * #416: the Shears module. Which blocks count (leaves, wool, cobweb, vines, grass yes; stone, logs, dirt no); with it
      * leaves drop as leaves and wool as wool through the whole drill (to the floor, the usual way), and a cobweb and
-     * grass (no collision box, so the beam aims past them; broken here as the drill breaks a block) drop as themselves;
+     * grass (broken here as the drill breaks a block; #423's aim at them: {@link #aimShearsPlants}) drop as themselves;
      * switched off, the cobweb gives string again and a plain drill's leaves never drop leaves. It costs +5% a block, and
      * the drill is never shears outside a break.
      */
@@ -427,5 +430,80 @@ public final class LaserModuleGameTests {
             }
             h.assertTrue(cow.getHealth() < full, "the cow is hurt");
         });
+    }
+
+    /** #423: the plant at (4, 1, 3) on dirt, stone behind it at (4, 1, 4); the player looks at the plant. */
+    static final BlockPos PLANT = new BlockPos(4, 1, 3), BEHIND = new BlockPos(4, 1, 4);
+
+    static void plantBeforeStone(GameTestHelper h, FakePlayer p, net.minecraft.world.level.block.state.BlockState plant) {
+        h.setBlock(PLANT.below(), Blocks.DIRT);
+        h.setBlock(BEHIND, Blocks.STONE);
+        h.setBlock(PLANT, plant);
+        aim(h, p, PLANT);
+    }
+
+    /** #423: where the drill's look stops now, as the dig sees it (relative). */
+    static BlockPos aimed(GameTestHelper h, FakePlayer p, ItemStack stack) {
+        int range = LaserDrillMath.range(u(), 0, LaserDrills.settings(stack).range(), LaserModules.active(stack).rangeBonus());
+        var hit = LaserDrillAim.clip(h.getLevel(), p, p.getEyePosition(), p.getEyePosition().add(p.getLookAngle().scale(range)),
+                LaserModules.active(stack).shears());
+        h.assertTrue(hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK, "the look hits a block");
+        return hit.getBlockPos().subtract(h.absolutePos(BlockPos.ZERO));
+    }
+
+    /**
+     * #423: a cobweb, a vine and short grass in front of stone. Shears on: the look stops on the plant and the drill cuts
+     * it (dropping itself), the stone behind stays. Shears off: as before, the look goes through to the stone and the drill
+     * digs the stone, the plant stays.
+     */
+    static void aimShearsPlants(GameTestHelper h) {
+        var vine = Blocks.VINE.defaultBlockState().setValue(net.minecraft.world.level.block.VineBlock.SOUTH, true);
+        List<net.minecraft.world.level.block.state.BlockState> plants = List.of(Blocks.COBWEB.defaultBlockState(), vine,
+                Blocks.SHORT_GRASS.defaultBlockState());
+        for (var plant : plants) {
+            ItemStack stack = drillWith(0, "drake_laser_shears");
+            FakePlayer p = player(h, stack);
+            plantBeforeStone(h, p, plant);
+            h.assertValueEqual(aimed(h, p, stack), PLANT, plant + ", Shears on: the plant is the target");
+            int broken = 0;
+            for (int i = 0; i < 400 && broken == 0; i++) broken = LaserDrillItem.drillTick(p, stack).broken();
+            h.assertTrue(h.getBlockState(PLANT).isAir(), plant + ", Shears on: cut");
+            h.assertTrue(h.getBlockState(BEHIND).is(Blocks.STONE), plant + ", Shears on: the stone behind stays");
+
+            h.assertTrue(LaserModules.setOn(stack, LaserModules.SHEARS, false), "switches off");
+            p = player(h, stack);
+            plantBeforeStone(h, p, plant);
+            h.assertValueEqual(aimed(h, p, stack), BEHIND, plant + ", Shears off: through to the stone, as before");
+            broken = 0;
+            for (int i = 0; i < 400 && broken == 0; i++) broken = LaserDrillItem.drillTick(p, stack).broken();
+            h.assertTrue(!h.getBlockState(BEHIND).is(Blocks.STONE), plant + ", Shears off: the stone is dug");
+            if (!plant.is(Blocks.VINE)) // a vine hangs on that stone, so it falls with it
+                h.assertTrue(h.getBlockState(PLANT).is(plant.getBlock()), plant + ", Shears off: the plant stays");
+            h.setBlock(BEHIND, Blocks.AIR);
+            h.setBlock(PLANT, Blocks.AIR);
+        }
+        h.succeed();
+    }
+
+    /** #423: aimed straight at stone (and through water), the look lands on the same spot with Shears on or off. */
+    static void aimStoneUnchanged(GameTestHelper h) {
+        h.assertTrue(LaserDrillAim.shape(true) == net.minecraft.world.level.ClipContext.Block.OUTLINE, "Shears on: by outline");
+        h.assertTrue(LaserDrillAim.shape(false) == net.minecraft.world.level.ClipContext.Block.COLLIDER, "Shears off: by collision box");
+        h.assertTrue(LaserDrillAim.FLUID == net.minecraft.world.level.ClipContext.Fluid.NONE, "fluids never");
+        ItemStack plain = drillWith(0), shears = drillWith(0, "drake_laser_shears");
+        FakePlayer p = player(h, plain);
+        h.setBlock(BEHIND, Blocks.STONE);
+        h.setBlock(PLANT, Blocks.WATER);
+        aim(h, p, BEHIND);
+        Vec3 from = p.getEyePosition(), to = from.add(p.getLookAngle().scale(16));
+        var off = LaserDrillAim.clip(h.getLevel(), p, from, to, false);
+        var on = LaserDrillAim.clip(h.getLevel(), p, from, to, true);
+        h.assertValueEqual(off.getBlockPos(), h.absolutePos(BEHIND), "Shears off: the stone, through the water");
+        h.assertValueEqual(on.getBlockPos(), h.absolutePos(BEHIND), "Shears on: the stone, through the water");
+        h.assertValueEqual(on.getLocation(), off.getLocation(), "the same spot on the stone");
+        h.assertValueEqual(on.getDirection(), off.getDirection(), "the same face");
+        h.assertValueEqual(aimed(h, p, shears), BEHIND, "the drill with Shears aims at the stone");
+        h.assertValueEqual(aimed(h, p, plain), BEHIND, "the plain drill aims at the stone");
+        h.succeed();
     }
 }
