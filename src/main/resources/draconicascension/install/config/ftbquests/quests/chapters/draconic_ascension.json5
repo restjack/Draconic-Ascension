@@ -4830,6 +4830,122 @@
           "xp": 15
         }
       ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:wyvern_repair_station",
+        "count": 1
+      },
+      "x": 5.75,
+      "y": 32.0,
+      "dependencies": [
+        "494EBDC380E5A70C"
+      ],
+      "size": 1.0,
+      "id": "5D212743A7895E33",
+      "invisible": true,
+      "tasks": [
+        {
+          "id": "412255C19C7E7703",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:wyvern_repair_station",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "61FD0E81DDA47175",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 3
+        },
+        {
+          "id": "2A57C1107E748821",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 25
+        }
+      ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:draconic_repair_station",
+        "count": 1
+      },
+      "x": 10.75,
+      "y": 32.0,
+      "dependencies": [
+        "5D212743A7895E33",
+        "76AFA3436AA2DDBD"
+      ],
+      "size": 1.0,
+      "id": "479801617D0C53C6",
+      "invisible": true,
+      "tasks": [
+        {
+          "id": "070B8F1C530CB4D7",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:draconic_repair_station",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "52E713E0DA23F150",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 4
+        },
+        {
+          "id": "6864E2A772E96A23",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 35
+        }
+      ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:chaotic_repair_station",
+        "count": 1
+      },
+      "x": 15.75,
+      "y": 32.0,
+      "dependencies": [
+        "479801617D0C53C6",
+        "1745DDD4D7F93F83"
+      ],
+      "size": 1.0,
+      "id": "3F706C4598FE22C3",
+      "invisible": true,
+      "tasks": [
+        {
+          "id": "08D0DB926088341B",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:chaotic_repair_station",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "4878FCCD1FDF53EB",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 5
+        },
+        {
+          "id": "39211838F0E843D6",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 45
+        }
+      ]
     }
   ],
   "quest_links": [

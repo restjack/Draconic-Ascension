@@ -41,7 +41,7 @@ public final class TabOrder {
                     "spawner_speed_card", "spawner_count_card", "spawner_range_card", "spawner_no_player_card", "spawner_light_card",
                     "celestial_manipulator", "sensor", "ward_crystal", "rift_magnet", "chaos_crux", "chaos_feeder", "chaos_summoning_crystal",
                     "weave_relay", "weave_io", "weave_tap", "weave_kit", "weave_design_card",
-                    "weave_redstone_card", "weave_item_card", "weave_fluid_card"),
+                    "weave_redstone_card", "weave_item_card", "weave_fluid_card", "repair_station"),
             // storage: the Vault family
             List.of("rift_vault", "rift_vault_kit", "rift_colour_key", "stack_card", "void_card", "compacting_card",
                     "push_pull_card", "remote_range_card", "rift_tablet", "rift_terminal", "rift_tank", "fluid_filter_card", "bucket_card"),
@@ -61,7 +61,7 @@ public final class TabOrder {
                     "crystal_catalyst", "core_monitor", "rift_charger",
                     // machines
                     "fusion_conductor", "mob_grinder", "soul_spawner", "celestial_manipulator", "sensor", "ward_crystal", "rift_magnet",
-                    "chaos_crux", "chaos_feeder", "chaos_summoning_crystal", "weave_relay", "weave_io", "weave_tap",
+                    "chaos_crux", "chaos_feeder", "chaos_summoning_crystal", "weave_relay", "weave_io", "weave_tap", "repair_station",
                     // storage
                     "rift_vault", "rift_terminal", "rift_tank",
                     // travel
