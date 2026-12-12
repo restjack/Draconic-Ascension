@@ -94,6 +94,8 @@ CodeChicken Lib `port.3`.
 - The Enchanter library view shows learned enchantments in plain text with their level, and missing ones greyed (#465).
 - The Compact Core's floating orb has a new nebula swirl inside (soft spiral arms, bright threads and star specks, same
   cyan or orange) and turns at half its old speed (#441).
+- The Rift portal rim is a new graphite rail with a glowing cyan channel, and DA's crystals pulse with a double
+  heartbeat glow at the waist that sends a bright band out to both tips, in the tier colour (#441).
 
 ### Fixed
 
