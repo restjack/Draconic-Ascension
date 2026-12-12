@@ -279,7 +279,7 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, d
 
     /** 0..1 of peak, for the renderer. */
     public float frac() {
-        long peak = tuning().peak()[getTier()];
+        long peak = SolarConfig.peak(getTier()); // #426: was tuning(), a new set every frame
         return peak <= 0 ? 0 : (float) Math.min(1, output.get() / (double) peak);
     }
 

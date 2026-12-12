@@ -15,9 +15,13 @@ import net.minecraft.world.level.block.entity.BlockEntity;
  * and draw call. 200 Chaos Lance beams as 200 effects did that 200 times a frame, which piled up short-lived objects
  * and weak references for the garbage collector (the 1% low frames). In one batch it happens once a frame. Each beam
  * is still a {@link RiftBeamFX} that writes the same vertices with the same texture and shader, so it looks the same.
+ * <p>
+ * #426: the Rift Crystals' sky and link beams join one batch too ({@link #adopt}): each keeps its own crystal tile, and
+ * goes when that crystal is gone, as DE's renderer dropped it before. DE drew its effects in the order of an identity
+ * set (no set order), and the beams add their light (additive blend), so the batch's order changes nothing either.
  */
 public final class RiftBeamBatch<A extends BlockEntity & IENetEffectTile> extends CrystalFXBase<A> {
-    private final FxBatch<RiftBeamFX<A>> beams = new FxBatch<>(RiftBeamFX::isAlive);
+    private final FxBatch<RiftBeamFX<?>> beams = new FxBatch<>(RiftBeamFX::isAlive);
 
     private RiftBeamBatch(ClientLevel level, A anchor) {
         super(level, anchor);
@@ -42,13 +46,23 @@ public final class RiftBeamBatch<A extends BlockEntity & IENetEffectTile> extend
         return RiftBeamFX.TEXTURE;
     }
 
+    /**
+     * #426: a beam made on its own tile (a Rift Crystal's) and drawn in this batch instead of as its own DE effect. Feed
+     * it as before ({@code set} each client tick); it goes when not fed, or when its tile is removed.
+     */
+    public void adopt(RiftBeamFX<?> fx) {
+        beams.add(fx);
+    }
+
     /** DE ticks the batch; the batch ticks its beams as DE ticked each one before. */
     @Override
     public void tick() {
         super.tick();
         for (int i = 0; i < beams.size(); i++) {
-            RiftBeamFX<A> fx = beams.live(i);
-            if (fx != null) fx.tick();
+            RiftBeamFX<?> fx = beams.live(i);
+            if (fx == null) continue;
+            if (!fx.belongsTo(level)) fx.remove(); // what DE's renderer did for an effect whose tile is gone
+            else fx.tick();
         }
         beams.prune();
     }
@@ -56,7 +70,7 @@ public final class RiftBeamBatch<A extends BlockEntity & IENetEffectTile> extend
     @Override
     public void render(VertexConsumer buffer, Camera camera, float partialTicks) {
         for (int i = 0; i < beams.size(); i++) {
-            RiftBeamFX<A> fx = beams.live(i);
+            RiftBeamFX<?> fx = beams.live(i);
             if (fx != null) fx.render(buffer, camera, partialTicks);
         }
     }
@@ -65,7 +79,7 @@ public final class RiftBeamBatch<A extends BlockEntity & IENetEffectTile> extend
     @Override
     public void remove() {
         for (int i = 0; i < beams.size(); i++) {
-            RiftBeamFX<A> fx = beams.live(i);
+            RiftBeamFX<?> fx = beams.live(i);
             if (fx != null) fx.remove();
         }
         beams.clear();
