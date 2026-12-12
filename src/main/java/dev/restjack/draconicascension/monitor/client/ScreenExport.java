@@ -521,6 +521,10 @@ public final class ScreenExport {
             setField(player, net.minecraft.world.entity.LivingEntity.class, "equipment", equipment);
             setField(player, net.minecraft.world.entity.player.Player.class, "inventory", new Inventory(player, equipment));
             setField(player, net.minecraft.world.entity.player.Player.class, "cooldowns", new net.minecraft.world.item.ItemCooldowns());
+            // DE's module grid reads player.containerMenu.getCarried() on tick, so give the stand-in a real (empty) inventory menu.
+            var menu = new net.minecraft.world.inventory.InventoryMenu(player.getInventory(), false, player);
+            setField(player, net.minecraft.world.entity.player.Player.class, "inventoryMenu", menu);
+            setField(player, net.minecraft.world.entity.player.Player.class, "containerMenu", menu);
             standIn = player;
         }
         return standIn;
