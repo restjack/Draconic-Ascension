@@ -44,7 +44,8 @@ class ExportShotNamesTest {
             "repair_station_passed", "repair_station_sides", // #436: a refused item passed on, the pipe sides
             "enchanter_picker", "enchanter_picker_search", // #433: the Enchanter's drop-down list
             "enchanter_working", "enchanter_library", "enchanter_library_fits", // #434: paying over time, the library view
-            "enchanter_jobs", "enchanter_jobs_add", "enchanter_sides", "enchanter_auto"); // #465: the Enchanter's automation (#435)
+            "enchanter_jobs", "enchanter_jobs_add", "enchanter_sides", "enchanter_auto", // #465: the Enchanter's automation (#435)
+            "laser_wheel_restore", "laser_wheel_restore_chaotic", "laser_wheel_restore_store"); // #467: the drill's Restore page (#437, #438)
     /** #409: the export's Draconic Evolution shots: only DeShots makes de_ shots, so {@code --only de_} takes them alone. */
     private static final String DE_SHOTS = "dev.restjack.draconicascension.export.client.DeShots";
     /**

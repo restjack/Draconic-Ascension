@@ -53,6 +53,7 @@ public final class LaserRestoreAreaGameTests {
                 new DAGameTests.Test("laser_restore_area_cancel", DAGameTests.AIR_9x5x9, 40, LaserRestoreAreaGameTests::cancel),
                 new DAGameTests.Test("laser_restore_area_undo", DAGameTests.AIR_9x5x9, 40, LaserRestoreAreaGameTests::undo),
                 new DAGameTests.Test("laser_restore_area_tiers", DAGameTests.AIR_5x4x5, 20, LaserRestoreAreaGameTests::tiers),
+                new DAGameTests.Test("laser_restore_area_take_out", DAGameTests.AIR_9x5x9, 40, LaserRestoreAreaGameTests::takeOut), // #467
                 new DAGameTests.Test("laser_restore_area_unloaded", DAGameTests.AIR_9x5x9, 80, LaserRestoreAreaGameTests::unloaded),
                 new DAGameTests.Test("perf_laser_restore_area", DAGameTests.AIR_5x4x5, PERF_TICKS, LaserRestoreAreaGameTests::perf));
     }
@@ -193,6 +194,33 @@ public final class LaserRestoreAreaGameTests {
         h.assertValueEqual(filled(h), SPOTS, "every spot the rule allows, once");
         h.assertValueEqual(64 - p.getInventory().countItem(Items.DIRT) + 64 - p2.getInventory().countItem(Items.DIRT), SPOTS, "one dirt a block");
         h.assertTrue(item.getEnergyStored(loaded) < before, "it used energy");
+        h.succeed();
+    }
+
+    /**
+     * #467: Take out while a job runs is allowed: the job keeps going (same job, still running) and takes its blocks
+     * from the inventory, where they now are. One dirt a block in all, none lost or made twice.
+     */
+    static void takeOut(GameTestHelper h) {
+        ItemStack stack = chaotic(true);
+        FakePlayer p = setup(h, stack, 0);
+        h.setBlock(new BlockPos(5, 1, 6), Blocks.COBBLESTONE);
+        h.setBlock(new BlockPos(6, 1, 7), Blocks.CHEST);
+        LaserDrillRestore.setStore(stack, LaserRestore.Store.EMPTY.plus("minecraft:dirt", 40));
+        h.assertValueEqual(start(h, p, stack), LaserRestoreArea.Mark.STARTED, "the job starts");
+        LaserRestoreArea.tick(h.getLevel(), p, stack, LIM, false);
+        int first = filled(h);
+        int inStore = LaserDrillRestore.store(stack).count("minecraft:dirt");
+        h.assertTrue(first > 0 && inStore == 40 - first, "the first tick used the store: " + first);
+        LaserRestore.Area before = LaserDrillRestore.area(stack);
+        h.assertValueEqual(LaserDrillRestore.takeOut(p, 0), LaserDrillRestore.TakeOut.ALL, "taken out while the job runs");
+        h.assertValueEqual(p.getInventory().countItem(Items.DIRT), inStore, "the store's dirt in the inventory");
+        LaserRestore.Area after = LaserDrillRestore.area(stack);
+        h.assertTrue(after != null && after.running() && before != null && after.id() == before.id(), "the same job still runs");
+        h.assertTrue(run(h, p, stack, a -> false) == null, "the job ended");
+        assertFilled(h);
+        h.assertValueEqual(filled(h), SPOTS, "every spot filled");
+        h.assertValueEqual(40 - p.getInventory().countItem(Items.DIRT) - LaserDrillRestore.store(stack).total(), SPOTS, "one dirt a block, none lost");
         h.succeed();
     }
 

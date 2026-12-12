@@ -148,6 +148,13 @@ public final class LaserDrillWheel implements GuiProvider {
         this.pageNo = Math.max(0, page);
     }
 
+    /** #467, dev screen export only ({@link LaserShots}): the wheel opened on the Restore page. */
+    static LaserDrillWheel restorePage(InteractionHand hand, java.util.function.Supplier<ItemStack> held) {
+        LaserDrillWheel w = new LaserDrillWheel(hand, held, -1);
+        w.restorePage = true;
+        return w;
+    }
+
     /** Opens the wheel for the drill in {@code hand}. */
     static void open(InteractionHand hand) {
         Minecraft.getInstance().setScreen(new Screen(new LaserDrillWheel(hand)));
@@ -406,6 +413,21 @@ public final class LaserDrillWheel implements GuiProvider {
         say(tr(T + "changed", tr(optionName(option)), optionValue(option)).withStyle(ChatFormatting.GREEN));
     }
 
+    /**
+     * #467: Take out. Sends {@link LaserDrillNet.TakeOut}; the server moves the store into the inventory (what doesn't
+     * fit stays in the store) and says in chat how it went. An empty store is told here, nothing sent.
+     */
+    private void takeOut() {
+        if (LaserDrillRestore.store(stack()).total() == 0) {
+            say(tr(T + "restore.store.empty").withStyle(ChatFormatting.GOLD));
+            return;
+        }
+        var connection = Minecraft.getInstance().getConnection();
+        if (connection == null || !connection.hasChannel(LaserDrillNet.TakeOut.TYPE)) return;
+        ClientPacketDistributor.sendToServer(new LaserDrillNet.TakeOut(hand == InteractionHand.MAIN_HAND ? 0 : 1));
+        say(tr(T + "restore.take_out.sent").withStyle(ChatFormatting.GREEN));
+    }
+
     /** Part 3b: the Fill slice's block as an item (empty when off). */
     private static ItemStack fillItem(int fill) {
         String id = LaserDrillMath.fillBlock(fill);
@@ -584,7 +606,7 @@ public final class LaserDrillWheel implements GuiProvider {
         if (restorePage) { // #437 (437b)
             if (h.ring() == WheelGeo.OUTER_RING && h.index() < LaserRestore.OPTIONS)
                 return tr(T + "status.slice", tr(optionName(h.index())), optionValue(h.index()));
-            if (h.ring() == WheelGeo.CENTRE) return tr(T + "modules.back");
+            if (h.ring() == WheelGeo.CENTRE) return tr(T + "status.restore_centre"); // #467: Shift + click takes the store out
             return tr(T + "status.restore");
         }
         if (modulePage) {
@@ -613,6 +635,7 @@ public final class LaserDrillWheel implements GuiProvider {
 
     /** #404: with no modules, how to fit them; else nothing. */
     private Component noModules() {
+        if (restorePage) return storeLines().getFirst(); // #467: the store under the Restore page
         if (modulePage || !kinds().isEmpty()) return Component.empty();
         KeyMapping k = com.brandon3055.draconicevolution.client.keybinding.KeyBindings.toolModules;
         return tr(T + "status.no_modules", k == null ? Component.literal("Shift + C") : k.getTranslatedKeyMessage());
@@ -799,7 +822,7 @@ public final class LaserDrillWheel implements GuiProvider {
                 if (ring == WheelGeo.CENTRE) {
                     tip.add(tr(NAME[LaserDrillMath.K_RESTORE]));
                     tip.addAll(storeLines()); // 437c
-                    tip.add(tr(T + "modules.back").withStyle(ChatFormatting.GRAY));
+                    tip.addAll(ScreenKit.hints(KeyHints.of().click(T + "hint.back_settings").shiftClick(T + "hint.take_out"))); // #467
                     return tip;
                 }
                 if (ring != WheelGeo.OUTER_RING || i < 0 || i >= LaserRestore.OPTIONS) return tip;
@@ -897,6 +920,7 @@ public final class LaserDrillWheel implements GuiProvider {
         public void click(int ring, int i, int button) {
             if (restorePage) { // #437 (437b): a slice steps, the middle goes back
                 if (ring == WheelGeo.OUTER_RING) stepOption(i, button == 1 ? -1 : 1);
+                else if (ring == WheelGeo.CENTRE && button == 0 && Minecraft.getInstance().hasShiftDown()) takeOut(); // #467
                 else if (ring == WheelGeo.CENTRE) restorePage = false;
                 return;
             }
