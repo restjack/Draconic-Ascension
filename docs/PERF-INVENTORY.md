@@ -18,10 +18,10 @@ when a block or item that draws or ticks is in no kind (`bench/PerfPlan.kinds()`
 
 | | Count | Draw or tick | In a bench kind |
 |---|---|---|---|
-| Blocks | 254 | 117 | 133 |
+| Blocks | 257 | 120 | 136 |
 | Items (not block items) | 90 | 18 | 4 |
 
-The 252 block items share their block's row.
+The 255 block items share their block's row.
 
 ## Blocks
 
@@ -47,6 +47,7 @@ The 252 block items share their block's row.
 | `chaotic_dragon_bust` | - | scheduled | yes: statues, statues_powered |
 | `chaotic_dragon_head` | - | scheduled | yes: statues, statues_powered |
 | `chaotic_elevator_crystal` | - | - | yes: elevators |
+| `chaotic_enchanter` | - | block entity | yes: enchanters |
 | `chaotic_energy_trim` | - | - | no (nothing to measure) |
 | `chaotic_field_crystal` | BER | block entity | yes: field_crystals |
 | `chaotic_inverted_crystal_light` | - | - | no (nothing to measure) |
@@ -127,6 +128,7 @@ The 252 block items share their block's row.
 | `draconic_dragon_bust` | - | scheduled | yes: statues, statues_powered |
 | `draconic_dragon_head` | - | scheduled | yes: statues, statues_powered |
 | `draconic_elevator_crystal` | - | - | yes: elevators |
+| `draconic_enchanter` | - | block entity | yes: enchanters |
 | `draconic_energy_trim` | - | - | no (nothing to measure) |
 | `draconic_field_crystal` | BER | block entity | yes: field_crystals |
 | `draconic_inverted_crystal_light` | - | - | no (nothing to measure) |
@@ -247,6 +249,7 @@ The 252 block items share their block's row.
 | `wyvern_dragon_bust` | - | scheduled | yes: statues, statues_powered |
 | `wyvern_dragon_head` | - | scheduled | yes: statues, statues_powered |
 | `wyvern_elevator_crystal` | - | - | yes: elevators |
+| `wyvern_enchanter` | - | block entity | yes: enchanters |
 | `wyvern_energy_trim` | - | - | no (nothing to measure) |
 | `wyvern_field_crystal` | BER | block entity | yes: field_crystals |
 | `wyvern_inverted_crystal_light` | - | - | no (nothing to measure) |

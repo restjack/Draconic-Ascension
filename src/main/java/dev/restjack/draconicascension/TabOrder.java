@@ -40,6 +40,7 @@ public final class TabOrder {
             List.of("fusion_conductor", "injector_kit", "mob_grinder", "soul_spawner", "soul_spawner_kit",
                     "spawner_speed_card", "spawner_count_card", "spawner_range_card", "spawner_no_player_card", "spawner_light_card",
                     "celestial_manipulator", "sensor", "ward_crystal", "rift_magnet", "chaos_crux", "chaos_feeder", "chaos_summoning_crystal",
+                    "enchanter", // #422
                     "weave_relay", "weave_io", "weave_tap", "weave_kit", "weave_design_card",
                     "weave_redstone_card", "weave_item_card", "weave_fluid_card"),
             // storage: the Vault family
@@ -62,6 +63,7 @@ public final class TabOrder {
                     // machines
                     "fusion_conductor", "mob_grinder", "soul_spawner", "celestial_manipulator", "sensor", "ward_crystal", "rift_magnet",
                     "chaos_crux", "chaos_feeder", "chaos_summoning_crystal", "weave_relay", "weave_io", "weave_tap",
+                    "enchanter", // #422
                     // storage
                     "rift_vault", "rift_terminal", "rift_tank",
                     // travel

@@ -4830,6 +4830,122 @@
           "xp": 15
         }
       ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:wyvern_enchanter",
+        "count": 1
+      },
+      "x": 5.75,
+      "y": 32.0,
+      "dependencies": [
+        "5F88B5161BE2C7DB"
+      ],
+      "size": 1.0,
+      "id": "629850EAFB4F599B",
+      "invisible": true,
+      "tasks": [
+        {
+          "id": "67192169D6F34345",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:wyvern_enchanter",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "745084BD9F3CDAB7",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 3
+        },
+        {
+          "id": "25F16CCEBC0447B1",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 25
+        }
+      ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:draconic_enchanter",
+        "count": 1
+      },
+      "x": 10.75,
+      "y": 32.0,
+      "dependencies": [
+        "629850EAFB4F599B",
+        "5ABDB85614F525C6"
+      ],
+      "size": 1.0,
+      "id": "2623BF8A0436B79F",
+      "invisible": true,
+      "tasks": [
+        {
+          "id": "35A6DF6FB8C3DD73",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:draconic_enchanter",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "42021AA81D51B35B",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 5
+        },
+        {
+          "id": "32C431CA6B6ECD47",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 35
+        }
+      ]
+    },
+    {
+      "icon": {
+        "id": "draconicascension:chaotic_enchanter",
+        "count": 1
+      },
+      "x": 15.75,
+      "y": 32.0,
+      "dependencies": [
+        "2623BF8A0436B79F",
+        "234C0BC014B93374"
+      ],
+      "size": 1.0,
+      "id": "4D39BDD869B9E414",
+      "invisible": true,
+      "tasks": [
+        {
+          "id": "34FD6B010AD92A29",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:chaotic_enchanter",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6476BD672304BAB3",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 10
+        },
+        {
+          "id": "5A1071239C584EB5",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 45
+        }
+      ]
     }
   ],
   "quest_links": [

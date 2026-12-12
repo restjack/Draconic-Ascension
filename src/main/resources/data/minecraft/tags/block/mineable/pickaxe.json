@@ -995,6 +995,18 @@
     {
       "id": "draconicascension:chaotic_clear_crystal_glass",
       "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_enchanter",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_enchanter",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_enchanter",
+      "required": false
     }
   ]
 }

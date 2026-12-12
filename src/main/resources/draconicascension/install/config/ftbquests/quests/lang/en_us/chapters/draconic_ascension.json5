@@ -982,5 +982,29 @@
     "Your Crystal Binder also keeps up to 8 named designs: Settings, Saved designs. Craft a written card with blank cards to copy it.",
     "",
     "Guide page: &3Crystal Weave&r."
+  ],
+  "quest.629850EAFB4F599B.title": "&3Wyvern Enchanter",
+  "quest.629850EAFB4F599B.quest_desc": [
+    "Pick the &aexact enchantment and level&r an item can take, and pay for it in &aenergy and XP&r: no random table, no lapis. The Wyvern one goes up to each enchantment's normal maximum.",
+    "",
+    "It also merges an enchanted book into an item (or another book) with no &c\"Too Expensive!\"&r limit; two books of the same level make the next level, up to the Enchanter's cap.",
+    "",
+    "Fusion of an Enchanting Table with Wyvern Cores, Draconium Blocks, Bookshelves and Lapis Blocks.",
+    "",
+    "Guide page: &3Enchanter Tiers&r."
+  ],
+  "quest.2623BF8A0436B79F.title": "&6Draconic Enchanter",
+  "quest.2623BF8A0436B79F.quest_desc": [
+    "Fusion upgrade of the Wyvern Enchanter (it keeps its energy): &6one level past&r the normal maximum, for example Sharpness VI. Each level past the maximum costs far more.",
+    "",
+    "Fortune, Looting and Mending stay at their normal maximum (server config).",
+    "",
+    "Guide page: &3Enchanter Tiers&r."
+  ],
+  "quest.4D39BDD869B9E414.title": "&5Chaotic Enchanter",
+  "quest.4D39BDD869B9E414.quest_desc": [
+    "Fusion upgrade of the Draconic Enchanter: &5two levels past&r the normal maximum, for example Sharpness VII or Efficiency VII.",
+    "",
+    "Guide page: &3Enchanter Tiers&r."
   ]
 }

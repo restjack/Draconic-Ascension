@@ -21,6 +21,7 @@ A feature that is off can't be crafted: its recipes don't load and JEI doesn't s
 - `elevator`: [Elevator Crystal](../machines/elevator_crystal.md)
 - `chaosLance`: [Chaos Lance](../equipment/chaos_lance.md)
 - `laserDrill`: [Laser Drill](../equipment/laser_drill.md)
+- `enchanter`: [Enchanter Tiers](../machines/draconic_enchanter.md)
 - `riftNexus`: [Rift Nexus](../endgame/rift_nexus.md)
 
 ## Everywhere

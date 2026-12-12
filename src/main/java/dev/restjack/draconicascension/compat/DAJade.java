@@ -40,6 +40,7 @@ public class DAJade implements IWailaPlugin {
         DAJadeCrop.register(registration); // Chaos Crux, Chaos Planter Feeder, planters growing Chaos Seeds
         DAJadeCelestial.register(registration); // Celestial Manipulator tiers
         DAJadeNexus.register(registration); // Chaotic Rift Nexus (#12)
+        DAJadeEnchanter.register(registration); // Draconic Enchanter (#422)
         DAJadeGrinder.register(registration); // Mob Grinder tiers (job 12)
         DAJadePedestal.register(registration); // Portal Pedestal
         DAJadeSummoning.register(registration); // Chaos Summoning Crystal (job 16)
@@ -63,6 +64,7 @@ public class DAJade implements IWailaPlugin {
         DAJadeCrop.registerClient(registration);
         DAJadeCelestial.registerClient(registration);
         DAJadeNexus.registerClient(registration);
+        DAJadeEnchanter.registerClient(registration); // #422
         DAJadeGrinder.registerClient(registration);
         DAJadePedestal.registerClient(registration);
         DAJadeSummoning.registerClient(registration);

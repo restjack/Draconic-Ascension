@@ -119,6 +119,7 @@ class QuestFilesTest {
             feature.put("draconicascension:" + tier + "_celestial_manipulator", "celestial");
             feature.put("draconicascension:" + tier + "_mob_grinder", "mobGrinder");
             feature.put("draconicascension:" + tier + "_soul_spawner", "soulSpawner"); // issue #16, invisible while the switch is off
+            feature.put("draconicascension:" + tier + "_enchanter", "enchanter"); // issue #422, invisible while the switch is off
         }
         feature.put("draconicascension:rainbow_crystal_light", "decorative"); // issue #67
         feature.put("draconicascension:spawner_speed_card", "soulSpawner"); // issue #313, invisible while the switch is off
@@ -147,7 +148,7 @@ class QuestFilesTest {
                 checked++;
             }
         }
-        assertEquals(92, checked, "the feature-switch quests");
+        assertEquals(95, checked, "the feature-switch quests");
     }
 
     /**

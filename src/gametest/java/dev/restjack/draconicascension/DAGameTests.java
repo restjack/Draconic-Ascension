@@ -133,6 +133,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.rift.VoidShareGameTests.tests()); // issue #302
             list.addAll(ShowcaseGameTests.tests()); // issue #360
             list.addAll(CreativeTabGameTests.tests()); // issue #379
+            list.addAll(dev.restjack.draconicascension.enchanter.EnchanterGameTests.tests()); // issue #422
             all = List.copyOf(list);
         }
         return all;
