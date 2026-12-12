@@ -1,0 +1,297 @@
+package dev.restjack.draconicascension.repair;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+/**
+ * Repair Station rules (#421), plain Java so {@code RepairLogicTest} can check them: which items a tier takes (the tier
+ * rules and the blocklist), what one point of durability costs, how many points a tick, and the state the screen, Jade
+ * and the redstone output read.
+ * <p>
+ * Tier index: 0 Wyvern, 1 Draconic, 2 Chaotic. The station only ever lowers an item's damage value: it never adds
+ * an enchantment (no Mending) and never reads or writes the anvil's repair cost.
+ */
+public final class RepairLogic {
+    private RepairLogic() {}
+
+    public static final String[] TIER_NAMES = {"wyvern", "draconic", "chaotic"};
+    public static final int WYVERN = 0, DRACONIC = 1, CHAOTIC = 2, TIERS = 3;
+
+    // ------------------------------------------------------------------ states (lang key endings, saved as their index)
+
+    /** What the station is doing; the index is synced as a byte, the name is the lang key ending. */
+    public enum State {
+        /** Nothing in the slot. */
+        EMPTY,
+        /** The item has no vanilla durability (a block, a Draconic tool that runs on energy only). */
+        NO_DURABILITY,
+        /** The item runs on energy (OP or FE): skipped, even if it also has durability. */
+        ENERGY,
+        /** On the server's blocklist. */
+        BLOCKED,
+        /** Needs a higher tier station (the tier rules). */
+        TOO_HARD,
+        /** Fully repaired: the redstone signal is on. */
+        DONE,
+        /** The redstone control or the master switch says stop. */
+        OFF,
+        /** One point costs more than the station holds: it can never pay. */
+        TOO_COSTLY,
+        /** Waiting for energy. */
+        NO_POWER,
+        /** Repairing. */
+        REPAIRING;
+
+        public String key() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+
+        /** True for the states that mean "this item will never be repaired here": pipes may take it out. */
+        public boolean skipped() {
+            return this == NO_DURABILITY || this == ENERGY || this == BLOCKED || this == TOO_HARD;
+        }
+
+        public static State of(int index) {
+            State[] all = values();
+            return index < 0 || index >= all.length ? EMPTY : all[index];
+        }
+    }
+
+    /**
+     * What the station knows about the item in its slot.
+     *
+     * @param id         the item id ("minecraft:diamond_pickaxe")
+     * @param tags       the item's tags ("minecraft:pickaxes"), no '#'
+     * @param durability true when it has vanilla durability (damageable, not unbreakable)
+     * @param energy     true when it has an OP or FE item capability
+     */
+    public record Item(String id, Set<String> tags, boolean durability, boolean energy) {
+        public String namespace() {
+            int i = id.indexOf(':');
+            return i < 0 ? "minecraft" : id.substring(0, i);
+        }
+    }
+
+    /** One tier rule: items matching {@code pattern} need at least tier {@code tier}. */
+    public record Rule(String pattern, int tier) {}
+
+    /**
+     * Config numbers; {@link #DEFAULT} until the file is loaded.
+     *
+     * @param pointsPerTick durability points repaired per tick, per tier
+     * @param buffer        energy the station holds, per tier
+     * @param input         most energy taken in per tick, per tier
+     * @param opPerPoint    base energy for one point of durability
+     * @param missingScale  extra cost per point for a fully broken item (0.5 missing pays half of it)
+     * @param enchantScale  extra cost per point for each point of enchantment weight
+     * @param worn          the "worn" counter is on: each finished repair of the same item costs more next time
+     * @param wornStep      extra cost per earlier repair
+     * @param wornMax       the counter stops here
+     * @param rules         tier rules, first match wins ("pattern=tier")
+     * @param otherTier     the tier an item no rule matches needs
+     * @param blocklist     patterns of items never repaired
+     */
+    public record Tuning(int[] pointsPerTick, long[] buffer, long[] input, long opPerPoint, double missingScale,
+                         double enchantScale, boolean worn, double wornStep, int wornMax, List<Rule> rules, int otherTier,
+                         List<String> blocklist) {
+        public static final List<String> DEFAULT_RULES = List.of(
+                "minecraft:netherite_*=draconic", "minecraft:elytra=draconic", "minecraft:mace=draconic",
+                "minecraft:trident=draconic", "minecraft:*=wyvern");
+        public static final Tuning DEFAULT = new Tuning(new int[]{1, 4, 16}, new long[]{1_000_000, 4_000_000, 16_000_000},
+                new long[]{100_000, 400_000, 1_600_000}, 2_000, 2.0, 0.1, false, 0.25, 20, parseRules(DEFAULT_RULES, null),
+                CHAOTIC, List.of());
+    }
+
+    static int tier(int tier) {
+        return Math.max(0, Math.min(CHAOTIC, tier));
+    }
+
+    /** A tier name ("wyvern", any case) to its index, or -1. */
+    public static int tierOf(String name) {
+        String n = name.trim().toLowerCase(Locale.ROOT);
+        for (int t = 0; t < TIERS; t++) if (TIER_NAMES[t].equals(n)) return t;
+        return -1;
+    }
+
+    // ------------------------------------------------------------------ patterns, rules, blocklist
+
+    /**
+     * True when {@code pattern} matches the item. Patterns: {@code *} anything; {@code #ns:tag} an item tag;
+     * {@code @modid} every item of that mod; else an item id, where {@code *} stands for any run of letters
+     * ({@code minecraft:netherite_*}). A pattern with no ':' means a minecraft id.
+     */
+    public static boolean matches(String pattern, Item item) {
+        String p = pattern.trim().toLowerCase(Locale.ROOT);
+        if (p.isEmpty()) return false;
+        if (p.equals("*")) return true;
+        if (p.startsWith("#")) {
+            String tag = p.substring(1);
+            if (!tag.contains(":")) tag = "minecraft:" + tag;
+            return item.tags().contains(tag);
+        }
+        if (p.startsWith("@")) return item.namespace().equals(p.substring(1));
+        if (!p.contains(":")) p = "minecraft:" + p;
+        return glob(p, item.id());
+    }
+
+    /** {@code *} matches any run of characters (also none); everything else as written. */
+    static boolean glob(String pattern, String text) {
+        int star = pattern.indexOf('*');
+        if (star < 0) return pattern.equals(text);
+        String[] parts = pattern.split("\\*", -1);
+        if (!text.startsWith(parts[0])) return false;
+        int at = parts[0].length();
+        for (int i = 1; i < parts.length - 1; i++) {
+            int found = text.indexOf(parts[i], at);
+            if (found < 0) return false;
+            at = found + parts[i].length();
+        }
+        String last = parts[parts.length - 1];
+        return text.length() - at >= last.length() && text.endsWith(last);
+    }
+
+    /** True when any blocklist pattern matches. */
+    public static boolean blocked(List<String> blocklist, Item item) {
+        for (String p : blocklist) if (matches(p, item)) return true;
+        return false;
+    }
+
+    /**
+     * Reads "pattern=tier" lines (tier: wyvern, draconic or chaotic). A broken line is skipped and, when {@code bad} is
+     * not null, added to it (the config logs them).
+     */
+    public static List<Rule> parseRules(List<String> lines, List<String> bad) {
+        List<Rule> out = new ArrayList<>();
+        for (String line : lines) {
+            int eq = line.lastIndexOf('=');
+            int t = eq <= 0 ? -1 : tierOf(line.substring(eq + 1));
+            String pattern = eq <= 0 ? "" : line.substring(0, eq).trim();
+            if (t < 0 || pattern.isEmpty()) {
+                if (bad != null) bad.add(line);
+                continue;
+            }
+            out.add(new Rule(pattern, t));
+        }
+        return List.copyOf(out);
+    }
+
+    /** The lowest tier that repairs the item: the first rule that matches, else {@code otherTier}. */
+    public static int needTier(Tuning u, Item item) {
+        for (Rule r : u.rules()) if (matches(r.pattern(), item)) return tier(r.tier());
+        return tier(u.otherTier());
+    }
+
+    /** True when a station of {@code tier} takes the item (higher tiers take everything lower tiers do). */
+    public static boolean accepts(Tuning u, int tier, Item item) {
+        return tier(tier) >= needTier(u, item);
+    }
+
+    // ------------------------------------------------------------------ cost
+
+    /**
+     * The enchantment weight: each enchantment's level times its anvil cost (Draconic's and vanilla's "rarity": 1
+     * common to 8 very rare). {@code levelsAndCosts} is level, cost, level, cost, ...
+     */
+    public static int enchantWeight(int... levelsAndCosts) {
+        long w = 0;
+        for (int i = 0; i + 1 < levelsAndCosts.length; i += 2) w += (long) Math.max(0, levelsAndCosts[i]) * Math.max(0, levelsAndCosts[i + 1]);
+        return (int) Math.min(Integer.MAX_VALUE, w);
+    }
+
+    /** The most energy one point may cost (keeps the sums far from overflow). */
+    public static final long MAX_POINT_COST = 1_000_000_000_000L;
+
+    /**
+     * Energy for the next point of durability of an item with {@code damage} of {@code maxDamage} missing: the base,
+     * times (1 + missingScale x missing share), times (1 + enchantScale x weight), times (1 + wornStep x worn) when the
+     * worn counter is on. At least 1.
+     */
+    public static long pointCost(Tuning u, int damage, int maxDamage, int enchantWeight, int worn) {
+        double missing = maxDamage <= 0 ? 1 : Math.max(0, Math.min(1, damage / (double) maxDamage));
+        double c = Math.max(0, u.opPerPoint()) * (1 + Math.max(0, u.missingScale()) * missing)
+                * (1 + Math.max(0, u.enchantScale()) * Math.max(0, enchantWeight));
+        if (u.worn()) c *= 1 + Math.max(0, u.wornStep()) * wornCount(u, worn);
+        if (Double.isNaN(c)) return MAX_POINT_COST;
+        return Math.max(1, Math.min(MAX_POINT_COST, Math.round(c)));
+    }
+
+    /** The worn count that counts: 0 with the counter off, else capped at wornMax. */
+    public static int wornCount(Tuning u, int worn) {
+        return u.worn() ? Math.max(0, Math.min(u.wornMax(), worn)) : 0;
+    }
+
+    /** Energy to repair all {@code damage} points (each point priced at the damage it is repaired from). */
+    public static long fullCost(Tuning u, int damage, int maxDamage, int enchantWeight, int worn) {
+        long sum = 0;
+        for (int d = damage; d > 0; d--) {
+            sum += pointCost(u, d, maxDamage, enchantWeight, worn);
+            if (sum >= Long.MAX_VALUE / 4) return Long.MAX_VALUE / 4;
+        }
+        return sum;
+    }
+
+    /** Points per tick of a tier (at least 1). */
+    public static int speed(Tuning u, int tier) {
+        return Math.max(1, u.pointsPerTick()[tier(tier)]);
+    }
+
+    public static long buffer(Tuning u, int tier) {
+        return Math.max(1, u.buffer()[tier(tier)]);
+    }
+
+    public static long input(Tuning u, int tier) {
+        return Math.max(1, u.input()[tier(tier)]);
+    }
+
+    /** The result of one tick: points repaired and energy used. */
+    public record Step(int points, long energy) {}
+
+    /**
+     * One tick: repairs up to the tier's speed, each point paid from {@code stored} at its own price, and stops at the
+     * first point it can't pay. Never below damage 0.
+     */
+    public static Step step(Tuning u, int tier, int damage, int maxDamage, int enchantWeight, int worn, long stored) {
+        int n = Math.min(speed(u, tier), Math.max(0, damage)), done = 0;
+        long used = 0;
+        for (int i = 0; i < n; i++) {
+            long c = pointCost(u, damage - i, maxDamage, enchantWeight, worn);
+            if (stored - used < c) break;
+            used += c;
+            done++;
+        }
+        return new Step(done, used);
+    }
+
+    // ------------------------------------------------------------------ state
+
+    /**
+     * The state, in this order: empty, no durability, runs on energy, blocked, needs a higher tier, done, off, a point
+     * costs more than the store holds, waiting for energy, repairing.
+     */
+    public static State state(Tuning u, int tier, Item item, int damage, boolean running, long nextCost, long stored, long capacity) {
+        if (item == null) return State.EMPTY;
+        State skip = skip(u, tier, item);
+        if (skip != null) return skip;
+        if (damage <= 0) return State.DONE;
+        if (!running) return State.OFF;
+        if (nextCost > capacity) return State.TOO_COSTLY;
+        if (nextCost > stored) return State.NO_POWER;
+        return State.REPAIRING;
+    }
+
+    /** Why the item is never repaired at this tier, or null when it can be. */
+    public static State skip(Tuning u, int tier, Item item) {
+        if (!item.durability()) return State.NO_DURABILITY;
+        if (item.energy()) return State.ENERGY;
+        if (blocked(u.blocklist(), item)) return State.BLOCKED;
+        if (!accepts(u, tier, item)) return State.TOO_HARD;
+        return null;
+    }
+
+    /** The redstone output: 15 while a fully repaired item waits in the slot, else 0. */
+    public static int signal(State s) {
+        return s == State.DONE ? 15 : 0;
+    }
+}
