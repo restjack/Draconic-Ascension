@@ -3,11 +3,15 @@
     python tools/run_server_bench.py                     # every server kind (about 20 minutes once the server is up)
     python tools/run_server_bench.py --only weave,pipes  # some kinds (the empty baseline always runs first)
     python tools/run_server_bench.py --dry-run           # check libs/ and print the command; starts nothing
+    python tools/run_server_bench.py --restore           # only put back jars a killed run left in run/server/mods-off
     python tools/run_server_bench.py --self-test
 
 What it does (docs/BENCH.md, "Per-kind check (#382)"):
-1. Copies the mods a dedicated server needs (Draconic Evolution, Brandon's Core, CodeChicken Lib, Quack) from libs/ into
-   run/server/mods/.
+1. Moves every other jar in run/server/mods/ (a dev server's own mods, other versions of DE ...) to run/server/mods-off/
+   and copies the mods a dedicated server needs (Draconic Evolution, Brandon's Core, CodeChicken Lib, Quack) from libs/
+   into run/server/mods/. Afterwards it moves the others back (also after a timeout, a crash or Ctrl+C; after a hard
+   kill the next run, or --restore, puts them back first: run/server/mods-off/.da-bench-moved.json lists them). Jars
+   are never deleted; a name already in mods-off stops the run before anything moves.
 2. Keeps a copy of run/server/server.properties and puts it back afterwards (also after a kill). For the run it sets a
    flat world of its own (da-bench-server, made new each run), no structures, no empty-server pause, and its own port.
 3. Starts `gradlew runServer -Pserver_bench=<kinds> -Pbench_commit=<git HEAD>`: the mod (bench/ServerBench) builds each
@@ -25,6 +29,8 @@ import run_client_export as rce  # noqa: E402  (shared watchdog rules)
 
 SERVER_DIR = os.path.join("run", "server")
 BENCH_DIR = os.path.join(SERVER_DIR, "bench")
+MODS_OFF = os.path.join(SERVER_DIR, "mods-off")
+MARKER = ".da-bench-moved.json"  # in MODS_OFF while jars are moved out: which ones, so a later run can put them back
 WORLD = "da-bench-server"
 PORT = "25599"  # not the default 25565, so a server the owner runs on this PC is never in the way
 # Mods a dedicated server loads (Jade is client-side and stays out)
@@ -78,6 +84,93 @@ def server_properties(text):
     return "\n".join(out) + "\n"
 
 
+def move_off(mods, off, keep):
+    """#382: moves every jar in mods whose name is not in keep (the bench's own jars) to off, so the server loads only
+    DA and the bench's mods; a dev server's mods (another NeoForge's, two DEs ...) wait there. The marker (written
+    before the first move) lists them and the bench jars this run adds (added: names in keep not in mods yet), for
+    restore(). Returns the moved names. Raises ValueError, moving nothing, when a name is already in off (never
+    overwrite a jar) or an earlier run's marker is still there."""
+    keep = set(keep)
+    names = sorted(n for n in os.listdir(mods) if n.lower().endswith(".jar") and n not in keep and os.path.isfile(os.path.join(mods, n)))
+    added = sorted(n for n in keep if not os.path.exists(os.path.join(mods, n)))
+    if os.path.exists(os.path.join(off, MARKER)):
+        raise ValueError(f"{os.path.join(off, MARKER)} is still there from an earlier run: run with --restore first.")
+    if not names:
+        return []
+    clash = [n for n in names if os.path.exists(os.path.join(off, n))]
+    if clash:
+        raise ValueError(f"{off} already holds {', '.join(clash)}; the bench never overwrites a jar there. Move or rename "
+                         f"those first (they may be the owner's own copies), then run again. Nothing was moved.")
+    os.makedirs(off, exist_ok=True)
+    with open(os.path.join(off, MARKER), "w", encoding="utf-8", newline="\n") as f:
+        json.dump({"moved": names, "added": added}, f, indent=1)
+    for n in names:
+        os.replace(os.path.join(mods, n), os.path.join(off, n))
+    return names
+
+
+def restore(mods, off):
+    """#382: puts back what move_off moved (by its marker in off) and removes the bench jars that run added, so mods is
+    as it was. Returns (restored names, problems); the marker stays while there is a problem, so a later run or
+    --restore tries again. No marker: nothing to do."""
+    marker = os.path.join(off, MARKER)
+    if not os.path.exists(marker):
+        return [], []
+    with open(marker, encoding="utf-8") as f:
+        plan = json.load(f)
+    restored, problems = [], []
+    os.makedirs(mods, exist_ok=True)
+    for n in plan.get("added", []):
+        try:
+            if os.path.exists(os.path.join(mods, n)):
+                os.remove(os.path.join(mods, n))  # the bench's own copy from libs/, not one of the moved jars
+        except OSError as e:
+            problems.append(f"could not remove the bench's {n} from {mods}: {e}")
+    for n in plan.get("moved", []):
+        src, dst = os.path.join(off, n), os.path.join(mods, n)
+        if not os.path.exists(src):
+            if os.path.exists(dst):
+                restored.append(n)  # already back (a kill during the move, or put back by hand)
+            else:
+                problems.append(f"{n} is in neither {off} nor {mods}")
+            continue
+        if os.path.exists(dst):
+            problems.append(f"{n} is in both {off} and {mods}; left both, check by hand")
+            continue
+        try:
+            replace_soon(src, dst)
+            restored.append(n)
+        except OSError as e:
+            problems.append(f"could not move {n} back: {e}")
+    if not problems:
+        os.remove(marker)
+    return restored, problems
+
+
+def replace_soon(src, dst, tries=10):
+    """os.replace, tried again for a few seconds: a just-killed server can hold its jars open a moment (Windows)."""
+    for i in range(tries):
+        try:
+            return os.replace(src, dst)
+        except PermissionError:
+            if i == tries - 1:
+                raise
+            time.sleep(1)
+
+
+def report_restore(mods, off, before_run=False):
+    """restore() with its messages. Returns False when something could not be put back."""
+    restored, problems = restore(mods, off)
+    if restored:
+        print(("Put back jars an earlier run left in run/server/mods-off: " if before_run else "Moved back to run/server/mods: ")
+              + ", ".join(restored))
+    for p in problems:
+        print("Restore problem:", p)
+    if problems:
+        print(f"Some jars are still in {off} (listed in {MARKER}); fix the above, then run with --restore.")
+    return not problems
+
+
 def launcher(gradlew):
     """How to start gradlew: itself, or through bash where the checkout lost its run bit (Linux)."""
     if os.name == "nt" or os.access(gradlew, os.X_OK):
@@ -120,6 +213,7 @@ def parser():
     ap.add_argument("--java-home")
     ap.add_argument("--root", help="DA checkout to run (default: the one holding this script)")
     ap.add_argument("--dry-run", action="store_true", help="check libs/ and print the command, start nothing")
+    ap.add_argument("--restore", action="store_true", help="only put back jars a killed run left in run/server/mods-off")
     ap.add_argument("--self-test", action="store_true")
     return ap
 
@@ -129,6 +223,12 @@ def main():
     if a.self_test:
         return self_test()
     root = os.path.abspath(a.root) if a.root else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if a.restore:
+        off = os.path.join(root, MODS_OFF)
+        if not os.path.exists(os.path.join(off, MARKER)):
+            print("Nothing to put back: no", os.path.join(MODS_OFF, MARKER))
+            return 0
+        return 0 if report_restore(os.path.join(root, SERVER_DIR, "mods"), off) else 1
     code, _result, _path = run_bench(root, a.only, a.timeout, a.stall, a.java_home, a.dry_run)
     return code
 
@@ -150,17 +250,42 @@ def run_bench(root, only, timeout=2700, stall=240, java_home=None, dry_run=False
     commit = git_commit(root)
     gradlew = os.path.join(root, "gradlew.bat" if os.name == "nt" else "gradlew")
     args = gradle_args(kinds, commit)
+    game = os.path.join(root, SERVER_DIR)
+    mods, off = os.path.join(game, "mods"), os.path.join(root, MODS_OFF)
+    keep = [os.path.basename(j) for j in jars]
     if dry_run:
-        print("Server mods:", ", ".join(os.path.basename(j) for j in jars))
+        print("Server mods:", ", ".join(keep))
+        others = sorted(n for n in os.listdir(mods) if n.lower().endswith(".jar") and n not in keep) if os.path.isdir(mods) else []
+        if others:
+            print("Would move to run/server/mods-off for the run (and back after):", ", ".join(others))
         print("Would run:", gradlew, " ".join(args))
         print("Result in:", os.path.join(root, BENCH_DIR))
         return 0, None, None
-    game = os.path.join(root, SERVER_DIR)
-    mods = os.path.join(game, "mods")
     os.makedirs(mods, exist_ok=True)
-    removed = rce.install_mods(mods, SERVER_MODS, jars)
-    if removed:
-        print("Removed old mod jars from run/server/mods:", ", ".join(removed))
+    if not report_restore(mods, off, before_run=True):
+        return 2, None, None
+    try:
+        moved = move_off(mods, off, keep)
+    except ValueError as e:
+        print(e)
+        return 2, None, None
+    except OSError as e:  # a jar in use (a dev server still running from run/server?): put back what moved, stop
+        print("Could not move the other jars out of run/server/mods:", e)
+        report_restore(mods, off)
+        return 2, None, None
+    try:
+        if moved:
+            print("Moved to run/server/mods-off for the run:", ", ".join(moved))
+        removed = rce.install_mods(mods, SERVER_MODS, jars)
+        if removed:
+            print("Removed old mod jars from run/server/mods:", ", ".join(removed))
+        return run_with_props(root, game, gradlew, args, java_home, timeout, stall)
+    finally:
+        report_restore(mods, off)  # also after a timeout, a crash, a kill of the server or Ctrl+C
+
+
+def run_with_props(root, game, gradlew, args, java_home, timeout, stall):
+    """Sets the bench's server.properties for the run and puts the owner's back afterwards (also after a kill)."""
     props = os.path.join(game, "server.properties")
     before = open(props, "rb").read() if os.path.exists(props) else None
     world = os.path.join(game, WORLD)
@@ -184,6 +309,16 @@ def watch(root, game, gradlew, args, env, timeout, stall):
     started = time.time()
     print("Starting the dev server (server tick check, #382) ...")
     proc = subprocess.Popen(launcher(gradlew) + args, cwd=root, env=env, stdin=subprocess.DEVNULL)
+    try:
+        return watch_proc(root, log, started, proc, timeout, stall)
+    except BaseException:
+        print("Stopping the dev server (interrupted).")
+        rce.kill_tree(proc)  # first, so the jars it holds open can be moved back (Windows locks them)
+        proc.wait()
+        raise
+
+
+def watch_proc(root, log, started, proc, timeout, stall):
     size, moved, seen, log_seen, reason = -1, time.time(), 0, False, None
     while proc.poll() is None:
         time.sleep(5)
@@ -259,8 +394,95 @@ def self_test():
     assert lines[1].split() == ["weave", "200", "304", "304", "1.23", "1.10", "2.50", "9.00"], lines[1]
     assert "8 CPUs" in lines[-1] and "abc" in lines[-1]
     assert parser().parse_args([]).timeout == 2700
+    assert parser().parse_args(["--restore"]).restore
+    self_test_mods()
     print("self-test OK")
     return 0
+
+
+def self_test_mods():
+    """#382: move_off / restore in a temp folder: move and restore, a kill between them, a name clash."""
+    import tempfile
+    bench = ["Draconic-Evolution-1.jar", "BrandonsCore-1.jar"]
+
+    def setup(tmp, names):
+        mods, off = os.path.join(tmp, "mods"), os.path.join(tmp, "mods-off")
+        os.makedirs(mods)
+        for n in names:
+            with open(os.path.join(mods, n), "w") as f:
+                f.write(n)
+        return mods, off
+
+    def listing(d):
+        return sorted(os.listdir(d)) if os.path.isdir(d) else []
+
+    with tempfile.TemporaryDirectory() as tmp:  # move, then restore: the folder exactly as before, contents kept
+        own = ["agritech-1.jar", "jei-2.jar", "Draconic-Evolution-0.jar", "notes.txt"]
+        mods, off = setup(tmp, own + bench[:1])
+        moved = move_off(mods, off, bench)
+        assert moved == ["Draconic-Evolution-0.jar", "agritech-1.jar", "jei-2.jar"], moved
+        assert listing(mods) == sorted(bench[:1] + ["notes.txt"]), listing(mods)
+        assert MARKER in listing(off) and "jei-2.jar" in listing(off)
+        for n in bench[1:]:  # the run copies in the bench jar that was missing
+            open(os.path.join(mods, n), "w").close()
+        restored, problems = restore(mods, off)
+        assert problems == [] and sorted(restored) == sorted(moved), (restored, problems)
+        assert listing(mods) == sorted(own + bench[:1]), listing(mods)
+        assert listing(off) == [], listing(off)
+        with open(os.path.join(mods, "jei-2.jar")) as f:
+            assert f.read() == "jei-2.jar"
+        assert restore(mods, off) == ([], [])  # no marker: nothing to do
+
+    with tempfile.TemporaryDirectory() as tmp:  # only the bench's jars: nothing moves, no marker, nothing removed after
+        mods, off = setup(tmp, bench)
+        assert move_off(mods, off, bench) == [] and listing(off) == []
+        assert restore(mods, off) == ([], []) and listing(mods) == sorted(bench)
+
+    with tempfile.TemporaryDirectory() as tmp:  # restore after a kill: the marker is left, the next start puts back first
+        mods, off = setup(tmp, ["ftb-1.jar", "agritech-1.jar"])
+        move_off(mods, off, bench)
+        for n in bench:
+            open(os.path.join(mods, n), "w").close()
+        # (the script was killed here: no finally ran)
+        try:
+            move_off(mods, off, bench)
+            raise AssertionError("a leftover marker should stop move_off")
+        except ValueError as e:
+            assert "--restore" in str(e)
+        restored, problems = restore(mods, off)  # what run_bench and --restore do first
+        assert problems == [] and sorted(restored) == ["agritech-1.jar", "ftb-1.jar"], (restored, problems)
+        assert listing(mods) == ["agritech-1.jar", "ftb-1.jar"] and listing(off) == [], (listing(mods), listing(off))
+
+    with tempfile.TemporaryDirectory() as tmp:  # a kill in the middle of the move: what moved goes back, the rest stays
+        mods, off = setup(tmp, ["a-1.jar", "b-1.jar"])
+        os.makedirs(off)
+        with open(os.path.join(off, MARKER), "w") as f:
+            json.dump({"moved": ["a-1.jar", "b-1.jar"], "added": []}, f)
+        os.replace(os.path.join(mods, "a-1.jar"), os.path.join(off, "a-1.jar"))
+        restored, problems = restore(mods, off)
+        assert problems == [] and sorted(restored) == ["a-1.jar", "b-1.jar"] and listing(mods) == ["a-1.jar", "b-1.jar"]
+
+    with tempfile.TemporaryDirectory() as tmp:  # a name already in mods-off: refused, nothing moved or overwritten
+        mods, off = setup(tmp, ["jei-2.jar", "ftb-1.jar"])
+        os.makedirs(off)
+        with open(os.path.join(off, "jei-2.jar"), "w") as f:
+            f.write("older copy")
+        try:
+            move_off(mods, off, bench)
+            raise AssertionError("a name clash should be refused")
+        except ValueError as e:
+            assert "jei-2.jar" in str(e) and "Nothing was moved" in str(e), e
+        assert listing(mods) == ["ftb-1.jar", "jei-2.jar"] and listing(off) == ["jei-2.jar"]
+        with open(os.path.join(off, "jei-2.jar")) as f:
+            assert f.read() == "older copy"
+
+    with tempfile.TemporaryDirectory() as tmp:  # both copies present at restore: left alone, marker kept for --restore
+        mods, off = setup(tmp, ["jei-2.jar"])
+        move_off(mods, off, bench)
+        open(os.path.join(mods, "jei-2.jar"), "w").close()
+        restored, problems = restore(mods, off)
+        assert restored == [] and len(problems) == 1 and "both" in problems[0], problems
+        assert MARKER in listing(off) and "jei-2.jar" in listing(off)
 
 
 if __name__ == "__main__":

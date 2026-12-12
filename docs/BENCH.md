@@ -217,7 +217,9 @@ numbers.
 
 ### Server part
 
-`tools/run_server_bench.py` copies DE, Brandon's Core, CodeChicken Lib and Quack into `run/server/mods/`, keeps
+`tools/run_server_bench.py` moves every other jar in `run/server/mods/` to `run/server/mods-off/` for the run (a dev
+server's own mods, such as a two-player test setup, or another version of DE; jars are never deleted), copies DE,
+Brandon's Core, CodeChicken Lib and Quack from `libs/` into `run/server/mods/`, keeps
 `run/server/server.properties` aside and puts it back afterwards byte for byte, and for the run sets a flat world of
 its own (`da-bench-server`, made new each run), no structures, no empty-server pause, port 25599. Then
 `gradlew runServer -Pserver_bench=<all|kinds>` (`bench/ServerBench`): once the server is up it stops time, weather, mob
@@ -225,7 +227,17 @@ spawns and autosave, force-loads the bench area, and per kind clears the last on
 binds it with a fake player, waits 200 ticks (600 before the first kind, while the new server settles) and records 600 ticks. MSPT is each tick's own work (from NeoForge's tick
 start to its end), without the wait for the next tick. It writes `run/server/bench/server-<date>.json` (per kind
 `avgMspt`, `medianMspt`, `p95Mspt`, `maxMspt`, `blocksInPlace`, `areaTicking`: false would mean the area's block
-entities did not tick) and stops. No player joins.
+entities did not tick) and stops. No player joins. So the server loads only DA, DE, Brandon's Core, CodeChicken Lib
+and Quack.
+
+Afterwards the moved jars go back to `run/server/mods/` and the bench's copies they replaced are removed, so the folder
+is as it was; this also happens after a timeout, a crash or Ctrl+C. The script prints what it moved and what it put
+back. While jars are out, `run/server/mods-off/.da-bench-moved.json` lists them: when the script itself was killed,
+the next run puts them back before anything else, or run `python tools/run_server_bench.py --restore` to do only that.
+If `mods-off` already holds a jar of the same name, the run stops before moving anything (it never overwrites one);
+move or rename that file first. Stop a dev server running from `run/server` before the bench (on Windows its open
+jars cannot be moved). `--dry-run` lists the jars it would move. `tools/run_client_bench.py --perf` runs this same
+code for its server part.
 
 ### The table
 
