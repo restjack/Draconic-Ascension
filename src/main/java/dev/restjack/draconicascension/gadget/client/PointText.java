@@ -190,7 +190,7 @@ final class PointText {
             r.drawCenteredString(lines[1], cx, cy + 1, colour, true);
             return;
         }
-        if (!icon.isEmpty()) r.renderItem(icon, cx - 8, cy - 13);
+        if (!icon.isEmpty()) dev.restjack.draconicascension.ui.LiveItemIcon.draw(r, icon, cx - 8, cy - 13); // #382: the Back / Recall compasses in the export
         if (lines.length == 1) r.drawCenteredString(lines[0], cx, icon.isEmpty() ? cy - 4 : cy + 5, colour, true);
     }
 }

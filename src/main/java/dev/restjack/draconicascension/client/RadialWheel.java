@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.client;
 
+import dev.restjack.draconicascension.ui.LiveItemIcon;
 import dev.restjack.draconicascension.ui.ScreenClock;
 import dev.restjack.draconicascension.ui.UiSounds;
 import dev.restjack.draconicascension.ui.Texts;
@@ -298,7 +299,7 @@ public class RadialWheel extends GuiElement<RadialWheel> implements BackgroundRe
             Material sprite = model.sprite(WheelGeo.OUTER_RING, i);
             ItemStack icon = model.icon(WheelGeo.OUTER_RING, i);
             if (sprite != null) r.texRect(sprite, x - 8, top, 16, 16);
-            else if (icon != null && !icon.isEmpty()) r.renderItem(icon, x - 8, top);
+            else if (icon != null && !icon.isEmpty()) LiveItemIcon.draw(r, icon, x - 8, top); // #382: no live-world items in the export
             top += WheelLabels.ICON + WheelLabels.ICON_GAP;
         }
         int colour = model.labelColour(WheelGeo.OUTER_RING, i);
@@ -324,7 +325,7 @@ public class RadialWheel extends GuiElement<RadialWheel> implements BackgroundRe
         double iconY = lines.length == 2 ? y - 17 : showText ? y - 13 : y - 8;
         Material sprite = model.sprite(ring, i);
         if (sprite != null) r.texRect(sprite, x - 8, iconY, 16, 16);
-        else if (icon != null && !icon.isEmpty()) r.renderItem(icon, x - 8, iconY);
+        else if (icon != null && !icon.isEmpty()) LiveItemIcon.draw(r, icon, x - 8, iconY);
         for (int k = 0; k < lines.length; k++)
             r.drawCenteredString(lines[k], x, y + (lines.length == 2 ? 0 : 4) + k * 9, model.labelColour(ring, i), true);
         if (!num.isEmpty()) {
