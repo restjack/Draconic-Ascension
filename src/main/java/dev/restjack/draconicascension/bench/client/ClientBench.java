@@ -9,8 +9,11 @@ import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.LookConfig;
 import dev.restjack.draconicascension.bench.BenchPlan;
 import dev.restjack.draconicascension.bench.FrameStats;
+import dev.restjack.draconicascension.bench.PerfPlan;
+import dev.restjack.draconicascension.bench.PerfWorld;
 import dev.restjack.draconicascension.deco.DecoCrystal;
 import dev.restjack.draconicascension.deco.DecoCrystalBlock;
+import dev.restjack.draconicascension.lance.client.LanceBeams;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.CloudStatus;
@@ -48,8 +51,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Dev tool (#223): the client FPS bench. Does nothing unless the game starts with the system property
@@ -63,6 +68,10 @@ import java.util.List;
  * {@code bench/bench-<date>.json} in the game folder, puts the player's options back as they were, and quits.
  * The window stays visible: a hidden window is throttled. The far-look step sets "Animated range" to 0 for this run
  * only ({@link LookConfig#benchAnimatedRange}); the config file is never changed.
+ * <p>
+ * #382: with {@link PerfPlan#PROPERTY} set ({@code -Pbench_perf=<kinds>}) the steps are {@link PerfPlan} kinds instead
+ * of crystals: each clears the last kind, builds 200 of its own ({@link PerfWorld}, bound to the bench player where the
+ * kind asks), and is measured the same way. The lance kind holds 200 Chaos Lance beams instead of placing blocks.
  */
 public final class ClientBench {
     private enum Phase { OFF, START, LOADING, PLACE, WARMUP, RECORD, SHOT_WIDE, SHOT_CLOSE, DONE }
@@ -90,6 +99,10 @@ public final class ClientBench {
     private static Saved saved;
     private static final JsonArray RESULTS = new JsonArray();
     private static int ticksInWorld;
+    /** #382: the per-kind run's kinds (null in the crystal bench), the kind built last, and the lance beams to hold. */
+    private static List<PerfPlan.Kind> perfKinds;
+    private static PerfPlan.Kind lastKind;
+    private static List<double[]> beams = List.of();
 
     private ClientBench() {}
 
@@ -158,6 +171,11 @@ public final class ClientBench {
             o.bobView().set(false);
             o.setCameraType(CameraType.FIRST_PERSON);
             if (shots) o.cloudStatus().set(CloudStatus.OFF); // #376: clouds drift with the game time; the shot run hides them
+            String perf = System.getProperty(PerfPlan.PROPERTY);
+            if (!shots && perf != null) { // #382: the per-kind steps
+                perfKinds = PerfPlan.select(perf, false);
+                steps = perfKinds.stream().map(k -> new BenchPlan.Step(k.name(), 0, null, null)).toList();
+            }
             DraconicAscension.LOG.info("FPS bench: making the world {}", BenchPlan.WORLD);
             phase = Phase.LOADING;
             makeFlatWorld(mc, title, BenchPlan.WORLD, 223L);
@@ -206,6 +224,7 @@ public final class ClientBench {
         }
         if (ground == Integer.MIN_VALUE) return;
         hold(mc);
+        if (!beams.isEmpty()) LanceBeams.benchHold(beams); // #382: fired again as the last ones fade
         if (phase == Phase.PLACE) {
             long now = System.nanoTime();
             if (step < 0) nextStep(mc);
@@ -262,6 +281,10 @@ public final class ClientBench {
             return;
         }
         BenchPlan.Step s = steps.get(step);
+        if (perfKinds != null) {
+            perfStep(mc, perfKinds.get(step));
+            return;
+        }
         LookConfig.benchAnimatedRange = s.animatedRange();
         LookConfig.benchBatchedDraws = s.batchedDraws();
         LookConfig.benchGpuSteel = s.gpuSteel();
@@ -284,6 +307,40 @@ public final class ClientBench {
         phaseStart = System.nanoTime();
     }
 
+    /** #382: clears the last kind and builds this one on the local server; the lance kind holds beams instead. */
+    private static void perfStep(Minecraft mc, PerfPlan.Kind k) {
+        PerfPlan.Kind prev = lastKind;
+        lastKind = k;
+        BlockPos origin = new BlockPos(0, ground, 0);
+        LanceBeams.clear();
+        beams = k.work() == PerfPlan.Work.LANCE_BEAMS ? lanceBeams(k) : List.of();
+        DraconicAscension.LOG.info("FPS bench: step {} of {}, kind {} ({} units, {} blocks): {}", step + 1, steps.size(), k.name(), k.count(),
+                PerfPlan.layout(k).size(), k.what());
+        IntegratedServer server = mc.getSingleplayerServer();
+        UUID id = mc.player.getUUID();
+        server.execute(() -> {
+            ServerLevel level = server.overworld();
+            if (prev != null) PerfWorld.clear(level, prev, origin);
+            int failed = PerfWorld.place(level, k, origin);
+            var p = server.getPlayerList().getPlayer(id);
+            if (p != null) PerfWorld.bind(level, k, origin, p);
+            if (failed > 0) DraconicAscension.LOG.warn("FPS bench: {} of {}'s setblock lines failed", failed, k.name());
+        });
+        phase = Phase.PLACE;
+        phaseStart = System.nanoTime();
+    }
+
+    /** #382: one lance beam per unit spot, straight up 12 blocks from the ground, the tier turning. */
+    private static List<double[]> lanceBeams(PerfPlan.Kind k) {
+        List<double[]> out = new ArrayList<>();
+        List<int[]> spots = PerfPlan.positions(k.spacing(), k.count());
+        for (int i = 0; i < spots.size(); i++) {
+            double x = spots.get(i)[0] + 0.5, z = spots.get(i)[1] + 0.5;
+            out.add(new double[]{x, ground + 0.5, z, x, ground + 12.5, z, i % 4});
+        }
+        return out;
+    }
+
     /** The block state for a crystal: Rift, Field and Solar by tier; Decorative in the tier colour, every other one Animated (#361), the rest Still. */
     private static BlockState state(BenchPlan.Crystal c) {
         Identifier id = Identifier.fromNamespaceAndPath(DraconicAscension.MODID, c.blockId());
@@ -298,6 +355,10 @@ public final class ClientBench {
 
     /** True when the client's world has this step's blocks: the step's crystal on each spot that has one, air on the rest. */
     private static boolean placed(Minecraft mc) {
+        if (perfKinds != null) { // #382: every block of the kind where it belongs
+            PerfPlan.Kind k = perfKinds.get(step);
+            return PerfWorld.present(mc.level, k, new BlockPos(0, ground, 0)) == PerfPlan.layout(k).size();
+        }
         List<BenchPlan.Crystal> layout = BenchPlan.layout(BenchPlan.MAX_CRYSTALS);
         for (int i = 0; i < spots.size(); i++) {
             BenchPlan.Crystal c = spots.get(i), spot = layout.get(i);
@@ -410,6 +471,13 @@ public final class ClientBench {
         FrameStats f = FrameStats.of(frames, frameCount);
         JsonObject o = new JsonObject();
         o.addProperty("name", s.name());
+        if (perfKinds != null) { // #382
+            PerfPlan.Kind k = perfKinds.get(step);
+            o.addProperty("kind", k.name());
+            o.addProperty("what", k.what());
+            o.addProperty("units", k.count());
+            o.addProperty("blocks", PerfPlan.layout(k).size());
+        }
         List<BenchPlan.Crystal> placed = BenchPlan.crystals(s);
         o.addProperty("crystals", placed.size());
         o.addProperty("mix", s.mix().name().toLowerCase());
@@ -499,6 +567,7 @@ public final class ClientBench {
         cam.addProperty("pitch", BenchPlan.PITCH);
         cam.addProperty("ringCenterZ", BenchPlan.CENTER_Z);
         o.add("camera", cam);
+        o.addProperty("perf", perfKinds != null); // #382: the per-kind steps
         o.add("steps", RESULTS);
         return o;
     }
@@ -511,6 +580,8 @@ public final class ClientBench {
         LookConfig.benchBatchedDraws = null;
         LookConfig.benchGpuSteel = null;
         LookConfig.benchGpuGlass = null;
+        beams = List.of();
+        LanceBeams.clear();
         if (shots) {
             dev.restjack.draconicascension.ui.ScreenClock.fix(false);
             try {

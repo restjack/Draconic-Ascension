@@ -1,0 +1,361 @@
+package dev.restjack.draconicascension.bench;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Dev tool (#382): the per-kind performance check, with no Minecraft classes so it is unit tested. Each {@link Kind} is
+ * 200 of one heavy DA block (or group), built as {@code setblock} lines around the bench's rings ({@link #positions}).
+ * The client FPS bench ({@code bench.client.ClientBench}, {@code -Pbench_perf}) measures each kind's frames; the
+ * dedicated-server check ({@code bench.ServerBench}, {@code -Pserver_bench}) measures its server tick (MSPT). Both
+ * build a kind with {@code bench.PerfWorld}. How to run them: docs/BENCH.md, "Per-kind check (#382)".
+ * <p>
+ * docs/PERF-INVENTORY.md lists every DA block and item, whether it draws or ticks, and which kind covers it; it is
+ * made by the GameTest {@code perf_inventory_current}, which fails when a block or item that ticks or has a block
+ * entity renderer is neither in a kind ({@link #covered}) nor in {@link #SKIPPED} with a reason.
+ */
+public final class PerfPlan {
+    private PerfPlan() {}
+
+    /** Client: the kinds to measure ("all" or a comma list), set by {@code -Pbench_perf=<kinds>}. */
+    public static final String PROPERTY = "draconicascension.bench.perf";
+    /** Dedicated server: the kinds to measure ("all" or a comma list), set by {@code -Pserver_bench=<kinds>}. */
+    public static final String SERVER_PROPERTY = "draconicascension.serverbench";
+    public static final String ALL = "all";
+
+    /** Units per kind. */
+    public static final int COUNT = 200;
+    /** Server check: ticks of warm-up and of recording per kind (the client uses BenchPlan's seconds). */
+    public static final int SERVER_WARMUP_TICKS = 200, SERVER_RECORD_TICKS = 600;
+    /** Server check: the layouts are built round this block column (its chunks are force-loaded), on the ground. */
+    public static final int SERVER_ORIGIN_X = 0, SERVER_ORIGIN_Z = 0;
+
+    static final String DA = "draconicascension:";
+    public static final List<String> T4 = List.of("drake", "wyvern", "draconic", "chaotic");
+    public static final List<String> T5 = List.of("drake", "wyvern", "draconic", "chaotic", "creative");
+    public static final List<String> TW = List.of("wyvern", "draconic", "chaotic", "creative");
+    static final List<String> NO_TIER = List.of("");
+
+    /** One block of a unit: offset from the unit's spot, and a setblock block argument ({@code {tier}}, {@code {tech}} filled in). */
+    public record Part(int dx, int dy, int dz, String block) {}
+
+    /** What a kind needs after its blocks are placed. */
+    public enum Work {
+        /** Nothing: placed and left alone. */
+        NONE,
+        /** As {@code /da devshowcase bind} does: one Rift channel, Weave links and sides, owners (bench player or a fake one). */
+        BIND,
+        /** Client only: Chaos Lance beams fired again and again, one per unit, no blocks. */
+        LANCE_BEAMS
+    }
+
+    /**
+     * One measured kind: {@code count} units on the rings with {@code spacing} blocks between spots. Unit {@code i} is
+     * {@code variants[i % variants]} in tier {@code tiers[(i / variants) % tiers]}; {@code first}, when not null,
+     * replaces unit 0 (the Rift kind's Creative feeder). {@code client} / {@code server}: which checks run it.
+     */
+    public record Kind(String name, String what, int spacing, List<String> tiers, List<List<Part>> variants, List<Part> first,
+                       Work work, boolean client, boolean server) {
+        public int count() {
+            return variants.isEmpty() ? (work == Work.LANCE_BEAMS ? COUNT : 0) : COUNT;
+        }
+
+        /** The parts of unit {@code i}, tier filled in. */
+        public List<Part> unit(int i) {
+            if (variants.isEmpty()) return List.of();
+            if (i == 0 && first != null) return first;
+            List<Part> v = variants.get(i % variants.size());
+            String tier = tiers.get((i / variants.size()) % tiers.size());
+            List<Part> out = new ArrayList<>(v.size());
+            for (Part p : v) out.add(new Part(p.dx, p.dy, p.dz, fill(p.block, tier)));
+            return out;
+        }
+    }
+
+    /** {@code {tier}} and {@code {tech}} (Draconic Evolution's tech level: Drake 0 to Chaotic and Creative 3) in a block argument. */
+    static String fill(String block, String tier) {
+        int tech = switch (tier) {
+            case "wyvern" -> 1;
+            case "draconic" -> 2;
+            case "chaotic", "creative" -> 3;
+            default -> 0;
+        };
+        return block.replace("{tier}", tier).replace("{tech}", tech + "b");
+    }
+
+    private static Part p(int dx, int dy, int dz, String block) {
+        return new Part(dx, dy, dz, block);
+    }
+
+    /** A one-block unit. */
+    private static List<List<Part>> one(String block) {
+        return List.of(List.of(p(0, 0, 0, block)));
+    }
+
+    private static Kind kind(String name, String what, int spacing, List<String> tiers, List<List<Part>> variants, Work work) {
+        return new Kind(name, what, spacing, tiers, variants, null, work, true, true);
+    }
+
+    private static List<Part> glassWall(String block) {
+        List<Part> out = new ArrayList<>();
+        for (int y = 0; y < 3; y++) for (int x = 0; x < 3; x++) out.add(p(x, y, 0, block));
+        return out;
+    }
+
+    private static final String STATUE = "[facing=north]", STATUE_ON = "[facing=north,powered=true,open=true]";
+
+    /** Every kind, in run order: the empty baseline first. */
+    public static List<Kind> kinds() {
+        List<Kind> k = new ArrayList<>();
+        k.add(kind("baseline", "nothing placed: the empty world", 2, NO_TIER, List.of(), Work.NONE));
+        k.add(kind("statues", "Dragon Busts and Heads on a stone brick post, no signal", 2, T4, List.of(
+                List.of(p(0, 0, 0, "minecraft:stone_bricks"), p(0, 1, 0, DA + "{tier}_dragon_bust" + STATUE)),
+                List.of(p(0, 0, 0, "minecraft:stone_bricks"), p(0, 1, 0, DA + "{tier}_dragon_head" + STATUE))), Work.NONE));
+        k.add(kind("statues_powered", "the same on a redstone block: the jaw opens and shuts every 10 ticks (a block state "
+                + "change, so a chunk re-mesh)", 2, T4, List.of(
+                List.of(p(0, 0, 0, "minecraft:redstone_block"), p(0, 1, 0, DA + "{tier}_dragon_bust" + STATUE_ON)),
+                List.of(p(0, 0, 0, "minecraft:redstone_block"), p(0, 1, 0, DA + "{tier}_dragon_head" + STATUE_ON))), Work.NONE));
+        k.add(kind("statues_on_pedestals", "Trophy Pedestals with a Dragon Bust on them (drawn by the pedestal's renderer)", 2, T4,
+                one(DA + "{tier}_trophy_pedestal{item:{id:\"" + DA + "{tier}_dragon_bust\",count:1},spin:0b,face:2}"), Work.NONE));
+        k.add(new Kind("rift_crystals", "Rift Crystals (portal ring and disc) on one channel: one Creative feeding, the rest Out",
+                2, T4, one(DA + "{tier}_rift_crystal{tech_level:{tech},rc_set:{mode:1}}"),
+                List.of(p(0, 0, 0, DA + "creative_rift_crystal{tech_level:3b,rc_set:{mode:0}}")), Work.BIND, true, true));
+        String lever = "minecraft:lever[face=floor,facing=east,powered=true]";
+        k.add(kind("weave", "Weave I/O (lever on, red In), Relays and Taps on lamps (red Out), linked in a chain per tier: beams "
+                + "and traffic; Creative I/O and Relays (there is no Creative Tap) in every fifth and sixth spot", 3, T4, List.of(
+                        List.of(p(0, 0, 0, lever), p(1, 0, 0, DA + "{tier}_weave_io")),
+                        List.of(p(0, 0, 0, DA + "{tier}_weave_relay")),
+                        List.of(p(0, 0, 0, "minecraft:redstone_lamp"), p(0, 1, 0, DA + "{tier}_weave_tap[facing=down]")),
+                        List.of(p(0, 0, 0, DA + "{tier}_weave_relay")),
+                        List.of(p(0, 0, 0, lever), p(1, 0, 0, DA + "creative_weave_io")),
+                        List.of(p(0, 0, 0, DA + "creative_weave_relay"))), Work.BIND));
+        k.add(kind("rift_chargers", "Rift Chargers, not linked", 2, T5, one(DA + "{tier}_rift_charger"), Work.NONE));
+        k.add(kind("rift_tanks", "Rift Tanks on one public colour", 2, T4, one(DA + "{tier}_rift_tank{tank:{c:[I;14,14,11],scope:0}}"), Work.NONE));
+        k.add(kind("rift_vaults", "Rift Vaults on one public key (their particles too)", 2, T5,
+                one(DA + "{tier}_rift_vault[facing=north]{rv:{key:\"public/14.14.11\"}}"), Work.NONE));
+        k.add(kind("fusion_conductors", "Fusion Conductors, idle", 2, NO_TIER, one(DA + "fusion_conductor"), Work.NONE));
+        k.add(kind("solar_crystals", "Solar Crystals in the sun, not linked", 2, T5, one(DA + "{tier}_solar_crystal{tech_level:{tech}}"), Work.NONE));
+        k.add(kind("celestial_manipulators", "Celestial Manipulators, idle", 2, TW, one(DA + "{tier}_celestial_manipulator"), Work.NONE));
+        k.add(kind("launch_pads", "Launch Pads aimed south", 2, T5, one(DA + "{tier}_launch_pad[facing=south]"), Work.NONE));
+        k.add(kind("elevators", "Elevator Crystal pairs, the second 4 up", 2, T5,
+                List.of(List.of(p(0, 0, 0, DA + "{tier}_elevator_crystal"), p(0, 4, 0, DA + "{tier}_elevator_crystal"))), Work.NONE));
+        List<Part> glyph = new ArrayList<>(List.of(p(0, 0, 0, DA + "{tier}_stone_glyph_tile[rune=2]"), p(1, 0, 0, DA + "{tier}_stone_glyph_tile"),
+                p(0, 0, 1, DA + "{tier}_stone_glyph_tile"), p(1, 0, 1, DA + "{tier}_stone_glyph_tile"), p(0, 0, 2, "minecraft:redstone_block")));
+        k.add(kind("glyph_squares", "2x2 Glyph squares lit by a redstone block at their south edge", 4, T4, List.of(glyph), Work.NONE));
+        k.add(kind("joined_glass", "3x3 windows of Crystal Glass, Clear Crystal Glass and Tinted Crystal Glass (joined faces)", 5, T4, List.of(
+                glassWall(DA + "{tier}_crystal_glass"), glassWall(DA + "{tier}_clear_crystal_glass"), glassWall(DA + "{tier}_tinted_crystal_glass")),
+                Work.NONE));
+        k.add(kind("pipes", "Decorative Pipe runs of three (two ends and a straight)", 5, T4, List.of(List.of(
+                p(0, 0, 0, DA + "{tier}_decorative_pipe[east=pipe]"), p(1, 0, 0, DA + "{tier}_decorative_pipe[west=pipe,east=pipe]"),
+                p(2, 0, 0, DA + "{tier}_decorative_pipe[west=pipe]"))), Work.NONE));
+        k.add(new Kind("lance_beams", "Chaos Lance beams: one per unit, fired again as each fades (client only; the Laser "
+                + "Drill's held beam is the same Rift beam effect)", 2, T4, List.of(), null, Work.LANCE_BEAMS, true, false));
+        // the rest of the blocks that tick or draw, so every one is measured once (#382 "every DA block")
+        k.add(kind("field_crystals", "Field Crystals, not linked", 2, T5, one(DA + "{tier}_field_crystal{tech_level:{tech}}"), Work.NONE));
+        k.add(kind("ward_crystals", "Ward Crystals, not linked", 2, T5, one(DA + "{tier}_ward_crystal{tech_level:{tech}}"), Work.NONE));
+        k.add(kind("rift_magnets", "Rift Magnets, not linked", 2, T4, one(DA + "{tier}_rift_magnet"), Work.NONE));
+        k.add(kind("mob_grinders", "Mob Grinders with no mob in reach", 2, TW, one(DA + "{tier}_mob_grinder"), Work.NONE));
+        k.add(kind("soul_spawners", "Soul Spawners with no soul", 2, TW, one(DA + "{tier}_soul_spawner"), Work.NONE));
+        k.add(kind("compact_generators", "Compact Generators with no fuel", 2, T5, one(DA + "{tier}_compact_generator"), Work.NONE));
+        k.add(kind("compact_cores", "Compact Energy Cores, empty", 2, T5, one(DA + "{tier}_compact_energy_core"), Work.NONE));
+        k.add(kind("portal_pedestals", "Portal Pedestals, no portal open", 2, T5, one(DA + "{tier}_dislocator_pedestal"), Work.NONE));
+        k.add(kind("rift_devices", "Rift Meters, Rift Terminals and Rift Nexuses, on the bench channel", 2, NO_TIER, List.of(
+                List.of(p(0, 0, 0, DA + "rift_meter")), List.of(p(0, 0, 0, DA + "rift_terminal")), List.of(p(0, 0, 0, DA + "chaotic_rift_nexus"))),
+                Work.BIND));
+        k.add(kind("chaos_machines", "Chaos Cruxes, Chaos Feeders and Crystal Catalysts, idle", 2, NO_TIER, List.of(
+                List.of(p(0, 0, 0, DA + "chaos_crux")), List.of(p(0, 0, 0, DA + "chaos_feeder")),
+                List.of(p(0, 0, 0, DA + "crystal_catalyst{tech_level:1b}"))), Work.NONE));
+        k.add(kind("sensors", "Sensors with nothing in reach", 2, T4, one(DA + "{tier}_sensor"), Work.NONE));
+        k.add(kind("core_monitors", "Crystal Network Monitors with nothing to watch", 2, NO_TIER, one(DA + "core_monitor"), Work.NONE));
+        return List.copyOf(k);
+    }
+
+    /**
+     * Blocks and items that tick or have a renderer but are not in a kind, and why. Keys are regular expressions on
+     * the id path; each must match at least one id (the inventory GameTest checks).
+     */
+    public static final Map<String, String> SKIPPED = skipped();
+
+    private static Map<String, String> skipped() {
+        Map<String, String> m = new LinkedHashMap<>();
+        m.put("decorative_crystal", "measured by the crystal steps of the FPS bench (deco_200_still, deco_200_animated; #365)");
+        m.put("dislocator_pedestal_portal", "a portal cell: only a Portal Pedestal with a linked point opens one (no clean way to hold 200 open)");
+        m.put(".*rift_lamp", "a lamp: its only tick is the vanilla lamp's short delay when its signal goes off; nothing runs while it stands");
+        m.put(".*_(dislocator|rift)_tablet", "ticks only while a player carries it (one player in a bench); no world cost per placed block");
+        m.put("creative_rift_void_crystal", "the Creative Rift Crystal's Void form as an item; placed it is a creative_rift_crystal (rift_crystals), and "
+                + "its item renderer only draws in a hand or an inventory");
+        m.put("laser_drill.*|.*_laser_drill", "its beam follows the player holding it: one beam in a bench with one player; lance_beams draws the same Rift beam effect 200 times");
+        return m;
+    }
+
+    /** The kinds a property value names: "all" (or empty) for every kind of that check; else a comma list of names. */
+    public static List<Kind> select(String value, boolean server) {
+        List<Kind> all = kinds().stream().filter(k -> server ? k.server : k.client).toList();
+        if (value == null || value.isBlank() || value.trim().equalsIgnoreCase(ALL) || value.trim().equals("true")) return all;
+        Set<String> want = new LinkedHashSet<>();
+        for (String s : value.split(",")) if (!s.isBlank()) want.add(s.trim());
+        List<Kind> out = new ArrayList<>();
+        if (!want.contains("baseline")) out.add(all.get(0)); // every run measures the empty world first, to compare against
+        for (String name : want) {
+            Kind k = all.stream().filter(x -> x.name.equals(name)).findFirst().orElse(null);
+            if (k == null) throw new IllegalArgumentException("no " + (server ? "server" : "client") + " bench kind " + name);
+            out.add(k);
+        }
+        return out;
+    }
+
+    /** The bench ring centre (blocks ahead along +z) for this spacing: BenchPlan's for 2, further out for wider spacing. */
+    public static int centerZ(int spacing) {
+        if (spacing <= 2) return BenchPlan.CENTER_Z;
+        double rMax = 0;
+        for (int[] q : rings(spacing, COUNT)) rMax = Math.max(rMax, q[2] / 2.0);
+        return Math.max(BenchPlan.CENTER_Z, (int) Math.ceil(rMax) + 3);
+    }
+
+    /** Unit spots for this spacing: {x, z} relative to the camera's ground block (z ahead), the inner ring first. */
+    public static List<int[]> positions(int spacing, int count) {
+        int cz = centerZ(spacing);
+        List<int[]> out = new ArrayList<>();
+        for (int[] q : rings(spacing, count)) out.add(new int[]{q[0], q[1] + cz});
+        return out;
+    }
+
+    /**
+     * Rings round (0, 0): first radius 1.5 x spacing, then a ring every {@code spacing}, a spot every {@code spacing}
+     * along it, every other ring turned half a step: {x, z, 2 x radius}. With spacing 2 these are BenchPlan's rings.
+     */
+    static List<int[]> rings(int spacing, int count) {
+        List<int[]> out = new ArrayList<>(count);
+        Set<Long> seen = new HashSet<>();
+        for (int ring = 0; out.size() < count; ring++) {
+            double r = 1.5 * spacing + ring * spacing;
+            int n = (int) Math.floor(2 * Math.PI * r / spacing);
+            for (int j = 0; j < n && out.size() < count; j++) {
+                double a = 2 * Math.PI * (j + 0.5 * (ring % 2)) / n;
+                int x = (int) Math.floor(0.5 + r * Math.cos(a));
+                int z = (int) Math.floor(r * Math.sin(a));
+                if (!seen.add(((long) x << 32) ^ (z & 0xFFFFFFFFL))) continue;
+                out.add(new int[]{x, z, (int) Math.round(2 * r)});
+            }
+        }
+        return out;
+    }
+
+    /** A placed block: world-relative x, y, z (y from the ground's top face) and the setblock block argument. */
+    public record Placed(int x, int y, int z, String block) {}
+
+    /** Every block a kind places, in order, relative to the camera's ground block (origin x, z) and the ground y 0. */
+    public static List<Placed> layout(Kind k) {
+        List<Placed> out = new ArrayList<>();
+        List<int[]> spots = positions(k.spacing, k.count());
+        for (int i = 0; i < k.count() && !k.variants.isEmpty(); i++)
+            for (Part p : k.unit(i)) out.add(new Placed(spots.get(i)[0] + p.dx, p.dy, spots.get(i)[1] + p.dz, p.block));
+        return out;
+    }
+
+    /** The {@code setblock} lines for a kind, the ground's top face at {@code y}, the camera's ground block at (x, z). */
+    public static List<String> commands(Kind k, int x, int y, int z) {
+        List<String> out = new ArrayList<>();
+        for (Placed b : layout(k)) out.add("setblock " + (x + b.x) + " " + (y + b.y) + " " + (z + b.z) + " " + b.block);
+        return out;
+    }
+
+    /** The box a kind's blocks fill: {minX, minY, minZ, maxX, maxY, maxZ}, relative as in {@link #layout}; null when empty. */
+    public static int[] box(Kind k) {
+        List<Placed> l = layout(k);
+        if (l.isEmpty()) return null;
+        int[] b = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
+        for (Placed p : l) {
+            b[0] = Math.min(b[0], p.x);
+            b[1] = Math.min(b[1], p.y);
+            b[2] = Math.min(b[2], p.z);
+            b[3] = Math.max(b[3], p.x);
+            b[4] = Math.max(b[4], p.y);
+            b[5] = Math.max(b[5], p.z);
+        }
+        return b;
+    }
+
+    /** The box every kind fits in (for the server's force-loaded chunks), relative as in {@link #layout}. */
+    public static int[] allBox() {
+        int[] all = null;
+        for (Kind k : kinds()) {
+            int[] b = box(k);
+            if (b == null) continue;
+            if (all == null) all = b.clone();
+            else for (int i = 0; i < 6; i++) all[i] = i < 3 ? Math.min(all[i], b[i]) : Math.max(all[i], b[i]);
+        }
+        return all;
+    }
+
+    private static final Pattern DA_ID = Pattern.compile("draconicascension:([a-z0-9_]+)");
+
+    /** DA block ids (paths) a kind places, every tier. */
+    public static Set<String> blockIds(Kind k) {
+        Set<String> out = new TreeSet<>();
+        for (Placed p : layout(k)) {
+            Matcher m = DA_ID.matcher(p.block);
+            if (m.lookingAt()) out.add(m.group(1));
+        }
+        return out;
+    }
+
+    /** Every DA block id a kind places, with the kinds that place it. */
+    public static Map<String, List<String>> covered() {
+        Map<String, List<String>> out = new java.util.TreeMap<>();
+        for (Kind k : kinds()) for (String id : blockIds(k)) out.computeIfAbsent(id, x -> new ArrayList<>()).add(k.name);
+        return out;
+    }
+
+    /**
+     * What the registries can't show: items that draw a client effect in the world (regex on the id path to what it
+     * draws). The inventory adds it to the item's Draws.
+     */
+    public static final Map<String, String> EFFECTS = Map.of(".*_chaos_lance", "beam (Rift beam effect)", ".*_laser_drill", "beam (Rift beam effect)");
+
+    /** The {@link #EFFECTS} entry for an item id, or null. */
+    public static String effect(String id) {
+        for (var e : EFFECTS.entrySet()) if (id.matches(e.getKey())) return e.getValue();
+        return null;
+    }
+
+    /** Item ids (paths, regex) a kind covers that place no block: the lance beams step covers the Chaos Lances. */
+    public static final Map<String, String> ITEM_KINDS = Map.of(".*_chaos_lance", "lance_beams");
+
+    /** The kind names, for the scripts' --only check and the docs. */
+    public static List<String> names() {
+        return kinds().stream().map(Kind::name).toList();
+    }
+
+    /** The {@link SKIPPED} reason for an id, or null. */
+    public static String skipReason(String id) {
+        for (var e : SKIPPED.entrySet()) if (id.matches(e.getKey())) return e.getValue();
+        return null;
+    }
+
+    /** The {@link ITEM_KINDS} kind for an item id, or null. */
+    public static String itemKind(String id) {
+        for (var e : ITEM_KINDS.entrySet()) if (id.matches(e.getKey())) return e.getValue();
+        return null;
+    }
+
+    /** For tests: the spots a kind's units take, as "x,z" keys per unit. */
+    static List<Set<String>> footprints(Kind k) {
+        List<Set<String>> out = new ArrayList<>();
+        List<int[]> spots = positions(k.spacing, k.count());
+        for (int i = 0; i < k.count() && !k.variants.isEmpty(); i++) {
+            Set<String> f = new HashSet<>();
+            for (Part p : k.unit(i)) f.add((spots.get(i)[0] + p.dx) + "," + (spots.get(i)[1] + p.dz));
+            out.add(f);
+        }
+        return out;
+    }
+}

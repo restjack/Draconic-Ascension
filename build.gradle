@@ -36,8 +36,15 @@ neoForge {
             if (project.hasProperty('bench_shots')) systemProperty 'draconicascension.bench.shots', 'true'
             // -Psmoke (#384): the client smoke run: title screen, a small world, back to the title screen (docs/BENCH.md)
             if (project.hasProperty('smoke')) systemProperty 'draconicascension.smoke', 'true'
+            // -Pbench_perf=<kinds|all> (#382): the bench measures 200 of each heavy DA block kind instead of the crystal steps
+            if (project.hasProperty('bench_perf')) systemProperty 'draconicascension.bench.perf', project.property('bench_perf').toString()
         }
-        server { server(); programArgument '--nogui' }
+        server {
+            server(); programArgument '--nogui'
+            // -Pserver_bench=<kinds|all> (#382): the dedicated-server tick check (tools/run_server_bench.py, docs/BENCH.md)
+            if (project.hasProperty('server_bench')) systemProperty 'draconicascension.serverbench', project.property('server_bench').toString()
+            if (project.hasProperty('bench_commit')) systemProperty 'draconicascension.bench.commit', project.property('bench_commit').toString()
+        }
         // GameTests (job 22): a headless server that runs every draconicascension:* test, writes a JUnit-like report
         // and exits with the number of failed required tests. Separate task, not part of build/check.
         gameTestServer {

@@ -1,0 +1,217 @@
+package dev.restjack.draconicascension.bench;
+
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.mojang.authlib.GameProfile;
+import dev.restjack.draconicascension.DraconicAscension;
+import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.dedicated.DedicatedServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Dev tool (#382): the dedicated-server tick check. Does nothing unless the server starts with the system property
+ * {@link PerfPlan#SERVER_PROPERTY} ({@code gradlew runServer -Pserver_bench=<kinds>}; tools/run_server_bench.py sets up
+ * a flat world for it). Once the server is up it stops the empty-server pause, time, weather, mobs and autosave,
+ * force-loads the bench area, then per {@link PerfPlan.Kind}: clears the last kind, builds this one
+ * ({@link PerfWorld}), binds it (a fake player owns the channel and the Weave), waits {@link PerfPlan#SERVER_WARMUP_TICKS},
+ * and records the time of each server tick for {@link PerfPlan#SERVER_RECORD_TICKS} (MSPT: the tick's own work, from
+ * NeoForge's tick start to its end, without the wait for the next tick). It writes {@code bench/server-<date>.json}
+ * in the server folder and stops the server. No player needs to join.
+ */
+public final class ServerBench {
+    private ServerBench() {}
+
+    private enum Phase { OFF, PLACE, WARMUP, RECORD, DONE }
+
+    private static Phase phase = Phase.OFF;
+    private static List<PerfPlan.Kind> kinds;
+    private static int index = -1, ticks, placedOk;
+    /** False when a chunk of the kind's box would not tick block entities (then the numbers mean nothing). */
+    private static boolean ticking;
+    private static long tickStart;
+    private static long[] times;
+    private static BlockPos origin;
+    private static FakePlayer player;
+    private static final JsonArray RESULTS = new JsonArray();
+
+    public static boolean requested() {
+        return System.getProperty(PerfPlan.SERVER_PROPERTY) != null;
+    }
+
+    public static void register() {
+        if (!requested()) return; // normal play: no listeners at all
+        NeoForge.EVENT_BUS.addListener(ServerBench::onStarted);
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Pre e) -> tickStart = System.nanoTime());
+        NeoForge.EVENT_BUS.addListener(ServerBench::onTick);
+    }
+
+    private static void command(MinecraftServer server, String line) {
+        try {
+            server.getCommands().getDispatcher().execute(line, server.createCommandSourceStack().withSuppressedOutput());
+        } catch (Exception e) {
+            DraconicAscension.LOG.warn("Server bench: {} failed: {}", line, e.getMessage());
+        }
+    }
+
+    private static void onStarted(ServerStartedEvent e) {
+        MinecraftServer server = e.getServer();
+        try {
+            kinds = PerfPlan.select(System.getProperty(PerfPlan.SERVER_PROPERTY), true);
+        } catch (IllegalArgumentException ex) {
+            DraconicAscension.LOG.error("Server bench failed: {}", ex.getMessage());
+            server.halt(false);
+            return;
+        }
+        if (server instanceof DedicatedServer d) d.setPauseWhenEmptySeconds(0); // an empty server would stop ticking after a minute
+        ServerLevel level = server.overworld();
+        GameRules rules = level.getGameRules();
+        rules.set(GameRules.ADVANCE_TIME, false, server);
+        rules.set(GameRules.ADVANCE_WEATHER, false, server);
+        rules.set(GameRules.SPAWN_MOBS, false, server);
+        command(server, "time set noon");
+        command(server, "weather clear");
+        command(server, "save-off"); // no autosave spike in a recording
+        int[] b = PerfPlan.allBox();
+        int x0 = PerfPlan.SERVER_ORIGIN_X, z0 = PerfPlan.SERVER_ORIGIN_Z;
+        for (int cx = (x0 + b[0] - 16) >> 4; cx <= (x0 + b[3] + 16) >> 4; cx++)
+            for (int cz = (z0 + b[2] - 16) >> 4; cz <= (z0 + b[5] + 16) >> 4; cz++) level.setChunkForced(cx, cz, true);
+        origin = new BlockPos(x0, level.getHeight(Heightmap.Types.WORLD_SURFACE, x0, z0), z0);
+        player = new FakePlayer(level, new GameProfile(UUID.nameUUIDFromBytes("da-server-bench".getBytes()), "da-bench"));
+        DraconicAscension.LOG.info("Server bench: {} kinds, ground at y {}", kinds.size(), origin.getY());
+        phase = Phase.PLACE;
+    }
+
+    private static void onTick(ServerTickEvent.Post e) {
+        if (phase == Phase.OFF || phase == Phase.DONE) return;
+        MinecraftServer server = e.getServer();
+        ServerLevel level = server.overworld();
+        switch (phase) {
+            case PLACE -> {
+                if (index >= 0) PerfWorld.clear(level, kinds.get(index), origin);
+                if (++index >= kinds.size()) {
+                    finish(server);
+                    return;
+                }
+                PerfPlan.Kind k = kinds.get(index);
+                int failed = PerfWorld.place(level, k, origin);
+                PerfWorld.bind(level, k, origin, player);
+                placedOk = PerfWorld.present(level, k, origin);
+                ticking = ticking(level, k);
+                DraconicAscension.LOG.info("Server bench: kind {} of {}, {} ({} blocks, {} in place, {} lines failed)", index + 1, kinds.size(),
+                        k.name(), PerfPlan.layout(k).size(), placedOk, failed);
+                phase = Phase.WARMUP;
+                ticks = index == 0 ? -2 * PerfPlan.SERVER_WARMUP_TICKS : 0; // the first kind also waits for the fresh server to settle (JIT, chunk loading)
+            }
+            case WARMUP -> {
+                if (++ticks >= PerfPlan.SERVER_WARMUP_TICKS) {
+                    phase = Phase.RECORD;
+                    ticks = 0;
+                    times = new long[PerfPlan.SERVER_RECORD_TICKS];
+                }
+            }
+            case RECORD -> {
+                times[ticks++] = System.nanoTime() - tickStart;
+                if (ticks >= times.length) {
+                    record(kinds.get(index));
+                    phase = Phase.PLACE;
+                }
+            }
+            default -> {}
+        }
+    }
+
+    /** True when every chunk of the kind's box ticks its blocks and block entities (force-loaded, simulated). */
+    private static boolean ticking(ServerLevel level, PerfPlan.Kind k) {
+        int[] b = PerfPlan.box(k);
+        if (b == null) return true;
+        for (int cx = (origin.getX() + b[0]) >> 4; cx <= (origin.getX() + b[3]) >> 4; cx++)
+            for (int cz = (origin.getZ() + b[2]) >> 4; cz <= (origin.getZ() + b[5]) >> 4; cz++)
+                if (!level.shouldTickBlocksAt(ChunkPos.pack(cx, cz))) return false;
+        return true;
+    }
+
+    /** {avg, median, p95, max} in ms of tick times in ns. */
+    static double[] stats(long[] ns) {
+        long[] a = ns.clone();
+        Arrays.sort(a);
+        double sum = 0;
+        for (long v : a) sum += v;
+        return new double[]{sum / a.length / 1e6, a[a.length / 2] / 1e6, a[(int) Math.ceil(a.length * 0.95) - 1] / 1e6, a[a.length - 1] / 1e6};
+    }
+
+    private static double round(double v) {
+        return Math.round(v * 1000) / 1000.0;
+    }
+
+    private static void record(PerfPlan.Kind k) {
+        double[] s = stats(times);
+        JsonObject o = new JsonObject();
+        o.addProperty("name", k.name());
+        o.addProperty("what", k.what());
+        o.addProperty("units", k.count());
+        o.addProperty("blocks", PerfPlan.layout(k).size());
+        o.addProperty("blocksInPlace", placedOk);
+        o.addProperty("areaTicking", ticking);
+        o.addProperty("avgMspt", round(s[0]));
+        o.addProperty("medianMspt", round(s[1]));
+        o.addProperty("p95Mspt", round(s[2]));
+        o.addProperty("maxMspt", round(s[3]));
+        o.addProperty("ticks", times.length);
+        RESULTS.add(o);
+        DraconicAscension.LOG.info("Server bench: {} avg {} ms, median {} ms, p95 {} ms, max {} ms", k.name(), round(s[0]), round(s[1]), round(s[2]), round(s[3]));
+    }
+
+    private static String modVersion(String id) {
+        return ModList.get().getModContainerById(id).map(c -> c.getModInfo().getVersion().toString()).orElse("");
+    }
+
+    private static void finish(MinecraftServer server) {
+        phase = Phase.DONE;
+        try {
+            JsonObject o = new JsonObject();
+            o.addProperty("tool", "draconicascension server tick bench (#382)");
+            o.addProperty("format", 1);
+            o.addProperty("date", LocalDateTime.now().withNano(0).toString());
+            o.addProperty("minecraft", SharedConstants.getCurrentVersion().name());
+            o.addProperty("neoforge", modVersion("neoforge"));
+            o.addProperty("mod", modVersion(DraconicAscension.MODID));
+            o.addProperty("draconicEvolution", modVersion("draconicevolution"));
+            o.addProperty("commit", System.getProperty(BenchPlan.COMMIT_PROPERTY, ""));
+            o.addProperty("java", System.getProperty("java.version"));
+            o.addProperty("cpus", Runtime.getRuntime().availableProcessors());
+            o.addProperty("maxMemoryMb", Runtime.getRuntime().maxMemory() / (1024 * 1024));
+            o.addProperty("warmupTicks", PerfPlan.SERVER_WARMUP_TICKS);
+            o.addProperty("recordTicks", PerfPlan.SERVER_RECORD_TICKS);
+            o.addProperty("complete", RESULTS.size() == kinds.size());
+            o.add("kinds", RESULTS);
+            Path dir = server.getServerDirectory().resolve("bench");
+            Files.createDirectories(dir);
+            Path out = dir.resolve("server-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss")) + ".json");
+            Files.writeString(out, new GsonBuilder().setPrettyPrinting().create().toJson(o));
+            DraconicAscension.LOG.info("Server bench: wrote {}", out);
+        } catch (Exception ex) {
+            DraconicAscension.LOG.error("Server bench: could not write the results", ex);
+        }
+        DraconicAscension.LOG.info("Server bench: done, stopping");
+        server.halt(false);
+    }
+}

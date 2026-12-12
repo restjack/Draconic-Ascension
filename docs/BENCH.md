@@ -18,6 +18,8 @@ python tools/run_client_bench.py
 - `--dry-run` checks `libs/` and prints the Gradle command without starting anything; `--self-test` checks the script.
 - `--smoke` (#384): only the client smoke run, no bench; `--no-smoke` skips it before the bench. See "Client smoke run (#384)" below.
 - `--shots` (#359): side-by-side shots instead of measuring; see "Side-by-side shots (#359)" below.
+- `--perf` (#382): 200 of each heavy DA block kind, client FPS and server MSPT in one table; see "Per-kind check
+  (#382)" below.
 - `--timeout` (default 1200 s) and `--stall` (default 240 s) work as in `tools/run_client_export.py`, whose watchdog
   rules it shares.
 - It takes about 9 minutes once the game is up (13 steps of 10 s warm-up and 30 s recording, plus making the world).
@@ -182,3 +184,80 @@ it ends on, and never after a failed smoke run. `--no-smoke` skips the smoke run
 (`tools/run_client_export.py`, docs/EXPORTS.md) runs the same log, crash and exit checks after its own run, without the
 world step (it works on the title screen). By hand: `gradlew runClient -Psmoke` (sets `draconicascension.smoke=true`);
 then read the log yourself.
+
+## Per-kind check (#382)
+
+```
+python tools/run_client_bench.py --perf
+```
+
+The same bench, but for every DA block and item that draws or ticks, not only the crystals: 200 of each heavy kind,
+measured on the client (FPS) and then on a dedicated dev server (MSPT), written as one table. The kinds and their
+layouts are in `bench/PerfPlan` (unit tested; `--list-kinds` prints them); docs/PERF-INVENTORY.md lists every block and
+item and the kind that covers it.
+
+- `--only weave,pipes` runs some kinds (it implies `--perf`); the empty `baseline` always runs first, to compare
+  against. `--no-server` skips the server part; `tools/run_server_bench.py` runs the server part alone (same `--only`).
+- `--dry-run` prints both Gradle commands and where the table goes; `--self-test` checks both scripts' logic.
+- Time once the game is up: about 21 minutes for the client part (30 kinds of about 42 s: placing, 10 s warm-up, 30 s
+  recording) and about 21 minutes for the server part (29 kinds; the lance beams are client only), so about 50 minutes
+  with Gradle and the game starting twice. `--timeout` is 2400 s for the client part with `--perf`, `--server-timeout`
+  2700 s for the server part. Keep the window visible and don't touch the game, as for the crystal bench.
+
+### Client part
+
+`gradlew runClient -Pbench -Pbench_perf=<all|kinds>`: the same world, window, options and camera as the crystal bench.
+Each step clears the last kind, builds 200 units of its own on the rings round the camera (`bench/PerfWorld`, the
+kind's `setblock` lines run on the local server), binds them where the kind asks (as `/da devshowcase bind`: one Rift
+channel, Weave links and sides, owners), waits until the client shows every block (at most 20 s), warms up 10 s and
+records 30 s. Units wider than one block sit on wider rings (spacing 3 to 5), moved further ahead so none is behind the
+camera; the outer ones of the widest kinds are outside the view, as they would be in a real base. The result is
+`bench/bench-<date>.json` with `"perf": true` and per step `kind`, `what`, `units` and `blocks` besides the usual frame
+numbers.
+
+### Server part
+
+`tools/run_server_bench.py` copies DE, Brandon's Core, CodeChicken Lib and Quack into `run/server/mods/`, keeps
+`run/server/server.properties` aside and puts it back afterwards byte for byte, and for the run sets a flat world of
+its own (`da-bench-server`, made new each run), no structures, no empty-server pause, port 25599. Then
+`gradlew runServer -Pserver_bench=<all|kinds>` (`bench/ServerBench`): once the server is up it stops time, weather, mob
+spawns and autosave, force-loads the bench area, and per kind clears the last one, builds this one (the same layouts),
+binds it with a fake player, waits 200 ticks (600 before the first kind, while the new server settles) and records 600 ticks. MSPT is each tick's own work (from NeoForge's tick
+start to its end), without the wait for the next tick. It writes `run/server/bench/server-<date>.json` (per kind
+`avgMspt`, `medianMspt`, `p95Mspt`, `maxMspt`, `blocksInPlace`, `areaTicking`: false would mean the area's block
+entities did not tick) and stops. No player joins.
+
+### The table
+
+`PERF-BENCH.md` and both JSON files go to `<notes>/exports/<date>-<commit>-perf-bench/` in the private notes repo
+(`--notes`, `$DA_NOTES`, or the folder next to this checkout; `build/perf-bench/` when there is none), committed there
+without a push unless `--no-commit`; the script prints the path. One row per kind: avg FPS, 1% low, MSPT and its 95th
+percentile. "Check" marks a kind more than 10% under the baseline's FPS, 15% under its 1% low, or 1 ms over its MSPT:
+the issue files one follow-up per marked kind.
+
+### What a kind does and does not hold
+
+- Statues: the powered ones sit on a redstone block, so the jaw opens and shuts every 10 ticks (a block state change
+  and a chunk re-mesh each time); the unpowered ones on stone bricks.
+- Rift Crystals: unit 0 is a Creative crystal feeding the channel, the other 199 are Out on the same channel.
+- Weave: I/O with a lever on (red In), Relays, Taps on lamps (red Out), linked in a chain per tier, so the beams draw
+  and the redstone travels; Creative I/O and Relays have a chain of their own.
+- Machines (Chargers, Magnets, Grinders, Spawners, Celestial Manipulators, Fusion Conductors ...) stand idle: not
+  linked to power and with no player, item or mob to work on. That is their standing cost, which is what 200 of them
+  in a base cost most of the time; a working machine's cost is for a follow-up issue where the idle number is high.
+- Lance beams: 200 Chaos Lance beams (one per unit, straight up 12 blocks), fired again as each fades. The Laser
+  Drill's held beam is the same Rift beam effect but follows the player holding it, so a bench with one player can
+  hold only one; many players' beams would need fake client players, which the bench does not make.
+- Left out with a reason (`PerfPlan.SKIPPED`): the Decorative Crystal (the crystal steps above measure it), the portal
+  cells of a Portal Pedestal (only a linked pedestal opens one), Rift Lamps (their only tick is the lamp's delay when
+  the signal goes), the tablets (they tick only in a player's inventory), the Creative Rift Void crystal item and the
+  Laser Drills.
+
+### Keeping the list complete
+
+The GameTest `perf_inventory_current` makes docs/PERF-INVENTORY.md from the registries: every DA block (its block
+entity's renderer and ticker, its own scheduled tick, random ticks, particles) and every item that is not a block item
+(special item model, inventory tick, and the one hand-kept list `PerfPlan.EFFECTS` for beams). It fails when a block
+or item that draws or ticks is in no kind and not in `PerfPlan.SKIPPED` with a reason, and when the file in docs/ is
+out of date (copy `build/perf-inventory/PERF-INVENTORY.md` over it). `perf_kinds_place` builds each kind's distinct
+units on a test plot and checks every block is in place. `PerfPlanTest` (unit) checks the layouts and the file's rows.
