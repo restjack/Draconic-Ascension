@@ -19,6 +19,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -35,7 +36,7 @@ import java.util.Map;
  * Width and brightness ease towards the flow level like DE's; a beam that stops being fed fades out within 4 ticks.
  * <p>
  * #374: generic over the tile it hangs on, so a beam with no Rift crystal behind it (the Chaos Lance's shot,
- * {@link #free}) is drawn by this same code.
+ * {@link #free}) is drawn by this same code. #427: many free beams can share one draw through {@link RiftBeamBatch}.
  */
 public final class RiftBeamFX<T extends BlockEntity & IENetEffectTile> extends CrystalFXBase<T> {
     private Vector3 from, to;
@@ -78,6 +79,14 @@ public final class RiftBeamFX<T extends BlockEntity & IENetEffectTile> extends C
         RiftBeamFX<A> fx = new RiftBeamFX<>(level, anchor);
         CrystalFXRenderer.add(fx);
         return fx;
+    }
+
+    /**
+     * #427: a free beam that is not handed to DE's renderer on its own: {@link RiftBeamBatch} ticks and draws it with
+     * the rest of its batch, so many beams cost DE one draw a frame instead of one each.
+     */
+    static <A extends BlockEntity & IENetEffectTile> RiftBeamFX<A> detached(ClientLevel level, A anchor) {
+        return new RiftBeamFX<>(level, anchor);
     }
 
     /**
@@ -160,9 +169,16 @@ public final class RiftBeamFX<T extends BlockEntity & IENetEffectTile> extends C
         buf.addVertex((float) p3.x, (float) p3.y, (float) p3.z).setColor(r, g, b, 1F).setUv(1.0F, anim).setUv2(240, 240);
     }
 
+    // #427: scratch for cap(), reused every frame (DE's getRenderVectors made five new vectors and an array per cap).
+    private final Vector3f[] corners = {new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f()};
+    private static final float[] CORNER_X = {-1F, 1F, 1F, -1F}, CORNER_Y = {-1F, -1F, 1F, 1F};
+
     /** The glowing end of a beam: a camera-facing quad of the texture's corner. */
     private void cap(VertexConsumer buf, Camera camera, Vector3 at, float scale, float r, float g, float b) {
-        Vector3f[] v = getRenderVectors(camera, (float) at.x, (float) at.y, (float) at.z, scale);
+        // the same steps as DE's getRenderVectors (turn by the camera, scale, move to the end), into the scratch corners
+        Quaternionf turnToCamera = camera.rotation();
+        Vector3f[] v = corners;
+        for (int i = 0; i < 4; i++) v[i].set(CORNER_X[i], CORNER_Y[i], 0F).rotate(turnToCamera).mul(scale).add((float) at.x, (float) at.y, (float) at.z);
         float max = 0.53F;
         buf.addVertex(v[0].x(), v[0].y(), v[0].z()).setColor(r, g, b, 1F).setUv(max, max).setUv2(240, 240);
         buf.addVertex(v[1].x(), v[1].y(), v[1].z()).setColor(r, g, b, 1F).setUv(max, 0).setUv2(240, 240);
