@@ -1,0 +1,54 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "repairStation"
+    }
+  ],
+  "parent": "draconicascension:tier_wyvern",
+  "display": {
+    "icon": {
+      "id": "draconicascension:wyvern_repair_station"
+    },
+    "title": {
+      "translate": "advancement.draconicascension.repair_station.title"
+    },
+    "description": {
+      "translate": "advancement.draconicascension.repair_station.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "placed": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:location_check",
+            "predicate": {
+              "block": {
+                "blocks": [
+                  "draconicascension:wyvern_repair_station",
+                  "draconicascension:draconic_repair_station",
+                  "draconicascension:chaotic_repair_station"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "placed"
+    ]
+  ]
+}

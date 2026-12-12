@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -30,11 +31,31 @@ class AdvancementFilesTest {
     private static final Path TRIGGERS = Path.of("src/main/java/dev/restjack/draconicascension/advancement/DATriggers.java");
     private static final String NS = "draconicascension:";
 
-    /** The tree as decided (docs/jobs/issue-13-advancements.md): advancement -> the switches it needs (all of them). */
-    private static final Map<String, Set<String>> REQUIRED = Map.of(
-            "root", Set.of(), "tier_drake", Set.of(), "tier_wyvern", Set.of(), "tier_draconic", Set.of(), "tier_chaotic", Set.of(),
-            "rift_crystal", Set.of("rift"), "rift_vault", Set.of("riftVault"), "tablet", Set.of(),
-            "guardian_respawned", Set.of("guardianRespawn"), "chaos_crop_harvested", Set.of("chaosCrop"));
+    /**
+     * The tree as decided (docs/jobs/issue-13-advancements.md, #444 tier path): advancement -> the switches it needs
+     * (all of them). tablet and pedestal also need tablet or riftVault (a neoforge:or, not listed here).
+     */
+    private static final Map<String, Set<String>> REQUIRED = Map.ofEntries(
+            Map.entry("root", Set.of()), Map.entry("tier_drake", Set.of()), Map.entry("tier_wyvern", Set.of()),
+            Map.entry("tier_draconic", Set.of()), Map.entry("tier_chaotic", Set.of()),
+            Map.entry("rift_crystal", Set.of("rift")), Map.entry("rift_charger", Set.of("rift", "riftCharging")),
+            Map.entry("rift_vault", Set.of("riftVault")), Map.entry("chaotic_vault", Set.of("riftVault")),
+            Map.entry("tablet", Set.of()), Map.entry("pedestal", Set.of("pedestal")),
+            Map.entry("rift_tank", Set.of("riftTank")), Map.entry("gadget", Set.of("gadgets")),
+            Map.entry("field_crystal", Set.of("fieldCrystal")), Map.entry("ward_crystal", Set.of("wardCrystal")),
+            Map.entry("solar_crystal", Set.of("solarCrystal")), Map.entry("compact_generator", Set.of("compactGenerator")),
+            Map.entry("sensor", Set.of("sensor")), Map.entry("machines", Set.of("machines")),
+            Map.entry("drake_gear", Set.of("drakeGear")), Map.entry("scythe", Set.of("scythe")),
+            Map.entry("looting", Set.of("scythe", "looting")),
+            Map.entry("weave_relay", Set.of("crystalWeave")), Map.entry("weave_link", Set.of("crystalWeave")),
+            Map.entry("laser_drill", Set.of("laserDrill")), Map.entry("chaos_lance", Set.of("chaosLance")),
+            Map.entry("launch_pad", Set.of("launchPad")), Map.entry("elevator", Set.of("elevator")),
+            Map.entry("injector_kit", Set.of("injectorKits")), Map.entry("soulbound", Set.of("soulbound")),
+            Map.entry("celestial", Set.of("celestial")), Map.entry("mob_grinder", Set.of("mobGrinder")),
+            Map.entry("enchanter", Set.of("enchanter")), Map.entry("repair_station", Set.of("repairStation")),
+            Map.entry("soul_spawner", Set.of("soulSpawner")),
+            Map.entry("guardian_respawned", Set.of("guardianRespawn")), Map.entry("chaos_crop_harvested", Set.of("chaosCrop")),
+            Map.entry("chaotic_gear", Set.of()), Map.entry("rift_nexus", Set.of("riftNexus")));
 
     private static Map<String, JsonObject> files() throws IOException {
         Map<String, JsonObject> out = new TreeMap<>();
@@ -110,14 +131,98 @@ class AdvancementFilesTest {
 
     @Test
     void parentNeverHasASwitchTheChildLacks() throws IOException {
-        // otherwise switching that feature off removes the parent and Minecraft drops the child with an error
+        // otherwise switching that feature off removes the parent and Minecraft drops the child with an error.
+        // #444: the child repeats every condition of its parent (a neoforge:or too), not just the plain switches.
         Map<String, JsonObject> files = files();
         for (var e : files.entrySet()) {
             if (!e.getValue().has("parent")) continue;
             JsonObject parent = files.get(e.getValue().get("parent").getAsString().substring(NS.length()));
             assertTrue(requiredSwitches(e.getValue()).containsAll(requiredSwitches(parent)), e.getKey() + ": its parent has a switch it lacks");
             assertTrue(modsLoaded(e.getValue()).containsAll(modsLoaded(parent)), e.getKey() + ": its parent needs a mod it doesn't check");
+            Set<JsonElement> mine = new HashSet<>();
+            conditions(e.getValue()).forEach(mine::add);
+            for (JsonElement c : conditions(parent)) assertTrue(mine.contains(c), e.getKey() + ": lacks its parent's condition " + c);
         }
+    }
+
+    /** #444: a tier path of about 25-40, and most of it shows with the default switches. */
+    @Test
+    void treeSize() throws IOException {
+        Map<String, JsonObject> files = files();
+        assertTrue(files.size() >= 25 && files.size() <= 40, files.size() + " advancements with every switch on; #444 asks for 25-40");
+        int byDefault = 0;
+        for (JsonObject a : files.values()) {
+            boolean on = true;
+            for (String k : requiredSwitches(a)) on &= Features.get(k).defaultOn();
+            if (on) byDefault++;
+        }
+        assertTrue(byDefault >= 25, "only " + byDefault + " advancements load with the default switches");
+    }
+
+    /**
+     * The smallest switch sets the advancement loads with: its plain switches, plus one switch of each top-level
+     * neoforge:or (tablet loads with tablet or riftVault on, so its tablets must be craftable either way).
+     */
+    private static List<Set<String>> switchCases(JsonObject a) {
+        List<Set<String>> cases = List.of(requiredSwitches(a));
+        for (JsonElement c : conditions(a)) {
+            JsonObject o = c.getAsJsonObject();
+            if (!o.get("type").getAsString().equals("neoforge:or")) continue;
+            List<Set<String>> next = new java.util.ArrayList<>();
+            for (Set<String> s : cases)
+                for (JsonElement v : o.getAsJsonArray("values")) {
+                    Set<String> more = new HashSet<>(s);
+                    more.add(v.getAsJsonObject().get("key").getAsString());
+                    next.add(more);
+                }
+            cases = next;
+        }
+        return cases;
+    }
+
+    /** DA items a criterion names (inventory_changed items, placed_block blocks). */
+    private static Set<String> daItems(JsonObject criterion) {
+        Set<String> out = new HashSet<>();
+        Matcher m = Pattern.compile("\"draconicascension:([a-z0-9_]+)\"").matcher(criterion.has("conditions") ? criterion.get("conditions").toString() : "");
+        while (m.find()) out.add(m.group(1));
+        return out;
+    }
+
+    /**
+     * #444: every criterion can be met in survival. No criterion names a Creative item (Creative items get no
+     * advancement; a hidden one could), and every criterion naming DA items lists at least one with a recipe that
+     * loads whenever the advancement does (the recipe's switches are among the advancement's).
+     */
+    @Test
+    void everyCriterionCanBeMetInSurvival() throws IOException {
+        Path recipes = Path.of("src/main/resources/data/draconicascension/recipe");
+        Map<String, Set<Set<String>>> made = new TreeMap<>(); // item -> the switch sets of the recipes making it
+        try (Stream<Path> s = Files.walk(recipes)) {
+            for (Path p : s.filter(f -> f.toString().endsWith(".json")).toList()) {
+                JsonObject r = JsonParser.parseString(Files.readString(p)).getAsJsonObject();
+                if (!r.has("result")) continue;
+                JsonElement res = r.get("result");
+                String id = res.isJsonPrimitive() ? res.getAsString() : res.getAsJsonObject().has("id") ? res.getAsJsonObject().get("id").getAsString() : "";
+                if (id.startsWith(NS)) made.computeIfAbsent(id.substring(NS.length()), k -> new HashSet<>()).add(requiredSwitches(r));
+            }
+        }
+        assertTrue(made.size() > 100, "recipe scan found only " + made.size() + " items");
+        int checked = 0;
+        for (var e : files().entrySet()) {
+            JsonObject a = e.getValue();
+            boolean hidden = a.getAsJsonObject("display").get("hidden").getAsBoolean();
+            for (var c : a.getAsJsonObject("criteria").entrySet()) {
+                Set<String> items = daItems(c.getValue().getAsJsonObject());
+                for (String i : items) assertTrue(hidden || !i.startsWith("creative_"), e.getKey() + ": names the Creative item " + i + " and is not hidden");
+                if (items.isEmpty()) continue;
+                for (Set<String> on : switchCases(a)) {
+                    boolean craftable = items.stream().anyMatch(i -> made.getOrDefault(i, Set.of()).stream().anyMatch(on::containsAll));
+                    assertTrue(craftable, e.getKey() + "/" + c.getKey() + ": none of " + items + " has a recipe that loads with only " + on);
+                }
+                checked++;
+            }
+        }
+        assertTrue(checked >= 25, "only " + checked + " criteria checked");
     }
 
     @Test

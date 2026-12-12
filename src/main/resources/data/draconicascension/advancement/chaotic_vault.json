@@ -1,0 +1,66 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "riftVault"
+    }
+  ],
+  "parent": "draconicascension:rift_vault",
+  "display": {
+    "icon": {
+      "id": "draconicascension:chaotic_rift_vault"
+    },
+    "title": {
+      "translate": "advancement.draconicascension.chaotic_vault.title"
+    },
+    "description": {
+      "translate": "advancement.draconicascension.chaotic_vault.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "placed": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:location_check",
+            "predicate": {
+              "block": {
+                "blocks": [
+                  "draconicascension:chaotic_rift_vault"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "vault": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "draconicascension:chaotic_rift_vault",
+              "draconicascension:chaotic_rift_vault_kit"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "placed",
+      "vault"
+    ]
+  ]
+}

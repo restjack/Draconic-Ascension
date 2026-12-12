@@ -1,0 +1,38 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "crystalWeave"
+    }
+  ],
+  "parent": "draconicascension:weave_relay",
+  "display": {
+    "icon": {
+      "id": "draconicascension:drake_weave_io"
+    },
+    "title": {
+      "translate": "advancement.draconicascension.weave_link.title"
+    },
+    "description": {
+      "translate": "advancement.draconicascension.weave_link.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "linked": {
+      "trigger": "draconicascension:weave_linked"
+    }
+  },
+  "requirements": [
+    [
+      "linked"
+    ]
+  ]
+}
