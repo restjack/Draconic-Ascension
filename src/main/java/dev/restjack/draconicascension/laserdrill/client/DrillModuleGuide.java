@@ -119,8 +119,8 @@ public final class DrillModuleGuide {
      */
     public static boolean attach(Screen s, double scroll, boolean openOver) {
         if (openOver) trace = true; // the screen export: say in the log what the guide does (#410)
-        trace("attach to " + s.getClass().getName());
         if (!(s instanceof ModularGuiContainer<?> screen) || !(screen.getMenu() instanceof ModularItemMenu menu)) return false;
+        trace("attach to " + s.getClass().getName());
         if (!(menu.hostStack.getItem() instanceof LaserDrillItem)) return false;
         GuiElement<?> root = screen.getModularGui().getRoot();
         removeOld(root); // added on an earlier init (a resize): built again at the new size
@@ -232,6 +232,9 @@ public final class DrillModuleGuide {
         Pending(GuiElement<?> parent, Runnable build) {
             super(parent);
             this.build = build;
+            // #410: Brandon's Core skips drawing a child whose box misses the screen, and a 0 x 0 box at (0, 0) always
+            // misses, so the hook never ran: give it a 1 x 1 box at the window's top left corner
+            constrain(LEFT, match(parent.get(LEFT))).constrain(TOP, match(parent.get(TOP))).constrain(WIDTH, literal(1)).constrain(HEIGHT, literal(1));
         }
 
         @Override
