@@ -361,6 +361,8 @@ Evolution fork has a matching branch, `drake-lang` (one commit, lang and guide t
 
 ## Changelog
 
+The full changelog, with an **Unreleased** section for what is on `main`, is in [CHANGELOG.md](CHANGELOG.md).
+
 - **1.10.0** (2026-12-08)
   - The UI review (#65): every DA screen, word, tooltip, Jade line, sound and command reviewed; side column, shared
     Locate, number steps, sides and redstone controls, status icons, lists that follow the theme. Smooth screen text
