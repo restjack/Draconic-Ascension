@@ -2556,7 +2556,7 @@
   "tooltip.draconicascension.chaos_feeder.needs": "Needs Mystical Agriculture and AgriTech Evolved",
   "tooltip.draconicascension.chaos_crop.stats": "Takes %s {E/t} while the crop grows; one Chaos Shard every %s per plant",
   "tooltip.draconicascension.chaos_crop.stored": "Stored: %s {E}",
-  "tooltip.draconicascension.chaos_seeds.how": "Grows only over a powered Chaos Crux, or in an AgriTech planter with a Crux and a powered Chaos Planter Feeder. Bone meal does nothing.",
+  "tooltip.draconicascension.chaos_seeds.how": "Grows only over a powered Chaos Crux, or in an AgriTech planter with a Crux and a powered Chaos Planter Feeder. Bone meal and planter fertilizer do nothing.",
   "tooltip.draconicascension.chaos_essence.what": "9 make a Small Chaos Fragment",
   "jade.draconicascension.chaos_crop.progress": "Harvest %s%% grown, %s left",
   "jade.draconicascension.chaos_crop.ready": "Ready to harvest",
