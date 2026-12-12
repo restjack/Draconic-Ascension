@@ -33,6 +33,7 @@ import java.util.Set;
  *   <li>Fortune III and Silk Touch are both in; only one is on at a time (Fortune on a new drill).</li>
  *   <li>The grid can't be changed: nothing goes in ({@link Host#isModuleSupported}) and nothing comes out.</li>
  *   <li>No energy: it never uses any (see {@link LaserDrillItem#drillTick}).</li>
+ *   <li>#416: a Creative drill saved before a kind was added (the Shears module) gets that kind in a free spot.</li>
  * </ul>
  */
 public final class LaserDrillBuiltIn {
@@ -80,30 +81,56 @@ public final class LaserDrillBuiltIn {
         return out;
     }
 
+    private static Set<String> kinds;
+
+    /** #416: the kinds built in (type names), worked out once. */
+    static synchronized Set<String> kinds() {
+        if (kinds == null) {
+            Set<String> k = new java.util.HashSet<>();
+            for (Module<?> m : modules()) k.add(m.getType().getName());
+            kinds = Set.copyOf(k);
+        }
+        return kinds;
+    }
+
     private static void pick(Map<ModuleType<?>, Module<?>> best, Module<?> m) {
         Module<?> had = best.get(m.getType());
         if (had == null || m.getModuleTechLevel().index > had.getModuleTechLevel().index) best.put(m.getType(), m);
     }
 
     /**
-     * Puts the built-in modules in a Creative drill that has none (a new one, or one from {@code /give}). True when it
-     * put them in; false for any other drill or one that has them.
+     * Puts the built-in modules in a Creative drill that has none (a new one, or one from {@code /give}). #416: one that
+     * has them but not every kind (saved before a kind was added) gets the kinds it lacks, in the free cells. True when it
+     * put any in; false for any other drill or one that has every kind.
      */
     public static boolean fill(ItemStack stack) {
         if (!is(stack)) return false;
         try (ModuleHost host = DECapabilities.getHost(stack)) {
-            if (host == null || !host.getModuleEntities().isEmpty()) return false;
-            List<Module<?>> modules = modules();
+            if (host == null) return false;
+            List<ModuleEntity<?>> had = host.getModuleEntities();
+            Set<String> have = new java.util.HashSet<>();
+            for (ModuleEntity<?> e : had) have.add(e.getModule().getType().getName());
+            if (!had.isEmpty() && have.containsAll(kinds())) return false; // the usual case, every tick: nothing to do
+            List<Module<?>> modules = new ArrayList<>(modules());
+            modules.removeIf(m -> have.contains(m.getType().getName()));
+            if (modules.isEmpty()) return false;
+            boolean[][] used = new boolean[LaserDrillMath.CREATIVE_GRID][LaserDrillMath.CREATIVE_GRID];
+            for (ModuleEntity<?> e : had)
+                for (int y = e.getGridY(); y < e.getGridY() + e.getHeight(); y++)
+                    for (int x = e.getGridX(); x < e.getGridX() + e.getWidth(); x++)
+                        if (y >= 0 && x >= 0 && y < used.length && x < used.length) used[y][x] = true;
             List<int[]> sizes = new ArrayList<>();
             for (Module<?> m : modules) sizes.add(new int[]{m.getProperties().getWidth(), m.getProperties().getHeight()});
-            int[][] at = LaserDrillMath.pack(LaserDrillMath.CREATIVE_GRID, sizes);
+            int[][] at = LaserDrillMath.pack(used, sizes);
+            boolean put = false;
             for (int i = 0; i < modules.size(); i++) {
                 if (at[i] == null) continue; // no room (a pack that changed module sizes): left out
                 ModuleEntity<?> e = modules.get(i).createEntity();
                 e.setPos(at[i][0], at[i][1]);
                 host.addModule(e, new StackModuleContext(stack, null, EquipmentSlot.MAINHAND));
+                put = true;
             }
-            return true;
+            return put;
         }
     }
 

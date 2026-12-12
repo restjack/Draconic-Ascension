@@ -47,13 +47,14 @@ public final class LaserCreativeGameTests {
                 new DAGameTests.Test("laser_creative_no_recipe", DAGameTests.AIR_5x4x5, 20, LaserCreativeGameTests::noRecipe),
                 new DAGameTests.Test("laser_creative_fortune_or_silk", DAGameTests.AIR_5x4x5, 20, LaserCreativeGameTests::fortuneOrSilk),
                 new DAGameTests.Test("laser_creative_grid_fixed", DAGameTests.AIR_5x4x5, 20, LaserCreativeGameTests::gridFixed),
-                new DAGameTests.Test("laser_creative_digs_15x15", DAGameTests.AIR_32x6x32, 100, LaserCreativeGameTests::digs15x15));
+                new DAGameTests.Test("laser_creative_digs_15x15", DAGameTests.AIR_32x6x32, 100, LaserCreativeGameTests::digs15x15),
+                new DAGameTests.Test("laser_creative_tops_up", DAGameTests.AIR_5x4x5, 20, LaserCreativeGameTests::topsUp));
     }
 
     /** Every Laser kind and Draconic's four mining kinds. */
     static final Set<String> ALL = Set.of(LaserModules.RANGE, LaserModules.EFFICIENCY, LaserModules.FORTUNE, LaserModules.SILK, LaserModules.MAGNET,
             LaserModules.SMELT, LaserModules.XP, LaserModules.RIFT_LINK, LaserModules.LIGHT, LaserModules.FREEZE, LaserModules.FILL,
-            LaserModules.PING, LaserModules.TANK_LINK, LaserModules.FILTER,
+            LaserModules.PING, LaserModules.TANK_LINK, LaserModules.FILTER, LaserModules.SHEARS,
             LaserModules.AOE, LaserModules.SPEED, LaserModules.JUNK_FILTER, LaserModules.ENDER_COLLECTION);
 
     /** Every kind is in, at its best, on the module page and switchable; each switches off and on again. */
@@ -72,7 +73,7 @@ public final class LaserCreativeGameTests {
         h.assertValueEqual(types, new TreeSet<>(ALL), "every kind on the module page");
         LaserModules.Fitted f = LaserModules.fitted(s);
         h.assertTrue(f.silk() && f.magnet() && f.smelt() && f.xp() && f.riftLink() && f.light() && f.freeze() && f.fill() && f.ping()
-                && f.tankLink() && f.filter(), "every Laser kind fitted");
+                && f.tankLink() && f.filter() && f.shears(), "every Laser kind fitted");
         h.assertValueEqual(f.fortune(), LaserDrillMath.MAX_FORTUNE, "Fortune III");
         h.assertValueEqual(f.efficiency(), LaserDrillMath.efficiencyPercent(LaserDrillMath.CHAOTIC), "Chaotic Efficiency");
         h.assertValueEqual(LaserDrillMath.range(u(), LaserDrillMath.CHAOTIC, 0, f.rangeBonus()), LaserDrillMath.MAX_RANGE, "64 blocks");
@@ -88,6 +89,25 @@ public final class LaserCreativeGameTests {
             h.assertTrue(LaserModules.setOn(s, k, true), k + " switches on");
             h.assertTrue(isOn(s, k), k + " reads on");
         }
+        h.succeed();
+    }
+
+    /**
+     * #416: a Creative drill saved before a kind was added (here: one with only Silk Touch in) gets every kind it lacks,
+     * the Shears too, in free cells; what it had stays, once.
+     */
+    static void topsUp(GameTestHelper h) {
+        ItemStack s = new ItemStack(LaserDrills.CREATIVE.get());
+        LaserDrillGameTests.install(s, LaserModuleGameTests.module("drake_laser_silk"));
+        h.assertTrue(LaserDrillBuiltIn.fill(s), "the kinds it lacks go in");
+        h.assertTrue(!LaserDrillBuiltIn.fill(s), "only once");
+        TreeSet<String> types = new TreeSet<>();
+        for (LaserModules.Kind k : LaserModules.kinds(s)) {
+            types.add(k.type());
+            if (k.type().equals(LaserModules.SILK)) h.assertValueEqual(k.count(), 1, "Silk Touch not doubled");
+        }
+        h.assertValueEqual(types, new TreeSet<>(ALL), "every kind");
+        h.assertTrue(LaserModules.fitted(s).shears(), "the Shears built in");
         h.succeed();
     }
 

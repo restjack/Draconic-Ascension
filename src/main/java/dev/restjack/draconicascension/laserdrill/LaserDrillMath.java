@@ -559,9 +559,9 @@ public final class LaserDrillMath {
      * pay per thing they do (a bucket moved, a block frozen, a block placed, a torch).
      */
     public record ModuleCosts(int[] range, int[] fortune, int silk, int smelt, int magnet, int xp, int riftLink, int riftLinkOtherDimension,
-                              int filter, int speed, int tankLink, int freeze, int fill, int light) {
+                              int filter, int speed, int tankLink, int freeze, int fill, int light, int shears) {
         public static final ModuleCosts DEFAULT = new ModuleCosts(new int[]{2, 5, 10, 15}, new int[]{0, 10, 20, 30}, 10, 25, 5, 5, 10, 20,
-                5, 10, 10, 10, 5, 5);
+                5, 10, 10, 10, 5, 5, 5);
     }
 
     /**
@@ -572,9 +572,11 @@ public final class LaserDrillMath {
      * @param fortune  Fortune level 0 to 3 (1 Wyvern to 3 Chaotic)
      * @param riftLink 0 not sending, 1 sending in the same dimension (or to a Rift Vault), 2 to another dimension
      * @param speed    active Draconic Speed modules
+     * @param shears   #416: the Shears module is on
      */
-    public record Load(int[] range, int fortune, boolean silk, boolean smelt, boolean magnet, boolean xp, int riftLink, boolean filter, int speed) {
-        public static final Load NONE = new Load(new int[4], 0, false, false, false, false, 0, false, 0);
+    public record Load(int[] range, int fortune, boolean silk, boolean smelt, boolean magnet, boolean xp, int riftLink, boolean filter, int speed,
+                       boolean shears) {
+        public static final Load NONE = new Load(new int[4], 0, false, false, false, false, 0, false, 0, false);
     }
 
     /** #400: the extra percent of the base a block costs with {@code load}. */
@@ -589,6 +591,7 @@ public final class LaserDrillMath {
         if (load.riftLink() == 1) x += c.riftLink();
         else if (load.riftLink() >= 2) x += c.riftLinkOtherDimension();
         if (load.filter()) x += c.filter();
+        if (load.shears()) x += c.shears();
         x += Math.max(0, load.speed()) * c.speed();
         return Math.max(0, x);
     }
@@ -608,7 +611,7 @@ public final class LaserDrillMath {
      */
     public static final List<String> SWITCHABLE = List.of("laser_range", "laser_efficiency", "laser_fortune", "laser_silk", "laser_magnet",
             "laser_smelt", "laser_xp", "laser_rift_link", "laser_light", "laser_freeze", "laser_fill", "laser_ping", "laser_tank_link", "laser_filter",
-            "aoe", "speed", "junk_filter", "ender_collection", "energy_link", "soulbound");
+            "laser_shears", "aoe", "speed", "junk_filter", "ender_collection", "energy_link", "soulbound");
 
     /** Can a module of this type be switched off on a drill. */
     public static boolean switchable(String type) {
@@ -619,6 +622,18 @@ public final class LaserDrillMath {
     public static int pageOrder(String type) {
         int i = SWITCHABLE.indexOf(type);
         return i >= 0 ? i : SWITCHABLE.size();
+    }
+
+    // ------------------------------------------------------------------ #416: the Shears module
+
+    /**
+     * #416: does the Shears module count a block as shear-able. {@code shearsSpeed}: what vanilla shears' own tool rules
+     * give the block (1 when no rule names it; cobweb 15, leaves 15, wool 5, vines and glow lichen 2); {@code tagged}: it
+     * is in the {@code draconicascension:laser_shearable} block tag (vanilla's blocks whose loot asks for shears that the
+     * tool rules leave out, and whatever packs add).
+     */
+    public static boolean shearable(float shearsSpeed, boolean tagged) {
+        return tagged || shearsSpeed > 1F;
     }
 
     // ------------------------------------------------------------------ #401: the Creative Laser Drill
@@ -643,7 +658,15 @@ public final class LaserDrillMath {
      * first free spot reading along each row from the top. An entry is null when a module has no room.
      */
     public static int[][] pack(int grid, List<int[]> sizes) {
-        boolean[][] used = new boolean[grid][grid];
+        return pack(new boolean[grid][grid], sizes);
+    }
+
+    /**
+     * #416: {@link #pack} into a grid that already has cells taken ({@code used[y][x]}, square; filled in as modules
+     * go in), so a Creative drill saved before a new kind gets it in a free spot.
+     */
+    public static int[][] pack(boolean[][] used, List<int[]> sizes) {
+        int grid = used.length;
         int[][] out = new int[sizes.size()][];
         for (int i = 0; i < sizes.size(); i++) {
             int w = sizes.get(i)[0], h = sizes.get(i)[1];

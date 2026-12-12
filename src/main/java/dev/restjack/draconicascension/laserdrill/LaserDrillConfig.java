@@ -38,7 +38,7 @@ public final class LaserDrillConfig {
     public static final ModConfigSpec.IntValue[] COST_RANGE = new ModConfigSpec.IntValue[LaserDrillMath.TIERS],
             COST_FORTUNE = new ModConfigSpec.IntValue[LaserDrillMath.TIERS];
     public static final ModConfigSpec.IntValue COST_SILK, COST_SMELT, COST_MAGNET, COST_XP, COST_RIFT_LINK, COST_RIFT_LINK_OTHER, COST_FILTER,
-            COST_SPEED, COST_TANK_LINK, COST_FREEZE, COST_FILL, COST_LIGHT;
+            COST_SPEED, COST_TANK_LINK, COST_FREEZE, COST_FILL, COST_LIGHT, COST_SHEARS;
 
     static {
         LaserDrillMath.Tuning d = LaserDrillMath.Tuning.DEFAULT;
@@ -89,6 +89,7 @@ public final class LaserDrillConfig {
         COST_RIFT_LINK_OTHER = B.comment("Laser Rift Link module sending to a container in another dimension.")
                 .defineInRange("riftLinkOtherDimension", c.riftLinkOtherDimension(), 0, 1000);
         COST_FILTER = B.comment("Laser Filter module (Filter on).").defineInRange("filter", c.filter(), 0, 1000);
+        COST_SHEARS = B.comment("Laser Shears module (#416).").defineInRange("shears", c.shears(), 0, 1000);
         COST_SPEED = B.comment("Draconic Speed module, each.").defineInRange("speedModule", c.speed(), 0, 1000);
         COST_TANK_LINK = B.comment("Laser Tank Link module: per bucket of lava or water it moves (not per block).").defineInRange("tankLink", c.tankLink(), 0, 1000);
         COST_FREEZE = B.comment("Laser Freeze module: per block of lava or water it turns solid.").defineInRange("freeze", c.freeze(), 0, 1000);
@@ -179,7 +180,8 @@ public final class LaserDrillConfig {
             fortune[t] = COST_FORTUNE[t] == null ? 0 : COST_FORTUNE[t].get();
         }
         return new LaserDrillMath.ModuleCosts(range, fortune, COST_SILK.get(), COST_SMELT.get(), COST_MAGNET.get(), COST_XP.get(), COST_RIFT_LINK.get(),
-                COST_RIFT_LINK_OTHER.get(), COST_FILTER.get(), COST_SPEED.get(), COST_TANK_LINK.get(), COST_FREEZE.get(), COST_FILL.get(), COST_LIGHT.get());
+                COST_RIFT_LINK_OTHER.get(), COST_FILTER.get(), COST_SPEED.get(), COST_TANK_LINK.get(), COST_FREEZE.get(), COST_FILL.get(), COST_LIGHT.get(),
+                COST_SHEARS.get());
     }
 
     private static LaserDrillMath.Extras readExtras() {

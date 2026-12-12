@@ -55,7 +55,10 @@ public final class LaserModuleGameTests {
                 new DAGameTests.Test("laser_module_link_fallback", DAGameTests.AIR_9x5x9, 40, LaserModuleGameTests::linkFallback),
                 new DAGameTests.Test("laser_drill_usable_block", DAGameTests.AIR_9x5x9, 40, LaserModuleGameTests::usableBlock),
                 new DAGameTests.Test("laser_drill_hurts_mobs", DAGameTests.AIR_9x5x9, 60, LaserModuleGameTests::hurtsMobs),
-                new DAGameTests.Test("laser_module_guide_kinds", DAGameTests.AIR_5x4x5, 20, LaserModuleGameTests::guideKinds));
+                new DAGameTests.Test("laser_module_guide_kinds", DAGameTests.AIR_5x4x5, 20, LaserModuleGameTests::guideKinds),
+                new DAGameTests.Test("laser_module_shears", DAGameTests.AIR_9x5x9, 100, LaserModuleGameTests::shears),
+                new DAGameTests.Test("laser_module_shears_off_hand", DAGameTests.AIR_9x5x9, 40, LaserModuleGameTests::shearsOffHand),
+                new DAGameTests.Test("laser_shears_covers_loot", DAGameTests.AIR_5x4x5, 20, LaserModuleGameTests::shearsCoverLoot));
     }
 
     /** The module of item {@code item_<id>}. */
@@ -155,6 +158,106 @@ public final class LaserModuleGameTests {
         mineOne(h, p, stack, Blocks.DIAMOND_ORE);
         h.assertValueEqual(floorCount(h, p, Items.DIAMOND_ORE.asItem()), 1, "the ore block itself");
         h.assertValueEqual(floorCount(h, p, Items.DIAMOND), 0, "no diamond");
+        h.succeed();
+    }
+
+    /**
+     * #416: the Shears module. Which blocks count (leaves, wool, cobweb, vines, grass yes; stone, logs, dirt no); with it
+     * leaves drop as leaves and wool as wool through the whole drill (to the floor, the usual way), and a cobweb and
+     * grass (no collision box, so the beam aims past them; broken here as the drill breaks a block) drop as themselves;
+     * switched off, the cobweb gives string again and a plain drill's leaves never drop leaves. It costs +5% a block, and
+     * the drill is never shears outside a break.
+     */
+    static void shears(GameTestHelper h) {
+        for (Block b : List.of(Blocks.OAK_LEAVES, Blocks.BIRCH_LEAVES, Blocks.WHITE_WOOL, Blocks.COBWEB, Blocks.VINE, Blocks.GLOW_LICHEN,
+                Blocks.SHORT_GRASS, Blocks.FERN, Blocks.SEAGRASS, Blocks.DEAD_BUSH, Blocks.HANGING_ROOTS))
+            h.assertTrue(LaserShears.shearable(b.defaultBlockState()), b + " is shear-able");
+        for (Block b : List.of(Blocks.STONE, Blocks.OAK_LOG, Blocks.DIRT, Blocks.GLASS, Blocks.DIAMOND_ORE, Blocks.WHITE_CARPET))
+            h.assertTrue(!LaserShears.shearable(b.defaultBlockState()), b + " is not");
+
+        ItemStack plain = drillWith(0);
+        FakePlayer p = player(h, plain);
+        mineOne(h, p, plain, Blocks.OAK_LEAVES);
+        h.assertValueEqual(floorCount(h, p, Items.OAK_LEAVES), 0, "no Shears module: no leaves");
+        h.assertValueEqual(dropsOf(h, p, plain, Blocks.COBWEB), List.of("minecraft:string"), "no Shears module: a cobweb gives string");
+
+        ItemStack stack = drillWith(0, "drake_laser_shears");
+        h.assertTrue(LaserModules.active(stack).shears(), "the module is on");
+        h.assertTrue(!stack.canPerformAction(net.neoforged.neoforge.common.ItemAbilities.SHEARS_DIG), "not shears outside a break");
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+        mineOne(h, p, stack, Blocks.OAK_LEAVES);
+        h.assertValueEqual(floorCount(h, p, Items.OAK_LEAVES), 1, "the leaves themselves");
+        mineOne(h, p, stack, Blocks.WHITE_WOOL);
+        h.assertValueEqual(floorCount(h, p, Items.WHITE_WOOL), 1, "the wool");
+        h.assertValueEqual(dropsOf(h, p, stack, Blocks.COBWEB), List.of("minecraft:cobweb"), "the cobweb itself");
+        h.assertValueEqual(dropsOf(h, p, stack, Blocks.SHORT_GRASS), List.of("minecraft:short_grass"), "grass (the tag)");
+        h.assertValueEqual(dropsOf(h, p, stack, Blocks.STONE), List.of("minecraft:cobblestone"), "stone as before");
+
+        long with = LaserModules.perBlock(stack, 0, false, null), without = LaserModules.perBlock(plain, 0, false, null);
+        h.assertValueEqual(with, Math.round(without * 1.05), "+5% a block");
+        h.assertTrue(LaserModules.setOn(stack, LaserModules.SHEARS, false), "switches off");
+        h.assertTrue(!LaserModules.active(stack).shears(), "reads off");
+        h.assertValueEqual(LaserModules.perBlock(stack, 0, false, null), without, "off costs nothing");
+        h.assertValueEqual(dropsOf(h, p, stack, Blocks.COBWEB), List.of("minecraft:string"), "off: string again");
+        h.succeed();
+    }
+
+    /** #416: {@code block} at (4, 2, 4) broken as the drill breaks a block, with its active modules; the drops' ids. */
+    static List<String> dropsOf(GameTestHelper h, FakePlayer p, ItemStack drill, Block block) {
+        BlockPos at = new BlockPos(4, 2, 4);
+        h.setBlock(at, block);
+        com.brandon3055.brandonscore.inventory.InventoryDynamic into = new com.brandon3055.brandonscore.inventory.InventoryDynamic();
+        h.assertTrue(LaserDrillItem.breakBlock(h.getLevel(), p, drill, LaserModules.active(drill), h.absolutePos(at), h.getBlockState(at), into, 0, false,
+                new int[1]), block + " broke");
+        List<String> ids = new java.util.ArrayList<>();
+        for (ItemStack s : into.getStacks())
+            if (!s.isEmpty()) ids.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).toString());
+        return ids;
+    }
+
+    /**
+     * #416: against the game's own block loot tables (vanilla's, with NeoForge's copies): every block whose loot asks
+     * for shears counts as shear-able for the module, and every block in {@code draconicascension:laser_shearable} has
+     * such loot (the tag holds nothing it doesn't need).
+     */
+    static void shearsCoverLoot(GameTestHelper h) {
+        java.util.Set<String> lootShears = new java.util.TreeSet<>();
+        var tables = h.getLevel().getServer().getResourceManager().listResources("loot_table/blocks", id -> id.getPath().endsWith(".json"));
+        for (var e : tables.entrySet()) {
+            if (!e.getKey().getNamespace().equals("minecraft")) continue;
+            try (java.io.InputStream in = e.getValue().open()) {
+                String json = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                String path = e.getKey().getPath();
+                if (json.contains("\"minecraft:shears\"") || json.contains("\"shears_dig\""))
+                    lootShears.add(path.substring(path.lastIndexOf('/') + 1, path.length() - 5));
+            } catch (java.io.IOException x) {
+                throw new IllegalStateException(e.getKey().toString(), x);
+            }
+        }
+        h.assertTrue(lootShears.size() >= 30, "vanilla's shear loot tables found: " + lootShears);
+        for (String b : lootShears) {
+            Block block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.withDefaultNamespace(b));
+            h.assertTrue(LaserShears.shearable(block.defaultBlockState()), b + "'s loot asks for shears, so it counts");
+        }
+        for (Block block : net.minecraft.core.registries.BuiltInRegistries.BLOCK)
+            if (block.defaultBlockState().is(LaserShears.SHEARABLE)) {
+                String b = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).getPath();
+                h.assertTrue(lootShears.contains(b), b + " is in the tag, so its loot should ask for shears");
+            }
+        h.succeed();
+    }
+
+    /** #416: the drill in the off hand: the loot sees a stand-in Shears in the main hand, and the main hand's item comes back. */
+    static void shearsOffHand(GameTestHelper h) {
+        ItemStack stack = drillWith(0, "drake_laser_shears");
+        FakePlayer p = player(h, new ItemStack(Items.STICK, 3));
+        p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, stack);
+        mineOne(h, p, stack, Blocks.OAK_LEAVES);
+        h.assertValueEqual(floorCount(h, p, Items.OAK_LEAVES), 1, "the leaves themselves");
+        h.assertTrue(p.getMainHandItem().is(Items.STICK) && p.getMainHandItem().getCount() == 3, "the sticks are back in the main hand");
+        h.assertTrue(p.getOffhandItem() == stack, "the drill stays in the off hand");
+        mineOne(h, p, stack, Blocks.STONE);
+        h.assertTrue(p.getMainHandItem().is(Items.STICK), "stone: nothing swapped");
         h.succeed();
     }
 

@@ -194,7 +194,7 @@ class ModuleGuideLayoutTest {
     @Test
     void powerFitsFourLinesWithWideNumbers() {
         // wide numbers: every tier priced, three digits, and a large Soulbound and Ore Locate cost (the row grows)
-        var c = new LaserDrillMath.ModuleCosts(new int[]{20, 50, 100, 150}, new int[]{0, 100, 200, 300}, 100, 250, 50, 50, 100, 200, 50, 100, 100, 100, 50, 50);
+        var c = new LaserDrillMath.ModuleCosts(new int[]{20, 50, 100, 150}, new int[]{0, 100, 200, 300}, 100, 250, 50, 50, 100, 200, 50, 100, 100, 100, 50, 50, 50);
         var x = new LaserDrillMath.Extras(new int[]{64, 256, 0, -1}, 50, false, new int[]{8, 16, 24, 32}, 1_000_000_000L);
         for (String kind : LaserModuleGuide.known()) {
             LaserModuleGuide.Line l = LaserModuleGuide.cost(kind, c, x, 1_000_000_000L, List.of(0, 1, 2, 3));

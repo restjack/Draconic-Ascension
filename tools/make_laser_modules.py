@@ -15,6 +15,8 @@ Each icon is two layers, like the Looting and Soulbound modules:
             tank_link   a purple rift ring around a drop
           part 4:
             filter      a funnel with a green drop out and a red cross
+          #416:
+            shears      open steel shears with green handles
   models/item/item_<id>.json, items/item_<id>.json
 --scale 2 / 4 (part 5b, run by tools/make_hd_pack.py): the same glyphs for the HD packs (src/hdpack 32x, src/hdpack64
 64x), drawn natively with tools/hdkit.py as anti-aliased shapes with the same dark outline, and DA's module chips
@@ -37,7 +39,8 @@ OUTLINE = (20, 12, 28, 255)
 # module id -> (base tier, glyph kind); the same list as LaserModules
 MODULES = [(t, k) for k in ("range", "efficiency", "fortune") for t in ("wyvern", "draconic", "chaotic")] + [("drake", "range"), ("drake", "efficiency")] + [
     ("drake", "silk"), ("drake", "magnet"), ("draconic", "smelt"), ("drake", "xp"), ("drake", "rift_link"),
-    ("drake", "light"), ("drake", "freeze"), ("drake", "fill"), ("drake", "ping"), ("drake", "tank_link"), ("drake", "filter")]
+    ("drake", "light"), ("drake", "freeze"), ("drake", "fill"), ("drake", "ping"), ("drake", "tank_link"), ("drake", "filter"),
+    ("drake", "shears")]
 
 GLYPHS = {
     "range": ("""
@@ -279,6 +282,23 @@ GLYPHS = {
 .......gg.......
 ................
 ................""", {"w": (235, 235, 245, 255), "s": (150, 160, 180, 255), "g": (110, 230, 90, 255), "r": (230, 70, 70, 255)}),
+    "shears": ("""
+................
+................
+..w.........w...
+..ww.......ww...
+...ww.....ww....
+....ww...ww.....
+.....wwsww......
+......sss.......
+.....gg.gg......
+....gg...gg.....
+...ggg...ggg....
+..gg.gg.gg.gg...
+..g...g.g...g...
+..gg.gg.gg.gg...
+...ggg...ggg....
+................""", {"w": (230, 236, 245, 255), "s": (140, 150, 170, 255), "g": (90, 200, 110, 255)}),
 }
 
 
@@ -408,6 +428,15 @@ def _glyph_hd(kind, s):
         c.disc(8.0, 13.6, 0.7, P("g"))
         c.line(11.6, 7.6, 14.2, 10.2, 0.6, P("r"))
         c.line(14.2, 7.6, 11.6, 10.2, 0.6, P("r"))
+    elif kind == "shears":
+        for sgn in (1, -1):  # the two blades, crossing at the pivot
+            x0 = 7.5 - sgn * 6.2
+            c.polygon([(x0, 1.2), (x0 + sgn * 1.4, 1.6), (7.5 + sgn * 0.9, 6.6), (7.5, 7.6), (7.5 - sgn * 0.4, 6.8)], P("w"))
+            c.line(x0 + sgn * 0.4, 1.7, 7.5 - sgn * 0.2, 6.6, 0.25, H.mix(P("w"), P("s"), 0.5))
+            c.ring(7.5 + sgn * 3.4, 12.2, 1.2, 2.3, P("g"))  # the handle rings
+            c.line(7.5, 7.8, 7.5 + sgn * 2.6, 10.2, 1.0, P("g"))
+        c.disc(7.5, 7.2, 1.0, P("s"))
+        c.disc(7.3, 7.0, 0.35, W)
     else:
         raise SystemExit(f"no HD glyph for {kind}")
     return c
