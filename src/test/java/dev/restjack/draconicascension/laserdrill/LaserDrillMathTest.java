@@ -588,9 +588,9 @@ class LaserDrillMathTest {
         assertTrue(LaserDrillMath.creativeRangeModules(new LaserDrillMath.Tuning(U.maxSize(), new int[]{12, 16, 24, 64}, U.speed(),
                 U.energyPerBlock(), U.capacity(), U.receive(), U.ticksPerHardness(), U.mineTileEntities(), U.veinLimit())) >= 1, "always one");
 
-        // AOE 3x3, Junk Filter and Ender Collection 2x2, then the 1x1s: 3 Range, 8 Speed and the 14 other Laser kinds (#416 Shears)
+        // AOE 3x3, Junk Filter and Ender Collection 2x2, then the 1x1s: 3 Range, 8 Speed and the 15 other Laser kinds (#416 Shears, #419 Muffler)
         List<int[]> sizes = new java.util.ArrayList<>(List.of(new int[]{3, 3}, new int[]{2, 2}, new int[]{2, 2}));
-        for (int i = 0; i < 3 + LaserDrillMath.CREATIVE_SPEED_MODULES + 14; i++) sizes.add(new int[]{1, 1});
+        for (int i = 0; i < 3 + LaserDrillMath.CREATIVE_SPEED_MODULES + 15; i++) sizes.add(new int[]{1, 1});
         int[][] at = LaserDrillMath.pack(LaserDrillMath.CREATIVE_GRID, sizes);
         boolean[][] used = new boolean[LaserDrillMath.CREATIVE_GRID][LaserDrillMath.CREATIVE_GRID];
         for (int i = 0; i < sizes.size(); i++) {

@@ -17,6 +17,8 @@ Each icon is two layers, like the Looting and Soulbound modules:
             filter      a funnel with a green drop out and a red cross
           #416:
             shears      open steel shears with green handles
+          #419:
+            muffler     a speaker behind a soft purple pad, one faint sound wave past it
   models/item/item_<id>.json, items/item_<id>.json
 --scale 2 / 4 (part 5b, run by tools/make_hd_pack.py): the same glyphs for the HD packs (src/hdpack 32x, src/hdpack64
 64x), drawn natively with tools/hdkit.py as anti-aliased shapes with the same dark outline, and DA's module chips
@@ -40,7 +42,7 @@ OUTLINE = (20, 12, 28, 255)
 MODULES = [(t, k) for k in ("range", "efficiency", "fortune") for t in ("wyvern", "draconic", "chaotic")] + [("drake", "range"), ("drake", "efficiency")] + [
     ("drake", "silk"), ("drake", "magnet"), ("draconic", "smelt"), ("drake", "xp"), ("drake", "rift_link"),
     ("drake", "light"), ("drake", "freeze"), ("drake", "fill"), ("drake", "ping"), ("drake", "tank_link"), ("drake", "filter"),
-    ("drake", "shears")]
+    ("drake", "shears"), ("drake", "muffler")]
 
 GLYPHS = {
     "range": ("""
@@ -299,6 +301,24 @@ GLYPHS = {
 ..gg.gg.gg.gg...
 ...ggg...ggg....
 ................""", {"w": (230, 236, 245, 255), "s": (140, 150, 170, 255), "g": (90, 200, 110, 255)}),
+    "muffler": ("""
+................
+................
+......w.........
+.....ww.........
+....wgw.........
+.wwwggw..pp.....
+.wggggw..pl..a..
+.wggggw..pl...a.
+.wggggw..pl...a.
+.wggggw..pl..a..
+.wwwggw..pp.....
+....wgw.........
+.....ww.........
+......w.........
+................
+................""", {"w": (235, 235, 245, 255), "g": (150, 160, 180, 255), "p": (150, 100, 200, 255), "l": (190, 150, 230, 255),
+                     "a": (120, 200, 255, 150)}),
 }
 
 
@@ -437,6 +457,15 @@ def _glyph_hd(kind, s):
             c.line(7.5, 7.8, 7.5 + sgn * 2.6, 10.2, 1.0, P("g"))
         c.disc(7.5, 7.2, 1.0, P("s"))
         c.disc(7.3, 7.0, 0.35, W)
+    elif kind == "muffler":
+        c.rect(1.0, 5.0, 3.9, 10.9, P("w"))  # the speaker's box and cone
+        c.polygon([(3.9, 5.0), (6.9, 2.0), (6.9, 13.9), (3.9, 10.9)], P("w"))
+        c.rect(1.7, 5.7, 3.9, 10.2, P("g"))
+        c.polygon([(4.3, 5.6), (6.2, 3.7), (6.2, 12.2), (4.3, 10.3)], P("g"))
+        c.rect(9.0, 5.0, 10.9, 10.9, P("p"))  # the soft pad
+        c.rect(9.9, 5.8, 10.5, 10.1, P("l"))
+        quiet = lambda u, v: 2.4 <= math.hypot(u - 11.6, v - 8.0) <= 3.1 and u >= 13.0  # noqa: E731
+        c.shape(quiet, P("a"), (12, 4, 16, 12))
     else:
         raise SystemExit(f"no HD glyph for {kind}")
     return c

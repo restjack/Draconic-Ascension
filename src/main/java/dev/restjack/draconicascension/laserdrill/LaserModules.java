@@ -71,6 +71,9 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  *   <li>Part 4, Drake (every drill): Filter, boxes of Keep / Void / Chest rules ({@link LaserFilters}); the drill's
  *       tier sets how many boxes.</li>
  *   <li>#416, Drake (every drill): Shears, shear-able blocks drop as if cut with shears ({@link LaserShears}).</li>
+ *   <li>#419, Drake (every drill): Muffler, the drill's break sounds, fizzle and beam hum play at
+ *       {@code [laserDrill] mufflerPercent} (20%) for everyone near; the holder's own Volume and hum multiply with it
+ *       ({@link LaserDrillMath#muffled}). No energy.</li>
  * </ul>
  * #400: every module on a drill (these and Draconic's) can be switched off on the wheel while it stays fitted
  * ({@link #isOn}, the drill's {@link LaserDrills#OFF} list); {@link #active} is what the drill really uses, and each active
@@ -167,6 +170,8 @@ public final class LaserModules {
     public static final String FILTER = "laser_filter";
     /** #416. */
     public static final String SHEARS = "laser_shears";
+    /** #419. */
+    public static final String MUFFLER = "laser_muffler";
 
     // Built on first use: ModuleTypeImpl touches Draconic's module registry, which doesn't exist during mod construction
     // (the Scythe's and Soulbound's pattern).
@@ -174,7 +179,7 @@ public final class LaserModules {
     private static ModuleType<EfficiencyData> efficiencyType;
     private static ModuleType<FortuneData> fortuneType;
     private static ModuleType<NoData> silkType, magnetType, smeltType, xpType, linkType;
-    private static ModuleType<NoData> lightType, freezeType, fillType, pingType, tankType, filterType;
+    private static ModuleType<NoData> lightType, freezeType, fillType, pingType, tankType, filterType, mufflerType;
     private static ModuleType<NoData> shearsType;
 
     public static synchronized ModuleType<RangeData> rangeType() {
@@ -252,6 +257,11 @@ public final class LaserModules {
         return shearsType;
     }
 
+    public static synchronized ModuleType<NoData> mufflerType() {
+        if (mufflerType == null) mufflerType = new Type<>(MUFFLER, 1, Set::of);
+        return mufflerType;
+    }
+
     // ------------------------------------------------------------------ registration
 
     static {
@@ -277,6 +287,8 @@ public final class LaserModules {
         single("drake", FILTER, TechLevel.DRACONIUM, Rarity.COMMON, LaserModules::filterType);
         // #416: one tier, every drill
         single("drake", SHEARS, TechLevel.DRACONIUM, Rarity.COMMON, LaserModules::shearsType);
+        // #419: one tier, every drill, 1x1
+        single("drake", MUFFLER, TechLevel.DRACONIUM, Rarity.COMMON, LaserModules::mufflerType);
     }
 
     private static void tiered(int i, String name, Supplier<Module<?>> module) {
@@ -328,6 +340,7 @@ public final class LaserModules {
             case TANK_LINK -> "tooltip.draconicascension.laser_tank_link";
             case FILTER -> "tooltip.draconicascension.laser_filter";
             case SHEARS -> "tooltip.draconicascension.laser_shears";
+            case MUFFLER -> "tooltip.draconicascension.laser_muffler";
             default -> "tooltip.draconicascension.laser_rift_link";
         };
     }
@@ -359,15 +372,16 @@ public final class LaserModules {
      * @param fortune    Fortune level (0 none)
      */
     public record Fitted(int rangeBonus, int efficiency, int fortune, boolean silk, boolean magnet, boolean smelt, boolean xp, boolean riftLink,
-                         boolean light, boolean freeze, boolean fill, boolean ping, boolean tankLink, boolean filter, boolean shears) {
-        public static final Fitted NONE = new Fitted(0, 0, 0, false, false, false, false, false, false, false, false, false, false, false, false);
+                         boolean light, boolean freeze, boolean fill, boolean ping, boolean tankLink, boolean filter, boolean shears, boolean muffler) {
+        public static final Fitted NONE = new Fitted(0, 0, 0, false, false, false, false, false, false, false, false, false, false, false, false, false);
 
         /** #400: this with every kind {@code on} says is off left out (Range and Efficiency count 0). */
         public Fitted only(Predicate<String> on) {
             return new Fitted(on.test(RANGE) ? rangeBonus : 0, on.test(EFFICIENCY) ? efficiency : 0, on.test(FORTUNE) ? fortune : 0,
                     silk && on.test(SILK), magnet && on.test(MAGNET), smelt && on.test(SMELT), xp && on.test(XP), riftLink && on.test(RIFT_LINK),
                     light && on.test(LIGHT), freeze && on.test(FREEZE), fill && on.test(FILL), ping && on.test(PING), tankLink && on.test(TANK_LINK),
-                    filter && on.test(FILTER), shears && on.test(SHEARS));
+                    filter && on.test(FILTER), shears && on.test(SHEARS),
+                    muffler && on.test(MUFFLER));
         }
     }
 
@@ -387,7 +401,7 @@ public final class LaserModules {
         return new Fitted(r == null ? 0 : r.blocks(), e == null ? 0 : e.percent(), f == null ? 0 : f.level(), has(host, silkType()),
                 has(host, magnetType()), has(host, smeltType()), has(host, xpType()), has(host, linkType()),
                 has(host, lightType()), has(host, freezeType()), has(host, fillType()), has(host, pingType()), has(host, tankType()),
-                has(host, filterType()), has(host, shearsType()));
+                has(host, filterType()), has(host, shearsType()), has(host, mufflerType()));
     }
 
     private static boolean has(ModuleHost host, ModuleType<?> type) {
@@ -455,6 +469,14 @@ public final class LaserModules {
     /** Is a Draconic module kind ({@code aoe}, {@code speed}, ...) fitted and on? */
     public static boolean deOn(ItemStack stack, @Nullable ModuleHost host, ModuleType<?> type) {
         return host != null && has(host, type) && isOn(stack, host, type.getName());
+    }
+
+    /**
+     * #419: the drill's laser hum level (0 to 100) as everyone near hears it: the holder's own hum setting (0 when muted),
+     * times the Muffler's percent when one is fitted and on. The client's hum reads this for every player's drill.
+     */
+    public static int heardHum(ItemStack drill) {
+        return LaserDrillMath.muffled(LaserDrills.settings(drill).humLevel(), active(drill).muffler(), LaserDrillConfig.mufflerPercent());
     }
 
     /** Draconic's own on / off setting of a fitted Energy Link, or null without one. */

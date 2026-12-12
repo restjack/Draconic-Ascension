@@ -31,6 +31,8 @@ import java.util.Set;
  *   <li>Range: enough Chaotic Range modules for 64 blocks ({@link LaserDrillMath#creativeRangeModules}); Speed: 8
  *       Chaotic (Draconic's most); one of every other kind.</li>
  *   <li>Fortune III and Silk Touch are both in; only one is on at a time (Fortune on a new drill).</li>
+ *   <li>#419: the Muffler is in too (every Laser kind is), but switched off on a new drill, so it is heard as loud as
+ *       any drill until it is switched on.</li>
  *   <li>The grid can't be changed: nothing goes in ({@link Host#isModuleSupported}) and nothing comes out.</li>
  *   <li>No energy: it never uses any (see {@link LaserDrillItem#drillTick}).</li>
  *   <li>#416: a Creative drill saved before a kind was added (the Shears module) gets that kind in a free spot.</li>
@@ -105,6 +107,7 @@ public final class LaserDrillBuiltIn {
      */
     public static boolean fill(ItemStack stack) {
         if (!is(stack)) return false;
+        boolean put = false, muffler = false;
         try (ModuleHost host = DECapabilities.getHost(stack)) {
             if (host == null) return false;
             List<ModuleEntity<?>> had = host.getModuleEntities();
@@ -122,16 +125,19 @@ public final class LaserDrillBuiltIn {
             List<int[]> sizes = new ArrayList<>();
             for (Module<?> m : modules) sizes.add(new int[]{m.getProperties().getWidth(), m.getProperties().getHeight()});
             int[][] at = LaserDrillMath.pack(used, sizes);
-            boolean put = false;
             for (int i = 0; i < modules.size(); i++) {
                 if (at[i] == null) continue; // no room (a pack that changed module sizes): left out
                 ModuleEntity<?> e = modules.get(i).createEntity();
                 e.setPos(at[i][0], at[i][1]);
                 host.addModule(e, new StackModuleContext(stack, null, EquipmentSlot.MAINHAND));
                 put = true;
+                muffler |= LaserModules.MUFFLER.equals(modules.get(i).getType().getName());
             }
-            return put;
         }
+        // #419: the Muffler starts switched off (outside the host: the off list is the drill's own data). #416: also when
+        // it comes in by a top-up, so an old Creative drill sounds as before until the player switches it on.
+        if (muffler) LaserModules.setOn(stack, LaserModules.MUFFLER, false);
+        return put;
     }
 
     /** An endless energy store, so what the Creative drill hands energy costs to (Draconic's Ender Collection) never runs dry. */

@@ -54,7 +54,7 @@ public final class LaserCreativeGameTests {
     /** Every Laser kind and Draconic's four mining kinds. */
     static final Set<String> ALL = Set.of(LaserModules.RANGE, LaserModules.EFFICIENCY, LaserModules.FORTUNE, LaserModules.SILK, LaserModules.MAGNET,
             LaserModules.SMELT, LaserModules.XP, LaserModules.RIFT_LINK, LaserModules.LIGHT, LaserModules.FREEZE, LaserModules.FILL,
-            LaserModules.PING, LaserModules.TANK_LINK, LaserModules.FILTER, LaserModules.SHEARS,
+            LaserModules.PING, LaserModules.TANK_LINK, LaserModules.FILTER, LaserModules.SHEARS, LaserModules.MUFFLER,
             LaserModules.AOE, LaserModules.SPEED, LaserModules.JUNK_FILTER, LaserModules.ENDER_COLLECTION);
 
     /** Every kind is in, at its best, on the module page and switchable; each switches off and on again. */
@@ -73,7 +73,8 @@ public final class LaserCreativeGameTests {
         h.assertValueEqual(types, new TreeSet<>(ALL), "every kind on the module page");
         LaserModules.Fitted f = LaserModules.fitted(s);
         h.assertTrue(f.silk() && f.magnet() && f.smelt() && f.xp() && f.riftLink() && f.light() && f.freeze() && f.fill() && f.ping()
-                && f.tankLink() && f.filter() && f.shears(), "every Laser kind fitted");
+                && f.tankLink() && f.filter() && f.shears() && f.muffler(), "every Laser kind fitted");
+        h.assertTrue(!isOn(s, LaserModules.MUFFLER), "#419: the Muffler starts switched off");
         h.assertValueEqual(f.fortune(), LaserDrillMath.MAX_FORTUNE, "Fortune III");
         h.assertValueEqual(f.efficiency(), LaserDrillMath.efficiencyPercent(LaserDrillMath.CHAOTIC), "Chaotic Efficiency");
         h.assertValueEqual(LaserDrillMath.range(u(), LaserDrillMath.CHAOTIC, 0, f.rangeBonus()), LaserDrillMath.MAX_RANGE, "64 blocks");
@@ -94,7 +95,7 @@ public final class LaserCreativeGameTests {
 
     /**
      * #416: a Creative drill saved before a kind was added (here: one with only Silk Touch in) gets every kind it lacks,
-     * the Shears too, in free cells; what it had stays, once.
+     * the Shears and the Muffler too, in free cells; what it had stays, once. The Muffler comes in switched off.
      */
     static void topsUp(GameTestHelper h) {
         ItemStack s = new ItemStack(LaserDrills.CREATIVE.get());
@@ -107,7 +108,9 @@ public final class LaserCreativeGameTests {
             if (k.type().equals(LaserModules.SILK)) h.assertValueEqual(k.count(), 1, "Silk Touch not doubled");
         }
         h.assertValueEqual(types, new TreeSet<>(ALL), "every kind");
-        h.assertTrue(LaserModules.fitted(s).shears(), "the Shears built in");
+        h.assertTrue(LaserModules.fitted(s).shears() && LaserModules.fitted(s).muffler(), "the Shears and the Muffler built in");
+        h.assertTrue(isOn(s, LaserModules.SHEARS), "a topped-up Shears is on");
+        h.assertTrue(!isOn(s, LaserModules.MUFFLER), "a topped-up Muffler starts off, as on a new Creative drill");
         h.succeed();
     }
 

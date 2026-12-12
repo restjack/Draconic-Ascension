@@ -37,6 +37,7 @@ summon minecraft:item_frame ~7 ~3 ~1 {Facing:3b,Fixed:1b,Item:{id:"draconicascen
 summon minecraft:item_frame ~8 ~3 ~1 {Facing:3b,Fixed:1b,Item:{id:"draconicascension:item_drake_laser_ping",count:1}}
 summon minecraft:item_frame ~9 ~3 ~1 {Facing:3b,Fixed:1b,Item:{id:"draconicascension:item_drake_laser_tank_link",count:1}}
 summon minecraft:item_frame ~10 ~3 ~1 {Facing:3b,Fixed:1b,Item:{id:"draconicascension:item_drake_laser_filter",count:1}}
+summon minecraft:item_frame ~12 ~3 ~1 {Facing:3b,Fixed:1b,Item:{id:"draconicascension:item_drake_laser_muffler",count:1}}
 summon minecraft:item_frame ~11 ~2 ~1 {Facing:3b,Fixed:1b,Item:{id:"draconicascension:item_drake_laser_range",count:1}}
 summon minecraft:item_frame ~11 ~3 ~1 {Facing:3b,Fixed:1b,Item:{id:"draconicascension:item_drake_laser_efficiency",count:1}}
 summon minecraft:item_frame ~12 ~2 ~1 {Facing:3b,Fixed:1b,Item:{id:"draconicascension:item_drake_laser_shears",count:1}}

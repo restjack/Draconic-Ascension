@@ -276,12 +276,16 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
                 junk = LaserModules.deOn(stack, host, ModuleTypes.JUNK_FILTER);
             }
         }
+        // #419: with a Muffler on, the break sounds and fizzle everyone hears are turned down (times the holder's own levels)
+        int mufflerPct = LaserDrillConfig.mufflerPercent();
+        int breakLevel = LaserDrillMath.muffled(set.breakLevel(), fitted.muffler(), mufflerPct);
+        int fizzleLevel = LaserDrillMath.muffled(set.humLevel(), fitted.muffler(), mufflerPct);
         long base = LaserDrillMath.cost(u, drill.tier, free);
         long cost = LaserDrillMath.perBlock(base, LaserDrillMath.extraPercent(LaserDrillConfig.moduleCosts(), load), fitted.efficiency());
         if (cost > 0 && drill.getEnergyStored(stack) < cost) {
             clear(level, s);
             release(p, s);
-            refuse(level, p, s, cost, set.humLevel());
+            refuse(level, p, s, cost, fizzleLevel);
             return new Tick(Result.NO_POWER, 0, 0, null);
         }
 
@@ -370,17 +374,17 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
             level.destroyBlockProgress(w.id, pos, -1);
             s.blocks.remove(pos);
             working.remove(pos);
-            if (breakBlock(level, p, stack, fitted, pos, state, drops, set.breakLevel(), !onePerDig, xp)) {
+            if (breakBlock(level, p, stack, fitted, pos, state, drops, breakLevel, !onePerDig, xp)) {
                 drill.extractEnergy(p, stack, cost);
                 broken++;
                 brokenAt.add(pos);
                 brokenStates.add(state);
-                if (!onePerDig && set.breakLevel() > 0) sounds++;
+                if (!onePerDig && breakLevel > 0) sounds++;
             } else {
                 refused++;
             }
         }
-        if (onePerDig && set.breakLevel() > 0 && digSound(level, p, brokenAt, brokenStates, hit.getBlockPos(), set.breakLevel())) sounds++;
+        if (onePerDig && breakLevel > 0 && digSound(level, p, brokenAt, brokenStates, hit.getBlockPos(), breakLevel)) sounds++;
         // blocks that left the area lose their progress
         s.blocks.entrySet().removeIf(e -> {
             if (working.contains(e.getKey())) return false;
@@ -419,7 +423,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         if (outOfPower) {
             clear(level, s);
             release(p, s);
-            refuse(level, p, s, cost, set.humLevel());
+            refuse(level, p, s, cost, fizzleLevel);
             return new Tick(Result.NO_POWER, broken, refused, end, sounds);
         }
         if (!free) lowWarning(level, p, s, drill.getEnergyStored(stack), maxEnergy(stack), set.humLevel());

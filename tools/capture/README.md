@@ -10,7 +10,7 @@ wiki pictures (`tools/capture_wiki.py`).
 | `da:light_shapes` | The 36 crystal light shapes per tier (all_showcase runs it, 30 east). |
 | `da:powered_showcase` | #366: every machine that takes power, powered and bound, plus deco join sections. Builds 110 east of where you stand, so it sits beside all_showcase. |
 | `da:drake_gear_showcase`, `da:reactor_test` | Drake gear on stands and frames (#180); a Draconic reactor for the Monitor check (#15). |
-| `da:de_screens` | #409: Draconic Evolution's 12 blocks with a screen, the Reactor, Energy Core and Fusion Crafting Core with the smallest structure that forms, for `tools/capture_de_screens.py` (docs/EXPORTS.md). |
+| `da:de_screens` | #409: Draconic Evolution's 12 blocks with a screen, the Reactor, Energy Core and Fusion Crafting Core with the smallest structure that forms, all on the floor (the GameTest `de_screens_function_builds` runs it), for `tools/capture_de_screens.py` (docs/EXPORTS.md). |
 
 ## Install
 
