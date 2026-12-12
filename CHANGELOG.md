@@ -1,0 +1,116 @@
+# Changelog
+
+All notable changes to Draconic Ascension, newest first. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/): each version has Added, Changed, Fixed and Removed parts.
+
+Every job that lands on `main` adds one plain-language line under **Unreleased** (what a player notices, with the issue
+number). At release time the Unreleased section becomes the version's section, and the GitHub release notes are copied
+from it. Older versions (1.8.x and before) are in the README's changelog and the GitHub releases.
+
+## [Unreleased]
+
+Needs Draconic Evolution `3.1.4-unofficial-1.45` (crystal effect batching, #430), Brandon's Core `port.7` and
+CodeChicken Lib `port.3`.
+
+### Added
+
+- Laser Drill (#375) with modules: Shears (#416), Liquid Void (#417), Muffler (#419), Undo of the last digs (#418),
+  a module wheel and guide (#404, #405), sneak lock (#406), Creative Laser Drill with every module built in (#401).
+- Chaos Lance in four tiers (#374) and a Creative Chaos Lance (#428).
+- Repair Station in three tiers (#421), with sides, redstone control, an output slot and refused items passed on (#436).
+- Enchanter in three tiers (#422) that goes past vanilla levels, with a searchable drop-down picker and enchantment
+  descriptions (#433), level-squared pricing paid over time, learned books and a library view (#434).
+- Laser Drill Restore module, part 1 (off by default): refills holes only where the world seed had solid ground, ores
+  come back as their stone; structures, claims and wards are left alone, and restores can be undone (#437).
+- Soul Spawner tiers, screen and upgrades (#16, #227, #313, #314).
+- Crystal Weave: threads, energy strands, fluid threads, I/O design cards and upgrade kits (#81, #185-#192, #217,
+  #228, #285, #318-#326).
+- Network map in the guide (#10, #246, #279).
+- Decorative blocks: connecting and inner-corner pieces, HD resource packs, crystal doors and trapdoors, double doors,
+  stone walls and pillars, glyph tiles, rune circles, launch pads, elevator crystals, framed and clear crystal glass,
+  decorative pipes, dragon statues (#71, #78, #221, #224, #298, #349, #354-#358, #362-#365, #371-#373, #378).
+- Creative tabs per tier and a JEI "da" alias (#379, #380); Creative tier items (#181, #193, #215).
+
+### Changed
+
+- Flat look for every Rift, crystal, power, machine and portal screen (#196, #210-#214), with stats cards, info pages
+  and shared controls (#229-#281).
+- Much lower render cost: batched crystal draws (#260), steel parts and Compact Cores drawn on the GPU (#359, #425),
+  cheaper idle Celestial Manipulators, Rift Chargers, Rift and Solar Crystals (#426), Solar Crystal glass on the GPU
+  (#431), batched Chaos Lance and Rift beams (#427, #426), a simpler idle Portal Pedestal look (#429).
+- The Laser Drill with the Shears module aims at plants by their outline (#423).
+
+### Fixed
+
+- Rift Crystals no longer all run their once-a-second work on the same tick (#426).
+- Many smaller fixes from the UI review and the perf pass (#209, #219, #234, #238, #271, #280, #383, #386, #409).
+
+## [1.10.0] - 2026-12-08
+
+### Added
+
+- Smooth screen text (Roboto) on by default (#79); DA's own animated crystal shader with an Animated crystals option
+  (#174).
+- The Monitor, which also watches a Draconic Reactor (#107, #15); Drake Compact Energy Core (#116) and Drake Rift
+  Magnet (#121); `/da config` (#75) and `/da feature`; What to Build Next guide pages (#10); Rift Charger on the Energy
+  Transfuser (#108); Celestial Manipulator pendant look (#72).
+
+### Changed
+
+- The UI review (#65): every DA screen, word, tooltip, Jade line, sound and command reviewed.
+- Config is three files (common, server, client); old files move in once and become `*.toml.moved` (#134, #165).
+  `decorative` is on by default for new files; Rift Charger fees follow the Rift rule (`feeModel`).
+- Renames, ids kept: Crystal Network Monitor, Portal Pedestal, Portal Tablet, Vault Tablet, Vault Terminal, Vault
+  Colour Key, Sensor, Scythe, Chaos Planter Feeder. The guide is GuideME only (#82).
+- New blocks and packets: the server and every player update together.
+
+### Removed
+
+- Rift Meter (now a Monitor), inverted lights, Creative Rift Void Crystal, Rift Crystal slots, wireless redstone, chat
+  alerts and the Energy Core section, the channel log, Sensor channel send and Energy watch, the Compact Generator
+  charge slot, Field Crystal Oxygen and Food (now on the Ward Crystal). Old worlds convert, nothing is lost.
+
+## [1.9.2] - 2026-12-07
+
+### Added
+
+- Config button in the Mods list, with a name and tooltip for every DA option (server files in single player only).
+- Own crystal art (#70): a six-sided crystal shape and its own far texture, and a halo behind the pedestal orb.
+
+### Changed
+
+- Config option comments reviewed (#77); feature switches warn that recipes change after `/reload`. No key renames.
+  Works with a 1.9.1 server or players.
+
+## [1.9.1] - 2026-12-06
+
+### Changed
+
+- Injector Upgrade Kits, the Soulbound module, Looting modules and the Draconic Sensor are on by default. An existing
+  `config/draconicascension-common.toml` keeps its old values.
+- Renaming a row in the Vault list names the channel for everyone who may use it.
+- Own art for the Compact Generator, Mob Grinder, Celestial Manipulator, Chaos Crux, Chaos Feeder, Chaos Summoning
+  Crystal, the Fusion Conductor's ring, beam and particles, and the Looting and Soulbound icons. A new Field Crystal
+  starts with its outline hidden.
+
+### Fixed
+
+- The Vault Tablet and Vault Terminal list drew no rows.
+
+## [1.9.0] - 2026-12-06
+
+### Added
+
+- Vault Tablet (Drake to Chaotic), Vault Terminal and Remote Range card; a new list screen; 13 Vault quests, guide and
+  JEI pages.
+- A Draconic Ascension advancement tab, a "Draconic Ascension" guide section, tiered block bases, and 84 decorative
+  blocks (off by default).
+
+### Changed
+
+- Vaults are on by default. Players need CodeChicken Lib `port.3`.
+- Teams: every owned block uses one Personal / Team / Public rule; new optional `protectOwnedBlocks`.
+
+### Fixed
+
+- The Vault lid flickered; a placed Mob Grinder lost its OP on restart; the Chaos Summoning ritual could load chunks.

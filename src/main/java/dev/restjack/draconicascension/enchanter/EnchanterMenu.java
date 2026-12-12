@@ -14,6 +14,7 @@ import net.minecraft.world.item.Items;
 /**
  * The Draconic Enchanter's menu (#422). Zones: 0 the player inventory, 1 the item, 2 the book (enchanted books only),
  * 3 the Battery slot. Only the owner, their team or an op may put items in or take them out (the Soul Spawner's rule).
+ * #434: a running job locks the slots it uses ({@link EnchanterTile#slotFree}).
  */
 public class EnchanterMenu extends DETileMenu<EnchanterTile> {
     public final SlotGroup main = createSlotGroup(0, 1, 2, 3);
@@ -32,9 +33,11 @@ public class EnchanterMenu extends DETileMenu<EnchanterTile> {
         hotBar.addPlayerBar(playerInv);
         Player player = playerInv.player;
         target.addSlot(new ModularSlot(tile.items, EnchanterTile.TARGET_SLOT)
-                .setValidator(stack -> mayChange(tile, player)).setCanRemove((p, stack) -> mayChange(tile, p)));
+                .setValidator(stack -> mayChange(tile, player) && tile.slotFree(EnchanterTile.TARGET_SLOT))
+                .setCanRemove((p, stack) -> mayChange(tile, p) && tile.slotFree(EnchanterTile.TARGET_SLOT)));
         book.addSlot(new ModularSlot(tile.items, EnchanterTile.BOOK_SLOT)
-                .setValidator(stack -> stack.is(Items.ENCHANTED_BOOK) && mayChange(tile, player)).setCanRemove((p, stack) -> mayChange(tile, p)));
+                .setValidator(stack -> stack.is(Items.ENCHANTED_BOOK) && mayChange(tile, player) && tile.slotFree(EnchanterTile.BOOK_SLOT))
+                .setCanRemove((p, stack) -> mayChange(tile, p) && tile.slotFree(EnchanterTile.BOOK_SLOT)));
         battery.addSlot(new ModularSlot(tile.items, EnchanterTile.BATTERY_SLOT)
                 .setValidator(stack -> EnergyUtils.canExtractEnergy(stack) && mayChange(tile, player)).setCanRemove((p, stack) -> mayChange(tile, p)));
     }

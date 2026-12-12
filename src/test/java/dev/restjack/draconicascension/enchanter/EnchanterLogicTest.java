@@ -7,12 +7,18 @@ import java.util.List;
 import static dev.restjack.draconicascension.enchanter.EnchanterLogic.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** #422: the Draconic Enchanter's caps, costs, blocklist and book merge levels. */
+/** #422: the Draconic Enchanter's caps, costs, blocklist and book merge levels. #434: rarity x level² prices, work cost, learned levels. */
 class EnchanterLogicTest {
     private static final Tuning D = Tuning.DEFAULT;
 
     private static Tuning with(boolean treasure, boolean single, List<String> blocked) {
-        return new Tuning(D.bonus(), D.buffer(), D.input(), D.opPerUnit(), D.xpPerUnit(), D.steep(), D.mergePercent(), treasure, single, blocked);
+        return new Tuning(D.bonus(), D.buffer(), D.input(), D.baseOp(), D.xpPerUnit(), D.steep(), D.mergePercent(), D.workPercent(), D.learnedPercent(),
+                treasure, single, blocked);
+    }
+
+    /** Default numbers with another base, XP per unit, steep and merge percent. */
+    private static Tuning num(long base, long xp, int steep, int merge) {
+        return new Tuning(D.bonus(), D.buffer(), D.input(), base, xp, steep, merge, D.workPercent(), D.learnedPercent(), false, false, List.of());
     }
 
     @Test
@@ -25,7 +31,7 @@ class EnchanterLogicTest {
         assertEquals(7, cap(D, 9, 5, false, false));
         assertEquals(5, cap(D, -1, 5, false, false));
         // the config's levels above max
-        Tuning big = new Tuning(new int[]{1, 3, 10}, D.buffer(), D.input(), 1, 1, 4, 50, false, false, List.of());
+        Tuning big = new Tuning(new int[]{1, 3, 10}, D.buffer(), D.input(), 1, 1, 4, 50, 25, 150, false, false, List.of());
         assertEquals(6, cap(big, WYVERN, 5, false, false));
         assertEquals(15, cap(big, CHAOTIC, 5, false, false));
         // never past the game's 255
@@ -58,44 +64,88 @@ class EnchanterLogicTest {
         assertFalse(blocked(List.of("", "  "), "minecraft:fortune"), "blank entries match nothing");
     }
 
+    private static final long M = 1_000_000L;
+
     @Test
-    void costsUpToVanillaAreLinear() {
-        // Sharpness I..V on a bare sword: 1 + 2 + 3 + 4 + 5 = 15 units
+    void theIssueTable() {
+        // #434's reference table, base 4M: one step to level L = 4M x rarity x L^2, x4 per level above the vanilla max
+        assertEquals(4 * M, enchantCost(D, 0, 1, 5, 1).op(), "Sharpness I");
+        assertEquals(32 * M, enchantCost(D, 0, 1, 3, 8).op(), "Thorns I");
+        assertEquals(100 * M, enchantCost(D, 4, 5, 5, 1).op(), "Sharpness IV to V");
+        assertEquals(220 * M, enchantCost(D, 0, 5, 5, 1).op(), "Sharpness 0 to V");
+        assertEquals(448 * M, enchantCost(D, 0, 3, 3, 8).op(), "Thorns 0 to III");
+        assertEquals(576 * M, enchantCost(D, 5, 6, 5, 1).op(), "Sharpness VI (Draconic)");
+        assertEquals(3136 * M, enchantCost(D, 6, 7, 5, 1).op(), "Sharpness VII (Chaotic)");
+    }
+
+    @Test
+    void opIsRarityTimesLevelSquared() {
+        assertEquals(1, opUnits(D, 1, 5, 1));
+        assertEquals(25, opUnits(D, 5, 5, 1));
+        assertEquals(8 * 9, opUnits(D, 3, 3, 8));
+        assertEquals(36 * 4, opUnits(D, 6, 5, 1), "one above the max: x4");
+        assertEquals(49 * 16, opUnits(D, 7, 5, 1), "two above: x16");
+        // steepFactor 1: no extra
+        assertEquals(36, opUnits(num(10, 1, 1, 100), 6, 5, 1));
+    }
+
+    @Test
+    void xpStaysAsBefore() {
+        // XP units: level x weight, steep above the max (as before #434)
         assertEquals(15, unitsBetween(D, 0, 5, 5, 1));
-        assertEquals(new Cost(15 * D.opPerUnit(), 15 * D.xpPerUnit()), enchantCost(D, 0, 5, 5, 1));
-        // the anvil weight scales it (Unbreaking: anvil cost 2)
+        assertEquals(15 * D.xpPerUnit(), enchantCost(D, 0, 5, 5, 1).xp());
         assertEquals(2 * (1 + 2 + 3), unitsBetween(D, 0, 3, 3, 2));
-        // only the levels gained are paid
-        assertEquals(4 + 5, unitsBetween(D, 3, 5, 5, 1));
+        assertEquals(4 + 5, unitsBetween(D, 3, 5, 5, 1), "only the levels gained are paid");
         assertEquals(0, unitsBetween(D, 5, 5, 5, 1));
         assertEquals(0, unitsBetween(D, 5, 3, 5, 1));
-    }
-
-    @Test
-    void costsAboveVanillaAreSteep() {
-        // VI = 6 x 4, VII = 7 x 16
         assertEquals(6 * 4, units(D, 6, 5, 1));
         assertEquals(7 * 16, units(D, 7, 5, 1));
-        assertTrue(units(D, 6, 5, 1) > 4 * units(D, 5, 5, 1), "the first level above max costs far more than the max");
         Cost vi = enchantCost(D, 5, 6, 5, 1), vii = enchantCost(D, 6, 7, 5, 1);
         assertTrue(vii.op() > 4 * vi.op() && vii.xp() > 4 * vi.xp());
-        // steepFactor 1: no extra
-        Tuning flat = new Tuning(D.bonus(), D.buffer(), D.input(), 10, 1, 1, 100, false, false, List.of());
-        assertEquals(6, units(flat, 6, 5, 1));
-        // huge numbers saturate, never go negative
-        Tuning huge = new Tuning(new int[]{10, 10, 10}, D.buffer(), D.input(), Long.MAX_VALUE / 4, 1_000_000, 100, 1000, true, true, List.of());
-        Cost c = enchantCost(huge, 0, 255, 245, 8);
-        assertEquals(Long.MAX_VALUE, c.op());
-        assertTrue(c.xp() > 0);
     }
 
     @Test
-    void defaultsFitTheBuffers() {
-        // the dearest step each tier offers on a common enchantment fits that tier's buffer
-        assertTrue(enchantCost(D, 0, 5, 5, 1).op() <= D.buffer()[WYVERN], "Sharpness V on Wyvern");
-        assertTrue(enchantCost(D, 5, 6, 5, 1).op() <= D.buffer()[DRACONIC], "Sharpness VI on Draconic");
-        assertTrue(enchantCost(D, 6, 7, 5, 1).op() <= D.buffer()[CHAOTIC], "Sharpness VII on Chaotic");
-        assertTrue(enchantCost(D, 4, 5, 3, 4).op() <= D.buffer()[CHAOTIC], "Thorns V on Chaotic");
+    void hugeNumbersSaturate() {
+        Tuning huge = new Tuning(new int[]{10, 10, 10}, D.buffer(), D.input(), Long.MAX_VALUE / 4, 1_000_000, 100, 1000, 1000, 10000, true, true, List.of());
+        Cost c = enchantCost(huge, 0, 255, 245, 8, 100, 50);
+        assertEquals(Long.MAX_VALUE, c.op());
+        assertTrue(c.xp() > 0);
+        assertEquals(100_000, workPercent(huge, Integer.MAX_VALUE), "work percent is held");
+    }
+
+    @Test
+    void bigStepsCostMoreThanTheBuffer() {
+        // #434: pay over time, so the top steps may cost more than the tier's buffer
+        assertTrue(enchantCost(D, 5, 6, 5, 1).op() > D.buffer()[DRACONIC], "Sharpness VI on Draconic");
+        assertTrue(enchantCost(D, 6, 7, 5, 1).op() > D.buffer()[CHAOTIC], "Sharpness VII on Chaotic");
+    }
+
+    @Test
+    void workCostAddsAQuarterPerOtherEnchantment() {
+        assertEquals(100, workPercent(D, 0));
+        assertEquals(125, workPercent(D, 1));
+        assertEquals(175, workPercent(D, 3));
+        assertEquals(100, workPercent(D, -2), "never below 100");
+        Cost bare = enchantCost(D, 0, 1, 5, 1), two = enchantCost(D, 0, 1, 5, 1, 0, 2);
+        assertEquals(6 * M, two.op(), "Sharpness I with two others: +50%");
+        assertEquals((bare.xp() * 150 + 99) / 100, two.xp(), "the XP too");
+        Tuning none = new Tuning(D.bonus(), D.buffer(), D.input(), D.baseOp(), D.xpPerUnit(), D.steep(), D.mergePercent(), 0, 150, false, false, List.of());
+        assertEquals(bare, enchantCost(none, 0, 1, 5, 1, 0, 5), "workCostPercent 0: no work cost");
+    }
+
+    @Test
+    void learnedLevelsCostNoXpAndMoreOp() {
+        Cost learned = enchantCost(D, 0, 1, 5, 1, 1, 0);
+        assertEquals(new Cost(6 * M, 0), learned, "Sharpness I learned: 1.5x OP, no XP");
+        // learned up to III: I to III learned, IV and V as usual
+        Cost mixed = enchantCost(D, 0, 5, 5, 1, 3, 0);
+        assertEquals((1 + 4 + 9) * 6 * M + (16 + 25) * 4 * M, mixed.op());
+        assertEquals((4 + 5) * D.xpPerUnit(), mixed.xp());
+        // above the vanilla max learned (a VI book) too
+        assertEquals(0, enchantCost(D, 5, 6, 5, 1, 6, 0).xp());
+        assertEquals(stepCost(D, 6, 5, 1, true, 2), enchantCost(D, 5, 6, 5, 1, 6, 2));
+        Tuning same = new Tuning(D.bonus(), D.buffer(), D.input(), D.baseOp(), D.xpPerUnit(), D.steep(), D.mergePercent(), 25, 100, false, false, List.of());
+        assertEquals(4 * M, enchantCost(same, 0, 1, 5, 1, 1, 0).op(), "learnedOpPercent 100: the same OP");
     }
 
     @Test
@@ -115,9 +165,7 @@ class EnchanterLogicTest {
         Cost full = enchantCost(D, 5, 6, 5, 1), half = mergeCost(D, 5, 6, 5, 1);
         assertEquals((full.op() * D.mergePercent() + 99) / 100, half.op());
         assertEquals((full.xp() * D.mergePercent() + 99) / 100, half.xp());
-        Tuning free = new Tuning(D.bonus(), D.buffer(), D.input(), D.opPerUnit(), D.xpPerUnit(), D.steep(), 0, false, false, List.of());
-        assertEquals(Cost.NONE, mergeCost(free, 5, 6, 5, 1));
-        assertEquals(new Cost(3, 1), price(new Tuning(D.bonus(), D.buffer(), D.input(), 5, 1, 4, 50, false, false, List.of()), 1, 50),
-                "rounded up");
+        assertEquals(Cost.NONE, mergeCost(num(D.baseOp(), D.xpPerUnit(), D.steep(), 0), 5, 6, 5, 1));
+        assertEquals(new Cost(3, 1), new Cost(5, 1).percent(50), "rounded up");
     }
 }

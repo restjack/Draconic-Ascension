@@ -18,7 +18,9 @@ import java.util.UUID;
  * are taken exactly; the refusals (cap, blocked Fortune, a clash, an unsupported pick, treasure, no XP, no power, a
  * stranger) change nothing. Book merge: two equal levels make the next one up to the tier's cap, a clashing enchantment
  * is left out, the book is used up and the price is paid; a book merges into a book too. #433: the picker's rows (grey
- * ones with their reason) and DA's own description for every vanilla enchantment.
+ * ones with their reason) and DA's own description for every vanilla enchantment. #434: the price is paid over time
+ * (a job; the tests feed the buffer and step it by hand), learning books (no XP for learned levels), cancel gives
+ * everything back, and the learned library survives a break, a place, the tier upgrade and an old save.
  */
 public final class EnchanterGameTests {
     private EnchanterGameTests() {}
@@ -28,7 +30,9 @@ public final class EnchanterGameTests {
                 new DAGameTests.Test("enchanter_enchants_past_vanilla_max", DAGameTests.AIR_5x4x5, 20, EnchanterGameTests::enchantPastMax),
                 new DAGameTests.Test("enchanter_refusals_change_nothing", DAGameTests.AIR_5x4x5, 20, EnchanterGameTests::refusals),
                 new DAGameTests.Test("enchanter_merges_books", DAGameTests.AIR_5x4x5, 20, EnchanterGameTests::mergeBooks),
-                new DAGameTests.Test("enchanter_list_rows", DAGameTests.AIR_5x4x5, 20, EnchanterGameTests::listRows));
+                new DAGameTests.Test("enchanter_list_rows", DAGameTests.AIR_5x4x5, 20, EnchanterGameTests::listRows),
+                new DAGameTests.Test("enchanter_learns_books", DAGameTests.AIR_5x4x5, 20, EnchanterGameTests::learnBooks),
+                new DAGameTests.Test("enchanter_keeps_library", DAGameTests.AIR_5x4x5, 20, EnchanterGameTests::keepsLibrary));
     }
 
     private static final BlockPos AT = new BlockPos(2, 1, 2);
@@ -62,9 +66,28 @@ public final class EnchanterGameTests {
         return EnchanterRules.current(s).getLevel(e);
     }
 
-    /** Chaotic: Sharpness V to VII on a sword; the OP and the XP points are the price, to the point. VIII is refused. */
+    /**
+     * #434: feeds the buffer full and steps the job by hand until it is done (the world's ticks are not needed); returns
+     * the OP added, so a test can check the price to the point.
+     */
+    static long feed(GameTestHelper h, EnchanterTile t) {
+        long added = 0;
+        for (int i = 0; i < 50 && t.working(); i++) {
+            long before = t.opStorage.getOPStored();
+            t.opStorage.modifyEnergyStored(t.opStorage.getMaxOPStored() - before);
+            added += t.opStorage.getOPStored() - before;
+            t.work();
+        }
+        h.assertTrue(!t.working(), "the job finished");
+        return added;
+    }
+
+    /**
+     * Chaotic: Sharpness V to VII on a sword (3.7G, more than the buffer: paid over time); the OP and the XP points are
+     * the price, to the point. VIII is refused.
+     */
     static void enchantPastMax(GameTestHelper h) {
-        EnchanterTile t = enchanter(h, AT, EnchanterLogic.CHAOTIC, 200_000_000L);
+        EnchanterTile t = enchanter(h, AT, EnchanterLogic.CHAOTIC, 1_000_000_000L);
         Holder<Enchantment> sharp = ench(h, "minecraft:sharpness");
         t.items.setStackInSlot(EnchanterTile.TARGET_SLOT, EnchanterRules.enchanted(new ItemStack(Items.DIAMOND_SWORD), sharp, 5));
         FakePlayer p = player(h, 60);
@@ -73,10 +96,16 @@ public final class EnchanterGameTests {
         h.assertTrue(cost.op() > 0 && cost.xp() > 0, "a price");
 
         ok(h, t.enchant(p, "minecraft:sharpness", 7), "Sharpness VII on Chaotic");
+        h.assertTrue(t.working(), "a job: the price is more than the buffer");
+        h.assertValueEqual(t.opStorage.getOPStored(), 0L, "the buffer went into the job");
+        h.assertValueEqual(EnchanterTile.points(p), xp - cost.xp(), "XP points taken at the start");
+        h.assertTrue(!t.slotFree(EnchanterTile.TARGET_SLOT) && t.slotFree(EnchanterTile.BOOK_SLOT), "the Item slot is locked");
+        h.assertValueEqual(level(t.items.getStackInSlot(EnchanterTile.TARGET_SLOT), sharp), 5, "not yet changed");
+        long added = feed(h, t);
         ItemStack sword = t.items.getStackInSlot(EnchanterTile.TARGET_SLOT);
         h.assertValueEqual(level(sword, sharp), 7, "the sword's Sharpness");
         h.assertTrue(sword.is(Items.DIAMOND_SWORD), "still the sword");
-        h.assertValueEqual(t.opStorage.getOPStored(), op - cost.op(), "OP taken");
+        h.assertValueEqual(t.opStorage.getOPStored(), op + added - cost.op(), "OP taken");
         h.assertValueEqual(EnchanterTile.points(p), xp - cost.xp(), "XP points taken");
         h.assertValueEqual(t.done.get(), 1L, "one enchant counted");
         h.assertTrue(t.statusOk.get(), "the status is a success");
@@ -86,9 +115,11 @@ public final class EnchanterGameTests {
         h.assertValueEqual(t.enchant(p, "minecraft:sharpness", 7), EnchanterRules.AT_CAP, "already at the cap");
         h.assertValueEqual(level(t.items.getStackInSlot(EnchanterTile.TARGET_SLOT), sharp), 7, "unchanged");
 
-        // a plain book becomes an enchanted book
+        // a plain book becomes an enchanted book; a full buffer finishes at once
         t.items.setStackInSlot(EnchanterTile.TARGET_SLOT, new ItemStack(Items.BOOK));
+        t.opStorage.modifyEnergyStored(t.opStorage.getMaxOPStored());
         ok(h, t.enchant(p, "minecraft:efficiency", 6), "Efficiency VI on a book");
+        h.assertTrue(!t.working(), "paid at once from the buffer");
         ItemStack book = t.items.getStackInSlot(EnchanterTile.TARGET_SLOT);
         h.assertTrue(book.is(Items.ENCHANTED_BOOK), "the book is an enchanted book");
         h.assertValueEqual(level(book, ench(h, "minecraft:efficiency")), 6, "its stored level");
@@ -116,14 +147,29 @@ public final class EnchanterGameTests {
         h.assertValueEqual(EnchanterTile.points(p), xp, "no XP taken");
         h.assertTrue(!t.statusOk.get(), "the status is a refusal");
 
-        // no XP, then no power
+        // no XP; then (#434) an empty Enchanter starts the job and waits; busy; Cancel gives everything back
         FakePlayer poor = player(h, 0);
         t.owner.placed(poor);
         t.items.setStackInSlot(EnchanterTile.TARGET_SLOT, new ItemStack(Items.DIAMOND_SWORD));
         h.assertValueEqual(t.enchant(poor, "minecraft:sharpness", 1), "no_xp", "a player with no XP");
+        h.assertTrue(!t.working(), "no job");
         t.opStorage.modifyEnergyStored(-t.opStorage.getOPStored());
         poor.setExperienceLevels(30);
-        h.assertValueEqual(t.enchant(poor, "minecraft:sharpness", 1), "no_power", "an empty Enchanter");
+        long had = EnchanterTile.points(poor);
+        ok(h, t.enchant(poor, "minecraft:sharpness", 1), "an empty Enchanter starts");
+        h.assertTrue(t.working() && t.job().paid() == 0, "waiting for OP");
+        h.assertTrue(EnchanterTile.points(poor) < had, "the XP is taken at the start");
+        t.opStorage.modifyEnergyStored(1_000_000L);
+        t.work();
+        h.assertValueEqual(t.job().paid(), 1_000_000L, "a part paid");
+        h.assertValueEqual(t.enchant(poor, "minecraft:unbreaking", 1), "busy", "one job at a time");
+        h.assertValueEqual(t.merge(poor), "busy", "no merge while working");
+        h.assertValueEqual(t.cancel(player(h, 0)), "locked", "a stranger can't cancel");
+        ok(h, t.cancel(poor), "cancel");
+        h.assertTrue(!t.working(), "no job after cancel");
+        h.assertValueEqual(t.opStorage.getOPStored(), 1_000_000L, "the OP paid is back in the buffer");
+        h.assertValueEqual(EnchanterTile.points(poor), had, "the XP is back");
+        h.assertValueEqual(t.cancel(poor), "not_working", "nothing to cancel");
         h.assertValueEqual(level(t.items.getStackInSlot(EnchanterTile.TARGET_SLOT), sharp), 0, "nothing put on");
 
         // a stranger: refused before anything else
@@ -157,12 +203,15 @@ public final class EnchanterGameTests {
         long op = t.opStorage.getOPStored(), xp = EnchanterTile.points(p);
 
         ok(h, t.merge(p), "the merge");
+        h.assertTrue(t.working() && !t.slotFree(EnchanterTile.BOOK_SLOT), "a merge job (more than the buffer) locks the book");
+        h.assertValueEqual(t.learn(p), "busy", "the book can't be learned while it is merged");
+        long added = feed(h, t);
         ItemStack out = t.items.getStackInSlot(EnchanterTile.TARGET_SLOT);
         h.assertValueEqual(level(out, sharp), 6, "two Sharpness V make VI on Draconic");
         h.assertValueEqual(level(out, unb), 3, "Unbreaking III went across");
         h.assertValueEqual(level(out, smite), 0, "Smite clashes and is left out");
         h.assertTrue(t.items.getStackInSlot(EnchanterTile.BOOK_SLOT).isEmpty(), "the book is used up");
-        h.assertValueEqual(t.opStorage.getOPStored(), op - cost.op(), "OP taken");
+        h.assertValueEqual(t.opStorage.getOPStored(), op + added - cost.op(), "OP taken");
         h.assertValueEqual(EnchanterTile.points(p), xp - cost.xp(), "XP points taken");
         h.assertValueEqual(t.merge(p), EnchanterRules.NO_BOOK, "no book left");
 
@@ -181,6 +230,7 @@ public final class EnchanterGameTests {
         ch.items.setStackInSlot(EnchanterTile.TARGET_SLOT, EnchanterRules.enchanted(new ItemStack(Items.ENCHANTED_BOOK), prot, 4));
         ch.items.setStackInSlot(EnchanterTile.BOOK_SLOT, EnchanterRules.enchanted(new ItemStack(Items.ENCHANTED_BOOK), prot, 4));
         ok(h, ch.merge(p), "book into book");
+        feed(h, ch);
         ItemStack merged = ch.items.getStackInSlot(EnchanterTile.TARGET_SLOT);
         h.assertTrue(merged.is(Items.ENCHANTED_BOOK), "still a book");
         h.assertValueEqual(level(merged, prot), 5, "two Protection IV make V");
@@ -239,6 +289,110 @@ public final class EnchanterGameTests {
             if (id.startsWith("minecraft:") && !lang.has(EnchantText.ownKey(id))) missing.add(id);
         });
         h.assertTrue(missing.isEmpty(), "vanilla enchantments with no DA description: " + missing);
+        h.succeed();
+    }
+
+    /**
+     * #434: Learn book. A book of Sharpness III, Unbreaking II and Curse of Vanishing teaches Sharpness III and
+     * Unbreaking II (no curse) and is used up; a Sharpness II book teaches nothing and stays; a Sharpness V book raises
+     * it. Then Sharpness I to III on a sword costs no XP and 1.5x the OP, to the point, paid over time on a Wyvern.
+     */
+    static void learnBooks(GameTestHelper h) {
+        EnchanterTile t = enchanter(h, AT, EnchanterLogic.WYVERN, 0L);
+        FakePlayer p = player(h, 30);
+        Holder<Enchantment> sharp = ench(h, "minecraft:sharpness"), unb = ench(h, "minecraft:unbreaking"), curse = ench(h, "minecraft:vanishing_curse");
+        h.assertValueEqual(t.learn(p), EnchanterRules.NO_BOOK, "no book");
+        ItemStack book = EnchanterRules.enchanted(EnchanterRules.enchanted(EnchanterRules.enchanted(new ItemStack(Items.ENCHANTED_BOOK), sharp, 3), unb, 2), curse, 1);
+        t.items.setStackInSlot(EnchanterTile.BOOK_SLOT, book);
+        ok(h, t.learn(p), "learn the book");
+        h.assertTrue(t.items.getStackInSlot(EnchanterTile.BOOK_SLOT).isEmpty(), "the book is used up");
+        EnchanterLibrary lib = t.library();
+        h.assertValueEqual(lib.level("minecraft:sharpness"), 3, "Sharpness III learned");
+        h.assertValueEqual(lib.level("minecraft:unbreaking"), 2, "Unbreaking II learned");
+        h.assertTrue(!lib.knows("minecraft:vanishing_curse"), "no curse");
+        h.assertTrue(t.statusOk.get(), "a success");
+
+        t.items.setStackInSlot(EnchanterTile.BOOK_SLOT, EnchanterRules.enchanted(new ItemStack(Items.ENCHANTED_BOOK), sharp, 2));
+        h.assertValueEqual(t.learn(p), "nothing_to_learn", "a lower book teaches nothing");
+        h.assertTrue(!t.items.getStackInSlot(EnchanterTile.BOOK_SLOT).isEmpty(), "and stays");
+        t.items.setStackInSlot(EnchanterTile.BOOK_SLOT, EnchanterRules.enchanted(new ItemStack(Items.ENCHANTED_BOOK), sharp, 5));
+        ok(h, t.learn(p), "a higher book");
+        h.assertValueEqual(t.library().level("minecraft:sharpness"), 5, "raised to V");
+        h.assertValueEqual(t.library().size(), 2, "two known");
+
+        ItemStack sword = EnchanterRules.enchanted(new ItemStack(Items.DIAMOND_SWORD), unb, 1);
+        t.items.setStackInSlot(EnchanterTile.TARGET_SLOT, sword);
+        EnchanterLogic.Tuning u = t.tuning();
+        EnchanterLogic.Cost cost = EnchanterRules.enchantCost(sword, sharp, 3, u, t.library());
+        h.assertValueEqual(cost.xp(), 0L, "learned: no XP");
+        h.assertValueEqual(cost.op(), EnchanterLogic.enchantCost(u, 0, 3, 5, 1, 5, 1).op(), "learned price with the work cost");
+        h.assertTrue(cost.op() > EnchanterLogic.enchantCost(u, 0, 3, 5, 1).op(), "more OP than unlearned");
+        long xp = EnchanterTile.points(p);
+        ok(h, t.enchant(p, "minecraft:sharpness", 3), "Sharpness III, learned");
+        long added = feed(h, t);
+        h.assertValueEqual(added - t.opStorage.getOPStored(), cost.op(), "the OP, to the point");
+        h.assertValueEqual(EnchanterTile.points(p), xp, "no XP taken");
+        h.assertValueEqual(level(t.items.getStackInSlot(EnchanterTile.TARGET_SLOT), sharp), 3, "Sharpness III on");
+        h.succeed();
+    }
+
+    /**
+     * #434: the library and a running job's OP travel on the block item. The drops (as an explosion reads them: before
+     * the block goes) carry the library and the stored plus paid OP; breaking gives the job's XP back as orbs; placing
+     * the item again restores both; the fusion upgrade to Chaotic carries them; an old save (no job, no library) loads.
+     */
+    static void keepsLibrary(GameTestHelper h) {
+        EnchanterTile t = enchanter(h, AT, EnchanterLogic.DRACONIC, 1_000_000L);
+        FakePlayer p = player(h, 30);
+        EnchanterLibrary lib = EnchanterLibrary.of(java.util.Map.of("minecraft:sharpness", 5, "minecraft:thorns", 2));
+        t.setLibrary(lib);
+        t.items.setStackInSlot(EnchanterTile.TARGET_SLOT, new ItemStack(Items.DIAMOND_SWORD));
+        ok(h, t.enchant(p, "minecraft:knockback", 1), "a job that waits"); // Knockback I: 8M, not learned
+        h.assertTrue(t.working() && t.job().paid() == 1_000_000L && t.job().xp() > 0, "1M paid, XP taken");
+
+        net.minecraft.server.level.ServerLevel level = h.getLevel();
+        BlockPos abs = h.absolutePos(AT);
+        List<ItemStack> drops = net.minecraft.world.level.block.Block.getDrops(level.getBlockState(abs), level, abs, level.getBlockEntity(abs));
+        ItemStack drop = drops.stream().filter(s -> s.getItem() instanceof Enchanters.EnchanterItem).findFirst().orElse(ItemStack.EMPTY);
+        h.assertTrue(!drop.isEmpty(), "the Enchanter drops");
+        net.minecraft.nbt.CompoundTag data = drop.get(Enchanters.DATA.get()).copyTag();
+        h.assertValueEqual(EnchanterTile.library(data), lib, "the library on the item");
+        h.assertValueEqual(data.getLongOr("e", 0L), 1_000_000L, "the job's paid OP on the item");
+
+        h.setBlock(AT, net.minecraft.world.level.block.Blocks.AIR);
+        h.assertTrue(!level.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, new net.minecraft.world.phys.AABB(abs).inflate(2)).isEmpty(),
+                "the job's XP drops as orbs");
+
+        BlockPos b = new BlockPos(0, 1, 0);
+        h.setBlock(b, Enchanters.BLOCK_LIST.get(EnchanterLogic.DRACONIC).get());
+        EnchanterTile back = h.getBlockEntity(b, EnchanterTile.class);
+        back.applyComponentsFromItemStack(drop);
+        h.assertValueEqual(back.library(), lib, "placed again: the library is back");
+        h.assertValueEqual(back.opStorage.getOPStored(), 1_000_000L, "and the OP");
+        h.assertTrue(!back.working(), "no job");
+
+        // the fusion upgrade: the lower tier is the catalyst; its data goes onto the result
+        ItemStack chaotic = new ItemStack(Enchanters.ITEM_LIST.get(EnchanterLogic.CHAOTIC).get());
+        com.brandon3055.draconicevolution.api.crafting.IFusionInventory inv = (com.brandon3055.draconicevolution.api.crafting.IFusionInventory)
+                java.lang.reflect.Proxy.newProxyInstance(EnchanterGameTests.class.getClassLoader(),
+                        new Class<?>[]{com.brandon3055.draconicevolution.api.crafting.IFusionInventory.class},
+                        (proxy, m, args) -> m.getName().equals("getCatalystStack") ? drop : null);
+        ((Enchanters.EnchanterItem) chaotic.getItem()).transferIngredientData(chaotic, inv, level.registryAccess());
+        BlockPos c = new BlockPos(4, 1, 4);
+        h.setBlock(c, Enchanters.BLOCK_LIST.get(EnchanterLogic.CHAOTIC).get());
+        EnchanterTile up = h.getBlockEntity(c, EnchanterTile.class);
+        up.applyComponentsFromItemStack(chaotic);
+        h.assertValueEqual(up.library(), lib, "upgraded: the library carried over");
+
+        // an old save: only "en" (energy and owner), no job, no library
+        BlockPos o = new BlockPos(0, 1, 4);
+        EnchanterTile old = enchanter(h, o, EnchanterLogic.WYVERN, 0L);
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag(), en = new net.minecraft.nbt.CompoundTag();
+        en.putLong("e", 5_000L);
+        tag.put("en", en);
+        old.readExtraNBT(tag);
+        h.assertValueEqual(old.opStorage.getOPStored(), 5_000L, "old save: the OP");
+        h.assertTrue(!old.working() && old.library().isEmpty(), "old save: idle, nothing learned");
         h.succeed();
     }
 }

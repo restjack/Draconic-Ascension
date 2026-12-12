@@ -161,9 +161,45 @@ public final class EnchanterRules {
         return null;
     }
 
-    /** What raising the enchantment on this item to {@code level} costs. */
+    /** What raising the enchantment on this item to {@code level} costs, with nothing learned. */
     public static EnchanterLogic.Cost enchantCost(ItemStack s, Holder<Enchantment> h, int level, EnchanterLogic.Tuning u) {
-        return EnchanterLogic.enchantCost(u, current(s).getLevel(h), level, vanillaMax(h), weight(h));
+        return enchantCost(s, h, level, u, EnchanterLibrary.EMPTY);
+    }
+
+    /**
+     * #434: what raising the enchantment on this item to {@code level} costs at an Enchanter that has learned
+     * {@code library}: the levels it knows cost no XP and more OP; each other enchantment on the item adds the work cost.
+     */
+    public static EnchanterLogic.Cost enchantCost(ItemStack s, Holder<Enchantment> h, int level, EnchanterLogic.Tuning u, EnchanterLibrary library) {
+        return EnchanterLogic.enchantCost(u, current(s).getLevel(h), level, vanillaMax(h), weight(h), library.level(id(h)), others(s, h));
+    }
+
+    /** #434: how many enchantments other than {@code h} are on the item (the work cost counts them). */
+    public static int others(ItemStack s, Holder<Enchantment> h) {
+        int n = 0;
+        for (Holder<Enchantment> o : current(s).keySet()) if (!o.equals(h)) n++;
+        return n;
+    }
+
+    // ------------------------------------------------------------------ learning (#434)
+
+    /** #434: what an enchanted book teaches: its enchantments (id to level), curses left out. Empty for anything else. */
+    public static java.util.Map<String, Integer> teaches(ItemStack book) {
+        java.util.Map<String, Integer> out = new java.util.TreeMap<>();
+        if (!book.is(Items.ENCHANTED_BOOK)) return out;
+        ItemEnchantments on = current(book);
+        for (Holder<Enchantment> h : on.keySet()) if (!curse(h)) out.put(id(h), on.getLevel(h));
+        return out;
+    }
+
+    /** #434: every enchantment the library view lists: the game's whole registry, curses left out, by name. */
+    public static List<Holder<Enchantment>> libraryList(HolderLookup.Provider registries) {
+        List<Holder<Enchantment>> out = new ArrayList<>();
+        registries.lookupOrThrow(Registries.ENCHANTMENT).listElements().forEach(h -> {
+            if (!curse(h)) out.add(h);
+        });
+        out.sort(Comparator.comparing(h -> h.value().description().getString()));
+        return out;
     }
 
     /** The item after the pick (a copy; a plain book becomes an enchanted book). Call only after {@link #refusal} said null. */
