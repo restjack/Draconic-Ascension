@@ -74,6 +74,9 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * #400: every module on a drill (these and Draconic's) can be switched off on the wheel while it stays fitted
  * ({@link #isOn}, the drill's {@link LaserDrills#OFF} list); {@link #active} is what the drill really uses, and each active
  * module adds to the energy a block ({@link #load}).
+ * <p>
+ * #401: the Creative Laser Drill has every kind built in ({@link LaserDrillBuiltIn}), Fortune and Silk Touch too; only one
+ * of those two is ever on ({@link LaserDrillMath#silkWorks}, {@link LaserDrillMath#switched}).
  */
 public final class LaserModules {
     private LaserModules() {}
@@ -404,6 +407,8 @@ public final class LaserModules {
             case LIGHT -> set.light();
             case RIFT_LINK -> set.chest();
             case FILTER -> LaserFilters.filter(stack).on();
+            // #401: with Fortune fitted and on too (the Creative drill), Silk Touch reads off
+            case SILK -> LaserDrillMath.silkWorks(!off(stack).contains(SILK), host != null && has(host, fortuneType()), !off(stack).contains(FORTUNE));
             case ENERGY_LINK -> {
                 BooleanProperty b = host == null ? null : energyLinkSwitch(host);
                 yield b == null || b.getValue();
@@ -424,11 +429,13 @@ public final class LaserModules {
         Set<String> off = off(stack);
         LaserDrillMath.Settings set = LaserDrills.settings(stack);
         boolean filterOn = LaserFilters.filter(stack).on();
-        return fitted(host).only(t -> switch (t) {
+        Fitted f = fitted(host);
+        return f.only(t -> switch (t) {
             case MAGNET -> set.magnet();
             case LIGHT -> set.light();
             case RIFT_LINK -> set.chest();
             case FILTER -> filterOn;
+            case SILK -> LaserDrillMath.silkWorks(!off.contains(SILK), f.fortune() > 0, !off.contains(FORTUNE)); // #401
             default -> !off.contains(t);
         });
     }
@@ -469,9 +476,8 @@ public final class LaserModules {
                     host.markDirty();
                 }
                 default -> {
-                    java.util.TreeSet<String> next = new java.util.TreeSet<>(off(stack));
-                    if (on) next.remove(type);
-                    else next.add(type);
+                    // #401: on the Creative drill (Fortune and Silk Touch both fitted) switching one on switches the other off
+                    var next = LaserDrillMath.switched(off(stack), type, on, has(host, fortuneType()) && has(host, silkType()));
                     if (next.isEmpty()) stack.remove(LaserDrills.OFF.get());
                     else stack.set(LaserDrills.OFF.get(), List.copyOf(next));
                 }
@@ -546,9 +552,9 @@ public final class LaserModules {
         };
     }
 
-    /** #400: OP a block costs this drill now (0 in creative): base, active modules, Efficiency last. */
+    /** #400: OP a block costs this drill now (0 in creative, #401 0 for the Creative drill): base, active modules, Efficiency last. */
     public static long perBlock(ItemStack stack, int tier, boolean creative, @Nullable String dimension) {
-        if (creative) return 0;
+        if (creative || LaserDrillBuiltIn.is(stack)) return 0;
         try (ModuleHost host = DECapabilities.getHost(stack)) {
             Fitted a = active(stack, host);
             return LaserDrillMath.perBlock(LaserDrillMath.cost(LaserDrillConfig.tuning(), tier, false),

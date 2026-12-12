@@ -132,14 +132,22 @@ public final class LaserModuleGuide {
         return b.isEmpty() ? "0" : b.toString();
     }
 
-    /** How many of a kind are where: fitted in the drill (and on or off), and in the player's inventory. */
-    public record Status(int fitted, boolean on, int carried, boolean tooLow) {}
+    /**
+     * How many of a kind are where: fitted in the drill (and on or off), and in the player's inventory. #401
+     * {@code builtIn}: the drill is the Creative one, which has every kind built in.
+     */
+    public record Status(int fitted, boolean on, int carried, boolean tooLow, boolean builtIn) {
+        public Status(int fitted, boolean on, int carried, boolean tooLow) {
+            this(fitted, on, carried, tooLow, false);
+        }
+    }
 
     /**
      * The status line's lang key: fitted (on / off), carried, both, "needs a better drill" when the drill's tier is
-     * below every tier of the kind and none is fitted, or none here.
+     * below every tier of the kind and none is fitted, or none here. #401: on the Creative drill, "built in" (on / off).
      */
     public static String statusKey(Status s) {
+        if (s.builtIn()) return KEY + (s.on() ? "status.built_in" : "status.built_in_off");
         if (s.fitted() > 0) return KEY + (s.carried() > 0 ? (s.on() ? "status.both" : "status.both_off") : (s.on() ? "status.fitted" : "status.fitted_off"));
         if (s.tooLow()) return KEY + "status.too_low";
         return KEY + (s.carried() > 0 ? "status.carried" : "status.none");

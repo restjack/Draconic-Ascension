@@ -12,7 +12,6 @@ import dev.restjack.draconicascension.laserdrill.LaserDrills;
 import dev.restjack.draconicascension.laserdrill.LaserModules;
 import dev.restjack.draconicascension.rift.client.RiftBeamFX;
 import dev.restjack.draconicascension.ui.ScreenClock;
-import dev.restjack.draconicascension.ui.TierColours;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -116,7 +115,7 @@ public final class DrillBeams {
             }
             h.stack = stack;
             h.tier = drill.tier;
-            h.rgb = TierColours.rgb(drill.tier);
+            h.rgb = drill.beamRgb(); // the tier's colour; #401 white on the Creative drill
             h.range = LaserDrillMath.range(LaserDrillConfig.tuning(), drill.tier, LaserDrills.settings(stack).range(),
                     LaserModules.active(stack).rangeBonus());
             h.right = (p.getMainArm() == HumanoidArm.RIGHT) == (!using || p.getUsedItemHand() == InteractionHand.MAIN_HAND);

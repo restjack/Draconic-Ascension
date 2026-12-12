@@ -1,5 +1,5 @@
 # Crystal Laser Drill (issue #375 part 5): a stand per tier holding its drill up (the 3D head: the crystal in its two
-# rings), the four drills and the laser modules in item frames on a wall, and the drills on the floor (their flat icon).
+# rings), the four drills (#401: and the Creative one) and the laser modules in item frames on a wall, and the drills on the floor (their flat icon).
 # Run where a 14 x 8 floor fits (capture_wiki --only laser). Items, not blocks, so ShowcaseCoverageTest does not list it.
 fill ~-1 ~-1 ~-1 ~13 ~-1 ~7 minecraft:smooth_stone
 fill ~-1 ~ ~-1 ~13 ~4 ~7 minecraft:air
@@ -11,10 +11,12 @@ summon minecraft:armor_stand ~1.5 ~ ~3.5 {ShowArms:1b,NoBasePlate:1b,NoGravity:1
 summon minecraft:armor_stand ~4.5 ~ ~3.5 {ShowArms:1b,NoBasePlate:1b,NoGravity:1b,Invulnerable:1b,Rotation:[0f,0f],Pose:{RightArm:[-80f,0f,0f]},equipment:{mainhand:{id:"draconicascension:wyvern_laser_drill",count:1}}}
 summon minecraft:armor_stand ~7.5 ~ ~3.5 {ShowArms:1b,NoBasePlate:1b,NoGravity:1b,Invulnerable:1b,Rotation:[0f,0f],Pose:{RightArm:[-80f,0f,0f]},equipment:{mainhand:{id:"draconicascension:draconic_laser_drill",count:1}}}
 summon minecraft:armor_stand ~10.5 ~ ~3.5 {ShowArms:1b,NoBasePlate:1b,NoGravity:1b,Invulnerable:1b,Rotation:[0f,0f],Pose:{RightArm:[-80f,0f,0f]},equipment:{mainhand:{id:"draconicascension:chaotic_laser_drill",count:1}}}
+summon minecraft:armor_stand ~12.5 ~ ~3.5 {ShowArms:1b,NoBasePlate:1b,NoGravity:1b,Invulnerable:1b,Rotation:[0f,0f],Pose:{RightArm:[-80f,0f,0f]},equipment:{mainhand:{id:"draconicascension:creative_laser_drill",count:1}}}
 summon minecraft:item_frame ~4 ~1 ~1 {Facing:3b,Fixed:1b,Item:{id:"draconicascension:drake_laser_drill",count:1}}
 summon minecraft:item_frame ~5 ~1 ~1 {Facing:3b,Fixed:1b,Item:{id:"draconicascension:wyvern_laser_drill",count:1}}
 summon minecraft:item_frame ~6 ~1 ~1 {Facing:3b,Fixed:1b,Item:{id:"draconicascension:draconic_laser_drill",count:1}}
 summon minecraft:item_frame ~7 ~1 ~1 {Facing:3b,Fixed:1b,Item:{id:"draconicascension:chaotic_laser_drill",count:1}}
+summon minecraft:item_frame ~8 ~1 ~1 {Facing:3b,Fixed:1b,Item:{id:"draconicascension:creative_laser_drill",count:1}}
 summon minecraft:item_frame ~1 ~2 ~1 {Facing:3b,Fixed:1b,Item:{id:"draconicascension:item_wyvern_laser_range",count:1}}
 summon minecraft:item_frame ~2 ~2 ~1 {Facing:3b,Fixed:1b,Item:{id:"draconicascension:item_draconic_laser_range",count:1}}
 summon minecraft:item_frame ~3 ~2 ~1 {Facing:3b,Fixed:1b,Item:{id:"draconicascension:item_chaotic_laser_range",count:1}}
@@ -41,3 +43,4 @@ summon minecraft:item ~4.5 ~ ~6.5 {Item:{id:"draconicascension:drake_laser_drill
 summon minecraft:item ~5.5 ~ ~6.5 {Item:{id:"draconicascension:wyvern_laser_drill",count:1},PickupDelay:32767s,Age:-32768s,NoGravity:1b,Motion:[0d,0d,0d]}
 summon minecraft:item ~6.5 ~ ~6.5 {Item:{id:"draconicascension:draconic_laser_drill",count:1},PickupDelay:32767s,Age:-32768s,NoGravity:1b,Motion:[0d,0d,0d]}
 summon minecraft:item ~7.5 ~ ~6.5 {Item:{id:"draconicascension:chaotic_laser_drill",count:1},PickupDelay:32767s,Age:-32768s,NoGravity:1b,Motion:[0d,0d,0d]}
+summon minecraft:item ~8.5 ~ ~6.5 {Item:{id:"draconicascension:creative_laser_drill",count:1},PickupDelay:32767s,Age:-32768s,NoGravity:1b,Motion:[0d,0d,0d]}

@@ -172,7 +172,7 @@ def laser_steps():
         S += [{"cmd": f"tp @s {pose(target, offset)}"}, {"wait": 2}, {"shot": f"laser_{name}"}]
     S += [{"cmd": "gamemode creative"}, {"cmd": "clear @s", "optional": True}, {"key": "1"}, {"hud": True},
           {"cmd": f"tp @s {x + 6} {y} {z + 7} 180 10"}]
-    for tier in ("drake", "wyvern", "draconic", "chaotic"):
+    for tier in ("drake", "wyvern", "draconic", "chaotic", "creative"):  # #401: the Creative drill too
         S += [{"cmd": f"item replace entity @s weapon.mainhand with draconicascension:{tier}_laser_drill"}, {"wait": 1},
               {"shot": f"laser_hand_{tier}"},
               {"key": "f5", "optional": True}, {"key": "f5", "optional": True}, {"wait": 1},

@@ -28,6 +28,7 @@ import dev.restjack.draconicascension.DraconicAscension;
 import com.brandon3055.draconicevolution.init.DEContent;
 import com.brandon3055.draconicevolution.inventory.ModularItemMenu;
 import dev.restjack.draconicascension.ConfigFiles;
+import dev.restjack.draconicascension.laserdrill.LaserDrillBuiltIn;
 import dev.restjack.draconicascension.laserdrill.LaserDrillConfig;
 import dev.restjack.draconicascension.laserdrill.LaserDrillItem;
 import dev.restjack.draconicascension.laserdrill.LaserModuleGuide;
@@ -79,6 +80,8 @@ import static dev.restjack.draconicascension.laserdrill.client.ModuleGuideLayout
  *       size, one line on what it does, its power from the live [laserDrill.moduleCost] numbers (#400), and whether it
  *       is in the drill (and switched off) or in the player's inventory. It scrolls; clicking a row shows its recipes
  *       in JEI when JEI is there.</li>
+ *   <li>#401: for the Creative Laser Drill it lists the kinds built into it, each "Built in" (or switched off), power
+ *       none.</li>
  * </ul>
  * Draconic's screen is found by its menu ({@link ModularItemMenu}) and by its "supported modules" icon (by class name);
  * if that icon is missing (Draconic's layout changed) nothing is added, and if building fails the screen stays as
@@ -272,9 +275,19 @@ public final class DrillModuleGuide {
         }
     }
 
-    /** Every kind the drill's host takes, in guide order (any tier; tiers above the drill still show). */
-    static List<Kind> kinds(ModuleHost host) {
-        Map<ModuleType<?>, List<Module<?>>> by = LaserModules.accepted(host);
+    /**
+     * Every kind the drill's host takes, in guide order (any tier; tiers above the drill still show). #401
+     * {@code builtIn} (the Creative drill): the kinds built into it, each at the tier it has.
+     */
+    static List<Kind> kinds(ModuleHost host, boolean builtIn) {
+        Map<ModuleType<?>, List<Module<?>>> by;
+        if (builtIn) {
+            by = new java.util.LinkedHashMap<>();
+            for (ModuleEntity<?> e : host.getModuleEntities()) {
+                List<Module<?>> ms = by.computeIfAbsent(e.getModule().getType(), t -> new ArrayList<>());
+                if (!ms.contains(e.getModule())) ms.add(e.getModule());
+            }
+        } else by = LaserModules.accepted(host);
         List<Kind> out = new ArrayList<>();
         int drill = host.getHostTechLevel().index;
         for (var e : by.entrySet()) {
@@ -300,12 +313,15 @@ public final class DrillModuleGuide {
         final Map<String, Integer> fitted = new HashMap<>(), carried = new HashMap<>();
         final Map<String, Boolean> on = new HashMap<>();
         int drillTier;
+        /** #401: the Creative drill: every kind built in. */
+        boolean builtIn;
 
         void read(ModularItemMenu menu) {
             fitted.clear();
             carried.clear();
             on.clear();
             ItemStack drill = menu.hostStack;
+            builtIn = LaserDrillBuiltIn.is(drill);
             try (ModuleHost host = DECapabilities.getHost(drill)) {
                 if (host != null) {
                     drillTier = host.getHostTechLevel().index;
@@ -332,7 +348,7 @@ public final class DrillModuleGuide {
         LaserModuleGuide.Status status(Kind k) {
             int f = fitted.getOrDefault(k.name(), 0);
             return new LaserModuleGuide.Status(f, on.getOrDefault(k.name(), true), carried.getOrDefault(k.name(), 0),
-                    !k.tiers().isEmpty() && drillTier < k.tiers().getFirst());
+                    !k.tiers().isEmpty() && drillTier < k.tiers().getFirst(), builtIn && f > 0);
         }
     }
 
@@ -353,7 +369,7 @@ public final class DrillModuleGuide {
 
             List<Kind> kinds;
             try (ModuleHost host = DECapabilities.getHost(menu.hostStack)) {
-                kinds = host == null ? List.of() : kinds(host);
+                kinds = host == null ? List.of() : kinds(host, LaserDrillBuiltIn.is(menu.hostStack));
             }
             GuiText title = new GuiText(this, () -> tr("screen.draconicascension.module_guide.title", kinds.size()))
                     .setTextColour(() -> strong(dark())).setShadow(false).setAlignment(Align.LEFT).setTrim(true);
@@ -462,6 +478,7 @@ public final class DrillModuleGuide {
         }
 
         private Component costLine(Kind k) {
+            if (snap.builtIn) return tr("screen.draconicascension.module_guide.cost.none"); // #401: the Creative drill needs no energy
             LaserModuleGuide.Line l = LaserModuleGuide.cost(k.name(), LaserDrillConfig.moduleCosts(), LaserDrillConfig.extras(), soulboundOp(), k.tiers());
             Object[] args = l.args().stream().map(a -> a instanceof Long n ? (Object) NumberFormat.full(n) : a).toArray();
             return tr(l.key(), args);
@@ -470,6 +487,7 @@ public final class DrillModuleGuide {
         private Component statusLine(Kind k) {
             LaserModuleGuide.Status s = snap.status(k);
             String key = LaserModuleGuide.statusKey(s);
+            if (s.builtIn()) return tr(key);
             if (s.fitted() > 0) return tr(key, s.fitted(), s.carried());
             if (s.tooLow()) return tr(key, tierWord(k.tiers().getFirst()));
             return tr(key, s.carried());

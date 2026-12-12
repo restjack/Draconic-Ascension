@@ -57,7 +57,7 @@ final class DATab {
             if (id.getNamespace().equals(DraconicAscension.MODID) && !Migrations.hidden(id.getPath()) // #129: no old ids
                     && TabOrder.inTab(tab, id.getPath())) items.put(id.getPath(), item);
         });
-        for (String path : TabOrder.sort(List.copyOf(items.keySet()))) out.accept(items.get(path));
+        for (String path : TabOrder.sort(List.copyOf(items.keySet()))) out.accept(dev.restjack.draconicascension.laserdrill.LaserDrillBuiltIn.tabStack(items.get(path)));
     }
 
     private static ItemStack icon(String path) {

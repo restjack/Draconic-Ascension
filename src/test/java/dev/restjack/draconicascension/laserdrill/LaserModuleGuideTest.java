@@ -129,5 +129,9 @@ class LaserModuleGuideTest {
         assertEquals(KEY + "status.none", LaserModuleGuide.statusKey(new LaserModuleGuide.Status(0, true, 0, false)));
         assertEquals(KEY + "status.too_low", LaserModuleGuide.statusKey(new LaserModuleGuide.Status(0, true, 3, true)), "too low wins over carried");
         assertEquals(KEY + "status.fitted", LaserModuleGuide.statusKey(new LaserModuleGuide.Status(1, true, 0, true)), "fitted wins");
+        // #401: the Creative drill: built in, on or off
+        assertEquals(KEY + "status.built_in", LaserModuleGuide.statusKey(new LaserModuleGuide.Status(1, true, 0, false, true)));
+        assertEquals(KEY + "status.built_in_off", LaserModuleGuide.statusKey(new LaserModuleGuide.Status(8, false, 3, false, true)));
+        assertTrue(LANG.has(KEY + "status.built_in") && LANG.has(KEY + "status.built_in_off"));
     }
 }

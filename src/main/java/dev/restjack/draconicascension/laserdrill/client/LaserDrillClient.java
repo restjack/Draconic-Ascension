@@ -57,7 +57,7 @@ public final class LaserDrillClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> DrillBeams.clear());
         // #402: the first-person push while firing, and the hand's field of view for the beam's start
         modBus.addListener((net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent e) -> {
-            for (var drill : dev.restjack.draconicascension.laserdrill.LaserDrills.ITEM_LIST) e.registerItem(DrillHand.INSTANCE, drill.get());
+            for (var drill : dev.restjack.draconicascension.laserdrill.LaserDrills.all()) e.registerItem(DrillHand.INSTANCE, drill); // #401: the Creative one too
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.client.event.ViewportEvent.ComputeFov e) -> DrillHand.fov(e));
         // #395: a hint line on Draconic's item config screen (C) pointing to the wheel

@@ -54,6 +54,7 @@ public final class LaserDrillGameTests {
         all.addAll(LaserFilterGameTests.tests()); // part 4: the Filter module
         all.addAll(LaserPowerGameTests.tests()); // #400: grids, switches, power
         all.addAll(LaserDrillLockGameTests.tests()); // #406: sneak to lock the dig
+        all.addAll(LaserCreativeGameTests.tests()); // #401: the Creative Laser Drill
         return all;
     }
 
