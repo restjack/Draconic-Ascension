@@ -20,6 +20,8 @@ CodeChicken Lib `port.3`.
 - Repair Station in three tiers (#421), with sides, redstone control, an output slot and refused items passed on (#436).
 - Enchanter in three tiers (#422) that goes past vanilla levels, with a searchable drop-down picker and enchantment
   descriptions (#433), level-squared pricing paid over time, learned books and a library view (#434).
+- Laser Drill Restore module, part 1 (off by default): refills holes only where the world seed had solid ground, ores
+  come back as their stone; structures, claims and wards are left alone, and restores can be undone (#437).
 - Soul Spawner tiers, screen and upgrades (#16, #227, #313, #314).
 - Crystal Weave: threads, energy strands, fluid threads, I/O design cards and upgrade kits (#81, #185-#192, #217,
   #228, #285, #318-#326).

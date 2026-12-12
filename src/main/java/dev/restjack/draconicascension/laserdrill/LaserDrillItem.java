@@ -162,6 +162,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         if (cat.getItem() instanceof LaserDrillItem && cat.has(LaserDrills.TANK.get())) result.set(LaserDrills.TANK.get(), cat.get(LaserDrills.TANK.get()));
         if (cat.getItem() instanceof LaserDrillItem && cat.has(LaserDrills.FILTER.get())) result.set(LaserDrills.FILTER.get(), cat.get(LaserDrills.FILTER.get()));
         if (cat.getItem() instanceof LaserDrillItem && cat.has(LaserDrills.OFF.get())) result.set(LaserDrills.OFF.get(), cat.get(LaserDrills.OFF.get())); // #400
+        if (cat.getItem() instanceof LaserDrillItem && cat.has(LaserDrills.RESTORE.get())) result.set(LaserDrills.RESTORE.get(), cat.get(LaserDrills.RESTORE.get())); // #437
     }
 
     // ------------------------------------------------------------------ using
@@ -336,6 +337,19 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
             return new Tick(Result.USABLE, 0, 0, hit.getLocation());
         }
         int radius = LaserDrillMath.radius(u, drill.tier, drill.everything, aoe, setting);
+        // #437: with the Restore module on, the beam fills holes back to the seed's ground instead of digging
+        if (fitted.restore()) {
+            clear(level, s);
+            if (s.lock != LaserDrillLock.Phase.OFF) release(p, s);
+            long each = LaserDrillMath.workCost(base, LaserDrillConfig.moduleCosts().restore(), fitted.efficiency());
+            LaserDrillRestore.Done d = LaserDrillRestore.tick(level, p, stack, drill, s, hit, radius, range, free, each);
+            if (d.noPower()) {
+                refuse(level, p, s, each, fizzleLevel);
+                return new Tick(Result.NO_POWER, d.placed(), 0, hit.getLocation());
+            }
+            if (!free) lowWarning(level, p, s, drill.getEnergyStored(stack), maxEnergy(stack), set.humLevel());
+            return new Tick(Result.WORKING, d.placed(), 0, hit.getLocation());
+        }
         Aim aim = new Aim(level, p, u, set, drill.tier, radius, range, hit);
         aim.keepTorches = fitted.light();
         List<BlockPos> targets = aim.targets(s);

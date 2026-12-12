@@ -76,6 +76,8 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  *       ({@link LaserDrillMath#muffled}). No energy.</li>
  *   <li>#417, Drake (every drill): Liquid Void, lava and water in the dig area are cleared away, after a linked Rift
  *       Tank and Freeze had their turn ({@link LaserDrillWorld}, {@link LaserDrillMath#liquidSteps}).</li>
+ *   <li>#437, Wyvern (Wyvern drills and up): Restore, the beam fills holes back to the ground the world first
+ *       generated with instead of digging ({@link LaserDrillRestore}); recipe behind its own switch {@code laserRestore}.</li>
  * </ul>
  * #400: every module on a drill (these and Draconic's) can be switched off on the wheel while it stays fitted
  * ({@link #isOn}, the drill's {@link LaserDrills#OFF} list); {@link #active} is what the drill really uses, and each active
@@ -176,6 +178,8 @@ public final class LaserModules {
     public static final String MUFFLER = "laser_muffler";
     /** #417. */
     public static final String LIQUID_VOID = "laser_liquid_void";
+    /** #437. */
+    public static final String RESTORE = "laser_restore";
 
     // Built on first use: ModuleTypeImpl touches Draconic's module registry, which doesn't exist during mod construction
     // (the Scythe's and Soulbound's pattern).
@@ -184,7 +188,7 @@ public final class LaserModules {
     private static ModuleType<FortuneData> fortuneType;
     private static ModuleType<NoData> silkType, magnetType, smeltType, xpType, linkType;
     private static ModuleType<NoData> lightType, freezeType, fillType, pingType, tankType, filterType, mufflerType;
-    private static ModuleType<NoData> shearsType, liquidVoidType;
+    private static ModuleType<NoData> shearsType, liquidVoidType, restoreType;
 
     public static synchronized ModuleType<RangeData> rangeType() {
         if (rangeType == null) rangeType = new Type<>(RANGE, -1, Set::of);
@@ -271,6 +275,12 @@ public final class LaserModules {
         return liquidVoidType;
     }
 
+    /** #437: one per drill. */
+    public static synchronized ModuleType<NoData> restoreType() {
+        if (restoreType == null) restoreType = new Type<>(RESTORE, 1, Set::of);
+        return restoreType;
+    }
+
     // ------------------------------------------------------------------ registration
 
     static {
@@ -300,6 +310,8 @@ public final class LaserModules {
         single("drake", MUFFLER, TechLevel.DRACONIUM, Rarity.COMMON, LaserModules::mufflerType);
         // #417: one tier, every drill, 1x1
         single("drake", LIQUID_VOID, TechLevel.DRACONIUM, Rarity.COMMON, LaserModules::liquidVoidType);
+        // #437: one tier for now (437c adds the tiers), from Wyvern drills up, 1x1
+        single("wyvern", RESTORE, TechLevel.WYVERN, Rarity.UNCOMMON, LaserModules::restoreType);
     }
 
     private static void tiered(int i, String name, Supplier<Module<?>> module) {
@@ -353,6 +365,7 @@ public final class LaserModules {
             case SHEARS -> "tooltip.draconicascension.laser_shears";
             case MUFFLER -> "tooltip.draconicascension.laser_muffler";
             case LIQUID_VOID -> "tooltip.draconicascension.laser_liquid_void";
+            case RESTORE -> "tooltip.draconicascension.laser_restore";
             default -> "tooltip.draconicascension.laser_rift_link";
         };
     }
@@ -385,9 +398,9 @@ public final class LaserModules {
      */
     public record Fitted(int rangeBonus, int efficiency, int fortune, boolean silk, boolean magnet, boolean smelt, boolean xp, boolean riftLink,
                          boolean light, boolean freeze, boolean fill, boolean ping, boolean tankLink, boolean filter, boolean shears, boolean muffler,
-                         boolean liquidVoid) {
+                         boolean liquidVoid, boolean restore) {
         public static final Fitted NONE = new Fitted(0, 0, 0, false, false, false, false, false, false, false, false, false, false, false, false, false,
-                false);
+                false, false);
 
         /** #400: this with every kind {@code on} says is off left out (Range and Efficiency count 0). */
         public Fitted only(Predicate<String> on) {
@@ -395,7 +408,7 @@ public final class LaserModules {
                     silk && on.test(SILK), magnet && on.test(MAGNET), smelt && on.test(SMELT), xp && on.test(XP), riftLink && on.test(RIFT_LINK),
                     light && on.test(LIGHT), freeze && on.test(FREEZE), fill && on.test(FILL), ping && on.test(PING), tankLink && on.test(TANK_LINK),
                     filter && on.test(FILTER), shears && on.test(SHEARS),
-                    muffler && on.test(MUFFLER), liquidVoid && on.test(LIQUID_VOID));
+                    muffler && on.test(MUFFLER), liquidVoid && on.test(LIQUID_VOID), restore && on.test(RESTORE));
         }
     }
 
@@ -416,7 +429,7 @@ public final class LaserModules {
                 has(host, magnetType()), has(host, smeltType()), has(host, xpType()), has(host, linkType()),
                 has(host, lightType()), has(host, freezeType()), has(host, fillType()), has(host, pingType()), has(host, tankType()),
                 has(host, filterType()), has(host, shearsType()), has(host, mufflerType()),
-                has(host, liquidVoidType()));
+                has(host, liquidVoidType()), has(host, restoreType()));
     }
 
     private static boolean has(ModuleHost host, ModuleType<?> type) {

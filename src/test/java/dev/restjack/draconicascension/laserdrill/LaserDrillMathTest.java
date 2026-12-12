@@ -335,14 +335,15 @@ class LaserDrillMathTest {
     @Test
     void wheelSlices() {
         assertEquals(LaserDrillMath.KEYS, LaserDrillMath.KEY_NAMES.length);
-        assertEquals(14, LaserDrillMath.SLICES);
+        assertEquals(15, LaserDrillMath.SLICES);
         for (int i = 0; i < 8; i++) assertEquals(i, LaserDrillMath.sliceKey(i), "the first eight slices keep their keys");
         assertEquals(LaserDrillMath.K_LIGHT, LaserDrillMath.sliceKey(8));
         assertEquals(LaserDrillMath.K_FILL, LaserDrillMath.sliceKey(9));
         assertEquals(LaserDrillMath.K_TANK, LaserDrillMath.sliceKey(10));
         assertEquals(LaserDrillMath.K_MODULES, LaserDrillMath.sliceKey(11), "#400: Modules is the 12th slice");
         assertEquals(LaserDrillMath.K_UNDO, LaserDrillMath.sliceKey(12), "#418: Undo is the 13th slice");
-        assertEquals(LaserDrillMath.K_VOLUME, LaserDrillMath.sliceKey(13), "#403: Volume stays the last slice");
+        assertEquals(LaserDrillMath.K_RESTORE, LaserDrillMath.sliceKey(13), "#437: Restore is the 14th slice");
+        assertEquals(LaserDrillMath.K_VOLUME, LaserDrillMath.sliceKey(14), "#403: Volume stays the last slice");
         Set<Integer> keys = new HashSet<>();
         for (int i = 0; i < LaserDrillMath.SLICES; i++) keys.add(LaserDrillMath.sliceKey(i));
         assertEquals(LaserDrillMath.SLICES, keys.size(), "each slice its own setting");

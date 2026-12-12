@@ -66,9 +66,15 @@ public final class LaserDrillUndo {
      * protected (the place event or spawn protection), {@code holders} blocks that held things.
      */
     public record Result(Status status, int kept, int restored, int missing, int noItem, int changed, int blocked, int holders, boolean truncated,
-                         Map<Component, Integer> missingBy, Map<Block, Integer> noItemBy) {
+                         Map<Component, Integer> missingBy, Map<Block, Integer> noItemBy, boolean restore) {
         static Result of(Status s) {
-            return new Result(s, 0, 0, 0, 0, 0, 0, 0, false, Map.of(), Map.of());
+            return new Result(s, 0, 0, 0, 0, 0, 0, 0, false, Map.of(), Map.of(), false);
+        }
+
+        /** A dig put back (not #437's restore taken back). */
+        public Result(Status status, int kept, int restored, int missing, int noItem, int changed, int blocked, int holders, boolean truncated,
+                      Map<Component, Integer> missingBy, Map<Block, Integer> noItemBy) {
+            this(status, kept, restored, missing, noItem, changed, blocked, holders, truncated, missingBy, noItemBy, false);
         }
     }
 
@@ -92,6 +98,7 @@ public final class LaserDrillUndo {
     static void endDig(ServerPlayer p) {
         LaserDrills.State s = LaserDrills.of(p);
         s.undo.end();
+        s.restoreUndo.end(); // #437: one hold of use is one restore too
         sendInfo(p, s);
     }
 
@@ -99,14 +106,18 @@ public final class LaserDrillUndo {
     static void tick(ServerPlayer p, LaserDrills.State s, long now) {
         s.undo.trim(LaserDrillConfig.undoDigs());
         s.undo.expire(now, LaserUndo.ttlTicks(LaserDrillConfig.undoMinutes()));
+        s.restoreUndo.trim(LaserDrillConfig.undoDigs()); // #437
+        s.restoreUndo.expire(now, LaserUndo.ttlTicks(LaserDrillConfig.undoMinutes()));
         if (!p.isUsingItem()) sendInfo(p, s); // while firing the dig grows every tick: the count goes when use is let go
     }
 
     /** Tells the player's wheel how many digs can be undone, when that changed. */
     static void sendInfo(ServerPlayer p, LaserDrills.State s) {
-        int digs = s.undo.size();
+        // #437: restores count as digs; the newest of either is the one the next undo takes
+        int digs = s.undo.size() + s.restoreUndo.size();
         LaserUndo.Entry<BlockState> top = s.undo.peek();
-        int blocks = top == null ? 0 : top.size();
+        LaserUndo.Entry<LaserDrillRestore.Placed> back = s.restoreUndo.peek();
+        int blocks = back != null && (top == null || back.last() >= top.last()) ? back.size() : top == null ? 0 : top.size();
         if (digs == s.undoSentDigs && blocks == s.undoSentBlocks) return;
         if (p instanceof FakePlayer || p.connection == null || !p.connection.hasChannel(LaserDrillNet.UndoInfo.TYPE)) return;
         s.undoSentDigs = digs;
@@ -133,6 +144,7 @@ public final class LaserDrillUndo {
         int max = LaserDrillConfig.undoDigs();
         if (max <= 0) {
             s.undo.clear();
+            s.restoreUndo.clear();
             sendInfo(p, s);
             return Result.of(Status.OFF);
         }
@@ -141,7 +153,22 @@ public final class LaserDrillUndo {
         s.undo.trim(max);
         s.undo.expire(now, LaserUndo.ttlTicks(LaserDrillConfig.undoMinutes()));
         s.undo.end();
+        s.restoreUndo.trim(max);
+        s.restoreUndo.expire(now, LaserUndo.ttlTicks(LaserDrillConfig.undoMinutes()));
+        s.restoreUndo.end();
         LaserUndo.Entry<BlockState> e = s.undo.peek();
+        // #437: a restore newer than the newest dig is taken back first
+        LaserUndo.Entry<LaserDrillRestore.Placed> back = s.restoreUndo.peek();
+        if (back != null && (e == null || back.last() >= e.last())) {
+            if (!back.dimension.equals(level.dimension().identifier().toString())) return Result.of(Status.OTHER_DIMENSION);
+            double[] m = back.middle();
+            if (m != null && !LaserUndo.inReach(p.getX() - m[0], p.getY() - m[1], p.getZ() - m[2])) return Result.of(Status.FAR);
+            s.lastUndo = now;
+            s.restoreUndo.pop();
+            LaserDrillRestore.Back b = LaserDrillRestore.takeBack(level, p, back);
+            sendInfo(p, s);
+            return new Result(Status.DONE, b.kept(), b.taken(), 0, 0, b.changed(), b.blocked(), 0, false, Map.of(), Map.of(), true);
+        }
         if (e == null) {
             sendInfo(p, s);
             return Result.of(Status.NOTHING);
@@ -366,6 +393,12 @@ public final class LaserDrillUndo {
             case OTHER_DIMENSION -> Feedback.bar(p, Feedback.Kind.FAIL, K + "other_dimension");
             case DONE -> {
                 Component name = Feedback.from("laser_drill");
+                if (r.restore()) { // #437: a restore taken back
+                    Feedback.chat(p, name, r.restored() > 0 ? Feedback.Kind.DONE : Feedback.Kind.NOTICE, K + "restore_done", r.restored(), r.kept());
+                    if (r.blocked() > 0) Feedback.chat(p, name, Feedback.Kind.NOTICE, K + "restore_blocked", r.blocked());
+                    if (r.changed() > 0) Feedback.chat(p, name, Feedback.Kind.ROW, K + "restore_changed", r.changed());
+                    return;
+                }
                 if (r.restored() == r.kept() && r.kept() > 0) Feedback.chat(p, name, Feedback.Kind.DONE, K + "done_all", r.restored());
                 else Feedback.chat(p, name, r.restored() > 0 ? Feedback.Kind.DONE : Feedback.Kind.NOTICE, K + "done", r.restored(), r.kept());
                 if (r.missing() > 0) Feedback.chat(p, name, Feedback.Kind.NOTICE, K + "missing", r.missing(), list(r.missingBy(), c -> c));

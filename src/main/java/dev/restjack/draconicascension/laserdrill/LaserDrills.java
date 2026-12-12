@@ -133,6 +133,14 @@ public final class LaserDrills {
             () -> DataComponentType.<List<String>>builder().persistent(Codec.STRING.listOf())
                     .networkSynchronized(ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list(64))).build());
 
+    /**
+     * #437: the Restore module's settings ({@link LaserRestore.Settings}: the Material), saved by name so 437b and 437c
+     * can add theirs beside it; missing on a new drill (Dirt and stone).
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<LaserRestore.Settings>> RESTORE = DATA.register("laser_drill_restore",
+            () -> DataComponentType.<LaserRestore.Settings>builder().persistent(LaserDrillRestore.SETTINGS_CODEC)
+                    .networkSynchronized(LaserDrillRestore.SETTINGS_STREAM).build());
+
     private static final DeferredRegister<net.minecraft.sounds.SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, MODID);
     /** Part 5: the hum while the beam fires (sounds.json points it at vanilla's beacon hum; DA ships no sound files). */
     public static final DeferredHolder<net.minecraft.sounds.SoundEvent, net.minecraft.sounds.SoundEvent> HUM = SOUNDS.register("item.laser_drill.hum",
@@ -255,6 +263,20 @@ public final class LaserDrills {
             return undo.size();
         }
 
+        /** #437: the restores the undo can take back (never saved), as {@link #undo} keeps digs. */
+        final LaserUndo.History<LaserDrillRestore.Placed> restoreUndo = new LaserUndo.History<>();
+        /** #437: a GameTest's seed copies for this player (null: the level's own, {@link SeedTerrain#of}). */
+        public SeedTerrain.Source restoreSource;
+        /** #437: what the last restore tick did (tests). */
+        public LaserDrillRestore.Done lastRestore = LaserDrillRestore.Done.NONE;
+        /** #437: structure boxes per chunk for this tick (cleared each tick). */
+        final java.util.Map<Long, java.util.List<net.minecraft.world.level.levelgen.structure.BoundingBox>> restoreGuards = new java.util.HashMap<>();
+
+        /** #437: restores that can be undone now (tests). */
+        public int restoreUndos() {
+            return restoreUndo.size();
+        }
+
         /** Forgets the locked vein and tunnel (the aim's memory; not the sneak lock). */
         void unlock() {
             vein = null;
@@ -310,6 +332,8 @@ public final class LaserDrills {
         modBus.addListener(LaserDrillNet::register);
         modBus.addListener(LaserDrills::capabilities);
         LaserModules.register(modBus); // part 3: DA modules
+        // #437: the Restore module's seed copies go with the server
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> SeedTerrain.clear());
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() != CreativeModeTabs.TOOLS_AND_UTILITIES) return;
             ITEM_LIST.forEach(item -> e.accept(item.get()));

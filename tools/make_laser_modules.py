@@ -21,6 +21,8 @@ Each icon is two layers, like the Looting and Soulbound modules:
             muffler     a speaker behind a soft purple pad, one faint sound wave past it
           #417:
             liquid_void a drop, water above and lava below, over a dark purple void hole
+          #437:
+            restore     a white arrow curving down into a notch in a block of grass and dirt
   models/item/item_<id>.json, items/item_<id>.json
 --scale 2 / 4 (part 5b, run by tools/make_hd_pack.py): the same glyphs for the HD packs (src/hdpack 32x, src/hdpack64
 64x), drawn natively with tools/hdkit.py as anti-aliased shapes with the same dark outline, and DA's module chips
@@ -44,7 +46,7 @@ OUTLINE = (20, 12, 28, 255)
 MODULES = [(t, k) for k in ("range", "efficiency", "fortune") for t in ("wyvern", "draconic", "chaotic")] + [("drake", "range"), ("drake", "efficiency")] + [
     ("drake", "silk"), ("drake", "magnet"), ("draconic", "smelt"), ("drake", "xp"), ("drake", "rift_link"),
     ("drake", "light"), ("drake", "freeze"), ("drake", "fill"), ("drake", "ping"), ("drake", "tank_link"), ("drake", "filter"),
-    ("drake", "shears"), ("drake", "muffler"), ("drake", "liquid_void")]
+    ("drake", "shears"), ("drake", "muffler"), ("drake", "liquid_void"), ("wyvern", "restore")]
 
 GLYPHS = {
     "range": ("""
@@ -339,6 +341,24 @@ GLYPHS = {
 ...pppppppppp...
 ................""", {"b": (60, 130, 230, 255), "w": (200, 230, 255, 255), "o": (240, 120, 30, 255), "y": (255, 210, 70, 255),
                          "p": (150, 90, 220, 255), "k": (40, 20, 60, 255)}),
+    "restore": ("""
+................
+................
+....wwww........
+...w....w.......
+..w......w......
+..w......w......
+..w....wwwww....
+........www.....
+..gggggg.w.gggg.
+..gGgggg...gGgg.
+..ddddddddddddd.
+..dhddddddhdddd.
+..ddddhdddddddh.
+..ddddddddhdddd.
+................
+................""", {"w": (245, 245, 250, 255), "g": (90, 170, 60, 255), "G": (130, 205, 85, 255), "d": (135, 92, 56, 255),
+                     "h": (98, 64, 38, 255)}),
 }
 
 
@@ -495,6 +515,16 @@ def _glyph_hd(kind, s):
         c.disc(5.9, 7.8, 0.55, P("y"))
         c.shape(lambda u, v: ((u - 7.5) / 6.2) ** 2 + ((v - 13.1) / 1.9) ** 2 <= 1, P("p"), (1, 11, 15, 15.2))  # the void hole
         c.shape(lambda u, v: ((u - 7.5) / 4.8) ** 2 + ((v - 13.2) / 1.1) ** 2 <= 1, P("k"), (2, 12, 13, 14.5))
+    elif kind == "restore":
+        notch = lambda u, v: 8.0 <= u <= 11.0 and v <= 10.0  # noqa: E731
+        c.shape(lambda u, v: 2.0 <= u <= 15.0 and 8.0 <= v <= 10.0 and not notch(u, v), P("g"), (2, 8, 15, 10))  # grass top
+        c.shape(lambda u, v: 2.0 <= u <= 15.0 and 10.0 <= v <= 14.0, P("d"), (2, 10, 15, 14))  # dirt
+        c.disc(4.0, 11.8, 0.55, P("h"))
+        c.disc(10.6, 12.6, 0.55, P("h"))
+        c.disc(6.8, 13.2, 0.5, P("h"))
+        arc = lambda u, v: 2.6 <= math.hypot(u - 6.0, v - 6.5) <= 3.6 and v <= 6.6  # noqa: E731
+        c.shape(arc, P("w"), (1, 2, 11, 7))
+        c.polygon([(7.0, 6.2), (12.0, 6.2), (9.5, 9.4)], P("w"))  # the arrow head into the notch
     else:
         raise SystemExit(f"no HD glyph for {kind}")
     return c

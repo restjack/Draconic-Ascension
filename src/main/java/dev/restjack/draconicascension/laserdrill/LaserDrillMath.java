@@ -194,22 +194,25 @@ public final class LaserDrillMath {
      * a setting: it puts the last dig back).
      */
     public static final int K_MODE = 0, K_SIZE = 1, K_DEPTH = 2, K_RANGE = 3, K_FILTER = 4, K_MAGNET = 5, K_CHEST = 6, K_FLOOR = 7,
-            K_VOLUME = 8, K_LIGHT = 9, K_FILL = 10, K_TANK = 11, K_MODULES = 12, K_HUM = 13, K_MUTE = 14, K_UNDO = 15, KEYS = 16;
+            K_VOLUME = 8, K_LIGHT = 9, K_FILL = 10, K_TANK = 11, K_MODULES = 12, K_HUM = 13, K_MUTE = 14, K_UNDO = 15, K_RESTORE = 16, KEYS = 17;
     public static final String[] KEY_NAMES = {"mode", "size", "depth", "range", "filter", "magnet", "chest", "floor", "volume", "light", "fill", "tank",
-            "modules", "hum", "mute", "undo"};
+            "modules", "hum", "mute", "undo", "restore"};
     /**
      * Part 3b: the outer ring's slices (the first 8, then Light, Fill and Tank; #400 Modules, which opens the module
-     * page; #418 Undo; #403 Volume, the last). The laser hum is the middle, not a slice.
+     * page; #418 Undo; #437 Restore; #403 Volume, the last). The laser hum is the middle, not a slice.
      */
-    public static final int SLICES = 14;
+    public static final int SLICES = 15;
+    /** #437: the most slices the wheel shows at once (Restore and Fill never show together). */
+    public static final int MAX_SHOWN = SLICES - 1;
 
     /**
      * The setting ({@code K_*}) of outer slice {@code i}: slices 0 to 7 are keys 0 to 7, slices 8 to 11 keys 9 to 12,
-     * slice 12 (#418) Undo, slice 13 (#403) the Volume.
+     * slice 12 (#418) Undo, slice 13 (#437) Restore, slice 14 (#403) the Volume.
      */
     public static int sliceKey(int i) {
         if (i == SLICES - 1) return K_VOLUME;
-        if (i == SLICES - 2) return K_UNDO;
+        if (i == SLICES - 2) return K_RESTORE;
+        if (i == SLICES - 3) return K_UNDO;
         return i < K_VOLUME ? i : i + 1;
     }
 
@@ -224,6 +227,16 @@ public final class LaserDrillMath {
      */
     public static int[] wheelSlices(boolean aoe, boolean filter, boolean magnet, boolean chest, boolean light, boolean fill, boolean tank,
                                     boolean modules, boolean undo) {
+        return wheelSlices(aoe, filter, magnet, chest, light, fill, tank, modules, undo, false);
+    }
+
+    /**
+     * #437: as above, and the Restore slice while a Restore module is on. It takes the Fill slice's place (a drill that
+     * restores does not dig, so Fill Holes has nothing to do), so the wheel never has more than {@link #MAX_SHOWN} slices
+     * and every label still fits.
+     */
+    public static int[] wheelSlices(boolean aoe, boolean filter, boolean magnet, boolean chest, boolean light, boolean fill, boolean tank,
+                                    boolean modules, boolean undo, boolean restore) {
         boolean[] has = new boolean[KEYS];
         for (int k : BASIC_SLICES) has[k] = true;
         has[K_SIZE] = aoe;
@@ -235,6 +248,8 @@ public final class LaserDrillMath {
         has[K_TANK] = tank;
         has[K_MODULES] = modules;
         has[K_UNDO] = undo;
+        has[K_RESTORE] = restore;
+        if (restore) has[K_FILL] = false;
         int[] out = new int[SLICES];
         int n = 0;
         for (int i = 0; i < SLICES; i++) if (has[sliceKey(i)]) out[n++] = sliceKey(i);
@@ -254,6 +269,7 @@ public final class LaserDrillMath {
             case K_LIGHT -> "laser_light";
             case K_FILL -> "laser_fill";
             case K_TANK -> "laser_tank_link";
+            case K_RESTORE -> "laser_restore";
             default -> null;
         };
     }
@@ -562,9 +578,16 @@ public final class LaserDrillMath {
      * pay per thing they do (a bucket moved, a block frozen, a block placed, a torch, #417 a lava or water block cleared).
      */
     public record ModuleCosts(int[] range, int[] fortune, int silk, int smelt, int magnet, int xp, int riftLink, int riftLinkOtherDimension,
-                              int filter, int speed, int tankLink, int freeze, int fill, int light, int shears, int liquidVoid) {
+                              int filter, int speed, int tankLink, int freeze, int fill, int light, int shears, int liquidVoid, int restore) {
         public static final ModuleCosts DEFAULT = new ModuleCosts(new int[]{2, 5, 10, 15}, new int[]{0, 10, 20, 30}, 10, 25, 5, 5, 10, 20,
-                5, 10, 10, 10, 5, 5, 5, 5);
+                5, 10, 10, 10, 5, 5, 5, 5, 10);
+
+        /** Before #437: Restore at its default (+10% a block put back). */
+        public ModuleCosts(int[] range, int[] fortune, int silk, int smelt, int magnet, int xp, int riftLink, int riftLinkOtherDimension,
+                           int filter, int speed, int tankLink, int freeze, int fill, int light, int shears, int liquidVoid) {
+            this(range, fortune, silk, smelt, magnet, xp, riftLink, riftLinkOtherDimension, filter, speed, tankLink, freeze, fill, light, shears,
+                    liquidVoid, 10);
+        }
     }
 
     /**
@@ -615,7 +638,7 @@ public final class LaserDrillMath {
      */
     public static final List<String> SWITCHABLE = List.of("laser_range", "laser_efficiency", "laser_fortune", "laser_silk", "laser_magnet",
             "laser_smelt", "laser_xp", "laser_rift_link", "laser_light", "laser_freeze", "laser_fill", "laser_ping", "laser_tank_link", "laser_filter",
-            "laser_shears", "laser_muffler", "laser_liquid_void", "aoe", "speed", "junk_filter", "ender_collection", "energy_link", "soulbound");
+            "laser_shears", "laser_muffler", "laser_liquid_void", "laser_restore", "aoe", "speed", "junk_filter", "ender_collection", "energy_link", "soulbound");
 
     // ------------------------------------------------------------------ #419: the Muffler module
 
