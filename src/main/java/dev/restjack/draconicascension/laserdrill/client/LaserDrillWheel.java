@@ -123,6 +123,8 @@ public final class LaserDrillWheel implements GuiProvider {
     /** #400: the module page is showing, and which page of it. */
     private boolean modulePage;
     private int pageNo;
+    /** #437 (437b): the Restore page is showing (a click on the Restore slice opens it). */
+    private boolean restorePage;
     /** #418: when Undo was clicked once (ms; 0 = not asked). */
     private long undoAsked;
     /** The last change or refusal, shown for a while in the status line. */
@@ -319,6 +321,53 @@ public final class LaserDrillWheel implements GuiProvider {
         return T + "value." + LaserRestore.MATERIAL_KEYS[LaserDrillRestore.settings(stack()).material()];
     }
 
+    // ------------------------------------------------------------------ #437 (437b): the Restore page
+
+    /** The page's slice icons, by {@code LaserRestore.OPT_*}. */
+    private static final ItemStack[] RESTORE_ICON = {new ItemStack(Items.GRASS_BLOCK), new ItemStack(Items.DIRT), new ItemStack(Items.LADDER),
+            new ItemStack(Items.POPPY), new ItemStack(Items.OAK_SAPLING), new ItemStack(Items.WATER_BUCKET)};
+
+    private LaserRestore.Settings restoreSettings() {
+        return LaserDrillRestore.settings(stack());
+    }
+
+    /** A page slice's name key ("Topsoil"). */
+    private static String optionName(int option) {
+        return T + "restore." + LaserRestore.OPTION_KEYS[option];
+    }
+
+    /** A page slice's value key and its argument ("Dirt & stone", "on", "4 layers"). */
+    private Component optionValue(int option) {
+        return tr(optionValueKey(option), optionArg(option));
+    }
+
+    private String optionValueKey(int option) {
+        LaserRestore.Settings r = restoreSettings();
+        return switch (option) {
+            case LaserRestore.OPT_MATERIAL -> restoreKey();
+            case LaserRestore.OPT_LAYERS -> T + "value.layers";
+            default -> LaserRestore.on(r, option) ? T + "value.on" : T + "value.off";
+        };
+    }
+
+    private Object optionArg(int option) {
+        return restoreSettings().layers();
+    }
+
+    /** Steps a page slice and sends the drill's whole Restore settings (the server checks them). */
+    private void stepOption(int option, int dir) {
+        if (option < 0 || option >= LaserRestore.OPTIONS) return;
+        LaserRestore.Settings next = LaserRestore.step(restoreSettings(), option, dir);
+        ItemStack stack = stack();
+        if (!(stack.getItem() instanceof LaserDrillItem drill)) return;
+        int h = hand == InteractionHand.MAIN_HAND ? 0 : 1;
+        LaserDrillNet.set(stack, drill.tier, LaserDrillMath.K_RESTORE, next.pack()); // shown at once on our copy
+        var connection = Minecraft.getInstance().getConnection();
+        if (connection != null && connection.hasChannel(LaserDrillNet.Set.TYPE))
+            ClientPacketDistributor.sendToServer(new LaserDrillNet.Set(h, LaserDrillMath.K_RESTORE, next.pack()));
+        say(tr(T + "changed", tr(optionName(option)), optionValue(option)).withStyle(ChatFormatting.GREEN));
+    }
+
     /** Part 3b: the Fill slice's block as an item (empty when off). */
     private static ItemStack fillItem(int fill) {
         String id = LaserDrillMath.fillBlock(fill);
@@ -380,7 +429,7 @@ public final class LaserDrillWheel implements GuiProvider {
             case LaserDrillMath.K_LIGHT -> s.light() ? 0 : 1;
             case LaserDrillMath.K_FILL -> LaserDrillMath.stepFill(s.fill(), dir);
             case LaserDrillMath.K_TANK -> LaserDrillMath.stepTank(s.tank(), dir);
-            case LaserDrillMath.K_RESTORE -> LaserRestore.stepMaterial(LaserDrillRestore.settings(stack()).material(), dir);
+            case LaserDrillMath.K_RESTORE -> LaserRestore.step(restoreSettings(), LaserRestore.OPT_MATERIAL, dir).pack(); // 437b: the rest kept
             default -> 0;
         };
         send(key, value);
@@ -490,6 +539,12 @@ public final class LaserDrillWheel implements GuiProvider {
         if (undoAsked()) return tr(T + "undo.ask", undoBlocks).withStyle(ChatFormatting.GOLD); // #418
         if (said != null && dev.restjack.draconicascension.ui.ScreenClock.millis() - saidAt < 2000) return said;
         WheelGeo.Hit h = wheel == null ? WheelGeo.Hit.MISS : wheel.hover();
+        if (restorePage) { // #437 (437b)
+            if (h.ring() == WheelGeo.OUTER_RING && h.index() < LaserRestore.OPTIONS)
+                return tr(T + "status.slice", tr(optionName(h.index())), optionValue(h.index()));
+            if (h.ring() == WheelGeo.CENTRE) return tr(T + "modules.back");
+            return tr(T + "status.restore");
+        }
         if (modulePage) {
             List<LaserModules.Kind> page = pageKinds();
             if (h.ring() == WheelGeo.OUTER_RING && h.index() < page.size()) {
@@ -586,6 +641,7 @@ public final class LaserDrillWheel implements GuiProvider {
     private final class Model implements RadialWheel.Model {
         @Override
         public int outer() {
+            if (restorePage) return LaserRestore.OPTIONS;
             if (modulePage) return Math.max(1, pageKinds().size());
             refresh();
             return keys.length;
@@ -593,7 +649,7 @@ public final class LaserDrillWheel implements GuiProvider {
 
         @Override
         public int inner() {
-            return modulePage ? 0 : LaserDrillMath.MODES;
+            return modulePage || restorePage ? 0 : LaserDrillMath.MODES;
         }
 
         /** #400: the module page's kind on outer slice {@code i}, or null (an empty page). */
@@ -615,6 +671,7 @@ public final class LaserDrillWheel implements GuiProvider {
 
         @Override
         public ItemStack icon(int ring, int i) {
+            if (restorePage) return ring == WheelGeo.OUTER_RING && i >= 0 && i < LaserRestore.OPTIONS ? RESTORE_ICON[i] : ItemStack.EMPTY;
             if (modulePage) {
                 LaserModules.Kind k = kind(ring, i);
                 return k == null ? ItemStack.EMPTY : new ItemStack(k.item());
@@ -630,6 +687,7 @@ public final class LaserDrillWheel implements GuiProvider {
 
         @Override
         public String label(int ring, int i) {
+            if (restorePage) return ring == WheelGeo.OUTER_RING ? tr(optionName(i)).getString() + " " + optionValue(i).getString() : "";
             if (modulePage) {
                 LaserModules.Kind k = kind(ring, i);
                 return k == null ? "" : tr(stateKey(k)).getString();
@@ -642,6 +700,7 @@ public final class LaserDrillWheel implements GuiProvider {
         /** #398: name and value lines on every settings slice; #407: on the module page the kind's name over its on / off. */
         @Override
         public WheelLabels.Text labelText(int i) {
+            if (restorePage) return i >= 0 && i < LaserRestore.OPTIONS ? new WheelLabels.Text(ladder(optionName(i)), ladder(optionValueKey(i), optionArg(i))) : null;
             if (modulePage) {
                 LaserModules.Kind k = kind(WheelGeo.OUTER_RING, i);
                 return k == null ? null : new WheelLabels.Text(kindNames(k), ladder(stateKey(k)));
@@ -652,6 +711,7 @@ public final class LaserDrillWheel implements GuiProvider {
 
         @Override
         public int labelColour(int ring, int i) {
+            if (restorePage) return LaserRestore.used(restoreSettings(), i) ? 0xFFFFFFFF : 0xFFA0A0AC;
             if (modulePage) {
                 LaserModules.Kind k = kind(ring, i);
                 return k != null && (k.on() || !k.switchable()) ? 0xFFFFFFFF : 0xFFA0A0AC;
@@ -661,6 +721,7 @@ public final class LaserDrillWheel implements GuiProvider {
 
         @Override
         public boolean filled(int ring, int i) {
+            if (restorePage) return ring == WheelGeo.OUTER_RING && LaserRestore.on(restoreSettings(), i);
             if (modulePage) {
                 LaserModules.Kind k = kind(ring, i);
                 return k != null && k.on();
@@ -676,6 +737,7 @@ public final class LaserDrillWheel implements GuiProvider {
 
         @Override
         public boolean glow(int ring, int i) {
+            if (restorePage) return false;
             if (ring == WheelGeo.OUTER_RING && !modulePage) return key(i) == LaserDrillMath.K_UNDO && undoAsked(); // #418: asking
             return ring == WheelGeo.INNER_RING && settings().mode() == i;
         }
@@ -691,6 +753,20 @@ public final class LaserDrillWheel implements GuiProvider {
         @Override
         public List<Component> tooltip(int ring, int i) {
             List<Component> tip = new ArrayList<>();
+            if (restorePage) { // #437 (437b)
+                if (ring == WheelGeo.CENTRE) {
+                    tip.add(tr(NAME[LaserDrillMath.K_RESTORE]));
+                    tip.add(tr(T + "modules.back").withStyle(ChatFormatting.GRAY));
+                    return tip;
+                }
+                if (ring != WheelGeo.OUTER_RING || i < 0 || i >= LaserRestore.OPTIONS) return tip;
+                tip.add(tr(optionName(i)));
+                tip.add(optionValue(i).copy().withStyle(ChatFormatting.LIGHT_PURPLE));
+                tip.add(tr(optionName(i) + ".info").withStyle(ChatFormatting.GRAY));
+                if (!LaserRestore.used(restoreSettings(), i)) tip.add(tr(T + "restore.why." + LaserRestore.OPTION_KEYS[i]).withStyle(ChatFormatting.GOLD));
+                tip.addAll(ScreenKit.hints(KeyHints.of().click(T + "hint.next").rightClick(T + "hint.back_value")));
+                return tip;
+            }
             if (modulePage) {
                 if (ring == WheelGeo.CENTRE) {
                     tip.add(tr(T + "modules"));
@@ -758,6 +834,8 @@ public final class LaserDrillWheel implements GuiProvider {
                 }
                 tip.addAll(ScreenKit.hints(KeyHints.of().click(s.muted() ? T + "hint.unmute" : T + "hint.mute").scroll(T + "hint.breaks")));
             }
+            if (i == LaserDrillMath.K_RESTORE && fitted().restore()) // #437 (437b)
+                tip.addAll(ScreenKit.hints(KeyHints.of().click(T + "hint.restore_page").scroll(T + "hint.material")));
             if (i == LaserDrillMath.K_UNDO) { // #418
                 if (undoDigs > 0) tip.add(tr(T + "undo.newest", undoBlocks).withStyle(ChatFormatting.DARK_AQUA));
                 tip.add((LaserDrillConfig.undoMinutes() > 0 ? tr(T + "undo.kept", LaserDrillConfig.undoDigs(), dev.restjack.draconicascension.ui.NumberFormat.duration(LaserDrillConfig.undoMinutes() * 60L))
@@ -771,6 +849,11 @@ public final class LaserDrillWheel implements GuiProvider {
 
         @Override
         public void click(int ring, int i, int button) {
+            if (restorePage) { // #437 (437b): a slice steps, the middle goes back
+                if (ring == WheelGeo.OUTER_RING) stepOption(i, button == 1 ? -1 : 1);
+                else if (ring == WheelGeo.CENTRE) restorePage = false;
+                return;
+            }
             if (modulePage) {
                 LaserModules.Kind k = kind(ring, i);
                 if (k != null) toggle(k);
@@ -783,6 +866,7 @@ public final class LaserDrillWheel implements GuiProvider {
             else if (button == 0 && switchedOff(key)) toggle(kindOf(key)); // #404: a dimmed slice: a click switches its module back on
             else if (key == LaserDrillMath.K_VOLUME) send(LaserDrillMath.K_MUTE, settings().muted() ? 0 : 1); // #403: a click mutes or unmutes
             else if (key == LaserDrillMath.K_UNDO) undo(button); // #418: click twice to undo, right-click to take it back
+            else if (key == LaserDrillMath.K_RESTORE && button == 0 && fitted().restore()) restorePage = true; // #437 (437b): its page
             else if (ring == WheelGeo.OUTER_RING) step(key, button == 1 ? -1 : 1);
             else if (ring == WheelGeo.INNER_RING) send(LaserDrillMath.K_MODE, i);
             else Minecraft.getInstance().setScreen(null);
@@ -790,6 +874,11 @@ public final class LaserDrillWheel implements GuiProvider {
 
         @Override
         public void scroll(int dir) {
+            if (restorePage) { // #437 (437b)
+                WheelGeo.Hit h = wheel.hover();
+                if (h.ring() == WheelGeo.OUTER_RING) stepOption(h.index(), -dir);
+                return;
+            }
             if (modulePage) { // #400: the mouse wheel turns the module page
                 pageNo = Math.floorMod(pageNo + dir, LaserDrillMath.pages(kinds().size()));
                 return;
@@ -804,8 +893,9 @@ public final class LaserDrillWheel implements GuiProvider {
         @Override
         public void centre(GuiRender r, double cx, double cy, double radius, WheelGeo.Hit hover) {
             r.renderItem(stack(), cx - 8, cy - 14);
-            // #400: the module page shows the energy a block in the middle
-            String text = modulePage ? perBlockText().getString() : tr(T + "value.hum", value(LaserDrillMath.K_HUM)).getString();
+            // #400: the module page shows the energy a block in the middle; #437 (437b) the Restore page its name
+            String text = restorePage ? tr(NAME[LaserDrillMath.K_RESTORE]).getString() : modulePage ? perBlockText().getString()
+                    : tr(T + "value.hum", value(LaserDrillMath.K_HUM)).getString();
             r.drawCenteredString(text, cx, cy + 4, 0xFFFFFFFF, true);
         }
     }

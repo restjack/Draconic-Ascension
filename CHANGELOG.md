@@ -45,6 +45,9 @@ CodeChicken Lib `port.3`.
 - With FTB Quests installed, a "Draconic Ascension Path" quest chapter that follows the advancements from Draconium
   to the Chaotic tier, with small XP rewards; turn on `questChapter` in the startup config to add it once, and a pack can edit or delete
   it (#445).
+- Laser Drill Restore module, part 2: missing ground glows faintly while you hold the drill, and a Restore options
+  page on the wheel adds Topsoil only (fill just the top layers), Plants (grass, flowers and, as an option, saplings
+  back on restored grass), and Flowing water; holes beside lava or obsidian are left open (#437).
 
 ### Changed
 

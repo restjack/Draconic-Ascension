@@ -2,6 +2,8 @@
   "values": [
     "minecraft:amethyst_block",
     "minecraft:budding_amethyst",
-    "minecraft:smooth_basalt"
+    "minecraft:smooth_basalt",
+    "minecraft:lava",
+    "minecraft:obsidian"
   ]
 }

@@ -56,6 +56,11 @@ public final class LaserDrillClient {
                 (payload, context) -> context.enqueueWork(() -> LaserDrillWheel.undoInfo(payload))));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> LaserDrillWheel.undoInfo(new LaserDrillNet.UndoInfo(0, 0)));
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent.AfterTranslucentParticles e) -> OrePingMarks.render(e));
+        // #437 (437b): the Restore module's hole highlight
+        modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(LaserDrillNet.Holes.TYPE,
+                (payload, context) -> context.enqueueWork(() -> RestoreHoleMarks.receive(payload))));
+        NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent.AfterTranslucentParticles e) -> RestoreHoleMarks.render(e));
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> RestoreHoleMarks.clear());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> OrePingMarks.clear());
         // part 5: the head's renderer (crystal and rings), the area outline and Chaotic arcs
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent e) -> e.register(

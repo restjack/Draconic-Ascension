@@ -162,6 +162,22 @@ public final class LaserDrillNet {
     }
 
     /**
+     * #437 part 2 (437b), server to client (the player only): the Restore hole highlight, the spots the drill in hand
+     * would fill where it aims (block positions as longs, at most {@link LaserDrillRestore#HOLE_MAX}); empty clears it.
+     * Client handler: {@code LaserDrillClient}.
+     */
+    public record Holes(List<Long> spots) implements CustomPacketPayload {
+        public static final Type<Holes> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "laser_drill_holes"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Holes> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_LONG.apply(ByteBufCodecs.list(LaserDrillRestore.HOLE_MAX)), Holes::spots, Holes::new);
+
+        @Override
+        public Type<Holes> type() {
+            return TYPE;
+        }
+    }
+
+    /**
      * #418, server to client (the player only): how many digs the undo can put back and how many blocks the newest one
      * holds, for the wheel's Undo slice. Sent when it changes. Client handler: {@code LaserDrillClient}.
      */
@@ -192,6 +208,7 @@ public final class LaserDrillNet {
             if (context.player() instanceof ServerPlayer player) LaserDrillUndo.request(player, p.hand());
         }));
         registrar.playToClient(UndoInfo.TYPE, UndoInfo.CODEC); // #418, client handler: LaserDrillClient
+        registrar.playToClient(Holes.TYPE, Holes.CODEC); // #437 (437b), client handler: LaserDrillClient
         registrar.playToClient(Ping.TYPE, Ping.CODEC); // client handler: LaserDrillClient
         registrar.playToClient(Lock.TYPE, Lock.CODEC); // #406, client handler: LaserDrillClient
         registrar.playToClient(Sound.TYPE, Sound.CODEC); // #420, client handler: LaserDrillClient
@@ -233,10 +250,10 @@ public final class LaserDrillNet {
             LaserFilters.setFilter(stack, LaserFilters.filter(stack).withOn(value != 0));
             return true;
         }
-        // #437: the Restore slice's material is kept apart ({@code laser_drill_restore}), there only with a Restore module
+        // #437: the Restore slice's settings are kept apart ({@code laser_drill_restore}), there only with a Restore module
         if (key == LaserDrillMath.K_RESTORE) {
             if (!LaserModules.fitted(stack).restore()) return false;
-            LaserDrillRestore.setSettings(stack, new LaserRestore.Settings(value));
+            LaserDrillRestore.setSettings(stack, LaserRestore.Settings.unpack(value)); // 437b: every option in one number
             return true;
         }
         LaserDrillMath.Settings now = LaserDrills.settings(stack);

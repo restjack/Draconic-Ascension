@@ -272,6 +272,10 @@ public final class LaserDrills {
         /** #437: structure boxes per chunk for this tick (cleared each tick). */
         final java.util.Map<Long, java.util.List<net.minecraft.world.level.levelgen.structure.BoundingBox>> restoreGuards = new java.util.HashMap<>();
 
+        /** #437 (437b): when the hole highlight was last worked out, and how many spots were sent then. */
+        long holesAt = Long.MIN_VALUE;
+        int holesSent;
+
         /** #437: restores that can be undone now (tests). */
         public int restoreUndos() {
             return restoreUndo.size();
