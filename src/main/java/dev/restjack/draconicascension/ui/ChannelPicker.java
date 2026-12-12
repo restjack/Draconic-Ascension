@@ -55,6 +55,14 @@ public final class ChannelPicker extends DaScreen {
         mc.setScreen(new ChannelPicker(mc.screen, new View(title, rows == null ? new JsonArray() : rows, current == null ? "" : current, pick)));
     }
 
+    /**
+     * #391: the page for the screen export ({@code ChannelPickerShots}), built on sample rows with no block screen
+     * behind it; a pick does nothing.
+     */
+    static ChannelPicker forExport(Component title, JsonArray rows, String current) {
+        return new ChannelPicker(null, new View(title, rows, current, row -> {}));
+    }
+
     /** Back to the block's screen. */
     void back() {
         Minecraft mc = Minecraft.getInstance();
