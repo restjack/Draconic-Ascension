@@ -64,6 +64,10 @@ public final class LookGeo {
 
     /** #261: the unit sphere and the band's sin / cos, built once ({@link RoundTables}) instead of every frame. */
     private static final float[] SPHERE = RoundTables.sphere(8, 12), BAND = RoundTables.stepped(32);
+    /** #425: the band with fewer segments, for far away ({@link dev.restjack.draconicascension.client.RenderLod#roundSegments}). */
+    private static final float[] BAND_24 = RoundTables.stepped(24), BAND_16 = RoundTables.stepped(16), BAND_12 = RoundTables.stepped(12);
+    /** Segments of the full band. */
+    public static final int BAND_SEGMENTS = 32;
 
     /** Sphere of radius r at the pose origin (lat-long, 8 x 12). */
     public static void sphere(VertexConsumer vc, PoseStack.Pose p, float r, int argb, int light) {
@@ -73,8 +77,18 @@ public final class LookGeo {
 
     /** Flat band in the XZ plane at the pose origin: outer radius r, width w, half height h, 32 segments, both sides. */
     public static void band(VertexConsumer vc, PoseStack.Pose p, float r, float w, float h, int argb, int light) {
+        band(vc, p, r, w, h, argb, light, BAND_SEGMENTS);
+    }
+
+    /** #425: the band in {@code segments} segments (12, 16, 24 or 32; anything else draws 32). */
+    public static void band(VertexConsumer vc, PoseStack.Pose p, float r, float w, float h, int argb, int light, int segments) {
         float ri = r - w;
-        float[] t = BAND;
+        float[] t = switch (segments) {
+            case 12 -> BAND_12;
+            case 16 -> BAND_16;
+            case 24 -> BAND_24;
+            default -> BAND;
+        };
         for (int o = 0; o < t.length; o += RoundTables.STRIDE) {
             float c0 = t[o], s0 = t[o + 1], c1 = t[o + 2], s1 = t[o + 3], cm = t[o + 4], sm = t[o + 5];
             quad(vc, p, argb, light, 0, 1, 0, c0 * r, h, s0 * r, c0 * ri, h, s0 * ri, c1 * ri, h, s1 * ri, c1 * r, h, s1 * r);
