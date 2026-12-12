@@ -177,7 +177,8 @@ def main():
     root = os.path.abspath(a.root) if a.root else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     game = os.path.join(root, "run", "client")
     jars = []
-    for pattern in rce.MODS + [e + "*.jar" for e in a.extra]:
+    patterns = rce.MODS + [e + "*.jar" for e in a.extra]
+    for pattern in patterns:
         found = glob.glob(os.path.join(root, "libs", pattern))
         if not found:
             print(f"libs/ has no {pattern}: copy libs/ in first.")
@@ -195,8 +196,9 @@ def main():
         return 2
     mods = os.path.join(game, "mods")
     os.makedirs(mods, exist_ok=True)
-    for jar in jars:
-        shutil.copy2(jar, mods)
+    removed = rce.install_mods(mods, patterns, jars)
+    if removed:
+        print("Removed old mod jars from run/client/mods:", ", ".join(removed))
     options = os.path.join(game, "options.txt")
     options_before = open(options, "rb").read() if os.path.exists(options) else None
     env = rce.child_env(False, a.java_home, os.environ)

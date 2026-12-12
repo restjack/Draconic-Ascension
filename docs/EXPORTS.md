@@ -12,7 +12,8 @@ The client FPS bench (#223) is built the same way (dev client, watchdog script, 
 `python tools/run_client_export.py` (JDK 25 in `JAVA_HOME`) does the steps below for the screen export and guards the
 run: it refuses to start while another Minecraft runs, copies DE, Brandon's Core, CCL, Quack and Jade from `libs/` into
 `run/client/mods/` (`runClient` loads nothing from `libs/` by itself, so without them the game stops at "Error loading
-mods"), and kills the client when the log shows a load error or crash, stops moving for `--stall` seconds (default 240)
+mods"; older versions of those jars already in `run/client/mods/` are removed first, #389, other mods there stay), and
+kills the client when the log shows a load error or crash, stops moving for `--stall` seconds (default 240)
 or the run passes `--timeout` (default 1200). `--only <prefixes>`, `--shapes`, `--extra jei`. Exit 0 only when the
 export ran; per-shot errors are listed at the end. `--self-test` checks the log rules and the flags.
 

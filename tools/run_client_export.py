@@ -67,6 +67,21 @@ def da_errors(lines, skip=None):
     return out
 
 
+def install_mods(mods, patterns, jars):
+    """Copies jars into run/client/mods, first removing other versions there of the same mods (#389), so the dev client
+    never loads two Brandon's Core or DE jars. Only files matching patterns are touched; other mods stay."""
+    keep = {os.path.basename(j) for j in jars}
+    removed = []
+    for pattern in patterns:
+        for old in glob.glob(os.path.join(mods, pattern)):
+            if os.path.basename(old) not in keep:
+                os.remove(old)
+                removed.append(os.path.basename(old))
+    for jar in jars:
+        shutil.copy2(jar, mods)
+    return sorted(removed)
+
+
 def new_crash_files(game, since):
     """#384: crash reports and JVM crash files the run wrote (modified at or after since), oldest first."""
     files = glob.glob(os.path.join(game, "crash-reports", "crash-*.txt")) + glob.glob(os.path.join(game, "hs_err_pid*.log"))
@@ -184,13 +199,17 @@ def main():
     here = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "run", "client", "options.txt")
     if not os.path.exists(os.path.join(game, "options.txt")) and os.path.exists(here):
         shutil.copy2(here, game)
-    for pattern in MODS + [e + "*.jar" for e in a.extra]:
+    patterns = MODS + [e + "*.jar" for e in a.extra]
+    jars = []
+    for pattern in patterns:
         found = glob.glob(os.path.join(root, "libs", pattern))
         if not found:
             print(f"libs/ has no {pattern}: copy libs/ in first.")
             return 2
-        for jar in found:
-            shutil.copy2(jar, mods)
+        jars += found
+    removed = install_mods(mods, patterns, jars)
+    if removed:
+        print("Removed old mod jars from run/client/mods:", ", ".join(removed))
 
     request = os.path.join(game, "screen-export.request")
     with open(request, "w") as f:
@@ -275,6 +294,18 @@ def run(a, root, game, request, env):
 
 
 def self_test():
+    import tempfile
+    with tempfile.TemporaryDirectory() as t:  # #389: old versions of the copied mods go, other mods stay
+        libs, mods = os.path.join(t, "libs"), os.path.join(t, "mods")
+        os.makedirs(libs)
+        os.makedirs(mods)
+        for n in ["BrandonsCore-3.2.1+26.1.2-port.7.jar"]:
+            open(os.path.join(libs, n), "w").close()
+        for n in ["BrandonsCore-3.2.1+26.1.2-port.5.jar", "BrandonsCore-3.2.1+26.1.2-port.7.jar", "spark-1.10.jar"]:
+            open(os.path.join(mods, n), "w").close()
+        gone = install_mods(mods, ["BrandonsCore-*.jar"], [os.path.join(libs, "BrandonsCore-3.2.1+26.1.2-port.7.jar")])
+        assert gone == ["BrandonsCore-3.2.1+26.1.2-port.5.jar"], gone
+        assert sorted(os.listdir(mods)) == ["BrandonsCore-3.2.1+26.1.2-port.7.jar", "spark-1.10.jar"], os.listdir(mods)
     assert classify("[main/ERROR] Error loading mods") == "fail"
     assert classify("Mod draconicascension requires brandonscore any. Currently, brandonscore is not installed") == "fail"
     assert classify("[Render thread/INFO] Screen export: 12 / 80 rift_crystal") is None
