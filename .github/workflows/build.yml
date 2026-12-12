@@ -5,13 +5,12 @@
 # dependency jar (DE's and Brandon's Core's licence forbids uploading theirs), and the DA jar is not uploaded either.
 name: Build
 
-# DRAFT: manual runs only until the owner's go. The intended triggers are:
-#   on:
-#     push:
-#       branches: [main]
-#     pull_request:
-#     workflow_dispatch:
+# Actions are pinned by commit (tag in the comment); bump by looking up the new tag's commit.
+# Pull requests from outside collaborators wait for the owner's approval before they run (repo Actions setting).
 on:
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -27,16 +26,16 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Check out DA
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Java 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '25'
 
       - name: Set up Gradle (dependency cache)
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: Pins match gradle.properties
         run: |
@@ -50,7 +49,7 @@ jobs:
       # The three fork jars, keyed by the pins. A cache is not an artifact: it is only readable by this repo's runs.
       - name: Restore fork jars
         id: forks
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/fork-jars
           key: forks-${{ hashFiles('ci/forks.properties', 'ci/build-forks.sh') }}
@@ -71,7 +70,7 @@ jobs:
 
       - name: Upload test reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-reports
           retention-days: 14
