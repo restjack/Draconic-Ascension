@@ -3,6 +3,7 @@ package dev.restjack.draconicascension.showcase;
 import com.brandon3055.draconicevolution.api.energy.ICrystalLink;
 import com.brandon3055.draconicevolution.blocks.energynet.tileentity.TileCrystalBase;
 import com.brandon3055.draconicevolution.blocks.tileentity.TileEnergyCore;
+import com.brandon3055.draconicevolution.blocks.tileentity.TileFusionCraftingCore;
 import com.brandon3055.draconicevolution.init.DEContent;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -59,7 +60,10 @@ import java.util.TreeMap;
  * is already bound.
  * <p>
  * #409: {@code /da devshowcase form} forms every Draconic Energy Core near the command (DE's own Activate), so the DE
- * screen capture ({@code da:de_screens}, tools/capture_de_screens.py) shoots a working core's screen.
+ * screen capture ({@code da:de_screens}, tools/capture_de_screens.py) shoots a working core's screen. It also has every
+ * idle Fusion Crafting Core near it look at its injectors and their items again (DE's own check when an item goes in by
+ * hand; items placed with the block's data don't trigger it), so the core's screen shows its recipe, ready. It never
+ * starts a craft.
  */
 public final class DevShowcase {
     private DevShowcase() {}
@@ -88,13 +92,34 @@ public final class DevShowcase {
 
     private static int formCommand(CommandContext<CommandSourceStack> c) {
         BlockPos at = BlockPos.containing(c.getSource().getPosition());
-        int[] r = form(tiles(c.getSource().getLevel(), at.offset(-FORM_REACH, -FORM_REACH / 2, -FORM_REACH), at.offset(FORM_REACH, FORM_REACH / 2, FORM_REACH)));
-        if (r[0] == 0) {
-            c.getSource().sendFailure(Component.literal("No Energy Core formed (" + r[1] + " found, " + r[2] + " already formed)."));
+        List<BlockEntity> tiles = tiles(c.getSource().getLevel(), at.offset(-FORM_REACH, -FORM_REACH / 2, -FORM_REACH), at.offset(FORM_REACH, FORM_REACH / 2, FORM_REACH));
+        int[] r = form(tiles);
+        int[] f = readyFusion(tiles);
+        String fusion = " Fusion cores with a recipe ready: " + f[0] + " of " + f[1] + ".";
+        if (r[0] == 0 && f[0] == 0) {
+            c.getSource().sendFailure(Component.literal("No Energy Core formed (" + r[1] + " found, " + r[2] + " already formed)." + fusion));
             return 0;
         }
-        c.getSource().sendSuccess(() -> Component.literal("Energy Cores formed: " + r[0]).withStyle(ChatFormatting.AQUA), true);
-        return r[0];
+        c.getSource().sendSuccess(() -> Component.literal("Energy Cores formed: " + r[0] + "." + fusion).withStyle(ChatFormatting.AQUA), true);
+        return r[0] + f[0];
+    }
+
+    /**
+     * #409: each Fusion Crafting Core in {@code tiles} that is not crafting finds its injectors and its recipe again
+     * (DE's own inventoryChanged, as when an item is put in by hand). Never starts a craft. Returns {cores whose recipe
+     * can start now, cores found}.
+     */
+    public static int[] readyFusion(List<BlockEntity> tiles) {
+        int ready = 0, found = 0;
+        for (BlockEntity be : tiles) {
+            if (!(be instanceof TileFusionCraftingCore core)) continue;
+            found++;
+            if (core.isCrafting()) continue;
+            core.inventoryChanged();
+            var recipe = core.getActiveRecipe();
+            if (recipe != null && recipe.value().canStartCraft(core, core.getLevel(), null)) ready++;
+        }
+        return new int[]{ready, found};
     }
 
     /**
