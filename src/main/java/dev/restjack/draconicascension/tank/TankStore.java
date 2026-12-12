@@ -209,6 +209,18 @@ public final class TankStore<F> {
         }
     }
 
+    /** #386: do the slots still match {@code snap} (from {@link #snapshot})? */
+    public boolean matches(Object[] snap) {
+        if (snap.length != slots.size()) return false;
+        for (int i = 0; i < snap.length; i++) {
+            Object[] v = (Object[]) snap[i];
+            Slot<F> s = slots.get(i);
+            if (!Objects.equals(s.fluid, v[0]) || s.amount != (Long) v[1] || !Objects.equals(s.lock, v[2])
+                    || s.overflow != (Integer) v[3] || s.raw != v[4]) return false;
+        }
+        return true;
+    }
+
     public boolean sameAs(TankStore<F> o) {
         if (o.size() != size()) return false;
         for (int i = 0; i < size(); i++) {
