@@ -629,6 +629,47 @@ public final class LaserDrillMath {
         return Math.max(1, (l * p + MAX_VOLUME / 2) / MAX_VOLUME);
     }
 
+    // ------------------------------------------------------------------ #420: the client sound setting
+
+    /**
+     * #420: "Laser Drill sounds" in the client config ({@code [laserDrill] sounds}): how loud this computer plays every
+     * Laser Drill sound it hears, the player's own drill and other players' drills. FULL as sent, QUIET at
+     * {@code quietPercent} ({@link #QUIET_PERCENT} by default), OFF silent.
+     */
+    public enum HeardSounds { FULL, QUIET, OFF }
+
+    /** #420: the default of {@code quietPercent}: QUIET plays drill sounds at 30% (a bit louder than the Muffler's 20%). */
+    public static final int QUIET_PERCENT = 30;
+
+    /** #420: the client setting as a percent: 100, {@code quietPercent} (clamped to 0 to 100) or 0. */
+    public static int clientPercent(HeardSounds sounds, int quietPercent) {
+        if (sounds == null) return MAX_VOLUME;
+        return switch (sounds) {
+            case FULL -> MAX_VOLUME;
+            case QUIET -> Math.max(0, Math.min(MAX_VOLUME, quietPercent));
+            case OFF -> 0;
+        };
+    }
+
+    /**
+     * #420: a drill sound's level (0 to 100 percent) as this computer plays it: the holder's own level (Volume slice or
+     * hum, #403), times the Muffler's percent when it is fitted and on (#419), times this player's client percent
+     * ({@link #clientPercent}). Volume 60%, a 20% Muffler and QUIET at 30% play at 4% (60 x 20 = 12, x 30 = 3.6). Each step
+     * is rounded but never down to 0 while both sides are above 0, so only mute, Volume 0, a 0% Muffler or OFF are silent.
+     */
+    public static int heard(int level, boolean muffler, int mufflerPercent, int clientPercent) {
+        return muffled(muffled(level, muffler, mufflerPercent), true, clientPercent);
+    }
+
+    /**
+     * #420: a sound volume the server sent (it already holds the holder's level and the Muffler) as this computer plays
+     * it: times the client percent. 0 when OFF.
+     */
+    public static float heardVolume(float sent, int clientPercent) {
+        int p = Math.max(0, Math.min(MAX_VOLUME, clientPercent));
+        return Math.max(0F, sent) * p / MAX_VOLUME;
+    }
+
     /** Can a module of this type be switched off on a drill. */
     public static boolean switchable(String type) {
         return SWITCHABLE.contains(type);

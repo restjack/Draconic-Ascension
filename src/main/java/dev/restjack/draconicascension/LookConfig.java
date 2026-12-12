@@ -2,6 +2,7 @@ package dev.restjack.draconicascension;
 
 import dev.restjack.draconicascension.celestial.CelestialLook;
 import dev.restjack.draconicascension.drakegear.DrakeLook;
+import dev.restjack.draconicascension.laserdrill.LaserDrillMath;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -31,6 +32,11 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * <p>
  * "Statue growl" (#377): a Dragon Bust or Dragon Head growls quietly when its redstone signal comes on (default); false
  * mutes it on this computer.
+ * <p>
+ * "Laser Drill sounds" (#420): FULL (default), QUIET or OFF for every Crystal Laser Drill sound this computer hears, the
+ * player's own drill and other players' (break sounds, fizzle, hum, pings); QUIET plays them at "Quiet percent" (30).
+ * It multiplies with the drill's own Volume and hum and with a Laser Muffler ({@code LaserDrillMath#heard}). The server
+ * sends drill sounds as DA's own packet ({@code LaserDrillNet.Sound}) so this computer can turn them down.
  */
 public final class LookConfig {
     private LookConfig() {}
@@ -62,6 +68,9 @@ public final class LookConfig {
     /** #377: the default of "Statue growl". */
     public static final boolean STATUE_GROWL_DEFAULT = true;
     private static final ModConfigSpec.BooleanValue STATUE_GROWL;
+    /** #420: "Laser Drill sounds" and its QUIET percent. */
+    private static final ModConfigSpec.EnumValue<LaserDrillMath.HeardSounds> DRILL_SOUNDS;
+    private static final ModConfigSpec.IntValue DRILL_QUIET;
 
     static {
         B.comment("Celestial Manipulator: how it looks on this computer.", ConfigFiles.LIVE).push("celestialManipulator");
@@ -106,6 +115,25 @@ public final class LookConfig {
         STATUE_GROWL = B.comment("true (default): a quiet growl when the signal comes on. false: no sound.")
                 .define("statueGrowl", STATUE_GROWL_DEFAULT);
         B.pop();
+        B.comment("Crystal Laser Drill: how loud drills sound on this computer, yours and other players'.", ConfigFiles.LIVE).push("laserDrill");
+        DRILL_SOUNDS = B.comment("FULL (default): drill sounds as the drill and the server set them. QUIET: at the quiet percent below.",
+                        "OFF: no drill sounds. Covers break sounds, the out-of-energy fizzle, the laser hum and the pings.",
+                        "It multiplies with the drill's own Volume and hum and with a Laser Muffler.")
+                .defineEnum("drillSounds", LaserDrillMath.HeardSounds.FULL);
+        DRILL_QUIET = B.comment("QUIET plays drill sounds at this percent (30 by default; the Muffler is 20).")
+                .defineInRange("drillQuietPercent", LaserDrillMath.QUIET_PERCENT, 0, 100);
+        B.pop();
+    }
+
+    /**
+     * "Laser Drill sounds" (#420) as a percent: 100 (FULL, and while the file is not loaded), the quiet percent or 0.
+     */
+    public static int drillSoundPercent() {
+        try {
+            return ConfigFiles.CLIENT.isLoaded() ? LaserDrillMath.clientPercent(DRILL_SOUNDS.get(), DRILL_QUIET.get()) : LaserDrillMath.MAX_VOLUME;
+        } catch (RuntimeException e) {
+            return LaserDrillMath.MAX_VOLUME;
+        }
     }
 
     /** "Statue growl" (#377); the default while the file is not loaded. */

@@ -163,7 +163,9 @@ public final class DrillBeams {
             h.fx.aim(from, to, h.rgb, LaserDrillLook.beamWidth(now, p.getId(), h.motion), 1F);
             if (h.hit.getType() == HitResult.Type.BLOCK) sparks(level, h, now);
             if (h.hum == null || h.hum.isStopped()) {
-                float volume = LaserDrillLook.humVolume(LaserModules.heardHum(stack)); // #419: the Muffler turns it down for everyone
+                // #419: the Muffler turns it down for everyone; #420: this computer's "Laser Drill sounds" on top
+                float volume = LaserDrillLook.humVolume(LaserDrillMath.muffled(LaserModules.heardHum(stack), true,
+                        dev.restjack.draconicascension.LookConfig.drillSoundPercent()));
                 if (volume > 0) Minecraft.getInstance().getSoundManager().play(h.hum = new DrillHum(p, h.tier, volume));
             }
         }
