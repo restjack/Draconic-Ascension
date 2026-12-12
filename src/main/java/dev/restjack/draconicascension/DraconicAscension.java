@@ -41,6 +41,7 @@ public final class DraconicAscension {
             if (FMLEnvironment.getDist() == Dist.DEDICATED_SERVER) dev.restjack.draconicascension.ui.UnitLanguage.apply(dev.restjack.draconicascension.ui.EnergyUnit.DEFAULT);
         });
         Retrogen.register(NeoForge.EVENT_BUS);
+        dev.restjack.draconicascension.bench.ServerBench.register(); // dev tool (#382): only with -Ddraconicascension.serverbench=<kinds>
         LoadMigrations.register(NeoForge.EVENT_BUS); // removed blocks load as their new form (#145)
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> NetRate.SERVER.forget(e.getEntity().getUUID()));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> NetRate.SERVER.clear()); // screen read limits (audit L7)

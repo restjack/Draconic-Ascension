@@ -6,6 +6,12 @@
     python tools/run_client_bench.py --no-smoke     # the bench without the smoke run before it
     python tools/run_client_bench.py --dry-run      # check libs/ and print the command; starts nothing
     python tools/run_client_bench.py --self-test
+    python tools/run_client_bench.py --perf         # #382: 200 of each heavy DA block kind: client FPS, then the
+                                                    # dedicated-server MSPT (tools/run_server_bench.py); one Markdown
+                                                    # table into the notes repo (about 50 minutes in all)
+    python tools/run_client_bench.py --perf --only weave,pipes   # some kinds (the empty baseline always runs first)
+    python tools/run_client_bench.py --perf --no-server          # the client part only
+    python tools/run_client_bench.py --list-kinds   # the kinds, from bench/PerfPlan.java
 
 What it does (docs/BENCH.md):
 1. Refuses to start while another Minecraft client runs (never two at once: they would share the GPU).
@@ -25,13 +31,20 @@ What it does (docs/BENCH.md):
    crashed), a small superflat world for 3 s, back to the title screen, then the bench (or with --smoke, quit).
    The run fails on a new crash report or JVM crash file, a non-zero exit of the game, an ERROR / FATAL log line from
    DA, or no "Client smoke: passed" line (the checks are in tools/run_client_export.py, shared with the export).
+8. --perf (#382): the steps are bench/PerfPlan's kinds instead of crystals (-Pbench_perf=<kinds>): each builds 200 of
+   one heavy DA block (statues, Rift, Weave, machines, deco, lance beams ...) round the same camera and is measured the
+   same way. Then, unless --no-server, tools/run_server_bench.py runs the same layouts on a dedicated dev server for
+   MSPT. Both go into one table (kind, avg FPS, 1% low, MSPT) written as PERF-BENCH.md, with the JSON files, to
+   <notes>/exports/<date>-<commit>-perf-bench/ (the notes repo: --notes, $DA_NOTES, or the folder next to this
+   checkout), committed there (no push) unless --no-commit. The script prints the folder.
 Set JAVA_HOME to JDK 25 first, or pass --java-home.
 """
-import argparse, glob, json, os, shutil, subprocess, sys, time
+import argparse, datetime, glob, json, os, shutil, subprocess, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import run_client_export as rce  # noqa: E402  (shared watchdog rules)
 import pngio  # noqa: E402  (plain-Python PNG, #359 shot diffs)
+import run_server_bench as rsb  # noqa: E402  (#382: the server half of --perf, and the kind list)
 
 BENCH_DIR = os.path.join("run", "client", "bench")
 SHOT_DIR = os.path.join("run", "client", "screenshots")
@@ -39,14 +52,16 @@ SHOT_DIR = os.path.join("run", "client", "screenshots")
 SHOT_PAIRS = [("shot_steel_gpu", "shot_steel_cpu"), ("shot_glass_gpu", "shot_steel_cpu")]
 
 
-def gradle_args(commit, shots=False, smoke=True, bench=True):
+def gradle_args(commit, shots=False, smoke=True, bench=True, perf=None):
     """The runClient arguments of a bench run (#359: -Pbench_shots for the shot run; #384: -Psmoke for the smoke run
-    first, bench=False for the smoke run alone)."""
+    first, bench=False for the smoke run alone; #382: perf "all" or a kind list for the per-kind steps)."""
     args = ["runClient", "--no-daemon", "-q"]
     if bench:
         args.append("-Pbench")
         if shots:
             args.append("-Pbench_shots")
+        elif perf:
+            args.append("-Pbench_perf=" + perf)
     if smoke:
         args.append("-Psmoke")
     if bench and commit:
@@ -152,10 +167,124 @@ def table(result):
     return lines
 
 
+# ------------------------------------------------------------------ #382: the per-kind check
+
+NOTES_DIR = "Draconic-Ascension-notes"  # the private notes repo's folder name, next to this checkout by default
+# A kind "costs too much" (worth a follow-up issue) when it is this much worse than the empty baseline
+FPS_DROP, LOW_DROP, MSPT_RISE = 0.10, 0.15, 1.0
+
+
+def perf_table(result):
+    """A per-kind client result as plain text lines, one per kind."""
+    lines = [f"{'kind':<26}{'units':>6}{'blocks':>8}{'avg FPS':>10}{'1% low':>9}{'median ms':>11}{'p99 ms':>9}{'seen':>6}"]
+    for s in result.get("steps", []):
+        seen = {True: "yes", False: "NO"}.get(s.get("settings", {}).get("blocksSeen"), "?")
+        lines.append(f"{s.get('kind', s['name']):<26}{s.get('units', 0):>6}{s.get('blocks', 0):>8}{s['avgFps']:>10.1f}{s['low1Fps']:>9.1f}"
+                     f"{s['medianMs']:>11.2f}{s['p99Ms']:>9.2f}{seen:>6}")
+    gpu = result.get("gpu", {})
+    lines.append(f"GPU: {gpu.get('renderer', '?')} ({gpu.get('backend', '?')}), window {result['window']['width']}x"
+                 f"{result['window']['height']}, mod {result.get('mod', '?')} {result.get('commit', '')}")
+    return lines
+
+
+def flags(kind, base, fps, low, mspt):
+    """Why a kind costs too much against the baseline (FPS_DROP, LOW_DROP, MSPT_RISE), or "" when it does not."""
+    out = []
+    if kind == "baseline":
+        return ""
+    if fps is not None and base.get("fps") and fps < base["fps"] * (1 - FPS_DROP):
+        out.append(f"FPS -{(1 - fps / base['fps']) * 100:.0f}%")
+    if low is not None and base.get("low") and low < base["low"] * (1 - LOW_DROP):
+        out.append(f"1% low -{(1 - low / base['low']) * 100:.0f}%")
+    if mspt is not None and base.get("mspt") is not None and mspt > base["mspt"] + MSPT_RISE:
+        out.append(f"MSPT +{mspt - base['mspt']:.2f}")
+    return ", ".join(out)
+
+
+def perf_markdown(client, server, commit, today):
+    """#382: one table, a row per kind: avg FPS and 1% low from the client run, MSPT from the server run (either may be None)."""
+    rows, what = {}, {}
+    for s in (client or {}).get("steps", []):
+        k = s.get("kind", s["name"])
+        rows.setdefault(k, {}).update(fps=s["avgFps"], low=s["low1Fps"], units=s.get("units"), seen=s.get("settings", {}).get("blocksSeen"))
+        what[k] = s.get("what", "")
+    for k in (server or {}).get("kinds", []):
+        rows.setdefault(k["name"], {}).update(mspt=k["avgMspt"], p95=k["p95Mspt"], units=k["units"], ticking=k.get("areaTicking"),
+                                              inplace=k["blocksInPlace"] == k["blocks"])
+        what[k["name"]] = k.get("what", "")
+    base = rows.get("baseline", {})
+    out = ["# Per-kind performance check (#382)", "",
+           f"Run {today}, commit {commit or '?'}. 200 of each kind round the bench camera (docs/BENCH.md, \"Per-kind check (#382)\").",
+           "Client: avg FPS and 1% low over 30 s; server: mean MSPT (milliseconds per tick, the tick's own work) and its 95th",
+           f"percentile over 600 ticks on a dedicated dev server with no player. \"Check\" marks a kind more than {FPS_DROP:.0%} under",
+           f"the baseline's FPS, {LOW_DROP:.0%} under its 1% low, or {MSPT_RISE:g} ms over its MSPT: one follow-up issue each.", ""]
+    if client:
+        gpu = client.get("gpu", {})
+        out.append(f"- Client: {gpu.get('renderer', '?')} ({gpu.get('backend', '?')}), CPU {client.get('cpu', '?')}, window "
+                   f"{client['window']['width']}x{client['window']['height']}, Java {client.get('java', '?')}, mod {client.get('mod', '?')}.")
+    else:
+        out.append("- Client: not run.")
+    if server:
+        out.append(f"- Server: Java {server.get('java', '?')}, {server.get('cpus', '?')} CPUs, {server.get('maxMemoryMb', '?')} MB, "
+                   f"mod {server.get('mod', '?')}.")
+    else:
+        out.append("- Server: not run.")
+    out += ["", "| Kind | Avg FPS | 1% low | MSPT | MSPT p95 | Check |", "|---|---|---|---|---|---|"]
+    for k, r in rows.items():
+        fps, low, mspt = r.get("fps"), r.get("low"), r.get("mspt")
+        note = flags(k, base, fps, low, mspt)
+        if r.get("seen") is False:
+            note = (note + ", " if note else "") + "client did not show every block"
+        if r.get("ticking") is False or r.get("inplace") is False:
+            note = (note + ", " if note else "") + "server area not ticking or blocks missing"
+        cell = lambda v, f: "-" if v is None else format(v, f)  # noqa: E731
+        out.append(f"| {k} | {cell(fps, '.1f')} | {cell(low, '.1f')} | {cell(mspt, '.2f')} | {cell(r.get('p95'), '.2f')} | {note} |")
+    out += ["", "## Kinds", ""]
+    out += [f"- `{k}`: {what.get(k, '')}" for k in rows]
+    return "\n".join(out) + "\n"
+
+
+def notes_base(root, notes):
+    """The notes repo: --notes, $DA_NOTES or the folder next to the checkout (as tools/capture_de_screens.py)."""
+    return os.path.abspath(notes) if notes else os.path.join(os.path.dirname(os.path.abspath(root)), NOTES_DIR)
+
+
+def perf_out_dir(root, notes, today, commit):
+    """<notes>/exports/<date>-<commit>-perf-bench."""
+    return os.path.join(notes_base(root, notes), "exports", f"{today}-{(commit or 'nocommit').replace('-dirty', '')}-perf-bench")
+
+
+def write_perf(a, root, commit, client, client_path, server, server_path):
+    """Writes PERF-BENCH.md and the JSON files into the notes repo, commits them there (no push) unless --no-commit."""
+    today = datetime.date.today().isoformat()
+    out = perf_out_dir(root, a.notes, today, commit)
+    notes = notes_base(root, a.notes)
+    if not os.path.isdir(notes):
+        out = os.path.join(root, "build", "perf-bench", os.path.basename(out))
+        print(f"No notes repo at {notes} (pass --notes): writing to {out} instead.")
+        notes = None
+    os.makedirs(out, exist_ok=True)
+    for src in (client_path, server_path):
+        if src:
+            shutil.copy2(src, out)
+    with open(os.path.join(out, "PERF-BENCH.md"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(perf_markdown(client, server, commit, today))
+    print("Per-kind table (#382):", os.path.join(out, "PERF-BENCH.md"))
+    if notes and not a.no_commit:
+        rel = os.path.relpath(out, notes)
+        msg = f"Per-kind performance check (#382), {today}, commit {commit or '?'}"
+        if subprocess.run(["git", "-C", notes, "add", "--", rel]).returncode == 0 and \
+                subprocess.run(["git", "-C", notes, "commit", "-q", "-m", msg, "--", rel]).returncode == 0:
+            print(f'Committed in the notes repo (not pushed): git -C "{notes}" push')
+    elif notes:
+        print(f'Not committed (--no-commit): git -C "{notes}" add -- "{os.path.relpath(out, notes)}"')
+    return out
+
+
 def parser():
     ap = argparse.ArgumentParser(description="Client FPS bench (#223); see docs/BENCH.md.")
     ap.add_argument("--extra", nargs="*", default=[], help="more libs/ jar prefixes to load, e.g. jei")
-    ap.add_argument("--timeout", type=int, default=1200, help="seconds for the whole run")
+    ap.add_argument("--timeout", type=int, help="seconds for the whole run (default 1200; 2400 with --perf)")
     ap.add_argument("--stall", type=int, default=240, help="seconds the log may stay unchanged")
     ap.add_argument("--java-home")
     ap.add_argument("--root", help="DA checkout to run (default: the one holding this script)")
@@ -163,6 +292,13 @@ def parser():
     ap.add_argument("--shots", action="store_true", help="#359: side-by-side shots of GPU steel on / off and their pixel diff")
     ap.add_argument("--smoke", action="store_true", help="#384: only the client smoke run (title screen, a world, back), no bench")
     ap.add_argument("--no-smoke", action="store_true", help="#384: skip the smoke run and its checks before the bench")
+    ap.add_argument("--perf", action="store_true", help="#382: 200 of each heavy DA block kind (client FPS, then server MSPT)")
+    ap.add_argument("--only", nargs="*", default=[], help="#382: kinds to run with --perf, e.g. weave,pipes (default: all)")
+    ap.add_argument("--no-server", action="store_true", help="#382: --perf without the dedicated-server MSPT part")
+    ap.add_argument("--server-timeout", type=int, default=2700, help="#382: seconds for the server part")
+    ap.add_argument("--list-kinds", action="store_true", help="#382: print the kinds and quit")
+    ap.add_argument("--notes", default=os.environ.get("DA_NOTES"), help="#382: the private notes repo checkout")
+    ap.add_argument("--no-commit", action="store_true", help="#382: don't commit the table in the notes repo")
     ap.add_argument("--self-test", action="store_true")
     return ap
 
@@ -174,7 +310,22 @@ def main():
     if a.smoke and (a.no_smoke or a.shots):
         print("--smoke runs only the smoke run: it goes with neither --no-smoke nor --shots.")
         return 2
+    if a.only:
+        a.perf = True
+    if a.perf and (a.smoke or a.shots):
+        print("--perf goes with neither --smoke nor --shots.")
+        return 2
     root = os.path.abspath(a.root) if a.root else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if a.list_kinds:
+        for name, client, server in rsb.plan_kinds(root):
+            print(f"{name:<26}{'client' if client else '':<8}{'server' if server else ''}")
+        return 0
+    if a.perf:
+        try:
+            a.perf_value = rsb.pick(rsb.plan_kinds(root), a.only, server=False)
+        except ValueError as e:
+            print(e)
+            return 2
     game = os.path.join(root, "run", "client")
     jars = []
     patterns = rce.MODS + [e + "*.jar" for e in a.extra]
@@ -190,6 +341,10 @@ def main():
         print("Mods:", ", ".join(os.path.basename(j) for j in jars))
         print("Would run:", gradlew, " ".join(args(a, commit)))
         print("Result in:", os.path.join(root, "run", "client", "logs") if a.smoke else os.path.join(root, BENCH_DIR))
+        if a.perf and not a.no_server:
+            rsb.run_bench(root, server_only(a), dry_run=True)
+        if a.perf:
+            print("Table in:", perf_out_dir(root, a.notes, datetime.date.today().isoformat(), commit))
         return 0
     if rce.game_running():
         print("A Minecraft client is running (the owner's game or another dev client): close it first.")
@@ -212,13 +367,25 @@ def main():
 
 def args(a, commit):
     """The runClient arguments for these options."""
-    return gradle_args(commit, a.shots, smoke=not a.no_smoke, bench=not a.smoke)
+    return gradle_args(commit, a.shots, smoke=not a.no_smoke, bench=not a.smoke, perf=getattr(a, "perf_value", None) if a.perf else None)
+
+
+def timeout(a):
+    """--timeout, or its default: 1200 s, 2400 s for the longer --perf run (#382)."""
+    return a.timeout or (2400 if a.perf else 1200)
+
+
+def server_only(a):
+    """#382: the --only kinds the server runs (the client-only ones, like lance_beams, left out)."""
+    server = {n for n, c, s in rsb.plan_kinds(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))) if s}
+    want = [k.strip() for k in ",".join(a.only).split(",") if k.strip()]
+    return [k for k in want if k in server]
 
 
 def run(a, root, game, gradlew, commit, env):
     log = os.path.join(game, "logs", "latest.log")
     started = time.time()
-    proc = subprocess.Popen([gradlew] + args(a, commit), cwd=root, env=env)
+    proc = subprocess.Popen(rsb.launcher(gradlew) + args(a, commit), cwd=root, env=env)
     size, moved, seen, log_seen, reason = -1, time.time(), 0, False, None
     while proc.poll() is None:
         time.sleep(5)
@@ -241,8 +408,8 @@ def run(a, root, game, gradlew, commit, env):
                 size, moved = cur, now
         if reason is None and rce.stalled(now, started, moved, log_seen, a.stall):
             reason = f"log unchanged for {a.stall} s (stuck)"
-        if reason is None and now - started > a.timeout:
-            reason = f"over {a.timeout} s"
+        if reason is None and now - started > timeout(a):
+            reason = f"over {timeout(a)} s"
         if reason:
             print("Stopping the dev client:", reason)
             rce.kill_tree(proc)
@@ -269,13 +436,27 @@ def run(a, root, game, gradlew, commit, env):
         print(f"FAILED: the game quit after {took} s but wrote no result in {BENCH_DIR}.")
         return 1
     result = json.load(open(found[-1], encoding="utf-8"))
-    print("\n".join(table(result)))
+    print("\n".join(perf_table(result) if a.perf else table(result)))
     print("Result:", found[-1])
     if not result.get("complete"):
         print("FAILED: the bench stopped before its last step.")
         return 1
     print(f"OK in {took} s.")
+    if a.perf:
+        return perf_rest(a, root, commit, result, found[-1])
     return 0
+
+
+def perf_rest(a, root, commit, client, client_path):
+    """#382: after the client part, the server part (unless --no-server), then the one table into the notes repo."""
+    server, server_path, code = None, None, 0
+    if not a.no_server:
+        if server_only(a) or not a.only:
+            code, server, server_path = rsb.run_bench(root, server_only(a), a.server_timeout, a.stall, a.java_home)
+        else:
+            print("No server kind in --only: the server part is skipped.")
+    write_perf(a, root, commit, client, client_path, server, server_path)
+    return code
 
 
 def shot_results(root, started, took):
@@ -313,7 +494,8 @@ def self_test():
     assert r[:2] == (1, 3) and r[2][1] == (255, 0, 0, 255) and r[2][0] == (3, 6, 10, 255)
     assert diff_pixels(img, (1, 1, [(0, 0, 0, 255)])) is None
     assert parser().parse_args([]).dry_run is False and parser().parse_args(["--dry-run"]).dry_run is True
-    assert parser().parse_args([]).timeout == 1200 and parser().parse_args([]).stall == 240
+    assert timeout(parser().parse_args([])) == 1200 and parser().parse_args([]).stall == 240
+    assert timeout(parser().parse_args(["--perf"])) == 2400 and timeout(parser().parse_args(["--perf", "--timeout", "60"])) == 60
     sample = {"steps": [{"name": "crystals_200_far", "crystals": 200, "settings": {"animatedRange": 0}, "avgFps": 143.456,
                          "low1Fps": 88.1, "medianMs": 6.91, "p99Ms": 11.2, "frames": 4300}],
               "gpu": {"renderer": "Some GPU", "backend": "OpenGL"}, "window": {"width": 1600, "height": 900},
@@ -332,6 +514,40 @@ def self_test():
     assert table(sample)[1].split()[2:4] == ["0", "200/0"]
     assert "1600x900" in lines[-1] and "abc1234" in lines[-1]
     assert rce.classify("[Render thread/INFO] FPS bench: step 2 of 5") is None
+    # #382: the per-kind run
+    assert gradle_args("c", smoke=False, perf="all") == ["runClient", "--no-daemon", "-q", "-Pbench", "-Pbench_perf=all", "-Pbench_commit=c"]
+    assert gradle_args("c", shots=True, smoke=False, perf="all")[-2:] == ["-Pbench_shots", "-Pbench_commit=c"]  # shots win
+    p = parser().parse_args(["--perf", "--only", "weave,lance_beams"])
+    p.perf_value = rsb.pick(rsb.plan_kinds(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), p.only, server=False)
+    assert args(p, "c") == ["runClient", "--no-daemon", "-q", "-Pbench", "-Pbench_perf=weave,lance_beams", "-Psmoke", "-Pbench_commit=c"]
+    assert server_only(p) == ["weave"]
+    base = {"fps": 200.0, "low": 100.0, "mspt": 0.5}
+    assert flags("baseline", base, 100, 10, 9) == ""
+    assert flags("weave", base, 190, 90, 1.4) == ""
+    assert flags("weave", base, 170, 80, 1.6) == "FPS -15%, 1% low -20%, MSPT +1.10"
+    assert flags("weave", base, None, None, 0.6) == ""
+    client = {"steps": [{"name": "baseline", "kind": "baseline", "what": "nothing", "units": 0, "blocks": 0, "avgFps": 200.0, "low1Fps": 100.0,
+                         "medianMs": 5, "p99Ms": 9, "settings": {"blocksSeen": True}},
+                        {"name": "weave", "kind": "weave", "what": "Weave", "units": 200, "blocks": 300, "avgFps": 150.0, "low1Fps": 95.0,
+                         "medianMs": 6, "p99Ms": 11, "settings": {"blocksSeen": True}},
+                        {"name": "lance_beams", "kind": "lance_beams", "what": "beams", "units": 200, "blocks": 0, "avgFps": 199.0,
+                         "low1Fps": 99.0, "medianMs": 5, "p99Ms": 9, "settings": {"blocksSeen": True}}],
+              "gpu": {"renderer": "Some GPU", "backend": "OpenGL"}, "window": {"width": 1600, "height": 900}, "cpu": "Some CPU", "mod": "1.10.0"}
+    server = {"kinds": [{"name": "baseline", "what": "nothing", "units": 0, "blocks": 0, "blocksInPlace": 0, "avgMspt": 0.5, "p95Mspt": 0.9,
+                         "areaTicking": True},
+                        {"name": "weave", "what": "Weave", "units": 200, "blocks": 300, "blocksInPlace": 300, "avgMspt": 2.0, "p95Mspt": 3.0,
+                         "areaTicking": True}], "java": "25", "cpus": 8, "maxMemoryMb": 4096, "mod": "1.10.0"}
+    md = perf_markdown(client, server, "abc1234", "2026-12-12")
+    assert "| Kind | Avg FPS | 1% low | MSPT | MSPT p95 | Check |" in md, md
+    assert "| baseline | 200.0 | 100.0 | 0.50 | 0.90 |  |" in md, md
+    assert "| weave | 150.0 | 95.0 | 2.00 | 3.00 | FPS -25%, MSPT +1.50 |" in md, md
+    assert "| lance_beams | 199.0 | 99.0 | - | - |  |" in md, md
+    assert "- `weave`: Weave" in md and "Some GPU" in md and "8 CPUs" in md
+    assert "Server: not run." in perf_markdown(client, None, "", "2026-12-12")
+    assert perf_out_dir(os.path.join("x", "DA"), None, "2026-12-12", "abc-dirty").endswith(
+        os.path.join(NOTES_DIR, "exports", "2026-12-12-abc-perf-bench"))
+    lines = perf_table(client)
+    assert lines[2].split() == ["weave", "200", "300", "150.0", "95.0", "6.00", "11.00", "yes"], lines[2]
     print("self-test OK")
     return 0
 

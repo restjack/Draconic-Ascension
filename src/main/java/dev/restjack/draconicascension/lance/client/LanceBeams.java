@@ -62,6 +62,15 @@ public final class LanceBeams {
         }
     }
 
+    /**
+     * Dev tool (#382, the per-kind FPS bench): fires one beam per entry {from x, y, z, to x, y, z, tier} whenever the
+     * last ones have faded, so the bench holds that many beams on screen. Normal play never calls it.
+     */
+    public static void benchHold(List<double[]> beams) {
+        if (!BEAMS.isEmpty()) return;
+        for (double[] b : beams) add(new LanceNet.Shot(b[0], b[1], b[2], b[3], b[4], b[5], (int) b[6]));
+    }
+
     /** Drops every beam (level change, logout). */
     public static void clear() {
         BEAMS.forEach(b -> b.fx().remove());
