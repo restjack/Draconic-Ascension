@@ -10,10 +10,14 @@ import com.brandon3055.draconicevolution.api.modules.lib.ModuleEntity;
 import com.google.gson.JsonElement;
 import com.mojang.serialization.JsonOps;
 import dev.restjack.draconicascension.DAGameTests;
+import com.mojang.authlib.GameProfile;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
@@ -21,6 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.UUID;
 
 import static dev.restjack.draconicascension.laserdrill.LaserDrillGameTests.energy;
 import static dev.restjack.draconicascension.laserdrill.LaserDrillGameTests.player;
@@ -29,7 +34,8 @@ import static dev.restjack.draconicascension.laserdrill.LaserModuleGameTests.min
 
 /**
  * #401: the Creative Laser Drill. Every module kind is built in and reports as fitted and switchable; it uses no energy
- * (a drill with none mines); no recipe makes it; Fortune and Silk Touch are never on together; its grid can't change.
+ * (a drill with none mines); no recipe makes it; Fortune and Silk Touch are never on together; its grid can't change;
+ * #412 it digs 15x15.
  */
 public final class LaserCreativeGameTests {
     private LaserCreativeGameTests() {}
@@ -40,7 +46,8 @@ public final class LaserCreativeGameTests {
                 new DAGameTests.Test("laser_creative_no_energy", DAGameTests.AIR_9x5x9, 40, LaserCreativeGameTests::noEnergy),
                 new DAGameTests.Test("laser_creative_no_recipe", DAGameTests.AIR_5x4x5, 20, LaserCreativeGameTests::noRecipe),
                 new DAGameTests.Test("laser_creative_fortune_or_silk", DAGameTests.AIR_5x4x5, 20, LaserCreativeGameTests::fortuneOrSilk),
-                new DAGameTests.Test("laser_creative_grid_fixed", DAGameTests.AIR_5x4x5, 20, LaserCreativeGameTests::gridFixed));
+                new DAGameTests.Test("laser_creative_grid_fixed", DAGameTests.AIR_5x4x5, 20, LaserCreativeGameTests::gridFixed),
+                new DAGameTests.Test("laser_creative_digs_15x15", DAGameTests.AIR_32x6x32, 100, LaserCreativeGameTests::digs15x15));
     }
 
     /** Every Laser kind and Draconic's four mining kinds. */
@@ -81,6 +88,43 @@ public final class LaserCreativeGameTests {
             h.assertTrue(LaserModules.setOn(s, k, true), k + " switches on");
             h.assertTrue(isOn(s, k), k + " reads on");
         }
+        h.succeed();
+    }
+
+    /**
+     * #412: the Creative drill has its own size cap, 15x15 (Chaotic's is 9x9): the C screen's size slider goes to 15x15
+     * and one dig takes a 15x15 square, leaving the ring around it.
+     */
+    static void digs15x15(GameTestHelper h) {
+        int r = LaserDrillMath.maxRadius(u(), LaserDrillMath.CHAOTIC, true);
+        h.assertValueEqual(2 * r + 1, 15, "the Creative cap");
+        ItemStack s = LaserDrillBuiltIn.stack();
+        try (ModuleHost host = DECapabilities.getHost(s)) {
+            h.assertTrue(host.hasInt(LaserDrillItem.SIZE_PROP), "the size slider is there");
+            h.assertValueEqual(host.getInt(LaserDrillItem.SIZE_PROP).getMax(), r, "the slider goes to 15x15");
+        }
+        // a 17x17 stone square at y 1 (x and z 7 to 23); the drill aims straight down at its middle from above
+        int c = 15, lo = c - r - 1, hi = c + r + 1;
+        for (int x = lo; x <= hi; x++) for (int z = lo; z <= hi; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+        UUID id = UUID.randomUUID();
+        FakePlayer p = new FakePlayer(h.getLevel(), new GameProfile(id, "da-drill-" + id.toString().substring(0, 6)));
+        p.setGameMode(GameType.SURVIVAL);
+        BlockPos abs = h.absolutePos(new BlockPos(c, 3, c));
+        p.snapTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0F, 90F);
+        p.setItemInHand(InteractionHand.MAIN_HAND, s);
+        LaserDrillGameTests.aim(h, p, new BlockPos(c, 1, c));
+        int broken = 0;
+        for (int i = 0; i < 400 && broken == 0; i++) broken = LaserDrillItem.drillTick(p, s).broken();
+        h.assertValueEqual(broken, 225, "one dig breaks 15 x 15 blocks");
+        int inside = 0, ring = 0;
+        for (int x = lo; x <= hi; x++)
+            for (int z = lo; z <= hi; z++) {
+                boolean stone = h.getBlockState(new BlockPos(x, 1, z)).is(Blocks.STONE);
+                if (x == lo || x == hi || z == lo || z == hi) ring += stone ? 1 : 0;
+                else inside += stone ? 1 : 0;
+            }
+        h.assertValueEqual(inside, 0, "the 15x15 square is gone");
+        h.assertValueEqual(ring, 4 * 16, "the ring around it stays");
         h.succeed();
     }
 

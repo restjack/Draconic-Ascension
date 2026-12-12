@@ -95,6 +95,19 @@ class LaserModuleGuideTest {
         assertEquals(KEY + "tiers.none", LaserModuleGuide.tiers(List.of()).key());
     }
 
+    /** #412: the AOE row's "This drill: up to 9x9", per tier and for the Creative drill; no line on other rows. */
+    @Test
+    void aoeRowShowsTheDrillsLimit() {
+        var u = LaserDrillMath.Tuning.DEFAULT;
+        int[] width = {3, 5, 7, 9};
+        for (int t = 0; t < 4; t++)
+            assertEquals(new LaserModuleGuide.Line(KEY + "limit.aoe", List.of(width[t], width[t])), LaserModuleGuide.limit(LaserModules.AOE, u, t, false));
+        assertEquals(new LaserModuleGuide.Line(KEY + "limit.aoe", List.of(15, 15)), LaserModuleGuide.limit(LaserModules.AOE, u, 3, true));
+        assertNull(LaserModuleGuide.limit(LaserModules.SPEED, u, 3, false));
+        assertNull(LaserModuleGuide.limit(LaserModules.RANGE, u, 3, true));
+        assertTrue(LANG.has(KEY + "limit.aoe"));
+    }
+
     @Test
     void powerLinesFollowTheConfig() {
         var c = LaserDrillMath.ModuleCosts.DEFAULT;

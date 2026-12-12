@@ -268,8 +268,8 @@ public final class LaserDrillWheel implements GuiProvider {
             case LaserDrillMath.K_SIZE -> {
                 if (s.mode() == LaserDrillMath.VEIN) yield tr(T + "value.vein", LaserDrillMath.veinLimit(LaserDrillConfig.tuning(), tier()));
                 int[] sz = size();
-                int w = sz == null ? 1 : 2 * sz[0] + 1;
-                yield tr(T + "value.size", w, w);
+                if (sz == null) yield tr(T + "value.size", 1, 1);
+                yield tr(T + "value.size_max", 2 * sz[0] + 1, 2 * sz[1] + 1); // #412: "5x5 (max 9)"
             }
             case LaserDrillMath.K_DEPTH -> s.mode() == LaserDrillMath.TUNNEL ? tr(T + "value.length", s.length())
                     : s.mode() == LaserDrillMath.VEIN ? tr(T + "value.none") : tr(T + "value.depth", s.depth());
@@ -478,8 +478,8 @@ public final class LaserDrillWheel implements GuiProvider {
             case LaserDrillMath.K_SIZE -> {
                 if (s.mode() == LaserDrillMath.VEIN) yield ladder(T + "value.vein", LaserDrillMath.veinLimit(LaserDrillConfig.tuning(), tier()));
                 int[] sz = size();
-                int w = sz == null ? 1 : 2 * sz[0] + 1;
-                yield ladder(T + "value.size", w, w);
+                if (sz == null) yield ladder(T + "value.size", 1, 1);
+                yield ladder(T + "value.size_max", 2 * sz[0] + 1, 2 * sz[1] + 1); // #412: then "5x5", "5"
             }
             case LaserDrillMath.K_CHEST -> fitted().riftLink() && LaserDrillLink.link(stack()) == null ? ladder(T + "value.unlinked") : List.of(full);
             case LaserDrillMath.K_TANK -> !fitted().tankLink() ? List.of(full)
@@ -662,6 +662,11 @@ public final class LaserDrillWheel implements GuiProvider {
             tip.add(tr(name(i)));
             tip.add(value(i).copy().withStyle(ChatFormatting.LIGHT_PURPLE));
             tip.add(tr(i == LaserDrillMath.K_DEPTH && settings().mode() == LaserDrillMath.TUNNEL ? T + "length.info" : INFO[i]).withStyle(ChatFormatting.GRAY));
+            if (i == LaserDrillMath.K_SIZE) {
+                // #412: the drill's own limit (the tier's, or the Creative drill's 15x15)
+                int cap = LaserDrillMath.maxWidth(LaserDrillConfig.tuning(), tier(), dev.restjack.draconicascension.laserdrill.LaserDrillBuiltIn.is(stack()));
+                tip.add(tr(T + "size.limit", cap, cap).withStyle(ChatFormatting.DARK_AQUA));
+            }
             if (i == LaserDrillMath.K_CHEST && LaserDrillLink.link(stack()) instanceof LaserDrillLink.Link l) {
                 var lvl = Minecraft.getInstance().level;
                 tip.add(tr(T + "chest.linked", l.describe(lvl == null ? null : lvl.dimension().identifier().toString())).withStyle(ChatFormatting.DARK_AQUA));

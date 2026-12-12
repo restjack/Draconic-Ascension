@@ -43,6 +43,32 @@ class LaserDrillMathTest {
         assertEquals(1, LaserDrillMath.maxRadius(even, 0), "an even width rounds down");
     }
 
+    /** #412: each tier's size cap, and the Creative drill's own 15x15 (not Chaotic's 9x9). */
+    @Test
+    void creativeDrillHasItsOwnSizeCap() {
+        int[] width = {3, 5, 7, 9};
+        for (int t = 0; t < 4; t++) {
+            assertEquals(width[t], LaserDrillMath.maxWidth(U, t, false), "tier " + t);
+            assertEquals(LaserDrillMath.maxRadius(U, t), LaserDrillMath.maxRadius(U, t, false), "the old call is the same, tier " + t);
+            assertEquals(LaserDrillMath.radius(U, t, 5, -1), LaserDrillMath.radius(U, t, false, 5, -1), "tier " + t);
+            assertEquals(15, LaserDrillMath.maxWidth(U, t, true), "Creative, whatever tier it counts as: " + t);
+        }
+        assertEquals(15, LaserDrillMath.CREATIVE_SIZE);
+        assertTrue(LaserDrillMath.CREATIVE_SIZE <= LaserDrillMath.MAX_SIZE);
+        // its built-in AOE module reaches the cap, though Draconic's best module (Chaotic, 11x11) is radius 5
+        assertEquals(7, LaserDrillMath.radius(U, 3, true, 5, -1), "built-in AOE on: 15x15");
+        assertEquals(7, LaserDrillMath.radius(U, 3, true, 1, -1), "any AOE reading counts as the built-in one");
+        assertEquals(0, LaserDrillMath.radius(U, 3, true, 0, -1), "built-in AOE switched off: 1x1");
+        assertEquals(3, LaserDrillMath.radius(U, 3, true, 5, 3), "the C screen slider picks 7x7");
+        assertEquals(7, LaserDrillMath.radius(U, 3, true, 5, 99), "the slider can't pass 15x15");
+        assertEquals(4, LaserDrillMath.radius(U, 3, false, 5, -1), "a Chaotic drill stays at 9x9");
+        // a config with a bigger Chaotic size still leaves the Creative drill at its own cap
+        LaserDrillMath.Tuning big = new LaserDrillMath.Tuning(new int[]{15, 15, 15, 15}, U.range(), U.speed(), U.energyPerBlock(),
+                U.capacity(), U.receive(), U.ticksPerHardness(), false, U.veinLimit());
+        assertEquals(15, LaserDrillMath.maxWidth(big, 3, true));
+        assertEquals(5, LaserDrillMath.radius(big, 3, false, 5, -1), "a normal drill is still held by its module");
+    }
+
     @Test
     void breakTicksFollowHardnessSpeedAndModules() {
         assertEquals(9, LaserDrillMath.breakTicks(U, 0, 1.5F, 0), "stone at Drake");

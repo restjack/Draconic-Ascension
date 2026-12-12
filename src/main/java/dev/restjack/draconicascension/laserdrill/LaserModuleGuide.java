@@ -91,6 +91,16 @@ public final class LaserModuleGuide {
         return new Line(KEY + "tiers.all", List.of(tiers.get(0), tiers.get(1), tiers.get(2)));
     }
 
+    /**
+     * #412: the AOE row's limit line, "This drill: up to 9x9": the widest area of the drill whose grid is open (its
+     * tier's {@code maxSize}, or the Creative drill's own cap). Null for any other kind.
+     */
+    public static Line limit(String kind, LaserDrillMath.Tuning u, int tier, boolean creative) {
+        if (!LaserModules.AOE.equals(kind)) return null;
+        int w = LaserDrillMath.maxWidth(u, tier, creative);
+        return new Line(KEY + "limit.aoe", List.of(w, w));
+    }
+
     /** A lang key and its arguments (numbers as text, or tier indexes for {@link #tiers}). */
     public record Line(String key, List<Object> args) {}
 

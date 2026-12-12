@@ -77,7 +77,7 @@ Hold **V** (change it in Controls, in the Draconic Ascension group) with a drill
   - **Ore only:** only ores in the square; the stone around them stays.
   - **Vein:** aim at an ore and the drill follows the whole vein of that ore, up to 16 (Drake), 32 (Wyvern), 64 (Draconic) or 128 (Chaotic) blocks. Every block of it cracks at once.
   - **Tunnel:** digs straight in from the face you hit, a layer at a time, 8 to 64 blocks long. Keep holding use and walk in after it.
-- **Size:** the square's width, up to your AOE module and the tier. It is the same setting as "Mining AOE" in the module grid.
+- **Size:** the square's width, up to your AOE module and the tier. It is the same setting as "Mining AOE" in the module grid. The slice shows the most you can pick now ("5x5 (max 9)"); its tooltip and the module guide's AOE row show this drill's own limit.
 - **Depth:** layers deep in Area and Ore only; the tunnel's length in Tunnel mode.
 - **Range:** how far the beam reaches, in steps of 4, up to the tier's range plus your Range modules.
 - **Floor:** on keeps the block under your feet, so you can't fall through.
@@ -96,7 +96,7 @@ When you pick the drill or change a setting, a short line above the hotbar shows
 
 Open the drill's module grid with the Draconic module key. It takes Draconic's own modules:
 
-- **AOE** sets the size (1x1 without one), up to the tier's widest area. The grid's "Mining AOE" setting picks a smaller size.
+- **AOE** sets the size (1x1 without one), up to the tier's widest area (the table above). Draconic's grid tooltip adds up AOE modules and may say more (11x11), but the drill stops at its tier's size. The grid's "Mining AOE" setting picks a smaller size.
 - **Speed** mines faster.
 - **Energy** holds more.
 - **Junk Filter** voids the drops you list; **Ender Collection** sends drops to your ender chest. Other drops land at your feet.
@@ -179,7 +179,7 @@ The filter looks at the drops as they are mined, before Smelt, so a box of cobbl
 
 ## Creative Laser Drill
 
-For creative mode, tests, showcases and map makers: in the creative tab only, and no recipe makes it. It is a Chaotic drill with **every module built in**: all the Laser Drill modules at their best tier (Range up to 64 blocks, Efficiency, Fortune III, Silk Touch, Magnet, Smelt, XP, Rift Link, Light Placer, Freeze, Fill Holes, Ore Locate, Tank Link, Filter) and Draconic's AOE (the widest area), 8 Speed, Junk Filter and Ender Collection. There is no grid to fill: its module screen shows them, and they can't be taken out.
+For creative mode, tests, showcases and map makers: in the creative tab only, and no recipe makes it. It is a Chaotic drill with **every module built in**: all the Laser Drill modules at their best tier (Range up to 64 blocks, Efficiency, Fortune III, Silk Touch, Magnet, Smelt, XP, Rift Link, Light Placer, Freeze, Fill Holes, Ore Locate, Tank Link, Filter) and Draconic's AOE, 8 Speed, Junk Filter and Ender Collection. Its size goes up to **15x15**, its own limit (Chaotic's is 9x9). There is no grid to fill: its module screen shows them, and they can't be taken out.
 
 - It **needs no energy**, in survival too (mining, Rift Link, Ore Locate).
 - Switch any module off and on again on the wheel's Modules page, to try one at a time.

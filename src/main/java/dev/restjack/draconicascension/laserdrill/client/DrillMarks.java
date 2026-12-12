@@ -7,6 +7,7 @@ import com.brandon3055.draconicevolution.api.modules.data.AOEData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.restjack.draconicascension.client.LineGeo;
+import dev.restjack.draconicascension.laserdrill.LaserDrillBuiltIn;
 import dev.restjack.draconicascension.laserdrill.LaserDrillConfig;
 import dev.restjack.draconicascension.laserdrill.LaserDrillItem;
 import dev.restjack.draconicascension.laserdrill.LaserDrillLook;
@@ -87,7 +88,7 @@ public final class DrillMarks {
         LaserDrillMath.Tuning u = LaserDrillConfig.tuning();
         LaserDrillMath.Settings set = LaserDrills.settings(stack);
         readHost(stack);
-        int radius = LaserDrillMath.radius(u, me.tier, aoe, setting);
+        int radius = LaserDrillMath.radius(u, me.tier, LaserDrillBuiltIn.is(stack), aoe, setting);
         argb = LaserDrillLook.outlineAlpha(me.firing) << 24 | me.rgb & 0xFFFFFF;
         Direction face = hit.getDirection();
         int axis = face.getAxis().ordinal();

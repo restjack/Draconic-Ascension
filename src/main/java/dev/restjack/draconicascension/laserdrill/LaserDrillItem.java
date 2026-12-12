@@ -127,7 +127,8 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         host.addCategories(ModuleCategory.MINING_TOOL, LaserModules.CATEGORY);
         host.addPropertyBuilder(props -> {
             AOEData aoe = host.getModuleData(ModuleTypes.AOE);
-            int max = aoe == null ? 0 : LaserDrillMath.radius(LaserDrillConfig.tuning(), tier, aoe.aoe(), -1);
+            // #412: the slider's top is the drill's cap (the Creative drill's own 15x15)
+            int max = aoe == null ? 0 : LaserDrillMath.radius(LaserDrillConfig.tuning(), tier, everything, aoe.aoe(), -1);
             if (max > 0) props.add(new IntegerProperty(SIZE_PROP, max).range(0, max).setFormatter(ConfigProperty.IntegerFormatter.AOE));
         });
         return host;
@@ -321,7 +322,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
             note(level, p, s, Feedback.Kind.NOTICE, "msg.draconicascension.laser_drill.usable");
             return new Tick(Result.USABLE, 0, 0, hit.getLocation());
         }
-        int radius = LaserDrillMath.radius(u, drill.tier, aoe, setting);
+        int radius = LaserDrillMath.radius(u, drill.tier, drill.everything, aoe, setting);
         Aim aim = new Aim(level, p, u, set, drill.tier, radius, range, hit);
         aim.keepTorches = fitted.light();
         List<BlockPos> targets = aim.targets(s);
@@ -830,7 +831,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
                 ender = LaserModules.deOn(stack, host, ModuleTypes.ENDER_COLLECTION);
             }
         }
-        int w = 2 * LaserDrillMath.radius(u, tier, aoe, setting) + 1;
+        int w = 2 * LaserDrillMath.radius(u, tier, LaserDrillBuiltIn.is(stack), aoe, setting) + 1;
         String k = "msg.draconicascension.laser_drill.bar.";
         Component what = switch (set.mode()) {
             case LaserDrillMath.VEIN -> Component.translatable(k + "vein", LaserDrillMath.veinLimit(u, tier));
@@ -942,7 +943,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tip, TooltipFlag flag) {
         String k = "tooltip.draconicascension.laser_drill.";
         LaserDrillMath.Tuning u = LaserDrillConfig.tuning();
-        int w = 2 * LaserDrillMath.maxRadius(u, tier) + 1;
+        int w = LaserDrillMath.maxWidth(u, tier, everything); // #412: the Creative drill's own cap
         tip.accept(Component.translatable(k + "what").withStyle(ChatFormatting.GRAY));
         int reach = everything ? LaserDrillMath.MAX_RANGE : LaserDrillMath.range(u, tier); // #401: its Range modules are built in
         tip.accept(Component.translatable(k + "stats", w, w, reach, fmt(LaserDrillMath.speed(u, tier)))

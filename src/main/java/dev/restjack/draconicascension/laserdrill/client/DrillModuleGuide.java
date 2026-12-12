@@ -333,6 +333,8 @@ public final class DrillModuleGuide {
         final Map<String, Integer> fitted = new HashMap<>(), carried = new HashMap<>();
         final Map<String, Boolean> on = new HashMap<>();
         int drillTier;
+        /** #412: the drill's own tier (0 Drake to 3 Chaotic), for its size limit. */
+        int drillItemTier;
         /** #401: the Creative drill: every kind built in. */
         boolean builtIn;
 
@@ -342,6 +344,7 @@ public final class DrillModuleGuide {
             on.clear();
             ItemStack drill = menu.hostStack;
             builtIn = LaserDrillBuiltIn.is(drill);
+            drillItemTier = drill.getItem() instanceof LaserDrillItem d ? d.tier : 0;
             try (ModuleHost host = DECapabilities.getHost(drill)) {
                 if (host != null) {
                     drillTier = host.getHostTechLevel().index;
@@ -471,6 +474,12 @@ public final class DrillModuleGuide {
                 w.constrain(LEFT, relative(r.get(LEFT), ROW_PAD)).constrain(TOP, relative(prev.get(BOTTOM), 1));
                 prev = w;
             }
+            if (LaserModules.AOE.equals(k.name())) {
+                // #412: the AOE row says how wide this drill goes ("This drill: up to 9x9")
+                GuiText lim = text(r, () -> limitLine(k), () -> body(dark()), textW(width));
+                lim.constrain(LEFT, relative(r.get(LEFT), ROW_PAD)).constrain(TOP, relative(prev.get(BOTTOM), 1));
+                prev = lim;
+            }
             GuiText cost = text(r, () -> costLine(k), () -> body(dark()), textW(width));
             cost.constrain(LEFT, relative(r.get(LEFT), ROW_PAD)).constrain(TOP, relative(prev.get(BOTTOM), 1));
 
@@ -495,6 +504,12 @@ public final class DrillModuleGuide {
 
         private Component tierWord(int t) {
             return tr(LaserModuleGuide.tierKey(t)).withStyle(s -> s.withColor(tier(t, dark())));
+        }
+
+        /** #412: the drill's size limit, from the live config (the client's copy). */
+        private Component limitLine(Kind k) {
+            LaserModuleGuide.Line l = LaserModuleGuide.limit(k.name(), LaserDrillConfig.tuning(), snap.drillItemTier, snap.builtIn);
+            return l == null ? Component.empty() : tr(l.key(), l.args().toArray());
         }
 
         private Component costLine(Kind k) {
