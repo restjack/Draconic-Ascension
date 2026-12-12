@@ -163,7 +163,7 @@ public final class DrillBeams {
             h.fx.aim(from, to, h.rgb, LaserDrillLook.beamWidth(now, p.getId(), h.motion), 1F);
             if (h.hit.getType() == HitResult.Type.BLOCK) sparks(level, h, now);
             if (h.hum == null || h.hum.isStopped()) {
-                float volume = LaserDrillLook.humVolume(LaserDrills.settings(stack).humLevel());
+                float volume = LaserDrillLook.humVolume(LaserModules.heardHum(stack)); // #419: the Muffler turns it down for everyone
                 if (volume > 0) Minecraft.getInstance().getSoundManager().play(h.hum = new DrillHum(p, h.tier, volume));
             }
         }

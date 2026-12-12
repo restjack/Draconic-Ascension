@@ -32,6 +32,7 @@ item_ids:
   - draconicascension:item_drake_laser_ping
   - draconicascension:item_drake_laser_tank_link
   - draconicascension:item_drake_laser_filter
+  - draconicascension:item_drake_laser_muffler
 ---
 
 # Laser Drill
@@ -67,6 +68,7 @@ A hand-held **mining laser**. Hold use (right-click) to send a crystal beam at t
 - At the drill's head a crystal floats in two crossed steel rings. It turns slowly in your hand; while the beam fires the rings spin up fast.
 - A low **hum** plays while the beam fires, deeper on a Drake drill and higher up to Chaotic. The volume on the settings wheel sets it (0 is silent).
 - Other players see your beam and hear your hum. Nothing shows while the drill waits on a chest or machine.
+- A **Laser Muffler** module makes the drill quiet for everyone near: its break sounds, fizzle and hum play at 20% (below).
 
 ## Modes and the settings wheel
 
@@ -120,6 +122,7 @@ And its own **Laser Drill modules**, which fit nothing else:
 | Laser Ore Locate | one | Sneak and use at the air: ores nearby show through the walls (below). |
 | Laser Tank Link | one | Lava, water and XP go to a linked Rift Tank (below). |
 | Laser Filter | one | Keep, void or send each kind of drop (below). |
+| Laser Muffler | one | Quiet for everyone near: break sounds, fizzle and hum at 20% (below). |
 
 ### Switching modules off
 
@@ -139,9 +142,13 @@ Each module that is on adds a share of the drill's energy a block (numbers in `[
 | Laser Rift Link | +10% while it sends drops; +20% to another dimension |
 | Draconic Speed | +10% each |
 
-Some pay only for what they do, a share of the drill's energy a block each time: Tank Link +10% a bucket, Freeze +10% a block frozen, Fill Holes +5% a block placed, Light Placer +5% a torch. Ore Locate keeps its own cost a use. Efficiency, AOE, Energy, Energy Link, Junk Filter, Ender Collection and Soulbound add nothing.
+Some pay only for what they do, a share of the drill's energy a block each time: Tank Link +10% a bucket, Freeze +10% a block frozen, Fill Holes +5% a block placed, Light Placer +5% a torch. Ore Locate keeps its own cost a use. Efficiency, AOE, Energy, Energy Link, Junk Filter, Ender Collection, Muffler and Soulbound add nothing.
 
 Efficiency comes off last, from the total. Example: a Chaotic drill with Fortune III, Smelt, Rift Link and Magnet pays 100 + 30 + 25 + 10 + 5 = 170% of its energy a block; with Chaotic Efficiency (-45%) that is about 94%.
+
+### Muffler
+
+For shared worlds: with a Laser Muffler module in (and on), the drill's break sounds, its out-of-energy fizzle and its laser hum play at 20% for **everyone near**, you too. The server sets the number (`mufflerPercent` in `[laserDrill]` of the server config). Your own **Volume** slice and hum on the wheel still count, and the two multiply: Volume 50% with the Muffler's 20% plays at 10%; mute is still silent. The Volume slice's tooltip shows what they play at with the Muffler. Switch it off on the Modules page to be heard again. The low-energy and Ore Locate pings only you hear, so the Muffler leaves them alone. It uses no energy.
 
 ### Rift Link
 
@@ -179,10 +186,11 @@ The filter looks at the drops as they are mined, before Smelt, so a box of cobbl
 
 ## Creative Laser Drill
 
-For creative mode, tests, showcases and map makers: in the creative tab only, and no recipe makes it. It is a Chaotic drill with **every module built in**: all the Laser Drill modules at their best tier (Range up to 64 blocks, Efficiency, Fortune III, Silk Touch, Magnet, Smelt, XP, Rift Link, Light Placer, Freeze, Fill Holes, Ore Locate, Tank Link, Filter) and Draconic's AOE, 8 Speed, Junk Filter and Ender Collection. Its size goes up to **15x15**, its own limit (Chaotic's is 9x9). There is no grid to fill: its module screen shows them, and they can't be taken out.
+For creative mode, tests, showcases and map makers: in the creative tab only, and no recipe makes it. It is a Chaotic drill with **every module built in**: all the Laser Drill modules at their best tier (Range up to 64 blocks, Efficiency, Fortune III, Silk Touch, Magnet, Smelt, XP, Rift Link, Light Placer, Freeze, Fill Holes, Ore Locate, Tank Link, Filter, Muffler) and Draconic's AOE, 8 Speed, Junk Filter and Ender Collection. Its size goes up to **15x15**, its own limit (Chaotic's is 9x9). There is no grid to fill: its module screen shows them, and they can't be taken out.
 
 - It **needs no energy**, in survival too (mining, Rift Link, Ore Locate).
 - Switch any module off and on again on the wheel's Modules page, to try one at a time.
+- The **Muffler** is in but switched off at first, so it sounds like any drill until you switch it on.
 - **Fortune and Silk Touch:** only one is on at a time. Fortune is on at first; switching Silk Touch on switches Fortune off, and back.
 - Its beam, sparks and crystal are white.
 

@@ -37,7 +37,7 @@ import static dev.restjack.draconicascension.laserdrill.LaserDrillGameTests.u;
  * Silk Touch drops the ore block; Fortune gives the drill Fortune III and doesn't fit with Silk Touch; Smelt drops an
  * iron ingot; XP goes to the player with no orbs; Magnet fills the inventory (off on the wheel: the floor); the Rift
  * Link sends drops to a linked chest, then the inventory when it is full or out of reach, and unlinks; the beam waits on
- * a chest unless the player sneaks; {@code hurtsMobs} hurts a cow in the beam.
+ * a chest unless the player sneaks; {@code hurtsMobs} hurts a cow in the beam. #419: the Muffler.
  */
 public final class LaserModuleGameTests {
     private LaserModuleGameTests() {}
@@ -55,7 +55,8 @@ public final class LaserModuleGameTests {
                 new DAGameTests.Test("laser_module_link_fallback", DAGameTests.AIR_9x5x9, 40, LaserModuleGameTests::linkFallback),
                 new DAGameTests.Test("laser_drill_usable_block", DAGameTests.AIR_9x5x9, 40, LaserModuleGameTests::usableBlock),
                 new DAGameTests.Test("laser_drill_hurts_mobs", DAGameTests.AIR_9x5x9, 60, LaserModuleGameTests::hurtsMobs),
-                new DAGameTests.Test("laser_module_guide_kinds", DAGameTests.AIR_5x4x5, 20, LaserModuleGameTests::guideKinds));
+                new DAGameTests.Test("laser_module_guide_kinds", DAGameTests.AIR_5x4x5, 20, LaserModuleGameTests::guideKinds),
+                new DAGameTests.Test("laser_module_muffler", DAGameTests.AIR_9x5x9, 40, LaserModuleGameTests::muffler));
     }
 
     /** The module of item {@code item_<id>}. */
@@ -114,6 +115,39 @@ public final class LaserModuleGameTests {
                 h.assertValueEqual(tiers.get(LaserModules.SMELT), List.of(2), "Smelt tiers");
             }
         }
+        h.succeed();
+    }
+
+    /**
+     * #419: the Muffler fits every drill, takes no energy (a block costs what it costs without it, and it still plays its
+     * break sound), turns the hum others hear down to the holder's hum times its percent, and switches off on the Modules
+     * page, after which the holder's own hum counts alone.
+     */
+    static void muffler(GameTestHelper h) {
+        for (int tier = 0; tier < 4; tier++)
+            h.assertTrue(LaserModules.fitted(drillWith(tier, "drake_laser_muffler")).muffler(), "fits the tier " + tier + " drill");
+        ItemStack stack = drillWith(0, "drake_laser_muffler");
+        h.assertTrue(LaserModules.active(stack).muffler(), "on when fitted");
+        h.assertValueEqual(LaserModules.perBlock(stack, 0, false, null), LaserModules.perBlock(drillWith(0), 0, false, null), "no energy a block");
+        FakePlayer p = player(h, stack);
+        BlockPos at = new BlockPos(4, 2, 4);
+        h.setBlock(at, Blocks.STONE);
+        aim(h, p, at);
+        long before = energy(stack);
+        LaserDrillItem.Tick t = null;
+        for (int i = 0; i < 400 && (t == null || t.broken() == 0); i++) t = LaserDrillItem.drillTick(p, stack);
+        h.assertValueEqual(t.broken(), 1, "the block broke");
+        h.assertTrue(t.sounds() > 0, "a muffled break still plays (quietly)");
+        h.assertValueEqual(before - energy(stack), LaserDrillMath.cost(u(), 0, false), "a block costs the plain Drake energy");
+        // the hum everyone hears: the holder's 50% times the Muffler's percent; off, the holder's own 50%
+        h.assertTrue(LaserDrillNet.set(stack, 0, LaserDrillMath.K_HUM, 50), "hum set");
+        int pct = LaserDrillConfig.mufflerPercent();
+        h.assertValueEqual(LaserModules.heardHum(stack), LaserDrillMath.muffled(50, true, pct), "muffled hum");
+        h.assertTrue(LaserDrillMath.switchable(LaserModules.MUFFLER), "on the Modules page");
+        h.assertTrue(LaserModules.setOn(stack, LaserModules.MUFFLER, false), "switches off");
+        h.assertTrue(!LaserModules.active(stack).muffler(), "reads off");
+        h.assertValueEqual(LaserModules.heardHum(stack), 50, "off: the holder's own hum");
+        h.assertTrue(LaserModules.setOn(stack, LaserModules.MUFFLER, true), "switches on again");
         h.succeed();
     }
 

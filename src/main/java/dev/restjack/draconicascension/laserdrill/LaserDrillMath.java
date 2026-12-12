@@ -608,7 +608,26 @@ public final class LaserDrillMath {
      */
     public static final List<String> SWITCHABLE = List.of("laser_range", "laser_efficiency", "laser_fortune", "laser_silk", "laser_magnet",
             "laser_smelt", "laser_xp", "laser_rift_link", "laser_light", "laser_freeze", "laser_fill", "laser_ping", "laser_tank_link", "laser_filter",
-            "aoe", "speed", "junk_filter", "ender_collection", "energy_link", "soulbound");
+            "laser_muffler", "aoe", "speed", "junk_filter", "ender_collection", "energy_link", "soulbound");
+
+    // ------------------------------------------------------------------ #419: the Muffler module
+
+    /** #419: the Muffler's default: the drill's sounds play at 20% for everyone ({@code [laserDrill] mufflerPercent}). */
+    public static final int MUFFLER_PERCENT = 20;
+
+    /**
+     * #419: a drill sound's level (0 to 100 percent) as played. {@code level} is the holder's own setting as played (the
+     * Volume slice for break sounds, the hum for the hum and fizzle; 0 when muted). Without a Muffler (or with it
+     * switched off) that is it; with one the two percents multiply: Volume 60% and a 20% Muffler play at 12%. Rounded,
+     * but never down to 0 while both are above 0, so a muffled drill is quiet, not silent.
+     */
+    public static int muffled(int level, boolean muffler, int percent) {
+        int l = Math.max(0, Math.min(MAX_VOLUME, level));
+        if (!muffler) return l;
+        int p = Math.max(0, Math.min(MAX_VOLUME, percent));
+        if (l == 0 || p == 0) return 0;
+        return Math.max(1, (l * p + MAX_VOLUME / 2) / MAX_VOLUME);
+    }
 
     /** Can a module of this type be switched off on a drill. */
     public static boolean switchable(String type) {

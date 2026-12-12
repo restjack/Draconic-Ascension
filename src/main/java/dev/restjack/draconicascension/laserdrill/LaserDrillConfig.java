@@ -31,6 +31,8 @@ public final class LaserDrillConfig {
     public static final ModConfigSpec.BooleanValue HURTS_MOBS;
     /** #403: one break sound per dig (default) or one per block. */
     public static final ModConfigSpec.BooleanValue ONE_BREAK_SOUND;
+    /** #419: the Muffler module's percent. */
+    public static final ModConfigSpec.IntValue MUFFLER;
     /** Part 3b: Ore Ping reach per tier and its cost. */
     public static final ModConfigSpec.IntValue[] PING_RANGE = new ModConfigSpec.IntValue[LaserDrillMath.TIERS];
     public static final ModConfigSpec.LongValue PING_COST;
@@ -52,6 +54,9 @@ public final class LaserDrillConfig {
                 .define("hurtsMobs", x.hurtsMobs());
         ONE_BREAK_SOUND = B.comment("One break sound per dig: a dig of many blocks plays one block's break sound once, a bit louder. False plays one per block, as before. Particles show for every block either way.")
                 .define("oneBreakSoundPerDig", true);
+        MUFFLER = B.comment("Laser Muffler module: a drill with one plays its break sounds, fizzle and laser hum at this percent, for everyone near.",
+                "The holder's own Volume and hum settings on the wheel multiply with it (Volume 50% and 20% here play at 10%). No energy.")
+                .defineInRange("mufflerPercent", LaserDrillMath.MUFFLER_PERCENT, 0, 100);
         CROSS_DIMENSION_FEE = B.comment("Rift Link module: energy per item the drill pays to send drops to another dimension (Rift Vaults are free).")
                 .defineInRange("crossDimensionFee", x.crossDimensionFee(), 0L, 1_000_000_000L);
         PING_COST = B.comment("Ore Ping module: energy one ping takes.").defineInRange("orePingCost", x.pingCost(), 0L, 1_000_000_000L);
@@ -104,6 +109,12 @@ public final class LaserDrillConfig {
 
     private static volatile boolean oneBreakSound = true;
     private static volatile Boolean testOneBreakSound;
+    private static volatile int mufflerPercent = LaserDrillMath.MUFFLER_PERCENT;
+
+    /** #419: the Muffler's percent (20 until the file is loaded; the SERVER config reaches every player for the hum). */
+    public static int mufflerPercent() {
+        return mufflerPercent;
+    }
 
     /** #403: one break sound per dig (true, the default) or one per block. */
     public static boolean oneBreakSound() {
@@ -142,6 +153,7 @@ public final class LaserDrillConfig {
             extras = readExtras();
             moduleCosts = readCosts();
             oneBreakSound = ONE_BREAK_SOUND.get();
+            mufflerPercent = MUFFLER.get();
         }
     }
 
@@ -152,6 +164,7 @@ public final class LaserDrillConfig {
             extras = LaserDrillMath.Extras.DEFAULT;
             moduleCosts = LaserDrillMath.ModuleCosts.DEFAULT;
             oneBreakSound = true;
+            mufflerPercent = LaserDrillMath.MUFFLER_PERCENT;
         }
     }
 

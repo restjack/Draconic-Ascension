@@ -684,6 +684,13 @@ public final class LaserDrillWheel implements GuiProvider {
             if (i == LaserDrillMath.K_VOLUME) {
                 LaserDrillMath.Settings s = settings();
                 tip.add(tr(T + "volume.levels", s.volume(), s.hum()).withStyle(ChatFormatting.DARK_AQUA));
+                // #419: a Muffler that is on turns both down for everyone; say what they really play at
+                refresh();
+                if (active.muffler()) {
+                    int pct = dev.restjack.draconicascension.laserdrill.LaserDrillConfig.mufflerPercent();
+                    tip.add(tr(T + "volume.muffled", pct, LaserDrillMath.muffled(s.breakLevel(), true, pct),
+                            LaserDrillMath.muffled(s.humLevel(), true, pct)).withStyle(ChatFormatting.DARK_AQUA));
+                }
                 tip.addAll(ScreenKit.hints(KeyHints.of().click(s.muted() ? T + "hint.unmute" : T + "hint.mute").scroll(T + "hint.breaks")));
             }
             if (switchedOff(i)) tip.add(tr(T + "why.switched_off").withStyle(ChatFormatting.GOLD));
