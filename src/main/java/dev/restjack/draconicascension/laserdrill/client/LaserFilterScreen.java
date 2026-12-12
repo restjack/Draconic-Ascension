@@ -35,9 +35,11 @@ import dev.restjack.draconicascension.ui.SoftStatus;
 import dev.restjack.draconicascension.ui.StatRows;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.StatusState;
+import dev.restjack.draconicascension.ui.UiFont;
 import dev.restjack.draconicascension.ui.UiSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -49,6 +51,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
+import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint.dynamic;
 import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint.literal;
 import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint.relative;
 import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoParam.HEIGHT;
@@ -61,17 +64,17 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * three rows of 9 (the ones the drill's tier lacks greyed with a lock): click a box with an item to name it (nothing is
  * used up), click an empty-handed box to pick it, Shift + click for its next action, right-click to empty it; JEI items
  * drag onto the boxes ({@code compat.DAJeiLaserFilter}). Under the boxes: the picked box's Keep / Void / Chest pill and
- * its Item / Tag button, the "Everything else" pill, the Filter switch, Preset and Clear. Then the soft status box and
+ * its Item / Tag button, the "Other drops" pill (#392: laid out from the font's widths, {@link LaserFilterLayout}), the Filter switch, Preset and Clear. Then the soft status box and
  * the player inventory. Side column: Settings (theme) and Info. Every change goes to the server
  * ({@link LaserFilterMenu#edit}); the drill item comes back with what it kept, and the screen draws from it.
  */
 public class LaserFilterScreen extends ContainerGuiProvider<LaserFilterMenu> {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.laser_filter");
     static final int W = 220, H = 236, BOX_X = (W - LaserFilter.COLUMNS * LaserFilter.BOX) / 2, BOX_Y = 18;
-    /** Rows under the boxes: the picked box, everything else, the switch and buttons; then the status box. */
+    /** Rows under the boxes: the picked box, other drops, the switch and buttons; then the status box. */
     static final int ROW_A = 76, ROW_B = 92, ROW_C = 108, STATUS_Y = 126, STATUS_H = 14;
-    /** The pills' width ({@code ScreenTextFitTest}-style room for Keep / Void / Chest in both fonts) and the "Everything else" label. */
-    static final int PILL_W = 108, LABEL_W = 88;
+    /** The picked box's pill width ({@link LaserFilterLayout#PICKED_PILL_W}). */
+    static final int PILL_W = LaserFilterLayout.PICKED_PILL_W;
     /** Action letters' colours on a box (each also has its letter, never colour alone): Keep green, Void red, Chest amber. */
     private static final int[] ACTION_COLOUR = {0xFF55DD55, 0xFFFF6060, 0xFFFFB040};
 
@@ -151,20 +154,23 @@ public class LaserFilterScreen extends ContainerGuiProvider<LaserFilterMenu> {
         place(FlatButton.create(root, this::kindLabel).onPress(() -> stepTag(1), 0).onPress(() -> stepTag(-1), 1).setTooltip(this::kindTip),
                 root, BOX_X + PILL_W + 4, ROW_A, LaserFilter.COLUMNS * LaserFilter.BOX - PILL_W - 4, 13);
 
-        // everything else
-        place(new GuiText(root, () -> tr("other")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
-                .setTooltip(this::otherTip), root, BOX_X, ROW_B + 2, LABEL_W, 9);
-        place(new SegmentStrip(root, actions, () -> filter().other(), this::setOther, k -> otherTip()), root,
-                BOX_X + LaserFilter.COLUMNS * LaserFilter.BOX - PILL_W, ROW_B, PILL_W, 13);
+        // other drops (#392): laid out from the font's widths, the pill at the right end, the label in the room left of it
+        GuiText otherLabel = place(new GuiText(root, () -> tr("other")).setTextColour(Palette.BG::text).setShadow(false)
+                .setAlignment(Align.LEFT).setTrim(true).setTooltip(this::otherTip), root, BOX_X, ROW_B + 2, 0, 9);
+        otherLabel.constrain(WIDTH, dynamic(() -> (double) otherRow(actions)[2]));
+        SegmentStrip otherPill = place(new SegmentStrip(root, actions, () -> filter().other(), this::setOther, k -> otherTip()), root,
+                BOX_X, ROW_B, 0, 13);
+        otherPill.constrain(LEFT, dynamic(() -> root.xMin() + BOX_X + otherRow(actions)[0]))
+                .constrain(WIDTH, dynamic(() -> (double) otherRow(actions)[1]));
 
         // the Filter switch, Preset, Clear
         SidePanel.flatToggleRow(root, BOX_X, ROW_C - 2, () -> filter().on(), this::toggleOn, tr("on.row"),
                 () -> List.of(tr("on"), StatusBox.word(tr(filter().on() ? "value.on" : "value.off"), StatusState.on(filter().on())),
                         tr("on.info").withStyle(ChatFormatting.GRAY)));
-        int bw = 50, bx = BOX_X + LaserFilter.COLUMNS * LaserFilter.BOX - 2 * bw - 2;
+        int bw = LaserFilterLayout.BUTTON_W, bx = BOX_X + LaserFilterLayout.BUTTONS_X; // #392: room for the switch's name
         place(FlatButton.create(root, () -> tr("preset")).onPress(this::preset).setTooltip(this::presetTip), root, bx, ROW_C, bw, 13);
         place(FlatButton.create(root, () -> tr("clear")).onPress(this::clearAll)
-                .setTooltip(() -> List.of(tr("clear"), tr("clear.info").withStyle(ChatFormatting.GRAY))), root, bx + bw + 2, ROW_C, bw, 13);
+                .setTooltip(() -> List.of(tr("clear"), tr("clear.info").withStyle(ChatFormatting.GRAY))), root, bx + bw + LaserFilterLayout.BUTTON_GAP, ROW_C, bw, 13);
 
         GuiElement<?> status = SoftStatus.create(root, this::statusTop, null);
         status.setTooltip(() -> List.of(statusTop(), tr("status.info").withStyle(ChatFormatting.GRAY)));
@@ -182,6 +188,12 @@ public class LaserFilterScreen extends ContainerGuiProvider<LaserFilterMenu> {
         SidePanel.flatHeading(sb, 0, 0, 160, Component.translatable("ui.draconicascension.side.look"));
         SidePanel.flatThemeRow(sb, 0, 13, this::show);
         info.stats(this::infoStats).guide("laser_filter").info(TOOLKIT, root, 220, 0, this::infoLines, () -> Palette.BG.text(), this::show);
+    }
+
+    /** #392: the "Other drops" row with the current font's widths ({@link LaserFilterLayout#otherRow}). */
+    private int[] otherRow(List<Supplier<Component>> actions) {
+        Font f = UiFont.current();
+        return LaserFilterLayout.otherRow(f.width(tr("other")), SegmentStrip.width(f, actions));
     }
 
     private static <E extends GuiElement<?>> E place(E e, GuiElement<?> root, double x, double y, double w, double h) {
