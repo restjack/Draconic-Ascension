@@ -5,9 +5,9 @@ plugins {
 
 group = mod_group_id
 // Version (#464): every build is a dev build, `mod_version` (the next release) + `-dev+<short commit>`, plus `.dirty`
-// when the working tree has changes not yet committed; no git gives `-dev+unknown`. Only an official release, on the
-// owner's word, builds with -Prelease and gets the plain number. The jar name, mods.toml (Mods list) and /da report
-// all show it. checkVersionScheme (part of check) tests daVersion; ModVersionTest and the /da report GameTest check
+// when tracked files have changes not yet committed (untracked files don't count, #466); no git gives `-dev+unknown`.
+// Only an official release, on the owner's word, builds with -Prelease and gets the plain number. The jar name,
+// mods.toml (Mods list) and /da report all show it. checkVersionScheme (part of check) tests daVersion; ModVersionTest and the /da report GameTest check
 // the real one.
 def daVersion = { String base, boolean release, String sha, boolean dirty ->
     release ? base : "${base}-dev+${sha ?: 'unknown'}${dirty ? '.dirty' : ''}".toString()
@@ -22,7 +22,9 @@ def gitOut = { List<String> args ->
 }
 def daRelease = providers.gradleProperty('release').isPresent()
 def daSha = daRelease ? null : gitOut(['rev-parse', '--short=7', 'HEAD'])
-def daDirty = daSha != null && (gitOut(['status', '--porcelain']) ?: '') != ''
+// #466: tracked files only, so an untracked folder (say a tool's .claude/) doesn't mark the build .dirty
+def daDirtyArgs = ['status', '--porcelain', '--untracked-files=no']
+def daDirty = daSha != null && (gitOut(daDirtyArgs) ?: '') != ''
 def daModVersion = daVersion(mod_version, daRelease, daSha, daDirty)
 version = "${minecraft_version}-${daModVersion}"
 base.archivesName = 'DraconicAscension'
@@ -204,7 +206,10 @@ def checkVersionScheme = tasks.register('checkVersionScheme') {
     group = 'verification'
     description = 'Checks the dev / release version rule (#464).'
     def v = daVersion
+    def dirtyArgs = daDirtyArgs
     doLast {
+        if (!dirtyArgs.contains('--untracked-files=no'))
+            throw new GradleException("the .dirty check must ignore untracked files (#466): git ${dirtyArgs.join(' ')}")
         def cases = [
                 [[ '1.11.0', false, 'abc1234', false ], '1.11.0-dev+abc1234'],
                 [[ '1.11.0', false, 'abc1234', true ], '1.11.0-dev+abc1234.dirty'],
