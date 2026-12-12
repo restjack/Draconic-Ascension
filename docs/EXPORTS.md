@@ -187,11 +187,12 @@ constructor. The drill sits in the first hotbar slot.
 | `laser_filter` | Draconic drill (21 boxes, the last 6 locked) with the Filter module and nine more: 14 boxes named (junk on Void, diamond, emerald and lapis on Keep, a `#c:raw_materials` tag box and coal on Chest), "Other drops" on Chest, the Filter on; the first box (cobblestone, Void) picked |
 | `laser_filter_settings`, `laser_filter_info` | The same with the Settings and Info windows open (Info: "14 / 21" boxes) |
 | `laser_filter_no_module` | Wyvern drill (15 boxes) with no modules: the preset's six boxes under the grey wash and "no Filter module" in the status box |
-| `laser_wheel` | The V settings wheel (#400: 12 slices, Modules; #403: 13 slices, Volume the last, a note block) for the same Draconic drill: Area mode, 3 deep, AOE, Range, Filter, Magnet, Light, Fill (stone) and Tank usable; Chest and Tank "not linked"; Volume (break sounds) 60%, the middle "Hum 40%". The mouse is off the wheel, so the status line shows the key hint |
-| `laser_wheel_no_modules` | The wheel for the Wyvern drill with no modules, in Tunnel mode (length 32): the module slices grey; Volume 100%, "Hum 100%" (#403) |
+| `laser_wheel` | The V settings wheel for the same Draconic drill (#404: 13 slices, the most a drill has, since it has every module with a slice): Area mode, 3 deep, AOE, Range, Filter, Magnet, Light, Fill (stone) and Tank usable; Chest and Tank "not linked"; Volume (break sounds) 60%, the middle "Hum 40%". #398: each slice shows its name and value, shortened where the slice is narrow ("Mag", "none"), no icons (no room at 13 slices). The mouse is off the wheel, so the status line shows the key hint |
+| `laser_wheel_no_modules` | #404: the wheel for the Wyvern drill with no modules: only the five basic slices (Mode, Depth, Range, Floor, Volume), each with its icon, name and value; Tunnel mode (length 32); Volume 100%, "Hum 100%" (#403); the line "Fit modules with Shift + C to get more options." under the wheel |
+| `laser_wheel_modules_off` | #404: a Draconic drill with only Magnet, Light Placer and Fill Holes (9 slices): Magnet and Fill switched off on the module page, their slices drawn dimmer with grey labels; Light on |
 | `laser_wheel_modules` | #400: the wheel's module page (the Modules slice) for the Draconic drill: AOE and the nine Laser modules, all on; the middle shows the energy a block |
 | `laser_wheel_modules_chaotic` | #400: the module page for a Chaotic drill with the full build and an Energy Link (20 kinds): page 2 of 2, Ore Locate and Speed off (grey), Energy Capacity "always on" (Smelt, off, is on page 1) |
 
 The wheel has no window: it is drawn over the darkened world in play and over the title panorama here, so its picture
-is the whole 240 x 232 wheel area. Both themes and fonts as for the other screens, e.g.
+is the whole 240 x 234 wheel area (#404: 2 px taller for the no-modules line). Both themes and fonts as for the other screens, e.g.
 `python tools/run_client_export.py --only laser theme=light font=smooth`.
