@@ -3,7 +3,6 @@ package dev.restjack.draconicascension.laserdrill;
 import dev.restjack.draconicascension.ui.Feedback;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -72,8 +71,8 @@ public final class LaserDrillPing {
         else Feedback.bar(p, Feedback.Kind.DONE, "msg.draconicascension.laser_drill.ping.found", ores.size(), radius);
         int volume = LaserDrills.settings(stack).humLevel(); // #403: pings follow the hum setting
         if (p.connection != null && !(p instanceof FakePlayer)) {
-            if (volume > 0) p.connection.send(new ClientboundSoundPacket(SoundEvents.NOTE_BLOCK_CHIME, SoundSource.PLAYERS, p.getX(), p.getEyeY(), p.getZ(),
-                    0.6F * LaserDrillItem.vol(volume), 1.4F, p.getRandom().nextLong()));
+            if (volume > 0) LaserDrillItem.drillSound(level, p, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.PLAYERS,
+                    0.6F * LaserDrillItem.vol(volume), 1.4F); // #420: through DA's packet, for the client option
             if (p.connection.hasChannel(LaserDrillNet.Ping.TYPE)) {
                 List<Long> list = new ArrayList<>(ores.size());
                 for (BlockPos q : ores) list.add(q.asLong());

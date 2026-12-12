@@ -2,6 +2,7 @@ package dev.restjack.draconicascension.laserdrill.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.restjack.draconicascension.laserdrill.LaserDrillItem;
+import dev.restjack.draconicascension.laserdrill.LaserDrillMath;
 import dev.restjack.draconicascension.laserdrill.LaserDrillNet;
 import dev.restjack.draconicascension.ui.DAKeys;
 import net.minecraft.client.KeyMapping;
@@ -47,6 +48,9 @@ public final class LaserDrillClient {
         // #406: the sneak lock (the locked beam for everyone, the bright outline for the player)
         modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(LaserDrillNet.Lock.TYPE,
                 (payload, context) -> context.enqueueWork(() -> DrillBeams.receive(payload))));
+        // #420: a drill sound from the server, turned down or off by the client option "Laser Drill sounds"
+        modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(LaserDrillNet.Sound.TYPE,
+                (payload, context) -> context.enqueueWork(() -> playSound(payload))));
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent.AfterTranslucentParticles e) -> OrePingMarks.render(e));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> OrePingMarks.clear());
         // part 5: the head's renderer (crystal and rings), the area outline and Chaotic arcs
@@ -67,6 +71,18 @@ public final class LaserDrillClient {
         // part 4: the filter screen
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterMenuScreensEvent e) ->
                 e.register(dev.restjack.draconicascension.laserdrill.LaserDrills.FILTER_MENU.get(), LaserFilterScreen.Screen::new));
+    }
+
+    /**
+     * #420: plays a drill sound as vanilla's sound packet would, at this computer's "Laser Drill sounds" percent
+     * ({@code LookConfig.drillSoundPercent}); nothing when OFF.
+     */
+    static void playSound(LaserDrillNet.Sound s) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) return;
+        float v = LaserDrillMath.heardVolume(s.volume(), dev.restjack.draconicascension.LookConfig.drillSoundPercent());
+        if (v <= 0) return;
+        mc.level.playSeededSound(mc.player, s.x(), s.y(), s.z(), s.sound(), s.source(), v, s.pitch(), s.seed());
     }
 
     private static void wheelKey() {
