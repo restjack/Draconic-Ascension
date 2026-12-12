@@ -173,11 +173,16 @@ public final class Soulbound {
         });
     }
 
-    /** True if this stack is module gear with a Soulbound module installed. */
+    /**
+     * True if this stack is module gear with a Soulbound module installed. #400: a Laser Drill whose Soulbound module is
+     * switched off on its wheel drops like any item.
+     */
     public static boolean isSoulbound(ItemStack stack) {
         if (stack.isEmpty()) return false;
         try (ModuleHost host = DECapabilities.getHost(stack)) {
-            return host != null && host.getInstalledTypes().anyMatch(t -> t == type());
+            if (host == null || host.getInstalledTypes().noneMatch(t -> t == type())) return false;
+            return !(stack.getItem() instanceof dev.restjack.draconicascension.laserdrill.LaserDrillItem)
+                    || dev.restjack.draconicascension.laserdrill.LaserModules.isOn(stack, host, dev.restjack.draconicascension.laserdrill.LaserModules.SOULBOUND);
         }
     }
 

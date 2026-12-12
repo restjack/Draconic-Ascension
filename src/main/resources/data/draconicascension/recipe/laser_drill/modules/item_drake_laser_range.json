@@ -1,0 +1,30 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "laserDrill"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "#C#",
+    "ABA",
+    "#D#"
+  ],
+  "key": {
+    "#": "#c:ingots/iron",
+    "A": "#c:dusts/redstone",
+    "B": "draconicevolution:module_core",
+    "C": "minecraft:spyglass",
+    "D": "#c:ender_pearls"
+  },
+  "result": {
+    "count": 1,
+    "id": "draconicascension:item_drake_laser_range"
+  }
+}

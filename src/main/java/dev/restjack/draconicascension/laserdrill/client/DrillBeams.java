@@ -98,7 +98,7 @@ public final class DrillBeams {
             h.tier = drill.tier;
             h.rgb = TierColours.rgb(drill.tier);
             h.range = LaserDrillMath.range(LaserDrillConfig.tuning(), drill.tier, LaserDrills.settings(stack).range(),
-                    LaserModules.fitted(stack).rangeBonus());
+                    LaserModules.active(stack).rangeBonus());
             h.right = (p.getMainArm() == HumanoidArm.RIGHT) == (!using || p.getUsedItemHand() == InteractionHand.MAIN_HAND);
             Vec3 eye = p.getEyePosition();
             h.hit = level.clip(new ClipContext(eye, eye.add(p.getLookAngle().scale(h.range)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));

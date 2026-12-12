@@ -116,7 +116,8 @@ public final class DrillMarks {
         setting = -1;
         try (ModuleHost host = DECapabilities.getHost(stack)) {
             if (host == null) return;
-            aoe = host.getModuleData(ModuleTypes.AOE, new AOEData(0)).aoe();
+            // #400: an AOE module switched off on the wheel mines 1x1
+            if (dev.restjack.draconicascension.laserdrill.LaserModules.deOn(stack, host, ModuleTypes.AOE)) aoe = host.getModuleData(ModuleTypes.AOE, new AOEData(0)).aoe();
             if (host.hasInt(LaserDrillItem.SIZE_PROP)) setting = host.getInt(LaserDrillItem.SIZE_PROP).getValue();
         } catch (Exception e) {
             aoe = 0;

@@ -24,7 +24,8 @@ class LaserDrillMathTest {
             assertEquals(cap[t], LaserDrillMath.capacity(U, t));
             assertEquals(cap[t] / 100, LaserDrillMath.receive(U, t), "fills in 100 ticks");
         }
-        assertArrayEquals(new int[]{2, 3, 4, 5}, LaserDrillMath.GRID);
+        assertArrayEquals(new int[]{4, 5, 7, 8}, LaserDrillMath.GRID, "#400: Drake 4x4, Wyvern 5x5, Draconic 7x7, Chaotic 8x8");
+        for (int t = 1; t < 4; t++) assertTrue(LaserDrillMath.GRID[t] >= LaserDrillMath.GRID[t - 1], "grids never shrink up the tiers");
         assertEquals(LaserDrillMath.CHAOTIC, LaserDrillMath.tier(99));
         assertEquals(0, LaserDrillMath.tier(-3));
     }
@@ -228,9 +229,12 @@ class LaserDrillMathTest {
 
     @Test
     void rangeModules() {
-        assertEquals(4, LaserDrillMath.rangeBonus(1));
-        assertEquals(12, LaserDrillMath.rangeBonus(3));
-        assertEquals(0, LaserDrillMath.rangeBonus(-1));
+        assertEquals(2, LaserDrillMath.rangeBlocks(0), "#400: Drake +2");
+        assertEquals(4, LaserDrillMath.rangeBlocks(1));
+        assertEquals(8, LaserDrillMath.rangeBlocks(2));
+        assertEquals(12, LaserDrillMath.rangeBlocks(3));
+        assertEquals(2, LaserDrillMath.rangeBlocks(-1), "clamped to Drake");
+        assertEquals(14, LaserDrillMath.maxRange(U, 0, 2), "Drake 12 + a Drake Range module");
         assertEquals(20, LaserDrillMath.maxRange(U, 1, 4), "Wyvern 16 + 4");
         assertEquals(LaserDrillMath.MAX_RANGE, LaserDrillMath.maxRange(U, 3, 100), "never past 64");
         assertEquals(20, LaserDrillMath.range(U, 1, 0, 4), "full with the module");
@@ -243,12 +247,14 @@ class LaserDrillMathTest {
 
     @Test
     void efficiencyModules() {
+        assertArrayEquals(new int[]{8, 15, 30, 45}, LaserDrillMath.EFFICIENCY_PERCENTS, "#400: plain percent, Drake -8% to Chaotic -45%");
         assertEquals(600, LaserDrillMath.cost(U, 0, false, 0));
-        assertEquals(510, LaserDrillMath.cost(U, 0, false, 1), "-15%");
-        assertEquals(1_400, LaserDrillMath.cost(U, 3, false, 2), "-30% of 2,000");
-        assertEquals(1_100, LaserDrillMath.cost(U, 3, false, 3), "-45%");
-        assertEquals(1_100, LaserDrillMath.cost(U, 3, false, 9), "never past -45%");
-        assertEquals(0, LaserDrillMath.cost(U, 3, true, 3), "creative is free");
+        assertEquals(552, LaserDrillMath.cost(U, 0, false, LaserDrillMath.efficiencyPercent(0)), "Drake -8%");
+        assertEquals(510, LaserDrillMath.cost(U, 0, false, 15), "-15%");
+        assertEquals(1_400, LaserDrillMath.cost(U, 3, false, 30), "-30% of 2,000");
+        assertEquals(1_100, LaserDrillMath.cost(U, 3, false, 45), "-45%");
+        assertEquals(1_100, LaserDrillMath.cost(U, 3, false, 45 + 30 + 8), "never past -45%");
+        assertEquals(0, LaserDrillMath.cost(U, 3, true, 45), "creative is free");
         assertEquals(600, LaserDrillMath.cost(U, 0, false, -2));
     }
 
@@ -303,11 +309,12 @@ class LaserDrillMathTest {
     @Test
     void wheelSlices() {
         assertEquals(LaserDrillMath.KEYS, LaserDrillMath.KEY_NAMES.length);
-        assertEquals(11, LaserDrillMath.SLICES);
+        assertEquals(12, LaserDrillMath.SLICES);
         for (int i = 0; i < 8; i++) assertEquals(i, LaserDrillMath.sliceKey(i), "the first eight slices keep their keys");
         assertEquals(LaserDrillMath.K_LIGHT, LaserDrillMath.sliceKey(8));
         assertEquals(LaserDrillMath.K_FILL, LaserDrillMath.sliceKey(9));
         assertEquals(LaserDrillMath.K_TANK, LaserDrillMath.sliceKey(10));
+        assertEquals(LaserDrillMath.K_MODULES, LaserDrillMath.sliceKey(11), "#400: Modules is the 12th slice");
         Set<Integer> keys = new HashSet<>();
         for (int i = 0; i < LaserDrillMath.SLICES; i++) keys.add(LaserDrillMath.sliceKey(i));
         assertFalse(keys.contains(LaserDrillMath.K_VOLUME), "the volume is the middle, not a slice");
@@ -385,5 +392,85 @@ class LaserDrillMathTest {
         assertTrue(digging.endsWith("%s blocks left"), digging);
         assertFalse(idle.contains("left"), idle);
         assertEquals(digging.substring(0, digging.lastIndexOf(" · ")), idle, "the idle line is the digging line without the count");
+    }
+
+    // ------------------------------------------------------------------ #400: power for active modules
+
+    private static final LaserDrillMath.ModuleCosts C = LaserDrillMath.ModuleCosts.DEFAULT;
+
+    private static LaserDrillMath.Load load(int[] range, int fortune, boolean silk, boolean smelt, boolean magnet, boolean xp, int link, boolean filter, int speed) {
+        return new LaserDrillMath.Load(range, fortune, silk, smelt, magnet, xp, link, filter, speed);
+    }
+
+    @Test
+    void startingCostsAsTheIssueSays() {
+        assertArrayEquals(new int[]{2, 5, 10, 15}, C.range(), "Range: Drake +2%, Wyvern +5%, Draconic +10%, Chaotic +15%");
+        assertArrayEquals(new int[]{0, 10, 20, 30}, C.fortune());
+        assertEquals(10, C.silk());
+        assertEquals(25, C.smelt());
+        assertEquals(5, C.magnet());
+        assertEquals(5, C.xp());
+        assertEquals(10, C.riftLink());
+        assertEquals(20, C.riftLinkOtherDimension());
+        assertEquals(5, C.filter());
+        assertEquals(10, C.speed());
+        assertEquals(10, C.tankLink());
+        assertEquals(10, C.freeze());
+        assertEquals(5, C.fill());
+        assertEquals(5, C.light());
+        assertEquals(0, LaserDrillMath.extraPercent(C, LaserDrillMath.Load.NONE), "no modules, no extra");
+    }
+
+    @Test
+    void powerTotalAndEfficiencyLast() {
+        // the issue's example: Chaotic, Fortune III, Smelt, Rift Link, Magnet = 170%; with Chaotic Efficiency about 94%
+        LaserDrillMath.Load l = load(new int[4], 3, false, true, true, false, 1, false, 0);
+        assertEquals(70, LaserDrillMath.extraPercent(C, l));
+        assertEquals(3_400, LaserDrillMath.perBlock(2_000, 70, 0), "170% of 2,000");
+        assertEquals(1_870, LaserDrillMath.perBlock(2_000, 70, 45), "Efficiency last: 3,400 less 45%");
+        assertEquals(94, LaserDrillMath.perBlock(100, 70, 45), "about 94% of the base");
+        // Efficiency comes off the total, not the base: 600 x 1.10 x 0.85 = 561, not 600 x 0.85 + 60
+        assertEquals(561, LaserDrillMath.perBlock(600, 10, 15));
+        assertEquals(LaserDrillMath.perBlock(600, 10, 45), LaserDrillMath.perBlock(600, 10, 99), "Efficiency capped at -45%");
+        assertEquals(600, LaserDrillMath.perBlock(600, -5, -5), "nothing below zero");
+        assertEquals(0, LaserDrillMath.perBlock(0, 70, 0), "creative (base 0) stays free");
+    }
+
+    @Test
+    void eachModuleCost() {
+        assertEquals(2 + 5 + 5 + 15, LaserDrillMath.extraPercent(C, load(new int[]{1, 2, 0, 1}, 0, false, false, false, false, 0, false, 0)),
+                "Range per module and its own tier");
+        assertEquals(10, LaserDrillMath.extraPercent(C, load(new int[4], 1, false, false, false, false, 0, false, 0)), "Fortune I");
+        assertEquals(30, LaserDrillMath.extraPercent(C, load(new int[4], 9, false, false, false, false, 0, false, 0)), "Fortune caps at III");
+        assertEquals(10, LaserDrillMath.extraPercent(C, load(new int[4], 0, true, false, false, false, 0, false, 0)), "Silk Touch");
+        assertEquals(5 + 5, LaserDrillMath.extraPercent(C, load(new int[4], 0, false, false, false, true, 0, true, 0)), "XP and Filter");
+        assertEquals(20, LaserDrillMath.extraPercent(C, load(new int[4], 0, false, false, false, false, 2, false, 0)), "Rift Link to another dimension");
+        assertEquals(80, LaserDrillMath.extraPercent(C, load(new int[4], 0, false, false, false, false, 0, false, 8)), "8 Speed modules");
+        assertEquals(0, LaserDrillMath.workPercent(C, 0, 0, 0, 0));
+        assertEquals(2 * 10 + 10 + 3 * 5 + 5, LaserDrillMath.workPercent(C, 2, 1, 3, 1), "Tank Link, Freeze, Fill, Light per thing done");
+        assertEquals(60, LaserDrillMath.workCost(600, 10, 0), "10% of a Drake block");
+        assertEquals(33, LaserDrillMath.workCost(600, 10, 45), "then Efficiency");
+        assertEquals(0, LaserDrillMath.workCost(600, 0, 0));
+    }
+
+    @Test
+    void rangeCapWithModules() {
+        int bonus = 4 * LaserDrillMath.rangeBlocks(3) + LaserDrillMath.rangeBlocks(0);
+        assertEquals(LaserDrillMath.MAX_RANGE, LaserDrillMath.maxRange(U, 3, bonus), "Range modules never pass 64");
+        assertEquals(32 + 12 + 2, LaserDrillMath.maxRange(U, 3, 14));
+    }
+
+    @Test
+    void switchableKinds() {
+        for (String t : new String[]{"laser_range", "laser_efficiency", "laser_magnet", "laser_filter", "aoe", "speed", "junk_filter",
+                "ender_collection", "energy_link", "soulbound"})
+            assertTrue(LaserDrillMath.switchable(t), t);
+        assertFalse(LaserDrillMath.switchable("energy_storage"), "Energy storage stays on");
+        assertFalse(LaserDrillMath.switchable("vacuum"), "modules DA does not read stay on");
+        assertTrue(LaserDrillMath.pageOrder("laser_range") < LaserDrillMath.pageOrder("aoe"), "Laser modules first");
+        assertEquals(LaserDrillMath.SWITCHABLE.size(), LaserDrillMath.pageOrder("energy_storage"), "the rest last");
+        assertEquals(1, LaserDrillMath.pages(0));
+        assertEquals(1, LaserDrillMath.pages(LaserDrillMath.PAGE_SIZE));
+        assertEquals(3, LaserDrillMath.pages(2 * LaserDrillMath.PAGE_SIZE + 1));
     }
 }

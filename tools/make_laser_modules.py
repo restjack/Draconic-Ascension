@@ -35,7 +35,7 @@ MOD = "draconicascension"
 OUTLINE = (20, 12, 28, 255)
 
 # module id -> (base tier, glyph kind); the same list as LaserModules
-MODULES = [(t, k) for k in ("range", "efficiency", "fortune") for t in ("wyvern", "draconic", "chaotic")] + [
+MODULES = [(t, k) for k in ("range", "efficiency", "fortune") for t in ("wyvern", "draconic", "chaotic")] + [("drake", "range"), ("drake", "efficiency")] + [
     ("drake", "silk"), ("drake", "magnet"), ("draconic", "smelt"), ("drake", "xp"), ("drake", "rift_link"),
     ("drake", "light"), ("drake", "freeze"), ("drake", "fill"), ("drake", "ping"), ("drake", "tank_link"), ("drake", "filter")]
 

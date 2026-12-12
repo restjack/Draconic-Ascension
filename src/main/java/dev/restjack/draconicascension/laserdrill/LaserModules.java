@@ -7,6 +7,11 @@ import com.brandon3055.draconicevolution.api.capability.ModuleHost;
 import com.brandon3055.draconicevolution.api.modules.Module;
 import com.brandon3055.draconicevolution.api.modules.ModuleCategory;
 import com.brandon3055.draconicevolution.api.modules.ModuleType;
+import com.brandon3055.draconicevolution.api.modules.ModuleTypes;
+import com.brandon3055.draconicevolution.api.config.BooleanProperty;
+import com.brandon3055.draconicevolution.api.config.ConfigProperty;
+import com.brandon3055.draconicevolution.api.modules.lib.ModuleEntity;
+import org.jetbrains.annotations.Nullable;
 import com.brandon3055.draconicevolution.api.modules.data.ModuleData;
 import com.brandon3055.draconicevolution.api.modules.data.NoData;
 import com.brandon3055.draconicevolution.api.modules.items.ModuleItem;
@@ -41,6 +46,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
@@ -51,8 +57,8 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * never fit other gear. Ids follow Draconic's pattern: module {@code <tier>_laser_<name>}, item
  * {@code item_<tier>_laser_<name>}.
  * <ul>
- *   <li>Range (Wyvern, Draconic, Chaotic): +4 / +8 / +12 blocks of beam, they add up to the 64-block cap.</li>
- *   <li>Efficiency (Wyvern, Draconic, Chaotic): -15% / -30% / -45% energy a block, added up, at most -45%.</li>
+ *   <li>Range (#400: Drake, Wyvern, Draconic, Chaotic): +2 / +4 / +8 / +12 blocks of beam, they add up to the 64-block cap.</li>
+ *   <li>Efficiency (#400: Drake, Wyvern, Draconic, Chaotic): -8% / -15% / -30% / -45% energy a block, added up, at most -45%.</li>
  *   <li>Fortune (Wyvern I, Draconic II, Chaotic III) and Silk Touch (Drake): one or the other; given to the loot through
  *       {@code GetEnchantmentLevelEvent}, as the Scythe's Looting.</li>
  *   <li>Magnet (Drake): drops go into the inventory, the rest on the floor.</li>
@@ -65,6 +71,9 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  *   <li>Part 4, Drake (every drill): Filter, boxes of Keep / Void / Chest rules ({@link LaserFilters}); the drill's
  *       tier sets how many boxes.</li>
  * </ul>
+ * #400: every module on a drill (these and Draconic's) can be switched off on the wheel while it stays fitted
+ * ({@link #isOn}, the drill's {@link LaserDrills#OFF} list); {@link #active} is what the drill really uses, and each active
+ * module adds to the energy a block ({@link #load}).
  */
 public final class LaserModules {
     private LaserModules() {}
@@ -75,10 +84,10 @@ public final class LaserModules {
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, MODID);
     private static final DeferredRegister<Module<?>> MODULES = DeferredRegister.create(DEModules.MODULE_KEY, MODID);
 
-    /** The tiered modules' tiers: Wyvern step 1, Draconic step 2, Chaotic step 3. */
-    static final String[] STEP_TIERS = {"wyvern", "draconic", "chaotic"};
-    private static final TechLevel[] STEP_LEVELS = {TechLevel.WYVERN, TechLevel.DRACONIC, TechLevel.CHAOTIC};
-    private static final Rarity[] STEP_RARITY = {Rarity.UNCOMMON, Rarity.RARE, Rarity.EPIC};
+    /** The tiered modules' tiers by module tier: 0 Drake (#400: Range and Efficiency only), 1 Wyvern, 2 Draconic, 3 Chaotic. */
+    static final String[] TIERS = {"drake", "wyvern", "draconic", "chaotic"};
+    private static final TechLevel[] LEVELS = {TechLevel.DRACONIUM, TechLevel.WYVERN, TechLevel.DRACONIC, TechLevel.CHAOTIC};
+    private static final Rarity[] RARITY = {Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE, Rarity.EPIC};
 
     /** Every module item, in tab order. */
     public static final List<DeferredHolder<Item, ModuleItem<?>>> ITEM_LIST = new ArrayList<>();
@@ -98,16 +107,16 @@ public final class LaserModules {
         }
     }
 
-    /** Efficiency module data: steps of 15% less energy a block. Several add up (at most 3 count). */
-    public record EfficiencyData(int steps) implements ModuleData<EfficiencyData> {
+    /** Efficiency module data (#400: plain percent): percent less energy a block. Several add up (at most 45 count). */
+    public record EfficiencyData(int percent) implements ModuleData<EfficiencyData> {
         @Override
         public EfficiencyData combine(EfficiencyData other) {
-            return new EfficiencyData(steps + other.steps);
+            return new EfficiencyData(percent + other.percent);
         }
 
         @Override
         public void addInformation(Map<Component, Component> map, ModuleContext context, boolean stack) {
-            int pct = LaserDrillMath.EFFICIENCY_PERCENT * Math.min(LaserDrillMath.MAX_EFFICIENCY, steps);
+            int pct = Math.min(LaserDrillMath.MAX_EFFICIENCY, percent);
             map.put(Component.translatable("module.draconicascension.laser.efficiency"), Component.translatable("module.draconicascension.laser.efficiency.value", pct));
         }
     }
@@ -234,11 +243,12 @@ public final class LaserModules {
     // ------------------------------------------------------------------ registration
 
     static {
-        for (int i = 0; i < STEP_TIERS.length; i++) {
-            int step = i + 1;
-            tiered(i, RANGE, () -> new ModuleImpl<>(rangeType(), STEP_LEVELS[step - 1], m -> new RangeData(LaserDrillMath.rangeBonus(step))));
-            tiered(i, EFFICIENCY, () -> new ModuleImpl<>(efficiencyType(), STEP_LEVELS[step - 1], m -> new EfficiencyData(step)));
-            tiered(i, FORTUNE, () -> new ModuleImpl<>(fortuneType(), STEP_LEVELS[step - 1], m -> new FortuneData(step)));
+        // #400: Range and Efficiency from Drake (module tier 0); Fortune from Wyvern (Fortune I) as before
+        for (int i = 0; i < TIERS.length; i++) {
+            int t = i;
+            tiered(t, RANGE, () -> new ModuleImpl<>(rangeType(), LEVELS[t], m -> new RangeData(LaserDrillMath.rangeBlocks(t))));
+            tiered(t, EFFICIENCY, () -> new ModuleImpl<>(efficiencyType(), LEVELS[t], m -> new EfficiencyData(LaserDrillMath.efficiencyPercent(t))));
+            if (t > 0) tiered(t, FORTUNE, () -> new ModuleImpl<>(fortuneType(), LEVELS[t], m -> new FortuneData(t)));
         }
         single("drake", SILK, TechLevel.DRACONIUM, Rarity.COMMON, LaserModules::silkType);
         single("drake", MAGNET, TechLevel.DRACONIUM, Rarity.COMMON, LaserModules::magnetType);
@@ -256,7 +266,7 @@ public final class LaserModules {
     }
 
     private static void tiered(int i, String name, Supplier<Module<?>> module) {
-        add(STEP_TIERS[i] + "_" + name, STEP_RARITY[i], module, name);
+        add(TIERS[i] + "_" + name, RARITY[i], module, name);
     }
 
     private static void single(String tier, String name, TechLevel level, Rarity rarity, Supplier<ModuleType<NoData>> type) {
@@ -330,12 +340,20 @@ public final class LaserModules {
      * The drill's DA modules at a glance.
      *
      * @param rangeBonus blocks of beam the Range modules add
-     * @param efficiency steps of Efficiency (each 15% less energy, at most 3 count)
+     * @param efficiency percent of Efficiency (#400; at most 45 count)
      * @param fortune    Fortune level (0 none)
      */
     public record Fitted(int rangeBonus, int efficiency, int fortune, boolean silk, boolean magnet, boolean smelt, boolean xp, boolean riftLink,
                          boolean light, boolean freeze, boolean fill, boolean ping, boolean tankLink, boolean filter) {
         public static final Fitted NONE = new Fitted(0, 0, 0, false, false, false, false, false, false, false, false, false, false, false);
+
+        /** #400: this with every kind {@code on} says is off left out (Range and Efficiency count 0). */
+        public Fitted only(Predicate<String> on) {
+            return new Fitted(on.test(RANGE) ? rangeBonus : 0, on.test(EFFICIENCY) ? efficiency : 0, on.test(FORTUNE) ? fortune : 0,
+                    silk && on.test(SILK), magnet && on.test(MAGNET), smelt && on.test(SMELT), xp && on.test(XP), riftLink && on.test(RIFT_LINK),
+                    light && on.test(LIGHT), freeze && on.test(FREEZE), fill && on.test(FILL), ping && on.test(PING), tankLink && on.test(TANK_LINK),
+                    filter && on.test(FILTER));
+        }
     }
 
     /** What {@code stack} (a drill) has fitted; {@link Fitted#NONE} for anything else. */
@@ -351,7 +369,7 @@ public final class LaserModules {
         RangeData r = host.getModuleData(rangeType());
         EfficiencyData e = host.getModuleData(efficiencyType());
         FortuneData f = host.getModuleData(fortuneType());
-        return new Fitted(r == null ? 0 : r.blocks(), e == null ? 0 : e.steps(), f == null ? 0 : f.level(), has(host, silkType()),
+        return new Fitted(r == null ? 0 : r.blocks(), e == null ? 0 : e.percent(), f == null ? 0 : f.level(), has(host, silkType()),
                 has(host, magnetType()), has(host, smeltType()), has(host, xpType()), has(host, linkType()),
                 has(host, lightType()), has(host, freezeType()), has(host, fillType()), has(host, pingType()), has(host, tankType()),
                 has(host, filterType()));
@@ -359,6 +377,165 @@ public final class LaserModules {
 
     private static boolean has(ModuleHost host, ModuleType<?> type) {
         return host.getEntitiesByType(type).findAny().isPresent();
+    }
+
+    // ------------------------------------------------------------------ #400: switches and power
+
+    /** Draconic's type names DA reads itself on the drill. */
+    public static final String AOE = "aoe", SPEED = "speed", JUNK_FILTER = "junk_filter", ENDER_COLLECTION = "ender_collection",
+            ENERGY_LINK = "energy_link", SOULBOUND = "soulbound";
+
+    /** The kinds switched off on the wheel's module page (type names); empty on a new drill or one saved before #400. */
+    public static Set<String> off(ItemStack stack) {
+        List<String> list = stack.get(LaserDrills.OFF.get());
+        return list == null ? Set.of() : Set.copyOf(list);
+    }
+
+    /**
+     * Is module kind {@code type} on for this drill (fitted or not)? Kinds that had a switch before keep it, so the slice
+     * and the module page agree: Magnet, Light Placer, Rift Link (the Chest slice), Filter, and Draconic's Energy Link
+     * (its own "enabled" setting). The rest are on unless in {@link #off}; kinds DA can't switch are always on.
+     */
+    public static boolean isOn(ItemStack stack, @Nullable ModuleHost host, String type) {
+        if (!LaserDrillMath.switchable(type)) return true;
+        LaserDrillMath.Settings set = LaserDrills.settings(stack);
+        return switch (type) {
+            case MAGNET -> set.magnet();
+            case LIGHT -> set.light();
+            case RIFT_LINK -> set.chest();
+            case FILTER -> LaserFilters.filter(stack).on();
+            case ENERGY_LINK -> {
+                BooleanProperty b = host == null ? null : energyLinkSwitch(host);
+                yield b == null || b.getValue();
+            }
+            default -> !off(stack).contains(type);
+        };
+    }
+
+    /** What the drill really uses: its DA modules less the ones switched off. */
+    public static Fitted active(ItemStack stack) {
+        if (stack.isEmpty() || !(stack.getItem() instanceof LaserDrillItem)) return Fitted.NONE;
+        try (ModuleHost host = DECapabilities.getHost(stack)) {
+            return active(stack, host);
+        }
+    }
+
+    public static Fitted active(ItemStack stack, @Nullable ModuleHost host) {
+        Set<String> off = off(stack);
+        LaserDrillMath.Settings set = LaserDrills.settings(stack);
+        boolean filterOn = LaserFilters.filter(stack).on();
+        return fitted(host).only(t -> switch (t) {
+            case MAGNET -> set.magnet();
+            case LIGHT -> set.light();
+            case RIFT_LINK -> set.chest();
+            case FILTER -> filterOn;
+            default -> !off.contains(t);
+        });
+    }
+
+    /** Is a Draconic module kind ({@code aoe}, {@code speed}, ...) fitted and on? */
+    public static boolean deOn(ItemStack stack, @Nullable ModuleHost host, ModuleType<?> type) {
+        return host != null && has(host, type) && isOn(stack, host, type.getName());
+    }
+
+    /** Draconic's own on / off setting of a fitted Energy Link, or null without one. */
+    static @Nullable BooleanProperty energyLinkSwitch(ModuleHost host) {
+        for (ModuleEntity<?> e : host.getEntitiesByType(ModuleTypes.ENERGY_LINK).toList()) {
+            List<ConfigProperty> props = new ArrayList<>();
+            e.getEntityProperties(props);
+            for (ConfigProperty p : props) if (p instanceof BooleanProperty b) return b;
+        }
+        return null;
+    }
+
+    /**
+     * Switches module kind {@code type} on or off on a drill (server; the wheel's copy too). False for a kind DA can't
+     * switch or one the drill doesn't have fitted.
+     */
+    public static boolean setOn(ItemStack stack, String type, boolean on) {
+        if (!(stack.getItem() instanceof LaserDrillItem) || !LaserDrillMath.switchable(type)) return false;
+        try (ModuleHost host = DECapabilities.getHost(stack)) {
+            if (host == null || host.getInstalledTypes().noneMatch(t -> t.getName().equals(type))) return false;
+            LaserDrillMath.Settings set = LaserDrills.settings(stack);
+            switch (type) {
+                case MAGNET -> LaserDrills.setSettings(stack, set.with(LaserDrillMath.K_MAGNET, on ? 1 : 0));
+                case LIGHT -> LaserDrills.setSettings(stack, set.with(LaserDrillMath.K_LIGHT, on ? 1 : 0));
+                case RIFT_LINK -> LaserDrills.setSettings(stack, set.with(LaserDrillMath.K_CHEST, on ? 1 : 0));
+                case FILTER -> LaserFilters.setFilter(stack, LaserFilters.filter(stack).withOn(on));
+                case ENERGY_LINK -> {
+                    BooleanProperty b = energyLinkSwitch(host);
+                    if (b == null) return false;
+                    b.setValue(on);
+                    host.markDirty();
+                }
+                default -> {
+                    java.util.TreeSet<String> next = new java.util.TreeSet<>(off(stack));
+                    if (on) next.remove(type);
+                    else next.add(type);
+                    if (next.isEmpty()) stack.remove(LaserDrills.OFF.get());
+                    else stack.set(LaserDrills.OFF.get(), List.copyOf(next));
+                }
+            }
+            return true;
+        }
+    }
+
+    /** One fitted module kind on the wheel's module page. */
+    public record Kind(String type, Item item, int count, boolean on, boolean switchable) {}
+
+    /** The drill's fitted module kinds in page order ({@link LaserDrillMath#pageOrder}), with how many and whether on. */
+    public static List<Kind> kinds(ItemStack stack) {
+        List<Kind> out = new ArrayList<>();
+        if (!(stack.getItem() instanceof LaserDrillItem)) return out;
+        try (ModuleHost host = DECapabilities.getHost(stack)) {
+            if (host == null) return out;
+            Map<String, List<ModuleEntity<?>>> by = new java.util.LinkedHashMap<>();
+            for (ModuleEntity<?> e : host.getModuleEntities()) by.computeIfAbsent(e.getModule().getType().getName(), k -> new ArrayList<>()).add(e);
+            for (var en : by.entrySet()) {
+                ModuleEntity<?> best = en.getValue().stream().max(java.util.Comparator.comparingInt(e -> e.getModule().getModuleTechLevel().index)).orElseThrow();
+                out.add(new Kind(en.getKey(), best.getModule().getItem(), en.getValue().size(), isOn(stack, host, en.getKey()), LaserDrillMath.switchable(en.getKey())));
+            }
+        }
+        out.sort(java.util.Comparator.comparingInt((Kind k) -> LaserDrillMath.pageOrder(k.type())).thenComparing(Kind::type));
+        return out;
+    }
+
+    /**
+     * The active modules that cost a share of every block: Range per module tier, Fortune, Silk Touch, Smelt, Magnet,
+     * XP, Rift Link (only while it sends: Chest on and linked; to another dimension unless it is a Rift Vault), Filter
+     * and Draconic Speed. {@code dimension}: the player's (null: same as the link).
+     */
+    public static LaserDrillMath.Load load(ItemStack stack, @Nullable ModuleHost host, Fitted active, @Nullable String dimension) {
+        if (host == null) return LaserDrillMath.Load.NONE;
+        int[] range = new int[4];
+        if (active.rangeBonus() > 0)
+            for (ModuleEntity<?> e : host.getEntitiesByType(rangeType()).toList()) range[tierOf(e.getModule().getModuleTechLevel())]++;
+        int link = 0;
+        LaserDrillLink.Link l = active.riftLink() ? LaserDrillLink.link(stack) : null;
+        if (l != null) link = l.vault().isEmpty() && dimension != null && !dimension.equals(l.dimension()) ? 2 : 1;
+        int speed = deOn(stack, host, ModuleTypes.SPEED) ? (int) host.getEntitiesByType(ModuleTypes.SPEED).count() : 0;
+        return new LaserDrillMath.Load(range, active.fortune(), active.silk(), active.smelt() && !active.silk(), active.magnet(), active.xp(), link,
+                active.filter(), speed);
+    }
+
+    /** Module tier 0 Drake to 3 Chaotic of a tech level. */
+    static int tierOf(TechLevel level) {
+        return switch (level) {
+            case WYVERN -> 1;
+            case DRACONIC -> 2;
+            case CHAOTIC -> 3;
+            default -> 0;
+        };
+    }
+
+    /** #400: OP a block costs this drill now (0 in creative): base, active modules, Efficiency last. */
+    public static long perBlock(ItemStack stack, int tier, boolean creative, @Nullable String dimension) {
+        if (creative) return 0;
+        try (ModuleHost host = DECapabilities.getHost(stack)) {
+            Fitted a = active(stack, host);
+            return LaserDrillMath.perBlock(LaserDrillMath.cost(LaserDrillConfig.tuning(), tier, false),
+                    LaserDrillMath.extraPercent(LaserDrillConfig.moduleCosts(), load(stack, host, a, dimension)), a.efficiency());
+        }
     }
 
     // ------------------------------------------------------------------ Silk Touch, Fortune and XP while breaking
@@ -393,7 +570,7 @@ public final class LaserModules {
         Fitted f;
         Breaking b = breaking;
         if (b != null && (stack == b.tool || stack == b.drill)) f = b.fitted;
-        else if (stack.getItem() instanceof LaserDrillItem) f = fitted(stack);
+        else if (stack.getItem() instanceof LaserDrillItem) f = active(stack); // #400: a switched-off module gives nothing
         else return;
         if (f.silk() && event.isTargetting(Enchantments.SILK_TOUCH))
             event.getHolder(Enchantments.SILK_TOUCH).ifPresent(h -> event.getEnchantments().upgrade(h, 1));

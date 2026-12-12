@@ -44,7 +44,8 @@ import java.util.function.ToIntFunction;
  *       about one every 7 blocks along a tunnel. The beam leaves torches alone while the module is in.</li>
  * </ul>
  * Each block put down goes through the place event (claims and other mods can cancel it) and spawn protection. Creative
- * players need no items. None of it takes energy.
+ * players need no items. #400: each thing done costs a share of the drill's base energy a block ({@code [laserDrill.moduleCost]}),
+ * paid in {@link LaserDrillItem#drillTick}.
  */
 public final class LaserDrillWorld {
     private LaserDrillWorld() {}

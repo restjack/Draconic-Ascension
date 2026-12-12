@@ -52,6 +52,7 @@ public final class LaserDrillGameTests {
         all.addAll(LaserModuleGameTests.tests()); // part 3: DA modules and the Rift Link
         all.addAll(LaserWorldGameTests.tests()); // part 3b: world modules, Tank Link, Ore Ping
         all.addAll(LaserFilterGameTests.tests()); // part 4: the Filter module
+        all.addAll(LaserPowerGameTests.tests()); // #400: grids, switches, power
         return all;
     }
 

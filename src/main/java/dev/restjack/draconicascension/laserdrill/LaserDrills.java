@@ -111,6 +111,14 @@ public final class LaserDrills {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<LaserFilter.Filter>> FILTER = DATA.register("laser_drill_filter",
             () -> DataComponentType.<LaserFilter.Filter>builder().persistent(LaserFilters.CODEC).networkSynchronized(LaserFilters.STREAM).build());
 
+    /**
+     * #400: the module kinds switched off on the wheel's module page (Draconic module type names, sorted). Missing on a
+     * new drill and on one saved before #400: every module on.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<List<String>>> OFF = DATA.register("laser_drill_off",
+            () -> DataComponentType.<List<String>>builder().persistent(Codec.STRING.listOf())
+                    .networkSynchronized(ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list(64))).build());
+
     private static final DeferredRegister<net.minecraft.sounds.SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, MODID);
     /** Part 5: the hum while the beam fires (sounds.json points it at vanilla's beacon hum; DA ships no sound files). */
     public static final DeferredHolder<net.minecraft.sounds.SoundEvent, net.minecraft.sounds.SoundEvent> HUM = SOUNDS.register("item.laser_drill.hum",
