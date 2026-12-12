@@ -101,8 +101,13 @@ public final class CachedGeo {
     /**
      * Draws the plain (non-shader) batches with every vertex's colour and light replaced, for geometry whose only
      * per-frame change is a tint (the Compact Core's inner sphere). Same vertex path as {@link ExtractedModel#submit}.
+     * <p>
+     * #425: in the level a solid model goes to the GPU steel draw instead ({@link SteelDraw#takeTinted}), with the tint and
+     * light in its uniform block: the same colour, light and place, but no vertex written on the CPU each frame. A
+     * see-through one only with "GPU glass" on, as for {@link #submit}.
      */
     public void submitTinted(PoseStack pose, SubmitNodeCollector collector, int argb, int light) {
+        if (!anyShader && SteelDraw.takeTinted(pose, collector, still, null, argb, light)) return;
         for (int i = 0; i < batches.size(); i++) {
             if (shaded[i]) continue;
             List<ExtractedModel.Vertex> verts = batches.get(i).vertices();

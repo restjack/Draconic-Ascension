@@ -138,3 +138,19 @@ The aurora crystals inside "Animated range" share one draw per 128 crystals (was
 uniform buffer each). The far look was one draw already; its cost per crystal is the CPU vertex work of the steel
 parts (follow-up in the plan). Client config `batchedDraws` (default on) gives the old path. Plan, costs and design: `docs/plans/batched-crystal-draws.md`.
 Needs Brandon's Core port.7 (`ShaderDraw.capture(type, extra)`).
+
+## #425 idle Portal Pedestals and Compact Cores
+
+The #382 bench measured 200 idle Pedestals (no portal open) at about 60 FPS and 200 empty Compact Cores at about 68.
+Neither renderer does work for nothing when idle: the idle look is the full look (the orb, its gyro rings, the floor
+ring and marks and the turning Dislocator; the dim mini core and its rings), and both write about 3,100-3,200
+vertices on the CPU every frame, most of them see-through (sorted by distance every frame). 200 in view is about
+600,000 vertices a frame. Render boxes, view distance and per-frame allocations were checked and are not the cost.
+
+- Compact Core: the inner sphere (1,152 vertices) and the rings (512 each, up to three) are solid and now go to the GPU
+  steel draw (tinted parts, above); only the see-through shell (1,152) is written each frame. Same look.
+- Pedestal: the two gyro rings (1,024 vertices) drop from 32 segments to 24, 16 or 12 once the gap to the true circle is
+  under half a pixel of a 4K screen (`RenderLod.roundSegments`; the bench's pedestals mostly draw 16 or 12). Everything
+  else is see-through and drawn as before.
+- Left: the pedestal's see-through parts and the core's shell can only leave the CPU with "GPU glass", which draws
+  overlapping see-through parts in another order (owner decision).
