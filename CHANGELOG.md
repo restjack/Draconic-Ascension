@@ -42,6 +42,8 @@ CodeChicken Lib `port.3`.
   cheaper idle Celestial Manipulators, Rift Chargers, Rift and Solar Crystals (#426), Solar Crystal glass on the GPU
   (#431), batched Chaos Lance and Rift beams (#427, #426), a simpler idle Portal Pedestal look (#429).
 - The Laser Drill with the Shears module aims at plants by their outline (#423).
+- A too-old Draconic Evolution, Brandon's Core or CodeChicken Lib now shows a clear message at start naming the
+  version needed, instead of crashing later (#455).
 - Clearer names for DA's keys in Controls ("Rift Charging: open your charging page", "Portal Tablet: open a portal
   Back"); the default keys were checked against common mods and kept (#452).
 

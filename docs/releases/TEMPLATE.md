@@ -5,8 +5,8 @@ comment. Same shape as 1.9.x. "Removed / changed" is for releases that take some
 player, world or server names.
 -->
 Draconic Ascension X.Y.Z for Minecraft 26.1.2 (NeoForge 26.1.2.126 or newer, below 26.2; Java 25). Builds on
-[X.Y.W](https://github.com/restjack/Draconic-Ascension/releases/tag/vX.Y.W). Same Draconic Evolution fork build
-(`3.1.4-unofficial-1.43`), Brandon's Core (`port.7`) and CodeChicken Lib (`port.3`) as X.Y.W. <Say whether server and
+[X.Y.W](https://github.com/restjack/Draconic-Ascension/releases/tag/vX.Y.W). <Same / new> Draconic Evolution fork
+build, Brandon's Core and CodeChicken Lib as X.Y.W (see "Built and tested with"). <Say whether server and
 players must update together: "New blocks / removed blocks: the server and every player update together.">
 
 **Back up your world before updating.** This release removes or changes blocks; see "Removed / changed".
@@ -41,6 +41,19 @@ items in removed slots move or drop.
 The full list is in the [changelog](https://github.com/restjack/Draconic-Ascension#changelog).
 
 ## Requirements
+
+### Built and tested with
+
+Exact versions, from `gradle.properties`. DA refuses older DE, Brandon's Core and CodeChicken Lib builds at start
+with a clear message (#455); newer builds of the same line load.
+
+| Mod | Version |
+|---|---|
+| Minecraft | `26.1.2` |
+| NeoForge | `26.1.2.126` (up to below 26.2) |
+| Draconic Evolution (fork) | `3.1.4-unofficial-1.45` |
+| Brandon's Core | `3.2.1+26.1.2-port.7` |
+| CodeChicken Lib | `4.7.0+26.1.2-port.3` |
 
 <Copy the Requirements and "Building Draconic Evolution for 26.1.2" sections from the last release and change the
 version numbers.>

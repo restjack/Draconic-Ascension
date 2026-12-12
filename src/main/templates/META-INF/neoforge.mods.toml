@@ -37,14 +37,22 @@ side="BOTH"
 [[dependencies.${mod_id}]]
 modId="draconicevolution"
 type="required"
-versionRange="*"
+versionRange="${de_version_range}"
 ordering="AFTER"
 side="BOTH"
 
 [[dependencies.${mod_id}]]
 modId="brandonscore"
 type="required"
-versionRange="*"
+versionRange="${bc_version_range}"
+ordering="NONE"
+side="BOTH"
+
+# #455: DE and Brandon's Core need this CodeChicken Lib build; a wrong one now stops at start with a clear message.
+[[dependencies.${mod_id}]]
+modId="codechickenlib"
+type="required"
+versionRange="${ccl_version_range}"
 ordering="NONE"
 side="BOTH"
 
