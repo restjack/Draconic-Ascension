@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * #296: the screen export's shot list (read from the sources, since the shot classes need the game). Every shot named
  * in full is named once, sits in a class {@code ScreenExport} loads, and the shots added for single checks are there
  * and listed in docs/EXPORTS.md. #390: every screen class has a shot (the Laser Drill's screens had none), unless
- * {@link #NO_SHOT} says why not.
+ * {@link #NO_SHOT} says why not. #391: the channel pick page has its shots now.
  */
 class ExportShotNamesTest {
     private static final Path SRC = Path.of("src/main/java");
@@ -35,7 +35,9 @@ class ExportShotNamesTest {
             "laser_wheel_modules", "laser_wheel_modules_chaotic", // #400: the wheel's module page
             "laser_wheel_modules_off", // #404: modules switched off, their slices dimmer
             "laser_wheel_modules_creative", "laser_module_guide_creative", // #401: the Creative Laser Drill
-            "de_tool_config", "de_tool_modules", "de_dislocator"); // #409: Draconic Evolution's item screens
+            "laser_config_hint", "laser_config_hint_no_modules", // #408: the drill's C-screen line on first open
+            "de_tool_config", "de_tool_modules", "de_dislocator", // #409: Draconic Evolution's item screens
+            "channel_picker", "channel_picker_empty"); // #391: the shared channel pick page
     /** #409: the export's Draconic Evolution shots: only DeShots makes de_ shots, so {@code --only de_} takes them alone. */
     private static final String DE_SHOTS = "dev.restjack.draconicascension.export.client.DeShots";
     /**
@@ -44,8 +46,7 @@ class ExportShotNamesTest {
      */
     static final Map<String, String> NO_SHOT = Map.of(
             "GadgetView", "the shared base of the gadget screens; each gadget screen has its own shots",
-            "DaContainerScreen", "the shared base of the container screens",
-            "ChannelPicker", "the shared channel pick page, opened over a block's screen; not in the export yet");
+            "DaContainerScreen", "the shared base of the container screens");
     private static final Pattern SCREEN = Pattern.compile(
             "class (\\w+)[^{]*\\b(?:extends (?:ContainerGuiProvider|DaScreen|DaContainerScreen|ModularGuiScreen|ModularGuiContainer)|implements GuiProvider)\\b");
 
