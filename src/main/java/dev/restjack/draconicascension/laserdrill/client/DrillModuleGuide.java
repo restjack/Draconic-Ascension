@@ -13,9 +13,7 @@ import com.brandon3055.brandonscore.client.gui.modular.elements.GuiScrolling;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiSlider;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiText;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTexture;
-import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
-import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Axis;
 import com.brandon3055.draconicevolution.api.capability.DECapabilities;
@@ -34,6 +32,7 @@ import dev.restjack.draconicascension.laserdrill.LaserDrillItem;
 import dev.restjack.draconicascension.laserdrill.LaserModuleGuide;
 import dev.restjack.draconicascension.laserdrill.LaserModules;
 import dev.restjack.draconicascension.soulbound.Soulbound;
+import dev.restjack.draconicascension.ui.FirstDraw;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import net.minecraft.ChatFormatting;
@@ -108,7 +107,7 @@ public final class DrillModuleGuide {
      * Adds the button and the guide to {@code s} if it is Draconic's module screen of a Laser Drill (again after a
      * resize, at the new size), the list scrolled to {@code scroll} (0 top, 1 bottom). Brandon's Core queues the
      * elements a screen builds until its first draw, so at the init event the window's parts can't be seen yet: this
-     * adds a {@link Pending} hook that builds the guide when the window first draws (the guide shows from the next
+     * adds a {@link FirstDraw} hook that builds the guide when the window first draws (the guide shows from the next
      * frame). False when {@code s} is not such a screen.
      */
     public static boolean attach(Screen s, double scroll) {
@@ -127,7 +126,7 @@ public final class DrillModuleGuide {
         if (!(menu.hostStack.getItem() instanceof LaserDrillItem)) return false;
         GuiElement<?> root = screen.getModularGui().getRoot();
         removeOld(root); // added on an earlier init (a resize): built again at the new size
-        new Pending(root, () -> {
+        new FirstDraw(root, DrillModuleGuide.class, () -> {
             try {
                 trace("first draw, build: " + build(screen, menu, root, scroll, openOver));
             } catch (RuntimeException | LinkageError e) {
@@ -192,7 +191,7 @@ public final class DrillModuleGuide {
         });
         toggle.constrain(LEFT, match(icon.get(LEFT))).constrain(TOP, relative(icon.get(BOTTOM), 1)).constrain(WIDTH, literal(12)).constrain(HEIGHT, literal(12));
         guide.scroll.scrollState(Axis.Y).setPos(scrollTo);
-        if (trace) new Pending(root, () -> trace("next draw: guide enabled " + guide.isEnabled() + ", at " + guide.xMin() + "," + guide.yMin()
+        if (trace) new FirstDraw(root, DrillModuleGuide.class, () -> trace("next draw: guide enabled " + guide.isEnabled() + ", at " + guide.xMin() + "," + guide.yMin()
                 + " size " + guide.xSize() + "x" + guide.ySize() + ", in root " + root.getChildren().contains(guide)
                 + ", toggle at " + toggle.xMin() + "," + toggle.yMin() + " enabled " + toggle.isEnabled()));
         return true;
@@ -220,38 +219,8 @@ public final class DrillModuleGuide {
     /** Takes out a guide and button added before (anywhere under {@code e}). */
     private static void removeOld(GuiElement<?> e) {
         for (GuiElement<?> c : List.copyOf(e.getChildren())) {
-            if (c instanceof Guide || c instanceof Toggle || c instanceof Pending) e.removeChild(c);
+            if (c instanceof Guide || c instanceof Toggle || c instanceof FirstDraw f && f.ownedBy(DrillModuleGuide.class)) e.removeChild(c);
             else removeOld(c);
-        }
-    }
-
-    /**
-     * Waits for the window's first draw: the root has put its queued parts in place just before, so the guide can find
-     * them. It builds the guide once and takes itself out.
-     */
-    private static final class Pending extends GuiElement<Pending> implements BackgroundRender {
-        private final Runnable build;
-        private boolean done;
-
-        Pending(GuiElement<?> parent, Runnable build) {
-            super(parent);
-            this.build = build;
-            // #410: Brandon's Core skips drawing a child whose box misses the screen, and a 0 x 0 box at (0, 0) always
-            // misses, so the hook never ran: give it a 1 x 1 box at the window's top left corner
-            constrain(LEFT, match(parent.get(LEFT))).constrain(TOP, match(parent.get(TOP))).constrain(WIDTH, literal(1)).constrain(HEIGHT, literal(1));
-        }
-
-        @Override
-        public double getBackgroundDepth() {
-            return 0;
-        }
-
-        @Override
-        public void renderBackground(GuiRender render, double mouseX, double mouseY, float partialTicks) {
-            if (done) return;
-            done = true;
-            getParent().removeChild(this);
-            build.run();
         }
     }
 
