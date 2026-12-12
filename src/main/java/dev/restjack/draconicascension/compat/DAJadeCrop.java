@@ -28,7 +28,8 @@ import snownee.jade.api.config.IPluginConfig;
 
 /**
  * Jade lines for the Chaos crop: the Chaos Crux (OP, harvest progress, time left, starved), the Chaos Planter Feeder (OP,
- * which planter it feeds, starved) and an AgriTech planter growing Chaos Seeds (progress, which feeder feeds it).
+ * which planter it feeds, starved) and an AgriTech planter growing Chaos Seeds (progress, which feeder feeds it, that
+ * fertilizer does nothing).
  * Plain DA and Minecraft types only, so this is safe without Mystical Agriculture or AgriTech. Called from DAJade.
  */
 final class DAJadeCrop {
@@ -196,6 +197,8 @@ final class DAJadeCrop {
                 tooltip.add(Component.translatable("jade.draconicascension.chaos_planter.fed_by", side(side)).withStyle(ChatFormatting.GRAY));
                 if (!t.getBooleanOr("growing", false)) starved(tooltip);
             }
+            // #385: the planter takes no fertilizer while it grows Chaos Seeds; say why.
+            tooltip.add(Component.translatable("jade.draconicascension.chaos_planter.no_fertilizer").withStyle(ChatFormatting.GRAY));
         }
 
         @Override

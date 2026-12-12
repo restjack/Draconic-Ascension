@@ -69,6 +69,7 @@ unless the "Who" column says otherwise.
 | `LaserDrillTank` | Laser Drill Tank Link: linked, unlinked, a tank with no key, or not allowed (#375 part 3b) | Bar | Done / Fail | `laser_drill.tank.linked`, `laser_drill.tank.unlinked`, `laser_drill.tank.no_key`, `laser_drill.tank.not_allowed` |
 | `LaserDrillPing` | Laser Drill Ore Locate: how many ores within how far, none, or short of energy (#375 part 3b) | Bar | Done (found), Row (none), Fail (no energy) | `laser_drill.ping.found`, `laser_drill.ping.none`, `laser_drill.ping.no_power` |
 | `LaunchPadBlock` | Launch Pad strength or angle set with a click; short of power (#357) | Bar | Done (strength, angle), Notice (strength while redstone sets it), Fail (no power, at most once a second) | `launch_pad.strength`, `launch_pad.strength_redstone`, `launch_pad.angle`, `launch_pad.no_power` |
+| `PlanterHooks` | AgriTech planter growing Chaos Seeds right-clicked with fertilizer: refused (#385) | Bar | Notice | `chaos_planter.no_fertilizer` |
 | `LightMode` | light's redstone mode changed with a click | Bar | Info, mode word gold | `RedstoneControl.LINE` |
 | `PictureCapture` (client) | point picture taken / gave up | Bar | Done; Notice | `picture.taken`, `picture.gave_up` |
 | `CatalystClient`, `CatalystRenderer` (client) | Network Monitor flows shown / hidden / too many lines | Bar | Row; Notice | `crystal_catalyst.overlay_*` |

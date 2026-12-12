@@ -42,3 +42,8 @@ type="required"
 versionRange="*"
 ordering="NONE"
 side="BOTH"
+
+# Issue #385: AgriTech planters take no fertilizer while Chaos Seeds are planted. Every mixin in that config is
+# @Pseudo and the config is not required, so DA still loads without AgriTech.
+[[mixins]]
+config="draconicascension.agritech.mixins.json"
