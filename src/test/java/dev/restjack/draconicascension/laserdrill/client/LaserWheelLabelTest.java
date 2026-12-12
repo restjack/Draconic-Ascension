@@ -67,6 +67,8 @@ class LaserWheelLabelTest {
             }
             case LaserDrillMath.K_SIZE -> {
                 for (int w = 1; w <= LaserDrillMath.MAX_SIZE; w += 2) out.add(ladder(T + "value.size", w, w));
+                // #412: "5x5 (max 9)" up to the Creative drill's 15x15
+                for (int w = 1; w <= LaserDrillMath.CREATIVE_SIZE; w += 2) out.add(ladder(T + "value.size_max", w, LaserDrillMath.CREATIVE_SIZE));
                 out.add(ladder(T + "value.vein", LaserDrillMath.MAX_VEIN));
             }
             case LaserDrillMath.K_DEPTH -> {

@@ -36,6 +36,11 @@ public final class LaserDrillMath {
     public static final int MAX_RANGE = 64;
     /** The widest area the config allows (an odd number). */
     public static final int MAX_SIZE = 15;
+    /**
+     * #412: the Creative Laser Drill's widest area (15 = 15x15), its own cap instead of Chaotic's {@code maxSize}. Its
+     * built-in AOE module reaches it, though Draconic's best AOE module alone gives 11x11.
+     */
+    public static final int CREATIVE_SIZE = MAX_SIZE;
     /** No block breaks faster than this, in ticks. */
     public static final int MIN_TICKS = 2;
 
@@ -71,8 +76,18 @@ public final class LaserDrillMath {
 
     /** The tier's widest area as a radius: 3x3 is 1, 9x9 is 4 (an even width rounds down). */
     public static int maxRadius(Tuning u, int tier) {
-        int w = Math.max(1, Math.min(MAX_SIZE, u.maxSize()[tier(tier)]));
+        return maxRadius(u, tier, false);
+    }
+
+    /** #412: the drill's widest area as a radius; the Creative drill ({@code creative}) has {@link #CREATIVE_SIZE}. */
+    public static int maxRadius(Tuning u, int tier, boolean creative) {
+        int w = Math.max(1, Math.min(MAX_SIZE, creative ? CREATIVE_SIZE : u.maxSize()[tier(tier)]));
         return (w - 1) / 2;
+    }
+
+    /** #412: the drill's widest area as a width (9 = 9x9): what the guide and the wheel show as "up to". */
+    public static int maxWidth(Tuning u, int tier, boolean creative) {
+        return 2 * maxRadius(u, tier, creative) + 1;
     }
 
     /**
@@ -80,7 +95,17 @@ public final class LaserDrillMath {
      * grid's "Mining AOE" setting ({@code setting}, below 0 for "not set": the cap) capped by that.
      */
     public static int radius(Tuning u, int tier, int aoeModule, int setting) {
-        int cap = Math.max(0, Math.min(aoeModule, maxRadius(u, tier)));
+        return radius(u, tier, false, aoeModule, setting);
+    }
+
+    /**
+     * {@link #radius(Tuning, int, int, int)} for any drill. #412: on the Creative drill ({@code creative}) its built-in
+     * AOE module, when on, reaches the Creative cap ({@link #CREATIVE_SIZE}), whatever Draconic's module gives.
+     */
+    public static int radius(Tuning u, int tier, boolean creative, int aoeModule, int setting) {
+        int max = maxRadius(u, tier, creative);
+        int module = creative && aoeModule > 0 ? max : aoeModule;
+        int cap = Math.max(0, Math.min(module, max));
         return setting < 0 ? cap : Math.min(setting, cap);
     }
 

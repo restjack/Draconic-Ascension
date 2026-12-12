@@ -57,7 +57,7 @@ public final class LaserDrillConfig {
         PING_COST = B.comment("Ore Ping module: energy one ping takes.").defineInRange("orePingCost", x.pingCost(), 0L, 1_000_000_000L);
         for (int t = 0; t < LaserDrillMath.TIERS; t++) {
             B.push(LaserDrillMath.TIER_NAMES[t]);
-            MAX_SIZE[t] = B.comment("Widest area (3 = 3x3). The Draconic AOE module in the drill sets the size up to this.")
+            MAX_SIZE[t] = B.comment("Widest area (3 = 3x3). The Draconic AOE module in the drill sets the size up to this. The Creative drill has its own 15x15.")
                     .defineInRange("maxSize", d.maxSize()[t], 1, LaserDrillMath.MAX_SIZE);
             RANGE[t] = B.comment("Beam length in blocks.").defineInRange("range", d.range()[t], 1, LaserDrillMath.MAX_RANGE);
             SPEED[t] = B.comment("Mining speed (Drake 1). Draconic Speed modules multiply it.").defineInRange("speed", d.speed()[t], 0.01, 1000.0);
