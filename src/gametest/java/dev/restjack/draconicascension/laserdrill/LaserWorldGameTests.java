@@ -11,6 +11,9 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
@@ -30,7 +33,7 @@ import static dev.restjack.draconicascension.laserdrill.LaserModuleGameTests.min
  * where it is light, none without torches); Freeze turns lava beside a broken block to stone and water to packed ice;
  * Fill Holes fills the ring around each tunnel layer from the inventory; Tank Link pulls lava and water into a linked
  * Rift Tank and, on "fluids and XP", the ore's XP too, then unlinks; Ore Ping finds a diamond ore, takes its energy and
- * fires only at the air.
+ * fires only at the air. #417: Liquid Void clears lava and water in the dig area after the tank and Freeze.
  */
 public final class LaserWorldGameTests {
     private LaserWorldGameTests() {}
@@ -41,7 +44,12 @@ public final class LaserWorldGameTests {
                 new DAGameTests.Test("laser_module_freeze", DAGameTests.AIR_9x5x9, 40, LaserWorldGameTests::freeze),
                 new DAGameTests.Test("laser_module_fill", DAGameTests.AIR_9x5x9, 40, LaserWorldGameTests::fill),
                 new DAGameTests.Test("laser_module_tank_link", DAGameTests.AIR_9x5x9, 100, LaserWorldGameTests::tankLink),
-                new DAGameTests.Test("laser_module_ore_ping", DAGameTests.AIR_9x5x9, 40, LaserWorldGameTests::orePing));
+                new DAGameTests.Test("laser_module_ore_ping", DAGameTests.AIR_9x5x9, 40, LaserWorldGameTests::orePing),
+                new DAGameTests.Test("laser_module_liquid_void", DAGameTests.AIR_9x5x9, 40, LaserWorldGameTests::liquidVoid),
+                new DAGameTests.Test("laser_liquid_void_lava", DAGameTests.AIR_9x5x9, 40, LaserWorldGameTests::liquidVoidLava),
+                new DAGameTests.Test("laser_liquid_void_freeze_wins", DAGameTests.AIR_9x5x9, 40, LaserWorldGameTests::liquidVoidFreezeWins),
+                new DAGameTests.Test("laser_liquid_void_tank_first", DAGameTests.AIR_9x5x9, 100, LaserWorldGameTests::liquidVoidTankFirst),
+                new DAGameTests.Test("laser_liquid_void_claim", DAGameTests.AIR_9x5x9, 40, LaserWorldGameTests::liquidVoidClaim));
     }
 
     /** Light Placer: a torch on a dark spot, none within 6 blocks of it, none in the light, none without torches. */
@@ -148,6 +156,157 @@ public final class LaserWorldGameTests {
             h.assertTrue(LaserDrillTank.use(p, stack, h.absolutePos(tankAt)), "the same channel again");
             h.assertTrue(LaserDrillTank.link(stack) == null, "unlinked");
         }).thenSucceed();
+    }
+
+    /** #417: a Drake drill with Draconic's AOE module (a 3x3 dig area) and {@code modules}. */
+    static ItemStack areaDrill(String... modules) {
+        ItemStack s = LaserDrillGameTests.drill(0, LaserDrillMath.capacity(u(), 0), true);
+        for (String m : modules) LaserDrillGameTests.install(s, LaserModuleGameTests.module(m));
+        return s;
+    }
+
+    /** #417: a flowing block of {@code source} (water or lava), level 3. */
+    static BlockState flowing(net.minecraft.world.level.block.Block source) {
+        return source.defaultBlockState().setValue(LiquidBlock.LEVEL, 3);
+    }
+
+    /**
+     * #417: the drill digs into a water pocket. Water in the dig area (the 3x3 around the stone: a source beside it, one
+     * above, flowing water on the other side) is cleared; the water behind the stone (beside the area, not in it) stays.
+     * Each block cleared costs its +5% of a block. What counts: water and lava, source or flowing; not a waterlogged
+     * block, not a plain one. Switched off on the wheel, it clears nothing.
+     */
+    static void liquidVoid(GameTestHelper h) {
+        ItemStack stack = areaDrill("drake_laser_liquid_void");
+        FakePlayer p = player(h, stack);
+        h.assertTrue(LaserModules.active(stack).liquidVoid(), "on when fitted");
+        BlockPos side = new BlockPos(3, 2, 4), above = new BlockPos(4, 3, 4), other = new BlockPos(5, 2, 4), behind = new BlockPos(4, 2, 5);
+        h.setBlock(side, Blocks.WATER);
+        h.setBlock(above, Blocks.WATER);
+        h.setBlock(other, flowing(Blocks.WATER));
+        h.setBlock(behind, Blocks.WATER);
+        long full = energy(stack), block = LaserModules.perBlock(stack, 0, false, null);
+        h.assertValueEqual(LaserModules.perBlock(stack, 0, false, null), LaserModules.perBlock(drillWith(0), 0, false, null),
+                "nothing on every block");
+        mineOne(h, p, stack, Blocks.STONE);
+        for (BlockPos q : List.of(side, above, other)) h.assertBlockPresent(Blocks.AIR, q);
+        h.assertBlockPresent(Blocks.WATER, behind);
+        long work = LaserDrillMath.workCost(LaserDrillMath.cost(u(), 0, false), 3 * LaserDrillConfig.moduleCosts().liquidVoid(), 0);
+        h.assertTrue(work > 0, "it costs something");
+        h.assertValueEqual(full - energy(stack), block + work, "the stone, and three blocks cleared");
+
+        h.assertTrue(LaserDrillWorld.voidable(Blocks.WATER.defaultBlockState()) && LaserDrillWorld.voidable(flowing(Blocks.LAVA)), "water and lava");
+        h.assertTrue(!LaserDrillWorld.voidable(Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.WATERLOGGED, true)), "not a waterlogged block");
+        h.assertTrue(!LaserDrillWorld.voidable(Blocks.STONE.defaultBlockState()), "not stone");
+
+        h.assertTrue(LaserModules.setOn(stack, LaserModules.LIQUID_VOID, false), "switches off");
+        h.setBlock(side, Blocks.WATER);
+        mineOne(h, p, stack, Blocks.STONE);
+        h.assertBlockPresent(Blocks.WATER, side);
+        h.succeed();
+    }
+
+    /** #417: the same with lava: a source and flowing lava in the area are cleared, the lava behind stays. */
+    static void liquidVoidLava(GameTestHelper h) {
+        ItemStack stack = areaDrill("drake_laser_liquid_void");
+        FakePlayer p = player(h, stack);
+        BlockPos side = new BlockPos(3, 2, 4), other = new BlockPos(5, 2, 4), behind = new BlockPos(4, 2, 5);
+        h.setBlock(side, Blocks.LAVA);
+        h.setBlock(other, flowing(Blocks.LAVA));
+        h.setBlock(behind, Blocks.LAVA);
+        mineOne(h, p, stack, Blocks.STONE);
+        h.assertBlockPresent(Blocks.AIR, side);
+        h.assertBlockPresent(Blocks.AIR, other);
+        h.assertBlockPresent(Blocks.LAVA, behind);
+        h.succeed();
+    }
+
+    /**
+     * #417: Freeze and Liquid Void both on: Freeze wins, the water in the area turns to packed ice and the lava to stone
+     * (the center is obsidian, so nothing breaks in the one tick); with Freeze switched off, Void clears them.
+     */
+    static void liquidVoidFreezeWins(GameTestHelper h) {
+        ItemStack stack = areaDrill("drake_laser_freeze", "drake_laser_liquid_void");
+        FakePlayer p = player(h, stack);
+        BlockPos side = new BlockPos(3, 2, 4), other = new BlockPos(5, 2, 4), behind = new BlockPos(4, 2, 5);
+        h.setBlock(side, Blocks.WATER);
+        h.setBlock(other, Blocks.LAVA);
+        h.setBlock(behind, Blocks.WATER);
+        aim(h, p, new BlockPos(4, 2, 4));
+        h.setBlock(new BlockPos(4, 2, 4), Blocks.OBSIDIAN);
+        LaserDrillItem.drillTick(p, stack);
+        LaserDrillWorld.Done d = LaserDrills.of(p).lastWorld;
+        h.assertValueEqual(d.frozen(), 2, "Freeze took both");
+        h.assertValueEqual(d.voided(), 0, "nothing voided");
+        h.assertBlockPresent(Blocks.PACKED_ICE, side);
+        h.assertBlockPresent(Blocks.STONE, other);
+        h.assertBlockPresent(Blocks.WATER, behind);
+
+        h.assertTrue(LaserModules.setOn(stack, LaserModules.FREEZE, false), "Freeze off");
+        h.setBlock(side, Blocks.WATER);
+        h.setBlock(other, Blocks.LAVA);
+        h.setBlock(behind, Blocks.WATER);
+        h.setBlock(new BlockPos(4, 2, 4), Blocks.OBSIDIAN);
+        LaserDrillItem.drillTick(p, stack);
+        d = LaserDrills.of(p).lastWorld;
+        h.assertValueEqual(d.voided(), 2, "Void cleared both");
+        h.assertValueEqual(d.frozen(), 0, "nothing frozen");
+        h.assertBlockPresent(Blocks.AIR, side);
+        h.assertBlockPresent(Blocks.AIR, other);
+        h.assertBlockPresent(Blocks.WATER, behind);
+        h.succeed();
+    }
+
+    /**
+     * #417: Tank Link and Liquid Void: the linked Rift Tank takes the water source first; the flowing water (which a tank
+     * never takes) is voided.
+     */
+    static void liquidVoidTankFirst(GameTestHelper h) {
+        BlockPos tankAt = new BlockPos(7, 1, 7);
+        h.setBlock(tankAt, Tanks.block(0));
+        TankTile tank = h.getBlockEntity(tankAt, TankTile.class);
+        // a key of its own: channels are shared by key across every test
+        tank.keyForTest(DyeColor.BLUE.getId(), DyeColor.ORANGE.getId(), DyeColor.BLACK.getId());
+        h.startSequence().thenIdle(2).thenExecute(() -> {
+            ItemStack stack = areaDrill("drake_laser_tank_link", "drake_laser_liquid_void");
+            FakePlayer p = player(h, stack);
+            h.assertTrue(LaserDrillTank.use(p, stack, h.absolutePos(tankAt)), "linked");
+            TankChannels.Channel ch = tank.channel();
+            BlockPos source = new BlockPos(3, 2, 4), flow = new BlockPos(5, 2, 4);
+            h.setBlock(source, Blocks.WATER);
+            h.setBlock(flow, flowing(Blocks.WATER));
+            aim(h, p, new BlockPos(4, 2, 4));
+            h.setBlock(new BlockPos(4, 2, 4), Blocks.OBSIDIAN);
+            LaserDrillItem.drillTick(p, stack);
+            LaserDrillWorld.Done d = LaserDrills.of(p).lastWorld;
+            h.assertValueEqual(d.pulled(), 1, "the tank took the source");
+            h.assertValueEqual(d.voided(), 1, "Void cleared the flowing water");
+            h.assertBlockPresent(Blocks.AIR, source);
+            h.assertBlockPresent(Blocks.AIR, flow);
+            h.assertValueEqual(ch.store.drain(FluidResource.of(Fluids.WATER), Long.MAX_VALUE, true), 1000L, "a bucket in the channel");
+            h.assertTrue(LaserDrillTank.use(p, stack, h.absolutePos(tankAt)), "unlinked");
+        }).thenSucceed();
+    }
+
+    /** #417: a claim (any mod cancelling the break event) keeps its water: Liquid Void clears like breaking. */
+    static void liquidVoidClaim(GameTestHelper h) {
+        ItemStack stack = areaDrill("drake_laser_liquid_void");
+        FakePlayer p = player(h, stack);
+        BlockPos side = new BlockPos(3, 2, 4);
+        h.setBlock(side, Blocks.WATER);
+        h.setBlock(new BlockPos(4, 2, 4), Blocks.OBSIDIAN);
+        aim(h, p, new BlockPos(4, 2, 4));
+        LaserDrillGameTests.claimed(p.getUUID(), true);
+        try {
+            LaserDrillItem.drillTick(p, stack);
+            h.assertBlockPresent(Blocks.WATER, side);
+            h.assertValueEqual(LaserDrills.of(p).lastWorld.voided(), 0, "nothing voided in the claim");
+        } finally {
+            LaserDrillGameTests.claimed(p.getUUID(), false);
+        }
+        LaserDrillItem.drillTick(p, stack);
+        h.assertBlockPresent(Blocks.AIR, side);
+        h.succeed();
     }
 
     /** Ore Ping: finds the diamond ore and not the stone, pays its energy, waits 2 s, refuses without energy; only at the air. */

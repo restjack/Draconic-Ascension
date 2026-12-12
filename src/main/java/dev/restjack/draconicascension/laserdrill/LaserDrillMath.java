@@ -556,12 +556,12 @@ public final class LaserDrillMath {
     /**
      * #400 config numbers ([laserDrill.moduleCost]): percent of the drill's base energy a block that each active module
      * adds. Per module tier (0 Drake to 3 Chaotic) for Range and Fortune (Fortune has no Drake module); work-only modules
-     * pay per thing they do (a bucket moved, a block frozen, a block placed, a torch).
+     * pay per thing they do (a bucket moved, a block frozen, a block placed, a torch, #417 a lava or water block cleared).
      */
     public record ModuleCosts(int[] range, int[] fortune, int silk, int smelt, int magnet, int xp, int riftLink, int riftLinkOtherDimension,
-                              int filter, int speed, int tankLink, int freeze, int fill, int light, int shears) {
+                              int filter, int speed, int tankLink, int freeze, int fill, int light, int shears, int liquidVoid) {
         public static final ModuleCosts DEFAULT = new ModuleCosts(new int[]{2, 5, 10, 15}, new int[]{0, 10, 20, 30}, 10, 25, 5, 5, 10, 20,
-                5, 10, 10, 10, 5, 5, 5);
+                5, 10, 10, 10, 5, 5, 5, 5);
     }
 
     /**
@@ -596,9 +596,10 @@ public final class LaserDrillMath {
         return Math.max(0, x);
     }
 
-    /** #400: the percent of the base one tick's work cost (buckets moved, blocks frozen and placed, torches). */
-    public static int workPercent(ModuleCosts c, int pulled, int frozen, int filled, int torches) {
-        return Math.max(0, pulled) * c.tankLink() + Math.max(0, frozen) * c.freeze() + Math.max(0, filled) * c.fill() + Math.max(0, torches) * c.light();
+    /** #400: the percent of the base one tick's work cost (buckets moved, blocks frozen and placed, torches, #417 blocks voided). */
+    public static int workPercent(ModuleCosts c, int pulled, int frozen, int filled, int torches, int voided) {
+        return Math.max(0, pulled) * c.tankLink() + Math.max(0, frozen) * c.freeze() + Math.max(0, filled) * c.fill() + Math.max(0, torches) * c.light()
+                + Math.max(0, voided) * c.liquidVoid();
     }
 
     private static int at(int[] a, int i) {
@@ -611,7 +612,7 @@ public final class LaserDrillMath {
      */
     public static final List<String> SWITCHABLE = List.of("laser_range", "laser_efficiency", "laser_fortune", "laser_silk", "laser_magnet",
             "laser_smelt", "laser_xp", "laser_rift_link", "laser_light", "laser_freeze", "laser_fill", "laser_ping", "laser_tank_link", "laser_filter",
-            "laser_shears", "laser_muffler", "aoe", "speed", "junk_filter", "ender_collection", "energy_link", "soulbound");
+            "laser_shears", "laser_muffler", "laser_liquid_void", "aoe", "speed", "junk_filter", "ender_collection", "energy_link", "soulbound");
 
     // ------------------------------------------------------------------ #419: the Muffler module
 
@@ -694,6 +695,35 @@ public final class LaserDrillMath {
      */
     public static boolean shearable(float shearsSpeed, boolean tagged) {
         return tagged || shearsSpeed > 1F;
+    }
+
+    // ------------------------------------------------------------------ #417: the Liquid Void module
+
+    /** #417: what can take a lava or water block the drill meets, in the order they try. */
+    public enum LiquidStep { TANK, FREEZE, VOID }
+
+    /**
+     * #417: does Liquid Void clear a block. Only plain fluid blocks ({@code liquidBlock}: source or flowing, not a
+     * waterlogged block, whose water stays until the beam mines the block) of water or lava (the fluid tags, so a pack's
+     * fluid tagged as water or lava counts, as for Freeze). Other fluids (a modded oil, say) are left alone.
+     */
+    public static boolean voidable(boolean liquidBlock, boolean water, boolean lava) {
+        return liquidBlock && (water || lava);
+    }
+
+    /**
+     * #417: who gets one lava or water block, in the order they try; the first that takes it wins. A linked Rift Tank
+     * first ({@code tank}: Tank Link on, the Tank slice on and a channel linked; it takes sources only, while it can reach
+     * and hold them), then Freeze ({@code freeze}: it turns the block solid), then Liquid Void ({@code liquidVoid}), but
+     * Void only for a block inside the dig area ({@code inArea}): the tank and Freeze also take fluid right beside a broken
+     * block, Void never clears outside the area.
+     */
+    public static List<LiquidStep> liquidSteps(boolean tank, boolean freeze, boolean liquidVoid, boolean inArea) {
+        List<LiquidStep> out = new ArrayList<>(3);
+        if (tank) out.add(LiquidStep.TANK);
+        if (freeze) out.add(LiquidStep.FREEZE);
+        if (liquidVoid && inArea) out.add(LiquidStep.VOID);
+        return out;
     }
 
     // ------------------------------------------------------------------ #401: the Creative Laser Drill

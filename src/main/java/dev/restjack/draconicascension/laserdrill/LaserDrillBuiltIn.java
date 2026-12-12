@@ -36,6 +36,8 @@ import java.util.Set;
  *   <li>The grid can't be changed: nothing goes in ({@link Host#isModuleSupported}) and nothing comes out.</li>
  *   <li>No energy: it never uses any (see {@link LaserDrillItem#drillTick}).</li>
  *   <li>#416: a Creative drill saved before a kind was added (the Shears module) gets that kind in a free spot.</li>
+ *   <li>#417: the Liquid Void is in and switched on, on a new drill and by the top-up alike: Freeze is on too and goes
+ *       first, so it only clears fluid once Freeze is switched off.</li>
  * </ul>
  */
 public final class LaserDrillBuiltIn {

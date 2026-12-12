@@ -36,7 +36,7 @@ public final class LaserModuleGuide {
             new Group("fortune", List.of(LaserModules.FORTUNE, LaserModules.SILK, LaserModules.SHEARS)),
             new Group("drops", List.of(LaserModules.MAGNET, LaserModules.RIFT_LINK, LaserModules.ENDER_COLLECTION, LaserModules.TANK_LINK, LaserModules.XP)),
             new Group("extras", List.of(LaserModules.SMELT, LaserModules.FILTER, LaserModules.JUNK_FILTER, LaserModules.LIGHT, LaserModules.FREEZE,
-                    LaserModules.FILL, LaserModules.PING, LaserModules.MUFFLER, LaserModules.SOULBOUND)));
+                    LaserModules.FILL, LaserModules.PING, LaserModules.MUFFLER, LaserModules.LIQUID_VOID, LaserModules.SOULBOUND)));
 
     /** Every kind the guide knows, in guide order. */
     public static List<String> known() {
@@ -128,6 +128,7 @@ public final class LaserModuleGuide {
             case LaserModules.PING -> new Line(KEY + "cost.ping", List.of(x.pingCost()));
             case LaserModules.SOULBOUND -> new Line(KEY + "cost.soulbound", List.of(soulboundOp));
             case LaserModules.MUFFLER -> new Line(KEY + "cost.none", List.of()); // #419: no energy
+            case LaserModules.LIQUID_VOID -> new Line(KEY + "cost.liquid_void", List.of(c.liquidVoid()));
             default -> new Line(KEY + "cost.none", List.of());
         };
     }

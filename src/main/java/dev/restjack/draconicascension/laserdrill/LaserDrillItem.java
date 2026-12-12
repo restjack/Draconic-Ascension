@@ -394,8 +394,8 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
             level.destroyBlockProgress(e.getValue().id, e.getKey(), -1);
             return true;
         });
-        // part 3b: Tank Link, Freeze, Fill Holes (Tunnel), Light Placer
-        if (fitted.freeze() || fitted.tankLink() || fitted.fill() || fitted.light()) {
+        // part 3b: Tank Link, Freeze, Fill Holes (Tunnel), Light Placer; #417 Liquid Void
+        if (fitted.freeze() || fitted.tankLink() || fitted.fill() || fitted.light() || fitted.liquidVoid()) {
             List<BlockPos> ring = List.of();
             if (fitted.fill() && set.mode() == LaserDrillMath.TUNNEL && aim.layer >= 0 && s.tunnelStart != null) {
                 ring = new ArrayList<>();
@@ -407,7 +407,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
             // #400: the work-only modules pay for what they did (a share of the base block each), as far as the drill has energy
             LaserDrillWorld.Done d = s.lastWorld;
             long work = LaserDrillMath.workCost(base, LaserDrillMath.workPercent(LaserDrillConfig.moduleCosts(), d.pulled(), d.frozen(), d.filled(),
-                    d.torch() == null ? 0 : 1), fitted.efficiency());
+                    d.torch() == null ? 0 : 1, d.voided()), fitted.efficiency());
             if (work > 0) drill.extractEnergy(p, stack, Math.min(work, drill.getEnergyStored(stack)));
         }
         LaserDrillDrops.Routed routed = null;

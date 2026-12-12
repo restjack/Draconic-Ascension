@@ -124,14 +124,14 @@ class LaserModuleGuideTest {
         assertEquals(KEY + "cost.none", LaserModuleGuide.cost(LaserModules.AOE, c, x, 0, all).key());
         assertEquals(KEY + "cost.none", LaserModuleGuide.cost(LaserModuleGuide.ENERGY, c, x, 0, all).key());
         // live numbers: a changed config shows at once
-        var changed = new LaserDrillMath.ModuleCosts(new int[]{1, 0, 7, 9}, new int[]{0, 11, 22, 33}, 12, 26, 6, 4, 13, 31, 8, 3, 14, 15, 16, 17, 18);
+        var changed = new LaserDrillMath.ModuleCosts(new int[]{1, 0, 7, 9}, new int[]{0, 11, 22, 33}, 12, 26, 6, 4, 13, 31, 8, 3, 14, 15, 16, 17, 18, 19);
         assertEquals(List.of("1 / 7 / 9"), LaserModuleGuide.cost(LaserModules.RANGE, changed, x, 0, all).args(), "a 0 is left out");
         assertEquals(List.of(13, 31), LaserModuleGuide.cost(LaserModules.RIFT_LINK, changed, x, 0, List.of(0)).args());
         assertEquals(List.of(17), LaserModuleGuide.cost(LaserModules.LIGHT, changed, x, 0, List.of(0)).args());
         assertEquals(List.of(14), LaserModuleGuide.cost(LaserModules.TANK_LINK, changed, x, 0, List.of(0)).args());
         // #416: Shears costs a share of every block, from its own number
         assertEquals(new LaserModuleGuide.Line(LaserModuleGuide.KEY + "cost.block", List.of(18)), LaserModuleGuide.cost(LaserModules.SHEARS, changed, x, 0, List.of(0)));
-        assertEquals(List.of("0"), LaserModuleGuide.cost(LaserModules.FORTUNE, new LaserDrillMath.ModuleCosts(new int[4], new int[4], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), x, 0, noDrake).args());
+        assertEquals(List.of("0"), LaserModuleGuide.cost(LaserModules.FORTUNE, new LaserDrillMath.ModuleCosts(new int[4], new int[4], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), x, 0, noDrake).args());
     }
 
     @Test

@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.EventHooks;
 import org.jetbrains.annotations.Nullable;
@@ -24,6 +25,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -37,6 +39,8 @@ import java.util.function.ToIntFunction;
  *   <li><b>Freeze</b>: what the tank didn't take turns solid: lava to stone, water to packed ice (plain ice would melt
  *       by the Light Placer's torches). Frozen blocks in the area are mined like any other; the ones beside it seal the
  *       walls.</li>
+ *   <li><b>Liquid Void</b> (#417): what the tank and Freeze left of the lava and water inside the dig area is cleared to
+ *       air ({@link #voidLiquid}); fluid beside the area is left alone. The order is {@link LaserDrillMath#liquidSteps}.</li>
  *   <li><b>Fill Holes</b> (Tunnel mode): air and fluid in the ring of blocks around the layer being dug (walls, roof,
  *       floor) is filled with the Fill slice's block, taken from the inventory.</li>
  *   <li><b>Light Placer</b> (Light slice on): a torch from the inventory on a just-dug spot where it is dark (light below
@@ -51,8 +55,8 @@ public final class LaserDrillWorld {
     private LaserDrillWorld() {}
 
     /** What one tick's world work did, for tests and the notes. */
-    public record Done(int pulled, int frozen, int filled, @Nullable BlockPos torch) {
-        public static final Done NONE = new Done(0, 0, 0, null);
+    public record Done(int pulled, int frozen, int filled, @Nullable BlockPos torch, int voided) {
+        public static final Done NONE = new Done(0, 0, 0, null, 0);
     }
 
     /**
@@ -61,32 +65,51 @@ public final class LaserDrillWorld {
      */
     static Done afterTick(ServerLevel level, ServerPlayer p, ItemStack drill, int tier, LaserModules.Fitted f, LaserDrillMath.Settings set,
                           LaserDrills.State s, Collection<BlockPos> targets, List<BlockPos> broken, List<BlockPos> ring, boolean creative) {
-        int pulled = 0, frozen = 0, filled = 0;
+        int pulled = 0, frozen = 0, filled = 0, voided = 0;
         LaserDrillTank.TankLink link = LaserDrillTank.link(drill);
         boolean tank = f.tankLink() && set.tank() != LaserDrillMath.TANK_OFF && link != null;
-        if (f.freeze() || tank) {
-            Set<BlockPos> fluids = new LinkedHashSet<>();
+        if (f.freeze() || tank || f.liquidVoid()) {
+            Set<BlockPos> fluids = new LinkedHashSet<>(), area = new HashSet<>();
             for (BlockPos q : targets) if (isFluid(level.getBlockState(q))) fluids.add(q.immutable());
-            for (BlockPos b : broken)
-                for (Direction d : Direction.values()) {
-                    BlockPos q = b.relative(d);
-                    if (isFluid(level.getBlockState(q))) fluids.add(q);
-                }
+            area.addAll(fluids);
+            if (f.freeze() || tank) // #417: Liquid Void alone clears only the area, so it never looks beside it
+                for (BlockPos b : broken)
+                    for (Direction d : Direction.values()) {
+                        BlockPos q = b.relative(d);
+                        if (isFluid(level.getBlockState(q))) fluids.add(q);
+                    }
             LaserDrillTank.Access access = null;
             boolean full = false;
             for (BlockPos q : fluids) {
                 BlockState state = level.getBlockState(q);
-                if (tank && LaserDrillTank.pullable(state)) {
-                    if (access == null) access = LaserDrillTank.access(p, tier, link);
-                    if (access.ok()) {
-                        if (LaserDrillTank.pull(level, p, access, q, state)) {
-                            pulled++;
-                            continue;
+                // #417: the linked tank first, then Freeze, then Liquid Void (inside the area only); the first that takes it wins
+                steps:
+                for (LaserDrillMath.LiquidStep step : LaserDrillMath.liquidSteps(tank, f.freeze(), f.liquidVoid(), area.contains(q))) {
+                    switch (step) {
+                        case TANK -> {
+                            if (!LaserDrillTank.pullable(state)) continue;
+                            if (access == null) access = LaserDrillTank.access(p, tier, link);
+                            if (!access.ok()) continue;
+                            if (LaserDrillTank.pull(level, p, access, q, state)) {
+                                pulled++;
+                                break steps;
+                            }
+                            full = true;
                         }
-                        full = true;
+                        case FREEZE -> {
+                            if (freeze(level, p, q, state)) {
+                                frozen++;
+                                break steps;
+                            }
+                        }
+                        case VOID -> {
+                            if (voidLiquid(level, p, q, state)) {
+                                voided++;
+                                break steps;
+                            }
+                        }
                     }
                 }
-                if (f.freeze() && freeze(level, p, q, state)) frozen++;
             }
             if (access != null && !access.ok())
                 LaserDrillItem.note(level, p, s, Feedback.Kind.NOTICE, tankNote(access.status()));
@@ -95,7 +118,7 @@ public final class LaserDrillWorld {
         if (f.fill() && !broken.isEmpty() && !ring.isEmpty()) filled = fill(level, p, s, set.fill(), ring, creative);
         BlockPos torch = null;
         if (f.light() && set.light() && !broken.isEmpty()) torch = placeLight(level, p, s, broken, q -> lightOf(level, q), creative);
-        return pulled + frozen + filled == 0 && torch == null ? Done.NONE : new Done(pulled, frozen, filled, torch);
+        return pulled + frozen + filled + voided == 0 && torch == null ? Done.NONE : new Done(pulled, frozen, filled, torch, voided);
     }
 
     /** A note key per tank status (each written out, so the lang checks see it). */
@@ -122,6 +145,22 @@ public final class LaserDrillWorld {
         else if (state.getFluidState().is(FluidTags.WATER)) to = Blocks.PACKED_ICE.defaultBlockState();
         else return false;
         return place(level, p, pos, to);
+    }
+
+    /** #417: would Liquid Void clear this block: a plain water or lava block, source or flowing ({@link LaserDrillMath#voidable}). */
+    static boolean voidable(BlockState state) {
+        return LaserDrillMath.voidable(isFluid(state), state.getFluidState().is(FluidTags.WATER), state.getFluidState().is(FluidTags.LAVA));
+    }
+
+    /**
+     * #417: Liquid Void: clears a water or lava block to air, as the player breaking it would: not in spawn protection, and
+     * the block-break event (claims and other mods) may cancel it, as for every block the beam breaks. Nothing drops and
+     * nothing is kept. Returns false when it isn't such a block or it may not go.
+     */
+    static boolean voidLiquid(ServerLevel level, ServerPlayer p, BlockPos pos, BlockState state) {
+        if (!voidable(state) || !level.mayInteract(p, pos)) return false;
+        if (CommonHooks.fireBlockBreak(level, p.gameMode.getGameModeForPlayer(), p, pos, state).isCanceled()) return false;
+        return level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
     }
 
     /**
