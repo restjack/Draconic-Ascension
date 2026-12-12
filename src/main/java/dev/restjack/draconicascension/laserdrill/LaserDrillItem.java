@@ -46,7 +46,6 @@ import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
@@ -296,7 +295,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         int range = LaserDrillMath.range(u, drill.tier, set.range(), fitted.rangeBonus());
         Vec3 from = p.getEyePosition();
         Vec3 to = from.add(p.getLookAngle().scale(range));
-        BlockHitResult hit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+        BlockHitResult hit = LaserDrillAim.clip(level, p, from, to, fitted.shears()); // #423: by outline while the Shears module is on
         // #406: sneak while firing locks the dig to the box planned then; the server checks the box's range and chunks
         boolean sneaking = p.isShiftKeyDown();
         boolean inRange = true, loaded = true;
