@@ -500,6 +500,14 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
         return owner.edit(player, this::setChanged);
     }
 
+    /** #460: a computer sets the redstone control ({@link dev.restjack.draconicascension.compat.ComputerAccess}): null when set, else why not. */
+    public @Nullable String computerRedstone(String mode) {
+        return dev.restjack.draconicascension.compat.ComputerAccess.setRedstone(owner.get(), mode, c -> {
+            setRSMode(com.brandon3055.brandonscore.lib.IRSSwitchable.RSMode.values()[c]);
+            setChanged();
+        });
+    }
+
     /** Broken: fuel and buckets drop (energy, settings, Out sides and tank stay on the item). */
     @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state) {

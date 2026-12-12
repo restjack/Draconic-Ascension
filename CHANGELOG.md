@@ -37,6 +37,11 @@ CodeChicken Lib `port.3`.
   config and the last DA warnings, with no personal data; it is copied to your clipboard (#453).
 - `/da export` (ops) moves your Rift Vault items into vanilla shulker boxes in barrels next to you, so nothing is
   lost if DA is removed from a world; `/da export all` does every player's, and both ask you to confirm first (#451).
+- The Draconic Ascension advancement tab grows from 10 to 39 advancements that walk you up the tiers: Rift, Vault,
+  portal, Weave, every machine family, Drake and Chaotic gear; a feature that is switched off shows none (#444).
+- ComputerCraft: computers can read Repair Stations, Enchanters, Compact Generators, Mob Grinders, Solar Crystals,
+  Rift Vaults, Rift Tanks, Rift Chargers and Ward Crystals, and set the redstone mode of an owned Repair Station,
+  Compact Generator, Mob Grinder or Solar Crystal (#460).
 
 ### Changed
 
@@ -70,6 +75,8 @@ CodeChicken Lib `port.3`.
 - Many smaller fixes from the UI review and the perf pass (#209, #219, #234, #238, #271, #280, #383, #386, #409).
 - The Sides window (Repair Station and other machines) now stays fully on screen on small screens, and its picture
   in the screen export is no longer cut off (#439).
+- ComputerCraft: the Fusion Conductor, Rift Magnet, Compact Energy Core and Portal Pedestal now keep ComputerCraft's
+  own item, fluid and energy methods next to DA's; every DA method name stays the same (#463).
 
 ## [1.10.0] - 2026-12-08
 

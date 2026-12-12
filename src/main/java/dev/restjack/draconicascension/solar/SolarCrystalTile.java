@@ -311,6 +311,14 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, d
         return p instanceof ServerPlayer sp && dev.restjack.draconicascension.team.TeamAccess.mayEdit(owner.get(), sp);
     }
 
+    /** #460: a computer sets the redstone control ({@link dev.restjack.draconicascension.compat.ComputerAccess}): null when set, else why not. */
+    public @Nullable String computerRedstone(String mode) {
+        return dev.restjack.draconicascension.compat.ComputerAccess.setRedstone(owner.get(), mode, c -> {
+            redstone.set((byte) c);
+            setChanged();
+        });
+    }
+
     // issue #14: the shared owner model (dev.restjack.draconicascension.team)
     @Override public java.util.UUID accessOwner() { return owner.get(); }
     @Override public String accessOwnerName() { return ownerName.get(); }

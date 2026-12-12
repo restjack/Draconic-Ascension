@@ -1,0 +1,55 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "elevator"
+    }
+  ],
+  "parent": "draconicascension:tier_drake",
+  "display": {
+    "icon": {
+      "id": "draconicascension:drake_elevator_crystal"
+    },
+    "title": {
+      "translate": "advancement.draconicascension.elevator.title"
+    },
+    "description": {
+      "translate": "advancement.draconicascension.elevator.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "placed": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:location_check",
+            "predicate": {
+              "block": {
+                "blocks": [
+                  "draconicascension:drake_elevator_crystal",
+                  "draconicascension:wyvern_elevator_crystal",
+                  "draconicascension:draconic_elevator_crystal",
+                  "draconicascension:chaotic_elevator_crystal"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "placed"
+    ]
+  ]
+}

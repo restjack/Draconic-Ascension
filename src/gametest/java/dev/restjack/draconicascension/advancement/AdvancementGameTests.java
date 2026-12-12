@@ -1,10 +1,15 @@
 package dev.restjack.draconicascension.advancement;
 
 import com.mojang.authlib.GameProfile;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import dev.restjack.draconicascension.Config;
 import dev.restjack.draconicascension.DAGameTests;
 import dev.restjack.draconicascension.chaoscrop.ChaosCrop;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.advancements.criterion.PlayerTrigger;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
@@ -16,11 +21,14 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.neoforged.fml.ModList;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 
 /**
- * Issue #13: the advancement tree loads (every file parses, with the default switches all on) and DA's own triggers
+ * Issues #13 and #444: the advancement tree loads (every file parses, with the default switches all on) and DA's own triggers
  * and the vanilla criteria complete the right advancements. NeoForge never awards a FakePlayer, and the mock player
  * of makeMockServerPlayerInLevel joins the player list (Brandon's Core then errors, see VaultGameTests), so the player
  * is a bare ServerPlayer: never added to the world or the list, but with its own PlayerAdvancements on the server.
@@ -28,14 +36,11 @@ import java.util.UUID;
 public final class AdvancementGameTests {
     private AdvancementGameTests() {}
 
-    /** Every file in data/draconicascension/advancement. All their switches are on by default. */
-    static final List<String> IDS = List.of("root", "tier_drake", "tier_wyvern", "tier_draconic", "tier_chaotic",
-            "rift_crystal", "rift_vault", "tablet", "guardian_respawned", "chaos_crop_harvested");
-
     public static List<DAGameTests.Test> tests() {
         String air = DAGameTests.AIR_5x4x5;
         return List.of(
                 new DAGameTests.Test("advancements_all_load", air, 20, AdvancementGameTests::allLoad),
+                new DAGameTests.Test("advancements_each_reachable", air, 20, AdvancementGameTests::eachReachable),
                 new DAGameTests.Test("advancement_guardian_respawned", air, 20, AdvancementGameTests::guardian),
                 new DAGameTests.Test("advancement_chaos_crop_harvested", air, 20, AdvancementGameTests::chaosCrop),
                 new DAGameTests.Test("advancement_inventory_milestones", air, 20, AdvancementGameTests::inventory));
@@ -57,12 +62,131 @@ public final class AdvancementGameTests {
         return p.getAdvancements().getOrStartProgress(a).isDone();
     }
 
-    static void allLoad(GameTestHelper h) {
-        for (String id : IDS) {
-            AdvancementHolder a = get(h, id);
-            h.assertTrue(a.value().display().isPresent(), id + " has no display");
-            h.assertTrue(id.equals("root") == a.value().parent().isEmpty(), id + ": only the root has no parent");
+    /** Every file in data/draconicascension/advancement, read raw (also the ones whose switch is off). */
+    static Map<String, JsonObject> files(GameTestHelper h) {
+        Map<String, JsonObject> out = new TreeMap<>();
+        var found = h.getLevel().getServer().getResourceManager().listResources("advancement",
+                id -> id.getNamespace().equals("draconicascension") && id.getPath().endsWith(".json"));
+        for (var e : found.entrySet()) {
+            String id = e.getKey().getPath().substring("advancement/".length()).replaceAll("\\.json$", "");
+            try (var r = e.getValue().openAsReader()) {
+                out.put(id, JsonParser.parseReader(r).getAsJsonObject());
+            } catch (java.io.IOException ex) {
+                throw new IllegalStateException("cannot read advancement " + id, ex);
+            }
         }
+        h.assertTrue(out.size() >= 25, "only " + out.size() + " advancement files found");
+        return out;
+    }
+
+    /** #444: the file's neoforge:conditions as this server sees them (mods, DA switches, neoforge:or). */
+    static boolean conditionsMet(JsonElement c) {
+        if (c.isJsonArray()) {
+            for (JsonElement x : c.getAsJsonArray()) if (!conditionsMet(x)) return false;
+            return true;
+        }
+        JsonObject o = c.getAsJsonObject();
+        return switch (o.get("type").getAsString()) {
+            case "neoforge:mod_loaded" -> ModList.get().isLoaded(o.get("modid").getAsString());
+            case "draconicascension:config" -> new Config.Condition(o.get("key").getAsString()).test(null);
+            case "neoforge:or" -> {
+                boolean any = false;
+                for (JsonElement x : o.getAsJsonArray("values")) any |= conditionsMet(x);
+                yield any;
+            }
+            default -> throw new IllegalStateException("unknown condition " + o);
+        };
+    }
+
+    static boolean loads(JsonObject a) {
+        return !a.has("neoforge:conditions") || conditionsMet(a.getAsJsonArray("neoforge:conditions"));
+    }
+
+    /** The ids a criterion lists: inventory_changed items or placed_block blocks (empty for a trigger without options). */
+    static List<String> listed(JsonObject criterion) {
+        List<String> out = new ArrayList<>();
+        if (!criterion.has("conditions")) return out;
+        JsonObject c = criterion.getAsJsonObject("conditions");
+        if (c.has("items")) for (JsonElement i : c.getAsJsonArray("items").get(0).getAsJsonObject().getAsJsonArray("items")) out.add(i.getAsString());
+        if (c.has("location")) for (JsonElement b : c.getAsJsonArray("location").get(0).getAsJsonObject().getAsJsonObject("predicate")
+                .getAsJsonObject("block").getAsJsonArray("blocks")) out.add(b.getAsString());
+        return out;
+    }
+
+    /**
+     * Issue #13 / #444: an advancement loads exactly when its switches are on (the defaults here: the off-by-default
+     * features' advancements must not load), the loaded tree hangs from the root, and every item, block and trigger a
+     * file names is registered (checked for all files, also those whose switch is off).
+     */
+    static void allLoad(GameTestHelper h) {
+        int loaded = 0;
+        for (var e : files(h).entrySet()) {
+            String id = e.getKey();
+            JsonObject json = e.getValue();
+            AdvancementHolder a = h.getLevel().getServer().getAdvancements().get(Identifier.fromNamespaceAndPath("draconicascension", id));
+            boolean expect = loads(json);
+            h.assertTrue(expect == (a != null), id + (expect ? " did not load" : " loaded though its switch is off"));
+            if (a != null) {
+                loaded++;
+                h.assertTrue(a.value().display().isPresent(), id + " has no display");
+                h.assertTrue(id.equals("root") == a.value().parent().isEmpty(), id + ": only the root has no parent");
+            }
+            if (!ModList.get().isLoaded("draconicevolution")) continue;
+            String icon = json.getAsJsonObject("display").getAsJsonObject("icon").get("id").getAsString();
+            h.assertTrue(BuiltInRegistries.ITEM.containsKey(Identifier.parse(icon)), id + ": icon " + icon + " is not an item");
+            for (var c : json.getAsJsonObject("criteria").entrySet()) {
+                JsonObject crit = c.getValue().getAsJsonObject();
+                String trigger = crit.get("trigger").getAsString();
+                h.assertTrue(BuiltInRegistries.TRIGGER_TYPES.containsKey(Identifier.parse(trigger)), id + ": no trigger " + trigger);
+                for (String x : listed(crit)) {
+                    Identifier xi = Identifier.parse(x);
+                    if (!ModList.get().isLoaded(xi.getNamespace())) continue; // the file checks that mod is loaded
+                    boolean known = trigger.equals("minecraft:placed_block") ? BuiltInRegistries.BLOCK.containsKey(xi) : BuiltInRegistries.ITEM.containsKey(xi);
+                    h.assertTrue(known, id + "/" + c.getKey() + ": " + x + " is not registered");
+                }
+            }
+        }
+        h.assertTrue(loaded >= 25, "only " + loaded + " advancements loaded with the default switches");
+        h.succeed();
+    }
+
+    /**
+     * #444: every loaded advancement can be earned: a fresh player per advancement, each criterion fired the way the
+     * game does (the first item picked up, the first block placed, or DA's own trigger), and the advancement is done.
+     */
+    static void eachReachable(GameTestHelper h) {
+        net.minecraft.core.BlockPos at = new net.minecraft.core.BlockPos(2, 1, 2);
+        int earned = 0;
+        for (var e : files(h).entrySet()) {
+            AdvancementHolder a = h.getLevel().getServer().getAdvancements().get(Identifier.fromNamespaceAndPath("draconicascension", e.getKey()));
+            if (a == null) continue; // switched off here; allLoad checks that is right
+            ServerPlayer p = player(h);
+            for (var c : e.getValue().getAsJsonObject("criteria").entrySet()) {
+                JsonObject crit = c.getValue().getAsJsonObject();
+                String trigger = crit.get("trigger").getAsString();
+                List<String> ids = listed(crit);
+                switch (trigger) {
+                    case "minecraft:inventory_changed" -> {
+                        Identifier item = Identifier.parse(ids.get(0));
+                        CriteriaTriggers.INVENTORY_CHANGED.trigger(p, p.getInventory(), new ItemStack(BuiltInRegistries.ITEM.getValue(item)));
+                    }
+                    case "minecraft:placed_block" -> {
+                        Block b = BuiltInRegistries.BLOCK.getValue(Identifier.parse(ids.get(0)));
+                        h.setBlock(at, b);
+                        CriteriaTriggers.PLACED_BLOCK.trigger(p, h.absolutePos(at), new ItemStack(b.asItem()));
+                        h.setBlock(at, Blocks.AIR);
+                    }
+                    default -> {
+                        var t = BuiltInRegistries.TRIGGER_TYPES.getValue(Identifier.parse(trigger));
+                        h.assertTrue(t instanceof PlayerTrigger, e.getKey() + ": no way to fire " + trigger + " here");
+                        ((PlayerTrigger) t).trigger(p);
+                    }
+                }
+            }
+            h.assertTrue(done(p, a), e.getKey() + ": firing its criteria did not earn it");
+            earned++;
+        }
+        h.assertTrue(earned >= 25, "only " + earned + " advancements earned");
         h.succeed();
     }
 

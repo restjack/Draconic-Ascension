@@ -1193,6 +1193,15 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         return draw;
     }
 
+    /** #460: the buffer in OP, for computers (the store itself is Draconic Evolution's protected field). */
+    public long stored() {
+        return opStorage.getOPStored();
+    }
+
+    public long capacity() {
+        return opStorage.getMaxOPStored();
+    }
+
     // ------------------------------------------------------------------ save / sync
 
     @Override

@@ -1,0 +1,52 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "riftNexus"
+    }
+  ],
+  "parent": "draconicascension:tier_chaotic",
+  "display": {
+    "icon": {
+      "id": "draconicascension:chaotic_rift_nexus"
+    },
+    "title": {
+      "translate": "advancement.draconicascension.rift_nexus.title"
+    },
+    "description": {
+      "translate": "advancement.draconicascension.rift_nexus.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "placed": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:location_check",
+            "predicate": {
+              "block": {
+                "blocks": [
+                  "draconicascension:chaotic_rift_nexus"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "placed"
+    ]
+  ]
+}

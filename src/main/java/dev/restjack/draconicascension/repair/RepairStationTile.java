@@ -342,6 +342,14 @@ public class RepairStationTile extends TileBCore implements IRSSwitchable, MenuP
         return owner.edit(player, this::setChanged);
     }
 
+    /** #460: a computer sets the redstone control ({@link dev.restjack.draconicascension.compat.ComputerAccess}): null when set, else why not. */
+    public @Nullable String computerRedstone(String mode) {
+        return dev.restjack.draconicascension.compat.ComputerAccess.setRedstone(owner.get(), mode, c -> {
+            setRSMode(com.brandon3055.brandonscore.lib.IRSSwitchable.RSMode.values()[c]);
+            setChanged();
+        });
+    }
+
     /** Broken: the items drop; the stored energy is lost. */
     @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state) {
