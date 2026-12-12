@@ -2,6 +2,7 @@ package dev.restjack.draconicascension.laserdrill.client;
 
 import codechicken.lib.vec.Vector3;
 import dev.restjack.draconicascension.lance.client.BeamAnchor;
+import dev.restjack.draconicascension.laserdrill.LaserDrillAim;
 import dev.restjack.draconicascension.laserdrill.LaserDrillConfig;
 import dev.restjack.draconicascension.laserdrill.LaserDrillHold;
 import dev.restjack.draconicascension.laserdrill.LaserDrillItem;
@@ -27,7 +28,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -69,6 +69,8 @@ public final class DrillBeams {
         int tier, rgb;
         float range;
         boolean right, firing;
+        /** #423: the Shears module is on, so the look stops on outlines ({@link LaserDrillAim}). */
+        boolean shears;
         /** Spin factor 0..1 and the extra ring turn (this tick and the last, for the frame between). */
         float spin, extra, lastExtra;
         /** Movement 0..1, the start's lag sideways and up (blocks; only for the fallback start, see {@link #place}). */
@@ -116,8 +118,9 @@ public final class DrillBeams {
             h.stack = stack;
             h.tier = drill.tier;
             h.rgb = drill.beamRgb(); // the tier's colour; #401 white on the Creative drill
-            h.range = LaserDrillMath.range(LaserDrillConfig.tuning(), drill.tier, LaserDrills.settings(stack).range(),
-                    LaserModules.active(stack).rangeBonus());
+            LaserModules.Fitted fitted = LaserModules.active(stack);
+            h.range = LaserDrillMath.range(LaserDrillConfig.tuning(), drill.tier, LaserDrills.settings(stack).range(), fitted.rangeBonus());
+            h.shears = fitted.shears(); // #423: the beam aims as the dig does (LaserDrillAim)
             h.right = (p.getMainArm() == HumanoidArm.RIGHT) == (!using || p.getUsedItemHand() == InteractionHand.MAIN_HAND);
             Vec3 eye = p.getEyePosition();
             // #406: a locked dig: the beam ends where the server's lock digs, wherever the player looks
@@ -127,7 +130,7 @@ public final class DrillBeams {
                 Vec3 end = new Vec3(h.lock.x(), h.lock.y(), h.lock.z());
                 h.hit = new BlockHitResult(end, f, BlockPos.containing(end.subtract(f.getStepX() * 0.5, f.getStepY() * 0.5, f.getStepZ() * 0.5)), false);
             } else
-                h.hit = level.clip(new ClipContext(eye, eye.add(p.getLookAngle().scale(h.range)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+                h.hit = LaserDrillAim.clip(level, p, eye, eye.add(p.getLookAngle().scale(h.range)), h.shears);
             boolean waits = h.lock == null && h.hit.getType() == HitResult.Type.BLOCK && !p.isShiftKeyDown() && LaserDrillItem.usable(level, h.hit.getBlockPos());
             h.firing = using && !waits;
             // the head's spin
@@ -206,7 +209,7 @@ public final class DrillBeams {
             start = eye.add(dir.scale(0.6)).add(right.scale((h.right ? 0.3 : -0.3) + h.lagSide)).add(0, -0.2 + h.lagUp, 0);
         }
         Vec3 end = h.lock != null ? new Vec3(h.lock.x(), h.lock.y(), h.lock.z()) // #406: locked, the beam stays on the lock
-                : p.level().clip(new ClipContext(eye, eye.add(dir.scale(h.range)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getLocation();
+                : LaserDrillAim.clip(p.level(), p, eye, eye.add(dir.scale(h.range)), h.shears).getLocation();
         from.set(start.x, start.y, start.z);
         to.set(end.x, end.y, end.z);
     }

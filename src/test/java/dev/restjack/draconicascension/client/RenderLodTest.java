@@ -100,4 +100,34 @@ class RenderLodTest {
         assertEquals(2, RenderLod.cutoff(d, RenderLod.nearest(d, 2)));
         assertEquals(-1, RenderLod.cutoff(d, new int[0]));
     }
+
+    /** #425: a round band keeps its full segments up close and in previews, and only drops them under half a 4K pixel. */
+    @Test
+    void roundSegmentsDropOnlyUnderHalfAPixel() {
+        assertEquals(32, RenderLod.roundSegments(0.135, 0, 32), "the shape export and screen previews: full");
+        assertEquals(32, RenderLod.roundSegments(0.135, 1, 32), "one block away: full");
+        int last = 32;
+        for (double d = 0.5; d < 200; d += 0.5) {
+            int n = RenderLod.roundSegments(0.135, d * d, 32);
+            assertTrue(n == 12 || n == 16 || n == 24 || n == 32, "a step: " + n);
+            assertTrue(n <= last, "never more segments further away");
+            last = n;
+            if (n < 32) {
+                double sagitta = 0.135 * (1 - Math.cos(Math.PI / n));
+                assertTrue(sagitta <= d * RenderLod.PIXEL_AT_ONE_BLOCK / 2, "under half a pixel at " + d);
+            }
+        }
+        assertEquals(12, last, "far away: the fewest");
+        assertEquals(8, RenderLod.roundSegments(0.135, 100 * 100, 8), "never more than full");
+        // a pixel at 2160 high and 70 degrees: about 1/1543 of a block one block away
+        assertEquals(2 * Math.tan(Math.toRadians(35)) / 2160, RenderLod.PIXEL_AT_ONE_BLOCK, 1e-12);
+    }
+
+    /** #425: the bench's pedestals (4 to 20 blocks) draw their gyro rings with half the segments or fewer from about 9 blocks. */
+    @Test
+    void benchPedestalRingsAreCheaper() {
+        assertEquals(24, RenderLod.roundSegments(0.135, 5 * 5, 32));
+        assertEquals(16, RenderLod.roundSegments(0.135, 9 * 9, 32));
+        assertEquals(12, RenderLod.roundSegments(0.135, 20 * 20, 32));
+    }
 }

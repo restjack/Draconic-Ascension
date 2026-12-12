@@ -32,6 +32,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
  * Compact Energy Core "mini core" (owner 2026-11-28, on top of mockup C2): above the slab (baked model) a small energy
  * core, sized by the fill (dim and small when empty), circled by no ring (Drake, #116), one (Wyvern), two (Draconic)
@@ -42,6 +45,13 @@ import org.joml.Matrix4f;
  * shader. The two layers (inner sphere, then the shell) keep Draconic's core idea. Since job 21 (R1) both are built
  * once and placed through the pose, each taking its colour as a tint. The shell is left out past
  * {@link RenderLod#CORE_SHELL} blocks.
+ * <p>
+ * #425 (200 empty cores cost about 15 ms a frame): each core wrote about 3,200 vertices on the CPU every frame (the two
+ * 288-quad spheres and up to three 128-quad rings). The inner sphere and the rings are solid, so they now go to the GPU
+ * steel draw ({@link dev.restjack.draconicascension.client.SteelDraw}, #359): built once, placed by the pose each frame.
+ * The inner sphere keeps its per-frame tint and light (in the part's uniform block); the rings are kept for a steady
+ * core ({@link CompactCoreLogic#steadyLook}). Only the see-through shell is still written each frame. Same look: same vertices, colours,
+ * light and pose; with "GPU steel" off, outside the level or with a shader pack, the old path draws them.
  */
 public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRenderer.State> {
     private static final float ORB_Y = 0.66F;
@@ -52,6 +62,12 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
     private static final int FULL_BRIGHT = 0xF000F0;
     private static CCModel model;
     private CachedGeo innerGeo, shellGeo;
+    /**
+     * #425: the rings of a steady core (empty or full, so their size never changes), built once per look, ring and
+     * radius ({@link CompactCoreLogic#ringKey}); at most 4 looks x 3 rings x 2 sizes. A core that is filling or draining keeps the
+     * per-frame rings, so no new mesh is made each tick.
+     */
+    private final Map<Long, CachedGeo> ringGeo = new HashMap<>();
 
     public CoreRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -75,6 +91,8 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
         int innerColour, innerLight, shellColour;
         /** false past the shell's LOD distance */
         boolean shell;
+        /** #425: empty or full ({@link CompactCoreLogic#steadyLook}) */
+        boolean steady;
     }
 
     @Override
@@ -90,6 +108,7 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
         s.tier = tile.tier();
         s.time = ScreenClock.ticks(TimeKeeper.getClientTick()) + partialTicks;
         s.radius = 0.10F + 0.14F * s.fill;
+        s.steady = CompactCoreLogic.steadyLook(s.fill);
         var player = Minecraft.getInstance().player;
         double d = player == null ? 0 : player.distanceToSqr(tile.getBlockPos().getCenter());
         extractCore(s, RenderLod.within(d, RenderLod.CORE_SHELL));
@@ -173,10 +192,21 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
             pose.mulPose(Axis.XP.rotation(leanX[k]));
             pose.mulPose(Axis.ZP.rotation(leanZ[k]));
             pose.mulPose(Axis.YP.rotation(spin));
-            collector.submitCustomGeometry(pose, LookGeo.METAL, (p, vc) -> LookGeo.band(vc, p, rr, 0.018F, 0.006F, 0xFF000000 | col, LookGeo.FULL_BRIGHT));
+            CachedGeo ring = s.steady ? ring(look, k, rr, col) : null;
+            if (ring != null) CachedGeo.submit(pose, collector, ring.frame(), null);
+            else collector.submitCustomGeometry(pose, LookGeo.METAL, (p, vc) -> LookGeo.band(vc, p, rr, RING_W, RING_H, 0xFF000000 | col, LookGeo.FULL_BRIGHT));
             pose.popPose();
         }
         pose.popPose();
+    }
+
+    /** Ring band width and half height. */
+    private static final float RING_W = 0.018F, RING_H = 0.006F;
+
+    /** The ring, captured once in its own space (the same {@link LookGeo#band} call, through no pose). */
+    private CachedGeo ring(int look, int k, float rr, int col) {
+        return ringGeo.computeIfAbsent(CompactCoreLogic.ringKey(look, k, rr), key -> CachedGeo.capture(buffers -> LookGeo.band(buffers.getBuffer(LookGeo.METAL),
+                new PoseStack().last(), rr, RING_W, RING_H, 0xFF000000 | col, LookGeo.FULL_BRIGHT)));
     }
 
     @Override

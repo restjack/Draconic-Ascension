@@ -38,6 +38,7 @@ class ExportShotNamesTest {
             "laser_config_hint", "laser_config_hint_no_modules", // #408: the drill's C-screen line on first open
             "de_tool_config", "de_tool_modules", "de_dislocator", // #409: Draconic Evolution's item screens
             "channel_picker", "channel_picker_empty", // #391: the shared channel pick page
+            "enchanter_chaotic", "enchanter_merge", "enchanter_empty", // #422: the Draconic Enchanter
             "repair_station_empty"); // #421: the Repair Station with nothing in the slot
     /** #409: the export's Draconic Evolution shots: only DeShots makes de_ shots, so {@code --only de_} takes them alone. */
     private static final String DE_SHOTS = "dev.restjack.draconicascension.export.client.DeShots";

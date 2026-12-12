@@ -14,7 +14,27 @@ public final class RenderLod {
     /** The Compact Core's swirl shell is drawn only within this; the inner sphere and the rings always. */
     public static final double CORE_SHELL = 32;
 
+    /**
+     * #425: the size of one screen pixel, in blocks, one block from the eye, on a 2160-pixel-high screen (4K) at
+     * Minecraft's default 70 degree field of view. A pixel at distance d is d times this.
+     */
+    public static final double PIXEL_AT_ONE_BLOCK = 2 * Math.tan(Math.toRadians(35)) / 2160;
+    /** #425: the segment counts a round band may drop to, smallest first. */
+    private static final int[] ROUND_STEPS = {12, 16, 24};
+
     private RenderLod() {}
+
+    /**
+     * #425: how many straight segments a circle of {@code radius} blocks needs at {@code distSq} (squared blocks) so it
+     * looks the same as with {@code full}: the fewest from {@link #ROUND_STEPS} whose largest gap to the true circle
+     * (the sagitta, r (1 - cos(pi / n))) stays under half a pixel of a 4K screen ({@link #PIXEL_AT_ONE_BLOCK}), else
+     * {@code full}. Never more than {@code full}; distance 0 (a screen preview, the shape export) is always {@code full}.
+     */
+    public static int roundSegments(double radius, double distSq, int full) {
+        double halfPixel = Math.sqrt(Math.max(0, distSq)) * PIXEL_AT_ONE_BLOCK * 0.5;
+        for (int n : ROUND_STEPS) if (n < full && radius * (1 - Math.cos(Math.PI / n)) <= halfPixel) return n;
+        return full;
+    }
 
     /**
      * #223: a crystal's distance factor, 0 up close to 1 at {@code range} blocks, where it switches to the plain far

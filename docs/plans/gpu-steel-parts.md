@@ -81,3 +81,13 @@ open, and a texture's first load writes to the card, which is refused while a pa
 everything first (textures and samplers, the uniform blocks, the model view block, the index buffer) and
 `recordPass` only binds and draws; textures are also loaded once when a part's mesh is made. `SteelDrawPassTest`
 reads `SteelDraw` and fails if the pass calls anything outside its bind-and-draw list.
+
+## Tinted parts (#425)
+
+The Compact Energy Core's inner sphere is solid but takes a new tint and light every frame (dim when empty, its
+brightness pulses). It now goes to the card too: one mesh for every core, and the part's uniform block carries the
+tint and light (`PartFlags.y` = tinted, `PartFlags.zw` = the light's two shorts, `PartTint` = the colour as byte / 255),
+which the shader uses instead of the buffer's colour and light (`CachedGeo.submitTinted`, `SteelDraw.takeTinted`).
+The core's rings go to the card while the core is empty or full (their size comes from the fill, so a filling core
+keeps the per-frame rings instead of making a mesh every tick). The in-game check compares a tinted part against the
+old path with its tint and light. `SteelMathTest` checks the tint's bytes and the shader's choice.

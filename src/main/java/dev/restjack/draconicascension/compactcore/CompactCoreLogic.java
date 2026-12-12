@@ -29,6 +29,19 @@ public final class CompactCoreLogic {
         return clamp(tier, DRAKE, CHAOTIC);
     }
 
+    /**
+     * #425: an empty or full core. Its orb size (from the fill) stays put, so the renderer keeps its rings on the
+     * graphics card; a filling or draining core builds them each frame, so no new mesh is made every tick.
+     */
+    public static boolean steadyLook(float fill) {
+        return fill == 0F || fill == 1F;
+    }
+
+    /** #425: the key of a kept ring: ring {@code k} (0-2) of look {@code look} (0-3) at radius {@code radius}. */
+    public static long ringKey(int look, int k, float radius) {
+        return (long) Float.floatToIntBits(radius) << 8 | (long) (look & 0xF) << 4 | k & 0xF;
+    }
+
     /** Per side: takes power in (default), pushes power out, or does nothing. */
     public static final int SIDE_IN = 0, SIDE_OUT = 1, SIDE_OFF = 2;
     /** Saved redstone ints (#98: {@code RedstoneControl.STANDARD}; Always off is the new 3). */

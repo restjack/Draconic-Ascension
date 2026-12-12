@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "draconicascension:block/enchanter/top_chaotic",
+    "side": "draconicascension:block/enchanter/side_chaotic",
+    "bottom": "draconicascension:block/enchanter/bottom",
+    "particle": "draconicascension:block/enchanter/side_chaotic"
+  }
+}

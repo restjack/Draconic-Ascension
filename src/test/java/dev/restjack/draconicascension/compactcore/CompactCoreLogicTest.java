@@ -117,4 +117,27 @@ class CompactCoreLogicTest {
         assertFalse(CompactCoreLogic.outputAllowed(CompactCoreLogic.RS_HIGH, false));
         assertTrue(CompactCoreLogic.outputAllowed(CompactCoreLogic.RS_LOW, false));
     }
+
+    /** #425: only an empty or full core keeps its rings (its size never changes); a filling one would make a mesh a tick. */
+    @Test
+    void onlyEmptyOrFullCoresKeepTheirRings() {
+        assertTrue(CompactCoreLogic.steadyLook(0F));
+        assertTrue(CompactCoreLogic.steadyLook(1F));
+        assertFalse(CompactCoreLogic.steadyLook(0.5F));
+        assertFalse(CompactCoreLogic.steadyLook(Math.nextUp(0F)));
+        assertFalse(CompactCoreLogic.steadyLook(Math.nextDown(1F)));
+    }
+
+    /** #425: every kept ring has its own key (4 looks x 3 rings x the two steady sizes), and a size change is a new key. */
+    @Test
+    void ringKeysAreDistinct() {
+        java.util.Set<Long> keys = new java.util.HashSet<>();
+        for (float fill : new float[]{0F, 1F}) {
+            float r = 0.10F + 0.14F * fill;
+            for (int look = 0; look < 4; look++)
+                for (int k = 0; k < 3; k++) assertTrue(keys.add(CompactCoreLogic.ringKey(look, k, r + 0.08F + k * 0.05F)));
+        }
+        assertEquals(24, keys.size());
+        assertNotEquals(CompactCoreLogic.ringKey(1, 0, 0.18F), CompactCoreLogic.ringKey(1, 0, Math.nextUp(0.18F)));
+    }
 }
