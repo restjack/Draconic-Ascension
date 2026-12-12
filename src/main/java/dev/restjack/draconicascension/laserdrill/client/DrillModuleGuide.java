@@ -118,13 +118,15 @@ public final class DrillModuleGuide {
      * any GUI scale (#410).
      */
     public static boolean attach(Screen s, double scroll, boolean openOver) {
+        if (openOver) trace = true; // the screen export: say in the log what the guide does (#410)
+        trace("attach to " + s.getClass().getName());
         if (!(s instanceof ModularGuiContainer<?> screen) || !(screen.getMenu() instanceof ModularItemMenu menu)) return false;
         if (!(menu.hostStack.getItem() instanceof LaserDrillItem)) return false;
         GuiElement<?> root = screen.getModularGui().getRoot();
         removeOld(root); // added on an earlier init (a resize): built again at the new size
         new Pending(root, () -> {
             try {
-                build(screen, menu, root, scroll, openOver);
+                trace("first draw, build: " + build(screen, menu, root, scroll, openOver));
             } catch (RuntimeException | LinkageError e) {
                 // Draconic's screen changed in a way this can't follow: the screen stays as Draconic made it
                 if (!failed) DraconicAscension.LOG.warn("Laser Drill module guide: could not add it to Draconic's module screen", e);
@@ -134,6 +136,13 @@ public final class DrillModuleGuide {
         return true;
     }
 
+    /** #410: on in the screen export, so its log says how far the guide got. */
+    private static boolean trace;
+
+    private static void trace(String what) {
+        if (trace) DraconicAscension.LOG.info("Laser Drill module guide (export trace): {}", what);
+    }
+
     /** Set after the first failed build, so the log gets one warning. */
     private static boolean failed;
 
@@ -141,7 +150,10 @@ public final class DrillModuleGuide {
     /** Builds the guide once the window's parts are in place; false (nothing added) when its layout isn't the known one. */
     private static boolean build(ModularGuiContainer<?> screen, ModularItemMenu menu, GuiElement<?> root, double scrollTo, boolean openOver) {
         GuiElement<?> icon = find(root, DE_ICON_CLASS);
-        if (icon == null) return false; // Draconic's layout changed: show nothing rather than guess
+        if (icon == null) {
+            trace("no " + DE_ICON_CLASS + " in " + root.getChildren().stream().map(c -> c.getClass().getSimpleName()).toList());
+            return false; // Draconic's layout changed: show nothing rather than guess
+        }
         // what sits beside the window: the Curios column on the left, the info panel on the right
         List<GuiElement<?>> left = new ArrayList<>(), right = new ArrayList<>();
         for (GuiElement<?> c : root.getChildren()) {
@@ -152,6 +164,7 @@ public final class DrillModuleGuide {
         Supplier<Double> leftEdge = () -> edge(left, root.xMin(), true), rightEdge = () -> edge(right, root.xMax(), false);
         Place place = ModuleGuideLayout.place(screen.width, leftEdge.get(), rightEdge.get(), root.xSize());
         boolean over = place.side() == Side.OVER;
+        trace("place " + place + " screen " + screen.width + " window " + root.xMin() + ".." + root.xMax() + " edges " + leftEdge.get() + "/" + rightEdge.get());
         boolean[] overOpen = {openOver};
         Supplier<Boolean> open = over ? () -> overOpen[0] : () -> shown;
 
@@ -175,6 +188,9 @@ public final class DrillModuleGuide {
         });
         toggle.constrain(LEFT, match(icon.get(LEFT))).constrain(TOP, relative(icon.get(BOTTOM), 1)).constrain(WIDTH, literal(12)).constrain(HEIGHT, literal(12));
         guide.scroll.scrollState(Axis.Y).setPos(scrollTo);
+        if (trace) new Pending(root, () -> trace("next draw: guide enabled " + guide.isEnabled() + ", at " + guide.xMin() + "," + guide.yMin()
+                + " size " + guide.xSize() + "x" + guide.ySize() + ", in root " + root.getChildren().contains(guide)
+                + ", toggle at " + toggle.xMin() + "," + toggle.yMin() + " enabled " + toggle.isEnabled()));
         return true;
     }
 
