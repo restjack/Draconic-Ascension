@@ -154,3 +154,36 @@ vertices on the CPU every frame, most of them see-through (sorted by distance ev
   else is see-through and drawn as before.
 - Left: the pedestal's see-through parts and the core's shell can only leave the CPU with "GPU glass", which draws
   overlapping see-through parts in another order (owner decision).
+
+## #426 idle crystals and machines
+
+The #382 bench measured each of these kinds at 1-7 ms a frame per 200 while idle. The shared cause is the same as in
+#425: geometry written on the CPU every frame, most of it see-through (sorted by distance every frame). Particles are
+not it: the only idle ones are the Celestial Manipulator's portal specks (one in 20 ticks a block, part of its look,
+about 400 alive for 200 blocks, kept). The #260 crystal code is already one batched draw.
+
+- Celestial Manipulator (the worst): the pendant wrote about 1,400 vertices a frame, 1,150 of them metal (the hoop is 32
+  thin rods). The metal and the trim now go to the GPU steel draw as two tinted parts (one mesh each for every tier,
+  the tier colour and block light in the part's uniform block, as the #425 Compact Core sphere); the glass (about 220
+  vertices) is captured once per tier and placed as before. Same faces, colours, light and normals
+  (`celestial_pendant_parts_match_old` checks the parts against the old per-frame code).
+- Rift Charger: the idle look is one glowing ring inlay (a 32-segment band, 512 see-through vertices). It now drops to
+  24, 16 or 12 segments by the #425 rule (`RenderLod.roundSegments`, under half a pixel of a 4K screen). The charge
+  area box is no longer worked out every frame when it does not show.
+- Rift Crystal: the starfield disc (24 segments) follows the same rule. Its sky and link beams were one Draconic
+  effect each; DE's renderer makes a render type, weak-map entries, a uniform buffer and a draw call per effect every
+  frame (#427). They now share one effect (`RiftBeamBatch.adopt`), the way #427 batched the Chaos Lance beams. The
+  beams add their light, and DE drew its effects in no set order, so the look is the same.
+- Solar Crystal: `frac()` built a whole new config set (about 20 config reads, five arrays) every frame for every
+  crystal; it now reads the one peak it needs. Its see-through shell and corner gems (about 100 vertices each) stay on
+  the CPU: only "GPU glass" can move them, and that draws overlapping see-through parts in another order (owner
+  decision, as in #425).
+- Weave beams are line geometry, not Draconic effects, so there is nothing to batch there.
+
+Server: the 12-18 ms single ticks. Binding a Rift Crystal to a channel set its once-a-second timer to "next tick", so
+200 crystals bound on one tick (the bench, a paste) ran their second's work on the same tick for good, and that work
+looks at every crystal on the channel (200 x 200). The timer is now `SecondClock`: the position's phase stays, and a
+channel change only adds one early run. Rift Chargers' per-second count is phased the same way. Rift Vaults and Solar
+Crystals were already phased; their spikes (and part of the others') most likely are garbage collection or the
+autosave landing in that kind's window (they are every other kind in the run order). A rerun with `-Xlog:gc` and the
+kinds in another order would tell.

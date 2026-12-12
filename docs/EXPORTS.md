@@ -236,6 +236,14 @@ The Repair Station (#421, prefix `repair_station`), default config numbers:
 
 Both themes and fonts as for the other screens, e.g. `python tools/run_client_export.py --only repair_station theme=light font=smooth`.
 
+The Chaos Lance (#374) has no screen; its icons have a shot of their own (#428):
+
+| Name | What |
+|---|---|
+| `chaos_lance_icons` | #428: the five Chaos Lance icons (Drake, Wyvern, Draconic, Chaotic, then the Creative Chaos Lance: white crystal, black shaft, rainbow grip), each at 16 px in a slot and at 32 px, with its name and its shot's numbers from the default config (Creative: 40 damage, 64 blocks, 8 targets). Not a game screen: a small window made for the export |
+
+Both themes and fonts as for the other screens, e.g. `python tools/run_client_export.py --only chaos_lance theme=light font=smooth`.
+
 ## Draconic Evolution's screens (#409)
 
 For the review of Draconic Evolution's screens (issue #409): every DE screen a player uses, in every look, with one

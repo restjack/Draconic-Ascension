@@ -42,6 +42,15 @@ public final class SolarConfig {
     }
 
 
+    /**
+     * #426: one tier's peak, as {@code tuning().peak()[tier]} gives it, without building the whole set (the block
+     * renderer asks every frame for every Solar Crystal; that was about 20 config reads and five new arrays each).
+     */
+    public static long peak(int tier) {
+        if (!ConfigFiles.COMMON.isLoaded()) return SolarLogic.Tuning.DEFAULT.peak()[tier];
+        return PEAK[tier].get();
+    }
+
     /** The current numbers (defaults until the file is loaded, e.g. item tooltips during start-up). */
     public static SolarLogic.Tuning tuning() {
         if (!ConfigFiles.COMMON.isLoaded()) return SolarLogic.Tuning.DEFAULT;

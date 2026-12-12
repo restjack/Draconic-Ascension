@@ -66,7 +66,9 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
     private boolean oldWirelessGave;
     private String status = "no_channel", engineNote = "", lastHud = "";
     private long tickSent, tickGot, secSent, secGot, lastSent, lastGot, faceIn, faceOut, secFaceIn, secFaceOut;
-    private int timer, dry;
+    private int dry;
+    /** #426: the once-a-second work, phased by position so a channel full of crystals does not run it on one tick. */
+    private final dev.restjack.draconicascension.SecondClock clock;
     /** #267: what {@link #second} last marked for saving, and the comparator value it last told the neighbours (not saved). */
     private long[] lastSaved;
     private int lastComparator = -1;
@@ -93,7 +95,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
 
     public RiftCrystalTile(BlockPos pos, BlockState state) {
         super(RiftContent.CRYSTAL_TILE.get(), techOf(state), pos, state);
-        timer = Math.floorMod(pos.hashCode(), 20);
+        clock = new dev.restjack.draconicascension.SecondClock(pos.hashCode());
         resize();
     }
 
@@ -453,10 +455,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
         topUp();
         if (oldSlots != null) retireOldSlots();
         if (online || voidLocal()) faces(sl);
-        if (++timer >= 20) {
-            timer = 0;
-            second(sl);
-        }
+        if (clock.tick()) second(sl);
         topUp(); // #310: refills after its Push sides took their share too, so no one sees it short until the next tick
     }
 
@@ -775,7 +774,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
         channel = id;
         if (id != null) RiftMembers.join(this, sl, actor);
         online = false;
-        timer = 19;
+        clock.soon(); // #426: next tick, but the phase stays (timer = 19 put every crystal bound on one tick in step)
         claimCheck = 0; // check claims on the next second
         changed();
     }

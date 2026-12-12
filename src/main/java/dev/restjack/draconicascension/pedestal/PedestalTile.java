@@ -98,6 +98,9 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
     private int lastSignal = -1;
     /** Client copy (synced): loading / open, for the renderer. */
     private boolean clientLoading, clientOpen;
+    /** #429, client: the idle-look fade's start ({@link PedestalLook#start}) and whether a sync has come in yet. */
+    private double clientLookStart = PedestalLook.SETTLED;
+    private boolean clientSynced;
     /** Job 14: the orb's power state (synced, see {@link PedestalLogic#powerState}) and the last one sent. */
     private int powerState = PedestalLogic.NOT_LINKED, sentPower = -1, sentFill = -1;
     /** Job 14, client copy (synced): {spots, width, ring radius, one portal 0/1} for the floor ring and markers. */
@@ -1740,8 +1743,13 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         super.readExtraNBT(tag);
         tag.getCompound("ped").ifPresent(this::readItemTag);
         port.load(tag);
+        boolean was = clientLoading || clientOpen;
         clientLoading = tag.getBooleanOr("c_load", false);
         clientOpen = tag.getBooleanOr("c_open", false);
+        if (level != null && level.isClientSide()) {
+            clientLookStart = PedestalLook.start(!clientSynced, was, clientLoading || clientOpen, clientLookStart, level.getGameTime());
+            clientSynced = true;
+        }
         powerState = tag.getByteOr("c_pow", (byte) PedestalLogic.NOT_LINKED);
         tag.getIntArray("c_lay").ifPresent(a -> {
             if (a.length == 4 && !java.util.Arrays.equals(a, clientLay)) {
@@ -1764,6 +1772,12 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
 
     public boolean clientOne() {
         return clientLay[3] == 1;
+    }
+
+    /** #429, client: how much of the full look shows (0 idle, 1 a portal open or loading; between while it fades). */
+    public float clientLook(float partialTicks) {
+        if (level == null) return anyOpen() || anyLoading() ? 1 : 0;
+        return PedestalLook.amount(anyOpen() || anyLoading(), clientLookStart, level.getGameTime() + partialTicks);
     }
 
     // ------------------------------------------------------------------ Jade

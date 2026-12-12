@@ -91,3 +91,11 @@ which the shader uses instead of the buffer's colour and light (`CachedGeo.submi
 The core's rings go to the card while the core is empty or full (their size comes from the fill, so a filling core
 keeps the per-frame rings instead of making a mesh every tick). The in-game check compares a tinted part against the
 old path with its tint and light. `SteelMathTest` checks the tint's bytes and the shader's choice.
+
+## Celestial pendant (#426)
+
+The Celestial Manipulator's pendant metal and trim use the same tinted parts: two meshes for every tier (the tier
+colour is the tint, the block light the part's light), placed with the pendant's pose (move, turn, even scale). The
+glass is captured once per tier and drawn as before (on the card only with "GPU glass"). Icons and the Decorative
+Crystal's screen previews keep the old path, as for every part. The in-game check covers the pendant like any other
+tinted part.
