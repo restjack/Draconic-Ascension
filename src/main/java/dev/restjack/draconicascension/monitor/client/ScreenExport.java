@@ -98,6 +98,7 @@ public final class ScreenExport {
             "dev.restjack.draconicascension.weave.client.WeaveCardShots", // #351
             "dev.restjack.draconicascension.laserdrill.client.LaserShots", // #390: after the others, so the shots before it stay as they were
             "dev.restjack.draconicascension.export.client.DeShots", // #409: Draconic Evolution's item screens (prefix de_)
+            "dev.restjack.draconicascension.ui.ChannelPickerShots", // #391: the shared channel pick page (prefix channel_picker)
     };
     private static final int WARMUP = 30, PER_SHOT = 10, TAIL = 30, MARGIN = 4;
     /** #282: the panorama's fixed turn (degrees) behind every shot, so the background is the same in every run. */
