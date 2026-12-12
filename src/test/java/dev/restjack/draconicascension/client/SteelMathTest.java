@@ -154,11 +154,38 @@ class SteelMathTest {
         assertEquals(9F, b.getFloat(64 + (2 * 4 + 2) * 4));
         assertEquals(1F, b.getFloat(64 + 15 * 4));
         assertEquals(1F, b.getFloat(128));
+        assertEquals(0F, b.getFloat(132), "not tinted");
         SteelMath.uniform(b.clear(), m, n, false);
         assertEquals(0F, b.getFloat(128));
     }
 
-    /** The shader's block has the fields the Java writes, in order, std140 (mat4, mat4, vec4: 144 bytes). */
+    /** #425: a tinted part (the Compact Core's inner sphere) carries its colour and light in PartFlags.yzw and PartTint. */
+    @Test
+    void tintedPartCarriesItsColourAndLight() {
+        ByteBuffer b = ByteBuffer.allocate(SteelMath.UBO_BYTES).order(ByteOrder.LITTLE_ENDIAN);
+        float[] m = new float[16], n = new float[9];
+        int argb = 0xFF0C3F40, light = 140 + 73 | 5 << 16;
+        SteelMath.uniform(b, m, n, true, true, argb, light);
+        assertEquals(SteelMath.UBO_BYTES, b.position());
+        assertEquals(1F, b.getFloat(132), "tinted");
+        assertEquals(213F, b.getFloat(136), "light, first short");
+        assertEquals(5F, b.getFloat(140), "light, second short");
+        // the colour as the card reads the old path's colour bytes (R, G, B, A, each byte / 255)
+        ByteBuffer v = ByteBuffer.allocate(SteelMath.VERTEX_BYTES).order(ByteOrder.LITTLE_ENDIAN);
+        SteelMath.vertex(v, 0, 0, 0, argb, 0, 0, 0, light, 0, 1, 0);
+        for (int k = 0; k < 4; k++) assertEquals((v.get(12 + k) & 0xFF) / 255F, b.getFloat(144 + k * 4), "tint channel " + k);
+        // and the light as the old path's two shorts
+        assertEquals(v.getShort(28), (short) b.getFloat(136));
+        assertEquals(v.getShort(30), (short) b.getFloat(140));
+        // the plain block is the untinted one
+        ByteBuffer plain = ByteBuffer.allocate(SteelMath.UBO_BYTES).order(ByteOrder.LITTLE_ENDIAN);
+        SteelMath.uniform(plain, m, n, true);
+        ByteBuffer off = ByteBuffer.allocate(SteelMath.UBO_BYTES).order(ByteOrder.LITTLE_ENDIAN);
+        SteelMath.uniform(off, m, n, true, false, argb, light);
+        assertEquals(plain.flip(), off.flip(), "untinted ignores the tint");
+    }
+
+    /** The shader's block has the fields the Java writes, in order, std140 (mat4, mat4, vec4, vec4: 160 bytes). */
     @Test
     void shaderBlockMatchesTheJava() throws IOException {
         String vsh = Files.readString(VSH);
@@ -176,7 +203,7 @@ class SteelMathTest {
                 default -> throw new AssertionError("unexpected type " + f.group(1));
             };
         }
-        assertEquals(List.of("mat4 PartModel", "mat4 PartNormal", "vec4 PartFlags"), fields);
+        assertEquals(List.of("mat4 PartModel", "mat4 PartNormal", "vec4 PartFlags", "vec4 PartTint"), fields);
         assertEquals(SteelMath.UBO_BYTES, size);
     }
 
@@ -190,6 +217,13 @@ class SteelMathTest {
         assertTrue(main.contains("if (PartFlags.x < 0.5) {"));
         assertTrue(main.contains("normal = trunc(clamp(normal, -1.0, 1.0) * 127.0) / 127.0;"));
         assertTrue(main.contains("gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);"));
+        // #425: the colour and light are the buffer's unless the part is tinted; past that choice the raw ones are never read
+        assertTrue(main.contains("vec4 color = tinted ? PartTint : Color;"));
+        assertTrue(main.contains("ivec2 light2 = tinted ? ivec2(PartFlags.zw) : UV2;"));
+        String afterChoice = main.substring(main.indexOf("ivec2 light2"));
+        afterChoice = afterChoice.substring(afterChoice.indexOf(';') + 1);
+        assertFalse(Pattern.compile("\\bColor\\b").matcher(afterChoice).find(), "raw Color used past the tint choice");
+        assertFalse(Pattern.compile("\\bUV2\\b").matcher(afterChoice).find(), "raw UV2 used past the tint choice");
         assertTrue(main.contains("fog_spherical_distance(pos)") && main.contains("fog_cylindrical_distance(pos)"), "fog from the placed position");
         // after the two lines that use them, the raw Position and Normal are never read again (the light uses the rounded normal)
         String rest = main.substring(main.indexOf("normal = trunc"));

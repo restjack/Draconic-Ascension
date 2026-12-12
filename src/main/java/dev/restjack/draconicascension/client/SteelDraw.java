@@ -266,13 +266,16 @@ public final class SteelDraw {
         final Matrix3f normal = new Matrix3f();
         final float[] m = new float[16], n = new float[9];
         boolean trusted;
+        /** #425: every vertex drawn in {@link #argb} with {@link #light} ({@link CachedGeo#submitTinted}). */
+        boolean tinted;
+        int argb, light;
         float distSq;
         /** Only while {@link #check} runs: the pose the old path would have used (a copy). */
         PoseStack.Pose oldPose;
 
         @Override
         public void write(ByteBuffer buffer) {
-            SteelMath.uniform(buffer, model.get(m), normal.get(n), trusted);
+            SteelMath.uniform(buffer, model.get(m), normal.get(n), trusted, tinted, argb, light);
         }
     }
 
@@ -289,6 +292,19 @@ public final class SteelDraw {
      * the card).
      */
     public static boolean take(PoseStack pose, SubmitNodeCollector collector, ExtractedModel model, Matrix4fc mat) {
+        return take(pose, collector, model, mat, false, 0, 0);
+    }
+
+    /**
+     * #425: as {@link #take(PoseStack, SubmitNodeCollector, ExtractedModel, Matrix4fc)}, for a model drawn with every
+     * vertex's colour and light replaced ({@link CachedGeo#submitTinted}): the shader takes {@code argb} and {@code light}
+     * from the part's uniform block instead of the buffer, so one mesh serves every tint.
+     */
+    public static boolean takeTinted(PoseStack pose, SubmitNodeCollector collector, ExtractedModel model, Matrix4fc mat, int argb, int light) {
+        return take(pose, collector, model, mat, true, argb, light);
+    }
+
+    private static boolean take(PoseStack pose, SubmitNodeCollector collector, ExtractedModel model, Matrix4fc mat, boolean tinted, int argb, int light) {
         if (!open || !ready() || shaderPackMod()) return false;
         boolean steel = LookConfig.gpuSteel(), see = LookConfig.gpuGlass();
         if (!steel && !see) return false;
@@ -299,6 +315,9 @@ public final class SteelDraw {
         Part p = next(m.glass);
         p.mesh = m;
         p.source = model;
+        p.tinted = tinted;
+        p.argb = argb;
+        p.light = light;
         p.trusted = place(pose, mat, p.model, p.normal);
         if (checkPending) {
             pose.pushPose();
@@ -420,8 +439,8 @@ public final class SteelDraw {
                     try (com.mojang.blaze3d.vertex.ByteBufferBuilder bytes = new com.mojang.blaze3d.vertex.ByteBufferBuilder(vs.size() * size)) {
                         com.mojang.blaze3d.vertex.BufferBuilder bb = new com.mojang.blaze3d.vertex.BufferBuilder(bytes, VertexFormat.Mode.QUADS, entity);
                         for (ExtractedModel.Vertex v : vs)
-                            bb.addVertex(p.oldPose, v.x(), v.y(), v.z()).setColor(v.color()).setUv(v.u(), v.v()).setOverlay(v.overlay())
-                                    .setLight(v.light()).setNormal(p.oldPose, v.nx(), v.ny(), v.nz());
+                            bb.addVertex(p.oldPose, v.x(), v.y(), v.z()).setColor(p.tinted ? p.argb : v.color()).setUv(v.u(), v.v()).setOverlay(v.overlay())
+                                    .setLight(p.tinted ? p.light : v.light()).setNormal(p.oldPose, v.nx(), v.ny(), v.nz());
                         try (com.mojang.blaze3d.vertex.MeshData mesh = bb.buildOrThrow()) {
                             ByteBuffer old = mesh.vertexBuffer();
                             for (int i = 0; i < vs.size(); i++) {
@@ -439,7 +458,9 @@ public final class SteelDraw {
                                 SteelMath.normal(n, p.trusted, v.nx(), v.ny(), v.nz(), nb);
                                 if (old.get(at + oN) != (byte) nb[0] || old.get(at + oN + 1) != (byte) nb[1] || old.get(at + oN + 2) != (byte) nb[2]) normalDiff++;
                                 mine.clear();
-                                SteelMath.vertex(mine, v.x(), v.y(), v.z(), v.color(), v.u(), v.v(), v.overlay(), v.light(), v.nx(), v.ny(), v.nz());
+                                // a tinted part's colour and light come from its uniform block, which the shader reads instead
+                                SteelMath.vertex(mine, v.x(), v.y(), v.z(), p.tinted ? p.argb : v.color(), v.u(), v.v(), v.overlay(),
+                                        p.tinted ? p.light : v.light(), v.nx(), v.ny(), v.nz());
                                 boolean rd = false;
                                 for (int k = 0; k < 4; k++) rd |= old.get(at + oCol + k) != mine.get(12 + k);
                                 for (int k = 0; k < 8; k++) rd |= old.get(at + oUv + k) != mine.get(16 + k);

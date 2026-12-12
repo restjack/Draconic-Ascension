@@ -22,8 +22,8 @@ public final class SteelMath {
 
     /** Bytes per vertex in the GPU buffer: position 12, colour 4, uv 8, overlay 4, light 4, normal 12 (floats). */
     public static final int VERTEX_BYTES = 44;
-    /** Bytes of one part's uniform block {@code DASteel}: PartModel (mat4), PartNormal (mat4), PartFlags (vec4). */
-    public static final int UBO_BYTES = 64 + 64 + 16;
+    /** Bytes of one part's uniform block {@code DASteel}: PartModel (mat4), PartNormal (mat4), PartFlags (vec4), PartTint (vec4). */
+    public static final int UBO_BYTES = 64 + 64 + 16 + 16;
 
     /**
      * The shader's {@code PartModel * vec4(Position, 1.0)}: what {@code VertexConsumer.addVertex(Matrix4fc, x, y, z)}
@@ -74,13 +74,28 @@ public final class SteelMath {
         out.putFloat(nx).putFloat(ny).putFloat(nz);
     }
 
-    /** The part's uniform block, std140: PartModel, PartNormal (the 3x3 in a mat4's upper left), PartFlags.x = trusted. */
+    /** The part's uniform block, std140, for a part that keeps its own colour and light ({@link #uniform(ByteBuffer, float[], float[], boolean, boolean, int, int)}). */
     public static void uniform(ByteBuffer out, float[] m, float[] n, boolean trusted) {
+        uniform(out, m, n, trusted, false, 0, 0);
+    }
+
+    /**
+     * The part's uniform block, std140: PartModel, PartNormal (the 3x3 in a mat4's upper left), PartFlags (x: trusted,
+     * y: tinted, z / w: the light's two shorts), PartTint (the ARGB tint as R, G, B, A from 0 to 1).
+     * <p>
+     * #425: a tinted part draws every vertex with {@code argb} as its colour and {@code light} as its light, as
+     * {@link CachedGeo#submitTinted} wrote them (the Compact Core's inner sphere, whose tint and light change each frame).
+     * The colour is the byte over 255, as the card reads a colour byte; the light is whole numbers, as the card reads it.
+     */
+    public static void uniform(ByteBuffer out, float[] m, float[] n, boolean trusted, boolean tinted, int argb, int light) {
         int at = out.position();
         for (int i = 0; i < 16; i++) out.putFloat(at + i * 4, m[i]);
         for (int c = 0; c < 4; c++)
             for (int r = 0; r < 4; r++) out.putFloat(at + 64 + (c * 4 + r) * 4, c < 3 && r < 3 ? n[c * 3 + r] : c == r ? 1F : 0F);
-        out.putFloat(at + 128, trusted ? 1F : 0F).putFloat(at + 132, 0F).putFloat(at + 136, 0F).putFloat(at + 140, 0F);
+        out.putFloat(at + 128, trusted ? 1F : 0F).putFloat(at + 132, tinted ? 1F : 0F)
+                .putFloat(at + 136, tinted ? light & 0xFFFF : 0F).putFloat(at + 140, tinted ? light >>> 16 & 0xFFFF : 0F);
+        out.putFloat(at + 144, tinted ? (argb >> 16 & 0xFF) / 255F : 0F).putFloat(at + 148, tinted ? (argb >> 8 & 0xFF) / 255F : 0F)
+                .putFloat(at + 152, tinted ? (argb & 0xFF) / 255F : 0F).putFloat(at + 156, tinted ? (argb >>> 24) / 255F : 0F);
         out.position(at + UBO_BYTES);
     }
 }

@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.client.RenderLod;
 import dev.restjack.draconicascension.client.RoundTables;
 import dev.restjack.draconicascension.client.StatusGlow;
 import dev.restjack.draconicascension.client.StatusGlowRenderer;
@@ -42,11 +43,18 @@ import java.util.List;
  * core shows the state (#97, #167, {@link StatusGlow#pedestal}): steady while filling, amber pulse when low, none when
  * not linked (no cable, crystal link, Rift channel or Battery feeds it; cables count since #124). Low also blinks the
  * gauge red and dims the floor ring; not linked turns the claw beams off and greys the floor ring.
+ * <p>
+ * #425: an idle pedestal (no portal open) draws the same look as a working one: about 3,100 vertices a frame (gyro rings
+ * 1,024, floor ring and marks about 950, the Dislocator about 550, orb core 384), nearly all see-through, so they are
+ * written and depth-sorted on the CPU each frame. The gyro rings drop to fewer segments once the difference is under
+ * half a pixel ({@link RenderLod#roundSegments}); the rest is the approved look and stays.
  */
 public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, PedestalRenderer.State> {
     static final float PX = 1F / 16F;
     static final float ORB_Y = 1.36F, CLAW = 0.34F, CRYSTAL_Y = 18F / 16F, ITEM_Y = 1.05F, FLOOR_Y = 0.02F;
     static final int RED = 0xFF3030;
+    /** The two gyro rings' outer radius. */
+    static final float GYRO_R = 0.135F;
     /** The four claw tips (x, z round the centre), built once (#294: was a new array every frame). Never written. */
     private static final float[][] CLAWS = {{-CLAW, -CLAW}, {CLAW, -CLAW}, {-CLAW, CLAW}, {CLAW, CLAW}};
     private static final Identifier HALO = Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "textures/block/pedestal_halo.png");
@@ -68,6 +76,8 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
         boolean active, rift, one;
         /** Past {@link #DETAIL_DISTANCE}: orb and beams only. The shape export never sets it. */
         boolean far;
+        /** #425: squared distance from the camera (0: the shape export), for the rings' segment count. */
+        double distSq;
         /** Stored OP as 0-1 of the buffer. */
         float stored, time, turn;
         /** The core's status glow ({@link StatusGlow#argb}; 0 = none). */
@@ -90,7 +100,8 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
     public void extractRenderState(PedestalTile tile, State s, float partialTicks, Vec3 cameraPosition, ModelFeatureRenderer.CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(tile, s, partialTicks, cameraPosition, breakProgress);
         s.tier = Math.clamp(tile.tier, 0, 3);
-        s.far = cameraPosition != null && cameraPosition.distanceToSqr(Vec3.atCenterOf(tile.getBlockPos())) > DETAIL_DISTANCE * DETAIL_DISTANCE;
+        s.distSq = cameraPosition == null ? 0 : cameraPosition.distanceToSqr(Vec3.atCenterOf(tile.getBlockPos()));
+        s.far = s.distSq > DETAIL_DISTANCE * DETAIL_DISTANCE;
         s.active = tile.anyOpen() || tile.anyLoading();
         s.power = tile.powerState();
         s.stored = tile.storedFraction();
@@ -186,15 +197,17 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
         out.submitCustomGeometry(pose, LookGeo.GLOW, (p, vc) -> icosahedron(vc, p, 0.095F, shell));
         pose.popPose();
         int ring = LookGeo.argb(lite, 0.9F);
+        // #425: fewer segments once the difference is under half a pixel (the full 32 up close and in the shape export)
+        int seg = RenderLod.roundSegments(GYRO_R, s.distSq, LookGeo.BAND_SEGMENTS);
         pose.pushPose();
         pose.mulPose(Axis.XP.rotationDegrees(t * speed * 2F));
         pose.mulPose(Axis.ZP.rotationDegrees(30));
-        out.submitCustomGeometry(pose, LookGeo.GLOW, (p, vc) -> LookGeo.band(vc, p, 0.135F, 0.012F, 0.003F, ring, LookGeo.FULL_BRIGHT));
+        out.submitCustomGeometry(pose, LookGeo.GLOW, (p, vc) -> LookGeo.band(vc, p, GYRO_R, 0.012F, 0.003F, ring, LookGeo.FULL_BRIGHT, seg));
         pose.popPose();
         pose.pushPose();
         pose.mulPose(Axis.ZP.rotationDegrees(t * speed * 1.4F));
         pose.mulPose(Axis.XP.rotationDegrees(70));
-        out.submitCustomGeometry(pose, LookGeo.GLOW, (p, vc) -> LookGeo.band(vc, p, 0.135F, 0.012F, 0.003F, ring, LookGeo.FULL_BRIGHT));
+        out.submitCustomGeometry(pose, LookGeo.GLOW, (p, vc) -> LookGeo.band(vc, p, GYRO_R, 0.012F, 0.003F, ring, LookGeo.FULL_BRIGHT, seg));
         pose.popPose();
         // Rift channel: a pink ring tilted round the orb and three motes
         if (s.rift) {
@@ -202,8 +215,9 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
             pose.mulPose(Axis.YP.rotationDegrees(t * 3F));
             pose.mulPose(Axis.XP.rotationDegrees(25));
             int pink = LookGeo.argb(LookGeo.RIFT, 0.8F);
+            int riftSeg = RenderLod.roundSegments(0.2F, s.distSq, LookGeo.BAND_SEGMENTS);
             out.submitCustomGeometry(pose, LookGeo.GLOW, (p, vc) -> {
-                LookGeo.band(vc, p, 0.2F, 0.01F, 0.002F, pink, LookGeo.FULL_BRIGHT);
+                LookGeo.band(vc, p, 0.2F, 0.01F, 0.002F, pink, LookGeo.FULL_BRIGHT, riftSeg);
                 for (int m = 0; m < 3; m++) {
                     double a = t * 0.12 + m * Math.PI * 2 / 3;
                     float mx = (float) Math.cos(a) * 0.195F, mz = (float) Math.sin(a) * 0.195F, ms = 0.012F;
