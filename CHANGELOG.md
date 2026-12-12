@@ -33,6 +33,8 @@ CodeChicken Lib `port.3`.
 - Creative tabs per tier and a JEI "da" alias (#379, #380); Creative tier items (#181, #193, #215).
 - The Mods list shows links to the issue tracker and the wiki, credits, and an "update available" notice from
   `update.json` (#442).
+- `/da report` (ops) makes a short bug report to paste into a GitHub issue: versions, feature switches, changed
+  config and the last DA warnings, with no personal data; it is copied to your clipboard (#453).
 
 ### Changed
 
@@ -46,6 +48,8 @@ CodeChicken Lib `port.3`.
   version needed, instead of crashing later (#455).
 - Clearer names for DA's keys in Controls ("Rift Charging: open your charging page", "Portal Tablet: open a portal
   Back"); the default keys were checked against common mods and kept (#452).
+- Shorter item tooltips: every DA item and block item shows what it is and its key state; numbers, tier limits and
+  hints show while you hold Shift ("Hold Shift for details") (#447).
 - Smaller world saves over long play: a broken Vault Terminal's pins, pairs of removed Vault and Tank channels,
   Rift Tank channels with no tank and nothing in them, and tablets never paired or given a point are no longer kept
   (#449).

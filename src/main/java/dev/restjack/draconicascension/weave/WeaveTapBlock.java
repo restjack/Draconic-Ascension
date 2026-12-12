@@ -71,11 +71,13 @@ public class WeaveTapBlock extends WeaveBlock {
 
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
+        var tip = new dev.restjack.draconicascension.ui.ShiftTooltip();
         WeaveLogic.Tuning u = WeaveConfig.tuning();
         String k = "tooltip.draconicascension.weave.";
-        tooltip.add(Component.translatable(k + "tap").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable(k + "tap.numbers", WeaveLogic.ITEMS_PER_MOVE[tier], WeaveLogic.MB_PER_MOVE[tier], u.colours()[tier])
+        tip.add(Component.translatable(k + "tap").withStyle(ChatFormatting.GRAY));
+        tip.detail(Component.translatable(k + "tap.numbers", WeaveLogic.ITEMS_PER_MOVE[tier], WeaveLogic.MB_PER_MOVE[tier], u.colours()[tier])
                 .withStyle(ChatFormatting.LIGHT_PURPLE));
-        tooltip.add(Component.translatable(k + "tap.binder", u.range()[tier]).withStyle(ChatFormatting.DARK_GRAY));
+        tip.detail(Component.translatable(k + "tap.binder", u.range()[tier]).withStyle(ChatFormatting.DARK_GRAY));
+        tip.into(tooltip::add);
     }
 }

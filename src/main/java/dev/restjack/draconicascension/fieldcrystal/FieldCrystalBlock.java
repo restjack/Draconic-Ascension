@@ -46,14 +46,16 @@ public class FieldCrystalBlock extends EntityBlockBCore implements IHudBlock {
 
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
+        var tip = new dev.restjack.draconicascension.ui.ShiftTooltip();
         int t = techLevel.index;
-        tooltip.add(Component.translatable("tooltip.draconicascension.field_crystal.what").withStyle(ChatFormatting.GRAY)); // #110
-        tooltip.add(Component.translatable("tooltip.draconicascension.field_crystal.how").withStyle(ChatFormatting.DARK_GRAY));
-        tooltip.add(Component.translatable(dev.restjack.draconicascension.ui.Plural.key("tooltip.draconicascension.field_crystal.stats", FieldLogic.links(t)),
+        tip.add(Component.translatable("tooltip.draconicascension.field_crystal.what").withStyle(ChatFormatting.GRAY)); // #110
+        tip.detail(Component.translatable("tooltip.draconicascension.field_crystal.how").withStyle(ChatFormatting.DARK_GRAY));
+        tip.detail(Component.translatable(dev.restjack.draconicascension.ui.Plural.key("tooltip.draconicascension.field_crystal.stats", FieldLogic.links(t)),
                 NumberFormat.full(FieldLogic.perMachineMax(t)), FieldLogic.machineMax(t),
                 2 * FieldLogic.radiusMax(t) + 1, FieldLogic.links(t)).withStyle(ChatFormatting.DARK_AQUA));
-        if (creative) dev.restjack.draconicascension.ui.CreativeTier.tooltip(tooltip, "field_crystal");
-        if (stack.get(FieldCrystals.SETTINGS.get()) != null) tooltip.add(SavedSettings.line(Component::translatable).withStyle(ChatFormatting.AQUA));
+        if (creative) dev.restjack.draconicascension.ui.CreativeTier.tooltip(tip.details(), "field_crystal");
+        if (stack.get(FieldCrystals.SETTINGS.get()) != null) tip.add(SavedSettings.line(Component::translatable).withStyle(ChatFormatting.AQUA));
+        tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
     }
 

@@ -257,10 +257,12 @@ public final class SoulSpawners {
 
         @Override
         public void appendHoverText(ItemStack stack, TooltipContext ctx, TooltipDisplay display, Consumer<Component> tip, TooltipFlag flag) {
-            tip.accept(Component.translatable("tooltip.draconicascension.soul_spawner_kit", stepName(tier - 1), stepName(tier)).withStyle(ChatFormatting.GRAY));
-            tip.accept(Component.translatable(tier == 0 ? "tooltip.draconicascension.soul_spawner_kit.keeps_de"
+            var tips = new dev.restjack.draconicascension.ui.ShiftTooltip();
+            tips.add(Component.translatable("tooltip.draconicascension.soul_spawner_kit", stepName(tier - 1), stepName(tier)).withStyle(ChatFormatting.GRAY));
+            tips.detail(Component.translatable(tier == 0 ? "tooltip.draconicascension.soul_spawner_kit.keeps_de"
                     : "tooltip.draconicascension.soul_spawner_kit.keeps").withStyle(ChatFormatting.DARK_GRAY));
-            KeyHints.of().rightClick("tooltip.draconicascension.soul_spawner_kit.use").lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(tip);
+            KeyHints.of().rightClick("tooltip.draconicascension.soul_spawner_kit.use").lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(tips::detail);
+            tips.into(tip);
         }
     }
 

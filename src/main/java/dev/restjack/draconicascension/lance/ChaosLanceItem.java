@@ -234,28 +234,31 @@ public class ChaosLanceItem extends Item implements IFusionDataTransfer {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tip, TooltipFlag flag) {
+        var tips = new dev.restjack.draconicascension.ui.ShiftTooltip();
         String k = "tooltip.draconicascension.chaos_lance.";
         LanceMath.Tuning u = LanceConfig.tuning();
         if (creative) { // #428: its own numbers, no charge
             LanceMath.Stats st = stats(false);
-            tip.accept(Component.translatable(k + "creative.what").withStyle(ChatFormatting.GRAY));
-            tip.accept(Component.translatable(k + "stats", fmt(st.damage()), st.range(), st.pierce()).withStyle(ChatFormatting.LIGHT_PURPLE));
-            tip.accept((st.cooldown() > 0 ? Component.translatable(k + "creative.wait", NumberFormat.seconds(st.cooldown()))
+            tips.add(Component.translatable(k + "creative.what").withStyle(ChatFormatting.GRAY));
+            tips.detail(Component.translatable(k + "stats", fmt(st.damage()), st.range(), st.pierce()).withStyle(ChatFormatting.LIGHT_PURPLE));
+            tips.detail((st.cooldown() > 0 ? Component.translatable(k + "creative.wait", NumberFormat.seconds(st.cooldown()))
                     : Component.translatable(k + "creative.no_wait")).withStyle(ChatFormatting.GOLD));
-            tip.accept(Component.translatable(k + "creative").withStyle(ChatFormatting.DARK_GRAY));
-            KeyHints.of().rightClick(k + "use").lines((key, a) -> Component.translatable(key, a).withStyle(ChatFormatting.GRAY)).forEach(tip);
+            tips.detail(Component.translatable(k + "creative").withStyle(ChatFormatting.DARK_GRAY));
+            KeyHints.of().rightClick(k + "use").lines((key, a) -> Component.translatable(key, a).withStyle(ChatFormatting.GRAY)).forEach(tips::detail);
+            tips.into(tip);
             return;
         }
-        tip.accept(Component.translatable(k + "what").withStyle(ChatFormatting.GRAY));
-        tip.accept(Component.translatable(k + "charge", NumberFormat.full(LanceEnergy.stored(stack)), NumberFormat.full(LanceEnergy.capacity(stack)))
+        tips.add(Component.translatable(k + "what").withStyle(ChatFormatting.GRAY));
+        tips.add(Component.translatable(k + "charge", NumberFormat.full(LanceEnergy.stored(stack)), NumberFormat.full(LanceEnergy.capacity(stack)))
                 .withStyle(ChatFormatting.AQUA));
-        tip.accept(Component.translatable(k + "stats", fmt(LanceMath.damage(u, tier)), LanceMath.range(u, tier), LanceMath.pierce(u, tier))
+        tips.detail(Component.translatable(k + "stats", fmt(LanceMath.damage(u, tier)), LanceMath.range(u, tier), LanceMath.pierce(u, tier))
                 .withStyle(ChatFormatting.LIGHT_PURPLE));
-        tip.accept(Component.translatable(k + "energy", NumberFormat.full(LanceMath.cost(u, tier, false)), NumberFormat.seconds(u.cooldown()))
+        tips.detail(Component.translatable(k + "energy", NumberFormat.full(LanceMath.cost(u, tier, false)), NumberFormat.seconds(u.cooldown()))
                 .withStyle(ChatFormatting.GOLD));
-        tip.accept(Component.translatable(k + "charging").withStyle(ChatFormatting.DARK_GRAY));
-        if (tier < LanceMath.CHAOTIC) tip.accept(Component.translatable(k + "upgrade").withStyle(ChatFormatting.DARK_GRAY));
-        KeyHints.of().rightClick(k + "use").lines((key, a) -> Component.translatable(key, a).withStyle(ChatFormatting.GRAY)).forEach(tip);
+        tips.detail(Component.translatable(k + "charging").withStyle(ChatFormatting.DARK_GRAY));
+        if (tier < LanceMath.CHAOTIC) tips.detail(Component.translatable(k + "upgrade").withStyle(ChatFormatting.DARK_GRAY));
+        KeyHints.of().rightClick(k + "use").lines((key, a) -> Component.translatable(key, a).withStyle(ChatFormatting.GRAY)).forEach(tips::detail);
+        tips.into(tip);
     }
 
     private static String fmt(double v) {

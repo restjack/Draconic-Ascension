@@ -41,15 +41,17 @@ public class ChargerBlock extends EntityBlockBCore implements IHudBlock {
 
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
+        var tip = new dev.restjack.draconicascension.ui.ShiftTooltip();
         String k = "tooltip.draconicascension.rift_charger.";
-        tooltip.add(Component.translatable(k + "pad").withStyle(ChatFormatting.GRAY));
-        if (creative) dev.restjack.draconicascension.ui.CreativeTier.tooltip(tooltip, "rift_charger");
-        if (tier >= ChargeLogic.WYVERN) tooltip.add(Component.translatable(k + "area", ChargeConfig.areaReach(tier)).withStyle(ChatFormatting.GRAY));
-        if (tier >= ChargeLogic.DRACONIC) tooltip.add(Component.translatable(k + "cards." + ChargeLogic.TIER_NAMES[tier], ChargeConfig.cardCap(tier),
+        tip.add(Component.translatable(k + "pad").withStyle(ChatFormatting.GRAY));
+        if (creative) dev.restjack.draconicascension.ui.CreativeTier.tooltip(tip.details(), "rift_charger");
+        if (tier >= ChargeLogic.WYVERN) tip.detail(Component.translatable(k + "area", ChargeConfig.areaReach(tier)).withStyle(ChatFormatting.GRAY));
+        if (tier >= ChargeLogic.DRACONIC) tip.detail(Component.translatable(k + "cards." + ChargeLogic.TIER_NAMES[tier], ChargeConfig.cardCap(tier),
                 NumberFormat.shortNum(ChargeConfig.cardUpkeep(tier))).withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable(k + "rate", NumberFormat.shortNum(ChargeConfig.get(ChargeConfig.PLAYER_RATE[tier]))).withStyle(ChatFormatting.LIGHT_PURPLE));
-        tooltip.add(Component.translatable(k + "how").withStyle(ChatFormatting.DARK_GRAY));
-        if (stack.get(RiftCharge.SETTINGS.get()) != null) tooltip.add(SavedSettings.line(Component::translatable).withStyle(ChatFormatting.AQUA));
+        tip.detail(Component.translatable(k + "rate", NumberFormat.shortNum(ChargeConfig.get(ChargeConfig.PLAYER_RATE[tier]))).withStyle(ChatFormatting.LIGHT_PURPLE));
+        tip.detail(Component.translatable(k + "how").withStyle(ChatFormatting.DARK_GRAY));
+        if (stack.get(RiftCharge.SETTINGS.get()) != null) tip.add(SavedSettings.line(Component::translatable).withStyle(ChatFormatting.AQUA));
+        tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
     }
 

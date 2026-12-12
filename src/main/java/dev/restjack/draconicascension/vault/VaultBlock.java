@@ -180,24 +180,26 @@ public class VaultBlock extends EntityBlockBCore {
 
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
+        var tip = new dev.restjack.draconicascension.ui.ShiftTooltip();
         VaultConfig.Tuning u = VaultConfig.tuning();
-        tooltip.add(Component.translatable("tooltip.draconicascension.rift_vault.what").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.draconicascension.rift_vault.stats", u.slots(tier), u.cardSlots(tier)).withStyle(ChatFormatting.GOLD));
-        if (creative) dev.restjack.draconicascension.ui.CreativeTier.tooltip(tooltip, "rift_vault");
+        tip.add(Component.translatable("tooltip.draconicascension.rift_vault.what").withStyle(ChatFormatting.GRAY));
+        tip.detail(Component.translatable("tooltip.draconicascension.rift_vault.stats", u.slots(tier), u.cardSlots(tier)).withStyle(ChatFormatting.GOLD));
+        if (creative) dev.restjack.draconicascension.ui.CreativeTier.tooltip(tip.details(), "rift_vault");
         var saved = stack.get(RiftVaults.VAULT_DATA.get());
         VaultKey key = saved == null ? null : VaultKey.parse(saved.copyTag().getStringOr("key", ""), tier);
         if (key != null) {
             String name = saved.copyTag().getStringOr("name", "");
-            tooltip.add(SavedSettings.line(Component::translatable, SavedSettings.part("tooltip.draconicascension.rift_vault.channel",
+            tip.add(SavedSettings.line(Component::translatable, SavedSettings.part("tooltip.draconicascension.rift_vault.channel",
                     name.isEmpty() ? VaultNetwork.tierColours(key.withTier(tier)) : Component.literal(name))).withStyle(ChatFormatting.AQUA));
-            tooltip.add(Component.translatable("tooltip.draconicascension.rift_vault.key", VaultNetwork.tierColours(key.withTier(tier)),
+            tip.detail(Component.translatable("tooltip.draconicascension.rift_vault.key", VaultNetwork.tierColours(key.withTier(tier)),
                     VaultNetwork.scopeName(key.scope())).withStyle(ChatFormatting.DARK_AQUA));
             if (key.tier() < tier)
-                tooltip.add(Component.translatable("tooltip.draconicascension.rift_vault.upgraded", RiftVaults.tierName(key.tier())).withStyle(ChatFormatting.GOLD));
+                tip.detail(Component.translatable("tooltip.draconicascension.rift_vault.upgraded", RiftVaults.tierName(key.tier())).withStyle(ChatFormatting.GOLD));
         } else {
-            tooltip.add(Component.translatable("tooltip.draconicascension.rift_vault.fresh").withStyle(ChatFormatting.DARK_AQUA));
+            tip.detail(Component.translatable("tooltip.draconicascension.rift_vault.fresh").withStyle(ChatFormatting.DARK_AQUA));
         }
-        tooltip.add(Component.translatable("tooltip.draconicascension.rift_vault.safe").withStyle(ChatFormatting.GREEN));
+        tip.detail(Component.translatable("tooltip.draconicascension.rift_vault.safe").withStyle(ChatFormatting.GREEN));
+        tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
     }
 }

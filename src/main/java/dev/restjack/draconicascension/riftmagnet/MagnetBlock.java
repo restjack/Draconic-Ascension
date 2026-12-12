@@ -49,8 +49,9 @@ public class MagnetBlock extends EntityBlockBCore {
 
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
-        tooltip.add(Component.translatable("tooltip.draconicascension.rift_magnet.what").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.draconicascension.rift_magnet.stats", MagnetTile.maxRange(tier),
+        var tip = new dev.restjack.draconicascension.ui.ShiftTooltip();
+        tip.add(Component.translatable("tooltip.draconicascension.rift_magnet.what").withStyle(ChatFormatting.GRAY));
+        tip.detail(Component.translatable("tooltip.draconicascension.rift_magnet.stats", MagnetTile.maxRange(tier),
                 NumberFormat.full(MagnetTile.tankSize(tier)),
                 MagnetLogic.upkeep(GadgetConfig.get(GadgetConfig.MAGNET_UPKEEP), tier, MagnetTile.maxRange(tier))).withStyle(ChatFormatting.LIGHT_PURPLE));
         var saved = stack.get(Gadgets.MAGNET_DATA.get());
@@ -63,9 +64,10 @@ public class MagnetBlock extends EntityBlockBCore {
             int filter = t.getList("filter").map(l -> l.size()).orElse(0), xp = t.getIntOr("xp", 0);
             if (filter > 0) parts.add(SavedSettings.part("tooltip.draconicascension.rift_magnet.saved.filter", filter));
             if (xp > 0) parts.add(SavedSettings.part("tooltip.draconicascension.rift_magnet.saved.xp", NumberFormat.full(xp)));
-            tooltip.add(SavedSettings.line(Component::translatable, parts).withStyle(ChatFormatting.AQUA));
+            tip.add(SavedSettings.line(Component::translatable, parts).withStyle(ChatFormatting.AQUA));
         }
-        if (MagnetLogic.canUpgrade(tier)) tooltip.add(Component.translatable("tooltip.draconicascension.rift_magnet.upgrade").withStyle(ChatFormatting.DARK_GRAY));
+        if (MagnetLogic.canUpgrade(tier)) tip.detail(Component.translatable("tooltip.draconicascension.rift_magnet.upgrade").withStyle(ChatFormatting.DARK_GRAY));
+        tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
     }
 }

@@ -37,6 +37,7 @@ public final class FeatureCommand {
                 .executes(new CommandFeedback.Help("/da"))
                 .then(Commands.literal("help").executes(new CommandFeedback.Help("/da")))
                 .then(ConfigCommand.node()) // #75: /da config list|get|set
+                .then(ReportCommand.node()) // #453: /da report, a bug report to paste into an issue
                 .then(Commands.literal("feature").executes(FeatureCommand::list)
                         .then(Commands.argument("key", StringArgumentType.word())
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(Features.ALL.stream().map(Features.Feature::key), b))

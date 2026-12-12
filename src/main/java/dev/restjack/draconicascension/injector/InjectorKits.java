@@ -135,9 +135,11 @@ public final class InjectorKits {
 
         @Override
         public void appendHoverText(ItemStack stack, TooltipContext ctx, TooltipDisplay display, Consumer<Component> tip, TooltipFlag flag) {
-            tip.accept(Component.translatable("tooltip.draconicascension.injector_kit", tierName(tier - 1), tierName(tier)).withStyle(ChatFormatting.GRAY));
-            tip.accept(Component.translatable("tooltip.draconicascension.injector_kit.keeps").withStyle(ChatFormatting.DARK_GRAY));
-            KeyHints.of().rightClick("tooltip.draconicascension.injector_kit.use").lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(tip);
+            var tips = new dev.restjack.draconicascension.ui.ShiftTooltip();
+            tips.add(Component.translatable("tooltip.draconicascension.injector_kit", tierName(tier - 1), tierName(tier)).withStyle(ChatFormatting.GRAY));
+            tips.detail(Component.translatable("tooltip.draconicascension.injector_kit.keeps").withStyle(ChatFormatting.DARK_GRAY));
+            KeyHints.of().rightClick("tooltip.draconicascension.injector_kit.use").lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(tips::detail);
+            tips.into(tip);
         }
     }
 

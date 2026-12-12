@@ -999,12 +999,13 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tip, TooltipFlag flag) {
+        var tips = new dev.restjack.draconicascension.ui.ShiftTooltip();
         String k = "tooltip.draconicascension.laser_drill.";
         LaserDrillMath.Tuning u = LaserDrillConfig.tuning();
         int w = LaserDrillMath.maxWidth(u, tier, everything); // #412: the Creative drill's own cap
-        tip.accept(Component.translatable(k + "what").withStyle(ChatFormatting.GRAY));
+        tips.add(Component.translatable(k + "what").withStyle(ChatFormatting.GRAY));
         int reach = everything ? LaserDrillMath.MAX_RANGE : LaserDrillMath.range(u, tier); // #401: its Range modules are built in
-        tip.accept(Component.translatable(k + "stats", w, w, reach, fmt(LaserDrillMath.speed(u, tier)))
+        tips.detail(Component.translatable(k + "stats", w, w, reach, fmt(LaserDrillMath.speed(u, tier)))
                 .withStyle(ChatFormatting.LIGHT_PURPLE));
         // #400: the energy a block with the active modules, and how it is made up when modules change it
         long base = LaserDrillMath.cost(u, tier, false);
@@ -1016,28 +1017,29 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
             eff = Math.min(LaserDrillMath.MAX_EFFICIENCY, a.efficiency());
         }
         if (everything) { // #401
-            tip.accept(Component.translatable(k + "energy.free").withStyle(ChatFormatting.GOLD));
-            tip.accept(Component.translatable(k + "built_in").withStyle(ChatFormatting.DARK_AQUA));
+            tips.detail(Component.translatable(k + "energy.free").withStyle(ChatFormatting.GOLD));
+            tips.detail(Component.translatable(k + "built_in").withStyle(ChatFormatting.DARK_AQUA));
         } else {
-            tip.accept(Component.translatable(k + "energy", NumberFormat.full(LaserDrillMath.perBlock(base, extra, eff))).withStyle(ChatFormatting.GOLD));
+            tips.detail(Component.translatable(k + "energy", NumberFormat.full(LaserDrillMath.perBlock(base, extra, eff))).withStyle(ChatFormatting.GOLD));
             if (extra > 0 || eff > 0)
-                tip.accept(Component.translatable(k + "energy.breakdown", NumberFormat.full(base), extra, eff).withStyle(ChatFormatting.DARK_GRAY));
-            tip.accept(Component.translatable(k + "modules").withStyle(ChatFormatting.DARK_AQUA));
-            tip.accept(Component.translatable(k + "charging").withStyle(ChatFormatting.DARK_GRAY));
+                tips.detail(Component.translatable(k + "energy.breakdown", NumberFormat.full(base), extra, eff).withStyle(ChatFormatting.DARK_GRAY));
+            tips.detail(Component.translatable(k + "modules").withStyle(ChatFormatting.DARK_AQUA));
+            tips.detail(Component.translatable(k + "charging").withStyle(ChatFormatting.DARK_GRAY));
         }
         LaserDrillMath.Settings set = LaserDrills.settings(stack);
         Component wheel = wheelKey.get();
-        tip.accept(Component.translatable(k + "mode", Component.translatable(TIP_MODES[set.mode()]),
+        tips.add(Component.translatable(k + "mode", Component.translatable(TIP_MODES[set.mode()]),
                 wheel == null ? Component.translatable(k + "wheel_key") : wheel).withStyle(ChatFormatting.AQUA));
         LaserDrillLink.Link link = LaserDrillLink.link(stack);
-        if (link != null) tip.accept(Component.translatable(k + "link", link.describe(context.level() == null ? null
+        if (link != null) tips.add(Component.translatable(k + "link", link.describe(context.level() == null ? null
                 : context.level().dimension().identifier().toString())).withStyle(ChatFormatting.DARK_AQUA));
         LaserDrillTank.TankLink tank = LaserDrillTank.link(stack);
-        if (tank != null) tip.accept(Component.translatable(k + "tank", tank.describe()).withStyle(ChatFormatting.DARK_AQUA));
-        KeyHints.of().rightClick(k + "use").lines((key, a) -> Component.translatable(key, a).withStyle(ChatFormatting.GRAY)).forEach(tip);
-        List<Component> de = new ArrayList<>();
+        if (tank != null) tips.add(Component.translatable(k + "tank", tank.describe()).withStyle(ChatFormatting.DARK_AQUA));
+        KeyHints.of().rightClick(k + "use").lines((key, a) -> Component.translatable(key, a).withStyle(ChatFormatting.GRAY)).forEach(tips::detail);
+        tips.into(tip);
+        List<Component> de = new ArrayList<>(); // DE's own module lines, as DE shows them
         addModularItemInformation(stack, context, de, flag);
-        de.forEach(tip);
+        de.forEach(tip::accept);
     }
 
     private static String fmt(double v) {

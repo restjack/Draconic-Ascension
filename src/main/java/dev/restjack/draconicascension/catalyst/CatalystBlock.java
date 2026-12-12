@@ -52,10 +52,12 @@ public class CatalystBlock extends EntityBlockBCore implements IHudBlock {
 
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
-        tooltip.add(Component.translatable("tooltip.draconicascension.crystal_catalyst.what").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.draconicascension.crystal_catalyst.comparator").withStyle(ChatFormatting.GRAY));
-        if (stack.get(Catalyst.SETTINGS.get()) != null) tooltip.add(SavedSettings.line(Component::translatable).withStyle(ChatFormatting.AQUA));
-        tooltip.addAll(USE_HINTS.lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)));
+        var tip = new dev.restjack.draconicascension.ui.ShiftTooltip();
+        tip.add(Component.translatable("tooltip.draconicascension.crystal_catalyst.what").withStyle(ChatFormatting.GRAY));
+        tip.detail(Component.translatable("tooltip.draconicascension.crystal_catalyst.comparator").withStyle(ChatFormatting.GRAY));
+        if (stack.get(Catalyst.SETTINGS.get()) != null) tip.add(SavedSettings.line(Component::translatable).withStyle(ChatFormatting.AQUA));
+        tip.details().addAll(USE_HINTS.lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)));
+        tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
     }
 

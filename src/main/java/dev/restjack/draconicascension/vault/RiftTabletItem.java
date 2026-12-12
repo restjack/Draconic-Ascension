@@ -116,23 +116,25 @@ public class RiftTabletItem extends Item implements IFusionDataTransfer, IDEEqui
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tip, TooltipFlag flag) {
+        var tips = new dev.restjack.draconicascension.ui.ShiftTooltip();
         String k = "tooltip.draconicascension.rift_tablet.";
         RiftTabletLogic.Tuning t = VaultConfig.remote();
-        tip.accept(Component.translatable(k + "what").withStyle(ChatFormatting.GRAY));
-        tip.accept(Component.translatable(k + "charge", NumberFormat.full(TabletEnergy.stored(stack)), NumberFormat.full(TabletEnergy.capacity(stack)))
+        tips.add(Component.translatable(k + "what").withStyle(ChatFormatting.GRAY));
+        tips.add(Component.translatable(k + "charge", NumberFormat.full(TabletEnergy.stored(stack)), NumberFormat.full(TabletEnergy.capacity(stack)))
                 .withStyle(ChatFormatting.AQUA));
         int r = t.reach(tier);
         Component reach = r == RiftTabletLogic.ANY_DIMENSION ? Component.translatable(k + "reach.any") : r == RiftTabletLogic.WHOLE_DIMENSION
                 ? Component.translatable(k + "reach.dimension") : Component.translatable(k + "reach.blocks", NumberFormat.full(r));
-        tip.accept(Component.translatable(k + "tier", t.pairs(tier), reach).withStyle(ChatFormatting.LIGHT_PURPLE));
-        tip.accept(Component.translatable(k + "cost", NumberFormat.full(RiftTabletLogic.cost(t, true)), NumberFormat.full(RiftTabletLogic.cost(t, false)))
+        tips.detail(Component.translatable(k + "tier", t.pairs(tier), reach).withStyle(ChatFormatting.LIGHT_PURPLE));
+        tips.detail(Component.translatable(k + "cost", NumberFormat.full(RiftTabletLogic.cost(t, true)), NumberFormat.full(RiftTabletLogic.cost(t, false)))
                 .withStyle(ChatFormatting.GRAY));
-        tip.accept(Component.translatable(k + "pair").withStyle(ChatFormatting.DARK_GRAY));
+        tips.detail(Component.translatable(k + "pair").withStyle(ChatFormatting.DARK_GRAY));
         Component key = clientKey.get();
-        if (key != null) tip.accept(Component.translatable(k + "key", key).withStyle(ChatFormatting.DARK_GRAY));
-        if (tier < VaultLogic.CHAOTIC) tip.accept(Component.translatable(k + "upgrade").withStyle(ChatFormatting.DARK_GRAY));
+        if (key != null) tips.detail(Component.translatable(k + "key", key).withStyle(ChatFormatting.DARK_GRAY));
+        if (tier < VaultLogic.CHAOTIC) tips.detail(Component.translatable(k + "upgrade").withStyle(ChatFormatting.DARK_GRAY));
         KeyHints.of().rightClick(k + "use").sneakRightClick(k + "use.sneak")
-                .lines((lk, a) -> Component.translatable(lk, a).withStyle(ChatFormatting.GRAY)).forEach(tip);
+                .lines((lk, a) -> Component.translatable(lk, a).withStyle(ChatFormatting.GRAY)).forEach(tips::detail);
+        tips.into(tip);
     }
 
     // ------------------------------------------------------------------ fusion upgrade, Curios

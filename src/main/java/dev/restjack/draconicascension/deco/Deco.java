@@ -222,35 +222,37 @@ public final class Deco {
 
         @Override
         public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> out, TooltipFlag flag) {
-            if (tooltip != null) out.accept(Component.translatable("tooltip.draconicascension.deco." + tooltip).withStyle(ChatFormatting.GRAY));
+            var tips = new dev.restjack.draconicascension.ui.ShiftTooltip();
+            if (tooltip != null) tips.add(Component.translatable("tooltip.draconicascension.deco." + tooltip).withStyle(ChatFormatting.GRAY));
             if (getBlock() instanceof CrystalLightBlock) {
                 int shape = LightShapeNet.shapeOf(stack);
-                out.accept(Component.translatable("tooltip.draconicascension.deco.shape",
+                tips.add(Component.translatable("tooltip.draconicascension.deco.shape",
                         Component.literal(LightShapes.label(shape) + ": ").append(Component.translatable(LightShapes.nameKey(shape)))).withStyle(ChatFormatting.AQUA));
             }
             boolean light = getBlock() instanceof CrystalLightBlock;
             if (light || getBlock() instanceof RiftLampBlock || getBlock() instanceof PillarLanternBlock) { // #129: mode, then key hints
-                out.accept(LightMode.ofItem(stack).said().withStyle(ChatFormatting.GRAY));
-                (light ? LightMode.LIGHT_HINTS : LightMode.CYCLE_HINTS).lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(out);
+                tips.add(LightMode.ofItem(stack).said().withStyle(ChatFormatting.GRAY));
+                (light ? LightMode.LIGHT_HINTS : LightMode.CYCLE_HINTS).lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(tips::detail);
             }
             if (getBlock() instanceof TrophyPedestalBlock) { // #151: a pedestal that carries its item says what and whose
                 ItemStack held = TrophyPedestalTile.carriedItem(stack, context.registries());
-                if (!held.isEmpty()) out.accept(Component.translatable("tooltip.draconicascension.trophy_pedestal.holds", held.getHoverName()).withStyle(ChatFormatting.AQUA));
+                if (!held.isEmpty()) tips.add(Component.translatable("tooltip.draconicascension.trophy_pedestal.holds", held.getHoverName()).withStyle(ChatFormatting.AQUA));
                 String ownerName = TrophyPedestalTile.carriedOwnerName(stack);
                 if (!held.isEmpty() && !ownerName.isEmpty())
-                    out.accept(Component.translatable("tooltip.draconicascension.trophy_pedestal.owner", ownerName).withStyle(ChatFormatting.GRAY));
+                    tips.add(Component.translatable("tooltip.draconicascension.trophy_pedestal.owner", ownerName).withStyle(ChatFormatting.GRAY));
             }
             if (getBlock() instanceof DecoCrystalBlock) { // #224: what it places, then the key hint
                 var state = DecoCrystalNet.stateOf(stack);
-                out.accept(Component.translatable("tooltip.draconicascension.deco_crystal.style", Component.translatable(
+                tips.add(Component.translatable("tooltip.draconicascension.deco_crystal.style", Component.translatable(
                         state.getValue(DecoCrystalBlock.STYLE).nameKey()), Component.translatable(state.getValue(DecoCrystalBlock.TIER).nameKey()))
                         .withStyle(ChatFormatting.AQUA));
-                DecoCrystalBlock.HINTS.lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(out);
+                DecoCrystalBlock.HINTS.lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(tips::detail);
             }
             if (getBlock() instanceof GlyphTileBlock) // #356: the rune keys
-                GlyphTileBlock.HINTS.lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(out);
+                GlyphTileBlock.HINTS.lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(tips::detail);
             if (getBlock() instanceof TrophyPedestalBlock) // #127: key hints last
-                TrophyPedestalBlock.USE_HINTS.lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(out);
+                TrophyPedestalBlock.USE_HINTS.lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(tips::detail);
+            tips.into(out);
         }
 
         /** #151: a pedestal item that carries an item and is destroyed (lava, fire, cactus) drops that item, not loses it. */

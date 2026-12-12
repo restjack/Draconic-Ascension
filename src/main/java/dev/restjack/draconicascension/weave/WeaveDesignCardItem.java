@@ -128,10 +128,12 @@ public class WeaveDesignCardItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, TooltipDisplay display, Consumer<Component> tip, TooltipFlag flag) {
+        var tips = new dev.restjack.draconicascension.ui.ShiftTooltip();
         // a written card's design line (name, sides, threads) comes from WeaveClient's tooltip, as on the Binder
-        tip.accept(Component.translatable(written(stack) ? "tooltip.draconicascension.weave_design_card.written"
+        tips.add(Component.translatable(written(stack) ? "tooltip.draconicascension.weave_design_card.written"
                 : "tooltip.draconicascension.weave_design_card").withStyle(ChatFormatting.GRAY));
         KeyHints.of().sneakRightClick("tooltip.draconicascension.weave_design_card.use")
-                .lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(tip);
+                .lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(tips::detail);
+        tips.into(tip);
     }
 }

@@ -579,6 +579,11 @@ Ctrl-click: steps of 100
   `ScreenKit.hints` turns them into grey tooltip lines). One lang template per key (`ui.draconicascension.key.*`,
   "Click: %s"); the effect is the screen's own lang key. `KeyHintsTest` checks this order and fails on a hand-written
   hint in `en_us.json` that is not in this form.
+- **Item and block tooltips are short, details with Shift** (#447): by default only what it is and its key state
+  (stored energy, charge, links, mode, saved settings). Numbers, tier limits, hints and key hints show while Shift is
+  held; without Shift one grey line "Hold Shift for details" stands for them. No hint when there is nothing more; a
+  single detail line shows as it is. Code: `ShiftTooltip` in the `ui` package (rule in plain `ShiftLines`; `add` short, `detail` details,
+  `into` the tooltip). `ShiftTooltipTest` checks the rule and fails on an item tooltip with more lines that skips it.
 
 ### Filters (#120)
 
