@@ -90,10 +90,10 @@ public final class LaserDrillWheel implements GuiProvider {
     private static final String T = "screen.draconicascension.laser_drill_wheel.";
     /** Slice names and what each does, by {@code LaserDrillMath.K_*}. */
     private static final String[] NAME = {T + "mode", T + "size", T + "depth", T + "range", T + "filter", T + "magnet", T + "chest", T + "floor", T + "volume",
-            T + "light", T + "fill", T + "tank", T + "modules", T + "hum", T + "volume"};
+            T + "light", T + "fill", T + "tank", T + "modules", T + "hum", T + "volume", T + "undo"};
     private static final String[] INFO = {T + "mode.info", T + "size.info", T + "depth.info", T + "range.info", T + "filter.info", T + "magnet.info",
             T + "chest.info", T + "floor.info", T + "volume.info", T + "light.info", T + "fill.info", T + "tank.info", T + "modules.info", T + "hum.info",
-            T + "volume.info"};
+            T + "volume.info", T + "undo.info"};
     /** Part 3b: the Tank slice's values, by {@code LaserDrillMath.TANK_*}. */
     private static final String[] TANK = {T + "value.off", T + "value.fluids", T + "value.fluids_xp"};
     private static final String[] MODE = {T + "mode.area", T + "mode.ore", T + "mode.vein", T + "mode.tunnel"};
@@ -101,7 +101,18 @@ public final class LaserDrillWheel implements GuiProvider {
     private static final ItemStack[] MODE_ICON = {new ItemStack(Items.STONE), new ItemStack(Items.DIAMOND_ORE), new ItemStack(Items.RAW_IRON), new ItemStack(Items.RAIL)};
     private static final ItemStack[] ICON = {ItemStack.EMPTY, new ItemStack(Items.STONE_BRICKS), new ItemStack(Items.LADDER), new ItemStack(Items.SPYGLASS),
             new ItemStack(Items.HOPPER), new ItemStack(Items.LODESTONE), new ItemStack(Items.CHEST), new ItemStack(Items.SMOOTH_STONE_SLAB), new ItemStack(Items.NOTE_BLOCK),
-            new ItemStack(Items.TORCH), new ItemStack(Items.COBBLESTONE), new ItemStack(Items.BUCKET), new ItemStack(Items.LEVER), ItemStack.EMPTY, ItemStack.EMPTY};
+            new ItemStack(Items.TORCH), new ItemStack(Items.COBBLESTONE), new ItemStack(Items.BUCKET), new ItemStack(Items.LEVER), ItemStack.EMPTY, ItemStack.EMPTY,
+            new ItemStack(Items.RECOVERY_COMPASS)};
+    /** #418: a second click on Undo within this long (ms) undoes; after it, the first click asks again. */
+    static final long UNDO_CONFIRM = 3000;
+    /** #418: what the server last said: digs the undo can put back, and the newest one's blocks ({@link LaserDrillNet.UndoInfo}). */
+    static int undoDigs, undoBlocks;
+
+    /** #418: the server's count for the Undo slice (the client handler; reset on leaving a world). */
+    static void undoInfo(LaserDrillNet.UndoInfo info) {
+        undoDigs = Math.max(0, info.digs());
+        undoBlocks = Math.max(0, info.blocks());
+    }
 
     private final InteractionHand hand;
     /** #390: the dev screen export's drill (no player there); null in play, where the drill is read from the hand. */
@@ -110,6 +121,8 @@ public final class LaserDrillWheel implements GuiProvider {
     /** #400: the module page is showing, and which page of it. */
     private boolean modulePage;
     private int pageNo;
+    /** #418: when Undo was clicked once (ms; 0 = not asked). */
+    private long undoAsked;
     /** The last change or refusal, shown for a while in the status line. */
     private Component said;
     private long saidAt;
@@ -191,7 +204,7 @@ public final class LaserDrillWheel implements GuiProvider {
             var lvl = Minecraft.getInstance().level;
             perBlock = s.getItem() instanceof LaserDrillItem d ? LaserModules.perBlock(s, d.tier, false, lvl == null ? null : lvl.dimension().identifier().toString()) : 0;
             keys = LaserDrillMath.wheelSlices(size(s) != null, fitted.filter(), fitted.magnet(), fitted.riftLink(), fitted.light(), fitted.fill(),
-                    fitted.tankLink(), !kinds.isEmpty());
+                    fitted.tankLink(), !kinds.isEmpty(), LaserDrillConfig.undoDigs() > 0);
             fittedOf = s;
             fittedAt = now;
         }
@@ -249,6 +262,7 @@ public final class LaserDrillWheel implements GuiProvider {
         if (key == LaserDrillMath.K_FILL) return fitted().fill();
         if (key == LaserDrillMath.K_TANK) return fitted().tankLink();
         if (key == LaserDrillMath.K_MODULES) return !kinds().isEmpty();
+        if (key == LaserDrillMath.K_UNDO) return undoDigs > 0; // #418
         int mode = settings().mode();
         if (key == LaserDrillMath.K_SIZE) return mode != LaserDrillMath.VEIN && size() != null;
         if (key == LaserDrillMath.K_DEPTH) return mode != LaserDrillMath.VEIN;
@@ -289,6 +303,8 @@ public final class LaserDrillWheel implements GuiProvider {
                     : LaserDrillTank.link(stack()) == null ? tr(T + "value.unlinked") : tr(TANK[s.tank()]);
             case LaserDrillMath.K_MODULES -> kinds().isEmpty() ? tr(T + "value.none")
                     : tr(T + "value.modules", kinds().stream().filter(LaserModules.Kind::on).count(), kinds().size());
+            // #418: "Sure?" after the first click, else the digs that can be undone
+            case LaserDrillMath.K_UNDO -> undoAsked() ? tr(T + "value.sure") : undoDigs == 0 ? tr(T + "value.none") : tr(T + "value.digs", undoDigs);
             default -> tr(T + "value.none");
         };
     }
@@ -314,6 +330,7 @@ public final class LaserDrillWheel implements GuiProvider {
         if (key == LaserDrillMath.K_FILL) return tr(T + "why.no_fill");
         if (key == LaserDrillMath.K_TANK) return tr(T + "why.no_tank");
         if (key == LaserDrillMath.K_MODULES) return tr(T + "why.no_modules");
+        if (key == LaserDrillMath.K_UNDO) return tr(T + "why.no_undo");
         if (settings().mode() == LaserDrillMath.VEIN) return tr(T + "why.vein");
         return tr(T + "why.no_aoe");
     }
@@ -322,6 +339,7 @@ public final class LaserDrillWheel implements GuiProvider {
 
     /** One step of a setting ({@code dir} 1 on, -1 back). */
     private void step(int key, int dir) {
+        if (key == LaserDrillMath.K_UNDO) return; // #418: an action, not a setting: the mouse wheel does nothing there
         if (!usable(key)) {
             say(why(key).copy().withStyle(ChatFormatting.GOLD));
             return;
@@ -417,6 +435,37 @@ public final class LaserDrillWheel implements GuiProvider {
         ClientPacketDistributor.sendToServer(new LaserDrillNet.OpenFilter(hand == InteractionHand.MAIN_HAND ? 0 : 1));
     }
 
+    /** #418: the first Undo click is still waiting for its second. */
+    private boolean undoAsked() {
+        return undoAsked != 0 && dev.restjack.draconicascension.ui.ScreenClock.millis() - undoAsked < UNDO_CONFIRM;
+    }
+
+    /**
+     * #418: Undo. A click asks ("Click again to undo..."), a second click within {@link #UNDO_CONFIRM} sends
+     * {@link LaserDrillNet.Undo}; a right-click takes the question back. The server checks everything and says in chat
+     * what came back.
+     */
+    private void undo(int button) {
+        if (button == 1) {
+            if (undoAsked()) say(tr(T + "undo.cancelled").withStyle(ChatFormatting.GRAY));
+            undoAsked = 0;
+            return;
+        }
+        if (!usable(LaserDrillMath.K_UNDO)) {
+            say(why(LaserDrillMath.K_UNDO).copy().withStyle(ChatFormatting.GOLD));
+            return;
+        }
+        if (!undoAsked()) {
+            undoAsked = dev.restjack.draconicascension.ui.ScreenClock.millis();
+            return;
+        }
+        undoAsked = 0;
+        var connection = Minecraft.getInstance().getConnection();
+        if (connection == null || !connection.hasChannel(LaserDrillNet.Undo.TYPE)) return;
+        ClientPacketDistributor.sendToServer(new LaserDrillNet.Undo(hand == InteractionHand.MAIN_HAND ? 0 : 1));
+        say(tr(T + "undo.sent").withStyle(ChatFormatting.GREEN));
+    }
+
     private void say(Component line) {
         said = line;
         saidAt = dev.restjack.draconicascension.ui.ScreenClock.millis();
@@ -426,6 +475,7 @@ public final class LaserDrillWheel implements GuiProvider {
 
     /** What the mouse is on, or the last change for 2 s, or how to use the wheel. */
     private Component status() {
+        if (undoAsked()) return tr(T + "undo.ask", undoBlocks).withStyle(ChatFormatting.GOLD); // #418
         if (said != null && dev.restjack.draconicascension.ui.ScreenClock.millis() - saidAt < 2000) return said;
         WheelGeo.Hit h = wheel == null ? WheelGeo.Hit.MISS : wheel.hover();
         if (modulePage) {
@@ -488,6 +538,7 @@ public final class LaserDrillWheel implements GuiProvider {
             case LaserDrillMath.K_MODULES -> kinds().isEmpty() ? List.of(full)
                     : ladder(T + "value.modules", kinds().stream().filter(LaserModules.Kind::on).count(), kinds().size());
             case LaserDrillMath.K_VOLUME -> s.muted() ? ladder(T + "value.muted") : List.of(full);
+            case LaserDrillMath.K_UNDO -> undoAsked() ? ladder(T + "value.sure") : undoDigs == 0 ? List.of(full) : ladder(T + "value.digs", undoDigs);
             default -> List.of(full);
         };
     }
@@ -612,6 +663,7 @@ public final class LaserDrillWheel implements GuiProvider {
 
         @Override
         public boolean glow(int ring, int i) {
+            if (ring == WheelGeo.OUTER_RING && !modulePage) return key(i) == LaserDrillMath.K_UNDO && undoAsked(); // #418: asking
             return ring == WheelGeo.INNER_RING && settings().mode() == i;
         }
 
@@ -693,6 +745,12 @@ public final class LaserDrillWheel implements GuiProvider {
                 }
                 tip.addAll(ScreenKit.hints(KeyHints.of().click(s.muted() ? T + "hint.unmute" : T + "hint.mute").scroll(T + "hint.breaks")));
             }
+            if (i == LaserDrillMath.K_UNDO) { // #418
+                if (undoDigs > 0) tip.add(tr(T + "undo.newest", undoBlocks).withStyle(ChatFormatting.DARK_AQUA));
+                tip.add((LaserDrillConfig.undoMinutes() > 0 ? tr(T + "undo.kept", LaserDrillConfig.undoDigs(), dev.restjack.draconicascension.ui.NumberFormat.duration(LaserDrillConfig.undoMinutes() * 60L))
+                        : tr(T + "undo.kept.logout", LaserDrillConfig.undoDigs())).withStyle(ChatFormatting.DARK_GRAY));
+                if (undoDigs > 0) tip.addAll(ScreenKit.hints(KeyHints.of().click(T + "hint.undo").rightClick(T + "hint.undo_cancel")));
+            }
             if (switchedOff(i)) tip.add(tr(T + "why.switched_off").withStyle(ChatFormatting.GOLD));
             if (!usable(i)) tip.add(why(i).copy().withStyle(ChatFormatting.GOLD));
             return tip;
@@ -711,6 +769,7 @@ public final class LaserDrillWheel implements GuiProvider {
             if (key == LaserDrillMath.K_FILTER && button == 0 && shift) openFilter();
             else if (button == 0 && switchedOff(key)) toggle(kindOf(key)); // #404: a dimmed slice: a click switches its module back on
             else if (key == LaserDrillMath.K_VOLUME) send(LaserDrillMath.K_MUTE, settings().muted() ? 0 : 1); // #403: a click mutes or unmutes
+            else if (key == LaserDrillMath.K_UNDO) undo(button); // #418: click twice to undo, right-click to take it back
             else if (ring == WheelGeo.OUTER_RING) step(key, button == 1 ? -1 : 1);
             else if (ring == WheelGeo.INNER_RING) send(LaserDrillMath.K_MODE, i);
             else Minecraft.getInstance().setScreen(null);

@@ -190,24 +190,26 @@ public final class LaserDrillMath {
 
     /**
      * The wheel's settings, by number: the 8 slices clockwise from the top, the break sounds volume, Light, Fill, Tank,
-     * Modules; #403 the laser hum (the wheel's middle) and mute (a click on the Volume slice).
+     * Modules; #403 the laser hum (the wheel's middle) and mute (a click on the Volume slice); #418 Undo (an action, not
+     * a setting: it puts the last dig back).
      */
     public static final int K_MODE = 0, K_SIZE = 1, K_DEPTH = 2, K_RANGE = 3, K_FILTER = 4, K_MAGNET = 5, K_CHEST = 6, K_FLOOR = 7,
-            K_VOLUME = 8, K_LIGHT = 9, K_FILL = 10, K_TANK = 11, K_MODULES = 12, K_HUM = 13, K_MUTE = 14, KEYS = 15;
+            K_VOLUME = 8, K_LIGHT = 9, K_FILL = 10, K_TANK = 11, K_MODULES = 12, K_HUM = 13, K_MUTE = 14, K_UNDO = 15, KEYS = 16;
     public static final String[] KEY_NAMES = {"mode", "size", "depth", "range", "filter", "magnet", "chest", "floor", "volume", "light", "fill", "tank",
-            "modules", "hum", "mute"};
+            "modules", "hum", "mute", "undo"};
     /**
      * Part 3b: the outer ring's slices (the first 8, then Light, Fill and Tank; #400 Modules, which opens the module
-     * page; #403 Volume, the last). The laser hum is the middle, not a slice.
+     * page; #418 Undo; #403 Volume, the last). The laser hum is the middle, not a slice.
      */
-    public static final int SLICES = 13;
+    public static final int SLICES = 14;
 
     /**
      * The setting ({@code K_*}) of outer slice {@code i}: slices 0 to 7 are keys 0 to 7, slices 8 to 11 keys 9 to 12,
-     * slice 12 (#403) the Volume.
+     * slice 12 (#418) Undo, slice 13 (#403) the Volume.
      */
     public static int sliceKey(int i) {
         if (i == SLICES - 1) return K_VOLUME;
+        if (i == SLICES - 2) return K_UNDO;
         return i < K_VOLUME ? i : i + 1;
     }
 
@@ -217,11 +219,11 @@ public final class LaserDrillMath {
     /**
      * #404: the wheel shows only what the drill can do now. The outer ring's slices ({@code K_*}) in the
      * {@link #sliceKey} order, each module slice only with its module fitted (on or off): Size with an AOE module,
-     * Filter, Magnet, Chest (Rift Link), Light, Fill and Tank with theirs, Modules with any module. With nothing fitted,
-     * {@link #BASIC_SLICES}.
+     * Filter, Magnet, Chest (Rift Link), Light, Fill and Tank with theirs, Modules with any module; #418 Undo while the
+     * server keeps digs to undo ({@code undoDigs} above 0). With nothing fitted and undo off, {@link #BASIC_SLICES}.
      */
     public static int[] wheelSlices(boolean aoe, boolean filter, boolean magnet, boolean chest, boolean light, boolean fill, boolean tank,
-                                    boolean modules) {
+                                    boolean modules, boolean undo) {
         boolean[] has = new boolean[KEYS];
         for (int k : BASIC_SLICES) has[k] = true;
         has[K_SIZE] = aoe;
@@ -232,6 +234,7 @@ public final class LaserDrillMath {
         has[K_FILL] = fill;
         has[K_TANK] = tank;
         has[K_MODULES] = modules;
+        has[K_UNDO] = undo;
         int[] out = new int[SLICES];
         int n = 0;
         for (int i = 0; i < SLICES; i++) if (has[sliceKey(i)]) out[n++] = sliceKey(i);

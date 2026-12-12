@@ -8,7 +8,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 /**
  * config/draconicascension-server.toml, section [laserDrill] (#375): how long a block takes and whether chests and
  * machines may be mined, then per tier the widest area, the range, the speed, the energy per block, the built-in
- * energy and the fill rate. #400: [laserDrill.moduleCost], what each active module adds to the energy a block.
+ * energy and the fill rate. #400: [laserDrill.moduleCost], what each active module adds to the energy a block. #418:
+ * undoDigs and undoMinutes.
  * <p>
  * SERVER config: NeoForge sends it to every player, so tooltips and the beam length show the server's numbers. The
  * numbers are kept in {@link #tuning()} and only rebuilt when the file loads.
@@ -33,6 +34,8 @@ public final class LaserDrillConfig {
     public static final ModConfigSpec.BooleanValue ONE_BREAK_SOUND;
     /** #419: the Muffler module's percent. */
     public static final ModConfigSpec.IntValue MUFFLER;
+    /** #418: digs the undo keeps per player (0 = undo off) and for how long (minutes, 0 = until logout). */
+    public static final ModConfigSpec.IntValue UNDO_DIGS, UNDO_MINUTES;
     /** Part 3b: Ore Ping reach per tier and its cost. */
     public static final ModConfigSpec.IntValue[] PING_RANGE = new ModConfigSpec.IntValue[LaserDrillMath.TIERS];
     public static final ModConfigSpec.LongValue PING_COST;
@@ -57,6 +60,11 @@ public final class LaserDrillConfig {
         MUFFLER = B.comment("Laser Muffler module: a drill with one plays its break sounds, fizzle and laser hum at this percent, for everyone near.",
                 "The holder's own Volume and hum settings on the wheel multiply with it (Volume 50% and 20% here play at 10%). No energy.")
                 .defineInRange("mufflerPercent", LaserDrillMath.MUFFLER_PERCENT, 0, 100);
+        UNDO_DIGS = B.comment("Undo on the settings wheel: how many of a player's last digs it can put back (one dig = one hold of use). 0 turns undo off.",
+                        "Kept in memory only: gone when the player logs out.")
+                .defineInRange("undoDigs", LaserUndo.DEFAULT_DIGS, 0, LaserUndo.MAX_DIGS);
+        UNDO_MINUTES = B.comment("Undo: minutes a dig can still be undone. 0 = until the player logs out.")
+                .defineInRange("undoMinutes", LaserUndo.DEFAULT_MINUTES, 0, LaserUndo.MAX_MINUTES);
         CROSS_DIMENSION_FEE = B.comment("Rift Link module: energy per item the drill pays to send drops to another dimension (Rift Vaults are free).")
                 .defineInRange("crossDimensionFee", x.crossDimensionFee(), 0L, 1_000_000_000L);
         PING_COST = B.comment("Ore Ping module: energy one ping takes.").defineInRange("orePingCost", x.pingCost(), 0L, 1_000_000_000L);
@@ -113,6 +121,17 @@ public final class LaserDrillConfig {
     private static volatile boolean oneBreakSound = true;
     private static volatile Boolean testOneBreakSound;
     private static volatile int mufflerPercent = LaserDrillMath.MUFFLER_PERCENT;
+    private static volatile int undoDigs = LaserUndo.DEFAULT_DIGS, undoMinutes = LaserUndo.DEFAULT_MINUTES;
+
+    /** #418: digs the undo keeps per player (0 = undo off). The SERVER config reaches every player, so the wheel knows too. */
+    public static int undoDigs() {
+        return undoDigs;
+    }
+
+    /** #418: minutes a dig can be undone (0 = until logout). */
+    public static int undoMinutes() {
+        return undoMinutes;
+    }
 
     /** #419: the Muffler's percent (20 until the file is loaded; the SERVER config reaches every player for the hum). */
     public static int mufflerPercent() {
@@ -157,6 +176,8 @@ public final class LaserDrillConfig {
             moduleCosts = readCosts();
             oneBreakSound = ONE_BREAK_SOUND.get();
             mufflerPercent = MUFFLER.get();
+            undoDigs = UNDO_DIGS.get();
+            undoMinutes = UNDO_MINUTES.get();
         }
     }
 
@@ -168,6 +189,8 @@ public final class LaserDrillConfig {
             moduleCosts = LaserDrillMath.ModuleCosts.DEFAULT;
             oneBreakSound = true;
             mufflerPercent = LaserDrillMath.MUFFLER_PERCENT;
+            undoDigs = LaserUndo.DEFAULT_DIGS;
+            undoMinutes = LaserUndo.DEFAULT_MINUTES;
         }
     }
 

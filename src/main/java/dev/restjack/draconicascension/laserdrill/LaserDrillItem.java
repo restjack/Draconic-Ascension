@@ -223,6 +223,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
             LaserDrills.State s = LaserDrills.of(p);
             clear(p.level(), s);
             release(p, s);
+            LaserDrillUndo.endDig(p); // #418: one hold of use is one dig for the undo
         }
     }
 
@@ -388,6 +389,8 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
             }
         }
         if (onePerDig && breakLevel > 0 && digSound(level, p, brokenAt, brokenStates, hit.getBlockPos(), breakLevel)) sounds++;
+        // #418: what broke goes into the dig the undo can put back (blocks that held things are only counted)
+        LaserDrillUndo.record(level, p, s, brokenAt, brokenStates);
         // blocks that left the area lose their progress
         s.blocks.entrySet().removeIf(e -> {
             if (working.contains(e.getKey())) return false;
@@ -900,6 +903,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
     static void hud(ServerLevel level, ServerPlayer p, ItemStack stack, int tier) {
         LaserDrills.State s = LaserDrills.of(p);
         long now = level.getGameTime();
+        LaserDrillUndo.tick(p, s, now); // #418: old digs go, the wheel hears the count
         boolean fresh = LaserDrillHud.newlyHeld(now, s.lastHeld);
         s.lastHeld = now;
         if (!LaserDrillHud.check(now, fresh, s.summaryPending)) return;

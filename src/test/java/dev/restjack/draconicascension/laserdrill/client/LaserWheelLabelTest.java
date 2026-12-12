@@ -107,6 +107,11 @@ class LaserWheelLabelTest {
                 out.add(ladder(T + "value.volume", LaserDrillMath.MAX_VOLUME));
                 out.add(ladder(T + "value.muted"));
             }
+            case LaserDrillMath.K_UNDO -> { // #418
+                out.add(ladder(T + "value.digs", 10));
+                out.add(ladder(T + "value.sure"));
+                out.add(ladder(T + "value.none"));
+            }
             default -> fail("no values for slice " + key);
         }
         return out;
@@ -124,12 +129,12 @@ class LaserWheelLabelTest {
         return false;
     }
 
-    /** All 256 slice sets (#404: each module slice there or not), in the wheel's order. */
+    /** All 512 slice sets (#404: each module slice there or not; #418 Undo on or off), in the wheel's order. */
     private static List<int[]> layouts() {
         List<int[]> out = new ArrayList<>();
-        for (int m = 0; m < 256; m++)
+        for (int m = 0; m < 512; m++)
             out.add(LaserDrillMath.wheelSlices((m & 1) != 0, (m & 2) != 0, (m & 4) != 0, (m & 8) != 0, (m & 16) != 0, (m & 32) != 0,
-                    (m & 64) != 0, (m & 128) != 0));
+                    (m & 64) != 0, (m & 128) != 0, (m & 256) != 0));
         return out;
     }
 
@@ -155,7 +160,7 @@ class LaserWheelLabelTest {
     /** #398: the full names show where they fit: with no modules (5 slices) every slice shows its icon and full name. */
     @Test
     void fewSlicesShowIconsAndFullNames() {
-        int[] keys = LaserDrillMath.wheelSlices(false, false, false, false, false, false, false, false);
+        int[] keys = LaserDrillMath.wheelSlices(false, false, false, false, false, false, false, false, false);
         for (Font font : fonts()) {
             List<WheelLabels.Text> texts = new ArrayList<>();
             for (int k : keys) texts.add(new WheelLabels.Text(names(k).get(0), values(k).get(0)));
@@ -167,10 +172,10 @@ class LaserWheelLabelTest {
         }
     }
 
-    /** The full Draconic drill (13 slices): every label whole (some shortened), no icons. */
+    /** The full Draconic drill (14 slices with #418 Undo): every label whole (some shortened), no icons. */
     @Test
     void fullDrillLabelsAreWhole() {
-        int[] keys = LaserDrillMath.wheelSlices(true, true, true, true, true, true, true, true);
+        int[] keys = LaserDrillMath.wheelSlices(true, true, true, true, true, true, true, true, true);
         assertEquals(LaserDrillMath.SLICES, keys.length);
         for (Font font : fonts()) {
             // one text per slice: the widest value of each
@@ -182,7 +187,7 @@ class LaserWheelLabelTest {
             List<WheelLabels.Label> labels = WheelLabels.layout(font.width, one);
             for (int i = 0; i < keys.length; i++) {
                 assertTrue(WheelLabels.whole(one.get(i), labels.get(i)), font.name + ": " + labels.get(i));
-                assertFalse(labels.get(i).icon(), "no room for icons with 13 slices");
+                assertFalse(labels.get(i).icon(), "no room for icons with 14 slices");
             }
         }
     }
@@ -193,7 +198,8 @@ class LaserWheelLabelTest {
         String perBlock = lang(T + "value.per_block", "999,999").replace("{E}", "RF");
         List<String> lines = List.of(lang(T + "status.modules", perBlock), lang(T + "status.back", perBlock), "Click: " + lang(T + "hint.toggle") + " \u00b7 Scroll: " + lang(T + "hint.page"),
                 lang(T + "status.keys"), lang(T + "status.hint", "Left Alt"), lang(T + "status.no_modules", "Shift + C"),
-                lang(T + "status.centre", lang(T + "value.muted")), lang(T + "status.slice", "Range", "999"));
+                lang(T + "status.centre", lang(T + "value.muted")), lang(T + "status.slice", "Range", "999"),
+                lang(T + "undo.ask", 4096), lang(T + "undo.sent"), lang(T + "undo.cancelled"), lang(T + "why.no_undo"));
         for (Font font : fonts())
             for (String line : lines) {
                 int w = font.width.applyAsInt(line);
@@ -279,12 +285,17 @@ class LaserWheelLabelTest {
     /** #404: the slices of a drill. */
     @Test
     void slicesFollowTheModules() {
-        assertArrayEquals(LaserDrillMath.BASIC_SLICES, LaserDrillMath.wheelSlices(false, false, false, false, false, false, false, false));
-        int[] all = LaserDrillMath.wheelSlices(true, true, true, true, true, true, true, true);
+        assertArrayEquals(LaserDrillMath.BASIC_SLICES, LaserDrillMath.wheelSlices(false, false, false, false, false, false, false, false, false));
+        int[] all = LaserDrillMath.wheelSlices(true, true, true, true, true, true, true, true, true);
+        assertEquals(LaserDrillMath.SLICES, all.length);
         for (int i = 0; i < all.length; i++) assertEquals(LaserDrillMath.sliceKey(i), all[i], "the full wheel keeps the old order");
         assertArrayEquals(new int[]{LaserDrillMath.K_MODE, LaserDrillMath.K_SIZE, LaserDrillMath.K_DEPTH, LaserDrillMath.K_RANGE, LaserDrillMath.K_MAGNET,
                         LaserDrillMath.K_FLOOR, LaserDrillMath.K_MODULES, LaserDrillMath.K_VOLUME},
-                LaserDrillMath.wheelSlices(true, false, true, false, false, false, false, true));
+                LaserDrillMath.wheelSlices(true, false, true, false, false, false, false, true, false));
+        // #418: Undo sits just before Volume, there while the server keeps digs to undo
+        assertArrayEquals(new int[]{LaserDrillMath.K_MODE, LaserDrillMath.K_DEPTH, LaserDrillMath.K_RANGE, LaserDrillMath.K_FLOOR, LaserDrillMath.K_UNDO,
+                LaserDrillMath.K_VOLUME}, LaserDrillMath.wheelSlices(false, false, false, false, false, false, false, false, true));
+        assertNull(LaserDrillMath.sliceModule(LaserDrillMath.K_UNDO), "Undo needs no module");
         assertEquals("aoe", LaserDrillMath.sliceModule(LaserDrillMath.K_SIZE));
         assertNull(LaserDrillMath.sliceModule(LaserDrillMath.K_RANGE));
         for (int k : LaserDrillMath.BASIC_SLICES) assertNull(LaserDrillMath.sliceModule(k), "basic slices need no module");

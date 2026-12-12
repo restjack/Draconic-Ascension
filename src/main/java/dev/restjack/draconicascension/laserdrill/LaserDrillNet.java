@@ -146,6 +146,36 @@ public final class LaserDrillNet {
         }
     }
 
+    /**
+     * #418, client to server: undo the last dig with the drill in {@code hand} (0 main, 1 off). The wheel's Undo slice,
+     * after its second click. The server checks everything ({@link LaserDrillUndo#request}): a drill in that hand, only the
+     * player's own digs, near enough, not too often.
+     */
+    public record Undo(int hand) implements CustomPacketPayload {
+        public static final Type<Undo> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "laser_drill_undo"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Undo> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Undo::hand, Undo::new);
+
+        @Override
+        public Type<Undo> type() {
+            return TYPE;
+        }
+    }
+
+    /**
+     * #418, server to client (the player only): how many digs the undo can put back and how many blocks the newest one
+     * holds, for the wheel's Undo slice. Sent when it changes. Client handler: {@code LaserDrillClient}.
+     */
+    public record UndoInfo(int digs, int blocks) implements CustomPacketPayload {
+        public static final Type<UndoInfo> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "laser_drill_undo_info"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, UndoInfo> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, UndoInfo::digs, ByteBufCodecs.VAR_INT, UndoInfo::blocks, UndoInfo::new);
+
+        @Override
+        public Type<UndoInfo> type() {
+            return TYPE;
+        }
+    }
+
     static void register(RegisterPayloadHandlersEvent event) {
         var registrar = event.registrar("1").optional();
         registrar.playToServer(Set.TYPE, Set.CODEC, (p, context) -> {
@@ -158,6 +188,10 @@ public final class LaserDrillNet {
             if (context.player() instanceof ServerPlayer player && (p.hand() == 0 || p.hand() == 1))
                 LaserFilters.open(player, p.hand() == 0 ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
         }));
+        registrar.playToServer(Undo.TYPE, Undo.CODEC, (p, context) -> context.enqueueWork(() -> { // #418
+            if (context.player() instanceof ServerPlayer player) LaserDrillUndo.request(player, p.hand());
+        }));
+        registrar.playToClient(UndoInfo.TYPE, UndoInfo.CODEC); // #418, client handler: LaserDrillClient
         registrar.playToClient(Ping.TYPE, Ping.CODEC); // client handler: LaserDrillClient
         registrar.playToClient(Lock.TYPE, Lock.CODEC); // #406, client handler: LaserDrillClient
         registrar.playToClient(Sound.TYPE, Sound.CODEC); // #420, client handler: LaserDrillClient

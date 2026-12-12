@@ -55,6 +55,7 @@ public final class LaserDrillGameTests {
         all.addAll(LaserPowerGameTests.tests()); // #400: grids, switches, power
         all.addAll(LaserDrillLockGameTests.tests()); // #406: sneak to lock the dig
         all.addAll(LaserCreativeGameTests.tests()); // #401: the Creative Laser Drill
+        all.addAll(LaserUndoGameTests.tests()); // #418: undo the last digs
         return all;
     }
 
