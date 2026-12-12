@@ -45,6 +45,9 @@ CodeChicken Lib `port.3`.
 - With FTB Quests installed, a "Draconic Ascension Path" quest chapter that follows the advancements from Draconium
   to the Chaotic tier, with small XP rewards; turn on `questChapter` in the startup config to add it once, and a pack can edit or delete
   it (#445).
+- Enchanter automation: a job list and an Auto switch (off by default) that put every listed enchantment the Enchanter
+  has learned on each item that comes in, paid in energy only (no XP), with an output slot, pipe sides (all off until
+  you set them), redstone control, and items no job fits passed on (#435).
 - Laser Drill Restore module, part 2: missing ground glows faintly while you hold the drill, and a Restore options
   page on the wheel adds Topsoil only (fill just the top layers), Plants (grass, flowers and, as an option, saplings
   back on restored grass), and Flowing water; holes beside lava or obsidian are left open (#437).
@@ -74,6 +77,11 @@ CodeChicken Lib `port.3`.
 - Less network traffic from busy blocks: Core Monitors, Rift Crystals, Solar Crystals, Rift Tanks, Mob Grinders,
   Field Crystals, Weaves and Compact Generators send only what changed, or only to players close enough to see it;
   open Solar Crystal and Repair Station screens update their energy 5 times a second (#462).
+- Every push and pull request is built and tested on GitHub Actions, with Draconic Evolution, Brandon's Core and
+  CodeChicken Lib built from the public forks at pinned commits (`ci/forks.properties`) (#461).
+- Test builds are marked as dev builds: the jar, the Mods list and `/da report` show a version like
+  `1.11.0-dev+4c521a7` (`.dirty` for uncommitted changes); only official releases get the plain number (#464).
+- The Enchanter library view shows learned enchantments in plain text with their level, and missing ones greyed (#465).
 
 ### Fixed
 

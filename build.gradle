@@ -4,7 +4,27 @@ plugins {
 }
 
 group = mod_group_id
-version = "${minecraft_version}-${mod_version}"
+// Version (#464): every build is a dev build, `mod_version` (the next release) + `-dev+<short commit>`, plus `.dirty`
+// when the working tree has changes not yet committed; no git gives `-dev+unknown`. Only an official release, on the
+// owner's word, builds with -Prelease and gets the plain number. The jar name, mods.toml (Mods list) and /da report
+// all show it. checkVersionScheme (part of check) tests daVersion; ModVersionTest and the /da report GameTest check
+// the real one.
+def daVersion = { String base, boolean release, String sha, boolean dirty ->
+    release ? base : "${base}-dev+${sha ?: 'unknown'}${dirty ? '.dirty' : ''}".toString()
+}
+def gitOut = { List<String> args ->
+    try {
+        def r = providers.exec { commandLine(['git', '-C', projectDir.absolutePath] + args); ignoreExitValue = true }
+        r.result.get().exitValue == 0 ? r.standardOutput.asText.get().trim() : null
+    } catch (Exception ignored) {
+        null // no git on this machine
+    }
+}
+def daRelease = providers.gradleProperty('release').isPresent()
+def daSha = daRelease ? null : gitOut(['rev-parse', '--short=7', 'HEAD'])
+def daDirty = daSha != null && (gitOut(['status', '--porcelain']) ?: '') != ''
+def daModVersion = daVersion(mod_version, daRelease, daSha, daDirty)
+version = "${minecraft_version}-${daModVersion}"
 base.archivesName = 'DraconicAscension'
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
@@ -54,6 +74,8 @@ neoForge {
             programArgument "${mod_id}:*"
             programArgument '--report'
             programArgument layout.buildDirectory.file('gametest/report.xml').get().asFile.absolutePath
+            // The /da report GameTest (#464) checks that DA's line shows this build's version.
+            systemProperty 'draconicascension.expectedVersion', daModVersion
         }
         configureEach { gameDirectory = file("run/${name}") }
     }
@@ -87,13 +109,18 @@ dependencies {
     testImplementation 'org.apache.maven:maven-artifact:3.9.9'
     testImplementation 'com.google.code.gson:gson:2.13.2' // CatalystLogicTest reads snapshot JSON (Minecraft ships Gson; tests don't see it)
 }
-tasks.named('test') { useJUnitPlatform() }
+tasks.named('test') {
+    useJUnitPlatform()
+    // ModVersionTest (#464) checks the version this build stamps into mods.toml.
+    systemProperty 'draconicascension.version', daModVersion
+    systemProperty 'draconicascension.release', daRelease.toString()
+}
 
 def metadata = [
         minecraft_version_range: minecraft_version_range, neo_version_range: neo_version_range,
         loader_version_range: loader_version_range, de_version_range: de_version_range,
         bc_version_range: bc_version_range, ccl_version_range: ccl_version_range, mod_id: mod_id, mod_name: mod_name,
-        mod_version: mod_version, mod_authors: mod_authors, mod_description: mod_description
+        mod_version: daModVersion, mod_authors: mod_authors, mod_description: mod_description
 ]
 def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
     inputs.properties metadata
@@ -171,6 +198,27 @@ def checkJarHasNoGameTests = tasks.register('checkJarHasNoGameTests') {
     }
 }
 tasks.named('jar') { finalizedBy checkJarHasNoGameTests }
+
+// #464: the version rule, tested without git. Part of check, so every build runs it.
+def checkVersionScheme = tasks.register('checkVersionScheme') {
+    group = 'verification'
+    description = 'Checks the dev / release version rule (#464).'
+    def v = daVersion
+    doLast {
+        def cases = [
+                [[ '1.11.0', false, 'abc1234', false ], '1.11.0-dev+abc1234'],
+                [[ '1.11.0', false, 'abc1234', true ], '1.11.0-dev+abc1234.dirty'],
+                [[ '1.11.0', false, null, false ], '1.11.0-dev+unknown'],
+                [[ '1.11.0', true, 'abc1234', true ], '1.11.0'],
+        ]
+        cases.each { c ->
+            def got = v(*c[0])
+            if (got != c[1]) throw new GradleException("version for ${c[0]} is ${got}, expected ${c[1]}")
+        }
+        logger.lifecycle("checkVersionScheme: ${cases.size()} cases pass.")
+    }
+}
+tasks.named('check') { dependsOn checkVersionScheme }
 tasks.named('build') { dependsOn checkJarHasNoGameTests }
 
 // Optional HD resource packs (#78): src/hdpack (32x) and src/hdpack64 (64x) zipped next to the jar. Not part of the jar;
@@ -179,7 +227,7 @@ def hdPack = tasks.register('hdPack', Zip) {
     group = 'build'
     description = 'Zips the optional 32x HD resource pack (src/hdpack) into build/libs, next to the mod jar.'
     from 'src/hdpack'
-    archiveFileName = "DraconicAscension-${minecraft_version}-${mod_version}-hd32.zip"
+    archiveFileName = "DraconicAscension-${version}-hd32.zip"
     destinationDirectory = layout.buildDirectory.dir('libs')
     preserveFileTimestamps = false
     reproducibleFileOrder = true
@@ -188,7 +236,7 @@ def hdPack64 = tasks.register('hdPack64', Zip) {
     group = 'build'
     description = 'Zips the optional 64x HD resource pack (src/hdpack64) into build/libs, next to the mod jar.'
     from 'src/hdpack64'
-    archiveFileName = "DraconicAscension-${minecraft_version}-${mod_version}-hd64.zip"
+    archiveFileName = "DraconicAscension-${version}-hd64.zip"
     destinationDirectory = layout.buildDirectory.dir('libs')
     preserveFileTimestamps = false
     reproducibleFileOrder = true

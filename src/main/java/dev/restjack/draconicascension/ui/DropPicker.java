@@ -73,6 +73,8 @@ public final class DropPicker {
     private Runnable optClick = () -> {};
     private Supplier<List<Component>> optTip = List::of;
     private int optW;
+    /** #465: usable rows' notes in the row's text colour, not grey (the Enchanter's library: learned level lit). */
+    private boolean litNotes;
     private @Nullable GuiElement<?> root;
     private @Nullable GuiTextField field;
     private String query = "";
@@ -139,6 +141,12 @@ public final class DropPicker {
         return this;
     }
 
+    /** #465: a usable row's note (right side) in the row's text colour instead of grey; a grey row's note stays grey. Call before {@link #attach}. */
+    public DropPicker litNotes() {
+        this.litNotes = true;
+        return this;
+    }
+
     /**
      * #434: a toggle {@code width} px wide right of the search box: {@code label}, the house word toggle (green when on, red corner when off), a
      * click runs {@code click}. Call before {@link #attach}.
@@ -183,6 +191,12 @@ public final class DropPicker {
         openAt(x, y);
         query = text == null ? "" : text;
         scroll = 0;
+        if (field != null) field.setFocus(false);
+    }
+
+    /** #465, screen export only: open under {@code b} (as {@link #openBelow}), the search box not focused. */
+    public void exportOpenBelow(GuiElement<?> b) {
+        openBelow(b);
         if (field != null) field.setFocus(false);
     }
 
@@ -271,7 +285,7 @@ public final class DropPicker {
                     }, () -> {
                         Entry e = row(ri);
                         return e == null ? null : e.note();
-                    })
+                    }, litNotes)
                     .setTooltip(() -> {
                         Entry e = row(ri);
                         return e == null ? List.of() : tooltip.apply(e);

@@ -1,0 +1,14 @@
+# Other mods' jars DA compiles against or loads in the GameTest server (#461). Read by ci/fetch-mods.sh.
+# One line each: <SHA-256> <file name in libs/> <public download URL>. Exact versions, the same files as a local libs/.
+# These are downloaded into libs/ on the build machine only: never committed, never uploaded.
+2159b6e3834679151c0638ad25d657c00b90462241ab35bea20c4f7fc9c0233d Quack-0.4.10.130.jar https://maven.covers1624.net/net/covers1624/Quack/0.4.10.130/Quack-0.4.10.130.jar
+dd62c0bfa92d50c74e437ae959d9f83ae146f0c160614887db454d90ac7a59f9 jei-26.1.2-neoforge-29.54.0.123.jar https://cdn.modrinth.com/data/u6dRKJwZ/versions/dptdI3yM/jei-26.1.2-neoforge-29.54.0.123.jar
+3cd0629abfbacfb90a32d10f8c613549cf2580926a0e267dc9ad6fadd301b502 Jade-mc26.1-NeoForge-26.1.12.jar https://cdn.modrinth.com/data/nvQzSEkH/versions/Pr1h4azo/Jade-mc26.1-NeoForge-26.1.12.jar
+f611751c26ace5903a94354e1597403c0c0821f37d674e28c9101b9ff9800498 MysticalAgriculture-26.1.2-9.0.11.jar https://cdn.modrinth.com/data/C95ReXie/versions/euEwsQlw/MysticalAgriculture-26.1.2-9.0.11.jar
+d357eb1f9aba950745329a17b483e0fa769af8477937e0e061a628ee8fc982da Cucumber-26.1.2-9.0.8.jar https://cdn.modrinth.com/data/Rw1NrDzF/versions/iK2wtR1s/Cucumber-26.1.2-9.0.8.jar
+e90b8e756d3c1ddfc10ac2f72d9cd33e19a136369ab4d505acff0e9225baf639 agritechevolved-2.2.0.7-neoforge-mc26.1.2.jar https://cdn.modrinth.com/data/4dvZSdWl/versions/yefVVJGU/agritechevolved-2.2.0.7%2Bneoforge-mc26.1.2.jar
+d9f3d296838734017b2ce13eaf4c0764b3936d9d790e6f09bfa3db508bba405e cc-tweaked-26.1.2-forge-api-1.120.0.jar https://maven.squiddev.cc/cc/tweaked/cc-tweaked-26.1.2-forge-api/1.120.0/cc-tweaked-26.1.2-forge-api-1.120.0.jar
+c24f3769c837258db0422c89bf8d82cb2ee19ba52b82dec07eb33171fa536569 cc-tweaked-26.1.2-core-api-1.120.0.jar https://maven.squiddev.cc/cc/tweaked/cc-tweaked-26.1.2-core-api/1.120.0/cc-tweaked-26.1.2-core-api-1.120.0.jar
+dd4e54fb05454b3d384d24df01f89551f55cb08857130a346a38008196caea7f cc-tweaked-26.1.2-common-api-1.120.0.jar https://maven.squiddev.cc/cc/tweaked/cc-tweaked-26.1.2-common-api/1.120.0/cc-tweaked-26.1.2-common-api-1.120.0.jar
+7df9f8c3f38a7e307d8706514c1780bc7bee274097805c7e6de199d48db102eb ftb-teams-neoforge-26.1.2.5.jar https://maven.ftb.dev/releases/dev/ftb/mods/ftb-teams-neoforge/26.1.2.5/ftb-teams-neoforge-26.1.2.5.jar
+ea857d1125e13252f8ccf0130fc6b68ed471369d5186c1d2d5ff88f070999a73 ftb-chunks-neoforge-26.1.2.11.jar https://maven.ftb.dev/releases/dev/ftb/mods/ftb-chunks-neoforge/26.1.2.11/ftb-chunks-neoforge-26.1.2.11.jar

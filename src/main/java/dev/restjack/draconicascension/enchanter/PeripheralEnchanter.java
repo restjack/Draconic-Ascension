@@ -14,7 +14,7 @@ import java.util.TreeMap;
 
 /**
  * CC: Tweaked generic peripheral "enchanter" (#460), read only: state, energy, the running job, what it has learned
- * and its slots. Starting or cancelling a job stays on the screen: a job takes its XP from the player who presses the
+ * and its slots; #435 the Auto switch and the job list. Starting or cancelling a job stays on the screen: a job takes its XP from the player who presses the
  * button and Cancel gives it back to that player, and a computer has no player. Energy is in OP. Every call fails
  * while the Enchanters' master switch is off ({@link ComputerAccess}). Registered by DAComputers.registerSources only
  * when computercraft is installed.
@@ -86,10 +86,28 @@ public class PeripheralEnchanter implements GenericPeripheral {
     @LuaFunction(mainThread = true)
     public static long getDone(EnchanterTile tile) throws LuaException { check(); return tile.done.get(); }
 
-    /** The Item (1), Book (2) and Battery (3) slots: {slot, name, count, damage, maxDamage}. */
+    /** The Item (1), Book (2), Battery (3) and (#435) output (4) slots: {slot, name, count, damage, maxDamage}. */
     @LuaFunction(mainThread = true)
     public static List<Map<String, Object>> getItems(EnchanterTile tile) throws LuaException {
         check();
-        return ComputerItems.slots(3, tile.items::getStackInSlot);
+        return ComputerItems.slots(4, tile.items::getStackInSlot);
+    }
+
+    /** #435: is the Auto switch on? */
+    @LuaFunction(mainThread = true)
+    public static boolean getAuto(EnchanterTile tile) throws LuaException { check(); return tile.auto.get(); }
+
+    /** #435: the job list in order: {{enchantment = "minecraft:sharpness", level = 5}, ...}. */
+    @LuaFunction(mainThread = true)
+    public static List<Map<String, Object>> getJobList(EnchanterTile tile) throws LuaException {
+        check();
+        List<Map<String, Object>> out = new java.util.ArrayList<>();
+        for (EnchanterQueue.Entry e : tile.queue().entries()) {
+            Map<String, Object> m = new HashMap<>();
+            m.put("enchantment", e.id());
+            m.put("level", e.level());
+            out.add(m);
+        }
+        return out;
     }
 }

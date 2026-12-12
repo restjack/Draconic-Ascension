@@ -226,6 +226,10 @@ enchantments from the game's registries). Vanilla items only; the prices are the
 | `enchanter_working` | #434: the Chaotic one working on Sharpness VII, 40% paid: Cancel in place of Enchant, the progress bar right of the level, the Paid row |
 | `enchanter_library` | #434: the library view open: every vanilla enchantment (curses left out), the learned ones lit with their level, the rest grey "missing", "Library: 9 of 41 learned" on top, "Fits item" off |
 | `enchanter_library_fits` | The same with "Fits item" on (a diamond sword in): only what a sword can hold |
+| `enchanter_jobs` | #465: the Chaotic one's Settings window with Auto on and three jobs: Sharpness V and Unbreaking III (learned, plain text), Smite V greyed (not learned); the price line under Add |
+| `enchanter_jobs_add` | The same with the Add picker open under Add: the learned enchantments with their levels |
+| `enchanter_sides` | #465: the Draconic one's Sides window open: top In, bottom Out, the other sides Off |
+| `enchanter_auto` | #465: the Chaotic one with Auto on and working (Sharpness VII, 60% paid), a finished Diamond Pickaxe waiting in the output slot |
 
 Both themes and fonts as for the other screens, e.g. `python tools/run_client_export.py --only enchanter theme=light font=smooth`.
 
