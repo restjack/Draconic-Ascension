@@ -232,7 +232,8 @@ python tools/capture_de_screens.py --harness <devbridge-runner> --mods <a mods f
   folder (`git add` + `git commit` of that folder only, message `#409 DE screens, <taken> of <all> (<commit>)`; no
   push, the push command is printed). `--no-commit` leaves it uncommitted and prints the commit command.
 - The run goes on past a screen that does not open, then lists every missing picture and exits 1 (also when a look
-  could not be set or an export failed). `--only items` or `--only blocks` for one half; `--hidden` keeps the export's
+  could not be set or an export failed). `--only items` or `--only blocks` for one half; `--blocks <shot>,...` takes only those block screens (e.g.
+  `--only blocks --blocks de_fusion_crafting_core`; the whole row is still built); `--hidden` keeps the export's
   window hidden (items); `--self-test` checks the look words, the block table against `da:de_screens`, the shot names
   against `DeShots` and the picture names, offline.
 
