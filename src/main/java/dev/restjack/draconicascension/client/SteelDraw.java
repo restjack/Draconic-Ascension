@@ -67,7 +67,9 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * and gems, the far-look crystals, the Catalyst's flat parts), drawn after the see-through features, farthest part
  * first. That one is not the same look in every case: the old path sorted every see-through quad of the frame by
  * distance (across crystals), and drew them among the other see-through features; here a part's quads keep their order
- * and the parts draw after all other see-through features. So it stays off.
+ * and the parts draw after all other see-through features. So it stays off. #431: the Solar Crystal's shell and gems
+ * are the exception the owner chose: they come here through {@link #takeGlass} whatever "GPU glass" says
+ * ({@link LookConfig#solarGpuGlass}).
  * <p>
  * Only in the level (between the opaque blocks and the solid features, the window in which block entities submit) and
  * only for the level's own collector: a GUI icon or a screen preview keeps the old path. Not with a shader-pack mod
@@ -273,6 +275,9 @@ public final class SteelDraw {
         /** Only while {@link #check} runs: the pose the old path would have used (a copy). */
         PoseStack.Pose oldPose;
 
+        /** #431: listed through {@link #takeGlass} (the Solar glass); counted on its own in {@link #check}. */
+        boolean chosen;
+
         @Override
         public void write(ByteBuffer buffer) {
             SteelMath.uniform(buffer, model.get(m), normal.get(n), trusted, tinted, argb, light);
@@ -292,7 +297,17 @@ public final class SteelDraw {
      * the card).
      */
     public static boolean take(PoseStack pose, SubmitNodeCollector collector, ExtractedModel model, Matrix4fc mat) {
-        return take(pose, collector, model, mat, false, 0, 0);
+        return take(pose, collector, model, mat, false, 0, 0, false);
+    }
+
+    /**
+     * #431: as {@link #take(PoseStack, SubmitNodeCollector, ExtractedModel, Matrix4fc)}, for a see-through part whose
+     * renderer chose the card (the Solar Crystal's shell and gems, {@link LookConfig#solarGpuGlass}): taken even with
+     * "GPU glass" off. Still false outside the level, for another collector (icons, screen previews), with a shader-pack
+     * mod, or for a model that cannot go on the card; the caller then writes it as before.
+     */
+    public static boolean takeGlass(PoseStack pose, SubmitNodeCollector collector, ExtractedModel model, Matrix4fc mat) {
+        return take(pose, collector, model, mat, false, 0, 0, true);
     }
 
     /**
@@ -301,18 +316,20 @@ public final class SteelDraw {
      * from the part's uniform block instead of the buffer, so one mesh serves every tint.
      */
     public static boolean takeTinted(PoseStack pose, SubmitNodeCollector collector, ExtractedModel model, Matrix4fc mat, int argb, int light) {
-        return take(pose, collector, model, mat, true, argb, light);
+        return take(pose, collector, model, mat, true, argb, light, false);
     }
 
-    private static boolean take(PoseStack pose, SubmitNodeCollector collector, ExtractedModel model, Matrix4fc mat, boolean tinted, int argb, int light) {
+    private static boolean take(PoseStack pose, SubmitNodeCollector collector, ExtractedModel model, Matrix4fc mat, boolean tinted, int argb, int light,
+                                boolean chosen) {
         if (!open || !ready() || shaderPackMod()) return false;
-        boolean steel = LookConfig.gpuSteel(), see = LookConfig.gpuGlass();
+        boolean steel = SteelMath.steelOnCard(LookConfig.gpuSteel(), chosen), see = SteelMath.glassOnCard(LookConfig.gpuGlass(), chosen);
         if (!steel && !see) return false;
         Minecraft mc = Minecraft.getInstance();
         if (collector != mc.gameRenderer.getFeatureRenderDispatcher().getSubmitNodeStorage()) return false;
         Mesh m = mesh(model, steel, see);
         if (m == null) return false;
         Part p = next(m.glass);
+        p.chosen = chosen;
         p.mesh = m;
         p.source = model;
         p.tinted = tinted;
@@ -420,6 +437,7 @@ public final class SteelDraw {
 
     private static void check() {
         long parts = 0, vertices = 0, posDiff = 0, normalDiff = 0, restDiff = 0;
+        long chosenParts = 0, chosenVertices = 0, chosenDiff = 0; // #431: the Solar glass on its own
         float worst = 0;
         float[] pos = new float[3];
         int[] nb = new int[3];
@@ -432,6 +450,7 @@ public final class SteelDraw {
             for (Part p : list) {
                 if (p.oldPose == null) continue;
                 parts++;
+                if (p.chosen) chosenParts++;
                 float[] m = p.model.get(new float[16]), n = p.normal.get(new float[9]);
                 for (ExtractedModel.Batch b : p.source.batches()) {
                     List<ExtractedModel.Vertex> vs = b.vertices();
@@ -456,7 +475,8 @@ public final class SteelDraw {
                                 }
                                 if (pd) posDiff++;
                                 SteelMath.normal(n, p.trusted, v.nx(), v.ny(), v.nz(), nb);
-                                if (old.get(at + oN) != (byte) nb[0] || old.get(at + oN + 1) != (byte) nb[1] || old.get(at + oN + 2) != (byte) nb[2]) normalDiff++;
+                                boolean nd = old.get(at + oN) != (byte) nb[0] || old.get(at + oN + 1) != (byte) nb[1] || old.get(at + oN + 2) != (byte) nb[2];
+                                if (nd) normalDiff++;
                                 mine.clear();
                                 // a tinted part's colour and light come from its uniform block, which the shader reads instead
                                 SteelMath.vertex(mine, v.x(), v.y(), v.z(), p.tinted ? p.argb : v.color(), v.u(), v.v(), v.overlay(),
@@ -466,6 +486,10 @@ public final class SteelDraw {
                                 for (int k = 0; k < 8; k++) rd |= old.get(at + oUv + k) != mine.get(16 + k);
                                 for (int k = 0; k < 4; k++) rd |= old.get(at + oOv + k) != mine.get(24 + k) || old.get(at + oLt + k) != mine.get(28 + k);
                                 if (rd) restDiff++;
+                                if (p.chosen) {
+                                    chosenVertices++;
+                                    if (pd || nd || rd) chosenDiff++;
+                                }
                             }
                         }
                     }
@@ -473,8 +497,9 @@ public final class SteelDraw {
                 p.oldPose = null;
             }
         }
-        lastCheck = String.format(java.util.Locale.ROOT, "%d parts, %d vertices: position differs %d (largest %.3g blocks), normal byte differs %d, colour/uv/overlay/light differ %d",
-                parts, vertices, posDiff, worst, normalDiff, restDiff);
+        lastCheck = String.format(java.util.Locale.ROOT, "%d parts, %d vertices: position differs %d (largest %.3g blocks), normal byte differs %d, colour/uv/overlay/light differ %d"
+                        + "; Solar glass (#431) %d parts, %d vertices, %d differ",
+                parts, vertices, posDiff, worst, normalDiff, restDiff, chosenParts, chosenVertices, chosenDiff);
         DraconicAscension.LOG.info("GPU steel check (#359): {}", lastCheck);
     }
 

@@ -82,9 +82,16 @@ public final class BenchPlan {
      * null keeps the player's config value; a number is set for the bench only (the far-look steps use 0, under the
      * config's minimum of 16). {@code batchedDraws} (#260) likewise: null keeps the config value, false draws each crystal
      * on its own as before batching. {@code gpuSteel} and {@code gpuGlass} (#359) likewise: "GPU steel" and "GPU glass"
-     * for this step, null to keep the config value.
+     * for this step, null to keep the config value. {@code solarGlass} (#431): the Solar Crystal's glass on the card for
+     * this step, null to follow its rule ({@code LookConfig.solarGpuGlass}: on with "GPU steel" or "GPU glass").
      */
-    public record Step(String name, int crystals, Integer animatedRange, Boolean batchedDraws, Mix mix, Boolean gpuSteel, Boolean gpuGlass) {
+    public record Step(String name, int crystals, Integer animatedRange, Boolean batchedDraws, Mix mix, Boolean gpuSteel, Boolean gpuGlass,
+                       Boolean solarGlass) {
+        /** A step that leaves the Solar glass to its rule (the steps before #431). */
+        public Step(String name, int crystals, Integer animatedRange, Boolean batchedDraws, Mix mix, Boolean gpuSteel, Boolean gpuGlass) {
+            this(name, crystals, animatedRange, batchedDraws, mix, gpuSteel, gpuGlass, null);
+        }
+
         /** A step with the four kinds mixed (the steps before #365). */
         public Step(String name, int crystals, Integer animatedRange, Boolean batchedDraws) {
             this(name, crystals, animatedRange, batchedDraws, Mix.MIXED);
@@ -124,13 +131,16 @@ public final class BenchPlan {
     /**
      * #359: the side-by-side shots instead of the measured steps: the mixed 200 in the far look (no shader, so nothing
      * but the switch differs between two shots), with the clock stood still. "GPU steel" on, then off (the old path),
-     * then "GPU glass" on as well. Each is shot from the bench camera ({@code <name>_wide.png}) and from
+     * then "GPU glass" on as well. The first two keep the Solar glass on the old path, so they still show the steel
+     * parts alone (an exact match); #431 adds {@code shot_solar_glass_gpu}: "GPU steel" on with the Solar shell and gems
+     * on the card, "GPU glass" off, so its in-game check covers the Solar glass parts. Each is shot from the bench camera ({@code <name>_wide.png}) and from
      * {@link #CLOSE_EYE} ({@code <name>_close.png}) in {@code screenshots/} of the game folder.
      */
     public static List<Step> shotSteps() {
-        return List.of(new Step("shot_steel_gpu", 200, 0, null, Mix.MIXED, true, false),
-                new Step("shot_steel_cpu", 200, 0, null, Mix.MIXED, false, false),
-                new Step("shot_glass_gpu", 200, 0, null, Mix.MIXED, true, true));
+        return List.of(new Step("shot_steel_gpu", 200, 0, null, Mix.MIXED, true, false, false),
+                new Step("shot_steel_cpu", 200, 0, null, Mix.MIXED, false, false, false),
+                new Step("shot_glass_gpu", 200, 0, null, Mix.MIXED, true, true),
+                new Step("shot_solar_glass_gpu", 200, 0, null, Mix.MIXED, true, false, true));
     }
 
     /** The close shot's camera (#359): eye x, height over the ground, z; it looks along +z and down by {@link #CLOSE_PITCH}. */

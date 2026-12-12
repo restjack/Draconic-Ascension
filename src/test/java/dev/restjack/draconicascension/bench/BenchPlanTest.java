@@ -47,16 +47,19 @@ class BenchPlanTest {
         assertEquals(new BenchPlan.Step("crystals_200_steel_cpu", 200, null, null, BenchPlan.Mix.MIXED, false, null), steps.get(10));
         assertEquals(new BenchPlan.Step("crystals_200_far_steel_cpu", 200, 0, null, BenchPlan.Mix.MIXED, false, null), steps.get(11));
         assertEquals(new BenchPlan.Step("crystals_200_far_glass_gpu", 200, 0, null, BenchPlan.Mix.MIXED, true, true), steps.get(12));
-        // the shot run: the far 200, steel on, off, glass on
+        // the shot run: the far 200, steel on, off, glass on; #431: steel on with the Solar glass on the card
         List<BenchPlan.Step> shots = BenchPlan.shotSteps();
-        assertEquals(List.of("shot_steel_gpu", "shot_steel_cpu", "shot_glass_gpu"), shots.stream().map(BenchPlan.Step::name).toList());
+        assertEquals(List.of("shot_steel_gpu", "shot_steel_cpu", "shot_glass_gpu", "shot_solar_glass_gpu"), shots.stream().map(BenchPlan.Step::name).toList());
         for (BenchPlan.Step s : shots) {
             assertEquals(200, s.crystals());
             assertEquals(0, s.animatedRange(), "far look: no shader, so the shots differ by the switch only");
             assertEquals(BenchPlan.Mix.MIXED, s.mix());
         }
-        assertEquals(List.of(true, false, true), shots.stream().map(BenchPlan.Step::gpuSteel).toList());
-        assertEquals(List.of(false, false, true), shots.stream().map(BenchPlan.Step::gpuGlass).toList());
+        assertEquals(List.of(true, false, true, true), shots.stream().map(BenchPlan.Step::gpuSteel).toList());
+        assertEquals(List.of(false, false, true, false), shots.stream().map(BenchPlan.Step::gpuGlass).toList());
+        // #431: the steel pair keeps the Solar glass on the old path (an exact match); the measured steps follow the rule
+        assertEquals(java.util.Arrays.asList(false, false, null, true), shots.stream().map(BenchPlan.Step::solarGlass).toList());
+        for (BenchPlan.Step s : steps) assertNull(s.solarGlass(), s.name());
     }
 
     @Test

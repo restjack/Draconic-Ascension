@@ -98,4 +98,27 @@ public final class SteelMath {
                 .putFloat(at + 152, tinted ? (argb & 0xFF) / 255F : 0F).putFloat(at + 156, tinted ? (argb >>> 24) / 255F : 0F);
         out.position(at + UBO_BYTES);
     }
+
+    // ------------------------------------------------------------------ #431: which switch lets a part on the card
+
+    /**
+     * #431: the Solar Crystal's shell and gems on the GPU glass draw ({@code LookConfig.solarGpuGlass}): on with "GPU
+     * steel" (on by default) or "GPU glass", so turning "GPU steel" off still gives the whole old path to compare.
+     */
+    public static boolean solarGlassOnCard(boolean gpuSteel, boolean gpuGlass) {
+        return gpuSteel || gpuGlass;
+    }
+
+    /**
+     * Whether a solid part may go on the card: "GPU steel". A part its renderer chose for the glass draw ({@code chosen},
+     * {@code SteelDraw.takeGlass}) never: a chosen model that turns out solid keeps the old path.
+     */
+    public static boolean steelOnCard(boolean gpuSteel, boolean chosen) {
+        return gpuSteel && !chosen;
+    }
+
+    /** Whether a see-through part may go on the card: "GPU glass", or always when its renderer chose it (#431). */
+    public static boolean glassOnCard(boolean gpuGlass, boolean chosen) {
+        return gpuGlass || chosen;
+    }
 }

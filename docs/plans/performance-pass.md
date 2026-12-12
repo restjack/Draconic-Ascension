@@ -177,7 +177,7 @@ about 400 alive for 200 blocks, kept). The #260 crystal code is already one batc
 - Solar Crystal: `frac()` built a whole new config set (about 20 config reads, five arrays) every frame for every
   crystal; it now reads the one peak it needs. Its see-through shell and corner gems (about 100 vertices each) stay on
   the CPU: only "GPU glass" can move them, and that draws overlapping see-through parts in another order (owner
-  decision, as in #425).
+  decision, as in #425). #431 then moved them, see below.
 - Weave beams are line geometry, not Draconic effects, so there is nothing to batch there.
 
 Server: the 12-18 ms single ticks. Binding a Rift Crystal to a channel set its once-a-second timer to "next tick", so
@@ -187,3 +187,13 @@ channel change only adds one early run. Rift Chargers' per-second count is phase
 Crystals were already phased; their spikes (and part of the others') most likely are garbage collection or the
 autosave landing in that kind's window (they are every other kind in the run order). A rerun with `-Xlog:gc` and the
 kinds in another order would tell.
+
+## #431 Solar glass on the card
+
+Owner: "go on GPU glass for Solar Crystals." The Solar Crystal's shell and corner gems (96 vertices each: 192 a frame
+for a Drake crystal, up to 480 for a Chaotic one, all sorted by distance every frame) now go to the GPU glass draw with
+"GPU steel" on (the default), for Solar Crystals only; "GPU glass" stays off for everything else. What is left on the
+CPU per Solar Crystal: the core in the far look (96 vertices; near, the #260 aurora batch), the status glow and the
+light beams (lines, only while running). The draw order of overlapping see-through parts differs (owner accepted;
+docs/plans/gpu-steel-parts.md "Solar glass (#431)"). Before: 330.1 avg / 212.3 1% low FPS on the owner's PC
+(`--perf --only solar_crystals --no-server`, main 2f12175b); after: to be measured on the PC.

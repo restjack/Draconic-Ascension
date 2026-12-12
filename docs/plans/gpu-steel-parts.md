@@ -45,7 +45,8 @@ crystal, one pass with `drawMultipleIndexed`), the lighting is not.
 | Solar posts and both gimbal rings | `gpuSteel` (on) | Yes |
 | Field ring | `gpuSteel` (on) | Yes |
 | Ward rings (2), the Decorative Crystal's rings and posts (Rift, Field, Ward, Solar styles) | `gpuSteel` (on) | Yes |
-| Rift tint, Solar shell and gems, far-look crystals, Catalyst flats (see-through) | `gpuGlass` (off) | No: draw order |
+| Solar shell and gems (see-through, #431) | `gpuSteel` or `gpuGlass` (on) | No: draw order (owner accepted) |
+| Rift tint, far-look crystals (the Solar core's too), Catalyst flats (see-through) | `gpuGlass` (off) | No: draw order |
 
 Float rounding: the card may add the matrix terms in another order than JOML does on the CPU (or fuse them), so a
 position can differ in its last bit (about 1e-7 of a block, far under a pixel) and, at an exact rounding edge, a normal
@@ -99,3 +100,33 @@ colour is the tint, the block light the part's light), placed with the pendant's
 glass is captured once per tier and drawn as before (on the card only with "GPU glass"). Icons and the Decorative
 Crystal's screen previews keep the old path, as for every part. The in-game check covers the pendant like any other
 tinted part.
+
+## Solar glass (#431)
+
+Owner decision (2026-12-12): "go on GPU glass for Solar Crystals." After #426 the Solar Crystal was the slowest idle
+crystal on the client bench (200 units: 330.1 avg / 212.3 1% low FPS, empty world 2290); what was left was its
+see-through shell and corner gems, written and sorted on the CPU every frame (the crystal model is 24 triangles,
+96 vertices a part: the shell plus one gem per link, 192 vertices for a Drake crystal up to 480 for a Chaotic one).
+
+- The Solar renderer hands the shell and the gems to `CachedGeo.submit(..., glassOnCard)`, which lists them with
+  `SteelDraw.takeGlass`: the GPU glass draw whatever "GPU glass" says. Nothing else uses it: "GPU glass" keeps its
+  default (off) and its meaning for every other see-through part, the Solar core included (the far look's plain crystal;
+  near, the aurora batch of #260).
+- On with "GPU steel" (on by default) or "GPU glass" (`LookConfig.solarGpuGlass`, rule `SteelMath.solarGlassOnCard`).
+  With "GPU steel" off the whole Solar Crystal is the old path again, so one switch still compares old and new.
+- The shell and gem colours are fixed per tier and lit/dim (one captured model each, full bright), so no tint is needed:
+  the meshes are the same cached models the old path wrote, colour and light copied from them.
+- The old path where the card cannot run, as for every part: icons and the item (`SolarItemRenderer`, CCL), screen
+  previews and exports (another collector), outside the level window, a shader-pack mod.
+- What differs, accepted by the owner: the shell and gems now draw after the see-through features, each part sorted as
+  a whole (farthest first) with its own faces in captured order. So the shell draws over the core and the status glow
+  (before: sorted face by face among them), over other see-through entities and block entities near it, and in another
+  order against other crystals' glass behind or in front of it. Translucent terrain (water, stained glass) still draws
+  after, as before.
+- Check: the bench shot run has `shot_solar_glass_gpu` ("GPU steel" on, Solar glass on the card, "GPU glass" off). Its
+  in-game check line ends with `Solar glass (#431) N parts, M vertices, K differ` (position, normal, colour, uv,
+  overlay, light against the old path; K should be 0, or only last-bit position differences as for the steel parts:
+  see "Float rounding" above and the line's largest). `shot_steel_gpu` and `shot_steel_cpu` keep the Solar glass on
+  the old path, so that pair still compares the steel parts alone and should still say SAME.
+- Tests: `SolarGpuGlassTest` (the switch rule, only the Solar shell and gems choose glass, the fallbacks), `BenchPlanTest`
+  (the new shot step).

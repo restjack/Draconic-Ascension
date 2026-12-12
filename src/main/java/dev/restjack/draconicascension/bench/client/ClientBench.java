@@ -275,6 +275,7 @@ public final class ClientBench {
         LookConfig.benchBatchedDraws = null;
         LookConfig.benchGpuSteel = null;
         LookConfig.benchGpuGlass = null;
+        LookConfig.benchSolarGlass = null;
         close = false;
         if (step >= steps.size()) {
             finish(mc);
@@ -289,6 +290,7 @@ public final class ClientBench {
         LookConfig.benchBatchedDraws = s.batchedDraws();
         LookConfig.benchGpuSteel = s.gpuSteel();
         LookConfig.benchGpuGlass = s.gpuGlass();
+        LookConfig.benchSolarGlass = s.solarGlass(); // #431
         List<BenchPlan.Crystal> place = BenchPlan.spots(s), layout = BenchPlan.layout(BenchPlan.MAX_CRYSTALS);
         spots = place;
         DraconicAscension.LOG.info("FPS bench: step {} of {}, {} ({} crystals, {}, animated range {}, batched draws {}, GPU steel {}, GPU glass {})",
@@ -454,6 +456,7 @@ public final class ClientBench {
             o.addProperty("animatedRange", LookConfig.animatedRange());
             o.addProperty("gpuSteel", LookConfig.gpuSteel());
             o.addProperty("gpuGlass", LookConfig.gpuGlass());
+            o.addProperty("solarGlass", LookConfig.solarGpuGlass()); // #431
             o.addProperty("check", String.valueOf(dev.restjack.draconicascension.client.SteelDraw.lastCheck));
             o.addProperty("blocksSeen", placeConfirmed);
             o.addProperty("shaderTime", shaderTime);
@@ -509,6 +512,8 @@ public final class ClientBench {
         set.addProperty("gpuSteelFrom", s.gpuSteel() == null ? "config" : "bench (this run only)");
         set.addProperty("gpuGlass", LookConfig.gpuGlass());
         set.addProperty("gpuGlassFrom", s.gpuGlass() == null ? "config" : "bench (this run only)");
+        set.addProperty("solarGlass", LookConfig.solarGpuGlass()); // #431
+        set.addProperty("solarGlassFrom", s.solarGlass() == null ? "rule (GPU steel or GPU glass)" : "bench (this run only)");
         set.addProperty("vsync", mc.options.enableVsync().get());
         set.addProperty("maxFps", mc.options.framerateLimit().get() >= Options.UNLIMITED_FRAMERATE_CUTOFF ? "unlimited" : String.valueOf(mc.options.framerateLimit().get()));
         set.addProperty("renderDistance", mc.options.renderDistance().get());
@@ -580,6 +585,7 @@ public final class ClientBench {
         LookConfig.benchBatchedDraws = null;
         LookConfig.benchGpuSteel = null;
         LookConfig.benchGpuGlass = null;
+        LookConfig.benchSolarGlass = null;
         beams = List.of();
         LanceBeams.clear();
         if (shots) {

@@ -138,6 +138,18 @@ public final class CachedGeo {
         pose.popPose();
     }
 
+    /**
+     * #431: as {@link #submit(PoseStack, SubmitNodeCollector, ExtractedModel, Matrix4fc)}, for a see-through part whose
+     * renderer chose the GPU glass draw ({@code glassOnCard}: the Solar Crystal's shell and gems, from
+     * {@link dev.restjack.draconicascension.LookConfig#solarGpuGlass}). Where the card cannot take it (icons, screen
+     * previews, outside the level, a shader-pack mod) or with {@code glassOnCard} false, the same as {@link #submit}.
+     */
+    public static void submit(PoseStack pose, SubmitNodeCollector collector, ExtractedModel model, Matrix4fc mat, boolean glassOnCard) {
+        if (model == null) return;
+        if (glassOnCard && SteelDraw.takeGlass(pose, collector, model, mat)) return;
+        submit(pose, collector, model, mat);
+    }
+
     /** #260: submits this frame's crystal ({@link CrystalCache#crystal}) through {@code mat}, like a model. */
     public static void submit(PoseStack pose, SubmitNodeCollector collector, CrystalLook crystal, Matrix4fc mat) {
         if (crystal != null) crystal.submit(pose, collector, mat);
