@@ -86,6 +86,8 @@ CodeChicken Lib `port.3`.
 - Test builds are marked as dev builds: the jar, the Mods list and `/da report` show a version like
   `1.11.0-dev+4c521a7` (`.dirty` for uncommitted changes); only official releases get the plain number (#464).
 - The Enchanter library view shows learned enchantments in plain text with their level, and missing ones greyed (#465).
+- The Compact Core's floating orb has a new nebula swirl inside (soft spiral arms, bright threads and star specks, same
+  cyan or orange) and turns at half its old speed (#441).
 
 ### Fixed
 
