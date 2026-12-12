@@ -53,6 +53,7 @@ A hand-held **mining laser**. Hold use (right-click) to send a crystal beam at t
 - The beam goes where you look, up to the tier's range. The area is a square on the face you hit, centred on the block you look at.
 - A block's time follows its hardness: stone takes under half a second on a Drake drill, obsidian 15 seconds. Higher tiers and Speed modules are faster.
 - Look away and the blocks you left lose their progress.
+- **Sneak while it fires to lock the dig** to the outline (Area, Ore only and Tunnel; not Vein). Then you can look around and only the blocks in the outline are dug, the tunnel still a layer at a time. The outline turns brighter and the line above the hotbar says "Locked". Let go of sneak (or of use) to unlock. Walk out of the drill's range of the outline and the lock lets go; let go of sneak to lock again.
 - It never breaks unbreakable blocks or blocks that hold things (chests, machines). With **Floor** on (the default) it never breaks the block you stand on either.
 - It won't fire while you aim at something you use (a chest, a machine, a crafting table) unless you sneak, so a slip of the aim never digs into your base.
 - Claims and protected areas work as for any block you break by hand.
