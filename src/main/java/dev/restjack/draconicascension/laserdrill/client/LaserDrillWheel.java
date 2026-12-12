@@ -102,7 +102,7 @@ public final class LaserDrillWheel implements GuiProvider {
     private static final ItemStack[] ICON = {ItemStack.EMPTY, new ItemStack(Items.STONE_BRICKS), new ItemStack(Items.LADDER), new ItemStack(Items.SPYGLASS),
             new ItemStack(Items.HOPPER), new ItemStack(Items.LODESTONE), new ItemStack(Items.CHEST), new ItemStack(Items.SMOOTH_STONE_SLAB), new ItemStack(Items.NOTE_BLOCK),
             new ItemStack(Items.TORCH), new ItemStack(Items.COBBLESTONE), new ItemStack(Items.BUCKET), new ItemStack(Items.LEVER), ItemStack.EMPTY, ItemStack.EMPTY,
-            new ItemStack(Items.RECOVERY_COMPASS)};
+            new ItemStack(Items.RECOVERY_COMPASS)}; // #382: RadialWheel draws it with LiveItemIcon (a fixed frame in the export)
     /** #418: a second click on Undo within this long (ms) undoes; after it, the first click asks again. */
     static final long UNDO_CONFIRM = 3000;
     /** #418: what the server last said: digs the undo can put back, and the newest one's blocks ({@link LaserDrillNet.UndoInfo}). */
