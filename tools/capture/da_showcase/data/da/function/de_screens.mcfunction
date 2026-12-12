@@ -4,7 +4,11 @@
 # Manipulator, Dislocation Inhibitor, Entity Detector, Draconium Chest. The capture opens each from its north side.
 # Row 2 (z 12), the multiblocks, each the smallest that forms, all on the floor (#409: the player stands on the floor
 # in front of the block it opens; a block up in the air left the player falling and the click missed):
-# - Fusion Crafting Core at x 2 with two Basic Injectors 3 west and 3 east, facing it (opened from the north).
+# - Fusion Crafting Core at x 2 with six Wyvern Injectors, three 3 west (z 11 to 13) facing east and three 3 east
+#   facing west, loaded with DE's Wyvern Pickaxe recipe: a Diamond Pickaxe in the core; a Draconium Core, two
+#   Draconium Ingots, two Basic Relay Crystals and a Wyvern Energy Core in the injectors (a wyvern recipe needs
+#   wyvern injectors). Opened from the north. Nothing starts the craft; /da devshowcase form makes the core look at
+#   its injectors again (DE does that when an item goes in by hand), so its screen shows the recipe, ready, idle.
 # - Energy Core (tier 1) at x 14 with four stabilizers 4 away round the y axis: west, east, north and south (opened
 #   from the north, the three blocks between it and the north stabilizer stay free). /da devshowcase form forms it.
 # - Reactor at x 26: four stabilizers 6 away round it (facing it), an injector 6 above facing down, fuel 5184
@@ -21,9 +25,13 @@ setblock ~15 ~ ~0 draconicevolution:celestial_manipulator
 setblock ~18 ~ ~0 draconicevolution:dislocation_inhibitor
 setblock ~21 ~ ~0 draconicevolution:entity_detector
 setblock ~24 ~ ~0 draconicevolution:draconium_chest
-setblock ~2 ~ ~12 draconicevolution:crafting_core
-setblock ~-1 ~ ~12 draconicevolution:basic_crafting_injector[facing=east]
-setblock ~5 ~ ~12 draconicevolution:basic_crafting_injector[facing=west]
+setblock ~2 ~ ~12 draconicevolution:crafting_core{bc_caps:{inventory:{Items:[{Slot:0,id:"minecraft:diamond_pickaxe",count:1}]}}}
+setblock ~-1 ~ ~11 draconicevolution:wyvern_crafting_injector[facing=east]{bc_caps:{inventory:{Items:[{Slot:0,id:"draconicevolution:draconium_core",count:1}]}}}
+setblock ~-1 ~ ~12 draconicevolution:wyvern_crafting_injector[facing=east]{bc_caps:{inventory:{Items:[{Slot:0,id:"draconicevolution:draconium_ingot",count:1}]}}}
+setblock ~-1 ~ ~13 draconicevolution:wyvern_crafting_injector[facing=east]{bc_caps:{inventory:{Items:[{Slot:0,id:"draconicevolution:basic_relay_crystal",count:1}]}}}
+setblock ~5 ~ ~11 draconicevolution:wyvern_crafting_injector[facing=west]{bc_caps:{inventory:{Items:[{Slot:0,id:"draconicevolution:wyvern_energy_core",count:1}]}}}
+setblock ~5 ~ ~12 draconicevolution:wyvern_crafting_injector[facing=west]{bc_caps:{inventory:{Items:[{Slot:0,id:"draconicevolution:draconium_ingot",count:1}]}}}
+setblock ~5 ~ ~13 draconicevolution:wyvern_crafting_injector[facing=west]{bc_caps:{inventory:{Items:[{Slot:0,id:"draconicevolution:basic_relay_crystal",count:1}]}}}
 setblock ~14 ~ ~12 draconicevolution:energy_core
 setblock ~10 ~ ~12 draconicevolution:energy_core_stabilizer
 setblock ~18 ~ ~12 draconicevolution:energy_core_stabilizer
