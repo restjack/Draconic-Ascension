@@ -3,6 +3,7 @@ package dev.restjack.draconicascension.client;
 import dev.restjack.draconicascension.ui.ScreenClock;
 import dev.restjack.draconicascension.ui.UiSounds;
 import dev.restjack.draconicascension.ui.Texts;
+import dev.restjack.draconicascension.ui.WheelLabels;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
@@ -14,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -45,6 +47,16 @@ public class RadialWheel extends GuiElement<RadialWheel> implements BackgroundRe
 
         /** The segment's name (shortened by the wheel to fit; the tooltip has it in full). */
         String label(int ring, int i);
+
+        /**
+         * #398: an outer segment's label as a name line and a value line (each its texts longest first), laid out by
+         * {@link WheelLabels} with the icon above when every segment has room. Null (the default): the plain
+         * {@link #label}, as the pedestal and the tablet draw it.
+         */
+        @Nullable
+        default WheelLabels.Text labelText(int i) {
+            return null;
+        }
 
         /** #214: the label's colour (an empty spot's "(empty)" in grey). */
         default int labelColour(int ring, int i) {
@@ -215,7 +227,11 @@ public class RadialWheel extends GuiElement<RadialWheel> implements BackgroundRe
         boolean hubHov = over && h.ring() == WheelGeo.CENTRE;
         ring(r, cx, cy, 0, WheelGeo.HUB - 1, 0, 360, hubHov ? 0xE0503070 : 0xD0201828);
         Font font = r.font();
-        for (int i = 0; i < outer; i++) label(r, font, cx, cy, WheelGeo.OUTER_RING, i, outer, (WheelGeo.INNER + WheelGeo.OUTER) / 2);
+        List<WheelLabels.Label> fitted = fittedLabels(font, outer);
+        for (int i = 0; i < outer; i++) {
+            if (fitted != null) fittedLabel(r, cx, cy, i, outer, fitted.get(i));
+            else label(r, font, cx, cy, WheelGeo.OUTER_RING, i, outer, (WheelGeo.INNER + WheelGeo.OUTER) / 2);
+        }
         for (int i = 0; i < inner; i++) label(r, font, cx, cy, WheelGeo.INNER_RING, i, inner, (WheelGeo.HUB + WheelGeo.INNER) / 2);
         model.centre(r, cx, cy, WheelGeo.HUB * scale, over ? h : WheelGeo.Hit.MISS);
         int pages = model.pages();
@@ -260,6 +276,34 @@ public class RadialWheel extends GuiElement<RadialWheel> implements BackgroundRe
             float[] ys = {(float) (cy + WheelGeo.y(s, in)), (float) (cy + WheelGeo.y(e, in)), (float) (cy + WheelGeo.y(e, out)), (float) (cy + WheelGeo.y(s, out))};
             r.colouredQuad(xs, ys, c);
         }
+    }
+
+    /** #398: the outer labels laid out by {@link WheelLabels}, or null when the model has none ({@link Model#labelText}). */
+    private @Nullable List<WheelLabels.Label> fittedLabels(Font font, int outer) {
+        if (outer <= 0 || numbersOnly) return null;
+        List<WheelLabels.Text> texts = new ArrayList<>(outer);
+        for (int i = 0; i < outer; i++) {
+            WheelLabels.Text t = model.labelText(i);
+            if (t == null) return null;
+            texts.add(t);
+        }
+        return WheelLabels.layout(font::width, texts);
+    }
+
+    /** #398: one outer segment's fitted label: icon (when the wheel has room for icons), name, value. */
+    private void fittedLabel(GuiRender r, double cx, double cy, int i, int n, WheelLabels.Label l) {
+        double a = WheelGeo.mid(i, n), x = cx + WheelGeo.x(a, l.radius() * scale), y = cy + WheelGeo.y(a, l.radius() * scale);
+        double top = Math.round(y - l.height() / 2.0);
+        if (l.icon()) {
+            Material sprite = model.sprite(WheelGeo.OUTER_RING, i);
+            ItemStack icon = model.icon(WheelGeo.OUTER_RING, i);
+            if (sprite != null) r.texRect(sprite, x - 8, top, 16, 16);
+            else if (icon != null && !icon.isEmpty()) r.renderItem(icon, x - 8, top);
+            top += WheelLabels.ICON + WheelLabels.ICON_GAP;
+        }
+        int colour = model.labelColour(WheelGeo.OUTER_RING, i);
+        r.drawCenteredString(l.name(), x, top, colour, true);
+        if (!l.value().isEmpty()) r.drawCenteredString(l.value(), x, top + WheelLabels.LINE, colour, true);
     }
 
     private void label(GuiRender r, Font font, double cx, double cy, int ring, int i, int n, double radius) {
