@@ -6,14 +6,17 @@ import codechicken.lib.math.MathHelper;
 import codechicken.lib.render.CCModel;
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.model.OBJParser;
+import codechicken.lib.render.pipeline.attribute.NormalAttribute;
 import codechicken.lib.vec.Matrix4;
 import codechicken.lib.vec.Vector3;
+import codechicken.lib.vec.Vertex5;
 import com.brandon3055.brandonscore.api.TimeKeeper;
 import com.brandon3055.draconicevolution.client.render.DEModelEmission;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.client.CachedGeo;
+import dev.restjack.draconicascension.client.MeshWinding;
 import dev.restjack.draconicascension.client.RenderLod;
 import dev.restjack.draconicascension.compactcore.CompactCoreLogic;
 import dev.restjack.draconicascension.compactcore.CompactCoreTile;
@@ -55,6 +58,13 @@ import java.util.Map;
  * <p>
  * #441 (owner picked mockup E): the inner texture is a nebula swirl (two soft spiral arms, thin bright filaments, star
  * specks; still pale and tinted here) and the sphere turns at half the old speed ({@link CompactCoreLogic#innerSpin}).
+ * <p>
+ * #468: the poses used to scale by -radius. That mirrors the sphere and turns its winding round, and the inner sphere's
+ * render type culls back faces (on the GPU steel draw too), so the near half was culled and the player saw the inside of
+ * the far half. Now the mesh is placed through its centre once at load ({@link #throughCentre}) and the poses scale by
+ * +radius: every corner and its texture land where the -radius pose put them (the look of the #441 mockup, which drew
+ * the outside), but the outside faces the camera. The face normals no longer come from the first edge, which has no
+ * length on the pole quads.
  */
 public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRenderer.State> {
     private static final float ORB_Y = 0.66F;
@@ -76,11 +86,36 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
 
     private static CCModel model() {
         if (model == null) {
-            model = CCModel.combine(new OBJParser(id("models/block/compact_core_sphere.obj"))
+            CCModel m = CCModel.combine(new OBJParser(id("models/block/compact_core_sphere.obj"))
                     .quads().ignoreMtl().parse().values());
-            model.computeNormals();
+            throughCentre(m);
+            model = m;
         }
         return model;
+    }
+
+    /**
+     * #468: each face placed through the centre and turned round ({@link MeshWinding#throughCentre}), with its normal from
+     * every edge ({@link MeshWinding#faceNormal}; CCL's {@code computeNormals} gave the top pole quads none). Drawn at
+     * +radius this is the old -radius sphere, still wound counter-clockwise from outside.
+     */
+    private static void throughCentre(CCModel m) {
+        int vp = m.vp;
+        int[] order = MeshWinding.reversed(vp);
+        Vertex5[] in = m.verts, out = new Vertex5[in.length];
+        Vector3[] normals = m.getOrAllocate(NormalAttribute.attributeKey);
+        double[][] corners = new double[vp][];
+        for (int k = 0; k + vp <= in.length; k += vp) {
+            for (int i = 0; i < vp; i++) {
+                Vertex5 v = in[k + order[i]].copy();
+                v.vec = new Vector3(-v.vec.x, -v.vec.y, -v.vec.z);
+                out[k + i] = v;
+                corners[i] = new double[]{v.vec.x, v.vec.y, v.vec.z};
+            }
+            double[] n = MeshWinding.faceNormal(corners);
+            for (int i = 0; i < vp; i++) normals[k + i] = new Vector3(n[0], n[1], n[2]);
+        }
+        m.verts = out;
     }
 
     private static Identifier id(String path) {
@@ -134,7 +169,7 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
         s.innerLight = 140 + pulse;
         Matrix4 core = new Matrix4(new PoseStack());
         core.translate(0.5, y, 0.5);
-        core.scale(-s.radius, -s.radius, -s.radius);
+        core.scale(s.radius, s.radius, s.radius); // #468: + (the mesh is placed through its centre)
         core.rotate(rotation * MathHelper.torad, new Vector3(0F, 1F, 0.5F).normalize());
         s.innerMat = core.toMatrix4f();
         if (innerGeo == null) innerGeo = capture(INNER, 0xFFFFFFFF);
@@ -145,7 +180,7 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
         Matrix4 mat = new Matrix4(new PoseStack());
         mat.translate(0.5, y, 0.5);
         double r = s.radius * 1.08;
-        mat.scale(-r, -r, -r);
+        mat.scale(r, r, r); // #468: + as the inner sphere (same places; the shell draws both sides)
         mat.rotate(rotation * 0.5F * MathHelper.torad, new Vector3(0F, -1F, -0.5F).normalize());
         s.shellMat = mat.toMatrix4f();
         if (shellGeo == null) shellGeo = capture(OUTER, 0xFFFFFFFF);
