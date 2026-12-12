@@ -163,18 +163,26 @@ public final class LaserDrillMath {
     /** The low-energy warning shows below this share of a full drill. */
     public static final int LOW_PERCENT = 10;
 
-    /** The wheel's settings, by number: the 8 slices clockwise from the top, then the centre (volume). */
+    /**
+     * The wheel's settings, by number: the 8 slices clockwise from the top, the break sounds volume, Light, Fill, Tank,
+     * Modules; #403 the laser hum (the wheel's middle) and mute (a click on the Volume slice).
+     */
     public static final int K_MODE = 0, K_SIZE = 1, K_DEPTH = 2, K_RANGE = 3, K_FILTER = 4, K_MAGNET = 5, K_CHEST = 6, K_FLOOR = 7,
-            K_VOLUME = 8, K_LIGHT = 9, K_FILL = 10, K_TANK = 11, K_MODULES = 12, KEYS = 13;
-    public static final String[] KEY_NAMES = {"mode", "size", "depth", "range", "filter", "magnet", "chest", "floor", "volume", "light", "fill", "tank", "modules"};
+            K_VOLUME = 8, K_LIGHT = 9, K_FILL = 10, K_TANK = 11, K_MODULES = 12, K_HUM = 13, K_MUTE = 14, KEYS = 15;
+    public static final String[] KEY_NAMES = {"mode", "size", "depth", "range", "filter", "magnet", "chest", "floor", "volume", "light", "fill", "tank",
+            "modules", "hum", "mute"};
     /**
      * Part 3b: the outer ring's slices (the first 8, then Light, Fill and Tank; #400 Modules, which opens the module
-     * page); the volume is the middle, not a slice.
+     * page; #403 Volume, the last). The laser hum is the middle, not a slice.
      */
-    public static final int SLICES = 12;
+    public static final int SLICES = 13;
 
-    /** The setting ({@code K_*}) of outer slice {@code i}: slices 0 to 7 are keys 0 to 7, slices 8 to 11 keys 9 to 12. */
+    /**
+     * The setting ({@code K_*}) of outer slice {@code i}: slices 0 to 7 are keys 0 to 7, slices 8 to 11 keys 9 to 12,
+     * slice 12 (#403) the Volume.
+     */
     public static int sliceKey(int i) {
+        if (i == SLICES - 1) return K_VOLUME;
         return i < K_VOLUME ? i : i + 1;
     }
 
@@ -193,17 +201,36 @@ public final class LaserDrillMath {
      * @param length    tunnel length, 8 to 64
      * @param range     beam length in blocks; 0 = the tier's full range
      * @param keepFloor never break the block under the player's feet
-     * @param volume    the drill's sounds, 0 to 100 percent
+     * @param volume    the break sounds, 0 to 100 percent (saved as "volume": before #403 it was every drill sound)
      * @param magnet    part 3: with a Magnet module, drops go into the inventory (on by default)
      * @param chest     part 3: with a Rift Link module linked to a container, drops go there (on by default)
      * @param light     part 3b: with a Light Placer module, torches go down in the dark (on by default)
      * @param fill      part 3b: with a Fill Holes module, the block that fills gaps in tunnel walls (1 to
      *                  {@link #FILL_BLOCKS} length, default 1 cobblestone; 0 off)
      * @param tank      part 3b: with a Tank Link module, {@link #TANK_OFF}, {@link #TANK_FLUIDS} (default) or {@link #TANK_XP}
+     * @param hum       #403: the laser hum, the out-of-energy fizzle, the low-energy and Ore Locate pings, 0 to 100 percent
+     *                  (a drill saved before #403 takes its old volume, see {@link #hum(Integer, int)})
+     * @param muted     #403: every drill sound off (a click on the Volume slice); the two levels are kept for unmute
      */
     public record Settings(int mode, int depth, int length, int range, boolean keepFloor, int volume, boolean magnet, boolean chest,
-                           boolean light, int fill, int tank) {
-        public static final Settings DEFAULT = new Settings(AREA, 1, 16, 0, true, MAX_VOLUME, true, true, true, 1, TANK_FLUIDS);
+                           boolean light, int fill, int tank, int hum, boolean muted) {
+        public static final Settings DEFAULT = new Settings(AREA, 1, 16, 0, true, MAX_VOLUME, true, true, true, 1, TANK_FLUIDS, MAX_VOLUME, false);
+
+        /** Part 3b's eleven settings; #403's hum takes the old single volume, not muted. */
+        public Settings(int mode, int depth, int length, int range, boolean keepFloor, int volume, boolean magnet, boolean chest,
+                        boolean light, int fill, int tank) {
+            this(mode, depth, length, range, keepFloor, volume, magnet, chest, light, fill, tank, volume, false);
+        }
+
+        /** #403: the break sounds as played: 0 when muted. */
+        public int breakLevel() {
+            return muted ? 0 : volume;
+        }
+
+        /** #403: the hum (and fizzle and pings) as played: 0 when muted. */
+        public int humLevel() {
+            return muted ? 0 : hum;
+        }
 
         /** Part 2's six settings; part 3's Magnet and Chest on, part 3b's at their defaults. */
         public Settings(int mode, int depth, int length, int range, boolean keepFloor, int volume) {
@@ -222,31 +249,78 @@ public final class LaserDrillMath {
             len = Math.round(len / (float) LENGTH_STEP) * LENGTH_STEP;
             return new Settings(m, Math.max(MIN_DEPTH, Math.min(MAX_DEPTH, depth)), len, Math.max(0, Math.min(MAX_RANGE, range)), keepFloor,
                     Math.max(0, Math.min(MAX_VOLUME, volume)), magnet, chest, light, Math.max(0, Math.min(FILL_BLOCKS.length, fill)),
-                    tank < 0 || tank >= TANK_MODES ? TANK_FLUIDS : tank);
+                    tank < 0 || tank >= TANK_MODES ? TANK_FLUIDS : tank, Math.max(0, Math.min(MAX_VOLUME, hum)), muted);
         }
 
-        /** A copy with one setting changed ({@code K_*}; booleans: 0 off, else on), clamped. Unknown keys change nothing. */
+        /**
+         * A copy with one setting changed ({@code K_*}; booleans: 0 off, else on), clamped. Unknown keys change nothing.
+         * #403: setting the break sounds or the hum level also unmutes, so the change is heard.
+         */
         public Settings with(int key, int value) {
-            return switch (key) {
-                case K_MODE -> new Settings(value, depth, length, range, keepFloor, volume, magnet, chest, light, fill, tank).clamped();
-                case K_DEPTH -> new Settings(mode, value, length, range, keepFloor, volume, magnet, chest, light, fill, tank).clamped();
-                case K_RANGE -> new Settings(mode, depth, length, value, keepFloor, volume, magnet, chest, light, fill, tank).clamped();
-                case K_FLOOR -> new Settings(mode, depth, length, range, value != 0, volume, magnet, chest, light, fill, tank).clamped();
-                case K_VOLUME -> new Settings(mode, depth, length, range, keepFloor, value, magnet, chest, light, fill, tank).clamped();
-                case K_MAGNET -> new Settings(mode, depth, length, range, keepFloor, volume, value != 0, chest, light, fill, tank).clamped();
-                case K_CHEST -> new Settings(mode, depth, length, range, keepFloor, volume, magnet, value != 0, light, fill, tank).clamped();
-                case K_LIGHT -> new Settings(mode, depth, length, range, keepFloor, volume, magnet, chest, value != 0, fill, tank).clamped();
-                case K_FILL -> new Settings(mode, depth, length, range, keepFloor, volume, magnet, chest, light, value, tank).clamped();
-                case K_TANK -> new Settings(mode, depth, length, range, keepFloor, volume, magnet, chest, light, fill, value).clamped();
-                default -> clamped();
-            };
+            int mo = mode, de = depth, le = length, ra = range, vo = volume, fi = fill, ta = tank, hu = hum;
+            boolean fl = keepFloor, mg = magnet, ch = chest, li = light, mu = muted;
+            switch (key) {
+                case K_MODE -> mo = value;
+                case K_DEPTH -> de = value;
+                case K_RANGE -> ra = value;
+                case K_FLOOR -> fl = value != 0;
+                case K_VOLUME -> { vo = value; mu = false; }
+                case K_MAGNET -> mg = value != 0;
+                case K_CHEST -> ch = value != 0;
+                case K_LIGHT -> li = value != 0;
+                case K_FILL -> fi = value;
+                case K_TANK -> ta = value;
+                case K_HUM -> { hu = value; mu = false; }
+                case K_MUTE -> mu = value != 0;
+                default -> {}
+            }
+            return new Settings(mo, de, le, ra, fl, vo, mg, ch, li, fi, ta, hu, mu).clamped();
         }
 
         /** The Depth slice's value: tunnel length in Tunnel mode, layers deep otherwise (saved apart, so each mode keeps its own). */
         public Settings withDepthSlice(int value) {
-            return mode == TUNNEL ? new Settings(mode, depth, value, range, keepFloor, volume, magnet, chest, light, fill, tank).clamped() : with(K_DEPTH, value);
+            return mode == TUNNEL ? new Settings(mode, depth, value, range, keepFloor, volume, magnet, chest, light, fill, tank, hum, muted).clamped()
+                    : with(K_DEPTH, value);
         }
     }
+
+    /**
+     * #403, reading a saved drill: the hum level saved, or (a drill saved before #403, one volume for every sound) its
+     * old volume, so both new settings start where the one was.
+     */
+    public static int hum(Integer saved, int volume) {
+        return saved != null ? saved : volume;
+    }
+
+    /**
+     * #403: the block whose break sound a dig plays once: the aimed block if it broke, else the one that broke most
+     * often (the first of those on a tie); null when nothing broke.
+     */
+    public static <T> T digSound(List<T> broken, T aimed) {
+        if (broken.isEmpty()) return null;
+        if (aimed != null && broken.contains(aimed)) return aimed;
+        java.util.Map<T, Integer> count = new java.util.LinkedHashMap<>();
+        for (T b : broken) count.merge(b, 1, Integer::sum);
+        T best = null;
+        int most = 0;
+        for (var e : count.entrySet())
+            if (e.getValue() > most) {
+                best = e.getKey();
+                most = e.getValue();
+            }
+        return best;
+    }
+
+    /**
+     * #403: how much louder the one break sound of a dig is than one block's: 1 for one block, a tenth more per extra
+     * block, at most {@link #DIG_LOUDER_MAX} (5 blocks or more).
+     */
+    public static float digLoudness(int blocks) {
+        return blocks <= 1 ? 1F : Math.min(DIG_LOUDER_MAX, 1F + 0.1F * (blocks - 1));
+    }
+
+    /** #403: the most a dig's one break sound is raised. */
+    public static final float DIG_LOUDER_MAX = 1.4F;
 
     /** Next mode one way round ({@code dir} 1 or -1), wrapping. */
     public static int nextMode(int mode, int dir) {

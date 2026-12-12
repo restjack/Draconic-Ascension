@@ -81,20 +81,34 @@ public final class LaserDrills {
             Codec.BOOL.optionalFieldOf("chest", LaserDrillMath.Settings.DEFAULT.chest()).forGetter(LaserDrillMath.Settings::chest),
             Codec.BOOL.optionalFieldOf("light", LaserDrillMath.Settings.DEFAULT.light()).forGetter(LaserDrillMath.Settings::light),
             Codec.INT.optionalFieldOf("fill", LaserDrillMath.Settings.DEFAULT.fill()).forGetter(LaserDrillMath.Settings::fill),
-            Codec.INT.optionalFieldOf("tank", LaserDrillMath.Settings.DEFAULT.tank()).forGetter(LaserDrillMath.Settings::tank)
-    ).apply(b, (m, d, l, r, f, v, mg, ch, li, fi, ta) -> new LaserDrillMath.Settings(m, d, l, r, f, v, mg, ch, li, fi, ta).clamped()));
-    static final StreamCodec<RegistryFriendlyByteBuf, LaserDrillMath.Settings> SETTINGS_STREAM = StreamCodec.composite(
-            ByteBufCodecs.VAR_INT, LaserDrillMath.Settings::mode, ByteBufCodecs.VAR_INT, LaserDrillMath.Settings::depth,
-            ByteBufCodecs.VAR_INT, LaserDrillMath.Settings::length, ByteBufCodecs.VAR_INT, LaserDrillMath.Settings::range,
-            ByteBufCodecs.BOOL, LaserDrillMath.Settings::keepFloor, ByteBufCodecs.VAR_INT, LaserDrillMath.Settings::volume,
-            ByteBufCodecs.BOOL, LaserDrillMath.Settings::magnet, ByteBufCodecs.BOOL, LaserDrillMath.Settings::chest,
-            ByteBufCodecs.BOOL, LaserDrillMath.Settings::light, ByteBufCodecs.VAR_INT, LaserDrillMath.Settings::fill,
-            ByteBufCodecs.VAR_INT, LaserDrillMath.Settings::tank,
-            LaserDrillMath.Settings::new);
+            Codec.INT.optionalFieldOf("tank", LaserDrillMath.Settings.DEFAULT.tank()).forGetter(LaserDrillMath.Settings::tank),
+            // #403: a drill saved before has no "hum": it takes the old "volume" (LaserDrillMath.hum)
+            Codec.INT.optionalFieldOf("hum").forGetter(s -> java.util.Optional.of(s.hum())),
+            Codec.BOOL.optionalFieldOf("muted", false).forGetter(LaserDrillMath.Settings::muted)
+    ).apply(b, (m, d, l, r, f, v, mg, ch, li, fi, ta, hu, mu) ->
+            new LaserDrillMath.Settings(m, d, l, r, f, v, mg, ch, li, fi, ta, LaserDrillMath.hum(hu.orElse(null), v), mu).clamped()));
+    /** By hand: thirteen fields are more than {@code StreamCodec.composite} takes. */
+    static final StreamCodec<RegistryFriendlyByteBuf, LaserDrillMath.Settings> SETTINGS_STREAM = StreamCodec.of((buf, s) -> {
+        buf.writeVarInt(s.mode());
+        buf.writeVarInt(s.depth());
+        buf.writeVarInt(s.length());
+        buf.writeVarInt(s.range());
+        buf.writeBoolean(s.keepFloor());
+        buf.writeVarInt(s.volume());
+        buf.writeBoolean(s.magnet());
+        buf.writeBoolean(s.chest());
+        buf.writeBoolean(s.light());
+        buf.writeVarInt(s.fill());
+        buf.writeVarInt(s.tank());
+        buf.writeVarInt(s.hum());
+        buf.writeBoolean(s.muted());
+    }, buf -> new LaserDrillMath.Settings(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), buf.readVarInt(),
+            buf.readBoolean(), buf.readBoolean(), buf.readBoolean(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean()));
     /**
      * Part 2: mode, depth, tunnel length, range, keep floor and volume (the size is Draconic's "Mining AOE" grid setting).
      * Part 3: Magnet and Chest (a drill saved before part 3 reads them as on). Part 3b: Light, Fill and Tank (a drill
-     * saved before reads Light on, Fill cobblestone, Tank fluids).
+     * saved before reads Light on, Fill cobblestone, Tank fluids). #403: the old Volume became the break sounds and a
+     * new Laser hum ("hum", a drill saved before takes its Volume) and Mute ("muted", off).
      */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<LaserDrillMath.Settings>> SETTINGS = DATA.register("laser_drill_settings",
             () -> DataComponentType.<LaserDrillMath.Settings>builder().persistent(SETTINGS_CODEC).networkSynchronized(SETTINGS_STREAM).build());

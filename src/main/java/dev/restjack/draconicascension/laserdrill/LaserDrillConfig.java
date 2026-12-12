@@ -29,6 +29,8 @@ public final class LaserDrillConfig {
     public static final ModConfigSpec.IntValue[] LINK_RANGE = new ModConfigSpec.IntValue[LaserDrillMath.TIERS];
     public static final ModConfigSpec.LongValue CROSS_DIMENSION_FEE;
     public static final ModConfigSpec.BooleanValue HURTS_MOBS;
+    /** #403: one break sound per dig (default) or one per block. */
+    public static final ModConfigSpec.BooleanValue ONE_BREAK_SOUND;
     /** Part 3b: Ore Ping reach per tier and its cost. */
     public static final ModConfigSpec.IntValue[] PING_RANGE = new ModConfigSpec.IntValue[LaserDrillMath.TIERS];
     public static final ModConfigSpec.LongValue PING_COST;
@@ -48,6 +50,8 @@ public final class LaserDrillConfig {
         LaserDrillMath.Extras x = LaserDrillMath.Extras.DEFAULT;
         HURTS_MOBS = B.comment("The beam hurts the first mob in its way a little (players only where PvP is on).")
                 .define("hurtsMobs", x.hurtsMobs());
+        ONE_BREAK_SOUND = B.comment("One break sound per dig: a dig of many blocks plays one block's break sound once, a bit louder. False plays one per block, as before. Particles show for every block either way.")
+                .define("oneBreakSoundPerDig", true);
         CROSS_DIMENSION_FEE = B.comment("Rift Link module: energy per item the drill pays to send drops to another dimension (Rift Vaults are free).")
                 .defineInRange("crossDimensionFee", x.crossDimensionFee(), 0L, 1_000_000_000L);
         PING_COST = B.comment("Ore Ping module: energy one ping takes.").defineInRange("orePingCost", x.pingCost(), 0L, 1_000_000_000L);
@@ -98,6 +102,20 @@ public final class LaserDrillConfig {
     private static volatile LaserDrillMath.Extras extras = LaserDrillMath.Extras.DEFAULT;
     private static volatile LaserDrillMath.ModuleCosts moduleCosts = LaserDrillMath.ModuleCosts.DEFAULT;
 
+    private static volatile boolean oneBreakSound = true;
+    private static volatile Boolean testOneBreakSound;
+
+    /** #403: one break sound per dig (true, the default) or one per block. */
+    public static boolean oneBreakSound() {
+        Boolean t = testOneBreakSound;
+        return t != null ? t : oneBreakSound;
+    }
+
+    /** GameTests: one break sound per dig or per block for a while ({@code null} puts the file's back). */
+    public static void testOneBreakSound(Boolean on) {
+        testOneBreakSound = on;
+    }
+
     /** #400: the active module costs (defaults until the file is loaded). */
     public static LaserDrillMath.ModuleCosts moduleCosts() {
         return moduleCosts;
@@ -123,6 +141,7 @@ public final class LaserDrillConfig {
             tuning = read();
             extras = readExtras();
             moduleCosts = readCosts();
+            oneBreakSound = ONE_BREAK_SOUND.get();
         }
     }
 
@@ -132,6 +151,7 @@ public final class LaserDrillConfig {
             tuning = LaserDrillMath.Tuning.DEFAULT;
             extras = LaserDrillMath.Extras.DEFAULT;
             moduleCosts = LaserDrillMath.ModuleCosts.DEFAULT;
+            oneBreakSound = true;
         }
     }
 

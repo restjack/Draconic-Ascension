@@ -10,8 +10,8 @@ import net.minecraft.world.entity.player.Player;
 /**
  * The Crystal Laser Drill's hum (#375 part 5): a loop of {@code item.laser_drill.hum} (sounds.json points it at vanilla's
  * beacon hum; DA ships no sound files) that follows the player while the beam fires, deeper for Drake and higher up to
- * Chaotic ({@link LaserDrillLook#humPitch}), at the drill's volume setting ({@link LaserDrillLook#humVolume}). Everyone near
- * hears it, like the beam they see. It stops when the beam stops, the drill's volume goes to 0 or the player is gone.
+ * Chaotic ({@link LaserDrillLook#humPitch}), at the drill's Laser hum setting (#403; {@link LaserDrillLook#humVolume}). Everyone near
+ * hears it, like the beam they see. It stops when the beam stops, the hum goes to 0 (or the drill is muted) or the player is gone.
  */
 final class DrillHum extends AbstractTickableSoundInstance {
     private final Player player;
@@ -38,7 +38,7 @@ final class DrillHum extends AbstractTickableSoundInstance {
             stop();
             return;
         }
-        float v = LaserDrillLook.humVolume(LaserDrills.settings(player.getUseItem()).volume());
+        float v = LaserDrillLook.humVolume(LaserDrills.settings(player.getUseItem()).humLevel());
         if (v <= 0) {
             stop();
             return;

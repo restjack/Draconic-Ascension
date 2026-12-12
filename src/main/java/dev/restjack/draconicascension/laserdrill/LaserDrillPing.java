@@ -70,7 +70,7 @@ public final class LaserDrillPing {
         List<BlockPos> ores = scan(level, BlockPos.containing(p.getEyePosition()), radius);
         if (ores.isEmpty()) Feedback.bar(p, Feedback.Kind.ROW, "msg.draconicascension.laser_drill.ping.none", radius);
         else Feedback.bar(p, Feedback.Kind.DONE, "msg.draconicascension.laser_drill.ping.found", ores.size(), radius);
-        int volume = LaserDrills.settings(stack).volume();
+        int volume = LaserDrills.settings(stack).humLevel(); // #403: pings follow the hum setting
         if (p.connection != null && !(p instanceof FakePlayer)) {
             if (volume > 0) p.connection.send(new ClientboundSoundPacket(SoundEvents.NOTE_BLOCK_CHIME, SoundSource.PLAYERS, p.getX(), p.getEyeY(), p.getZ(),
                     0.6F * LaserDrillItem.vol(volume), 1.4F, p.getRandom().nextLong()));

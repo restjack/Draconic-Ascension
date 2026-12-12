@@ -56,7 +56,7 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * darkened behind, the game not paused; letting go of the key closes it. Outer ring, clockwise from the top, the 11
  * slices Mode / Size / Depth / Range / Filter / Magnet / Chest / Floor and (part 3b) Light / Fill / Tank: a click or the mouse wheel up changes a slice
  * one step on, a right-click or the mouse wheel down one step back. Inner ring (the Mode pop-up): the four modes, a
- * click picks one, the current one glows. The middle: the volume (mouse wheel), a click closes.
+ * click picks one, the current one glows. The middle: the volume (mouse wheel; #403 the laser hum), a click closes.
  * <p>
  * Part 4: Filter turns on with the Filter module (on / off; Shift + click opens the filter screen,
  * {@link LaserFilterScreen}). Part 3: Magnet and Chest turn on with the Magnet and Rift Link
@@ -69,23 +69,27 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * {@link LaserDrillMath#PAGE_SIZE}, the mouse wheel turns the page), a click switches that kind on or off
  * ({@link LaserDrillNet.Toggle}), the middle shows the energy a block and a click there goes back. A kind DA can't
  * switch (Energy storage, modules it doesn't read) shows "always on".
+ * <p>
+ * #403: a 13th slice, Volume (a note block): a click mutes or unmutes every drill sound, the mouse wheel sets the break
+ * sounds. The middle is the Laser hum now (the mouse wheel sets it; the fizzle and the pings follow it).
  */
 public final class LaserDrillWheel implements GuiProvider {
     static final int W = 240, H = 232, CX = W / 2, CY = 104;
     private static final String T = "screen.draconicascension.laser_drill_wheel.";
     /** Slice names and what each does, by {@code LaserDrillMath.K_*}. */
     private static final String[] NAME = {T + "mode", T + "size", T + "depth", T + "range", T + "filter", T + "magnet", T + "chest", T + "floor", T + "volume",
-            T + "light", T + "fill", T + "tank", T + "modules"};
+            T + "light", T + "fill", T + "tank", T + "modules", T + "hum", T + "volume"};
     private static final String[] INFO = {T + "mode.info", T + "size.info", T + "depth.info", T + "range.info", T + "filter.info", T + "magnet.info",
-            T + "chest.info", T + "floor.info", T + "volume.info", T + "light.info", T + "fill.info", T + "tank.info", T + "modules.info"};
+            T + "chest.info", T + "floor.info", T + "volume.info", T + "light.info", T + "fill.info", T + "tank.info", T + "modules.info", T + "hum.info",
+            T + "volume.info"};
     /** Part 3b: the Tank slice's values, by {@code LaserDrillMath.TANK_*}. */
     private static final String[] TANK = {T + "value.off", T + "value.fluids", T + "value.fluids_xp"};
     private static final String[] MODE = {T + "mode.area", T + "mode.ore", T + "mode.vein", T + "mode.tunnel"};
     private static final String[] MODE_INFO = {T + "mode.area.info", T + "mode.ore.info", T + "mode.vein.info", T + "mode.tunnel.info"};
     private static final ItemStack[] MODE_ICON = {new ItemStack(Items.STONE), new ItemStack(Items.DIAMOND_ORE), new ItemStack(Items.RAW_IRON), new ItemStack(Items.RAIL)};
     private static final ItemStack[] ICON = {ItemStack.EMPTY, new ItemStack(Items.STONE_BRICKS), new ItemStack(Items.LADDER), new ItemStack(Items.SPYGLASS),
-            new ItemStack(Items.HOPPER), new ItemStack(Items.LODESTONE), new ItemStack(Items.CHEST), new ItemStack(Items.SMOOTH_STONE_SLAB), ItemStack.EMPTY,
-            new ItemStack(Items.TORCH), new ItemStack(Items.COBBLESTONE), new ItemStack(Items.BUCKET), new ItemStack(Items.LEVER)};
+            new ItemStack(Items.HOPPER), new ItemStack(Items.LODESTONE), new ItemStack(Items.CHEST), new ItemStack(Items.SMOOTH_STONE_SLAB), new ItemStack(Items.NOTE_BLOCK),
+            new ItemStack(Items.TORCH), new ItemStack(Items.COBBLESTONE), new ItemStack(Items.BUCKET), new ItemStack(Items.LEVER), ItemStack.EMPTY, ItemStack.EMPTY};
 
     private final InteractionHand hand;
     /** #390: the dev screen export's drill (no player there); null in play, where the drill is read from the hand. */
@@ -236,7 +240,9 @@ public final class LaserDrillWheel implements GuiProvider {
             case LaserDrillMath.K_MAGNET -> fitted().magnet() ? tr(s.magnet() ? T + "value.on" : T + "value.off") : tr(T + "value.none");
             case LaserDrillMath.K_CHEST -> !fitted().riftLink() ? tr(T + "value.none")
                     : LaserDrillLink.link(stack()) == null ? tr(T + "value.unlinked") : tr(s.chest() ? T + "value.on" : T + "value.off");
-            case LaserDrillMath.K_VOLUME -> tr(T + "value.volume", s.volume());
+            // #403: the Volume slice shows the break sounds, or "muted"; the middle the hum
+            case LaserDrillMath.K_VOLUME, LaserDrillMath.K_MUTE -> s.muted() ? tr(T + "value.muted") : tr(T + "value.volume", s.volume());
+            case LaserDrillMath.K_HUM -> s.muted() ? tr(T + "value.muted") : tr(T + "value.volume", s.hum());
             case LaserDrillMath.K_LIGHT -> fitted().light() ? tr(s.light() ? T + "value.on" : T + "value.off") : tr(T + "value.none");
             case LaserDrillMath.K_FILL -> !fitted().fill() ? tr(T + "value.none") : LaserDrillMath.fillBlock(s.fill()) == null ? tr(T + "value.off")
                     : fillItem(s.fill()).getHoverName();
@@ -302,6 +308,7 @@ public final class LaserDrillWheel implements GuiProvider {
             case LaserDrillMath.K_MAGNET -> s.magnet() ? 0 : 1;
             case LaserDrillMath.K_CHEST -> s.chest() ? 0 : 1;
             case LaserDrillMath.K_VOLUME -> LaserDrillMath.stepVolume(s.volume(), dir);
+            case LaserDrillMath.K_HUM -> LaserDrillMath.stepVolume(s.hum(), dir);
             case LaserDrillMath.K_LIGHT -> s.light() ? 0 : 1;
             case LaserDrillMath.K_FILL -> LaserDrillMath.stepFill(s.fill(), dir);
             case LaserDrillMath.K_TANK -> LaserDrillMath.stepTank(s.tank(), dir);
@@ -384,7 +391,7 @@ public final class LaserDrillWheel implements GuiProvider {
             return tr(T + "status.slice", tr(name(key)), value(key));
         }
         if (h.ring() == WheelGeo.INNER_RING) return tr(T + "status.mode", tr(MODE[h.index()]));
-        if (h.ring() == WheelGeo.CENTRE) return tr(T + "status.centre", settings().volume());
+        if (h.ring() == WheelGeo.CENTRE) return tr(T + "status.centre", value(LaserDrillMath.K_HUM));
         return tr(T + "status.hint", LaserDrillClient.WHEEL.getTranslatedKeyMessage());
     }
 
@@ -474,7 +481,7 @@ public final class LaserDrillWheel implements GuiProvider {
                 LaserModules.Kind k = kind(ring, i);
                 return k != null && (k.on() || !k.switchable()) ? 0xFFFFFFFF : 0xFFA0A0AC;
             }
-            return ring == WheelGeo.OUTER_RING && !usable(LaserDrillMath.sliceKey(i)) ? 0xFFA0A0AC : 0xFFFFFFFF;
+            return ring == WheelGeo.OUTER_RING && (!usable(LaserDrillMath.sliceKey(i)) || mutedSlice(i)) ? 0xFFA0A0AC : 0xFFFFFFFF;
         }
 
         @Override
@@ -484,7 +491,12 @@ public final class LaserDrillWheel implements GuiProvider {
                 return k != null && k.on();
             }
             if (ring == WheelGeo.INNER_RING) return true;
-            return usable(LaserDrillMath.sliceKey(i));
+            return usable(LaserDrillMath.sliceKey(i)) && !mutedSlice(i);
+        }
+
+        /** #403: the Volume slice of a muted drill looks off, like a module switched off. */
+        private boolean mutedSlice(int i) {
+            return LaserDrillMath.sliceKey(i) == LaserDrillMath.K_VOLUME && settings().muted();
         }
 
         @Override
@@ -521,9 +533,10 @@ public final class LaserDrillWheel implements GuiProvider {
                 return tip;
             }
             if (ring == WheelGeo.CENTRE) {
-                tip.add(tr(NAME[LaserDrillMath.K_VOLUME]));
-                tip.add(value(LaserDrillMath.K_VOLUME).copy().withStyle(ChatFormatting.LIGHT_PURPLE));
-                tip.add(tr(INFO[LaserDrillMath.K_VOLUME]).withStyle(ChatFormatting.GRAY));
+                tip.add(tr(NAME[LaserDrillMath.K_HUM]));
+                tip.add(value(LaserDrillMath.K_HUM).copy().withStyle(ChatFormatting.LIGHT_PURPLE));
+                tip.add(tr(INFO[LaserDrillMath.K_HUM]).withStyle(ChatFormatting.GRAY));
+                tip.addAll(ScreenKit.hints(KeyHints.of().click(T + "hint.close").scroll(T + "hint.hum")));
                 return tip;
             }
             if (ring == WheelGeo.INNER_RING) {
@@ -550,6 +563,11 @@ public final class LaserDrillWheel implements GuiProvider {
                 tip.addAll(ScreenKit.hints(KeyHints.of().click(T + "hint.toggle").shiftClick(T + "hint.edit_filter")));
             }
             if (i == LaserDrillMath.K_MODULES && usable(i)) tip.add(perBlockText().copy().withStyle(ChatFormatting.DARK_AQUA));
+            if (i == LaserDrillMath.K_VOLUME) {
+                LaserDrillMath.Settings s = settings();
+                tip.add(tr(T + "volume.levels", s.volume(), s.hum()).withStyle(ChatFormatting.DARK_AQUA));
+                tip.addAll(ScreenKit.hints(KeyHints.of().click(s.muted() ? T + "hint.unmute" : T + "hint.mute").scroll(T + "hint.breaks")));
+            }
             if (!usable(i)) tip.add(why(i).copy().withStyle(ChatFormatting.GOLD));
             return tip;
         }
@@ -564,6 +582,7 @@ public final class LaserDrillWheel implements GuiProvider {
             }
             int key = ring == WheelGeo.OUTER_RING ? LaserDrillMath.sliceKey(i) : -1;
             if (key == LaserDrillMath.K_FILTER && button == 0 && Minecraft.getInstance().hasShiftDown()) openFilter();
+            else if (key == LaserDrillMath.K_VOLUME) send(LaserDrillMath.K_MUTE, settings().muted() ? 0 : 1); // #403: a click mutes or unmutes
             else if (ring == WheelGeo.OUTER_RING) step(key, button == 1 ? -1 : 1);
             else if (ring == WheelGeo.INNER_RING) send(LaserDrillMath.K_MODE, i);
             else Minecraft.getInstance().setScreen(null);
@@ -579,14 +598,14 @@ public final class LaserDrillWheel implements GuiProvider {
             // RadialWheel: 1 = the mouse wheel turned down; up is "more"
             if (h.ring() == WheelGeo.OUTER_RING) step(LaserDrillMath.sliceKey(h.index()), -dir);
             else if (h.ring() == WheelGeo.INNER_RING) send(LaserDrillMath.K_MODE, LaserDrillMath.nextMode(settings().mode(), -dir));
-            else if (h.ring() == WheelGeo.CENTRE) step(LaserDrillMath.K_VOLUME, -dir);
+            else if (h.ring() == WheelGeo.CENTRE) step(LaserDrillMath.K_HUM, -dir); // #403: the middle is the laser hum
         }
 
         @Override
         public void centre(GuiRender r, double cx, double cy, double radius, WheelGeo.Hit hover) {
             r.renderItem(stack(), cx - 8, cy - 14);
             // #400: the module page shows the energy a block in the middle
-            String text = modulePage ? perBlockText().getString() : value(LaserDrillMath.K_VOLUME).getString();
+            String text = modulePage ? perBlockText().getString() : tr(T + "value.hum", value(LaserDrillMath.K_HUM)).getString();
             r.drawCenteredString(text, cx, cy + 4, 0xFFFFFFFF, true);
         }
     }

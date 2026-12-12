@@ -208,7 +208,12 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
     public enum Result { WORKING, MISS, NO_POWER, USABLE }
 
     /** {@code broken}: blocks broken this tick; {@code refused}: blocks the break event cancelled; {@code end}: beam end. */
-    public record Tick(Result result, int broken, int refused, Vec3 end) {}
+    public record Tick(Result result, int broken, int refused, Vec3 end, int sounds) {
+        /** No break sound played. */
+        public Tick(Result result, int broken, int refused, Vec3 end) {
+            this(result, broken, refused, end, 0);
+        }
+    }
 
     /**
      * One tick of drilling for {@code p} holding {@code stack} (server only; what holding use runs every tick). Picks
@@ -248,7 +253,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         if (cost > 0 && drill.getEnergyStored(stack) < cost) {
             clear(level, s);
             s.unlock();
-            refuse(level, p, s, cost, set.volume());
+            refuse(level, p, s, cost, set.humLevel());
             return new Tick(Result.NO_POWER, 0, 0, null);
         }
 
@@ -273,6 +278,10 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         aim.keepTorches = fitted.light();
         List<BlockPos> targets = aim.targets(s);
         List<BlockPos> brokenAt = new ArrayList<>();
+        List<BlockState> brokenStates = new ArrayList<>();
+        // #403: one break sound per dig (after the loop) unless the config asks for one per block
+        boolean onePerDig = LaserDrillConfig.oneBreakSound();
+        int sounds = 0;
 
         Set<BlockPos> working = new HashSet<>();
         InventoryDynamic drops = new InventoryDynamic();
@@ -301,14 +310,17 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
             level.destroyBlockProgress(w.id, pos, -1);
             s.blocks.remove(pos);
             working.remove(pos);
-            if (breakBlock(level, p, stack, fitted, pos, state, drops, set.volume(), xp)) {
+            if (breakBlock(level, p, stack, fitted, pos, state, drops, set.breakLevel(), !onePerDig, xp)) {
                 drill.extractEnergy(p, stack, cost);
                 broken++;
                 brokenAt.add(pos);
+                brokenStates.add(state);
+                if (!onePerDig && set.breakLevel() > 0) sounds++;
             } else {
                 refused++;
             }
         }
+        if (onePerDig && set.breakLevel() > 0 && digSound(level, p, brokenAt, brokenStates, hit.getBlockPos(), set.breakLevel())) sounds++;
         // blocks that left the area lose their progress
         s.blocks.entrySet().removeIf(e -> {
             if (working.contains(e.getKey())) return false;
@@ -346,12 +358,12 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         if (outOfPower) {
             clear(level, s);
             s.unlock();
-            refuse(level, p, s, cost, set.volume());
-            return new Tick(Result.NO_POWER, broken, refused, end);
+            refuse(level, p, s, cost, set.humLevel());
+            return new Tick(Result.NO_POWER, broken, refused, end, sounds);
         }
-        if (!creative) lowWarning(level, p, s, drill.getEnergyStored(stack), maxEnergy(stack), set.volume());
+        if (!creative) lowWarning(level, p, s, drill.getEnergyStored(stack), maxEnergy(stack), set.humLevel());
         miningBar(level, p, s, creative ? 0 : cost, aim.left(s, working.size()));
-        return new Tick(Result.WORKING, broken, refused, end);
+        return new Tick(Result.WORKING, broken, refused, end, sounds);
     }
 
     /** What one tick aims at: the hit, the settings, and which blocks the mode takes. */
@@ -536,12 +548,14 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
      * it), then a normal player break with the held tool (sound and particles, vanilla XP); the drops go to {@code into}.
      * Part 2: at full volume vanilla's break effect; below it the same particles and the block's break sound turned down
      * (none at 0). Part 3: the drill's Silk Touch / Fortune module counts for the loot, and with an XP module the block's
-     * XP is added to {@code xp[0]} instead of dropping as orbs.
+     * XP is added to {@code xp[0]} instead of dropping as orbs. #403: without {@code withSound} only the particles (the dig
+     * plays one sound, {@link #digSound}).
      */
     static boolean breakBlock(ServerLevel level, ServerPlayer p, ItemStack drill, LaserModules.Fitted fitted, BlockPos pos, BlockState state,
-                              InventoryDynamic into, int volume, int[] xp) {
+                              InventoryDynamic into, int volume, boolean withSound, int[] xp) {
         if (!level.mayInteract(p, pos)) return false;
         if (CommonHooks.fireBlockBreak(level, p.gameMode.getGameModeForPlayer(), p, pos, state).isCanceled()) return false;
+        if (!withSound) volume = 0;
         if (volume >= LaserDrillMath.MAX_VOLUME) level.levelEvent(null, 2001, pos, Block.getId(state));
         else {
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 12, 0.25, 0.25, 0.25, 0.05);
@@ -559,6 +573,22 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
             LaserModules.breaking = null;
         }
         xp[0] += b.xp;
+        return true;
+    }
+
+    /**
+     * #403: a dig's one break sound, for everyone near: the aimed block's if it broke, else the block that broke most
+     * ({@link LaserDrillMath#digSound}), a bit louder for more blocks ({@link LaserDrillMath#digLoudness}). False when
+     * nothing broke.
+     */
+    static boolean digSound(ServerLevel level, ServerPlayer p, List<BlockPos> at, List<BlockState> states, BlockPos aimed, int volume) {
+        int ai = at.indexOf(aimed);
+        BlockState pick = LaserDrillMath.digSound(states, ai >= 0 ? states.get(ai) : null);
+        if (pick == null) return false;
+        BlockPos pos = ai >= 0 ? aimed : at.get(states.indexOf(pick));
+        SoundType sound = pick.getSoundType(level, pos, p);
+        level.playSound(null, pos, sound.getBreakSound(), SoundSource.BLOCKS,
+                (sound.getVolume() + 1F) / 2F * vol(volume) * LaserDrillMath.digLoudness(at.size()), sound.getPitch() * 0.8F);
         return true;
     }
 

@@ -68,11 +68,11 @@ why.
 | Elevator Crystal refused (#358) | `ElevatorBlock` | `block.dispenser.fail` | 0.4 / 1.4 | at most once a second per player |
 | Chaos Lance shot (#374) | `ChaosLanceItem` | `block.beacon.power_select` at the player + `block.amethyst_block.resonate` where the beam stops | 0.5 / 1.4-1.85 by tier; 0.5 / 1.6 | once per shot; the same player waits `cooldownTicks` (20) |
 | Chaos Lance short of charge (#374) | `ChaosLanceItem` | `block.dispenser.fail` | 0.4 / 1.4 | at most once a second per player |
-| Laser Drill out of energy (#375) | `LaserDrillItem` | `block.fire.extinguish` | 0.4 / 1.6, times the drill's volume | at most once a second per player; silent at volume 0 |
-| Laser Drill block breaks (#375) | `LaserDrillItem.breakBlock` | the block's own break sound | at volume 100 vanilla's break effect; below it the block's sound times the drill's volume, pitch x0.8 | once per block; silent at volume 0 (particles stay) |
-| Laser Drill low energy (#375 part 2) | `LaserDrillItem.lowWarning` | `block.note_block.bass` | 0.6 / 0.6, times the drill's volume; only the player hears it | once each time it drops below 10% |
-| Laser Drill Ore Locate (#375 part 3b) | `LaserDrillPing.ping` | `block.note_block.chime` | 0.6 / 1.4, times the drill's volume; only the player hears it | once per use (at most every 2 s) |
-| Laser Drill hum (#375 part 5) | `DrillHum` (started by `DrillBeams`) | `item.laser_drill.hum` (sounds.json: vanilla `block.beacon.ambient`) | 0.4 times the drill's volume; pitch 0.7 (Drake) to 1.06 (Chaotic); everyone near hears it | a loop while the beam fires; stops when it stops or at volume 0 |
+| Laser Drill out of energy (#375) | `LaserDrillItem` | `block.fire.extinguish` | 0.4 / 1.6, times the drill's Laser hum (#403) | at most once a second per player; silent at hum 0 or muted |
+| Laser Drill block breaks (#375, #403) | `LaserDrillItem.digSound` (`breakBlock` with config `oneBreakSoundPerDig` off) | the block's own break sound: the aimed block's, else the one that broke most | the block's sound times the drill's Break sounds, pitch x0.8; a dig of more blocks a bit louder (x1.1 per extra block, at most x1.4) | once per dig (#403; before: once per block, up to 49+ at 7x7); config off: once per block as before. Everyone near hears the one sound. Silent at 0 or muted (particles stay, per block) |
+| Laser Drill low energy (#375 part 2) | `LaserDrillItem.lowWarning` | `block.note_block.bass` | 0.6 / 0.6, times the drill's Laser hum (#403); only the player hears it | once each time it drops below 10% |
+| Laser Drill Ore Locate (#375 part 3b) | `LaserDrillPing.ping` | `block.note_block.chime` | 0.6 / 1.4, times the drill's Laser hum (#403); only the player hears it | once per use (at most every 2 s) |
+| Laser Drill hum (#375 part 5) | `DrillHum` (started by `DrillBeams`) | `item.laser_drill.hum` (sounds.json: vanilla `block.beacon.ambient`) | 0.4 times the drill's Laser hum (#403); pitch 0.7 (Drake) to 1.06 (Chaotic); everyone near hears it | a loop while the beam fires; stops when it stops, at hum 0 or muted |
 | Dragon Bust / Dragon Head growl when its redstone signal comes on (#377) | `DragonStatueBlock.growl` (block event; also for a statue on a powered Trophy Pedestal) | `entity.ender_dragon.growl` | 0.3 / 1.4-1.6, each player's computer | once per signal coming on (not per bite); off with the client option "Statue growl" |
 | Shared sounds | `UiSounds` | click, bell, teleport whoosh and Weave chime | see above | see above |
 
@@ -109,3 +109,6 @@ Vanilla sound types on the blocks; not changed here.
 9. Crystal Door (#298): the iron door open / close sound, once per use, and once (not twice, one per half) when a
    signal opens it. A double door (#362): one sound for both doors, by hand or by a signal.
 10. Crystal Trapdoor (#349): the iron trapdoor open / close sound, once per use or signal change.
+11. Laser Drill (#403): a 7x7 dig plays one break sound, a bit louder than one block, not a stream; a second player
+    near hears one sound per dig too. Mute on the Volume slice silences breaks, hum, fizzle and pings; unmute brings
+    both levels back.
