@@ -118,6 +118,10 @@ setblock ~9 ~0 ~68 draconicascension:chaotic_launch_pad[facing=south]
 setblock ~12 ~0 ~64 draconicascension:creative_elevator_crystal
 setblock ~12 ~4 ~64 draconicascension:creative_elevator_crystal
 setblock ~12 ~0 ~68 draconicascension:creative_launch_pad[facing=south]
+# #421: the Repair Stations between the Elevator Crystals and the Launch Pads, beside the Creative Field Crystal
+setblock ~0 ~0 ~66 draconicascension:wyvern_repair_station
+setblock ~3 ~0 ~66 draconicascension:draconic_repair_station
+setblock ~9 ~0 ~66 draconicascension:chaotic_repair_station
 fill ~-1 ~ ~53 ~13 ~2 ~53 minecraft:glass
 fill ~-1 ~ ~61 ~13 ~2 ~61 minecraft:glass
 fill ~-1 ~ ~54 ~-1 ~2 ~60 minecraft:glass
