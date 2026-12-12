@@ -259,6 +259,7 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
         if (joined != null) {
             TankChannels.Channel old = data.find(joined);
             if (old != null && old.members.remove(memberId())) old.changed();
+            forget(sl, data, old);
         }
         joined = k;
         if (k != null) {
@@ -272,9 +273,16 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
 
     private void leave() {
         if (!(level instanceof ServerLevel sl) || joined == null) return;
-        TankChannels.Channel old = TankChannels.get(sl.getServer()).find(joined);
+        TankChannels data = TankChannels.get(sl.getServer());
+        TankChannels.Channel old = data.find(joined);
         if (old != null && old.members.remove(memberId())) old.changed();
+        forget(sl, data, old);
         joined = null;
+    }
+
+    /** #449: a channel left with nothing on it goes from the save, and so do Vault Tablet pairs naming it. */
+    private static void forget(ServerLevel sl, TankChannels data, TankChannels.@Nullable Channel old) {
+        if (data.forgetIfUnused(old)) dev.restjack.draconicascension.vault.RiftTabletData.get(sl.getServer()).forgetChannel(old.id);
     }
 
     /** Away from the channel's home dimension: each mB costs OP (#16). */

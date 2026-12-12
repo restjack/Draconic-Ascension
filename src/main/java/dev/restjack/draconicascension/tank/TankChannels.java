@@ -87,6 +87,19 @@ public final class TankChannels extends SavedData {
         }
 
         /**
+         * #449: nothing worth keeping: no tank on it, no fluid, XP or OP, and every setting as new (no lock, Spill,
+         * overflow or alert). Such a channel is dropped; the next tank with its key makes it again, the same as new.
+         */
+        public boolean unused() {
+            if (!members.isEmpty() || xp > 0 || op > 0 || spill != null || alertOn) return false;
+            for (int i = 0; i < store.size(); i++) {
+                TankStore.Slot<FluidResource> sl = store.slot(i);
+                if (sl.amount > 0 || sl.raw != null || sl.lock != null || sl.overflow != TankLogic.STOP) return false;
+            }
+            return true;
+        }
+
+        /**
          * Records each slot's fill percent (#17); called once a minute. Marks the data changed only when the saved
          * history really changes (#386, see {@link TankLogic#writeSample}), so idle tanks don't rewrite the file.
          */
@@ -166,6 +179,14 @@ public final class TankChannels extends SavedData {
 
     public Map<String, Channel> all() {
         return channels;
+    }
+
+    /** #449: drops {@code c} when it is {@link Channel#unused} (its last tank left). True when it went. */
+    public boolean forgetIfUnused(@Nullable Channel c) {
+        if (c == null || !c.unused() || channels.get(c.key) != c) return false;
+        channels.remove(c.key);
+        setDirty();
+        return true;
     }
 
     // ------------------------------------------------------------------ save
@@ -276,6 +297,7 @@ public final class TankChannels extends SavedData {
                 c.history[i] = row.length == TankLogic.SAMPLES ? row : new byte[TankLogic.SAMPLES];
             }
             c.histAt = Math.floorMod(t.getIntOr("hist_at", 0), TankLogic.SAMPLES);
+            if (c.unused()) continue; // #449: left behind before unused channels were dropped
             d.channels.put(key, c);
         }
         return d;

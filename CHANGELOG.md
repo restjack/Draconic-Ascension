@@ -46,6 +46,9 @@ CodeChicken Lib `port.3`.
   version needed, instead of crashing later (#455).
 - Clearer names for DA's keys in Controls ("Rift Charging: open your charging page", "Portal Tablet: open a portal
   Back"); the default keys were checked against common mods and kept (#452).
+- Smaller world saves over long play: a broken Vault Terminal's pins, pairs of removed Vault and Tank channels,
+  Rift Tank channels with no tank and nothing in them, and tablets never paired or given a point are no longer kept
+  (#449).
 
 ### Fixed
 

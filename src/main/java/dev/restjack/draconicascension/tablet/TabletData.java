@@ -71,6 +71,11 @@ public final class TabletData extends SavedData {
             if (from.equals(home)) home = to;
         }
 
+        /** #449: holds nothing a new entry wouldn't: no points, link or home, every setting as new. Not saved. */
+        public boolean blank() {
+            return points.isEmpty() && active.isEmpty() && synced.isEmpty() && home == null && link == null && autoSync && confirmCross && pets;
+        }
+
         /** Check marks and home of points that are gone are dropped. */
         public void tidy() {
             active.removeIf(u -> point(u) == null);
@@ -159,7 +164,7 @@ public final class TabletData extends SavedData {
         CompoundTag t = new CompoundTag();
         t.putInt("version", VERSION);
         ListTag l = new ListTag();
-        for (Entry e : entries.values()) l.add(e.save());
+        for (Entry e : entries.values()) if (!e.blank()) l.add(e.save()); // #449: made again on the next use
         t.put("tablets", l);
         return t;
     }
