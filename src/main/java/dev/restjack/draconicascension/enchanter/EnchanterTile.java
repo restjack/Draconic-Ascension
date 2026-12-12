@@ -4,6 +4,7 @@ import codechicken.lib.data.MCDataInput;
 import com.brandon3055.brandonscore.api.power.OPStorage;
 import com.brandon3055.brandonscore.blocks.TileBCore;
 import com.brandon3055.brandonscore.lib.IInteractTile;
+import com.brandon3055.brandonscore.lib.IRSSwitchable;
 import com.brandon3055.brandonscore.lib.ITilePlaceListener;
 import com.brandon3055.brandonscore.lib.datamanager.DataFlags;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedBool;
@@ -14,10 +15,13 @@ import com.brandon3055.brandonscore.lib.datamanager.ManagedTextComponent;
 import com.brandon3055.draconicevolution.inventory.ManagedItemHandler;
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.MachineOwner;
+import dev.restjack.draconicascension.MachineSides;
+import dev.restjack.draconicascension.SidedItems;
 import dev.restjack.draconicascension.team.Owned;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.XpMath;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
@@ -44,6 +48,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
@@ -64,17 +70,35 @@ import java.util.UUID;
  * learned levels cost no XP.
  * <p>
  * Who may use it: the owner, their team or an op (the shared owner model, #14); the slots follow the same rule. The
- * slots are not offered to pipes. Broken (or blown up), the items drop; the stored OP (with what a running job had
- * paid) and the learned library stay on the block item, the job's XP drops as orbs.
+ * Broken (or blown up), the items drop; the stored OP (with what a running job had paid) and the learned library stay
+ * on the block item, the job's XP drops as orbs.
+ * <p>
+ * #435 automation, the Repair Station's parts (#436): an output slot; a job list ({@link EnchanterQueue}) and an Auto
+ * switch (off by default). With Auto on, the item in the Item slot gets every list step that fits it, one job at a time,
+ * each only up to the level the Enchanter has learned, so automation never takes XP (it is paid in OP alone); then the
+ * item goes on to the output slot, also when no step fits (refused items are passed on). Pipes put items into the Item
+ * slot (only while Auto is on) and take them from the output, on the sides set In, Out or Both ({@link MachineSides};
+ * every side Off by default and in old saves, so pipes see nothing until a side is set). Redstone control (always on
+ * by default) holds every job, manual ones too, while it says off; Cancel on an Auto job also switches Auto off.
  */
-public class EnchanterTile extends TileBCore implements MenuProvider, IInteractTile, ITilePlaceListener, Owned {
-    public static final int TARGET_SLOT = 0, BOOK_SLOT = 1, BATTERY_SLOT = 2;
-    /** Client to server: enchant (string enchantment id, int level); merge the book, learn the book, cancel the job (no data). */
-    public static final int PKT_ENCHANT = 1, PKT_MERGE = 2, PKT_LEARN = 3, PKT_CANCEL = 4;
+public class EnchanterTile extends TileBCore implements IRSSwitchable, MenuProvider, IInteractTile, ITilePlaceListener, Owned {
+    /** The slots; #435 OUTPUT_SLOT: finished and passed-on items (an old save's three slots keep their places). */
+    public static final int TARGET_SLOT = 0, BOOK_SLOT = 1, BATTERY_SLOT = 2, OUTPUT_SLOT = 3;
+    /**
+     * Client to server: enchant (string enchantment id, int level); merge the book, learn the book, cancel the job (no
+     * data). #435: Auto (bool), add to the job list (string id, int level), remove from it (int index), one pipe side
+     * (byte side, byte code).
+     */
+    public static final int PKT_ENCHANT = 1, PKT_MERGE = 2, PKT_LEARN = 3, PKT_CANCEL = 4, PKT_AUTO = 5, PKT_LIST_ADD = 6,
+            PKT_LIST_REMOVE = 7, PKT_SIDE = 8;
 
     private final int tier;
     public final OPStorage opStorage;
-    public final ManagedItemHandler items = new ManagedItemHandler(this, 3);
+    public final ManagedItemHandler items = new ManagedItemHandler(this, 4);
+    /** #435: what pipes see, by side. */
+    public final SidedItems pipes;
+    /** #435: pipes with no side (Jade, tests): the Enchanter's own rules alone. */
+    public final ResourceHandler<ItemResource> automation;
     public final MachineOwner owner = new MachineOwner();
     /** The last reply, for the screen's status box; {@link #statusSeq} changes with every reply so the screen shows it again. */
     public final ManagedTextComponent status = register(new ManagedTextComponent("status", DataFlags.SYNC_CONTAINER));
@@ -94,6 +118,21 @@ public class EnchanterTile extends TileBCore implements MenuProvider, IInteractT
     private final ManagedString learned = register(new ManagedString("learned", "", DataFlags.SAVE_NBT_SYNC_CONTAINER));
     private String libraryText;
     private EnchanterLibrary library = EnchanterLibrary.EMPTY;
+    /** #435: the Auto switch (off by default, and in an old save). */
+    public final ManagedBool auto = register(new ManagedBool("auto", false, DataFlags.SAVE_NBT_SYNC_CONTAINER));
+    /** #435: the job list as {@link EnchanterQueue#encode()} text (empty in an old save). */
+    private final ManagedString jobList = register(new ManagedString("job_list", "", DataFlags.SAVE_NBT_SYNC_CONTAINER));
+    private String queueText;
+    private EnchanterQueue queue = EnchanterQueue.EMPTY;
+    /** #435: the pipe sides ({@link MachineSides}); every side Off by default and in an old save (pipes saw nothing before). */
+    public final ManagedInt sides = register(new ManagedInt("sides", MachineSides.ALL_OFF, DataFlags.SAVE_NBT_SYNC_TILE));
+    /** #435: true when the item in the output was enchanted by Auto, false when it was passed on untouched (the screen's words). */
+    public final ManagedBool outDone = register(new ManagedBool("out_done", false, DataFlags.SAVE_NBT_SYNC_CONTAINER));
+    /**
+     * GameTests only (#432): this Enchanter's own numbers instead of the config's, never saved, so a test never changes
+     * what another test's Enchanter runs on.
+     */
+    @Nullable EnchanterLogic.Tuning testTuning;
 
     public EnchanterTile(BlockPos pos, BlockState state) {
         super(Enchanters.TILE.get(), pos, state);
@@ -106,10 +145,24 @@ public class EnchanterTile extends TileBCore implements MenuProvider, IInteractT
         items.setStackValidator(this::canHold);
         items.setContentsChangeListener(slot -> setChanged());
         setupPowerSlot(items, BATTERY_SLOT, opStorage, false);
+        items.setSlotValidator(OUTPUT_SLOT, stack -> false); // #435: only the Enchanter puts items there
+        pipes = new SidedItems(items, sides::get, this::pipeInsert, this::pipeExtract);
+        automation = pipes.side(null);
         setServerSidePacketHandler(PKT_ENCHANT, (in, p) -> enchant(p, in.readString(), in.readInt()));
         setServerSidePacketHandler(PKT_MERGE, (in, p) -> merge(p));
         setServerSidePacketHandler(PKT_LEARN, (in, p) -> learn(p));
         setServerSidePacketHandler(PKT_CANCEL, (in, p) -> cancel(p));
+        setServerSidePacketHandler(PKT_AUTO, (in, p) -> setAuto(p, in.readBoolean()));
+        setServerSidePacketHandler(PKT_LIST_ADD, (in, p) -> listAdd(p, in.readString(), in.readInt()));
+        setServerSidePacketHandler(PKT_LIST_REMOVE, (in, p) -> listRemove(p, in.readInt()));
+        setServerSidePacketHandler(PKT_SIDE, (in, p) -> {
+            int side = in.readByte(), code = in.readByte();
+            if (!mayEdit(p)) {
+                dev.restjack.draconicascension.ui.Feedback.bar(p, dev.restjack.draconicascension.team.TeamAccess.blocked(owner.name()));
+                return;
+            }
+            setSide(side, code);
+        });
     }
 
     public int tier() {
@@ -117,7 +170,7 @@ public class EnchanterTile extends TileBCore implements MenuProvider, IInteractT
     }
 
     public EnchanterLogic.Tuning tuning() {
-        return EnchanterConfig.tuning();
+        return testTuning != null ? testTuning : EnchanterConfig.tuning();
     }
 
     private boolean canHold(int slot, ItemStack stack) {
@@ -138,7 +191,138 @@ public class EnchanterTile extends TileBCore implements MenuProvider, IInteractT
         EnchanterLogic.Tuning u = tuning();
         if (opStorage.getMaxOPStored() != u.buffer()[tier]) opStorage.setCapacity(Math.max(u.buffer()[tier], opStorage.getOPStored()));
         if (opStorage.maxReceive() != u.input()[tier]) opStorage.setMaxReceive(u.input()[tier]);
+        if (items.getStackInSlot(TARGET_SLOT).isEmpty()) autoTouched = false;
         work();
+        autoStep();
+    }
+
+    /** True while jobs may be paid: the master switch and (#435) the redstone control. */
+    public boolean running() {
+        return EnchanterConfig.enabled() && isTileEnabled();
+    }
+
+    // ------------------------------------------------------------------ automation (#435)
+
+    /** The job list; on the client, the synced copy. */
+    public EnchanterQueue queue() {
+        String t = jobList.get();
+        if (!t.equals(queueText)) {
+            queueText = t;
+            queue = EnchanterQueue.decode(t);
+        }
+        return queue;
+    }
+
+    /** Replaces the job list (the server's own steps, tests, the screen export). */
+    public void setQueue(EnchanterQueue q) {
+        queue = q;
+        queueText = q.encode();
+        jobList.set(queueText);
+        setChanged();
+    }
+
+    /** Client: switch Auto on or off. */
+    public void requestAuto(boolean on) {
+        sendPacketToServer(out -> out.writeBoolean(on), PKT_AUTO);
+    }
+
+    /** Client: add {@code id} at {@code level} to the job list (or change its level). */
+    public void requestListAdd(String id, int level) {
+        sendPacketToServer(out -> out.writeString(id).writeInt(level), PKT_LIST_ADD);
+    }
+
+    /** Client: remove entry {@code index} from the job list. */
+    public void requestListRemove(int index) {
+        sendPacketToServer(out -> out.writeInt(index), PKT_LIST_REMOVE);
+    }
+
+    /** Server: Auto on or off. Null when set, else the refusal's key. */
+    public @Nullable String setAuto(ServerPlayer p, boolean on) {
+        if (!mayEdit(p)) return "locked";
+        auto.set(on);
+        setChanged();
+        setStatus(Component.translatable(on ? "msg.draconicascension.enchanter.jobs.auto_on" : "msg.draconicascension.enchanter.jobs.auto_off"), true);
+        return null;
+    }
+
+    /** Server: add to the job list. Null when done, else the refusal's key. */
+    public @Nullable String listAdd(ServerPlayer p, String id, int wanted) {
+        if (!(level instanceof ServerLevel sl) || !mayEdit(p)) return "locked";
+        Holder<Enchantment> h = EnchanterRules.byId(sl.registryAccess(), id);
+        if (h == null || EnchanterRules.curse(h)) return reply(EnchanterRules.NOT_OFFERED);
+        EnchanterQueue before = queue(), after = before.with(EnchanterRules.id(h), wanted);
+        if (after == before) return reply(before.full() ? "jobs.full" : "jobs.same");
+        setQueue(after);
+        setStatus(Component.translatable("msg.draconicascension.enchanter.jobs.added", EnchanterRules.name(h, wanted)), true);
+        return null;
+    }
+
+    /** Server: remove entry {@code index} from the job list. Null when done, else the refusal's key. */
+    public @Nullable String listRemove(ServerPlayer p, int index) {
+        if (!mayEdit(p)) return "locked";
+        EnchanterQueue before = queue(), after = before.without(index);
+        if (after == before) return reply("jobs.none");
+        setQueue(after);
+        setStatus(Component.translatable("msg.draconicascension.enchanter.jobs.removed"), true);
+        return null;
+    }
+
+    /**
+     * Server, each tick with Auto on: an idle Enchanter starts the next list step that fits the item in the Item slot
+     * (learned levels only: no XP), or, when none fits, moves the item on to the output slot (when that is free).
+     */
+    void autoStep() {
+        if (!(level instanceof ServerLevel sl) || !auto.get() || !running() || working()) return;
+        ItemStack item = items.getStackInSlot(TARGET_SLOT);
+        if (item.isEmpty()) return;
+        EnchanterLogic.Tuning u = tuning();
+        EnchanterLibrary lib = library();
+        for (EnchanterQueue.Entry e : queue().entries()) {
+            Holder<Enchantment> h = EnchanterRules.byId(sl.registryAccess(), e.id());
+            if (h == null) continue;
+            int to = EnchanterQueue.target(e.level(), EnchanterRules.current(item).getLevel(h), lib.level(e.id()), EnchanterRules.cap(u, tier, h));
+            if (to == 0 || EnchanterRules.refusal(item, h, to, u, tier) != null) continue;
+            EnchanterLogic.Cost cost = EnchanterRules.enchantCost(item, h, to, u, lib);
+            if (cost.xp() > 0) continue; // never: every level is learned; automation has no one to take XP from
+            start(sl, EnchanterJob.enchant(e.id(), to, cost.op(), 0), EnchanterRules.name(h, to));
+            return;
+        }
+        if (!items.getStackInSlot(OUTPUT_SLOT).isEmpty()) return;
+        items.setStackInSlot(OUTPUT_SLOT, item);
+        items.setStackInSlot(TARGET_SLOT, ItemStack.EMPTY);
+        outDone.set(autoTouched);
+        autoTouched = false;
+    }
+
+    /** True once Auto finished a step on the item now in the Item slot (the output's words: done or passed on). */
+    private boolean autoTouched;
+
+    /** Pipes put items into the Item slot only, and only while Auto is on (else nothing would move it on). */
+    private boolean pipeInsert(int slot, ItemStack stack) {
+        return slot == TARGET_SLOT && auto.get() && !stack.isEmpty();
+    }
+
+    /** Pipes take from the output slot only. */
+    private boolean pipeExtract(int slot, ItemStack stack) {
+        return slot == OUTPUT_SLOT;
+    }
+
+    /** The item handler pipes see on {@code side}. */
+    public ResourceHandler<ItemResource> itemsFor(@Nullable Direction side) {
+        return pipes.side(side);
+    }
+
+    public int side(int side) {
+        return MachineSides.code(sides.get(), side);
+    }
+
+    /** Sets one pipe side (0 to 5, {@link MachineSides} code); pipes next to it look again. */
+    public void setSide(int side, int code) {
+        int now = MachineSides.with(sides.get(), side, code);
+        if (now == sides.get()) return;
+        sides.set(now);
+        setChanged();
+        if (level != null && !level.isClientSide()) invalidateCapabilities();
     }
 
     // ------------------------------------------------------------------ job and library (#434)
@@ -164,10 +348,13 @@ public class EnchanterTile extends TileBCore implements MenuProvider, IInteractT
         return jobKind.get() != EnchanterJob.NONE;
     }
 
-    /** May the player take out of / put into this slot now? A running job locks the Item slot, a merge also the Book slot. */
+    /**
+     * May the player take out of / put into this slot now? A running job locks the Item slot, a merge also the Book
+     * slot; the Battery and (#435) output slots are always free.
+     */
     public boolean slotFree(int slot) {
         int k = jobKind.get();
-        return k == EnchanterJob.NONE || slot == BATTERY_SLOT || (slot == BOOK_SLOT && k != EnchanterJob.MERGE);
+        return k == EnchanterJob.NONE || slot == BATTERY_SLOT || slot == OUTPUT_SLOT || (slot == BOOK_SLOT && k != EnchanterJob.MERGE);
     }
 
     /** What this Enchanter has learned; on the client, the synced copy. */
@@ -190,12 +377,12 @@ public class EnchanterTile extends TileBCore implements MenuProvider, IInteractT
 
     /**
      * Server, each tick: the job takes what the buffer holds, up to what it still needs; paid up, the item changes. A
-     * switched-off Enchanter (config) holds the job as it is.
+     * switched-off Enchanter (config, or #435 its redstone control) holds the job as it is.
      */
     void work() {
         if (!(level instanceof ServerLevel sl)) return;
         EnchanterJob j = job();
-        if (!j.active() || !EnchanterConfig.enabled()) return;
+        if (!j.active() || !running()) return;
         long take = j.take(opStorage.getOPStored());
         if (take > 0) {
             opStorage.modifyEnergyStored(-take);
@@ -219,6 +406,7 @@ public class EnchanterTile extends TileBCore implements MenuProvider, IInteractT
             }
             setJob(EnchanterJob.IDLE);
             items.setStackInSlot(TARGET_SLOT, EnchanterRules.enchanted(item, h, j.level()));
+            if (auto.get()) autoTouched = true;
             done(sl, Component.translatable("msg.draconicascension.enchanter.done", EnchanterRules.name(h, j.level()),
                     NumberFormat.shortNum(j.total()), NumberFormat.shortNum(j.xp())));
             return;
@@ -353,12 +541,20 @@ public class EnchanterTile extends TileBCore implements MenuProvider, IInteractT
         return null;
     }
 
-    /** #434, server: stops the running job; the OP goes back to the buffer, the XP points to the player. */
+    /**
+     * #434, server: stops the running job; the OP goes back to the buffer, the XP points to the player. #435: with Auto
+     * on, Auto switches off too (else it would start the same step again next tick).
+     */
     public @Nullable String cancel(ServerPlayer p) {
         if (!(level instanceof ServerLevel sl) || !mayEdit(p)) return "locked";
         EnchanterJob j = job();
         if (!j.active()) return reply("not_working");
         refund(sl, j, p);
+        if (auto.get()) {
+            auto.set(false);
+            setStatus(Component.translatable("msg.draconicascension.enchanter.cancelled_auto", NumberFormat.shortNum(j.paid())), true);
+            return null;
+        }
         setStatus(Component.translatable("msg.draconicascension.enchanter.cancelled", NumberFormat.shortNum(j.paid()),
                 NumberFormat.shortNum(j.xp())), true);
         return null;
@@ -508,6 +704,7 @@ public class EnchanterTile extends TileBCore implements MenuProvider, IInteractT
         super.writeExtraNBT(tag);
         CompoundTag t = new CompoundTag();
         t.putLong("e", opStorage.getOPStored());
+        t.putBoolean("touched", autoTouched);
         owner.save(t);
         tag.put("en", t);
     }
@@ -517,6 +714,7 @@ public class EnchanterTile extends TileBCore implements MenuProvider, IInteractT
         super.readExtraNBT(tag);
         tag.getCompound("en").ifPresent(t -> {
             setEnergy(t.getLongOr("e", 0L));
+            autoTouched = t.getBooleanOr("touched", false);
             owner.load(t);
         });
     }
