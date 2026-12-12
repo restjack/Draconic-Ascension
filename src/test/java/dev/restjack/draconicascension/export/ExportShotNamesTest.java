@@ -18,7 +18,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * #296: the screen export's shot list (read from the sources, since the shot classes need the game). Every shot named
  * in full is named once, sits in a class {@code ScreenExport} loads, and the shots added for single checks are there
- * and listed in docs/EXPORTS.md.
+ * and listed in docs/EXPORTS.md. #390: every screen class has a shot (the Laser Drill's screens had none), unless
+ * {@link #NO_SHOT} says why not.
  */
 class ExportShotNamesTest {
     private static final Path SRC = Path.of("src/main/java");
@@ -28,7 +29,19 @@ class ExportShotNamesTest {
     static final List<String> ADDED = List.of("mob_grinder_filter_ids", "rift_vault_remote_title", "weave_io_items", "weave_io_redstone",
             "weave_io_energy", "soul_spawner_running", "soul_spawner_capped", "soul_spawner_no_power", // #227: the Soul Spawner screen
             "soul_spawner_upgrades", // #313: its upgrade cards
-            "weave_io_settings_designs", "weave_io_saved_designs", "weave_design_card_icons"); // #351: the Weave Design Card (#318)
+            "weave_io_settings_designs", "weave_io_saved_designs", "weave_design_card_icons", // #351: the Weave Design Card (#318)
+            "laser_filter", "laser_filter_settings", "laser_filter_info", "laser_filter_no_module", // #390: the Laser Drill (#375)
+            "laser_wheel", "laser_wheel_no_modules");
+    /**
+     * #390: screen classes with no shot of their own, and why. Every other screen class (a Brandon's Core screen
+     * provider or screen) must be named in a file that makes shots, so a new screen is not left out of the export.
+     */
+    static final Map<String, String> NO_SHOT = Map.of(
+            "GadgetView", "the shared base of the gadget screens; each gadget screen has its own shots",
+            "DaContainerScreen", "the shared base of the container screens",
+            "ChannelPicker", "the shared channel pick page, opened over a block's screen; not in the export yet");
+    private static final Pattern SCREEN = Pattern.compile(
+            "class (\\w+)[^{]*\\b(?:extends (?:ContainerGuiProvider|DaScreen|DaContainerScreen|ModularGuiScreen|ModularGuiContainer)|implements GuiProvider)\\b");
 
     private static String read(Path p) {
         try {
@@ -62,6 +75,36 @@ class ExportShotNamesTest {
         String self = "dev.restjack.draconicascension.monitor.client.ScreenExport";
         shots().forEach((name, cls) -> assertTrue(cls.equals(self) || export.contains("\"" + cls + "\""),
                 name + " is made in " + cls + ", which is not in ScreenExport.SOURCES"));
+    }
+
+    @Test
+    void everyScreenHasAShot() throws IOException {
+        List<Path> files;
+        try (Stream<Path> all = Files.walk(SRC)) {
+            files = all.filter(p -> p.toString().endsWith(".java")).toList();
+        }
+        // the files ScreenExport loads shots from (its SOURCES), and ScreenExport itself
+        String export = read(EXPORT);
+        StringBuilder shotSources = new StringBuilder(export);
+        Matcher src = Pattern.compile("\"(dev\\.restjack\\.draconicascension\\.[\\w.]+)\"").matcher(export);
+        while (src.find()) {
+            Path p = SRC.resolve(src.group(1).replace('.', '/') + ".java");
+            if (Files.exists(p)) shotSources.append('\n').append(read(p));
+        }
+        String made = shotSources.toString();
+        List<String> missing = new java.util.ArrayList<>();
+        int screens = 0;
+        for (Path p : files) {
+            Matcher m = SCREEN.matcher(read(p));
+            while (m.find()) {
+                screens++;
+                String cls = m.group(1);
+                if (NO_SHOT.containsKey(cls)) continue;
+                if (!Pattern.compile("\\b" + cls + "\\b").matcher(made).find()) missing.add(cls + " (" + SRC.relativize(p) + ")");
+            }
+        }
+        assertTrue(screens > 20, "screen classes found: " + screens);
+        assertTrue(missing.isEmpty(), "screens with no export shot (add shots, or a reason to NO_SHOT): " + missing);
     }
 
     @Test
