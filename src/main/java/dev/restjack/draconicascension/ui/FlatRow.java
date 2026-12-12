@@ -33,8 +33,14 @@ public final class FlatRow {
     /** #433: as {@link #create}, with {@code note} (may give null or empty: none) on the right of the row. */
     public static GuiButton create(@NotNull GuiElement<?> parent, Supplier<Component> label, Supplier<Boolean> picked, Supplier<Boolean> usable,
                                    @Nullable Supplier<Component> note) {
+        return create(parent, label, picked, usable, note, false);
+    }
+
+    /** #465: as {@link #create}; {@code litNote}: a usable row's note in the row's text colour, not grey ({@link ListColours#note}). */
+    public static GuiButton create(@NotNull GuiElement<?> parent, Supplier<Component> label, Supplier<Boolean> picked, Supplier<Boolean> usable,
+                                   @Nullable Supplier<Component> note, boolean litNote) {
         GuiButton b = new GuiButton(parent);
-        Constraints.bind(new Face(b, label, picked, usable, note), b);
+        Constraints.bind(new Face(b, label, picked, usable, note, litNote), b);
         return b;
     }
 
@@ -43,15 +49,17 @@ public final class FlatRow {
         private final Supplier<Component> label;
         private final Supplier<Boolean> picked, usable;
         private final @Nullable Supplier<Component> note;
+        private final boolean litNote;
 
         Face(@NotNull GuiParent<?> parent, Supplier<Component> label, Supplier<Boolean> picked, Supplier<Boolean> usable,
-             @Nullable Supplier<Component> note) {
+             @Nullable Supplier<Component> note, boolean litNote) {
             super(parent);
             this.b = (GuiButton) parent;
             this.label = label;
             this.picked = picked;
             this.usable = usable;
             this.note = note;
+            this.litNote = litNote;
         }
 
         @Override
@@ -74,7 +82,7 @@ public final class FlatRow {
             String ns = n == null ? "" : n.getString();
             if (!ns.isEmpty()) {
                 int nw = f.width(ns);
-                r.drawString(ns, x + w - 4 - nw, y + (h - 8) / 2.0, on ? colour : ListColours.dim(), false);
+                r.drawString(ns, x + w - 4 - nw, y + (h - 8) / 2.0, on ? colour : ListColours.note(can, litNote), false);
                 room -= nw + 6;
             }
             r.drawString(f.width(text) > room ? Texts.trim(f, text, room) : text, x + 6, y + (h - 8) / 2.0, colour, false);

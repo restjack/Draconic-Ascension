@@ -48,6 +48,11 @@ public final class ListColours {
         return dim(BCConfig.darkMode);
     }
 
+    /** #465: a row's note on the right (see {@link #note(boolean, boolean, boolean)}), in the current theme. */
+    public static int note(boolean usable, boolean lit) {
+        return note(usable, lit, BCConfig.darkMode);
+    }
+
     /** Numbers and the picked row. */
     public static int value() {
         return on(VALUE);
@@ -99,6 +104,14 @@ public final class ListColours {
 
     public static int dim(boolean dark) {
         return dark ? DARK_DIM : LIGHT_DIM;
+    }
+
+    /**
+     * #465: the note on the right of a list row that is not picked: grey, or the plain text colour when the list lights
+     * its notes ({@code lit}, the Enchanter's library: the learned level) and the row is usable. A grey row's note stays grey.
+     */
+    public static int note(boolean usable, boolean lit, boolean dark) {
+        return usable && lit ? text(dark) : dim(dark);
     }
 
     /**

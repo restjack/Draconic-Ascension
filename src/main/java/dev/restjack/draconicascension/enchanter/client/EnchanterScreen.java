@@ -122,6 +122,8 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
     private final DropPicker addPicker = DropPicker.of(SET_W - 8, 7);
     private List<EnchanterView.LibraryRow> lastAddRows;
     private List<DropPicker.Entry> addEntries = List.of();
+    /** #465: the Settings window's Add button (the screen export opens the Add picker under it). */
+    private @Nullable GuiButton addButton;
     /** Tooltip text width (px): the description wraps here. */
     private static final int TIP_W = 170;
     /** At most this many per-level cost rows in a tooltip. */
@@ -334,6 +336,7 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
                     EnchanterView.Pick k = picked();
                     return k == null ? "" : k.id();
                 }).title(this::libraryTitle).emptyText(() -> TOOLKIT.translate(libraryFits ? "library.empty_fits" : "library.empty"))
+                .litNotes() // #465: learned rows read lit with their level, missing ones grey
                 .option(54, () -> TOOLKIT.translate("library.fits"), () -> libraryFits, () -> {
                     libraryFits = !libraryFits;
                     show(StatusBox.paint(TOOLKIT.translate(libraryFits ? "library.fits.on" : "library.fits.off"), StatusState.WORKING));
@@ -456,6 +459,7 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
         int addY = LIST_Y + EnchanterQueue.MAX * LIST_ROW + 2;
         GuiButton add = FlatButton.create(body, () -> TOOLKIT.translate("jobs.add")).setTooltip(() -> tip("jobs.add"))
                 .setDisabled(() -> tile.queue().full());
+        addButton = add;
         add.onPress(() -> {
             if (addPicker.isOpen()) addPicker.close();
             else addPicker.openBelow(add);
@@ -981,6 +985,11 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
         public void exportLibrary(boolean fits) {
             provider.libraryFits = fits;
             provider.libraryPicker.exportOpen(CARD_X + 15, SLOTS_Y + 18, "");
+        }
+
+        /** #465, screen export only: the Add picker open under the Settings window's Add button (open Settings first). */
+        public void exportAdd() {
+            if (provider.addButton != null) provider.addPicker.exportOpenBelow(provider.addButton);
         }
     }
 }
