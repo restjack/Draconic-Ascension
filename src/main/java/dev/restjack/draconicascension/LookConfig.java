@@ -196,7 +196,10 @@ public final class LookConfig {
         }
     }
 
-    /** Screen export only (#196: a "font=" request line): the font for the shots, null to follow the setting. */
+    /**
+     * Screen export only (#196: a "font=" request line), and #409 {@code /da devlook} in a dev run: the font for the
+     * shots, null to follow the setting. Never saved.
+     */
     public static Boolean exportSmooth;
 
     /** "Smooth screen text" (#79); the default while the file is not loaded. */

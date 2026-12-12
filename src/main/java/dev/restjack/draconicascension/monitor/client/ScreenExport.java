@@ -62,8 +62,17 @@ import java.util.function.Supplier;
  * shots()}, looked up by name so a missing one is skipped.
  */
 public final class ScreenExport {
-    /** One picture: file name (no extension), how to build the screen (same supplier = same screen), how to pick its page. */
-    public record Shot(String name, Supplier<Screen> make, Consumer<Screen> page) {}
+    /**
+     * One picture: file name (no extension), how to build the screen (same supplier = same screen), how to pick its page.
+     * #409: {@code player}, when set, gives the stand-in player the screen was built for; while the screen is set up,
+     * ticked and drawn, that player and its level stand in for {@code mc.player} and {@code mc.level} (Draconic's item
+     * screens read both), and both go back to what they were (none at the title screen) right after.
+     */
+    public record Shot(String name, Supplier<Screen> make, Consumer<Screen> page, Supplier<net.minecraft.client.player.LocalPlayer> player) {
+        public Shot(String name, Supplier<Screen> make, Consumer<Screen> page) {
+            this(name, make, page, null);
+        }
+    }
 
     private static final String[] SOURCES = {
             "dev.restjack.draconicascension.rift.client.RiftShots",
@@ -87,7 +96,8 @@ public final class ScreenExport {
             "dev.restjack.draconicascension.deco.client.LightShots",
             "dev.restjack.draconicascension.nexus.client.NexusShots",
             "dev.restjack.draconicascension.weave.client.WeaveCardShots", // #351
-            "dev.restjack.draconicascension.laserdrill.client.LaserShots", // #390: last, so the shots before it stay as they were
+            "dev.restjack.draconicascension.laserdrill.client.LaserShots", // #390: after the others, so the shots before it stay as they were
+            "dev.restjack.draconicascension.export.client.DeShots", // #409: Draconic Evolution's item screens (prefix de_)
     };
     private static final int WARMUP = 30, PER_SHOT = 10, TAIL = 30, MARGIN = 4;
     /** #282: the panorama's fixed turn (degrees) behind every shot, so the background is the same in every run. */
@@ -231,9 +241,22 @@ public final class ScreenExport {
         Minecraft mc = Minecraft.getInstance();
         int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
         try {
-            if (screen.width != w || screen.height != h) screen.init(w, h);
+            Shot shot = index >= 0 && index < shots.size() ? shots.get(index) : null;
+            if (screen.width != w || screen.height != h) {
+                if (shot == null) screen.init(w, h);
+                else try (InWorld iw = InWorld.enter(shot)) {
+                    screen.init(w, h);
+                }
+            }
             // Brandon's Core draws items through item(owner = mc.player, ...), which needs a player with a level.
-            mc.player = standInPlayer();
+            boolean own = shot != null && shot.player() != null; // #409: the shot's own player and level
+            var level0 = mc.level;
+            if (own) {
+                mc.player = shot.player().get();
+                mc.level = (net.minecraft.client.multiplayer.ClientLevel) mc.player.level();
+            } else {
+                mc.player = standInPlayer();
+            }
             int bcTicks = com.brandon3055.brandonscore.client.BCClientEventHandler.elapsedTicks;
             var timeSource = net.minecraft.util.Util.timeSource;
             try {
@@ -243,6 +266,7 @@ public final class ScreenExport {
                 com.brandon3055.brandonscore.client.BCClientEventHandler.elapsedTicks = bcTicks;
                 net.minecraft.util.Util.timeSource = timeSource;
                 mc.player = null;
+                mc.level = level0;
                 freezePanorama(mc);
             }
         } catch (Throwable e) {
@@ -368,22 +392,56 @@ public final class ScreenExport {
         try {
             if (k == 0) {
                 index = i;
-                if (shot.make() != made || screen == null) {
+                boolean fresh = shot.make() != made || screen == null;
+                if (fresh) {
                     made = shot.make();
                     screen = shot.make().get();
-                    Minecraft mc = Minecraft.getInstance();
-                    screen.init(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
                 }
-                shot.page().accept(screen);
+                try (InWorld w = InWorld.enter(shot)) {
+                    if (fresh) {
+                        Minecraft mc = Minecraft.getInstance();
+                        screen.init(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+                    }
+                    shot.page().accept(screen);
+                }
             } else if (screen != null) {
                 ModularGui gui = gui(screen);
-                if (gui != null) gui.tick();
+                if (gui != null) try (InWorld w = InWorld.enter(shot)) {
+                    gui.tick();
+                }
             }
-            if (k == PER_SHOT - 1 && screen != null) capture(shot.name(), screen);
+            if (k == PER_SHOT - 1 && screen != null) try (InWorld w = InWorld.enter(shot)) {
+                capture(shot.name(), screen);
+            }
         } catch (Throwable e) {
             DraconicAscension.LOG.error("Screen export: shot {} failed", shot.name(), e);
             screen = null;
             made = null;
+        }
+    }
+
+    /**
+     * #409: for a shot with its own player ({@link Shot#player}), that player and its level stand in for
+     * {@code mc.player} and {@code mc.level} until {@link #close}; for any other shot it does nothing. Export only.
+     */
+    private record InWorld(net.minecraft.client.player.LocalPlayer player0, net.minecraft.client.multiplayer.ClientLevel level0, boolean set)
+            implements AutoCloseable {
+        static InWorld enter(Shot shot) {
+            Minecraft mc = Minecraft.getInstance();
+            InWorld w = new InWorld(mc.player, mc.level, shot.player() != null);
+            if (w.set) {
+                mc.player = shot.player().get();
+                mc.level = (net.minecraft.client.multiplayer.ClientLevel) mc.player.level();
+            }
+            return w;
+        }
+
+        @Override
+        public void close() {
+            if (!set) return;
+            Minecraft mc = Minecraft.getInstance();
+            mc.player = player0;
+            mc.level = level0;
         }
     }
 
