@@ -997,6 +997,18 @@
       "required": false
     },
     {
+      "id": "draconicascension:wyvern_enchanter",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_enchanter",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_enchanter",
+      "required": false
+    },
+    {
       "id": "draconicascension:wyvern_repair_station",
       "required": false
     },

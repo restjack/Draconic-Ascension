@@ -118,6 +118,7 @@ class ShowcaseCoverageTest {
             Map.entry("ChaosFeederTile", "chaos_feeder"),
             Map.entry("LaunchPadTile", ".*_launch_pad"),
             Map.entry("ElevatorTile", ".*_elevator_crystal"),
+            Map.entry("EnchanterTile", ".*_enchanter"),
             Map.entry("RepairStationTile", ".*_repair_station"));
 
     /** Power-taking classes the powered showcase leaves out on purpose, and why. */
