@@ -69,6 +69,7 @@ A hand-held **mining laser**. Hold use (right-click) to send a crystal beam at t
 - A low **hum** plays while the beam fires, deeper on a Drake drill and higher up to Chaotic. The volume on the settings wheel sets it (0 is silent).
 - Other players see your beam and hear your hum. Nothing shows while the drill waits on a chest or machine.
 - A **Laser Muffler** module makes the drill quiet for everyone near: its break sounds, fizzle and hum play at 20% (below).
+- **Laser Drill sounds** is your own choice for every drill you hear, yours and other players': **FULL**, **QUIET** (30%) or **OFF**. Set it in Mods, Draconic Ascension, Config, the client file, under Crystal Laser Drill. It covers break sounds, the fizzle, the hum and the pings, and changes nothing for anyone else. It multiplies with the drill's Volume and the Muffler: Volume 50% on QUIET plays at 15%, a muffled drill on QUIET at 6%. The quiet percent is a setting there too.
 
 ## Modes and the settings wheel
 
@@ -148,7 +149,7 @@ Efficiency comes off last, from the total. Example: a Chaotic drill with Fortune
 
 ### Muffler
 
-For shared worlds: with a Laser Muffler module in (and on), the drill's break sounds, its out-of-energy fizzle and its laser hum play at 20% for **everyone near**, you too. The server sets the number (`mufflerPercent` in `[laserDrill]` of the server config). Your own **Volume** slice and hum on the wheel still count, and the two multiply: Volume 50% with the Muffler's 20% plays at 10%; mute is still silent. The Volume slice's tooltip shows what they play at with the Muffler. Switch it off on the Modules page to be heard again. The low-energy and Ore Locate pings only you hear, so the Muffler leaves them alone. It uses no energy.
+For shared worlds: with a Laser Muffler module in (and on), the drill's break sounds, its out-of-energy fizzle and its laser hum play at 20% for **everyone near**, you too. The server sets the number (`mufflerPercent` in `[laserDrill]` of the server config). Your own **Volume** slice and hum on the wheel still count, and the two multiply: Volume 50% with the Muffler's 20% plays at 10%; mute is still silent. The Volume slice's tooltip shows what they play at with the Muffler. Switch it off on the Modules page to be heard again. The low-energy and Ore Locate pings only you hear, so the Muffler leaves them alone. It uses no energy. Each player's own **Laser Drill sounds** choice (FULL, QUIET or OFF, above) comes on top.
 
 ### Rift Link
 
