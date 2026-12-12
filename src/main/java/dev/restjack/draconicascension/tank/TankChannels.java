@@ -86,20 +86,19 @@ public final class TankChannels extends SavedData {
             if (owner != null) owner.setDirty();
         }
 
-        /** Records each slot's fill percent (#17); called once a minute. */
+        /**
+         * Records each slot's fill percent (#17); called once a minute. Marks the data changed only when the saved
+         * history really changes (#386, see {@link TankLogic#writeSample}), so idle tanks don't rewrite the file.
+         */
         public void sample() {
             int n = store.size();
-            if (history.length != n) {
-                byte[][] h = new byte[n][TankLogic.SAMPLES];
-                for (int i = 0; i < Math.min(n, history.length); i++) h[i] = history[i];
-                history = h;
-            }
-            for (int i = 0; i < n; i++) {
-                var s = store.slot(i);
-                history[i][histAt] = (byte) TankLogic.percent(s.amount, store.capacity());
-            }
+            boolean resized = history.length != n;
+            history = TankLogic.historyRows(history, n);
+            int[] pct = new int[n];
+            for (int i = 0; i < n; i++) pct[i] = TankLogic.percent(store.slot(i).amount, store.capacity());
+            boolean dirty = TankLogic.writeSample(history, histAt, pct);
             histAt = (histAt + 1) % TankLogic.SAMPLES;
-            changed();
+            if (resized || dirty) changed();
         }
 
         /** Pipe transactions: the slots and XP as they were, put back on a rollback. */
@@ -121,7 +120,8 @@ public final class TankChannels extends SavedData {
 
             @Override
             protected void onRootCommit(Object[] original) {
-                changed();
+                // #386: a transaction that moved nothing leaves the saved data alone
+                if (!store.matches((Object[]) original[0]) || xp != (Long) original[1]) changed();
             }
         }
     }

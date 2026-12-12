@@ -164,6 +164,38 @@ public final class TankLogic {
     /** The level graph keeps one sample a minute for the last hour. */
     public static final int SAMPLES = 60, SAMPLE_TICKS = 1200;
 
+    /** #386: the history rows for {@code slots} slots (kept rows stay, new rows start at 0); the same array when it fits. */
+    public static byte[][] historyRows(byte[][] h, int slots) {
+        if (h.length == slots) return h;
+        byte[][] out = new byte[slots][];
+        for (int i = 0; i < slots; i++) out[i] = i < h.length ? h[i] : new byte[SAMPLES];
+        return out;
+    }
+
+    /**
+     * #386: writes one sample (fill percent per slot) at position {@code at} and says whether the saved history must be
+     * written again. True when a byte changed, or when a row still holds more than one value (its order then depends on
+     * the write position, which is saved too). A channel whose levels stayed the same for a full hour gives false: each
+     * row is one value, so the position doesn't matter, and an idle channel no longer marks the world data changed every
+     * minute. After a reload the position may then be off, which changes nothing in a row of one value.
+     */
+    public static boolean writeSample(byte[][] h, int at, int[] pct) {
+        boolean dirty = false;
+        for (int i = 0; i < h.length; i++) {
+            byte[] row = h[i];
+            byte b = (byte) pct[i];
+            if (row[at] != b) {
+                row[at] = b;
+                dirty = true;
+            }
+            if (!dirty) for (byte o : row) if (o != b) {
+                dirty = true;
+                break;
+            }
+        }
+        return dirty;
+    }
+
     /**
      * #287: why the level graph draws nothing, as a lang key end: {@code "not_linked"} (no channel, so no history), or
      * {@code "empty"} (linked, but no slot held any fluid all hour); null when there is a line to draw. {@code rows} is

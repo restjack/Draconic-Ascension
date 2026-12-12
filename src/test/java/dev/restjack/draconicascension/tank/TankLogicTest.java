@@ -127,4 +127,46 @@ class TankLogicTest {
         some[59] = 3;
         assertNull(TankLogic.historyNote(true, new int[][]{new int[TankLogic.SAMPLES], some}));
     }
+
+    // #386: the level history marks the world data changed only when it really changes
+
+    /** Runs {@code count} samples with the same levels from position {@code at}; how many said "save again". */
+    private static int samples(byte[][] h, int at, int[] pct, int count) {
+        int dirty = 0;
+        for (int k = 0; k < count; k++) if (TankLogic.writeSample(h, (at + k) % TankLogic.SAMPLES, pct)) dirty++;
+        return dirty;
+    }
+
+    @Test
+    void idleHistoryStaysClean() {
+        byte[][] h = TankLogic.historyRows(new byte[0][], 3);
+        assertEquals(0, samples(h, 0, new int[]{0, 0, 0}, 3 * TankLogic.SAMPLES), "an empty idle channel never saves");
+        int[] steady = {40, 100, 7};
+        // the first hour rewrites the graph, then nothing changes any more
+        assertEquals(TankLogic.SAMPLES, samples(h, 5, steady, TankLogic.SAMPLES));
+        assertEquals(0, samples(h, 5, steady, 2 * TankLogic.SAMPLES + 7), "a steady channel saves again");
+    }
+
+    @Test
+    void changedLevelIsSaved() {
+        byte[][] h = TankLogic.historyRows(new byte[0][], 2);
+        samples(h, 0, new int[]{10, 20}, TankLogic.SAMPLES);
+        assertTrue(TankLogic.writeSample(h, 0, new int[]{10, 21}), "a new level is not saved");
+        assertEquals(21, h[1][0]);
+        // the same level again over a mixed row: the row's order follows the saved position, so it still saves
+        assertTrue(TankLogic.writeSample(h, 1, new int[]{10, 20}));
+        assertTrue(TankLogic.writeSample(h, 2, new int[]{10, 20}));
+    }
+
+    @Test
+    void historyRowsGrowAndKeepOldRows() {
+        byte[][] h = TankLogic.historyRows(new byte[0][], 1);
+        h[0][3] = 50;
+        assertSame(h, TankLogic.historyRows(h, 1), "a fitting history is kept as is");
+        byte[][] g = TankLogic.historyRows(h, 3);
+        assertNotSame(h, g);
+        assertEquals(3, g.length);
+        assertSame(h[0], g[0]);
+        assertEquals(TankLogic.SAMPLES, g[2].length);
+    }
 }

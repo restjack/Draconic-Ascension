@@ -110,4 +110,24 @@ class TankStoreTest {
         s.setCapacity(2000);
         assertEquals(2000, s.fill("water", 5000, false));
     }
+
+    @Test
+    void matchesItsSnapshotUntilSomethingChanges() { // #386: a transaction that moved nothing doesn't save
+        TankStore<String> s = store();
+        s.fill("water", 500, false);
+        Object[] snap = s.snapshot();
+        assertTrue(s.matches(snap));
+        s.fill("water", 0, false);
+        s.drain("lava", 100, false);
+        assertTrue(s.matches(snap), "nothing moved");
+        s.fill("water", 1, false);
+        assertFalse(s.matches(snap));
+        s.restore(snap);
+        assertTrue(s.matches(snap));
+        s.setOverflow(2, TankLogic.STOP + 1);
+        assertFalse(s.matches(snap), "a slot setting changed");
+        s.restore(snap);
+        s.toggleLock(0);
+        assertFalse(s.matches(snap), "a lock changed");
+    }
 }
