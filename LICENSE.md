@@ -51,6 +51,7 @@ Evolution's licence. Other third-party assets keep their own licences.
 
 #### Third-party files
 
-The Roboto font (`assets/draconicascension/font/roboto-regular.ttf`, Copyright 2011 Google Inc.), used by the
+The Roboto font (`assets/draconicascension/font/roboto-medium.ttf`, Copyright 2011 Google Inc.), used by the
 "Smooth screen text" option, is under the Apache License 2.0: the full text is in
-`assets/draconicascension/font/ROBOTO-LICENSE.txt` and its notice in `ROBOTO-NOTICE.txt` next to it.
+`META-INF/licenses/ROBOTO-LICENSE.txt` and its notice in `ROBOTO-NOTICE.txt` next to it (outside `assets`, because
+Minecraft only accepts lowercase resource paths there; #413).
