@@ -101,6 +101,7 @@ public final class ScreenExport {
             "dev.restjack.draconicascension.export.client.DeShots", // #409: Draconic Evolution's item screens (prefix de_)
             "dev.restjack.draconicascension.ui.ChannelPickerShots", // #391: the shared channel pick page (prefix channel_picker)
             "dev.restjack.draconicascension.repair.client.RepairShots", // #421: the Repair Station (after the others, so their shots stay as they were)
+            "dev.restjack.draconicascension.lance.client.LanceShots", // #428: the Chaos Lance icons, the Creative one too (last, so the others stay as they were)
     };
     private static final int WARMUP = 30, PER_SHOT = 10, TAIL = 30, MARGIN = 4;
     /** #282: the panorama's fixed turn (degrees) behind every shot, so the background is the same in every run. */
