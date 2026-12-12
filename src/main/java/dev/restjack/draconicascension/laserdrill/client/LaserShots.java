@@ -123,7 +123,7 @@ public final class LaserShots {
 
     /** #405: the guide added (the export draws screens without the init event), scrolled to {@code pos}. */
     private static void guide(Screen s, double pos) {
-        DrillModuleGuide.attach(s, pos);
+        DrillModuleGuide.attach(s, pos, true); // #410: open even where it lies over the window (small export screen)
     }
 
     // ### the drills
