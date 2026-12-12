@@ -54,7 +54,8 @@ public final class LaserModuleGameTests {
                 new DAGameTests.Test("laser_module_rift_link", DAGameTests.AIR_9x5x9, 40, LaserModuleGameTests::riftLink),
                 new DAGameTests.Test("laser_module_link_fallback", DAGameTests.AIR_9x5x9, 40, LaserModuleGameTests::linkFallback),
                 new DAGameTests.Test("laser_drill_usable_block", DAGameTests.AIR_9x5x9, 40, LaserModuleGameTests::usableBlock),
-                new DAGameTests.Test("laser_drill_hurts_mobs", DAGameTests.AIR_9x5x9, 60, LaserModuleGameTests::hurtsMobs));
+                new DAGameTests.Test("laser_drill_hurts_mobs", DAGameTests.AIR_9x5x9, 60, LaserModuleGameTests::hurtsMobs),
+                new DAGameTests.Test("laser_module_guide_kinds", DAGameTests.AIR_5x4x5, 20, LaserModuleGameTests::guideKinds));
     }
 
     /** The module of item {@code item_<id>}. */
@@ -86,6 +87,34 @@ public final class LaserModuleGameTests {
         for (ItemEntity e : h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(2)))
             if (e.getItem().is(item)) n += e.getItem().getCount();
         return n;
+    }
+
+    /**
+     * #405: the module guide lists what each drill's host really takes, and every one of those kinds has its place in
+     * #399's groups: Draconic's energy storage and every kind the drill can switch (Soulbound when it is registered).
+     * Range and Efficiency have all four tiers, Fortune Wyvern to Chaotic, Smelt Draconic only; the same on every drill.
+     */
+    static void guideKinds(GameTestHelper h) {
+        boolean soulbound = com.brandon3055.draconicevolution.api.modules.ModuleRegistry.getRegistry().stream()
+                .anyMatch(m -> m.getType().getName().equals(LaserModules.SOULBOUND));
+        java.util.Set<String> want = new java.util.HashSet<>(LaserDrillMath.SWITCHABLE);
+        want.add(LaserModuleGuide.ENERGY);
+        if (!soulbound) want.remove(LaserModules.SOULBOUND);
+        for (int tier = 0; tier < 4; tier++) {
+            ItemStack s = drillWith(tier);
+            try (var host = com.brandon3055.draconicevolution.api.capability.DECapabilities.getHost(s)) {
+                var by = LaserModules.accepted(host);
+                java.util.Map<String, List<Integer>> tiers = new java.util.HashMap<>();
+                by.forEach((type, ms) -> tiers.put(type.getName(), ms.stream().map(m -> m.getModuleTechLevel().index).toList()));
+                h.assertValueEqual(new java.util.TreeSet<>(tiers.keySet()), new java.util.TreeSet<>(want), "kinds the tier " + tier + " drill takes");
+                for (String k : tiers.keySet()) h.assertTrue(LaserModuleGuide.known().contains(k), k + " has a group");
+                h.assertValueEqual(tiers.get(LaserModules.RANGE), List.of(0, 1, 2, 3), "Range tiers");
+                h.assertValueEqual(tiers.get(LaserModules.EFFICIENCY), List.of(0, 1, 2, 3), "Efficiency tiers");
+                h.assertValueEqual(tiers.get(LaserModules.FORTUNE), List.of(1, 2, 3), "Fortune tiers");
+                h.assertValueEqual(tiers.get(LaserModules.SMELT), List.of(2), "Smelt tiers");
+            }
+        }
+        h.succeed();
     }
 
     /** A Wyvern drill reaches 16 blocks; with a Wyvern Range module 20, so a wall 19.5 blocks away is in reach. */

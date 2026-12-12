@@ -77,6 +77,9 @@ public class DAJei implements IModPlugin {
     @Override
     public void onRuntimeAvailable(mezz.jei.api.runtime.IJeiRuntime runtime) {
         DAJeiVault.runtime(runtime);
+        // #405: a row of the Laser Drill's module guide shows that module's recipes
+        dev.restjack.draconicascension.laserdrill.client.DrillModuleGuide.jeiRecipes = stack -> runtime.getRecipesGui().show(
+                runtime.getJeiHelpers().getFocusFactory().createFocus(mezz.jei.api.recipe.RecipeIngredientRole.OUTPUT, mezz.jei.api.constants.VanillaTypes.ITEM_STACK, stack));
         // #129: old ids kept only for old saves (the inverted lights) are not listed
         java.util.List<net.minecraft.world.item.ItemStack> hidden = new java.util.ArrayList<>();
         for (Item item : BuiltInRegistries.ITEM) {
@@ -90,6 +93,7 @@ public class DAJei implements IModPlugin {
     @Override
     public void onRuntimeUnavailable() {
         DAJeiVault.runtimeGone();
+        dev.restjack.draconicascension.laserdrill.client.DrillModuleGuide.jeiRecipes = null;
     }
 
     /** The Vault Colour Key's 16 colours are one item with a colour component: show each as its own entry. */

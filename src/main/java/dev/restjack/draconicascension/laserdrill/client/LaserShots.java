@@ -35,7 +35,8 @@ import java.util.function.Supplier;
  * {@code laser_}. No player and no server: each shot builds a drill stack (energy, modules fitted the way the GameTests
  * fit them, a filter and wheel settings in its data components) and the screens read it instead of the hand. The filter
  * menu is a subclass whose {@code drill()} returns that stack; the wheel takes it through its export constructor.
- * Edits would go to the server, but the export never clicks.
+ * Edits would go to the server, but the export never clicks. #405: Draconic's module screen with the module guide, on a
+ * stand-in player ({@link #standInInventory}).
  */
 public final class LaserShots {
     private LaserShots() {}
@@ -52,7 +53,12 @@ public final class LaserShots {
                 new Shot("laser_wheel_no_modules", wheel(LaserShots::plainDrill), NONE),
                 // #400: the module page (Modules slice): the Draconic drill as it opens, and page 2 of a full Chaotic build
                 new Shot("laser_wheel_modules", modules(LaserShots::fullDrill, 0), NONE),
-                new Shot("laser_wheel_modules_chaotic", modules(LaserShots::chaoticDrill, 1), NONE));
+                new Shot("laser_wheel_modules_chaotic", modules(LaserShots::chaoticDrill, 1), NONE),
+                // #405: Draconic's module screen (Shift + C) with the module guide: the full Chaotic build at the top and
+                // scrolled to Extras, and an empty Drake drill
+                new Shot("laser_module_guide", moduleScreen(LaserShots::chaoticDrill, LaserShots::chaoticCarried), s -> guide(s, 0)),
+                new Shot("laser_module_guide_extras", moduleScreen(LaserShots::chaoticDrill, LaserShots::chaoticCarried), s -> guide(s, 1)),
+                new Shot("laser_module_guide_drake", moduleScreen(LaserShots::drakeDrill, LaserShots::drakeCarried), s -> guide(s, 0)));
     }
 
     /** No page to pick: each screen shows as it opens. */
@@ -90,6 +96,30 @@ public final class LaserShots {
             ItemStack drill = make.get();
             return new LaserDrillWheel.Screen(new LaserDrillWheel(InteractionHand.MAIN_HAND, () -> drill, page));
         };
+    }
+
+    /**
+     * #405: Draconic's module screen for the drill {@code make} builds, the drill in the first hotbar slot of a stand-in
+     * player ({@link #standInInventory}) that also carries {@code carried}. Draconic's menu reads its player (inventory,
+     * registries), so the shot gives it one with no world behind it.
+     */
+    private static Supplier<Screen> moduleScreen(Supplier<ItemStack> make, Supplier<List<ItemStack>> carried) {
+        return () -> {
+            ItemStack drill = make.get();
+            Inventory inv = standInInventory();
+            inv.setItem(0, drill);
+            List<ItemStack> more = carried.get();
+            for (int i = 0; i < more.size(); i++) inv.setItem(9 + i, more.get(i));
+            var menu = new com.brandon3055.draconicevolution.inventory.ModularItemMenu(0, inv,
+                    new com.brandon3055.brandonscore.inventory.PlayerSlot(0, com.brandon3055.brandonscore.inventory.PlayerSlot.EnumInvCategory.MAIN));
+            Component title = drill.getHoverName().plainCopy().append(" ").append(Component.translatable("gui.draconicevolution.modular_item.modules"));
+            return new com.brandon3055.draconicevolution.client.gui.modular.ModularItemGui.Screen(menu, inv, title);
+        };
+    }
+
+    /** #405: the guide added (the export draws screens without the init event), scrolled to {@code pos}. */
+    private static void guide(Screen s, double pos) {
+        DrillModuleGuide.attach(s, pos);
     }
 
     // ### the drills
@@ -141,6 +171,22 @@ public final class LaserShots {
         return s;
     }
 
+    /** #405: an empty Drake drill (4x4). */
+    static ItemStack drakeDrill() {
+        return drill(0);
+    }
+
+    /** #405: next to the Chaotic build: Silk Touch (doesn't fit with its Fortune) and two more Speed. */
+    static List<ItemStack> chaoticCarried() {
+        return List.of(new ItemStack(module("drake_" + LaserModules.SILK).getItem()), new ItemStack(DEModules.CHAOTIC_SPEED.get().getItem(), 2));
+    }
+
+    /** #405: next to the Drake drill: a Range, two Speed and a Magnet module. */
+    static List<ItemStack> drakeCarried() {
+        return List.of(new ItemStack(module("drake_" + LaserModules.RANGE).getItem()), new ItemStack(DEModules.DRACONIUM_SPEED.get().getItem(), 2),
+                new ItemStack(module("drake_" + LaserModules.MAGNET).getItem()));
+    }
+
     /** Junk voided, gems kept, a raw-ore tag and coal to the chest; everything else to the chest. */
     static List<LaserFilter.Rule> sampleRules() {
         List<LaserFilter.Rule> r = new ArrayList<>();
@@ -177,6 +223,57 @@ public final class LaserShots {
         for (var holder : LaserModules.ITEM_LIST)
             if (holder.getId().getPath().equals("item_" + id)) return holder.get().getModule();
         throw new IllegalArgumentException(id);
+    }
+
+    /**
+     * #405: an inventory with a stand-in player: a LocalPlayer and a level made without constructors (as the export's
+     * own stand-in, {@code FusionShots}' level), enough for Draconic's module menu (the player's inventory, the
+     * registries, client side).
+     */
+    private static Inventory standInInventory() {
+        try {
+            Class<?> u = Class.forName("sun.misc.Unsafe");
+            java.lang.reflect.Field f = u.getDeclaredField("theUnsafe");
+            f.setAccessible(true);
+            Object unsafe = f.get(null);
+            var alloc = u.getMethod("allocateInstance", Class.class);
+            var player = (net.minecraft.client.player.LocalPlayer) alloc.invoke(unsafe, net.minecraft.client.player.LocalPlayer.class);
+            ScreenExport.setField(player, net.minecraft.world.entity.Entity.class, "level", alloc.invoke(unsafe, StandInLevel.class));
+            var equipment = new net.minecraft.world.entity.EntityEquipment();
+            ScreenExport.setField(player, net.minecraft.world.entity.LivingEntity.class, "equipment", equipment);
+            Inventory inv = new Inventory(player, equipment);
+            ScreenExport.setField(player, net.minecraft.world.entity.player.Player.class, "inventory", inv);
+            ScreenExport.setField(player, net.minecraft.world.entity.player.Player.class, "cooldowns", new net.minecraft.world.item.ItemCooldowns());
+            return inv;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("could not make a stand-in player", e);
+        }
+    }
+
+    /** A ClientLevel shell: no constructor run, so only the lookups below are safe to call. */
+    private static final class StandInLevel extends net.minecraft.client.multiplayer.ClientLevel {
+        private static final net.minecraft.core.RegistryAccess REGISTRIES =
+                net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
+
+        @SuppressWarnings("DataFlowIssue")
+        private StandInLevel() {
+            super(null, null, null, null, 0, 0, null, false, 0L, 0); // never called
+        }
+
+        @Override
+        public net.minecraft.core.RegistryAccess registryAccess() {
+            return REGISTRIES;
+        }
+
+        @Override
+        public net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension() {
+            return net.minecraft.world.level.Level.OVERWORLD;
+        }
+
+        @Override
+        public boolean isClientSide() {
+            return true;
+        }
     }
 
     /** No player: the drill in the first hotbar slot (the selected one, as when the screen opens) and a few things more. */
