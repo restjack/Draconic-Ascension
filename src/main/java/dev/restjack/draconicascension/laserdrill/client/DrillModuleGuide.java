@@ -171,6 +171,7 @@ public final class DrillModuleGuide {
         Guide guide = new Guide(root, menu, place.width());
         guide.setEnabled(() -> open.get() && menu.hostStack.getItem() instanceof LaserDrillItem);
         guide.constrain(WIDTH, literal(place.width()));
+        dev.restjack.draconicascension.ui.SidePanel.markExportWindow(guide); // #410: the export picture holds the guide
         switch (place.side()) {
             case LEFT -> guide.constrain(RIGHT, dynamic(() -> leftEdge.get() - GAP)).constrain(TOP, match(root.get(TOP))).constrain(HEIGHT, match(root.get(HEIGHT)));
             case RIGHT -> guide.constrain(LEFT, dynamic(() -> rightEdge.get() + GAP)).constrain(TOP, match(root.get(TOP))).constrain(HEIGHT, match(root.get(HEIGHT)));

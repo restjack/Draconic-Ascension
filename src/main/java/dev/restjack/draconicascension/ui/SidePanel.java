@@ -62,6 +62,11 @@ public final class SidePanel {
         return EXPORT_WINDOWS.contains(e);
     }
 
+    /** #410: another side window (the Laser Drill module guide) the export picture must hold; only while the export runs. */
+    public static void markExportWindow(GuiElement<?> e) {
+        if (dev.restjack.draconicascension.monitor.client.ScreenExport.running()) EXPORT_WINDOWS.add(e);
+    }
+
     private final String nameKey;
     private boolean open;
     private SidePanel other;
