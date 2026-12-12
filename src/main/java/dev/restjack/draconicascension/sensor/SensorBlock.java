@@ -58,16 +58,18 @@ public class SensorBlock extends EntityBlockBCore {
 
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
+        var tip = new dev.restjack.draconicascension.ui.ShiftTooltip();
         SensorLogic.Tuning u = SensorConfig.tuning();
-        tooltip.add(Component.translatable("tooltip.draconicascension.sensor.what").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.draconicascension.sensor.tier." + tier, SensorLogic.maxRange(u, tier)).withStyle(ChatFormatting.LIGHT_PURPLE));
+        tip.add(Component.translatable("tooltip.draconicascension.sensor.what").withStyle(ChatFormatting.GRAY));
+        tip.detail(Component.translatable("tooltip.draconicascension.sensor.tier." + tier, SensorLogic.maxRange(u, tier)).withStyle(ChatFormatting.LIGHT_PURPLE));
         var saved = stack.get(Sensors.SENSOR_DATA.get());
         if (saved != null) {
             int w = SensorLogic.validWatch(tier, saved.copyTag().getIntOr("watch", 0));
-            tooltip.add(SavedSettings.line(Component::translatable, SavedSettings.part("tooltip.draconicascension.sensor.saved",
+            tip.add(SavedSettings.line(Component::translatable, SavedSettings.part("tooltip.draconicascension.sensor.saved",
                     Component.translatable("screen.draconicascension.sensor.watch." + SensorLogic.WATCH_KEYS[w]))).withStyle(ChatFormatting.AQUA));
         }
-        if (tier < SensorLogic.CHAOTIC) tooltip.add(Component.translatable("tooltip.draconicascension.sensor.upgrade").withStyle(ChatFormatting.DARK_GRAY));
+        if (tier < SensorLogic.CHAOTIC) tip.detail(Component.translatable("tooltip.draconicascension.sensor.upgrade").withStyle(ChatFormatting.DARK_GRAY));
+        tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
     }
 }

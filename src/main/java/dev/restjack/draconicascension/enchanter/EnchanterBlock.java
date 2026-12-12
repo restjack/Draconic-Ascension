@@ -25,20 +25,22 @@ public class EnchanterBlock extends EntityBlockBCore {
 
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
+        var tip = new dev.restjack.draconicascension.ui.ShiftTooltip();
         EnchanterLogic.Tuning u = EnchanterConfig.tuning();
-        tooltip.add(Component.translatable("tooltip.draconicascension.enchanter.what").withStyle(ChatFormatting.GRAY));
+        tip.add(Component.translatable("tooltip.draconicascension.enchanter.what").withStyle(ChatFormatting.GRAY));
         int bonus = u.bonus()[tier];
-        tooltip.add((bonus > 0 ? Component.translatable("tooltip.draconicascension.enchanter.cap", bonus)
+        tip.detail((bonus > 0 ? Component.translatable("tooltip.draconicascension.enchanter.cap", bonus)
                 : Component.translatable("tooltip.draconicascension.enchanter.cap_vanilla")).withStyle(ChatFormatting.GOLD));
-        tooltip.add(Component.translatable("tooltip.draconicascension.enchanter.power", NumberFormat.full(u.buffer()[tier]),
+        tip.detail(Component.translatable("tooltip.draconicascension.enchanter.power", NumberFormat.full(u.buffer()[tier]),
                 NumberFormat.full(u.input()[tier])).withStyle(ChatFormatting.DARK_GRAY));
         var saved = stack.get(Enchanters.DATA.get());
         if (saved != null) {
             long e = saved.copyTag().getLongOr("e", 0L);
-            if (e > 0) tooltip.add(Component.translatable("tooltip.draconicascension.enchanter.stored", NumberFormat.fullOp(e)).withStyle(ChatFormatting.AQUA));
+            if (e > 0) tip.add(Component.translatable("tooltip.draconicascension.enchanter.stored", NumberFormat.fullOp(e)).withStyle(ChatFormatting.AQUA));
             int known = EnchanterTile.library(saved.copyTag()).size();
-            if (known > 0) tooltip.add(Component.translatable(dev.restjack.draconicascension.ui.Plural.key("tooltip.draconicascension.enchanter.knows", known), known).withStyle(ChatFormatting.LIGHT_PURPLE));
+            if (known > 0) tip.add(Component.translatable(dev.restjack.draconicascension.ui.Plural.key("tooltip.draconicascension.enchanter.knows", known), known).withStyle(ChatFormatting.LIGHT_PURPLE));
         }
+        tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
     }
 }

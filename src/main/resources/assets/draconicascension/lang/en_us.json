@@ -5693,6 +5693,7 @@
   "ui.draconicascension.saved_settings": "Saved settings: %s",
   "ui.draconicascension.saved_settings.plain": "Saved settings: back when placed",
   "ui.draconicascension.saved_settings.and": "%s · %s",
+  "ui.draconicascension.tooltip.hold_shift": "Hold Shift for details",
   "ui.draconicascension.hint.next": "next",
   "ui.draconicascension.hint.back": "back",
   "ui.draconicascension.channel.none": "No channel",

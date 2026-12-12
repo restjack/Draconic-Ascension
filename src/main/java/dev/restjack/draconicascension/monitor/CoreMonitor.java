@@ -51,16 +51,18 @@ public class CoreMonitor extends EntityBlockBCore {
 
     @Override
     public void appendHoverText(net.minecraft.world.item.ItemStack stack, java.util.List<net.minecraft.network.chat.Component> tooltip) {
-        tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.draconicascension.core_monitor.what").withStyle(net.minecraft.ChatFormatting.GRAY));
-        tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.draconicascension.core_monitor.link").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+        var tip = new dev.restjack.draconicascension.ui.ShiftTooltip();
+        tip.add(net.minecraft.network.chat.Component.translatable("tooltip.draconicascension.core_monitor.what").withStyle(net.minecraft.ChatFormatting.GRAY));
+        tip.detail(net.minecraft.network.chat.Component.translatable("tooltip.draconicascension.core_monitor.link").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
         // #107: a Rift Monitor (or an old Rift Meter item) carries its channel and alarms
         var saved = stack.get(dev.restjack.draconicascension.rift.RiftContent.SETTINGS.get());
         if (saved != null) {
             boolean ch = !saved.copyTag().getStringOr("ch", "").isEmpty();
-            tooltip.add((ch ? dev.restjack.draconicascension.ui.SavedSettings.line(net.minecraft.network.chat.Component::translatable,
+            tip.add((ch ? dev.restjack.draconicascension.ui.SavedSettings.line(net.minecraft.network.chat.Component::translatable,
                     dev.restjack.draconicascension.ui.SavedSettings.part("tooltip.draconicascension.rift.saved.channel"))
                     : dev.restjack.draconicascension.ui.SavedSettings.line(net.minecraft.network.chat.Component::translatable)).withStyle(net.minecraft.ChatFormatting.AQUA));
         }
+        tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
     }
 

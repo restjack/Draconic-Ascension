@@ -148,15 +148,17 @@ public class ElevatorBlock extends EntityBlockBCore {
 
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
+        var tip = new dev.restjack.draconicascension.ui.ShiftTooltip();
         ElevatorMath.Tuning u = ElevatorConfig.tuning();
-        tooltip.add(Component.translatable("tooltip.draconicascension.elevator_crystal.what").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.draconicascension.elevator_crystal.stats", ElevatorMath.range(u, tier), u.floor())
+        tip.add(Component.translatable("tooltip.draconicascension.elevator_crystal.what").withStyle(ChatFormatting.GRAY));
+        tip.detail(Component.translatable("tooltip.draconicascension.elevator_crystal.stats", ElevatorMath.range(u, tier), u.floor())
                 .withStyle(ChatFormatting.LIGHT_PURPLE));
-        if (creative) CreativeTier.tooltip(tooltip, "elevator_crystal");
-        else tooltip.add(Component.translatable("tooltip.draconicascension.elevator_crystal.energy", NumberFormat.full(ElevatorMath.cost(u, tier, false)),
+        if (creative) CreativeTier.tooltip(tip.details(), "elevator_crystal");
+        else tip.detail(Component.translatable("tooltip.draconicascension.elevator_crystal.energy", NumberFormat.full(ElevatorMath.cost(u, tier, false)),
                 NumberFormat.full(ElevatorMath.buffer(u, tier))).withStyle(ChatFormatting.GOLD));
-        tooltip.add(Component.translatable("tooltip.draconicascension.elevator_crystal.room").withStyle(ChatFormatting.DARK_GRAY));
-        if (!creative && tier < ElevatorMath.CHAOTIC) tooltip.add(Component.translatable("tooltip.draconicascension.elevator_crystal.upgrade").withStyle(ChatFormatting.DARK_GRAY));
+        tip.detail(Component.translatable("tooltip.draconicascension.elevator_crystal.room").withStyle(ChatFormatting.DARK_GRAY));
+        if (!creative && tier < ElevatorMath.CHAOTIC) tip.detail(Component.translatable("tooltip.draconicascension.elevator_crystal.upgrade").withStyle(ChatFormatting.DARK_GRAY));
+        tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
     }
 }

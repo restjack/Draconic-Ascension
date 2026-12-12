@@ -111,9 +111,11 @@ public class VaultKitItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, TooltipDisplay display, Consumer<Component> tip, TooltipFlag flag) {
-        tip.accept(Component.translatable("tooltip.draconicascension.rift_vault_kit", RiftVaults.tierName(tier - 1), RiftVaults.tierName(tier)).withStyle(ChatFormatting.GRAY));
-        tip.accept(Component.translatable("tooltip.draconicascension.rift_vault_kit.keeps").withStyle(ChatFormatting.DARK_GRAY));
-        tip.accept(Component.translatable("tooltip.draconicascension.rift_vault_kit.double").withStyle(ChatFormatting.DARK_GRAY));
-        KeyHints.of().rightClick("tooltip.draconicascension.rift_vault_kit.use").lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(tip);
+        var tips = new dev.restjack.draconicascension.ui.ShiftTooltip();
+        tips.add(Component.translatable("tooltip.draconicascension.rift_vault_kit", RiftVaults.tierName(tier - 1), RiftVaults.tierName(tier)).withStyle(ChatFormatting.GRAY));
+        tips.detail(Component.translatable("tooltip.draconicascension.rift_vault_kit.keeps").withStyle(ChatFormatting.DARK_GRAY));
+        tips.detail(Component.translatable("tooltip.draconicascension.rift_vault_kit.double").withStyle(ChatFormatting.DARK_GRAY));
+        KeyHints.of().rightClick("tooltip.draconicascension.rift_vault_kit.use").lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(tips::detail);
+        tips.into(tip);
     }
 }

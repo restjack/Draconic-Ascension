@@ -74,23 +74,25 @@ public class MobGrinderBlock extends EntityBlockBCore {
 
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
+        var tip = new dev.restjack.draconicascension.ui.ShiftTooltip();
         GrinderLogic.Tuning u = GrinderConfig.tuning();
         int w = GrinderLogic.zoneWidth(u.maxSize()[tier]);
-        tooltip.add(Component.translatable("tooltip.draconicascension.mob_grinder.what").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.draconicascension.mob_grinder.stats", w + "x" + w + "x" + w,
+        tip.add(Component.translatable("tooltip.draconicascension.mob_grinder.what").withStyle(ChatFormatting.GRAY));
+        tip.detail(Component.translatable("tooltip.draconicascension.mob_grinder.stats", w + "x" + w + "x" + w,
                 GrinderLogic.roman(u.looting()[tier]), GrinderLogic.rate(GrinderLogic.killsPerSecond(u.interval()[tier], u.perStrike()[tier]))).withStyle(ChatFormatting.GOLD));
-        if (creative) dev.restjack.draconicascension.ui.CreativeTier.tooltip(tooltip, "mob_grinder");
-        else tooltip.add(Component.translatable("tooltip.draconicascension.mob_grinder.power", NumberFormat.full(u.opPerHealth()[tier]),
+        if (creative) dev.restjack.draconicascension.ui.CreativeTier.tooltip(tip.details(), "mob_grinder");
+        else tip.detail(Component.translatable("tooltip.draconicascension.mob_grinder.power", NumberFormat.full(u.opPerHealth()[tier]),
                 NumberFormat.full(u.xpTank()[tier])).withStyle(ChatFormatting.DARK_GRAY));
         var saved = stack.get(MobGrinders.GRINDER_DATA.get());
         if (saved != null) {
             var t = saved.copyTag();
             long e = t.getLongOr("e", 0L);
             int xp = t.getIntOr("xp", 0);
-            if (e > 0 || xp > 0) tooltip.add(Component.translatable("tooltip.draconicascension.mob_grinder.stored",
+            if (e > 0 || xp > 0) tip.add(Component.translatable("tooltip.draconicascension.mob_grinder.stored",
                     NumberFormat.full(e), NumberFormat.full(xp)).withStyle(ChatFormatting.AQUA));
-            tooltip.add(SavedSettings.line(Component::translatable).withStyle(ChatFormatting.AQUA));
+            tip.add(SavedSettings.line(Component::translatable).withStyle(ChatFormatting.AQUA));
         }
+        tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
     }
 }

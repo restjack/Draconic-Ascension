@@ -109,25 +109,27 @@ public class TabletItem extends Item implements IFusionDataTransfer, IDEEquipmen
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tip, TooltipFlag flag) {
+        var tips = new dev.restjack.draconicascension.ui.ShiftTooltip();
         String k = "tooltip.draconicascension.dislocator_tablet.";
         TabletLogic.Tuning t = PedestalConfig.tablet();
         int max = TabletLogic.activeMax(t, tier);
-        tip.accept(Component.translatable(k + "what").withStyle(ChatFormatting.GRAY));
-        tip.accept(Component.translatable(k + "charge", NumberFormat.full(TabletEnergy.stored(stack)), NumberFormat.full(TabletEnergy.capacity(stack)))
+        tips.add(Component.translatable(k + "what").withStyle(ChatFormatting.GRAY));
+        tips.add(Component.translatable(k + "charge", NumberFormat.full(TabletEnergy.stored(stack)), NumberFormat.full(TabletEnergy.capacity(stack)))
                 .withStyle(ChatFormatting.AQUA));
-        tip.accept(Component.translatable(k + "tier", max == 0 ? Component.translatable(k + "unlimited") : Component.literal(String.valueOf(max)),
+        tips.detail(Component.translatable(k + "tier", max == 0 ? Component.translatable(k + "unlimited") : Component.literal(String.valueOf(max)),
                 TabletLogic.portalsAtOnce(t, tier)).withStyle(ChatFormatting.LIGHT_PURPLE));
         UUID id = id(stack);
         int n = id == null ? -1 : clientPointCount.applyAsInt(id);
-        if (n >= 0) tip.accept(Component.translatable(dev.restjack.draconicascension.ui.Plural.key(k + "points", n), n).withStyle(ChatFormatting.GRAY));
-        tip.accept(Component.translatable(TabletLogic.crossDim(t, tier) ? k + "dim_yes" : k + "dim_no").withStyle(ChatFormatting.GRAY));
+        if (n >= 0) tips.add(Component.translatable(dev.restjack.draconicascension.ui.Plural.key(k + "points", n), n).withStyle(ChatFormatting.GRAY));
+        tips.detail(Component.translatable(TabletLogic.crossDim(t, tier) ? k + "dim_yes" : k + "dim_no").withStyle(ChatFormatting.GRAY));
         if (TabletLogic.recall(t, tier) || TabletLogic.party(t, tier))
-            tip.accept(Component.translatable(TabletLogic.party(t, tier) ? k + "extras_party" : k + "extras_recall").withStyle(ChatFormatting.GRAY));
-        tip.accept(Component.translatable(k + "charm").withStyle(ChatFormatting.DARK_PURPLE));
+            tips.detail(Component.translatable(TabletLogic.party(t, tier) ? k + "extras_party" : k + "extras_recall").withStyle(ChatFormatting.GRAY));
+        tips.detail(Component.translatable(k + "charm").withStyle(ChatFormatting.DARK_PURPLE));
         Component[] keys = clientKeys.get();
-        if (keys.length == 4) tip.accept(Component.translatable(k + "keys", keys[0], keys[1], keys[2], keys[3]).withStyle(ChatFormatting.DARK_GRAY));
-        if (tier < TabletLogic.CHAOTIC) tip.accept(Component.translatable(k + "upgrade").withStyle(ChatFormatting.DARK_GRAY));
-        KeyHints.of().rightClick(k + "use").lines((key, a) -> Component.translatable(key, a).withStyle(ChatFormatting.GRAY)).forEach(tip);
+        if (keys.length == 4) tips.detail(Component.translatable(k + "keys", keys[0], keys[1], keys[2], keys[3]).withStyle(ChatFormatting.DARK_GRAY));
+        if (tier < TabletLogic.CHAOTIC) tips.detail(Component.translatable(k + "upgrade").withStyle(ChatFormatting.DARK_GRAY));
+        KeyHints.of().rightClick(k + "use").lines((key, a) -> Component.translatable(key, a).withStyle(ChatFormatting.GRAY)).forEach(tips::detail);
+        tips.into(tip);
     }
 
     // ------------------------------------------------------------------ fusion upgrade, Curios

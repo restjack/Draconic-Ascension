@@ -58,13 +58,15 @@ public class WeaveBlock extends EntityBlockBCore {
 
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
+        var tip = new dev.restjack.draconicascension.ui.ShiftTooltip();
         WeaveLogic.Tuning u = creative ? WeaveLogic.creative(WeaveConfig.tuning()) : WeaveConfig.tuning();
         String k = "tooltip.draconicascension.weave.";
-        tooltip.add(Component.translatable(k + (io ? "io" : "relay")).withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable(k + "links", u.links()[tier], u.range()[tier]).withStyle(ChatFormatting.LIGHT_PURPLE));
-        if (io) tooltip.add(Component.translatable(k + "cards", u.colours()[tier], u.remotes()[tier], u.remoteRange()[tier]).withStyle(ChatFormatting.LIGHT_PURPLE));
-        tooltip.add(Component.translatable(k + "binder").withStyle(ChatFormatting.DARK_GRAY));
-        if (creative) dev.restjack.draconicascension.ui.CreativeTier.tooltip(tooltip, io ? "weave_io" : "weave_relay");
+        tip.add(Component.translatable(k + (io ? "io" : "relay")).withStyle(ChatFormatting.GRAY));
+        tip.detail(Component.translatable(k + "links", u.links()[tier], u.range()[tier]).withStyle(ChatFormatting.LIGHT_PURPLE));
+        if (io) tip.detail(Component.translatable(k + "cards", u.colours()[tier], u.remotes()[tier], u.remoteRange()[tier]).withStyle(ChatFormatting.LIGHT_PURPLE));
+        tip.detail(Component.translatable(k + "binder").withStyle(ChatFormatting.DARK_GRAY));
+        if (creative) dev.restjack.draconicascension.ui.CreativeTier.tooltip(tip.details(), io ? "weave_io" : "weave_relay");
+        tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
     }
 }

@@ -104,12 +104,14 @@ public class ScytheItem extends ModularSword {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, TooltipDisplay display, Consumer<Component> out, TooltipFlag flag) {
-        out.accept(Component.translatable("tooltip.draconicascension.scythe", fmt(ScytheConfig.arc(tier)), fmt(ScytheConfig.radius(tier)))
+        var tips = new dev.restjack.draconicascension.ui.ShiftTooltip();
+        tips.add(Component.translatable("tooltip.draconicascension.scythe", fmt(ScytheConfig.arc(tier)), fmt(ScytheConfig.radius(tier)))
                 .withStyle(ChatFormatting.DARK_AQUA));
         int looting = Scythes.moduleLooting(stack);
-        if (looting > 0) out.accept(Component.translatable("tooltip.draconicascension.scythe.looting",
+        if (looting > 0) tips.add(Component.translatable("tooltip.draconicascension.scythe.looting",
                 Component.translatable("enchantment.level." + looting)).withStyle(ChatFormatting.GREEN));
-        out.accept(Component.translatable("tooltip.draconicascension.scythe.spares").withStyle(ChatFormatting.DARK_GRAY));
+        tips.detail(Component.translatable("tooltip.draconicascension.scythe.spares").withStyle(ChatFormatting.DARK_GRAY));
+        tips.into(out);
         super.appendHoverText(stack, ctx, display, out, flag);
     }
 

@@ -62,30 +62,32 @@ public class RiftCrystalBlock extends EntityBlockBCore implements IHudBlock {
 
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
+        var tip = new dev.restjack.draconicascension.ui.ShiftTooltip();
         var t = RiftConfig.get();
         var saved = stack.get(RiftContent.SETTINGS.get());
         // #128: Void mode (an old void item, or saved with the switch on Void)
         boolean isVoid = tier == RiftLogic.CREATIVE && (stack.getItem() instanceof RiftItems.OldVoidItem
                 || saved != null && saved.copyTag().getBooleanOr(RiftLogic.VOID_KEY, false));
         if (isVoid) {
-            tooltip.add(Component.translatable("tooltip.draconicascension.rift.void").withStyle(ChatFormatting.GRAY));
-            tooltip.add(Component.translatable("tooltip.draconicascension.rift.void2").withStyle(ChatFormatting.DARK_PURPLE));
+            tip.add(Component.translatable("tooltip.draconicascension.rift.void").withStyle(ChatFormatting.GRAY));
+            tip.detail(Component.translatable("tooltip.draconicascension.rift.void2").withStyle(ChatFormatting.DARK_PURPLE));
         } else {
-            tooltip.add(Component.translatable("tooltip.draconicascension.rift." + (tier == RiftLogic.DRAKE ? "drake" : tier == RiftLogic.CREATIVE ? "creative" : "crystal")).withStyle(ChatFormatting.GRAY));
+            tip.add(Component.translatable("tooltip.draconicascension.rift." + (tier == RiftLogic.DRAKE ? "drake" : tier == RiftLogic.CREATIVE ? "creative" : "crystal")).withStyle(ChatFormatting.GRAY));
             int r = t.range()[tier];
             Component range = r == RiftLogic.RANGE_ANY ? Component.translatable("tooltip.draconicascension.rift.range_any")
                     : r == RiftLogic.RANGE_DIM ? Component.translatable("tooltip.draconicascension.rift.range_dim")
                     : Component.translatable("tooltip.draconicascension.rift.range_blocks", r);
-            tooltip.add(Component.translatable("tooltip.draconicascension.rift.stats", tier == RiftLogic.CREATIVE ? "∞" : NumberFormat.shortNum(t.rate(tier)), range,
+            tip.detail(Component.translatable("tooltip.draconicascension.rift.stats", tier == RiftLogic.CREATIVE ? "∞" : NumberFormat.shortNum(t.rate(tier)), range,
                     Component.translatable(t.crossDim()[tier] ? "tooltip.draconicascension.rift.cross_yes" : "tooltip.draconicascension.rift.cross_no")).withStyle(ChatFormatting.LIGHT_PURPLE));
         }
         if (saved != null) {
             boolean ch = !saved.copyTag().getStringOr("ch", "").isEmpty();
-            tooltip.add((ch ? SavedSettings.line(Component::translatable, SavedSettings.part("tooltip.draconicascension.rift.saved.channel"))
+            tip.add((ch ? SavedSettings.line(Component::translatable, SavedSettings.part("tooltip.draconicascension.rift.saved.channel"))
                     : SavedSettings.line(Component::translatable)).withStyle(ChatFormatting.AQUA));
             if (saved.copyTag().getBooleanOr("up", false))
-                tooltip.add(Component.translatable("item.draconicascension.rift_dimensional_upgrade").withStyle(ChatFormatting.DARK_PURPLE));
+                tip.add(Component.translatable("item.draconicascension.rift_dimensional_upgrade").withStyle(ChatFormatting.DARK_PURPLE));
         }
+        tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
     }
 

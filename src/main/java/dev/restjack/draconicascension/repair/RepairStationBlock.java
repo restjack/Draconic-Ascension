@@ -57,13 +57,15 @@ public class RepairStationBlock extends EntityBlockBCore {
 
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
+        var tip = new dev.restjack.draconicascension.ui.ShiftTooltip();
         RepairLogic.Tuning u = RepairConfig.tuning();
-        tooltip.add(Component.translatable("tooltip.draconicascension.repair_station.what").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.draconicascension.repair_station.stats", RepairLogic.speed(u, tier) * 20,
+        tip.add(Component.translatable("tooltip.draconicascension.repair_station.what").withStyle(ChatFormatting.GRAY));
+        tip.detail(Component.translatable("tooltip.draconicascension.repair_station.stats", RepairLogic.speed(u, tier) * 20,
                 NumberFormat.shortNum(u.opPerPoint())).withStyle(ChatFormatting.GOLD));
-        tooltip.add(Component.translatable("tooltip.draconicascension.repair_station.takes." + RepairLogic.TIER_NAMES[tier]).withStyle(ChatFormatting.AQUA));
-        tooltip.add(Component.translatable("tooltip.draconicascension.repair_station.skips").withStyle(ChatFormatting.DARK_GRAY));
-        tooltip.add(Component.translatable("tooltip.draconicascension.repair_station.redstone").withStyle(ChatFormatting.DARK_GRAY));
+        tip.detail(Component.translatable("tooltip.draconicascension.repair_station.takes." + RepairLogic.TIER_NAMES[tier]).withStyle(ChatFormatting.AQUA));
+        tip.detail(Component.translatable("tooltip.draconicascension.repair_station.skips").withStyle(ChatFormatting.DARK_GRAY));
+        tip.detail(Component.translatable("tooltip.draconicascension.repair_station.redstone").withStyle(ChatFormatting.DARK_GRAY));
+        tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
     }
 }

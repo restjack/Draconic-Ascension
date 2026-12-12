@@ -99,24 +99,26 @@ public class VaultCardItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, TooltipDisplay display, Consumer<Component> tip, TooltipFlag flag) {
+        var tips = new dev.restjack.draconicascension.ui.ShiftTooltip();
         String k = "tooltip.draconicascension.vault_card.";
         if (card.isStack()) {
             int mult = VaultConfig.tuning().stackCard(card.tier());
-            tip.accept(Component.translatable(k + "stack", NumberFormat.full(mult), NumberFormat.full(64L * mult)).withStyle(ChatFormatting.GRAY));
-            tip.accept(Component.translatable(k + "stack.tier", RiftVaults.tierName(card.tier())).withStyle(ChatFormatting.DARK_GRAY));
-            tip.accept(Component.translatable(k + "stack.one").withStyle(ChatFormatting.DARK_GRAY));
+            tips.add(Component.translatable(k + "stack", NumberFormat.full(mult), NumberFormat.full(64L * mult)).withStyle(ChatFormatting.GRAY));
+            tips.detail(Component.translatable(k + "stack.tier", RiftVaults.tierName(card.tier())).withStyle(ChatFormatting.DARK_GRAY));
+            tips.detail(Component.translatable(k + "stack.one").withStyle(ChatFormatting.DARK_GRAY));
         } else {
-            tip.accept(Component.translatable(k + card.kind().id()).withStyle(ChatFormatting.GRAY));
+            tips.add(Component.translatable(k + card.kind().id()).withStyle(ChatFormatting.GRAY));
             if (card.kind() == VaultCards.Kind.VOID) {
                 VaultVoid.Setup s = voidSetup(stack);
-                tip.accept(Component.translatable(k + "void.mode", Component.translatable(k + "void." + VaultVoid.MODE_NAMES[s.mode()]),
+                tips.add(Component.translatable(k + "void.mode", Component.translatable(k + "void." + VaultVoid.MODE_NAMES[s.mode()]),
                         s.items().size() + s.chips().size()).withStyle(ChatFormatting.DARK_AQUA));
             } else if (card.kind() == VaultCards.Kind.PUSH_PULL) {
                 VaultPushPull.Setup s = pushSetup(stack);
-                tip.accept(Component.translatable(k + "push_pull.setup", Component.translatable(k + (s.everyVault() ? "push_pull.every" : "push_pull.here")),
+                tips.add(Component.translatable(k + "push_pull.setup", Component.translatable(k + (s.everyVault() ? "push_pull.every" : "push_pull.here")),
                         Component.translatable(k + "push_pull.power." + VaultPushPull.POWER_NAMES[s.power()])).withStyle(ChatFormatting.DARK_AQUA));
             }
         }
-        tip.accept(Component.translatable(k + "where").withStyle(ChatFormatting.DARK_GRAY));
+        tips.detail(Component.translatable(k + "where").withStyle(ChatFormatting.DARK_GRAY));
+        tips.into(tip);
     }
 }

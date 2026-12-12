@@ -165,13 +165,15 @@ public class BucketCard extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, TooltipDisplay display, Consumer<Component> tip, TooltipFlag flag) {
-        tip.accept(Component.translatable("tooltip.draconicascension.bucket_card.what").withStyle(ChatFormatting.GRAY));
+        var tips = new dev.restjack.draconicascension.ui.ShiftTooltip();
+        tips.add(Component.translatable("tooltip.draconicascension.bucket_card.what").withStyle(ChatFormatting.GRAY));
         CompoundTag t = data(stack);
-        if (t.getStringOr("key", "").isEmpty()) tip.accept(Component.translatable("tooltip.draconicascension.bucket_card.unlinked").withStyle(ChatFormatting.GOLD));
+        if (t.getStringOr("key", "").isEmpty()) tips.add(Component.translatable("tooltip.draconicascension.bucket_card.unlinked").withStyle(ChatFormatting.GOLD));
         else {
-            tip.accept(Component.translatable("tooltip.draconicascension.bucket_card.linked", t.getStringOr("name", "")).withStyle(ChatFormatting.AQUA));
-            tip.accept(Component.translatable("tooltip.draconicascension.bucket_card.slot", t.getIntOr("slot", 0) + 1).withStyle(ChatFormatting.AQUA));
+            tips.add(Component.translatable("tooltip.draconicascension.bucket_card.linked", t.getStringOr("name", "")).withStyle(ChatFormatting.AQUA));
+            tips.add(Component.translatable("tooltip.draconicascension.bucket_card.slot", t.getIntOr("slot", 0) + 1).withStyle(ChatFormatting.AQUA));
         }
-        tip.accept(Component.translatable("tooltip.draconicascension.bucket_card.keys").withStyle(ChatFormatting.DARK_GRAY));
+        tips.detail(Component.translatable("tooltip.draconicascension.bucket_card.keys").withStyle(ChatFormatting.DARK_GRAY));
+        tips.into(tip);
     }
 }

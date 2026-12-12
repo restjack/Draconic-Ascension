@@ -47,10 +47,13 @@ public class FusionConductor extends EntityBlockBCore {
 
     @Override
     public void appendHoverText(net.minecraft.world.item.ItemStack stack, java.util.List<net.minecraft.network.chat.Component> tooltip) {
-        java.util.Collections.addAll(tooltip, INFO);
+        var tip = new dev.restjack.draconicascension.ui.ShiftTooltip();
+        tip.add(INFO[0]); // #447: where it goes; how it works with Shift
+        for (int i = 1; i < INFO.length; i++) tip.detail(INFO[i]);
         if (hasSavedSettings(stack))
-            tooltip.add(dev.restjack.draconicascension.ui.SavedSettings.line(net.minecraft.network.chat.Component::translatable)
+            tip.add(dev.restjack.draconicascension.ui.SavedSettings.line(net.minecraft.network.chat.Component::translatable)
                     .withStyle(net.minecraft.ChatFormatting.AQUA));
+        tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
     }
 

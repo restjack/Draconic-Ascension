@@ -46,13 +46,15 @@ public class ChaosCruxBlock extends EntityBlockBCore {
 
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
+        var tip = new dev.restjack.draconicascension.ui.ShiftTooltip();
         CropLogic.Tuning u = CropConfig.tuning();
-        tooltip.add(Component.translatable("tooltip.draconicascension.chaos_crux.what").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.draconicascension.chaos_crux.needs").withStyle(ChatFormatting.GRAY)); // #119
-        tooltip.add(Component.translatable("tooltip.draconicascension.chaos_crop.stats", NumberFormat.full(u.opPerTick()),
+        tip.add(Component.translatable("tooltip.draconicascension.chaos_crux.what").withStyle(ChatFormatting.GRAY));
+        tip.detail(Component.translatable("tooltip.draconicascension.chaos_crux.needs").withStyle(ChatFormatting.GRAY)); // #119
+        tip.detail(Component.translatable("tooltip.draconicascension.chaos_crop.stats", NumberFormat.full(u.opPerTick()),
                 CropLogic.shardTime(u.hoursPerShard())).withStyle(ChatFormatting.GOLD));
         long e = ChaosCrop.savedOp(stack);
-        if (e > 0) tooltip.add(Component.translatable("tooltip.draconicascension.chaos_crop.stored", NumberFormat.full(e)).withStyle(ChatFormatting.AQUA));
+        if (e > 0) tip.add(Component.translatable("tooltip.draconicascension.chaos_crop.stored", NumberFormat.full(e)).withStyle(ChatFormatting.AQUA));
+        tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
     }
 }

@@ -381,8 +381,10 @@ public final class LaserModules {
 
         @Override
         public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> output, TooltipFlag flag) {
-            output.accept(Component.translatable(tip(kind)).withStyle(ChatFormatting.GRAY));
-            output.accept(Component.translatable("tooltip.draconicascension.laser_module").withStyle(ChatFormatting.DARK_GRAY));
+            var tips = new dev.restjack.draconicascension.ui.ShiftTooltip();
+            tips.add(Component.translatable(tip(kind)).withStyle(ChatFormatting.GRAY));
+            tips.detail(Component.translatable("tooltip.draconicascension.laser_module").withStyle(ChatFormatting.DARK_GRAY));
+            tips.into(output);
             super.appendHoverText(stack, context, display, output, flag);
         }
     }

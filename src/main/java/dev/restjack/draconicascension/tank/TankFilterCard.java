@@ -117,10 +117,12 @@ public class TankFilterCard extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, TooltipDisplay display, Consumer<Component> tip, TooltipFlag flag) {
-        tip.accept(Component.translatable("tooltip.draconicascension.fluid_filter_card.what").withStyle(ChatFormatting.GRAY));
+        var tips = new dev.restjack.draconicascension.ui.ShiftTooltip();
+        tips.add(Component.translatable("tooltip.draconicascension.fluid_filter_card.what").withStyle(ChatFormatting.GRAY));
         List<String> l = entries(stack);
-        tip.accept(Component.translatable(allowList(stack) ? "tooltip.draconicascension.fluid_filter_card.allow"
+        tips.add(Component.translatable(allowList(stack) ? "tooltip.draconicascension.fluid_filter_card.allow"
                 : "tooltip.draconicascension.fluid_filter_card.block", l.size()).withStyle(ChatFormatting.GOLD));
-        for (String e : l) tip.accept(Component.literal("- ").append(describe(e)).withStyle(ChatFormatting.AQUA));
+        for (String e : l) tips.detail(Component.literal("- ").append(describe(e)).withStyle(ChatFormatting.AQUA));
+        tips.into(tip);
     }
 }

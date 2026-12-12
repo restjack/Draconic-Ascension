@@ -266,15 +266,17 @@ public class WeaveCard extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag) {
+        var tips = new dev.restjack.draconicascension.ui.ShiftTooltip();
         String k = fluid() ? "tooltip.draconicascension.weave_fluid_card." : moves() ? "tooltip.draconicascension.weave_item_card."
                 : "tooltip.draconicascension.weave_card.";
-        tooltip.accept(Component.translatable(k + "what").withStyle(ChatFormatting.GRAY));
+        tips.add(Component.translatable(k + "what").withStyle(ChatFormatting.GRAY));
         Remote r = remote(stack);
-        tooltip.accept(r.at() == null ? Component.translatable(k + "unset", colourName(r.colour())).withStyle(ChatFormatting.GOLD)
+        tips.add(r.at() == null ? Component.translatable(k + "unset", colourName(r.colour())).withStyle(ChatFormatting.GOLD)
                 : moves() ? Component.translatable(k + "reads", r.at().pos().toShortString(),
                         Component.translatable("weave.draconicascension.side." + Direction.values()[r.face()].getSerializedName()), colourName(r.colour())).withStyle(ChatFormatting.AQUA)
                 : Component.translatable(k + "reads", r.at().pos().toShortString(), colourName(r.colour())).withStyle(ChatFormatting.AQUA));
-        tooltip.accept(Component.translatable(k + "use1").withStyle(ChatFormatting.DARK_GRAY));
-        tooltip.accept(Component.translatable(k + "use2").withStyle(ChatFormatting.DARK_GRAY));
+        tips.detail(Component.translatable(k + "use1").withStyle(ChatFormatting.DARK_GRAY));
+        tips.detail(Component.translatable(k + "use2").withStyle(ChatFormatting.DARK_GRAY));
+        tips.into(tooltip);
     }
 }

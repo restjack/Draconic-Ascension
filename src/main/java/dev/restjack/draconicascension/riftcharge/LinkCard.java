@@ -125,16 +125,19 @@ public class LinkCard extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag) {
+        var tips = new dev.restjack.draconicascension.ui.ShiftTooltip();
         String k = "tooltip.draconicascension.rift_card.";
         Data d = data(stack);
         if (d == null) {
-            tooltip.accept(Component.translatable(k + "blank").withStyle(ChatFormatting.DARK_GRAY));
+            tips.add(Component.translatable(k + "blank").withStyle(ChatFormatting.DARK_GRAY));
+            tips.into(tooltip);
             return;
         }
-        tooltip.accept(Component.translatable(k + "owner", d.name()).withStyle(ChatFormatting.LIGHT_PURPLE));
-        tooltip.accept(d.at().isEmpty() ? Component.translatable(k + "unpaired").withStyle(ChatFormatting.GRAY)
+        tips.add(Component.translatable(k + "owner", d.name()).withStyle(ChatFormatting.LIGHT_PURPLE));
+        tips.add(d.at().isEmpty() ? Component.translatable(k + "unpaired").withStyle(ChatFormatting.GRAY)
                 : Component.translatable(k + "paired", where(d)).withStyle(ChatFormatting.AQUA));
-        tooltip.accept(Component.translatable(k + "code", ChargeLogic.codeText(d.code())).withStyle(ChatFormatting.DARK_PURPLE));
-        tooltip.accept(Component.translatable(k + "use").withStyle(ChatFormatting.DARK_GRAY));
+        tips.detail(Component.translatable(k + "code", ChargeLogic.codeText(d.code())).withStyle(ChatFormatting.DARK_PURPLE));
+        tips.detail(Component.translatable(k + "use").withStyle(ChatFormatting.DARK_GRAY));
+        tips.into(tooltip);
     }
 }
