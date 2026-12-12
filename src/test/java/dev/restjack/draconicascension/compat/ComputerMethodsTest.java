@@ -48,7 +48,8 @@ class ComputerMethodsTest {
         // #460
         PINNED.put("repair_station", List.of("getState", "getTier", "getEnergy", "getEnergyCapacity", "getItems", "getProgress",
                 "getRedstoneMode", "setRedstoneMode"));
-        PINNED.put("enchanter", List.of("getState", "getTier", "getEnergy", "getEnergyCapacity", "getJob", "getLearned", "getDone", "getItems"));
+        PINNED.put("enchanter", List.of("getState", "getTier", "getEnergy", "getEnergyCapacity", "getJob", "getLearned", "getDone", "getItems",
+                "getAuto", "getJobList"));
         PINNED.put("compact_generator", List.of("getState", "getTier", "getEnergy", "getEnergyCapacity", "getRate", "getMode", "getFuel",
                 "getItems", "getRedstoneMode", "setRedstoneMode"));
         PINNED.put("mob_grinder", List.of("getState", "getTier", "getEnergy", "getEnergyCapacity", "getXp", "getXpCapacity", "getKills",
