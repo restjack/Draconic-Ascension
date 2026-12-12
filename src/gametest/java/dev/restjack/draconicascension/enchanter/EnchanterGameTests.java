@@ -17,7 +17,8 @@ import java.util.UUID;
  * #422: the Draconic Enchanter on the server. Enchant: a sword goes past the vanilla max on Chaotic, OP and XP points
  * are taken exactly; the refusals (cap, blocked Fortune, a clash, an unsupported pick, treasure, no XP, no power, a
  * stranger) change nothing. Book merge: two equal levels make the next one up to the tier's cap, a clashing enchantment
- * is left out, the book is used up and the price is paid; a book merges into a book too.
+ * is left out, the book is used up and the price is paid; a book merges into a book too. #433: the picker's rows (grey
+ * ones with their reason) and DA's own description for every vanilla enchantment.
  */
 public final class EnchanterGameTests {
     private EnchanterGameTests() {}
@@ -26,7 +27,8 @@ public final class EnchanterGameTests {
         return List.of(
                 new DAGameTests.Test("enchanter_enchants_past_vanilla_max", DAGameTests.AIR_5x4x5, 20, EnchanterGameTests::enchantPastMax),
                 new DAGameTests.Test("enchanter_refusals_change_nothing", DAGameTests.AIR_5x4x5, 20, EnchanterGameTests::refusals),
-                new DAGameTests.Test("enchanter_merges_books", DAGameTests.AIR_5x4x5, 20, EnchanterGameTests::mergeBooks));
+                new DAGameTests.Test("enchanter_merges_books", DAGameTests.AIR_5x4x5, 20, EnchanterGameTests::mergeBooks),
+                new DAGameTests.Test("enchanter_list_rows", DAGameTests.AIR_5x4x5, 20, EnchanterGameTests::listRows));
     }
 
     private static final BlockPos AT = new BlockPos(2, 1, 2);
@@ -182,6 +184,61 @@ public final class EnchanterGameTests {
         ItemStack merged = ch.items.getStackInSlot(EnchanterTile.TARGET_SLOT);
         h.assertTrue(merged.is(Items.ENCHANTED_BOOK), "still a book");
         h.assertValueEqual(level(merged, prot), 5, "two Protection IV make V");
+        h.succeed();
+    }
+
+    /**
+     * #433: the drop-down list's rows on a Chaotic Enchanter. A Sharpness V sword: Sharpness usable (to VII), Smite grey
+     * (clashes with Sharpness), Mending grey (treasure is off), no curses, nothing a sword can't hold; usable rows first.
+     * Sharpness VII: at the top. A Looting III sword: Looting kept at its vanilla max (blocked). A stack of two: no rows.
+     * Every vanilla enchantment has DA's own description in en_us.json.
+     */
+    static void listRows(GameTestHelper h) {
+        var reg = h.getLevel().registryAccess();
+        EnchanterLogic.Tuning u = EnchanterLogic.Tuning.DEFAULT;
+        int ch = EnchanterLogic.CHAOTIC;
+        Holder<Enchantment> sharp = ench(h, "minecraft:sharpness"), looting = ench(h, "minecraft:looting");
+        List<EnchanterRules.Choice> rows = EnchanterRules.entries(reg, EnchanterRules.enchanted(new ItemStack(Items.DIAMOND_SWORD), sharp, 5), u, ch);
+        java.util.Map<String, EnchanterRules.Choice> by = new java.util.HashMap<>();
+        for (EnchanterRules.Choice c : rows) by.put(EnchanterRules.id(c.enchantment()), c);
+        h.assertTrue(by.containsKey("minecraft:sharpness") && by.get("minecraft:sharpness").usable(), "Sharpness can go on");
+        h.assertValueEqual(by.get("minecraft:sharpness").cap(), 7, "Sharpness up to VII on Chaotic");
+        EnchanterRules.Choice smite = by.get("minecraft:smite");
+        h.assertTrue(smite != null && EnchanterRules.CONFLICT.equals(smite.why()), "Smite is grey: it clashes");
+        h.assertTrue(smite.clash() != null && smite.clash().equals(sharp), "Smite clashes with Sharpness");
+        h.assertTrue(by.containsKey("minecraft:mending") && EnchanterRules.NOT_OFFERED.equals(by.get("minecraft:mending").why()),
+                "Mending is grey: treasure is off");
+        h.assertTrue(!by.containsKey("minecraft:vanishing_curse"), "no curses");
+        h.assertTrue(!by.containsKey("minecraft:efficiency"), "nothing a sword can't hold");
+        boolean grey = false;
+        for (EnchanterRules.Choice c : rows) {
+            if (!c.usable()) grey = true;
+            else h.assertTrue(!grey, "usable rows first: " + EnchanterRules.id(c.enchantment()));
+        }
+        h.assertValueEqual(EnchanterRules.choices(reg, EnchanterRules.enchanted(new ItemStack(Items.DIAMOND_SWORD), sharp, 5), u, ch).size(),
+                (int) rows.stream().filter(EnchanterRules.Choice::usable).count(), "choices are the usable rows");
+
+        List<EnchanterRules.Choice> top = EnchanterRules.entries(reg, EnchanterRules.enchanted(new ItemStack(Items.DIAMOND_SWORD), sharp, 7), u, ch);
+        h.assertTrue(top.stream().anyMatch(c -> c.enchantment().equals(sharp) && EnchanterRules.AT_CAP.equals(c.why())), "Sharpness VII is at the top");
+        List<EnchanterRules.Choice> loot = EnchanterRules.entries(reg, EnchanterRules.enchanted(new ItemStack(Items.DIAMOND_SWORD), looting, 3), u, ch);
+        h.assertTrue(loot.stream().anyMatch(c -> c.enchantment().equals(looting) && EnchanterRules.BLOCKED.equals(c.why())),
+                "Looting III is kept at its vanilla max");
+        h.assertTrue(EnchanterRules.entries(reg, new ItemStack(Items.DIAMOND_SWORD, 2), u, ch).isEmpty(), "a stack of two: no rows");
+
+        // DA's own text for every vanilla enchantment (the game's list, so a new one shows up here)
+        com.google.gson.JsonObject lang;
+        try (var in = EnchanterGameTests.class.getResourceAsStream("/assets/draconicascension/lang/en_us.json")) {
+            h.assertTrue(in != null, "en_us.json on the class path");
+            lang = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+        List<String> missing = new java.util.ArrayList<>();
+        reg.lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).listElements().forEach(e -> {
+            String id = EnchanterRules.id(e);
+            if (id.startsWith("minecraft:") && !lang.has(EnchantText.ownKey(id))) missing.add(id);
+        });
+        h.assertTrue(missing.isEmpty(), "vanilla enchantments with no DA description: " + missing);
         h.succeed();
     }
 }

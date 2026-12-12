@@ -23,7 +23,8 @@ import java.util.function.Consumer;
  * Dev screen export (see {@link ScreenExport}): the Draconic Enchanter screen (#422). There is no world in the export,
  * so the enchantment rows are fixed ({@link EnchanterView#fixed}): a Chaotic one with a diamond sword (Sharpness V to
  * VII), a Draconic one with a sword and a book to merge, a Wyvern one with no item, and the Settings and Info windows.
- * Default config numbers.
+ * #433: the drop-down list open on the Chaotic one (grey rows: Smite and Bane of Arthropods clash with Sharpness,
+ * Mending is treasure), and the same with "sh" typed in its search box. Default config numbers.
  */
 public final class EnchanterShots {
     private EnchanterShots() {}
@@ -36,6 +37,18 @@ public final class EnchanterShots {
             Component.translatable("enchantment.minecraft.sharpness"), 3, 6, 5, 1);
     private static final EnchanterView.Pick UNBREAKING = new EnchanterView.Pick("minecraft:unbreaking",
             Component.translatable("enchantment.minecraft.unbreaking"), 0, 4, 3, 2);
+
+    /** #433: what a Chaotic Enchanter offers a diamond sword with Sharpness V (vanilla anvil costs), usable ones first. */
+    private static final List<EnchanterView.Pick> SWORD_LIST = List.of(
+            pick("fire_aspect", 0, 4, 2, 4, null), pick("knockback", 0, 4, 2, 2, null), pick("looting", 0, 3, 3, 4, null),
+            SHARPNESS, pick("sweeping_edge", 0, 5, 3, 4, null), pick("unbreaking", 0, 5, 3, 2, null),
+            pick("bane_of_arthropods", 0, 7, 5, 2, "conflict"), pick("mending", 0, 1, 1, 4, "not_offered"),
+            pick("smite", 0, 7, 5, 2, "conflict"));
+
+    private static EnchanterView.Pick pick(String path, int current, int cap, int vanillaMax, int weight, String why) {
+        return new EnchanterView.Pick("minecraft:" + path, Component.translatable("enchantment.minecraft." + path), current, cap, vanillaMax,
+                weight, why, "conflict".equals(why) ? Component.translatable("enchantment.minecraft.sharpness") : null);
+    }
 
     public static List<Shot> shots() {
         List<Shot> list = new ArrayList<>();
@@ -50,6 +63,10 @@ public final class EnchanterShots {
         for (String w : new String[]{"settings", "info"})
             list.add(new Shot("enchanter_" + w, SidePanel.exportOpen(w, () -> screen(EnchanterLogic.CHAOTIC, new ItemStack(Items.DIAMOND_SWORD),
                     ItemStack.EMPTY, 0.6, EnchanterView.fixed(List.of(SHARPNESS, UNBREAKING), null))), s -> {}));
+        list.add(new Shot("enchanter_picker", () -> screen(EnchanterLogic.CHAOTIC, new ItemStack(Items.DIAMOND_SWORD), ItemStack.EMPTY, 0.6,
+                EnchanterView.fixed(SWORD_LIST, null)), s -> ((EnchanterScreen.Screen) s).exportPicker("")));
+        list.add(new Shot("enchanter_picker_search", () -> screen(EnchanterLogic.CHAOTIC, new ItemStack(Items.DIAMOND_SWORD), ItemStack.EMPTY, 0.6,
+                EnchanterView.fixed(SWORD_LIST, null)), s -> ((EnchanterScreen.Screen) s).exportPicker("sh")));
         return list;
     }
 

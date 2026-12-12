@@ -10,11 +10,13 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerGuiProvider;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerScreenAccess;
+import dev.restjack.draconicascension.enchanter.EnchantText;
 import dev.restjack.draconicascension.enchanter.EnchanterLogic;
 import dev.restjack.draconicascension.enchanter.EnchanterMenu;
 import dev.restjack.draconicascension.enchanter.EnchanterRules;
 import dev.restjack.draconicascension.enchanter.EnchanterTile;
 import dev.restjack.draconicascension.ui.DaContainerScreen;
+import dev.restjack.draconicascension.ui.DropPicker;
 import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.FlatSlots;
 import dev.restjack.draconicascension.ui.FlatWindow;
@@ -30,9 +32,13 @@ import dev.restjack.draconicascension.ui.UiFont;
 import dev.restjack.draconicascension.ui.XpMath;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.player.Inventory;
+import net.neoforged.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -43,7 +49,10 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 
 /**
  * Draconic Enchanter screen (#422), 236 wide, flat look (the Soul Spawner's layout): the energy bar on the left; the
- * Item, Book and Battery slots; the enchantment picker ({@code <} name {@code >}) and the level stepper ({@code -}
+ * Item, Book and Battery slots; the enchantment picker ({@code <} name {@code >}; #433: a click on the name opens a
+ * {@link DropPicker} list with a search box, every enchantment the item can hold, grey with the reason when it can't
+ * be raised here, and a tooltip on each: what it does, vanilla max, rarity, the cost per level here, its mod) and the
+ * level stepper ({@code -}
  * level {@code +}, from one above the item's level to the tier's cap); a card with the price in OP and XP, your XP and
  * what merging the book does; the Enchant and Merge book buttons; the status box (what to do next, or the server's
  * reply for a few seconds); the player inventory. Side column: Settings (theme) and Info (the tier's caps and prices,
@@ -67,6 +76,14 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
     private Component flash;
     private long flashUntil;
     private int seenSeq = -1;
+    /** #433: the drop-down list of the enchantments (rows from {@link #entries}). */
+    private final DropPicker picker = DropPicker.of(W - 5 - CARD_X - 15, 7);
+    private List<EnchanterView.Pick> lastPicks;
+    private List<DropPicker.Entry> entries = List.of();
+    /** Tooltip text width (px): the description wraps here. */
+    private static final int TIP_W = 170;
+    /** At most this many per-level cost rows in a tooltip. */
+    private static final int COST_ROWS = 6;
 
     public EnchanterScreen(@Nullable EnchanterView.Source source) {
         this.source = source;
@@ -88,19 +105,27 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
 
     // ------------------------------------------------------------------ picks
 
+    /** Every enchantment the item can hold, usable ones first (#433). */
     private List<EnchanterView.Pick> picks() {
         return source().picks();
     }
 
+    /** The ones that can be picked. */
+    private List<EnchanterView.Pick> usable() {
+        List<EnchanterView.Pick> out = new ArrayList<>();
+        for (EnchanterView.Pick k : picks()) if (k.usable()) out.add(k);
+        return out;
+    }
+
     private @Nullable EnchanterView.Pick picked() {
-        List<EnchanterView.Pick> p = picks();
+        List<EnchanterView.Pick> p = usable();
         if (p.isEmpty()) return null;
         for (EnchanterView.Pick k : p) if (k.id().equals(pickedId)) return k;
         return p.getFirst();
     }
 
     private void step(int dir) {
-        List<EnchanterView.Pick> p = picks();
+        List<EnchanterView.Pick> p = usable();
         if (p.isEmpty()) return;
         int i = p.indexOf(picked());
         EnchanterView.Pick next = p.get(Math.floorMod(i + dir, p.size()));
@@ -178,7 +203,7 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
         // the picker: < name >
         place(FlatButton.create(root, () -> UiFont.pixel("<")).setTooltip(() -> tip("prev"))
                 .onPress(() -> step(-1)), root, CARD_X, PICK_Y, 14, 16);
-        place(FlatButton.create(root, this::pickLabel).setTooltip(this::pickTip).onPress(() -> step(1)), root, CARD_X + 15, PICK_Y, W - 5 - CARD_X - 30, 16);
+        place(picker.button(root, this::pickLabel).setTooltip(this::pickTip), root, CARD_X + 15, PICK_Y, W - 5 - CARD_X - 30, 16);
         place(FlatButton.create(root, () -> UiFont.pixel(">")).setTooltip(() -> tip("next"))
                 .onPress(() -> step(1)), root, W - 5 - 14, PICK_Y, 14, 16);
 
@@ -211,6 +236,132 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
         SidePanel.flatThemeRow(sb, 0, 13, this::show);
         info.stats(this::infoStats).guide("enchanter")
                 .info(TOOLKIT, root, 200, 0, this::infoLines, GuiToolkit.Palette.BG::text, this::show);
+
+        // #433: the drop-down list, last so it lies over everything
+        picker.entries(this::entries).picked(() -> {
+                    EnchanterView.Pick k = picked();
+                    return k == null ? "" : k.id();
+                }).title(() -> TOOLKIT.translate("list")).emptyText(() -> TOOLKIT.translate("list.empty"))
+                .tooltip(e -> {
+                    EnchanterView.Pick k = byId(e.id());
+                    if (k == null) return List.of(e.name());
+                    List<Component> t = enchTip(k);
+                    t.add(TOOLKIT.translate(k.usable() ? "list.click" : "list.click_grey").withStyle(ChatFormatting.DARK_GRAY));
+                    return t;
+                })
+                .onPick(e -> {
+                    pickedId = e.id();
+                    pickedLevel = 0;
+                })
+                .onRefused(e -> {
+                    EnchanterView.Pick k = byId(e.id());
+                    if (k != null) show(StatusBox.paint(why(k), StatusState.WAITING));
+                })
+                .attach(TOOLKIT, root);
+    }
+
+    // ------------------------------------------------------------------ the drop-down list (#433)
+
+    private @Nullable EnchanterView.Pick byId(String id) {
+        for (EnchanterView.Pick k : picks()) if (k.id().equals(id)) return k;
+        return null;
+    }
+
+    /** The list's rows, made again only when the view's list changes. */
+    private List<DropPicker.Entry> entries() {
+        List<EnchanterView.Pick> p = picks();
+        if (p != lastPicks) {
+            lastPicks = p;
+            List<DropPicker.Entry> out = new ArrayList<>(p.size());
+            for (EnchanterView.Pick k : p) {
+                Component note = !k.usable() ? TOOLKIT.translate(whyKey(k) + ".short") : k.current() > 0 ? levelText(k.current()) : null;
+                out.add(new DropPicker.Entry(k.id(), k.name(), note, k.usable(), List.of(modName(k.id()))));
+            }
+            entries = out;
+        }
+        return entries;
+    }
+
+    /** The lang key (under the screen's) of why a grey row can't be raised. */
+    private static String whyKey(EnchanterView.Pick k) {
+        String w = k.why() == null ? "" : k.why();
+        return switch (w) {
+            case EnchanterRules.CONFLICT -> "why.conflict";
+            case EnchanterRules.AT_CAP -> "why.at_cap";
+            case EnchanterRules.BLOCKED -> "why.blocked";
+            default -> "why.not_offered";
+        };
+    }
+
+    /** Why a grey row can't be raised, in full. */
+    private static MutableComponent why(EnchanterView.Pick k) {
+        String key = whyKey(k);
+        return switch (key) {
+            case "why.conflict" -> TOOLKIT.translate(key, k.clash() == null ? Component.literal("?") : k.clash());
+            case "why.at_cap" -> TOOLKIT.translate(key, levelText(k.cap()));
+            case "why.blocked" -> TOOLKIT.translate(key, levelText(k.vanillaMax()));
+            default -> TOOLKIT.translate(key);
+        };
+    }
+
+    /** The name of the mod an enchantment comes from ("Minecraft"); its namespace when the mod list can't say. */
+    static String modName(String id) {
+        String ns = EnchantText.namespace(id);
+        try {
+            ModList mods = ModList.get();
+            if (mods == null) return ns;
+            return mods.getModContainerById(ns).map(m -> m.getModInfo().getDisplayName()).orElse(ns);
+        } catch (RuntimeException e) {
+            return ns;
+        }
+    }
+
+    /** What the enchantment does: DA's own text, else the common key a mod gives, else "No description". */
+    static Component description(String id) {
+        Language lang = Language.getInstance();
+        String own = EnchantText.ownKey(id), common = EnchantText.commonKey(id);
+        if (lang.has(own)) return Component.translatable(own);
+        if (lang.has(common)) return Component.translatable(common);
+        return TOOLKIT.translate("desc.none");
+    }
+
+    /** {@code c} split to lines {@link #TIP_W} px wide, in {@code style}. */
+    private static List<Component> wrap(Component c, ChatFormatting style) {
+        List<Component> out = new ArrayList<>();
+        for (FormattedText line : UiFont.current().getSplitter().splitLines(c, TIP_W, Style.EMPTY))
+            out.add(Component.literal(line.getString()).withStyle(style));
+        return out;
+    }
+
+    /**
+     * An enchantment's tooltip (a list row and the picked name): the name, what it does, why it can't be raised here
+     * (grey rows), the level on the item, the vanilla max and this tier's cap, the rarity, the cost of each level still
+     * to come on this tier, and the mod it comes from.
+     */
+    private List<Component> enchTip(EnchanterView.Pick k) {
+        List<Component> t = new ArrayList<>();
+        t.add(k.name());
+        t.addAll(wrap(description(k.id()), ChatFormatting.GRAY));
+        if (!k.usable()) t.add(why(k).withStyle(ChatFormatting.RED));
+        if (k.current() > 0) t.add(TOOLKIT.translate("tip.on", levelText(k.current())).withStyle(ChatFormatting.GRAY));
+        t.add(TOOLKIT.translate("tip.max", levelText(k.vanillaMax()), levelText(k.cap())).withStyle(ChatFormatting.GRAY));
+        t.add(TOOLKIT.translate("tip.rarity", TOOLKIT.translate("rarity." + EnchantText.rarity(k.weight())), k.weight())
+                .withStyle(ChatFormatting.GRAY));
+        int from = k.current() + 1;
+        if (from > k.cap()) t.add(TOOLKIT.translate("tip.cost.none").withStyle(ChatFormatting.GRAY));
+        else {
+            t.add(TOOLKIT.translate("tip.cost").withStyle(ChatFormatting.GRAY));
+            EnchanterLogic.Tuning u = tile.tuning();
+            int last = Math.min(k.cap(), from + COST_ROWS - 1);
+            for (int l = from; l <= last; l++) {
+                EnchanterLogic.Cost c = EnchanterLogic.enchantCost(u, l - 1, l, k.vanillaMax(), k.weight());
+                t.add(TOOLKIT.translate("tip.cost.row", levelText(l), NumberFormat.shortNum(c.op()), NumberFormat.shortNum(c.xp()))
+                        .withStyle(ChatFormatting.DARK_GRAY));
+            }
+            if (last < k.cap()) t.add(TOOLKIT.translate("tip.cost.more", levelText(k.cap())).withStyle(ChatFormatting.DARK_GRAY));
+        }
+        t.add(TOOLKIT.translate("tip.mod", modName(k.id())).withStyle(ChatFormatting.BLUE));
+        return t;
     }
 
     private void slot(GuiElement<?> root, FlatSlots flat, ContainerScreenAccess<EnchanterMenu> access,
@@ -243,8 +394,10 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
     }
 
     private List<Component> pickTip() {
-        List<Component> t = new ArrayList<>(tip("pick"));
-        t.add(TOOLKIT.translate("pick.count", picks().size()).withStyle(ChatFormatting.DARK_GRAY));
+        EnchanterView.Pick k = picked();
+        List<Component> t = k == null ? new ArrayList<>(tip("pick")) : enchTip(k);
+        if (k != null) t.add(TOOLKIT.translate("pick.info").withStyle(ChatFormatting.GRAY));
+        t.add(TOOLKIT.translate("pick.count", usable().size()).withStyle(ChatFormatting.DARK_GRAY));
         return t;
     }
 
@@ -381,9 +534,21 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
             this(menu, inv, title, EnchanterView.live(menu.tile));
         }
 
+        private final EnchanterScreen provider;
+
         public Screen(EnchanterMenu menu, Inventory inv, Component title, EnchanterView.Source source) {
-            super(menu, inv, new EnchanterScreen(source));
+            this(menu, inv, title, new EnchanterScreen(source));
+        }
+
+        private Screen(EnchanterMenu menu, Inventory inv, Component title, EnchanterScreen provider) {
+            super(menu, inv, provider);
+            this.provider = provider;
             getModularGui().setGuiTitle(title);
+        }
+
+        /** #433, screen export only: the drop-down list open under the name, {@code search} typed in its box. */
+        public void exportPicker(String search) {
+            provider.picker.exportOpen(CARD_X + 15, PICK_Y + 17, search);
         }
     }
 }

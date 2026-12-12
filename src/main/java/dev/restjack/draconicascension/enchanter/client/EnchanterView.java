@@ -20,13 +20,28 @@ import java.util.List;
 public final class EnchanterView {
     private EnchanterView() {}
 
-    /** One enchantment the item can take: its id, shown name, level now, the tier's cap, its vanilla max and anvil weight. */
-    public record Pick(String id, Component name, int current, int cap, int vanillaMax, int weight) {}
+    /**
+     * One enchantment the item can hold: its id, shown name, level now, the tier's cap, its vanilla max and anvil weight.
+     * #433: {@code why} null when a higher level can be picked, else the reason code ({@link EnchanterRules.Choice#why});
+     * {@code clash} the name of the enchantment on the item it clashes with (null: none).
+     */
+    public record Pick(String id, Component name, int current, int cap, int vanillaMax, int weight, @Nullable String why,
+                       @Nullable Component clash) {
+        /** A pick that can be raised (no reason against it). */
+        public Pick(String id, Component name, int current, int cap, int vanillaMax, int weight) {
+            this(id, name, current, cap, vanillaMax, weight, null, null);
+        }
+
+        public boolean usable() {
+            return why == null;
+        }
+    }
 
     /** A merge preview: enchantments it raises, ones it must leave out, and its price. */
     public record MergeView(int changes, int skipped, EnchanterLogic.Cost cost) {}
 
     public interface Source {
+        /** #433: every enchantment the item can hold, the usable ones first (then the grey ones with their reason). */
         List<Pick> picks();
 
         /** Null when there is no book or no item to merge into. */
@@ -52,9 +67,10 @@ public final class EnchanterView {
                 List<Pick> out = new ArrayList<>();
                 merge = null;
                 if (level != null) {
-                    for (EnchanterRules.Choice c : EnchanterRules.choices(level.registryAccess(), item, u, tile.tier()))
+                    for (EnchanterRules.Choice c : EnchanterRules.entries(level.registryAccess(), item, u, tile.tier()))
                         out.add(new Pick(EnchanterRules.id(c.enchantment()), c.enchantment().value().description(), c.current(), c.cap(),
-                                EnchanterRules.vanillaMax(c.enchantment()), EnchanterRules.weight(c.enchantment())));
+                                EnchanterRules.vanillaMax(c.enchantment()), EnchanterRules.weight(c.enchantment()), c.why(),
+                                c.clash() == null ? null : c.clash().value().description()));
                     if (!item.isEmpty() && !book.isEmpty()) {
                         EnchanterRules.Merge m = EnchanterRules.merge(item, book, u, tile.tier());
                         merge = new MergeView(m.steps().size(), m.skipped(), m.cost());

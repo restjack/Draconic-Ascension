@@ -94,20 +94,51 @@ public final class EnchanterRules {
         return true;
     }
 
-    /** One row of the screen's list: an enchantment the item can take, its level now and the tier's cap. */
-    public record Choice(Holder<Enchantment> enchantment, int current, int cap) {}
+    /**
+     * One row of the screen's list: an enchantment the item can hold, its level now and the tier's cap. {@code why} is
+     * null when a higher level can be picked, else why not (#433, the screen greys the row): {@link #CONFLICT} (with
+     * {@code clash}, the enchantment on the item it clashes with), {@link #AT_CAP}, {@link #BLOCKED} (on the config's
+     * list and already at its vanilla max) or {@link #NOT_OFFERED} (treasure while treasure is off).
+     */
+    public record Choice(Holder<Enchantment> enchantment, int current, int cap, @Nullable String why, @Nullable Holder<Enchantment> clash) {
+        public boolean usable() {
+            return why == null;
+        }
+    }
+
+    /** #433: the screen's reason for a row at its cap because the config's blocklist keeps it at the vanilla max. */
+    public static final String BLOCKED = "blocked";
 
     /** Everything the screen offers for this item on this tier, by name; empty for no item. Levels at the cap are left out. */
     public static List<Choice> choices(HolderLookup.Provider registries, ItemStack s, EnchanterLogic.Tuning u, int tier) {
         List<Choice> out = new ArrayList<>();
-        if (s.isEmpty()) return out;
+        for (Choice c : entries(registries, s, u, tier)) if (c.usable()) out.add(c);
+        return out;
+    }
+
+    /**
+     * #433: every enchantment the item can hold (curses left out), the ones that can be raised first, then the ones that
+     * can't with the reason; each part by name. Empty for no item or a stack of more than one.
+     */
+    public static List<Choice> entries(HolderLookup.Provider registries, ItemStack s, EnchanterLogic.Tuning u, int tier) {
+        List<Choice> out = new ArrayList<>();
+        if (s.isEmpty() || s.getCount() != 1) return out;
         ItemEnchantments on = current(s);
         registries.lookupOrThrow(Registries.ENCHANTMENT).listElements().forEach(h -> {
-            if (refusal(s, h, u, tier) != null) return;
-            out.add(new Choice(h, on.getLevel(h), cap(u, tier, h)));
+            if (curse(h) || !fits(s, h)) return;
+            String why = refusal(s, h, u, tier);
+            Holder<Enchantment> clash = CONFLICT.equals(why) ? clash(on.keySet(), h) : null;
+            if (AT_CAP.equals(why) && EnchanterLogic.blocked(u.blocked(), id(h))) why = BLOCKED;
+            out.add(new Choice(h, on.getLevel(h), cap(u, tier, h), why, clash));
         });
-        out.sort(Comparator.comparing(c -> c.enchantment().value().description().getString()));
+        out.sort(Comparator.comparing((Choice c) -> !c.usable()).thenComparing(c -> c.enchantment().value().description().getString()));
         return out;
+    }
+
+    /** The first enchantment in {@code on} that {@code h} clashes with, or null. */
+    public static @Nullable Holder<Enchantment> clash(Iterable<Holder<Enchantment>> on, Holder<Enchantment> h) {
+        for (Holder<Enchantment> o : on) if (!o.equals(h) && !Enchantment.areCompatible(h, o)) return o;
+        return null;
     }
 
     /** Why this enchantment can't be raised on this item at all, or null when some higher level is allowed. */

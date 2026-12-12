@@ -221,6 +221,8 @@ enchantments from the game's registries). Vanilla items only; the prices are the
 | `enchanter_merge` | Draconic Enchanter, 40% energy, a sword and an enchanted book: the merge card (2 enchantments raised, 1 left out for clashing) and its price |
 | `enchanter_empty` | Wyvern Enchanter, nearly empty, no item: the status "Waiting (put an item or a book in)" |
 | `enchanter_settings`, `enchanter_info` | The Settings and Info windows open (Info: the tier's numbers, the rules text and the guide button) |
+| `enchanter_picker` | #433: the Chaotic one's drop-down list open under the name: Fire Aspect to Unbreaking to pick (Sharpness picked, "V" on the right), then grey Bane of Arthropods and Smite ("clashes") and Mending ("treasure"); the search box empty |
+| `enchanter_picker_search` | The same list with "sh" typed in the search box: only Sharpness |
 
 Both themes and fonts as for the other screens, e.g. `python tools/run_client_export.py --only enchanter theme=light font=smooth`.
 
