@@ -2,6 +2,7 @@ package dev.restjack.draconicascension.enchanter;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.restjack.draconicascension.ui.Plural;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -52,5 +53,19 @@ class EnchantTextTest {
             assertTrue(v.endsWith("."), k + ": a sentence");
         }
         assertTrue(n >= 43, "DA's own text for the vanilla enchantments (the GameTest checks the game's full list)");
+    }
+
+    /** #466: the price line (EnchanterScreen.planLine, Plural.key) reads "1 job" for one job, "N jobs" otherwise. */
+    @Test
+    void planLineSaysOneJob() throws IOException {
+        assertEquals("plan.value_one", Plural.key("plan.value", 1));
+        assertEquals("plan.value", Plural.key("plan.value", 2));
+        assertEquals("plan.value", Plural.key("plan.value", 0));
+        JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
+        String p = "screen.draconicascension.enchanter.";
+        assertEquals("This item: 1 job, 12M {E}",
+                String.format(lang.get(p + Plural.key("plan.value", 1)).getAsString(), 1, "12M"));
+        assertEquals("This item: 3 jobs, 12M {E}",
+                String.format(lang.get(p + Plural.key("plan.value", 3)).getAsString(), 3, "12M"));
     }
 }

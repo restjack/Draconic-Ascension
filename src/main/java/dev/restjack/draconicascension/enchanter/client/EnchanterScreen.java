@@ -541,13 +541,13 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
                 });
     }
 
-    /** "For this item: 2 steps, 12M {E}"; or what to do to see it. */
+    /** "This item: 2 jobs, 12M {E}" ("1 job", #466); or what to do to see it. */
     private Component planLine() {
         EnchanterQueue.Plan p = plan();
         if (tile.queue().isEmpty()) return TOOLKIT.translate("plan.no_list");
         if (p == null) return TOOLKIT.translate("plan.no_item");
         if (p.empty()) return TOOLKIT.translate("plan.nothing");
-        return TOOLKIT.translate("plan.value", p.steps().size(), NumberFormat.shortNum(p.total().op()));
+        return TOOLKIT.translate(dev.restjack.draconicascension.ui.Plural.key("plan.value", p.steps().size()), p.steps().size(), NumberFormat.shortNum(p.total().op()));
     }
 
     private List<Component> planTip() {
