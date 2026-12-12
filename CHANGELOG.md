@@ -35,6 +35,8 @@ CodeChicken Lib `port.3`.
   `update.json` (#442).
 - `/da report` (ops) makes a short bug report to paste into a GitHub issue: versions, feature switches, changed
   config and the last DA warnings, with no personal data; it is copied to your clipboard (#453).
+- `/da export` (ops) moves your Rift Vault items into vanilla shulker boxes in barrels next to you, so nothing is
+  lost if DA is removed from a world; `/da export all` does every player's, and both ask you to confirm first (#451).
 
 ### Changed
 

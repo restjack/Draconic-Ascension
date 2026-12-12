@@ -85,3 +85,14 @@ For ops on a dedicated server, where the Mods list's Config screen can't reach t
 | Command | Op | What it does | Old forms that still work |
 |---|---|---|---|
 | `/da report` | yes | a short bug report to paste into a GitHub issue: versions, feature switches, changed config, last DA warnings; copied to the player's clipboard, also logged | |
+
+## Before removing DA (#451)
+
+Rift Vault items are lost if DA is removed from a world. These move them into vanilla shulker boxes in barrels first.
+Rift Tank fluids, liquid XP and power can't go into a vanilla container: the commands list them and leave them alone.
+
+| Command | Op | What it does | Old forms that still work |
+|---|---|---|---|
+| `/da export` | yes | says what it would move: the player's own (Personal) Vault channels into shulker boxes in barrels next to them; lists shared channels and Rift Tank contents it can't move | |
+| `/da export all [<pos>]` | yes | the same for every channel, one barrel group per owner, at the position given or the command's own | |
+| `/da export confirm` | yes | does the export asked for in the last 30 seconds; items stay in the Vault when there is no free spot for another barrel | |
