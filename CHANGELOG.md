@@ -51,6 +51,10 @@ CodeChicken Lib `port.3`.
 - Laser Drill Restore module, part 2: missing ground glows faintly while you hold the drill, and a Restore options
   page on the wheel adds Topsoil only (fill just the top layers), Plants (grass, flowers and, as an option, saplings
   back on restored grass), and Flowing water; holes beside lava or obsidian are left open (#437).
+- Laser Restore, part 3: a Mine ores option on the Restore page (off by default) mines the ores in the grid and puts
+  dirt or stone back at once; dirt and stone the drill digs go to its own Restore store first, which filling uses before
+  your inventory; options now follow the drill's tier (Wyvern: dirt and stone, a small grid; Draconic: Original and
+  Plants; Chaotic: Flowing water), and Original costs more energy (#437).
 
 ### Changed
 

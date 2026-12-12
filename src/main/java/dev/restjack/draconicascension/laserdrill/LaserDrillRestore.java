@@ -76,8 +76,10 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * 437b (part 2): the hole highlight ({@link #holes}, {@link #highlight}) runs the same checks without placing; the
  * drill's settings add topsoil only, plants back ({@link #plant}) and flowing water; {@link #STOP} also keeps lava and
  * obsidian's neighbours (a dug-out lava lake the seed copy can't know about).
- * Hooks: 437c puts its filler store behind {@link Filler} and its tiers in {@link #tick}; #438's area job calls
- * {@link #fill} with its own columns, budget and power.
+ * 437c (part 3): Mine ores ({@link Miner}: an ore in the grid whose spot the seed had solid is mined, as the drill digs,
+ * and its spot filled in the same step; Undo takes the fill back and leaves the ore mined); the drill's own filler store
+ * ({@link #stored}, {@link #collect}); the tier table ({@link #effective}, {@link LaserRestore#radius}) and Original's
+ * higher energy ({@link LaserRestore#blockCost}). #438's area job calls {@link #fill} with its own columns, budget and power.
  */
 public final class LaserDrillRestore {
     private LaserDrillRestore() {}
@@ -97,8 +99,9 @@ public final class LaserDrillRestore {
             Codec.INT.optionalFieldOf("layers", LaserRestore.TOPSOIL_LAYERS).forGetter(LaserRestore.Settings::layers),
             Codec.BOOL.optionalFieldOf("plants", false).forGetter(LaserRestore.Settings::plants),
             Codec.BOOL.optionalFieldOf("trees", false).forGetter(LaserRestore.Settings::trees),
-            Codec.BOOL.optionalFieldOf("flowing", false).forGetter(LaserRestore.Settings::flowing)
-    ).apply(b, (m, t, l, pl, tr, f) -> new LaserRestore.Settings(m, t, l, pl, tr, f).clamped()));
+            Codec.BOOL.optionalFieldOf("flowing", false).forGetter(LaserRestore.Settings::flowing),
+            Codec.BOOL.optionalFieldOf("mine", false).forGetter(LaserRestore.Settings::mine)
+    ).apply(b, (m, t, l, pl, tr, f, mi) -> new LaserRestore.Settings(m, t, l, pl, tr, f, mi).clamped()));
     /** On the wire as {@link LaserRestore.Settings#pack}. */
     static final StreamCodec<RegistryFriendlyByteBuf, LaserRestore.Settings> SETTINGS_STREAM = ByteBufCodecs.VAR_INT.map(
             LaserRestore.Settings::unpack, LaserRestore.Settings::pack).cast();
@@ -112,6 +115,83 @@ public final class LaserDrillRestore {
         drill.set(LaserDrills.RESTORE.get(), s.clamped());
     }
 
+    /** 437c: the settings the drill works with, its tier's table applied ({@link LaserRestore#gate}). */
+    public static LaserRestore.Settings effective(ItemStack drill) {
+        if (!(drill.getItem() instanceof LaserDrillItem d)) return settings(drill);
+        return LaserRestore.gate(settings(drill), d.tier, d.everything);
+    }
+
+    // ------------------------------------------------------------------ 437c: the filler store
+
+    /** The drill's Restore store as saved ({@code laser_drill_restore_store}); fields of an old save it doesn't know are dropped. */
+    static final Codec<LaserRestore.Store> STORE_CODEC = Codec.unboundedMap(Codec.STRING, Codec.INT).xmap(LaserRestore.Store::new,
+            LaserRestore.Store::counts);
+    static final StreamCodec<RegistryFriendlyByteBuf, LaserRestore.Store> STORE_STREAM = ByteBufCodecs.<RegistryFriendlyByteBuf, String, Integer,
+            Map<String, Integer>>map(HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.VAR_INT, 16).map(LaserRestore.Store::new, st -> new HashMap<>(st.counts()));
+
+    /** The drill's Restore store (empty on a new drill). */
+    public static LaserRestore.Store store(ItemStack drill) {
+        return drill.getOrDefault(LaserDrills.RESTORE_STORE.get(), LaserRestore.Store.EMPTY);
+    }
+
+    public static void setStore(ItemStack drill, LaserRestore.Store st) {
+        if (st.total() == 0) drill.remove(LaserDrills.RESTORE_STORE.get());
+        else drill.set(LaserDrills.RESTORE_STORE.get(), st);
+    }
+
+    /**
+     * 437c: moves the dirt and stone among {@code drops} into the drill's store, up to {@code cap} blocks in all (the
+     * stacks shrink; the rest goes where drops go). Returns how many went in.
+     */
+    public static int collect(ItemStack drill, List<ItemStack> drops, int cap) {
+        LaserRestore.Store st = store(drill);
+        int in = 0;
+        for (ItemStack d : drops) {
+            if (d.isEmpty() || !d.isComponentsPatchEmpty()) continue; // plain blocks only (no renamed or tagged stacks)
+            String id = BuiltInRegistries.ITEM.getKey(d.getItem()).toString();
+            if (!LaserRestore.storable(id)) continue;
+            int n = Math.min(d.getCount(), st.room(cap));
+            if (n <= 0) break;
+            st = st.plus(id, n);
+            d.shrink(n);
+            in += n;
+        }
+        if (in > 0) setStore(drill, st);
+        return in;
+    }
+
+    /**
+     * 437c: the drill's store first, then {@code then} (the inventory): each item asked for, best first, is taken from
+     * the store if it has one, else from {@code then}. An item given back goes back where it came from.
+     */
+    public static Filler stored(ItemStack drill, Filler then) {
+        return new Filler() {
+            private boolean fromStore;
+
+            @Override
+            public @Nullable Item take(List<Item> items) {
+                LaserRestore.Store st = store(drill);
+                for (Item item : items) {
+                    LaserRestore.Store less = st.minusOne(BuiltInRegistries.ITEM.getKey(item).toString());
+                    if (less != null) {
+                        setStore(drill, less);
+                        fromStore = true;
+                        return item;
+                    }
+                }
+                fromStore = false;
+                return then.take(items);
+            }
+
+            @Override
+            public void giveBack(Item item) {
+                String id = BuiltInRegistries.ITEM.getKey(item).toString();
+                if (fromStore && LaserRestore.storable(id)) setStore(drill, store(drill).plus(id, 1));
+                else then.giveBack(item);
+            }
+        };
+    }
+
     /** One block put down, for the undo: what went down and the item it took (null: none, in creative). */
     public record Placed(BlockState state, @Nullable Item item) {}
 
@@ -122,13 +202,13 @@ public final class LaserDrillRestore {
      * {@code noPower}: it stopped for energy; {@code unsupported}: the seed can't be asked in this world.
      */
     public record Done(int placed, int missing, @Nullable Item missingItem, int waiting, int mismatch, int unsure, int guarded, int blocked,
-                       boolean noPower, boolean unsupported, int plants) {
-        public static final Done NONE = new Done(0, 0, null, 0, 0, 0, 0, 0, false, false, 0);
+                       boolean noPower, boolean unsupported, int plants, int mined) {
+        public static final Done NONE = new Done(0, 0, null, 0, 0, 0, 0, 0, false, false, 0, 0);
 
         /** 437a's: no plants. */
         public Done(int placed, int missing, @Nullable Item missingItem, int waiting, int mismatch, int unsure, int guarded, int blocked,
                     boolean noPower, boolean unsupported) {
-            this(placed, missing, missingItem, waiting, mismatch, unsure, guarded, blocked, noPower, unsupported, 0);
+            this(placed, missing, missingItem, waiting, mismatch, unsure, guarded, blocked, noPower, unsupported, 0, 0);
         }
     }
 
@@ -181,6 +261,17 @@ public final class LaserDrillRestore {
         void pay();
     }
 
+    /**
+     * 437c, Mine ores: breaks an ore as the drill digs (the player breaking it: claims, the break event; its drops go
+     * where the drill's drops go) and pays the dig's energy. {@link #can}: is there energy for one more.
+     */
+    public interface Miner {
+        boolean can();
+
+        /** Breaks the ore at {@code pos}; false when it may not (claims, not mineable): it stays. */
+        boolean mine(BlockPos pos, BlockState state);
+    }
+
     static final Power NO_COST = new Power() {
         @Override
         public boolean can() {
@@ -204,16 +295,20 @@ public final class LaserDrillRestore {
      * {@code range}; at most {@link LaserRestore#perTick} blocks; {@code each} energy a block from the drill.
      */
     static Done tick(ServerLevel level, ServerPlayer p, ItemStack stack, LaserDrillItem drill, LaserDrills.State s, BlockHitResult hit, int radius,
-                     int range, boolean free, long each) {
+                     int range, boolean free, long eachBlock, @Nullable Miner miner) {
         SeedTerrain.Source src = source(level, s);
         if (!src.supported()) {
             Done d = new Done(0, 0, null, 0, 0, 0, 0, 0, false, true);
             tell(level, p, s, d);
             return s.lastRestore = d;
         }
-        BlockPos c = hit.getBlockPos().relative(hit.getDirection());
+        LaserRestore.Settings set = effective(stack); // 437c: the tier table
+        radius = LaserRestore.radius(radius, drill.tier, drill.everything);
+        BlockPos c = centre(hit, set);
         int[] win = LaserRestore.window(c.getY(), radius, level.getMinY(), level.getMaxY());
-        Filler filler = free ? FREE : inventory(p);
+        // 437c: the drill's store first, then the inventory; Original costs more energy
+        Filler filler = free ? FREE : stored(stack, inventory(p));
+        long each = LaserRestore.blockCost(eachBlock, set.material(), LaserDrillConfig.restoreOriginalPercent());
         Power power = free || each <= 0 ? NO_COST : new Power() {
             @Override
             public boolean can() {
@@ -227,8 +322,8 @@ public final class LaserDrillRestore {
         };
         List<BlockPos> at = new ArrayList<>();
         List<Placed> put = new ArrayList<>();
-        Done d = fill(level, p, s, src, LaserRestore.columns(c.getX(), c.getZ(), radius), win[0], win[1], settings(stack), filler, power,
-                LaserRestore.perTick(radius), p.getEyePosition(), range + 1.0, at, put);
+        Done d = run(level, p, s, src, LaserRestore.columns(c.getX(), c.getZ(), radius), win[0], win[1], set, filler, power,
+                LaserRestore.perTick(radius), p.getEyePosition(), range + 1.0, at, put, null, set.mine() ? miner : null);
         record(level, s, at, put);
         tell(level, p, s, d);
         return s.lastRestore = d;
@@ -245,11 +340,27 @@ public final class LaserDrillRestore {
         return fill(level, p, s, src, columns, yLow, yHigh, new LaserRestore.Settings(material), filler, power, budget, eye, reach, at, put);
     }
 
+    /**
+     * 437c: the spot a restore's grid is around: in front of the hit face (the hole), or with Mine ores on the aimed
+     * block itself (the ores are in the ground the beam hits).
+     */
+    static BlockPos centre(BlockHitResult hit, LaserRestore.Settings set) {
+        return set.mine() ? hit.getBlockPos() : hit.getBlockPos().relative(hit.getDirection());
+    }
+
     /** As above, with the drill's Restore settings (437b: topsoil only, plants back, flowing water). */
     public static Done fill(ServerLevel level, ServerPlayer p, LaserDrills.State s, SeedTerrain.Source src, List<int[]> columns, int yLow, int yHigh,
                             LaserRestore.Settings set, Filler filler, Power power, int budget, @Nullable Vec3 eye, double reach, List<BlockPos> at,
                             List<Placed> put) {
-        return run(level, p, s, src, columns, yLow, yHigh, set.clamped(), filler, power, budget, eye, reach, at, put, null);
+        return run(level, p, s, src, columns, yLow, yHigh, set.clamped(), filler, power, budget, eye, reach, at, put, null, null);
+    }
+
+    /** 437c: as above, with Mine ores: {@code miner} breaks each ore (where {@code set.mine()}) before its spot is filled. */
+    public static Done fill(ServerLevel level, ServerPlayer p, LaserDrills.State s, SeedTerrain.Source src, List<int[]> columns, int yLow, int yHigh,
+                            LaserRestore.Settings set, Filler filler, Power power, int budget, @Nullable Vec3 eye, double reach, List<BlockPos> at,
+                            List<Placed> put, @Nullable Miner miner) {
+        LaserRestore.Settings c = set.clamped();
+        return run(level, p, s, src, columns, yLow, yHigh, c, filler, power, budget, eye, reach, at, put, null, c.mine() ? miner : null);
     }
 
     /**
@@ -260,7 +371,7 @@ public final class LaserDrillRestore {
     public static List<BlockPos> holes(ServerLevel level, ServerPlayer p, LaserDrills.State s, SeedTerrain.Source src, List<int[]> columns, int yLow,
                                        int yHigh, LaserRestore.Settings set, int max, @Nullable Vec3 eye, double reach) {
         List<BlockPos> out = new ArrayList<>();
-        run(level, p, s, src, columns, yLow, yHigh, set.clamped(), FREE, NO_COST, max, eye, reach, new ArrayList<>(), new ArrayList<>(), out);
+        run(level, p, s, src, columns, yLow, yHigh, set.clamped(), FREE, NO_COST, max, eye, reach, new ArrayList<>(), new ArrayList<>(), out, null);
         return out;
     }
 
@@ -271,11 +382,16 @@ public final class LaserDrillRestore {
         return now.getBlock() instanceof LiquidBlock && !now.getFluidState().isSource() ? LaserRestore.Now.FLOWING : LaserRestore.Now.FLUID;
     }
 
-    /** The fill, or with {@code dry} the highlight: every spot that would get a block goes into {@code dry}, nothing is placed. */
+    /**
+     * The fill, or with {@code dry} the highlight: every spot that would get a block goes into {@code dry}, nothing is
+     * placed. 437c: with {@code set.mine()} an ore (now) whose spot passes every check is a spot too: {@code miner}
+     * breaks it, then it is filled (the highlight lists it); without a miner ores are left.
+     */
     private static Done run(ServerLevel level, ServerPlayer p, LaserDrills.State s, SeedTerrain.Source src, List<int[]> columns, int yLow, int yHigh,
                             LaserRestore.Settings set, Filler filler, Power power, int budget, @Nullable Vec3 eye, double reach, List<BlockPos> at,
-                            List<Placed> put, @Nullable List<BlockPos> dry) {
-        int placed = 0, missing = 0, waiting = 0, mismatch = 0, unsure = 0, guarded = 0, blocked = 0, plants = 0;
+                            List<Placed> put, @Nullable List<BlockPos> dry, @Nullable Miner miner) {
+        int placed = 0, missing = 0, waiting = 0, mismatch = 0, unsure = 0, guarded = 0, blocked = 0, plants = 0, mined = 0;
+        boolean mining = set.mine() && (miner != null || dry != null);
         Item missingItem = null;
         boolean noPower = false;
         s.restoreGuards.clear();
@@ -288,9 +404,12 @@ public final class LaserDrillRestore {
                 q.set(col[0], y, col[1]);
                 if (eye != null && Vec3.atCenterOf(q).distanceToSqr(eye) > reach * reach) continue;
                 if (!level.isLoaded(q)) continue;
-                LaserRestore.Now nowKind = now(level.getBlockState(q));
+                BlockState nowState = level.getBlockState(q);
+                LaserRestore.Now nowKind = now(nowState);
+                // 437c: Mine ores: an ore counts as a spot to fill once it is mined
+                boolean ore = mining && nowKind == LaserRestore.Now.BLOCK && seedOre(nowState);
                 // the core rule's first half: empty now (cheapest first); 437b: or flowing water with the option on
-                if (nowKind != LaserRestore.Now.AIR && !(set.flowing() && nowKind == LaserRestore.Now.FLOWING)) continue;
+                if (nowKind != LaserRestore.Now.AIR && !(set.flowing() && nowKind == LaserRestore.Now.FLOWING) && !ore) continue;
                 int cx = col[0] >> 4, cz = col[1] >> 4;
                 long ck = ChunkPos.pack(cx, cz);
                 SeedTerrain.Copy copy = src.copy(cx, cz);
@@ -314,7 +433,7 @@ public final class LaserDrillRestore {
                 }
                 BlockState seed = copy.at(col[0], y, col[1]);
                 LaserRestore.Seed kind = seed.isAir() || !seed.getFluidState().isEmpty() ? LaserRestore.Seed.OPEN : LaserRestore.Seed.SOLID;
-                if (!LaserRestore.fills(nowKind, kind, false, set.flowing())) continue;
+                if (!LaserRestore.fills(ore ? LaserRestore.Now.AIR : nowKind, kind, false, set.flowing())) continue;
                 int depth = copy.top(col[0], col[1]) - y;
                 if (!LaserRestore.inTopsoil(set.topsoil(), set.layers(), depth)) continue; // 437b: topsoil only
                 BlockPos pos = q.immutable();
@@ -333,15 +452,23 @@ public final class LaserDrillRestore {
                     if (dry.size() >= budget) break spots;
                     continue;
                 }
-                if (!power.can()) {
+                if (!power.can() || ore && !miner.can()) {
                     noPower = true;
                     break spots;
                 }
                 Item item = filler.take(items(options));
                 if (item == null) {
-                    missing++;
+                    missing++; // 437c: an ore is mined only when its spot can be filled
                     if (missingItem == null) missingItem = options.getFirst().item();
                     continue;
+                }
+                if (ore) { // 437c: mine it, then fill the spot it leaves
+                    if (!miner.mine(pos, nowState) || !level.getBlockState(pos).isAir()) {
+                        filler.giveBack(item);
+                        blocked++;
+                        continue;
+                    }
+                    mined++;
                 }
                 BlockState state = stateFor(options, item);
                 if (state.getBlock() instanceof FallingBlock && fallsFrom(level, pos)
@@ -374,7 +501,7 @@ public final class LaserDrillRestore {
                 if (placed >= budget) break spots;
             }
         }
-        return new Done(placed, missing, missingItem, waiting, mismatch, unsure, guarded, blocked, noPower, false, plants);
+        return new Done(placed, missing, missingItem, waiting, mismatch, unsure, guarded, blocked, noPower, false, plants, mined);
     }
 
     // ------------------------------------------------------------------ 437b: the hole highlight
@@ -609,6 +736,7 @@ public final class LaserDrillRestore {
     static void tell(ServerLevel level, ServerPlayer p, LaserDrills.State s, Done d) {
         if (d.unsupported()) LaserDrillItem.note(level, p, s, Feedback.Kind.FAIL, K + "unsupported");
         else if (d.noPower()) LaserDrillItem.note(level, p, s, Feedback.Kind.FAIL, K + "no_power");
+        else if (d.mined() > 0) LaserDrillItem.note(level, p, s, Feedback.Kind.DONE, K + "placed_mined", d.placed(), d.mined());
         else if (d.placed() > 0) LaserDrillItem.note(level, p, s, Feedback.Kind.DONE, K + "placed", d.placed());
         else if (d.mismatch() > 0) LaserDrillItem.note(level, p, s, Feedback.Kind.FAIL, K + "mismatch");
         else if (d.unsure() > 0) LaserDrillItem.note(level, p, s, Feedback.Kind.NOTICE, K + "unsure");

@@ -253,7 +253,9 @@ public final class LaserDrillNet {
         // #437: the Restore slice's settings are kept apart ({@code laser_drill_restore}), there only with a Restore module
         if (key == LaserDrillMath.K_RESTORE) {
             if (!LaserModules.fitted(stack).restore()) return false;
-            LaserDrillRestore.setSettings(stack, LaserRestore.Settings.unpack(value)); // 437b: every option in one number
+            // 437b: every option in one number; 437c: an option the drill's tier may not use keeps what it had
+            boolean creative = stack.getItem() instanceof LaserDrillItem d && d.everything;
+            LaserDrillRestore.setSettings(stack, LaserRestore.keepLocked(LaserDrillRestore.settings(stack), LaserRestore.Settings.unpack(value), tier, creative));
             return true;
         }
         LaserDrillMath.Settings now = LaserDrills.settings(stack);

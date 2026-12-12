@@ -28,6 +28,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -163,6 +164,8 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         if (cat.getItem() instanceof LaserDrillItem && cat.has(LaserDrills.FILTER.get())) result.set(LaserDrills.FILTER.get(), cat.get(LaserDrills.FILTER.get()));
         if (cat.getItem() instanceof LaserDrillItem && cat.has(LaserDrills.OFF.get())) result.set(LaserDrills.OFF.get(), cat.get(LaserDrills.OFF.get())); // #400
         if (cat.getItem() instanceof LaserDrillItem && cat.has(LaserDrills.RESTORE.get())) result.set(LaserDrills.RESTORE.get(), cat.get(LaserDrills.RESTORE.get())); // #437
+        if (cat.getItem() instanceof LaserDrillItem && cat.has(LaserDrills.RESTORE_STORE.get()))
+            result.set(LaserDrills.RESTORE_STORE.get(), cat.get(LaserDrills.RESTORE_STORE.get())); // #437 (437c): the store goes along
     }
 
     // ------------------------------------------------------------------ using
@@ -342,7 +345,27 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
             clear(level, s);
             if (s.lock != LaserDrillLock.Phase.OFF) release(p, s);
             long each = LaserDrillMath.workCost(base, LaserDrillConfig.moduleCosts().restore(), fitted.efficiency());
-            LaserDrillRestore.Done d = LaserDrillRestore.tick(level, p, stack, drill, s, hit, radius, range, free, each);
+            // 437c: Mine ores breaks an ore as a dig does (its energy, the player's break), its drops go where the drill's go
+            InventoryDynamic mined = new InventoryDynamic();
+            int[] minedXp = {0};
+            final LaserModules.Fitted f = fitted;
+            final boolean keepFloor = set.keepFloor();
+            LaserDrillRestore.Miner miner = new LaserDrillRestore.Miner() {
+                @Override
+                public boolean can() {
+                    return cost <= 0 || drill.getEnergyStored(stack) >= cost;
+                }
+
+                @Override
+                public boolean mine(BlockPos pos, BlockState state) {
+                    if (!mineable(level, p, pos, state, u, keepFloor)) return false;
+                    if (!breakBlock(level, p, stack, f, pos, state, mined, breakLevel, true, minedXp)) return false;
+                    if (cost > 0) drill.extractEnergy(p, stack, cost);
+                    return true;
+                }
+            };
+            LaserDrillRestore.Done d = LaserDrillRestore.tick(level, p, stack, drill, s, hit, radius, range, free, each, miner);
+            if (!mined.isEmpty() || minedXp[0] > 0) routeDrops(level, p, stack, drill, s, fitted, set, mined, minedXp[0], free, junk, ender);
             if (d.noPower()) {
                 refuse(level, p, s, each, fizzleLevel);
                 return new Tick(Result.NO_POWER, d.placed(), 0, hit.getLocation());
@@ -426,18 +449,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
                     d.torch() == null ? 0 : 1, d.voided()), fitted.efficiency());
             if (work > 0) drill.extractEnergy(p, stack, Math.min(work, drill.getEnergyStored(stack)));
         }
-        LaserDrillDrops.Routed routed = null;
-        if (!drops.isEmpty() || xp[0] > 0) {
-            try (ModuleHost host = DECapabilities.getHost(stack)) {
-                // #401: the Creative drill's Ender Collection draws on an endless store, not the drill
-                if (host != null) routed = LaserDrillDrops.route(p, stack, drill.tier, host, drill.everything ? LaserDrillBuiltIn.endless() : EnergyUtils.getStorage(stack), fitted, set,
-                        drops.getStacks(), xp[0], free, junk, ender);
-            }
-        }
-        if (routed != null && routed.link() != null && routed.link() != LaserDrillLink.Status.SENT)
-            note(level, p, s, Feedback.Kind.NOTICE, "msg.draconicascension.laser_drill.link." + routed.link().name().toLowerCase(Locale.ROOT));
-        if (routed != null && routed.tank() != null && routed.tank() != LaserDrillTank.Status.OK)
-            note(level, p, s, Feedback.Kind.NOTICE, LaserDrillWorld.tankNote(routed.tank()));
+        if (!drops.isEmpty() || xp[0] > 0) routeDrops(level, p, stack, drill, s, fitted, set, drops, xp[0], free, junk, ender);
         Vec3 end = hit.getLocation(); // part 5: the hit point's sparks are drawn by every client (client/DrillBeams), no packet
         if (outOfPower) {
             clear(level, s);
@@ -448,6 +460,26 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         if (!free) lowWarning(level, p, s, drill.getEnergyStored(stack), maxEnergy(stack), set.humLevel());
         miningBar(level, p, s, free ? 0 : cost, aim.left(s, working.size()), s.locked());
         return new Tick(Result.WORKING, broken, refused, end, sounds);
+    }
+
+    /**
+     * The drops of a tick to Draconic's collection (Junk Filter, Ender Collection, then the player's feet), with the
+     * notes when a link or tank could not take them. #437 (437c): with a Restore module fitted (on or off), its dirt and
+     * stone go to the drill's Restore store first.
+     */
+    private static void routeDrops(ServerLevel level, ServerPlayer p, ItemStack stack, LaserDrillItem drill, LaserDrills.State s, LaserModules.Fitted fitted,
+                                   LaserDrillMath.Settings set, InventoryDynamic drops, int xp, boolean free, boolean junk, boolean ender) {
+        if (LaserModules.fitted(stack).restore()) LaserDrillRestore.collect(stack, drops.getStacks(), LaserDrillConfig.restoreStore());
+        LaserDrillDrops.Routed routed = null;
+        try (ModuleHost host = DECapabilities.getHost(stack)) {
+            // #401: the Creative drill's Ender Collection draws on an endless store, not the drill
+            if (host != null) routed = LaserDrillDrops.route(p, stack, drill.tier, host, drill.everything ? LaserDrillBuiltIn.endless() : EnergyUtils.getStorage(stack), fitted, set,
+                    drops.getStacks(), xp, free, junk, ender);
+        }
+        if (routed != null && routed.link() != null && routed.link() != LaserDrillLink.Status.SENT)
+            note(level, p, s, Feedback.Kind.NOTICE, "msg.draconicascension.laser_drill.link." + routed.link().name().toLowerCase(Locale.ROOT));
+        if (routed != null && routed.tank() != null && routed.tank() != LaserDrillTank.Status.OK)
+            note(level, p, s, Feedback.Kind.NOTICE, LaserDrillWorld.tankNote(routed.tank()));
     }
 
     /** What one tick aims at: the hit, the settings, and which blocks the mode takes. */
@@ -920,11 +952,14 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         Vec3 from = p.getEyePosition();
         BlockHitResult hit = LaserDrillAim.clip(level, p, from, from.add(p.getLookAngle().scale(range)), fitted.shears());
         if (hit.getType() != HitResult.Type.BLOCK) return List.of();
-        int radius = LaserDrillMath.radius(u, tier, LaserDrillBuiltIn.is(stack), aoe, setting);
-        BlockPos c = hit.getBlockPos().relative(hit.getDirection());
+        boolean creative = LaserDrillBuiltIn.is(stack);
+        // 437c: the tier table (its options and a Wyvern's small grid), and Mine ores' grid around the aimed block
+        LaserRestore.Settings rs = LaserDrillRestore.effective(stack);
+        int radius = LaserRestore.radius(LaserDrillMath.radius(u, tier, creative, aoe, setting), tier, creative);
+        BlockPos c = LaserDrillRestore.centre(hit, rs);
         int[] win = LaserRestore.window(c.getY(), radius, level.getMinY(), level.getMaxY());
         return LaserDrillRestore.holes(level, p, s, LaserDrillRestore.source(level, s), LaserRestore.columns(c.getX(), c.getZ(), radius), win[0], win[1],
-                LaserDrillRestore.settings(stack), LaserDrillRestore.HOLE_MAX, from, range + 1.0);
+                rs, LaserDrillRestore.HOLE_MAX, from, range + 1.0);
     }
 
     /**
@@ -1063,6 +1098,15 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
                 : context.level().dimension().identifier().toString())).withStyle(ChatFormatting.DARK_AQUA));
         LaserDrillTank.TankLink tank = LaserDrillTank.link(stack);
         if (tank != null) tips.add(Component.translatable(k + "tank", tank.describe()).withStyle(ChatFormatting.DARK_AQUA));
+        // #437 (437c): the Restore store, when it holds anything
+        LaserRestore.Store store = LaserDrillRestore.store(stack);
+        if (store.total() > 0) {
+            tips.add(Component.translatable(k + "restore_store", NumberFormat.full(store.total()), NumberFormat.full(LaserDrillConfig.restoreStore()))
+                    .withStyle(ChatFormatting.DARK_AQUA));
+            for (var e : store.counts().entrySet())
+                tips.detail(Component.translatable(k + "restore_store.item", NumberFormat.full(e.getValue()),
+                        new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(e.getKey()))).getHoverName()).withStyle(ChatFormatting.DARK_GRAY));
+        }
         KeyHints.of().rightClick(k + "use").lines((key, a) -> Component.translatable(key, a).withStyle(ChatFormatting.GRAY)).forEach(tips::detail);
         tips.into(tip);
         List<Component> de = new ArrayList<>(); // DE's own module lines, as DE shows them

@@ -202,4 +202,90 @@ class LaserRestoreTest {
         assertNull(sapling("swamp"));
         assertNull(sapling("jagged_peaks"));
     }
+
+    // ------------------------------------------------------------------ 437c
+
+    @Test
+    void mineOresOptionPacksAndSteps() {
+        assertFalse(Settings.DEFAULT.mine(), "Mine ores is off by default");
+        assertFalse(new Settings(ORIGINAL, true, 3, true, true, true).mine(), "437b's settings: Mine ores off");
+        for (int bits = 0; bits < 32; bits++) {
+            Settings s = new Settings(bits & 1, (bits & 2) != 0, 5, (bits & 4) != 0, (bits & 8) != 0, (bits & 16) != 0, true);
+            assertEquals(s, Settings.unpack(s.pack()), s.toString());
+            assertTrue(Settings.unpack(s.pack()).mine());
+        }
+        assertTrue(step(Settings.DEFAULT, OPT_MINE, 1).mine());
+        assertTrue(on(step(Settings.DEFAULT, OPT_MINE, -1), OPT_MINE));
+        assertTrue(used(Settings.DEFAULT, OPT_MINE));
+        Settings all = new Settings(ORIGINAL, true, 2, true, true, true, true);
+        for (int o = 0; o < OPTIONS; o++)
+            if (o != OPT_MINE && o != OPT_LAYERS && o != OPT_MATERIAL) assertTrue(step(all, o, 1).mine(), "stepping another slice keeps Mine ores: " + o);
+        assertEquals("mine", OPTION_KEYS[OPT_MINE]);
+    }
+
+    @Test
+    void tierTable() {
+        // Wyvern: Dirt & stone, Topsoil, Mine ores; Draconic adds Original and Plants; Chaotic adds Flowing water
+        for (int o : new int[]{OPT_TOPSOIL, OPT_LAYERS, OPT_MINE}) assertTrue(allowed(WYVERN, false, o), "Wyvern: " + OPTION_KEYS[o]);
+        for (int o : new int[]{OPT_MATERIAL, OPT_PLANTS, OPT_TREES, OPT_FLOWING}) assertFalse(allowed(WYVERN, false, o), "not Wyvern: " + OPTION_KEYS[o]);
+        for (int o : new int[]{OPT_MATERIAL, OPT_PLANTS, OPT_TREES}) assertTrue(allowed(DRACONIC, false, o), "Draconic: " + OPTION_KEYS[o]);
+        assertFalse(allowed(DRACONIC, false, OPT_FLOWING));
+        for (int o = 0; o < OPTIONS; o++) {
+            assertTrue(allowed(CHAOTIC, false, o), "Chaotic: everything " + OPTION_KEYS[o]);
+            assertTrue(allowed(0, true, o), "the Creative drill: everything");
+        }
+        Settings all = new Settings(ORIGINAL, true, 2, true, true, true, true);
+        assertEquals(new Settings(DIRT_STONE, true, 2, false, false, false, true), gate(all, WYVERN, false));
+        assertEquals(new Settings(ORIGINAL, true, 2, true, true, false, true), gate(all, DRACONIC, false));
+        assertEquals(all, gate(all, CHAOTIC, false));
+        assertEquals(all, gate(all, WYVERN, true));
+        // a packet can't switch a locked option on; the saved value stays
+        assertEquals(Settings.DEFAULT, keepLocked(Settings.DEFAULT, new Settings(ORIGINAL, false, 4, true, true, true), WYVERN, false));
+        Settings saved = new Settings(ORIGINAL, false, 4, true, false, false);
+        Settings next = keepLocked(saved, step(saved, OPT_TOPSOIL, 1), WYVERN, false);
+        assertTrue(next.topsoil() && next.material() == ORIGINAL && next.plants(), "an allowed change goes through, locked ones keep what they had");
+        assertTrue(keepLocked(Settings.DEFAULT, step(Settings.DEFAULT, OPT_FLOWING, 1), CHAOTIC, false).flowing());
+    }
+
+    @Test
+    void wyvernSmallGrid() {
+        assertEquals(WYVERN_WIDTH / 2, radius(4, WYVERN, false), "Wyvern: at most 3x3");
+        assertEquals(0, radius(0, WYVERN, false));
+        assertEquals(3, radius(3, DRACONIC, false), "Draconic: the drill's own");
+        assertEquals(7, radius(7, CHAOTIC, true), "the Creative drill: its own");
+        assertEquals(0, radius(-1, CHAOTIC, false));
+    }
+
+    @Test
+    void originalCostsMore() {
+        assertEquals(100, blockCost(100, DIRT_STONE, ORIGINAL_PERCENT), "Dirt & stone: the restore energy");
+        assertEquals(200, blockCost(100, ORIGINAL, ORIGINAL_PERCENT), "Original: twice by default");
+        assertEquals(350, blockCost(100, ORIGINAL, 350));
+        assertEquals(100, blockCost(100, ORIGINAL, 10), "never cheaper than Dirt & stone");
+        assertEquals(100 * MAX_ORIGINAL_PERCENT / 100, blockCost(100, ORIGINAL, Integer.MAX_VALUE));
+        assertEquals(0, blockCost(0, ORIGINAL, 300), "free stays free");
+    }
+
+    @Test
+    void fillerStore() {
+        Store st = Store.EMPTY;
+        assertEquals(0, st.total());
+        assertEquals(STORE_CAP, st.room(STORE_CAP));
+        st = st.plus("minecraft:dirt", 10).plus("minecraft:cobblestone", 5).plus("minecraft:diamond", 3).plus("minecraft:dirt", 2);
+        assertEquals(12, st.count("minecraft:dirt"));
+        assertEquals(5, st.count("minecraft:cobblestone"));
+        assertEquals(0, st.count("minecraft:diamond"), "only dirt and stone are kept");
+        assertEquals(17, st.total());
+        assertEquals(3, st.room(20));
+        assertEquals(0, st.room(10), "over the cap: no room");
+        Store one = st.minusOne("minecraft:cobblestone");
+        assertEquals(4, one.count("minecraft:cobblestone"));
+        assertNull(st.minusOne("minecraft:stone"), "none to take");
+        Store last = new Store(java.util.Map.of("minecraft:stone", 1)).minusOne("minecraft:stone");
+        assertEquals(Store.EMPTY, last, "the last one taken: empty");
+        assertEquals(new Store(java.util.Map.of("minecraft:dirt", 3)), new Store(java.util.Map.of("minecraft:dirt", 3, "mod:thing", 4, "minecraft:stone", 0)),
+                "unknown ids and empty counts are dropped");
+        for (String id : STORE_ITEMS) assertTrue(storable(id), id);
+        assertFalse(storable("minecraft:iron_ore"));
+    }
 }

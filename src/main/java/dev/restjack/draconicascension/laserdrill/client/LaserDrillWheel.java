@@ -325,7 +325,7 @@ public final class LaserDrillWheel implements GuiProvider {
 
     /** The page's slice icons, by {@code LaserRestore.OPT_*}. */
     private static final ItemStack[] RESTORE_ICON = {new ItemStack(Items.GRASS_BLOCK), new ItemStack(Items.DIRT), new ItemStack(Items.LADDER),
-            new ItemStack(Items.POPPY), new ItemStack(Items.OAK_SAPLING), new ItemStack(Items.WATER_BUCKET)};
+            new ItemStack(Items.POPPY), new ItemStack(Items.OAK_SAPLING), new ItemStack(Items.WATER_BUCKET), new ItemStack(Items.IRON_ORE)};
 
     private LaserRestore.Settings restoreSettings() {
         return LaserDrillRestore.settings(stack());
@@ -354,9 +354,36 @@ public final class LaserDrillWheel implements GuiProvider {
         return restoreSettings().layers();
     }
 
+    /** 437c: is a page slice locked for this drill's tier (the Creative drill has every one). */
+    private boolean locked(int option) {
+        boolean creative = stack().getItem() instanceof LaserDrillItem d && d.everything;
+        return !LaserRestore.allowed(tier(), creative, option);
+    }
+
+    /** 437c: the line a locked slice shows: the tier it needs ("Needs a Draconic drill or better."). */
+    private Component lockedLine(int option) {
+        return tr(LaserRestore.needs(option) >= LaserRestore.CHAOTIC ? T + "restore.locked.chaotic" : T + "restore.locked.draconic");
+    }
+
+    /** 437c: the Restore store's lines: blocks in it of the most, then each kind. */
+    private List<Component> storeLines() {
+        List<Component> out = new ArrayList<>();
+        LaserRestore.Store st = LaserDrillRestore.store(stack());
+        out.add(tr(T + "restore.store", dev.restjack.draconicascension.ui.NumberFormat.full(st.total()),
+                dev.restjack.draconicascension.ui.NumberFormat.full(LaserDrillConfig.restoreStore())).withStyle(ChatFormatting.DARK_AQUA));
+        for (var e : st.counts().entrySet())
+            out.add(tr(T + "restore.store.item", dev.restjack.draconicascension.ui.NumberFormat.full(e.getValue()),
+                    new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(e.getKey()))).getHoverName()).withStyle(ChatFormatting.DARK_GRAY));
+        return out;
+    }
+
     /** Steps a page slice and sends the drill's whole Restore settings (the server checks them). */
     private void stepOption(int option, int dir) {
         if (option < 0 || option >= LaserRestore.OPTIONS) return;
+        if (locked(option)) { // 437c: the tier table
+            say(lockedLine(option).copy().withStyle(ChatFormatting.GOLD));
+            return;
+        }
         LaserRestore.Settings next = LaserRestore.step(restoreSettings(), option, dir);
         ItemStack stack = stack();
         if (!(stack.getItem() instanceof LaserDrillItem drill)) return;
@@ -407,6 +434,10 @@ public final class LaserDrillWheel implements GuiProvider {
         if (key == LaserDrillMath.K_MODULES) {
             modulePage = true;
             pageNo = 0;
+            return;
+        }
+        if (key == LaserDrillMath.K_RESTORE && locked(LaserRestore.OPT_MATERIAL)) { // 437c: Original needs a Draconic drill
+            say(lockedLine(LaserRestore.OPT_MATERIAL).copy().withStyle(ChatFormatting.GOLD));
             return;
         }
         LaserDrillMath.Settings s = settings();
@@ -711,7 +742,7 @@ public final class LaserDrillWheel implements GuiProvider {
 
         @Override
         public int labelColour(int ring, int i) {
-            if (restorePage) return LaserRestore.used(restoreSettings(), i) ? 0xFFFFFFFF : 0xFFA0A0AC;
+            if (restorePage) return LaserRestore.used(restoreSettings(), i) && !locked(i) ? 0xFFFFFFFF : 0xFFA0A0AC; // 437c: locked greyed
             if (modulePage) {
                 LaserModules.Kind k = kind(ring, i);
                 return k != null && (k.on() || !k.switchable()) ? 0xFFFFFFFF : 0xFFA0A0AC;
@@ -721,7 +752,7 @@ public final class LaserDrillWheel implements GuiProvider {
 
         @Override
         public boolean filled(int ring, int i) {
-            if (restorePage) return ring == WheelGeo.OUTER_RING && LaserRestore.on(restoreSettings(), i);
+            if (restorePage) return ring == WheelGeo.OUTER_RING && LaserRestore.on(restoreSettings(), i) && !locked(i);
             if (modulePage) {
                 LaserModules.Kind k = kind(ring, i);
                 return k != null && k.on();
@@ -756,6 +787,7 @@ public final class LaserDrillWheel implements GuiProvider {
             if (restorePage) { // #437 (437b)
                 if (ring == WheelGeo.CENTRE) {
                     tip.add(tr(NAME[LaserDrillMath.K_RESTORE]));
+                    tip.addAll(storeLines()); // 437c
                     tip.add(tr(T + "modules.back").withStyle(ChatFormatting.GRAY));
                     return tip;
                 }
@@ -763,8 +795,10 @@ public final class LaserDrillWheel implements GuiProvider {
                 tip.add(tr(optionName(i)));
                 tip.add(optionValue(i).copy().withStyle(ChatFormatting.LIGHT_PURPLE));
                 tip.add(tr(optionName(i) + ".info").withStyle(ChatFormatting.GRAY));
-                if (!LaserRestore.used(restoreSettings(), i)) tip.add(tr(T + "restore.why." + LaserRestore.OPTION_KEYS[i]).withStyle(ChatFormatting.GOLD));
-                tip.addAll(ScreenKit.hints(KeyHints.of().click(T + "hint.next").rightClick(T + "hint.back_value")));
+                if (locked(i)) tip.add(lockedLine(i).copy().withStyle(ChatFormatting.GOLD)); // 437c: the tier it needs
+                else if (!LaserRestore.used(restoreSettings(), i)) tip.add(tr(T + "restore.why." + LaserRestore.OPTION_KEYS[i]).withStyle(ChatFormatting.GOLD));
+                if (i == LaserRestore.OPT_MATERIAL) tip.addAll(storeLines()); // 437c: what the drill has to fill with
+                if (!locked(i)) tip.addAll(ScreenKit.hints(KeyHints.of().click(T + "hint.next").rightClick(T + "hint.back_value")));
                 return tip;
             }
             if (modulePage) {
