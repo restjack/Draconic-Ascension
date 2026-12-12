@@ -36,7 +36,7 @@ import java.util.function.Supplier;
  * fit them, a filter and wheel settings in its data components) and the screens read it instead of the hand. The filter
  * menu is a subclass whose {@code drill()} returns that stack; the wheel takes it through its export constructor.
  * Edits would go to the server, but the export never clicks. #405: Draconic's module screen with the module guide, on a
- * stand-in player ({@link #standInInventory}).
+ * stand-in player ({@link #standInInventory}). #408: Draconic's item config screen with the drill's hint line.
  */
 public final class LaserShots {
     private LaserShots() {}
@@ -63,7 +63,38 @@ public final class LaserShots {
                 new Shot("laser_module_guide_drake", moduleScreen(LaserShots::drakeDrill, LaserShots::drakeCarried), s -> guide(s, 0)),
                 // #401: the Creative drill: its module page (every kind built in, Silk Touch off for Fortune) and its guide
                 new Shot("laser_wheel_modules_creative", modules(dev.restjack.draconicascension.laserdrill.LaserDrillBuiltIn::stack, 0), NONE),
-                new Shot("laser_module_guide_creative", moduleScreen(dev.restjack.draconicascension.laserdrill.LaserDrillBuiltIn::stack, List::of), s -> guide(s, 0)));
+                new Shot("laser_module_guide_creative", moduleScreen(dev.restjack.draconicascension.laserdrill.LaserDrillBuiltIn::stack, List::of), s -> guide(s, 0)),
+                // #408: Draconic's item config screen (C) with #395's "More drill settings: hold V" line, as it first
+                // opens: the Draconic drill (its AOE settings listed) and the Wyvern drill with no modules
+                new Shot("laser_config_hint", configScreen(LaserShots::fullDrill), DrillConfigHint::attach, LaserShots::configPlayer),
+                new Shot("laser_config_hint_no_modules", configScreen(LaserShots::plainDrill), DrillConfigHint::attach, LaserShots::configPlayer));
+    }
+
+    /** The stand-in player the last {@link #configScreen} was built on (the export builds a shot's screen before it asks). */
+    private static net.minecraft.client.player.LocalPlayer configPlayer;
+
+    private static net.minecraft.client.player.LocalPlayer configPlayer() {
+        return configPlayer;
+    }
+
+    /**
+     * #408: Draconic's item config screen (C) for the drill {@code make} builds, in the first hotbar slot of a stand-in
+     * player ({@code export.client.StandInPlayer}, as the de_tool_config shot, #409). The shot names that player, so the
+     * export lets it stand in for {@code mc.player} and {@code mc.level}: Draconic's config screen reads both while it builds.
+     */
+    private static Supplier<Screen> configScreen(Supplier<ItemStack> make) {
+        return () -> {
+            ItemStack drill = make.get();
+            var player = dev.restjack.draconicascension.export.client.StandInPlayer.make();
+            Inventory inv = player.getInventory();
+            inv.setItem(0, drill);
+            configPlayer = player;
+            var menu = new com.brandon3055.draconicevolution.inventory.ConfigurableItemMenu(0, inv,
+                    new com.brandon3055.brandonscore.inventory.PlayerSlot(0, com.brandon3055.brandonscore.inventory.PlayerSlot.EnumInvCategory.MAIN));
+            dev.restjack.draconicascension.export.client.StandInPlayer.open(player, menu);
+            return new com.brandon3055.draconicevolution.client.gui.modular.itemconfig.ConfigurableItemGui.Screen(menu, inv,
+                    Component.translatable("gui.draconicevolution.item_config.name"));
+        };
     }
 
     /** No page to pick: each screen shows as it opens. */

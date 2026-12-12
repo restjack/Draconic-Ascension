@@ -35,6 +35,7 @@ class ExportShotNamesTest {
             "laser_wheel_modules", "laser_wheel_modules_chaotic", // #400: the wheel's module page
             "laser_wheel_modules_off", // #404: modules switched off, their slices dimmer
             "laser_wheel_modules_creative", "laser_module_guide_creative", // #401: the Creative Laser Drill
+            "laser_config_hint", "laser_config_hint_no_modules", // #408: the drill's C-screen line on first open
             "de_tool_config", "de_tool_modules", "de_dislocator"); // #409: Draconic Evolution's item screens
     /** #409: the export's Draconic Evolution shots: only DeShots makes de_ shots, so {@code --only de_} takes them alone. */
     private static final String DE_SHOTS = "dev.restjack.draconicascension.export.client.DeShots";
