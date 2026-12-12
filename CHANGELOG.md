@@ -53,6 +53,8 @@ CodeChicken Lib `port.3`.
 - Smaller world saves over long play: a broken Vault Terminal's pins, pairs of removed Vault and Tank channels,
   Rift Tank channels with no tank and nothing in them, and tablets never paired or given a point are no longer kept
   (#449).
+- Less network traffic: a Crystal Network Monitor watching a loaded core no longer sends its "last seen" time
+  every second; it is sent once, when the core is no longer loaded (#448).
 
 ### Fixed
 
