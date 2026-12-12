@@ -19,7 +19,7 @@ import java.util.Map;
  * <p>
  * 437c (part 3) adds Mine ores ({@link Settings#mine}: ores in the grid are mined and their spot filled), the drill's own
  * filler store ({@link Store}), the tier table ({@link #needs}, {@link #gate}, {@link #radius}) and Original's higher
- * energy ({@link #blockCost}). Later: #438 the area job, which calls the same per-spot step.
+ * energy ({@link #blockCost}). #438: the area job ({@link LaserRestoreArea}, {@link Area}) runs the same step over a box.
  */
 public final class LaserRestore {
     private LaserRestore() {}
@@ -39,9 +39,10 @@ public final class LaserRestore {
      * saved before a field came reads the same. 437b: {@code topsoil} (fill only the top {@code layers} of a hole),
      * {@code plants} (grass and flowers back on restored grass), {@code trees} (a sapling now and then, with plants),
      * {@code flowing} (flowing water or lava in a hole may be filled; sources never). 437c: {@code mine} (Mine ores:
-     * ores in the grid are mined and their spot filled as it goes; off by default).
+     * ores in the grid are mined and their spot filled as it goes; off by default). #438: {@code area} (Area: use marks
+     * two corners and the box between them is restored in the background; Chaotic and up; off by default).
      */
-    public record Settings(int material, boolean topsoil, int layers, boolean plants, boolean trees, boolean flowing, boolean mine) {
+    public record Settings(int material, boolean topsoil, int layers, boolean plants, boolean trees, boolean flowing, boolean mine, boolean area) {
         public static final Settings DEFAULT = new Settings(DIRT_STONE);
 
         /** Only the material; every 437b and 437c option at its default (off, 4 layers). */
@@ -54,22 +55,32 @@ public final class LaserRestore {
             this(material, topsoil, layers, plants, trees, flowing, false);
         }
 
+        /** 437c's settings; #438's Area off. */
+        public Settings(int material, boolean topsoil, int layers, boolean plants, boolean trees, boolean flowing, boolean mine) {
+            this(material, topsoil, layers, plants, trees, flowing, mine, false);
+        }
+
         public Settings clamped() {
-            return new Settings(LaserRestore.material(material), topsoil, LaserRestore.layers(layers), plants, trees, flowing, mine);
+            return new Settings(LaserRestore.material(material), topsoil, LaserRestore.layers(layers), plants, trees, flowing, mine, area);
         }
 
         /** The settings as one number, for the wheel's packet: material in bits 0-1, layers 2-5, then the switches. */
         public int pack() {
             Settings c = clamped();
             return c.material | c.layers << 2 | (c.topsoil ? 1 << 6 : 0) | (c.plants ? 1 << 7 : 0) | (c.trees ? 1 << 8 : 0) | (c.flowing ? 1 << 9 : 0)
-                    | (c.mine ? 1 << 10 : 0);
+                    | (c.mine ? 1 << 10 : 0) | (c.area ? 1 << 11 : 0);
         }
 
         /** The settings from {@link #pack}; a plain material number (437a's packet) reads as that material. */
         public static Settings unpack(int v) {
             int layers = v >> 2 & 15;
             return new Settings(v & 3, (v & 1 << 6) != 0, layers == 0 ? TOPSOIL_LAYERS : layers, (v & 1 << 7) != 0, (v & 1 << 8) != 0,
-                    (v & 1 << 9) != 0, (v & 1 << 10) != 0).clamped();
+                    (v & 1 << 9) != 0, (v & 1 << 10) != 0, (v & 1 << 11) != 0).clamped();
+        }
+
+        /** #438: these settings with Area set to {@code on}. */
+        public Settings withArea(boolean on) {
+            return new Settings(material, topsoil, layers, plants, trees, flowing, mine, on);
         }
     }
 
@@ -86,21 +97,23 @@ public final class LaserRestore {
     // ------------------------------------------------------------------ 437b: the wheel's Restore page
 
     /** The Restore page's slices, in order (a click on the wheel's Restore slice opens it). */
-    public static final int OPT_MATERIAL = 0, OPT_TOPSOIL = 1, OPT_LAYERS = 2, OPT_PLANTS = 3, OPT_TREES = 4, OPT_FLOWING = 5, OPT_MINE = 6, OPTIONS = 7;
+    public static final int OPT_MATERIAL = 0, OPT_TOPSOIL = 1, OPT_LAYERS = 2, OPT_PLANTS = 3, OPT_TREES = 4, OPT_FLOWING = 5, OPT_MINE = 6, OPT_AREA = 7,
+            OPTIONS = 8;
     /** Lang words of the page's slices, by number. */
-    public static final String[] OPTION_KEYS = {"material", "topsoil", "layers", "plants", "trees", "flowing", "mine"};
+    public static final String[] OPTION_KEYS = {"material", "topsoil", "layers", "plants", "trees", "flowing", "mine", "area"};
 
     /** The settings with one page slice stepped one way ({@code dir} 1 or -1): the material or layers round, a switch flipped. */
     public static Settings step(Settings s, int option, int dir) {
         Settings c = s.clamped();
         return switch (option) {
-            case OPT_MATERIAL -> new Settings(stepMaterial(c.material(), dir), c.topsoil(), c.layers(), c.plants(), c.trees(), c.flowing(), c.mine());
-            case OPT_TOPSOIL -> new Settings(c.material(), !c.topsoil(), c.layers(), c.plants(), c.trees(), c.flowing(), c.mine());
-            case OPT_LAYERS -> new Settings(c.material(), c.topsoil(), stepLayers(c.layers(), dir), c.plants(), c.trees(), c.flowing(), c.mine());
-            case OPT_PLANTS -> new Settings(c.material(), c.topsoil(), c.layers(), !c.plants(), c.trees(), c.flowing(), c.mine());
-            case OPT_TREES -> new Settings(c.material(), c.topsoil(), c.layers(), c.plants(), !c.trees(), c.flowing(), c.mine());
-            case OPT_FLOWING -> new Settings(c.material(), c.topsoil(), c.layers(), c.plants(), c.trees(), !c.flowing(), c.mine());
-            case OPT_MINE -> new Settings(c.material(), c.topsoil(), c.layers(), c.plants(), c.trees(), c.flowing(), !c.mine());
+            case OPT_MATERIAL -> new Settings(stepMaterial(c.material(), dir), c.topsoil(), c.layers(), c.plants(), c.trees(), c.flowing(), c.mine(), c.area());
+            case OPT_TOPSOIL -> new Settings(c.material(), !c.topsoil(), c.layers(), c.plants(), c.trees(), c.flowing(), c.mine(), c.area());
+            case OPT_LAYERS -> new Settings(c.material(), c.topsoil(), stepLayers(c.layers(), dir), c.plants(), c.trees(), c.flowing(), c.mine(), c.area());
+            case OPT_PLANTS -> new Settings(c.material(), c.topsoil(), c.layers(), !c.plants(), c.trees(), c.flowing(), c.mine(), c.area());
+            case OPT_TREES -> new Settings(c.material(), c.topsoil(), c.layers(), c.plants(), !c.trees(), c.flowing(), c.mine(), c.area());
+            case OPT_FLOWING -> new Settings(c.material(), c.topsoil(), c.layers(), c.plants(), c.trees(), !c.flowing(), c.mine(), c.area());
+            case OPT_MINE -> new Settings(c.material(), c.topsoil(), c.layers(), c.plants(), c.trees(), c.flowing(), !c.mine(), c.area());
+            case OPT_AREA -> c.withArea(!c.area());
             default -> c;
         };
     }
@@ -122,6 +135,7 @@ public final class LaserRestore {
             case OPT_TREES -> s.plants() && s.trees();
             case OPT_FLOWING -> s.flowing();
             case OPT_MINE -> s.mine();
+            case OPT_AREA -> s.area();
             default -> true;
         };
     }
@@ -133,12 +147,12 @@ public final class LaserRestore {
 
     /**
      * The tier a page slice needs: Wyvern for Dirt and stone, Topsoil and Mine ores; Draconic for the Original material
-     * (the Material slice) and Plants (and Trees); Chaotic for Flowing water. The Creative drill has every one.
+     * (the Material slice) and Plants (and Trees); Chaotic for Flowing water and #438's Area. The Creative drill has every one.
      */
     public static int needs(int option) {
         return switch (option) {
             case OPT_MATERIAL, OPT_PLANTS, OPT_TREES -> DRACONIC;
-            case OPT_FLOWING -> CHAOTIC;
+            case OPT_FLOWING, OPT_AREA -> CHAOTIC;
             default -> WYVERN;
         };
     }
@@ -156,7 +170,7 @@ public final class LaserRestore {
         Settings c = s.clamped();
         return new Settings(allowed(tier, creative, OPT_MATERIAL) ? c.material() : DIRT_STONE, c.topsoil(), c.layers(),
                 c.plants() && allowed(tier, creative, OPT_PLANTS), c.trees() && allowed(tier, creative, OPT_TREES),
-                c.flowing() && allowed(tier, creative, OPT_FLOWING), c.mine() && allowed(tier, creative, OPT_MINE));
+                c.flowing() && allowed(tier, creative, OPT_FLOWING), c.mine() && allowed(tier, creative, OPT_MINE), c.area() && allowed(tier, creative, OPT_AREA));
     }
 
     /**
@@ -167,7 +181,8 @@ public final class LaserRestore {
         Settings o = now.clamped(), n = next.clamped();
         return new Settings(allowed(tier, creative, OPT_MATERIAL) ? n.material() : o.material(), n.topsoil(), n.layers(),
                 allowed(tier, creative, OPT_PLANTS) ? n.plants() : o.plants(), allowed(tier, creative, OPT_TREES) ? n.trees() : o.trees(),
-                allowed(tier, creative, OPT_FLOWING) ? n.flowing() : o.flowing(), allowed(tier, creative, OPT_MINE) ? n.mine() : o.mine());
+                allowed(tier, creative, OPT_FLOWING) ? n.flowing() : o.flowing(), allowed(tier, creative, OPT_MINE) ? n.mine() : o.mine(),
+                allowed(tier, creative, OPT_AREA) ? n.area() : o.area());
     }
 
     /** A Wyvern drill restores with a small grid: at most this wide (3 = 3x3). Draconic and up use the drill's own grid. */
@@ -438,5 +453,209 @@ public final class LaserRestore {
      */
     public static int[] centre(int hx, int hy, int hz, int faceX, int faceY, int faceZ) {
         return new int[]{hx + faceX, hy + faceY, hz + faceZ};
+    }
+
+    // ------------------------------------------------------------------ #438: area restore
+
+    /**
+     * #438 area restore, the limits: the widest box side in columns ({@code areaMaxSide}), columns and blocks one tick
+     * may work on ({@code areaColumnsPerTick}, {@code areaBlocksPerTick}) and the most blocks one job's Undo keeps
+     * ({@code areaUndoBlocks}; past it the job goes on, but the rest can't be undone). Defaults, then the most the
+     * config allows.
+     */
+    public static final int AREA_SIDE = 64, MAX_AREA_SIDE = 256, AREA_COLUMNS = 16, MAX_AREA_COLUMNS = 1024, AREA_BLOCKS = 64, MAX_AREA_BLOCKS = 4096,
+            AREA_UNDO = 65_536, MAX_AREA_UNDO = 1_000_000;
+    /** Ticks between two tries while a job is stopped (no blocks, no energy, chunks not loaded), and between two saves of its progress. */
+    public static final int AREA_RETRY = 20, AREA_SAVE = 20;
+    /** Undo takes an area job back this many times faster than it was filled (blocks a tick). */
+    public static final int AREA_TAKE_BACK = 4;
+    /** A live job that has not ticked for this long (its drill put away) lets another drill of the player run its own. */
+    public static final int AREA_STALE = 40;
+
+    /** #438: the area limits in force (the config's, or a GameTest's own). */
+    public record Limits(int maxSide, int columns, int blocks, int undo) {
+        public static final Limits DEFAULT = new Limits(AREA_SIDE, AREA_COLUMNS, AREA_BLOCKS, AREA_UNDO);
+
+        public Limits clamped() {
+            return new Limits(Math.max(1, Math.min(MAX_AREA_SIDE, maxSide)), Math.max(1, Math.min(MAX_AREA_COLUMNS, columns)),
+                    Math.max(1, Math.min(MAX_AREA_BLOCKS, blocks)), Math.max(0, Math.min(MAX_AREA_UNDO, undo)));
+        }
+    }
+
+    /** What an area job is doing now (saved by number; shown on the drill's tooltip and the wheel). */
+    public enum AreaStatus { RUNNING, WAIT_SEED, NO_ITEMS, NO_POWER, WAIT_CHUNKS, OTHER_DIMENSION, MODULE_OFF }
+
+    /** Lang words of {@link AreaStatus}, by number. */
+    public static final String[] AREA_STATUS_KEYS = {"running", "wait_seed", "no_items", "no_power", "wait_chunks", "other_dimension", "module_off"};
+
+    /** A block corner of an area. */
+    public record Corner(int x, int y, int z) {}
+
+    /**
+     * #438: an area restore on the drill ({@code laser_drill_restore_area}): the first corner {@code a}, and once the
+     * second {@code b} is marked the job that runs: {@code id}, columns {@code done}, the chunks still {@code todo}
+     * (block x, z of chunk keys from {@link #chunkKey}; the first is being worked on, from its column {@code col}),
+     * blocks {@code placed}, spots {@code skipped} (guarded, not matching the seed, protected), its {@link AreaStatus}
+     * and the item it ran out of ({@code missing}, an item id or "").
+     */
+    public record Area(String dim, Corner a, Corner b, long id, int done, List<Long> todo, int col, int placed, int skipped, int status, String missing) {
+        public Area {
+            todo = todo == null ? List.of() : List.copyOf(todo);
+            missing = missing == null ? "" : missing;
+            status = status < 0 || status >= AreaStatus.values().length ? 0 : status;
+        }
+
+        /** Only the first corner marked. */
+        public static Area marked(String dim, Corner a) {
+            return new Area(dim, a, null, 0, 0, List.of(), 0, 0, 0, 0, "");
+        }
+
+        /** The job between {@code a} and {@code b}, from its start: every chunk of the box to do. */
+        public static Area start(String dim, Corner a, Corner b, long id) {
+            Area box = new Area(dim, a, b, id, 0, List.of(), 0, 0, 0, 0, "");
+            return new Area(dim, a, b, id, 0, chunks(box.minX(), box.minZ(), box.maxX(), box.maxZ()), 0, 0, 0, 0, "");
+        }
+
+        /** The second corner is marked: the job runs (until it is done or cancelled). */
+        public boolean running() {
+            return b != null;
+        }
+
+        public int minX() {
+            return b == null ? a.x() : Math.min(a.x(), b.x());
+        }
+
+        public int maxX() {
+            return b == null ? a.x() : Math.max(a.x(), b.x());
+        }
+
+        public int minY() {
+            return b == null ? a.y() : Math.min(a.y(), b.y());
+        }
+
+        public int maxY() {
+            return b == null ? a.y() : Math.max(a.y(), b.y());
+        }
+
+        public int minZ() {
+            return b == null ? a.z() : Math.min(a.z(), b.z());
+        }
+
+        public int maxZ() {
+            return b == null ? a.z() : Math.max(a.z(), b.z());
+        }
+
+        /** Columns of the whole box. */
+        public int total() {
+            return (maxX() - minX() + 1) * (maxZ() - minZ() + 1);
+        }
+
+        public AreaStatus state() {
+            return AreaStatus.values()[status];
+        }
+
+        /** How far it is, 0 to 100 (100 only when every column is done). */
+        public int percent() {
+            return LaserRestore.percent(done, total());
+        }
+
+        /** With another status (and the item it ran out of, for {@link AreaStatus#NO_ITEMS}). */
+        public Area with(AreaStatus st, String missingItem) {
+            return new Area(dim, a, b, id, done, todo, col, placed, skipped, st.ordinal(), st == AreaStatus.NO_ITEMS ? missingItem : "");
+        }
+
+        /** With {@code n} more blocks placed. */
+        public Area plus(int n) {
+            return n == 0 ? this : new Area(dim, a, b, id, done, todo, col, placed + n, skipped, status, missing);
+        }
+
+        /**
+         * The first chunk's columns from {@link #col} worked through: {@code n} more columns done, {@code skip} more
+         * spots skipped; past the chunk's last column the next chunk is first.
+         */
+        public Area advance(int n, int skip) {
+            long k = todo.getFirst();
+            int c = col + n;
+            List<Long> left = todo;
+            if (c >= chunkColumns(k, this)) {
+                left = todo.subList(1, todo.size());
+                c = 0;
+            }
+            return new Area(dim, a, b, id, done + n, left, c, placed, skipped + skip, AreaStatus.RUNNING.ordinal(), "");
+        }
+
+        /**
+         * The first chunk goes to the back of the list (not loaded now: the others first); its columns start over, so
+         * the ones already done there are taken off {@link #done} (they are looked at again; nothing is placed twice).
+         */
+        public Area rotate() {
+            if (todo.size() < 2) return col == 0 ? this : new Area(dim, a, b, id, done - col, todo, 0, placed, skipped, status, missing);
+            List<Long> l = new ArrayList<>(todo.subList(1, todo.size()));
+            l.add(todo.getFirst());
+            return new Area(dim, a, b, id, done - col, l, 0, placed, skipped, status, missing);
+        }
+
+        /** Every column done. */
+        public boolean finished() {
+            return running() && todo.isEmpty();
+        }
+    }
+
+    /** The widest side of the box between two corners, in columns (x or z). */
+    public static int side(Corner a, Corner b) {
+        return Math.max(Math.abs(a.x() - b.x()), Math.abs(a.z() - b.z())) + 1;
+    }
+
+    /** May a box between {@code a} and {@code b} be restored: neither side wider than {@code maxSide}. */
+    public static boolean fits(Corner a, Corner b, int maxSide) {
+        return side(a, b) <= Math.max(1, maxSide);
+    }
+
+    /** A chunk's key (as the game packs a chunk position): x in the low 32 bits, z in the high. */
+    public static long chunkKey(int cx, int cz) {
+        return (long) cz << 32 | cx & 0xFFFFFFFFL;
+    }
+
+    public static int chunkX(long key) {
+        return (int) key;
+    }
+
+    public static int chunkZ(long key) {
+        return (int) (key >>> 32);
+    }
+
+    /** The chunks a box of block columns touches, row by row (z, then x): the order a job works in. */
+    public static List<Long> chunks(int minX, int minZ, int maxX, int maxZ) {
+        List<Long> out = new ArrayList<>();
+        for (int cz = minZ >> 4; cz <= maxZ >> 4; cz++)
+            for (int cx = minX >> 4; cx <= maxX >> 4; cx++) out.add(chunkKey(cx, cz));
+        return out;
+    }
+
+    /** Columns of chunk {@code key} inside the box. */
+    public static int chunkColumns(long key, Area box) {
+        int[] r = range(key, box);
+        return Math.max(0, r[2] - r[0] + 1) * Math.max(0, r[3] - r[1] + 1);
+    }
+
+    /** The box's columns in chunk {@code key}: {minX, minZ, maxX, maxZ}. */
+    private static int[] range(long key, Area box) {
+        int x0 = chunkX(key) << 4, z0 = chunkZ(key) << 4;
+        return new int[]{Math.max(box.minX(), x0), Math.max(box.minZ(), z0), Math.min(box.maxX(), x0 + 15), Math.min(box.maxZ(), z0 + 15)};
+    }
+
+    /** Column {@code from} to {@code from + n - 1} of chunk {@code key} inside the box (x, z; row by row), fewer at the chunk's end. */
+    public static List<int[]> chunkColumns(long key, Area box, int from, int n) {
+        int[] r = range(key, box);
+        int w = r[2] - r[0] + 1, total = chunkColumns(key, box);
+        List<int[]> out = new ArrayList<>(Math.max(0, Math.min(n, total - from)));
+        for (int i = Math.max(0, from); i < total && i < from + n; i++) out.add(new int[]{r[0] + i % w, r[1] + i / w});
+        return out;
+    }
+
+    /** {@code done} of {@code total} in percent, rounded down (so 100 only when all is done; 0 of 0 is 100). */
+    public static int percent(long done, long total) {
+        if (total <= 0 || done >= total) return 100;
+        return (int) Math.max(0, done * 100 / total);
     }
 }

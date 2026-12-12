@@ -38,6 +38,8 @@ public final class LaserDrillConfig {
     public static final ModConfigSpec.IntValue UNDO_DIGS, UNDO_MINUTES;
     /** #437 (437c): the Restore store's size (blocks) and the Original material's energy (percent of a restored block's). */
     public static final ModConfigSpec.IntValue RESTORE_STORE, RESTORE_ORIGINAL_PERCENT;
+    /** #438: area restore: the widest box, the work a tick and the Undo's size. */
+    public static final ModConfigSpec.IntValue AREA_MAX_SIDE, AREA_COLUMNS, AREA_BLOCKS, AREA_UNDO;
     /** Part 3b: Ore Ping reach per tier and its cost. */
     public static final ModConfigSpec.IntValue[] PING_RANGE = new ModConfigSpec.IntValue[LaserDrillMath.TIERS];
     public static final ModConfigSpec.LongValue PING_COST;
@@ -73,6 +75,17 @@ public final class LaserDrillConfig {
         RESTORE_ORIGINAL_PERCENT = B.comment("Laser Restore module (#437): energy of a block put back with the Original material, in percent of a Dirt & stone block (200 = twice).",
                         "Original still takes the real block (or its plain drop) from the store or inventory.")
                 .defineInRange("restoreOriginalPercent", LaserRestore.ORIGINAL_PERCENT, 100, LaserRestore.MAX_ORIGINAL_PERCENT);
+        AREA_MAX_SIDE = B.comment("Laser Restore area (#438, Chaotic and Creative drills): the widest box two corners may mark, in blocks across (x and z).",
+                        "Any height. The job works only in loaded chunks and never loads one.")
+                .defineInRange("restoreAreaMaxSide", LaserRestore.AREA_SIDE, 1, LaserRestore.MAX_AREA_SIDE);
+        AREA_COLUMNS = B.comment("Laser Restore area (#438): columns one job looks at per server tick. Lower it if the server's tick time goes up while a job runs.")
+                .defineInRange("restoreAreaColumnsPerTick", LaserRestore.AREA_COLUMNS, 1, LaserRestore.MAX_AREA_COLUMNS);
+        AREA_BLOCKS = B.comment("Laser Restore area (#438): blocks one job places per server tick, at most. Undo takes a job back " + LaserRestore.AREA_TAKE_BACK
+                        + " times this fast. Lower it if the server's tick time goes up while a job runs.")
+                .defineInRange("restoreAreaBlocksPerTick", LaserRestore.AREA_BLOCKS, 1, LaserRestore.MAX_AREA_BLOCKS);
+        AREA_UNDO = B.comment("Laser Restore area (#438): most blocks the Undo of one area job keeps (about 40 bytes each, in memory only, gone on logout).",
+                        "Past it the job goes on, but blocks placed after that can't be undone (the player is told). 0 = area jobs can't be undone.")
+                .defineInRange("restoreAreaUndoBlocks", LaserRestore.AREA_UNDO, 0, LaserRestore.MAX_AREA_UNDO);
         CROSS_DIMENSION_FEE = B.comment("Rift Link module: energy per item the drill pays to send drops to another dimension (Rift Vaults are free).")
                 .defineInRange("crossDimensionFee", x.crossDimensionFee(), 0L, 1_000_000_000L);
         PING_COST = B.comment("Ore Ping module: energy one ping takes.").defineInRange("orePingCost", x.pingCost(), 0L, 1_000_000_000L);
@@ -133,6 +146,12 @@ public final class LaserDrillConfig {
     private static volatile int mufflerPercent = LaserDrillMath.MUFFLER_PERCENT;
     private static volatile int undoDigs = LaserUndo.DEFAULT_DIGS, undoMinutes = LaserUndo.DEFAULT_MINUTES;
     private static volatile int restoreStore = LaserRestore.STORE_CAP, restoreOriginalPercent = LaserRestore.ORIGINAL_PERCENT;
+    private static volatile LaserRestore.Limits areaLimits = LaserRestore.Limits.DEFAULT;
+
+    /** #438: the area restore limits (box side, work a tick, Undo size). */
+    public static LaserRestore.Limits areaLimits() {
+        return areaLimits;
+    }
 
     /** #437 (437c): blocks a drill's Restore store holds (0 = no store). */
     public static int restoreStore() {
@@ -204,6 +223,7 @@ public final class LaserDrillConfig {
             undoMinutes = UNDO_MINUTES.get();
             restoreStore = RESTORE_STORE.get();
             restoreOriginalPercent = RESTORE_ORIGINAL_PERCENT.get();
+            areaLimits = new LaserRestore.Limits(AREA_MAX_SIDE.get(), AREA_COLUMNS.get(), AREA_BLOCKS.get(), AREA_UNDO.get()).clamped();
         }
     }
 
@@ -219,6 +239,7 @@ public final class LaserDrillConfig {
             undoMinutes = LaserUndo.DEFAULT_MINUTES;
             restoreStore = LaserRestore.STORE_CAP;
             restoreOriginalPercent = LaserRestore.ORIGINAL_PERCENT;
+            areaLimits = LaserRestore.Limits.DEFAULT;
         }
     }
 

@@ -149,6 +149,14 @@ public final class LaserDrills {
             () -> DataComponentType.<LaserRestore.Store>builder().persistent(LaserDrillRestore.STORE_CODEC)
                     .networkSynchronized(LaserDrillRestore.STORE_STREAM).build());
 
+    /**
+     * #438: the drill's area restore (a first corner, or the job between two corners), saved on the drill so a job
+     * goes on after a restart; sent to its holder for the tooltip.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<LaserRestore.Area>> RESTORE_AREA = DATA.register("laser_drill_restore_area",
+            () -> DataComponentType.<LaserRestore.Area>builder().persistent(LaserDrillRestore.AREA_CODEC)
+                    .networkSynchronized(LaserDrillRestore.AREA_STREAM).build());
+
     private static final DeferredRegister<net.minecraft.sounds.SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, MODID);
     /** Part 5: the hum while the beam fires (sounds.json points it at vanilla's beacon hum; DA ships no sound files). */
     public static final DeferredHolder<net.minecraft.sounds.SoundEvent, net.minecraft.sounds.SoundEvent> HUM = SOUNDS.register("item.laser_drill.hum",
@@ -265,6 +273,8 @@ public final class LaserDrills {
         final LaserUndo.History<net.minecraft.world.level.block.state.BlockState> undo = new LaserUndo.History<>();
         long lastUndo = Long.MIN_VALUE;
         int undoSentDigs = -1, undoSentBlocks = -1;
+        /** #438: when the wheel was last told (a running area job's count goes at most once a second). */
+        long undoSentAt = Long.MIN_VALUE;
 
         /** #418: digs that can be undone now (tests). */
         public int undoDigs() {
@@ -279,6 +289,32 @@ public final class LaserDrills {
         public LaserDrillRestore.Done lastRestore = LaserDrillRestore.Done.NONE;
         /** #437: structure boxes per chunk for this tick (cleared each tick). */
         final java.util.Map<Long, java.util.List<net.minecraft.world.level.levelgen.structure.BoundingBox>> restoreGuards = new java.util.HashMap<>();
+
+        /**
+         * #438: the area job running now (ahead of what is saved on its drill), when it last ticked and was saved, when it
+         * may try again after a stop; a job Undo or cancel stopped ({@code areaCancel}, its id: its drill drops it).
+         */
+        LaserRestore.Area area;
+        long areaTicked = Long.MIN_VALUE, areaSaved = Long.MIN_VALUE, areaRetry = Long.MIN_VALUE;
+        long areaCancel;
+        /** #438: the job {@link #areaUndo} belongs to. */
+        long areaUndoId;
+        /** #438: the last area job's Undo (one entry for the whole job; never saved), and a take-back in progress. */
+        LaserUndo.Entry<LaserDrillRestore.Placed> areaUndo;
+        LaserRestoreArea.TakeBack areaTakeBack;
+        /** #438: GameTests' own limits for this player (null: the config's), and which chunks count as loaded (null: the level's). */
+        public LaserRestore.Limits areaLimits;
+        public java.util.function.LongPredicate areaLoaded;
+
+        /** #438: the area job running now (tests). */
+        public LaserRestore.Area area() {
+            return area;
+        }
+
+        /** #438: blocks the last area job's Undo keeps (tests). */
+        public int areaUndoBlocks() {
+            return areaUndo == null ? 0 : areaUndo.size();
+        }
 
         /** #437 (437b): when the hole highlight was last worked out, and how many spots were sent then. */
         long holesAt = Long.MIN_VALUE;
@@ -346,6 +382,10 @@ public final class LaserDrills {
         LaserModules.register(modBus); // part 3: DA modules
         // #437: the Restore module's seed copies go with the server
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> SeedTerrain.clear());
+        // #438: an area restore's Undo goes back a share a tick
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.PlayerTickEvent.Post e) -> {
+            if (e.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) LaserRestoreArea.playerTick(p);
+        });
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() != CreativeModeTabs.TOOLS_AND_UTILITIES) return;
             ITEM_LIST.forEach(item -> e.accept(item.get()));

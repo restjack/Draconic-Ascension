@@ -194,6 +194,11 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        // #438: in Area mode use marks a corner (sneak: cancel); the beam stays off
+        if (LaserRestoreArea.on(stack)) {
+            if (player instanceof ServerPlayer sp) LaserRestoreArea.use(sp, stack, this);
+            return InteractionResult.SUCCESS;
+        }
         if (LaserDrillPing.wants(level, player, stack)) { // part 3b: sneak + use at the air pings ores, the beam stays off
             if (player instanceof ServerPlayer sp) LaserDrillPing.ping(sp, stack);
             return InteractionResult.SUCCESS;
@@ -969,6 +974,10 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
     @Override
     public void inventoryTick(ItemStack stack, ServerLevel level, net.minecraft.world.entity.Entity owner, @Nullable net.minecraft.world.entity.EquipmentSlot slot) {
         LaserDrillBuiltIn.fill(stack); // #401: a Creative drill from /give gets its modules
+        // #438: a drill's area restore job works anywhere in its holder's inventory
+        if (owner instanceof ServerPlayer ap && stack.has(LaserDrills.RESTORE_AREA.get()))
+            LaserRestoreArea.tick(level, ap, stack, LaserRestoreArea.limits(LaserDrills.of(ap)),
+                    slot != null && slot.getType() == net.minecraft.world.entity.EquipmentSlot.Type.HAND);
         if (!(owner instanceof ServerPlayer p) || slot == null || slot.getType() != net.minecraft.world.entity.EquipmentSlot.Type.HAND) return;
         if (slot != net.minecraft.world.entity.EquipmentSlot.MAINHAND && p.getMainHandItem().getItem() instanceof LaserDrillItem) return;
         hud(level, p, stack, tier);
@@ -1106,6 +1115,19 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
             for (var e : store.counts().entrySet())
                 tips.detail(Component.translatable(k + "restore_store.item", NumberFormat.full(e.getValue()),
                         new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(e.getKey()))).getHoverName()).withStyle(ChatFormatting.DARK_GRAY));
+        }
+        // #438: the area restore: a first corner, or how far the job is and why it stopped
+        LaserRestore.Area area = LaserDrillRestore.area(stack);
+        if (area != null && !area.running())
+            tips.add(Component.translatable(k + "area.first", area.a().x(), area.a().y(), area.a().z()).withStyle(ChatFormatting.DARK_AQUA));
+        else if (area != null) {
+            tips.add(Component.translatable(k + "area.progress", area.percent(), NumberFormat.full(area.placed())).withStyle(ChatFormatting.DARK_AQUA));
+            if (area.state() == LaserRestore.AreaStatus.NO_ITEMS)
+                tips.add(Component.translatable(k + "area.no_items", LaserRestoreArea.item(area.missing())).withStyle(ChatFormatting.GOLD));
+            else if (area.state() != LaserRestore.AreaStatus.RUNNING)
+                tips.add(Component.translatable(k + "area." + LaserRestore.AREA_STATUS_KEYS[area.state().ordinal()]).withStyle(ChatFormatting.GOLD));
+            tips.detail(Component.translatable(k + "area.box", area.maxX() - area.minX() + 1, area.maxZ() - area.minZ() + 1, area.maxY() - area.minY() + 1)
+                    .withStyle(ChatFormatting.DARK_GRAY));
         }
         KeyHints.of().rightClick(k + "use").lines((key, a) -> Component.translatable(key, a).withStyle(ChatFormatting.GRAY)).forEach(tips::detail);
         tips.into(tip);

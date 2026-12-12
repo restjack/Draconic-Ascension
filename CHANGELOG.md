@@ -55,6 +55,10 @@ CodeChicken Lib `port.3`.
   dirt or stone back at once; dirt and stone the drill digs go to its own Restore store first, which filling uses before
   your inventory; options now follow the drill's tier (Wyvern: dirt and stone, a small grid; Draconic: Original and
   Plants; Chaotic: Flowing water), and Original costs more energy (#437).
+- Laser Restore area restore (Chaotic and Creative drills): turn on Area on the Restore page, use the drill on two
+  corners, and the whole box between them is filled back in the background, a few columns a tick, in loaded chunks
+  only; it stops when blocks or energy run out and goes on when refilled, shows its progress on the drill, sneak + use
+  cancels it, and one Undo takes the whole job back (#438).
 
 ### Changed
 

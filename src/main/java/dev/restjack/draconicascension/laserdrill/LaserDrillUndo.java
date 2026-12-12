@@ -58,7 +58,7 @@ public final class LaserDrillUndo {
     private static final String K = "msg.draconicascension.laser_drill.undo.";
 
     /** Why an undo put nothing back, or DONE. */
-    public enum Status { DONE, OFF, NOTHING, NO_DRILL, TOO_SOON, FAR, OTHER_DIMENSION }
+    public enum Status { DONE, OFF, NOTHING, NO_DRILL, TOO_SOON, FAR, OTHER_DIMENSION, AREA }
 
     /**
      * What an undo did: {@code kept} the dig's blocks, {@code restored} put back, {@code missing} no item,
@@ -108,18 +108,38 @@ public final class LaserDrillUndo {
         s.undo.expire(now, LaserUndo.ttlTicks(LaserDrillConfig.undoMinutes()));
         s.restoreUndo.trim(LaserDrillConfig.undoDigs()); // #437
         s.restoreUndo.expire(now, LaserUndo.ttlTicks(LaserDrillConfig.undoMinutes()));
+        expireArea(s, now); // #438
         if (!p.isUsingItem()) sendInfo(p, s); // while firing the dig grows every tick: the count goes when use is let go
+    }
+
+    /** #438: the last area job's Undo goes once it is older than {@code undoMinutes} (not while the job runs) or undo is off. */
+    static void expireArea(LaserDrills.State s, long now) {
+        if (s.areaUndo == null) return;
+        if (LaserDrillConfig.undoDigs() <= 0
+                || (s.area == null || s.area.id() != s.areaUndoId) && LaserUndo.expired(s.areaUndo.last(), now, LaserUndo.ttlTicks(LaserDrillConfig.undoMinutes())))
+            s.areaUndo = null;
+    }
+
+    /** #438: is the last area job's Undo newer than the newest dig and restore (the next undo takes it). */
+    static boolean areaNewest(LaserDrills.State s) {
+        LaserUndo.Entry<?> area = s.areaUndo, dig = s.undo.peek(), back = s.restoreUndo.peek();
+        return area != null && area.size() > 0 && (dig == null || area.last() >= dig.last()) && (back == null || area.last() >= back.last());
     }
 
     /** Tells the player's wheel how many digs can be undone, when that changed. */
     static void sendInfo(ServerPlayer p, LaserDrills.State s) {
         // #437: restores count as digs; the newest of either is the one the next undo takes
-        int digs = s.undo.size() + s.restoreUndo.size();
+        int digs = s.undo.size() + s.restoreUndo.size() + (s.areaUndo != null && s.areaUndo.size() > 0 ? 1 : 0); // #438: an area job is one more
         LaserUndo.Entry<BlockState> top = s.undo.peek();
         LaserUndo.Entry<LaserDrillRestore.Placed> back = s.restoreUndo.peek();
-        int blocks = back != null && (top == null || back.last() >= top.last()) ? back.size() : top == null ? 0 : top.size();
+        int blocks = areaNewest(s) ? s.areaUndo.size()
+                : back != null && (top == null || back.last() >= top.last()) ? back.size() : top == null ? 0 : top.size();
         if (digs == s.undoSentDigs && blocks == s.undoSentBlocks) return;
         if (p instanceof FakePlayer || p.connection == null || !p.connection.hasChannel(LaserDrillNet.UndoInfo.TYPE)) return;
+        // #438: a running area job grows every tick: its count goes at most once a second
+        long now = p.level().getGameTime();
+        if (digs == s.undoSentDigs && s.area != null && s.undoSentAt != Long.MIN_VALUE && now - s.undoSentAt < 20 && now >= s.undoSentAt) return;
+        s.undoSentAt = now;
         s.undoSentDigs = digs;
         s.undoSentBlocks = blocks;
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new LaserDrillNet.UndoInfo(digs, blocks));
@@ -145,6 +165,7 @@ public final class LaserDrillUndo {
         if (max <= 0) {
             s.undo.clear();
             s.restoreUndo.clear();
+            s.areaUndo = null; // #438
             sendInfo(p, s);
             return Result.of(Status.OFF);
         }
@@ -156,6 +177,19 @@ public final class LaserDrillUndo {
         s.restoreUndo.trim(max);
         s.restoreUndo.expire(now, LaserUndo.ttlTicks(LaserDrillConfig.undoMinutes()));
         s.restoreUndo.end();
+        expireArea(s, now);
+        // #438: the last area job, when it is the newest: it stops, and its blocks go back over the next ticks
+        if (areaNewest(s)) {
+            LaserUndo.Entry<LaserDrillRestore.Placed> area = s.areaUndo;
+            if (!area.dimension.equals(level.dimension().identifier().toString())) return Result.of(Status.OTHER_DIMENSION);
+            double[] m = area.middle();
+            if (m != null && Math.sqrt(sq(p.getX() - m[0]) + sq(p.getY() - m[1]) + sq(p.getZ() - m[2])) > LaserUndo.REACH + area.halfSpan())
+                return Result.of(Status.FAR);
+            s.lastUndo = now;
+            LaserRestoreArea.startTakeBack(p, s, area);
+            sendInfo(p, s);
+            return new Result(Status.AREA, area.size(), 0, 0, 0, 0, 0, 0, area.truncated, Map.of(), Map.of(), true);
+        }
         LaserUndo.Entry<BlockState> e = s.undo.peek();
         // #437: a restore newer than the newest dig is taken back first
         LaserUndo.Entry<LaserDrillRestore.Placed> back = s.restoreUndo.peek();
@@ -183,6 +217,10 @@ public final class LaserDrillUndo {
         Result r = putBack(level, p, stack, drill.tier, e, free);
         sendInfo(p, s);
         return r;
+    }
+
+    private static double sq(double v) {
+        return v * v;
     }
 
     /** One spot to fill: where, the state for its own item, the item and how many; the stand-in's item and state. */
@@ -391,6 +429,9 @@ public final class LaserDrillUndo {
             case NO_DRILL -> Feedback.bar(p, Feedback.Kind.FAIL, K + "no_drill");
             case FAR -> Feedback.bar(p, Feedback.Kind.FAIL, K + "far", LaserUndo.REACH);
             case OTHER_DIMENSION -> Feedback.bar(p, Feedback.Kind.FAIL, K + "other_dimension");
+            // #438: an area job's blocks go back over the next ticks; the chat says how it went at the end
+            case AREA -> Feedback.chat(p, Feedback.from("laser_drill"), Feedback.Kind.NOTICE, K + (r.truncated() ? "area_partly" : "area"),
+                    dev.restjack.draconicascension.ui.NumberFormat.full(r.kept()));
             case DONE -> {
                 Component name = Feedback.from("laser_drill");
                 if (r.restore()) { // #437: a restore taken back

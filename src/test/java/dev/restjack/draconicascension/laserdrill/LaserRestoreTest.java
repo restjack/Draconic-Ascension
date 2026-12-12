@@ -288,4 +288,93 @@ class LaserRestoreTest {
         for (String id : STORE_ITEMS) assertTrue(storable(id), id);
         assertFalse(storable("minecraft:iron_ore"));
     }
+
+    // ------------------------------------------------------------------ #438: area restore
+
+    @Test
+    void areaSettingAndTier() {
+        Settings on = Settings.DEFAULT.withArea(true);
+        assertTrue(on.area());
+        assertEquals(on, Settings.unpack(on.pack()), "Area survives the packet");
+        assertFalse(Settings.unpack(Settings.DEFAULT.pack()).area(), "off by default");
+        assertFalse(new Settings(ORIGINAL, true, 3, true, true, true, true).area(), "437c's settings: Area off");
+        assertTrue(step(Settings.DEFAULT, OPT_AREA, 1).area());
+        assertTrue(on(on, OPT_AREA) && used(on, OPT_AREA));
+        assertEquals("area", OPTION_KEYS[OPT_AREA]);
+        assertEquals(OPTIONS, OPTION_KEYS.length);
+        for (int o = 0; o < OPTIONS; o++) if (o != OPT_AREA && o != OPT_MATERIAL && o != OPT_LAYERS) assertTrue(step(on, o, 1).area(), "another slice keeps Area: " + o);
+        assertEquals(CHAOTIC, needs(OPT_AREA), "Chaotic and up");
+        assertFalse(gate(on, DRACONIC, false).area(), "locked on Draconic");
+        assertTrue(gate(on, CHAOTIC, false).area());
+        assertTrue(gate(on, WYVERN, true).area(), "the Creative drill");
+        assertFalse(keepLocked(Settings.DEFAULT, on, DRACONIC, false).area(), "a packet can't switch it on below Chaotic");
+        assertTrue(keepLocked(on, Settings.DEFAULT, DRACONIC, false).area(), "the saved value stays");
+    }
+
+    @Test
+    void areaBoxAndChunks() {
+        Corner a = new Corner(-3, 60, 5), b = new Corner(28, 70, 20);
+        assertEquals(32, side(a, b), "x: -3 to 28");
+        assertTrue(fits(a, b, 32));
+        assertFalse(fits(a, b, 31));
+        Area job = Area.start("minecraft:overworld", b, a, 7);
+        assertTrue(job.running() && !job.finished());
+        assertEquals(32 * 16, job.total());
+        assertEquals(-3, job.minX());
+        assertEquals(70, job.maxY());
+        // chunks row by row: x -1 to 1, z 0 to 1
+        assertEquals(List.of(chunkKey(-1, 0), chunkKey(0, 0), chunkKey(1, 0), chunkKey(-1, 1), chunkKey(0, 1), chunkKey(1, 1)), job.todo());
+        long k = chunkKey(-1, 0);
+        assertEquals(-1, chunkX(k));
+        assertEquals(0, chunkZ(k));
+        assertEquals(3 * 11, chunkColumns(k, job), "x -3 to -1, z 5 to 15");
+        List<int[]> first = chunkColumns(k, job, 0, 4);
+        assertArrayEquals(new int[]{-3, 5}, first.get(0));
+        assertArrayEquals(new int[]{-1, 5}, first.get(2));
+        assertArrayEquals(new int[]{-3, 6}, first.get(3), "row by row");
+        assertEquals(1, chunkColumns(k, job, 32, 4).size(), "fewer at the chunk's end");
+        int sum = 0;
+        for (long c : job.todo()) sum += chunkColumns(c, job);
+        assertEquals(job.total(), sum, "every column in one chunk");
+        assertTrue(Area.marked("minecraft:overworld", a).todo().isEmpty() && !Area.marked("minecraft:overworld", a).running());
+    }
+
+    @Test
+    void areaProgress() {
+        Area job = Area.start("d", new Corner(0, 0, 0), new Corner(19, 3, 3), 1); // 20 x 4 columns: chunks x 0 and 1
+        assertEquals(2, job.todo().size());
+        assertEquals(0, job.percent());
+        Area a = job.advance(16, 2);
+        assertEquals(16, a.done());
+        assertEquals(16, a.col(), "still the first chunk (64 columns)");
+        assertEquals(2, a.skipped());
+        a = a.advance(48, 0);
+        assertEquals(1, a.todo().size(), "the first chunk done");
+        assertEquals(0, a.col());
+        assertEquals(80, a.percent());
+        // a chunk not loaded goes to the back; its columns done are looked at again
+        Area b = job.advance(8, 0).rotate();
+        assertEquals(0, b.done(), "its 8 columns are taken off");
+        assertEquals(List.of(job.todo().get(1), job.todo().get(0)), b.todo());
+        a = a.plus(5).advance(16, 0);
+        assertTrue(a.finished());
+        assertEquals(100, a.percent());
+        assertEquals(5, a.placed());
+        assertEquals(AreaStatus.NO_ITEMS, job.with(AreaStatus.NO_ITEMS, "minecraft:dirt").state());
+        assertEquals("minecraft:dirt", job.with(AreaStatus.NO_ITEMS, "minecraft:dirt").missing());
+        assertEquals("", job.with(AreaStatus.NO_POWER, "minecraft:dirt").missing(), "the item only for no items");
+        assertEquals(AreaStatus.RUNNING, job.with(AreaStatus.NO_POWER, "").advance(1, 0).state(), "working again");
+        assertEquals(AREA_STATUS_KEYS.length, AreaStatus.values().length);
+        assertEquals(0, percent(0, 3));
+        assertEquals(99, percent(299, 300), "100 only when all is done");
+        assertEquals(100, percent(0, 0));
+    }
+
+    @Test
+    void areaLimits() {
+        assertEquals(new Limits(1, 1, 1, 0), new Limits(0, -5, 0, -1).clamped());
+        assertEquals(new Limits(MAX_AREA_SIDE, MAX_AREA_COLUMNS, MAX_AREA_BLOCKS, MAX_AREA_UNDO), new Limits(9999, 9999, 99999, Integer.MAX_VALUE).clamped());
+        assertEquals(Limits.DEFAULT, Limits.DEFAULT.clamped());
+        assertEquals(new Area("d", new Corner(1, 2, 3), null, 0, 0, List.of(), 0, 0, 0, 99, null).status(), 0, "a bad status reads as running");
+    }
 }

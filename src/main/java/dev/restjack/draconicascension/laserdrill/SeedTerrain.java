@@ -122,6 +122,14 @@ public final class SeedTerrain {
         return s;
     }
 
+    /**
+     * #438: a source of copies made from another generator (a GameTest's perf check: the overworld's noise on the flat
+     * test world), the same way as the level's own: off the server thread, cached, with the same seed check. Not kept.
+     */
+    public static Source of(ServerLevel level, NoiseBasedChunkGenerator gen, RandomState rs, long seed) {
+        return new LevelSource(level, gen, rs, seed);
+    }
+
     /** The server stopped: every copy goes. */
     public static synchronized void clear() {
         SOURCES.clear();
@@ -148,9 +156,19 @@ public final class SeedTerrain {
         };
         private final Map<Long, long[]> verdicts = new HashMap<>();
 
+        /** Another generator's random state and seed (#438's perf check), or null and 0: the level's own. */
+        private final @Nullable RandomState rs;
+        private final long seed;
+
         LevelSource(ServerLevel level) {
+            this(level, generator(level), null, 0);
+        }
+
+        LevelSource(ServerLevel level, @Nullable NoiseBasedChunkGenerator gen, @Nullable RandomState rs, long seed) {
             this.level = level;
-            this.gen = generator(level);
+            this.gen = gen;
+            this.rs = rs;
+            this.seed = seed;
         }
 
         @Override
@@ -167,8 +185,8 @@ public final class SeedTerrain {
                 int pending = 0;
                 for (CompletableFuture<Copy> c : copies.values()) if (!c.isDone()) pending++;
                 if (pending >= PENDING) return null; // asked again next tick
-                RandomState rs = level.getChunkSource().randomState();
-                long seed = level.getSeed();
+                RandomState rs = this.rs != null ? this.rs : level.getChunkSource().randomState();
+                long seed = this.rs != null ? this.seed : level.getSeed();
                 RegistryAccess ra = level.registryAccess();
                 PalettedContainerFactory palettes = level.palettedContainerFactory();
                 LevelHeightAccessor height = LevelHeightAccessor.create(level.getMinY(), level.getHeight());
