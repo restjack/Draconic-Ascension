@@ -7,7 +7,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
  * config/draconicascension-server.toml, section [chaosLance] (#374): the cooldown and whether the beam may hurt other
- * players, then per tier the damage, beam length, energy per shot, how much it holds and how many it pierces.
+ * players, then per tier the damage, beam length, energy per shot, how much it holds and how many it pierces. #428: then
+ * [chaosLance.creative], the Creative Chaos Lance's own damage, length, targets and wait (no energy).
  * <p>
  * SERVER config: NeoForge sends it to every player, so tooltips show the server's numbers. The numbers are kept in
  * {@link #tuning()} and only rebuilt when the file loads, so a shot reads no config values.
@@ -21,6 +22,9 @@ public final class LanceConfig {
     public static final ModConfigSpec.LongValue[] COST = new ModConfigSpec.LongValue[LanceMath.TIERS], CAPACITY = new ModConfigSpec.LongValue[LanceMath.TIERS];
     public static final ModConfigSpec.IntValue COOLDOWN;
     public static final ModConfigSpec.BooleanValue HIT_PLAYERS;
+    /** #428: the Creative Chaos Lance. */
+    public static final ModConfigSpec.DoubleValue CREATIVE_DAMAGE;
+    public static final ModConfigSpec.IntValue CREATIVE_RANGE, CREATIVE_PIERCE, CREATIVE_COOLDOWN;
 
     static {
         LanceMath.Tuning d = LanceMath.Tuning.DEFAULT;
@@ -38,23 +42,43 @@ public final class LanceConfig {
             CAPACITY[t] = B.comment("Energy the lance holds.").defineInRange("capacity", d.capacity()[t], 1L, 1_000_000_000_000L);
             B.pop();
         }
+        LanceMath.Creative c = LanceMath.Creative.DEFAULT;
+        B.comment("#428: the Creative Chaos Lance (creative tab only, no recipe). It needs no energy. Its damage, length and",
+                "targets are never below the Chaotic lance's, and its wait never longer than cooldownTicks.").push("creative");
+        CREATIVE_DAMAGE = B.comment("Damage to each thing the beam hits (2 = one heart).").defineInRange("damage", c.damage(), 0.0, 10_000.0);
+        CREATIVE_RANGE = B.comment("Beam length in blocks. It stops at the first solid block.").defineInRange("range", c.range(), 1, LanceMath.MAX_RANGE);
+        CREATIVE_PIERCE = B.comment("The most living things one beam hits, nearest first.").defineInRange("pierce", c.pierce(), 1, 64);
+        CREATIVE_COOLDOWN = B.comment("Ticks between two of its shots (0 = no wait).").defineInRange("cooldownTicks", c.cooldown(), 0, 1200);
+        B.pop();
         B.pop();
     }
 
     private static volatile LanceMath.Tuning tuning = LanceMath.Tuning.DEFAULT;
+    private static volatile LanceMath.Creative creative = LanceMath.Creative.DEFAULT;
 
     /** The current numbers (defaults until the file is loaded, e.g. item tooltips on the title screen). */
     public static LanceMath.Tuning tuning() {
         return tuning;
     }
 
+    /** #428: the Creative lance's numbers (defaults until the file is loaded). */
+    public static LanceMath.Creative creative() {
+        return creative;
+    }
+
     static void onConfig(ModConfigEvent e) {
-        if (e.getConfig().getSpec() == ConfigFiles.SERVER && ConfigFiles.SERVER.isLoaded()) tuning = read();
+        if (e.getConfig().getSpec() == ConfigFiles.SERVER && ConfigFiles.SERVER.isLoaded()) {
+            tuning = read();
+            creative = new LanceMath.Creative(CREATIVE_DAMAGE.get(), CREATIVE_RANGE.get(), CREATIVE_PIERCE.get(), CREATIVE_COOLDOWN.get());
+        }
     }
 
     /** Leaving a world unloads the SERVER config: back to the defaults until the next world sends its numbers. */
     static void onUnload(ModConfigEvent.Unloading e) {
-        if (e.getConfig().getSpec() == ConfigFiles.SERVER) tuning = LanceMath.Tuning.DEFAULT;
+        if (e.getConfig().getSpec() == ConfigFiles.SERVER) {
+            tuning = LanceMath.Tuning.DEFAULT;
+            creative = LanceMath.Creative.DEFAULT;
+        }
     }
 
     private static LanceMath.Tuning read() {

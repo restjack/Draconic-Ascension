@@ -148,4 +148,52 @@ class LanceMathTest {
         assertEquals(List.of(), LanceMath.pick(List.of(), 3, false), "a miss");
         assertEquals(List.of(0), LanceMath.pick(List.of(with("named"), with("named")), 4, false), "the aimed named mob only");
     }
+
+    // ------------------------------------------------------------------ #428: the Creative Chaos Lance
+
+    @Test
+    void creativeNumbersAsPicked() {
+        LanceMath.Creative c = LanceMath.Creative.DEFAULT;
+        assertEquals(40, c.damage());
+        assertEquals(64, c.range());
+        assertEquals(8, c.pierce());
+        assertEquals(0, c.cooldown(), "no wait by default");
+        LanceMath.Stats st = LanceMath.creative(U, c);
+        assertEquals(new LanceMath.Stats(40, 64, 8, 0, 0), st);
+        assertTrue(st.damage() > LanceMath.damage(U, LanceMath.CHAOTIC), "hits harder than Chaotic");
+        assertTrue(st.range() > LanceMath.range(U, LanceMath.CHAOTIC), "reaches farther than Chaotic");
+        assertTrue(st.pierce() > LanceMath.pierce(U, LanceMath.CHAOTIC), "pierces more than Chaotic");
+        assertEquals(0, st.cost(), "never costs energy");
+    }
+
+    @Test
+    void creativeNeverBelowChaotic() {
+        LanceMath.Stats low = LanceMath.creative(U, new LanceMath.Creative(1, 1, 1, 0));
+        assertEquals(LanceMath.damage(U, LanceMath.CHAOTIC), low.damage(), "Chaotic damage at least");
+        assertEquals(LanceMath.range(U, LanceMath.CHAOTIC), low.range(), "Chaotic range at least");
+        assertEquals(LanceMath.pierce(U, LanceMath.CHAOTIC), low.pierce(), "Chaotic targets at least");
+        LanceMath.Stats high = LanceMath.creative(U, new LanceMath.Creative(500, 999, 64, 5000));
+        assertEquals(500, high.damage());
+        assertEquals(LanceMath.MAX_RANGE, high.range(), "the longest beam the config allows");
+        assertEquals(64, high.pierce());
+        assertEquals(U.cooldown(), high.cooldown(), "never a longer wait than the other lances");
+        assertEquals(10, LanceMath.creative(U, new LanceMath.Creative(40, 64, 8, 10)).cooldown(), "a wait from the config");
+        assertEquals(0, LanceMath.creative(U, new LanceMath.Creative(40, 64, 8, -3)).cooldown());
+    }
+
+    @Test
+    void tierStatsMatchTheTable() {
+        for (int t = 0; t < 4; t++) {
+            LanceMath.Stats st = LanceMath.stats(U, t, false);
+            assertEquals(new LanceMath.Stats(LanceMath.damage(U, t), LanceMath.range(U, t), LanceMath.pierce(U, t), LanceMath.cost(U, t, false), U.cooldown()), st);
+            assertEquals(0, LanceMath.stats(U, t, true).cost(), "creative mode is free");
+        }
+    }
+
+    @Test
+    void beamColours() {
+        assertEquals(LanceMath.CREATIVE_RGB, LanceMath.beamRgb(LanceMath.CREATIVE), "the Creative lance is white");
+        assertEquals(dev.restjack.draconicascension.laserdrill.LaserDrillLook.CREATIVE_RGB, LanceMath.CREATIVE_RGB, "the Creative drill's white");
+        for (int t = 0; t < 4; t++) assertEquals(dev.restjack.draconicascension.ui.TierColours.rgb(t), LanceMath.beamRgb(t), "tier " + t);
+    }
 }

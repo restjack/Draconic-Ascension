@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.lance;
 
 import dev.restjack.draconicascension.scythe.ScytheMath;
+import dev.restjack.draconicascension.ui.TierColours;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,6 +37,50 @@ public final class LanceMath {
         public static final Tuning DEFAULT = new Tuning(new double[]{8, 12, 18, 28}, new int[]{16, 24, 32, 48},
                 new long[]{4_000, 16_000, 64_000, 256_000}, new long[]{400_000, 1_600_000, 6_400_000, 25_600_000},
                 new int[]{1, 2, 3, 4}, 20, false);
+    }
+
+    // ------------------------------------------------------------------ #428: the Creative Chaos Lance
+
+    /** #428: the Creative lance's look index in the shot packet (beam and spark colour); its numbers are its own. */
+    public static final int CREATIVE = 4;
+    /** #428: the Creative lance's beam, sparks and crystal: the Creative Laser Drill's cool white (LaserDrillLook). */
+    public static final int CREATIVE_RGB = 0xF4F7FF;
+
+    /**
+     * #428: the Creative Chaos Lance's own config numbers ([chaosLance.creative]). It has no charge and no energy cost.
+     *
+     * @param damage   damage per hit
+     * @param range    beam length in blocks
+     * @param pierce   the most living things one beam hits
+     * @param cooldown ticks between two of its shots (0: none)
+     */
+    public record Creative(double damage, int range, int pierce, int cooldown) {
+        public static final Creative DEFAULT = new Creative(40, 64, 8, 0);
+    }
+
+    /** The numbers one shot uses: a tier's, or the Creative lance's ({@link #creative}). */
+    public record Stats(double damage, int range, int pierce, long cost, int cooldown) {}
+
+    /** A tier's shot; {@code creativeMode}: the player is in creative mode (no cost). */
+    public static Stats stats(Tuning u, int tier, boolean creativeMode) {
+        return new Stats(damage(u, tier), range(u, tier), pierce(u, tier), cost(u, tier, creativeMode), Math.max(0, u.cooldown()));
+    }
+
+    /**
+     * #428: the Creative lance's shot: its own numbers, never below the Chaotic lance's damage, range and targets (the
+     * owner's "Chaotic stats or better"), never a longer wait than the other lances, and always free.
+     */
+    public static Stats creative(Tuning u, Creative c) {
+        return new Stats(Math.max(damage(u, CHAOTIC), c.damage()),
+                Math.max(range(u, CHAOTIC), Math.min(MAX_RANGE, c.range())),
+                Math.max(pierce(u, CHAOTIC), c.pierce()),
+                0,
+                Math.max(0, Math.min(u.cooldown(), c.cooldown())));
+    }
+
+    /** #428: the colour (0xRRGGBB) of a beam and its sparks by look index: a tier's colour, or the Creative white. */
+    public static int beamRgb(int look) {
+        return look == CREATIVE ? CREATIVE_RGB : TierColours.rgb(look);
     }
 
     static int tier(int tier) {

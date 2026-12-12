@@ -9,6 +9,7 @@ item_ids:
   - draconicascension:wyvern_chaos_lance
   - draconicascension:draconic_chaos_lance
   - draconicascension:chaotic_chaos_lance
+  - draconicascension:creative_chaos_lance
 ---
 
 # Chaos Lance
@@ -36,6 +37,17 @@ A full lance holds 100 shots at every tier.
 ## Who it leaves alone
 
 The beam never hurts you, your team, your mount or armour stands, and by default it passes through **other players**. Server owners can let it hit players where PvP and teams allow (`hitPlayers` in `[chaosLance]`). The thing you aim at, the first one on the line, is always hit, like a sword's target. Further along the line the beam leaves alone pets, villagers and mobs with a name tag, as the [Scythe](scythe.md)'s sweep does.
+
+## Creative Chaos Lance
+
+For creative mode, tests, showcases and map makers: in the creative tab only, and no recipe makes it. It fires like the other lances, with its own numbers:
+
+- **40 damage, 64 blocks, up to 8 targets** in a line (never less than the Chaotic lance).
+- It **needs no energy**, in survival too, and has no charge or charge bar.
+- **No wait** between shots by default.
+- Its beam, sparks and crystal are white.
+
+Server owners: its numbers are in `[chaosLance.creative]` in `config/draconicascension-server.toml` (`damage`, `range`, `pierce`, `cooldownTicks`).
 
 ## Charging
 

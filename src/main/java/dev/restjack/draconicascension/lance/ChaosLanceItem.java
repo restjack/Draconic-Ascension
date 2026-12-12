@@ -7,7 +7,6 @@ import dev.restjack.draconicascension.scythe.ScytheMath;
 import dev.restjack.draconicascension.ui.Feedback;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
-import dev.restjack.draconicascension.ui.TierColours;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -54,9 +53,13 @@ import java.util.function.Consumer;
  * hotbar shows it). The charge is {@link LanceEnergy}: receive only, so Rift Chargers, Charge Pads and other chargers
  * fill it. The beam is drawn on each nearby client by the Rift beam renderer ({@link LanceNet}, {@code LanceClient}).
  * Fusion to the next tier keeps the charge.
+ * <p>#428: the Creative Chaos Lance is this item with {@link #creative} set: its own numbers
+ * ({@link LanceMath#creative}), no energy cost, no charge bar, a white beam and the config's wait (none by default).
  */
 public class ChaosLanceItem extends Item implements IFusionDataTransfer {
     public final int tier;
+    /** #428: the Creative Chaos Lance (its own numbers, no energy). */
+    public final boolean creative;
 
     /** At most one "not enough power" line a second per player. */
     static final int FAIL_GAP = 20;
@@ -64,8 +67,24 @@ public class ChaosLanceItem extends Item implements IFusionDataTransfer {
     static final double HIT_MARGIN = 0.3;
 
     public ChaosLanceItem(Properties properties, int tier) {
+        this(properties, tier, false);
+    }
+
+    public ChaosLanceItem(Properties properties, int tier, boolean creative) {
         super(properties);
         this.tier = tier;
+        this.creative = creative;
+    }
+
+    /** The numbers a shot of this lance uses; {@code creativeMode}: the player is in creative mode (no cost). */
+    public LanceMath.Stats stats(boolean creativeMode) {
+        LanceMath.Tuning u = LanceConfig.tuning();
+        return creative ? LanceMath.creative(u, LanceConfig.creative()) : LanceMath.stats(u, tier, creativeMode);
+    }
+
+    /** The look index for the beam and sparks: the tier, or #428 {@link LanceMath#CREATIVE}. */
+    public int look() {
+        return creative ? LanceMath.CREATIVE : tier;
     }
 
     @Override
@@ -96,20 +115,22 @@ public class ChaosLanceItem extends Item implements IFusionDataTransfer {
         if (!(stack.getItem() instanceof ChaosLanceItem lance)) return new Shot(Result.NO_POWER, 0, null);
         ServerLevel level = p.level();
         LanceMath.Tuning u = LanceConfig.tuning();
+        LanceMath.Stats st = lance.stats(p.getAbilities().instabuild);
         long now = level.getGameTime();
         ChaosLances.State s = ChaosLances.of(p);
-        if (LanceMath.coolingDown(now, s.lastShot, u.cooldown())) return new Shot(Result.COOLDOWN, 0, null);
-        long cost = LanceMath.cost(u, lance.tier, p.getAbilities().instabuild);
+        if (LanceMath.coolingDown(now, s.lastShot, st.cooldown())) return new Shot(Result.COOLDOWN, 0, null);
+        long cost = st.cost();
         if (!LanceEnergy.spend(stack, cost)) {
             refuse(level, p, s, now, cost);
             return new Shot(Result.NO_POWER, 0, null);
         }
         s.lastShot = now;
-        p.getCooldowns().addCooldown(stack, u.cooldown()); // the hotbar's cooldown shade; the server checks its own time
+        // the hotbar's cooldown shade; the server checks its own time. #428: none when there is no wait
+        if (st.cooldown() > 0) p.getCooldowns().addCooldown(stack, st.cooldown());
 
         Vec3 from = p.getEyePosition();
         Vec3 dir = p.getLookAngle();
-        Vec3 to = from.add(dir.scale(LanceMath.range(u, lance.tier)));
+        Vec3 to = from.add(dir.scale(st.range()));
         BlockHitResult block = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
         if (block.getType() != HitResult.Type.MISS) to = block.getLocation();
 
@@ -123,18 +144,18 @@ public class ChaosLanceItem extends Item implements IFusionDataTransfer {
         line.sort(Comparator.comparingDouble(OnLine::distSq));
         List<ScytheMath.Target> facts = new ArrayList<>(line.size());
         for (OnLine o : line) facts.add(describe(p, o.e()));
-        int pierce = LanceMath.pierce(u, lance.tier);
+        int pierce = st.pierce();
         List<Integer> picked = LanceMath.pick(facts, pierce, u.hitPlayers());
 
-        float damage = (float) LanceMath.damage(u, lance.tier);
+        float damage = (float) st.damage();
         int hits = 0;
         for (int i : picked) {
             LivingEntity e = line.get(i).e();
             if (e.hurtServer(level, level.damageSources().playerAttack(p), damage)) hits++;
-            spark(level, line.get(i).at(), lance.tier);
+            spark(level, line.get(i).at(), lance.look());
         }
         Vec3 end = picked.size() >= pierce ? line.get(picked.get(picked.size() - 1)).at() : to;
-        effects(level, p, hand, end, lance.tier, block.getType() != HitResult.Type.MISS && end == to);
+        effects(level, p, hand, end, lance.look(), block.getType() != HitResult.Type.MISS && end == to);
         return new Shot(Result.FIRED, hits, end);
     }
 
@@ -161,22 +182,22 @@ public class ChaosLanceItem extends Item implements IFusionDataTransfer {
      * The look of a shot: a bright chime at the lance, sparks where it stopped, and the beam itself, sent to every
      * nearby player ({@link LanceNet}); it starts a little in front of the hand that holds the lance.
      */
-    private static void effects(ServerLevel level, ServerPlayer p, InteractionHand hand, Vec3 end, int tier, boolean hitBlock) {
+    private static void effects(ServerLevel level, ServerPlayer p, InteractionHand hand, Vec3 end, int look, boolean hitBlock) {
         Vec3 eye = p.getEyePosition();
         Vec3 dir = p.getLookAngle();
         boolean right = (p.getMainArm() == HumanoidArm.RIGHT) == (hand == InteractionHand.MAIN_HAND);
         float yaw = p.getYRot() * Mth.DEG_TO_RAD;
         Vec3 side = new Vec3(-Mth.cos(yaw), 0, -Mth.sin(yaw)).scale(right ? 0.3 : -0.3);
         Vec3 start = eye.add(dir.scale(0.6)).add(side).add(0, -0.2, 0);
-        level.playSound(null, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.5F, 1.4F + 0.15F * tier);
+        level.playSound(null, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.5F, 1.4F + 0.15F * look);
         level.playSound(null, end.x, end.y, end.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.5F, 1.6F);
-        if (hitBlock) spark(level, end, tier);
-        LanceNet.send(level, start, end, tier);
+        if (hitBlock) spark(level, end, look);
+        LanceNet.send(level, start, end, look);
     }
 
-    /** A small burst in the tier colour and a few end-rod sparks. */
-    private static void spark(ServerLevel level, Vec3 at, int tier) {
-        level.sendParticles(new DustParticleOptions(TierColours.rgb(tier), 1.0F), at.x, at.y, at.z, 8, 0.15, 0.15, 0.15, 0);
+    /** A small burst in the tier colour (#428: white for the Creative lance) and a few end-rod sparks. */
+    private static void spark(ServerLevel level, Vec3 at, int look) {
+        level.sendParticles(new DustParticleOptions(LanceMath.beamRgb(look), 1.0F), at.x, at.y, at.z, 8, 0.15, 0.15, 0.15, 0);
         level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 3, 0.05, 0.05, 0.05, 0.05);
     }
 
@@ -190,9 +211,10 @@ public class ChaosLanceItem extends Item implements IFusionDataTransfer {
 
     // ------------------------------------------------------------------ charge bar
 
+    /** #428: the Creative lance has no charge, so no bar. */
     @Override
     public boolean isBarVisible(ItemStack stack) {
-        return true;
+        return !creative;
     }
 
     @Override
@@ -214,6 +236,16 @@ public class ChaosLanceItem extends Item implements IFusionDataTransfer {
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tip, TooltipFlag flag) {
         String k = "tooltip.draconicascension.chaos_lance.";
         LanceMath.Tuning u = LanceConfig.tuning();
+        if (creative) { // #428: its own numbers, no charge
+            LanceMath.Stats st = stats(false);
+            tip.accept(Component.translatable(k + "creative.what").withStyle(ChatFormatting.GRAY));
+            tip.accept(Component.translatable(k + "stats", fmt(st.damage()), st.range(), st.pierce()).withStyle(ChatFormatting.LIGHT_PURPLE));
+            tip.accept((st.cooldown() > 0 ? Component.translatable(k + "creative.wait", NumberFormat.seconds(st.cooldown()))
+                    : Component.translatable(k + "creative.no_wait")).withStyle(ChatFormatting.GOLD));
+            tip.accept(Component.translatable(k + "creative").withStyle(ChatFormatting.DARK_GRAY));
+            KeyHints.of().rightClick(k + "use").lines((key, a) -> Component.translatable(key, a).withStyle(ChatFormatting.GRAY)).forEach(tip);
+            return;
+        }
         tip.accept(Component.translatable(k + "what").withStyle(ChatFormatting.GRAY));
         tip.accept(Component.translatable(k + "charge", NumberFormat.full(LanceEnergy.stored(stack)), NumberFormat.full(LanceEnergy.capacity(stack)))
                 .withStyle(ChatFormatting.AQUA));
