@@ -99,6 +99,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
 
     public ChargerTile(BlockPos pos, BlockState state) {
         super(RiftCharge.TILE.get(), pos, state);
+        second = dev.restjack.draconicascension.SecondClock.phase(pos.hashCode()); // #426: not every charger's second on one tick
         tier = state.getBlock() instanceof ChargerBlock b ? b.tier : 0;
         creative = state.getBlock() instanceof ChargerBlock b && b.creative;
         // four slots, as DE's Energy Transfuser (#108). The old two (charge 0, battery 1) are the first two: an old save's

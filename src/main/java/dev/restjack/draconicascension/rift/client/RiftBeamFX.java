@@ -226,6 +226,7 @@ public final class RiftBeamFX<T extends BlockEntity & IENetEffectTile> extends C
             }
         }
         if (mine.isEmpty()) BEAMS.remove(tile);
+        if (BEAMS.isEmpty()) endCrystalBatch(); // #426: no empty effect left for DE to walk every frame
     }
 
     /** Within the LOD distance of the beam a-b (its nearest point), seen from e. */
@@ -238,19 +239,44 @@ public final class RiftBeamFX<T extends BlockEntity & IENetEffectTile> extends C
         if (fx == null || !fx.isAlive()) {
             fx = new RiftBeamFX<>(level, tile);
             mine.put(key, fx);
-            CrystalFXRenderer.add(fx);
+            crystalBatch(level).adopt(fx);
         }
         return fx;
+    }
+
+    /**
+     * #426: every Rift Crystal beam of the level in one DE effect ({@link RiftBeamBatch}), as #427 did for the Chaos
+     * Lance: DE's renderer made a new render type, two weak-map entries, a uniform buffer and a draw call for each effect
+     * every frame, so a channel of linked crystals paid that once per sky beam and per link.
+     */
+    private static RiftBeamBatch<dev.restjack.draconicascension.lance.client.BeamAnchor> crystalBatch;
+    private static ClientLevel crystalBatchLevel;
+
+    private static RiftBeamBatch<dev.restjack.draconicascension.lance.client.BeamAnchor> crystalBatch(ClientLevel level) {
+        if (crystalBatch == null || !crystalBatch.isAlive() || crystalBatchLevel != level) {
+            endCrystalBatch();
+            crystalBatch = RiftBeamBatch.create(level, new dev.restjack.draconicascension.lance.client.BeamAnchor());
+            crystalBatchLevel = level;
+        }
+        return crystalBatch;
+    }
+
+    private static void endCrystalBatch() {
+        if (crystalBatch != null) crystalBatch.remove();
+        crystalBatch = null;
+        crystalBatchLevel = null;
     }
 
     /** Audit L29: forgotten on logout (the particles die with the level; this drops the tiles they point at). */
     public static void clear() {
         BEAMS.clear();
+        endCrystalBatch();
     }
 
     /** Forget crystals that are gone (their beams die on their own). */
     public static void forget(RiftCrystalTile tile) {
         Long2ObjectOpenHashMap<RiftBeamFX<RiftCrystalTile>> mine = BEAMS.remove(tile);
         if (mine != null) new ArrayList<>(mine.values()).forEach(RiftBeamFX::remove);
+        if (BEAMS.isEmpty()) endCrystalBatch();
     }
 }

@@ -18,7 +18,7 @@ import java.util.List;
  * #374: the stand-in tile a Chaos Lance beam hangs on. Draconic's beam effect ({@code CrystalFXBase}, which the Rift
  * beam renderer {@code RiftBeamFX} builds on) needs a crystal tile to belong to; a shot has none. This one is never
  * placed in a level and does nothing: it carries the Rift Crystal's block entity type only so the base class accepts
- * its block state. One per client level.
+ * its block state. One per client level. #426: the Rift Crystals' beam batch ({@code RiftBeamFX}) hangs on one too.
  */
 public final class BeamAnchor extends BlockEntity implements IENetEffectTile {
     public BeamAnchor() {

@@ -3,6 +3,7 @@ package dev.restjack.draconicascension.riftcharge.client;
 import dev.restjack.draconicascension.ui.ScreenClock;
 import com.brandon3055.brandonscore.api.TimeKeeper;
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.restjack.draconicascension.client.RenderLod;
 import dev.restjack.draconicascension.gadget.client.LookGeo;
 import dev.restjack.draconicascension.riftcharge.ChargerTile;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -32,6 +33,8 @@ public class ChargerRenderer implements BlockEntityRenderer<ChargerTile, Charger
 
     public static class State extends BlockEntityRenderState {
         int look;
+        /** #426: the inlay's segments at this distance ({@link RenderLod#roundSegments}). */
+        int segments = LookGeo.BAND_SEGMENTS;
         boolean on;
         float time;
         AABB area;
@@ -48,6 +51,7 @@ public class ChargerRenderer implements BlockEntityRenderer<ChargerTile, Charger
         s.look = look(tile.getBlockState().getBlock());
         s.on = playerOnPad(tile);
         s.time = ScreenClock.ticks(TimeKeeper.getClientTick()) + partialTicks;
+        s.segments = inlaySegments(cameraPosition, tile.getBlockPos());
         areaOutline(tile, s);
     }
 
@@ -83,10 +87,29 @@ public class ChargerRenderer implements BlockEntityRenderer<ChargerTile, Charger
         return false;
     }
 
+    /** Outer radius of the ring inlay, blocks. */
+    static final float INLAY_R = 0.38F;
+
+    /**
+     * #426: the inlay ring (a 32-segment band, 512 see-through vertices: all a charger draws while idle) in as few
+     * segments as still look the same from the camera: the #425 rule, under half a pixel of a 4K screen. Full up close
+     * and with no camera (a screen preview).
+     */
+    static int inlaySegments(Vec3 camera, BlockPos pos) {
+        if (camera == null) return LookGeo.BAND_SEGMENTS;
+        double d = camera.distanceToSqr(pos.getX() + 0.5, pos.getY() + PAD, pos.getZ() + 0.5);
+        return RenderLod.roundSegments(INLAY_R, d, LookGeo.BAND_SEGMENTS);
+    }
+
     /** The Wyvern+ charge area (box relative to the charger, inclusive): the shared outline (#109) rule and look. */
     private static void areaOutline(ChargerTile tile, State s) {
+        // #426: the box only when it shows (it was a new array every frame for every charger)
+        if (tile.tier < ChargeLogic.WYVERN || !BoxOutline.shown(tile.showArea())) {
+            s.area = null;
+            return;
+        }
         int[] b = tile.box();
-        s.area = tile.tier >= ChargeLogic.WYVERN && b != null && BoxOutline.shown(tile.showArea()) ? BoxOutline.local(b) : null;
+        s.area = b != null ? BoxOutline.local(b) : null;
     }
 
     @Override
@@ -97,7 +120,8 @@ public class ChargerRenderer implements BlockEntityRenderer<ChargerTile, Charger
         float inlay = s.on ? 0.75F + 0.25F * (float) Math.sin(t * 0.3) : 0.35F + 0.15F * (float) Math.sin(t * 0.08);
         pose.pushPose();
         pose.translate(0.5F, PAD + 0.004F, 0.5F);
-        collector.submitCustomGeometry(pose, LookGeo.GLOW, (p, vc) -> LookGeo.band(vc, p, 0.38F, 0.07F, 0.002F, LookGeo.argb(LookGeo.mix(c, lite, s.on ? 0.5F : 0F), inlay), LookGeo.FULL_BRIGHT));
+        collector.submitCustomGeometry(pose, LookGeo.GLOW, (p, vc) -> LookGeo.band(vc, p, INLAY_R, 0.07F, 0.002F, LookGeo.argb(LookGeo.mix(c, lite, s.on ? 0.5F : 0F), inlay), LookGeo.FULL_BRIGHT,
+                s.segments));
         if (s.on) {
             // three rings rising up the player, fading as they climb
             for (int k = 0; k < 3; k++) {
