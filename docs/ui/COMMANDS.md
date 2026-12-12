@@ -79,3 +79,9 @@ For ops on a dedicated server, where the Mods list's Config screen can't reach t
 | `/da config list <file> [<path>]` | yes | the file's sections, or a section's sections and options with their values | |
 | `/da config get <file> <path>` | yes | one option: value, default, what it allows, restart note, comment | |
 | `/da config set <file> <path> <value>` | yes | check the value, save it to the file and reload (says the old and new value, and when a restart is needed) | |
+
+## Bug report (#453)
+
+| Command | Op | What it does | Old forms that still work |
+|---|---|---|---|
+| `/da report` | yes | a short bug report to paste into a GitHub issue: versions, feature switches, changed config, last DA warnings; copied to the player's clipboard, also logged | |

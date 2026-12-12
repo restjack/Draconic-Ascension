@@ -52,6 +52,13 @@ public final class DAClient {
         modBus.addListener(dev.restjack.draconicascension.ui.SidesSceneRender::register); // 3D sides view (#182)
         modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(dev.restjack.draconicascension.ui.SidesNet.Answer.TYPE,
                 (payload, context) -> dev.restjack.draconicascension.ui.SidesScene.receive(payload)));
+        // #453: /da report puts its text on the clipboard
+        modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(ReportCommand.Copy.TYPE, (payload, context) -> {
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            mc.keyboardHandler.setClipboard(payload.text());
+            mc.gui.getChat().addClientSystemMessage(net.minecraft.network.chat.Component.translatable("command.draconicascension.report.copied")
+                    .withStyle(dev.restjack.draconicascension.ui.Feedback.Kind.DONE.colour));
+        }));
         modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(TuningSync.Payload.TYPE, (payload, context) -> TuningSync.receive(payload.json())));
         // audit L29: one logout listener for the client caches that hold another world's positions or tiles. Run 3's
         // model caches (CrystalCache, CachedGeo) hold geometry per tier and state, nothing per world, so they stay.

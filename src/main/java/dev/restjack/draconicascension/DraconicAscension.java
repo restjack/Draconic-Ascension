@@ -85,6 +85,7 @@ public final class DraconicAscension {
         dev.restjack.draconicascension.deco.Deco.register(modBus); // decorative blocks (issue #67)
         modBus.addListener(dev.restjack.draconicascension.ui.SidesNet::register); // 3D sides view: neighbour storage bits (#182)
         modBus.addListener(dev.restjack.draconicascension.ui.GuideNet::register); // the Info window's Guide button (#256)
+        ReportCommand.register(modBus); // /da report: DA warnings kept in memory, the copy packet (#453)
         TuningSync.register(modBus); // the server's pedestal, tablet and chaos crop numbers for tooltips (job 17)
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             dev.restjack.draconicascension.solar.client.SolarClient.register(modBus);
