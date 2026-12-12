@@ -37,6 +37,15 @@ public final class CompactCoreLogic {
         return fill == 0F || fill == 1F;
     }
 
+    /**
+     * #441 (owner picked mockup E): the inner sphere's turn in degrees at {@code time} ticks, a quarter of a degree a
+     * tick (half the old speed, so the nebula texture reads as a slow swirl). The swirl shell turns at half this, the
+     * other way.
+     */
+    public static float innerSpin(float time) {
+        return time / 4F;
+    }
+
     /** #425: the key of a kept ring: ring {@code k} (0-2) of look {@code look} (0-3) at radius {@code radius}. */
     public static long ringKey(int look, int k, float radius) {
         return (long) Float.floatToIntBits(radius) << 8 | (long) (look & 0xF) << 4 | k & 0xF;

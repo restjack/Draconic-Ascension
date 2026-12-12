@@ -52,6 +52,9 @@ import java.util.Map;
  * The inner sphere keeps its per-frame tint and light (in the part's uniform block); the rings are kept for a steady
  * core ({@link CompactCoreLogic#steadyLook}). Only the see-through shell is still written each frame. Same look: same vertices, colours,
  * light and pose; with "GPU steel" off, outside the level or with a shader pack, the old path draws them.
+ * <p>
+ * #441 (owner picked mockup E): the inner texture is a nebula swirl (two soft spiral arms, thin bright filaments, star
+ * specks; still pale and tinted here) and the sphere turns at half the old speed ({@link CompactCoreLogic#innerSpin}).
  */
 public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRenderer.State> {
     private static final float ORB_Y = 0.66F;
@@ -119,7 +122,7 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
      * The geometry is the cached sphere; this works out where it goes and how it is lit this frame.
      */
     private void extractCore(State s, boolean shell) {
-        float rotation = s.time / 2F;
+        float rotation = CompactCoreLogic.innerSpin(s.time);
         double y = ORB_Y + Math.sin(s.time * 0.075) * 0.02;
         boolean chaotic = s.tier >= CompactCoreLogic.CHAOTIC;
         // inner sphere: dim when empty, Draconic's pulsing brightness when it holds power
