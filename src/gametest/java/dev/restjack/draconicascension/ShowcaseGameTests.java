@@ -2,6 +2,9 @@ package dev.restjack.draconicascension;
 
 import com.brandon3055.draconicevolution.blocks.reactor.tileentity.TileReactorCore;
 import com.brandon3055.draconicevolution.blocks.tileentity.TileEnergyCore;
+import com.brandon3055.draconicevolution.blocks.tileentity.TileFusionCraftingCore;
+import com.brandon3055.draconicevolution.blocks.tileentity.TileFusionCraftingInjector;
+import com.brandon3055.brandonscore.api.TechLevel;
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -20,6 +23,7 @@ import dev.restjack.draconicascension.spawner.SpawnerLogic;
 import dev.restjack.draconicascension.tank.TankTile;
 import dev.restjack.draconicascension.vault.VaultTile;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.functions.CommandFunction;
@@ -70,7 +74,7 @@ public final class ShowcaseGameTests {
                 new DAGameTests.Test("powered_deco_joins_hold", DAGameTests.AIR_32x6x32, 40, ShowcaseGameTests::decoJoinsHold), // #366
                 new DAGameTests.Test("powered_weave_lamps_light", DAGameTests.AIR_32x4x32, 100, ShowcaseGameTests::weaveLampsLight), // #366
                 new DAGameTests.Test("powered_bind_feeds_machines", DAGameTests.AIR_32x4x32, 300, ShowcaseGameTests::bindFeedsMachines), // #366
-                new DAGameTests.Test("de_screens_function_builds", DAGameTests.AIR_40x12x30, 40, ShowcaseGameTests::deScreensBuilds)); // #409
+                new DAGameTests.Test("de_screens_function_builds", DAGameTests.AIR_40x12x30, 80, ShowcaseGameTests::deScreensBuilds)); // #409
     }
 
     /** The checkout root: the nearest folder up from the server's working folder that holds the showcase. */
@@ -322,8 +326,10 @@ public final class ShowcaseGameTests {
     /**
      * #409: da:de_screens RUN as a function (the way {@code /function} runs it, not only parsed), on a plot: every block
      * it names is where it says, the reactor core has its fuel, and both multiblocks form: the Energy Core with
-     * {@code /da devshowcase form}'s code, the reactor as an empty hand on a stabilizer does. On a miss, each line is run
-     * again alone to name the one that fails.
+     * {@code /da devshowcase form}'s code, the reactor as an empty hand on a stabilizer does. The Fusion Crafting Core
+     * (#409 step 2): six Wyvern Injectors on the floor face it and hold their items, and after {@code form} DE links
+     * all six and finds the Wyvern Pickaxe recipe ready to start, but nothing starts it: a second later it is still
+     * idle and every item is still there. On a miss, each line is run again alone to name the one that fails.
      */
     static void deScreensBuilds(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
@@ -372,7 +378,38 @@ public final class ShowcaseGameTests {
         helper.assertTrue(core.active.get(), "the Energy Core is formed");
         helper.assertValueEqual(DevShowcase.form(DevShowcase.tiles(helper.getLevel(), min, min.offset(39, 11, 29)))[2], 1,
                 "a second form finds the core already formed");
-        core.deactivateCore(); // puts its structure back before the plot is cleared
-        helper.succeed();
+        // the Fusion Crafting Core: injectors 3 west and 3 east (z 11 to 13), facing it, each holding one item
+        BlockPos fusionAt = o.offset(2, 0, 12);
+        TileFusionCraftingCore fusion = tile(helper, fusionAt, TileFusionCraftingCore.class);
+        helper.assertTrue(fusion.getCatalystStack().is(net.minecraft.world.item.Items.DIAMOND_PICKAXE),
+                "the fusion core holds a Diamond Pickaxe, not " + fusion.getCatalystStack());
+        List<String> injectorItems = new ArrayList<>();
+        for (int dx : new int[]{-3, 3})
+            for (int dz = -1; dz <= 1; dz++) {
+                BlockPos ip = fusionAt.offset(dx, 0, dz);
+                TileFusionCraftingInjector inj = tile(helper, ip, TileFusionCraftingInjector.class);
+                Direction toCore = dx < 0 ? Direction.EAST : Direction.WEST;
+                helper.assertValueEqual(inj.getRotation(), toCore, "the injector at " + dx + "," + dz + " faces the core");
+                helper.assertValueEqual(inj.getInjectorTier(), TechLevel.WYVERN, "the injector at " + dx + "," + dz + "'s tier");
+                helper.assertTrue(!inj.getInjectorStack().isEmpty(), "the injector at " + dx + "," + dz + " holds an item");
+                injectorItems.add(BuiltInRegistries.ITEM.getKey(inj.getInjectorStack().getItem()).getPath());
+            }
+        helper.assertValueEqual(injectorItems.stream().sorted().toList(), List.of("basic_relay_crystal", "basic_relay_crystal",
+                "draconium_core", "draconium_ingot", "draconium_ingot", "wyvern_energy_core"), "the injectors' items");
+        int[] ready = DevShowcase.readyFusion(DevShowcase.tiles(helper.getLevel(), min, min.offset(39, 11, 29)));
+        helper.assertValueEqual(ready[1], 1, "Fusion Crafting Cores found by /da devshowcase form");
+        helper.assertValueEqual(fusion.getInjectors().size(), 6, "injectors DE links to the fusion core");
+        helper.assertTrue(fusion.getActiveRecipe() != null, "DE finds a fusion recipe (status: " + fusion.userStatus.get() + ")");
+        helper.assertValueEqual(fusion.getActiveRecipe().id().identifier().toString(), "draconicevolution:tools/wyvern_pickaxe", "the fusion recipe");
+        helper.assertTrue(fusion.getActiveRecipe().value().matches(fusion, helper.getLevel()), "the recipe matches the core and injectors");
+        helper.assertValueEqual(ready[0], 1, "fusion cores ready to start (status: " + fusion.userStatus.get() + ")");
+        helper.assertTrue(!fusion.isCrafting(), "form does not start the craft");
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(!fusion.isCrafting(), "a second later the fusion core is still idle");
+            helper.assertTrue(fusion.getCatalystStack().is(net.minecraft.world.item.Items.DIAMOND_PICKAXE), "the catalyst is still there");
+            helper.assertTrue(fusion.getInjectors().stream().noneMatch(i -> i.getInjectorStack().isEmpty()), "the injectors still hold their items");
+            core.deactivateCore(); // puts its structure back before the plot is cleared
+            helper.succeed();
+        });
     }
 }
