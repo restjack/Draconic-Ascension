@@ -1,0 +1,6 @@
+{
+  "neoforge:conditions": [
+    { "type": "neoforge:never" }
+  ],
+  "type": "draconicevolution:fusion_crafting"
+}

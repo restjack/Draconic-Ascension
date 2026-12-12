@@ -142,6 +142,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.repair.RepairGameTests.tests()); // issue #421
             list.addAll(dev.restjack.draconicascension.celestial.client.PendantPartsGameTests.tests()); // issue #426
             list.addAll(dev.restjack.draconicascension.lance.LanceCreativeGameTests.tests()); // issue #428
+            list.addAll(RecipeScriptGameTests.tests()); // issue #459
             all = List.copyOf(list);
         }
         return all;
