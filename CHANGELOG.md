@@ -76,6 +76,8 @@ CodeChicken Lib `port.3`.
   open Solar Crystal and Repair Station screens update their energy 5 times a second (#462).
 - Every push and pull request is built and tested on GitHub Actions, with Draconic Evolution, Brandon's Core and
   CodeChicken Lib built from the public forks at pinned commits (`ci/forks.properties`) (#461).
+- Test builds are marked as dev builds: the jar, the Mods list and `/da report` show a version like
+  `1.11.0-dev+4c521a7` (`.dirty` for uncommitted changes); only official releases get the plain number (#464).
 - The Enchanter library view shows learned enchantments in plain text with their level, and missing ones greyed (#465).
 
 ### Fixed
