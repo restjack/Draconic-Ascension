@@ -107,6 +107,8 @@ CodeChicken Lib `port.3`.
   own item, fluid and energy methods next to DA's; every DA method name stays the same (#463).
 - A dev build no longer gets `.dirty` in its version just for untracked files; only changes to tracked files count, and
   the Enchanter's price line says "1 job" instead of "1 jobs" (#466).
+- The Compact Energy Core's inner sphere now shows its outside (the near half was hidden, so you saw the inside of
+  the far half), and the top of the sphere is no longer flat and dark (#468).
 
 ## [1.10.0] - 2026-12-08
 
