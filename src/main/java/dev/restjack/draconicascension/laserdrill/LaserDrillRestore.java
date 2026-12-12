@@ -6,6 +6,7 @@ import dev.restjack.draconicascension.ui.Feedback;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -20,13 +21,19 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FallingBlock;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Beardifier;
+import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.minecraft.world.level.levelgen.feature.configurations.SimpleBlockConfiguration;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
@@ -37,6 +44,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -64,23 +73,35 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  *   <li>Each hold of use is one entry of the drill's Undo ({@link #takeBack}): the blocks it put down go again, unless
  *       changed since, and their items come back.</li>
  * </ul>
- * Hooks: 437b's highlight and options reuse the same checks ({@link LaserRestore#fills}, the verdict, {@link #guarded});
- * 437c puts its filler store behind {@link Filler} and its tiers in {@link #tick}; #438's area job calls {@link #fill}
- * with its own columns, budget and power.
+ * 437b (part 2): the hole highlight ({@link #holes}, {@link #highlight}) runs the same checks without placing; the
+ * drill's settings add topsoil only, plants back ({@link #plant}) and flowing water; {@link #STOP} also keeps lava and
+ * obsidian's neighbours (a dug-out lava lake the seed copy can't know about).
+ * Hooks: 437c puts its filler store behind {@link Filler} and its tiers in {@link #tick}; #438's area job calls
+ * {@link #fill} with its own columns, budget and power.
  */
 public final class LaserDrillRestore {
     private LaserDrillRestore() {}
 
     private static final String K = "msg.draconicascension.laser_drill.restore.";
 
-    /** Blocks whose neighbours are never filled: geode shells, whose hollow the seed copy can't know about. Packs add. */
+    /**
+     * Blocks whose neighbours are never filled: geode shells, whose hollow the seed copy can't know about; 437b lava and
+     * obsidian, a lava lake's (lakes are features, not in the copy, so a lake's stone bed would be filled). Packs add.
+     */
     public static final TagKey<Block> STOP = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(MODID, "laser_restore_stop"));
 
+    /** Saved by name, each field optional with its default (a 437a drill reads with every 437b option off). */
     static final Codec<LaserRestore.Settings> SETTINGS_CODEC = RecordCodecBuilder.create(b -> b.group(
-            Codec.INT.optionalFieldOf("material", LaserRestore.DIRT_STONE).forGetter(LaserRestore.Settings::material)
-    ).apply(b, m -> new LaserRestore.Settings(m).clamped()));
-    static final StreamCodec<RegistryFriendlyByteBuf, LaserRestore.Settings> SETTINGS_STREAM = StreamCodec.composite(
-            ByteBufCodecs.VAR_INT, LaserRestore.Settings::material, m -> new LaserRestore.Settings(m).clamped());
+            Codec.INT.optionalFieldOf("material", LaserRestore.DIRT_STONE).forGetter(LaserRestore.Settings::material),
+            Codec.BOOL.optionalFieldOf("topsoil", false).forGetter(LaserRestore.Settings::topsoil),
+            Codec.INT.optionalFieldOf("layers", LaserRestore.TOPSOIL_LAYERS).forGetter(LaserRestore.Settings::layers),
+            Codec.BOOL.optionalFieldOf("plants", false).forGetter(LaserRestore.Settings::plants),
+            Codec.BOOL.optionalFieldOf("trees", false).forGetter(LaserRestore.Settings::trees),
+            Codec.BOOL.optionalFieldOf("flowing", false).forGetter(LaserRestore.Settings::flowing)
+    ).apply(b, (m, t, l, pl, tr, f) -> new LaserRestore.Settings(m, t, l, pl, tr, f).clamped()));
+    /** On the wire as {@link LaserRestore.Settings#pack}. */
+    static final StreamCodec<RegistryFriendlyByteBuf, LaserRestore.Settings> SETTINGS_STREAM = ByteBufCodecs.VAR_INT.map(
+            LaserRestore.Settings::unpack, LaserRestore.Settings::pack).cast();
 
     /** The drill's Restore settings (the defaults on a new drill). */
     public static LaserRestore.Settings settings(ItemStack drill) {
@@ -101,8 +122,14 @@ public final class LaserDrillRestore {
      * {@code noPower}: it stopped for energy; {@code unsupported}: the seed can't be asked in this world.
      */
     public record Done(int placed, int missing, @Nullable Item missingItem, int waiting, int mismatch, int unsure, int guarded, int blocked,
-                       boolean noPower, boolean unsupported) {
-        public static final Done NONE = new Done(0, 0, null, 0, 0, 0, 0, 0, false, false);
+                       boolean noPower, boolean unsupported, int plants) {
+        public static final Done NONE = new Done(0, 0, null, 0, 0, 0, 0, 0, false, false, 0);
+
+        /** 437a's: no plants. */
+        public Done(int placed, int missing, @Nullable Item missingItem, int waiting, int mismatch, int unsure, int guarded, int blocked,
+                    boolean noPower, boolean unsupported) {
+            this(placed, missing, missingItem, waiting, mismatch, unsure, guarded, blocked, noPower, unsupported, 0);
+        }
     }
 
     /** Where the items come from: the inventory now; 437c puts the Restore store and a linked chest in front. */
@@ -200,7 +227,7 @@ public final class LaserDrillRestore {
         };
         List<BlockPos> at = new ArrayList<>();
         List<Placed> put = new ArrayList<>();
-        Done d = fill(level, p, s, src, LaserRestore.columns(c.getX(), c.getZ(), radius), win[0], win[1], settings(stack).material(), filler, power,
+        Done d = fill(level, p, s, src, LaserRestore.columns(c.getX(), c.getZ(), radius), win[0], win[1], settings(stack), filler, power,
                 LaserRestore.perTick(radius), p.getEyePosition(), range + 1.0, at, put);
         record(level, s, at, put);
         tell(level, p, s, d);
@@ -210,11 +237,45 @@ public final class LaserDrillRestore {
     /**
      * Fills what the rule allows among {@code columns} (block x, z) from {@code yLow} to {@code yHigh}, lowest first,
      * at most {@code budget} blocks; spots farther than {@code reach} from {@code eye} are left (no eye: no limit).
-     * Each placed block goes into {@code at} and {@code put}. GameTests call it with their own source.
+     * Each placed block goes into {@code at} and {@code put}. GameTests call it with their own source. Only the
+     * material; every 437b option off.
      */
     public static Done fill(ServerLevel level, ServerPlayer p, LaserDrills.State s, SeedTerrain.Source src, List<int[]> columns, int yLow, int yHigh,
                             int material, Filler filler, Power power, int budget, @Nullable Vec3 eye, double reach, List<BlockPos> at, List<Placed> put) {
-        int placed = 0, missing = 0, waiting = 0, mismatch = 0, unsure = 0, guarded = 0, blocked = 0;
+        return fill(level, p, s, src, columns, yLow, yHigh, new LaserRestore.Settings(material), filler, power, budget, eye, reach, at, put);
+    }
+
+    /** As above, with the drill's Restore settings (437b: topsoil only, plants back, flowing water). */
+    public static Done fill(ServerLevel level, ServerPlayer p, LaserDrills.State s, SeedTerrain.Source src, List<int[]> columns, int yLow, int yHigh,
+                            LaserRestore.Settings set, Filler filler, Power power, int budget, @Nullable Vec3 eye, double reach, List<BlockPos> at,
+                            List<Placed> put) {
+        return run(level, p, s, src, columns, yLow, yHigh, set.clamped(), filler, power, budget, eye, reach, at, put, null);
+    }
+
+    /**
+     * 437b, the hole highlight: the spots a fill would put a block in now among {@code columns} (the same rules and
+     * guards, the seed check included), at most {@code max}, without placing, paying or taking anything. Items and
+     * energy are not asked: a spot shows while the player has none.
+     */
+    public static List<BlockPos> holes(ServerLevel level, ServerPlayer p, LaserDrills.State s, SeedTerrain.Source src, List<int[]> columns, int yLow,
+                                       int yHigh, LaserRestore.Settings set, int max, @Nullable Vec3 eye, double reach) {
+        List<BlockPos> out = new ArrayList<>();
+        run(level, p, s, src, columns, yLow, yHigh, set.clamped(), FREE, NO_COST, max, eye, reach, new ArrayList<>(), new ArrayList<>(), out);
+        return out;
+    }
+
+    /** What a spot holds now, for {@link LaserRestore#fills}: air, flowing fluid (no source), another fluid, a block. */
+    static LaserRestore.Now now(BlockState now) {
+        if (now.isAir()) return LaserRestore.Now.AIR;
+        if (now.getFluidState().isEmpty()) return LaserRestore.Now.BLOCK;
+        return now.getBlock() instanceof LiquidBlock && !now.getFluidState().isSource() ? LaserRestore.Now.FLOWING : LaserRestore.Now.FLUID;
+    }
+
+    /** The fill, or with {@code dry} the highlight: every spot that would get a block goes into {@code dry}, nothing is placed. */
+    private static Done run(ServerLevel level, ServerPlayer p, LaserDrills.State s, SeedTerrain.Source src, List<int[]> columns, int yLow, int yHigh,
+                            LaserRestore.Settings set, Filler filler, Power power, int budget, @Nullable Vec3 eye, double reach, List<BlockPos> at,
+                            List<Placed> put, @Nullable List<BlockPos> dry) {
+        int placed = 0, missing = 0, waiting = 0, mismatch = 0, unsure = 0, guarded = 0, blocked = 0, plants = 0;
         Item missingItem = null;
         boolean noPower = false;
         s.restoreGuards.clear();
@@ -227,8 +288,9 @@ public final class LaserDrillRestore {
                 q.set(col[0], y, col[1]);
                 if (eye != null && Vec3.atCenterOf(q).distanceToSqr(eye) > reach * reach) continue;
                 if (!level.isLoaded(q)) continue;
-                BlockState now = level.getBlockState(q);
-                if (!now.isAir()) continue; // the core rule's first half: empty now (cheapest first)
+                LaserRestore.Now nowKind = now(level.getBlockState(q));
+                // the core rule's first half: empty now (cheapest first); 437b: or flowing water with the option on
+                if (nowKind != LaserRestore.Now.AIR && !(set.flowing() && nowKind == LaserRestore.Now.FLOWING)) continue;
                 int cx = col[0] >> 4, cz = col[1] >> 4;
                 long ck = ChunkPos.pack(cx, cz);
                 SeedTerrain.Copy copy = src.copy(cx, cz);
@@ -252,16 +314,23 @@ public final class LaserDrillRestore {
                 }
                 BlockState seed = copy.at(col[0], y, col[1]);
                 LaserRestore.Seed kind = seed.isAir() || !seed.getFluidState().isEmpty() ? LaserRestore.Seed.OPEN : LaserRestore.Seed.SOLID;
-                if (!LaserRestore.fills(LaserRestore.Now.AIR, kind, false)) continue;
+                if (!LaserRestore.fills(nowKind, kind, false, set.flowing())) continue;
+                int depth = copy.top(col[0], col[1]) - y;
+                if (!LaserRestore.inTopsoil(set.topsoil(), set.layers(), depth)) continue; // 437b: topsoil only
                 BlockPos pos = q.immutable();
-                if (guarded(level, s, pos) || body.intersects(new AABB(pos))) {
+                if (guarded(level, s, pos) || dry == null && body.intersects(new AABB(pos))) {
                     guarded++;
                     continue;
                 }
-                LaserRestore.Put what = LaserRestore.put(material, seed.is(Blocks.GRASS_BLOCK), seedOre(seed), copy.top(col[0], col[1]) - y);
+                LaserRestore.Put what = LaserRestore.put(set.material(), seed.is(Blocks.GRASS_BLOCK), seedOre(seed), depth);
                 List<Option> options = options(what, seed);
                 if (options.isEmpty()) {
                     missing++;
+                    continue;
+                }
+                if (dry != null) {
+                    dry.add(pos);
+                    if (dry.size() >= budget) break spots;
                     continue;
                 }
                 if (!power.can()) {
@@ -290,10 +359,98 @@ public final class LaserDrillRestore {
                 placed++;
                 at.add(pos);
                 put.add(new Placed(state, filler == FREE ? null : item));
+                // 437b: plants back on a restored grass top, where the seed has open ground over it (with its grass, so
+                // the budget may go one over: the spot is not empty next tick)
+                if (set.plants() && depth == 0 && state.is(Blocks.GRASS_BLOCK) && power.can()) {
+                    Placed plant = plant(level, p, s, pos.above(), copy, set, filler);
+                    if (plant != null) {
+                        power.pay();
+                        placed++;
+                        plants++;
+                        at.add(pos.above());
+                        put.add(plant);
+                    }
+                }
                 if (placed >= budget) break spots;
             }
         }
-        return new Done(placed, missing, missingItem, waiting, mismatch, unsure, guarded, blocked, noPower, false);
+        return new Done(placed, missing, missingItem, waiting, mismatch, unsure, guarded, blocked, noPower, false, plants);
+    }
+
+    // ------------------------------------------------------------------ 437b: the hole highlight
+
+    /** How often (ticks) the highlight is worked out again while the drill is held, and the most spots it sends. */
+    public static final int HOLE_TICKS = 10, HOLE_MAX = 1024;
+
+    /**
+     * One held tick of the hole highlight: every {@link #HOLE_TICKS} ticks the spots the drill would fill where the
+     * player aims ({@link LaserDrillItem#restoreHoles}) go to the player's client, which draws them faintly
+     * ({@code RestoreHoleMarks}); an empty list once, when there are none any more. Real players only.
+     */
+    static void highlight(ServerLevel level, ServerPlayer p, ItemStack stack, int tier, LaserDrills.State s) {
+        if (p instanceof FakePlayer || p.connection == null || !p.connection.hasChannel(LaserDrillNet.Holes.TYPE)) return;
+        long now = level.getGameTime();
+        if (s.holesAt != Long.MIN_VALUE && now - s.holesAt < HOLE_TICKS && now >= s.holesAt) return;
+        s.holesAt = now;
+        List<BlockPos> holes = LaserDrillItem.restoreHoles(level, p, stack, tier, s);
+        if (holes.isEmpty() && s.holesSent == 0) return;
+        s.holesSent = holes.size();
+        List<Long> out = new ArrayList<>(holes.size());
+        for (BlockPos q : holes) out.add(q.asLong());
+        PacketDistributor.sendToPlayer(p, new LaserDrillNet.Holes(out));
+    }
+
+    // ------------------------------------------------------------------ 437b: plants back
+
+    /**
+     * Plants one plant on the restored grass under {@code at}, as the player (claims and spawn protection say no as for
+     * a block): what {@link LaserRestore#plant} picks for the column, only where the spot is air now and open in the
+     * seed and not guarded. Short grass and flowers take no item (energy only, like a block); a sapling takes one from
+     * the inventory, else short grass goes there (and where the biome has no flower). Null when nothing went down.
+     */
+    static @Nullable Placed plant(ServerLevel level, ServerPlayer p, LaserDrills.State s, BlockPos at, SeedTerrain.Copy copy, LaserRestore.Settings set,
+                                  Filler filler) {
+        if (!level.getBlockState(at).isAir()) return null;
+        BlockState seedAbove = copy.at(at.getX(), at.getY(), at.getZ());
+        if (!seedAbove.isAir() || guarded(level, s, at)) return null;
+        Holder<Biome> biome = level.getBiome(at);
+        String path = biome.unwrapKey().map(k -> k.identifier().getPath()).orElse("");
+        String saplingId = LaserRestore.sapling(path);
+        LaserRestore.Plant what = LaserRestore.plant(set.plants(), set.trees(), saplingId != null, at.getX(), at.getZ());
+        if (what == LaserRestore.Plant.NONE) return null;
+        BlockState state = Blocks.SHORT_GRASS.defaultBlockState();
+        Item item = null;
+        if (what == LaserRestore.Plant.FLOWER) {
+            BlockState flower = flower(level, biome, at);
+            if (flower != null && flower.canSurvive(level, at)) state = flower; // else short grass
+        } else if (what == LaserRestore.Plant.TREE && saplingId != null) {
+            Block sapling = block(saplingId);
+            Item taken = filler.take(List.of(sapling.asItem()));
+            if (taken != null) {
+                state = sapling.defaultBlockState();
+                item = filler == FREE ? null : taken;
+            }
+        }
+        if (!state.canSurvive(level, at) || !LaserDrillWorld.place(level, p, at, state)) {
+            if (item != null) filler.giveBack(item);
+            return null;
+        }
+        return new Placed(state, item);
+    }
+
+    /**
+     * A flower of the biome, as bone meal on grass would grow there: one of the biome's bone meal features that puts a
+     * single block, picked the same way each time for the spot; a two-block-tall flower is left out. Null when none.
+     */
+    static @Nullable BlockState flower(ServerLevel level, Holder<Biome> biome, BlockPos at) {
+        List<ConfiguredFeature<?, ?>> features = biome.value().getGenerationSettings().getBoneMealFeatures();
+        if (features.isEmpty()) return null;
+        RandomSource random = RandomSource.create(LaserRestore.hash(at.getX(), at.getZ()));
+        ConfiguredFeature<?, ?> f = features.get(random.nextInt(features.size()));
+        if (!(f.config() instanceof SimpleBlockConfiguration c)) return null;
+        BlockState state = c.toPlace().getState(level, random, at);
+        if (state.isAir() || state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) return null;
+        return state;
     }
 
     /** Would a sand or gravel block at {@code pos} fall: air or a fluid under it. */

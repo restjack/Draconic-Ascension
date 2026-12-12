@@ -290,6 +290,51 @@ class LaserWheelLabelTest {
         }
     }
 
+    // ------------------------------------------------------------------ #437 (437b): the Restore page
+
+    /** Every value a Restore page slice can show. */
+    private static List<List<String>> restoreValues(int option) {
+        List<List<String>> out = new ArrayList<>();
+        switch (option) {
+            case dev.restjack.draconicascension.laserdrill.LaserRestore.OPT_MATERIAL -> {
+                for (String m : dev.restjack.draconicascension.laserdrill.LaserRestore.MATERIAL_KEYS) out.add(ladder(T + "value." + m));
+            }
+            case dev.restjack.draconicascension.laserdrill.LaserRestore.OPT_LAYERS -> {
+                for (int l = 1; l <= dev.restjack.draconicascension.laserdrill.LaserRestore.MAX_LAYERS; l++) out.add(ladder(T + "value.layers", l));
+            }
+            default -> {
+                out.add(ladder(T + "value.on"));
+                out.add(ladder(T + "value.off"));
+            }
+        }
+        return out;
+    }
+
+    /** 437b: every Restore page slice's name and values fit whole, in both fonts; the page lays out whole; tips are there. */
+    @Test
+    void restorePageFits() {
+        int n = dev.restjack.draconicascension.laserdrill.LaserRestore.OPTIONS;
+        for (Font font : fonts()) {
+            List<WheelLabels.Text> page = new ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                String name = T + "restore." + dev.restjack.draconicascension.laserdrill.LaserRestore.OPTION_KEYS[i];
+                lang(name + ".info");
+                WheelLabels.Room room = WheelLabels.room(n, i, WheelLabels.height(false, 2));
+                assertTrue(fits(font.width, ladder(name), room.width()), font.name + ": name " + ladder(name));
+                for (List<String> v : restoreValues(i)) assertTrue(fits(font.width, v, room.width()), font.name + ": " + name + " value " + v);
+                List<String> widest = restoreValues(i).stream().max(java.util.Comparator.comparingInt(v -> font.width.applyAsInt(v.get(0)))).orElseThrow();
+                page.add(new WheelLabels.Text(ladder(name), widest));
+            }
+            List<WheelLabels.Label> labels = WheelLabels.layout(font.width, page);
+            for (int i = 0; i < n; i++) assertTrue(WheelLabels.whole(page.get(i), labels.get(i)), font.name + ": " + labels.get(i));
+            for (String line : List.of(lang(T + "status.restore"), lang(T + "modules.back"), lang(T + "status.slice", "Flowing water", "2 layers"))) {
+                int w = font.width.applyAsInt(line);
+                assertTrue(w <= LINE_ROOM, font.name + ": \"" + line + "\" " + w + " px");
+            }
+        }
+        for (String k : new String[]{"restore.why.layers", "restore.why.trees", "hint.next", "hint.back_value", "hint.restore_page", "hint.material"}) lang(T + k);
+    }
+
     /** #404: the slices of a drill. */
     @Test
     void slicesFollowTheModules() {

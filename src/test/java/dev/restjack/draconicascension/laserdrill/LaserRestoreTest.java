@@ -91,4 +91,115 @@ class LaserRestoreTest {
         assertEquals(1, columns(0, 0, 0).size());
         assertArrayEquals(new int[]{5, 6, 3}, centre(5, 5, 3, 0, 1, 0));
     }
+
+    // ------------------------------------------------------------------ 437b
+
+    @Test
+    void flowingWaterButNeverASource() {
+        assertFalse(fills(Now.FLOWING, Seed.SOLID, false), "off: flowing water is left");
+        assertFalse(fills(Now.FLOWING, Seed.SOLID, false, false));
+        assertTrue(fills(Now.FLOWING, Seed.SOLID, false, true), "on: flowing water may be filled");
+        assertFalse(fills(Now.FLUID, Seed.SOLID, false, true), "a source never");
+        assertFalse(fills(Now.FLOWING, Seed.OPEN, false, true), "never where the seed had water or air");
+        assertFalse(fills(Now.FLOWING, Seed.SOLID, true, true), "never guarded");
+        assertFalse(fills(Now.BLOCK, Seed.SOLID, false, true));
+        assertTrue(fills(Now.AIR, Seed.SOLID, false, true), "air as before");
+    }
+
+    @Test
+    void topsoilFillsOnlyTheTopLayers() {
+        for (int d = 0; d < 40; d++) assertTrue(inTopsoil(false, 4, d), "off: every depth");
+        assertTrue(inTopsoil(true, 4, 0));
+        assertTrue(inTopsoil(true, 4, 3));
+        assertFalse(inTopsoil(true, 4, 4), "four layers: depth 0 to 3");
+        assertFalse(inTopsoil(true, 1, 1));
+        assertTrue(inTopsoil(true, 0, 3), "a bad count reads as the default 4");
+        assertEquals(TOPSOIL_LAYERS, layers(0));
+        assertEquals(TOPSOIL_LAYERS, layers(MAX_LAYERS + 1));
+        assertEquals(5, stepLayers(4, 1));
+        assertEquals(1, stepLayers(MAX_LAYERS, 1), "wraps");
+        assertEquals(MAX_LAYERS, stepLayers(1, -1));
+    }
+
+    @Test
+    void settingsDefaultsAndPacking() {
+        Settings d = Settings.DEFAULT;
+        assertEquals(DIRT_STONE, d.material());
+        assertFalse(d.topsoil() || d.plants() || d.trees() || d.flowing(), "every 437b option off");
+        assertEquals(TOPSOIL_LAYERS, d.layers(), "topsoil's layers default to 4");
+        assertEquals(new Settings(ORIGINAL), Settings.unpack(ORIGINAL), "437a's packet (the material alone) reads the same");
+        for (int m = 0; m < MATERIALS; m++)
+            for (int l = 1; l <= MAX_LAYERS; l++)
+                for (int bits = 0; bits < 16; bits++) {
+                    Settings s = new Settings(m, (bits & 1) != 0, l, (bits & 2) != 0, (bits & 4) != 0, (bits & 8) != 0);
+                    assertEquals(s, Settings.unpack(s.pack()), s.toString());
+                }
+        assertEquals(new Settings(DIRT_STONE, false, TOPSOIL_LAYERS, false, false, false), new Settings(9, false, 99, false, false, false).clamped());
+    }
+
+    @Test
+    void restorePageSteps() {
+        Settings s = Settings.DEFAULT;
+        assertEquals(ORIGINAL, step(s, OPT_MATERIAL, 1).material());
+        assertTrue(step(s, OPT_TOPSOIL, 1).topsoil());
+        assertEquals(5, step(s, OPT_LAYERS, 1).layers());
+        assertTrue(step(s, OPT_PLANTS, -1).plants(), "a switch flips either way");
+        assertTrue(step(s, OPT_TREES, 1).trees());
+        assertTrue(step(s, OPT_FLOWING, 1).flowing());
+        assertFalse(used(s, OPT_LAYERS), "layers only with topsoil");
+        assertTrue(used(step(s, OPT_TOPSOIL, 1), OPT_LAYERS));
+        assertFalse(used(s, OPT_TREES), "trees only with plants");
+        assertFalse(on(step(s, OPT_TREES, 1), OPT_TREES), "trees without plants are not on");
+        assertTrue(on(step(step(s, OPT_TREES, 1), OPT_PLANTS, 1), OPT_TREES));
+        assertEquals(OPTIONS, OPTION_KEYS.length);
+    }
+
+    @Test
+    void plantsBack() {
+        for (int x = -50; x < 50; x++) assertEquals(Plant.NONE, plant(false, true, true, x, 7), "plants off: nothing");
+        int grass = 0, flowers = 0, trees = 0, none = 0, n = 0;
+        for (int x = -60; x < 60; x++)
+            for (int z = -60; z < 60; z++) {
+                Plant a = plant(true, false, true, x, z);
+                assertEquals(a, plant(true, false, true, x, z), "the same each time");
+                assertNotEquals(Plant.TREE, a, "no trees with Trees off");
+                Plant t = plant(true, true, true, x, z);
+                if (t == Plant.TREE) {
+                    trees++;
+                    assertEquals(0, Math.floorMod(x, TREE_GRID), "trees spaced");
+                    assertEquals(0, Math.floorMod(z, TREE_GRID));
+                } else assertEquals(a, t, "trees only change the tree spots");
+                assertNotEquals(Plant.TREE, plant(true, true, false, x, z), "no tree in a biome without");
+                switch (a) {
+                    case GRASS -> grass++;
+                    case FLOWER -> flowers++;
+                    case NONE -> none++;
+                    default -> {}
+                }
+                n++;
+            }
+        assertTrue(grass > n / 4 && grass < n / 2, "about 40% grass: " + grass);
+        assertTrue(flowers > n / 40 && flowers < n / 10, "about 6% flowers: " + flowers);
+        assertTrue(none > n / 3, "bare ground too: " + none);
+        assertTrue(trees > 0 && trees < n / TREE_GRID / TREE_GRID, "a few trees: " + trees);
+    }
+
+    @Test
+    void saplingsByBiome() {
+        assertEquals("minecraft:oak_sapling", sapling("forest"));
+        assertEquals("minecraft:oak_sapling", sapling("plains"));
+        assertEquals("minecraft:birch_sapling", sapling("birch_forest"));
+        assertEquals("minecraft:spruce_sapling", sapling("taiga"));
+        assertEquals("minecraft:spruce_sapling", sapling("snowy_taiga"));
+        assertEquals("minecraft:jungle_sapling", sapling("sparse_jungle"));
+        assertEquals("minecraft:acacia_sapling", sapling("savanna_plateau"));
+        assertEquals("minecraft:cherry_sapling", sapling("cherry_grove"));
+        assertEquals("minecraft:mangrove_propagule", sapling("mangrove_swamp"));
+        assertNull(sapling("dark_forest"), "dark oaks need four saplings");
+        assertNull(sapling("pale_garden"));
+        assertNull(sapling("desert"));
+        assertNull(sapling("deep_ocean"));
+        assertNull(sapling("swamp"));
+        assertNull(sapling("jagged_peaks"));
+    }
 }

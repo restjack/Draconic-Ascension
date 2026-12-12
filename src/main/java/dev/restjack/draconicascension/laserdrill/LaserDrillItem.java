@@ -901,6 +901,33 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
     }
 
     /**
+     * #437 (437b): the spots the drill would fill where {@code p} aims now, as a restore tick would (its grid, window and
+     * reach), for the hole highlight; empty without a Restore module that is on, or when the aim hits nothing.
+     */
+    static List<BlockPos> restoreHoles(ServerLevel level, ServerPlayer p, ItemStack stack, int tier, LaserDrills.State s) {
+        LaserDrillMath.Tuning u = LaserDrillConfig.tuning();
+        int aoe = 0, setting = -1;
+        LaserModules.Fitted fitted;
+        try (ModuleHost host = DECapabilities.getHost(stack)) {
+            fitted = LaserModules.active(stack, host);
+            if (!fitted.restore()) return List.of();
+            if (host != null) {
+                if (LaserModules.deOn(stack, host, ModuleTypes.AOE)) aoe = host.getModuleData(ModuleTypes.AOE, new AOEData(0)).aoe();
+                if (host.hasInt(SIZE_PROP)) setting = host.getInt(SIZE_PROP).getValue();
+            }
+        }
+        int range = LaserDrillMath.range(u, tier, LaserDrills.settings(stack).range(), fitted.rangeBonus());
+        Vec3 from = p.getEyePosition();
+        BlockHitResult hit = LaserDrillAim.clip(level, p, from, from.add(p.getLookAngle().scale(range)), fitted.shears());
+        if (hit.getType() != HitResult.Type.BLOCK) return List.of();
+        int radius = LaserDrillMath.radius(u, tier, LaserDrillBuiltIn.is(stack), aoe, setting);
+        BlockPos c = hit.getBlockPos().relative(hit.getDirection());
+        int[] win = LaserRestore.window(c.getY(), radius, level.getMinY(), level.getMaxY());
+        return LaserDrillRestore.holes(level, p, s, LaserDrillRestore.source(level, s), LaserRestore.columns(c.getX(), c.getZ(), radius), win[0], win[1],
+                LaserDrillRestore.settings(stack), LaserDrillRestore.HOLE_MAX, from, range + 1.0);
+    }
+
+    /**
      * #402: the drill in a hand ticks: the summary line (area, range, where drops go) when it comes into the hand or
      * what it says changes; the game shows it a few seconds and fades it. With a drill in each hand the main hand's speaks.
      */
@@ -917,6 +944,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         LaserDrills.State s = LaserDrills.of(p);
         long now = level.getGameTime();
         LaserDrillUndo.tick(p, s, now); // #418: old digs go, the wheel hears the count
+        LaserDrillRestore.highlight(level, p, stack, tier, s); // #437 (437b): the holes the Restore module would fill
         boolean fresh = LaserDrillHud.newlyHeld(now, s.lastHeld);
         s.lastHeld = now;
         if (!LaserDrillHud.check(now, fresh, s.summaryPending)) return;

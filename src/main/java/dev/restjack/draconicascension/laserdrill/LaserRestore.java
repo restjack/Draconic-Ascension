@@ -12,8 +12,8 @@ import java.util.List;
  * or water (no raising land, no filling caves), and ores never come back (their stone does). When the seed check is not
  * sure, nothing is filled.
  * <p>
- * Hooks for the later parts (they plug in here and in {@link LaserDrillRestore}): 437b adds options to
- * {@link #fills} (flowing water) and to {@link #put} (topsoil only, plants on top); 437c the filler store
+ * 437b (part 2) adds the options: flowing water in {@link #fills}, topsoil only ({@link #inTopsoil}) and plants back
+ * ({@link #plant}, {@link #sapling}); the hole highlight uses the same rules. Later: 437c the filler store
  * ({@code LaserDrillRestore.Filler}) and tiers; #438 the area job, which calls the same per-spot step.
  */
 public final class LaserRestore {
@@ -30,14 +30,34 @@ public final class LaserRestore {
     public static final String[] MATERIAL_KEYS = {"dirt_stone", "original"};
 
     /**
-     * The Restore module's settings on the drill ({@code laser_drill_restore}). 437b adds topsoil, plants and flowing
-     * water, 437c mine-and-restore, each a new field with its default, so a drill saved now reads the same.
+     * The Restore module's settings on the drill ({@code laser_drill_restore}). Each field has its default, so a drill
+     * saved before a field came reads the same. 437b: {@code topsoil} (fill only the top {@code layers} of a hole),
+     * {@code plants} (grass and flowers back on restored grass), {@code trees} (a sapling now and then, with plants),
+     * {@code flowing} (flowing water or lava in a hole may be filled; sources never). 437c adds mine-and-restore.
      */
-    public record Settings(int material) {
+    public record Settings(int material, boolean topsoil, int layers, boolean plants, boolean trees, boolean flowing) {
         public static final Settings DEFAULT = new Settings(DIRT_STONE);
 
+        /** Only the material; every 437b option at its default (off, 4 layers). */
+        public Settings(int material) {
+            this(material, false, TOPSOIL_LAYERS, false, false, false);
+        }
+
         public Settings clamped() {
-            return new Settings(LaserRestore.material(material));
+            return new Settings(LaserRestore.material(material), topsoil, LaserRestore.layers(layers), plants, trees, flowing);
+        }
+
+        /** The settings as one number, for the wheel's packet: material in bits 0-1, layers 2-5, then the switches. */
+        public int pack() {
+            Settings c = clamped();
+            return c.material | c.layers << 2 | (c.topsoil ? 1 << 6 : 0) | (c.plants ? 1 << 7 : 0) | (c.trees ? 1 << 8 : 0) | (c.flowing ? 1 << 9 : 0);
+        }
+
+        /** The settings from {@link #pack}; a plain material number (437a's packet) reads as that material. */
+        public static Settings unpack(int v) {
+            int layers = v >> 2 & 15;
+            return new Settings(v & 3, (v & 1 << 6) != 0, layers == 0 ? TOPSOIL_LAYERS : layers, (v & 1 << 7) != 0, (v & 1 << 8) != 0,
+                    (v & 1 << 9) != 0).clamped();
         }
     }
 
@@ -51,10 +71,51 @@ public final class LaserRestore {
         return Math.floorMod(material(m) + dir, MATERIALS);
     }
 
+    // ------------------------------------------------------------------ 437b: the wheel's Restore page
+
+    /** The Restore page's slices, in order (a click on the wheel's Restore slice opens it). */
+    public static final int OPT_MATERIAL = 0, OPT_TOPSOIL = 1, OPT_LAYERS = 2, OPT_PLANTS = 3, OPT_TREES = 4, OPT_FLOWING = 5, OPTIONS = 6;
+    /** Lang words of the page's slices, by number. */
+    public static final String[] OPTION_KEYS = {"material", "topsoil", "layers", "plants", "trees", "flowing"};
+
+    /** The settings with one page slice stepped one way ({@code dir} 1 or -1): the material or layers round, a switch flipped. */
+    public static Settings step(Settings s, int option, int dir) {
+        Settings c = s.clamped();
+        return switch (option) {
+            case OPT_MATERIAL -> new Settings(stepMaterial(c.material(), dir), c.topsoil(), c.layers(), c.plants(), c.trees(), c.flowing());
+            case OPT_TOPSOIL -> new Settings(c.material(), !c.topsoil(), c.layers(), c.plants(), c.trees(), c.flowing());
+            case OPT_LAYERS -> new Settings(c.material(), c.topsoil(), stepLayers(c.layers(), dir), c.plants(), c.trees(), c.flowing());
+            case OPT_PLANTS -> new Settings(c.material(), c.topsoil(), c.layers(), !c.plants(), c.trees(), c.flowing());
+            case OPT_TREES -> new Settings(c.material(), c.topsoil(), c.layers(), c.plants(), !c.trees(), c.flowing());
+            case OPT_FLOWING -> new Settings(c.material(), c.topsoil(), c.layers(), c.plants(), c.trees(), !c.flowing());
+            default -> c;
+        };
+    }
+
+    /** Does a page slice do anything now: Layers only with Topsoil on, Trees only with Plants on (drawn dim otherwise). */
+    public static boolean used(Settings s, int option) {
+        return switch (option) {
+            case OPT_LAYERS -> s.topsoil();
+            case OPT_TREES -> s.plants();
+            default -> true;
+        };
+    }
+
+    /** Is a page slice's switch on (Material and Layers: when used). */
+    public static boolean on(Settings s, int option) {
+        return switch (option) {
+            case OPT_TOPSOIL, OPT_LAYERS -> s.topsoil();
+            case OPT_PLANTS -> s.plants();
+            case OPT_TREES -> s.plants() && s.trees();
+            case OPT_FLOWING -> s.flowing();
+            default -> true;
+        };
+    }
+
     // ------------------------------------------------------------------ the core rule
 
-    /** What a spot holds now. */
-    public enum Now { AIR, FLUID, BLOCK }
+    /** What a spot holds now: air, flowing water or lava (437b; not a source), any other fluid, or a block. */
+    public enum Now { AIR, FLUID, BLOCK, FLOWING }
 
     /** What the seed says was at a spot: not known (no copy, or not sure), open (air or water), or solid. */
     public enum Seed { UNKNOWN, OPEN, SOLID }
@@ -65,7 +126,35 @@ public final class LaserRestore {
      * that said no).
      */
     public static boolean fills(Now now, Seed seed, boolean guarded) {
-        return now == Now.AIR && seed == Seed.SOLID && !guarded;
+        return fills(now, seed, guarded, false);
+    }
+
+    /** 437b: as above; with {@code flowing} on, a spot of flowing water or lava counts as empty (a source never does). */
+    public static boolean fills(Now now, Seed seed, boolean guarded, boolean flowing) {
+        return (now == Now.AIR || flowing && now == Now.FLOWING) && seed == Seed.SOLID && !guarded;
+    }
+
+    // ------------------------------------------------------------------ 437b: topsoil only
+
+    /** Topsoil only: how many layers a hole gets by default, and the most. */
+    public static final int TOPSOIL_LAYERS = 4, MAX_LAYERS = 8;
+
+    /** A stored or sent layer count, inside 1 to {@link #MAX_LAYERS} (else the default). */
+    public static int layers(int n) {
+        return n < 1 || n > MAX_LAYERS ? TOPSOIL_LAYERS : n;
+    }
+
+    /** The next layer count one way round ({@code dir} 1 or -1), wrapping inside 1 to {@link #MAX_LAYERS}. */
+    public static int stepLayers(int n, int dir) {
+        return Math.floorMod(layers(n) - 1 + dir, MAX_LAYERS) + 1;
+    }
+
+    /**
+     * Topsoil only: is a spot {@code depth} under the seed's top of its column (0 = the top block) inside the top
+     * {@code layers}? With topsoil off every depth is.
+     */
+    public static boolean inTopsoil(boolean topsoil, int layers, int depth) {
+        return !topsoil || depth < layers(layers);
     }
 
     // ------------------------------------------------------------------ what goes down
@@ -95,6 +184,56 @@ public final class LaserRestore {
         if (oreIdPath.startsWith("deepslate_")) return "minecraft:deepslate";
         if (oreIdPath.startsWith("nether_")) return "minecraft:netherrack";
         return "minecraft:stone";
+    }
+
+    // ------------------------------------------------------------------ 437b: plants back
+
+    /** What a restored grass top gets on it: nothing, short grass, a flower of its biome, or a sapling. */
+    public enum Plant { NONE, GRASS, FLOWER, TREE }
+
+    /** In 100: how many restored grass tops get a flower, and (with them) short grass. */
+    public static final int FLOWER_IN_100 = 6, GRASS_IN_100 = 40;
+    /** Saplings only on columns on this grid (x and z multiples of it), and then one in {@link #TREE_ONE_IN}. */
+    public static final int TREE_GRID = 6, TREE_ONE_IN = 2;
+
+    /** A fixed number from a column, so sweeping the same ground again picks the same plant. */
+    public static int hash(int x, int z) {
+        long h = x * 3129871L ^ z * 116129781L;
+        h = h * h * 42317861L + h * 11L;
+        return (int) (h >>> 16 & 0x7FFFFFFF);
+    }
+
+    /**
+     * What goes on a restored grass top at column (x, z): with plants on, a sapling on a few spaced columns when
+     * {@code trees} is on and the biome grows trees, else short grass or a flower now and then (the same each time).
+     */
+    public static Plant plant(boolean plants, boolean trees, boolean treeBiome, int x, int z) {
+        if (!plants) return Plant.NONE;
+        int h = hash(x, z);
+        if (trees && treeBiome && Math.floorMod(x, TREE_GRID) == 0 && Math.floorMod(z, TREE_GRID) == 0 && h % TREE_ONE_IN == 0) return Plant.TREE;
+        int r = (h >>> 4) % 100;
+        if (r < FLOWER_IN_100) return Plant.FLOWER;
+        return r < FLOWER_IN_100 + GRASS_IN_100 ? Plant.GRASS : Plant.NONE;
+    }
+
+    /**
+     * The sapling of a biome, by its id's path (so other mods' biomes named the same way follow): spruce in taiga,
+     * snowy and grove biomes, jungle, acacia in savanna, birch, cherry, a mangrove propagule; oak in forests, plains,
+     * meadows, windswept hills and river banks. Null where the biome grows no tree from one sapling (deserts, oceans,
+     * dark forests and pale gardens, whose trees need four).
+     */
+    public static String sapling(String biomePath) {
+        String b = biomePath;
+        if (b.contains("dark_forest") || b.contains("pale_garden") || b.contains("desert") || b.contains("badlands") || b.contains("ocean")
+                || b.contains("beach") || b.contains("mushroom") || b.contains("peaks") || b.contains("swamp") && !b.contains("mangrove")) return null;
+        if (b.contains("mangrove")) return "minecraft:mangrove_propagule";
+        if (b.contains("cherry")) return "minecraft:cherry_sapling";
+        if (b.contains("jungle") || b.contains("bamboo")) return "minecraft:jungle_sapling";
+        if (b.contains("savanna")) return "minecraft:acacia_sapling";
+        if (b.contains("birch")) return "minecraft:birch_sapling";
+        if (b.contains("taiga") || b.contains("snowy") || b.contains("grove")) return "minecraft:spruce_sapling";
+        if (b.contains("forest") || b.contains("plains") || b.contains("meadow") || b.contains("windswept") || b.contains("river")) return "minecraft:oak_sapling";
+        return null;
     }
 
     // ------------------------------------------------------------------ the seed check

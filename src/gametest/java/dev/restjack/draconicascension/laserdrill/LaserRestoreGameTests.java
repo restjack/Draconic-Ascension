@@ -55,7 +55,13 @@ public final class LaserRestoreGameTests {
                 new DAGameTests.Test("laser_restore_claim", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::claim),
                 new DAGameTests.Test("laser_restore_drill_and_undo", DAGameTests.AIR_9x5x9, 40, LaserRestoreGameTests::drillAndUndo),
                 new DAGameTests.Test("laser_restore_seed_check", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::seedCheck),
-                new DAGameTests.Test("laser_restore_real_seed_copy", DAGameTests.AIR_5x4x5, 200, LaserRestoreGameTests::realSeedCopy));
+                new DAGameTests.Test("laser_restore_real_seed_copy", DAGameTests.AIR_5x4x5, 200, LaserRestoreGameTests::realSeedCopy),
+                // 437b
+                new DAGameTests.Test("laser_restore_topsoil", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::topsoil),
+                new DAGameTests.Test("laser_restore_plants_and_undo", DAGameTests.AIR_9x5x9, 40, LaserRestoreGameTests::plantsAndUndo),
+                new DAGameTests.Test("laser_restore_flowing_water", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::flowingWater),
+                new DAGameTests.Test("laser_restore_lava_guard", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::lavaGuard),
+                new DAGameTests.Test("laser_restore_highlight", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::highlight));
     }
 
     // ------------------------------------------------------------------ a fake seed
@@ -295,6 +301,161 @@ public final class LaserRestoreGameTests {
             }
         };
         return SeedTerrain.check(h.getLevel(), (x, z) -> copy, cols);
+    }
+
+    // ------------------------------------------------------------------ 437b
+
+    private static LaserDrillRestore.Done fill(GameTestHelper h, FakePlayer p, SeedTerrain.Source src, List<int[]> cols, LaserRestore.Settings set,
+                                               List<BlockPos> at, List<LaserDrillRestore.Placed> put) {
+        int y0 = h.absolutePos(BlockPos.ZERO).getY();
+        return LaserDrillRestore.fill(h.getLevel(), p, LaserDrills.of(p), src, cols, y0, y0 + 4, set, LaserDrillRestore.FREE,
+                LaserDrillRestore.NO_COST, 1000, null, 0, at, put);
+    }
+
+    /** Topsoil only, 2 layers: of a hole the seed had solid up to y 3, only y 3 and 2 are filled; y 1 stays open. */
+    static void topsoil(GameTestHelper h) {
+        FakePlayer p = player(h, ItemStack.EMPTY);
+        List<int[]> cols = area(h);
+        SeedTerrain.Copy seed = new FakeCopy(h, 3, true, null, null, Blocks.IRON_ORE);
+        LaserRestore.Settings set = new LaserRestore.Settings(LaserRestore.DIRT_STONE, true, 2, false, false, false);
+        LaserDrillRestore.Done d = fill(h, p, new FakeSource(seed, LaserRestore.Verdict.OK, false), cols, set, new ArrayList<>(), new ArrayList<>());
+        h.assertValueEqual(d.placed(), 15 * 2, "two layers a column");
+        for (int x = 2; x <= 6; x++)
+            for (int z = 5; z <= 7; z++) {
+                h.assertTrue(is(h, x, 3, z, Blocks.GRASS_BLOCK), "grass on top at " + x + "," + z);
+                h.assertTrue(is(h, x, 2, z, Blocks.DIRT), "the second layer");
+                h.assertTrue(is(h, x, 1, z, Blocks.AIR), "under the topsoil stays open");
+            }
+        h.succeed();
+    }
+
+    /**
+     * Plants back: restored grass gets the column's plant ({@link LaserRestore#plant}: short grass or a flower, the same
+     * each time; no saplings with Trees off), only on restored grass; the drill's Undo takes the plants back first, so
+     * nothing pops off as an item.
+     */
+    static void plantsAndUndo(GameTestHelper h) {
+        ItemStack stack = drill(1, LaserDrillMath.capacity(u(), 1), false);
+        FakePlayer p = player(h, stack);
+        List<int[]> cols = new ArrayList<>();
+        for (int x = 0; x <= 8; x++)
+            for (int z = 4; z <= 8; z++) {
+                h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+                BlockPos a = h.absolutePos(new BlockPos(x, 0, z));
+                cols.add(new int[]{a.getX(), a.getZ()});
+            }
+        h.setBlock(new BlockPos(0, 2, 4), Blocks.STONE); // ground already there: no plant on it
+        SeedTerrain.Copy seed = new FakeCopy(h, 2, true, null, null, Blocks.IRON_ORE);
+        LaserRestore.Settings set = new LaserRestore.Settings(LaserRestore.DIRT_STONE, false, 4, true, false, false);
+        List<BlockPos> at = new ArrayList<>();
+        List<LaserDrillRestore.Placed> put = new ArrayList<>();
+        LaserDrills.State s = LaserDrills.of(p);
+        LaserDrillRestore.Done d = fill(h, p, new FakeSource(seed, LaserRestore.Verdict.OK, false), cols, set, at, put);
+        h.assertTrue(d.plants() > 0, "plants grew back");
+        int plants = 0;
+        for (int x = 0; x <= 8; x++)
+            for (int z = 4; z <= 8; z++) {
+                BlockPos a = h.absolutePos(new BlockPos(x, 3, z));
+                BlockState over = h.getBlockState(new BlockPos(x, 3, z));
+                if (x == 0 && z == 4) {
+                    h.assertTrue(over.isAir(), "no plant on ground that was not restored");
+                    continue;
+                }
+                boolean want = LaserRestore.plant(true, false, true, a.getX(), a.getZ()) != LaserRestore.Plant.NONE;
+                h.assertValueEqual(!over.isAir(), want, "the column's plant at " + x + "," + z);
+                if (over.isAir()) continue;
+                plants++;
+                h.assertTrue(is(h, x, 2, z, Blocks.GRASS_BLOCK), "a plant only on restored grass");
+                h.assertTrue(!over.is(net.minecraft.tags.BlockTags.SAPLINGS), "no saplings with Trees off");
+                h.assertTrue(is(h, x, 4, z, Blocks.AIR), "one block tall");
+            }
+        h.assertValueEqual(d.plants(), plants, "each plant counted");
+        h.assertValueEqual(d.placed(), 45 * 2 - 1 + plants, "grass, dirt and the plants");
+        LaserDrillRestore.record(h.getLevel(), s, at, put);
+        LaserDrillUndo.endDig(p);
+        LaserDrillUndo.Result r = LaserDrillUndo.undo(p, 0);
+        h.assertTrue(r.restore(), "the restore is undone");
+        h.assertValueEqual(r.restored(), d.placed(), "every block and plant taken back");
+        for (int x = 0; x <= 8; x++)
+            for (int z = 4; z <= 8; z++)
+                for (int y = 1; y <= 4; y++) if (!(x == 0 && z == 4 && y == 2)) h.assertTrue(is(h, x, y, z, Blocks.AIR), "open again at " + x + "," + y + "," + z);
+        var box = new net.minecraft.world.phys.AABB(h.absolutePos(new BlockPos(0, 0, 4))).expandTowards(9, 5, 5);
+        h.assertTrue(h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).isEmpty(), "no plant popped off as an item");
+        h.succeed();
+    }
+
+    /** Flowing water: off, a flowing spot stays; on, it is filled; a water source stays either way. */
+    static void flowingWater(GameTestHelper h) {
+        FakePlayer p = player(h, ItemStack.EMPTY);
+        List<int[]> cols = area(h);
+        SeedTerrain.Copy seed = new FakeCopy(h, 2, false, null, null, Blocks.IRON_ORE);
+        BlockPos source = new BlockPos(2, 1, 5), flowing = new BlockPos(6, 1, 7);
+        h.setBlock(source, Blocks.WATER.defaultBlockState());
+        h.setBlock(flowing, Blocks.WATER.defaultBlockState().setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL, 3));
+        h.assertValueEqual(LaserDrillRestore.now(h.getBlockState(flowing)), LaserRestore.Now.FLOWING, "flowing water reads as flowing");
+        h.assertValueEqual(LaserDrillRestore.now(h.getBlockState(source)), LaserRestore.Now.FLUID, "a source reads as a fluid");
+        FakeSource src = new FakeSource(seed, LaserRestore.Verdict.OK, false);
+        LaserDrillRestore.Done off = fill(h, p, src, cols, new LaserRestore.Settings(LaserRestore.DIRT_STONE), new ArrayList<>(), new ArrayList<>());
+        h.assertTrue(h.getBlockState(flowing).is(Blocks.WATER), "off: flowing water is left");
+        LaserDrillRestore.Done on = fill(h, p, src, cols, new LaserRestore.Settings(LaserRestore.DIRT_STONE, false, 4, false, false, true),
+                new ArrayList<>(), new ArrayList<>());
+        h.assertValueEqual(on.placed(), 1, "on: the flowing spot");
+        h.assertTrue(is(h, 6, 1, 7, Blocks.DIRT), "the flowing spot is filled");
+        h.assertTrue(h.getBlockState(source).is(Blocks.WATER) && h.getBlockState(source).getFluidState().isSource(), "the source stays");
+        h.assertValueEqual(off.placed(), 15 * 2 - 2, "every empty spot but the water");
+        h.succeed();
+    }
+
+    /** A lava lake the seed copy can't know about: spots beside lava (or obsidian) are not filled. */
+    static void lavaGuard(GameTestHelper h) {
+        FakePlayer p = player(h, ItemStack.EMPTY);
+        List<int[]> cols = area(h);
+        SeedTerrain.Copy seed = new FakeCopy(h, 2, false, null, null, Blocks.IRON_ORE);
+        h.setBlock(new BlockPos(4, 1, 6), Blocks.LAVA);
+        h.setBlock(new BlockPos(2, 1, 5), Blocks.OBSIDIAN);
+        LaserDrillRestore.Done d = fill(h, p, new FakeSource(seed, LaserRestore.Verdict.OK, false), cols, LaserRestore.DIRT_STONE, new ArrayList<>(),
+                new ArrayList<>());
+        for (BlockPos q : new BlockPos[]{new BlockPos(3, 1, 6), new BlockPos(5, 1, 6), new BlockPos(4, 1, 5), new BlockPos(4, 1, 7), new BlockPos(4, 2, 6),
+                new BlockPos(3, 1, 5), new BlockPos(2, 2, 5), new BlockPos(2, 1, 6)})
+            h.assertTrue(h.getBlockState(q).isAir(), "beside lava or obsidian stays open: " + q);
+        h.assertTrue(is(h, 6, 1, 7, Blocks.DIRT), "away from it, filled");
+        h.assertValueEqual(d.placed(), 30 - 2 - 8, "all but the lava, the obsidian and their neighbours");
+        h.succeed();
+    }
+
+    /**
+     * The hole highlight: the spots a fill would place (topsoil and all) are listed without anything placed; after the
+     * fill they are gone. The drill's own aim gives the spots ({@link LaserDrillItem#restoreHoles}).
+     */
+    static void highlight(GameTestHelper h) {
+        ItemStack stack = drill(1, LaserDrillMath.capacity(u(), 1), false);
+        install(stack, LaserModuleGameTests.module("wyvern_laser_restore"));
+        FakePlayer p = player(h, stack);
+        LaserDrills.State s = LaserDrills.of(p);
+        for (int x = 3; x <= 5; x++) for (int z = 4; z <= 6; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+        h.setBlock(new BlockPos(4, 0, 4), Blocks.AIR);
+        h.setBlock(new BlockPos(4, 1, 5), Blocks.STONE);
+        s.restoreSource = new FakeSource(new FakeCopy(h, 1, false, null, null, Blocks.IRON_ORE), LaserRestore.Verdict.OK, false);
+        aim(h, p, new BlockPos(4, 1, 5));
+        LaserDrillItem item = (LaserDrillItem) stack.getItem();
+        List<BlockPos> holes = LaserDrillItem.restoreHoles(h.getLevel(), p, stack, item.tier, s);
+        h.assertValueEqual(holes.size(), 2, "the two spots of the hole");
+        h.assertTrue(holes.contains(h.absolutePos(new BlockPos(4, 0, 4))) && holes.contains(h.absolutePos(new BlockPos(4, 1, 4))), "where the hole is");
+        h.assertTrue(is(h, 4, 0, 4, Blocks.AIR), "nothing placed by the highlight");
+        LaserDrillRestore.setSettings(stack, new LaserRestore.Settings(LaserRestore.DIRT_STONE, true, 1, false, false, false));
+        holes = LaserDrillItem.restoreHoles(h.getLevel(), p, stack, item.tier, s);
+        h.assertValueEqual(holes, List.of(h.absolutePos(new BlockPos(4, 1, 4))), "topsoil 1: only the top spot");
+        LaserDrillRestore.setSettings(stack, LaserRestore.Settings.DEFAULT);
+        p.getAbilities().instabuild = true;
+        LaserDrillItem.drillTick(p, stack);
+        LaserDrillItem.drillTick(p, stack);
+        h.assertTrue(is(h, 4, 0, 4, Blocks.DIRT) && is(h, 4, 1, 4, Blocks.DIRT), "the hole is filled");
+        // the aim now hits the new dirt, so the column in front of it (solid in this fake seed) may show instead
+        List<BlockPos> after = LaserDrillItem.restoreHoles(h.getLevel(), p, stack, item.tier, s);
+        h.assertTrue(!after.contains(h.absolutePos(new BlockPos(4, 0, 4))) && !after.contains(h.absolutePos(new BlockPos(4, 1, 4))), "filling clears it");
+        LaserModules.setOn(stack, LaserModules.RESTORE, false);
+        h.assertValueEqual(LaserDrillItem.restoreHoles(h.getLevel(), p, stack, item.tier, s).size(), 0, "Restore off: no highlight");
+        h.succeed();
     }
 
     /**

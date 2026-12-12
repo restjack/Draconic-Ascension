@@ -48,6 +48,9 @@ CodeChicken Lib `port.3`.
 - Enchanter automation: a job list and an Auto switch (off by default) that put every listed enchantment the Enchanter
   has learned on each item that comes in, paid in energy only (no XP), with an output slot, pipe sides (all off until
   you set them), redstone control, and items no job fits passed on (#435).
+- Laser Drill Restore module, part 2: missing ground glows faintly while you hold the drill, and a Restore options
+  page on the wheel adds Topsoil only (fill just the top layers), Plants (grass, flowers and, as an option, saplings
+  back on restored grass), and Flowing water; holes beside lava or obsidian are left open (#437).
 
 ### Changed
 
