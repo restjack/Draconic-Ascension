@@ -169,4 +169,26 @@ class TankLogicTest {
         assertSame(h[0], g[0]);
         assertEquals(TankLogic.SAMPLES, g[2].length);
     }
+
+    /** #462: the look splits into the settings part and the fill, and merges back to the same look. */
+    @Test
+    void lookSplitsAndMerges() {
+        String full = "{\"k\":[1,-1,-1],\"l\":true,\"ly\":[{\"f\":\"minecraft:lava\",\"h\":600},{\"f\":\"minecraft:water\",\"h\":250}],"
+                + "\"rip\":true,\"n\":\"Main\",\"pct\":85,\"cap\":64000,\"used\":2,\"slots\":4,\"peers\":[[1,0,0]],\"st\":0,\"beam\":true,\"t\":1}";
+        var o = com.google.gson.JsonParser.parseString(full).getAsJsonObject();
+        String[] s = TankLogic.splitLook(o);
+        assertEquals("600,250|1|85|2", s[1]);
+        assertFalse(s[0].contains("\"h\"") || s[0].contains("pct") || s[0].contains("rip"), s[0]);
+        assertEquals(o, com.google.gson.JsonParser.parseString(TankLogic.mergeLook(s[0], s[1])));
+        // the fill moves, the look stays the same string
+        o.getAsJsonArray("ly").get(0).getAsJsonObject().addProperty("h", 610);
+        o.addProperty("pct", 86);
+        assertEquals(s[0], TankLogic.splitLook(o)[0]);
+        // not linked: no fill
+        var off = com.google.gson.JsonParser.parseString("{\"k\":[-1,-1,-1],\"l\":false,\"st\":1,\"beam\":true,\"t\":0}").getAsJsonObject();
+        String[] n = TankLogic.splitLook(off);
+        assertEquals("", n[1]);
+        assertEquals(off, com.google.gson.JsonParser.parseString(TankLogic.mergeLook(n[0], n[1])));
+        assertEquals("", TankLogic.mergeLook("", "1|0|0|0"));
+    }
 }

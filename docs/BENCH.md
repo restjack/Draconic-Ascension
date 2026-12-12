@@ -292,13 +292,31 @@ second unless a visible animation needs more, an open screen under 2 KB a second
 | Kind | Idle packets/s | Idle B/s | Working packets/s | Working B/s | Screen open B/s |
 |---|---|---|---|---|---|
 | statues_powered (jaw animation, allowed) | 2.00 | 28 | - | - | 0 |
-| rift_crystals (bound channel) | - | - | 0.03 | 19 | 0 |
+| rift_crystals (bound channel) | - | - | 0.03 -> 0.00-0.02 (#462) | 19 -> 0-7 (#462) | 0 |
 | weave (bound, lever on) | - | - | 0 | 0 | 0 |
 | rift_devices (bound) | - | - | 0 | 0 | 0 |
-| solar_crystals (in the sun) | 0 | 0 | - | - | 1022 (energy) |
+| solar_crystals (in the sun) | 0 | 0 | - | - | 1022 -> 277 (energy, #462) |
 | compact_generators (coal, working) | 0 | 0 | 0 | 0 | 713 (fuel left) |
-| repair_stations (damaged sword, working) | 0 | 0 | 0.18 | 39 | 1290 (energy) |
+| repair_stations (damaged sword, working) | 0 | 0 | 0.18 | 39 | 1290 -> 767 (cost, #462) |
 | every other kind (idle) | 0 | 0 | - | - | 0 |
+
+#462 trims (GameTest `perf_net_flappers` logs "DA-NET #462 flapper"; per 20 units over 60 ticks):
+
+| What | Before | After |
+|---|---|---|
+| Field Crystal on a redstone clock (flip every 3 ticks) | a block update with the block entity per flip, 374 B | 1 byte value per flip, 35 B (405 packets, 14 KB in all) |
+| Weave I/O whose lever flips every 4 ticks | a block update with the block entity per light change, 10285 B | 1 value per change, 38 B (75 packets, 2.8 KB in all) |
+| Compact Generator at a full buffer, drawn from every 3 ticks | lit flip (block state, light, 326 B) every few ticks | turns lit once, stays lit through full spells under 10 ticks (20 updates in all) |
+| Rift Crystal HUD (status, flow) changed alone | the block entity, about 690 B | one value, about 50 B |
+| Solar Crystal output to the world (daylight, per crystal) | about 1 packet a second | about 1 every 3 seconds (1% steps of the peak; exact on the screen) |
+| Solar Crystal / Repair Station screen energy | every tick | every 4 ticks |
+| Core Monitor stats to players within 64 blocks | 1-2 KB every 5 s each | only when the stats changed, or to a player who just came near |
+| Rift Tank look while the contents change | the whole look JSON about once a second | only the fill (heights, percent: about 20 B) |
+| Mob Grinder strike animation | every player with the chunk | players within 64 blocks (the sword is drawn up to 64) |
+
+Not changed: the Laser Drill lock resend (once a second while locked; the client drops a lock it has not heard of for
+2.5 s, so it also clears a lock whose "off" was missed) and the Celestial Manipulator's lock and speed states (one
+holds each per world; a 1-byte value, and a delay would change when the lock lets go).
 
 PC check: in the 200-of-each bench world with a real client, read the received network traffic on the debug screen (its
 network graph, or a packet logger mod) next to rift_crystals, repair_stations and statues_powered, and with a Rift Crystal,

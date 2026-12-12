@@ -64,7 +64,7 @@ final class DAJadeTank {
 
         @Override
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
-            if (!(accessor.getBlockEntity() instanceof TankTile t) || t.look.get().isEmpty()) return;
+            if (!(accessor.getBlockEntity() instanceof TankTile t) || t.lookJson().isEmpty()) return;
             // energy in OP like the other DA blocks; Jade's own fluid bars show the fluids
             CompoundTag e = accessor.getServerData().getCompoundOrEmpty(KEY);
             if (!e.isEmpty()) {
@@ -73,7 +73,7 @@ final class DAJadeTank {
             }
             JsonObject o;
             try {
-                o = JsonParser.parseString(t.look.get()).getAsJsonObject();
+                o = JsonParser.parseString(t.lookJson()).getAsJsonObject();
             } catch (RuntimeException ex) {
                 return;
             }

@@ -53,7 +53,7 @@ import java.util.List;
  * fill-percentage balancing, so a big capacitor buffer does not hold power back from the relays.
  * Links: one per corner gem, Drake 1 .. Chaotic 4.
  */
-public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, dev.restjack.draconicascension.team.Owned {
+public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, dev.restjack.draconicascension.team.Owned, dev.restjack.draconicascension.ScreenCapRate {
     public static final int CAP_SLOT = 0;
     /** Client to server packet ids (DE's own: 10 = break link by index, 20 = break all). */
     public static final int PKT_REDSTONE = 30, PKT_FACE = 31, PKT_BEAMS = 32;
@@ -66,7 +66,8 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, d
     public final ManagedUUID owner = register(new ManagedUUID("owner", (java.util.UUID) null,DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedString ownerName = register(new ManagedString("owner_name", "", DataFlags.SAVE_NBT_SYNC_TILE));
     /** OP per tick right now (renderer: ring speed, core glow; screen). */
-    public final ManagedLong output = register(new ManagedLong("output", DataFlags.SYNC_TILE));
+    /** Exact output (OP/t) on the server; #462: the client gets it only with the screen open (was every second to everyone). */
+    public final ManagedLong output = register(new ManagedLong("output", DataFlags.SYNC_CONTAINER));
     public final ManagedByte status = register(new ManagedByte("status", SolarLogic.IDLE, DataFlags.SYNC_TILE));
     public final ManagedByte weather = register(new ManagedByte("weather", DataFlags.SYNC_CONTAINER));
     public final ManagedByte dim = register(new ManagedByte("dim", DataFlags.SYNC_CONTAINER));
@@ -74,6 +75,8 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, d
     /** What went to links and to faces over the last second, OP per tick. */
     public final ManagedLong toLinks = register(new ManagedLong("to_links", DataFlags.SYNC_CONTAINER));
     public final ManagedLong toFaces = register(new ManagedLong("to_faces", DataFlags.SYNC_CONTAINER));
+    /** #462: the output the world view (tilt, HUD) shows, in steps of 1% of the peak ({@link SolarLogic#shownOutput}). Not saved. */
+    public final ManagedLong outputShown = register(new ManagedLong("output_shown", DataFlags.SYNC_TILE, DataFlags.DONT_DIRTY));
 
     private int timer;
     private long linkAcc, faceAcc;
@@ -196,6 +199,13 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, d
 
     // ------------------------------------------------------------------ tick
 
+    /** #462: the open screen gets the energy store every {@link dev.restjack.draconicascension.ScreenCapRate#EVERY} ticks. */
+    @Override
+    public void detectAndSendChanges(boolean containerListeners) {
+        if (!dev.restjack.draconicascension.ScreenCapRate.holdCaps(this, containerListeners)) super.detectAndSendChanges(containerListeners);
+    }
+
+
     @Override
     public void tick() {
         if (level instanceof ServerLevel) {
@@ -225,6 +235,7 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, d
         boolean off = !RedstoneControl.STANDARD.runs(redstone.get(), powered);
         SolarLogic.Result r = SolarLogic.frac(u, getTier(), creative ? 1.0 : SolarLogic.sun(level.getOverworldClockTime()), d, seesSky, w, off);
         output.set(SolarLogic.output(u, getTier(), r.frac()));
+        outputShown.set(SolarLogic.shownOutput(outputShown.get(), output.get(), SolarConfig.peak(getTier())));
         dev.restjack.draconicascension.ManagedBytes.set(status, (byte) r.status());
         dev.restjack.draconicascension.ManagedBytes.set(weather, (byte) w);
         dev.restjack.draconicascension.ManagedBytes.set(dim, (byte) d);
@@ -280,7 +291,7 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, d
     /** 0..1 of peak, for the renderer. */
     public float frac() {
         long peak = SolarConfig.peak(getTier()); // #426: was tuning(), a new set every frame
-        return peak <= 0 ? 0 : (float) Math.min(1, output.get() / (double) peak);
+        return peak <= 0 ? 0 : (float) Math.min(1, outputShown.get() / (double) peak);
     }
 
     // ------------------------------------------------------------------ interaction
@@ -369,7 +380,7 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, d
     public void addDisplayData(List<Component> displayList) {
         super.addDisplayData(displayList);
         int st = SolarLogic.clamp(status.get(), 0, SolarLogic.STATUS_KEYS.length - 1);
-        displayList.add(Component.translatable("hud.draconicascension.solar_crystal." + SolarLogic.STATUS_KEYS[st], NumberFormat.shortNum(output.get()))
+        displayList.add(Component.translatable("hud.draconicascension.solar_crystal." + SolarLogic.STATUS_KEYS[st], NumberFormat.shortNum(outputShown.get()))
                 .withStyle(st == SolarLogic.RUN || st == SolarLogic.DARK ? ChatFormatting.GOLD : st == SolarLogic.NIGHT ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GRAY));
     }
 

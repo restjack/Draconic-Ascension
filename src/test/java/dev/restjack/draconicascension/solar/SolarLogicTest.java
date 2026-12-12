@@ -104,4 +104,16 @@ class SolarLogicTest {
         assertEquals("25.6", nightsText(25.6));
         assertTrue(nightsLasting(1, 0, 0) > 0); // no divide by zero
     }
+
+    /** #462: the world view's output moves in 1% steps of the peak, and straight to 0 and the peak. */
+    @Test
+    void shownOutputSteps() {
+        assertEquals(5000, shownOutput(5000, 5100, 16384), "under 1% (163): kept");
+        assertEquals(5200, shownOutput(5000, 5200, 16384), "a 1% step: sent");
+        assertEquals(4800, shownOutput(5000, 4800, 16384), "down too");
+        assertEquals(0, shownOutput(5000, 0, 16384), "to 0 at once");
+        assertEquals(30, shownOutput(0, 30, 16384), "from 0 at once");
+        assertEquals(16384, shownOutput(16300, 16384, 16384), "to the peak at once");
+        assertEquals(33, shownOutput(32, 33, 64), "small tiers: every 1 OP/t");
+    }
 }

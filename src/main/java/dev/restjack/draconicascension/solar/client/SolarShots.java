@@ -52,6 +52,7 @@ public final class SolarShots {
         tile.items.setStackInSlot(SolarCrystalTile.CAP_SLOT, new ItemStack(DEContent.CAPACITOR_DRACONIC.get()));
         tile.storage().modifyEnergyStored(Math.round(tile.capacity() * 0.27));
         tile.output.set(4096L);
+        tile.outputShown.set(4096L);
         tile.status.set((byte) SolarLogic.RUN);
         tile.weather.set((byte) SolarLogic.CLEAR);
         tile.dim.set((byte) SolarLogic.DIM_OVERWORLD);
