@@ -5,7 +5,8 @@ import dev.restjack.draconicascension.ui.StatusState;
 /**
  * Soul Spawner states and the reasons it waits (#227): the screen's status box and Jade read them. Each has a fixed
  * code (the tile syncs the code, Jade sends it), so new reasons only go at the end (#313 upgrades, #314 mob cap).
- * Words: {@code screen.draconicascension.soul_spawner.state.<id>}. Plain Java, for the unit tests.
+ * Words: {@code screen.draconicascension.soul_spawner.state.<id>}; #498: {@link #OFF} has no lang key, its line says the
+ * Control panel's words ({@link SpawnerLogic#lineKey}). Plain Java, for the unit tests.
  */
 public enum SpawnerStatus {
     NO_SOUL(0, "no_soul", StatusState.WAITING, false),
@@ -55,7 +56,7 @@ public enum SpawnerStatus {
         return code >= 0 && code < BY_CODE.length ? BY_CODE[code] : NO_SOUL;
     }
 
-    /** The lang key of its words. */
+    /** The lang key of its words (none for {@link #OFF}, #498: use {@link SpawnerLogic#lineKey}). */
     public String key() {
         return "screen.draconicascension.soul_spawner.state." + id;
     }

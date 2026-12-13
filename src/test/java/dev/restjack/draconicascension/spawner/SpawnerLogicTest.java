@@ -211,7 +211,7 @@ class SpawnerLogicTest {
     void builtLangKeysExist() throws java.io.IOException {
         String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/draconicascension/lang/en_us.json"));
         for (int s = ST_NO_SOUL; s <= ST_BLOCKED; s++)
-            assertTrue(lang.contains("\"screen.draconicascension.soul_spawner.state." + stateKey(s) + "\""), stateKey(s));
+            if (s != ST_OFF) assertTrue(lang.contains("\"screen.draconicascension.soul_spawner.state." + stateKey(s) + "\""), stateKey(s));
         for (String why : new String[]{"already", "too_low"}) assertTrue(lang.contains("\"msg.draconicascension.soul_spawner_kit." + why + "\""), why);
         assertTrue(lang.contains("\"block.draconicascension.creative_soul_spawner\""), "Creative block name");
         assertTrue(lang.contains("\"tooltip.draconicascension.creative.soul_spawner\""), "Creative tooltip");
@@ -245,5 +245,7 @@ class SpawnerLogicTest {
         assertEquals("screen.draconicascension.soul_spawner.state.running", lineKey(ST_RUNNING, 1));
         assertEquals(StatusState.WORKING, lineState(ST_RUNNING, 1));
         assertEquals("screen.draconicascension.soul_spawner.state.capped", lineKey(ST_CAPPED, 0));
+        // #498: no saved code (a broken one too) brings back the removed "state.off" words
+        for (int rs = -1; rs <= 4; rs++) assertNotEquals(SpawnerStatus.OFF.key(), lineKey(ST_OFF, rs), "rs " + rs);
     }
 }

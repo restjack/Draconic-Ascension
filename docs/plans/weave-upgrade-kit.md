@@ -46,7 +46,7 @@ Block of Redstone; energy as the Relay step.
 |---|---|---|---|
 | Wyvern | Wyvern Core | 2 Ender Pearls, Block of Redstone | 8M |
 | Draconic | Awakened Core | 2 Eyes of Ender, Block of Redstone | 64M |
-| Chaotic | Chaotic Core | 2 Medium Chaos Fragments, Block of Redstone | 256M |
+| Chaotic | Chaotic Core | 2 Small Chaos Fragments, Block of Redstone | 256M |
 
 ## Other parts
 

@@ -42,11 +42,15 @@ class SpawnerStatusTest {
         assertFalse(SpawnerStatus.RUNNING.retry || SpawnerStatus.OFF.retry || SpawnerStatus.BLOCKED.retry || SpawnerStatus.NO_SOUL.retry);
     }
 
-    /** Every state has its words in the lang file. */
+    /** Every state has its words in the lang file; #498: OFF has none, its line is the Control panel's words. */
     @Test
     void everyStateHasWords() throws Exception {
         String lang = Files.readString(Path.of("src/main/resources/assets/draconicascension/lang/en_us.json"));
-        for (SpawnerStatus s : SpawnerStatus.values()) assertTrue(lang.contains("\"" + s.key() + "\""), s.key());
+        for (SpawnerStatus s : SpawnerStatus.values()) {
+            if (s == SpawnerStatus.OFF) continue;
+            assertTrue(lang.contains("\"" + s.key() + "\""), s.key());
+        }
+        assertFalse(lang.contains("\"" + SpawnerStatus.OFF.key() + "\""), "#498: the old Control stop words are gone");
     }
 
     /** Three modes on the shared codes; a saved Always off (3) or a broken value loads as Always on. */

@@ -47,4 +47,4 @@ Off by default. To turn them on, set `elevator = true` in `[features]` of `confi
 - Drake: crafted, two at a time. Draconium Ingots, amethyst shards, ender pearls and a Draconium Core.
 - Wyvern: fusion from a Drake crystal with a Wyvern Core, two eyes of ender and a popped chorus fruit (8M OP).
 - Draconic: fusion from a Wyvern crystal with an Awakened Core, two shulker shells and a popped chorus fruit (64M OP).
-- Chaotic: fusion from a Draconic crystal with a Chaotic Core, two medium chaos fragments and an echo shard (256M OP).
+- Chaotic: fusion from a Draconic crystal with a Chaotic Core, two Small Chaos Fragments and an echo shard (256M OP).
