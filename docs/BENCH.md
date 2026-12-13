@@ -340,3 +340,30 @@ way. It logs "DA-PERF laser_restore_area" and writes `da-perf.txt`. Timing on a 
 | Whole-job Undo (256 blocks a tick) | 127 ticks, mean 0.94-0.99 ms, max 9.8-12.2 ms (the first tick sorts the 32k-block list) |
 
 Lower `restoreAreaColumnsPerTick` / `restoreAreaBlocksPerTick` to trade a slower job for less per tick.
+
+## Laser Restore preview (#478, measured in #486)
+
+Method: GameTest `perf_laser_restore_preview` (its own batch) times the server work a held drill does each tick for the
+#478 preview (`LaserDrillRestore.highlight`, as for a real player; the packets are counted, not sent), far from the
+other tests, on real seed copies (seed 486, made before the timing starts), with the Creative drill (15x15 grid). The
+flat test world is air where the seed has deepslate, so nearly every spot is one to fill: the heaviest case. It logs
+"DA-PERF laser_restore_preview" and writes `da-perf.txt`. Two runs on the build server while two other builds ran;
+noisy, but the two runs agree.
+
+| Case | Working ticks | Mean (working) | Max | Mean over every tick |
+|---|---|---|---|---|
+| Drill held, Restore off (400 ticks) | every tick | 0.05 ms (median 0) | 3.7-4.3 ms (first tick) | 0.05 ms |
+| Restore on, aim at the ground: the 15x15 grid's dry run every 10 ticks (5,329 spots, 36 high) | 40 of 400 | 13.8-14.0 ms (median 11.1-11.3) | 46 ms (first run) | 1.39-1.40 ms |
+| Area mode, a 64x64x32 box counted (one chunk a tick: 256 columns x 32 = 8,192 spot checks; 5 counts of 120,953 spots) | 80 of 101 | 9.1-9.6 ms | 12.8-13.3 ms | 7.2-7.6 ms |
+
+The 15x15 dry run split (same grid, 40 runs each, called directly): every spot with its kind (#478) 8.8-9.0 ms; every
+spot without kinds 6.1 ms; the holes up to the 1,024 shown (the highlight before #478) 1.3 ms. So most of the cost is
+scanning the whole grid instead of stopping at 1,024 shown spots (about 1.1 µs a spot), then the kinds (about 0.5 µs a
+spot); the rest of the 14 ms is the item count (`plan`) and the aim. In Area mode #486 drops the grid's dry run (before
+it, Area mode paid both rows).
+
+Too much for a held tool: over 1 ms a tick on average for the grid, with a 10-15 ms spike every half second, and 9 ms
+on every tick of an area count. Not changed here (#486 is measurement only); a follow-up should: count the grid only
+when the aim's centre or the grid's blocks change, or spread it over ticks as the area count does; cache each spot's
+kind by seed block and put rule (not two id strings a spot); and lower the area count's share
+(`RestorePlan.AREA_SPOTS_PER_TICK`, 8,192) to about 1,024 (about 1.2 ms a tick; a 64x64x32 box then takes about 6 s).
