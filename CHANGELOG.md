@@ -180,6 +180,8 @@ CodeChicken Lib `port.3`.
   Portal Pedestal models (#495).
 - ComputerCraft: a computer can no longer change a Compact Energy Core or Rift Magnet that no player owns, the same
   rule as the other DA machines (#494).
+- The Laser Tank Link's JEI page says the Remote Range card only works from a loaded tank on the channel, as the
+  Bucket Card's page does (#498).
 
 ## [1.10.0] - 2026-12-08
 
