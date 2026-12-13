@@ -1,0 +1,14 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "draconicascension:config",
+      "key": "shieldGauntlet"
+    }
+  ],
+  "entities": [
+    "minecraft:player"
+  ],
+  "slots": [
+    "hands"
+  ]
+}

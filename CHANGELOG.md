@@ -83,6 +83,9 @@ CodeChicken Lib `port.3`.
 - Disenchanter links: a liquid XP cost (from its own XP tank or a Rift Tank next to it; Drop level puts the XP back as
   liquid), a filter on each block (skip curses, keep enchantments such as Mending), a ComputerCraft peripheral, Feed
   Enchanter (its books teach a Draconic Enchanter next to it), and a full guide page and JEI page (#499 step 3).
+- Shield Gauntlet in three tiers (off by default): worn in a Curios hands slot or held in the off hand, it keeps
+  hostile mobs out of a sphere around you and stops arrows and thrown things at its edge, for stored energy; it wakes
+  up when something hits it, and a faint dome shows it (#500 step 1).
 
 ### Changed
 

@@ -19,7 +19,7 @@ when a block or item that draws or ticks is in no kind (`bench/PerfPlan.kinds()`
 | | Count | Draw or tick | In a bench kind |
 |---|---|---|---|
 | Blocks | 263 | 126 | 142 |
-| Items (not block items) | 92 | 19 | 5 |
+| Items (not block items) | 95 | 19 | 5 |
 
 The 261 block items share their block's row.
 
@@ -303,6 +303,7 @@ The 261 block items share their block's row.
 | `chaotic_rift_tablet` | - | in inventory | skipped: ticks only while a player carries it (one player in a bench); no world cost per placed block |
 | `chaotic_rift_vault_kit` | - | - | no (nothing to measure) |
 | `chaotic_scythe` | - | - | no (nothing to measure) |
+| `chaotic_shield_gauntlet` | - | - | no (nothing to measure) |
 | `chaotic_soul_spawner_kit` | - | - | no (nothing to measure) |
 | `chaotic_stack_card` | - | - | no (nothing to measure) |
 | `chaotic_weave_kit` | - | - | no (nothing to measure) |
@@ -317,6 +318,7 @@ The 261 block items share their block's row.
 | `draconic_rift_tablet` | - | in inventory | skipped: ticks only while a player carries it (one player in a bench); no world cost per placed block |
 | `draconic_rift_vault_kit` | - | - | no (nothing to measure) |
 | `draconic_scythe` | - | - | no (nothing to measure) |
+| `draconic_shield_gauntlet` | - | - | no (nothing to measure) |
 | `draconic_soul_spawner_kit` | - | - | no (nothing to measure) |
 | `draconic_stack_card` | - | - | no (nothing to measure) |
 | `draconic_weave_kit` | - | - | no (nothing to measure) |
@@ -384,6 +386,7 @@ The 261 block items share their block's row.
 | `wyvern_rift_tablet` | - | in inventory | skipped: ticks only while a player carries it (one player in a bench); no world cost per placed block |
 | `wyvern_rift_vault_kit` | - | - | no (nothing to measure) |
 | `wyvern_scythe` | - | - | no (nothing to measure) |
+| `wyvern_shield_gauntlet` | - | - | no (nothing to measure) |
 | `wyvern_soul_spawner_kit` | - | - | no (nothing to measure) |
 | `wyvern_stack_card` | - | - | no (nothing to measure) |
 | `wyvern_weave_kit` | - | - | no (nothing to measure) |
