@@ -474,9 +474,78 @@ class LaserRestoreTest {
         for (String id : List.of("minecraft:gravel", "minecraft:snow_block", "minecraft:mycelium", "minecraft:coarse_dirt", "minecraft:terracotta",
                 "minecraft:red_sandstone", "minecraft:clay", "minecraft:mud", "minecraft:calcite"))
             assertTrue(surface(id), id);
-        for (String id : List.of("minecraft:grass_block", "minecraft:dirt", "minecraft:stone", "minecraft:deepslate", "minecraft:packed_ice",
+        for (String id : List.of("minecraft:grass_block", "minecraft:dirt", "minecraft:stone", "minecraft:deepslate",
                 "minecraft:iron_ore", "minecraft:blue_terracotta", "minecraft:diamond_block", "othermod:sand", "minecraft:white_glazed_terracotta"))
             assertFalse(surface(id), id + ": the old dirt and stone rule");
+    }
+
+    /** #481: bare stone (a peak, stone under gravel or snow) comes back as stone; under grass or dirt the old rule. */
+    @Test
+    void bareStonePeaks() {
+        for (String s : List.of("stone", "andesite", "diorite", "granite", "tuff", "deepslate")) assertTrue(stoneKind("minecraft:" + s), s);
+        for (String s : List.of("minecraft:dirt", "minecraft:calcite", "minecraft:cobblestone", "minecraft:iron_ore", "othermod:stone", "minecraft:netherrack"))
+            assertFalse(stoneKind(s), s);
+        assertTrue(bareStone("minecraft:stone", "minecraft:stone"), "a stony peak");
+        assertTrue(bareStone("minecraft:andesite", "minecraft:gravel"), "stone under gravel");
+        assertTrue(bareStone("minecraft:stone", "minecraft:snow_block"), "snow on stone");
+        assertTrue(bareStone("minecraft:tuff", "minecraft:calcite"));
+        assertTrue(bareStone("minecraft:stone", "minecraft:sand"), "under sand too (badlands, deserts)");
+        for (String top : List.of("grass_block", "dirt", "coarse_dirt", "podzol", "mycelium", "rooted_dirt", "mud"))
+            assertFalse(bareStone("minecraft:stone", "minecraft:" + top), "under " + top + ": dirt as before");
+        assertFalse(bareStone("minecraft:dirt", "minecraft:stone"), "only the stones");
+
+        assertEquals(Put.STONE, put(DIRT_STONE, false, false, true, false, 0), "a bare stone top: stone, no dirt");
+        for (int d = 0; d <= DIRT_DEPTH + 1; d++) assertEquals(Put.STONE, put(DIRT_STONE, false, false, true, false, d), "at any depth " + d);
+        assertEquals(Put.SURFACE, put(DIRT_STONE, false, true, true, false, 0), "a surface block wins");
+        assertEquals(Put.ORIGINAL, put(ORIGINAL, false, false, true, false, 0), "Original unchanged");
+        assertEquals(Put.ORE_STONE, put(ORIGINAL, false, false, true, true, 0));
+        for (int d = 0; d < 8; d++)
+            for (boolean g : new boolean[]{false, true})
+                for (boolean su : new boolean[]{false, true})
+                    for (boolean o : new boolean[]{false, true})
+                        assertEquals(put(DIRT_STONE, g, su, o, d), put(DIRT_STONE, g, su, false, o, d), "the #477 call is the not-bare one");
+        assertEquals(List.of(new Way("minecraft:calcite", "minecraft:calcite")), surfaceWays("minecraft:calcite"), "calcite stays calcite");
+        assertEquals(List.of(new Way("minecraft:gravel", "minecraft:gravel")), surfaceWays("minecraft:gravel"));
+        for (String ice : List.of("ice", "packed_ice", "blue_ice"))
+            assertEquals(List.of(new Way("minecraft:snow_block", "minecraft:snow_block")), surfaceWays("minecraft:" + ice), ice + ": a snow block, no ice");
+    }
+
+    /** #481: the Nether's and the End's ground in Dirt and stone: cheap blocks only, nylium also from netherrack, never an ore or bedrock. */
+    @Test
+    void netherAndEnd() {
+        for (String b : List.of("netherrack", "soul_sand", "soul_soil", "basalt", "blackstone", "end_stone"))
+            assertEquals(List.of(new Way("minecraft:" + b, "minecraft:" + b)), surfaceWays("minecraft:" + b), b);
+        for (String b : List.of("crimson_nylium", "warped_nylium"))
+            assertEquals(List.of(new Way("minecraft:" + b, "minecraft:" + b), new Way("minecraft:netherrack", "minecraft:" + b)), surfaceWays("minecraft:" + b),
+                    b + " from netherrack, as grass from dirt");
+        for (String b : List.of("glowstone", "magma_block"))
+            assertEquals(List.of(new Way("minecraft:netherrack", "minecraft:netherrack")), surfaceWays("minecraft:" + b), b + " as netherrack");
+        for (String b : List.of("nether_gold_ore", "nether_quartz_ore", "ancient_debris", "bedrock", "obsidian", "crying_obsidian", "gilded_blackstone",
+                "lava", "end_portal_frame"))
+            assertFalse(surface("minecraft:" + b), b + ": never put back as itself");
+        assertEquals("minecraft:netherrack", oreStone("nether_gold_ore"), "a Nether ore's spot: netherrack (Original)");
+        assertTrue(neverBack("minecraft:bedrock"), "the roof");
+        assertFalse(neverBack("minecraft:netherrack"));
+        for (String b : List.of("netherrack", "soul_sand", "soul_soil", "crimson_nylium", "warped_nylium", "basalt", "blackstone", "end_stone"))
+            assertTrue(storable("minecraft:" + b), b + ": Keep fill keeps it");
+        for (String b : List.of("glowstone", "magma_block", "ancient_debris", "quartz", "gold_nugget")) assertFalse(storable("minecraft:" + b), b);
+    }
+
+    /** #481: under a roof: the depth counts from the spot's own run, and the ground's top is the first solid block under the roof's open space. */
+    @Test
+    void roofWorlds() {
+        // solid 0 to 10 (the floor), open 11 to 19, solid 20 to 30 (the roof), open over it
+        java.util.function.IntPredicate col = y -> y >= 0 && y <= 10 || y >= 20 && y <= 30;
+        assertEquals(0, depthUnder(col, 10, DEPTH_CAP), "the floor's top");
+        assertEquals(3, depthUnder(col, 7, DEPTH_CAP));
+        assertEquals(DEPTH_CAP, depthUnder(y -> true, 0, DEPTH_CAP), "deep: capped");
+        assertEquals(10, ceilingTop(col, 40, -5), "the floor, not the roof");
+        assertEquals(10, ceilingTop(col, 30, -5), "from the roof's top");
+        assertEquals(Integer.MIN_VALUE, ceilingTop(y -> y <= 30, 40, -5), "solid to the bottom: no ground under the roof");
+        assertEquals(Integer.MIN_VALUE, ceilingTop(y -> y >= 20 && y <= 30, 40, -5), "nothing under the roof");
+        assertEquals(Integer.MIN_VALUE, ceilingTop(y -> false, 40, -5));
+        // a ledge under the roof is the top
+        assertEquals(15, ceilingTop(y -> y >= 0 && y <= 10 || y == 15 || y >= 20 && y <= 30, 40, -5));
     }
 
     /** #477: a snow layer only on a Dirt and stone grass top in a cold biome. */

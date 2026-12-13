@@ -224,7 +224,7 @@ public final class LaserRestore {
     /**
      * The items the drill's Restore store keeps (item ids): dirt and stone of the plain kinds; #479: also grass blocks
      * and the biome surface blocks Dirt and stone puts back ({@link #surfaceWays}: sand, sandstone, terracotta, gravel,
-     * snow block...), so Keep fill keeps what a restore in that biome needs. Anything else the drill mines goes where
+     * snow block...; #481: the Nether's and the End's ground), so Keep fill keeps what a restore in that biome needs. Anything else the drill mines goes where
      * drops go. Written out here, as this list is made before {@link #surfaceWays}' lists; {@code LaserRestoreTest}
      * checks every surface item is in it.
      */
@@ -234,7 +234,10 @@ public final class LaserRestore {
             "minecraft:grass_block", "minecraft:coarse_dirt", "minecraft:podzol", "minecraft:mycelium", "minecraft:sand", "minecraft:red_sand",
             "minecraft:sandstone", "minecraft:red_sandstone", "minecraft:gravel", "minecraft:clay", "minecraft:mud", "minecraft:calcite",
             "minecraft:snow_block", "minecraft:terracotta", "minecraft:white_terracotta", "minecraft:orange_terracotta", "minecraft:yellow_terracotta",
-            "minecraft:brown_terracotta", "minecraft:red_terracotta", "minecraft:light_gray_terracotta");
+            "minecraft:brown_terracotta", "minecraft:red_terracotta", "minecraft:light_gray_terracotta",
+            // #481: the Nether's and the End's ground
+            "minecraft:netherrack", "minecraft:soul_sand", "minecraft:soul_soil", "minecraft:crimson_nylium", "minecraft:warped_nylium", "minecraft:basalt",
+            "minecraft:blackstone", "minecraft:end_stone");
     /** How many blocks the store holds by default, all kinds together (config {@code restoreStore}), and the most the config allows. */
     public static final int STORE_CAP = 2048, MAX_STORE_CAP = 1_000_000;
 
@@ -405,10 +408,78 @@ public final class LaserRestore {
      * in badlands, snow on snowy slopes, mycelium, podzol, gravel... Original is unchanged.
      */
     public static Put put(int material, boolean seedGrass, boolean seedSurface, boolean seedOre, int depth) {
+        return put(material, seedGrass, seedSurface, false, seedOre, depth);
+    }
+
+    /**
+     * #481: as above, and in Dirt and stone a spot of bare stone ({@code bareStone}: {@link #bareStone}, the seed's
+     * stone, andesite, tuff... under a top that is not soil, as on a mountain peak) gets stone at any depth, not grass
+     * and dirt. Original is unchanged.
+     */
+    public static Put put(int material, boolean seedGrass, boolean seedSurface, boolean bareStone, boolean seedOre, int depth) {
         if (material(material) == ORIGINAL) return seedOre ? Put.ORE_STONE : Put.ORIGINAL;
         if (seedSurface && !seedOre) return Put.SURFACE;
+        if (bareStone && !seedOre) return Put.STONE;
         if (depth <= 0) return seedGrass ? Put.GRASS : Put.DIRT;
         return depth <= DIRT_DEPTH ? Put.DIRT : Put.STONE;
+    }
+
+    /** #481: the plain stones Dirt and stone puts back as stone (the stone family). */
+    private static final List<String> STONE_KIND = List.of("stone", "andesite", "diorite", "granite", "tuff", "deepslate");
+    /** #481: tops that have dirt under them in Dirt and stone (grass and the soils). */
+    private static final List<String> SOIL = List.of("grass_block", "dirt", "coarse_dirt", "podzol", "mycelium", "rooted_dirt", "mud");
+
+    /** #481: is the seed's block one of the plain stones (stone, andesite, diorite, granite, tuff, deepslate). */
+    public static boolean stoneKind(String seedId) {
+        return seedId.startsWith(MC) && STONE_KIND.contains(seedId.substring(MC.length()));
+    }
+
+    /** #481: is the seed's top block a soil (grass, dirt, podzol...): only under one does stone become dirt. */
+    public static boolean soil(String topId) {
+        return topId.startsWith(MC) && SOIL.contains(topId.substring(MC.length()));
+    }
+
+    /**
+     * #481: is a spot bare stone: the seed has one of the plain stones there and its column's top ({@code topId}) is
+     * not soil (a stony peak, stone under gravel or snow, the Nether). Under grass or dirt the old rule stays.
+     */
+    public static boolean bareStone(String seedId, String topId) {
+        return stoneKind(seedId) && !soil(topId);
+    }
+
+    /** #481: a seed block never put back, in any material: bedrock (the Nether's roof, the world's floor). */
+    public static boolean neverBack(String seedId) {
+        return seedId.equals("minecraft:bedrock");
+    }
+
+    // ------------------------------------------------------------------ #481: worlds with a roof (the Nether)
+
+    /** #481: how far up {@link #depthUnder} looks: past it a spot counts as deep (more than Topsoil's and the dirt's layers). */
+    public static final int DEPTH_CAP = 16;
+
+    /**
+     * #481: in a world with a roof, how far a solid spot at {@code y} is under the top of its own solid run (0 = it is
+     * the top: open over it), looking up at most {@code cap} blocks ({@code solid} says what the seed had at a height).
+     * The column's top there is the roof, so the dirt depth and Topsoil count from the floor's own top instead.
+     */
+    public static int depthUnder(java.util.function.IntPredicate solid, int y, int cap) {
+        int d = 0;
+        while (d < cap && solid.test(y + d + 1)) d++;
+        return d;
+    }
+
+    /**
+     * #481: the ground's top in a column of a world with a roof: from {@code maxY} down, past the open sky over the roof,
+     * the roof's solid run and the open space under it, the first solid block (the floor, a ledge); the seed check
+     * compares this, not the roof. {@link Integer#MIN_VALUE} when the column has no open space under its roof.
+     */
+    public static int ceilingTop(java.util.function.IntPredicate solid, int maxY, int minY) {
+        int y = maxY;
+        while (y >= minY && !solid.test(y)) y--;
+        while (y >= minY && solid.test(y)) y--;
+        if (y < minY) return Integer.MIN_VALUE;
+        while (y >= minY && !solid.test(y)) y--;
+        return y < minY ? Integer.MIN_VALUE : y;
     }
 
     // ------------------------------------------------------------------ #477: the biome's surface in Dirt and stone
@@ -424,6 +495,14 @@ public final class LaserRestore {
             "clay", "mud", "calcite");
     /** Surface blocks dirt also makes (as grass is made from dirt). */
     private static final List<String> FROM_DIRT = List.of("mycelium", "podzol", "coarse_dirt");
+    /** #481: the Nether's and the End's ground, only from its own item. */
+    private static final List<String> OWN_ONLY_DEEP = List.of("netherrack", "soul_sand", "soul_soil", "basalt", "blackstone", "end_stone");
+    /** #481: nylium, from its own item or netherrack (as grass is made from dirt). */
+    private static final List<String> FROM_NETHERRACK = List.of("crimson_nylium", "warped_nylium");
+    /** #481: Nether blocks that come back as netherrack (light and heat are not cheap filler). */
+    private static final List<String> AS_NETHERRACK = List.of("glowstone", "magma_block");
+    /** #481: ice on frozen peaks comes back as a snow block (no ice is made). */
+    private static final List<String> AS_SNOW = List.of("ice", "packed_ice", "blue_ice");
 
     /**
      * #477: the cheap biome surface blocks Dirt and stone puts back where the seed had them, and the ways to make each,
@@ -432,11 +511,18 @@ public final class LaserRestore {
      * own colour, else plain terracotta; mycelium, podzol and coarse dirt from their own item, else dirt (as grass is
      * made from dirt); powder snow becomes a snow block (no trap). Nothing rare (no ice, no ores); with no item for any
      * way the spot is "missing" as before.
+     * <p>
+     * #481: the Nether and the End: netherrack, soul sand, soul soil, basalt, blackstone and end stone from their own
+     * item; crimson and warped nylium from their own item, else netherrack (as grass from dirt); glowstone and magma as
+     * netherrack. Ice, packed ice and blue ice (frozen peaks) as a snow block.
      */
     public static List<Way> surfaceWays(String seedId) {
         if (!seedId.startsWith(MC)) return List.of();
         String b = seedId.substring(MC.length());
-        if (OWN_ONLY.contains(b)) return List.of(new Way(seedId, seedId));
+        if (OWN_ONLY.contains(b) || OWN_ONLY_DEEP.contains(b)) return List.of(new Way(seedId, seedId));
+        if (FROM_NETHERRACK.contains(b)) return List.of(new Way(seedId, seedId), new Way(MC + "netherrack", seedId));
+        if (AS_NETHERRACK.contains(b)) return List.of(new Way(MC + "netherrack", MC + "netherrack"));
+        if (AS_SNOW.contains(b)) return List.of(new Way(MC + "snow_block", MC + "snow_block"));
         if (b.equals("powder_snow")) return List.of(new Way(MC + "snow_block", MC + "snow_block"));
         if (FROM_DIRT.contains(b)) return List.of(new Way(seedId, seedId), new Way(MC + "dirt", seedId));
         if (b.endsWith("_terracotta") && BAND_COLOURS.contains(b.substring(0, b.length() - "_terracotta".length())))

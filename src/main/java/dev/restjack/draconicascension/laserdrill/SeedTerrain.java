@@ -84,8 +84,16 @@ public final class SeedTerrain {
         /** The seed's block at a spot of this chunk (air outside the world's height). */
         BlockState at(int x, int y, int z);
 
-        /** The highest block of the column that is neither air nor a fluid; {@link Integer#MIN_VALUE} for none. */
+        /**
+         * The highest block of the column that is neither air nor a fluid; {@link Integer#MIN_VALUE} for none. #481: in a
+         * world with a roof ({@link #ceiling}) the ground's top under the roof ({@link LaserRestore#ceilingTop}).
+         */
         int top(int x, int z);
+
+        /** #481: the world has a roof (the Nether): {@link #top} is the ground under it, and depths count from a spot's own run. */
+        default boolean ceiling() {
+            return false;
+        }
 
         /** #477: the seed's biome at a spot (for the snow on restored grass); null: ask the level. */
         default @Nullable Holder<net.minecraft.world.level.biome.Biome> biome(int x, int y, int z) {
@@ -200,7 +208,8 @@ public final class SeedTerrain {
                 PalettedContainerFactory palettes = level.palettedContainerFactory();
                 LevelHeightAccessor height = LevelHeightAccessor.create(level.getMinY(), level.getHeight());
                 NoiseBasedChunkGenerator g = gen;
-                f = CompletableFuture.supplyAsync(() -> make(g, rs, seed, ra, height, palettes, cx, cz), WORKER);
+                boolean ceiling = level.dimensionType().hasCeiling(); // #481: the Nether
+                f = CompletableFuture.supplyAsync(() -> make(g, rs, seed, ra, height, palettes, cx, cz, ceiling), WORKER);
                 f.exceptionally(e -> {
                     LOG.warn("Laser Restore: could not make the seed copy of chunk {}, {}: {}", cx, cz, e.toString());
                     return null;
@@ -271,7 +280,7 @@ public final class SeedTerrain {
             if (copy == null) continue;
             int seedTop = copy.top(c[0], c[1]);
             if (seedTop == Integer.MIN_VALUE) continue;
-            int now = ground(level, c[0], c[1]);
+            int now = ground(level, c[0], c[1], copy.ceiling());
             if (now == Integer.MIN_VALUE) continue;
             int cmp = LaserRestore.compare(now, seedTop);
             if (cmp == 0) agree++;
@@ -285,9 +294,25 @@ public final class SeedTerrain {
      * past trees, plants, water and buildings for at most {@link #SCAN} blocks; {@link Integer#MIN_VALUE} for none.
      */
     public static int ground(ServerLevel level, int x, int z) {
+        return ground(level, x, z, false);
+    }
+
+    /**
+     * #481: as above; with {@code ceiling} (a world with a roof, the Nether) the scan starts at the first solid block
+     * under the roof's open space ({@link LaserRestore#ceilingTop}), so the roof is not taken for the ground;
+     * {@link Integer#MIN_VALUE} when the column has no open space under its roof.
+     */
+    public static int ground(ServerLevel level, int x, int z, boolean ceiling) {
         if (!level.hasChunk(x >> 4, z >> 4)) return Integer.MIN_VALUE;
         int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
         net.minecraft.core.BlockPos.MutableBlockPos pos = new net.minecraft.core.BlockPos.MutableBlockPos(x, top, z);
+        if (ceiling) {
+            top = LaserRestore.ceilingTop(y -> {
+                BlockState s = level.getBlockState(pos.setY(y));
+                return !s.isAir() && s.getFluidState().isEmpty();
+            }, top, level.getMinY());
+            if (top == Integer.MIN_VALUE) return Integer.MIN_VALUE;
+        }
         for (int y = top; y >= Math.max(level.getMinY(), top - SCAN); y--) {
             pos.setY(y);
             if (level.getBlockState(pos).is(GROUND)) return y;
@@ -298,7 +323,7 @@ public final class SeedTerrain {
     // ------------------------------------------------------------------ making a copy
 
     /** A finished copy: the throwaway chunk's sections and each column's top. */
-    record ChunkCopy(int minY, LevelChunkSection[] sections, int[] tops) implements Copy {
+    record ChunkCopy(int minY, LevelChunkSection[] sections, int[] tops, boolean ceiling) implements Copy {
         private static final BlockState AIR = Blocks.AIR.defaultBlockState();
 
         @Override
@@ -327,6 +352,12 @@ public final class SeedTerrain {
      */
     public static Copy make(NoiseBasedChunkGenerator gen, RandomState rs, long seed, RegistryAccess ra, LevelHeightAccessor height,
                             PalettedContainerFactory palettes, int cx, int cz) {
+        return make(gen, rs, seed, ra, height, palettes, cx, cz, false);
+    }
+
+    /** #481: as above; with {@code ceiling} (the Nether) each column's top is the ground under the roof ({@link LaserRestore#ceilingTop}). */
+    public static Copy make(NoiseBasedChunkGenerator gen, RandomState rs, long seed, RegistryAccess ra, LevelHeightAccessor height,
+                            PalettedContainerFactory palettes, int cx, int cz, boolean ceiling) {
         ChunkPos pos = new ChunkPos(cx, cz);
         ProtoChunk chunk = new ProtoChunk(pos, UpgradeData.EMPTY, height, palettes, null);
         NoiseGeneratorSettings ns = gen.generatorSettings().value();
@@ -342,6 +373,14 @@ public final class SeedTerrain {
         net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
         for (int x = 0; x < 16; x++)
             for (int z = 0; z < 16; z++) {
+                if (ceiling) {
+                    int bx = pos.getMinBlockX() + x, bz = pos.getMinBlockZ() + z;
+                    tops[z << 4 | x] = LaserRestore.ceilingTop(y -> {
+                        BlockState s = chunk.getBlockState(p.set(bx, y, bz));
+                        return !s.isAir() && s.getFluidState().isEmpty();
+                    }, height.getMaxY(), height.getMinY());
+                    continue;
+                }
                 int t = Integer.MIN_VALUE;
                 for (int y = height.getMaxY(); y >= height.getMinY(); y--) {
                     BlockState s = chunk.getBlockState(p.set(pos.getMinBlockX() + x, y, pos.getMinBlockZ() + z));
@@ -352,7 +391,7 @@ public final class SeedTerrain {
                 }
                 tops[z << 4 | x] = t;
             }
-        return new ChunkCopy(height.getMinY(), chunk.getSections(), tops);
+        return new ChunkCopy(height.getMinY(), chunk.getSections(), tops, ceiling);
     }
 
     /** The carvers, as {@code NoiseBasedChunkGenerator.applyCarvers} runs them, with the biomes read from the generator. */

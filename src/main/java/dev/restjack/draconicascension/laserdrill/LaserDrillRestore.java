@@ -664,7 +664,11 @@ public final class LaserDrillRestore {
                 BlockState seed = copy.at(col[0], y, col[1]);
                 LaserRestore.Seed kind = seed.isAir() || !seed.getFluidState().isEmpty() ? LaserRestore.Seed.OPEN : LaserRestore.Seed.SOLID;
                 if (!LaserRestore.fills(ore ? LaserRestore.Now.AIR : nowKind, kind, false, set.flowing())) continue;
-                int depth = copy.top(col[0], col[1]) - y;
+                String seedId = BuiltInRegistries.BLOCK.getKey(seed.getBlock()).toString();
+                if (LaserRestore.neverBack(seedId)) continue; // #481: bedrock (the Nether's roof) is never put back
+                // #481: under a roof (the Nether) the depth counts from the top of the spot's own solid run, not the roof
+                int depth = copy.ceiling() ? LaserRestore.depthUnder(yy -> solid(copy.at(col[0], yy, col[1])), y, LaserRestore.DEPTH_CAP)
+                        : copy.top(col[0], col[1]) - y;
                 if (!LaserRestore.inTopsoil(set.topsoil(), set.layers(), depth)) continue; // 437b: topsoil only
                 BlockPos pos = q.immutable();
                 if (guarded(level, s, pos) || dry == null && body.intersects(new AABB(pos))) {
@@ -673,8 +677,11 @@ public final class LaserDrillRestore {
                 }
                 // #477: the biome's surface (sand, red sand, snow...) in Dirt and stone; a superflat world (#472) keeps the old rule
                 boolean biomeSurface = !(copy instanceof FlatTerrain.Copy);
-                boolean seedSurface = biomeSurface && LaserRestore.surface(BuiltInRegistries.BLOCK.getKey(seed.getBlock()).toString());
-                LaserRestore.Put what = LaserRestore.put(set.material(), seed.is(Blocks.GRASS_BLOCK), seedSurface, seedOre(seed), depth);
+                boolean seedSurface = biomeSurface && LaserRestore.surface(seedId);
+                // #481: bare stone (a peak, stone under gravel or snow) comes back as stone, not grass and dirt
+                boolean bareStone = biomeSurface && LaserRestore.stoneKind(seedId)
+                        && !LaserRestore.soil(BuiltInRegistries.BLOCK.getKey(copy.at(col[0], y + depth, col[1]).getBlock()).toString());
+                LaserRestore.Put what = LaserRestore.put(set.material(), seed.is(Blocks.GRASS_BLOCK), seedSurface, bareStone, seedOre(seed), depth);
                 List<Option> options = options(what, seed);
                 if (options.isEmpty()) {
                     missing++;
@@ -843,6 +850,11 @@ public final class LaserDrillRestore {
         BlockState state = c.toPlace().getState(level, random, at);
         if (state.isAir() || state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) return null;
         return state;
+    }
+
+    /** #481: solid in the seed copy: neither air nor a fluid (as the copy's top). */
+    private static boolean solid(BlockState s) {
+        return !s.isAir() && s.getFluidState().isEmpty();
     }
 
     /** Would a sand or gravel block at {@code pos} fall: air or a fluid under it. */
