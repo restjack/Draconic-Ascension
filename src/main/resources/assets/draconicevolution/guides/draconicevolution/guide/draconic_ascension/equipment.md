@@ -18,6 +18,7 @@ What Draconic Ascension adds to Draconic's **Tools, Armour & Modules** section, 
 | [Scythe](../equipment/scythe.md) | Drake to Chaotic | A full-strength hit also hits every mob in an arc | `scythe` (on) |
 | [Chaos Lance](../equipment/chaos_lance.md) | Drake to Chaotic | A beam weapon that runs on stored energy | `chaosLance` (**off**) |
 | [Laser Drill](../equipment/laser_drill.md) | Drake to Chaotic | A mining laser with a Draconic module grid | `laserDrill` (**off**) |
+| [Shield Gauntlet](../equipment/shield_gauntlet.md) | Wyvern to Chaotic | An area shield that keeps mobs and projectiles out | `shieldGauntlet` (**off**) |
 | Looting Modules (on the scythe page) | I to IV | Looting for the scythe only; also needs `scythe` | `looting` (on) |
 | [Soulbound Module](../equipment/soulbound.md) | Wyvern | The piece stays with you when you die | `soulbound` (on) |
 | [Portal Pedestal](../equipment/dislocator_pedestal.md) | Drake to Chaotic | Walk-through portals to saved points | `pedestal` (on) |
@@ -34,3 +35,4 @@ What Draconic Ascension adds to Draconic's **Tools, Armour & Modules** section, 
 - `chaosLance`: [Chaos Lance](../equipment/chaos_lance.md)
 - `laserDrill`: [Laser Drill](../equipment/laser_drill.md)
 - `laserRestore`: [Laser Drill](../equipment/laser_drill.md) (the Restore module)
+- `shieldGauntlet`: [Shield Gauntlet](../equipment/shield_gauntlet.md)

@@ -76,6 +76,7 @@ why.
 | Dragon Bust / Dragon Head growl when its redstone signal comes on (#377) | `DragonStatueBlock.growl` (block event; also for a statue on a powered Trophy Pedestal) | `entity.ender_dragon.growl` | 0.3 / 1.4-1.6, each player's computer | once per signal coming on (not per bite); off with the client option "Statue growl" |
 | Draconic Enchanter enchant or merge (#422) | `EnchanterTile.finish` | `block.enchantment_table.use` | 1 / 1 | once per enchant or merge the server accepts; a refused request plays nothing (the status line says why) |
 | Disenchanter pull (#499) | `DisenchanterTile.pullNow` | `block.enchantment_table.use` | 1 / 0.8 | once per pull the server accepts (Pull or Auto); a refused pull plays nothing (the status line says why) |
+| Shield Gauntlet stops a projectile (#500) | `ShieldService.stop` | `item.shield.block` + electric sparks where it stopped | 0.5 / 1.3 | once per projectile stopped |
 | Shared sounds | `UiSounds` | click, bell, teleport whoosh and Weave chime | see above | see above |
 
 Guardian sounds stay local (#162): vanilla plays the Wither's spawn and the dragon's death to every player (a global

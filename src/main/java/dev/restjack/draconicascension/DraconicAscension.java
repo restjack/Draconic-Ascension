@@ -75,6 +75,7 @@ public final class DraconicAscension {
         dev.restjack.draconicascension.laserdrill.LaserDrills.register(modBus); // Crystal Laser Drill (#375)
         dev.restjack.draconicascension.repair.RepairStations.register(modBus); // Repair Stations (#421)
         dev.restjack.draconicascension.disenchanter.Disenchanters.register(modBus); // Disenchanters (#499)
+        dev.restjack.draconicascension.shield.ShieldGauntlets.register(modBus); // Shield Gauntlet (#500)
         dev.restjack.draconicascension.weave.Weave.register(modBus, container); // Crystal Weave part 1 (#80)
         dev.restjack.draconicascension.celestial.Celestials.register(modBus, container); // Celestial Manipulator tiers
         dev.restjack.draconicascension.grinder.MobGrinders.register(modBus, container); // Mob Grinder tiers (job 12)
@@ -120,6 +121,7 @@ public final class DraconicAscension {
             dev.restjack.draconicascension.laserdrill.client.LaserDrillClient.register(modBus); // Crystal Laser Drill beams (#375)
             dev.restjack.draconicascension.repair.client.RepairClient.register(modBus); // Repair Station screen (#421)
             dev.restjack.draconicascension.disenchanter.client.DisenchanterClient.register(modBus); // Disenchanter screen (#499)
+            dev.restjack.draconicascension.shield.client.ShieldClient.register(modBus); // Shield Gauntlet dome (#500)
             if (net.neoforged.fml.ModList.get().isLoaded("mysticalagriculture"))
                 dev.restjack.draconicascension.chaoscrop.client.CropTooltips.register(); // Chaos Seeds / Essence hints (job 17)
         }

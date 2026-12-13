@@ -56,7 +56,8 @@ public final class Features {
             new Feature("enchanter", false, "Draconic Enchanters (Wyvern to Chaotic): pick an enchantment and its level past the vanilla max, merge books, for energy and XP."),
             new Feature("repairStation", false, "Repair Stations (Wyvern to Chaotic): repair an item's durability with energy, no XP, no materials."),
             new Feature("disenchanter", false, "Disenchanters (Wyvern to Chaotic): pull enchantments off an item onto books, one or all, for energy or XP."),
-            new Feature("laserRestore", false, "Laser Restore module (Wyvern drills and up): the drill fills holes back to the ground the world seed first made. Also needs laserDrill."));
+            new Feature("laserRestore", false, "Laser Restore module (Wyvern drills and up): the drill fills holes back to the ground the world seed first made. Also needs laserDrill."),
+            new Feature("shieldGauntlet", false, "Shield Gauntlets (Wyvern to Chaotic): an area shield worn in a Curios hands slot or the off hand; keeps hostile mobs out and stops projectiles, for energy."));
 
     private static final Map<String, Feature> BY_KEY = new LinkedHashMap<>();
 
