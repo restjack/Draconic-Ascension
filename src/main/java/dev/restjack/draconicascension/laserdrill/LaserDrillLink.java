@@ -37,7 +37,7 @@ import java.util.UUID;
 
 /**
  * The Rift Link module's link (#375 part 3): sneak and use the drill on a container (a chest, a barrel, a drawer
- * controller, a Rift Vault: anything with an item handler) to link it; while Chest is on in the wheel, the drops go
+ * controller, a Rift Vault: anything with an item handler) to link it; while Chest is on in the strip, the drops go
  * there. Sneak and use on the linked container again to unlink.
  * <p>
  * Reach by drill tier (config {@code linkRange}): Drake 64 blocks, Wyvern 256, Draconic the whole dimension, Chaotic any
@@ -223,7 +223,7 @@ public final class LaserDrillLink {
 
     /**
      * #476: the link Restore may take filler from: a Rift Vault (not a plain container), with the Rift Link module on
-     * and Chest on in the wheel; null when there is none. Reach and access are then {@link #target}'s, as for drops.
+     * and Chest on in the strip; null when there is none. Reach and access are then {@link #target}'s, as for drops.
      */
     static @Nullable Link restoreVault(ItemStack drill) {
         Link l = link(drill);

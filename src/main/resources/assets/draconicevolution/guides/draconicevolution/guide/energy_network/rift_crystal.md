@@ -27,11 +27,11 @@ Every transfer pays a **fee**: about 2% next door, more with distance, about 8% 
 
 Settings stay with the crystal when it is broken or upgraded by Fusion; placed again, it rejoins its channel.
 
-A Draconic **Energy Core** (or a pylon) next to the crystal works like any other block on its sides: an **In** side draws from it, an **Out** side fills it. To limit how much moves, use the rate limit, the priority or redstone control.
+A Draconic **Energy Core** (or a pylon) next to the crystal works like any other block on its sides: an **In** side draws from it, an **Out** side fills it. To limit how much moves, use the rate limit, the priority or the Control tab.
 
 The buttons on the right edge of its screen:
 
-- **Sides** and **Redstone** (Always on, With signal, Without signal, Always off).
+- **Sides** and **Control** (Always on, With signal, Without signal, Always off).
 - **Surge**: more rate for a while, at an extra fee, then a cooldown.
 - **Settings**: copy / paste / reset, the light or dark theme, the sky beam, keeping its chunk loaded for OP (only if the crystal holds one second of the cost, 100,000 OP by default, so not a Drake; free where a Ward Crystal already loads the chunk) and what a comparator reads (buffer fill or flow).
 - **Info**: what it does, this crystal's numbers (tier, rate cap, reach, whether it crosses dimensions, fee, tier fee rate, buffer, owner) and the **Guide** button that opens this page.

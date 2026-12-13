@@ -8,6 +8,8 @@ code (`*Peripheral*` classes and `compat/DAComputers.java`); the type is the nam
 
 - A computer acts as the block's owner, and only does what the block's own screen lets the owner do.
 - A block with no owner (placed by a machine or a command, or from an old save) can be read but not changed.
+  The Monitor, the Fusion Conductor and the Portal Pedestal are the exceptions: a computer changes them whoever
+  owns them.
 - Most machines add their methods next to CC's own item, fluid and energy methods on the same peripheral, so scripts
   that use those keep working.
 - Redstone control words: `always_on`, `with_signal`, `without_signal`, `always_off`.

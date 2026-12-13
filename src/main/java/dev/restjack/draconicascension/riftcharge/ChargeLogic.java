@@ -331,7 +331,7 @@ public final class ChargeLogic {
         return capacity <= 0 ? 100 : 100D * stored / capacity;
     }
 
-    /** Total this tick: what the targets take, capped by {@code cap} (the per-card rate limit / module limit). */
+    /** Total this tick: what the targets take, capped by {@code cap} (the per-player rate limit / module limit). */
     public static long need(List<Item> targets, long cap) {
         long sum = 0;
         for (Item it : targets) {

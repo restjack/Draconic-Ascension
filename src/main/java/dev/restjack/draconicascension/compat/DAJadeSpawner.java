@@ -61,8 +61,8 @@ final class DAJadeSpawner {
             if (t.isEmpty()) return;
             // #138: the state first, in its colour and icon, then stored, key values, redstone
             int st = t.getIntOr("st", SpawnerLogic.ST_NO_SOUL);
-            tooltip.add(StatusBox.paint(Component.translatable("screen.draconicascension.soul_spawner.state." + SpawnerLogic.stateKey(st)),
-                    SpawnerLogic.statusState(st)));
+            int rsCode = t.getIntOr("rs", 0); // #494: a Control stop in the Control panel's words
+            tooltip.add(StatusBox.paint(Component.translatable(SpawnerLogic.lineKey(st, rsCode)), SpawnerLogic.lineState(st, rsCode)));
             tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)));
             String mob = t.getStringOr("mob", "");
             if (!mob.isEmpty()) tooltip.add(Component.translatable("jade.draconicascension.soul_spawner.soul", SoulSpawnerTile.mobName(mob)).withStyle(ChatFormatting.GRAY));

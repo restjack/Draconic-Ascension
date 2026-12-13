@@ -27,7 +27,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * The Tank Link module's link (#375 part 3b): sneak and use the drill on a Rift Tank to link its channel; again on a tank
- * of the same channel unlinks. While the wheel's Tank slice is on, lava and water sources the beam meets are pulled into
+ * of the same channel unlinks. While the strip's Tank tile is on, lava and water sources the beam meets are pulled into
  * the channel (a bucket's worth each) instead of being frozen, and with Tank "fluids and XP" and an XP module the mined
  * blocks' XP goes into the channel's XP store (the rest to the player, as without it).
  * <p>

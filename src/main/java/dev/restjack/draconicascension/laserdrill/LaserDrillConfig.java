@@ -163,7 +163,7 @@ public final class LaserDrillConfig {
         return restoreOriginalPercent;
     }
 
-    /** #418: digs the undo keeps per player (0 = undo off). The SERVER config reaches every player, so the wheel knows too. */
+    /** #418: digs the undo keeps per player (0 = undo off). The SERVER config reaches every player, so the strip knows too. */
     public static int undoDigs() {
         return undoDigs;
     }

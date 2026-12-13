@@ -28,6 +28,11 @@ public final class ComputerAccess {
     /** Refusal: the block has no owner, so a computer may not change it. */
     public static final String NO_OWNER = "This block has no owner yet: a computer may only change a block a player owns";
 
+    /** #494: the refusal for a computer change to a block with no owner ({@link #NO_OWNER}), or null when a player owns it. */
+    public static String ownerError(UUID owner) {
+        return owner == null ? NO_OWNER : null;
+    }
+
     /** Redstone control words, by saved code ({@link RedstoneControl#STANDARD}): always_on, with_signal, without_signal, always_off. */
     public static String redstoneName(int code) {
         return RedstoneControl.STANDARD.mode(RedstoneControl.STANDARD.load(code)).id();

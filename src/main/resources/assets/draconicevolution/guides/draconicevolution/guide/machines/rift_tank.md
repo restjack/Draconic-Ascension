@@ -17,7 +17,7 @@ item_ids:
 
 A **Rift Tank** is the fluid twin of the [Vault](rift_vault.md). Every tank with the same **three colours**, **scope** and **tier** shares one store of fluids: pour lava in at your base and take it out at the far end of a pipe network, or in another dimension. Breaking a tank loses nothing: the fluids stay on the channel, and the tank keeps its colours.
 
-| Tier | Fluids | Each holds | Card slots | Most per side | Dimensions |
+| Tier | Fluids | Each holds | Card slots | Push / Pull per side | Dimensions |
 |---|---|---|---|---|---|
 | Drake | 2 | 64 B | 1 | 500 mB/t | One |
 | Wyvern | 4 | 256 B | 2 | 1,000 mB/t | One |
@@ -37,7 +37,7 @@ The numbers are the defaults; servers can change them in the `[riftTank]` sectio
 - **Fluids**: one row per fluid slot. Click the lock to lock a slot to its fluid (it keeps it while empty). The last cell opens a small menu for what a full slot does: **Stop**, **Void** (destroy the rest) or **Spill** (send it to the Spill channel). Click a row to pick the fluid that empty buckets in the In slot get.
 - **Channel**: colours, **scope** (Public, Team, Personal), **Vault** (opens the Vault with the same key), **Unlink**, the **mode** (Normal, Drain only, Cauldron: fills a cauldron below), what the **comparator** reads (all slots or one), **Sort**, a Ward **alert** above or below a mark, the **Spill** colours, liquid **XP** (Take and Store) and the last hour's levels.
 - **Filter**: the list of the **Fluid Filter Card** in a card slot.
-- **Sides** (side column): the block in 3D with its neighbours. Click a face for **Off**, **In**, **Out** or **Both**; Shift-click changes that side's rate. Ctrl-click picks the one fluid that side moves (or any fluid).
+- **Sides** (side column): the block in 3D with its neighbours. Click a face for **Off**, **In**, **Out** or **Both**; Shift-click changes that side's rate (how fast the Push / Pull Card moves there; pipes are not limited). Ctrl-click picks the one fluid that side moves (or any fluid).
 - **Settings** (side column): the look, **Sounds**, **Beams** (lines to the channel's other tanks nearby while you hold a Vault Tablet), what the tank shows behind its glass (**All** fluids or one slot) and the **Unit** (mB, B or kB).
 - **Slots**: right of the page, Bucket In and Out, then the upgrade slot and the card slots. Card slots the tier does not have are shown locked.
 
@@ -47,8 +47,8 @@ The numbers are the defaults; servers can change them in the `[riftTank]` sectio
 - **JEI**: with a tank's screen open, the "+" on any recipe that needs a fluid fills empty buckets from your inventory with it, from the tank.
 - **Push / Pull Card**: Out sides push into the block there, In sides pull from it, each up to its rate. It costs energy (100 OP per bucket by default). Energy is shared by the channel: feed any one tank and every tank on it can use it.
 - **Void Card**: what pipes push in and the filter refuses, or what does not fit, is destroyed.
-- **Remote Range Card**: a linked **Bucket Card** works anywhere, not just within 64 blocks.
-- **Fluid Filter Card**: Allow or Block a list of fluids, `#tags` or `@mods`. Hold a bucket of a fluid and click **Add held**.
+- **Remote Range Card**: while a loaded tank on the channel holds it, a linked **Bucket Card** works anywhere, not just within 64 blocks.
+- **Fluid Filter Card**: Allow or Block a list of up to 12 fluids for what pipes and the Push / Pull Card put in. Hold a bucket or tank of a fluid and click **Add held**.
 - **Vault Upgrade Kit** in the upgrade slot: moves the channel's fluids and XP up a tier and swaps the tank.
 
 ## Bucket Card

@@ -54,6 +54,19 @@ public final class SpawnerLogic {
         return SpawnerStatus.of(status).state;
     }
 
+    /**
+     * #494: the full lang key of the status line. Stopped by the Control ({@link #ST_OFF}) it says what the Control panel
+     * says ("Waiting for redstone (needs a signal)"), from the saved redstone code {@code rs}, as the other machines do (#487).
+     */
+    public static String lineKey(int status, int rs) {
+        return status == ST_OFF ? REDSTONE.stopKey(rs) : SpawnerStatus.of(status).key();
+    }
+
+    /** #494: the colour of {@link #lineKey}. */
+    public static StatusState lineState(int status, int rs) {
+        return status == ST_OFF ? REDSTONE.stopState(rs) : statusState(status);
+    }
+
     // ------------------------------------------------------------------ redstone and light (#227)
 
     /**

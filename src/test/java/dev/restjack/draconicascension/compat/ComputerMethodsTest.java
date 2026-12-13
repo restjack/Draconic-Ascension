@@ -238,4 +238,32 @@ class ComputerMethodsTest {
         assertNull(ComputerAccess.setRedstone(owner, "without_signal", c -> got[0] = c));
         assertEquals(2, got[0]);
     }
+
+    /** #494: a computer changes nothing on a block no player owns; the Compact Core and Rift Magnet setters check it too. */
+    @Test
+    void ownerErrorRefusesAnUnownedBlock() {
+        assertEquals(ComputerAccess.NO_OWNER, ComputerAccess.ownerError(null));
+        assertNull(ComputerAccess.ownerError(java.util.UUID.randomUUID()));
+    }
+
+    /** #494: every Compact Core and Rift Magnet method that changes the block checks the owner first. */
+    @Test
+    void coreAndMagnetSettersNeedAnOwner() throws IOException {
+        Map<String, List<String>> setters = Map.of(
+                "compact_energy_core", List.of("setSide"),
+                "rift_magnet", List.of("setEnabled", "setRange", "setBox", "setFilterMode", "addFilter", "removeFilter", "setChannel"));
+        for (Peripheral p : peripherals()) {
+            List<String> want = setters.get(p.type());
+            if (want == null) continue;
+            assertTrue(p.code().contains("ComputerAccess.ownerError(tile."), p.type() + ": owned() uses ComputerAccess.ownerError");
+            for (String m : want) {
+                Matcher body = Pattern.compile("public static [\\w.<>, \\[\\]]+? " + m + "\\([^)]*\\)[^{]*\\{\\s*(?:return )?([^;]*);").matcher(p.code());
+                assertTrue(body.find(), p.type() + "." + m + " found");
+                assertEquals("owned(tile)", body.group(1).trim(), p.type() + "." + m + ": the first line checks the owner");
+            }
+            for (String m : p.methods())
+                if (m.startsWith("set") || m.startsWith("add") || m.startsWith("remove"))
+                    assertTrue(want.contains(m), p.type() + "." + m + ": a new setter must be listed here and check the owner");
+        }
+    }
 }

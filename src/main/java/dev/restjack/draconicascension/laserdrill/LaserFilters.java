@@ -24,7 +24,7 @@ import java.util.List;
 /**
  * The Laser Drill's Filter module on the item (#375 part 4): the rules ({@link LaserFilter}, plain Java) saved as the
  * drill's {@code laser_drill_filter} component, matched against real drops, changed by the filter screen's edits and
- * opened from the wheel. Rules stay on the drill when the module comes out, and go through fusion.
+ * opened from the strip. Rules stay on the drill when the module comes out, and go through fusion.
  */
 public final class LaserFilters {
     private LaserFilters() {}
@@ -154,7 +154,7 @@ public final class LaserFilters {
     // ------------------------------------------------------------------ the screen
 
     /**
-     * Opens the filter screen for the drill in {@code hand} (the wheel's Filter slice, Shift + click). False without a
+     * Opens the filter screen for the drill in {@code hand} (the strip's Filter tile, Shift + click). False without a
      * drill or a Filter module there.
      */
     public static boolean open(ServerPlayer p, InteractionHand hand) {

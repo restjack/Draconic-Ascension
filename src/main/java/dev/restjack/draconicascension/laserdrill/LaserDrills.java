@@ -69,7 +69,7 @@ public final class LaserDrills {
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, MODID);
     private static final DeferredRegister<DataComponentType<?>> DATA = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MODID);
 
-    /** Part 2: the wheel's settings, saved by name so later parts can add more; a missing field takes its default. */
+    /** Part 2: the strip's settings, saved by name so later parts can add more; a missing field takes its default. */
     static final Codec<LaserDrillMath.Settings> SETTINGS_CODEC = RecordCodecBuilder.create(b -> b.group(
             Codec.INT.optionalFieldOf("mode", LaserDrillMath.Settings.DEFAULT.mode()).forGetter(LaserDrillMath.Settings::mode),
             Codec.INT.optionalFieldOf("depth", LaserDrillMath.Settings.DEFAULT.depth()).forGetter(LaserDrillMath.Settings::depth),
@@ -126,7 +126,7 @@ public final class LaserDrills {
             () -> DataComponentType.<LaserFilter.Filter>builder().persistent(LaserFilters.CODEC).networkSynchronized(LaserFilters.STREAM).build());
 
     /**
-     * #400: the module kinds switched off on the wheel's module page (Draconic module type names, sorted). Missing on a
+     * #400: the module kinds switched off on the strip's Modules tab (Draconic module type names, sorted). Missing on a
      * new drill and on one saved before #400: every module on.
      */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<List<String>>> OFF = DATA.register("laser_drill_off",
@@ -167,7 +167,7 @@ public final class LaserDrills {
     public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<LaserFilterMenu>> FILTER_MENU =
             MENUS.register("laser_filter", () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(LaserFilterMenu::new));
 
-    /** The drill's wheel settings (the defaults on a new drill). */
+    /** The drill's strip settings (the defaults on a new drill). */
     public static LaserDrillMath.Settings settings(ItemStack stack) {
         return stack.getOrDefault(SETTINGS.get(), LaserDrillMath.Settings.DEFAULT).clamped();
     }
@@ -281,7 +281,7 @@ public final class LaserDrills {
         final LaserUndo.History<net.minecraft.world.level.block.state.BlockState> undo = new LaserUndo.History<>();
         long lastUndo = Long.MIN_VALUE;
         int undoSentDigs = -1, undoSentBlocks = -1;
-        /** #438: when the wheel was last told (a running area job's count goes at most once a second). */
+        /** #438: when the strip was last told (a running area job's count goes at most once a second). */
         long undoSentAt = Long.MIN_VALUE;
 
         /** #418: digs that can be undone now (tests). */

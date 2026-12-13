@@ -36,8 +36,8 @@ The Celestial Manipulator has its own rows instead: **Off** (its default), **Pul
   15).
 - **Status line:** while the control stops the machine, its screen's status line says **Off (Always off)** or
   **Waiting for redstone (needs a signal)** / **(needs no signal)**, from the same mode and signal as the tab and the
-  panel, so the three agree. A machine placed next to a signal that was already on sees it at once. The Soul Spawner
-  still says "Stopped (redstone control)", and the Celestial Manipulator acts on redstone itself.
+  panel, so the three agree. A machine placed next to a signal that was already on sees it at once. The Celestial
+  Manipulator acts on redstone itself.
 
 ## Machines with the Control tab
 

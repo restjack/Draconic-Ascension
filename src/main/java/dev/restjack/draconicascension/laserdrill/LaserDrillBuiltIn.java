@@ -26,7 +26,7 @@ import java.util.Set;
  * ({@link LaserDrillItem#everything}): its module grid holds every Laser Drill module kind at its highest tier and
  * Draconic's mining modules (AOE, Speed, Junk Filter, Ender Collection), put in when the drill is made (the creative tab)
  * or first seen without them (a {@code /give}). They are real modules, so the rest of the drill reads them as it reads
- * any drill's: no second drill path. Each can still be switched off on the wheel's module page (#400).
+ * any drill's: no second drill path. Each can still be switched off on the strip's Modules tab (#400).
  * <ul>
  *   <li>Range: enough Chaotic Range modules for 64 blocks ({@link LaserDrillMath#creativeRangeModules}); Speed: 8
  *       Chaotic (Draconic's most); one of every other kind.</li>
@@ -81,7 +81,7 @@ public final class LaserDrillBuiltIn {
                     : kind.equals(LaserModules.SPEED) ? LaserDrillMath.CREATIVE_SPEED_MODULES : 1;
             for (int i = 0; i < n; i++) out.add(m);
         }
-        // biggest first, then the wheel's page order, so the grid packs tight and reads in order
+        // biggest first, then the strip's tile order, so the grid packs tight and reads in order
         out.sort(Comparator.comparingInt((Module<?> m) -> -m.getProperties().getWidth() * m.getProperties().getHeight())
                 .thenComparingInt(m -> LaserDrillMath.pageOrder(m.getType().getName())));
         return out;

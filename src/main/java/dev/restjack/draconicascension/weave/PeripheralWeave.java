@@ -10,9 +10,9 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * CC: Tweaked peripheral "weave_crystal" (#80), read only in part 1: the network's colours and names. Writing a colour
- * from a computer ({@code setChannel}) is left for a later part (it needs a "computer" In source on the network).
- * #487: an I/O's Control (redstone control) can be read and set, as on its screen.
+ * CC: Tweaked peripheral "weave_crystal" (#80): reads the network's colours and names. A computer can't write a colour
+ * ({@code setChannel} would need a "computer" In source on the network). #487: an I/O's or Tap's Control can be read
+ * and set, as on its screen (refused on an I/O no player owns).
  */
 public class PeripheralWeave implements IPeripheral {
     private final WeaveTile tile;

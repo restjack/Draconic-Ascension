@@ -34,7 +34,7 @@ import java.util.Map;
 
 /**
  * #418: the Laser Drill's undo, the game side. {@link LaserDrillItem#drillTick} hands every broken block to
- * {@link #record}; letting go of use ends the dig ({@link #endDig}). The wheel's Undo slice sends
+ * {@link #record}; letting go of use ends the dig ({@link #endDig}). The strip's Undo tile sends
  * {@link LaserDrillNet.Undo}, and {@link #request} puts the newest dig back:
  * <ul>
  *   <li>Only the player's own digs (the history is theirs, on the server), with a drill in the hand the packet names,
@@ -95,7 +95,7 @@ public final class LaserDrillUndo {
         }
     }
 
-    /** Use let go: the dig is done (the next one is a new entry); the wheel hears the new count. */
+    /** Use let go: the dig is done (the next one is a new entry); the strip hears the new count. */
     static void endDig(ServerPlayer p) {
         LaserDrills.State s = LaserDrills.of(p);
         s.undo.end();
@@ -127,7 +127,7 @@ public final class LaserDrillUndo {
         return area != null && area.size() > 0 && (dig == null || area.last() >= dig.last()) && (back == null || area.last() >= back.last());
     }
 
-    /** Tells the player's wheel how many digs can be undone, when that changed. */
+    /** Tells the player's strip how many digs can be undone, when that changed. */
     static void sendInfo(ServerPlayer p, LaserDrills.State s) {
         // #437: restores count as digs; the newest of either is the one the next undo takes
         int digs = s.undo.size() + s.restoreUndo.size() + (s.areaUndo != null && s.areaUndo.size() > 0 ? 1 : 0); // #438: an area job is one more

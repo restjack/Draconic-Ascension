@@ -25,7 +25,7 @@ import java.util.function.Predicate;
 /**
  * Where the Laser Drill's drops go (#375 part 3), in this order:
  * <ol>
- *   <li>Part 4, Filter module (with the wheel's Filter on): each drop as mined is checked against the drill's boxes
+ *   <li>Part 4, Filter module (with the strip's Filter on): each drop as mined is checked against the drill's boxes
  *       ({@link LaserFilters}): Void ones are gone, Keep ones skip the linked container, Chest ones (and everything
  *       else by default) go on as usual.</li>
  *   <li>Smelt module: each drop that has a furnace recipe comes out smelted (the furnace's XP too).</li>
@@ -37,7 +37,7 @@ import java.util.function.Predicate;
  * </ol>
  * XP: with the XP module, the blocks' XP and the smelting XP go straight to the player; without it the blocks' XP drops
  * as orbs at each block (vanilla) and the smelting XP as orbs at the player. Part 3b: with the XP module, a Tank Link
- * module and the Tank slice on "fluids and XP", the XP goes into the linked Rift Tank channel first (what it has no room
+ * module and the Tank tile on "fluids and XP", the XP goes into the linked Rift Tank channel first (what it has no room
  * for still goes to the player).
  */
 public final class LaserDrillDrops {

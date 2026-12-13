@@ -14,4 +14,4 @@ Below the list: the last 60 seconds of flow in and out (only for players who may
 
 Link Rift crystals to Draconic machines with Draconic's own **Crystal Binder**.
 
-Unloaded crystals are offline: their power stays inside them, nothing is lost or made. **/rift stats** shows the server's load per channel; admins have **/rift list**, **inspect** and **set**.
+Unloaded crystals are offline: their power stays inside them, nothing is lost or made. Ops (admins) have **/rift stats** (the server's load per channel), **/rift list**, **show** and **set**.

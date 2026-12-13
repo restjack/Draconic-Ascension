@@ -85,7 +85,7 @@ public final class LaserDrillMath {
         return (w - 1) / 2;
     }
 
-    /** #412: the drill's widest area as a width (9 = 9x9): what the guide and the wheel show as "up to". */
+    /** #412: the drill's widest area as a width (9 = 9x9): what the guide and the strip show as "up to". */
     public static int maxWidth(Tuning u, int tier, boolean creative) {
         return 2 * maxRadius(u, tier, creative) + 1;
     }
@@ -172,7 +172,7 @@ public final class LaserDrillMath {
 
     // ------------------------------------------------------------------ part 2: modes and settings
 
-    /** Modes (the wheel's Mode slice and inner ring), saved by number. */
+    /** Modes (the strip's Mode tile), saved by number. */
     public static final int AREA = 0, ORE = 1, VEIN = 2, TUNNEL = 3, MODES = 4;
     public static final String[] MODE_NAMES = {"area", "ore", "vein", "tunnel"};
     /** Area and Ore only: layers deep. #473: always one layer a swing (hold use to keep going); a saved 2 or 3 loads as 1. */
@@ -214,15 +214,15 @@ public final class LaserDrillMath {
         };
     }
 
-    /** Part 3b, Fill holes: the blocks the Fill slice steps through (1 = the first); 0 = off. Item ids. */
+    /** Part 3b, Fill holes: the blocks the Fill tile steps through (1 = the first); 0 = off. Item ids. */
     public static final String[] FILL_BLOCKS = {"minecraft:cobblestone", "minecraft:cobbled_deepslate", "minecraft:stone", "minecraft:deepslate",
             "minecraft:netherrack", "minecraft:dirt", "minecraft:glass"};
-    /** Part 3b, the Tank slice: off, lava and water only, or lava, water and XP. */
+    /** Part 3b, the Tank tile: off, lava and water only, or lava, water and XP. */
     public static final int TANK_OFF = 0, TANK_FLUIDS = 1, TANK_XP = 2, TANK_MODES = 3;
 
     /**
-     * The drill's own settings, set on the wheel and kept on the item. The size is not here: it is Draconic's
-     * "Mining AOE" grid setting, so the grid and the wheel show the same.
+     * The drill's own settings, set on the strip and kept on the item. The size is not here: it is Draconic's
+     * "Mining AOE" grid setting, so the grid and the strip show the same.
      *
      * @param mode      {@link #AREA}, {@link #ORE}, {@link #VEIN} or {@link #TUNNEL}
      * @param depth     layers deep in Area and Ore only: #473 always {@link #DEPTH} (a saved 2 or 3 loads as 1); the field
@@ -240,7 +240,7 @@ public final class LaserDrillMath {
      * @param tank      part 3b: with a Tank Link module, {@link #TANK_OFF}, {@link #TANK_FLUIDS} (default) or {@link #TANK_XP}
      * @param hum       #403: the laser hum, the out-of-energy fizzle, the low-energy and Ore Locate pings, 0 to 100 percent
      *                  (a drill saved before #403 takes its old volume, see {@link #hum(Integer, int)})
-     * @param muted     #403: every drill sound off (a click on the Volume slice); the two levels are kept for unmute
+     * @param muted     #403: every drill sound off (a click on the Volume tile); the two levels are kept for unmute
      */
     public record Settings(int mode, int depth, int length, int range, boolean keepFloor, int volume, boolean magnet, boolean chest,
                            boolean light, int fill, int tank, int hum, boolean muted) {
@@ -570,7 +570,7 @@ public final class LaserDrillMath {
 
     /**
      * #419: a drill sound's level (0 to 100 percent) as played. {@code level} is the holder's own setting as played (the
-     * Volume slice for break sounds, the hum for the hum and fizzle; 0 when muted). Without a Muffler (or with it
+     * Volume tile for break sounds, the hum for the hum and fizzle; 0 when muted). Without a Muffler (or with it
      * switched off) that is it; with one the two percents multiply: Volume 60% and a 20% Muffler play at 12%. Rounded,
      * but never down to 0 while both are above 0, so a muffled drill is quiet, not silent.
      */
@@ -605,7 +605,7 @@ public final class LaserDrillMath {
     }
 
     /**
-     * #420: a drill sound's level (0 to 100 percent) as this computer plays it: the holder's own level (Volume slice or
+     * #420: a drill sound's level (0 to 100 percent) as this computer plays it: the holder's own level (Volume tile or
      * hum, #403), times the Muffler's percent when it is fitted and on (#419), times this player's client percent
      * ({@link #clientPercent}). Volume 60%, a 20% Muffler and QUIET at 30% play at 4% (60 x 20 = 12, x 30 = 3.6). Each step
      * is rounded but never down to 0 while both sides are above 0, so only mute, Volume 0, a 0% Muffler or OFF are silent.
@@ -628,7 +628,7 @@ public final class LaserDrillMath {
         return SWITCHABLE.contains(type);
     }
 
-    /** The order kinds show on the wheel's module page: switchable ones in {@link #SWITCHABLE} order, then the rest by name. */
+    /** The order kinds show on the strip's Modules tab: switchable ones in {@link #SWITCHABLE} order, then the rest by name. */
     public static int pageOrder(String type) {
         int i = SWITCHABLE.indexOf(type);
         return i >= 0 ? i : SWITCHABLE.size();
@@ -676,7 +676,7 @@ public final class LaserDrillMath {
 
     /**
      * #417: who gets one lava or water block, in the order they try; the first that takes it wins. A linked Rift Tank
-     * first ({@code tank}: Tank Link on, the Tank slice on and a channel linked; it takes sources only, while it can reach
+     * first ({@code tank}: Tank Link on, the Tank tile on and a channel linked; it takes sources only, while it can reach
      * and hold them), then Freeze ({@code freeze}: it turns the block solid), then Liquid Void ({@code liquidVoid}), but
      * Void only for a block inside the dig area ({@code inArea}): the tank and Freeze also take fluid right beside a broken
      * block, Void never clears outside the area.
@@ -870,12 +870,12 @@ public final class LaserDrillMath {
         return out;
     }
 
-    /** The Fill slice one step on ({@code dir} 1 or -1): off, then each of {@link #FILL_BLOCKS}, wrapping. */
+    /** The Fill tile one step on ({@code dir} 1 or -1): off, then each of {@link #FILL_BLOCKS}, wrapping. */
     public static int stepFill(int fill, int dir) {
         return Math.floorMod(fill + dir, FILL_BLOCKS.length + 1);
     }
 
-    /** The Tank slice one step on: off, fluids, fluids and XP, wrapping. */
+    /** The Tank tile one step on: off, fluids, fluids and XP, wrapping. */
     public static int stepTank(int tank, int dir) {
         return Math.floorMod(tank + dir, TANK_MODES);
     }

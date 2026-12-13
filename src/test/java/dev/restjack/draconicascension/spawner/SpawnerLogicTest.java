@@ -234,4 +234,16 @@ class SpawnerLogicTest {
         assertEquals(StatusState.WAITING, statusState(ST_CAPPED));
         for (int s : new int[]{ST_NO_POWER, ST_OFF, ST_DISABLED, ST_BLOCKED}) assertEquals(StatusState.STOPPED, statusState(s));
     }
+
+    /** #494: stopped by the Control, the line says what the Control panel says, not "Stopped (redstone control)". */
+    @Test
+    void controlStopUsesTheControlPanelWords() {
+        assertEquals("ui.draconicascension.control.idle.needs_signal", lineKey(ST_OFF, 1));
+        assertEquals(StatusState.WAITING, lineState(ST_OFF, 1));
+        assertEquals("ui.draconicascension.control.idle.needs_no_signal", lineKey(ST_OFF, 2));
+        assertEquals(StatusState.WAITING, lineState(ST_OFF, 2));
+        assertEquals("screen.draconicascension.soul_spawner.state.running", lineKey(ST_RUNNING, 1));
+        assertEquals(StatusState.WORKING, lineState(ST_RUNNING, 1));
+        assertEquals("screen.draconicascension.soul_spawner.state.capped", lineKey(ST_CAPPED, 0));
+    }
 }

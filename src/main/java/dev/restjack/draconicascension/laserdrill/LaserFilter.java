@@ -89,7 +89,7 @@ public final class LaserFilter {
     /**
      * A drill's filter.
      *
-     * @param on    the wheel's Filter slice (on by default)
+     * @param on    the strip's Filter tile (on by default)
      * @param other what happens to drops no box names ({@link #CHEST} by default: as without a filter)
      * @param rules the filled boxes, by slot, at most one per slot
      */
