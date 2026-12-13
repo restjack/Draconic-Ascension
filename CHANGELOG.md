@@ -61,6 +61,8 @@ CodeChicken Lib `port.3`.
   cancels it, and one Undo takes the whole job back (#438).
 - Laser Restore store: Shift + click the middle of the Restore page to take the dirt and stone out of the drill's
   store into your inventory; what doesn't fit stays in the store, and the page shows how full the store is (#467).
+- Laser Drill Restore area: the box shows in the world while you hold the drill, from the first corner to the block
+  you aim at (red when it is too big), and the running job's box (#469).
 
 ### Changed
 
