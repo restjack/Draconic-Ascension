@@ -163,7 +163,7 @@ public final class LaserDrillLink {
         if (stacks.isEmpty()) return new Result(stacks, Status.SENT);
         String here = p.level().dimension().identifier().toString();
         boolean same = here.equals(link.dimension());
-        LaserDrillMath.Extras x = LaserDrillConfig.extras();
+        LaserDrillMath.Extras x = LaserDrillConfig.extras(p);
         Target t = target(p, tier, link);
         if (t.handler() == null) return new Result(stacks, t.status());
         ResourceHandler<ItemResource> target = t.handler();
@@ -198,7 +198,7 @@ public final class LaserDrillLink {
         String here = p.level().dimension().identifier().toString();
         boolean same = here.equals(link.dimension());
         double dist = same ? p.position().distanceToSqr(link.blockPos().getCenter()) : Double.MAX_VALUE;
-        LaserDrillMath.Extras x = LaserDrillConfig.extras();
+        LaserDrillMath.Extras x = LaserDrillConfig.extras(p);
         if (link.isVault()) {
             UUID id = link.vaultId();
             VaultData.Channel ch = id == null ? null : VaultNetwork.indexOf(server).channel(id);

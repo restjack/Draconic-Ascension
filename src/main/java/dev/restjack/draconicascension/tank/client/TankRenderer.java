@@ -34,7 +34,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Rift Tank in the world (#11): every fluid on the channel as a band behind the glass, heaviest at the bottom and each
  * as tall as its share (or one slot, picked with the Show button), and the three key colours as jewels on the top
- * plate (grey while unset). Reads the tile's {@code look} JSON.
+ * plate (nothing while unset, #485). Reads the tile's {@code look} JSON.
  * <ul>
  *     <li>#24: the surface ripples for a few seconds after fluid went in or out.</li>
  *     <li>#25: a Chaotic tank's fluid shimmers and its surface turns slowly.</li>
@@ -166,7 +166,8 @@ public class TankRenderer implements BlockEntityRenderer<TankTile, TankRenderer.
                     (pose, v) -> band(pose, v, sprite, c, bottom, top, lid, wave, turn, lit));
         }
         int[] key = s.key.clone();
-        collector.submitCustomGeometry(poseStack, RenderTypes.entitySolid(Identifier.withDefaultNamespace("textures/block/white_concrete.png")),
+        boolean anyKey = TankJewels.set(key[0]) || TankJewels.set(key[1]) || TankJewels.set(key[2]);
+        if (anyKey) collector.submitCustomGeometry(poseStack, RenderTypes.entitySolid(Identifier.withDefaultNamespace("textures/block/white_concrete.png")),
                 (pose, v) -> jewels(pose, v, key, light));
         if (s.showBeam) {
             int[][] peers = s.peers;
@@ -219,13 +220,12 @@ public class TankRenderer implements BlockEntityRenderer<TankTile, TankRenderer.
                 OUT, top + w2, OUT, uv[4], uv[5], OUT, top + w3, IN, uv[6], uv[7]);
     }
 
-    /** Three key jewels in a row across the top plate (2 x 2 pixels, half a pixel proud). */
+    /** The three key jewels, centred on the top plate, half a pixel proud; unset colours draw nothing (#485, {@link TankJewels}). */
     private static void jewels(PoseStack.Pose pose, VertexConsumer v, int[] key, int light) {
         float y = 1 + 0.5F / 16;
-        for (int i = 0; i < 3; i++) {
-            int c = key[i] < 0 || key[i] > 15 ? 0xFF505050 : 0xFF000000 | DyeColor.byId(key[i]).getTextureDiffuseColor();
-            float x0 = (4.5F + i * 3) / 16, x1 = x0 + 2F / 16, z0 = 7F / 16, z1 = 9F / 16;
-            quad(pose, v, c, light, 0, 1, 0, x0, y, z0, 0, 0, x0, y, z1, 0, 1, x1, y, z1, 1, 1, x1, y, z0, 1, 0);
+        for (TankJewels.Cell c : TankJewels.cells(key, id -> DyeColor.byId(id).getTextureDiffuseColor())) {
+            float x0 = c.x0() / 16, x1 = c.x1() / 16, z0 = c.z0() / 16, z1 = c.z1() / 16;
+            quad(pose, v, c.argb(), light, 0, 1, 0, x0, y, z0, 0, 0, x0, y, z1, 0, 1, x1, y, z1, 1, 1, x1, y, z0, 1, 0);
         }
     }
 

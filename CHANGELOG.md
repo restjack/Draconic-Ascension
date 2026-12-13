@@ -145,6 +145,8 @@ CodeChicken Lib `port.3`.
 - Rift Vaults no longer vanish 64 blocks away (the closed vault is now part of the world's block mesh), Fusion
   Conductors and Animated Decorative Crystals are drawn as far as your render distance, and Rift Crystals with their
   floating disc are drawn to 128 blocks instead of 64 (#480).
+- The Rift Tank's three key jewels now sit centred on its top plate as small gems, and a tank with no key
+  colours shows a clean plate instead of grey squares (#485).
 - The Control panel's mode rows now show the same icons as the Control tab (power sign, lit and unlit torch, crossed
   power sign), and a machine placed next to a redstone signal that was already on now sees it at once, so its status
   line, Control panel and tab always agree instead of saying "Running" while the tab waits for redstone (#488).
