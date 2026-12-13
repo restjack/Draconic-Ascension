@@ -84,7 +84,16 @@ public final class LaserShots {
                 new Shot("laser_strip_restore_chaotic", strip(() -> restoreDrill(3, null), LaserStrip.RESTORE, 8), NONE),
                 new Shot("laser_strip_restore_store", strip(() -> restoreDrill(DRACONIC, new LaserRestore.Store(java.util.Map.of(
                         "minecraft:dirt", 812, "minecraft:cobblestone", 430, "minecraft:cobbled_deepslate", 96))), LaserStrip.RESTORE, 9), NONE),
-                new Shot("laser_strip_restore_creative", strip(dev.restjack.draconicascension.laserdrill.LaserDrillBuiltIn::stack, LaserStrip.RESTORE, 0), NONE));
+                new Shot("laser_strip_restore_creative", strip(dev.restjack.draconicascension.laserdrill.LaserDrillBuiltIn::stack, LaserStrip.RESTORE, 0), NONE),
+                // #478: Restore's preview on the Restore tab (Restore picked): what the next fill puts down, and short of blocks (red)
+                new Shot("laser_strip_restore_plan", () -> {
+                    ItemStack drill = restoreDrill(DRACONIC, new LaserRestore.Store(java.util.Map.of("minecraft:dirt", 20)));
+                    return new LaserDrillStrip.Screen(new LaserDrillStrip(() -> drill, LaserStrip.RESTORE, 0, new dev.restjack.draconicascension.laserdrill.LaserDrillNet.Plan(
+                            false, 100, new dev.restjack.draconicascension.laserdrill.RestorePlan.Result(49, List.of(
+                            new dev.restjack.draconicascension.laserdrill.RestorePlan.Kind("minecraft:dirt", 30),
+                            new dev.restjack.draconicascension.laserdrill.RestorePlan.Kind("minecraft:grass_block", 15),
+                            new dev.restjack.draconicascension.laserdrill.RestorePlan.Kind("minecraft:stone", 4)), false, 8, 20, 21, 0, true))));
+                }, NONE));
     }
 
     /** The stand-in player the last {@link #configScreen} was built on (the export builds a shot's screen before it asks). */

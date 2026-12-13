@@ -71,6 +71,9 @@ CodeChicken Lib `port.3`.
 - Laser Restore: a Keep fill tile on the drill's Restore tab (off by default) puts the dirt, stone and biome surface
   blocks (sand, gravel, terracotta...) you dig into the drill's store, up to its size; with it off they drop as usual.
   Undo of a dig also takes blocks back out of the store (#479).
+- Laser Restore preview: with Restore on, the drill's Restore tab says what the next fill puts down and whether you
+  have the blocks ("Fills 49 blocks: 30 Dirt, 15 Grass Block, 4 Stone; you have 41 (store 20, inventory 21)", red when
+  short); in Area mode it counts the marked box (#478).
 
 ### Changed
 

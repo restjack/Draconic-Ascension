@@ -944,12 +944,22 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
      * reach), for the hole highlight; empty without a Restore module that is on, or when the aim hits nothing.
      */
     static List<BlockPos> restoreHoles(ServerLevel level, ServerPlayer p, ItemStack stack, int tier, LaserDrills.State s) {
+        LaserDrillRestore.Preview v = restorePreview(level, p, stack, tier, s);
+        return v == null ? List.of() : v.shown();
+    }
+
+    /**
+     * #478: as {@link #restoreHoles}, with every spot of the grid counted by kind for the strip's preview line (the
+     * shown spots stay capped at {@link LaserDrillRestore#HOLE_MAX}); null without a Restore module that is on, or when
+     * the aim hits nothing.
+     */
+    static LaserDrillRestore.@Nullable Preview restorePreview(ServerLevel level, ServerPlayer p, ItemStack stack, int tier, LaserDrills.State s) {
         LaserDrillMath.Tuning u = LaserDrillConfig.tuning();
         int aoe = 0, setting = -1;
         LaserModules.Fitted fitted;
         try (ModuleHost host = DECapabilities.getHost(stack)) {
             fitted = LaserModules.active(stack, host);
-            if (!fitted.restore()) return List.of();
+            if (!fitted.restore()) return null;
             if (host != null) {
                 if (LaserModules.deOn(stack, host, ModuleTypes.AOE)) aoe = host.getModuleData(ModuleTypes.AOE, new AOEData(0)).aoe();
                 if (host.hasInt(SIZE_PROP)) setting = host.getInt(SIZE_PROP).getValue();
@@ -958,14 +968,14 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         int range = LaserDrillMath.range(u, tier, LaserDrills.settings(stack).range(), fitted.rangeBonus());
         Vec3 from = p.getEyePosition();
         BlockHitResult hit = LaserDrillAim.clip(level, p, from, from.add(p.getLookAngle().scale(range)), fitted.shears());
-        if (hit.getType() != HitResult.Type.BLOCK) return List.of();
+        if (hit.getType() != HitResult.Type.BLOCK) return null;
         boolean creative = LaserDrillBuiltIn.is(stack);
         // 437c: the tier table (its options and a Wyvern's small grid), and Mine ores' grid around the aimed block
         LaserRestore.Settings rs = LaserDrillRestore.effective(stack);
         int radius = LaserRestore.radius(LaserDrillMath.radius(u, tier, creative, aoe, setting), tier, creative);
         BlockPos c = LaserDrillRestore.centre(hit, rs);
         int[] win = LaserRestore.window(c.getY(), radius, level.getMinY(), level.getMaxY());
-        return LaserDrillRestore.holes(level, p, s, LaserDrillRestore.source(level, s), LaserRestore.columns(c.getX(), c.getZ(), radius), win[0], win[1],
+        return LaserDrillRestore.preview(level, p, s, LaserDrillRestore.source(level, s), LaserRestore.columns(c.getX(), c.getZ(), radius), win[0], win[1],
                 rs, LaserDrillRestore.HOLE_MAX, from, range + 1.0);
     }
 

@@ -48,6 +48,7 @@ class ExportShotNamesTest {
             "enchanter_jobs", "enchanter_jobs_add", "enchanter_sides", "enchanter_auto", // #465: the Enchanter's automation (#435)
             "laser_strip_restore", "laser_strip_restore_chaotic", "laser_strip_restore_store", // #467: the Restore tab (#437, #438)
             "laser_strip_restore_creative", // #471: Restore off on the Creative drill
+            "laser_strip_restore_plan", // #478: Restore's preview, short of blocks
             "compact_generator_control", "compact_generator_control_waiting"); // #482: the Control panel open, the red Control tab
     /** #409: the export's Draconic Evolution shots: only DeShots makes de_ shots, so {@code --only de_} takes them alone. */
     private static final String DE_SHOTS = "dev.restjack.draconicascension.export.client.DeShots";
