@@ -74,6 +74,8 @@ CodeChicken Lib `port.3`.
 - Laser Restore preview: with Restore on, the drill's Restore tab says what the next fill puts down and whether you
   have the blocks ("Fills 49 blocks: 30 Dirt, 15 Grass Block, 4 Stone; you have 41 (store 20, inventory 21)", red when
   short); in Area mode it counts the marked box (#478).
+- A Getting Started page in the guide's Draconic Ascension section (what to build first, power, the Rift network, the
+  Control tab, the advancement tab), and JEI Information pages that now say how to power each machine and tool (#446).
 
 ### Changed
 

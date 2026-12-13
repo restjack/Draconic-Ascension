@@ -2,13 +2,28 @@
 
 Source text for the wiki (gh-pages is the wiki session's job). The in-game pages are the **Draconic Ascension** section of Draconic's guide: `assets/draconicevolution/guides/draconicevolution/guide/draconic_ascension/` (GuideME; the guide needs GuideME installed). Defaults are from `Features.java` and `docs/FEATURES.md`.
 
+New to DA? The in-game **Getting Started** page (`draconic_ascension/getting_started.md`) covers the first steps: what to build first, power, the Rift network and the Control tab.
+
 Draconic Ascension (DA) is an add-on for this port. It adds blocks and items to every part of Draconic Evolution, mostly in the same four tiers: Drake, Wyvern, Draconic and Chaotic. Each part below lists what DA adds to one section of Draconic's guide, what it changes in Draconic's own blocks (very little), and what is switched off.
 
 ## Off by default
 
 A feature that is off can't be crafted: its recipes don't load and JEI doesn't show them. Server owners can switch one on: `/da feature <key> on` (ops), then `/reload`. Editing `config/draconicascension-common.toml` works too, but packs that turn off NeoForge's config watcher (FTB Evolution 2 does) only read it at a restart. In single player: Mods, Draconic Ascension, Config, Features.
 
-Every feature but `crystalWeave` (Crystal Weave: Weave Relays, Weave I/Os, Weave Taps, Weave Threads) is on by default.
+These features are off by default (the in-game start page and `docs/FEATURES.md` list the same ones):
+
+- `crystalWeave`: Crystal Weave (Weave Relays, Weave I/Os, Weave Taps, Weave Threads)
+- `soulSpawner`: Soul Spawner Tiers
+- `launchPad`: Launch Pads
+- `elevator`: Elevator Crystals
+- `repairStation`: Repair Stations
+- `chaosLance`: Chaos Lance (a beam weapon)
+- `laserDrill`: Laser Drill (a mining laser)
+- `enchanter`: Enchanters
+- `riftNexus`: Rift Nexus
+- `laserRestore`: the Laser Drill's Restore module (also needs `laserDrill`)
+
+Every other feature is on.
 
 Recipes only change after `/reload` (or rejoining a single-player world), also when a switch is changed in the Config
 screen; the screen's tooltips say so.
@@ -110,10 +125,12 @@ What Draconic Ascension adds to Draconic's **Tools, Armour & Modules** section, 
 | Drake Gear | Pickaxe, sword, bow, chestpiece | A step between Netherite and Wyvern, with a 2x2 module grid | `drakeGear` (on) |
 | Scythe | Drake to Chaotic | A full-strength hit also hits every mob in an arc | `scythe` (on) |
 | Chaos Lance | Drake to Chaotic | A beam weapon that runs on stored energy | `chaosLance` (**off**) |
+| Laser Drill | Drake to Chaotic | A mining laser with a Draconic module grid | `laserDrill` (**off**) |
 | Looting Modules (on the scythe page) | I to IV | Looting for the scythe only; also needs `scythe` | `looting` (on) |
 | Soulbound Module | Wyvern | The piece stays with you when you die | `soulbound` (on) |
 | Portal Pedestal | Drake to Chaotic | Walk-through portals to saved points | `pedestal` (on) |
 | Portal Tablet | Drake to Chaotic | A handheld pedestal: a portal in front of you | `tablet` (on) |
+| Laser Restore Module (on the laser drill page) | Wyvern | Puts back dug-away ground where the world seed had it; also needs `laserDrill` | `laserRestore` (**off**) |
 
 ### Changes to Draconic
 
@@ -123,6 +140,8 @@ What Draconic Ascension adds to Draconic's **Tools, Armour & Modules** section, 
 ### Off by default
 
 - `chaosLance`: Chaos Lance
+- `laserDrill`: Laser Drill
+- `laserRestore`: Laser Drill (the Restore module)
 
 ## Machines
 
@@ -133,12 +152,15 @@ What Draconic Ascension adds to Draconic's **Machines** section, and what it cha
 | Block or item | Tiers | What it does | Switch |
 |---|---|---|---|
 | Mob Grinder Tiers | Wyvern, Draconic, Chaotic | Bigger zone, Looting, faster kills, a bigger XP tank | `mobGrinder` (on) |
+| Soul Spawner Tiers | Wyvern, Draconic, Chaotic | Draconic's spawner, faster, more mobs, OP per mob, caps | `soulSpawner` (**off**) |
 | Celestial Manipulator Tiers | Wyvern, Draconic, Chaotic | Redstone modes, weather lock, longer skips, time speed | `celestial` (on) |
 | Sensors | Drake to Chaotic | Redstone from weather, time, mobs, players or items | `sensor` (on) |
 | Launch Pads | Drake to Chaotic | Fling a player who steps on one, aimed and powered | `launchPad` (**off**) |
 | Elevator Crystals | Drake to Chaotic | Jump to go up to the next one, sneak to go down | `elevator` (**off**) |
 | Repair Stations | Wyvern, Draconic, Chaotic | Repair an item's durability with energy, no XP | `repairStation` (**off**) |
-| Draconic Enchanters | Wyvern, Draconic, Chaotic | Pick an enchantment and its level, up to two past the vanilla max; merge books with no "too expensive" | `enchanter` (**off**) |
+| Enchanters | Wyvern, Draconic, Chaotic | Pick an enchantment and its level, up to two past the vanilla max; merge books with no "too expensive" | `enchanter` (**off**) |
+| Crystal Weave | Drake to Chaotic | Redstone on 16 colour channels between linked crystals; items, fluids and energy too | `crystalWeave` (**off**) |
+| Decorative Blocks | Drake to Chaotic | Building blocks, fences and walls, lights, lamps, lanterns, a trophy pedestal | `decorative` (on) |
 | Vaults, Vault Tablet, Vault Terminal | Drake to Chaotic | Chests whose items live on a channel; open them from afar | `riftVault` (on) |
 | Rift Tanks, Fluid Filter Card, Bucket Card | Drake to Chaotic | Tanks with the same colours share their fluids | `riftTank` (on) |
 
@@ -148,13 +170,16 @@ The vault page also covers the Vault Colour Key, the Vault Upgrade Kits and the 
 
 - Draconic's own Mob Grinder and Celestial Manipulator work as before. They are the first tier: fusion turns them into the Wyvern tier, and the grinder keeps its XP, filter and weapon.
 - Draconic's Rain Sensor and Entity Detectors are unchanged. The Sensors are made from them.
+- Draconic's Stabilized Spawner works as before. A Soul Spawner Kit swaps it for a Soul Spawner in place and gives its core back.
 
 ### Off by default
 
+- `soulSpawner`: Soul Spawner Tiers
 - `launchPad`: Launch Pads
 - `elevator`: Elevator Crystals
 - `repairStation`: Repair Stations
-- `enchanter`: Draconic Enchanters
+- `enchanter`: Enchanters
+- `crystalWeave`: Crystal Weave
 
 ## Endgame
 
@@ -167,6 +192,7 @@ What Draconic Ascension adds to Draconic's **Endgame** section, and what it chan
 | Respawn the Chaos Guardian | - | Four Chaos Summoning Crystals regrow a beaten island's Chaos Crystal | `guardianRespawn` (on) |
 | Chaos Crop | - | Grow Chaos Shards with Mystical Agriculture: Chaos Seeds, Chaos Crux, Chaos Planter Feeder | `chaosCrop` (on) |
 | Watching the Reactor | - | A Monitor shows a reactor's field, temperature and state, rings alarms and gives redstone | `machines` (on) |
+| Rift Nexus | Chaotic | Links its owner's Rift power, Vaults and Tanks across every dimension, for a large OP upkeep | `riftNexus` (**off**) |
 
 ### Changes to Draconic
 
@@ -176,5 +202,7 @@ What Draconic Ascension adds to Draconic's **Endgame** section, and what it chan
 - The Draconic Reactor and the Chaos Guardian fight itself are unchanged. The Monitor only reads the reactor; with **Shut down on alarm** on (off to start) it presses the reactor's own Shutdown.
 
 ### Off by default
+
+- `riftNexus`: Rift Nexus
 
 Harder repeat fights: `scaleRepeatFights` in `[guardianRespawn]` in `config/draconicascension-server.toml` (+25% health and shield each fight, up to +100%).
