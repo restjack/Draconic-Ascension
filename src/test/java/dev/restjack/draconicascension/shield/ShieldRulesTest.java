@@ -61,4 +61,51 @@ class ShieldRulesTest {
         assertTrue(d.tags().contains("c:bosses"), "bosses push through by default");
         assertTrue(d.ids().contains("draconicevolution:draconic_guardian"));
     }
+
+    // ------------------------------------------------------------------ step 2
+
+    static ShieldRules.Facts shot(boolean reflectable) {
+        return new ShieldRules.Facts(PROJECTILE, false, false, false, false, false, reflectable);
+    }
+
+    @Test
+    void reflect() {
+        assertEquals(REFLECT, ShieldRules.decide(shot(true), false, true), "a skeleton's arrow goes back");
+        assertEquals(STOP, ShieldRules.decide(shot(true), false, false), "reflect off: stopped");
+        assertEquals(STOP, ShieldRules.decide(shot(false), false, true), "a potion or pearl: stopped");
+        assertEquals(PASS, ShieldRules.decide(new ShieldRules.Facts(PROJECTILE, false, true, false, false, false, true), false, true), "own shot");
+        assertEquals(PASS, ShieldRules.decide(new ShieldRules.Facts(PROJECTILE, false, false, false, false, true, true), false, true), "a friend's shot");
+        assertEquals(PASS, ShieldRules.decide(new ShieldRules.Facts(PROJECTILE, true, false, false, false, false, true), false, true), "a boss's");
+        assertEquals(PUSH_OUT, ShieldRules.decide(f(HOSTILE, false, false, false, false), false, true), "mobs are not reflected");
+    }
+
+    @Test
+    void pulse() {
+        assertTrue(ShieldRules.pulsePushes(f(HOSTILE, false, false, false, false)));
+        assertTrue(ShieldRules.pulsePushes(f(NEUTRAL, false, false, false, false)), "an untamed wolf");
+        assertFalse(ShieldRules.pulsePushes(new ShieldRules.Facts(NEUTRAL, false, false, false, false, true)), "a tamed wolf (a friend)");
+        assertFalse(ShieldRules.pulsePushes(f(HOSTILE, true, false, false, false)), "a listed boss");
+        assertFalse(ShieldRules.pulsePushes(f(OTHER, false, false, false, false)), "cows, villagers, players");
+        assertFalse(ShieldRules.pulsePushes(f(PROJECTILE, false, false, false, false)));
+        assertEquals(PASS, ShieldRules.decide(f(NEUTRAL, false, false, false, false), false), "the standing shield leaves neutral mobs");
+    }
+
+    @Test
+    void friendsSetting() {
+        int b = ShieldRules.Friends.BOTH;
+        assertEquals(b, ShieldRules.Friends.of(true, true));
+        assertEquals(ShieldRules.Friends.PETS, ShieldRules.Friends.of(false, true));
+        assertEquals(ShieldRules.Friends.NONE, ShieldRules.Friends.of(false, false));
+        assertEquals(List.of("pets", "team", "none", "both"), List.of(ShieldRules.Friends.id(ShieldRules.Friends.next(b)),
+                ShieldRules.Friends.id(ShieldRules.Friends.next(ShieldRules.Friends.PETS)), ShieldRules.Friends.id(ShieldRules.Friends.next(ShieldRules.Friends.TEAM)),
+                ShieldRules.Friends.id(ShieldRules.Friends.next(ShieldRules.Friends.NONE))), "the options key's order");
+        assertTrue(ShieldRules.Friends.friend(b, true, false, false), "a team mate");
+        assertTrue(ShieldRules.Friends.friend(b, false, true, false), "my pet");
+        assertTrue(ShieldRules.Friends.friend(b, false, false, true), "a team mate's pet");
+        assertFalse(ShieldRules.Friends.friend(ShieldRules.Friends.PETS, true, false, false), "pets only: a team mate is not");
+        assertFalse(ShieldRules.Friends.friend(ShieldRules.Friends.TEAM, false, true, false), "team only: a pet is not");
+        assertFalse(ShieldRules.Friends.friend(b, false, false, false), "a stranger or a stranger's pet");
+        assertFalse(ShieldRules.meleeActivates(false, true, false, false, false), "a friend's hit doesn't wake it");
+        assertTrue(ShieldRules.meleeActivates(false, false, false, false, false));
+    }
 }

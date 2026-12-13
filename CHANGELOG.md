@@ -86,6 +86,9 @@ CodeChicken Lib `port.3`.
 - Shield Gauntlet in three tiers (off by default): worn in a Curios hands slot or held in the off hand, it keeps
   hostile mobs out of a sphere around you and stops arrows and thrown things at its edge, for stored energy; it wakes
   up when something hits it, and a faint dome shows it (#500 step 1).
+- Shield Gauntlet combat: a knockback pulse (G, and by itself on a hit), reflect on Draconic and Chaotic (sneak + Alt+G
+  sends arrows and fireballs back at the shooter), team mates and pets pass (Alt+G picks who), and too many or too heavy
+  hits break the shield for a few seconds, with a low-power warning (#500 step 2).
 
 ### Changed
 

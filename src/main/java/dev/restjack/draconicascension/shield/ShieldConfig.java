@@ -11,7 +11,8 @@ import java.util.List;
 /**
  * config/draconicascension-server.toml, section [shieldGauntlet] (#500): how long the shield stays active after a hit,
  * whether it works against other players, the block list, then per tier the radius, how much it holds and its standby
- * and active drain.
+ * and active drain. Step 2 adds reflect, the knockback pulse, overload, the low-power warning and the friends defaults
+ * ({@link #combat()}).
  * <p>
  * SERVER config: NeoForge sends it to every player, so tooltips show the server's numbers. The numbers are kept in
  * {@link #tuning()} and {@link #blockList()} and only rebuilt when the file loads, so a tick reads no config values.
@@ -26,9 +27,18 @@ public final class ShieldConfig {
     public static final ModConfigSpec.IntValue ACTIVE_SECONDS;
     public static final ModConfigSpec.BooleanValue PVP;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> BLOCK_LIST;
+    // step 2
+    public static final ModConfigSpec.BooleanValue REFLECT, PULSE_ON_HIT, FRIENDS_TEAM, FRIENDS_PETS;
+    public static final ModConfigSpec.IntValue PULSE_COOLDOWN, HIT_WINDOW, LOW_POWER;
+    public static final ModConfigSpec.LongValue[] REFLECT_COST = new ModConfigSpec.LongValue[ShieldMath.TIERS],
+            PULSE_COST = new ModConfigSpec.LongValue[ShieldMath.TIERS];
+    public static final ModConfigSpec.IntValue[] MAX_HITS = new ModConfigSpec.IntValue[ShieldMath.TIERS],
+            BREAK_SECONDS = new ModConfigSpec.IntValue[ShieldMath.TIERS];
+    public static final ModConfigSpec.DoubleValue[] HEAVY_HIT = new ModConfigSpec.DoubleValue[ShieldMath.TIERS];
 
     static {
         ShieldMath.Tuning d = ShieldMath.Tuning.DEFAULT;
+        ShieldMath.Combat k = ShieldMath.Combat.DEFAULT;
         B.comment("Shield Gauntlet: an area shield worn in a Curios hands slot (or held in the off hand). It keeps hostile mobs",
                 "out and stops projectiles and thrown items at its edge, for energy from the gauntlet.", ConfigFiles.LIVE).push("shieldGauntlet");
         ACTIVE_SECONDS = B.comment("Seconds the shield stays active (bright, big drain) after a hit, then back to standby.")
@@ -39,6 +49,20 @@ public final class ShieldConfig {
         BLOCK_LIST = B.comment("Entities the shield ignores: ids (minecraft:zombie) or tags (#c:bosses). For a projectile, its own",
                         "type or its shooter's. Listed bosses walk through and their shots pass.")
                 .defineListAllowEmpty("blockList", ShieldRules.DEFAULT_BLOCK_LIST, () -> "", o -> o instanceof String);
+        REFLECT = B.comment("Draconic and Chaotic gauntlets may bounce projectiles back at the shooter (the wearer turns it on with",
+                        "sneak + the Shield options key). Off: projectiles are only stopped.")
+                .define("reflect", k.reflect());
+        PULSE_ON_HIT = B.comment("A knockback pulse goes off by itself when a hit wakes the shield (the Shield pulse key always works).")
+                .define("pulseOnHit", k.pulseOnHit());
+        PULSE_COOLDOWN = B.comment("Seconds between two knockback pulses.").defineInRange("pulseCooldownSeconds", k.pulseCooldown() / 20, 1, 60);
+        HIT_WINDOW = B.comment("Seconds over which hits are counted for maxBlockedHits.").defineInRange("hitWindowSeconds", k.hitWindow() / 20, 1, 60);
+        LOW_POWER = B.comment("A warning plays once when the gauntlet's charge drops under this percent. 0: no warning.")
+                .defineInRange("lowPowerPercent", k.lowPowerPercent(), 0, 100);
+        FRIENDS_TEAM = B.comment("Default for each gauntlet: players on the wearer's team, and what they shoot, pass. The wearer can",
+                        "change it per gauntlet with the Shield options key.")
+                .define("friendsTeam", k.friendsTeam());
+        FRIENDS_PETS = B.comment("Default for each gauntlet: tamed pets of the wearer or the wearer's team pass and are never pushed.")
+                .define("friendsPets", k.friendsPets());
         for (int t = 0; t < ShieldMath.TIERS; t++) {
             B.push(ShieldMath.TIER_NAMES[t]);
             RADIUS[t] = B.comment("Radius of the shield sphere in blocks.").defineInRange("radius", d.radius()[t], 1, ShieldMath.MAX_RADIUS);
@@ -47,17 +71,33 @@ public final class ShieldConfig {
                     .defineInRange("standbyDrain", d.standbyDrain()[t], 0L, 1_000_000_000L);
             ACTIVE[t] = B.comment("Energy per tick while the shield is active after a hit.")
                     .defineInRange("activeDrain", d.activeDrain()[t], 0L, 1_000_000_000L);
+            if (t >= ShieldMath.DRACONIC)
+                REFLECT_COST[t] = B.comment("Energy per projectile bounced back at its shooter.")
+                        .defineInRange("reflectCost", k.reflectCost()[t], 0L, 1_000_000_000L);
+            PULSE_COST[t] = B.comment("Energy per knockback pulse.").defineInRange("pulseCost", k.pulseCost()[t], 0L, 1_000_000_000L);
+            MAX_HITS[t] = B.comment("Hits (projectiles and melee) the shield takes within hitWindowSeconds; one more breaks it.")
+                    .defineInRange("maxBlockedHits", k.maxHits()[t], 1, 10_000);
+            HEAVY_HIT[t] = B.comment("One hit of this much damage or more (2 = one heart) breaks the shield at once. 0: never.")
+                    .defineInRange("heavyHitDamage", (double) k.heavyHit()[t], 0.0, 10_000.0);
+            BREAK_SECONDS[t] = B.comment("Seconds a broken shield stays off before it comes back.")
+                    .defineInRange("breakSeconds", k.breakTicks()[t] / 20, 1, 600);
             B.pop();
         }
         B.pop();
     }
 
     private static volatile ShieldMath.Tuning tuning = ShieldMath.Tuning.DEFAULT;
+    private static volatile ShieldMath.Combat combat = ShieldMath.Combat.DEFAULT;
     private static volatile ShieldRules.BlockList blockList = ShieldRules.parse(ShieldRules.DEFAULT_BLOCK_LIST);
 
     /** The current numbers (defaults until the file is loaded, e.g. item tooltips on the title screen). */
     public static ShieldMath.Tuning tuning() {
         return tuning;
+    }
+
+    /** Step 2 numbers (defaults until the file is loaded). */
+    public static ShieldMath.Combat combat() {
+        return combat;
     }
 
     public static ShieldRules.BlockList blockList() {
@@ -67,6 +107,7 @@ public final class ShieldConfig {
     static void onConfig(ModConfigEvent e) {
         if (e.getConfig().getSpec() == ConfigFiles.SERVER && ConfigFiles.SERVER.isLoaded()) {
             tuning = read();
+            combat = readCombat();
             List<? extends String> lines = BLOCK_LIST.get();
             blockList = ShieldRules.parse(lines);
             for (String bad : ShieldRules.bad(lines)) DraconicAscension.LOG.warn("[shieldGauntlet] blockList: skipped \"{}\" (not an id or #tag)", bad);
@@ -77,6 +118,7 @@ public final class ShieldConfig {
     static void onUnload(ModConfigEvent.Unloading e) {
         if (e.getConfig().getSpec() == ConfigFiles.SERVER) {
             tuning = ShieldMath.Tuning.DEFAULT;
+            combat = ShieldMath.Combat.DEFAULT;
             blockList = ShieldRules.parse(ShieldRules.DEFAULT_BLOCK_LIST);
         }
     }
@@ -91,5 +133,20 @@ public final class ShieldConfig {
             active[t] = ACTIVE[t].get();
         }
         return new ShieldMath.Tuning(radius, capacity, standby, active, ACTIVE_SECONDS.get() * 20, PVP.get());
+    }
+
+    private static ShieldMath.Combat readCombat() {
+        long[] reflect = new long[ShieldMath.TIERS], pulse = new long[ShieldMath.TIERS];
+        int[] maxHits = new int[ShieldMath.TIERS], breakTicks = new int[ShieldMath.TIERS];
+        float[] heavy = new float[ShieldMath.TIERS];
+        for (int t = 0; t < ShieldMath.TIERS; t++) {
+            reflect[t] = REFLECT_COST[t] == null ? 0 : REFLECT_COST[t].get();
+            pulse[t] = PULSE_COST[t].get();
+            maxHits[t] = MAX_HITS[t].get();
+            heavy[t] = HEAVY_HIT[t].get().floatValue();
+            breakTicks[t] = BREAK_SECONDS[t].get() * 20;
+        }
+        return new ShieldMath.Combat(REFLECT.get(), reflect, pulse, PULSE_COOLDOWN.get() * 20, PULSE_ON_HIT.get(), maxHits,
+                HIT_WINDOW.get() * 20, heavy, breakTicks, LOW_POWER.get(), FRIENDS_TEAM.get(), FRIENDS_PETS.get());
     }
 }

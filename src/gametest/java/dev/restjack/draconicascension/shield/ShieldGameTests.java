@@ -3,12 +3,18 @@ package dev.restjack.draconicascension.shield;
 import com.brandon3055.brandonscore.utils.EnergyUtils;
 import com.mojang.authlib.GameProfile;
 import dev.restjack.draconicascension.DAGameTests;
+import dev.restjack.draconicascension.rift.RiftData;
+import dev.restjack.draconicascension.team.TeamAccess;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
@@ -16,11 +22,13 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
- * #500 step 1: the Shield Gauntlet's core on a fake player standing in the middle of a 9 x 9 room with the gauntlet in
+ * #500 steps 1 and 2: the Shield Gauntlet's core (and step 2's reflect, pulse, overload, low power and friends) on a fake player standing in the middle of a 9 x 9 room with the gauntlet in
  * its off hand (the GameTest server has no Curios; {@link ShieldService.State#testCurios} stands in for its slots).
  * Each test gives the player its own numbers ({@link ShieldService.State#testTuning}, never the shared config, #484).
  * A call of {@link ShieldService#tick} is one shield tick (the server calls it from the player tick).
@@ -36,7 +44,15 @@ public final class ShieldGameTests {
                 new DAGameTests.Test("shield_drain", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::drain),
                 new DAGameTests.Test("shield_no_energy_no_shield", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::noEnergyNoShield),
                 new DAGameTests.Test("shield_no_stacking", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::noStacking),
-                new DAGameTests.Test("shield_block_list_passes", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::blockListPasses));
+                new DAGameTests.Test("shield_block_list_passes", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::blockListPasses),
+                // step 2
+                new DAGameTests.Test("shield_reflect_hits_shooter", DAGameTests.AIR_9x5x9, 60, ShieldGameTests::reflectHitsShooter),
+                new DAGameTests.Test("shield_reflect_costs_energy", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::reflectCostsEnergy),
+                new DAGameTests.Test("shield_pulse_pushes_out", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::pulsePushesOut),
+                new DAGameTests.Test("shield_pulse_on_hit", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::pulseOnHit),
+                new DAGameTests.Test("shield_overload_breaks_then_back", DAGameTests.AIR_9x5x9, 100, ShieldGameTests::overloadBreaks),
+                new DAGameTests.Test("shield_low_power_warns_once", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::lowPowerOnce),
+                new DAGameTests.Test("shield_friends_pass", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::friendsPass));
     }
 
     /** The room's middle block (relative). */
@@ -64,7 +80,41 @@ public final class ShieldGameTests {
         p.setItemInHand(InteractionHand.OFF_HAND, offhand);
         ShieldService.of(p).testTuning = tuning();
         ShieldService.of(p).testBlockList = ShieldRules.BlockList.NONE;
+        ShieldService.of(p).testCombat = combat(false, 0, 1_000, 0);
         return p;
+    }
+
+    /**
+     * Step 2 test numbers: reflect allowed (5,000 / 7,000 a projectile), pulse 1,000 / 2,000 / 3,000 with a 20-tick
+     * cooldown, {@code pulseOnHit} as given, {@code maxHits} hits in 40 ticks, a hit of {@code heavy} or more breaks it
+     * (0: never), 10 ticks broken, the low-power line at {@code lowPercent}, friends pass.
+     */
+    static ShieldMath.Combat combat(boolean pulseOnHit, int lowPercent, int maxHits, float heavy) {
+        return new ShieldMath.Combat(true, new long[]{0, 5_000, 7_000}, new long[]{1_000, 2_000, 3_000}, 20, pulseOnHit,
+                new int[]{maxHits, maxHits, maxHits}, 40, new float[]{heavy, heavy, heavy}, new int[]{10, 10, 10}, lowPercent, true, true);
+    }
+
+    /** Test numbers with no drain at all, so a test sees only the step 2 costs. Radius 3 for every tier. */
+    static ShieldMath.Tuning noDrain(boolean pvp) {
+        return new ShieldMath.Tuning(new int[]{3, 3, 3}, new long[]{FULL, FULL, FULL}, new long[]{0, 0, 0}, new long[]{0, 0, 0}, 10, pvp);
+    }
+
+    /** An arrow from {@code owner} at the given room spot, flying sideways at {@code vx} without gravity. */
+    static Arrow arrow(GameTestHelper h, Entity owner, double x, double vx) {
+        Arrow a = h.spawn(EntityType.ARROW, new Vec3(x, 1.9, 4.5));
+        a.setNoGravity(true);
+        a.setOwner(owner);
+        a.setDeltaMovement(vx, 0, 0);
+        return a;
+    }
+
+    static Wolf wolf(GameTestHelper h, int x, int z, Player owner) {
+        Wolf w = h.spawnWithNoFreeWill(EntityType.WOLF, new BlockPos(x, 1, z));
+        if (owner != null) {
+            w.setTame(true, false);
+            w.setOwner(owner);
+        }
+        return w;
     }
 
     /** Sideways distance from the player to the middle of {@code e}. */
@@ -191,6 +241,190 @@ public final class ShieldGameTests {
         ShieldService.tick(p);
         h.assertTrue(Math.abs(flat(p, z) - before) < 1e-6, "the listed zombie walks in");
         h.assertTrue(flat(p, sk) >= 3, "the skeleton is pushed out");
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ step 2
+
+    /** A Draconic gauntlet with reflect on sends a skeleton's arrow back; the arrow is the wearer's and hurts the skeleton. */
+    static void reflectHitsShooter(GameTestHelper h) {
+        ItemStack g = gauntlet(1, FULL);
+        g.set(ShieldGauntlets.REFLECT.get(), true);
+        FakePlayer p = wearer(h, g);
+        ShieldService.of(p).testTuning = noDrain(false);
+        Mob sk = mob(h, EntityType.SKELETON, 8); // 4 blocks off: outside radius 3, not pushed
+        Arrow a = arrow(h, sk, 7.3, -0.6);
+        h.onEachTick(() -> ShieldService.tick(p));
+        h.succeedWhen(() -> {
+            h.assertValueEqual(ShieldService.of(p).reflected, 1, "sent back once");
+            h.assertTrue(a.getOwner() == p, "the arrow is the wearer's now");
+            DamageSource last = sk.getLastDamageSource();
+            h.assertTrue(last != null && last.getEntity() == p, "the skeleton was hit by its own arrow, as the wearer's");
+        });
+    }
+
+    /** Reflect takes its cost; short of it, or on a Wyvern gauntlet, or turned off, the arrow is only stopped. */
+    static void reflectCostsEnergy(GameTestHelper h) {
+        ItemStack g = gauntlet(1, FULL);
+        g.set(ShieldGauntlets.REFLECT.get(), true);
+        FakePlayer p = wearer(h, g);
+        ShieldService.State s = ShieldService.of(p);
+        s.testTuning = noDrain(false);
+        Mob sk = mob(h, EntityType.SKELETON, 8);
+        Arrow a = arrow(h, sk, 7.3, -0.6);
+        ShieldService.tick(p);
+        h.assertFalse(a.isRemoved(), "reflected, not stopped");
+        h.assertValueEqual(s.stored(), FULL - 5_000, "the Draconic reflect cost");
+        a.discard();
+        g.set(ShieldGauntlets.REFLECT.get(), false);
+        Arrow b = arrow(h, sk, 7.3, -0.6);
+        ShieldService.tick(p);
+        h.assertTrue(b.isRemoved(), "reflect off: stopped");
+        h.assertValueEqual(s.stored(), FULL - 5_000, "no cost");
+        ItemStack wyvern = gauntlet(0, FULL);
+        wyvern.set(ShieldGauntlets.REFLECT.get(), true);
+        p.setItemInHand(InteractionHand.OFF_HAND, wyvern);
+        Arrow c = arrow(h, sk, 7.3, -0.6);
+        ShieldService.tick(p);
+        h.assertTrue(s.stack() == wyvern, "the Wyvern one works now");
+        h.assertTrue(c.isRemoved(), "a Wyvern gauntlet can't reflect");
+        ItemStack poor = gauntlet(2, 6_000);
+        poor.set(ShieldGauntlets.REFLECT.get(), true);
+        p.setItemInHand(InteractionHand.OFF_HAND, poor);
+        Arrow d = arrow(h, sk, 7.3, -0.6);
+        ShieldService.tick(p);
+        h.assertTrue(d.isRemoved(), "short of the Chaotic cost (7,000): stopped");
+        h.assertValueEqual(s.reflected, 1, "one reflect in all");
+        h.succeed();
+    }
+
+    /** The pulse key throws an untamed wolf out past the edge for its cost; the wearer's tamed wolf stays; then a cooldown. */
+    static void pulsePushesOut(GameTestHelper h) {
+        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        ShieldService.State s = ShieldService.of(p);
+        s.testTuning = noDrain(false);
+        Wolf wild = wolf(h, 6, 4, null), pet = wolf(h, 2, 4, p);
+        double petBefore = flat(p, pet);
+        ShieldService.tick(p);
+        h.assertTrue(flat(p, wild) < 2.5, "the standing shield leaves a neutral wolf: " + flat(p, wild));
+        ShieldService.onKey(p, ShieldNet.Key.PULSE);
+        h.assertValueEqual(s.pulses, 1, "pulsed");
+        h.assertTrue(flat(p, wild) >= 3, "the wild wolf is out past the edge: " + flat(p, wild));
+        h.assertTrue(wild.getDeltaMovement().x > 0.5, "and flying outward");
+        h.assertTrue(Math.abs(flat(p, pet) - petBefore) < 1e-6, "the tamed wolf stays");
+        h.assertValueEqual(s.stored(), FULL - 1_000, "the Wyvern pulse cost");
+        ShieldService.onKey(p, ShieldNet.Key.PULSE);
+        h.assertValueEqual(s.pulses, 1, "cooldown: no second pulse");
+        h.assertValueEqual(s.stored(), FULL - 1_000, "and no cost");
+        h.succeed();
+    }
+
+    /** With pulseOnHit, a melee hit that wakes the shield throws the wolf out by itself. */
+    static void pulseOnHit(GameTestHelper h) {
+        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        ShieldService.State s = ShieldService.of(p);
+        s.testCombat = combat(true, 0, 1_000, 0);
+        Wolf wild = wolf(h, 6, 4, null);
+        Zombie z = mob(h, EntityType.ZOMBIE, 8);
+        ShieldService.tick(p);
+        h.assertTrue(ShieldService.onMelee(p, p.damageSources().mobAttack(z), h.getLevel().getGameTime()), "the hit wakes it");
+        h.assertValueEqual(s.pulses, 1, "and a pulse went off");
+        h.assertTrue(flat(p, wild) >= 3, "the wolf is out");
+        h.succeed();
+    }
+
+    /** Three hits where two are allowed break it (off, no drain); it comes back after the break time; one heavy hit breaks it again. */
+    static void overloadBreaks(GameTestHelper h) {
+        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        ShieldService.State s = ShieldService.of(p);
+        s.testCombat = combat(false, 0, 2, 30);
+        Zombie z = mob(h, EntityType.ZOMBIE, 8);
+        boolean[] ticking = {false};
+        h.onEachTick(() -> {
+            if (ticking[0]) ShieldService.tick(p);
+        });
+        h.startSequence()
+                .thenExecute(() -> {
+                    ShieldService.tick(p);
+                    long now = h.getLevel().getGameTime();
+                    for (int i = 0; i < 3; i++) ShieldService.onMelee(p, p.damageSources().mobAttack(z), 1, now);
+                    h.assertValueEqual(s.breaks, 1, "broken");
+                    h.assertValueEqual(s.mode(), ShieldMath.Mode.OFF, "off");
+                    long before = s.stored();
+                    ShieldService.tick(p);
+                    h.assertValueEqual(s.mode(), ShieldMath.Mode.OFF, "still off");
+                    h.assertValueEqual(s.stored(), before, "a broken shield uses nothing");
+                    ticking[0] = true;
+                })
+                .thenWaitUntil(() -> h.assertValueEqual(s.mode(), ShieldMath.Mode.STANDBY, "back after the break time"))
+                .thenExecute(() -> {
+                    h.assertFalse(s.broken(), "no longer broken");
+                    ShieldService.onMelee(p, p.damageSources().mobAttack(z), 30, h.getLevel().getGameTime());
+                    h.assertValueEqual(s.breaks, 2, "one heavy hit breaks it");
+                    h.assertValueEqual(s.mode(), ShieldMath.Mode.OFF, "off again");
+                })
+                .thenSucceed();
+    }
+
+    /** The charge drains under 50%: one warning, not one a tick. */
+    static void lowPowerOnce(GameTestHelper h) {
+        FakePlayer p = wearer(h, gauntlet(0, FULL / 2 + 50)); // 10 a tick on standby: under the line after 6 ticks
+        ShieldService.State s = ShieldService.of(p);
+        s.testCombat = combat(false, 50, 1_000, 0);
+        for (int i = 0; i < 5; i++) ShieldService.tick(p);
+        h.assertValueEqual(s.lowWarnings, 0, "still over 50%");
+        for (int i = 0; i < 30; i++) ShieldService.tick(p);
+        h.assertValueEqual(s.lowWarnings, 1, "warned once");
+        ItemStack low = gauntlet(1, 10);
+        p.setItemInHand(InteractionHand.OFF_HAND, low);
+        for (int i = 0; i < 5; i++) ShieldService.tick(p);
+        h.assertValueEqual(s.lowWarnings, 1, "a gauntlet put on already low doesn't warn");
+        h.succeed();
+    }
+
+    /**
+     * Friends (a /rift party, DA's team rule; PvP on in the test numbers): a team mate's arrow passes, a stranger's is
+     * stopped (where the server allows PvP); a team mate's tamed wolf stays through a pulse, a stranger's is thrown
+     * out. With the gauntlet's friends set to nobody, the team mate's arrow is stopped too.
+     */
+    static void friendsPass(GameTestHelper h) {
+        ItemStack g = gauntlet(0, FULL);
+        FakePlayer p = wearer(h, g);
+        ShieldService.State s = ShieldService.of(p);
+        s.testTuning = noDrain(true);
+        FakePlayer mate = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "da-shield-mate"));
+        FakePlayer stranger = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "da-shield-stranger"));
+        RiftData d = RiftData.get(h.getLevel().getServer());
+        UUID leader = p.getUUID();
+        d.parties.put(leader, new HashSet<>(Set.of(p.getUUID(), mate.getUUID())));
+        d.partyNames.put(leader, "shield test party");
+        try {
+            h.assertTrue(TeamAccess.sameTeam(h.getLevel().getServer(), leader, mate.getUUID()), "the party makes a team");
+            Arrow fromMate = arrow(h, mate, 7.3, -0.6), fromStranger = arrow(h, stranger, 1.7, 0.6);
+            ShieldService.tick(p);
+            h.assertFalse(fromMate.isRemoved(), "the team mate's arrow passes");
+            if (stranger.canHarmPlayer(p)) h.assertTrue(fromStranger.isRemoved(), "the stranger's arrow is stopped");
+            fromMate.discard();
+            fromStranger.discard();
+
+            Wolf matePet = wolf(h, 4, 6, mate), strangerPet = wolf(h, 4, 2, stranger);
+            double before = flat(p, matePet);
+            ShieldService.onKey(p, ShieldNet.Key.PULSE);
+            h.assertValueEqual(s.pulses, 1, "pulsed");
+            h.assertTrue(Math.abs(flat(p, matePet) - before) < 1e-6, "the team mate's wolf stays");
+            h.assertTrue(flat(p, strangerPet) >= 3, "the stranger's wolf is thrown out");
+
+            ShieldService.onKey(p, ShieldNet.Key.FRIENDS); // team and pets -> pets only
+            h.assertValueEqual(g.get(ShieldGauntlets.FRIENDS.get()), ShieldRules.Friends.PETS, "the options key: pets only");
+            Arrow again = arrow(h, mate, 7.3, -0.6);
+            ShieldService.tick(p);
+            if (mate.canHarmPlayer(p)) h.assertTrue(again.isRemoved(), "pets only: the team mate's arrow is stopped now");
+            ShieldService.onKey(p, ShieldNet.Key.REFLECT);
+            h.assertFalse(Boolean.TRUE.equals(g.get(ShieldGauntlets.REFLECT.get())), "a Wyvern gauntlet can't turn reflect on");
+        } finally {
+            d.parties.remove(leader);
+            d.partyNames.remove(leader);
+        }
         h.succeed();
     }
 }

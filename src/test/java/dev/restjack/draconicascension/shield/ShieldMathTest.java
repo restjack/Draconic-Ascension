@@ -103,4 +103,74 @@ class ShieldMathTest {
         assertEquals(ShieldMath.Mode.OFF, ShieldMath.Mode.of(9));
         assertEquals(ShieldMath.Mode.ACTIVE, ShieldMath.Mode.of(2));
     }
+
+    // ------------------------------------------------------------------ step 2
+
+    static final ShieldMath.Combat K = ShieldMath.Combat.DEFAULT;
+
+    @Test
+    void combatDefaults() {
+        assertFalse(ShieldMath.canReflect(K, ShieldMath.WYVERN), "reflect is a Draconic upgrade");
+        assertTrue(ShieldMath.canReflect(K, ShieldMath.DRACONIC));
+        assertTrue(ShieldMath.canReflect(K, ShieldMath.CHAOTIC));
+        ShieldMath.Combat off = new ShieldMath.Combat(false, K.reflectCost(), K.pulseCost(), K.pulseCooldown(), K.pulseOnHit(), K.maxHits(),
+                K.hitWindow(), K.heavyHit(), K.breakTicks(), K.lowPowerPercent(), K.friendsTeam(), K.friendsPets());
+        assertFalse(ShieldMath.canReflect(off, ShieldMath.CHAOTIC), "the server turned it off");
+        for (int t = 0; t < ShieldMath.TIERS; t++) {
+            assertTrue(K.pulseCost()[t] * 10 <= ShieldMath.capacity(U, t), "at least ten pulses in a full gauntlet");
+            if (t > 0) {
+                assertTrue(K.maxHits()[t] > K.maxHits()[t - 1], "higher tiers take more hits");
+                assertTrue(K.breakTicks()[t] < K.breakTicks()[t - 1], "and come back sooner");
+            }
+        }
+        assertTrue(K.friendsTeam() && K.friendsPets(), "friends pass by default");
+    }
+
+    @Test
+    void brokenIsOffAndFree() {
+        long full = ShieldMath.capacity(U, 0);
+        assertEquals(new ShieldMath.Step(ShieldMath.Mode.OFF, 0), ShieldMath.step(U, 0, full, 100, 200, 150), "broken until 150");
+        assertEquals(ShieldMath.Mode.ACTIVE, ShieldMath.step(U, 0, full, 150, 200, 150).mode(), "back at 150");
+        assertEquals(ShieldMath.Mode.STANDBY, ShieldMath.step(U, 0, full, 300, 200, Long.MIN_VALUE).mode());
+        assertEquals(1_000 + K.breakTicks()[1], ShieldMath.brokenUntil(K, 1, 1_000));
+    }
+
+    @Test
+    void overload() {
+        ShieldMath.Hits h = ShieldMath.Hits.NONE;
+        for (int i = 0; i < K.maxHits()[0]; i++) h = h.add(10, K.hitWindow());
+        assertEquals(K.maxHits()[0], h.count());
+        assertFalse(ShieldMath.overloaded(K, 0, h, 0), "as many hits as it takes: holds");
+        assertTrue(ShieldMath.overloaded(K, 0, h.add(10, K.hitWindow()), 0), "one more breaks it");
+        assertEquals(1, h.add(10 + K.hitWindow(), K.hitWindow()).count(), "a hit after the window starts a new count");
+        assertTrue(ShieldMath.overloaded(K, 0, ShieldMath.Hits.NONE.add(0, 40), K.heavyHit()[0]), "one heavy hit");
+        assertFalse(ShieldMath.overloaded(K, 2, ShieldMath.Hits.NONE.add(0, 40), K.heavyHit()[0]), "not heavy for a Chaotic one");
+        ShieldMath.Combat never = new ShieldMath.Combat(true, K.reflectCost(), K.pulseCost(), K.pulseCooldown(), K.pulseOnHit(), K.maxHits(),
+                K.hitWindow(), new float[]{0, 0, 0}, K.breakTicks(), K.lowPowerPercent(), true, true);
+        assertFalse(ShieldMath.overloaded(never, 0, ShieldMath.Hits.NONE.add(0, 40), 1_000), "heavy hit 0: never");
+    }
+
+    @Test
+    void pulseAndLowPower() {
+        assertTrue(ShieldMath.pulseReady(K, 100, 100 - K.pulseCooldown()));
+        assertFalse(ShieldMath.pulseReady(K, 100, 101 - K.pulseCooldown()));
+        assertEquals(20, ShieldMath.pulseWait(K, 100, 120 - K.pulseCooldown()));
+        assertEquals(0, ShieldMath.pulseWait(K, 100, 0));
+        assertTrue(ShieldMath.lowPower(99, 1_000, 10));
+        assertFalse(ShieldMath.lowPower(100, 1_000, 10));
+        assertFalse(ShieldMath.lowPower(0, 1_000, 0), "0 percent: never");
+        assertTrue(ShieldMath.lowPower(0, 32_000_000_000L, 10), "no overflow");
+    }
+
+    @Test
+    void aimAndOutward() {
+        double[] v = ShieldMath.aim(0, 0, 0, 10, 0, 0, 2, 0);
+        assertArrayEquals(new double[]{2, 0, 0}, v, 1e-9, "straight at it, at the speed");
+        double[] g = ShieldMath.aim(0, 0, 0, 10, 0, 0, 2, 0.05);
+        assertTrue(g[1] > 0, "aimed higher for gravity");
+        assertEquals(2, Math.sqrt(g[0] * g[0] + g[1] * g[1] + g[2] * g[2]), 1e-9, "same speed");
+        assertArrayEquals(new double[]{0, 0, 0}, ShieldMath.aim(1, 1, 1, 1, 1, 1, 2, 0), 1e-9);
+        assertArrayEquals(new double[]{0, -1}, ShieldMath.outward(5, 2, 5, 7), 1e-9);
+        assertArrayEquals(new double[]{1, 0}, ShieldMath.outward(5, 7, 5, 7), 1e-9, "straight above: +x");
+    }
 }

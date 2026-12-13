@@ -24,6 +24,9 @@ import java.util.function.Consumer;
 public class ShieldGauntletItem extends Item implements IFusionDataTransfer {
     public final int tier;
 
+    /** The Shield pulse and Shield options keys as the player set them (the client fills these in; null on a server). */
+    public static java.util.function.Supplier<Component> pulseKey = () -> null, optionsKey = () -> null;
+
     public ShieldGauntletItem(Properties properties, int tier) {
         super(properties);
         this.tier = tier;
@@ -63,12 +66,35 @@ public class ShieldGauntletItem extends Item implements IFusionDataTransfer {
         String state = mode == null ? "unused" : ShieldMath.Mode.of(mode).name().toLowerCase(java.util.Locale.ROOT);
         tips.add(Component.translatable(k + "state", Component.translatable(k + "state." + state)).withStyle(ChatFormatting.LIGHT_PURPLE));
         tips.add(Component.translatable(k + "radius", ShieldMath.radius(u, tier)).withStyle(ChatFormatting.LIGHT_PURPLE));
+        // #500 step 2: the per-gauntlet settings
+        ShieldMath.Combat c = ShieldConfig.combat();
+        String reflect = !ShieldMath.canReflect(c, tier) ? (c.reflect() ? "tier" : "server_off")
+                : Boolean.TRUE.equals(stack.get(ShieldGauntlets.REFLECT.get())) ? "on" : "off";
+        tips.add(Component.translatable(k + "reflect", Component.translatable(k + "reflect." + reflect)).withStyle(ChatFormatting.LIGHT_PURPLE));
+        tips.add(Component.translatable(k + "friends", Component.translatable(k + "friends." + ShieldRules.Friends.id(ShieldService.friends(stack, c))))
+                .withStyle(ChatFormatting.LIGHT_PURPLE));
         tips.detail(Component.translatable(k + "drain", NumberFormat.full(ShieldMath.drain(u, tier, ShieldMath.Mode.STANDBY)),
                 NumberFormat.full(ShieldMath.drain(u, tier, ShieldMath.Mode.ACTIVE)), NumberFormat.seconds(u.activeTicks())).withStyle(ChatFormatting.GOLD));
+        Component pulse = key(pulseKey), options = key(optionsKey);
+        tips.detail(Component.translatable(k + "pulse", pulse, NumberFormat.full(c.pulseCost()[ShieldMath.t(tier)]), NumberFormat.seconds(c.pulseCooldown()))
+                .withStyle(ChatFormatting.GOLD));
+        if (c.pulseOnHit()) tips.detail(Component.translatable(k + "pulse_on_hit").withStyle(ChatFormatting.GRAY));
+        if (ShieldMath.canReflect(c, tier))
+            tips.detail(Component.translatable(k + "reflect_how", options, NumberFormat.full(c.reflectCost()[ShieldMath.t(tier)])).withStyle(ChatFormatting.GOLD));
+        tips.detail(Component.translatable(k + "friends_how", options).withStyle(ChatFormatting.GRAY));
+        float heavy = c.heavyHit()[ShieldMath.t(tier)];
+        tips.detail(Component.translatable(k + (heavy > 0 ? "overload" : "overload_hits"), c.maxHits()[ShieldMath.t(tier)], NumberFormat.seconds(c.hitWindow()),
+                NumberFormat.seconds(c.breakTicks()[ShieldMath.t(tier)]), NumberFormat.full(Math.round(heavy))).withStyle(ChatFormatting.RED));
         tips.detail(Component.translatable(k + "wear").withStyle(ChatFormatting.GRAY));
         tips.detail(Component.translatable(k + "charging").withStyle(ChatFormatting.DARK_GRAY));
         if (tier < ShieldMath.CHAOTIC) tips.detail(Component.translatable(k + "upgrade").withStyle(ChatFormatting.DARK_GRAY));
         tips.into(tip);
+    }
+
+    /** A key's name, or "(unbound)" on a server or when it has no key. */
+    static Component key(java.util.function.Supplier<Component> key) {
+        Component c = key.get();
+        return c != null ? c : Component.translatable("tooltip.draconicascension.shield_gauntlet.no_key");
     }
 
     // ------------------------------------------------------------------ fusion upgrade

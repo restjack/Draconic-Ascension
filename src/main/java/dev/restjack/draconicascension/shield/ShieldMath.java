@@ -50,6 +50,33 @@ public final class ShieldMath {
                 new long[]{2_000_000, 8_000_000, 32_000_000}, new long[]{20, 40, 80}, new long[]{1_000, 2_500, 6_000}, 80, false);
     }
 
+    /**
+     * Step 2 config numbers (combat); {@link #DEFAULT} until the file is loaded. Arrays are per tier (Wyvern, Draconic,
+     * Chaotic).
+     *
+     * @param reflect         reflect is allowed on this server (Draconic and Chaotic only; the wearer turns it on)
+     * @param reflectCost     energy per projectile sent back (the Wyvern entry is unused)
+     * @param pulseCost       energy per knockback pulse
+     * @param pulseCooldown   ticks between two pulses (by key or on a hit)
+     * @param pulseOnHit      a pulse goes off by itself when a hit wakes the shield
+     * @param maxHits         hits the shield takes within {@code hitWindow} before it breaks
+     * @param hitWindow       ticks the hit count runs over
+     * @param heavyHit        one hit of this much damage or more breaks it at once
+     * @param breakTicks      ticks a broken shield stays off
+     * @param lowPowerPercent the warning plays once when the charge drops under this percent (0: never)
+     * @param friendsTeam     default for a new gauntlet: team mates and their shots pass
+     * @param friendsPets     default for a new gauntlet: pets of the wearer or the team pass
+     */
+    public record Combat(boolean reflect, long[] reflectCost, long[] pulseCost, int pulseCooldown, boolean pulseOnHit, int[] maxHits,
+                         int hitWindow, float[] heavyHit, int[] breakTicks, int lowPowerPercent, boolean friendsTeam, boolean friendsPets) {
+        public static final Combat DEFAULT = new Combat(true, new long[]{0, 25_000, 40_000}, new long[]{50_000, 150_000, 400_000}, 60, true,
+                new int[]{10, 20, 40}, 40, new float[]{12, 24, 48}, new int[]{200, 160, 120}, 10, true, true);
+    }
+
+    public static boolean canReflect(Combat k, int tier) {
+        return k.reflect() && t(tier) >= DRACONIC;
+    }
+
     static int t(int tier) {
         return Math.max(0, Math.min(TIERS - 1, tier));
     }
@@ -91,6 +118,12 @@ public final class ShieldMath {
      * it never quietly drops to standby while it is being hit.
      */
     public static Step step(Tuning u, int tier, long stored, long now, long activeUntil) {
+        return step(u, tier, stored, now, activeUntil, Long.MIN_VALUE);
+    }
+
+    /** Step 2: as above, and a broken shield ({@code now < brokenUntil}) is off and costs nothing until it comes back. */
+    public static Step step(Tuning u, int tier, long stored, long now, long activeUntil, long brokenUntil) {
+        if (now < brokenUntil) return new Step(Mode.OFF, 0);
         Mode mode = now < activeUntil ? Mode.ACTIVE : Mode.STANDBY;
         long cost = drain(u, tier, mode);
         if (stored <= 0 || stored < cost) return new Step(Mode.OFF, 0);
@@ -109,6 +142,65 @@ public final class ShieldMath {
     /** What a charger can put in: never above the capacity or the rate; nothing when full. */
     public static long receive(long stored, long capacity, long rate, long offered) {
         return Math.max(0, Math.min(Math.min(offered, rate), capacity - stored));
+    }
+
+    // ------------------------------------------------------------------ overload, pulse, low power (step 2)
+
+    /** Hits taken since {@code start}: the overload's window. */
+    public record Hits(long start, int count) {
+        public static final Hits NONE = new Hits(Long.MIN_VALUE / 2, 0);
+
+        /** One more hit at {@code now}; a hit after the window starts a new one. */
+        public Hits add(long now, int window) {
+            return now - start >= Math.max(1, window) ? new Hits(now, 1) : new Hits(start, count + 1);
+        }
+    }
+
+    /** The shield breaks: one hit of {@code damage} at or above the heavy-hit line, or more hits in the window than it takes. */
+    public static boolean overloaded(Combat k, int tier, Hits hits, float damage) {
+        float heavy = k.heavyHit()[t(tier)];
+        return heavy > 0 && damage >= heavy || hits.count() > k.maxHits()[t(tier)];
+    }
+
+    /** The game time a shield broken at {@code now} comes back. */
+    public static long brokenUntil(Combat k, int tier, long now) {
+        return now + Math.max(1, k.breakTicks()[t(tier)]);
+    }
+
+    /** A pulse may go now: the cooldown since the last one is over. */
+    public static boolean pulseReady(Combat k, long now, long lastPulse) {
+        return now - lastPulse >= k.pulseCooldown();
+    }
+
+    /** Ticks left before the next pulse (0: ready). */
+    public static long pulseWait(Combat k, long now, long lastPulse) {
+        return Math.max(0, k.pulseCooldown() - (now - lastPulse));
+    }
+
+    /** The charge is under the low-power line. */
+    public static boolean lowPower(long stored, long capacity, int percent) {
+        return percent > 0 && capacity > 0 && stored * 100.0 < capacity * (double) percent;
+    }
+
+    /**
+     * Where a reflected projectile flies: from p toward the target t (the shooter's middle) at {@code speed} blocks a
+     * tick, aimed a little higher to make up for {@code gravity} (blocks a tick squared) over the flight.
+     */
+    public static double[] aim(double px, double py, double pz, double tx, double ty, double tz, double speed, double gravity) {
+        double dx = tx - px, dz = tz - pz;
+        double flat = Math.sqrt(dx * dx + dz * dz);
+        double ticks = speed <= 1e-6 ? 0 : flat / speed;
+        double dy = ty - py + 0.5 * gravity * ticks * ticks;
+        double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (len < 1e-6) return new double[]{0, 0, 0};
+        return new double[]{dx / len * speed, dy / len * speed, dz / len * speed};
+    }
+
+    /** Sideways unit vector from the centre c out through p ({1, 0} straight above or below). */
+    public static double[] outward(double px, double pz, double cx, double cz) {
+        double dx = px - cx, dz = pz - cz;
+        double len = Math.sqrt(dx * dx + dz * dz);
+        return len < 1e-6 ? new double[]{1, 0} : new double[]{dx / len, dz / len};
     }
 
     // ------------------------------------------------------------------ no stacking

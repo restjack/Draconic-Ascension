@@ -77,6 +77,11 @@ why.
 | Draconic Enchanter enchant or merge (#422) | `EnchanterTile.finish` | `block.enchantment_table.use` | 1 / 1 | once per enchant or merge the server accepts; a refused request plays nothing (the status line says why) |
 | Disenchanter pull (#499) | `DisenchanterTile.pullNow` | `block.enchantment_table.use` | 1 / 0.8 | once per pull the server accepts (Pull or Auto); a refused pull plays nothing (the status line says why) |
 | Shield Gauntlet stops a projectile (#500) | `ShieldService.stop` | `item.shield.block` + electric sparks where it stopped | 0.5 / 1.3 | once per projectile stopped |
+| Shield Gauntlet reflects a projectile (#500 step 2) | `ShieldService.reflect` | `entity.breeze.deflect` + electric sparks | 0.7 / 1.2 | once per projectile sent back |
+| Shield Gauntlet knockback pulse (#500 step 2) | `ShieldService.pulse` | `entity.wind_charge.wind_burst` + a small gust | 0.8 / 0.9 | once per pulse (key or on a hit; at most once per cooldown) |
+| Shield Gauntlet breaks (#500 step 2) | `ShieldService.breakShield` | `item.shield.break` + a ring of sparks at the edge | 1 / 0.8 | once per break |
+| Shield Gauntlet back up after a break (#500 step 2) | `ShieldService.restore` | `block.beacon.activate`; only the wearer hears it | 0.5 / 1.6 | once per break |
+| Shield Gauntlet low power (#500 step 2) | `ShieldService.lowPower` | `block.note_block.bass`; only the wearer hears it | 0.6 / 0.6 | once each time it drops under the line |
 | Shared sounds | `UiSounds` | click, bell, teleport whoosh and Weave chime | see above | see above |
 
 Guardian sounds stay local (#162): vanilla plays the Wither's spawn and the dragon's death to every player (a global
