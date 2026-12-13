@@ -12,8 +12,8 @@ import static dev.restjack.draconicascension.disenchanter.DisenchantLogic.TIER_N
 
 /**
  * config/draconicascension-server.toml, section [disenchanter] (#499): the master switch, what a pull costs (energy or
- * XP levels), the Wyvern wear, the filters (curses, allow and deny lists, levels over the max), and store, input and
- * Auto pace per tier.
+ * XP levels), the Wyvern wear, the filters (curses, allow and deny lists, levels over the max), the step 2 switches
+ * (Split level, Drop level and its XP, enchanted books in the input), and store, input and Auto pace per tier.
  * <p>
  * SERVER config: NeoForge sends it to every player, so the screen shows the server's rules. The numbers are kept in
  * {@link #tuning()} and only rebuilt when the file loads, so a tick reads no config values.
@@ -25,8 +25,8 @@ public final class DisenchanterConfig {
     public static final ModConfigSpec.BooleanValue ENABLED;
     private static final ModConfigSpec.ConfigValue<String> COST;
     private static final ModConfigSpec.LongValue OP_PER_POINT;
-    private static final ModConfigSpec.DoubleValue XP_PER_POINT, WYVERN_DAMAGE;
-    private static final ModConfigSpec.BooleanValue CURSES, OVER_MAX;
+    private static final ModConfigSpec.DoubleValue XP_PER_POINT, WYVERN_DAMAGE, DROP_XP;
+    private static final ModConfigSpec.BooleanValue CURSES, OVER_MAX, SPLIT, DROP, BOOKS;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> ALLOW, DENY;
     private static final ModConfigSpec.LongValue[] BUFFER = new ModConfigSpec.LongValue[TIERS], INPUT = new ModConfigSpec.LongValue[TIERS];
     private static final ModConfigSpec.IntValue[] PACE = new ModConfigSpec.IntValue[TIERS];
@@ -56,6 +56,15 @@ public final class DisenchanterConfig {
                 .defineListAllowEmpty("denyList", List.of(), () -> "", o -> o instanceof String);
         OVER_MAX = B.comment("Levels above an enchantment's normal max level (Sharpness X) can be pulled. Off: they stay on the item.")
                 .define("overMaxLevels", d.overMax());
+        SPLIT = B.comment("Split level mode: takes one level onto a level I book and leaves the rest on the item",
+                "(Sharpness V becomes IV plus a Sharpness I book). Costs one level's points.").define("splitLevels", d.split());
+        DROP = B.comment("Drop level mode: takes one level off with no book and gives XP back (to the player who pressed,",
+                "or as XP orbs at the block with Auto). Costs nothing.").define("dropLevels", d.drop());
+        DROP_XP = B.comment("Drop level: XP points back for one point of the dropped level (its level times its anvil cost).",
+                "5: Sharpness V to IV gives 25 XP. 0: no XP back.").defineInRange("dropXpPerPoint", d.dropXp(), 0.0, 1000.0);
+        BOOKS = B.comment("Enchanted books can go in: Pull splits a book into one book per enchantment (one plain book each;",
+                "an emptied book comes back as a plain book), and Split level or Drop level work on a book's levels.")
+                .define("splitBooks", d.books());
         for (int t = 0; t < TIERS; t++) {
             B.push(TIER_NAMES[t]);
             BUFFER[t] = B.comment("Energy buffer, OP.").defineInRange("bufferOP", d.buffer()[t], 1_000L, Long.MAX_VALUE / 4);
@@ -96,6 +105,7 @@ public final class DisenchanterConfig {
         }
         DisenchantLogic.CostType cost = DisenchantLogic.CostType.of(COST.get());
         return new DisenchantLogic.Tuning(cost == null ? DisenchantLogic.CostType.ENERGY : cost, OP_PER_POINT.get(), XP_PER_POINT.get(),
-                WYVERN_DAMAGE.get(), CURSES.get(), List.copyOf(ALLOW.get()), List.copyOf(DENY.get()), OVER_MAX.get(), buffer, input, pace);
+                WYVERN_DAMAGE.get(), CURSES.get(), List.copyOf(ALLOW.get()), List.copyOf(DENY.get()), OVER_MAX.get(), buffer, input, pace,
+                SPLIT.get(), DROP.get(), BOOKS.get(), DROP_XP.get());
     }
 }

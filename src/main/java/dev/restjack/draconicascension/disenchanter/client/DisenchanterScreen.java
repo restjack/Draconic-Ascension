@@ -32,6 +32,7 @@ import dev.restjack.draconicascension.ui.SideControl;
 import dev.restjack.draconicascension.ui.SidePanel;
 import dev.restjack.draconicascension.ui.SidesNet;
 import dev.restjack.draconicascension.ui.SidesPicker;
+import dev.restjack.draconicascension.ui.SegmentStrip;
 import dev.restjack.draconicascension.ui.SidesPopup;
 import dev.restjack.draconicascension.ui.SoftStatus;
 import dev.restjack.draconicascension.ui.StatRows;
@@ -41,7 +42,6 @@ import dev.restjack.draconicascension.ui.TierColours;
 import dev.restjack.draconicascension.ui.UiIcons;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.player.Inventory;
@@ -51,6 +51,7 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint.literal;
 import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint.relative;
@@ -64,12 +65,17 @@ import static dev.restjack.draconicascension.disenchanter.DisenchantLogic.State;
  * six book outputs, Pull, and a card with what the pull takes and costs. The side column: Sides (the shared 3D
  * picker), the shared Control (redstone modes), Auto, Settings, Info. A soft status box under it all (the state, or the
  * reply to a Pull); the player inventory.
+ * <p>
+ * #499 step 2: a mode pill ({@link SegmentStrip}) under the card: Pull / Split level / Drop level, a mode the server
+ * turned off greyed with the reason. The button and the card follow the mode (Drop: "XP back" instead of books), the
+ * picker greys a level I enchantment in Split level ("level I"), and an enchanted book in the item slot shows its
+ * stored enchantments (the book splitter). The window grew 8 px for the pill.
  */
 public class DisenchanterScreen extends ContainerGuiProvider<DisenchanterMenu> {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.disenchanter");
-    private static final int W = 236, H = 212;
+    private static final int W = 236, H = 220;
     private static final int IN_X = 25, OUT_X = 47, SLOTS_Y = 22, BOOKS_Y = 56;
-    private static final int CARD_X = 70, PICK_Y = 18, BOOK_OUT_Y = 38, PULL_Y = 60, CARD_Y = 78, STATUS_Y = 100;
+    private static final int CARD_X = 70, PICK_Y = 18, BOOK_OUT_Y = 38, PULL_Y = 60, MODE_Y = 89, STATUS_Y = 107;
     private static final String ALL_ID = "all";
     private static final long REPLY_MS = 3000;
 
@@ -143,11 +149,17 @@ public class DisenchanterScreen extends ContainerGuiProvider<DisenchanterMenu> {
         GuiSlots bookOut = flatSlots.add(new GuiSlots(root, screenAccess, menu.bookOut, DisenchanterTile.BOOK_OUTS))
                 .setTooltip(() -> List.of(TOOLKIT.translate("book_out"), TOOLKIT.translate("book_out.info").withStyle(ChatFormatting.GRAY)));
         Constraints.placeInside(bookOut, root, Constraints.LayoutPos.TOP_LEFT, CARD_X, BOOK_OUT_Y);
-        place(FlatButton.create(root, () -> TOOLKIT.translate("pull")).setTooltip(this::pullTip)
+        place(FlatButton.create(root, () -> TOOLKIT.translate(goKey())).setTooltip(this::pullTip)
                 .setDisabled(() -> tile.stateNow() != State.READY && tile.stateNow() != State.NEEDS_PLAYER)
                 .onPress(tile::requestPull), root, CARD_X + 110, BOOK_OUT_Y + 1, W - 5 - CARD_X - 110, 16);
         place(StatRows.create(root, this::cardRows).setTooltip(() -> List.of(TOOLKIT.translate("card"),
                 TOOLKIT.translate("card.info").withStyle(ChatFormatting.GRAY))), root, CARD_X, PULL_Y, W - 5 - CARD_X, StatRows.height(2));
+
+        // the mode pill (#499 step 2): Pull / Split level / Drop level
+        List<Supplier<Component>> words = new ArrayList<>();
+        for (DisenchantLogic.Mode m : DisenchantLogic.Mode.values()) words.add(() -> TOOLKIT.translate("mode." + m.key() + ".short"));
+        place(new SegmentStrip(root, words, () -> tile.modeNow().ordinal(), this::pickMode, this::modeTip)
+                .usable(k -> tuning().allows(DisenchantLogic.Mode.of(k), false)), root, IN_X, MODE_Y, W - 5 - IN_X, 14);
 
         // last: the windows lie over everything
         control.attach(this::show);
@@ -163,6 +175,39 @@ public class DisenchanterScreen extends ContainerGuiProvider<DisenchanterMenu> {
                 .onPick(e -> tile.requestTarget(e.id().equals(ALL_ID) ? DisenchantLogic.ALL : e.id()))
                 .onRefused(e -> show(StatusBox.paint(TOOLKIT.translate("list.refused"), StatusState.WAITING)))
                 .attach(TOOLKIT, root);
+    }
+
+    private DisenchantLogic.Mode mode() {
+        return tile.modeNow();
+    }
+
+    private void pickMode(int k) {
+        DisenchantLogic.Mode m = DisenchantLogic.Mode.of(k);
+        if (!tuning().allows(m, false)) {
+            show(StatusBox.paint(TOOLKIT.translate("mode.off"), StatusState.WAITING));
+            return;
+        }
+        tile.requestMode(m);
+        show(StatusBox.paint(TOOLKIT.translate("mode.now", TOOLKIT.translate("mode." + m.key())), StatusState.WORKING));
+    }
+
+    private List<Component> modeTip(int k) {
+        DisenchantLogic.Mode m = DisenchantLogic.Mode.of(k);
+        List<Component> t = new ArrayList<>();
+        t.add(TOOLKIT.translate("mode." + m.key()));
+        t.add(TOOLKIT.translate("mode." + m.key() + ".info").withStyle(ChatFormatting.GRAY));
+        if (!tuning().allows(m, false)) t.add(TOOLKIT.translate("mode.off").withStyle(ChatFormatting.GOLD));
+        else if (m == mode()) t.add(TOOLKIT.translate("mode.picked").withStyle(ChatFormatting.GOLD));
+        return t;
+    }
+
+    /** The button's word: Pull, Split or Drop. */
+    private String goKey() {
+        return switch (mode()) {
+            case PULL -> "pull";
+            case SPLIT -> "go.split";
+            case DROP -> "go.drop";
+        };
     }
 
     private static <E extends GuiElement<?>> E place(E e, GuiElement<?> root, double x, double y, double w, double h) {
@@ -193,15 +238,18 @@ public class DisenchanterScreen extends ContainerGuiProvider<DisenchanterMenu> {
         return DisenchanterConfig.tuning();
     }
 
-    /** "All", then each enchantment on the item: its name and level, grey with the reason the server keeps it on. */
+    /**
+     * "All", then each enchantment on the item (a book's stored ones): its name and level, grey with the reason it stays
+     * (the server's rules, or level I in Split level).
+     */
     private List<DropPicker.Entry> entries() {
         List<DropPicker.Entry> out = new ArrayList<>();
         out.add(new DropPicker.Entry(ALL_ID, TOOLKIT.translate("target.all"), null, true, List.of()));
-        ItemEnchantments e = item().getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
+        ItemEnchantments e = DisenchanterTile.current(item());
         for (var entry : e.entrySet()) {
             Holder<Enchantment> h = entry.getKey();
             DisenchantLogic.Ench en = DisenchanterTile.ench(h, entry.getIntValue());
-            DisenchantLogic.Refusal why = DisenchantLogic.refusal(tuning(), en);
+            DisenchantLogic.Refusal why = DisenchantLogic.refusal(tuning(), en, mode());
             out.add(new DropPicker.Entry(en.id(), EnchanterRules.name(h, en.level()),
                     why == null ? null : TOOLKIT.translate("why." + why.key()), why == null, List.of(en.namespace())));
         }
@@ -236,33 +284,41 @@ public class DisenchanterScreen extends ContainerGuiProvider<DisenchanterMenu> {
 
     private DisenchantLogic.Plan plan() {
         ItemStack s = item();
-        return s.isEmpty() ? null : DisenchantLogic.plan(tuning(), DisenchanterTile.enchants(s), tile.target.get());
+        return s.isEmpty() ? null : DisenchantLogic.plan(tuning(), DisenchanterTile.enchants(s), tile.target.get(), mode(),
+                DisenchanterTile.isBook(s));
     }
 
     private Component costText(DisenchantLogic.Plan p) {
         if (p == null || !p.any()) return Component.literal("-");
-        DisenchantLogic.Cost c = DisenchantLogic.cost(tuning(), p.pulled());
+        if (p.mode() == DisenchantLogic.Mode.DROP) return TOOLKIT.translate("cost.free");
+        DisenchantLogic.Cost c = DisenchantLogic.cost(tuning(), p);
         return tuning().cost() == DisenchantLogic.CostType.XP ? TOOLKIT.translate("cost.levels", c.levels())
                 : Component.literal(NumberFormat.op(c.op()));
     }
 
     private List<Component> pullTip() {
         List<Component> t = new ArrayList<>();
-        t.add(TOOLKIT.translate("pull"));
-        t.add(TOOLKIT.translate("pull.info").withStyle(ChatFormatting.GRAY));
+        DisenchantLogic.Mode m = mode();
+        t.add(TOOLKIT.translate("mode." + m.key()));
+        t.add(TOOLKIT.translate(m == DisenchantLogic.Mode.PULL ? "pull.info" : "go." + m.key() + ".info").withStyle(ChatFormatting.GRAY));
         DisenchantLogic.Plan p = plan();
-        if (p != null && p.any()) t.add(TOOLKIT.translate("pull.cost", costText(p), p.books()).withStyle(ChatFormatting.GOLD));
+        if (p != null && p.any()) {
+            if (m == DisenchantLogic.Mode.DROP) t.add(TOOLKIT.translate("go.drop.xp", DisenchantLogic.xpBack(tuning(), p)).withStyle(ChatFormatting.GOLD));
+            else t.add(TOOLKIT.translate("pull.cost", costText(p), p.books()).withStyle(ChatFormatting.GOLD));
+        }
         t.add(TOOLKIT.translate("tier." + DisenchantLogic.TIER_NAMES[tile.tier()]).withStyle(ChatFormatting.AQUA));
         return t;
     }
 
-    /** The card: what the pull takes (books) and what it costs. */
+    /** The card: what the pull takes (books; XP back for Drop level) and what it costs. */
     private List<StatRows.Row> cardRows() {
         DisenchantLogic.Plan p = plan();
         Component none = Component.literal("-");
-        return List.of(
-                StatRows.row(TOOLKIT.translate("row.books"), p == null || !p.any() ? none : Component.literal(Integer.toString(p.books()))),
-                StatRows.row(TOOLKIT.translate("row.cost"), costText(p)));
+        boolean go = p != null && p.any();
+        StatRows.Row first = mode() == DisenchantLogic.Mode.DROP
+                ? StatRows.row(TOOLKIT.translate("row.xp"), go ? TOOLKIT.translate("xp.points", DisenchantLogic.xpBack(tuning(), p)) : none)
+                : StatRows.row(TOOLKIT.translate("row.books"), go ? Component.literal(Integer.toString(p.books())) : none);
+        return List.of(first, StatRows.row(TOOLKIT.translate("row.cost"), costText(p)));
     }
 
     private List<Component> autoTip() {
@@ -328,7 +384,7 @@ public class DisenchanterScreen extends ContainerGuiProvider<DisenchanterMenu> {
 
     private List<Component> infoLines() {
         return List.of(Component.translatable("tooltip.draconicascension.disenchanter.what"), TOOLKIT.translate("info.rules"),
-                TOOLKIT.translate("info.auto"));
+                TOOLKIT.translate("info.modes"), TOOLKIT.translate("info.books"), TOOLKIT.translate("info.auto"));
     }
 
     private List<StatRows.Row> infoStats() {
@@ -341,7 +397,11 @@ public class DisenchanterScreen extends ContainerGuiProvider<DisenchanterMenu> {
                 StatRows.row(TOOLKIT.translate("info.point"), cost),
                 StatRows.row(TOOLKIT.translate("info.store"), Component.literal(NumberFormat.op(DisenchantLogic.buffer(u, t)))),
                 StatRows.row(TOOLKIT.translate("info.curses"), TOOLKIT.translate(u.curses() ? "yes" : "no")),
-                StatRows.row(TOOLKIT.translate("info.over_max"), TOOLKIT.translate(u.overMax() ? "yes" : "no")));
+                StatRows.row(TOOLKIT.translate("info.over_max"), TOOLKIT.translate(u.overMax() ? "yes" : "no")),
+                StatRows.row(TOOLKIT.translate("mode.split"), TOOLKIT.translate(u.split() ? "on" : "off")),
+                StatRows.row(TOOLKIT.translate("mode.drop"), TOOLKIT.translate(u.drop() ? "on" : "off")),
+                StatRows.row(TOOLKIT.translate("info.drop_xp"), TOOLKIT.translate("xp.points", NumberFormat.decimal(u.dropXp()))),
+                StatRows.row(TOOLKIT.translate("info.book_split"), TOOLKIT.translate(u.books() ? "on" : "off")));
     }
 
     private MutableComponent stateLine() {
