@@ -74,6 +74,8 @@ CodeChicken Lib `port.3`.
 - Laser Restore preview: with Restore on, the drill's Restore tab says what the next fill puts down and whether you
   have the blocks ("Fills 49 blocks: 30 Dirt, 15 Grass Block, 4 Stone; you have 41 (store 20, inventory 21)", red when
   short); in Area mode it counts the marked box (#478).
+- A Getting Started page in the guide's Draconic Ascension section (what to build first, power, the Rift network, the
+  Control tab, the advancement tab), and JEI Information pages that now say how to power each machine and tool (#446).
 
 ### Changed
 
@@ -134,6 +136,9 @@ CodeChicken Lib `port.3`.
   or "Waiting for redstone" instead of "Stopped (redstone control)" (#487).
 - The Rift screen's member list and the Draconic HUD on old Rift devices also say "Off" or "Waiting for redstone"
   for a member stopped by its Control, instead of "Stopped (redstone control)" (#490).
+- The Laser Drill's guide page, JEI pages and tooltips now describe the settings strip instead of the old V wheel, and
+  the guide covers the whole Restore module: its store, Keep fill and Take out, the tiers, where blocks come from
+  (store, inventory, then a linked Rift Vault), the preview line, area restore, superflat worlds and Undo (#424).
 - The Enchanter's guide page explains the new prices, paying over time, learning books and automation, and Jade shows
   "Auto: On" with the number of jobs and the Enchanter's redstone mode (#492).
 

@@ -81,4 +81,26 @@ class WhatDaAddsGuideTest {
             if (!f.key().equals(Features.CRUSHER_ORE_RECIPES)) assertTrue(seen.contains(f.key()), "no category page lists " + f.key());
         assertTrue(md("index").contains("`" + Features.CRUSHER_ORE_RECIPES + "`"));
     }
+
+    /**
+     * #446: the Getting Started page sits in the section, is linked from its start page, names the Control tab's four
+     * modes as the screens say them, and points on to What to Build Next. Its links are checked by guideMeLinksResolve.
+     */
+    @Test
+    void gettingStartedPage() throws IOException {
+        String md = md("getting_started");
+        assertTrue(md.contains("parent: draconic_ascension/index.md") && md.contains("title: \"Getting Started\"") && md.contains("# Getting Started"));
+        assertTrue(md("index").contains("](getting_started.md)"), "the section's start page links Getting Started");
+        for (String part : List.of("## What to build first", "## Powering a machine", "## The Rift network", "## The Control tab",
+                "## The advancement tab", "## Where to read more"))
+            assertTrue(md.contains(part), "getting_started.md " + part);
+        var lang = com.google.gson.JsonParser.parseString(Files.readString(Path.of("src/main/resources/assets/draconicascension/lang/en_us.json")))
+                .getAsJsonObject();
+        for (String mode : List.of("always_on", "with_signal", "without_signal", "always_off")) {
+            String shown = lang.get("ui.draconicascension.redstone." + mode).getAsString();
+            assertTrue(md.contains("**" + shown + "**"), "getting_started.md names the Control mode " + shown);
+        }
+        for (String link : List.of("](next_steps/index.md)", "](../energy_network/rift_crystal.md)", "](../fusion_crafting/tier_ladder.md)"))
+            assertTrue(md.contains(link), "getting_started.md links " + link);
+    }
 }

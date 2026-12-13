@@ -21,9 +21,9 @@ import java.util.List;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * Crystal Laser Drill wheel packet (#375 part 2), client to server: one setting of the drill in a hand changed on the
- * wheel. The server checks the hand holds a drill, clamps the value and saves it on the item; the item syncs back, so
- * the wheel shows what the server kept.
+ * Crystal Laser Drill settings packet (#375 part 2), client to server: one setting of the drill in a hand changed on the
+ * settings strip (#473; the V wheel before). The server checks the hand holds a drill, clamps the value and saves it on
+ * the item; the item syncs back, so the strip shows what the server kept.
  */
 public final class LaserDrillNet {
     private LaserDrillNet() {}
@@ -31,10 +31,10 @@ public final class LaserDrillNet {
     /**
      * @param hand  0 main hand, 1 off hand
      * @param key   a {@code LaserDrillMath.K_*} setting
-     * @param value the new value: a mode number, a size radius, depth (or tunnel length in Tunnel mode), a range (0 =
-     *              full), 0 / 1 for Floor, Magnet, Chest and Light, a volume percent, the Fill block (0 off) or the Tank
-     *              mode (part 3b), 0 / 1 for Filter (part 4); #403 the break sounds percent (Volume), the hum percent
-     *              or 0 / 1 for Mute
+     * @param value the new value: a mode number, a size radius, the tunnel length, 0 / 1 for Floor, Magnet, Chest and
+     *              Light, the Fill block (0 off) or the Tank mode (part 3b), 0 / 1 for Filter (part 4); #403 the break
+     *              sounds percent (Volume), the hum percent or 0 / 1 for Mute; #437 the Restore settings packed. #473:
+     *              Depth is always 1 and Range always full, so there are no keys for them (the old Range key is refused)
      */
     public record Set(int hand, int key, int value) implements CustomPacketPayload {
         public static final Type<Set> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "laser_drill_set"));
@@ -64,7 +64,7 @@ public final class LaserDrillNet {
 
     /**
      * #400, client to server: switch module kind {@code kind} (a Draconic module type name) on or off on the drill in
-     * {@code hand} (0 main, 1 off). The wheel's module page.
+     * {@code hand} (0 main, 1 off). The strip's Modules tab.
      */
     public record Toggle(int hand, String kind, boolean on) implements CustomPacketPayload {
         public static final Type<Toggle> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "laser_drill_toggle"));
@@ -77,7 +77,7 @@ public final class LaserDrillNet {
         }
     }
 
-    /** Part 4, client to server: open the filter screen for the drill in {@code hand} (0 main, 1 off). The wheel's Filter slice, Shift + click. */
+    /** Part 4, client to server: open the filter screen for the drill in {@code hand} (0 main, 1 off). The strip's Filter tile, Shift + click. */
     public record OpenFilter(int hand) implements CustomPacketPayload {
         public static final Type<OpenFilter> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "laser_drill_filter"));
         static final StreamCodec<RegistryFriendlyByteBuf, OpenFilter> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, OpenFilter::hand, OpenFilter::new);
@@ -147,7 +147,7 @@ public final class LaserDrillNet {
     }
 
     /**
-     * #418, client to server: undo the last dig with the drill in {@code hand} (0 main, 1 off). The wheel's Undo slice,
+     * #418, client to server: undo the last dig with the drill in {@code hand} (0 main, 1 off). The strip's Undo tile,
      * after its second click. The server checks everything ({@link LaserDrillUndo#request}): a drill in that hand, only the
      * player's own digs, near enough, not too often.
      */
@@ -163,7 +163,7 @@ public final class LaserDrillNet {
 
     /**
      * #467, client to server: take the Restore store of the drill in {@code hand} (0 main, 1 off) out into the
-     * inventory. The Restore page's middle, Shift + click. The server checks the hand holds a drill
+     * inventory. A click on the strip's Take out tile (Restore tab). The server checks the hand holds a drill
      * ({@link LaserDrillRestore#takeOut(ServerPlayer, int)}); what doesn't fit stays in the store.
      */
     public record TakeOut(int hand) implements CustomPacketPayload {
@@ -242,7 +242,7 @@ public final class LaserDrillNet {
 
     /**
      * #418, server to client (the player only): how many digs the undo can put back and how many blocks the newest one
-     * holds, for the wheel's Undo slice. Sent when it changes. Client handler: {@code LaserDrillClient}.
+     * holds, for the strip's Undo tile. Sent when it changes. Client handler: {@code LaserDrillClient}.
      */
     public record UndoInfo(int digs, int blocks) implements CustomPacketPayload {
         public static final Type<UndoInfo> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "laser_drill_undo_info"));
@@ -317,7 +317,7 @@ public final class LaserDrillNet {
             LaserFilters.setFilter(stack, LaserFilters.filter(stack).withOn(value != 0));
             return true;
         }
-        // #437: the Restore slice's settings are kept apart ({@code laser_drill_restore}), there only with a Restore module
+        // #437: the Restore tab's settings are kept apart ({@code laser_drill_restore}), there only with a Restore module
         if (key == LaserDrillMath.K_RESTORE) {
             if (!LaserModules.fitted(stack).restore()) return false;
             // 437b: every option in one number; 437c: an option the drill's tier may not use keeps what it had
