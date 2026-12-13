@@ -65,6 +65,9 @@ CodeChicken Lib `port.3`.
   you aim at (red when it is too big), and the running job's box (#469).
 - Bug report and feature request forms on GitHub: the bug form asks for the versions, steps, `/da report` and the log,
   and the Mods list issue link opens the forms (#454).
+- Laser Restore takes the blocks it needs from the drill's linked Rift Vault (Rift Link module, Chest on) after its
+  store and your inventory, for hand use and area jobs, under the Vault's access rules; Undo puts them back in the
+  Vault (#476).
 
 ### Changed
 

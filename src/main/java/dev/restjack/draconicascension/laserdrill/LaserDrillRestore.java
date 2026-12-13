@@ -46,6 +46,10 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -216,7 +220,95 @@ public final class LaserDrillRestore {
                 if (fromStore && LaserRestore.storable(id)) setStore(drill, store(drill).plus(id, 1));
                 else then.giveBack(item);
             }
+
+            @Override
+            public @Nullable String lastVault() {
+                return fromStore ? null : then.lastVault();
+            }
+
+            @Override
+            public LaserDrillLink.@Nullable Status vaultStatus() {
+                return then.vaultStatus();
+            }
         };
+    }
+
+    // ------------------------------------------------------------------ #476: filler from the linked Rift Vault
+
+    /**
+     * #476: where Restore takes its blocks, in order: the drill's store, the inventory, then the linked Rift Vault
+     * ({@link #linked}). The Vault comes last: the player's own blocks go first, and the Vault (maybe a team's) only
+     * makes up what they lack, as the dig Undo takes from the inventory before the link.
+     */
+    static Filler supply(ServerPlayer p, ItemStack drill, int tier) {
+        return stored(drill, linked(p, drill, tier, inventory(p)));
+    }
+
+    /**
+     * #476: {@code before} (the inventory) first, then the drill's linked Rift Vault when Restore may use it
+     * ({@link LaserDrillLink#restoreVault}: Rift Link on, Chest on; then the drops' reach and the channel's scope). Only
+     * plain items come out of the Vault. An item given back goes back where it came from. No Vault link: {@code before}.
+     */
+    static Filler linked(ServerPlayer p, ItemStack drill, int tier, Filler before) {
+        LaserDrillLink.Link link = LaserDrillLink.restoreVault(drill);
+        return link == null ? before : new Vaulted(p, tier, link, before);
+    }
+
+    /** #476: the inventory, then the linked Vault; the Vault is looked up once, the first time the inventory lacks an item. */
+    static final class Vaulted implements Filler {
+        private final ServerPlayer p;
+        private final int tier;
+        private final LaserDrillLink.Link link;
+        private final Filler before;
+        private @Nullable ResourceHandler<ItemResource> vault;
+        private LaserDrillLink.@Nullable Status status;
+        private boolean fromVault;
+
+        Vaulted(ServerPlayer p, int tier, LaserDrillLink.Link link, Filler before) {
+            this.p = p;
+            this.tier = tier;
+            this.link = link;
+            this.before = before;
+        }
+
+        @Override
+        public @Nullable Item take(List<Item> items) {
+            fromVault = false;
+            Item got = before.take(items);
+            if (got != null) return got;
+            if (status == null) {
+                LaserDrillLink.Target t = LaserDrillLink.target(p, tier, link);
+                vault = t.handler();
+                status = t.status();
+            }
+            if (vault == null) return null;
+            for (Item item : items) {
+                try (Transaction tx = Transaction.openRoot()) {
+                    if (vault.extract(ItemResource.of(new ItemStack(item)), 1, tx) == 1) {
+                        tx.commit();
+                        fromVault = true;
+                        return item;
+                    }
+                }
+            }
+            return null;
+        }
+
+        @Override
+        public void giveBack(Item item) {
+            if (fromVault && vault != null && ResourceHandlerUtil.insertStacking(vault, ItemResource.of(new ItemStack(item)), 1, null) == 1) return;
+            before.giveBack(item);
+        }
+
+        @Override
+        public @Nullable String lastVault() {
+            return fromVault ? link.vault() : null;
+        }
+
+        @Override
+        public LaserDrillLink.@Nullable Status vaultStatus() {
+            return status;
+        }
     }
 
     // ------------------------------------------------------------------ #467: take the store out
@@ -296,8 +388,22 @@ public final class LaserDrillRestore {
         return TakeOut.ALL;
     }
 
-    /** One block put down, for the undo: what went down and the item it took (null: none, in creative). */
-    public record Placed(BlockState state, @Nullable Item item) {}
+    /**
+     * One block put down, for the undo: what went down, the item it took (null: none, in creative) and #476 the Rift
+     * Vault channel the item came from (null: the store or the inventory; Undo gives those to the inventory).
+     */
+    public record Placed(BlockState state, @Nullable Item item, @Nullable String vault) {
+        public Placed(BlockState state, @Nullable Item item) {
+            this(state, item, null);
+        }
+
+        /** #476: how many of {@code put} took their item from a Rift Vault. */
+        static int fromVault(List<Placed> put) {
+            int n = 0;
+            for (Placed q : put) if (q.vault() != null) n++;
+            return n;
+        }
+    }
 
     /**
      * What one tick did: blocks {@code placed}; spots skipped for want of an item ({@code missing}, the first such
@@ -316,13 +422,23 @@ public final class LaserDrillRestore {
         }
     }
 
-    /** Where the items come from: the inventory now; 437c puts the Restore store and a linked chest in front. */
+    /** Where the items come from: 437c the Restore store, then the inventory; #476 then the linked Rift Vault. */
     public interface Filler {
         /** Takes one of the first of {@code items} there is; null when there is none of any. */
         @Nullable Item take(List<Item> items);
 
         /** An item taken for a block that could not go down. */
         void giveBack(Item item);
+
+        /** #476: the Rift Vault channel the last item taken came from; null: not a Vault. */
+        default @Nullable String lastVault() {
+            return null;
+        }
+
+        /** #476: how the linked Vault answered when it was asked (SENT: usable); null: no Vault link, or not asked. */
+        default LaserDrillLink.@Nullable Status vaultStatus() {
+            return null;
+        }
     }
 
     /** Creative: every item there, none taken. */
@@ -403,15 +519,15 @@ public final class LaserDrillRestore {
         SeedTerrain.Source src = source(level, s);
         if (!src.supported()) {
             Done d = new Done(0, 0, null, 0, 0, 0, 0, 0, false, true);
-            tell(level, p, s, d);
+            tell(level, p, s, d, 0, null);
             return s.lastRestore = d;
         }
         LaserRestore.Settings set = effective(stack); // 437c: the tier table
         radius = LaserRestore.radius(radius, drill.tier, drill.everything);
         BlockPos c = centre(hit, set);
         int[] win = LaserRestore.window(c.getY(), radius, level.getMinY(), level.getMaxY());
-        // 437c: the drill's store first, then the inventory; Original costs more energy
-        Filler filler = free ? FREE : stored(stack, inventory(p));
+        // 437c: the drill's store first, then the inventory; #476 then the linked Vault. Original costs more energy
+        Filler filler = free ? FREE : supply(p, stack, drill.tier);
         long each = LaserRestore.blockCost(eachBlock, set.material(), LaserDrillConfig.restoreOriginalPercent());
         Power power = free || each <= 0 ? NO_COST : new Power() {
             @Override
@@ -429,7 +545,7 @@ public final class LaserDrillRestore {
         Done d = run(level, p, s, src, LaserRestore.columns(c.getX(), c.getZ(), radius), win[0], win[1], set, filler, power,
                 LaserRestore.perTick(radius), p.getEyePosition(), range + 1.0, at, put, null, set.mine() ? miner : null);
         record(level, s, at, put);
-        tell(level, p, s, d);
+        tell(level, p, s, d, Placed.fromVault(put), filler.vaultStatus());
         return s.lastRestore = d;
     }
 
@@ -592,7 +708,7 @@ public final class LaserDrillRestore {
                 power.pay();
                 placed++;
                 at.add(pos);
-                put.add(new Placed(state, filler == FREE ? null : item));
+                put.add(new Placed(state, filler == FREE ? null : item, filler == FREE ? null : filler.lastVault()));
                 // 437b: plants back on a restored grass top, where the seed has open ground over it (with its grass, so
                 // the budget may go one over: the spot is not empty next tick)
                 // #477: in a snowy biome a restored grass top gets a snow layer (energy only), and no plant
@@ -665,6 +781,7 @@ public final class LaserDrillRestore {
         if (what == LaserRestore.Plant.NONE) return null;
         BlockState state = Blocks.SHORT_GRASS.defaultBlockState();
         Item item = null;
+        String vault = null;
         if (what == LaserRestore.Plant.FLOWER) {
             BlockState flower = flower(level, biome, at);
             if (flower != null && flower.canSurvive(level, at)) state = flower; // else short grass
@@ -674,13 +791,14 @@ public final class LaserDrillRestore {
             if (taken != null) {
                 state = sapling.defaultBlockState();
                 item = filler == FREE ? null : taken;
+                vault = item == null ? null : filler.lastVault(); // #476
             }
         }
         if (!state.canSurvive(level, at) || !LaserDrillWorld.place(level, p, at, state)) {
             if (item != null) filler.giveBack(item);
             return null;
         }
-        return new Placed(state, item);
+        return new Placed(state, item, vault);
     }
 
     /** #477: is the seed's biome (else the level's) at {@code at} cold enough to snow there. */
@@ -850,7 +968,7 @@ public final class LaserDrillRestore {
     /**
      * Takes a restore back: each block it put down that is still that block goes (highest first, so nothing is left
      * hanging), as the player breaking it (spawn protection and the break event), with no drops; its item goes back to
-     * the inventory (or the feet). A spot someone changed since keeps their change.
+     * the inventory (or the feet), #476 or to the Rift Vault it came from. A spot someone changed since keeps their change.
      */
     static Back takeBack(ServerLevel level, ServerPlayer p, LaserUndo.Entry<Placed> e) {
         int taken = 0, changed = 0, blocked = 0;
@@ -877,24 +995,50 @@ public final class LaserDrillRestore {
         if (now == null || now != was.state()) return 1;
         if (!level.mayInteract(p, pos) || CommonHooks.fireBlockBreak(level, p.gameMode.getGameModeForPlayer(), p, pos, now).isCanceled()
                 || !level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3)) return 2;
-        if (was.item() != null && was.item() != Items.AIR) p.getInventory().placeItemBackInInventory(new ItemStack(was.item()));
+        if (was.item() != null && was.item() != Items.AIR) giveBack(p, was);
         return 0;
+    }
+
+    /**
+     * #476: a taken-back block's item goes back where it came from: the Rift Vault channel it was taken from, while the
+     * player may still use it and it has room; else (and for the store's and the inventory's) the inventory, or the feet.
+     */
+    static void giveBack(ServerPlayer p, Placed was) {
+        ItemStack it = new ItemStack(was.item());
+        if (was.vault() != null) {
+            var st = LaserDrillLink.vaultBack(p, was.vault());
+            if (st != null && ResourceHandlerUtil.insertStacking(st, ItemResource.of(it), 1, null) == 1) return;
+        }
+        p.getInventory().placeItemBackInInventory(it);
     }
 
     // ------------------------------------------------------------------ telling the player
 
-    /** What the tick did, on the action bar at most once a second: why nothing went down, else how many did. */
-    static void tell(ServerLevel level, ServerPlayer p, LaserDrills.State s, Done d) {
+    /**
+     * What the tick did, on the action bar at most once a second: why nothing went down, else how many did; #476 with
+     * how many came from the linked Vault ({@code fromVault}), and when an item is missing, whether the Vault was asked
+     * ({@code vault}: SENT it was empty of it; another status it could not be used; null no Vault link).
+     */
+    static void tell(ServerLevel level, ServerPlayer p, LaserDrills.State s, Done d, int fromVault, LaserDrillLink.@Nullable Status vault) {
         if (d.unsupported()) LaserDrillItem.note(level, p, s, Feedback.Kind.FAIL, K + "unsupported");
         else if (d.noPower()) LaserDrillItem.note(level, p, s, Feedback.Kind.FAIL, K + "no_power");
+        else if (d.mined() > 0 && fromVault > 0)
+            LaserDrillItem.note(level, p, s, Feedback.Kind.DONE, K + "placed_mined_vault", d.placed(), d.mined(), fromVault);
         else if (d.mined() > 0) LaserDrillItem.note(level, p, s, Feedback.Kind.DONE, K + "placed_mined", d.placed(), d.mined());
+        else if (d.placed() > 0 && fromVault > 0) LaserDrillItem.note(level, p, s, Feedback.Kind.DONE, K + "placed_vault", d.placed(), fromVault);
         else if (d.placed() > 0) LaserDrillItem.note(level, p, s, Feedback.Kind.DONE, K + "placed", d.placed());
         else if (d.mismatch() > 0) LaserDrillItem.note(level, p, s, Feedback.Kind.FAIL, K + "mismatch");
         else if (d.unsure() > 0) LaserDrillItem.note(level, p, s, Feedback.Kind.NOTICE, K + "unsure");
         else if (d.waiting() > 0) LaserDrillItem.note(level, p, s, Feedback.Kind.NOTICE, K + "waiting");
         else if (d.missing() > 0 && d.missingItem() != null)
-            LaserDrillItem.note(level, p, s, Feedback.Kind.NOTICE, K + "missing", new ItemStack(d.missingItem()).getHoverName());
+            LaserDrillItem.note(level, p, s, Feedback.Kind.NOTICE, K + missingKey(vault), new ItemStack(d.missingItem()).getHoverName());
         else if (d.missing() > 0) LaserDrillItem.note(level, p, s, Feedback.Kind.NOTICE, K + "no_item");
         else LaserDrillItem.note(level, p, s, Feedback.Kind.NOTICE, K + "nothing");
+    }
+
+    /** #476: the "no item" line: the store and inventory; or also the Vault (it had none); or the Vault could not be used. */
+    static String missingKey(LaserDrillLink.@Nullable Status vault) {
+        if (vault == null) return "missing";
+        return vault == LaserDrillLink.Status.SENT ? "missing_vault" : "missing_vault_refused";
     }
 }

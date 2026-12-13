@@ -302,6 +302,9 @@ public final class LaserDrills {
         /** #438: the last area job's Undo (one entry for the whole job; never saved), and a take-back in progress. */
         LaserUndo.Entry<LaserDrillRestore.Placed> areaUndo;
         LaserRestoreArea.TakeBack areaTakeBack;
+        /** #476: blocks the job {@link #areaVaultId} took from the linked Rift Vault since it was picked up (never saved). */
+        long areaVaultId;
+        int areaFromVault;
         /** #438: GameTests' own limits for this player (null: the config's), and which chunks count as loaded (null: the level's). */
         public LaserRestore.Limits areaLimits;
         public java.util.function.LongPredicate areaLoaded;

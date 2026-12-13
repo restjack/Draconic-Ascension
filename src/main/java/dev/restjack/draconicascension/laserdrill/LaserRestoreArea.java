@@ -251,7 +251,8 @@ public final class LaserRestoreArea {
         List<int[]> cols = LaserRestore.chunkColumns(k, a, a.col(), l.columns());
         LaserRestore.Settings set = LaserDrillRestore.effective(stack);
         boolean free = p.getAbilities().instabuild || drill.everything;
-        LaserDrillRestore.Filler filler = free ? LaserDrillRestore.FREE : LaserDrillRestore.stored(stack, LaserDrillRestore.inventory(p));
+        // the drill's store, the inventory, then #476 the linked Rift Vault: a job waiting for items goes on when the Vault has them
+        LaserDrillRestore.Filler filler = free ? LaserDrillRestore.FREE : LaserDrillRestore.supply(p, stack, drill.tier);
         long each = free ? 0 : LaserRestore.blockCost(LaserDrillMath.workCost(LaserDrillMath.cost(LaserDrillConfig.tuning(), drill.tier, false),
                 LaserDrillConfig.moduleCosts().restore(), LaserModules.active(stack).efficiency()), set.material(), LaserDrillConfig.restoreOriginalPercent());
         LaserDrillRestore.Power power = each <= 0 ? LaserDrillRestore.NO_COST : new LaserDrillRestore.Power() {
@@ -271,6 +272,12 @@ public final class LaserRestoreArea {
         LaserDrillRestore.Done d = LaserDrillRestore.fill(level, p, s, src, cols, yLow, yHigh, set, filler, power,
                 l.blocks(), null, 0, at, put);
         record(level, p, s, a, at, put);
+        int fromVault = LaserDrillRestore.Placed.fromVault(put); // #476: counted for the progress line (never saved)
+        if (s.areaVaultId != a.id()) {
+            s.areaVaultId = a.id();
+            s.areaFromVault = 0;
+        }
+        s.areaFromVault += fromVault;
         a = a.plus(d.placed());
         if (d.waiting() > 0) return a.with(LaserRestore.AreaStatus.WAIT_SEED, "");
         if (d.noPower()) return a.with(LaserRestore.AreaStatus.NO_POWER, "");
@@ -358,7 +365,11 @@ public final class LaserRestoreArea {
 
     /** How far the job is, on the action bar. */
     static void progress(ServerPlayer p, LaserRestore.Area a) {
-        Feedback.bar(p, Feedback.Kind.INFO, K + "progress", a.percent(), NumberFormat.full(a.placed()));
+        LaserDrills.State s = LaserDrills.of(p);
+        int fromVault = s.areaVaultId == a.id() ? s.areaFromVault : 0; // #476
+        if (fromVault > 0)
+            Feedback.bar(p, Feedback.Kind.INFO, K + "progress_vault", a.percent(), NumberFormat.full(a.placed()), NumberFormat.full(fromVault));
+        else Feedback.bar(p, Feedback.Kind.INFO, K + "progress", a.percent(), NumberFormat.full(a.placed()));
     }
 
     /** The job stopped or goes on again: why, on the action bar. */

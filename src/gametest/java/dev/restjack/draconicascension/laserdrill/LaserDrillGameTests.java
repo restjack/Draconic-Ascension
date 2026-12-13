@@ -58,6 +58,7 @@ public final class LaserDrillGameTests {
         all.addAll(LaserUndoGameTests.tests()); // #418: undo the last digs
         all.addAll(LaserRestoreGameTests.tests()); // #437: the Restore module
         all.addAll(LaserRestoreAreaGameTests.tests()); // #438: area restore
+        all.addAll(LaserRestoreVaultGameTests.tests()); // #476: filler from the linked Rift Vault
         return all;
     }
 
