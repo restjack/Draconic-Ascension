@@ -9,7 +9,7 @@ navigation:
 
 Draconic Ascension (DA) is an add-on for this port. It adds blocks and items to every part of Draconic Evolution, mostly in the same four tiers: Drake, Wyvern, Draconic and Chaotic. Each page below lists what DA adds to one section of this guide, what it changes in Draconic's own blocks (very little), and what is switched off.
 
-New here? [What to Build Next](next_steps/index.md) walks you from your first Draconium to the Chaotic tier, one tier at a time.
+New here? [Getting Started](getting_started.md) covers your first steps: what to build first, power, the Rift network and the Control tab. Then [What to Build Next](next_steps/index.md) walks you from your first Draconium to the Chaotic tier, one tier at a time.
 
 ## Off by default
 
