@@ -362,6 +362,29 @@ public final class VaultLogic {
         return Math.max(0, 1 - (since - BURST_TICKS) * LID_SPEED);
     }
 
+    /** #480: ticks the kit burst moves the lid: up, held, then down ({@link #burst} is 0 again after this). */
+    public static final int BURST_LENGTH = BURST_TICKS + Math.round(1 / LID_SPEED);
+
+    /**
+     * #480: true while the lid is shut and still: not told to open, closed again ({@code lidNow} 0), and no kit burst
+     * under way ({@code burstSince} ticks since the last one). Then the closed lid is in the chunk mesh with the base, so
+     * it shows at any distance; else the block renderer draws it.
+     */
+    public static boolean lidShut(boolean open, float lidNow, float burstSince) {
+        return !open && lidNow <= 0 && burstSince > BURST_LENGTH;
+    }
+
+    /**
+     * #480: ticks the block renderer keeps drawing the closed lid after it went back to the chunk mesh, until the chunk is
+     * built again with it (a chunk rebuild takes a frame or a few), so the lid never blinks out.
+     */
+    public static final int LID_HANDOVER_TICKS = 5;
+
+    /** #480: whether the block renderer draws the lid: while it is out of the chunk mesh, and a short handover after. */
+    public static boolean rendererDrawsLid(boolean lidInChunk, float sinceInChunk) {
+        return !lidInChunk || sinceInChunk < LID_HANDOVER_TICKS;
+    }
+
     /** Eased openness for the lid's angle, as vanilla's chest: 1 - (1 - x)^3. */
     public static float eased(float open) {
         float x = 1 - Math.max(0, Math.min(1, open));

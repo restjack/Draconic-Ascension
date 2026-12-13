@@ -278,4 +278,24 @@ class VaultLogicTest {
         assertEquals(-1, VaultLogic.inlayAt(8, 7), "the latch");
         assertEquals(-1, VaultLogic.inlayAt(4, 13), "above the strip");
     }
+
+    /** #480: the shut lid is in the chunk mesh only while shut and still; the renderer draws it while it moves, and a moment after. */
+    @Test
+    void lidGoesToTheChunkMeshOnlyWhenShutAndStill() {
+        float never = VaultLogic.since(100, Long.MIN_VALUE / 2, 0);
+        assertTrue(VaultLogic.lidShut(false, 0, never), "a closed vault");
+        assertFalse(VaultLogic.lidShut(true, 0, never), "told to open: out at once, before it moves");
+        assertFalse(VaultLogic.lidShut(false, 0.4F, never), "still closing");
+        assertTrue(VaultLogic.lidShut(false, VaultLogic.lid(false, 1, 1 / VaultLogic.LID_SPEED), never), "closed again after a second");
+        for (int t = 0; t <= VaultLogic.BURST_LENGTH; t++) assertFalse(VaultLogic.lidShut(false, 0, t), "kit burst, tick " + t);
+        assertEquals(0, VaultLogic.burst(VaultLogic.BURST_LENGTH), "the burst is over by then");
+        assertTrue(VaultLogic.burst(VaultLogic.BURST_LENGTH - 1) > 0, "and not before");
+        assertTrue(VaultLogic.lidShut(false, 0, VaultLogic.BURST_LENGTH + 1));
+
+        assertTrue(VaultLogic.rendererDrawsLid(false, 1000), "out of the chunk: the renderer draws it");
+        assertTrue(VaultLogic.rendererDrawsLid(true, 0), "just back: drawn until the chunk is built again");
+        assertTrue(VaultLogic.rendererDrawsLid(true, VaultLogic.LID_HANDOVER_TICKS - 0.5F));
+        assertFalse(VaultLogic.rendererDrawsLid(true, VaultLogic.LID_HANDOVER_TICKS), "then the chunk alone");
+        assertFalse(VaultLogic.rendererDrawsLid(true, VaultLogic.since(100, Long.MIN_VALUE / 2, 0)), "a vault that never opened");
+    }
 }

@@ -3,6 +3,7 @@ package dev.restjack.draconicascension.deco.client;
 import com.brandon3055.brandonscore.api.TimeKeeper;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.restjack.draconicascension.client.CrystalCache;
+import dev.restjack.draconicascension.client.RenderLod;
 import dev.restjack.draconicascension.deco.DecoCrystalBlock;
 import dev.restjack.draconicascension.deco.DecoCrystalTile;
 import dev.restjack.draconicascension.ui.ScreenClock;
@@ -29,7 +30,9 @@ import net.minecraft.world.phys.Vec3;
  *   <li>#365: Still crystals are not drawn here at all: their look is in the chunk mesh ({@link DecoStaticModel}) and
  *       they have no block entity (one left from a #361 save is skipped, {@link #shouldRender}).</li>
  * </ul>
- * Culled like the real crystals: its block grown by half a block, the default block entity range, never off screen.
+ * Culled like the real crystals: its block grown by half a block, never off screen. #480: an Animated crystal is listed
+ * for {@link DecoFarDraw} as far as the chunks round it are drawn ({@link RenderLod#wholeBlockView}), not only within the
+ * game's 64 blocks, so it never vanishes (a Still one is in the chunk mesh anyway).
  */
 public class DecoCrystalRenderer implements BlockEntityRenderer<DecoCrystalTile, DecoCrystalRenderer.State> {
     private final DecoLooks looks = new DecoLooks(false);
@@ -76,6 +79,12 @@ public class DecoCrystalRenderer implements BlockEntityRenderer<DecoCrystalTile,
         BlockState state = tile.getBlockState();
         return state.getBlock() instanceof DecoCrystalBlock && state.getValue(DecoCrystalBlock.MOTION).animated()
                 && BlockEntityRenderer.super.shouldRender(tile, cameraPosition);
+    }
+
+    /** #480: as far as the chunks are drawn; past "Animated range" it only lists the crystal for the far draw. */
+    @Override
+    public int getViewDistance() {
+        return RenderLod.wholeBlockView(net.minecraft.client.Minecraft.getInstance().options.getEffectiveRenderDistance());
     }
 
     @Override

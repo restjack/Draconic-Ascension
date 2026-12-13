@@ -18,6 +18,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
+ * #480: the body is in the chunk mesh now ({@link VaultStaticModel}): the base always, the lid while shut and still; this
+ * draws the lid only while it moves or stands open.
+ * <p>
  * A placed Rift Vault (job 19, run 2b): the body, the scope gem, the three inlays (pulsing while someone else has the
  * channel open), the slow lid with the rift swirl under it, and the kit burst. See {@link VaultLook}.
  */
@@ -50,6 +53,8 @@ public class VaultRenderer implements BlockEntityRenderer<VaultTile, VaultRender
         // the clock in long first, wrapped (run 2d, audit finding 11): a float of a big game time steps in whole ticks
         long now = tile.getLevel() == null ? 0 : ScreenClock.ticks(tile.getLevel().getGameTime());
         l.time = VaultLogic.lookTime(now, partialTicks);
+        l.placed = true; // #480: the base (and the shut lid) is in the chunk mesh
+        l.lid = tile.rendererDrawsLid(partialTicks);
         l.open = VaultLogic.eased(tile.lidOpenness(now, partialTicks));
         l.key(tile.key());
         var player = Minecraft.getInstance().player;

@@ -130,6 +130,9 @@ CodeChicken Lib `port.3`.
   the Enchanter's price line says "1 job" instead of "1 jobs" (#466).
 - The Compact Energy Core's inner sphere now shows its outside (the near half was hidden, so you saw the inside of
   the far half), and the top of the sphere is no longer flat and dark (#468).
+- Rift Vaults no longer vanish 64 blocks away (the closed vault is now part of the world's block mesh), Fusion
+  Conductors and Animated Decorative Crystals are drawn as far as your render distance, and Rift Crystals with their
+  floating disc are drawn to 128 blocks instead of 64 (#480).
 
 ## [1.10.0] - 2026-12-08
 

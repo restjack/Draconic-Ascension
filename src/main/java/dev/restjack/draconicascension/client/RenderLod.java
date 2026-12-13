@@ -14,6 +14,25 @@ public final class RenderLod {
     /** The Compact Core's swirl shell is drawn only within this; the inner sphere and the rings always. */
     public static final double CORE_SHELL = 32;
 
+    /** The game's own view distance for a block renderer, in blocks. */
+    public static final int DEFAULT_VIEW = 64;
+    /**
+     * #480: the Rift Crystal's view distance (crystal, rings, floating disc: a landmark in a base), twice the default.
+     * Far away it draws its plain far look (#223) and fewer fan segments (#426); the client bench's rift_crystals step
+     * measures it.
+     */
+    public static final int LANDMARK_VIEW = 128;
+
+    /**
+     * #480: the view distance of a block renderer that draws the whole block (it has no body in the chunk mesh: the
+     * Fusion Conductor and an Animated Decorative Crystal), so it never vanishes before the chunks round it do: the
+     * render distance ({@code renderChunks} chunks, plus the one the camera is in) times 2, which covers a section's far
+     * corner and its height. Never under {@link #DEFAULT_VIEW}.
+     */
+    public static int wholeBlockView(int renderChunks) {
+        return Math.max(DEFAULT_VIEW, (Math.max(0, renderChunks) + 1) * 16 * 2);
+    }
+
     /**
      * #425: the size of one screen pixel, in blocks, one block from the eye, on a 2160-pixel-high screen (4K) at
      * Minecraft's default 70 degree field of view. A pixel at distance d is d times this.
