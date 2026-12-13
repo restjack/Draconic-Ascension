@@ -102,6 +102,8 @@ CodeChicken Lib `port.3`.
   drill's store has some (#467, #470).
 - The Laser Drill wheel shows a Restore slice whenever a Restore module is fitted (the Creative drill too): "Restore
   off" while it is switched off, and a click turns it on and opens the Restore page (#471).
+- Laser Restore works on superflat worlds: it fills holes back from the world's layer list (never bedrock) instead of
+  saying the ground can't be read; void worlds still show the message (#472).
 
 ### Fixed
 
