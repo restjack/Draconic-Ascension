@@ -43,8 +43,29 @@ public final class ShieldNet {
         }
     }
 
+    /**
+     * Step 2, client to server: a Shield Gauntlet key was pressed. {@link #PULSE}: the knockback pulse; {@link #FRIENDS}:
+     * the next friends setting; {@link #REFLECT}: reflect on or off. The server checks everything (worn, tier, energy,
+     * cooldown) and answers on the action bar.
+     */
+    public record Key(int action) implements CustomPacketPayload {
+        public static final int PULSE = 0, FRIENDS = 1, REFLECT = 2;
+        public static final Type<Key> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "shield_key"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Key> CODEC = StreamCodec.of((buf, k) -> buf.writeByte(k.action),
+                buf -> new Key(buf.readByte()));
+
+        @Override
+        public Type<Key> type() {
+            return TYPE;
+        }
+    }
+
     static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").optional().playToClient(Dome.TYPE, Dome.CODEC); // client handler: ShieldClient
+        var registrar = event.registrar("1").optional();
+        registrar.playToClient(Dome.TYPE, Dome.CODEC); // client handler: ShieldClient
+        registrar.playToServer(Key.TYPE, Key.CODEC, (key, context) -> context.enqueueWork(() -> {
+            if (context.player() instanceof ServerPlayer p) ShieldService.onKey(p, key.action());
+        }));
     }
 
     static Dome dome(Player wearer, ShieldService.State s) {

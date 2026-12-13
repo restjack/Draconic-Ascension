@@ -55,6 +55,14 @@ public final class ShieldGauntlets {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> MODE = COMPONENTS.register("shield_mode",
             () -> DataComponentType.<Integer>builder().networkSynchronized(ByteBufCodecs.VAR_INT).build());
 
+    /** Step 2: the wearer turned reflect on for this gauntlet (sneak + the Shield options key; Draconic and Chaotic). Saved. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> REFLECT = COMPONENTS.register("shield_reflect",
+            () -> DataComponentType.<Boolean>builder().persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL).build());
+
+    /** Step 2: who passes as a friend ({@link ShieldRules.Friends} bits), set with the Shield options key. Saved; unset: the server default. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> FRIENDS = COMPONENTS.register("shield_friends",
+            () -> DataComponentType.<Integer>builder().persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT).build());
+
     /** Per-player shield state. No serializer and no copy handler: never saved. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<ShieldService.State>> STATE = ATTACHMENTS.register("shield_state",
             () -> AttachmentType.builder(ShieldService.State::new).build());

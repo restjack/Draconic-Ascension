@@ -22,7 +22,15 @@ An **area shield**. Wear it in a Curios hands slot, or hold it in your off hand.
 - Other players and what they shoot pass through, unless the server turns on `worksInPvp`. Bosses pass through.
 - An arrow or trident a player could pick up drops at the edge; other projectiles are gone, without exploding.
 - Charge it on a Rift Charger or in any charger. Fusing it to the next tier keeps its charge.
-- Server owners: radius, energy, active time, PvP and the block list are in `[shieldGauntlet]` in `config/draconicascension-server.toml`.
+
+## Combat
+
+- **Knockback pulse:** press the Shield pulse key (G by default) to throw mobs out of the shield. It also goes off by itself when a hit wakes the shield. Each pulse uses energy, then waits a few seconds.
+- **Reflect** (Draconic and Chaotic): sneak and press the Shield options key (Alt+G by default) to turn it on. Arrows, fireballs and snowballs then fly back at whoever shot them, for extra energy each. Potions, eggs, ender pearls and a player's trident are only stopped.
+- **Friends:** the Shield options key (Alt+G) picks who passes: team and pets, pets only, team only, or nobody. Team mates (FTB Teams, a scoreboard team or a `/rift party`) and their shots pass; tamed pets of you or your team are never pushed. You always pass your own shield.
+- **Overload:** too many hits in a short time, or one very heavy hit (a creeper blast), break the shield. It stays off for a few seconds, then comes back by itself.
+- **Low power:** a warning plays once when the charge drops under 10%.
+- Server owners: radius, energy, active time, PvP, the block list, reflect, the pulse, overload, the warning and the friends defaults are in `[shieldGauntlet]` in `config/draconicascension-server.toml`.
 
 ## Recipes
 
