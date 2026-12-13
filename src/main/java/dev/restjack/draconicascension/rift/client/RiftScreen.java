@@ -9,6 +9,7 @@ import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.ChannelList;
 import dev.restjack.draconicascension.ui.ChannelMembers;
 import dev.restjack.draconicascension.ui.RedstoneControl;
+import dev.restjack.draconicascension.ui.ControlPanel;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.StatusBox;
@@ -318,8 +319,9 @@ final class RiftScreen extends DaScreen {
             boolean crystal = kind() == RiftLogic.KIND_CRYSTAL;
             SidesPopup sidesWin = crystal ? SidesPopup.create().flat(true) : null;
             if (crystal) side.toggle(() -> FieldCrystalClient.TEX.get(SidesPopup.ICON), sidesWin::isOpen, () -> sidesWin.tip(sides(), faceCodes()), sidesWin::toggle);
-            if (crystal) side.button(() -> FieldCrystalClient.TEX.get(redMode().sprite()), () -> RedstoneButton.tooltip(redMode(), tr("red.signal", onOff(b("sig")).getString())),
-                    () -> cycleRed(1), () -> cycleRed(-1));
+            // #482: the shared Control tab (left click: the Control panel; right click: next mode)
+            ControlPanel control = crystal ? side.control(ControlPanel.create(RedstoneControl.STANDARD, () -> i("red"), this::cycleRed,
+                    () -> ControlPanel.signalAt(pos))) : null;
             if (crystal) side.toggle(icon(() -> "surge"), () -> i("surge") > 0,
                     () -> List.of(tr("surge"), tr(ChatFormatting.GRAY, "surge.info1", tu().has("sMult") ? RiftLogic.pct(tu().get("sMult").getAsDouble()) : "2",
                             NumberFormat.duration(tu().has("sSec") ? tu().get("sSec").getAsInt() : 0)), tr(ChatFormatting.GRAY, "surge.info2", tu().has("sFee") ? RiftLogic.pct(tu().get("sFee").getAsDouble()) : "0",
@@ -377,6 +379,7 @@ final class RiftScreen extends DaScreen {
             status.setTooltip(() -> List.of(tr("status"), statusLine(), Component.literal(String.join(" · ", summaryParts())).withStyle(ChatFormatting.GRAY),
                     tr(ChatFormatting.DARK_GRAY, "status.info1"), tr(ChatFormatting.DARK_GRAY, "status.info2")));
             // last, so its window lies over everything (#87)
+            if (control != null) control.attach(this::say); // #482: over the page, under the other windows
             if (sidesWin != null) sidesWin.attach(TOOLKIT, root, sides(), c -> say(c.copy().withColor(th("good") & 0xFFFFFF)));
             send(pageName());
         }

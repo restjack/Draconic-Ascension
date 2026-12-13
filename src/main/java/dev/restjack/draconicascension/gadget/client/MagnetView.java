@@ -216,7 +216,7 @@ final class MagnetView extends GadgetView {
     @Override
     void sideButtons(SideButtons side) {
         side.toggle(() -> FieldCrystalClient.TEX.get(SidesPopup.ICON), sidesWin::isOpen, () -> sidesWin.tip(sides(), pushCodes()), sidesWin::toggle);
-        side.button(icon(() -> redMode().sprite()), this::redTip, () -> cycleRed(1), () -> cycleRed(-1));
+        control(side, RedstoneControl.STANDARD, this::red, this::cycleRed); // #482: the shared Control tab
     }
 
     @Override
@@ -320,9 +320,6 @@ final class MagnetView extends GadgetView {
         return tip;
     }
 
-    private List<Component> redTip() {
-        return RedstoneButton.tooltip(redMode());
-    }
 
     private List<Component> modeTip(int mode) {
         return FilterEditor.modeTip(FilterList.Mode.of(mode), i("fmode") == mode, tk.translate("msg.mode_" + mode));

@@ -10,6 +10,7 @@ import dev.restjack.draconicascension.ui.UiIcons;
 import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.StatusState;
 import dev.restjack.draconicascension.ui.RedstoneControl;
+import dev.restjack.draconicascension.ui.ControlPanel;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.ui.SidePanel;
@@ -194,7 +195,9 @@ final class FieldCrystalScreen extends DaScreen {
             settings.flat(true);
             info.flat(true);
             SideButtons side = SideButtons.of(TOOLKIT, root, W, 16).flat(true);
-            side.button(() -> FieldCrystalClient.TEX.get(redMode().sprite()), this::redTip, () -> cycleRedstone(1), () -> cycleRedstone(-1));
+            // #482: the shared Control tab (left click: the Control panel; right click: next mode)
+            ControlPanel control = side.control(ControlPanel.create(RedstoneControl.STANDARD, this::red, this::cycleRedstone,
+                    () -> ControlPanel.signalAt(pos)));
             // #211 audit: Locate in the side column (the crystal and every machine it powers), not in the mode row
             side.toggle(() -> FieldCrystalClient.TEX.get(LocateButton.ICON), () -> LocateButton.isOn(pos),
                     () -> LocateButton.tooltip(LocateButton.isOn(pos), TOOLKIT.translate("locate.machines", poweredRows().size()).withStyle(ChatFormatting.LIGHT_PURPLE)),
@@ -282,6 +285,7 @@ final class FieldCrystalScreen extends DaScreen {
             scroll.slider().setSliderState(list.scrollState()).setScrollableElement(list);
 
             // last: the Settings and Info windows lie over everything
+            control.attach(this::say); // #482: over the page, under the other windows
             GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 13 + 3 * SidePanel.ROW + 4, this::say);
             SidePanel.flatHeading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
             SidePanel.flatThemeRow(sb, 0, 13, this::say);

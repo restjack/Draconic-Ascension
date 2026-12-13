@@ -27,6 +27,7 @@ import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.NumberBox;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.NumberInput;
+import dev.restjack.draconicascension.ui.ControlPanel;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.ScreenClock;
@@ -94,9 +95,6 @@ public class SpawnerScreen extends ContainerGuiProvider<SpawnerMenu> {
 
     // ------------------------------------------------------------------ redstone
 
-    private RedstoneControl.Mode rsMode() {
-        return SpawnerLogic.REDSTONE.mode(tile.redstoneCode());
-    }
 
     /** Sets the mode through Brandon's Core's client control (the menu checks the owner), and says it. */
     private void cycleRs(int step) {
@@ -118,8 +116,9 @@ public class SpawnerScreen extends ContainerGuiProvider<SpawnerMenu> {
         SidePanel settings = SidePanel.create("settings").flat(true), info = SidePanel.create("info").flat(true);
         SidePanel.pair(settings, info);
         SideButtons side = SideButtons.of(TOOLKIT, root, W, 16).flat(true);
-        side.button(() -> FieldCrystalClient.TEX.get(rsMode().sprite()), () -> RedstoneButton.tooltip(rsMode(), TOOLKIT.translate("redstone.info")),
-                () -> cycleRs(1), () -> cycleRs(-1));
+        // #482: the shared Control tab (left click: the Control panel; right click: next mode)
+        ControlPanel control = side.control(ControlPanel.create(SpawnerLogic.REDSTONE, () -> tile.redstoneCode(), this::cycleRs,
+                () -> ControlPanel.signalAt(tile.getBlockPos())).info(() -> List.of(TOOLKIT.translate("redstone.info"))));
         side.settings(settings::isOpen, settings::toggle);
         side.info(info::isOpen, info::toggle);
 
@@ -155,6 +154,7 @@ public class SpawnerScreen extends ContainerGuiProvider<SpawnerMenu> {
         place(SoftStatus.create(root, this::statusRow, null).setTooltip(this::statusTip), root, CARD_X, STATUS_Y, W - 5 - CARD_X, 14);
 
         // last: the windows lie over everything
+        control.attach(this::show); // #482: over the page, under the other windows
         GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 13 + SidePanel.ROW + 4 + 13 + SidePanel.ROW + 4, this::show);
         SidePanel.flatHeading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
         SidePanel.flatThemeRow(sb, 0, 13, this::show);

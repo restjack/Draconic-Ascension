@@ -262,6 +262,15 @@ The Chaos Lance (#374) has no screen; its icons have a shot of their own (#428):
 
 Both themes and fonts as for the other screens, e.g. `python tools/run_client_export.py --only chaos_lance theme=light font=smooth`.
 
+The shared Control panel (#482), on the Compact Generator (Wyvern, set to With signal; the export has no world, so no signal):
+
+| Name | What |
+|---|---|
+| `compact_generator_control` | #482: the Control panel open beside the side column, under the title band: the four mode rows (With signal picked, lavender with the green bar and a tick), "Waiting for redstone" / "Needs a signal", the signal row at 0; the Control tab blue |
+| `compact_generator_control_waiting` | #482: the panel closed: the Control tab red (waiting for redstone; the With signal icon, a lit torch), the status box "Waiting for redstone (needs a signal)" |
+
+Both themes and fonts as for the other screens, e.g. `python tools/run_client_export.py --only compact_generator_control theme=light font=smooth`.
+
 ## Draconic Evolution's screens (#409)
 
 For the review of Draconic Evolution's screens (issue #409): every DE screen a player uses, in every look, with one

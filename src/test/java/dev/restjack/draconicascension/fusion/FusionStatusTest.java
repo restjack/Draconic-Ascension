@@ -21,9 +21,9 @@ class FusionStatusTest {
 
     @Test
     void keysMapToStates() {
-        for (String w : new String[]{"waiting", "rs_wait_high", "rs_wait_pulse", "output_full", "batch_done"})
+        for (String w : new String[]{"waiting", "rs_wait_high", "rs_wait_low", "rs_wait_pulse", "output_full", "batch_done"})
             assertEquals(StatusState.WAITING, of(w), w);
-        for (String w : new String[]{"disabled", "no_core", "paused", "rs_wait_low", "rs_wait_off", "return_full", "hand_catalyst",
+        for (String w : new String[]{"disabled", "no_core", "paused", "rs_wait_off", "return_full", "hand_catalyst",
                 "foreign", "missing", "injectors", "no_recipe"})
             assertEquals(StatusState.STOPPED, of(w), w);
     }

@@ -117,7 +117,7 @@ final class CompactCoreView extends GadgetView {
 
     @Override
     void sideButtons(SideButtons side) {
-        side.button(icon(() -> redMode().sprite()), this::redTip, () -> cycleRed(1), () -> cycleRed(-1));
+        control(side, RedstoneControl.STANDARD, this::red, this::cycleRed).info(() -> List.of(tk.translate("toggle.red.info"))); // #482: the shared Control tab
     }
 
     // ------------------------------------------------------------------ text
@@ -185,9 +185,6 @@ final class CompactCoreView extends GadgetView {
         return sidesPicker;
     }
 
-    private List<Component> redTip() {
-        return RedstoneButton.tooltip(redMode(), tk.translate("toggle.red.info"));
-    }
 
     /** #256: the Info window sizes to its parts (the shared 124 px left a large empty area under the short text). */
     @Override

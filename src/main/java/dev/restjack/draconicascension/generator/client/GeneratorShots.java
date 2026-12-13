@@ -42,7 +42,16 @@ public final class GeneratorShots {
         }
         for (String w : new String[]{"settings", "info"})
             list.add(new Shot("compact_generator_" + w, SidePanel.exportOpen(w, () -> screen(CHAOTIC)), s -> {}));
+        // #482: the Control panel open (With signal, no signal: waiting for redstone), and the red Control tab it closes to
+        list.add(new Shot("compact_generator_control", dev.restjack.draconicascension.ui.ControlPanel.exportOpen(() -> waiting(screen(WYVERN))), s -> {}));
+        list.add(new Shot("compact_generator_control_waiting", () -> waiting(screen(WYVERN)), s -> {}));
         return list;
+    }
+
+    /** #482: the screen's generator set to With signal; the export has no world, so no signal: it waits for redstone. */
+    private static Screen waiting(Screen s) {
+        if (s instanceof GeneratorScreen.Screen g) g.getMenu().tile.setRSMode(com.brandon3055.brandonscore.lib.IRSSwitchable.RSMode.ACTIVE_HIGH);
+        return s;
     }
 
     private static Screen screen(int t) {

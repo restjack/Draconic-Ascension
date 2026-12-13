@@ -183,6 +183,7 @@ public abstract class GadgetView implements GuiProvider {
         side.info(info::isOpen, info::toggle);
         build(root);
         // last: the windows lie over everything
+        if (control != null) control.attach(this::say); // #482: the Control panel, under the other windows
         windows(root);
         if (!settingsIsTab()) settings(settings.attach(tk, root, SETTINGS_W, SidePanel.TITLE + settingsHeight() + 4, this::say));
         // #204 / #232: the window grows to its text (both fonts), never less than the view's own height; it scrolls past the screen's height
@@ -224,6 +225,19 @@ public abstract class GadgetView implements GuiProvider {
     /** #194: this view uses the flat look (frames, side column, Settings rows); the Weave screens first. */
     boolean flat() {
         return false;
+    }
+
+    /** #482: the view's Control panel ({@link #control(SideButtons, dev.restjack.draconicascension.ui.RedstoneControl, java.util.function.IntSupplier, java.util.function.IntConsumer)}), or null. */
+    private dev.restjack.draconicascension.ui.ControlPanel control;
+
+    /**
+     * #482: the shared Control tab in {@link #sideButtons}: {@code code} is the saved redstone int, {@code step} sends the
+     * view's own step message; the signal is read at the block.
+     */
+    dev.restjack.draconicascension.ui.ControlPanel control(SideButtons side, dev.restjack.draconicascension.ui.RedstoneControl c,
+                                                           java.util.function.IntSupplier code, java.util.function.IntConsumer step) {
+        return control = side.control(dev.restjack.draconicascension.ui.ControlPanel.create(c, code, step,
+                () -> dev.restjack.draconicascension.ui.ControlPanel.signalAt(pos)));
     }
 
     /** The view's side buttons above Settings and Info, in the house order: Sides, Redstone, Locate, block actions. */

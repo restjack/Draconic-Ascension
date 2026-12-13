@@ -26,6 +26,7 @@ import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberBox;
 import dev.restjack.draconicascension.ui.NumberInput;
+import dev.restjack.draconicascension.ui.ControlPanel;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
@@ -122,11 +123,9 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
         SidePanel settings = SidePanel.create("settings").flat(true), info = SidePanel.create("info").flat(true);
         SidePanel.pair(settings, info);
         SideButtons side = SideButtons.of(TOOLKIT, root, W, 16).flat(true);
-        side.button(() -> {
-                    String sp = RS.choice(tile.rsModeIndex()).sprite();
-                    return FieldCrystalClient.TEX.get(sp == null ? UiIcons.REDSTONE.sprite() : sp);
-                }, () -> tile.rsModeIndex() == RS_PULSE ? RedstoneButton.tooltip(RS.choice(RS_PULSE), tr("rs.pulse.info"))
-                        : RedstoneButton.tooltip(RS.choice(tile.rsModeIndex())), () -> rsStep(1), () -> rsStep(-1));
+        // #482: the shared Control tab; its own modes (Off, Strength, Night) are worded rows in the Control panel
+        ControlPanel control = side.control(ControlPanel.create(RS, tile::rsModeIndex, this::rsStep, () -> ControlPanel.signalAt(tile.getBlockPos()))
+                .info(() -> tile.rsModeIndex() == RS_PULSE ? List.of(tr("rs.pulse.info")) : List.of()));
         side.settings(settings::isOpen, settings::toggle);
         side.info(info::isOpen, info::toggle);
 
@@ -232,6 +231,7 @@ public class CelestialScreen extends ContainerGuiProvider<CelestialMenu> {
         // last: the Settings and Info windows lie over everything
         // #213: flat headings and switch rows
         int optY = 13 + SidePanel.ROW + 4, permY = optY + 13 + SidePanel.ROW + 4;
+        control.attach(this::show); // #482: over the page, under the other windows
         GuiElement<?> sb = settings.attach(TOOLKIT, root, 170, SidePanel.TITLE + permY + 13 + SidePanel.ROW + 4, this::show);
         SidePanel.flatHeading(sb, 0, 0, 160, Component.translatable("ui.draconicascension.side.look"));
         SidePanel.flatThemeRow(sb, 0, 13, this::show);

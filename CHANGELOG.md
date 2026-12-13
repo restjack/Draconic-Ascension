@@ -123,6 +123,9 @@ CodeChicken Lib `port.3`.
 - Laser Restore's Dirt & stone puts stone back on bare peaks (no more grass and dirt there), netherrack, soul sand,
   soul soil, nylium, basalt and blackstone in the Nether, and end stone in the End; it never puts back bedrock, and
   Keep fill keeps these blocks too (#481).
+- Machines share one Control side tab: click it for a Control panel with the four modes (Always on, With signal,
+  Without signal, Always off), why the machine is idle and the signal it gets; right-click still steps the mode. The tab
+  turns red while the machine waits for redstone, and the status line says "Off" or "Waiting for redstone" (#482).
 
 ### Fixed
 
