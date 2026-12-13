@@ -545,6 +545,24 @@ public class EnchanterTile extends TileBCore implements IRSSwitchable, MenuProvi
     }
 
     /**
+     * #499 step 3, server: a Disenchanter next to it with Feed Enchanter on hands it an output book. The book teaches
+     * the library as Learn book does ({@link EnchanterRules#teaches}: curses left out, each up to the book's level);
+     * true when it taught something, and the Disenchanter then uses the book up. Only when the master switch is on and
+     * both blocks belong to one player or team ({@code by}: the Disenchanter's owner).
+     */
+    public boolean learnFromMachine(ItemStack book, @Nullable UUID by) {
+        if (!(level instanceof ServerLevel sl) || !EnchanterConfig.enabled() || !book.is(Items.ENCHANTED_BOOK)) return false;
+        UUID own = owner.get();
+        if (own == null || by == null || !dev.restjack.draconicascension.team.TeamAccess.sameTeam(sl.getServer(), own, by)) return false;
+        EnchanterLibrary before = library(), after = before.learnAll(EnchanterRules.teaches(book));
+        if (after == before) return false;
+        setLibrary(after);
+        sl.playSound(null, worldPosition, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 0.6F, 1F);
+        DraconicAscension.LOG.debug("Draconic Enchanter ({}): a Disenchanter fed it a book; it knows {}", EnchanterLogic.TIER_NAMES[tier], after.encode());
+        return true;
+    }
+
+    /**
      * #434, server: stops the running job; the OP goes back to the buffer, the XP points to the player. #435: with Auto
      * on, Auto switches off too (else it would start the same step again next tick).
      */

@@ -91,5 +91,6 @@ public final class Disenchanters {
         event.registerBlockEntity(CapabilityOP.OP, TILE.get(), (t, side) -> t.energy);
         event.registerBlockEntity(Capabilities.Energy.BLOCK, TILE.get(), (t, side) -> t.energy);
         event.registerBlockEntity(Capabilities.Item.BLOCK, TILE.get(), (t, side) -> t.itemsFor(side)); // by side, as the Repair Station (#436)
+        event.registerBlockEntity(Capabilities.Fluid.BLOCK, TILE.get(), (t, side) -> t.xpFluid); // #499 step 3: liquid XP in and out
     }
 }

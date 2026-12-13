@@ -23,7 +23,8 @@ public final class DAComputers {
     /**
      * #460: the newer machines, as generic sources: their methods join CC's own ones (inventory, fluid_storage,
      * energy_storage) on the same peripheral, so scripts that already use those keep working. Read state on all; the
-     * redstone control on the Repair Station, Compact Generator, Mob Grinder and Solar Crystal; the rest are read only.
+     * redstone control on the Repair Station, Compact Generator, Mob Grinder and Solar Crystal; #499 the Disenchanter's
+     * mode, target, Auto and filter too; the rest are read only.
      * The rules are in {@link ComputerAccess}.
      */
     public static void registerSources() {
@@ -36,6 +37,7 @@ public final class DAComputers {
         ComputerCraftAPI.registerGenericSource(new dev.restjack.draconicascension.tank.PeripheralTank());
         ComputerCraftAPI.registerGenericSource(new dev.restjack.draconicascension.riftcharge.PeripheralRiftCharger());
         ComputerCraftAPI.registerGenericSource(new dev.restjack.draconicascension.ward.PeripheralWardCrystal());
+        ComputerCraftAPI.registerGenericSource(new dev.restjack.draconicascension.disenchanter.PeripheralDisenchanter()); // #499 step 3
         // #463: older peripherals on blocks with item / fluid / energy ports; same type and method names as before
         ComputerCraftAPI.registerGenericSource(new dev.restjack.draconicascension.fusion.PeripheralFusionConductor());
         ComputerCraftAPI.registerGenericSource(new dev.restjack.draconicascension.riftmagnet.PeripheralMagnet());

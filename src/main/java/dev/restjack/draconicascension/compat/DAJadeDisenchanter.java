@@ -21,7 +21,7 @@ import snownee.jade.api.config.IPluginConfig;
 
 /**
  * Jade lines for the Disenchanter (#499): its state in the screen's words (a Control stop in the Control panel's words,
- * as #497), the mode (#499 step 2: Pull, Split level or Drop level), what it works on (All or one enchantment), the plain books it holds, and the stored energy while pulls cost
+ * as #497), the mode (#499 step 2: Pull, Split level or Drop level), step 3 its liquid XP tank and Feed Enchanter, what it works on (All or one enchantment), the plain books it holds, and the stored energy while pulls cost
  * energy. Runs after Jade's own energy line, so it can take that bar out (as the Repair Station's).
  */
 final class DAJadeDisenchanter {
@@ -52,7 +52,12 @@ final class DAJadeDisenchanter {
             c.putInt("mode", t.mode.get());
             c.putBoolean("auto", t.auto.get());
             c.putInt("books", t.books());
-            c.putBoolean("xp", t.tuning().cost() == DisenchantLogic.CostType.XP);
+            c.putBoolean("xp", t.tuning().cost() != DisenchantLogic.CostType.ENERGY);
+            if (t.tuning().cost() == DisenchantLogic.CostType.LIQUID_XP || t.xp.get() > 0) { // #499 step 3: the XP tank
+                c.putLong("lx", t.xp.get());
+                c.putLong("lc", t.xpCapacity());
+            }
+            if (t.feed.get()) c.putBoolean("feed", true);
             c.putLong("e", t.energy.getOPStored());
             c.putLong("m", t.energy.getMaxOPStored());
             data.put(KEY, c);
@@ -92,6 +97,9 @@ final class DAJadeDisenchanter {
                 tooltip.add(Component.translatable("jade.draconicascension.disenchanter.auto").withStyle(ChatFormatting.GRAY));
             tooltip.add(Component.translatable("jade.draconicascension.disenchanter.books", t.getIntOr("books", 0)).withStyle(ChatFormatting.GRAY));
             if (!t.getBooleanOr("xp", false)) tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)));
+            if (t.contains("lx")) tooltip.add(JadeLines.xp(t.getLongOr("lx", 0), t.getLongOr("lc", 0)));
+            if (t.getBooleanOr("feed", false))
+                tooltip.add(Component.translatable("jade.draconicascension.disenchanter.feed").withStyle(ChatFormatting.GRAY));
         }
 
         /** "minecraft:sharpness" to "enchantment.minecraft.sharpness", the key every enchantment's name uses. */

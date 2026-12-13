@@ -21,6 +21,7 @@ These features are off by default (the in-game start page and `docs/FEATURES.md`
 - `laserDrill`: Laser Drill (a mining laser)
 - `enchanter`: Enchanters
 - `riftNexus`: Rift Nexus
+- `disenchanter`: Disenchanter Tiers
 - `laserRestore`: the Laser Drill's Restore module (also needs `laserDrill`)
 
 Every other feature is on.
@@ -159,6 +160,7 @@ What Draconic Ascension adds to Draconic's **Machines** section, and what it cha
 | Elevator Crystals | Drake to Chaotic | Jump to go up to the next one, sneak to go down | `elevator` (**off**) |
 | Repair Stations | Wyvern, Draconic, Chaotic | Repair an item's durability with energy, no XP | `repairStation` (**off**) |
 | Enchanters | Wyvern, Draconic, Chaotic | Pick an enchantment and its level, up to two past the vanilla max; merge books with no "too expensive" | `enchanter` (**off**) |
+| Disenchanters | Wyvern, Draconic, Chaotic | Take enchantments off an item onto books (one or all, or a level at a time); split books; can feed an Enchanter ([wiki source](disenchanter.md)) | `disenchanter` (**off**) |
 | Crystal Weave | Drake to Chaotic | Redstone on 16 colour channels between linked crystals; items, fluids and energy too | `crystalWeave` (**off**) |
 | Decorative Blocks | Drake to Chaotic | Building blocks, fences and walls, lights, lamps, lanterns, a trophy pedestal | `decorative` (on) |
 | Vaults, Vault Tablet, Vault Terminal | Drake to Chaotic | Chests whose items live on a channel; open them from afar | `riftVault` (on) |
@@ -179,6 +181,7 @@ The vault page also covers the Vault Colour Key, the Vault Upgrade Kits and the 
 - `elevator`: Elevator Crystals
 - `repairStation`: Repair Stations
 - `enchanter`: Enchanters
+- `disenchanter`: Disenchanters
 - `crystalWeave`: Crystal Weave
 
 ## Endgame

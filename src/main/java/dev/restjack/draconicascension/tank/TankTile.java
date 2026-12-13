@@ -540,6 +540,30 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
         }
     }
 
+    /**
+     * #499: liquid XP for a machine next to this tank (the Disenchanter), as points: takes ({@code take}) or puts up to
+     * {@code points} into the channel's XP through {@code side}, the tank's side that faces the machine. The same rules
+     * as a pipe on that side: the owner check, the side set Out or Both to take and In or Both to put (a Drain-only tank
+     * takes nothing in), a side kept for another fluid refuses, the channel's XP room, and the OP for a tank away from
+     * home. Points, not mB, so it works with no liquid XP mod. Returns the points moved (or that would move).
+     */
+    public long machineXp(Direction side, long points, boolean take, boolean simulate) {
+        if (points <= 0 || side == null || !ownerOk()) return 0;
+        TankChannels.Channel ch = channel();
+        if (ch == null) return 0;
+        int i = side.get3DDataValue();
+        if (take ? !TankLogic.mayExtract(sides[i]) : !TankLogic.mayInsert(sides[i], tankMode)) return 0;
+        if (!sideFluid[i].isEmpty() && (XpTanks.fluid() == null || !sideAllows(side, FluidResource.of(XpTanks.fluid())))) return 0;
+        long n = Math.min(points, take ? ch.xp : Math.max(0, TankLogic.xpCap(tuning(), tier) - ch.xp));
+        long per = TankLogic.crossCost(tuning(), tier, TankLogic.MB_PER_POINT, away(ch));
+        if (per > 0) n = Math.min(n, ch.op / per);
+        if (n <= 0 || simulate) return Math.max(0, n);
+        ch.xp += take ? -n : n;
+        if (per > 0) ch.op = Math.max(0, ch.op - per * n);
+        ch.changed();
+        return n;
+    }
+
     /** The Fluid capability: one handler per side (null = the look-only view). */
     public @Nullable ResourceHandler<FluidResource> fluidHandler(@Nullable Direction side) {
         int i = side == null ? 6 : side.get3DDataValue();

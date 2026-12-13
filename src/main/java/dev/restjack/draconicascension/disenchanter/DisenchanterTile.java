@@ -50,7 +50,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -86,6 +89,15 @@ import static dev.restjack.draconicascension.disenchanter.DisenchantLogic.State;
  * than a hidden store, so no XP sits in the block where nobody can see it until step 3 links liquid XP tanks). An
  * enchanted book in the item slot is read by its stored enchantments: Pull splits it into one book per enchantment;
  * a book left with none turns back into a plain book (into the book slot when there is room).
+ * <p>
+ * Step 3: the liquid XP cost ({@link DisenchantLogic.CostType#LIQUID_XP}) takes the XP points of the pull's levels from
+ * the block's own XP tank ({@link #xp}; pipes fill it with any {@code c:experience} fluid through {@link #xpFluid}),
+ * then from Rift Tanks next to it ({@link dev.restjack.draconicascension.tank.TankTile#machineXp}, by the tank's side
+ * setting; that works with no liquid XP mod, since a Rift Tank keeps XP as points and players can store XP in it). In
+ * that mode Drop level puts its XP back into the tank, then a Rift Tank next to it, while there is room, and only the
+ * rest goes to the player or out as orbs. The owner's filter ({@link #filter}: skip curses, a keep list) applies after
+ * the server's rules, Auto too. Feed Enchanter ({@link #feed}) hands the output books to a DA Enchanter next to it,
+ * which learns them into its library (#422, #434). Computers: {@code PeripheralDisenchanter}.
  */
 public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuProvider, IInteractTile, ITilePlaceListener, Owned,
         dev.restjack.draconicascension.ScreenCapRate {
@@ -95,6 +107,10 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
     public static final int PKT_PULL = 1, PKT_TARGET = 2, PKT_AUTO = 3, PKT_SIDE = 4;
     /** Client to server: the mode (byte, {@link DisenchantLogic.Mode} index) (#499 step 2). */
     public static final int PKT_MODE = 5;
+    /** Client to server (#499 step 3): the filter (string, {@link DisenchantLogic.Filter#encode()}), Feed Enchanter (bool). */
+    public static final int PKT_FILTER = 6, PKT_FEED = 7;
+    /** Ticks between two looks for an Enchanter to feed. */
+    static final int FEED_TICKS = 10;
 
     private final int tier;
     /** Read the redstone signal once since loading (#488). */
@@ -125,6 +141,18 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
     public final ManagedTextComponent status = register(new ManagedTextComponent("status", DataFlags.SYNC_CONTAINER));
     public final ManagedInt statusSeq = register(new ManagedInt("status_seq", 0, DataFlags.SYNC_CONTAINER));
     public final ManagedBool statusOk = register(new ManagedBool("status_ok", false, DataFlags.SYNC_CONTAINER));
+    /** XP points in the block's own liquid XP tank (#499 step 3; 0 in older saves). */
+    public final ManagedLong xp = register(new ManagedLong("xp", 0L, DataFlags.SAVE_NBT_SYNC_CONTAINER));
+    /** The owner's filter, {@link DisenchantLogic.Filter#encode()} text ("" = none, as in older saves). */
+    public final ManagedString filter = register(new ManagedString("filter", "", DataFlags.SAVE_NBT_SYNC_TILE));
+    /** Feed Enchanter: output books go to a DA Enchanter next to it (off by default). */
+    public final ManagedBool feed = register(new ManagedBool("feed", false, DataFlags.SAVE_NBT_SYNC_TILE));
+    /** XP points it can reach for a liquid XP pull (its tank and the Rift Tanks next to it), for the screen. */
+    public final ManagedLong liquidSeen = register(new ManagedLong("liquid_seen", 0L, DataFlags.SYNC_CONTAINER));
+    /** Pipes: the liquid XP tank (any c:experience fluid in and out, 20 mB a point). */
+    public final ResourceHandler<FluidResource> xpFluid = new XpTank();
+    private String filterText;
+    private DisenchantLogic.Filter filterNow = DisenchantLogic.Filter.NONE;
 
     /** Ticks until Auto may pull again. */
     private int cooldown;
@@ -154,6 +182,8 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
         setServerSidePacketHandler(PKT_TARGET, (in, p) -> setTarget(p, in.readString()));
         setServerSidePacketHandler(PKT_AUTO, (in, p) -> setAuto(p, in.readBoolean()));
         setServerSidePacketHandler(PKT_MODE, (in, p) -> setMode(p, DisenchantLogic.Mode.of(in.readByte())));
+        setServerSidePacketHandler(PKT_FILTER, (in, p) -> setFilter(p, DisenchantLogic.Filter.decode(in.readString())));
+        setServerSidePacketHandler(PKT_FEED, (in, p) -> setFeed(p, in.readBoolean()));
         setServerSidePacketHandler(PKT_SIDE, (in, p) -> {
             int side = in.readByte(), code = in.readByte();
             if (!mayEdit(p)) {
@@ -237,9 +267,19 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
         return out;
     }
 
-    /** The plan for this item, the current target and the mode (null for an empty slot). */
+    /** The plan for this item, the current target, the mode and the owner's filter (null for an empty slot). */
     public @Nullable DisenchantLogic.Plan planFor(ItemStack s) {
-        return s.isEmpty() ? null : DisenchantLogic.plan(tuning(), enchants(s), target.get(), modeNow(), isBook(s));
+        return s.isEmpty() ? null : DisenchantLogic.plan(tuning(), enchants(s), target.get(), modeNow(), isBook(s), filterNow());
+    }
+
+    /** The owner's filter (#499 step 3); on the client, the synced copy. */
+    public DisenchantLogic.Filter filterNow() {
+        String t = filter.get();
+        if (!t.equals(filterText)) {
+            filterText = t;
+            filterNow = DisenchantLogic.Filter.decode(t);
+        }
+        return filterNow;
     }
 
     public int books() {
@@ -257,8 +297,9 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
     public State stateOf(ItemStack s) {
         DisenchantLogic.Plan plan = planFor(s);
         boolean has = !s.isEmpty() && !current(s).isEmpty();
+        long liquid = tuning().cost() == DisenchantLogic.CostType.LIQUID_XP && plan != null && plan.any() ? liquidReach() : 0;
         return DisenchantLogic.state(tuning(), plan, has, running(), books(), freeBookOuts(), energy.getOPStored(),
-                energy.getMaxOPStored(), auto.get());
+                energy.getMaxOPStored(), auto.get(), liquid);
     }
 
     // ------------------------------------------------------------------ pipes
@@ -325,6 +366,92 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
         return null;
     }
 
+    /** Server: the owner's filter (#499 step 3). Auto and Pull follow it from the next press. */
+    public @Nullable String setFilter(ServerPlayer p, DisenchantLogic.Filter f) {
+        if (!mayEdit(p)) return reply("locked");
+        putFilter(f);
+        return null;
+    }
+
+    private void putFilter(DisenchantLogic.Filter f) {
+        filter.set((f == null ? DisenchantLogic.Filter.NONE : f).encode());
+        setChanged();
+    }
+
+    /** Server: Feed Enchanter on or off. */
+    public @Nullable String setFeed(ServerPlayer p, boolean on) {
+        if (!mayEdit(p)) return reply("locked");
+        feed.set(on);
+        setChanged();
+        return null;
+    }
+
+    public void requestFilter(DisenchantLogic.Filter f) {
+        sendPacketToServer(out -> out.writeString(f.encode()), PKT_FILTER);
+    }
+
+    public void requestFeed(boolean on) {
+        sendPacketToServer(out -> out.writeBoolean(on), PKT_FEED);
+    }
+
+    // ------------------------------------------------------------------ computers (#499 step 3; rules in ComputerAccess)
+
+    private @Nullable String computerOwner() {
+        return dev.restjack.draconicascension.compat.ComputerAccess.ownerError(owner.get());
+    }
+
+    /** A computer sets the redstone control. Null when set, else the error. */
+    public @Nullable String computerRedstone(String mode) {
+        return dev.restjack.draconicascension.compat.ComputerAccess.setRedstone(owner.get(), mode, c -> {
+            setRSMode(com.brandon3055.brandonscore.lib.IRSSwitchable.RSMode.values()[c]);
+            setChanged();
+        });
+    }
+
+    /** A computer sets the mode ("pull", "split" or "drop"). */
+    public @Nullable String computerMode(String name) {
+        String e = computerOwner();
+        if (e != null) return e;
+        String n = name == null ? "" : name.trim().toLowerCase(java.util.Locale.ROOT);
+        for (DisenchantLogic.Mode m : DisenchantLogic.Mode.values()) {
+            if (m.key().equals(n)) {
+                mode.set((byte) m.ordinal());
+                setChanged();
+                return null;
+            }
+        }
+        return "Mode must be pull, split or drop (got " + name + ")";
+    }
+
+    /** A computer sets the target: an enchantment id, or "" for All. */
+    public @Nullable String computerTarget(String id) {
+        String e = computerOwner();
+        if (e != null) return e;
+        String t = id == null ? DisenchantLogic.ALL : id.trim().toLowerCase(java.util.Locale.ROOT);
+        if (t.length() > 128) return "Not an enchantment id: " + id;
+        target.set(t);
+        setChanged();
+        return null;
+    }
+
+    /** A computer turns Auto on or off. */
+    public @Nullable String computerAuto(boolean on) {
+        String e = computerOwner();
+        if (e != null) return e;
+        auto.set(on);
+        setChanged();
+        if (level != null && !level.isClientSide()) invalidateCapabilities();
+        return null;
+    }
+
+    /** A computer sets the whole filter: skip curses, and the keep list (ids or patterns). */
+    public @Nullable String computerFilter(boolean skipCurses, List<String> keep) {
+        String e = computerOwner();
+        if (e != null) return e;
+        putFilter(new DisenchantLogic.Filter(skipCurses, keep));
+        return null;
+    }
+
     /** Server: Auto on or off. */
     public @Nullable String setAuto(ServerPlayer p, boolean on) {
         if (!mayEdit(p)) return reply("locked");
@@ -368,6 +495,8 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
         DisenchantLogic.Cost cost = DisenchantLogic.cost(u, plan);
         if (u.cost() == DisenchantLogic.CostType.ENERGY) {
             if (cost.op() > energy.getOPStored()) return reply("no_power", NumberFormat.op(cost.op()));
+        } else if (u.cost() == DisenchantLogic.CostType.LIQUID_XP) {
+            if (cost.points() > liquidReach()) return reply("no_liquid", NumberFormat.full(cost.points()));
         } else if (cost.levels() > 0) {
             if (payer == null) return "needs_player";
             if (!freeXp(payer) && payer.experienceLevel < cost.levels()) return reply("no_xp", cost.levels());
@@ -375,6 +504,7 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
 
         // pay, then take the levels off: whole (Pull), one onto a level I book (Split), one for XP (Drop)
         if (u.cost() == DisenchantLogic.CostType.ENERGY) energy.modifyEnergyStored(-cost.op());
+        else if (u.cost() == DisenchantLogic.CostType.LIQUID_XP) takeLiquid(cost.points());
         else if (payer != null && !freeXp(payer) && cost.levels() > 0) payer.giveExperienceLevels(-cost.levels());
         Map<String, DisenchantLogic.Ench> picked = new LinkedHashMap<>();
         for (DisenchantLogic.Ench e : plan.pulled()) picked.put(e.id(), e);
@@ -401,10 +531,11 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
                 items.setStackInSlot(slot, book(entry.getKey(), plan.taken(e)));
             }
         }
-        int xp = DisenchantLogic.xpBack(u, plan);
-        if (xp > 0) {
-            if (payer != null) payer.giveExperiencePoints(xp);
-            else ExperienceOrb.award(sl, Vec3.atCenterOf(worldPosition).add(0, 0.7, 0), xp);
+        int xpBack = DisenchantLogic.xpBack(u, plan);
+        int rest = u.cost() == DisenchantLogic.CostType.LIQUID_XP ? (int) (xpBack - putLiquid(xpBack)) : xpBack; // liquid first
+        if (rest > 0) {
+            if (payer != null) payer.giveExperiencePoints(rest);
+            else ExperienceOrb.award(sl, Vec3.atCenterOf(worldPosition).add(0, 0.7, 0), rest);
         }
         made.set(made.get() + plan.books());
         pulledSome = true;
@@ -414,15 +545,133 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
                 SoundSource.BLOCKS, 1F, 0.8F);
         DraconicAscension.LOG.debug("Disenchanter ({}, {}): {} from {} for {} OP / {} levels, {} XP back", DisenchantLogic.TIER_NAMES[tier],
                 m.key(), picked.keySet(), c.getItem(), u.cost() == DisenchantLogic.CostType.ENERGY ? cost.op() : 0,
-                u.cost() == DisenchantLogic.CostType.XP ? cost.levels() : 0, xp);
+                u.cost() == DisenchantLogic.CostType.ENERGY ? 0 : cost.levels(), xpBack);
         Component done = switch (m) {
             case PULL -> Component.translatable(plan.book() ? "msg.draconicascension.disenchanter.split_book"
                     : "msg.draconicascension.disenchanter.pulled", plan.books());
             case SPLIT -> Component.translatable("msg.draconicascension.disenchanter.split", plan.books());
-            case DROP -> Component.translatable("msg.draconicascension.disenchanter.dropped", plan.pulled().size(), xp);
+            case DROP -> Component.translatable("msg.draconicascension.disenchanter.dropped", plan.pulled().size(), xpBack);
         };
         setStatus(done, true);
         return null;
+    }
+
+    // ------------------------------------------------------------------ liquid XP (#499 step 3)
+
+    /** XP points the block's own tank holds at most. */
+    public long xpCapacity() {
+        return Math.max(0, tuning().xpTank());
+    }
+
+    /** The Rift Tanks next to it, with the side of the tank that faces this block. */
+    private List<Map.Entry<dev.restjack.draconicascension.tank.TankTile, Direction>> tanks() {
+        List<Map.Entry<dev.restjack.draconicascension.tank.TankTile, Direction>> out = new ArrayList<>();
+        if (!(level instanceof ServerLevel)) return out;
+        for (Direction d : Direction.values()) {
+            BlockPos at = worldPosition.relative(d);
+            if (!level.isLoaded(at)) continue;
+            if (level.getBlockEntity(at) instanceof dev.restjack.draconicascension.tank.TankTile t) out.add(Map.entry(t, d.getOpposite()));
+        }
+        return out;
+    }
+
+    /** XP points a liquid XP pull can take now: the tank's, then what the Rift Tanks next to it give on their facing side. */
+    public long liquidReach() {
+        long n = xp.get();
+        for (var e : tanks()) n += e.getKey().machineXp(e.getValue(), Long.MAX_VALUE / 4, true, true);
+        return n;
+    }
+
+    /** Takes {@code points} (checked first with {@link #liquidReach}): the block's tank first, then the Rift Tanks. */
+    private void takeLiquid(long points) {
+        long own = Math.min(points, xp.get());
+        xp.set(xp.get() - own);
+        long left = points - own;
+        for (var e : tanks()) {
+            if (left <= 0) break;
+            left -= e.getKey().machineXp(e.getValue(), left, true, false);
+        }
+    }
+
+    /** Puts up to {@code points} back as liquid XP: the block's tank, then the Rift Tanks. Returns what went in. */
+    long putLiquid(long points) {
+        if (points <= 0) return 0;
+        long in = Math.min(points, Math.max(0, xpCapacity() - xp.get()));
+        xp.set(xp.get() + in);
+        for (var e : tanks()) {
+            if (in >= points) break;
+            in += e.getKey().machineXp(e.getValue(), points - in, false, false);
+        }
+        return in;
+    }
+
+    /** The liquid XP tank pipes see: any c:experience fluid in and out (20 mB a point; a part point stays in the pipe). */
+    private final class XpTank extends SnapshotJournal<Long> implements ResourceHandler<FluidResource> {
+        @Override public int size() { return 1; }
+
+        @Override
+        public FluidResource getResource(int i) {
+            return i == 0 && xp.get() > 0 && dev.restjack.draconicascension.ui.XpTanks.liquid()
+                    ? FluidResource.of(dev.restjack.draconicascension.ui.XpTanks.fluid()) : FluidResource.EMPTY;
+        }
+
+        @Override public long getAmountAsLong(int i) { return i == 0 ? dev.restjack.draconicascension.ui.XpMath.mb(xp.get()) : 0; }
+        @Override public long getCapacityAsLong(int i, FluidResource r) { return i == 0 ? dev.restjack.draconicascension.ui.XpMath.mb(xpCapacity()) : 0; }
+        @Override public boolean isValid(int i, FluidResource r) { return i == 0 && dev.restjack.draconicascension.ui.XpTanks.isXp(r); }
+
+        @Override
+        public int insert(int i, FluidResource r, int amount, TransactionContext tx) {
+            if (i != 0 || !dev.restjack.draconicascension.ui.XpTanks.isXp(r)) return 0;
+            long points = Math.min(amount / dev.restjack.draconicascension.ui.XpMath.MB_PER_POINT, Math.max(0, xpCapacity() - xp.get()));
+            if (points <= 0) return 0;
+            updateSnapshots(tx);
+            xp.set(xp.get() + points);
+            return (int) (points * dev.restjack.draconicascension.ui.XpMath.MB_PER_POINT);
+        }
+
+        @Override
+        public int extract(int i, FluidResource r, int amount, TransactionContext tx) {
+            int points = i == 0 ? dev.restjack.draconicascension.ui.XpTanks.drainPoints((int) Math.min(Integer.MAX_VALUE, xp.get()), r, amount) : 0;
+            if (points <= 0) return 0;
+            updateSnapshots(tx);
+            xp.set(xp.get() - points);
+            return points * dev.restjack.draconicascension.ui.XpMath.MB_PER_POINT;
+        }
+
+        @Override protected Long createSnapshot() { return xp.get(); }
+        @Override protected void revertToSnapshot(Long snapshot) { xp.set(snapshot); }
+        @Override protected void onRootCommit(Long original) { if (xp.get() != original) setChanged(); }
+    }
+
+    // ------------------------------------------------------------------ Enchanter pairing (#499 step 3, #422)
+
+    /**
+     * Feed Enchanter: each enchanted book in the book outputs goes to a DA Enchanter next to it that learns from it
+     * ({@link dev.restjack.draconicascension.enchanter.EnchanterTile#learnFromMachine}); a book that teaches nothing new
+     * (a curse, a level it knows) stays for pipes. Returns the books used.
+     */
+    int feedEnchanters() {
+        if (!(level instanceof ServerLevel)) return 0;
+        List<dev.restjack.draconicascension.enchanter.EnchanterTile> near = new ArrayList<>();
+        for (Direction d : Direction.values()) {
+            BlockPos at = worldPosition.relative(d);
+            if (level.isLoaded(at) && level.getBlockEntity(at) instanceof dev.restjack.draconicascension.enchanter.EnchanterTile e) near.add(e);
+        }
+        if (near.isEmpty()) return 0;
+        int used = 0;
+        for (int i = 0; i < BOOK_OUTS; i++) {
+            ItemStack b = items.getStackInSlot(SLOT_BOOK_OUT + i);
+            if (!b.is(Items.ENCHANTED_BOOK)) continue;
+            for (var e : near) {
+                if (e.learnFromMachine(b, owner.get())) {
+                    items.setStackInSlot(SLOT_BOOK_OUT + i, ItemStack.EMPTY);
+                    used++;
+                    break;
+                }
+            }
+        }
+        if (used > 0) setChanged();
+        return used;
     }
 
     /**
@@ -499,6 +748,8 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
                 st = stateOf(items.getStackInSlot(SLOT_IN));
             }
         }
+        if (feed.get() && running() && level.getGameTime() % FEED_TICKS == Math.floorMod(worldPosition.asLong(), FEED_TICKS)) feedEnchanters();
+        if (tuning().cost() == DisenchantLogic.CostType.LIQUID_XP && level.getGameTime() % 10 == 0) liquidSeen.set(liquidReach());
         dev.restjack.draconicascension.ManagedBytes.set(state, st.ordinal());
         if (glow > 0) glow--;
         setLook(glow > 0);
@@ -543,10 +794,12 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
         return owner.edit(player, this::setChanged);
     }
 
-    /** Broken: the items drop; the stored energy is lost. */
+    /** Broken: the items drop, the liquid XP comes out as orbs (#499 step 3); the stored energy is lost. */
     @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state) {
-        if (level instanceof ServerLevel) {
+        if (level instanceof ServerLevel sl) {
+            if (xp.get() > 0) ExperienceOrb.award(sl, Vec3.atCenterOf(pos), (int) Math.min(Integer.MAX_VALUE, xp.get()));
+            xp.set(0);
             for (int i = 0; i < items.getSlots(); i++) {
                 ItemStack s = items.getStackInSlot(i);
                 if (!s.isEmpty()) Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, s.copy());

@@ -80,6 +80,9 @@ CodeChicken Lib `port.3`.
   books, any mod's enchantments too; Wyvern wears the item, Chaotic also resets its anvil repair cost (#499).
 - Disenchanter modes: Split level (Sharpness V becomes IV plus a Sharpness I book), Drop level (one level off for XP
   back), and the book splitter (an enchanted book with several enchantments becomes one book each) (#499 step 2).
+- Disenchanter links: a liquid XP cost (from its own XP tank or a Rift Tank next to it; Drop level puts the XP back as
+  liquid), a filter on each block (skip curses, keep enchantments such as Mending), a ComputerCraft peripheral, Feed
+  Enchanter (its books teach a Draconic Enchanter next to it), and a full guide page and JEI page (#499 step 3).
 
 ### Changed
 

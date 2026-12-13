@@ -45,10 +45,11 @@ public class DisenchanterBlock extends EntityBlockBCore {
         DisenchantLogic.Tuning u = DisenchanterConfig.tuning();
         tip.add(Component.translatable("tooltip.draconicascension.disenchanter.what").withStyle(ChatFormatting.GRAY));
         tip.detail(Component.translatable("tooltip.draconicascension.disenchanter.tier." + DisenchantLogic.TIER_NAMES[tier]).withStyle(ChatFormatting.AQUA));
-        tip.detail(u.cost() == DisenchantLogic.CostType.XP
-                ? Component.translatable("tooltip.draconicascension.disenchanter.cost.xp", NumberFormat.decimal(u.xpPerPoint()))
-                .withStyle(ChatFormatting.GOLD)
-                : Component.translatable("tooltip.draconicascension.disenchanter.cost.energy", NumberFormat.shortNum(u.opPerPoint())).withStyle(ChatFormatting.GOLD));
+        tip.detail((switch (u.cost()) {
+            case XP -> Component.translatable("tooltip.draconicascension.disenchanter.cost.xp", NumberFormat.decimal(u.xpPerPoint()));
+            case LIQUID_XP -> Component.translatable("tooltip.draconicascension.disenchanter.cost.liquid_xp", NumberFormat.decimal(u.xpPerPoint()));
+            case ENERGY -> Component.translatable("tooltip.draconicascension.disenchanter.cost.energy", NumberFormat.shortNum(u.opPerPoint()));
+        }).withStyle(ChatFormatting.GOLD));
         tip.detail(Component.translatable("tooltip.draconicascension.disenchanter.books").withStyle(ChatFormatting.DARK_GRAY));
         tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
