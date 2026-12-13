@@ -1,0 +1,11 @@
+{
+  "parent": "draconicascension:block/pedestal/base",
+  "textures": {
+    "foot": "draconicascension:block/pedestal/foot",
+    "column": "draconicascension:block/pedestal/column_chaotic",
+    "gauge": "draconicascension:block/pedestal/column_gauge_chaotic",
+    "plate_side": "draconicascension:block/pedestal/plate_side_chaotic",
+    "top": "draconicascension:block/pedestal/top_chaotic",
+    "trim": "draconicascension:block/pedestal/column_chaotic"
+  }
+}
