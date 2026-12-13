@@ -256,6 +256,14 @@ public final class LaserDrills {
         /** Part 3b: what the world modules did in the last tick (tests). */
         LaserDrillWorld.Done lastWorld = LaserDrillWorld.Done.NONE;
 
+        /**
+         * #484: GameTest-only numbers for this player's drill ({@code null} = the config's, always in play; never saved).
+         * Tests set these instead of the shared config, which another test's config save can reload mid-test (#483).
+         */
+        public LaserDrillMath.Extras testExtras;
+        public LaserDrillMath.Tuning testTuning;
+        public Boolean testOneBreakSound;
+
         /** #406: the sneak lock ({@link LaserDrillLock}): its phase, the block and face it started at, its box and the beam's end. */
         LaserDrillLock.Phase lock = LaserDrillLock.Phase.OFF;
         BlockPos lockAt;

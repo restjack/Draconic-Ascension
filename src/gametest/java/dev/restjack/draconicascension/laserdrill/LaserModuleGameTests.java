@@ -382,12 +382,9 @@ public final class LaserModuleGameTests {
         h.assertValueEqual(p.getInventory().countItem(Items.COBBLESTONE), 1, "full chest: to the inventory");
         chest.clearContent();
         LaserDrillMath.Extras d = LaserDrillMath.Extras.DEFAULT;
-        LaserDrillConfig.testExtras(new LaserDrillMath.Extras(new int[]{1, 256, 0, -1}, d.crossDimensionFee(), false));
-        try {
-            mineOne(h, p, stack, Blocks.STONE);
-        } finally {
-            LaserDrillConfig.testExtras(null);
-        }
+        // #484: this player's own link range (2), not the shared config
+        LaserDrills.of(p).testExtras = new LaserDrillMath.Extras(new int[]{1, 256, 0, -1}, d.crossDimensionFee(), false);
+        mineOne(h, p, stack, Blocks.STONE);
         h.assertValueEqual(chest.countItem(Items.COBBLESTONE), 0, "out of reach: not in the chest");
         h.assertValueEqual(p.getInventory().countItem(Items.COBBLESTONE), 2, "out of reach: to the inventory");
         h.succeed();
@@ -421,15 +418,10 @@ public final class LaserModuleGameTests {
         h.assertValueEqual(cow.getHealth(), full, "off by default: unhurt");
         LaserDrillMath.Extras d = LaserDrillMath.Extras.DEFAULT;
         LaserDrillMath.Extras on = new LaserDrillMath.Extras(d.linkRange(), d.crossDimensionFee(), true);
-        // #432: hurtsMobs is on only for this drill tick, never between ticks: the config is shared by every test running
-        // at the same time, and another test putting the file's numbers back (off) used to switch it off for this one
+        // #484: hurtsMobs on for this player only: the shared config can be reloaded from its file mid-test (#483)
+        LaserDrills.of(p).testExtras = on;
         h.succeedWhen(() -> {
-            LaserDrillConfig.testExtras(on);
-            try {
-                LaserDrillItem.drillTick(p, stack);
-            } finally {
-                LaserDrillConfig.testExtras(null);
-            }
+            LaserDrillItem.drillTick(p, stack);
             h.assertTrue(cow.getHealth() < full, "the cow is hurt");
         });
     }

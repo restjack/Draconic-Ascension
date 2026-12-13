@@ -325,21 +325,19 @@ public final class LaserWorldGameTests {
         p.setShiftKeyDown(true);
         h.assertTrue(!LaserDrillPing.wants(h.getLevel(), p, stack), "a block in range: the drill fires");
         p.snapTo(p.getX(), p.getY(), p.getZ(), -90F, 0F); // along +x: 4.5 blocks of air to the test's barrier wall
-        // #473: no Range setting any more: a 4-block beam for this step only, so the test's barrier walls are out of reach
+        // #473: no Range setting any more: a 4-block beam for this player, so the test's barrier walls are out of reach
+        // (#484: on the player, not the shared config)
         LaserDrillMath.Tuning t = u();
         int[] range = t.range().clone();
         range[0] = 4;
-        LaserDrillConfig.testTuning(new LaserDrillMath.Tuning(t.maxSize(), range, t.speed(), t.energyPerBlock(), t.capacity(), t.receive(),
-                t.ticksPerHardness(), t.mineTileEntities(), t.veinLimit()));
-        boolean air, notSneaking;
-        try {
-            air = LaserDrillPing.wants(h.getLevel(), p, stack);
-            p.setShiftKeyDown(false);
-            notSneaking = LaserDrillPing.wants(h.getLevel(), p, stack);
-            p.setShiftKeyDown(true);
-        } finally {
-            LaserDrillConfig.testTuning(null);
-        }
+        LaserDrills.State st = LaserDrills.of(p);
+        st.testTuning = new LaserDrillMath.Tuning(t.maxSize(), range, t.speed(), t.energyPerBlock(), t.capacity(), t.receive(),
+                t.ticksPerHardness(), t.mineTileEntities(), t.veinLimit());
+        boolean air = LaserDrillPing.wants(h.getLevel(), p, stack);
+        p.setShiftKeyDown(false);
+        boolean notSneaking = LaserDrillPing.wants(h.getLevel(), p, stack);
+        p.setShiftKeyDown(true);
+        st.testTuning = null;
         h.assertTrue(air, "the air: a ping");
         h.assertTrue(!notSneaking, "not sneaking: no ping");
         long before = energy(stack);

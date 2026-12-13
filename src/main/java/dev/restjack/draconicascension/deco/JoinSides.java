@@ -26,8 +26,31 @@ public final class JoinSides {
 
     public static final Map<Direction, BooleanProperty> PROPS = PipeBlock.PROPERTY_BY_DIRECTION;
 
+    /**
+     * #484: GameTests only, null in play: joining on or off for the length of {@link #withSwitchForTest}, instead of
+     * changing the shared config (a config save in another test reloads the file mid-test, #483).
+     */
+    private static Boolean testSwitch;
+
+    /**
+     * GameTests (#484): runs {@code body} on the server thread with joining {@code on} or off, then lets the config decide
+     * again. All of it happens inside one call, so no other test runs while it is set, and the config reload never
+     * touches it.
+     */
+    public static void withSwitchForTest(boolean on, Runnable body) {
+        Boolean before = testSwitch;
+        testSwitch = on;
+        try {
+            body.run();
+        } finally {
+            testSwitch = before;
+        }
+    }
+
     /** The config switch; on before the config has loaded. */
     public static boolean enabled() {
+        Boolean t = testSwitch;
+        if (t != null) return t;
         try {
             return Config.DECO_CONNECT.get();
         } catch (IllegalStateException notLoaded) {
