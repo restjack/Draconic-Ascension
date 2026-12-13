@@ -63,6 +63,8 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
     private static final int STATS_X = 94, MODE_Y = 80, STATUS_Y = 98;
 
     private CompactGeneratorTile tile;
+    /** #488: the Control panel; the status line asks it first, so the status, the panel and the tab agree. */
+    private ControlPanel control;
     private Supplier<Component> flash;
     private long flashUntil;
 
@@ -109,7 +111,7 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
         SideButtons side = SideButtons.of(TOOLKIT, root, W, 16).flat(true);
         side.toggle(() -> FieldCrystalClient.TEX.get(SidesPopup.ICON), sidesWin::isOpen, () -> sidesWin.tip(sides(), faceCodes()), sidesWin::toggle);
         // #482: the shared Control tab (left click: the Control panel; right click: next mode)
-        ControlPanel control = side.control(ControlPanel.create(RedstoneControl.STANDARD, () -> tile.getRSMode().index, this::cycleRs,
+        control = side.control(ControlPanel.create(RedstoneControl.STANDARD, () -> tile.getRSMode().index, this::cycleRs,
                 () -> ControlPanel.signalAt(tile.getBlockPos())).info(() -> List.of(TOOLKIT.translate("redstone.info"))));
         side.settings(settings::isOpen, settings::toggle);
         side.info(info::isOpen, info::toggle);
@@ -260,7 +262,8 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
 
     /** The state's lang key ending ({@link dev.restjack.draconicascension.generator.GeneratorLogic#stateKey}, #212). */
     private String stateKey() {
-        return dev.restjack.draconicascension.generator.GeneratorLogic.stateKey(tile.isTileEnabled(), tile.rate.get(),
+        // #488: the Control's own word (the same mode and signal as the tab and the panel), not the tile's synced flag
+        return dev.restjack.draconicascension.generator.GeneratorLogic.stateKey(control == null || !control.stops(), tile.rate.get(),
                 tile.opStorage.getOPStored(), tile.opStorage.getMaxOPStored(), tile.fuelOnHand(), tile.creative());
     }
 
@@ -274,7 +277,7 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
     private MutableComponent stateLine() {
         String k = stateKey();
         if (k.equals("off")) { // #482: "Off (Always off)" or "Waiting for redstone (needs a signal)"
-            MutableComponent idle = ControlPanel.idleLine(RedstoneControl.STANDARD, tile.getRSMode().index, ControlPanel.signalAt(tile.getBlockPos()));
+            MutableComponent idle = control == null ? null : control.idleLine();
             if (idle != null) return idle;
         }
         Component words = k.equals("running") ? TOOLKIT.translate("state.running.rate", NumberFormat.opt(tile.rate.get())) : TOOLKIT.translate("state." + k);

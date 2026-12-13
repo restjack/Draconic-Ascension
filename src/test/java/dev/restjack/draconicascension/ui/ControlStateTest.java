@@ -109,6 +109,33 @@ class ControlStateTest {
             assertTrue(Files.isRegularFile(GUI.resolve(RedstoneControl.tabIcon(c) + ".png")), c + ": its tab icon file");
     }
 
+    /** #488: the panel's rows show each mode's own icon ({@link RedstoneControl.Choice#sprite}): the tab's, the new set. */
+    @Test
+    void rowsShowTheTabsIcons() {
+        for (RedstoneControl.Choice c : C.choices()) assertEquals(RedstoneControl.tabIcon(c), c.sprite(), c + ": row and tab");
+        for (RedstoneControl.Choice c : CEL.choices()) {
+            if (c instanceof RedstoneControl.Mode) assertEquals(RedstoneControl.tabIcon(c), c.sprite(), c + ": row and tab");
+            else assertNull(c.sprite(), c + ": a block's own mode keeps its word");
+        }
+        assertEquals(UiIcons.REDSTONE_PULSE.sprite(), PULSE.sprite(), "Pulse keeps its icon");
+        for (RedstoneControl.Mode m : new RedstoneControl.Mode[]{ALWAYS_ON, WITH_SIGNAL, WITHOUT_SIGNAL, ALWAYS_OFF})
+            assertTrue(m.sprite().startsWith("ui/control_"), m + ": the owner's pick, not the first set (" + m.sprite() + ")");
+    }
+
+    /** #488: {@link RedstoneControl#stops} is exactly Off or Waiting, the states a screen's status line shows over its own. */
+    @Test
+    void stopsIsOffOrWaiting() {
+        for (RedstoneControl t : new RedstoneControl[]{S, C, CEL})
+            for (int code = 0; code < t.size(); code++)
+                for (int sig = 0; sig <= 15; sig++) {
+                    RedstoneControl.State st = t.state(code, sig);
+                    assertEquals(st == RedstoneControl.State.OFF || st == RedstoneControl.State.WAITING, t.stops(code, sig), code + " / " + sig);
+                    assertEquals(t.stops(code, sig), t.idleKey(code, sig) != null, "the status line has words whenever it stops");
+                }
+        assertTrue(S.stops(code(S, WITH_SIGNAL), 0), "the export shot: With signal, no signal: waiting");
+        assertFalse(S.stops(code(S, WITH_SIGNAL), 7));
+    }
+
     @Test
     void keysPickRowsInTheShownOrder() {
         assertEquals(code(S, ALWAYS_ON), S.byKey(1));

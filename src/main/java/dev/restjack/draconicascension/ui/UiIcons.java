@@ -39,16 +39,16 @@ public enum UiIcons {
     LOCK(Kind.ACTION, "ui/lock", "ward_crystal/lock"),
     /** A button that opens a redstone page or picker (the mode buttons use {@link RedstoneControl}'s icons). */
     REDSTONE(Kind.ACTION, "ui/redstone", "gadget/redstone"),
-    REDSTONE_ALWAYS(Kind.ACTION, "ui/redstone_always", "field_crystal/red_0", "ward_crystal/red_0"),
-    REDSTONE_HIGH(Kind.ACTION, "ui/redstone_high", "field_crystal/red_1", "ward_crystal/red_1"),
-    REDSTONE_LOW(Kind.ACTION, "ui/redstone_low", "field_crystal/red_2", "ward_crystal/red_2"),
-    REDSTONE_NEVER(Kind.ACTION, "ui/redstone_never"),
     REDSTONE_PULSE(Kind.ACTION, "ui/redstone_pulse"),
-    /** #482: the Control side tab's icon per mode (power sign, lit torch, unlit torch, crossed power sign). */
-    CONTROL_ON(Kind.ACTION, "ui/control_on"),
-    CONTROL_WITH(Kind.ACTION, "ui/control_with"),
-    CONTROL_WITHOUT(Kind.ACTION, "ui/control_without"),
-    CONTROL_OFF(Kind.ACTION, "ui/control_off"),
+    /**
+     * #482: the Control's icon per mode (power sign, lit torch, unlit torch, crossed power sign). #488: the owner's pick,
+     * so the mode rows use them too and they replace the first set ({@code ui/redstone_always}, {@code _high},
+     * {@code _low}, {@code _never}: red dot, sun, crossed red torch, grey disc; the files stay, owner rule 4).
+     */
+    CONTROL_ON(Kind.ACTION, "ui/control_on", "ui/redstone_always", "field_crystal/red_0", "ward_crystal/red_0"),
+    CONTROL_WITH(Kind.ACTION, "ui/control_with", "ui/redstone_high", "field_crystal/red_1", "ward_crystal/red_1"),
+    CONTROL_WITHOUT(Kind.ACTION, "ui/control_without", "ui/redstone_low", "field_crystal/red_2", "ward_crystal/red_2"),
+    CONTROL_OFF(Kind.ACTION, "ui/control_off", "ui/redstone_never"),
     /** Opens or steps a redstone output ({@code catalyst/red_0..2} stay the Network Monitor's own output-mode icons). */
     REDSTONE_OUTPUT(Kind.ACTION, "ui/redstone_output", "rift/alarm_redstone"),
     LOCATE(Kind.ACTION, "ui/locate", "gadget/locate", "ward_crystal/locate", "rift_charge/locate", "rift_charge/highlight", "rift_vault/icon_ping"),

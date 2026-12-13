@@ -102,6 +102,8 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
     private final ManagedInt oneShot = register(new ManagedInt("one_shot", DataFlags.SAVE_NBT));
     public static final int SET_POWER = 0, SET_AUTO = 1, SET_PUSH = 2, SET_RS = 3;
     private final ManagedBool rsPowered = register(new ManagedBool("rs_powered", DataFlags.SAVE_NBT));
+    /** #488: read the redstone signal once since loading ({@link dev.restjack.draconicascension.ui.SignalRecheck}). */
+    private boolean signalRead;
     private final ManagedInt pulses = register(new ManagedInt("pulses", DataFlags.SAVE_NBT));
     /** True from a craft this conductor started until it is collected. */
     private final ManagedBool running = register(new ManagedBool("running", DataFlags.SAVE_NBT));
@@ -201,6 +203,12 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
             TileFusionCraftingCore c = getCore();
             ring += c != null && c.isCrafting() ? 12 : 2;
             return;
+        }
+        // #488: the signal is read on a neighbour change only; a conductor placed by a lit lever (or loaded with an old
+        // signal) read it wrong until then. Read it on the first tick and once a second (no pulse is counted here)
+        if (!signalRead || onInterval(dev.restjack.draconicascension.ui.SignalRecheck.EVERY)) {
+            signalRead = true;
+            rsPowered.set(level.hasNeighborSignal(worldPosition));
         }
         if (!DEConfig.extra("fusionConductor")) {
             setStatus(Component.translatable("screen.draconicascension.fusion_conductor.status.disabled"), -1);

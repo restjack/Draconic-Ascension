@@ -13,6 +13,7 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerSc
 import com.brandon3055.brandonscore.lib.IRSSwitchable;
 import dev.restjack.draconicascension.MachineSides;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
+import dev.restjack.draconicascension.enchanter.EnchanterConfig;
 import dev.restjack.draconicascension.enchanter.EnchanterQueue;
 import dev.restjack.draconicascension.enchanter.EnchantText;
 import dev.restjack.draconicascension.enchanter.EnchanterJob;
@@ -98,6 +99,8 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
 
     private final EnchanterView.Source source;
     private EnchanterTile tile;
+    /** #488: the Control panel; the status line asks it first, so the status, the panel and the tab agree. */
+    private ControlPanel control;
     private String pickedId = "";
     /** The picked level; 0 = one above the item's level. */
     private int pickedLevel;
@@ -233,7 +236,7 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
         SideButtons side = SideButtons.of(TOOLKIT, root, W, 16).flat(true);
         side.toggle(() -> FieldCrystalClient.TEX.get(SidesPopup.ICON), sidesWin::isOpen, () -> sidesWin.tip(sides(), sideCodes()), sidesWin::toggle);
         // #482: the shared Control tab (left click: the Control panel; right click: next mode)
-        ControlPanel control = side.control(ControlPanel.create(RedstoneControl.STANDARD, () -> tile.getRSMode().index, this::cycleRs,
+        control = side.control(ControlPanel.create(RedstoneControl.STANDARD, () -> tile.getRSMode().index, this::cycleRs,
                 () -> ControlPanel.signalAt(tile.getBlockPos())).info(() -> List.of(TOOLKIT.translate("redstone.info"))));
         side.toggle(() -> UiIcons.Client.material(UiIcons.AUTO), tile.auto::get, this::autoTip, this::toggleAuto);
         side.settings(settings::isOpen, settings::toggle);
@@ -911,10 +914,12 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
     private MutableComponent hint() {
         EnchanterJob job = tile.job();
         // #435: redstone control (or the master switch) holds the job / Auto
-        if (!tile.running() && (job.active() || tile.auto.get())) {
-            // #482: "Off (Always off)" or "Waiting for redstone (needs a signal)"; the master switch keeps its own line
-            MutableComponent idle = ControlPanel.idleLine(RedstoneControl.STANDARD, tile.getRSMode().index, ControlPanel.signalAt(tile.getBlockPos()));
-            return idle != null ? idle : StatusBox.paint(TOOLKIT.translate("state.off"), StatusState.STOPPED);
+        if (job.active() || tile.auto.get()) {
+            // #482: "Off (Always off)" or "Waiting for redstone (needs a signal)"; the master switch keeps its own line.
+            // #488: the Control is asked first (the same mode and signal as its tab and panel), so they always agree
+            MutableComponent idle = control == null ? null : control.idleLine();
+            if (idle != null) return idle;
+            if (!EnchanterConfig.enabled()) return StatusBox.paint(TOOLKIT.translate("state.off"), StatusState.STOPPED);
         }
         if (job.active()) return tile.opStorage.getOPStored() <= 0
                 ? StatusBox.paint(TOOLKIT.translate("state.waiting_power", job.percent()), StatusState.WAITING)
