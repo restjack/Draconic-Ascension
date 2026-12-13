@@ -327,12 +327,21 @@ class LaserWheelLabelTest {
             }
             List<WheelLabels.Label> labels = WheelLabels.layout(font.width, page);
             for (int i = 0; i < n; i++) assertTrue(WheelLabels.whole(page.get(i), labels.get(i)), font.name + ": " + labels.get(i));
-            for (String line : List.of(lang(T + "status.restore"), lang(T + "modules.back"), lang(T + "status.slice", "Flowing water", "2 layers"))) {
+            for (String line : List.of(lang(T + "status.restore"), lang(T + "status.restore_store"), lang(T + "modules.back"), lang(T + "status.slice", "Flowing water", "2 layers"))) {
                 int w = font.width.applyAsInt(line);
                 assertTrue(w <= LINE_ROOM, font.name + ": \"" + line + "\" " + w + " px");
             }
         }
         for (String k : new String[]{"restore.why.layers", "restore.why.trees", "hint.next", "hint.back_value", "hint.restore_page", "hint.material"}) lang(T + k);
+    }
+
+    /** #470 ride-along (#467): the Restore page's help line names Shift + click only while the store has blocks. */
+    @Test
+    void restoreHelpNamesTakeOutOnlyWithAStore() {
+        assertEquals(T + "status.restore", LaserDrillMath.restoreHelpKey(0));
+        assertEquals(T + "status.restore_store", LaserDrillMath.restoreHelpKey(1));
+        assertTrue(lang(T + "status.restore_store").contains("Shift + click"));
+        assertFalse(lang(T + "status.restore").contains("Shift"));
     }
 
     /** #404: the slices of a drill. */

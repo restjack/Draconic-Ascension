@@ -269,9 +269,13 @@ public final class LaserRestoreAreaGameTests {
         LaserRestore.Limits small = new LaserRestore.Limits(16, 4, 8, 10);
         LaserRestoreArea.mark(p, stack, h.absolutePos(new BlockPos(2, 1, 5)), small);
         h.assertValueEqual(LaserRestoreArea.mark(p, stack, h.absolutePos(new BlockPos(6, 4, 7)), small), LaserRestoreArea.Mark.STARTED, "started");
-        for (int i = 0; i < 3; i++) LaserRestoreArea.tick(h.getLevel(), p, stack, small, false);
+        // #470: tick until more is placed than the Undo keeps. How much a tick places depends on where the box sits on the
+        // chunk grid (the job works chunk by chunk, and the test's place in the world changes each run), so no fixed count.
+        LaserRestore.Area a = null;
+        for (int i = 0; i < 20 && filled(h) <= 10; i++) a = LaserRestoreArea.tick(h.getLevel(), p, stack, small, false);
         int placed = filled(h);
         h.assertTrue(placed > 10, "more placed than the Undo keeps: " + placed);
+        h.assertTrue(a != null && a.running(), "the job still runs: " + a);
         h.assertValueEqual(s.areaUndoBlocks(), 10, "the Undo keeps 10");
         h.assertTrue(LaserRestoreArea.cancel(p, stack), "cancelled");
         h.assertTrue(LaserDrillRestore.area(stack) == null && s.area() == null, "the job is gone");

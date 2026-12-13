@@ -7741,6 +7741,7 @@
   "screen.draconicascension.laser_drill_wheel.value.layers": "%s layers",
   "screen.draconicascension.laser_drill_wheel.value.layers.short": "%s",
   "screen.draconicascension.laser_drill_wheel.status.restore": "Restore options. Click the middle to go back.",
+  "screen.draconicascension.laser_drill_wheel.status.restore_store": "Middle: click goes back, Shift + click takes out.",
   "screen.draconicascension.laser_drill_wheel.hint.next": "next",
   "screen.draconicascension.laser_drill_wheel.hint.back_value": "back",
   "screen.draconicascension.laser_drill_wheel.hint.restore_page": "Restore options",
