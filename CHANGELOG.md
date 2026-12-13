@@ -61,6 +61,8 @@ CodeChicken Lib `port.3`.
   cancels it, and one Undo takes the whole job back (#438).
 - Laser Restore store: Shift + click the middle of the Restore page to take the dirt and stone out of the drill's
   store into your inventory; what doesn't fit stays in the store, and the page shows how full the store is (#467).
+- Laser Drill Restore area: the box shows in the world while you hold the drill, from the first corner to the block
+  you aim at (red when it is too big), and the running job's box (#469).
 
 ### Changed
 
@@ -94,8 +96,8 @@ CodeChicken Lib `port.3`.
 - The Enchanter library view shows learned enchantments in plain text with their level, and missing ones greyed (#465).
 - The Compact Core's floating orb has a new nebula swirl inside (soft spiral arms, bright threads and star specks, same
   cyan or orange) and turns at half its old speed (#441).
-- The Rift portal rim is a new graphite rail with a glowing cyan channel, and DA's crystals pulse with a double
-  heartbeat glow at the waist that sends a bright band out to both tips, in the tier colour (#441).
+- The Rift portal rim is a new graphite rail with a glowing cyan channel, and DA's crystals show a calm web of soft
+  light veins in the tier colour that drifts slowly up the crystal, with no jump once an hour (#441).
 - The Laser Drill wheel's Restore page help line says Shift + click on the middle takes the blocks out when the
   drill's store has some (#467, #470).
 - The Laser Drill wheel shows a Restore slice whenever a Restore module is fitted (the Creative drill too): "Restore
