@@ -63,9 +63,9 @@ public final class LaserDrillConfig {
         ONE_BREAK_SOUND = B.comment("One break sound per dig: a dig of many blocks plays one block's break sound once, a bit louder. False plays one per block, as before. Particles show for every block either way.")
                 .define("oneBreakSoundPerDig", true);
         MUFFLER = B.comment("Laser Muffler module: a drill with one plays its break sounds, fizzle and laser hum at this percent, for everyone near.",
-                "The holder's own Volume and hum settings on the wheel multiply with it (Volume 50% and 20% here play at 10%). No energy.")
+                "The holder's own Volume and Hum settings on the settings strip multiply with it (Volume 50% and 20% here play at 10%). No energy.")
                 .defineInRange("mufflerPercent", LaserDrillMath.MUFFLER_PERCENT, 0, 100);
-        UNDO_DIGS = B.comment("Undo on the settings wheel: how many of a player's last digs it can put back (one dig = one hold of use). 0 turns undo off.",
+        UNDO_DIGS = B.comment("Undo on the settings strip: how many of a player's last digs it can put back (one dig = one hold of use). 0 turns undo off.",
                         "Kept in memory only: gone when the player logs out.")
                 .defineInRange("undoDigs", LaserUndo.DEFAULT_DIGS, 0, LaserUndo.MAX_DIGS);
         UNDO_MINUTES = B.comment("Undo: minutes a dig can still be undone. 0 = until the player logs out.")
@@ -108,7 +108,7 @@ public final class LaserDrillConfig {
         }
         LaserDrillMath.ModuleCosts c = LaserDrillMath.ModuleCosts.DEFAULT;
         B.comment("Energy for active modules: each module that is in the drill and switched on adds this many percent of the drill's",
-                "energy a block. Efficiency modules then take their share off the total. A module switched off on the wheel costs nothing.").push("moduleCost");
+                "energy a block. Efficiency modules then take their share off the total. A module switched off on the settings strip costs nothing.").push("moduleCost");
         String[] tiers = {"Drake", "Wyvern", "Draconic", "Chaotic"};
         String[] range = {"rangeDrake", "rangeWyvern", "rangeDraconic", "rangeChaotic"}, fortune = {null, "fortuneWyvern", "fortuneDraconic", "fortuneChaotic"};
         for (int t = 0; t < LaserDrillMath.TIERS; t++) {

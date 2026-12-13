@@ -8,6 +8,22 @@ body is the full spec; this plan splits it into parts that can each be merged an
 Behind a new `laserDrill` switch in `[features]`, off by default (like `chaosLance`, `launchPad` and `elevator`): the
 switch gates the recipes and the quests, the items are always registered.
 
+## Since this plan (main, 2026-12)
+
+The parts below say what was built at the time. Later issues changed some of it; the in-game guide page
+(`guide/equipment/laser_drill.md`) and `docs/wiki/laser-drill.md` describe the drill as it is now:
+
+- **Module grids** (#400): Drake 4x4, Wyvern 5x5, Draconic 7x7, Chaotic 8x8 (not 2x2 to 5x5), and every module can be
+  switched off while it stays fitted. Plan: `docs/plans/laser-drill-grids-power.md`.
+- **Settings strip** (#473, #474): the V wheel is gone. Holding V opens a strip above the hotbar with five tabs (Dig,
+  Items, Restore, Modules, Sound) and a tile per setting (`LaserStrip`, `client/LaserDrillStrip`). Depth and Range are
+  gone: Area and Ore only always dig one layer a swing (hold use to keep going) and the beam always has its full reach;
+  drills saved with another depth or range load that way. The lang keys keep the `laser_drill_wheel` prefix.
+- **More modules:** Shears (#416), Liquid Void (#417), Muffler (#419), Undo of the last digs (#418) and the Laser
+  Restore module (#437, own switch `laserRestore`: filling holes back to the world seed's ground, with its store, Keep
+  fill, Take out, area restore #438, superflat #472, biome surface #477 and #481, Rift Vault supply #476 and the
+  preview #478).
+
 ## Parts
 
 Each part is one branch merge with its own unit tests and GameTests. Later parts build on earlier ones; none needs a
