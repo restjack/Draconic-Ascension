@@ -133,4 +133,22 @@ class ControlStateTest {
                     if (from == to) assertEquals(0, d);
                 }
     }
+
+    /** #487: the stop line a block shows while its server says the control stops it agrees with the idle line. */
+    @Test
+    void stopLineMatchesIdleLine() {
+        for (RedstoneControl.Mode m : S.modes()) {
+            int code = code(S, m);
+            for (int sig : new int[]{0, 15})
+                if (S.idleKey(code, sig) != null) {
+                    assertEquals(S.idleKey(code, sig), S.stopKey(code), m.id + " signal " + sig);
+                    assertEquals(S.state(code, sig).status, S.stopState(code), m.id + " signal " + sig);
+                    assertEquals(S.stopKey(code), S.stopLine(code).key());
+                }
+        }
+        assertEquals(RedstoneControl.CONTROL + ".idle.off", S.stopKey(code(S, ALWAYS_OFF)));
+        assertEquals(StatusState.STOPPED, S.stopState(code(S, ALWAYS_OFF)));
+        assertEquals(StatusState.WAITING, S.stopState(code(S, WITH_SIGNAL)));
+        assertFalse(S.stopKey(code(S, WITH_SIGNAL)).contains("redstone control"));
+    }
 }

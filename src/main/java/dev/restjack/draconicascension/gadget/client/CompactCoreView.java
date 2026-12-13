@@ -218,7 +218,7 @@ final class CompactCoreView extends GadgetView {
         if (!b("edit")) return StatusBox.paint(tk.translate("locked", str("sowner")), StatusState.STOPPED);
         boolean outsBlocked = !CompactCoreLogic.outputAllowed(red(), b("sig"));
         int outs = count(CompactCoreLogic.SIDE_OUT);
-        if (outs > 0 && outsBlocked) return StatusBox.paint(tk.translate("sum.redstone"), StatusState.STOPPED);
+        if (outs > 0 && outsBlocked) return StatusBox.text(dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.stopLine(red())); // #487: as the Control panel says it
         long net = l("in") - l("out");
         if (l("e") >= l("m") && l("m") > 0) return StatusBox.paint(tk.translate("sum.full"), StatusState.WORKING);
         if (net > 0) return StatusBox.paint(tk.translate("sum.charging", NumberFormat.shortNum(net)), StatusState.WORKING);

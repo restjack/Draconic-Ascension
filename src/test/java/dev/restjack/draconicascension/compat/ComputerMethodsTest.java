@@ -60,7 +60,7 @@ class ComputerMethodsTest {
                 "getItems", "getItemCount"));
         PINNED.put("rift_tank", List.of("getState", "getTier", "getChannelName", "getEnergy", "getEnergyCapacity", "getFluids", "getFill"));
         PINNED.put("rift_charger", List.of("getState", "getTier", "getName", "getEnergy", "getEnergyCapacity", "getSent", "getCardCount",
-                "getItems"));
+                "getItems", "getRedstoneMode", "setRedstoneMode")); // #487: the Control
         PINNED.put("ward_crystal", List.of("getState", "isActive", "getTier", "getEnergy", "getEnergyCapacity", "getUpkeep", "getChunks",
                 "getFood", "getRedstoneMode"));
     }
@@ -138,7 +138,7 @@ class ComputerMethodsTest {
     /** The Enchanter starts and cancels nothing (XP comes from and goes back to a player); the Ward Crystal changes nothing. */
     @Test
     void readOnlyWhereThereIsNoPlayer() {
-        for (String t : List.of("enchanter", "rift_vault", "rift_tank", "rift_charger", "ward_crystal"))
+        for (String t : List.of("enchanter", "rift_vault", "rift_tank", "ward_crystal")) // #487: the Rift Charger's Control is settable
             for (String m : PINNED.get(t)) assertFalse(m.startsWith("set") || m.equals("start") || m.equals("cancel"), t + "." + m);
     }
 

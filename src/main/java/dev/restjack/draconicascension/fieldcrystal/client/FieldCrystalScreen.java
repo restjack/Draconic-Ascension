@@ -396,7 +396,7 @@ final class FieldCrystalScreen extends DaScreen {
             if (s.has("edit") && !s.get("edit").getAsBoolean()) return StatusBox.paint(TOOLKIT.translate("locked", s.get("owner").getAsString()), StatusState.STOPPED);
             boolean signal = s.get("sig").getAsBoolean();
             // the same line Jade shows (#138)
-            return StatusBox.text(FieldLogic.status(FieldLogic.redstoneAllows(red(), signal), s.get("e").getAsLong(), s.get("links").getAsInt(),
+            return StatusBox.text(FieldLogic.status(red(), signal, s.get("e").getAsLong(), s.get("links").getAsInt(),
                     s.get("found").getAsInt(), s.get("powered").getAsInt(), FieldLogic.machineMax(tier())));
         }
 

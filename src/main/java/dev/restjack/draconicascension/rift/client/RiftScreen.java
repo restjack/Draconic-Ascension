@@ -1525,10 +1525,11 @@ final class RiftScreen extends DaScreen {
             if (flash != null && ScreenClock.millis() < flashUntil) return flash;
             String st = t("st");
             // #101: the server sends the state next to the reason; a screen export without it maps the code here
-            StatusState state = StatusState.of(s.has(StatusState.JSON) ? t(StatusState.JSON) : null, RiftLogic.statusState(st));
+            int rs = s.has("red") ? i("red") : 0;
+            StatusState state = StatusState.of(s.has(StatusState.JSON) ? t(StatusState.JSON) : null, RiftLogic.statusState(st, rs));
             if (st.equals("no_channel") && tab == LINK) return StatusBox.paint(tr("pick_here"), state);
             if (creative() && !isVoid() && st.equals("running")) return StatusBox.paint(tr("source_running"), state); // #210: it makes power
-            return StatusBox.paint(Component.translatable("hud.draconicascension.rift.status." + st), state);
+            return StatusBox.paint(Component.translatable(RiftLogic.statusKey(st, rs)), state); // #487: a redstone stop as the Control panel says it
         }
 
         /**

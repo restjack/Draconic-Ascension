@@ -85,6 +85,12 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
     int accept = ChargeLogic.ACCEPT_TEAM;
     boolean showLocation, showArea;
     private final int[] radius = new int[3], offset = new int[3];
+    /**
+     * #487: the shared Control (redstone control, {@link dev.restjack.draconicascension.ui.RedstoneControl#STANDARD}).
+     * While it stops the charger, nobody and no charge slot is charged and no card upkeep is paid; discharge slots and
+     * cables still fill the buffer. Saved with the settings as "red"; a charger saved before has none: Always on (0).
+     */
+    int redstone;
     /** Paired cards (Draconic up). Saved with the block only: a moved charger has a new "at", so cards re-pair. */
     final List<Paired> cards = new ArrayList<>();
 
@@ -96,6 +102,8 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
     private Map<UUID, Long> lastSecond = new HashMap<>();
     private int second;
     private long sentSecond, lastSecondTotal;
+    /** #487: a redstone signal reaches the block (read each tick). */
+    private boolean signal;
 
     public ChargerTile(BlockPos pos, BlockState state) {
         super(RiftCharge.TILE.get(), pos, state);
@@ -307,6 +315,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
      * {@code card}: charged through a paired card (needs the upkeep paid), null = pad / area.
      */
     long supply(UUID player, @Nullable Paired card, boolean crossDim) {
+        if (!running()) return 0; // #487: the Control stops it
         if (card != null && !upkeepPaid) return 0;
         long tierRate = ChargeConfig.get(ChargeConfig.PLAYER_RATE[tier]);
         long cap = Math.min(tierRate - sentTo.getOrDefault(player, 0L),
@@ -378,7 +387,9 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         port.tick();
         sentThisTick = 0;
         sentTo.clear();
-        upkeepNow = creative ? 0 : ChargeLogic.upkeep(cards.isEmpty() ? 0 : activeCards(), ChargeConfig.cardUpkeep(tier)); // #181: Creative pays no upkeep
+        signal = level.hasNeighborSignal(worldPosition);
+        // #487: stopped by the Control, it charges nobody, so it pays no card upkeep either
+        upkeepNow = creative || !running() ? 0 : ChargeLogic.upkeep(cards.isEmpty() ? 0 : activeCards(), ChargeConfig.cardUpkeep(tier)); // #181: Creative pays no upkeep
         if (upkeepNow > 0) {
             long fromBuffer = Math.min(upkeepNow, opStorage.getOPStored());
             long rest = upkeepNow - fromBuffer;
@@ -420,7 +431,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
                     opStorage.modifyEnergyStored(got);
                     items.setStackInSlot(i, it); // components changed in place: mark the slot dirty
                 }
-            } else {
+            } else if (running()) { // #487: the Control stops the charge slots too
                 long want = Math.min(r, EnergyUtils.insertEnergy(it, r, true));
                 if (want <= 0) continue;
                 long paid = pay(null, want, false);
@@ -474,6 +485,24 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         }
         dev.restjack.draconicascension.DraconicAscension.LOG.info("[migrations] Rift Charger at {}: old charge / battery slots moved to the four item slots (#108)", worldPosition);
         setChanged();
+    }
+
+    /** #487: the saved Control (redstone control) int, {@link dev.restjack.draconicascension.ui.RedstoneControl#STANDARD}. */
+    public int redstone() {
+        return redstone;
+    }
+
+    /** #487: true while the Control lets it charge (players, cards and charge slots). */
+    public boolean running() {
+        return dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.runs(redstone, signal);
+    }
+
+    /** #487: a computer sets the Control (refused on a charger no player owns). */
+    public @Nullable String computerRedstone(String mode) {
+        return dev.restjack.draconicascension.compat.ComputerAccess.setRedstone(owner, mode, c -> {
+            redstone = c;
+            setChanged();
+        });
     }
 
     public long lastSecondTotal() {
@@ -608,6 +637,8 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         o.addProperty("fee", fee(false));
         o.addProperty("dfee", fee(true)); // the whole fee for a player in another dimension (#108)
         o.add("modes", ints(modes));
+        o.addProperty("red", redstone); // #487: the Control
+        o.addProperty("run", running());
         o.addProperty("cap", ChargeConfig.get(ChargeConfig.PLAYER_RATE[tier]));
         o.addProperty("thr", ChargeConfig.get(ChargeConfig.THROUGHPUT[tier]));
         o.addProperty("ccap", cardCap());
@@ -683,6 +714,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
                 MagnetLogic.clampBox(radius, offset, areaReach());
             }
             case "boxreset" -> resetBox();
+            case "red" -> redstone = dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.step(redstone, msg.get("d").getAsInt()); // #487: a Control panel pick is several steps
             case "mode" -> { // an item slot to charge or discharge (#108)
                 int i = msg.get("i").getAsInt();
                 if (i < 0 || i >= ChargeLogic.SLOTS) return null;
@@ -753,7 +785,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
 
     private boolean isDefault() {
         if (!name.isEmpty() || channel != null || accept != ChargeLogic.ACCEPT_TEAM || showLocation || showArea) return false;
-        if (!Arrays.equals(modes, ChargeLogic.DEFAULT_MODES)) return false;
+        if (!Arrays.equals(modes, ChargeLogic.DEFAULT_MODES) || redstone != 0) return false;
         int r = defaultRadius();
         for (int i = 0; i < 3; i++) if (radius[i] != r || offset[i] != 0) return false;
         return true;
@@ -767,6 +799,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         t.putBoolean("show", showLocation);
         t.putBoolean("area", showArea);
         t.putIntArray("modes", modes.clone()); // item slot modes (#108)
+        if (redstone != 0) t.putInt("red", redstone); // #487: the Control; none = Always on, as every charger saved before
         if (tier >= ChargeLogic.WYVERN) { // a Drake has no area: upgrading it must give the Wyvern its full default area
             t.putIntArray("rad", radius.clone());
             t.putIntArray("off", offset.clone());
@@ -785,6 +818,7 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         accept = Math.floorMod(t.getIntOr("accept", accept), 3);
         showLocation = t.getBooleanOr("show", showLocation);
         showArea = t.getBooleanOr("area", showArea);
+        redstone = dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.load(t.getIntOr("red", 0)); // #487
         t.getIntArray("modes").ifPresent(m -> System.arraycopy(ChargeLogic.readModes(m), 0, modes, 0, ChargeLogic.SLOTS));
         var rad = t.getIntArray("rad").filter(v -> v.length == 3);
         if (rad.isPresent()) {
@@ -890,6 +924,8 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         o.addProperty("sec", lastSecondTotal);
         o.addProperty("paid", upkeepPaid);
         o.addProperty("upk", upkeepNow);
+        o.addProperty("rs", redstone); // #487: the Control
+        o.addProperty("run", running());
         o.addProperty("ch", channel == null ? "" : RiftApi.channels().view(channel).map(RiftApi.ChannelView::name).orElse("?"));
         if (channel != null) RiftApi.channels().view(channel).ifPresent(v -> o.addProperty("col", v.color())); // #162: Jade shows the channel in its colour
         o.addProperty("owner", ownerName);

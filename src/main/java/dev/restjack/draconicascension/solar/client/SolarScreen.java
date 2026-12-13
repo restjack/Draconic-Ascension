@@ -580,7 +580,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             double x = xMin(), y = yMin(), w = xSize(), h = ySize();
             Font font = r.font();
             int st = SolarLogic.clamp(tile.status.get(), 0, SolarLogic.STATUS_KEYS.length - 1);
-            StatusState state = SolarLogic.statusState(st);
+            StatusState state = SolarLogic.statusState(st, tile.redstone.get()); // #487: a redstone stop as the Control panel says it
             int sc = dev.restjack.draconicascension.ui.StatusBox.argb(state); // #101
             // #211: the soft status panel, tinted toward the state's colour; #280: text StatusBox.SOFT_TEXT_X in
             dev.restjack.draconicascension.ui.StatusBox.soft(r, x, y, w, h, sc & 0xFFFFFF);
@@ -593,7 +593,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             } else {
                 // #102: the state's icon starts the line, so it does not rest on the colour alone
                 // #283: the state colour lifted until it reads on the tinted fill
-                Component painted = dev.restjack.draconicascension.ui.StatusBox.softText(dev.restjack.draconicascension.ui.StatusBox.paint(TOOLKIT.translate("state." + SolarLogic.STATUS_KEYS[st]), state), sc & 0xFFFFFF);
+                Component painted = dev.restjack.draconicascension.ui.StatusBox.softText(dev.restjack.draconicascension.ui.StatusBox.paint(Component.translatable(SolarLogic.stateKey(st, tile.redstone.get())), state), sc & 0xFFFFFF);
                 for (var l : font.split(painted, tw)) {
                     if (line >= 3) break;
                     r.drawString(l, x + tx, y + 4 + line++ * 10, dev.restjack.draconicascension.ui.StatusBox.softColour(sc, sc & 0xFFFFFF), false);

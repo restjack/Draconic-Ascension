@@ -296,8 +296,9 @@ final class MagnetView extends GadgetView {
 
     private Component summary() {
         String st = str("state");
-        Component words = st.equals("running") ? tk.translate("sum.box", MagnetLogic.size(rad()), NumberFormat.full(l("vol"))) : tk.translate("sum." + st);
-        return StatusBox.paint(words, MagnetLogic.statusState(st)); // #101
+        // #487: a redstone stop says what the Control panel says
+        Component words = st.equals("running") ? tk.translate("sum.box", MagnetLogic.size(rad()), NumberFormat.full(l("vol"))) : Component.translatable(MagnetLogic.summaryKey(st, red()));
+        return StatusBox.paint(words, MagnetLogic.statusState(st, red())); // #101
     }
 
     /**

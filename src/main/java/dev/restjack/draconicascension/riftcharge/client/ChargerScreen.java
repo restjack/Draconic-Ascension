@@ -141,6 +141,10 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         SidePanel settings = SidePanel.create("settings").flat(true), infoWin = SidePanel.create("info").flat(true);
         SidePanel.pair(settings, infoWin);
         SideButtons side = SideButtons.of(TOOLKIT, root, W, 16).flat(true);
+        // #487: the shared Control tab first (house order: Sides, Control, Locate, block actions)
+        dev.restjack.draconicascension.ui.ControlPanel control = side.control(dev.restjack.draconicascension.ui.ControlPanel.create(
+                dev.restjack.draconicascension.ui.RedstoneControl.STANDARD, () -> integer("red"), this::cycleRed,
+                () -> dev.restjack.draconicascension.ui.ControlPanel.signalAt(pos)).info(() -> List.of(TOOLKIT.translate("control.info"))));
         side.toggle(() -> FieldCrystalClient.TEX.get(LocateButton.ICON), () -> LocateButton.isOn(pos),
                 () -> LocateButton.tooltip(LocateButton.isOn(pos)), this::locate);
         side.button(icon(() -> "page"), this::pageTip, this::openPage, this::openPage);
@@ -214,6 +218,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         place(info, root, 24, STATUS_Y, W - 29, STATUS_H);
 
         // last: the Settings and Info windows lie over everything
+        control.attach(flash::show); // #487: over the page, under the other windows
         // #210: flat Settings rows; the area's copy / paste / reset joined them (Wyvern and up)
         // #248: on / off rows are switches, who may charge a pill (style guide 1b, as the Grinder and the Portal Pedestal)
         int extra = area ? 16 + SidePanel.ROW : 0;
@@ -357,6 +362,17 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         m.addProperty("y", pos.getY());
         m.addProperty("z", pos.getZ());
         ChargeClient.send(m);
+    }
+
+    /** #487: the Control's step (1 next, -1 back, or more for a pick in the panel), sent as one message. */
+    private void cycleRed(int d) {
+        if (!editable()) return;
+        int v = dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.step(integer("red"), d);
+        s.addProperty("red", v);
+        flash.show(dev.restjack.draconicascension.ui.RedstoneButton.said(dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.mode(v)));
+        JsonObject m = new JsonObject();
+        m.addProperty("d", d);
+        send("red", m);
     }
 
     private void say(String key, Object... args) {
@@ -606,6 +622,8 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
     private Component statusLine() {
         if (flash.get() != null) return flash.get();
         if (!loaded) return TOOLKIT.translate("loading");
+        // #487: stopped by the Control: "Off (Always off)" or "Waiting for redstone (needs a signal)", as the panel says
+        if (s.has("run") && !bool(s, "run")) return StatusBox.text(dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.stopLine(integer("red")));
         // #101: green = working, amber = waiting, red = stopped
         if (!bool(s, "paid")) return StatusBox.paint(TOOLKIT.translate("sum.no_upkeep", NumberFormat.shortNum(lng("upk"))), StatusState.STOPPED);
         if (lng("e") <= 0 && str("ch").isEmpty()) return StatusBox.paint(TOOLKIT.translate("sum.no_power"), StatusState.STOPPED);

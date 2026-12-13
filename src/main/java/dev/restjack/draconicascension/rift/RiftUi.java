@@ -116,7 +116,7 @@ public final class RiftUi {
 
     private static void crystal(JsonObject o, RiftCrystalTile c) {
         o.addProperty("st", c.status());
-        o.addProperty(StatusState.JSON, RiftLogic.statusState(c.status()).id);
+        o.addProperty(StatusState.JSON, RiftLogic.statusState(c.status(), c.redstone()).id); // #487: a redstone stop as the Control panel says it
         o.addProperty("on", c.online());
         o.addProperty("e", c.storedOP());
         o.addProperty("m", c.capOP());
