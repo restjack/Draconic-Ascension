@@ -21,6 +21,8 @@ public final class VaultClient {
         // the look (run 2b): the placed vault and the item with its colour code
         modBus.addListener((net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e) ->
                 e.registerBlockEntityRenderer(RiftVaults.TILE.get(), VaultRenderer::new));
+        // #480: the body in the chunk mesh, so a vault shows past the renderer's 64 blocks
+        modBus.addListener(VaultStaticModel::wrapModels);
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent e) ->
                 e.register(net.minecraft.resources.Identifier.fromNamespaceAndPath(dev.restjack.draconicascension.DraconicAscension.MODID, "rift_vault"),
                         VaultItemRenderer.Unbaked.MAP_CODEC));

@@ -81,6 +81,16 @@ public class VaultTile extends TileBCore implements IInteractTile {
     private float lidFrom;
     private long lidAt = Long.MIN_VALUE / 2, burstAt = Long.MIN_VALUE / 2, remoteAt = Long.MIN_VALUE / 2;
     private int viewers;
+    /**
+     * #480, client: the closed lid is in the chunk mesh with the base (so the vault shows at any distance, not only within
+     * the block renderer's 64 blocks); false while it moves or stands open, when the block renderer draws it.
+     */
+    private boolean lidInChunk = true;
+    private long lidInChunkAt = Long.MIN_VALUE / 2;
+    /** #480: tells the chunk mesh whether the closed lid is in it ({@code VaultStaticModel}). */
+    public static final net.neoforged.neoforge.model.data.ModelProperty<Boolean> LID_IN_CHUNK = new net.neoforged.neoforge.model.data.ModelProperty<>();
+    private static final net.neoforged.neoforge.model.data.ModelData LID_IN = net.neoforged.neoforge.model.data.ModelData.of(LID_IN_CHUNK, true),
+            LID_OUT = net.neoforged.neoforge.model.data.ModelData.of(LID_IN_CHUNK, false);
 
     public VaultTile(BlockPos pos, BlockState state) {
         super(RiftVaults.TILE.get(), pos, state);
@@ -309,6 +319,7 @@ public class VaultTile extends TileBCore implements IInteractTile {
     @Override
     public void tick() {
         super.tick();
+        if (level != null && level.isClientSide()) lidToChunk(level.getGameTime());
         if (!(level instanceof ServerLevel sl) || isRemoved()) return;
         VaultConfig.PushPull cfg = VaultConfig.tuning().push();
         if (++pushTimer < cfg.interval()) return;
@@ -667,8 +678,37 @@ public class VaultTile extends TileBCore implements IInteractTile {
                     VaultEffects.shimmer(level, worldPosition, tier);
                 }
             }
+            lidToChunk(now); // #480: a lid that starts to move leaves the chunk mesh at once
         }
         return true;
+    }
+
+    /**
+     * #480, client: moves the lid between the chunk mesh (shut and still) and the block renderer (moving or open), and has
+     * the chunk built again when it moves.
+     */
+    private void lidToChunk(long now) {
+        boolean shut = VaultLogic.lidShut(lidOpen, VaultLogic.lid(lidOpen, lidFrom, VaultLogic.since(now, lidAt, 0)), VaultLogic.since(now, burstAt, 0));
+        if (shut == lidInChunk || level == null || isRemoved()) return;
+        lidInChunk = shut;
+        if (shut) lidInChunkAt = now;
+        requestModelDataUpdate();
+        BlockState s = getBlockState();
+        level.sendBlockUpdated(worldPosition, s, s, Block.UPDATE_IMMEDIATE);
+    }
+
+    /**
+     * #480, client: whether the block renderer draws the lid now (see {@link VaultLogic#rendererDrawsLid}); on the live
+     * game clock, as the hand-over itself, so a fixed screen clock never puts the lid in twice.
+     */
+    public boolean rendererDrawsLid(float partial) {
+        if (level == null) return true;
+        return VaultLogic.rendererDrawsLid(lidInChunk, VaultLogic.since(level.getGameTime(), lidInChunkAt, partial));
+    }
+
+    @Override
+    public net.neoforged.neoforge.model.data.ModelData getModelData() {
+        return lidInChunk ? LID_IN : LID_OUT;
     }
 
     private void setLid(boolean open, long now) {

@@ -130,4 +130,19 @@ class RenderLodTest {
         assertEquals(16, RenderLod.roundSegments(0.135, 9 * 9, 32));
         assertEquals(12, RenderLod.roundSegments(0.135, 20 * 20, 32));
     }
+
+    /** #480: a renderer that draws the whole block reaches past the chunks round it; never under the game's 64. */
+    @Test
+    void wholeBlockViewCoversTheRenderDistance() {
+        assertEquals(64, RenderLod.DEFAULT_VIEW);
+        assertEquals(64, RenderLod.wholeBlockView(0));
+        assertEquals(64, RenderLod.wholeBlockView(-3));
+        for (int chunks = 2; chunks <= 32; chunks++) {
+            int v = RenderLod.wholeBlockView(chunks);
+            double corner = Math.sqrt(2) * (chunks + 1) * 16;
+            assertTrue(v >= corner, chunks + " chunks: " + v + " reaches the far corner " + corner);
+        }
+        assertEquals(12 * 16 * 2 + 32, RenderLod.wholeBlockView(12));
+        assertTrue(RenderLod.LANDMARK_VIEW > RenderLod.DEFAULT_VIEW);
+    }
 }

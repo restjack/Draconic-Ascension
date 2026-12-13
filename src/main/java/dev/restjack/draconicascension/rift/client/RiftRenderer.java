@@ -25,7 +25,8 @@ import net.minecraft.world.phys.Vec3;
  * Rift Crystal / Void look (#61, option B "Ring"): the crystal and its rings, and a flat portal ring floating
  * above it (vanilla End-portal starfield, a Draconium rim, a tint in the channel colour that turns faster with flow).
  * The beams (crystal to ring, ring to sky, links between crystals) are Draconic's own energy beams: {@link RiftBeamFX}.
- * Culled by its box (crystal + ring); no off-screen or long view-distance rendering. The crystal, rings, rim and tint
+ * Culled by its box (crystal + ring); no off-screen rendering. #480: seen to {@link RenderLod#LANDMARK_VIEW} blocks (the
+ * game's default is 64). The crystal, rings, rim and tint
  * are built once per tier / colour and placed through the pose each frame (job 21 R1, {@link RiftModel#frame}). The
  * crystal keeps its tier colour; the core glow shows the state (#97, {@link StatusGlow}).
  */
@@ -106,6 +107,12 @@ public class RiftRenderer implements BlockEntityRenderer<RiftCrystalTile, RiftRe
     /** The fan's table for {@code segments} (12, 16, else 24). */
     static float[] fan(int segments) {
         return segments == 12 ? FAN_12 : segments == 16 ? FAN_16 : FAN;
+    }
+
+    /** #480: the crystal and its floating disc are a landmark: seen twice as far as the game's default. */
+    @Override
+    public int getViewDistance() {
+        return RenderLod.LANDMARK_VIEW;
     }
 
     @Override

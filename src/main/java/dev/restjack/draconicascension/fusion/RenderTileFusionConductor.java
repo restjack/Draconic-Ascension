@@ -93,6 +93,15 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
     public boolean shouldRenderOffScreen() { return true; }
 
     /**
+     * #480: the Conductor is all moving parts (no body in the chunk mesh), so it is drawn as far as the chunks round it:
+     * past 40 blocks that is the crystal's cached far look and the ring, without arcs or beams.
+     */
+    @Override
+    public int getViewDistance() {
+        return RenderLod.wholeBlockView(Minecraft.getInstance().options.getEffectiveRenderDistance());
+    }
+
+    /**
      * Frustum culled by this box (#265, {@link ConductorBox}): its own block, and while it powers injectors every injector
      * its beams reach. It used to be the whole injector range all the time, so it was drawn while off screen.
      */

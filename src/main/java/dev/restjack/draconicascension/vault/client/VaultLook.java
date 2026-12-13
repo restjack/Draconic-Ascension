@@ -47,6 +47,10 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * 8 cubes (48 quads; 42 drawn, as only one gem shows) plus 4 swirl quads while open. Past {@link #DETAIL_DISTANCE}
  * blocks: the body and the inlays only (no gem, no swirl). The inlays and gem use {@link #GLOW_PIPELINE} (no lightmap,
  * no normal shading), the swirl {@link #SWIRL_PIPELINE} (additive).
+ * <p>
+ * #480: a placed vault's base, and its lid while shut and still, are in the chunk mesh ({@link VaultStaticModel}, made
+ * from these same parts), so a vault shows at any distance; the block renderer adds only the moving lid, the inlays, the
+ * gem and the swirl, within its 64 blocks.
  */
 public final class VaultLook {
     private VaultLook() {}
@@ -168,6 +172,11 @@ public final class VaultLook {
      * the 128x64 double texture: the +x half in u 0-63, the -x half in u 64-127.
      */
     private static Parts half(boolean partnerPlusX) {
+        return half(partnerPlusX, true, true);
+    }
+
+    /** #480: a double half with its base and/or its lid and latch (the chunk mesh has the base, the renderer the moving lid). */
+    private static Parts half(boolean partnerPlusX, boolean base, boolean lid) {
         MeshDefinition mesh = new MeshDefinition();
         var root = mesh.getRoot();
         int u = partnerPlusX ? 0 : 64;
@@ -175,20 +184,49 @@ public final class VaultLook {
         java.util.Set<Direction> faces = java.util.EnumSet.allOf(Direction.class);
         faces.remove(partnerPlusX ? Direction.EAST : Direction.WEST);
         PartPose lidPivot = PartPose.offset(0, 9, 1);
-        root.addOrReplaceChild("bottom", CubeListBuilder.create().texOffs(u, 19).addBox(x, 0, 1, 15, 10, 14, faces), PartPose.ZERO);
+        if (base) root.addOrReplaceChild("bottom", CubeListBuilder.create().texOffs(u, 19).addBox(x, 0, 1, 15, 10, 14, faces), PartPose.ZERO);
         // the grown lid moves 0.1 px away from the partner, so it ends at the seam (the two lids never overlap there); it
         // keeps its seam face (no overload takes both a face set and a deformation), which then faces the partner's, unseen
         float lidX = x + (partnerPlusX ? -LID_GROW_PX : LID_GROW_PX);
-        root.addOrReplaceChild("lid", CubeListBuilder.create().texOffs(u, 0).addBox(lidX, 0, 0, 15, 5, 14, LID_GROW), lidPivot);
-        root.addOrReplaceChild("latch", CubeListBuilder.create().texOffs(u, 0).addBox(6, -4, 14, 4, 4, 1), lidPivot);
+        if (lid) {
+            root.addOrReplaceChild("lid", CubeListBuilder.create().texOffs(u, 0).addBox(lidX, 0, 0, 15, 5, 14, LID_GROW), lidPivot);
+            root.addOrReplaceChild("latch", CubeListBuilder.create().texOffs(u, 0).addBox(6, -4, 14, 4, 4, 1), lidPivot);
+        }
         ModelPart baked = LayerDefinition.create(mesh, 128, 64).bakeRoot();
-        return new Parts(baked, RenderTypes::entityCutoutCull, List.of(baked.getChild("lid"), baked.getChild("latch")));
+        return new Parts(baked, RenderTypes::entityCutoutCull, lid ? List.of(baked.getChild("lid"), baked.getChild("latch")) : List.of());
+    }
+
+    /** #480: the lid and latch alone, for a placed vault (its base is in the chunk mesh): [0] single, [1] [2] double halves. */
+    private static final Parts[] LIDS = new Parts[3];
+
+    /**
+     * #480: the closed body as the chunk mesh has it, new parts each call (model baking runs off the render thread, and the
+     * renderer's parts are turned while drawn): the base, then the lid and latch, of a single vault ({@code half} 0) or a
+     * double half (1 partner at +x, 2 at -x). In model space; {@link #bodyTexture} gives the texture.
+     */
+    static ModelPart[] staticParts(int half) {
+        if (half == 0)
+            return new ModelPart[]{parts(RenderTypes::entityCutoutCull, "bottom").root(), parts(RenderTypes::entityCutoutCull, "lid", "latch").root()};
+        return new ModelPart[]{half(half == 1, true, false).root(), half(half == 1, false, true).root()};
+    }
+
+    /** #480: the texture a placed vault's body uses ({@code textures/block/...}, so it is on the block atlas too). */
+    static Identifier bodyTexture(int tier, int half) {
+        return half == 0 ? TEXTURES[VaultLogic.tier(tier)] : DOUBLE[VaultLogic.tier(tier)];
+    }
+
+    /** #480: the turn a vault facing {@code facing} gets, the same for the renderer and the chunk mesh. */
+    static void turn(PoseStack pose, Direction facing) {
+        pose.mulPose(ChestRenderer.modelTransformation(facing));
     }
 
     private static void bake() {
         if (body != null) return;
         HALVES[0] = half(true);
         HALVES[1] = half(false);
+        LIDS[0] = parts(RenderTypes::entityCutoutCull, "lid", "latch");
+        LIDS[1] = half(true, false, true);
+        LIDS[2] = half(false, false, true);
         body = parts(RenderTypes::entityCutoutCull, "bottom", "lid", "latch");
         gemTeam = parts(VaultLook::glow, "gem_team");
         gemOwner = parts(VaultLook::glow, "gem_owner");
@@ -205,6 +243,13 @@ public final class VaultLook {
         /** Null: no gem (Public, or a fresh vault item). */
         @Nullable VaultKey.Scope scope;
         boolean others, far;
+        /**
+         * #480: a placed vault: its base (and, while shut and still, its lid) is in the chunk mesh, so only the lid is
+         * drawn here, and only when {@link #lid}. False for the item, which draws the whole body.
+         */
+        boolean placed;
+        /** #480: a placed vault's lid is drawn here (it moves or stands open, or is just back in the chunk mesh). */
+        boolean lid = true;
         /** 0 single, 1 a double half whose partner is at +x (model space), 2 one whose partner is at -x. */
         int half;
         /** Game time in ticks (with the partial tick). */
@@ -235,12 +280,15 @@ public final class VaultLook {
     /** Draws the vault in block space (0-1), turned to its facing. */
     static void draw(Look s, PoseStack pose, SubmitNodeCollector out, int light, ModelFeatureRenderer.@Nullable CrumblingOverlay crumbling) {
         bake();
-        Identifier tex = s.half == 0 ? TEXTURES[VaultLogic.tier(s.tier)] : DOUBLE[VaultLogic.tier(s.tier)];
+        Identifier tex = bodyTexture(s.tier, s.half);
         pose.pushPose();
-        pose.mulPose(ChestRenderer.modelTransformation(s.facing));
+        turn(pose, s.facing);
         Float open = boxed(s.open);
-        out.submitModel(s.half == 0 ? body : HALVES[s.half - 1], open, pose, RenderTypes.entityCutoutCull(tex), light, OverlayTexture.NO_OVERLAY, -1,
-                null, 0, crumbling);
+        if (!s.placed)
+            out.submitModel(s.half == 0 ? body : HALVES[s.half - 1], open, pose, RenderTypes.entityCutoutCull(tex), light, OverlayTexture.NO_OVERLAY, -1,
+                    null, 0, crumbling);
+        else if (s.lid) // #480: the base is in the chunk mesh
+            out.submitModel(LIDS[s.half], open, pose, RenderTypes.entityCutoutCull(tex), light, OverlayTexture.NO_OVERLAY, -1, null, 0, crumbling);
         if (!s.far && s.scope != null && s.scope != VaultKey.Scope.PUBLIC)
             out.submitModel(s.scope == VaultKey.Scope.TEAM ? gemTeam : gemOwner, open, pose, GLOW[VaultLogic.tier(s.tier)], FULL_BRIGHT,
                     OverlayTexture.NO_OVERLAY, -1, null, 0, null);
