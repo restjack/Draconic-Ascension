@@ -130,10 +130,15 @@ public final class LaserRestoreGameTests {
      * A seed copy in test coordinates: solid from relative y 0 up to {@code top} (grass on top when {@code grass}, stone below),
      * air above; air at {@code cave}; {@code ore} at {@code oreAt}.
      */
-    record FakeCopy(int y0, int top, boolean grass, @Nullable BlockPos cave, @Nullable BlockPos oreAt, Block ore) implements SeedTerrain.Copy {
+    record FakeCopy(int y0, int top, Block topBlock, @Nullable BlockPos cave, @Nullable BlockPos oreAt, Block ore) implements SeedTerrain.Copy {
         /** {@code cave} and {@code oreAt} relative; kept as world positions. */
         FakeCopy(GameTestHelper h, int top, boolean grass, @Nullable BlockPos cave, @Nullable BlockPos oreAt, Block ore) {
-            this(h.absolutePos(BlockPos.ZERO).getY(), h.absolutePos(BlockPos.ZERO).getY() + top, grass, cave == null ? null : h.absolutePos(cave),
+            this(h, top, grass ? Blocks.GRASS_BLOCK : Blocks.STONE, cave, oreAt, ore);
+        }
+
+        /** #481: with this top block (dirt: a dirt top, which has dirt under it in Dirt and stone; stone: a bare stone top). */
+        FakeCopy(GameTestHelper h, int top, Block topBlock, @Nullable BlockPos cave, @Nullable BlockPos oreAt, Block ore) {
+            this(h.absolutePos(BlockPos.ZERO).getY(), h.absolutePos(BlockPos.ZERO).getY() + top, topBlock, cave == null ? null : h.absolutePos(cave),
                     oreAt == null ? null : h.absolutePos(oreAt), ore);
         }
 
@@ -143,7 +148,7 @@ public final class LaserRestoreGameTests {
             if (y < y0 || at.equals(cave)) return Blocks.AIR.defaultBlockState(); // only the test's own space
             if (at.equals(oreAt)) return ore.defaultBlockState();
             if (y > top) return Blocks.AIR.defaultBlockState();
-            return (y == top && grass ? Blocks.GRASS_BLOCK : Blocks.STONE).defaultBlockState();
+            return (y == top ? topBlock : Blocks.STONE).defaultBlockState();
         }
 
         @Override
@@ -305,14 +310,14 @@ public final class LaserRestoreGameTests {
         for (int x = 3; x <= 5; x++) for (int z = 4; z <= 6; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
         h.setBlock(new BlockPos(4, 0, 4), Blocks.AIR);
         h.setBlock(new BlockPos(4, 1, 5), Blocks.STONE);
-        s.restoreSource = new FakeSource(new FakeCopy(h, 1, false, null, null, Blocks.IRON_ORE), LaserRestore.Verdict.OK, false);
+        s.restoreSource = new FakeSource(new FakeCopy(h, 1, Blocks.DIRT, null, null, Blocks.IRON_ORE), LaserRestore.Verdict.OK, false);
         aim(h, p, new BlockPos(4, 1, 5));
         LaserDrillItem item = (LaserDrillItem) stack.getItem();
         long before = item.getEnergyStored(stack);
         var t1 = LaserDrillItem.drillTick(p, stack);
         h.assertValueEqual(t1.broken(), 1, "one block a tick (1x1)");
         LaserDrillItem.drillTick(p, stack);
-        h.assertTrue(is(h, 4, 0, 4, Blocks.DIRT) && is(h, 4, 1, 4, Blocks.DIRT), "the hole is filled with dirt (the seed's top was stone)");
+        h.assertTrue(is(h, 4, 0, 4, Blocks.DIRT) && is(h, 4, 1, 4, Blocks.DIRT), "the hole is filled with dirt (the seed's top was dirt)");
         h.assertTrue(is(h, 4, 2, 4, Blocks.AIR), "nothing above the seed's top");
         h.assertValueEqual(p.getInventory().countItem(Items.DIRT), 14, "two dirt used");
         h.assertTrue(item.getEnergyStored(stack) < before, "it used energy");
@@ -530,7 +535,7 @@ public final class LaserRestoreGameTests {
         h.assertValueEqual(d.placed(), 15 * 3, "three a column");
         assertColumns(h, 3, Blocks.RED_SAND, "red sand on top");
         assertColumns(h, 2, Blocks.ORANGE_TERRACOTTA, "the band under it");
-        assertColumns(h, 1, Blocks.DIRT, "a plain stone spot within the dirt depth keeps the old rule");
+        assertColumns(h, 1, Blocks.STONE, "#481: stone under the band stays stone (no dirt under sand)");
         h.succeed();
     }
 
@@ -724,7 +729,7 @@ public final class LaserRestoreGameTests {
     static void flowingWater(GameTestHelper h) {
         FakePlayer p = player(h, ItemStack.EMPTY);
         List<int[]> cols = area(h);
-        SeedTerrain.Copy seed = new FakeCopy(h, 2, false, null, null, Blocks.IRON_ORE);
+        SeedTerrain.Copy seed = new FakeCopy(h, 2, Blocks.DIRT, null, null, Blocks.IRON_ORE);
         BlockPos source = new BlockPos(2, 1, 5), flowing = new BlockPos(6, 1, 7);
         h.setBlock(source, Blocks.WATER.defaultBlockState());
         h.setBlock(flowing, Blocks.WATER.defaultBlockState().setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL, 3));
@@ -746,7 +751,7 @@ public final class LaserRestoreGameTests {
     static void lavaGuard(GameTestHelper h) {
         FakePlayer p = player(h, ItemStack.EMPTY);
         List<int[]> cols = area(h);
-        SeedTerrain.Copy seed = new FakeCopy(h, 2, false, null, null, Blocks.IRON_ORE);
+        SeedTerrain.Copy seed = new FakeCopy(h, 2, Blocks.DIRT, null, null, Blocks.IRON_ORE);
         h.setBlock(new BlockPos(4, 1, 6), Blocks.LAVA);
         h.setBlock(new BlockPos(2, 1, 5), Blocks.OBSIDIAN);
         LaserDrillRestore.Done d = fill(h, p, new FakeSource(seed, LaserRestore.Verdict.OK, false), cols, LaserRestore.DIRT_STONE, new ArrayList<>(),
@@ -771,7 +776,7 @@ public final class LaserRestoreGameTests {
         for (int x = 3; x <= 5; x++) for (int z = 4; z <= 6; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
         h.setBlock(new BlockPos(4, 0, 4), Blocks.AIR);
         h.setBlock(new BlockPos(4, 1, 5), Blocks.STONE);
-        s.restoreSource = new FakeSource(new FakeCopy(h, 1, false, null, null, Blocks.IRON_ORE), LaserRestore.Verdict.OK, false);
+        s.restoreSource = new FakeSource(new FakeCopy(h, 1, Blocks.DIRT, null, null, Blocks.IRON_ORE), LaserRestore.Verdict.OK, false);
         aim(h, p, new BlockPos(4, 1, 5));
         LaserDrillItem item = (LaserDrillItem) stack.getItem();
         List<BlockPos> holes = LaserDrillItem.restoreHoles(h.getLevel(), p, stack, item.tier, s);

@@ -166,7 +166,7 @@ public final class LaserRestoreVaultGameTests {
         for (int x = 3; x <= 5; x++) for (int z = 4; z <= 6; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
         h.setBlock(new BlockPos(4, 0, 4), Blocks.AIR);
         h.setBlock(new BlockPos(4, 1, 5), Blocks.STONE);
-        s.restoreSource = new LaserRestoreGameTests.FakeSource(new LaserRestoreGameTests.FakeCopy(h, 1, false, null, null, Blocks.IRON_ORE),
+        s.restoreSource = new LaserRestoreGameTests.FakeSource(new LaserRestoreGameTests.FakeCopy(h, 1, Blocks.DIRT, null, null, Blocks.IRON_ORE),
                 LaserRestore.Verdict.OK, false);
         aim(h, p, new BlockPos(4, 1, 5));
         LaserDrillItem.drillTick(p, stack);
