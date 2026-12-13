@@ -109,6 +109,9 @@ CodeChicken Lib `port.3`.
   drill digs one layer a swing (hold use to keep going) at its full reach, and older drills load that way (#473).
 - The Laser Drill strip's Mode tile draws its pattern (red dug, teal ore, grey stays) and the Size tile draws the
   square as a grid at its size; the info line wraps to a third line instead of cutting off with "..." (#474).
+- Laser Restore's Dirt & stone follows the biome: deserts get sand and sandstone back, badlands red sand and
+  terracotta, snowy slopes snow blocks, restored grass in snowy biomes gets a snow layer, and gravel, podzol or
+  mycelium come back where the world had them; each takes its own item, and superflat worlds are unchanged (#477).
 
 ### Fixed
 
