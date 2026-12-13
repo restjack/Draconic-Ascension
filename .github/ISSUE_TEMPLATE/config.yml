@@ -1,0 +1,13 @@
+# Issue chooser (#454). Blank issues are off so every report goes through a form and has its versions; the links
+# below answer questions that are not bugs or ideas.
+blank_issues_enabled: false
+contact_links:
+  - name: Wiki
+    url: https://restjack.github.io/Draconic-Ascension/
+    about: Every block in 3D with its screens, and how things work. Have a look here before asking a question.
+  - name: Install and build help
+    url: https://github.com/restjack/Draconic-Ascension#install
+    about: Which jars you need (Draconic Evolution fork, Brandon's Core, CodeChicken Lib) and how to build them.
+  - name: Releases
+    url: https://github.com/restjack/Draconic-Ascension/releases
+    about: Download the latest version; a bug may already be fixed there.

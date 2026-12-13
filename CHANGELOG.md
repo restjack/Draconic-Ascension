@@ -63,6 +63,8 @@ CodeChicken Lib `port.3`.
   store into your inventory; what doesn't fit stays in the store, and the page shows how full the store is (#467).
 - Laser Drill Restore area: the box shows in the world while you hold the drill, from the first corner to the block
   you aim at (red when it is too big), and the running job's box (#469).
+- Bug report and feature request forms on GitHub: the bug form asks for the versions, steps, `/da report` and the log,
+  and the Mods list issue link opens the forms (#454).
 - Laser Restore takes the blocks it needs from the drill's linked Rift Vault (Rift Link module, Chest on) after its
   store and your inventory, for hand use and area jobs, under the Vault's access rules; Undo puts them back in the
   Vault (#476).
@@ -112,6 +114,9 @@ CodeChicken Lib `port.3`.
   drill digs one layer a swing (hold use to keep going) at its full reach, and older drills load that way (#473).
 - The Laser Drill strip's Mode tile draws its pattern (red dug, teal ore, grey stays) and the Size tile draws the
   square as a grid at its size; the info line wraps to a third line instead of cutting off with "..." (#474).
+- Laser Restore's Dirt & stone follows the biome: deserts get sand and sandstone back, badlands red sand and
+  terracotta, snowy slopes snow blocks, restored grass in snowy biomes gets a snow layer, and gravel, podzol or
+  mycelium come back where the world had them; each takes its own item, and superflat worlds are unchanged (#477).
 
 ### Fixed
 

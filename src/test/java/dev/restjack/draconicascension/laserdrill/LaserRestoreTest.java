@@ -397,4 +397,43 @@ class LaserRestoreTest {
         assertFalse(flatFillable(List.of("air"), l -> !l.equals("air") && !l.equals("bedrock")), "the void preset");
         assertFalse(flatFillable(List.of("bedrock", "air"), l -> !l.equals("air") && !l.equals("bedrock")), "bedrock is never put back");
     }
+
+    /** #477: Dirt and stone puts the biome's surface block back where the seed had one; Original and the rest unchanged. */
+    @Test
+    void biomeSurface() {
+        assertEquals(Put.SURFACE, put(DIRT_STONE, false, true, false, 0), "a desert's sand top");
+        assertEquals(Put.SURFACE, put(DIRT_STONE, false, true, false, 6), "sandstone or terracotta deep down too");
+        assertEquals(Put.GRASS, put(DIRT_STONE, true, false, false, 0), "a plains top stays grass");
+        assertEquals(Put.STONE, put(DIRT_STONE, false, false, false, DIRT_DEPTH + 1), "plain stone stays");
+        assertEquals(Put.ORIGINAL, put(ORIGINAL, false, true, false, 0), "Original: the seed's block as before");
+        assertEquals(Put.ORE_STONE, put(ORIGINAL, false, true, true, 0));
+        for (int d = 0; d < 8; d++)
+            for (boolean g : new boolean[]{false, true})
+                for (boolean o : new boolean[]{false, true})
+                    assertEquals(put(DIRT_STONE, g, o, d), put(DIRT_STONE, g, false, o, d), "the old call is the no-surface one");
+
+        assertEquals(List.of(new Way("minecraft:sand", "minecraft:sand")), surfaceWays("minecraft:sand"));
+        assertEquals(List.of(new Way("minecraft:sandstone", "minecraft:sandstone")), surfaceWays("minecraft:sandstone"));
+        assertEquals(List.of(new Way("minecraft:red_sand", "minecraft:red_sand")), surfaceWays("minecraft:red_sand"));
+        assertEquals(List.of(new Way("minecraft:orange_terracotta", "minecraft:orange_terracotta"), new Way("minecraft:terracotta", "minecraft:terracotta")),
+                surfaceWays("minecraft:orange_terracotta"), "a band from its colour, else plain terracotta");
+        assertEquals(List.of(new Way("minecraft:snow_block", "minecraft:snow_block")), surfaceWays("minecraft:powder_snow"), "no powder snow trap");
+        assertEquals(List.of(new Way("minecraft:podzol", "minecraft:podzol"), new Way("minecraft:dirt", "minecraft:podzol")), surfaceWays("minecraft:podzol"),
+                "podzol from dirt, as grass");
+        for (String id : List.of("minecraft:gravel", "minecraft:snow_block", "minecraft:mycelium", "minecraft:coarse_dirt", "minecraft:terracotta",
+                "minecraft:red_sandstone", "minecraft:clay", "minecraft:mud", "minecraft:calcite"))
+            assertTrue(surface(id), id);
+        for (String id : List.of("minecraft:grass_block", "minecraft:dirt", "minecraft:stone", "minecraft:deepslate", "minecraft:packed_ice",
+                "minecraft:iron_ore", "minecraft:blue_terracotta", "minecraft:diamond_block", "othermod:sand", "minecraft:white_glazed_terracotta"))
+            assertFalse(surface(id), id + ": the old dirt and stone rule");
+    }
+
+    /** #477: a snow layer only on a Dirt and stone grass top in a cold biome. */
+    @Test
+    void snowOnGrass() {
+        assertTrue(snowCap(DIRT_STONE, true, true));
+        assertFalse(snowCap(DIRT_STONE, true, false), "a warm biome: no snow");
+        assertFalse(snowCap(DIRT_STONE, false, true), "only on grass");
+        assertFalse(snowCap(ORIGINAL, true, true), "Original: the seed's blocks only");
+    }
 }
