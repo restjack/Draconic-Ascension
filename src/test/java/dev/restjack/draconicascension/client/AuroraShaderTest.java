@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Issue #174: DA's aurora crystal shader (the Caustic veins look since #441). Nothing can draw it in a unit test (no graphics card), so this checks what can
+ * Issue #174: DA's crystal shader (the Caustic veins look since #441). Nothing can draw it in a unit test (no graphics card), so this checks what can
  * be checked without one: the three GLSL files exist and hang together (version line, imports, matching in / out
  * names, balanced brackets), the parameter block's std140 layout matches the offsets {@link AuroraShader} writes
  * ({@link AuroraLayout}), the shader reads its parameters, and every crystal renderer uses it on both draw paths.
@@ -168,7 +168,7 @@ class AuroraShaderTest {
             assertTrue(java.contains(c), "AuroraShader does not use " + c);
     }
 
-    /** Every DA crystal draws the aurora on both paths: the cached block crystal and the item / uncached path (#174). */
+    /** Every DA crystal draws the crystal shader on both paths: the cached block crystal and the item / uncached path (#174). */
     @Test
     void everyCrystalUsesTheAuroraOnBothPaths() throws IOException {
         Map<String, List<String>> files = Map.of(

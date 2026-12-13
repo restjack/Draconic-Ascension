@@ -1,4 +1,4 @@
-// DA's aurora crystal shader (#174): the 176-byte parameter block as this shader reads it. Brandon's Core's BCShader
+// DA's crystal shader (#174): the 176-byte parameter block as this shader reads it. Brandon's Core's BCShader
 // owns the buffer (name BCParams, same size); the Java side is client/AuroraShader, the offsets client/AuroraLayout.
 layout(std140) uniform BCParams {
     mat4 ModelMat;    // 0: where the crystal sits (Brandon's Core puts the pose here at draw time)

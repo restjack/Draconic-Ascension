@@ -17,7 +17,7 @@ hand. The old per-block files stay (owner rule 4). Style rules: [STYLE-GUIDE.md]
 | Permissions | `ui/permissions` | none yet (Permissions section, #86) |
 | Lock | `ui/lock` | Ward Crystal Settings (team lock); Crystal Weave lock |
 | Redstone (opens a redstone page) | `ui/redstone` | Core Monitor side column; Portal Pedestal Settings; Celestial Manipulator (its own pulse mode) |
-| Redstone mode (cycle) | `ui/redstone_always`, `_high`, `_low`, `_never`, `_pulse` | side column: Rift Crystal, Ward, Field, Solar, Fusion Conductor, Mob Grinder, Compact Generator, Celestial Manipulator, Compact Core, Rift Magnet |
+| Control (on / off + redstone, #482, #488) | `ui/control_on`, `_with`, `_without`, `_off`; `ui/redstone_pulse` (Pulse) | Control side tab and the Control panel's mode rows: Compact Generator, Solar, Compact Core, Rift Crystal, Rift Charger, Mob Grinder, Soul Spawner, Repair Station, Enchanter, Fusion Conductor (Pulse), Celestial Manipulator (its own modes show words), Field, Ward, Rift Magnet, Weave I/O and Tap. The first set `ui/redstone_always`, `_high`, `_low`, `_never` is no longer drawn (files kept) |
 | Redstone output | `ui/redstone_output` | Rift Crystal alarm output; Crystal Weave comparator output (side column) |
 | Locate | `ui/locate`, rows `ui/locate_small` | side column: Solar, Fusion Conductor, Rift Charger, Network Monitor, Core Monitor; rows: Field Crystal list, Portal Pedestal portals, Core Monitor |
 | Power on / off | `ui/power` | Fusion Conductor (power injectors), Compact Core (channel storage), Rift Magnet, Portal Pedestal (hold power) |

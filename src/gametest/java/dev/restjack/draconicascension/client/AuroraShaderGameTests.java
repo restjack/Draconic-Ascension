@@ -9,7 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
- * Issue #174: DA's aurora crystal shader ships with the mod. The test server has no screen, so the shader can't be drawn
+ * Issue #174: DA's crystal shader ships with the mod. The test server has no screen, so the shader can't be drawn
  * here; this checks that its three files are in the loaded mod and name the parameters {@link AuroraLayout} writes.
  * The look itself is checked in game.
  */

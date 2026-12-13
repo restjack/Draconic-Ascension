@@ -42,7 +42,7 @@ import java.util.Map;
  * working, lightning arcs from the crystal tip to the core frame's top corners (now and then when idle, constantly while
  * crafting), and thin cyan beams to each injector it powers. Ring and beam are DA textures (Runes look); beam
  * vertices are white, so the colour comes from the texture. The crystal is DA's own too: DA's hex crystal.obj with
- * DA's aurora shader in ice blue (#174, like every DA crystal; was DE's energy-crystal shader). Far away or with
+ * DA's crystal shader in ice blue (#174, like every DA crystal; was DE's energy-crystal shader). Far away or with
  * "Animated crystals" off it falls back to the ice-white facet texture ({@code fusion_conductor_crystal.png},
  * tools/make_de_leftover_art.py, #70) that pulses slowly. The item icon draws the same crystal and ring ({@link #body}).
  * <p>
@@ -50,7 +50,7 @@ import java.util.Map;
  * buffer at submit time, and the arcs and injector beams are left out past {@link RenderLod#ANIMATED} blocks.
  */
 public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusionConductor, RenderTileFusionConductor.State> {
-    /** Aurora colour (#174): ice blue. */
+    /** Crystal shader colour (#174): ice blue. */
     public static final float[] ICE = {0.55F, 0.8F, 1.0F};
     /** Fallback look: DA's crystal facet texture, emissive and see-through (#70). */
     public static final RenderType CRYSTAL = RenderTypes.entityTranslucentEmissive(Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "textures/block/fusion_conductor_crystal.png"));
@@ -180,7 +180,7 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
         return mat;
     }
 
-    /** Crystal + steel ring, as the block draws them, for the item icon; {@code far} 0 = aurora (#174), 1 = facet texture. */
+    /** Crystal + steel ring, as the block draws them, for the item icon; {@code far} 0 = crystal shader (#174), 1 = facet texture. */
     public static void body(CCModel crystal, net.minecraft.client.renderer.MultiBufferSource buffers, float time, float y, float ringDeg, float far) {
         CCRenderState ccrs = CCRenderState.instance();
         ccrs.reset();

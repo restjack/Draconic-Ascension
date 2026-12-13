@@ -15,7 +15,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * DA's screens (#79): "Smooth screen text" draws the text of DA's own screens with a smooth font (Roboto) instead of
  * Minecraft's pixel font ({@code ui.UiFont}). On by default (owner, 2026-12-08); false gives the pixel font; a screen picks it up the next time it opens.
  * <p>
- * "Animated crystals" (#174): DA's crystals draw with DA's aurora shader up close (default); false gives the plain
+ * "Animated crystals" (#174): DA's crystals draw with DA's crystal shader up close (default); false gives the plain
  * crystal texture everywhere, for slow computers or shader packs. Not a look choice: the plain texture is the fallback
  * the crystals also use far away. "Animated range" (#223): how far the shader reaches (48 blocks by default; 64 is the
  * old reach, the view distance). "Batched draws" (#260): many crystals in one draw (default); false gives the old draw per

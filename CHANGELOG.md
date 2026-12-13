@@ -134,6 +134,8 @@ CodeChicken Lib `port.3`.
   or "Waiting for redstone" instead of "Stopped (redstone control)" (#487).
 - The Rift screen's member list and the Draconic HUD on old Rift devices also say "Off" or "Waiting for redstone"
   for a member stopped by its Control, instead of "Stopped (redstone control)" (#490).
+- The Enchanter's guide page explains the new prices, paying over time, learning books and automation, and Jade shows
+  "Auto: On" with the number of jobs and the Enchanter's redstone mode (#492).
 
 ### Fixed
 

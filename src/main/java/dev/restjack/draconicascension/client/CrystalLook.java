@@ -7,7 +7,7 @@ import org.joml.Matrix4fc;
 
 /**
  * This frame's crystal for a block renderer (#260), from {@link CrystalCache#crystal}: either a model drawn as before
- * (the far look, or the aurora with "Batched draws" off), or a seat in this frame's shared aurora draw
+ * (the far look, or the crystal shader with "Batched draws" off), or a seat in this frame's shared crystal shader draw
  * ({@link AuroraBatch}) with the crystal's colour and distance. Placed with {@link CachedGeo#submit}.
  */
 public final class CrystalLook {
@@ -31,7 +31,7 @@ public final class CrystalLook {
         return new CrystalLook(model, null, 0, 0, 0, 0, false);
     }
 
-    /** The aurora in the shared draw: the crystal's cached vertices ({@link CachedGeo#shaderXyzuv}), colour and distance. */
+    /** The crystal shader in the shared draw: the crystal's cached vertices ({@link CachedGeo#shaderXyzuv}), colour and distance. */
     public static CrystalLook batched(float[] xyzuv, float r, float g, float b, float far, boolean upsideDown) {
         return new CrystalLook(null, xyzuv, r, g, b, far, upsideDown);
     }

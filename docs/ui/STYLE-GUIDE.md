@@ -65,9 +65,26 @@ type on every screen (section 2).
 
 ### Hotkeys (#130)
 
-- Every DA hotkey sits in one **Draconic Ascension** group in Options, Controls, Key Binds (`ui.DAKeys.CATEGORY`):
-  Vault Tablet (Alt+V), Rift charging page (K), Portal Tablet (wheel, open, Back, Recall home). Names start with the
-  thing they work on ("Portal Tablet: open"). A binding is saved by the key's own name, so moving groups keeps it.
+- Every DA hotkey sits in one **Draconic Ascension** group in Options, Controls, Key Binds (`ui.DAKeys.CATEGORY`).
+  A name reads "Thing: what it does": the thing it works on, a colon, then what it does in lower case ("Portal
+  Tablet: open the tablet", #452). A binding is saved by the key's own name, so moving groups keeps it.
+- The seven keys and their defaults (#452; checked against JEI, Jade, FTB Chunks, Draconic Evolution and common
+  minimaps, none changed):
+
+  | Name in Controls | Default |
+  |---|---|
+  | Vault Tablet: open or close the list | Alt+V |
+  | Laser Drill: settings strip (hold) | V |
+  | Rift Charging: open your charging page | K |
+  | Portal Tablet: quick wheel (hold) | ` (the key left of 1) |
+  | Portal Tablet: open the tablet | Alt+T |
+  | Portal Tablet: open a portal Back | Alt+B |
+  | Portal Tablet: open a portal home (Recall) | Alt+H |
+
+- A new key: its `new KeyMapping(...)` on one line in the form the others use, `DAKeys.CATEGORY`, a lang line in the
+  form above, a default no other DA key has (or unbound where a clash with a common mod is likely), and a row here.
+  `DAKeysTest` checks the group, the lang line and the name form, that no two DA keys share a default, and the count
+  (update it with the table).
 - Keys that only work inside one screen (1-0 on the Portal Pedestal, Esc) stay fixed; the screen's Info lists them with
   its hidden clicks (the Rift Vault: the **Controls** card on its settings page). Show a rebindable key as bound
   (`getTranslatedKeyMessage`), never as a fixed "Alt+V".
@@ -113,7 +130,8 @@ One style everywhere (#115; owner confirmed the house style 2026-12-05):
 - Only exception: the Rift Vault's Pin button lights in the tier colour.
 
 A button that does one thing (Locate, Copy) is a plain icon button, not a toggle. A button that steps through modes
-(redstone) is a cycle button: click = next, right-click = back, the icon shows the current mode.
+(a redstone output) is a cycle button: click = next, right-click = back, the icon shows the current mode. The
+Control tab is the one exception: click opens its panel, right-click = next, Shift + right-click = back (#482).
 
 ### Energy bar
 
@@ -268,7 +286,7 @@ rule 4). Every button and tab, screen by screen, and the block-only icons that s
 | Permissions | `ui/permissions` | `rift/key` | side button / Permissions section (#86), not used yet |
 | Lock | `ui/lock` | `ward_crystal/lock` | team lock |
 | Redstone (opens a page) | `ui/redstone` | `gadget/redstone` | a button that opens a redstone page or picker |
-| Redstone control | `ui/redstone_always`, `ui/redstone_high`, `ui/redstone_low`, `ui/redstone_never`, `ui/redstone_pulse` | `field_crystal/red_0..2`, `ward_crystal/red_0..2` | cycle button, icon = mode (#98) |
+| Control (on / off + redstone) | `ui/control_on`, `ui/control_with`, `ui/control_without`, `ui/control_off`; `ui/redstone_pulse` for Pulse | `ui/redstone_always`, `_high`, `_low`, `_never` (#488), `field_crystal/red_0..2`, `ward_crystal/red_0..2` | Control side tab and the panel's mode rows, icon = mode (#98, #482, #488) |
 | Redstone output | `ui/redstone_output` | `rift/alarm_redstone` | output steps / picker (#98, #148); the Network Monitor keeps its own mode icons `catalyst/red_0..2` |
 | Locate | `ui/locate` (eye), `ui/locate_small` (rows) | `gadget/locate`, `field_crystal/locate_small`, `ward_crystal/locate`, `rift_charge/locate`, `rift_vault/icon_ping`, `rift_charge/highlight` | #91: `LocateButton` |
 | Power on / off | `ui/power` (lightning) | `gadget/power` | toggle; matches the guide's "lightning button" (#114) |
@@ -351,17 +369,23 @@ Applies to every screen and Jade line. "Got", "Recv", "Sending" (as a total) go.
 | One job per pulse (optional) | **Pulse** | One craft per pulse (Conductor) |
 
 Old saved modes map to the nearest new one (owner rule 7); check each block's meaning when mapping.
-Only blocks that run one job at a time offer Pulse. Click = next, right-click = back. Jade and the status box use the
+Only blocks that run one job at a time offer Pulse. The modes are picked on the Control tab and panel (#482: click
+opens the panel, right-click = next, Shift + right-click = back). Jade and the status box use the
 same words; "RS:" as a label goes (write "Redstone:").
 
 Built in #98: `ui.RedstoneControl` (modes, saved ints, words; plain Java) and `ui.RedstoneButton` (the button,
-tooltip, status line and Jade line). Every block with redstone control uses them: Field, Ward, Solar and Rift
-Crystals, Rift devices, Compact Core, Rift Magnet, Compact Generator, Mob Grinder, Fusion Conductor (the only one with
-Pulse), Soul Spawner (#227: Always on / With signal / Without signal only, `SpawnerLogic.REDSTONE`). Saved ints keep their meaning: 0 Always on, 1 With signal, 2 Without signal on every block; Always off is the
+tooltip, status line and Jade line); since #482 the side tab and its panel are `ui.ControlPanel` (state, why and
+signal lines, `ControlPanel.idleLine` for the status line). Every block with redstone control uses them: Field, Ward,
+Solar and Rift Crystals, Rift devices, Compact Core, Rift Magnet, Compact Generator, Mob Grinder, Fusion Conductor (the
+only one with Pulse), Soul Spawner (#227: Always on / With signal / Without signal only, `SpawnerLogic.REDSTONE`),
+Enchanter (#435), Repair Station, Celestial Manipulator (its own modes, below), and since #487 Rift Charger, Weave I/O
+and Weave Tap. Player-facing list: `docs/wiki/control-tab.md`. Saved ints keep their meaning: 0 Always on, 1 With signal, 2 Without signal on every block; Always off is the
 new 3, except on the Conductor, whose 3 stays Pulse and Always off is 4. Tooltip: "Redstone", the mode in gold, the
 block's own note in grey, then the key hints. Jade shows "Redstone: <mode>" when it is not Always on. The icons
-`ui/redstone_*` (the Field Crystal's three, plus a grey and a yellow centre for Always off and Pulse) are the shared
-set (#115 kept them; `UiIcons.REDSTONE_*`). A block may add its **own modes** (#122): `RedstoneControl.withOwn` mixes shared modes and
+`ui/control_on`, `ui/control_with`, `ui/control_without`, `ui/control_off` (power sign, lit torch, unlit torch, crossed
+power sign; `UiIcons.CONTROL_*`) are the shared set on the tab and the panel's rows since #488; Pulse keeps
+`ui/redstone_pulse`. The first set, `ui/redstone_always`, `_high`, `_low`, `_never` (#115), is no longer drawn; the
+files stay (owner rule 4). A block may add its **own modes** (#122): `RedstoneControl.withOwn` mixes shared modes and
 the block's `RedstoneControl.Extra` entries (id, word, info line); saved ints keep their place, code 0 is the default
 (Always on, or the block's own "redstone does nothing"), the cycle shows the default, then the shared modes, then the
 block's own. Its own modes have no shared icon, so the button shows the word (`RedstoneButton.createWorded`); Jade uses

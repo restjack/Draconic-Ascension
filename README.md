@@ -128,13 +128,14 @@ One line each; the link has the details. *Off* means off by default (see Feature
 - **Chaotic Rift Nexus** (*off*): links its owner's Rift power, Vaults and Tanks across dimensions.
   [Wiki source](docs/wiki/rift-nexus.md)
 - **Crystal Weave** (*off*): Weave Relays, I/Os, Taps and Threads move redstone colours, items, fluids and energy
-  over one network.
+  over one network. [Wiki source](docs/wiki/crystal-weave.md)
 
 **Storage**
 
 - **Vaults** (Drake to Chaotic), Vault Tablet and Vault Terminal: chests whose items live on a channel; open them from
   afar. [Wiki source](docs/wiki/vault.md)
 - **Rift Tanks** (Drake to Chaotic), Fluid Filter Card, Bucket Card: tanks with the same colours share their fluids.
+  [Wiki source](docs/wiki/rift-tanks.md)
 
 **Fusion crafting**
 
@@ -149,6 +150,7 @@ One line each; the link has the details. *Off* means off by default (see Feature
   holes back to the ground the world first had, also on superflat worlds, with a preview of what it will put down and
   Area restore of a whole box on Chaotic. [Wiki source](docs/wiki/laser-drill.md)
 - **Chaos Lance** (Drake to Chaotic, Creative; *off*): a beam weapon that runs on stored energy.
+  [Wiki source](docs/wiki/chaos-lance.md)
 - **Drake gear**: pickaxe, sword, bow and chestpiece between Netherite and Wyvern.
   [Wiki](https://restjack.github.io/Draconic-Ascension/block.html#drake-gear)
 - **Scythe** (Drake to Chaotic) and Looting modules: a full hit also hits every mob in an arc.
@@ -178,7 +180,7 @@ One line each; the link has the details. *Off* means off by default (see Feature
   [Wiki source](docs/wiki/elevator-crystal.md)
 - **Launch Pads** (*off*): fling a player who steps on one. [Wiki source](docs/wiki/launch-pad.md)
 - **Control tab**: machines share one side tab for redstone control (Always on, With signal, Without signal, Always
-  off); it turns red while the machine waits for redstone.
+  off); it turns red while the machine waits for redstone. [Wiki source](docs/wiki/control-tab.md)
 
 **Endgame**
 

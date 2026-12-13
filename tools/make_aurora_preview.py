@@ -1,9 +1,10 @@
-"""Preview pictures of DA's aurora crystal shader (issue #174), one per crystal, drawn without the game.
+"""Preview pictures of DA's crystal shader (issue #174), one per crystal, drawn without the game.
 
 Usage: python -I tools/make_aurora_preview.py
 
-Runs the same maths as src/main/resources/assets/draconicascension/shaders/core/aurora_crystal.fsh (the owner's
-approved mockup, issue #174 comment of 2026-12-08) on DA's own crystal meshes (models/block/crystal.obj and
+Runs the maths of the first look of src/main/resources/assets/draconicascension/shaders/core/aurora_crystal.fsh (the
+owner's approved mockup, issue #174 comment of 2026-12-08: two light ribbons). Not updated for #441: the shader now
+draws "Caustic veins", so these pictures show the old ribbons. Drawn on DA's own crystal meshes (models/block/crystal.obj and
 crystal_half.obj), ray cast in plain Python (no numpy, no Pillow), and writes:
 
   docs/mockups/art-de-leftovers/aurora-<crystal>.png   one per crystal: every tier (or colour) left to right; top row

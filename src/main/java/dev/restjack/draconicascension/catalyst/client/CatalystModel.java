@@ -30,7 +30,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
  * The "Scanner plinth" look (restjack's pick, 2026-11-27), drawn in block space (0..1) on top of the slab model JSON: a small
- * green energy crystal (DA's crystal OBJ and aurora shader, #174) floating over the socket, and above it a faint line map of a
+ * green energy crystal (DA's crystal OBJ and crystal shader, #174) floating over the socket, and above it a faint line map of a
  * network (nodes, links, outer circle) turning slowly, with a radar sweep. Shared by the block entity renderer and the
  * item renderer.
  */
@@ -129,7 +129,7 @@ public final class CatalystModel {
 
     /**
      * @param time     animation time in ticks
-     * @param distance 0 = near (aurora shader), 1 = far (plain texture), like DE's crystal renderer
+     * @param distance 0 = near (crystal shader), 1 = far (plain texture), like DE's crystal renderer
      */
     public void emit(MultiBufferSource buffers, float time, float distance) {
         CCRenderState ccrs = CCRenderState.instance();

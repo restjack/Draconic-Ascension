@@ -59,6 +59,10 @@ with DA's module chips under them (#375); every other item and the screens stay 
   `make_deco_connect.py --scale N` to cut the joined pieces from the HD textures. The textures that were drawn by
   hand at 16x (Pedestal, Pedestal halo, Vaults) are redrawn at HD by `make_hd_handdrawn.py` from their own 16x files;
   `--preview` writes side-by-side sheets to `docs/mockups/hd-handdrawn/`.
+- Two textures are no longer drawn by a script: the Compact Core's inner sphere (`compact_core_inner.png`, the nebula
+  swirl) and the Rift portal rim (`rift_rim.png`, the graphite and cyan rail) were made from the owner's mockup picks
+  in #441 at 16x, 32x and 64x and are kept as files. `make_de_leftover_art.py` no longer writes them (its old pale
+  plasma and violet panel stay in the script for reference only), so `make_hd_pack.py` leaves them as they are.
 - `gradlew hdPack hdPack64` (also part of `assemble` / `build`) zip the packs to `build/libs/` next to the jar.
 - `HdPackTest` checks both packs: `pack.mcmeta`, that each HD texture replaces a real 16x texture at the same path, the
   exact 2x / 4x size, the animation frames and files, that every block texture is in both packs and that cut-out

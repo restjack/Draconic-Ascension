@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
  * Issue #70: DA blocks, items and renderers draw with DA's own art. Fails when an asset json under
  * {@code assets/draconicascension} names a {@code draconicevolution:} texture or model, or when renderer code points at
  * a Draconic Evolution texture, model or OBJ, DE's GUI icons (#174), or at DE's crystal / core shaders, outside the
- * short exemption list below. Since #174 every DA crystal draws with DA's own aurora shader, so no file may use DE's
+ * short exemption list below. Since #174 every DA crystal draws with DA's own crystal shader, so no file may use DE's
  * energy-crystal shader any more (not even by import).
  * Since #216 no tools script may read a DE or Brandon's Core asset either (toolsReadNoDeAssets).
  * The full table and the reasons are in docs/ui/ART-DE-LEFTOVERS.md.

@@ -12,7 +12,7 @@ import org.joml.Matrix4fc;
 import java.nio.ByteBuffer;
 
 /**
- * #260: the aurora crystals of one frame in shared draws. Before, each crystal took a render type and a parameter buffer
+ * #260: the crystal-shader crystals of one frame in shared draws. Before, each crystal took a render type and a parameter buffer
  * of its own (Brandon's Core's {@code capture} and {@code withPose}), so each was its own draw. Now the first crystal of
  * a frame opens a draw (one render type, its clock taken once), and the next ones, up to {@link AuroraBatchLayout#SLOTS},
  * join it: their matrix, colour and distance go in the draw's entries ({@code ShaderDraw.capture(type, entries)}),

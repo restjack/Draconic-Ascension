@@ -30,11 +30,11 @@ import java.util.function.Consumer;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * The Rift look (#7 "a spinning portal-style core"): DA's full crystal with DA's aurora shader (#174) in its tier colour,
+ * The Rift look (#7 "a spinning portal-style core"): DA's full crystal with DA's crystal shader (#174) in its tier colour,
  * floating above the slab, inside a tall vertical portal ring that turns and a flat ring that counter-spins. Offline:
  * slow. The crystal keeps its tier colour in every state, like the item (#97: it used to take the channel colour, and
  * grey when offline); the channel colour shows on the portal tint and the beams, the state as the core glow
- * ({@code StatusGlow}). Same approach as WardModel (aurora shader + OBJ, steel rings as plain quads).
+ * ({@code StatusGlow}). Same approach as WardModel (crystal shader + OBJ, steel rings as plain quads).
  */
 public final class RiftModel {
     private static final RenderType FALLBACK = RenderTypes.entityTranslucent(Identifier.fromNamespaceAndPath(MODID, "textures/block/crystal_far.png"));
@@ -97,7 +97,7 @@ public final class RiftModel {
      * @param crystalRgb crystal colour (0xRRGGBB, {@link #crystalRgb(int, boolean)})
      * @param rgb      channel colour (0xRRGGBB): the portal tint
      * @param online   fast when online
-     * @param distance 0 = near (aurora shader), 1 = far (plain texture)
+     * @param distance 0 = near (crystal shader), 1 = far (plain texture)
      */
     public void emit(MultiBufferSource buffers, int tier, int crystalRgb, int rgb, boolean online, float time, float distance, int flow) {
         CCRenderState ccrs = CCRenderState.instance();

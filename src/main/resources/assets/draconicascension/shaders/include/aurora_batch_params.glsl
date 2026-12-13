@@ -1,4 +1,4 @@
-// DA's aurora crystal shader, batched draw (#260): Brandon's Core's 176-byte block (aurora_params.glsl; only Time is
+// DA's crystal shader, batched draw (#260): Brandon's Core's 176-byte block (aurora_params.glsl; only Time is
 // read here), then one entry per crystal. The Java side is client/AuroraBatchLayout; UV0.x of a vertex is its entry.
 struct AuroraCrystal {
     mat4 ModelMat;    // where the crystal sits (the pose the old per-crystal draw put at offset 0)

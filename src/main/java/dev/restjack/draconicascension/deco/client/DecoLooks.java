@@ -38,10 +38,10 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
  * #361: the Decorative Crystal's styles, each drawn by the real DA block's own look code: its model class (the same
- * {@link CrystalCache} crystal, aurora shader and far look, the same cached rings), its own placements in time, in the
+ * {@link CrystalCache} crystal, crystal shader and far look, the same cached rings), its own placements in time, in the
  * tier colour ({@link DecoCrystalLook#COLOUR}), without the machine slab. One instance holds one model of each kind,
  * made when first needed, as the real renderers hold theirs. Extraction ({@link #extract}) takes this frame's crystal
- * (the shader's parameters, or a seat in the shared aurora draw, #260); {@link #submit} places every part.
+ * (the shader's parameters, or a seat in the shared crystal shader draw, #260); {@link #submit} places every part.
  * <p>
  * Used by the block entity renderer ({@link DecoCrystalRenderer}) and the item ({@link DecoCrystalItemRenderer}).
  */
@@ -97,7 +97,7 @@ final class DecoLooks {
         return RiftModel.TIER_COLOUR[Math.max(0, Math.min(3, tier))];
     }
 
-    /** The colour an aurora crystal gets for {@code rgb}: 0.8 of it, as the Rift Crystal passes its tier colour. */
+    /** The colour a shader-drawn crystal gets for {@code rgb}: 0.8 of it, as the Rift Crystal passes its tier colour. */
     private static float aurora(int rgb, int shift) {
         return (rgb >> shift & 255) / 255F * 0.8F;
     }

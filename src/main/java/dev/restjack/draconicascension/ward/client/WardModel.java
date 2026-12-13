@@ -30,7 +30,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
  * The Ward Crystal look from the spec mockup (v3): the Field Crystal slab (block model) with DE's half crystal and
- * aurora shader (#174, was DE's energy-crystal shader) in Rose, two thin crossed steel rings turning like a gyroscope, and a lattice dome (lines) that
+ * crystal shader (#174, was DE's energy-crystal shader) in Rose, two thin crossed steel rings turning like a gyroscope, and a lattice dome (lines) that
  * flickers red on low power and is hidden when the ward is down or off. Numbers copied from the mockup's three.js scene.
  * The crystal stays Rose in every state, like the item (#97); its state shows as the core glow ({@code StatusGlow}).
  */
@@ -64,7 +64,7 @@ public final class WardModel {
      * Item look (#97: the placed crystal's idle look: Rose, no dome, no glow).
      *
      * @param time     animation time in ticks (client ticks + partial)
-     * @param distance 0 = near (aurora shader), 1 = far (plain texture fallback)
+     * @param distance 0 = near (crystal shader), 1 = far (plain texture fallback)
      */
     public void emit(MultiBufferSource buffers, float time, float distance) {
         CCRenderState ccrs = CCRenderState.instance();

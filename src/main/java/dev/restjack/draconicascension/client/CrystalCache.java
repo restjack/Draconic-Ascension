@@ -15,7 +15,7 @@ import java.util.Map;
 
 /**
  * One crystal OBJ (full or half) captured once in its own space (job 21 R1), for the block renderers that used to run it
- * through CCL's pipeline every frame: once for DA's aurora shader (#174, {@link AuroraShader}; was Draconic Evolution's
+ * through CCL's pipeline every frame: once for DA's crystal shader (#174, {@link AuroraShader}; was Draconic Evolution's
  * energy-crystal shader), and once per colour for the plain fallback texture. The renderer places it with the same CCL
  * matrix as before, now applied through the pose ({@code Matrix4.toMatrix4f()}).
  * <p>
@@ -25,7 +25,7 @@ public final class CrystalCache {
     private final CCModel crystal;
     private final boolean upsideDown;
     private CachedGeo aurora;
-    /** #260: the aurora's cached vertices for the shared draw ({@link AuroraBatch}). */
+    /** #260: the crystal shader's cached vertices for the shared draw ({@link AuroraBatch}). */
     private float[] auroraXyzuv;
     private final Map<Key, Plain> plain = new HashMap<>();
 
@@ -54,15 +54,15 @@ public final class CrystalCache {
         return RenderLod.crystalFar(distSq, range);
     }
 
-    /** Aurora (true) or the plain fallback texture: far away, or with "Animated crystals" off in the client config. */
+    /** Crystal shader (true) or the plain fallback texture: far away, or with "Animated crystals" off in the client config. */
     public static boolean animated(float far) {
         return far < 1 && LookConfig.animatedCrystals();
     }
 
     /**
-     * This frame's crystal for the block renderers: the aurora in this tier colour when {@link #animated}, else the plain
+     * This frame's crystal for the block renderers: the crystal shader in this tier colour when {@link #animated}, else the plain
      * texture {@code fallback} in vertex colour {@code fallbackRgba} (CCL's RRGGBBAA). Call during extraction; place it
-     * with {@link CachedGeo#submit}. With "Batched draws" on (#260) the aurora joins the frame's shared draw (if the
+     * with {@link CachedGeo#submit}. With "Batched draws" on (#260) the crystal shader joins the frame's shared draw (if the
      * loaded Brandon's Core has it, port.7).
      */
     public CrystalLook crystal(float far, float r, float g, float b, RenderType fallback, int fallbackRgba) {
@@ -75,7 +75,7 @@ public final class CrystalCache {
         return CrystalLook.batched(auroraXyzuv, r, g, b, far, upsideDown);
     }
 
-    /** Near look: DA's aurora shader in this colour; call during extraction (its parameters are taken here). */
+    /** Near look: DA's crystal shader in this colour; call during extraction (its parameters are taken here). */
     public ExtractedModel aurora(float far, float r, float g, float b) {
         AuroraShader.AURORA.set(r, g, b, far, AuroraShader.cached(upsideDown));
         if (aurora == null) aurora = capture(AuroraShader.type(), 0xFFFFFFFF);
@@ -100,7 +100,7 @@ public final class CrystalCache {
 
     /**
      * The item paths: binds {@code ccrs} for a crystal drawn through
-     * {@code mat}, aurora or fallback by the same rule as {@link #crystal}. Draw it next with
+     * {@code mat}, crystal shader or fallback by the same rule as {@link #crystal}. Draw it next with
      * {@code DEModelEmission.render(crystal, ccrs, mat)}; set {@code ccrs.baseColour = -1} after.
      */
     public static void bind(CCRenderState ccrs, MultiBufferSource buffers, Matrix4 mat, float far, float r, float g, float b,

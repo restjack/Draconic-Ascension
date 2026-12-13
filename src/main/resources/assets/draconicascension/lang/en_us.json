@@ -7427,6 +7427,7 @@
   "tooltip.draconicascension.enchanter.what": "Pick an enchantment and its level for the item inside; it fills the price in {E} over time, and takes XP. Learns from books; merges books past the anvil's limit.",
   "tooltip.draconicascension.enchanter.cap": "Enchantments up to %s levels above their vanilla max",
   "tooltip.draconicascension.enchanter.cap_vanilla": "Enchantments up to their vanilla max",
+  "jade.draconicascension.enchanter.auto": "Auto: On · %s on the job list",
   "tooltip.draconicascension.enchanter.power": "Holds %s {E} · takes in %s {E}/t",
   "tooltip.draconicascension.enchanter.stored": "Stored: %s",
   "msg.draconicascension.enchanter.done": "Enchanted: %s (%s {E}, %s XP)",

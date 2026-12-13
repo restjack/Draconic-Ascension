@@ -27,7 +27,7 @@ import java.util.function.Consumer;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * The "Socket" look (restjack's pick, 2026-11-27): a teal half crystal (DA's crystal OBJ and aurora shader, #174) growing out of the
+ * The "Socket" look (restjack's pick, 2026-11-27): a teal half crystal (DA's crystal OBJ and crystal shader, #174) growing out of the
  * socket on top of the slab, with one floating steel ring like the Fusion Conductor's. Tier lives in the block model
  * (strip colour + pips). Drawn in block space (0..1); shared by the block entity renderer and the item renderer.
  */
@@ -110,7 +110,7 @@ public final class FieldCrystalModel {
 
     /**
      * @param time     animation time in ticks (client ticks + partial)
-     * @param distance 0 = near (aurora shader), 1 = far (plain texture fallback), like DE's crystal renderer
+     * @param distance 0 = near (crystal shader), 1 = far (plain texture fallback), like DE's crystal renderer
      */
     public void emit(MultiBufferSource buffers, int tier, float time, float distance) {
         CCRenderState ccrs = CCRenderState.instance();
