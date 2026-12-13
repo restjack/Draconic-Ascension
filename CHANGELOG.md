@@ -63,6 +63,8 @@ CodeChicken Lib `port.3`.
   store into your inventory; what doesn't fit stays in the store, and the page shows how full the store is (#467).
 - Laser Drill Restore area: the box shows in the world while you hold the drill, from the first corner to the block
   you aim at (red when it is too big), and the running job's box (#469).
+- Bug report and feature request forms on GitHub: the bug form asks for the versions, steps, `/da report` and the log,
+  and the Mods list issue link opens the forms (#454).
 
 ### Changed
 

@@ -720,6 +720,9 @@ The build compiles against other mods' jars that are not in this repo. Put these
 
 Dev tools for the wiki (3D viewer shapes and screen shots): see [docs/EXPORTS.md](docs/EXPORTS.md).
 
+Found a bug or have an idea? Use the [issue forms](https://github.com/restjack/Draconic-Ascension/issues/new/choose) (#454);
+for a bug, paste the output of `/da report`.
+
 ## Credits
 
 - **Draconic Evolution** and **Brandon's Core**: brandon3055 and the Draconic-Inc team. This add-on builds on their mod
