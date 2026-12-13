@@ -151,6 +151,9 @@ One line each; the link has the details. *Off* means off by default (see Feature
   Area restore of a whole box on Chaotic. [Wiki source](docs/wiki/laser-drill.md)
 - **Chaos Lance** (Drake to Chaotic, Creative; *off*): a beam weapon that runs on stored energy.
   [Wiki source](docs/wiki/chaos-lance.md)
+- **Shield Gauntlet** (Wyvern to Chaotic; *off*): worn in the Curios hands slot or the off hand; an area shield
+  that keeps mobs out, stops or reflects projectiles, can be planted as a dome, and covers falls and lava.
+  [Wiki source](docs/wiki/shield-gauntlet.md)
 - **Drake gear**: pickaxe, sword, bow and chestpiece between Netherite and Wyvern.
   [Wiki](https://restjack.github.io/Draconic-Ascension/block.html#drake-gear)
 - **Scythe** (Drake to Chaotic) and Looting modules: a full hit also hits every mob in an arc.
