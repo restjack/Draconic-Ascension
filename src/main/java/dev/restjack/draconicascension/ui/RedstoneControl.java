@@ -20,6 +20,12 @@ import java.util.List;
  * Off / Pulse / Strength / Night ({@link #withOwn}). Its own modes keep its own words and saved ints; the cycle, the
  * load check, the tooltip and the Jade line stay shared. {@link #runs} is false for them: the block acts on them itself.
  * <p>
+ * #482: the shared <b>Control</b> side tab. A left click opens the Control panel ({@code ControlPanel}: the modes as list
+ * rows, the state, the signal), a right click still steps the mode. {@link #state} is the panel's state line, {@link #red}
+ * turns the tab red (only while it waits for redstone: Always off is the player's choice, not a stop), {@link #tabIcon} is
+ * the tab's icon, {@link #byKey} the 1-9 keys and {@link #delta} the steps from one mode to a picked one (each block's
+ * own step message carries it, so the saved ints and the server checks stay as they were).
+ * <p>
  * Plain Java (no Minecraft classes), like {@link KeyHints}: blocks, the server and unit tests use it.
  */
 public final class RedstoneControl {
@@ -188,6 +194,105 @@ public final class RedstoneControl {
     public int step(int code, int steps) {
         int at = shown.indexOf(choice(code));
         return code(shown.get(Math.floorMod(at + steps, shown.size())));
+    }
+
+    // ------------------------------------------------------------------ #482: the Control panel and tab
+
+    /** What the control does to the block now: the Control panel's state line and the tab's colour (#482). */
+    public enum State {
+        /** The control lets it run (the block may still idle for its own reason: its status line says so). */
+        RUNNING("running", StatusState.WORKING),
+        /** With signal / Without signal and the signal is the wrong way: the control stops it, the tab turns red. */
+        WAITING("waiting", StatusState.WAITING),
+        /** Always off: the player stopped it on purpose (not red). */
+        OFF("off", StatusState.STOPPED),
+        /** Pulse or a block's own mode: the block acts on redstone itself. */
+        OWN("own", StatusState.WORKING);
+
+        /** Short id, as the lang keys use it. */
+        public final String id;
+        /** The status colour and icon (tick, hourglass, cross). */
+        public final StatusState status;
+
+        State(String id, StatusState status) {
+            this.id = id;
+            this.status = status;
+        }
+
+        /** The state word: "Running", "Waiting for redstone", "Off", "Own redstone mode". */
+        public String key() {
+            return CONTROL + ".state." + id;
+        }
+    }
+
+    /** "Control": the side tab's and the panel's name. */
+    public static final String CONTROL = "ui.draconicascension.control";
+
+    /** The control's state for a saved int and the signal strength the block gets now (0-15). */
+    public State state(int code, int signal) {
+        Choice c = choice(code);
+        if (!(c instanceof Mode m) || m == Mode.PULSE) return State.OWN;
+        if (m == Mode.ALWAYS_OFF) return State.OFF;
+        return runs(m, signal > 0) ? State.RUNNING : State.WAITING;
+    }
+
+    /** True when the Control tab turns red: only while the control is what stops the block (waiting for redstone). */
+    public boolean red(int code, int signal) {
+        return state(code, signal) == State.WAITING;
+    }
+
+    /**
+     * The reason under the state ("Needs a signal", "Set to Always off"); for Pulse and a block's own mode, its info
+     * line (or its word when it has none).
+     */
+    public String reasonKey(int code, int signal) {
+        Choice c = choice(code);
+        if (c instanceof Extra e) return e.info() != null ? e.info() : e.key();
+        boolean sig = signal > 0;
+        return CONTROL + ".why." + switch ((Mode) c) {
+            case ALWAYS_ON -> "always_on";
+            case WITH_SIGNAL -> sig ? "has_signal" : "needs_signal";
+            case WITHOUT_SIGNAL -> sig ? "needs_no_signal" : "no_signal";
+            case ALWAYS_OFF -> "always_off";
+            case PULSE -> "pulse";
+        };
+    }
+
+    /**
+     * The block's status line while the control stops it ("Off (Always off)", "Waiting for redstone (needs a signal)");
+     * null while it may run.
+     */
+    public String idleKey(int code, int signal) {
+        return switch (state(code, signal)) {
+            case OFF -> CONTROL + ".idle.off";
+            case WAITING -> CONTROL + ".idle." + (mode(code) == Mode.WITH_SIGNAL ? "needs_signal" : "needs_no_signal");
+            default -> null;
+        };
+    }
+
+    /** The Control tab's icon (a path under {@code textures/gui/}): one per shared mode; Pulse and a block's own: the redstone icon. */
+    public static String tabIcon(Choice c) {
+        if (!(c instanceof Mode m)) return UiIcons.REDSTONE.sprite();
+        return (switch (m) {
+            case ALWAYS_ON -> UiIcons.CONTROL_ON;
+            case WITH_SIGNAL -> UiIcons.CONTROL_WITH;
+            case WITHOUT_SIGNAL -> UiIcons.CONTROL_WITHOUT;
+            case ALWAYS_OFF -> UiIcons.CONTROL_OFF;
+            case PULSE -> UiIcons.REDSTONE_PULSE;
+        }).sprite();
+    }
+
+    /** The code of the panel's row {@code n} (1 = the top row: the 1-9 keys); -1 when there is no such row. */
+    public int byKey(int n) {
+        return n >= 1 && n <= shown.size() ? code(shown.get(n - 1)) : -1;
+    }
+
+    /**
+     * How many {@link #step steps} lead from the code {@code from} to the code {@code to} in the shown order (0 when
+     * it is the same mode): a pick in the panel is sent as one step message of this size.
+     */
+    public int delta(int from, int to) {
+        return shown.indexOf(choice(to)) - shown.indexOf(choice(from));
     }
 
     /** True when a block with this code may run now. Pulse and a block's own modes: false, the block acts itself. */

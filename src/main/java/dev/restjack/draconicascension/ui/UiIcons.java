@@ -44,6 +44,11 @@ public enum UiIcons {
     REDSTONE_LOW(Kind.ACTION, "ui/redstone_low", "field_crystal/red_2", "ward_crystal/red_2"),
     REDSTONE_NEVER(Kind.ACTION, "ui/redstone_never"),
     REDSTONE_PULSE(Kind.ACTION, "ui/redstone_pulse"),
+    /** #482: the Control side tab's icon per mode (power sign, lit torch, unlit torch, crossed power sign). */
+    CONTROL_ON(Kind.ACTION, "ui/control_on"),
+    CONTROL_WITH(Kind.ACTION, "ui/control_with"),
+    CONTROL_WITHOUT(Kind.ACTION, "ui/control_without"),
+    CONTROL_OFF(Kind.ACTION, "ui/control_off"),
     /** Opens or steps a redstone output ({@code catalyst/red_0..2} stay the Network Monitor's own output-mode icons). */
     REDSTONE_OUTPUT(Kind.ACTION, "ui/redstone_output", "rift/alarm_redstone"),
     LOCATE(Kind.ACTION, "ui/locate", "gadget/locate", "ward_crystal/locate", "rift_charge/locate", "rift_charge/highlight", "rift_vault/icon_ping"),

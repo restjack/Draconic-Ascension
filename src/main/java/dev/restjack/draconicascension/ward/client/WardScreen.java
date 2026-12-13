@@ -8,6 +8,7 @@ import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.team.TeamRules;
 import dev.restjack.draconicascension.ui.UiIcons;
+import dev.restjack.draconicascension.ui.ControlPanel;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.StatusBox;
@@ -350,7 +351,9 @@ final class WardScreen extends DaScreen {
             SidePanel settings = SidePanel.create("settings").flat(true), info = SidePanel.create("info").flat(true);
             SidePanel.pair(settings, info);
             SideButtons side = SideButtons.of(TOOLKIT, root, W, 16).flat(true);
-            side.button(() -> FieldCrystalClient.TEX.get(redMode().sprite()), this::redTip, () -> cycleRed(1), () -> cycleRed(-1));
+            // #482: the shared Control tab (left click: the Control panel; right click: next mode)
+            ControlPanel control = side.control(ControlPanel.create(RedstoneControl.STANDARD, () -> s.get("red").getAsInt(), this::cycleRed,
+                    () -> ControlPanel.signalAt(pos)).info(() -> List.of(tr("red.comparator"))));
             // #111: Locate sits apart from the paint tools, in the side column; #211: on every page, so the column stays the same
             side.toggle(UiIcons.Client.getter(UiIcons.LOCATE), this::focusLit, this::locateTip, () -> locate(focusCrystal()), LocateButton.LIT_BG);
             side.settings(settings::isOpen, settings::toggle);
@@ -379,6 +382,7 @@ final class WardScreen extends DaScreen {
                     tr(ChatFormatting.GRAY, "status.info2")));
 
             // last: the Settings and Info windows lie over everything
+            control.attach(this::say); // #482: over the page, under the other windows
             GuiElement<?> sb = settings.attach(TOOLKIT, root, 230, SidePanel.TITLE + SETTINGS_H + 4, this::say);
             buildSettings(sb);
             // #272: the tier's numbers in a stats card under the text; sized to its parts
@@ -2103,10 +2107,6 @@ final class WardScreen extends DaScreen {
 
         private RedstoneControl.Mode redMode() {
             return RedstoneControl.STANDARD.mode(s.get("red").getAsInt());
-        }
-
-        private List<Component> redTip() {
-            return RedstoneButton.tooltip(redMode(), tr("red.comparator"));
         }
 
         /** #252: the strip's order, the shared Public / Team / Personal. */

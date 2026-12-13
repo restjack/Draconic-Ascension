@@ -23,6 +23,7 @@ import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.SoftStatus;
 import com.brandon3055.brandonscore.lib.IRSSwitchable;
 import dev.restjack.draconicascension.ui.RedstoneControl;
+import dev.restjack.draconicascension.ui.ControlPanel;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.StatusBox;
@@ -132,10 +133,6 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
         show(() -> c);
     }
 
-    /** Redstone control (#98): Brandon's Core's RSMode index is the shared code (0 always on ... 3 always off). */
-    private RedstoneControl.Mode rsMode() {
-        return RedstoneControl.STANDARD.mode(tile.getRSMode().index);
-    }
 
     /** Sets the mode the way Brandon's Core's own switch did (synced to the server), and says it. */
     private void cycleRs(int step) {
@@ -180,8 +177,9 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
         SidesPopup sidesWin = SidesPopup.create().flat(true);
         SideButtons side = SideButtons.of(TOOLKIT, root, W, 16).flat(true);
         side.toggle(() -> FieldCrystalClient.TEX.get(SidesPopup.ICON), sidesWin::isOpen, () -> sidesWin.tip(sides(), sideCodes()), sidesWin::toggle);
-        side.button(() -> FieldCrystalClient.TEX.get(rsMode().sprite()), () -> RedstoneButton.tooltip(rsMode(), TOOLKIT.translate("redstone.info")),
-                () -> cycleRs(1), () -> cycleRs(-1));
+        // #482: the shared Control tab (left click: the Control panel; right click: next mode)
+        ControlPanel control = side.control(ControlPanel.create(RedstoneControl.STANDARD, () -> tile.getRSMode().index, this::cycleRs,
+                () -> ControlPanel.signalAt(tile.getBlockPos())).info(() -> List.of(TOOLKIT.translate("redstone.info"))));
         side.settings(settings::isOpen, settings::toggle);
         side.info(info::isOpen, info::toggle);
 
@@ -293,6 +291,7 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
                 .constrain(BOTTOM, relative(root.get(BOTTOM), -LARGE_STATUS_BOTTOM)).constrain(HEIGHT, literal(LARGE_STATUS_H));
 
         // last: the windows lie over everything. Drop sides (#126 on the shared sides picker, #87).
+        control.attach(this::show); // #482: over the page, under the other windows
         sidesWin.attach(TOOLKIT, root, sides(), this::show);
         GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 13 + 2 * SidePanel.ROW + 4, this::show);
         SidePanel.flatHeading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
@@ -326,6 +325,10 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
     private Component statusTop() {
         if (flash != null && ScreenClock.millis() < flashUntil) return flash.get();
         int st = tile.status.get();
+        if (st == GrinderLogic.ST_OFF) { // #482: "Off (Always off)" or "Waiting for redstone (needs a signal)"
+            Component idle = ControlPanel.idleLine(RedstoneControl.STANDARD, tile.getRSMode().index, ControlPanel.signalAt(tile.getBlockPos()));
+            if (idle != null) return idle;
+        }
         return StatusBox.paint(TOOLKIT.translate("state." + GrinderLogic.stateKey(st)), GrinderLogic.statusState(st));
     }
 

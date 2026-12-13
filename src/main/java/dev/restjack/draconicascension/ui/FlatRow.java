@@ -21,6 +21,9 @@ import java.util.function.Supplier;
  * <p>
  * #433: an optional short note on the right in the list grey (why a row can't be picked, in the drop-down picker
  * {@link DropPicker}); the label is trimmed to leave room for it.
+ * <p>
+ * #482: {@link #iconRow}: a 12 px icon before the label and a green tick on the right of the picked row (the Control
+ * panel's mode rows, {@link ControlPanel}).
  */
 public final class FlatRow {
     private FlatRow() {}
@@ -44,7 +47,30 @@ public final class FlatRow {
         return b;
     }
 
+    /** #482: the tick's colour on the picked row: the house green, darker on the light theme so it reads on lavender. */
+    public static int tick() {
+        return com.brandon3055.brandonscore.BCConfig.darkMode ? 0xFF6EE07A : 0xFF2E8A3C;
+    }
+
+    /**
+     * #482: a pick-one row with a 12 px {@code icon} (null: none, the label starts at the same place) before the label,
+     * and a tick on the right while {@code picked}.
+     */
+    public static GuiButton iconRow(@NotNull GuiElement<?> parent, @Nullable Supplier<com.brandon3055.brandonscore.client.gui.modular.sprite.Material> icon,
+                                    Supplier<Component> label, Supplier<Boolean> picked) {
+        GuiButton b = new GuiButton(parent);
+        Face f = new Face(b, label, picked, () -> true, null, false);
+        f.icon = icon;
+        f.tick = true;
+        Constraints.bind(f, b);
+        return b;
+    }
+
     private static final class Face extends GuiElement<Face> implements BackgroundRender {
+        /** #482: the icon before the label, or null. */
+        private @Nullable Supplier<com.brandon3055.brandonscore.client.gui.modular.sprite.Material> icon;
+        /** #482: an icon row (room for the icon, the tick on the picked row). */
+        private boolean tick;
         private final GuiButton b;
         private final Supplier<Component> label;
         private final Supplier<Boolean> picked, usable;
@@ -78,6 +104,16 @@ public final class FlatRow {
             Font f = r.font();
             String text = label.get().getString();
             int room = (int) w - 10;
+            double tx = x + 6;
+            if (tick) { // #482: the icon row
+                var m = icon == null ? null : icon.get();
+                if (m != null) r.texRect(m, x + 5, y + (h - 12) / 2.0, 12, 12);
+                tx = x + 21;
+                room = (int) w - 21 - 12;
+                if (on) r.drawString(StatusBox.icon(StatusState.WORKING), x + w - 10, y + (h - 8) / 2.0, FlatRow.tick(), false);
+                r.drawString(f.width(text) > room ? Texts.trim(f, text, room) : text, tx, y + (h - 8) / 2.0, colour, false);
+                return;
+            }
             Component n = note == null ? null : note.get();
             String ns = n == null ? "" : n.getString();
             if (!ns.isEmpty()) {

@@ -20,6 +20,7 @@ import dev.restjack.draconicascension.ui.FlatSlots;
 import dev.restjack.draconicascension.ui.FlatWindow;
 import dev.restjack.draconicascension.ui.ListColours;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.ControlPanel;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.ScreenClock;
@@ -79,10 +80,6 @@ public class RepairScreen extends ContainerGuiProvider<RepairMenu> {
         flashUntil = ScreenClock.millis() + StatusBox.FLASH_MS;
     }
 
-    /** Redstone control (#98): Brandon's Core's RSMode index is the shared code (0 always on ... 3 always off). */
-    private RedstoneControl.Mode rsMode() {
-        return RedstoneControl.STANDARD.mode(tile.getRSMode().index);
-    }
 
     private void cycleRs(int step) {
         int next = RedstoneControl.STANDARD.step(tile.getRSMode().index, step);
@@ -104,8 +101,9 @@ public class RepairScreen extends ContainerGuiProvider<RepairMenu> {
         SidesPopup sidesWin = SidesPopup.create().flat(true);
         SideButtons side = SideButtons.of(TOOLKIT, root, W, 16).flat(true);
         side.toggle(() -> FieldCrystalClient.TEX.get(SidesPopup.ICON), sidesWin::isOpen, () -> sidesWin.tip(sides(), sideCodes()), sidesWin::toggle);
-        side.button(() -> FieldCrystalClient.TEX.get(rsMode().sprite()), () -> RedstoneButton.tooltip(rsMode(), TOOLKIT.translate("redstone.info")),
-                () -> cycleRs(1), () -> cycleRs(-1));
+        // #482: the shared Control tab (left click: the Control panel; right click: next mode)
+        ControlPanel control = side.control(ControlPanel.create(RedstoneControl.STANDARD, () -> tile.getRSMode().index, this::cycleRs,
+                () -> ControlPanel.signalAt(tile.getBlockPos())).info(() -> List.of(TOOLKIT.translate("redstone.info"))));
         side.settings(settings::isOpen, settings::toggle);
         side.info(info::isOpen, info::toggle);
 
@@ -139,6 +137,7 @@ public class RepairScreen extends ContainerGuiProvider<RepairMenu> {
                 TOOLKIT.translate("stats.info").withStyle(ChatFormatting.GRAY))), root, STATS_X, 18, W - 5 - STATS_X, StatRows.height(5));
 
         // last: the windows lie over everything. Pipe sides (#436): the shared sides picker (#87, 3D #182).
+        control.attach(this::show); // #482: over the page, under the other windows
         sidesWin.attach(TOOLKIT, root, sides(), this::show);
         GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 13 + SidePanel.ROW + 4, this::show);
         SidePanel.flatHeading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
@@ -269,6 +268,10 @@ public class RepairScreen extends ContainerGuiProvider<RepairMenu> {
         State out = tile.outStateNow();
         if (s == State.EMPTY && out != State.EMPTY && !tile.items.getStackInSlot(RepairStationTile.SLOT_OUT).isEmpty())
             return StatusBox.paint(passed(out), out == State.DONE ? StatusState.WORKING : StatusState.WAITING);
+        if (s.key().equals("off")) { // #482: "Off (Always off)" or "Waiting for redstone (needs a signal)"
+            MutableComponent idle = ControlPanel.idleLine(RedstoneControl.STANDARD, tile.getRSMode().index, ControlPanel.signalAt(tile.getBlockPos()));
+            if (idle != null) return idle;
+        }
         Component words = s == State.REPAIRING ? TOOLKIT.translate("state.repairing.rate", NumberFormat.full(tile.rate.get() * 20L))
                 : TOOLKIT.translate("state." + s.key());
         return StatusBox.paint(words, colour(s));

@@ -6,7 +6,8 @@ These are the real icons: the shared icon sheet (make_ui_icon_sheet.py, #115) ke
 Usage: python -I tools/make_ui_action_icons.py
 Writes into src/main/resources/assets/draconicascension/textures/gui/ui/: ui/power (lightning), ui/auto (play and
 loop), ui/stack (an item stack), ui/fit (corner brackets: zoom to fit) and ui/follow (an eye: the 3D view follows the
-pointed row); ui/weather_clear, _rain, _storm, ui/time_sunrise, _noon, _sunset, _moonrise,
+pointed row); ui/control_on, _with, _without, _off (#482, the Control side tab: power sign, lit torch, unlit torch,
+crossed power sign); ui/weather_clear, _rain, _storm, ui/time_sunrise, _noon, _sunset, _moonrise,
 _midnight, _moonset and ui/skip_days (drawn from circles and lines by sky_maps(), then outlined). 16 px button icons, light fill with a dark outline so they read on both themes and on
 the green "on" fill. Names: STYLE-GUIDE section 2. Plain Python (no PIL), same PNG writer as make_ui_slot_icons.py.
 """
@@ -28,6 +29,22 @@ PAL = {
     "M": (0xF4, 0xF0, 0xC8, 0xFF),  # moon
     "g": (0x6C, 0xB8, 0x48, 0xFF),  # ground line
     "R": (0xD8, 0x48, 0x48, 0xFF),  # calendar band
+    # Control tab icons (#482)
+    "k": (0x1E, 0x1E, 0x26, 0xFF),  # outline
+    "L": (0x5C, 0xCB, 0x6A, 0xFF),  # power ring, green
+    "E": (0x2E, 0x8A, 0x3C, 0xFF),  # power ring, dark green
+    "a": (0xA4, 0xA8, 0xB8, 0xFF),  # power ring, grey
+    "c": (0x6E, 0x72, 0x86, 0xFF),  # power ring, dark grey
+    "x": (0xE0, 0x3A, 0x2A, 0xFF),  # cross line
+    "X": (0xB0, 0x24, 0x18, 0xFF),  # cross line, dark
+    "s": (0x9A, 0x6A, 0x3A, 0xFF),  # torch stick
+    "t": (0x6E, 0x4A, 0x28, 0xFF),  # torch stick, dark
+    "f": (0xFF, 0x4A, 0x2A, 0xFF),  # lit torch head
+    "r": (0xC8, 0x28, 0x1A, 0xFF),  # lit torch head, dark
+    "y": (0xFF, 0xD2, 0x5A, 0xFF),  # flame and sparks
+    "p": (0xFF, 0xE6, 0x8A, 0xFF),  # flame, pale
+    "u": (0x6A, 0x2A, 0x26, 0xFF),  # unlit torch head
+    "v": (0x4A, 0x1C, 0x1A, 0xFF),  # unlit torch head, dark
 }
 
 MAPS = {
@@ -248,6 +265,66 @@ def sky_maps():
     return {k: ["".join(r) for r in (v if k == "skip_days" else outline(v))] for k, v in maps.items()}
 
 
+def control_maps():
+    """#482: the Control side tab's four icons, one per redstone mode: a green power sign (Always on), a lit torch (With
+    signal), an unlit torch (Without signal) and a grey power sign crossed out in red (Always off). Drawn from a ring and
+    lines, then a dark outline around every fill."""
+    import math
+
+    def grid():
+        return [["."] * 16 for _ in range(16)]
+
+    def power(c, dark):
+        g = grid()
+        for y in range(16):
+            for x in range(16):
+                d = math.hypot(x - 7.5, y - 8.5)
+                if 4.3 <= d <= 6.4 and not (y < 7 and abs(x - 7.5) < 2.6):
+                    g[y][x] = dark if d > 5.5 else c
+        for y in range(2, 9):
+            g[y][7], g[y][8] = c, dark
+        return g
+
+    def torch(lit):
+        g = grid()
+        for y in range(8, 15):
+            g[y][7], g[y][8] = "s", "t"
+        head = ("f", "r") if lit else ("u", "v")
+        for y in range(4, 8):
+            for x in range(6, 10):
+                g[y][x] = head[1] if (x + y) % 3 == 0 else head[0]
+        if lit:
+            g[5][7], g[4][8] = "y", "p"
+            for x, y in ((7, 1), (8, 1), (3, 5), (12, 5), (4, 2), (11, 2)):
+                g[y][x] = "y"
+        return g
+
+    def outline(g):
+        out = [row[:] for row in g]
+        for y in range(16):
+            for x in range(16):
+                if g[y][x] != ".":
+                    continue
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    xx, yy = x + dx, y + dy
+                    if 0 <= xx < 16 and 0 <= yy < 16 and g[yy][xx] != ".":
+                        out[y][x] = "k"
+                        break
+        return ["".join(r) for r in out]
+
+    off = power("a", "c")
+    for i in range(1, 14):
+        off[15 - i][i] = "x"
+        if i < 13:
+            off[14 - i][i] = "X"
+    return {
+        "control_on": outline(power("L", "E")),
+        "control_with": outline(torch(True)),
+        "control_without": outline(torch(False)),
+        "control_off": outline(off),
+    }
+
+
 def png(path, rows):
     h, w = len(rows), len(rows[0])
     raw = b"".join(b"\x00" + b"".join(bytes(PAL.get(c, (0, 0, 0, 0))) for c in row) for row in rows)
@@ -269,7 +346,7 @@ def main():
         assert len(rows) == 16 and all(len(r) == 16 for r in rows), name
         png(os.path.join(OUT, name + ".png"), rows)
         print("wrote", name)
-    for name, rows in sky_maps().items():
+    for name, rows in list(sky_maps().items()) + list(control_maps().items()):
         assert len(rows) == 16 and all(len(r) == 16 for r in rows), name
         png(os.path.join(OUT, name + ".png"), rows)
         print("wrote", name)

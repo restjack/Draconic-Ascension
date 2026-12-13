@@ -48,7 +48,7 @@ the Rift Crystal (owner check 2026-12-08); `tools/button_map.py` maps every scre
 | Order | Button | Holds |
 |---|---|---|
 | 1 | **Sides** | The in / out picker in a window (`SidesPopup`). One name everywhere (not "Push" or "Automation"). |
-| 2 | **Redstone**, **Redstone output** | Click = next mode, right-click = back. |
+| 2 | **Control** (on / off + redstone, #482), **Redstone output** | Control: click opens the Control panel beside the column (modes, state, signal; keys 1-9, Esc), right-click = next mode, Shift + right-click = back; red only while it waits for redstone. Redstone output: click = next, right-click = back. |
 | 3 | **Locate** | The eye, 30 s. Only on blocks you look for from afar. |
 | 4 | Block actions | The block's own one-click actions (Vault sort / deposit / search, Rift surge). |
 | 5 | **Settings** | Copy / paste / reset settings; light / dark theme (one for every screen); looks-only toggles (Beams, Show flows, Show area, Power arcs, Sound); rarely used options; a **Permissions** section (Owner / Team / Public, locks, who may use it). The gear is the Vault's, same tint. |

@@ -35,7 +35,7 @@ public final class FusionStatus {
         key = newKey(key);
         String k = key != null && key.startsWith(PREFIX) ? key.substring(PREFIX.length()) : "";
         return switch (k) {
-            case "waiting", "rs_wait_high", "rs_wait_pulse", "output_full", "batch_done" -> StatusState.WAITING;
+            case "waiting", "rs_wait_high", "rs_wait_low", "rs_wait_pulse", "output_full", "batch_done" -> StatusState.WAITING; // #482: rs_wait_low waits for redstone too
             default -> StatusState.STOPPED;
         };
     }

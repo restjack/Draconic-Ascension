@@ -523,7 +523,7 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
             case "items" -> pullItems = !pullItems;
             case "xpon" -> pullXp = !pullXp;
             case "area" -> showArea = !showArea;
-            case "red" -> redstone = RedstoneControl.STANDARD.step(redstone, msg.get("d").getAsInt() < 0 ? -1 : 1);
+            case "red" -> redstone = RedstoneControl.STANDARD.step(redstone, msg.get("d").getAsInt()); // #482: a Control panel pick is several steps
             case "fmode" -> filterMode = MagnetLogic.clamp(msg.get("v").getAsInt(), 0, 2);
             case "fadd" -> {
                 String e = MagnetLogic.entry(msg.get("v").getAsString());

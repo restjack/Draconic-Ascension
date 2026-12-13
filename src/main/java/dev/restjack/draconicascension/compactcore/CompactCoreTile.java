@@ -314,7 +314,7 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, com.bra
                 int v = CompactCoreLogic.clamp(msg.get("v").getAsInt(), 0, 2);
                 java.util.Arrays.fill(sides, v);
             }
-            case "red" -> redstone = RedstoneControl.STANDARD.step(redstone, msg.get("d").getAsInt() < 0 ? -1 : 1);
+            case "red" -> redstone = RedstoneControl.STANDARD.step(redstone, msg.get("d").getAsInt()); // #482: a Control panel pick is several steps
             case "store" -> setRift(!storage, channel, player);
             case "chan" -> {
                 String v = msg.get("v").getAsString();

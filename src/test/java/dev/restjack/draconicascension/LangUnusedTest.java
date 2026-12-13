@@ -71,6 +71,7 @@ class LangUnusedTest {
         // keys built from a constant prefix in one class and a name from another
         a.put("ui.draconicascension.icon.", "UiIcons.key(): \"ui.draconicascension.icon.\" + name(); StatusState: WORD_PREFIX + \"icon.\" + id");
         a.put("ui.draconicascension.key.", "KeyHints.TEMPLATE_PREFIX + the key's name");
+        a.put("ui.draconicascension.control.", "#482: RedstoneControl.CONTROL + \".state.\" / \".why.\" / \".idle.\" + an id; ControlPanel's P + a name");
         a.put("ui.draconicascension.filter.", "FilterList enums: \"ui.draconicascension.filter.<kind|mode|problem|added>.\" + name()");
         a.put("jei.draconicascension.info.", "JeiInfo.KEY + the item family's name");
         a.put("screen.draconicascension.core_monitor.screen_word.", "CoreMonitorLogic: a \".word.\" key with \"screen_word\" swapped in");

@@ -4,6 +4,7 @@ import dev.restjack.draconicascension.ui.ScreenClock;
 import dev.restjack.draconicascension.ui.FlatWindow;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.UiIcons;
+import dev.restjack.draconicascension.ui.ControlPanel;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.ui.KeyHints;
@@ -96,8 +97,9 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
         SidePanel settings = SidePanel.create("settings").flat(true), info = SidePanel.create("info").flat(true);
         SidePanel.pair(settings, info);
         SideButtons side = SideButtons.of(TOOLKIT, root, GUI_WIDTH, 16).flat(true);
-        side.button(() -> FieldCrystalClient.TEX.get(tile.rsMode().sprite()), () -> RedstoneButton.tooltip(tile.rsMode()),
-                () -> cycleRs(tile, flash, 1), () -> cycleRs(tile, flash, -1));
+        // #482: the shared Control tab (left click: the Control panel with Pulse as a fifth row; right click: next mode)
+        ControlPanel control = side.control(ControlPanel.create(RedstoneControl.CONDUCTOR, tile.redstoneMode::get, d -> cycleRs(tile, flash, d),
+                () -> ControlPanel.signalAt(tile.getBlockPos())));
         Supplier<Boolean> located = () -> tile.getCore() != null && LocateButton.isOn(tile.getCore().getBlockPos());
         side.toggle(() -> FieldCrystalClient.TEX.get(LocateButton.ICON), located,
                 () -> LocateButton.tooltip(located.get(), TOOLKIT.translate("locate.what").withStyle(ChatFormatting.GOLD)), () -> locate(tile, flash));
@@ -218,6 +220,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
                 .constrain(WIDTH, literal(18));
 
         // last: the Settings and Info windows lie over everything (flat, #213)
+        control.attach(flash::show); // #482: over the page, under the other windows
         GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 13 + SidePanel.ROW + 4, flash::show);
         SidePanel.flatHeading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
         SidePanel.flatThemeRow(sb, 0, 13, flash::show);
