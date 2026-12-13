@@ -48,9 +48,18 @@ public final class GeneratorShots {
         return list;
     }
 
-    /** #482: the screen's generator set to With signal; the export has no world, so no signal: it waits for redstone. */
+    /**
+     * #482: the screen's generator set to With signal; the export has no world, so no signal: it waits for redstone.
+     * #488: as a real waiting generator is: it makes nothing and is not lit (the fixture used to keep the running tier's
+     * rate, so the stats card said it was making RF while the tab was red).
+     */
     private static Screen waiting(Screen s) {
-        if (s instanceof GeneratorScreen.Screen g) g.getMenu().tile.setRSMode(com.brandon3055.brandonscore.lib.IRSSwitchable.RSMode.ACTIVE_HIGH);
+        if (s instanceof GeneratorScreen.Screen g) {
+            CompactGeneratorTile tile = g.getMenu().tile;
+            tile.setRSMode(com.brandon3055.brandonscore.lib.IRSSwitchable.RSMode.ACTIVE_HIGH);
+            tile.rate.set(0L);
+            tile.active.set(false);
+        }
         return s;
     }
 

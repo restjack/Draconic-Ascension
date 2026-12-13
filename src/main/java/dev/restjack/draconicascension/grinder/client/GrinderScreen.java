@@ -113,6 +113,8 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
     static final int LARGE_FILTER_END = 22, LARGE_STATUS_H = 14, LARGE_STATUS_BOTTOM = 4;
 
     private MobGrinderTile tile;
+    /** #488: the Control panel; the status line asks it first, so the status, the panel and the tab agree. */
+    private ControlPanel control;
     private Supplier<Component> flash;
     private long flashUntil;
     private boolean largeView;
@@ -178,7 +180,7 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
         SideButtons side = SideButtons.of(TOOLKIT, root, W, 16).flat(true);
         side.toggle(() -> FieldCrystalClient.TEX.get(SidesPopup.ICON), sidesWin::isOpen, () -> sidesWin.tip(sides(), sideCodes()), sidesWin::toggle);
         // #482: the shared Control tab (left click: the Control panel; right click: next mode)
-        ControlPanel control = side.control(ControlPanel.create(RedstoneControl.STANDARD, () -> tile.getRSMode().index, this::cycleRs,
+        control = side.control(ControlPanel.create(RedstoneControl.STANDARD, () -> tile.getRSMode().index, this::cycleRs,
                 () -> ControlPanel.signalAt(tile.getBlockPos())).info(() -> List.of(TOOLKIT.translate("redstone.info"))));
         side.settings(settings::isOpen, settings::toggle);
         side.info(info::isOpen, info::toggle);
@@ -325,9 +327,12 @@ public class GrinderScreen extends ContainerGuiProvider<GrinderMenu> {
     private Component statusTop() {
         if (flash != null && ScreenClock.millis() < flashUntil) return flash.get();
         int st = tile.status.get();
-        if (st == GrinderLogic.ST_OFF) { // #482: "Off (Always off)" or "Waiting for redstone (needs a signal)"
-            Component idle = ControlPanel.idleLine(RedstoneControl.STANDARD, tile.getRSMode().index, ControlPanel.signalAt(tile.getBlockPos()));
+        // #482: "Off (Always off)" or "Waiting for redstone (needs a signal)". #488: asked first, from the same mode and
+        // signal as the Control tab and panel (not the synced status), so the line never says Running while the tab is red
+        if (st != GrinderLogic.ST_DISABLED) {
+            Component idle = control == null ? null : control.idleLine();
             if (idle != null) return idle;
+            if (st == GrinderLogic.ST_OFF) st = GrinderLogic.ST_IDLE; // the server has not seen the signal change yet
         }
         return StatusBox.paint(TOOLKIT.translate("state." + GrinderLogic.stateKey(st)), GrinderLogic.statusState(st));
     }

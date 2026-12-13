@@ -108,7 +108,7 @@ class GeneratorLogicTest {
     @Test
     void stateKeySaysWhyItIsIdle() {
         assertEquals("running", stateKey(true, 100, 0, 1000, 0, false));
-        assertEquals("running", stateKey(false, 100, 0, 1000, 0, false), "still burning out the last tick");
+        assertEquals("off", stateKey(false, 3070, 0, 1000, 500, false), "#488: the control's word wins over a synced rate");
         assertEquals("off", stateKey(false, 0, 0, 1000, 500, false));
         assertEquals("idle.full", stateKey(true, 0, 1000, 1000, 500, false));
         assertEquals("idle.fuel", stateKey(true, 0, 10, 1000, 0, false));

@@ -171,6 +171,19 @@ public final class ControlPanel {
         return k == null ? null : StatusBox.paint(Component.translatable(k), control.state(code, signal).status);
     }
 
+    /**
+     * #488: {@link #idleLine(RedstoneControl, int, int)} for this panel's block, from the same mode and signal as the tab
+     * and the panel. A screen's status line asks this first, so it never says Running while the tab is red.
+     */
+    public @org.jetbrains.annotations.Nullable MutableComponent idleLine() {
+        return idleLine(control, code(), signal());
+    }
+
+    /** #488: true when the control stops the block now (Off or Waiting for redstone), as the tab and the panel show it. */
+    public boolean stops() {
+        return control.stops(code(), signal());
+    }
+
     /** Why: "Needs a signal", "Set to Always off". */
     public Component reason() {
         return Component.translatable(control.reasonKey(code(), signal()));

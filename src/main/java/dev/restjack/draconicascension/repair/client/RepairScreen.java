@@ -67,6 +67,8 @@ public class RepairScreen extends ContainerGuiProvider<RepairMenu> {
     private static final int IN_X = 25, OUT_X = 47;
 
     private RepairStationTile tile;
+    /** #488: the Control panel; the state line asks it first, so the status, the panel and the tab agree. */
+    private ControlPanel control;
     private Supplier<Component> flash;
     private long flashUntil;
 
@@ -102,7 +104,7 @@ public class RepairScreen extends ContainerGuiProvider<RepairMenu> {
         SideButtons side = SideButtons.of(TOOLKIT, root, W, 16).flat(true);
         side.toggle(() -> FieldCrystalClient.TEX.get(SidesPopup.ICON), sidesWin::isOpen, () -> sidesWin.tip(sides(), sideCodes()), sidesWin::toggle);
         // #482: the shared Control tab (left click: the Control panel; right click: next mode)
-        ControlPanel control = side.control(ControlPanel.create(RedstoneControl.STANDARD, () -> tile.getRSMode().index, this::cycleRs,
+        control = side.control(ControlPanel.create(RedstoneControl.STANDARD, () -> tile.getRSMode().index, this::cycleRs,
                 () -> ControlPanel.signalAt(tile.getBlockPos())).info(() -> List.of(TOOLKIT.translate("redstone.info"))));
         side.settings(settings::isOpen, settings::toggle);
         side.info(info::isOpen, info::toggle);
@@ -268,10 +270,10 @@ public class RepairScreen extends ContainerGuiProvider<RepairMenu> {
         State out = tile.outStateNow();
         if (s == State.EMPTY && out != State.EMPTY && !tile.items.getStackInSlot(RepairStationTile.SLOT_OUT).isEmpty())
             return StatusBox.paint(passed(out), out == State.DONE ? StatusState.WORKING : StatusState.WAITING);
-        if (s.key().equals("off")) { // #482: "Off (Always off)" or "Waiting for redstone (needs a signal)"
-            MutableComponent idle = ControlPanel.idleLine(RedstoneControl.STANDARD, tile.getRSMode().index, ControlPanel.signalAt(tile.getBlockPos()));
-            if (idle != null) return idle;
-        }
+        // #482: "Off (Always off)" or "Waiting for redstone (needs a signal)". #488: asked first, from the same mode and
+        // signal as the Control tab and panel, so the line never says Repairing while the tab is red
+        MutableComponent idle = control != null && RepairLogic.controlSays(s) ? control.idleLine() : null;
+        if (idle != null) return idle;
         Component words = s == State.REPAIRING ? TOOLKIT.translate("state.repairing.rate", NumberFormat.full(tile.rate.get() * 20L))
                 : TOOLKIT.translate("state." + s.key());
         return StatusBox.paint(words, colour(s));
