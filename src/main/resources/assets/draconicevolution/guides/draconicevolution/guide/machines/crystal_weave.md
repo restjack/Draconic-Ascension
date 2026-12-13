@@ -140,7 +140,7 @@ A **Weave Upgrade Kit** (Wyvern, Draconic or Chaotic) raises a placed Weave Rela
 <Recipe id="draconicascension:crystal_weave/drake_weave_io" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:crystal_weave/drake_weave_tap" fallbackText="This recipe is switched off on this server." />
 
-Each tier above Drake is fused from the one below: a Wyvern Core and two Ender Pearls, an Awakened Core and two Eyes of Ender, a Chaotic Core and two Medium Chaos Fragments.
+Each tier above Drake is fused from the one below: a Wyvern Core and two Ender Pearls, an Awakened Core and two Eyes of Ender, a Chaotic Core and two Small Chaos Fragments.
 
 <Recipe id="draconicascension:crystal_weave/wyvern_weave_relay" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:crystal_weave/wyvern_weave_io" fallbackText="This recipe is switched off on this server." />

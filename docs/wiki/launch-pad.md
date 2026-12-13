@@ -47,4 +47,4 @@ Off by default. To turn them on, set `launchPad = true` in `[features]` of `conf
 - Drake: crafted. Draconium Ingots, a heavy weighted pressure plate, slime balls, a piston and a Draconium Core.
 - Wyvern: fusion from the Drake pad with a Wyvern Core, two wind charges and a phantom membrane (8M OP).
 - Draconic: fusion from the Wyvern pad with an Awakened Core, two breeze rods and a phantom membrane (64M OP).
-- Chaotic: fusion from the Draconic pad with a Chaotic Core, two medium chaos fragments and a heavy core (256M OP).
+- Chaotic: fusion from the Draconic pad with a Chaotic Core, two Small Chaos Fragments and a heavy core (256M OP).

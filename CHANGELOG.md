@@ -142,7 +142,7 @@ CodeChicken Lib `port.3`.
 - The Enchanter's guide page explains the new prices, paying over time, learning books and automation, and Jade shows
   "Auto: On" with the number of jobs and the Enchanter's redstone mode (#492).
 - Guide pages, JEI pages and status lines catch up with the game: the Crystal Weave page covers the Control tab,
-  protected threads and the Chaotic recipes' Medium Chaos Fragments; the Rift Tank says its side rate only limits the
+  protected threads and the Chaotic recipes' Small Chaos Fragments; the Rift Tank says its side rate only limits the
   Push / Pull Card; the Rift Charger, Soul Spawner, Generator and Rift pages name the Control tab; the Soul Spawner's
   status line and Jade now say "Waiting for redstone" like the other machines instead of "Stopped (redstone control)";
   the longest JEI pages (Laser Drill, Laser Restore and others) are shorter, with the detail in the guide (#494).

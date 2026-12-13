@@ -89,7 +89,7 @@ fluids or energy move at its sides and threads; its redstone colours keep workin
 | Drake Weave Tap (x2) | shapeless: a Draconium Ingot, a Hopper, an Ender Pearl, a Redstone |
 | Wyvern (fusion) | the Drake crystal + a Wyvern Core and 2 Ender Pearls |
 | Draconic (fusion) | the Wyvern crystal + an Awakened Core and 2 Eyes of Ender |
-| Chaotic (fusion) | the Draconic crystal + a Chaotic Core and 2 Medium Chaos Fragments |
+| Chaotic (fusion) | the Draconic crystal + a Chaotic Core and 2 Small Chaos Fragments |
 | Weave Upgrade Kit (fusion) | the tier's core, the same two items and a Block of Redstone |
 | Weave Design Card (x4) | shapeless: a Draconium Ingot, 2 Paper, a Redstone |
 
