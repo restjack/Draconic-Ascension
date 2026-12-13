@@ -36,7 +36,7 @@ public final class LaserDrillLockGameTests {
     /** A Tunnel drill (1x1, 8 long) aimed straight down a line of 7 stone at z 2 to 8, a stone to the left at (2, 2, 1). */
     private static FakePlayer tunnelSetUp(GameTestHelper h, ItemStack stack) {
         set(stack, LaserDrillMath.K_MODE, LaserDrillMath.TUNNEL);
-        set(stack, LaserDrillMath.K_DEPTH, 8);
+        set(stack, LaserDrillMath.K_LENGTH, 8);
         FakePlayer p = player(h, stack);
         for (int z = 2; z <= 8; z++) h.setBlock(new BlockPos(4, 2, z), Blocks.STONE);
         h.setBlock(new BlockPos(2, 2, 1), Blocks.STONE);

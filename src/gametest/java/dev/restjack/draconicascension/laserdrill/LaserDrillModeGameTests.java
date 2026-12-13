@@ -20,9 +20,9 @@ import static dev.restjack.draconicascension.laserdrill.LaserDrillGameTests.wall
 
 /**
  * #375 part 2: the Laser Drill's modes and settings with a fake player (same set-up as {@link LaserDrillGameTests}).
- * Area two layers deep; Ore only leaves the stone; Vein stops at the Drake limit; Tunnel digs a line one layer at a
+ * Area one layer a swing (#473: a saved depth reads as 1); Ore only leaves the stone; Vein stops at the Drake limit; Tunnel digs a line one layer at a
  * time and leaves the block beside it; Floor off breaks the block underfoot; the wheel's settings are checked and kept
- * (Filter refused, Size only with an AOE module, a short range misses a far wall); the low-energy warning comes once
+ * (Filter refused, Size only with an AOE module; #473 Range refused, the beam at its full reach); the low-energy warning comes once
  * the drill drops below 10%. #403: one break sound per dig (one per block with the config off, none muted); an old
  * drill's single Volume shows in both Break sounds and Laser hum; mute and unmute.
  */
@@ -32,6 +32,7 @@ public final class LaserDrillModeGameTests {
     public static List<DAGameTests.Test> tests() {
         return List.of(
                 new DAGameTests.Test("laser_drill_area_depth", DAGameTests.AIR_9x5x9, 40, LaserDrillModeGameTests::areaDepth),
+                new DAGameTests.Test("laser_drill_old_depth_range", DAGameTests.AIR_9x5x9, 40, LaserDrillModeGameTests::oldDepthAndRange),
                 new DAGameTests.Test("laser_drill_ore_only", DAGameTests.AIR_9x5x9, 40, LaserDrillModeGameTests::oreOnly),
                 new DAGameTests.Test("laser_drill_vein", DAGameTests.AIR_9x5x9, 40, LaserDrillModeGameTests::vein),
                 new DAGameTests.Test("laser_drill_tunnel", DAGameTests.AIR_9x5x9, 40, LaserDrillModeGameTests::tunnel),
@@ -52,16 +53,57 @@ public final class LaserDrillModeGameTests {
         return broken;
     }
 
-    /** Area, Depth 2: a 3x3 two layers deep, all eighteen on stone's tick. */
+    /**
+     * #473: Area digs one layer a swing, even on a drill saved two deep (the component set as an old save has it): the
+     * 3x3 in front goes on stone's tick, the layer behind stays; holding on takes it with the next swing.
+     */
     static void areaDepth(GameTestHelper h) {
         ItemStack stack = drill(0, LaserDrillMath.capacity(u(), 0), true);
-        set(stack, LaserDrillMath.K_DEPTH, 2);
+        stack.set(LaserDrills.SETTINGS.get(), new LaserDrillMath.Settings(LaserDrillMath.AREA, 2, 16, 0, true, 100));
+        h.assertValueEqual(LaserDrills.settings(stack).depth(), LaserDrillMath.DEPTH, "a saved depth 2 reads as 1");
         FakePlayer p = player(h, stack);
         for (int x = 3; x <= 5; x++) for (int y = 1; y <= 3; y++) h.setBlock(new BlockPos(x, y, 5), Blocks.STONE);
         wall(h, p, Blocks.STONE);
         int ticks = LaserDrillMath.breakTicks(u(), 0, 1.5F, 0);
-        h.assertValueEqual(run(p, stack, ticks), 18, "two layers of nine");
+        h.assertValueEqual(run(p, stack, ticks), 9, "one layer of nine a swing");
+        h.assertBlockPresent(Blocks.STONE, new BlockPos(4, 2, 5));
+        h.assertValueEqual(run(p, stack, 2 * ticks), 9, "holding on: the next layer");
         h.assertBlockPresent(Blocks.AIR, new BlockPos(4, 2, 5));
+        h.succeed();
+    }
+
+    /**
+     * #473: a drill saved before the settings strip, with Depth 3 and Range 8, loads with one layer and the full reach;
+     * every other saved setting (mode, length, floor, the sounds, Magnet, Chest, Light, Fill, Tank, mute) is kept.
+     */
+    static void oldDepthAndRange(GameTestHelper h) {
+        net.minecraft.nbt.CompoundTag old = new net.minecraft.nbt.CompoundTag();
+        old.putInt("mode", LaserDrillMath.ORE);
+        old.putInt("depth", 3);
+        old.putInt("length", 40);
+        old.putInt("range", 8);
+        old.putBoolean("keep_floor", false);
+        old.putInt("volume", 30);
+        old.putBoolean("magnet", false);
+        old.putBoolean("chest", true);
+        old.putBoolean("light", false);
+        old.putInt("fill", 4);
+        old.putInt("tank", LaserDrillMath.TANK_XP);
+        old.putInt("hum", 70);
+        old.putBoolean("muted", true);
+        LaserDrillMath.Settings s = LaserDrills.SETTINGS_CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, old).getOrThrow();
+        h.assertValueEqual(s, new LaserDrillMath.Settings(LaserDrillMath.ORE, 1, 40, 0, false, 30, false, true, false, 4, LaserDrillMath.TANK_XP, 70, true),
+                "depth 1 and full range; the rest kept");
+        // saved again, it stays readable by the same codec (the fields are still there)
+        var again = LaserDrills.SETTINGS_CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, s).getOrThrow();
+        h.assertValueEqual(LaserDrills.SETTINGS_CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, again).getOrThrow(), s, "round trip");
+        // a drill with that range digs at its full reach
+        ItemStack stack = drill(0, LaserDrillMath.capacity(u(), 0), false);
+        stack.set(LaserDrills.SETTINGS.get(), new LaserDrillMath.Settings(LaserDrillMath.AREA, 3, 16, 4, true, 0));
+        FakePlayer p = player(h, stack);
+        h.setBlock(new BlockPos(4, 2, 8), Blocks.STONE);
+        aim(h, p, new BlockPos(4, 2, 8));
+        h.assertValueEqual(LaserDrillItem.drillTick(p, stack).result(), LaserDrillItem.Result.WORKING, "a saved 4-block range: the full range reaches 7 away");
         h.succeed();
     }
 
@@ -113,7 +155,7 @@ public final class LaserDrillModeGameTests {
     static void tunnel(GameTestHelper h) {
         ItemStack stack = drill(0, LaserDrillMath.capacity(u(), 0), false);
         set(stack, LaserDrillMath.K_MODE, LaserDrillMath.TUNNEL);
-        set(stack, LaserDrillMath.K_DEPTH, 8); // the Depth slice is the length in Tunnel mode
+        set(stack, LaserDrillMath.K_LENGTH, 8); // #473: the Length tile (it was the Depth slice in Tunnel mode)
         h.assertValueEqual(LaserDrills.settings(stack).length(), 8, "length 8");
         FakePlayer p = player(h, stack);
         for (int z = 2; z <= 8; z++) h.setBlock(new BlockPos(4, 2, z), Blocks.STONE);
@@ -153,15 +195,16 @@ public final class LaserDrillModeGameTests {
         try (ModuleHost host = DECapabilities.getHost(stack)) {
             h.assertValueEqual(host.getInt(LaserDrillItem.SIZE_PROP).getValue(), 0, "the grid's Mining AOE follows the wheel");
         }
-        set(stack, LaserDrillMath.K_RANGE, 99);
-        h.assertValueEqual(LaserDrills.settings(stack).range(), 0, "past the tier is kept as full");
-        set(stack, LaserDrillMath.K_RANGE, 4);
+        // #473: Range is retired: the server refuses it and the beam keeps its full reach
+        h.assertTrue(!LaserDrillNet.set(stack, 0, LaserDrillMath.K_RANGE, 4), "a Range change is refused");
+        h.assertValueEqual(LaserDrills.settings(stack).range(), 0, "full range");
+        set(stack, LaserDrillMath.K_LENGTH, 24);
+        h.assertValueEqual(LaserDrills.settings(stack).depth(), LaserDrillMath.DEPTH, "the Length key never sets a depth");
+        h.assertValueEqual(LaserDrills.settings(stack).length(), 24, "the tunnel length");
         FakePlayer p = player(h, stack);
         h.setBlock(new BlockPos(4, 2, 8), Blocks.STONE);
         aim(h, p, new BlockPos(4, 2, 8));
-        h.assertValueEqual(LaserDrillItem.drillTick(p, stack).result(), LaserDrillItem.Result.MISS, "a 4-block beam misses a wall 7 away");
-        set(stack, LaserDrillMath.K_RANGE, 0);
-        h.assertValueEqual(LaserDrillItem.drillTick(p, stack).result(), LaserDrillItem.Result.WORKING, "the full range reaches it");
+        h.assertValueEqual(LaserDrillItem.drillTick(p, stack).result(), LaserDrillItem.Result.WORKING, "the full range reaches a wall 7 away");
         h.succeed();
     }
 
@@ -182,18 +225,18 @@ public final class LaserDrillModeGameTests {
     }
 
     /**
-     * #403: a dig of 18 stone (3x3, two deep) plays one break sound for everyone near (one {@code playSound} with no
-     * source player), 18 with the config set to one per block, none when muted; all 18 break each time.
+     * #403: a dig of 9 stone (3x3; #473 one layer a swing) plays one break sound for everyone near (one {@code playSound} with no
+     * source player), 9 with the config set to one per block, none when muted; all 9 break each time.
      */
     static void oneBreakSound(GameTestHelper h) {
         int ticks = LaserDrillMath.breakTicks(u(), 0, 1.5F, 0);
         try {
             int[] perDig = dig(h, true, false, ticks), perBlock = dig(h, false, false, ticks), muted = dig(h, true, true, ticks);
-            h.assertValueEqual(perDig[0], 18, "one sound: all 18 break");
+            h.assertValueEqual(perDig[0], 9, "one sound: all 9 break");
             h.assertValueEqual(perDig[1], 1, "one break sound for the dig");
-            h.assertValueEqual(perBlock[0], 18, "per block: all 18 break");
-            h.assertValueEqual(perBlock[1], 18, "config off: one sound per block");
-            h.assertValueEqual(muted[0], 18, "muted: all 18 break");
+            h.assertValueEqual(perBlock[0], 9, "per block: all 9 break");
+            h.assertValueEqual(perBlock[1], 9, "config off: one sound per block");
+            h.assertValueEqual(muted[0], 9, "muted: all 9 break");
             h.assertValueEqual(muted[1], 0, "muted: no break sound");
         } finally {
             LaserDrillConfig.testOneBreakSound(null);
@@ -201,11 +244,10 @@ public final class LaserDrillModeGameTests {
         h.succeed();
     }
 
-    /** A fresh 3x3 two deep of stone dug with the config and mute as given: {blocks broken, break sounds played}. */
+    /** A fresh 3x3 of stone (one layer a swing) dug with the config and mute as given: {blocks broken, break sounds played}. */
     private static int[] dig(GameTestHelper h, boolean onePerDig, boolean mute, int ticks) {
         LaserDrillConfig.testOneBreakSound(onePerDig);
         ItemStack stack = drill(0, LaserDrillMath.capacity(u(), 0), true);
-        set(stack, LaserDrillMath.K_DEPTH, 2);
         if (mute) set(stack, LaserDrillMath.K_MUTE, 1);
         FakePlayer p = player(h, stack);
         for (int x = 3; x <= 5; x++) for (int y = 1; y <= 3; y++) h.setBlock(new BlockPos(x, y, 5), Blocks.STONE);

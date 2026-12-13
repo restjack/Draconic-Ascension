@@ -203,16 +203,14 @@ class LaserDrillMathTest {
         assertEquals(1, d.depth());
         assertEquals(LaserDrillMath.AREA, d.with(LaserDrillMath.K_MODE, 9).mode(), "a bad mode is Area");
         assertEquals(LaserDrillMath.VEIN, d.with(LaserDrillMath.K_MODE, 2).mode());
-        assertEquals(3, d.with(LaserDrillMath.K_DEPTH, 7).depth());
-        assertEquals(1, d.with(LaserDrillMath.K_DEPTH, -2).depth());
         assertFalse(d.with(LaserDrillMath.K_FLOOR, 0).keepFloor());
         assertEquals(0, d.with(LaserDrillMath.K_VOLUME, -5).volume());
         assertEquals(d, d.with(LaserDrillMath.K_FILTER, 1), "Filter on / off is kept with the filter (part 4), not here");
         assertEquals(40, new LaserDrillMath.Settings(0, 1, 37, 0, true, 100).clamped().length(), "rounded to a step of 8");
-        // the Depth slice is the length in Tunnel mode, and each keeps its own
-        LaserDrillMath.Settings t = d.with(LaserDrillMath.K_MODE, LaserDrillMath.TUNNEL).withDepthSlice(32);
+        // #473: the Length key is the tunnel length alone
+        LaserDrillMath.Settings t = d.with(LaserDrillMath.K_MODE, LaserDrillMath.TUNNEL).with(LaserDrillMath.K_LENGTH, 32);
         assertEquals(32, t.length());
-        assertEquals(1, t.depth(), "depth kept");
+        assertEquals(LaserDrillMath.DEPTH, t.depth(), "depth stays 1");
         assertEquals(LaserDrillMath.TUNNEL, LaserDrillMath.nextMode(LaserDrillMath.AREA, -1), "wraps");
         assertEquals(90, LaserDrillMath.stepVolume(100, -1));
         assertEquals(100, LaserDrillMath.stepVolume(100, 1));
@@ -223,10 +221,6 @@ class LaserDrillMathTest {
         assertEquals(12, LaserDrillMath.range(U, 0, 0), "0 is the full range");
         assertEquals(8, LaserDrillMath.range(U, 0, 8));
         assertEquals(12, LaserDrillMath.range(U, 0, 40), "never past the tier");
-        assertEquals(8, LaserDrillMath.stepRange(U, 0, 12, -1));
-        assertEquals(4, LaserDrillMath.stepRange(U, 0, 4, -1), "one step is the least");
-        assertEquals(0, LaserDrillMath.stepRange(U, 0, 8, 1), "back to full is kept as 0");
-        assertEquals(28, LaserDrillMath.stepRange(U, 3, 32, -1));
     }
 
     @Test
@@ -249,7 +243,7 @@ class LaserDrillMathTest {
         assertFalse(d.with(LaserDrillMath.K_CHEST, 0).chest());
         LaserDrillMath.Settings old = new LaserDrillMath.Settings(1, 2, 24, 8, false, 50);
         assertTrue(old.magnet() && old.chest(), "part 2's six settings read Magnet and Chest as on");
-        LaserDrillMath.Settings off = d.with(LaserDrillMath.K_MAGNET, 0).with(LaserDrillMath.K_DEPTH, 3).with(LaserDrillMath.K_MODE, 3).withDepthSlice(40);
+        LaserDrillMath.Settings off = d.with(LaserDrillMath.K_MAGNET, 0).with(LaserDrillMath.K_MODE, 3).with(LaserDrillMath.K_LENGTH, 40);
         assertFalse(off.magnet(), "other changes keep Magnet off");
     }
 
@@ -266,9 +260,6 @@ class LaserDrillMathTest {
         assertEquals(20, LaserDrillMath.range(U, 1, 0, 4), "full with the module");
         assertEquals(18, LaserDrillMath.range(U, 1, 18, 4));
         assertEquals(16, LaserDrillMath.range(U, 1, 18, 0), "without, the tier caps it");
-        assertEquals(0, LaserDrillMath.stepRange(U, 1, 4, 16, 1), "16 + a step is the full 20, kept as 0");
-        assertEquals(16, LaserDrillMath.stepRange(U, 1, 8, 12, 1), "steps of 4 up to the new range");
-        assertEquals(LaserDrillMath.stepRange(U, 1, 12, -1), LaserDrillMath.stepRange(U, 1, 0, 12, -1), "no bonus is part 2's step");
     }
 
     @Test
@@ -327,28 +318,17 @@ class LaserDrillMathTest {
         assertEquals(LaserDrillMath.FILL_BLOCKS.length, d.with(LaserDrillMath.K_FILL, 99).fill(), "clamped to the list");
         assertEquals(0, d.with(LaserDrillMath.K_FILL, -3).fill(), "below the list: off");
         assertEquals(LaserDrillMath.TANK_FLUIDS, d.with(LaserDrillMath.K_TANK, 7).tank(), "an unknown tank mode reads as fluids");
-        LaserDrillMath.Settings kept = d.with(LaserDrillMath.K_LIGHT, 0).with(LaserDrillMath.K_TANK, 0).with(LaserDrillMath.K_MODE, 3).withDepthSlice(40);
+        LaserDrillMath.Settings kept = d.with(LaserDrillMath.K_LIGHT, 0).with(LaserDrillMath.K_TANK, 0).with(LaserDrillMath.K_MODE, 3).with(LaserDrillMath.K_LENGTH, 40);
         assertFalse(kept.light(), "other changes keep Light off");
         assertEquals(0, kept.tank(), "and Tank off");
     }
 
     @Test
-    void wheelSlices() {
+    void settingKeysAndSteps() {
         assertEquals(LaserDrillMath.KEYS, LaserDrillMath.KEY_NAMES.length);
-        assertEquals(15, LaserDrillMath.SLICES);
-        for (int i = 0; i < 8; i++) assertEquals(i, LaserDrillMath.sliceKey(i), "the first eight slices keep their keys");
-        assertEquals(LaserDrillMath.K_LIGHT, LaserDrillMath.sliceKey(8));
-        assertEquals(LaserDrillMath.K_FILL, LaserDrillMath.sliceKey(9));
-        assertEquals(LaserDrillMath.K_TANK, LaserDrillMath.sliceKey(10));
-        assertEquals(LaserDrillMath.K_MODULES, LaserDrillMath.sliceKey(11), "#400: Modules is the 12th slice");
-        assertEquals(LaserDrillMath.K_UNDO, LaserDrillMath.sliceKey(12), "#418: Undo is the 13th slice");
-        assertEquals(LaserDrillMath.K_RESTORE, LaserDrillMath.sliceKey(13), "#437: Restore is the 14th slice");
-        assertEquals(LaserDrillMath.K_VOLUME, LaserDrillMath.sliceKey(14), "#403: Volume stays the last slice");
-        Set<Integer> keys = new HashSet<>();
-        for (int i = 0; i < LaserDrillMath.SLICES; i++) keys.add(LaserDrillMath.sliceKey(i));
-        assertEquals(LaserDrillMath.SLICES, keys.size(), "each slice its own setting");
-        assertFalse(keys.contains(LaserDrillMath.K_HUM), "the hum is the middle, not a slice");
-        assertFalse(keys.contains(LaserDrillMath.K_MUTE), "mute is a click on the Volume slice");
+        assertEquals(new HashSet<>(java.util.Arrays.asList(LaserDrillMath.KEY_NAMES)).size(), LaserDrillMath.KEYS, "each key its own name");
+        assertEquals(2, LaserDrillMath.K_LENGTH, "#473: the old Depth number is the tunnel length (sent numbers never change)");
+        assertEquals(3, LaserDrillMath.K_RANGE, "#473: Range keeps its number, retired");
         assertEquals(1, LaserDrillMath.stepFill(0, 1));
         assertEquals(0, LaserDrillMath.stepFill(LaserDrillMath.FILL_BLOCKS.length, 1), "wraps to off");
         assertEquals(LaserDrillMath.FILL_BLOCKS.length, LaserDrillMath.stepFill(0, -1), "back from off: the last block");
@@ -527,9 +507,6 @@ class LaserDrillMathTest {
         assertFalse(LaserDrillMath.switchable("vacuum"), "modules DA does not read stay on");
         assertTrue(LaserDrillMath.pageOrder("laser_range") < LaserDrillMath.pageOrder("aoe"), "Laser modules first");
         assertEquals(LaserDrillMath.SWITCHABLE.size(), LaserDrillMath.pageOrder("energy_storage"), "the rest last");
-        assertEquals(1, LaserDrillMath.pages(0));
-        assertEquals(1, LaserDrillMath.pages(LaserDrillMath.PAGE_SIZE));
-        assertEquals(3, LaserDrillMath.pages(2 * LaserDrillMath.PAGE_SIZE + 1));
     }
 
     /** #403: break sounds and hum apart, mute keeps both levels, a level change unmutes; an old drill's volume goes to both. */

@@ -88,9 +88,9 @@ public final class LaserDrillGameTests {
         h.assertValueEqual(before.range(), LaserDrillMath.range(u(), 2, 0, 0), "full range");
         h.assertTrue(before.to().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
                 && t.getKey().endsWith("bar.to_feet"), "drops: feet");
-        LaserDrillNet.set(s, 2, LaserDrillMath.K_RANGE, 5);
+        LaserDrillNet.set(s, 2, LaserDrillMath.K_MODE, LaserDrillMath.TUNNEL); // #473: Range is retired; a mode change shows
         LaserDrillItem.Summary after = LaserDrillItem.summary(h.getLevel(), s, 2);
-        h.assertValueEqual(after.range(), 5, "a setting change shows in the summary");
+        h.assertValueEqual(after.range(), LaserDrillMath.range(u(), 2, 0, 0), "still the full range");
         h.assertTrue(!after.equals(before), "so it is shown again");
         h.succeed();
     }

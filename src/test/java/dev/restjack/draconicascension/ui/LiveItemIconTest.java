@@ -21,7 +21,7 @@ class LiveItemIconTest {
     private static final Path MAIN = Path.of("src/main/java/dev/restjack/draconicascension");
     private static final Pattern LIVE_ITEM = Pattern.compile("Items\\.(RECOVERY_COMPASS|COMPASS|CLOCK)\\b");
     /** Files that use a live-world item as a screen icon, and the drawing code that draws their icons. */
-    private static final List<String> USERS = List.of("laserdrill/client/LaserDrillWheel.java", "gadget/client/TabletWheelView.java",
+    private static final List<String> USERS = List.of("laserdrill/client/LaserDrillStrip.java", "gadget/client/TabletWheelView.java",
             "gadget/client/PedestalWheelView.java");
     private static final List<String> DRAWERS = List.of("client/RadialWheel.java", "gadget/client/PointText.java");
 

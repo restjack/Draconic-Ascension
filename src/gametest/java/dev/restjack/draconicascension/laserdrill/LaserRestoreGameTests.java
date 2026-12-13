@@ -71,51 +71,41 @@ public final class LaserRestoreGameTests {
                 // #467: Take out
                 new DAGameTests.Test("laser_restore_store_take_out", DAGameTests.AIR_5x4x5, 20, LaserRestoreGameTests::takeOut),
                 new DAGameTests.Test("laser_restore_store_take_out_partial", DAGameTests.AIR_5x4x5, 20, LaserRestoreGameTests::takeOutPartial),
-                // #471: the main wheel's Restore slice
-                new DAGameTests.Test("laser_restore_wheel_slice", DAGameTests.AIR_5x4x5, 20, LaserRestoreGameTests::wheelSlice),
+                // #471 / #473: the settings strip's Restore tab
+                new DAGameTests.Test("laser_restore_strip_tab", DAGameTests.AIR_5x4x5, 20, LaserRestoreGameTests::stripTab),
                 // #472: superflat worlds
                 new DAGameTests.Test("laser_restore_flat_layers", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::flatLayers),
                 new DAGameTests.Test("laser_restore_flat_seed_check", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::flatSeedCheck),
                 new DAGameTests.Test("laser_restore_flat_void", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::flatVoid));
     }
 
-    /** #471: the main wheel's slices of {@code stack} as the wheel works them out (Undo kept, as by default). */
-    private static List<Integer> slices(ItemStack stack) {
-        LaserModules.Fitted fitted = LaserModules.fitted(stack);
-        int[] keys = LaserModules.wheelSlices(true, fitted, LaserModules.active(stack), !LaserModules.kinds(stack).isEmpty(), true);
-        return java.util.Arrays.stream(keys).boxed().toList();
+    /** #473: the settings strip's Restore tab tiles for {@code stack}, as the strip works them out (#471: whenever the module is fitted). */
+    private static List<Integer> restoreTiles(ItemStack stack) {
+        return LaserStrip.tiles(LaserStrip.RESTORE, false, LaserModules.fitted(stack).restore(), 0, true);
     }
 
     /**
-     * #471: the main wheel shows the Restore slice whenever a Restore module is fitted, on or off; none without one. The
-     * Creative drill (every module, Restore off as made) shows it with Fill and without Light (a full wheel); the
-     * wheel's click on "Restore off" sends the module toggle, which the server takes and turns the module on: then Fill
-     * gives way and Light is back.
+     * #471 / #473: the strip's Restore tab has its tiles whenever a Restore module is fitted, on or off ("Restore off"
+     * first); none without one. The Creative drill (every module, Restore off as made) has them; the tile's click sends
+     * the module toggle, which the server takes and turns the module on.
      */
-    static void wheelSlice(GameTestHelper h) {
+    static void stripTab(GameTestHelper h) {
         ItemStack plain = drill(1, 0, false);
-        h.assertFalse(slices(plain).contains(LaserDrillMath.K_RESTORE), "no Restore module: no Restore slice");
+        h.assertTrue(restoreTiles(plain).isEmpty(), "no Restore module: an empty Restore tab");
         ItemStack wyvern = drill(1, 0, false);
         install(wyvern, LaserModuleGameTests.module("wyvern_laser_restore"));
-        h.assertTrue(slices(wyvern).contains(LaserDrillMath.K_RESTORE), "fitted and on: the slice");
+        h.assertTrue(restoreTiles(wyvern).contains(LaserStrip.RESTORE_ON), "fitted and on: the tiles");
         h.assertTrue(LaserModules.setOn(wyvern, LaserModules.RESTORE, false), "switched off");
-        h.assertTrue(slices(wyvern).contains(LaserDrillMath.K_RESTORE), "fitted and off: the slice still shows");
+        h.assertValueEqual(restoreTiles(wyvern).getFirst(), LaserStrip.RESTORE_ON, "fitted and off: Restore on / off still first");
 
         ItemStack creative = LaserDrillBuiltIn.stack();
         h.assertTrue(LaserModules.fitted(creative).restore() && !LaserModules.active(creative).restore(), "the Creative drill: Restore in, off");
-        List<Integer> off = slices(creative);
-        h.assertTrue(off.contains(LaserDrillMath.K_RESTORE) && off.contains(LaserDrillMath.K_FILL) && !off.contains(LaserDrillMath.K_LIGHT),
-                "Creative, Restore off: Restore and Fill, Light gives way: " + off);
-        h.assertTrue(off.size() <= LaserDrillMath.MAX_SHOWN, "never more than " + LaserDrillMath.MAX_SHOWN + " slices");
+        h.assertTrue(restoreTiles(creative).contains(LaserStrip.TAKE_OUT), "Creative, Restore off: the tab's tiles");
 
         FakePlayer p = player(h, creative);
         h.assertFalse(LaserDrillNet.toggle(p, new LaserDrillNet.Toggle(2, LaserModules.RESTORE, true)), "a bad hand is refused");
         h.assertTrue(LaserDrillNet.toggle(p, new LaserDrillNet.Toggle(0, LaserModules.RESTORE, true)), "the click's toggle is taken");
-        ItemStack held = p.getMainHandItem();
-        h.assertTrue(LaserModules.active(held).restore(), "Restore is on");
-        List<Integer> on = slices(held);
-        h.assertTrue(on.contains(LaserDrillMath.K_RESTORE) && !on.contains(LaserDrillMath.K_FILL) && on.contains(LaserDrillMath.K_LIGHT),
-                "Creative, Restore on: Fill gives way, Light back: " + on);
+        h.assertTrue(LaserModules.active(p.getMainHandItem()).restore(), "Restore is on");
         h.assertFalse(LaserDrillNet.toggle(player(h, plain), new LaserDrillNet.Toggle(0, LaserModules.RESTORE, true)),
                 "no Restore module: the toggle is refused");
         h.succeed();

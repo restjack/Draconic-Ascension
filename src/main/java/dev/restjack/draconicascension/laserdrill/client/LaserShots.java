@@ -17,12 +17,12 @@ import dev.restjack.draconicascension.laserdrill.LaserFilter;
 import dev.restjack.draconicascension.laserdrill.LaserFilterMenu;
 import dev.restjack.draconicascension.laserdrill.LaserFilters;
 import dev.restjack.draconicascension.laserdrill.LaserModules;
+import dev.restjack.draconicascension.laserdrill.LaserStrip;
 import dev.restjack.draconicascension.monitor.client.ScreenExport;
 import dev.restjack.draconicascension.monitor.client.ScreenExport.Shot;
 import dev.restjack.draconicascension.ui.SidePanel;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -35,8 +35,9 @@ import java.util.function.Supplier;
 /**
  * #390: screen export shots (dev only, see {@link ScreenExport}) of the Crystal Laser Drill (#375), prefix
  * {@code laser_}. No player and no server: each shot builds a drill stack (energy, modules fitted the way the GameTests
- * fit them, a filter and wheel settings in its data components) and the screens read it instead of the hand. The filter
- * menu is a subclass whose {@code drill()} returns that stack; the wheel takes it through its export constructor.
+ * fit them, a filter and drill settings in its data components) and the screens read it instead of the hand. The filter
+ * menu is a subclass whose {@code drill()} returns that stack; the settings strip (#473) takes it through its export
+ * constructor.
  * Edits would go to the server, but the export never clicks. #405: Draconic's module screen with the module guide, on a
  * stand-in player ({@link #standInInventory}). #408: Draconic's item config screen with the drill's hint line.
  */
@@ -51,33 +52,39 @@ public final class LaserShots {
                 new Shot("laser_filter_settings", filter("settings", LaserShots::fullDrill), NONE),
                 new Shot("laser_filter_info", filter("info", LaserShots::fullDrill), NONE),
                 new Shot("laser_filter_no_module", filter(null, LaserShots::plainDrill), NONE),
-                new Shot("laser_wheel", wheel(LaserShots::fullDrill), NONE),
-                new Shot("laser_wheel_no_modules", wheel(LaserShots::plainDrill), NONE),
-                // #404: Magnet and Fill switched off on the module page: their slices dimmer
-                new Shot("laser_wheel_modules_off", wheel(LaserShots::someOffDrill), NONE),
-                // #471: the Creative drill's main wheel as made: the Restore slice reads "Restore off" (a click turns it on)
-                new Shot("laser_wheel_creative", wheel(dev.restjack.draconicascension.laserdrill.LaserDrillBuiltIn::stack), NONE),
-                // #400: the module page (Modules slice): the Draconic drill as it opens, and page 2 of a full Chaotic build
-                new Shot("laser_wheel_modules", modules(LaserShots::fullDrill, 0), NONE),
-                new Shot("laser_wheel_modules_chaotic", modules(LaserShots::chaoticDrill, 1), NONE),
+                // #473: the settings strip above the hotbar (it replaced the V wheel), one shot a tab: the Draconic drill
+                // with every module that has a tile, Dig (Mode picked), Items (Filter picked), Sound
+                new Shot("laser_strip_dig", strip(LaserShots::fullDrill, LaserStrip.DIG, 0), NONE),
+                new Shot("laser_strip_items", strip(LaserShots::fullDrill, LaserStrip.ITEMS, 0), NONE),
+                new Shot("laser_strip_sound", strip(LaserShots::fullDrill, LaserStrip.SOUND, 1), NONE),
+                // the Wyvern drill with no modules in Tunnel mode (Length shows; Size dimmed), and its empty Modules tab
+                new Shot("laser_strip_dig_no_modules", strip(LaserShots::plainDrill, LaserStrip.DIG, 1), NONE),
+                new Shot("laser_strip_modules_none", strip(LaserShots::plainDrill, LaserStrip.MODULES, 0), NONE),
+                // #404: Magnet and Fill switched off on the Modules tab: their Items tiles dimmed
+                new Shot("laser_strip_items_off", strip(LaserShots::someOffDrill, LaserStrip.ITEMS, 1), NONE),
+                // #400: the Modules tab: the Draconic drill, the full Chaotic build scrolled to its last kind, the Creative drill
+                new Shot("laser_strip_modules", strip(LaserShots::fullDrill, LaserStrip.MODULES, 0), NONE),
+                new Shot("laser_strip_modules_chaotic", strip(LaserShots::chaoticDrill, LaserStrip.MODULES, 99), NONE),
+                new Shot("laser_strip_modules_creative", strip(dev.restjack.draconicascension.laserdrill.LaserDrillBuiltIn::stack, LaserStrip.MODULES, 0), NONE),
                 // #405: Draconic's module screen (Shift + C) with the module guide: the full Chaotic build at the top and
                 // scrolled to Extras, and an empty Drake drill
                 new Shot("laser_module_guide", moduleScreen(LaserShots::chaoticDrill, LaserShots::chaoticCarried), s -> guide(s, 0)),
                 new Shot("laser_module_guide_extras", moduleScreen(LaserShots::chaoticDrill, LaserShots::chaoticCarried), s -> guide(s, 1)),
                 new Shot("laser_module_guide_drake", moduleScreen(LaserShots::drakeDrill, LaserShots::drakeCarried), s -> guide(s, 0)),
-                // #401: the Creative drill: its module page (every kind built in, Silk Touch off for Fortune) and its guide
-                new Shot("laser_wheel_modules_creative", modules(dev.restjack.draconicascension.laserdrill.LaserDrillBuiltIn::stack, 0), NONE),
+                // #401: the Creative drill's module guide (its Modules tab: laser_strip_modules_creative)
                 new Shot("laser_module_guide_creative", moduleScreen(dev.restjack.draconicascension.laserdrill.LaserDrillBuiltIn::stack, List::of), s -> guide(s, 0)),
                 // #408: Draconic's item config screen (C) with #395's "More drill settings: hold V" line, as it first
                 // opens: the Draconic drill (its AOE settings listed) and the Wyvern drill with no modules
                 new Shot("laser_config_hint", configScreen(LaserShots::fullDrill), DrillConfigHint::attach, LaserShots::configPlayer),
                 new Shot("laser_config_hint_no_modules", configScreen(LaserShots::plainDrill), DrillConfigHint::attach, LaserShots::configPlayer),
-                // #467: the Restore page (#437, #438): a Wyvern drill (Original, Plants, Trees, Flowing water and Area greyed:
-                // locked to higher tiers), a Chaotic drill (every option open), and the filler store line under the page
-                new Shot("laser_wheel_restore", restore(() -> restoreDrill(WYVERN, null)), NONE),
-                new Shot("laser_wheel_restore_chaotic", restore(() -> restoreDrill(3, null)), NONE),
-                new Shot("laser_wheel_restore_store", restore(() -> restoreDrill(DRACONIC, new LaserRestore.Store(java.util.Map.of(
-                        "minecraft:dirt", 812, "minecraft:cobblestone", 430, "minecraft:cobbled_deepslate", 96)))), NONE));
+                // #467 / #471: the Restore tab: a Wyvern drill (Material, Plants, Trees, Flowing and Area locked), a Chaotic drill
+                // (every option open), a Draconic drill with blocks in its store (Take out picked), and the Creative drill as
+                // made (Restore off: a click turns it on)
+                new Shot("laser_strip_restore", strip(() -> restoreDrill(WYVERN, null), LaserStrip.RESTORE, 1), NONE),
+                new Shot("laser_strip_restore_chaotic", strip(() -> restoreDrill(3, null), LaserStrip.RESTORE, 8), NONE),
+                new Shot("laser_strip_restore_store", strip(() -> restoreDrill(DRACONIC, new LaserRestore.Store(java.util.Map.of(
+                        "minecraft:dirt", 812, "minecraft:cobblestone", 430, "minecraft:cobbled_deepslate", 96))), LaserStrip.RESTORE, 9), NONE),
+                new Shot("laser_strip_restore_creative", strip(dev.restjack.draconicascension.laserdrill.LaserDrillBuiltIn::stack, LaserStrip.RESTORE, 0), NONE));
     }
 
     /** The stand-in player the last {@link #configScreen} was built on (the export builds a shot's screen before it asks). */
@@ -128,27 +135,11 @@ public final class LaserShots {
         return window == null ? screen : SidePanel.exportOpen(window, screen);
     }
 
-    /** The V wheel for the drill {@code make} builds, as it shows when it opens (the mouse off the wheel: the key hint). */
-    private static Supplier<Screen> wheel(Supplier<ItemStack> make) {
+    /** #473: the settings strip for the drill {@code make} builds, on tab {@code tab} with tile {@code picked} picked (past the end: the last). */
+    private static Supplier<Screen> strip(Supplier<ItemStack> make, int tab, int picked) {
         return () -> {
             ItemStack drill = make.get();
-            return new LaserDrillWheel.Screen(new LaserDrillWheel(InteractionHand.MAIN_HAND, () -> drill));
-        };
-    }
-
-    /** #467: the V wheel's Restore page for the drill {@code make} builds. */
-    private static Supplier<Screen> restore(Supplier<ItemStack> make) {
-        return () -> {
-            ItemStack drill = make.get();
-            return new LaserDrillWheel.Screen(LaserDrillWheel.restorePage(InteractionHand.MAIN_HAND, () -> drill));
-        };
-    }
-
-    /** #400: the V wheel's module page {@code page} (0 = the first) for the drill {@code make} builds. */
-    private static Supplier<Screen> modules(Supplier<ItemStack> make, int page) {
-        return () -> {
-            ItemStack drill = make.get();
-            return new LaserDrillWheel.Screen(new LaserDrillWheel(InteractionHand.MAIN_HAND, () -> drill, page));
+            return new LaserDrillStrip.Screen(new LaserDrillStrip(() -> drill, tab, picked));
         };
     }
 
@@ -204,7 +195,7 @@ public final class LaserShots {
 
     /**
      * A Draconic drill (21 boxes) at 70% energy with an AOE module and DA's Draconic Range, Efficiency and Fortune,
-     * Filter, Magnet, Rift Link, Light, Fill and Tank Link; Area mode 3 deep, walls filled with stone; 14 boxes named;
+     * Filter, Magnet, Rift Link, Light, Fill and Tank Link; Area mode (a saved depth of 3 loads as 1, #473), walls filled with stone; 14 boxes named;
      * #403 break sounds 60%, laser hum 40%.
      */
     static ItemStack fullDrill() {
@@ -220,8 +211,8 @@ public final class LaserShots {
     }
 
     /**
-     * #404: a Draconic drill with only Magnet, Light Placer and Fill Holes (9 slices), Magnet and Fill switched off on the
-     * module page; walls filled with stone.
+     * #404: a Draconic drill with only Magnet, Light Placer and Fill Holes (three Items tiles), Magnet and Fill switched off
+     * on the Modules tab; walls filled with stone.
      */
     static ItemStack someOffDrill() {
         ItemStack s = drill(DRACONIC);
@@ -231,7 +222,7 @@ public final class LaserShots {
         return s;
     }
 
-    /** A Wyvern drill (15 boxes) with no modules: the filter greyed ("no Filter module"), the wheel's module slices grey. */
+    /** A Wyvern drill (15 boxes) with no modules: the filter greyed ("no Filter module"), the strip's module tiles dimmed. */
     static ItemStack plainDrill() {
         ItemStack s = drill(WYVERN);
         LaserDrills.setSettings(s, new LaserDrillMath.Settings(LaserDrillMath.TUNNEL, 1, 32, 0, true, 100));

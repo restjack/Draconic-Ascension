@@ -97,7 +97,7 @@ public final class LaserWorldGameTests {
     static void fill(GameTestHelper h) {
         ItemStack stack = drillWith(0, "drake_laser_fill");
         LaserDrillNet.set(stack, 0, LaserDrillMath.K_MODE, LaserDrillMath.TUNNEL);
-        LaserDrillNet.set(stack, 0, LaserDrillMath.K_DEPTH, 8);
+        LaserDrillNet.set(stack, 0, LaserDrillMath.K_LENGTH, 8);
         FakePlayer p = player(h, stack);
         p.getInventory().add(new ItemStack(Items.COBBLESTONE, 64));
         for (int z = 2; z <= 4; z++) h.setBlock(new BlockPos(4, 2, z), Blocks.STONE);
@@ -324,12 +324,24 @@ public final class LaserWorldGameTests {
         aim(h, p, new BlockPos(4, 0, 2));
         p.setShiftKeyDown(true);
         h.assertTrue(!LaserDrillPing.wants(h.getLevel(), p, stack), "a block in range: the drill fires");
-        LaserDrillNet.set(stack, 0, LaserDrillMath.K_RANGE, 4); // a 4-block beam, so the test's barrier walls are out of reach
         p.snapTo(p.getX(), p.getY(), p.getZ(), -90F, 0F); // along +x: 4.5 blocks of air to the test's barrier wall
-        h.assertTrue(LaserDrillPing.wants(h.getLevel(), p, stack), "the air: a ping");
-        p.setShiftKeyDown(false);
-        h.assertTrue(!LaserDrillPing.wants(h.getLevel(), p, stack), "not sneaking: no ping");
-        p.setShiftKeyDown(true);
+        // #473: no Range setting any more: a 4-block beam for this step only, so the test's barrier walls are out of reach
+        LaserDrillMath.Tuning t = u();
+        int[] range = t.range().clone();
+        range[0] = 4;
+        LaserDrillConfig.testTuning(new LaserDrillMath.Tuning(t.maxSize(), range, t.speed(), t.energyPerBlock(), t.capacity(), t.receive(),
+                t.ticksPerHardness(), t.mineTileEntities(), t.veinLimit()));
+        boolean air, notSneaking;
+        try {
+            air = LaserDrillPing.wants(h.getLevel(), p, stack);
+            p.setShiftKeyDown(false);
+            notSneaking = LaserDrillPing.wants(h.getLevel(), p, stack);
+            p.setShiftKeyDown(true);
+        } finally {
+            LaserDrillConfig.testTuning(null);
+        }
+        h.assertTrue(air, "the air: a ping");
+        h.assertTrue(!notSneaking, "not sneaking: no ping");
         long before = energy(stack);
         h.assertValueEqual(LaserDrillPing.ping(p, stack), LaserDrillPing.Result.DONE, "pinged");
         h.assertValueEqual(before - energy(stack), LaserDrillConfig.extras().pingCost(), "the ping's energy");

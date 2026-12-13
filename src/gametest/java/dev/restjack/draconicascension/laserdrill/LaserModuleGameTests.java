@@ -170,11 +170,9 @@ public final class LaserModuleGameTests {
         p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ranged);
         h.assertValueEqual(LaserDrillItem.drillTick(p, ranged).result(), LaserDrillItem.Result.WORKING, "20 blocks reach");
         h.assertValueEqual(LaserModules.fitted(ranged).rangeBonus(), 4, "a Wyvern Range module adds 4");
-        // the wheel's range goes past the tier's 16 now; the full 20 is kept as 0
-        h.assertTrue(LaserDrillNet.set(ranged, 1, LaserDrillMath.K_RANGE, 18), "range set");
-        h.assertValueEqual(LaserDrills.settings(ranged).range(), 18, "18 kept with the module");
-        LaserDrillNet.set(plain, 1, LaserDrillMath.K_RANGE, 18);
-        h.assertValueEqual(LaserDrills.settings(plain).range(), 0, "18 is past a plain Wyvern's range: full");
+        // #473: no Range setting: the beam always has the full reach, the tier's plus the modules'
+        h.assertTrue(!LaserDrillNet.set(ranged, 1, LaserDrillMath.K_RANGE, 18), "a Range change is refused");
+        h.assertValueEqual(LaserDrills.settings(ranged).range(), 0, "full");
         h.succeed();
     }
 

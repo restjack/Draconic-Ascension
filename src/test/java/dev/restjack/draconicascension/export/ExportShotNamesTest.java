@@ -31,10 +31,11 @@ class ExportShotNamesTest {
             "soul_spawner_upgrades", // #313: its upgrade cards
             "weave_io_settings_designs", "weave_io_saved_designs", "weave_design_card_icons", // #351: the Weave Design Card (#318)
             "laser_filter", "laser_filter_settings", "laser_filter_info", "laser_filter_no_module", // #390: the Laser Drill (#375)
-            "laser_wheel", "laser_wheel_no_modules",
-            "laser_wheel_modules", "laser_wheel_modules_chaotic", // #400: the wheel's module page
-            "laser_wheel_modules_off", // #404: modules switched off, their slices dimmer
-            "laser_wheel_modules_creative", "laser_module_guide_creative", // #401: the Creative Laser Drill
+            "laser_strip_dig", "laser_strip_items", "laser_strip_sound", // #473: the settings strip (it replaced the V wheel)
+            "laser_strip_dig_no_modules", "laser_strip_modules_none",
+            "laser_strip_modules", "laser_strip_modules_chaotic", // #400: the Modules tab
+            "laser_strip_items_off", // #404: modules switched off, their tiles dimmed
+            "laser_strip_modules_creative", "laser_module_guide_creative", // #401: the Creative Laser Drill
             "laser_config_hint", "laser_config_hint_no_modules", // #408: the drill's C-screen line on first open
             "de_tool_config", "de_tool_modules", "de_dislocator", // #409: Draconic Evolution's item screens
             "channel_picker", "channel_picker_empty", // #391: the shared channel pick page
@@ -45,7 +46,8 @@ class ExportShotNamesTest {
             "enchanter_picker", "enchanter_picker_search", // #433: the Enchanter's drop-down list
             "enchanter_working", "enchanter_library", "enchanter_library_fits", // #434: paying over time, the library view
             "enchanter_jobs", "enchanter_jobs_add", "enchanter_sides", "enchanter_auto", // #465: the Enchanter's automation (#435)
-            "laser_wheel_restore", "laser_wheel_restore_chaotic", "laser_wheel_restore_store"); // #467: the drill's Restore page (#437, #438)
+            "laser_strip_restore", "laser_strip_restore_chaotic", "laser_strip_restore_store", // #467: the Restore tab (#437, #438)
+            "laser_strip_restore_creative"); // #471: Restore off on the Creative drill
     /** #409: the export's Draconic Evolution shots: only DeShots makes de_ shots, so {@code --only de_} takes them alone. */
     private static final String DE_SHOTS = "dev.restjack.draconicascension.export.client.DeShots";
     /**

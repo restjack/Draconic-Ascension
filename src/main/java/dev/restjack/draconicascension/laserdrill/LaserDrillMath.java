@@ -175,12 +175,10 @@ public final class LaserDrillMath {
     /** Modes (the wheel's Mode slice and inner ring), saved by number. */
     public static final int AREA = 0, ORE = 1, VEIN = 2, TUNNEL = 3, MODES = 4;
     public static final String[] MODE_NAMES = {"area", "ore", "vein", "tunnel"};
-    /** Area and Ore only: layers deep. */
-    public static final int MIN_DEPTH = 1, MAX_DEPTH = 3;
+    /** Area and Ore only: layers deep. #473: always one layer a swing (hold use to keep going); a saved 2 or 3 loads as 1. */
+    public static final int DEPTH = 1;
     /** Tunnel length in blocks, in steps of {@link #LENGTH_STEP}. */
     public static final int MIN_LENGTH = 8, MAX_LENGTH = 64, LENGTH_STEP = 8;
-    /** The range setting moves in steps of this many blocks. */
-    public static final int RANGE_STEP = 4;
     /** Volume in percent, in steps of {@link #VOLUME_STEP}. */
     public static final int MAX_VOLUME = 100, VOLUME_STEP = 10;
     /** The most a config vein limit can be. */
@@ -189,102 +187,18 @@ public final class LaserDrillMath {
     public static final int LOW_PERCENT = 10;
 
     /**
-     * The wheel's settings, by number: the 8 slices clockwise from the top, the break sounds volume, Light, Fill, Tank,
-     * Modules; #403 the laser hum (the wheel's middle) and mute (a click on the Volume slice); #418 Undo (an action, not
-     * a setting: it puts the last dig back).
+     * The drill's settings, by number (sent in {@code LaserDrillNet.Set}): Mode, Size, the tunnel Length, Filter,
+     * Magnet, Chest, Floor, the break sounds volume, Light, Fill, Tank, Modules; #403 the laser hum and mute; #418 Undo
+     * (an action, not a setting: it puts the last dig back); #437 Restore. #473: 2 was Depth (Length in Tunnel mode) and
+     * is the tunnel length alone now; 3 was Range, retired (the beam always has its full reach) and refused by the server.
      */
-    public static final int K_MODE = 0, K_SIZE = 1, K_DEPTH = 2, K_RANGE = 3, K_FILTER = 4, K_MAGNET = 5, K_CHEST = 6, K_FLOOR = 7,
+    public static final int K_MODE = 0, K_SIZE = 1, K_LENGTH = 2, K_RANGE = 3, K_FILTER = 4, K_MAGNET = 5, K_CHEST = 6, K_FLOOR = 7,
             K_VOLUME = 8, K_LIGHT = 9, K_FILL = 10, K_TANK = 11, K_MODULES = 12, K_HUM = 13, K_MUTE = 14, K_UNDO = 15, K_RESTORE = 16, KEYS = 17;
-    public static final String[] KEY_NAMES = {"mode", "size", "depth", "range", "filter", "magnet", "chest", "floor", "volume", "light", "fill", "tank",
+    public static final String[] KEY_NAMES = {"mode", "size", "length", "range", "filter", "magnet", "chest", "floor", "volume", "light", "fill", "tank",
             "modules", "hum", "mute", "undo", "restore"};
     /**
-     * Part 3b: the outer ring's slices (the first 8, then Light, Fill and Tank; #400 Modules, which opens the module
-     * page; #418 Undo; #437 Restore; #403 Volume, the last). The laser hum is the middle, not a slice.
-     */
-    public static final int SLICES = 15;
-    /** #437: the most slices the wheel shows at once (#471: Restore on hides Fill; Restore off on a full wheel hides Light). */
-    public static final int MAX_SHOWN = SLICES - 1;
-
-    /**
-     * The setting ({@code K_*}) of outer slice {@code i}: slices 0 to 7 are keys 0 to 7, slices 8 to 11 keys 9 to 12,
-     * slice 12 (#418) Undo, slice 13 (#437) Restore, slice 14 (#403) the Volume.
-     */
-    public static int sliceKey(int i) {
-        if (i == SLICES - 1) return K_VOLUME;
-        if (i == SLICES - 2) return K_RESTORE;
-        if (i == SLICES - 3) return K_UNDO;
-        return i < K_VOLUME ? i : i + 1;
-    }
-
-    /** #404: the slices that need nothing fitted: Mode, Depth, Range, Floor and Volume. */
-    public static final int[] BASIC_SLICES = {K_MODE, K_DEPTH, K_RANGE, K_FLOOR, K_VOLUME};
-
-    /**
-     * #404: the wheel shows only what the drill can do now. The outer ring's slices ({@code K_*}) in the
-     * {@link #sliceKey} order, each module slice only with its module fitted (on or off): Size with an AOE module,
-     * Filter, Magnet, Chest (Rift Link), Light, Fill and Tank with theirs, Modules with any module; #418 Undo while the
-     * server keeps digs to undo ({@code undoDigs} above 0). With nothing fitted and undo off, {@link #BASIC_SLICES}.
-     */
-    public static int[] wheelSlices(boolean aoe, boolean filter, boolean magnet, boolean chest, boolean light, boolean fill, boolean tank,
-                                    boolean modules, boolean undo) {
-        return wheelSlices(aoe, filter, magnet, chest, light, fill, tank, modules, undo, false);
-    }
-
-    /**
-     * #470 ride-along (#467): the wheel's Restore page help line (a lang key); with blocks in the drill's store it also
-     * says Shift + click on the middle takes them out.
-     */
-    public static String restoreHelpKey(long storeTotal) {
-        return storeTotal > 0 ? "screen.draconicascension.laser_drill_wheel.status.restore_store"
-                : "screen.draconicascension.laser_drill_wheel.status.restore";
-    }
-
-    /** #437: as below, with a Restore module that is fitted and on ({@code restore}), or none. */
-    public static int[] wheelSlices(boolean aoe, boolean filter, boolean magnet, boolean chest, boolean light, boolean fill, boolean tank,
-                                    boolean modules, boolean undo, boolean restore) {
-        return wheelSlices(aoe, filter, magnet, chest, light, fill, tank, modules, undo, restore, restore);
-    }
-
-    /**
-     * #437: as above, and the Restore slice. #471: it shows whenever a Restore module is fitted ({@code restoreFitted}),
-     * on or off, so the module can be found and switched on from the main wheel ("Restore off"; a click turns it on).
-     * The wheel never has more than {@link #MAX_SHOWN} slices, so every label still fits:
-     * <ul>
-     *   <li>Restore on: it takes the Fill slice's place (a drill that restores does not dig, so Fill Holes has nothing
-     *       to do).</li>
-     *   <li>Restore off and the wheel near full (14 or 15 slices with Light): the Light slice gives way, so the slices
-     *       sit where they sit with Restore on (Fill where Light was) and the narrow side slices keep labels that fit.
-     *       Light's on / off is the Light Placer's switch on the Modules page, so nothing is lost.</li>
-     * </ul>
-     */
-    public static int[] wheelSlices(boolean aoe, boolean filter, boolean magnet, boolean chest, boolean light, boolean fill, boolean tank,
-                                    boolean modules, boolean undo, boolean restoreFitted, boolean restoreOn) {
-        boolean restore = restoreFitted;
-        boolean[] has = new boolean[KEYS];
-        for (int k : BASIC_SLICES) has[k] = true;
-        has[K_SIZE] = aoe;
-        has[K_FILTER] = filter;
-        has[K_MAGNET] = magnet;
-        has[K_CHEST] = chest;
-        has[K_LIGHT] = light;
-        has[K_FILL] = fill;
-        has[K_TANK] = tank;
-        has[K_MODULES] = modules;
-        has[K_UNDO] = undo;
-        has[K_RESTORE] = restore;
-        if (restore && restoreOn) has[K_FILL] = false;
-        int shown = 0;
-        for (int i = 0; i < SLICES; i++) if (has[sliceKey(i)]) shown++;
-        if (restore && !restoreOn && shown >= MAX_SHOWN) has[K_LIGHT] = false; // #471: only with Restore off (it shows with Fill) and a near-full wheel
-        int[] out = new int[SLICES];
-        int n = 0;
-        for (int i = 0; i < SLICES; i++) if (has[sliceKey(i)]) out[n++] = sliceKey(i);
-        return java.util.Arrays.copyOf(out, n);
-    }
-
-    /**
-     * #404: the module kind ({@link #SWITCHABLE} type name) behind a module slice, or null for a basic slice. A slice
-     * whose kind is switched off on the module page is drawn dimmer.
+     * #404: the module kind ({@link #SWITCHABLE} type name) a setting needs, or null for one that needs none. #473: the
+     * strip's tile of a setting whose kind is switched off is drawn dimmer, and a click switches the kind back on.
      */
     public static String sliceModule(int key) {
         return switch (key) {
@@ -311,9 +225,11 @@ public final class LaserDrillMath {
      * "Mining AOE" grid setting, so the grid and the wheel show the same.
      *
      * @param mode      {@link #AREA}, {@link #ORE}, {@link #VEIN} or {@link #TUNNEL}
-     * @param depth     layers deep in Area and Ore only, 1 to 3
+     * @param depth     layers deep in Area and Ore only: #473 always {@link #DEPTH} (a saved 2 or 3 loads as 1); the field
+     *                  stays so the saved form does not change
      * @param length    tunnel length, 8 to 64
-     * @param range     beam length in blocks; 0 = the tier's full range
+     * @param range     beam length in blocks, 0 = full: #473 always 0 (the beam always has its full reach; a saved range
+     *                  loads as 0); the field stays so the saved form does not change
      * @param keepFloor never break the block under the player's feet
      * @param volume    the break sounds, 0 to 100 percent (saved as "volume": before #403 it was every drill sound)
      * @param magnet    part 3: with a Magnet module, drops go into the inventory (on by default)
@@ -356,12 +272,16 @@ public final class LaserDrillMath {
             this(mode, depth, length, range, keepFloor, volume, magnet, chest, true, 1, TANK_FLUIDS);
         }
 
-        /** Every value inside its range (a stored or sent value can be anything). */
+        /**
+         * Every value inside its range (a stored or sent value can be anything). #473 (load migration of the drill's
+         * saved settings, which every load and change goes through): Depth and Range left the settings, so a drill saved
+         * with depth 2 or 3 or a shorter range loads with depth 1 and the full range; every other setting is kept.
+         */
         public Settings clamped() {
             int m = mode < 0 || mode >= MODES ? AREA : mode;
             int len = Math.max(MIN_LENGTH, Math.min(MAX_LENGTH, length));
             len = Math.round(len / (float) LENGTH_STEP) * LENGTH_STEP;
-            return new Settings(m, Math.max(MIN_DEPTH, Math.min(MAX_DEPTH, depth)), len, Math.max(0, Math.min(MAX_RANGE, range)), keepFloor,
+            return new Settings(m, DEPTH, len, 0, keepFloor,
                     Math.max(0, Math.min(MAX_VOLUME, volume)), magnet, chest, light, Math.max(0, Math.min(FILL_BLOCKS.length, fill)),
                     tank < 0 || tank >= TANK_MODES ? TANK_FLUIDS : tank, Math.max(0, Math.min(MAX_VOLUME, hum)), muted);
         }
@@ -371,12 +291,11 @@ public final class LaserDrillMath {
          * #403: setting the break sounds or the hum level also unmutes, so the change is heard.
          */
         public Settings with(int key, int value) {
-            int mo = mode, de = depth, le = length, ra = range, vo = volume, fi = fill, ta = tank, hu = hum;
+            int mo = mode, le = length, vo = volume, fi = fill, ta = tank, hu = hum;
             boolean fl = keepFloor, mg = magnet, ch = chest, li = light, mu = muted;
             switch (key) {
                 case K_MODE -> mo = value;
-                case K_DEPTH -> de = value;
-                case K_RANGE -> ra = value;
+                case K_LENGTH -> le = value;
                 case K_FLOOR -> fl = value != 0;
                 case K_VOLUME -> { vo = value; mu = false; }
                 case K_MAGNET -> mg = value != 0;
@@ -388,13 +307,7 @@ public final class LaserDrillMath {
                 case K_MUTE -> mu = value != 0;
                 default -> {}
             }
-            return new Settings(mo, de, le, ra, fl, vo, mg, ch, li, fi, ta, hu, mu).clamped();
-        }
-
-        /** The Depth slice's value: tunnel length in Tunnel mode, layers deep otherwise (saved apart, so each mode keeps its own). */
-        public Settings withDepthSlice(int value) {
-            return mode == TUNNEL ? new Settings(mode, depth, value, range, keepFloor, volume, magnet, chest, light, fill, tank, hum, muted).clamped()
-                    : with(K_DEPTH, value);
+            return new Settings(mo, depth, le, range, fl, vo, mg, ch, li, fi, ta, hu, mu).clamped();
         }
     }
 
@@ -455,22 +368,6 @@ public final class LaserDrillMath {
     public static int range(Tuning u, int tier, int setting, int bonus) {
         int max = maxRange(u, tier, bonus);
         return setting <= 0 ? max : Math.max(1, Math.min(max, setting));
-    }
-
-    /**
-     * The range setting one step from {@code current} (an effective range): {@link #RANGE_STEP} blocks a step, from
-     * one step to the tier's range. Reaching the full range stores 0 ("full"), so a later Range module adds to it.
-     */
-    public static int stepRange(Tuning u, int tier, int current, int dir) {
-        return stepRange(u, tier, 0, current, dir);
-    }
-
-    /** {@link #stepRange(Tuning, int, int, int)} up to the range with Range modules ({@code bonus} blocks). */
-    public static int stepRange(Tuning u, int tier, int bonus, int current, int dir) {
-        int max = maxRange(u, tier, bonus), low = Math.min(RANGE_STEP, max);
-        int next = dir > 0 ? (current / RANGE_STEP + 1) * RANGE_STEP : ((current + RANGE_STEP - 1) / RANGE_STEP - 1) * RANGE_STEP;
-        next = Math.max(low, Math.min(max, next));
-        return next >= max ? 0 : next;
     }
 
     /** The tunnel length one step on ({@link #LENGTH_STEP}), 8 to 64. */
@@ -862,14 +759,6 @@ public final class LaserDrillMath {
         if (on && both && "laser_fortune".equals(type)) next.add("laser_silk");
         if (on && both && "laser_silk".equals(type)) next.add("laser_fortune");
         return next;
-    }
-
-    /** The wheel's module page: kinds per page. */
-    public static final int PAGE_SIZE = 10;
-
-    /** How many module pages {@code kinds} kinds take (at least 1). */
-    public static int pages(int kinds) {
-        return Math.max(1, (kinds + PAGE_SIZE - 1) / PAGE_SIZE);
     }
 
     /**
