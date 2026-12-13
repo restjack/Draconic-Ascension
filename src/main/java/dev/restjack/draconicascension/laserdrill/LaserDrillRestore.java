@@ -545,7 +545,10 @@ public final class LaserDrillRestore {
                     guarded++;
                     continue;
                 }
-                LaserRestore.Put what = LaserRestore.put(set.material(), seed.is(Blocks.GRASS_BLOCK), seedOre(seed), depth);
+                // #477: the biome's surface (sand, red sand, snow...) in Dirt and stone; a superflat world (#472) keeps the old rule
+                boolean biomeSurface = !(copy instanceof FlatTerrain.Copy);
+                boolean seedSurface = biomeSurface && LaserRestore.surface(BuiltInRegistries.BLOCK.getKey(seed.getBlock()).toString());
+                LaserRestore.Put what = LaserRestore.put(set.material(), seed.is(Blocks.GRASS_BLOCK), seedSurface, seedOre(seed), depth);
                 List<Option> options = options(what, seed);
                 if (options.isEmpty()) {
                     missing++;
@@ -592,7 +595,18 @@ public final class LaserDrillRestore {
                 put.add(new Placed(state, filler == FREE ? null : item));
                 // 437b: plants back on a restored grass top, where the seed has open ground over it (with its grass, so
                 // the budget may go one over: the spot is not empty next tick)
-                if (set.plants() && depth == 0 && state.is(Blocks.GRASS_BLOCK) && power.can()) {
+                // #477: in a snowy biome a restored grass top gets a snow layer (energy only), and no plant
+                boolean snowy = biomeSurface && depth == 0 && state.is(Blocks.GRASS_BLOCK)
+                        && LaserRestore.snowCap(set.material(), true, coldEnough(level, copy, pos.above()));
+                if (snowy && power.can()) {
+                    Placed snow = snow(level, p, s, pos.above(), copy);
+                    if (snow != null) {
+                        power.pay();
+                        placed++;
+                        at.add(pos.above());
+                        put.add(snow);
+                    }
+                } else if (!snowy && set.plants() && depth == 0 && state.is(Blocks.GRASS_BLOCK) && power.can()) {
                     Placed plant = plant(level, p, s, pos.above(), copy, set, filler);
                     if (plant != null) {
                         power.pay();
@@ -669,6 +683,25 @@ public final class LaserDrillRestore {
         return new Placed(state, item);
     }
 
+    /** #477: is the seed's biome (else the level's) at {@code at} cold enough to snow there. */
+    static boolean coldEnough(ServerLevel level, SeedTerrain.Copy copy, BlockPos at) {
+        Holder<Biome> biome = copy.biome(at.getX(), at.getY(), at.getZ());
+        if (biome == null) biome = level.getBiome(at);
+        return biome.value().coldEnoughToSnow(at, level.getSeaLevel());
+    }
+
+    /**
+     * #477: a snow layer on the restored grass under {@code at} (no item, as short grass), where the spot is air now,
+     * open in the seed and not guarded; as the player (claims say no as for a block). Null when nothing went down.
+     */
+    static @Nullable Placed snow(ServerLevel level, ServerPlayer p, LaserDrills.State s, BlockPos at, SeedTerrain.Copy copy) {
+        if (!level.getBlockState(at).isAir()) return null;
+        if (!copy.at(at.getX(), at.getY(), at.getZ()).isAir() || guarded(level, s, at)) return null;
+        BlockState state = Blocks.SNOW.defaultBlockState();
+        if (!state.canSurvive(level, at) || !LaserDrillWorld.place(level, p, at, state)) return null;
+        return new Placed(state, null);
+    }
+
     /**
      * A flower of the biome, as bone meal on grass would grow there: one of the biome's bone meal features that puts a
      * single block, picked the same way each time for the spot; a two-block-tall flower is left out. Null when none.
@@ -717,7 +750,7 @@ public final class LaserDrillRestore {
 
     /**
      * The ways to fill a spot, best first. Dirt and stone: grass from dirt (or a grass block), dirt from dirt, stone from
-     * stone or cobblestone. Original: the seed's own block from its item; grass, stone and deepslate also from dirt,
+     * stone or cobblestone; #477: the biome's surface block from its item ({@link LaserRestore#surfaceWays}). Original: the seed's own block from its item; grass, stone and deepslate also from dirt,
      * cobblestone and cobbled deepslate; other blocks with a plain drop ({@link LaserUndo#standIn}) as that block. An ore's
      * spot gets its stone. Empty when no item makes it.
      */
@@ -738,6 +771,14 @@ public final class LaserDrillRestore {
                 own(out, stone.defaultBlockState());
             }
             case ORIGINAL -> own(out, seed);
+            case SURFACE -> { // #477: the seed's surface block from its item (or the ways LaserRestore lists)
+                for (LaserRestore.Way w : LaserRestore.surfaceWays(BuiltInRegistries.BLOCK.getKey(seed.getBlock()).toString())) {
+                    Block b = block(w.block());
+                    Item item = BuiltInRegistries.ITEM.getValue(Identifier.parse(w.item()));
+                    if (item == Items.AIR || b == Blocks.AIR) continue;
+                    out.add(new Option(item, b == seed.getBlock() ? seed : b.defaultBlockState()));
+                }
+            }
         }
         return out;
     }

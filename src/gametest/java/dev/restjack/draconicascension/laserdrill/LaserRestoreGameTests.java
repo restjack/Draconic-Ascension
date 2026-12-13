@@ -76,7 +76,14 @@ public final class LaserRestoreGameTests {
                 // #472: superflat worlds
                 new DAGameTests.Test("laser_restore_flat_layers", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::flatLayers),
                 new DAGameTests.Test("laser_restore_flat_seed_check", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::flatSeedCheck),
-                new DAGameTests.Test("laser_restore_flat_void", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::flatVoid));
+                new DAGameTests.Test("laser_restore_flat_void", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::flatVoid),
+                // #477: the biome's surface in Dirt and stone
+                new DAGameTests.Test("laser_restore_surface_desert", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::surfaceDesert),
+                new DAGameTests.Test("laser_restore_surface_badlands", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::surfaceBadlands),
+                new DAGameTests.Test("laser_restore_surface_snowy", DAGameTests.AIR_9x5x9, 40, LaserRestoreGameTests::surfaceSnowy),
+                new DAGameTests.Test("laser_restore_surface_plains", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::surfacePlains),
+                new DAGameTests.Test("laser_restore_surface_items", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::surfaceItems),
+                new DAGameTests.Test("laser_restore_surface_flat", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::surfaceFlat));
     }
 
     /** #473: the settings strip's Restore tab tiles for {@code stack}, as the strip works them out (#471: whenever the module is fitted). */
@@ -452,6 +459,177 @@ public final class LaserRestoreGameTests {
         h.assertTrue(s.lastRestore.unsupported(), "the red message");
         h.assertTrue(is(h, 4, 0, 4, Blocks.AIR), "nothing placed");
         h.assertValueEqual(p.getInventory().countItem(Items.DIRT), 16, "no dirt used");
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ #477: the biome's surface
+
+    /**
+     * A seed column in test coordinates: {@code topBlock} at relative y {@code top}, {@code under} for {@code underDepth}
+     * blocks under it, stone below, air above; the seed's biome is {@code biome} (null: the level's).
+     */
+    record SurfaceCopy(int y0, int top, Block topBlock, Block under, int underDepth, net.minecraft.core.@Nullable Holder<net.minecraft.world.level.biome.Biome> biome)
+            implements SeedTerrain.Copy {
+        SurfaceCopy(GameTestHelper h, int top, Block topBlock, Block under, int underDepth, net.minecraft.resources.@Nullable ResourceKey<net.minecraft.world.level.biome.Biome> biome) {
+            this(h.absolutePos(BlockPos.ZERO).getY(), h.absolutePos(BlockPos.ZERO).getY() + top, topBlock, under, underDepth,
+                    biome == null ? null : h.getLevel().registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(biome));
+        }
+
+        @Override
+        public BlockState at(int x, int y, int z) {
+            if (y < y0 || y > top) return Blocks.AIR.defaultBlockState();
+            if (y == top) return topBlock.defaultBlockState();
+            return (top - y <= underDepth ? under : Blocks.STONE).defaultBlockState();
+        }
+
+        @Override
+        public int top(int x, int z) {
+            return top;
+        }
+
+        @Override
+        public net.minecraft.core.@Nullable Holder<net.minecraft.world.level.biome.Biome> biome(int x, int y, int z) {
+            return biome;
+        }
+    }
+
+    /** Fills the test area ({@link #area}, y 1 to 3 open over a stone floor) from {@code copy} with Dirt and stone, free. */
+    private static LaserDrillRestore.Done surfaceFill(GameTestHelper h, SurfaceCopy copy, LaserRestore.Settings set, List<int[]> cols) {
+        return fill(h, player(h, ItemStack.EMPTY), new FakeSource(copy, LaserRestore.Verdict.OK, false), cols, set, new ArrayList<>(), new ArrayList<>());
+    }
+
+    private static void assertColumns(GameTestHelper h, int y, Block b, String what) {
+        for (int x = 2; x <= 6; x++)
+            for (int z = 5; z <= 7; z++) h.assertTrue(is(h, x, y, z, b), what + " at " + x + "," + y + "," + z);
+    }
+
+    /** #477: a desert: sand on top and sandstone under it, as the seed had them; no grass, no dirt. */
+    static void surfaceDesert(GameTestHelper h) {
+        List<int[]> cols = area(h);
+        SurfaceCopy seed = new SurfaceCopy(h, 3, Blocks.SAND, Blocks.SANDSTONE, 2, net.minecraft.world.level.biome.Biomes.DESERT);
+        LaserDrillRestore.Done d = surfaceFill(h, seed, new LaserRestore.Settings(LaserRestore.DIRT_STONE), cols);
+        h.assertValueEqual(d.placed(), 15 * 3, "three a column");
+        assertColumns(h, 3, Blocks.SAND, "sand on top");
+        assertColumns(h, 2, Blocks.SANDSTONE, "sandstone under it");
+        assertColumns(h, 1, Blocks.SANDSTONE, "sandstone under it");
+        assertColumns(h, 4, Blocks.AIR, "nothing over the top");
+        h.succeed();
+    }
+
+    /** #477: badlands: red sand on top, the terracotta band under it, stone below the band. */
+    static void surfaceBadlands(GameTestHelper h) {
+        List<int[]> cols = area(h);
+        SurfaceCopy seed = new SurfaceCopy(h, 3, Blocks.RED_SAND, Blocks.ORANGE_TERRACOTTA, 1, net.minecraft.world.level.biome.Biomes.BADLANDS);
+        LaserDrillRestore.Done d = surfaceFill(h, seed, new LaserRestore.Settings(LaserRestore.DIRT_STONE), cols);
+        h.assertValueEqual(d.placed(), 15 * 3, "three a column");
+        assertColumns(h, 3, Blocks.RED_SAND, "red sand on top");
+        assertColumns(h, 2, Blocks.ORANGE_TERRACOTTA, "the band under it");
+        assertColumns(h, 1, Blocks.DIRT, "a plain stone spot within the dirt depth keeps the old rule");
+        h.succeed();
+    }
+
+    /**
+     * #477: snowy biomes: restored grass gets a snow layer (no item, no plant even with Plants on) and turns snowy; a
+     * snowy slope's snow block and powder snow come back as snow blocks. Undo takes the snow back too.
+     */
+    static void surfaceSnowy(GameTestHelper h) {
+        ItemStack stack = drill(1, LaserDrillMath.capacity(u(), 1), false);
+        FakePlayer p = player(h, stack);
+        List<int[]> cols = area(h);
+        SurfaceCopy plains = new SurfaceCopy(h, 3, Blocks.GRASS_BLOCK, Blocks.DIRT, 3, net.minecraft.world.level.biome.Biomes.SNOWY_PLAINS);
+        LaserRestore.Settings set = new LaserRestore.Settings(LaserRestore.DIRT_STONE, false, 4, true, false, false);
+        List<BlockPos> at = new ArrayList<>();
+        List<LaserDrillRestore.Placed> put = new ArrayList<>();
+        LaserDrills.State s = LaserDrills.of(p);
+        LaserDrillRestore.Done d = fill(h, p, new FakeSource(plains, LaserRestore.Verdict.OK, false), cols, set, at, put);
+        h.assertValueEqual(d.placed(), 15 * 4, "grass, two dirt and the snow");
+        h.assertValueEqual(d.plants(), 0, "no plants under snow");
+        assertColumns(h, 4, Blocks.SNOW, "a snow layer on the grass");
+        assertColumns(h, 3, Blocks.GRASS_BLOCK, "grass");
+        h.assertTrue(h.getBlockState(new BlockPos(3, 3, 6)).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.SNOWY),
+                "the grass is snowy");
+        LaserDrillRestore.record(h.getLevel(), s, at, put);
+        LaserDrillUndo.endDig(p);
+        LaserDrillUndo.Result r = LaserDrillUndo.undo(p, 0);
+        h.assertValueEqual(r.restored(), d.placed(), "the snow is taken back too");
+        for (int y = 1; y <= 4; y++) assertColumns(h, y, Blocks.AIR, "open again");
+
+        SurfaceCopy slope = new SurfaceCopy(h, 3, Blocks.SNOW_BLOCK, Blocks.POWDER_SNOW, 1, net.minecraft.world.level.biome.Biomes.SNOWY_SLOPES);
+        d = surfaceFill(h, slope, new LaserRestore.Settings(LaserRestore.DIRT_STONE), cols);
+        h.assertValueEqual(d.placed(), 15 * 3, "three a column, no snow layer on a snow block");
+        assertColumns(h, 3, Blocks.SNOW_BLOCK, "the snow block");
+        assertColumns(h, 2, Blocks.SNOW_BLOCK, "powder snow comes back as a snow block");
+        assertColumns(h, 4, Blocks.AIR, "nothing over the top");
+        h.succeed();
+    }
+
+    /** #477: a plains (warm) biome is unchanged: grass on top, dirt under it, no snow. */
+    static void surfacePlains(GameTestHelper h) {
+        List<int[]> cols = area(h);
+        SurfaceCopy seed = new SurfaceCopy(h, 3, Blocks.GRASS_BLOCK, Blocks.DIRT, 3, net.minecraft.world.level.biome.Biomes.PLAINS);
+        LaserDrillRestore.Done d = surfaceFill(h, seed, new LaserRestore.Settings(LaserRestore.DIRT_STONE), cols);
+        h.assertValueEqual(d.placed(), 15 * 3, "three a column");
+        assertColumns(h, 3, Blocks.GRASS_BLOCK, "grass");
+        assertColumns(h, 2, Blocks.DIRT, "dirt");
+        assertColumns(h, 4, Blocks.AIR, "no snow");
+        h.assertFalse(h.getBlockState(new BlockPos(3, 3, 6)).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.SNOWY),
+                "plain grass");
+        h.succeed();
+    }
+
+    /**
+     * #477: the items: sand and sandstone are taken (dirt is not used for them); with none the spots are "missing",
+     * naming the item, as before; podzol comes from dirt when there is no podzol.
+     */
+    static void surfaceItems(GameTestHelper h) {
+        FakePlayer p = player(h, ItemStack.EMPTY);
+        List<int[]> cols = area(h);
+        p.getInventory().add(new ItemStack(Items.DIRT, 64));
+        SurfaceCopy desert = new SurfaceCopy(h, 3, Blocks.SAND, Blocks.SANDSTONE, 2, net.minecraft.world.level.biome.Biomes.DESERT);
+        int y0 = h.absolutePos(BlockPos.ZERO).getY();
+        LaserDrillRestore.Done d = LaserDrillRestore.fill(h.getLevel(), p, LaserDrills.of(p), new FakeSource(desert, LaserRestore.Verdict.OK, false), cols,
+                y0, y0 + 4, new LaserRestore.Settings(LaserRestore.DIRT_STONE), LaserDrillRestore.inventory(p), LaserDrillRestore.NO_COST, 1000, null, 0,
+                new ArrayList<>(), new ArrayList<>());
+        h.assertValueEqual(d.placed(), 0, "no sand: nothing");
+        h.assertTrue(d.missing() > 0 && d.missingItem() == Items.SANDSTONE, "the missing item is named");
+        h.assertValueEqual(p.getInventory().countItem(Items.DIRT), 64, "dirt is not used for sand");
+        p.getInventory().add(new ItemStack(Items.SAND, 20));
+        p.getInventory().add(new ItemStack(Items.SANDSTONE, 40));
+        d = LaserDrillRestore.fill(h.getLevel(), p, LaserDrills.of(p), new FakeSource(desert, LaserRestore.Verdict.OK, false), cols, y0, y0 + 4,
+                new LaserRestore.Settings(LaserRestore.DIRT_STONE), LaserDrillRestore.inventory(p), LaserDrillRestore.NO_COST, 1000, null, 0,
+                new ArrayList<>(), new ArrayList<>());
+        h.assertValueEqual(d.placed(), 45, "every spot");
+        h.assertValueEqual(p.getInventory().countItem(Items.SAND), 5, "15 sand taken");
+        h.assertValueEqual(p.getInventory().countItem(Items.SANDSTONE), 10, "30 sandstone taken");
+        h.assertValueEqual(p.getInventory().countItem(Items.DIRT), 64, "still no dirt");
+        assertColumns(h, 3, Blocks.SAND, "sand on top");
+
+        for (int x = 2; x <= 6; x++) for (int z = 5; z <= 7; z++) for (int y = 1; y <= 4; y++) h.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+        SurfaceCopy taiga = new SurfaceCopy(h, 3, Blocks.PODZOL, Blocks.DIRT, 3, net.minecraft.world.level.biome.Biomes.OLD_GROWTH_SPRUCE_TAIGA);
+        d = LaserDrillRestore.fill(h.getLevel(), p, LaserDrills.of(p), new FakeSource(taiga, LaserRestore.Verdict.OK, false), cols, y0, y0 + 4,
+                new LaserRestore.Settings(LaserRestore.DIRT_STONE), LaserDrillRestore.inventory(p), LaserDrillRestore.NO_COST, 1000, null, 0,
+                new ArrayList<>(), new ArrayList<>());
+        h.assertValueEqual(d.placed(), 45, "every spot");
+        assertColumns(h, 3, Blocks.PODZOL, "podzol from dirt");
+        h.assertValueEqual(p.getInventory().countItem(Items.DIRT), 64 - 45, "one dirt a block");
+        h.succeed();
+    }
+
+    /** #477: a superflat world (#472) keeps the old rule: a sand layer gets dirt in Dirt and stone. */
+    static void surfaceFlat(GameTestHelper h) {
+        FakePlayer p = player(h, ItemStack.EMPTY);
+        FlatTerrain.Source flat = flat(h, Blocks.BEDROCK, Blocks.SANDSTONE, Blocks.SANDSTONE, Blocks.SAND);
+        List<int[]> cols = new ArrayList<>();
+        for (int x = 2; x <= 6; x++)
+            for (int z = 5; z <= 7; z++) {
+                BlockPos a = h.absolutePos(new BlockPos(x, 0, z));
+                cols.add(new int[]{a.getX(), a.getZ()});
+            }
+        SeedTerrain.Source src = new FakeSource(flat.copy(0, 0), LaserRestore.Verdict.OK, false); // the seed check has its own test
+        LaserDrillRestore.Done d = fill(h, p, src, cols, LaserRestore.DIRT_STONE, new ArrayList<>(), new ArrayList<>());
+        h.assertValueEqual(d.placed(), 15 * 3, "three a column");
+        assertColumns(h, 3, Blocks.DIRT, "the flat path: dirt on top");
+        assertColumns(h, 1, Blocks.DIRT, "dirt under it");
         h.succeed();
     }
 

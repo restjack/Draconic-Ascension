@@ -352,8 +352,11 @@ public final class LaserRestore {
     /** How many dirt go under the top in Dirt and stone (the top itself is grass or dirt). */
     public static final int DIRT_DEPTH = 3;
 
-    /** What one spot gets: grass, dirt, stone, the seed's own block, or the stone an ore sat in. */
-    public enum Put { GRASS, DIRT, STONE, ORIGINAL, ORE_STONE }
+    /**
+     * What one spot gets: grass, dirt, stone, the seed's own block, the stone an ore sat in, or (#477) the seed's own
+     * surface block in Dirt and stone ({@link #surfaceWays}: sand, red sand, terracotta, snow...).
+     */
+    public enum Put { GRASS, DIRT, STONE, ORIGINAL, ORE_STONE, SURFACE }
 
     /**
      * What goes in one spot. {@code depth}: how far the spot is under the seed's top in its column (0 = the top block).
@@ -361,9 +364,65 @@ public final class LaserRestore {
      * Original: the seed's block, but an ore (or a raw ore block of an ore vein) becomes its stone.
      */
     public static Put put(int material, boolean seedGrass, boolean seedOre, int depth) {
+        return put(material, seedGrass, false, seedOre, depth);
+    }
+
+    /**
+     * #477: as above, but in Dirt and stone a spot whose seed block is a biome surface block ({@code seedSurface}: one
+     * {@link #surfaceWays} knows) gets that block, at any depth: sand and sandstone in a desert, red sand and terracotta
+     * in badlands, snow on snowy slopes, mycelium, podzol, gravel... Original is unchanged.
+     */
+    public static Put put(int material, boolean seedGrass, boolean seedSurface, boolean seedOre, int depth) {
         if (material(material) == ORIGINAL) return seedOre ? Put.ORE_STONE : Put.ORIGINAL;
+        if (seedSurface && !seedOre) return Put.SURFACE;
         if (depth <= 0) return seedGrass ? Put.GRASS : Put.DIRT;
         return depth <= DIRT_DEPTH ? Put.DIRT : Put.STONE;
+    }
+
+    // ------------------------------------------------------------------ #477: the biome's surface in Dirt and stone
+
+    /** One way to fill a surface spot: this item (id) puts down this block (id). */
+    public record Way(String item, String block) {}
+
+    private static final String MC = "minecraft:";
+    /** The colours of terracotta the badlands bands use. */
+    private static final List<String> BAND_COLOURS = List.of("white", "orange", "yellow", "brown", "red", "light_gray");
+    /** Surface blocks that are only made from their own item. */
+    private static final List<String> OWN_ONLY = List.of("sand", "red_sand", "sandstone", "red_sandstone", "terracotta", "gravel", "snow_block",
+            "clay", "mud", "calcite");
+    /** Surface blocks dirt also makes (as grass is made from dirt). */
+    private static final List<String> FROM_DIRT = List.of("mycelium", "podzol", "coarse_dirt");
+
+    /**
+     * #477: the cheap biome surface blocks Dirt and stone puts back where the seed had them, and the ways to make each,
+     * best first (empty: not one of them; the old dirt and stone rule then). Sand, red sand, sandstone, red sandstone,
+     * terracotta, gravel, a snow block, clay, mud and calcite from their own item; a band of coloured terracotta from its
+     * own colour, else plain terracotta; mycelium, podzol and coarse dirt from their own item, else dirt (as grass is
+     * made from dirt); powder snow becomes a snow block (no trap). Nothing rare (no ice, no ores); with no item for any
+     * way the spot is "missing" as before.
+     */
+    public static List<Way> surfaceWays(String seedId) {
+        if (!seedId.startsWith(MC)) return List.of();
+        String b = seedId.substring(MC.length());
+        if (OWN_ONLY.contains(b)) return List.of(new Way(seedId, seedId));
+        if (b.equals("powder_snow")) return List.of(new Way(MC + "snow_block", MC + "snow_block"));
+        if (FROM_DIRT.contains(b)) return List.of(new Way(seedId, seedId), new Way(MC + "dirt", seedId));
+        if (b.endsWith("_terracotta") && BAND_COLOURS.contains(b.substring(0, b.length() - "_terracotta".length())))
+            return List.of(new Way(seedId, seedId), new Way(MC + "terracotta", MC + "terracotta"));
+        return List.of();
+    }
+
+    /** Is the seed's block one {@link #surfaceWays} puts back. */
+    public static boolean surface(String seedId) {
+        return !surfaceWays(seedId).isEmpty();
+    }
+
+    /**
+     * #477: does a restored grass top get a snow layer on it (energy only, no item, like short grass): Dirt and stone,
+     * a grass top, in a biome cold enough to snow there; plants are left out there (the snow is the cover).
+     */
+    public static boolean snowCap(int material, boolean grassTop, boolean coldEnough) {
+        return material(material) == DIRT_STONE && grassTop && coldEnough;
     }
 
     /**

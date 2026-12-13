@@ -86,6 +86,11 @@ public final class SeedTerrain {
 
         /** The highest block of the column that is neither air nor a fluid; {@link Integer#MIN_VALUE} for none. */
         int top(int x, int z);
+
+        /** #477: the seed's biome at a spot (for the snow on restored grass); null: ask the level. */
+        default @Nullable Holder<net.minecraft.world.level.biome.Biome> biome(int x, int y, int z) {
+            return null;
+        }
     }
 
     /** Where the copies come from: the level's own generator ({@link #of}), or a GameTest's. */
@@ -306,6 +311,13 @@ public final class SeedTerrain {
         @Override
         public int top(int x, int z) {
             return tops[(z & 15) << 4 | (x & 15)];
+        }
+
+        @Override
+        public @Nullable Holder<net.minecraft.world.level.biome.Biome> biome(int x, int y, int z) {
+            int i = (y - minY) >> 4;
+            if (y < minY || i >= sections.length) return null;
+            return sections[i].getNoiseBiome((x & 15) >> 2, (y & 15) >> 2, (z & 15) >> 2);
         }
     }
 
