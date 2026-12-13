@@ -25,8 +25,8 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 
 /**
  * #395: Draconic's item config screen (plain C) shows only the drill's module settings (AOE), and nothing at all without
- * modules; every other drill setting is on the V wheel. While a Laser Drill is the item being configured, this adds one
- * line to that screen: "More drill settings: hold V" (the wheel's real key). DA side only: it listens for the screen's
+ * modules; every other drill setting is on the settings strip (hold V, #473; the V wheel before). While a Laser Drill is
+ * the item being configured, this adds one line to that screen: "More drill settings: hold V" (the strip's real key). DA side only: it listens for the screen's
  * {@link ScreenEvent.Init.Post} and adds its own text element; nothing in Draconic changes. Where the line sits:
  * {@link ConfigHintLayout}.
  * <p>

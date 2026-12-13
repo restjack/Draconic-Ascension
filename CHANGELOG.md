@@ -134,6 +134,9 @@ CodeChicken Lib `port.3`.
   or "Waiting for redstone" instead of "Stopped (redstone control)" (#487).
 - The Rift screen's member list and the Draconic HUD on old Rift devices also say "Off" or "Waiting for redstone"
   for a member stopped by its Control, instead of "Stopped (redstone control)" (#490).
+- The Laser Drill's guide page, JEI pages and tooltips now describe the settings strip instead of the old V wheel, and
+  the guide covers the whole Restore module: its store, Keep fill and Take out, the tiers, where blocks come from
+  (store, inventory, then a linked Rift Vault), the preview line, area restore, superflat worlds and Undo (#424).
 
 ### Fixed
 
