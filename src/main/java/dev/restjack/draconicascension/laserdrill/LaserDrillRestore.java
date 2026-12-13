@@ -841,35 +841,46 @@ public final class LaserDrillRestore {
      * #478: the same dry fill counts every spot of the grid, and the plan ({@link #plan}: blocks by kind, what the
      * player has) goes along ({@link LaserDrillNet.Plan}) for the strip's Restore tab. In Area mode the marked box is
      * counted instead, a few columns a tick ({@link #areaCount}). Nothing of this runs while Restore is off.
+     * <p>
+     * #486: in Area mode a use marks box corners, not the hand grid, so the grid's dry run is not done and no hole is
+     * sent (one empty list clears what was shown); the box outline ({@code RestoreAreaMarks}) is the only mark there.
      */
     static void highlight(ServerLevel level, ServerPlayer p, ItemStack stack, int tier, LaserDrills.State s) {
         if (p instanceof FakePlayer || p.connection == null || !p.connection.hasChannel(LaserDrillNet.Holes.TYPE)) return;
-        boolean plans = p.connection.hasChannel(LaserDrillNet.Plan.TYPE);
+        highlight(level, p, stack, tier, s, p.connection.hasChannel(LaserDrillNet.Plan.TYPE), q -> PacketDistributor.sendToPlayer(p, q));
+    }
+
+    /**
+     * #486: the work of {@link #highlight}, with the packets handed to {@code send} ({@code plans}: the client takes
+     * {@link LaserDrillNet.Plan}). GameTests call it with a fake player to see what would be sent, and to time it.
+     */
+    static void highlight(ServerLevel level, ServerPlayer p, ItemStack stack, int tier, LaserDrills.State s, boolean plans,
+                          java.util.function.Consumer<net.minecraft.network.protocol.common.custom.CustomPacketPayload> send) {
         long now = level.getGameTime();
         if (plans && s.areaCount != null) stepAreaCount(level, p, stack, s, s.areaCount, now); // #478: a share of the box a tick
         if (s.holesAt != Long.MIN_VALUE && now - s.holesAt < HOLE_TICKS && now >= s.holesAt) return;
         s.holesAt = now;
-        Preview v = LaserDrillItem.restorePreview(level, p, stack, tier, s);
+        boolean area = LaserRestoreArea.on(stack);
+        Preview v = area ? null : LaserDrillItem.restorePreview(level, p, stack, tier, s); // #486: no hand grid in Area mode
         List<BlockPos> holes = v == null ? List.of() : v.shown();
         if (!holes.isEmpty() || s.holesSent != 0) {
             s.holesSent = holes.size();
             List<Long> out = new ArrayList<>(holes.size());
             for (BlockPos q : holes) out.add(q.asLong());
-            PacketDistributor.sendToPlayer(p, new LaserDrillNet.Holes(out));
+            send.accept(new LaserDrillNet.Holes(out));
         }
         if (!plans || !(stack.getItem() instanceof LaserDrillItem item)) return;
         // #478: the grid's plan (none in Area mode: use marks corners there), then the area box's
-        boolean area = LaserRestoreArea.on(stack);
-        RestorePlan.Result r = v == null || area ? RestorePlan.Result.EMPTY : plan(p, stack, item, v.spots());
-        if (r.total() > 0 || s.planSent != null && s.planSent.total() > 0) PacketDistributor.sendToPlayer(p, new LaserDrillNet.Plan(false, 100, r));
+        RestorePlan.Result r = v == null ? RestorePlan.Result.EMPTY : plan(p, stack, item, v.spots());
+        if (r.total() > 0 || s.planSent != null && s.planSent.total() > 0) send.accept(new LaserDrillNet.Plan(false, 100, r));
         s.planSent = r;
         s.areaCount = areaCount(level, p, stack, item, s, now);
         if (s.areaCount != null) {
             RestorePlan.AreaCount c = s.areaCount;
-            PacketDistributor.sendToPlayer(p, new LaserDrillNet.Plan(true, c.percent(), plan(p, stack, item, c.spots)));
+            send.accept(new LaserDrillNet.Plan(true, c.percent(), plan(p, stack, item, c.spots)));
             s.areaPlanSent = true;
         } else if (s.areaPlanSent) {
-            PacketDistributor.sendToPlayer(p, new LaserDrillNet.Plan(true, 100, RestorePlan.Result.EMPTY));
+            send.accept(new LaserDrillNet.Plan(true, 100, RestorePlan.Result.EMPTY));
             s.areaPlanSent = false;
         }
     }

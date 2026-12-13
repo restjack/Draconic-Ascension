@@ -150,6 +150,8 @@ CodeChicken Lib `port.3`.
 - The Control panel's mode rows now show the same icons as the Control tab (power sign, lit and unlit torch, crossed
   power sign), and a machine placed next to a redstone signal that was already on now sees it at once, so its status
   line, Control panel and tab always agree instead of saying "Running" while the tab waits for redstone (#488).
+- Laser Restore in Area mode no longer shows the hand grid's faint hole glow (a use marks box corners there); the
+  box outline is the only mark, and the server skips that work (#486).
 
 ## [1.10.0] - 2026-12-08
 
