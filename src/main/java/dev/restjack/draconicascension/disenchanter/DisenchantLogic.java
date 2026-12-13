@@ -62,14 +62,16 @@ public final class DisenchantLogic {
     // ------------------------------------------------------------------ what it pays with
 
     /**
-     * What a pull costs, from the server config. Step 3 adds liquid XP from DA tanks here ({@code liquid_xp}): a pull
-     * then takes the same XP as {@link #XP}, from a tank instead of a player.
+     * What a pull costs, from the server config. Step 3: {@code liquid_xp}, the XP of {@link #XP}'s levels as points
+     * ({@link #liquidPoints}) from the block's own XP tank or a Rift Tank next to it, so automation works.
      */
     public enum CostType {
         /** Energy (OP or FE) from the block's store. Automation works. */
         ENERGY,
         /** XP levels from the player who presses Pull. Automation waits (no one to pay). */
-        XP;
+        XP,
+        /** Liquid XP (#499 step 3): points from the block's XP tank, then from Rift Tanks next to it. Automation works. */
+        LIQUID_XP;
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);
@@ -116,7 +118,9 @@ public final class DisenchantLogic {
         /** Its level is above the normal max, and the server keeps those on. */
         OVER_MAX,
         /** Split level on a level I enchantment: there is no level to split off (Pull takes it whole). */
-        MIN_LEVEL;
+        MIN_LEVEL,
+        /** The block's own filter keeps it (#499 step 3: "skip curses" or the keep list). */
+        KEPT;
 
         public String key() {
             return name().toLowerCase(Locale.ROOT);
@@ -143,30 +147,45 @@ public final class DisenchantLogic {
      * @param drop         Drop level may be used
      * @param books        enchanted books may go in (the book splitter, and Split or Drop on a book)
      * @param dropXp       XP points back for one point of a dropped level (that level times the anvil cost)
+     * @param xpTank       XP points the block's own liquid XP tank holds (#499 step 3)
      */
     public record Tuning(CostType cost, long opPerPoint, double xpPerPoint, double wyvernDamage, boolean curses,
                          List<String> allow, List<String> deny, boolean overMax, long[] buffer, long[] input, int[] ticksPerPull,
-                         boolean split, boolean drop, boolean books, double dropXp) {
+                         boolean split, boolean drop, boolean books, double dropXp, long xpTank) {
         public static final Tuning DEFAULT = new Tuning(CostType.ENERGY, 20_000, 1.0, 0.1, false, List.of(), List.of(), false,
                 new long[]{1_000_000, 4_000_000, 16_000_000}, new long[]{50_000, 200_000, 800_000}, new int[]{40, 20, 10},
-                true, true, true, 5.0);
+                true, true, true, 5.0, 30_000);
+
+        /** The same numbers before step 3 (no XP tank size given): the default tank. */
+        public Tuning(CostType cost, long opPerPoint, double xpPerPoint, double wyvernDamage, boolean curses,
+                      List<String> allow, List<String> deny, boolean overMax, long[] buffer, long[] input, int[] ticksPerPull,
+                      boolean split, boolean drop, boolean books, double dropXp) {
+            this(cost, opPerPoint, xpPerPoint, wyvernDamage, curses, allow, deny, overMax, buffer, input, ticksPerPull, split, drop,
+                    books, dropXp, 30_000);
+        }
 
         /** The same numbers with other filters (GameTests set them on one block, never in the config). */
         public Tuning withFilters(boolean curses, List<String> allow, List<String> deny, boolean overMax) {
             return new Tuning(cost, opPerPoint, xpPerPoint, wyvernDamage, curses, List.copyOf(allow), List.copyOf(deny), overMax,
-                    buffer, input, ticksPerPull, split, drop, books, dropXp);
+                    buffer, input, ticksPerPull, split, drop, books, dropXp, xpTank);
         }
 
         /** The same numbers paid another way. */
         public Tuning withCost(CostType c) {
             return new Tuning(c, opPerPoint, xpPerPoint, wyvernDamage, curses, allow, deny, overMax, buffer, input, ticksPerPull,
-                    split, drop, books, dropXp);
+                    split, drop, books, dropXp, xpTank);
         }
 
         /** The same numbers with other mode switches (GameTests, on one block). */
         public Tuning withModes(boolean split, boolean drop, boolean books) {
             return new Tuning(cost, opPerPoint, xpPerPoint, wyvernDamage, curses, allow, deny, overMax, buffer, input, ticksPerPull,
-                    split, drop, books, dropXp);
+                    split, drop, books, dropXp, xpTank);
+        }
+
+        /** The same numbers with another XP tank size (GameTests, on one block). */
+        public Tuning withXpTank(long points) {
+            return new Tuning(cost, opPerPoint, xpPerPoint, wyvernDamage, curses, allow, deny, overMax, buffer, input, ticksPerPull,
+                    split, drop, books, dropXp, points);
         }
 
         /** True when the server lets this mode run (on a book: also the book switch). */
@@ -248,9 +267,83 @@ public final class DisenchantLogic {
 
     /** {@link #refusal(Tuning, Ench)}, then the mode's own reason: Split level needs a level above I. */
     public static Refusal refusal(Tuning u, Ench e, Mode m) {
+        return refusal(u, e, m, Filter.NONE);
+    }
+
+    /**
+     * The server's rules first ({@link #refusal(Tuning, Ench)}), then the block's own filter ({@link Refusal#KEPT}), then
+     * the mode's own reason (Split level needs a level above I).
+     */
+    public static Refusal refusal(Tuning u, Ench e, Mode m, Filter f) {
         Refusal r = refusal(u, e);
+        if (r == null && f != null && f.keeps(e)) r = Refusal.KEPT;
         if (r == null && m == Mode.SPLIT && e.level() <= 1) return Refusal.MIN_LEVEL;
         return r;
+    }
+
+    // ------------------------------------------------------------------ the block's own filter (#499 step 3)
+
+    /**
+     * The filter the owner sets on one block, after the server's rules: {@code skipCurses} keeps every curse on the item,
+     * {@code keep} lists enchantments it never pulls, splits or drops (ids or the server list's patterns, see
+     * {@link #matches}; "minecraft:mending"). Saved on the block as {@link #encode()} text.
+     */
+    public record Filter(boolean skipCurses, List<String> keep) {
+        public static final Filter NONE = new Filter(false, List.of());
+        /** Most entries on the keep list (a computer can't fill the save). */
+        public static final int MAX_KEEP = 32;
+
+        public Filter {
+            List<String> clean = new ArrayList<>();
+            for (String k : keep == null ? List.<String>of() : keep) {
+                String t = k == null ? "" : k.trim().toLowerCase(Locale.ROOT);
+                if (!t.isEmpty() && !t.contains(";") && t.length() <= 128 && !clean.contains(t) && clean.size() < MAX_KEEP) clean.add(t);
+            }
+            keep = List.copyOf(clean);
+        }
+
+        /** True when this filter keeps {@code e} on the item. */
+        public boolean keeps(Ench e) {
+            return skipCurses && e.curse() || any(keep, e);
+        }
+
+        public boolean empty() {
+            return !skipCurses && keep.isEmpty();
+        }
+
+        /** True when {@code id} is on the keep list as written (the screen's Keep switch). */
+        public boolean listed(String id) {
+            return id != null && keep.contains(id.trim().toLowerCase(Locale.ROOT));
+        }
+
+        /** The same filter with {@code id} put on the keep list, or taken off it when it is there. */
+        public Filter toggled(String id) {
+            if (id == null || id.isBlank()) return this;
+            List<String> k = new ArrayList<>(keep);
+            String t = id.trim().toLowerCase(Locale.ROOT);
+            if (!k.remove(t)) k.add(t);
+            return new Filter(skipCurses, k);
+        }
+
+        public Filter withSkipCurses(boolean on) {
+            return new Filter(on, keep);
+        }
+
+        /** "c;minecraft:mending;..." ("c" or "-" first for skip curses); "" for no filter, so old blocks load as none. */
+        public String encode() {
+            if (empty()) return "";
+            StringBuilder b = new StringBuilder(skipCurses ? "c" : "-");
+            for (String k : keep) b.append(';').append(k);
+            return b.toString();
+        }
+
+        public static Filter decode(String text) {
+            if (text == null || text.isEmpty()) return NONE;
+            String[] parts = text.split(";");
+            List<String> keep = new ArrayList<>();
+            for (int i = 1; i < parts.length; i++) keep.add(parts[i]);
+            return new Filter(parts[0].equals("c"), keep);
+        }
     }
 
     // ------------------------------------------------------------------ the plan
@@ -295,6 +388,11 @@ public final class DisenchantLogic {
 
     /** The plan for {@code mode}; {@code book}: {@code on} are a book's stored enchantments. */
     public static Plan plan(Tuning u, List<Ench> on, String target, Mode mode, boolean book) {
+        return plan(u, on, target, mode, book, Filter.NONE);
+    }
+
+    /** The plan with the block's own filter {@code f} (after the server's rules). */
+    public static Plan plan(Tuning u, List<Ench> on, String target, Mode mode, boolean book, Filter f) {
         if (book && mode == Mode.PULL && on.size() == 1) return new Plan(mode, true, List.of(), List.of(), false, true);
         List<Ench> pulled = new ArrayList<>(), refused = new ArrayList<>();
         boolean all = target == null || target.isEmpty();
@@ -302,7 +400,7 @@ public final class DisenchantLogic {
         for (Ench e : on) {
             if (!all && !e.id().equals(target)) continue;
             found = true;
-            if (refusal(u, e, mode) == null) pulled.add(e);
+            if (refusal(u, e, mode, f) == null) pulled.add(e);
             else refused.add(e);
         }
         return new Plan(mode, book, List.copyOf(pulled), List.copyOf(refused), !found, false);
@@ -318,7 +416,21 @@ public final class DisenchantLogic {
     // ------------------------------------------------------------------ cost and tiers
 
     /** The cost of one pull: energy and XP levels (only the one {@link Tuning#cost} names is paid). */
-    public record Cost(long op, int levels) {}
+    public record Cost(long op, int levels) {
+        /** Liquid XP: the points of these levels ({@link #liquidPoints}). */
+        public long points() {
+            return liquidPoints(levels);
+        }
+    }
+
+    /**
+     * Liquid XP for a pull that costs {@code levels} levels: the points those levels hold counted from level 0
+     * (vanilla's table: 1 level 7 points, 5 levels 55, 30 levels 1,395), 20 mB a point. A tank has no level of its own,
+     * so the same pull always takes the same XP.
+     */
+    public static long liquidPoints(int levels) {
+        return levels <= 0 ? 0 : dev.restjack.draconicascension.ui.XpMath.totalXp(levels);
+    }
 
     /** Cost points: each pulled enchantment's level times its anvil cost (at least 1). */
     public static long points(List<Ench> pulled) {
@@ -408,7 +520,9 @@ public final class DisenchantLogic {
         /** Pull on a book that holds one enchantment only: nothing to split. */
         SINGLE,
         /** Split level, and each picked enchantment is at level I: nothing to split off (use Pull). */
-        MIN_LEVEL;
+        MIN_LEVEL,
+        /** Liquid XP cost (#499 step 3): not enough XP in the block's tank and the Rift Tanks next to it. */
+        NO_LIQUID;
 
         public String key() {
             return name().toLowerCase(Locale.ROOT);
@@ -438,6 +552,12 @@ public final class DisenchantLogic {
      */
     public static State state(Tuning u, Plan plan, boolean hasEnchantments, boolean running, int books, int freeOut,
                               long stored, long capacity, boolean auto) {
+        return state(u, plan, hasEnchantments, running, books, freeOut, stored, capacity, auto, Long.MAX_VALUE);
+    }
+
+    /** {@code liquid}: XP points the block can reach for a liquid XP cost (its tank and the Rift Tanks next to it). */
+    public static State state(Tuning u, Plan plan, boolean hasEnchantments, boolean running, int books, int freeOut,
+                              long stored, long capacity, boolean auto, long liquid) {
         if (plan == null) return State.EMPTY;
         if (!hasEnchantments) return State.NOTHING;
         if (!u.allows(plan.mode(), plan.book())) return State.MODE_OFF;
@@ -451,6 +571,8 @@ public final class DisenchantLogic {
         if (u.cost() == CostType.ENERGY) {
             if (c.op() > capacity) return State.TOO_COSTLY;
             if (c.op() > stored) return State.NO_POWER;
+        } else if (u.cost() == CostType.LIQUID_XP) {
+            if (c.points() > liquid) return State.NO_LIQUID;
         } else if (auto && c.levels() > 0) {
             return State.NEEDS_PLAYER;
         }
@@ -471,14 +593,14 @@ public final class DisenchantLogic {
      */
     public static boolean controlSays(State s) {
         return s == State.OFF || s == State.NO_BOOKS || s == State.OUTPUT_FULL || s == State.TOO_COSTLY || s == State.NO_POWER
-                || s == State.NEEDS_PLAYER || s == State.READY || s == State.PULLING;
+                || s == State.NEEDS_PLAYER || s == State.READY || s == State.PULLING || s == State.NO_LIQUID;
     }
 
     /** The status colour of a state. */
     public static StatusState colour(State s) {
         return switch (s) {
             case READY, PULLING -> StatusState.WORKING;
-            case EMPTY, NO_BOOKS, OUTPUT_FULL, NO_POWER, NEEDS_PLAYER -> StatusState.WAITING;
+            case EMPTY, NO_BOOKS, OUTPUT_FULL, NO_POWER, NEEDS_PLAYER, NO_LIQUID -> StatusState.WAITING;
             default -> StatusState.STOPPED;
         };
     }

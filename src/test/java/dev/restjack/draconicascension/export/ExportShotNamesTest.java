@@ -52,7 +52,8 @@ class ExportShotNamesTest {
             "compact_generator_control", "compact_generator_control_waiting", // #482: the Control panel open, the red Control tab
             "weave_tap", // #491: the Weave Tap, its Control tab
             "disenchanter_empty", "disenchanter_picker", "disenchanter_sides", // #499: the Disenchanter
-            "disenchanter_book_split", "disenchanter_drop", "disenchanter_split_picker"); // #499 step 2: modes and books
+            "disenchanter_book_split", "disenchanter_drop", "disenchanter_split_picker", // #499 step 2: modes and books
+            "disenchanter_filter"); // #499 step 3: the block's filter and Feed Enchanter
     /** #409: the export's Draconic Evolution shots: only DeShots makes de_ shots, so {@code --only de_} takes them alone. */
     private static final String DE_SHOTS = "dev.restjack.draconicascension.export.client.DeShots";
     /**

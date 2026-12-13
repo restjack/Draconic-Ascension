@@ -37,6 +37,10 @@ import java.util.UUID;
  * datapack enchantment split, a one-enchantment book split by level (Chaotic), an emptied book back as a plain book,
  * and the server's mode switches.
  * <p>
+ * Step 3: the liquid XP cost from the block's tank and from a Rift Tank next to it, Drop level putting its XP back as
+ * liquid (the rest to the player), the block's own filter (skip curses, keep Mending; Auto passes a kept-only item on),
+ * the computer setters refused on a block no player owns, and Feed Enchanter teaching an Enchanter next to it.
+ * <p>
  * Tests that need other rules set them on their own block ({@link DisenchanterTile#testTuning}), never in the shared
  * config (#484, GameTestSharedConfigTest).
  */
@@ -65,7 +69,13 @@ public final class DisenchanterGameTests {
                 new DAGameTests.Test("disenchanter_split_datapack", DAGameTests.AIR_5x4x5, 40, DisenchanterGameTests::splitDatapack),
                 new DAGameTests.Test("disenchanter_split_book_chaotic", DAGameTests.AIR_5x4x5, 40, DisenchanterGameTests::splitBookChaotic),
                 new DAGameTests.Test("disenchanter_book_emptied", DAGameTests.AIR_5x4x5, 40, DisenchanterGameTests::bookEmptied),
-                new DAGameTests.Test("disenchanter_mode_switches", DAGameTests.AIR_5x4x5, 40, DisenchanterGameTests::modeSwitches));
+                new DAGameTests.Test("disenchanter_mode_switches", DAGameTests.AIR_5x4x5, 40, DisenchanterGameTests::modeSwitches),
+                new DAGameTests.Test("disenchanter_liquid_xp_cost", DAGameTests.AIR_5x4x5, 40, DisenchanterGameTests::liquidCost),
+                new DAGameTests.Test("disenchanter_liquid_xp_rift_tank", DAGameTests.AIR_5x4x5, 40, DisenchanterGameTests::liquidTank),
+                new DAGameTests.Test("disenchanter_drop_to_liquid", DAGameTests.AIR_5x4x5, 40, DisenchanterGameTests::dropToLiquid),
+                new DAGameTests.Test("disenchanter_block_filter", DAGameTests.AIR_5x4x5, 200, DisenchanterGameTests::blockFilter),
+                new DAGameTests.Test("disenchanter_computer_owner", DAGameTests.AIR_5x4x5, 20, DisenchanterGameTests::computerOwner),
+                new DAGameTests.Test("disenchanter_feeds_enchanter", DAGameTests.AIR_5x4x5, 100, DisenchanterGameTests::feedsEnchanter));
     }
 
     static final BlockPos AT = new BlockPos(2, 1, 2);
@@ -613,5 +623,181 @@ public final class DisenchanterGameTests {
         t.items.setStackInSlot(DisenchanterTile.SLOT_IN, sword(sharp, 5));
         ok(h, t.pull(p), "Pull on an item still works");
         h.succeed();
+    }
+
+    // ------------------------------------------------------------------ step 3
+
+    /**
+     * Liquid XP cost (on this block): Sharpness V is 5 points, 5 levels, 55 XP from level 0; it comes from the block's
+     * tank, no energy and no player XP. With 10 XP left the next pull is refused and the state says so.
+     */
+    static void liquidCost(GameTestHelper h) {
+        DisenchanterTile t = block(h, DisenchantLogic.DRACONIC);
+        t.testTuning = DisenchanterConfig.tuning().withCost(DisenchantLogic.CostType.LIQUID_XP);
+        var sharp = ench(h, Enchantments.SHARPNESS);
+        FakePlayer p = player(h, 30);
+        t.xp.set(100);
+        t.items.setStackInSlot(DisenchanterTile.SLOT_IN, sword(sharp, 5));
+        long energy = t.energy.getOPStored();
+        ok(h, t.pull(p), "pull with liquid XP");
+        h.assertValueEqual(bookLevel(t, sharp), 5, "a Sharpness V book");
+        h.assertValueEqual(t.xp.get(), 100L - 55L, "55 XP (5 levels from 0) from the tank");
+        h.assertValueEqual(t.energy.getOPStored(), energy, "no energy taken");
+        h.assertValueEqual(p.experienceLevel, 30, "no player XP taken");
+        t.xp.set(10);
+        t.items.setStackInSlot(DisenchanterTile.SLOT_IN, sword(sharp, 5));
+        h.assertValueEqual(t.stateOf(in(t)), DisenchantLogic.State.NO_LIQUID, "state: not enough liquid XP");
+        h.assertValueEqual(t.pull(p), "no_liquid", "refused");
+        h.assertValueEqual(t.xp.get(), 10L, "nothing taken");
+        h.assertValueEqual(level(in(t), sharp), 5, "the sword keeps Sharpness V");
+        h.succeed();
+    }
+
+    /**
+     * Liquid XP from a Rift Tank next to it: its own tank holds 20, the tank's channel 1,000 on a side set Both. The pull
+     * takes the 20 first and 35 from the channel. A side set In gives nothing.
+     */
+    static void liquidTank(GameTestHelper h) {
+        DisenchanterTile t = block(h, DisenchantLogic.DRACONIC);
+        t.testTuning = DisenchanterConfig.tuning().withCost(DisenchantLogic.CostType.LIQUID_XP);
+        BlockPos at = AT.east();
+        h.setBlock(at, dev.restjack.draconicascension.tank.Tanks.block(0));
+        var tank = h.getBlockEntity(at, dev.restjack.draconicascension.tank.TankTile.class);
+        tank.keyForTest(net.minecraft.world.item.DyeColor.PURPLE.getId(), net.minecraft.world.item.DyeColor.ORANGE.getId(),
+                net.minecraft.world.item.DyeColor.LIME.getId());
+        tank.sideForTest(net.minecraft.core.Direction.WEST, dev.restjack.draconicascension.tank.TankLogic.IN);
+        var sharp = ench(h, Enchantments.SHARPNESS);
+        FakePlayer p = player(h, 0);
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    var ch = tank.channel();
+                    h.assertTrue(ch != null, "the tank is linked");
+                    ch.xp = 1_000;
+                    t.xp.set(20);
+                    t.items.setStackInSlot(DisenchanterTile.SLOT_IN, sword(sharp, 5));
+                    h.assertValueEqual(t.liquidReach(), 20L, "an In side gives no XP");
+                    h.assertValueEqual(t.pull(p), "no_liquid", "not enough without the tank");
+                    tank.sideForTest(net.minecraft.core.Direction.WEST, dev.restjack.draconicascension.tank.TankLogic.BOTH);
+                    h.assertValueEqual(t.liquidReach(), 1_020L, "its tank and the Rift Tank");
+                    ok(h, t.pull(p), "pull with the tank's XP");
+                    h.assertValueEqual(t.xp.get(), 0L, "its own XP first");
+                    h.assertValueEqual(ch.xp, 1_000L - 35L, "the rest from the channel");
+                    h.assertValueEqual(bookLevel(t, sharp), 5, "a Sharpness V book");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Drop level with the liquid XP cost and a 30 XP tank: Sharpness V to IV and Unbreaking III to II give 55 XP; 30 go
+     * into the tank as liquid, the other 25 to the player who pressed.
+     */
+    static void dropToLiquid(GameTestHelper h) {
+        DisenchanterTile t = block(h, DisenchantLogic.DRACONIC);
+        t.testTuning = DisenchanterConfig.tuning().withCost(DisenchantLogic.CostType.LIQUID_XP).withXpTank(30);
+        var sharp = ench(h, Enchantments.SHARPNESS);
+        var unb = ench(h, Enchantments.UNBREAKING);
+        FakePlayer p = player(h, 0);
+        mode(h, t, p, DisenchantLogic.Mode.DROP);
+        t.items.setStackInSlot(DisenchanterTile.SLOT_IN, sword(sharp, 5, unb, 3));
+        int before = p.totalExperience;
+        ok(h, t.pull(p), "drop");
+        h.assertValueEqual(level(in(t), sharp), 4, "Sharpness IV");
+        h.assertValueEqual(t.xp.get(), 30L, "the tank is filled first");
+        h.assertValueEqual(p.totalExperience - before, (int) Math.round(t.tuning().dropXp() * 11) - 30, "the rest to the player");
+        t.xp.set(0);
+        t.testTuning = t.testTuning.withXpTank(1_000);
+        ok(h, t.pull(p), "drop again, room for all");
+        h.assertValueEqual(t.xp.get(), (long) Math.round(t.tuning().dropXp() * (4 + 4)), "IV to III and II to I: 8 points, all as liquid");
+        h.succeed();
+    }
+
+    /**
+     * The block's own filter: with curses allowed by the server (on this block), Skip curses still keeps Vanishing on, and
+     * Mending on the keep list stays; All pulls only Sharpness. Picking Mending is refused. With Auto the sword, left
+     * with only kept ones, moves on to the output.
+     */
+    static void blockFilter(GameTestHelper h) {
+        DisenchanterTile t = block(h, DisenchantLogic.DRACONIC);
+        t.testTuning = DisenchanterConfig.tuning().withFilters(true, List.of(), List.of(), false);
+        var sharp = ench(h, Enchantments.SHARPNESS);
+        var mending = ench(h, Enchantments.MENDING);
+        var vanish = ench(h, Enchantments.VANISHING_CURSE);
+        FakePlayer p = player(h, 0);
+        ok(h, t.setFilter(p, new DisenchantLogic.Filter(true, List.of("minecraft:mending"))), "set the filter");
+        h.assertTrue(DisenchantLogic.Filter.decode(t.filter.get()).listed("minecraft:mending"), "saved on the block");
+        t.items.setStackInSlot(DisenchanterTile.SLOT_IN, sword(sharp, 5, mending, 1, vanish, 1));
+        ok(h, t.pull(p), "pull all");
+        h.assertValueEqual(books(t).size(), 1, "one book");
+        h.assertValueEqual(bookLevel(t, sharp), 5, "Sharpness pulled");
+        h.assertValueEqual(level(in(t), mending), 1, "Mending kept");
+        h.assertValueEqual(level(in(t), vanish), 1, "the curse kept");
+        ok(h, t.setTarget(p, "minecraft:mending"), "pick Mending");
+        h.assertValueEqual(t.pull(p), "refused", "a kept one is refused");
+        ok(h, t.setTarget(p, DisenchantLogic.ALL), "back to All");
+        h.assertValueEqual(t.stateOf(in(t)), DisenchantLogic.State.REFUSED, "only kept ones left");
+        t.auto.set(true);
+        h.succeedWhen(() -> {
+            ItemStack out = t.items.getStackInSlot(DisenchanterTile.SLOT_OUT);
+            h.assertTrue(out.is(Items.DIAMOND_SWORD), "Auto moved the sword on");
+            h.assertValueEqual(level(out, mending), 1, "with Mending");
+            h.assertValueEqual(level(out, vanish), 1, "and the curse");
+        });
+    }
+
+    /** Computers: every setter is refused on a block no player owns and changes nothing; once owned they work. */
+    static void computerOwner(GameTestHelper h) {
+        DisenchanterTile t = block(h, DisenchantLogic.DRACONIC);
+        String no = dev.restjack.draconicascension.compat.ComputerAccess.NO_OWNER;
+        h.assertValueEqual(t.computerMode("split"), no, "mode: no owner");
+        h.assertValueEqual(t.computerTarget("minecraft:sharpness"), no, "target: no owner");
+        h.assertValueEqual(t.computerAuto(true), no, "auto: no owner");
+        h.assertValueEqual(t.computerFilter(true, List.of("minecraft:mending")), no, "filter: no owner");
+        h.assertValueEqual(t.computerRedstone("always_off"), no, "redstone: no owner");
+        h.assertValueEqual(t.modeNow(), DisenchantLogic.Mode.PULL, "mode kept");
+        h.assertValueEqual(t.target.get(), DisenchantLogic.ALL, "target kept");
+        h.assertFalse(t.auto.get(), "Auto kept");
+        h.assertTrue(t.filterNow().empty(), "filter kept");
+        h.assertValueEqual(t.getRSMode(), IRSSwitchable.RSMode.ALWAYS_ACTIVE, "redstone kept");
+
+        t.owner.placed(player(h, 0));
+        h.assertTrue(t.computerMode("split") == null, "owned: mode set");
+        h.assertValueEqual(t.modeNow(), DisenchantLogic.Mode.SPLIT, "Split level");
+        h.assertTrue(t.computerMode("sideways") != null, "an unknown mode is refused");
+        h.assertValueEqual(t.modeNow(), DisenchantLogic.Mode.SPLIT, "and changes nothing");
+        h.assertTrue(t.computerTarget("minecraft:sharpness") == null, "owned: target set");
+        h.assertValueEqual(t.target.get(), "minecraft:sharpness", "target");
+        h.assertTrue(t.computerAuto(true) == null && t.auto.get(), "owned: Auto on");
+        h.assertTrue(t.computerFilter(true, List.of("minecraft:mending")) == null, "owned: filter set");
+        h.assertTrue(t.filterNow().skipCurses() && t.filterNow().listed("minecraft:mending"), "filter");
+        h.assertTrue(t.computerRedstone("always_off") == null, "owned: redstone set");
+        h.assertValueEqual(t.getRSMode(), IRSSwitchable.RSMode.NEVER_ACTIVE, "always_off");
+        h.succeed();
+    }
+
+    /**
+     * Feed Enchanter: a Draconic Enchanter next to it, both owned by one player. A pulled Mending book goes into the
+     * Enchanter's library and leaves the output; a curse book (curses allowed on this block) teaches nothing and stays.
+     */
+    static void feedsEnchanter(GameTestHelper h) {
+        DisenchanterTile t = block(h, DisenchantLogic.DRACONIC);
+        t.testTuning = DisenchanterConfig.tuning().withFilters(true, List.of(), List.of(), false);
+        BlockPos at = AT.north();
+        h.setBlock(at, dev.restjack.draconicascension.enchanter.Enchanters.BLOCK_LIST.get(1).get());
+        var e = h.getBlockEntity(at, dev.restjack.draconicascension.enchanter.EnchanterTile.class);
+        FakePlayer p = player(h, 0);
+        e.owner.placed(p);
+        var mending = ench(h, Enchantments.MENDING);
+        var vanish = ench(h, Enchantments.VANISHING_CURSE);
+        t.items.setStackInSlot(DisenchanterTile.SLOT_IN, sword(mending, 1, vanish, 1));
+        ok(h, t.pull(p), "pull all"); // claims the Disenchanter for p
+        h.assertValueEqual(books(t).size(), 2, "two books");
+        h.assertValueEqual(e.library().level("minecraft:mending"), 0, "nothing learned while Feed Enchanter is off");
+        ok(h, t.setFeed(p, true), "Feed Enchanter on");
+        h.succeedWhen(() -> {
+            h.assertValueEqual(e.library().level("minecraft:mending"), 1, "the Enchanter learned Mending");
+            h.assertValueEqual(bookLevel(t, mending), 0, "the Mending book was used");
+            h.assertValueEqual(bookLevel(t, vanish), 1, "the curse book stays for pipes");
+        });
     }
 }

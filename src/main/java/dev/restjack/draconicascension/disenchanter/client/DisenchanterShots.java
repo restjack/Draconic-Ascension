@@ -57,6 +57,8 @@ public final class DisenchanterShots {
                 s -> ((DisenchanterScreen.Screen) s).exportPicker()));
         for (String w : new String[]{"settings", "info"})
             list.add(new Shot("disenchanter_" + w, SidePanel.exportOpen(w, () -> screen(DisenchantLogic.CHAOTIC, true)), s -> {}));
+        // #499 step 3: the block's filter and Feed Enchanter in Settings
+        list.add(new Shot("disenchanter_filter", SidePanel.exportOpen("settings", DisenchanterShots::filterScreen), s -> {}));
         return list;
     }
 
@@ -122,6 +124,28 @@ public final class DisenchanterShots {
         tile.items.setStackInSlot(DisenchanterTile.SLOT_BOOKS, new ItemStack(Items.BOOK, 24));
         tile.mode.set((byte) mode.ordinal());
         tile.state.set((byte) State.READY.ordinal());
+        tile.energy.modifyEnergyStored(tile.energy.getMaxOPStored() * 3 / 5);
+        return open(tile);
+    }
+
+    /**
+     * #499 step 3: the Draconic one's Settings: Skip curses on, Mending and Unbreaking on the keep list, Mending picked
+     * (Keep on), Feed Enchanter on; a sword with Sharpness V, Unbreaking III and Mending in the item slot.
+     */
+    private static Screen filterScreen() {
+        DisenchanterTile tile = tile(DisenchantLogic.DRACONIC);
+        ItemEnchantments.Mutable m = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
+        m.set(ench(Enchantments.SHARPNESS), 5);
+        m.set(ench(Enchantments.UNBREAKING), 3);
+        m.set(ench(Enchantments.MENDING), 1);
+        ItemStack s = new ItemStack(Items.DIAMOND_SWORD);
+        s.set(DataComponents.ENCHANTMENTS, m.toImmutable());
+        tile.items.setStackInSlot(DisenchanterTile.SLOT_IN, s);
+        tile.items.setStackInSlot(DisenchanterTile.SLOT_BOOKS, new ItemStack(Items.BOOK, 24));
+        tile.target.set("minecraft:mending");
+        tile.filter.set(new DisenchantLogic.Filter(true, List.of("minecraft:mending", "minecraft:unbreaking")).encode());
+        tile.feed.set(true);
+        tile.state.set((byte) State.REFUSED.ordinal());
         tile.energy.modifyEnergyStored(tile.energy.getMaxOPStored() * 3 / 5);
         return open(tile);
     }

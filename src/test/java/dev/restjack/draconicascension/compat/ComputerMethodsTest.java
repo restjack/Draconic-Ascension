@@ -64,11 +64,24 @@ class ComputerMethodsTest {
                 "getItems", "getRedstoneMode", "setRedstoneMode")); // #487: the Control
         PINNED.put("ward_crystal", List.of("getState", "isActive", "getTier", "getEnergy", "getEnergyCapacity", "getUpkeep", "getChunks",
                 "getFood", "getRedstoneMode"));
+        // #499 step 3: the first #460-style peripheral with setters beyond the Control (each checks the owner first)
+        PINNED.put("disenchanter", List.of("getState", "getTier", "getEnergy", "getEnergyCapacity", "getXp", "getXpCapacity", "getItems",
+                "getEnchantments", "getMode", "getTarget", "getAuto", "getCost", "getFilter", "getRedstoneMode",
+                "setMode", "setTarget", "setAuto", "setFilter", "setRedstoneMode"));
     }
 
     /** The #460 peripherals (generic sources). */
     static final List<String> NEW = List.of("repair_station", "enchanter", "compact_generator", "mob_grinder", "solar_crystal",
-            "rift_vault", "rift_tank", "rift_charger", "ward_crystal");
+            "rift_vault", "rift_tank", "rift_charger", "ward_crystal", "disenchanter");
+
+    /**
+     * #494 / #499: every method that changes one of these blocks, each starting with {@code owned(tile)} (the owner check
+     * in {@link ComputerAccess#ownerError}). A #460-style peripheral listed here may have setters beyond the Control.
+     */
+    static final Map<String, List<String>> OWNED_SETTERS = Map.of(
+            "compact_energy_core", List.of("setSide"),
+            "rift_magnet", List.of("setEnabled", "setRange", "setBox", "setFilterMode", "addFilter", "removeFilter", "setChannel"),
+            "disenchanter", List.of("setMode", "setTarget", "setAuto", "setFilter", "setRedstoneMode"));
 
     /**
      * #463: the older blocks with an item, fluid or energy port are generic sources too (same names as before), since a
@@ -129,7 +142,8 @@ class ComputerMethodsTest {
                 assertTrue(p.methods().contains(m), p.type() + " has " + m);
             for (String m : p.methods()) {
                 assertTrue(m.matches("(get|set|is)[A-Z]\\w*"), p.type() + "." + m + ": get / set / is names");
-                if (m.startsWith("set")) assertEquals("setRedstoneMode", m, p.type() + ": the only control is the redstone mode");
+                if (m.startsWith("set") && !OWNED_SETTERS.containsKey(p.type()))
+                    assertEquals("setRedstoneMode", m, p.type() + ": the only control is the redstone mode");
             }
             if (p.methods().contains("setRedstoneMode"))
                 assertTrue(p.code().contains("tile.computerRedstone(mode)"), p.type() + ": setRedstoneMode goes through the block's computerRedstone");
@@ -246,12 +260,11 @@ class ComputerMethodsTest {
         assertNull(ComputerAccess.ownerError(java.util.UUID.randomUUID()));
     }
 
-    /** #494: every Compact Core and Rift Magnet method that changes the block checks the owner first. */
+    /** #494: every Compact Core, Rift Magnet and (#499) Disenchanter method that changes the block checks the owner first. */
     @Test
     void coreAndMagnetSettersNeedAnOwner() throws IOException {
-        Map<String, List<String>> setters = Map.of(
-                "compact_energy_core", List.of("setSide"),
-                "rift_magnet", List.of("setEnabled", "setRange", "setBox", "setFilterMode", "addFilter", "removeFilter", "setChannel"));
+        Map<String, List<String>> setters = OWNED_SETTERS;
+        assertEquals(3, setters.size());
         for (Peripheral p : peripherals()) {
             List<String> want = setters.get(p.type());
             if (want == null) continue;

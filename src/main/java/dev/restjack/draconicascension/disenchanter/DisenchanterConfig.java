@@ -11,8 +11,8 @@ import static dev.restjack.draconicascension.disenchanter.DisenchantLogic.TIERS;
 import static dev.restjack.draconicascension.disenchanter.DisenchantLogic.TIER_NAMES;
 
 /**
- * config/draconicascension-server.toml, section [disenchanter] (#499): the master switch, what a pull costs (energy or
- * XP levels), the Wyvern wear, the filters (curses, allow and deny lists, levels over the max), the step 2 switches
+ * config/draconicascension-server.toml, section [disenchanter] (#499): the master switch, what a pull costs (energy,
+ * XP levels or, step 3, liquid XP) and the XP tank's size, the Wyvern wear, the filters (curses, allow and deny lists, levels over the max), the step 2 switches
  * (Split level, Drop level and its XP, enchanted books in the input), and store, input and Auto pace per tier.
  * <p>
  * SERVER config: NeoForge sends it to every player, so the screen shows the server's rules. The numbers are kept in
@@ -24,7 +24,7 @@ public final class DisenchanterConfig {
     private static final ModConfigSpec.Builder B = ConfigBuilders.SERVER;
     public static final ModConfigSpec.BooleanValue ENABLED;
     private static final ModConfigSpec.ConfigValue<String> COST;
-    private static final ModConfigSpec.LongValue OP_PER_POINT;
+    private static final ModConfigSpec.LongValue OP_PER_POINT, XP_TANK;
     private static final ModConfigSpec.DoubleValue XP_PER_POINT, WYVERN_DAMAGE, DROP_XP;
     private static final ModConfigSpec.BooleanValue CURSES, OVER_MAX, SPLIT, DROP, BOOKS;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> ALLOW, DENY;
@@ -38,13 +38,17 @@ public final class DisenchanterConfig {
                 "Wyvern wears the item down, Draconic leaves it as it was, Chaotic also sets the anvil's repair cost back to 0.",
                 ConfigFiles.LIVE).push("disenchanter");
         ENABLED = B.comment("Master switch: when false, the Disenchanters pull nothing.").define("enabled", true);
-        COST = B.comment("What a pull costs: \"energy\" (from the block's store; automation works) or \"xp\" (levels from the",
-                        "player who presses Pull; Auto waits).")
+        COST = B.comment("What a pull costs: \"energy\" (from the block's store; automation works), \"xp\" (levels from the",
+                        "player who presses Pull; Auto waits) or \"liquid_xp\" (the XP points those levels hold from level 0, from the",
+                        "block's own XP tank, then from Rift Tanks next to it on a side set Out or Both; automation works).")
                 .define("costType", d.cost().id(), o -> o instanceof String s && DisenchantLogic.CostType.of(s) != null);
         OP_PER_POINT = B.comment("Energy (OP) for one cost point. Points: each pulled enchantment's level times its anvil cost",
                 "(1 common to 8 very rare). Sharpness V is 5 points, Mending 4.").defineInRange("opPerPoint", d.opPerPoint(), 1L, 1_000_000_000L);
-        XP_PER_POINT = B.comment("XP levels for one cost point (rounded up for the whole pull).")
+        XP_PER_POINT = B.comment("XP levels for one cost point (rounded up for the whole pull). Liquid XP uses the same levels.")
                 .defineInRange("xpLevelsPerPoint", d.xpPerPoint(), 0.0, 100.0);
+        XP_TANK = B.comment("XP points the block's own liquid XP tank holds (20 mB a point). Pipes fill it with any c:experience",
+                "fluid; with the liquid_xp cost, Drop level puts its XP back here (or into a Rift Tank next to it) while there is room.")
+                .defineInRange("xpTankPoints", d.xpTank(), 0L, 100_000_000L);
         WYVERN_DAMAGE = B.comment("Wyvern Disenchanter: the share of the item's max durability it wears off for each pulled enchantment",
                 "(0.1: a tenth). It never breaks the item: at least one point of durability is left.")
                 .defineInRange("wyvernDamage", d.wyvernDamage(), 0.0, 1.0);
@@ -106,6 +110,6 @@ public final class DisenchanterConfig {
         DisenchantLogic.CostType cost = DisenchantLogic.CostType.of(COST.get());
         return new DisenchantLogic.Tuning(cost == null ? DisenchantLogic.CostType.ENERGY : cost, OP_PER_POINT.get(), XP_PER_POINT.get(),
                 WYVERN_DAMAGE.get(), CURSES.get(), List.copyOf(ALLOW.get()), List.copyOf(DENY.get()), OVER_MAX.get(), buffer, input, pace,
-                SPLIT.get(), DROP.get(), BOOKS.get(), DROP_XP.get());
+                SPLIT.get(), DROP.get(), BOOKS.get(), DROP_XP.get(), XP_TANK.get());
     }
 }

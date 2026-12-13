@@ -271,6 +271,7 @@ enchantments come from the vanilla registry lookup:
 | `disenchanter_book_split` | #499 step 2: the Draconic one with an enchanted book (Sharpness V, Unbreaking III, Looting II) in the item slot, Pull picked: the book splitter, "Books 3" in the card, the mode pill under it |
 | `disenchanter_drop` | The Chaotic one, Drop level picked, the sword in the item slot: the button says Drop, the card "XP back" and "Free" |
 | `disenchanter_split_picker` | The Wyvern one, Split level picked, a sword with Sharpness V and Looting I: the pick list open, Looting grey ("level I") |
+| `disenchanter_filter` | #499 step 3: the Draconic one's Settings: Filter (this block) with Skip curses on, Keep the picked one on (Mending picked), "Kept: Mending, Unbreaking" and Clear; Links with Feed Enchanter on. A sword with Sharpness V, Unbreaking III and Mending in the item slot |
 
 The Chaos Lance (#374) has no screen; its icons have a shot of their own (#428):
 

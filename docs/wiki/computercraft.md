@@ -33,5 +33,6 @@ code (`*Peripheral*` classes and `compat/DAComputers.java`); the type is the nam
 | Rift Tank | `rift_tank` | `getState`, `getTier`, `getChannelName`, `getEnergy`, `getEnergyCapacity`, `getFluids`, `getFill` (read only) |
 | Mob Grinder tiers | `mob_grinder` | `getState`, `getTier`, `getEnergy`, `getEnergyCapacity`, `getXp`, `getXpCapacity`, `getKills`, `getItems`, `getRedstoneMode`, `setRedstoneMode` |
 | Repair Station | `repair_station` | `getState`, `getTier`, `getEnergy`, `getEnergyCapacity`, `getItems`, `getProgress`, `getRedstoneMode`, `setRedstoneMode` |
+| Disenchanter | `disenchanter` | `getState`, `getTier`, `getEnergy`, `getEnergyCapacity`, `getXp`, `getXpCapacity`, `getItems`, `getEnchantments`, `getMode`, `getTarget`, `getAuto`, `getCost`, `getFilter`, `getRedstoneMode`, `setMode("pull" or "split" or "drop")`, `setTarget(id or nil for All)`, `setAuto`, `setFilter(skipCurses, {ids})`, `setRedstoneMode` |
 | Enchanter | `enchanter` | `getState`, `getTier`, `getEnergy`, `getEnergyCapacity`, `getJob`, `getLearned`, `getDone`, `getItems`, `getAuto`, `getJobList` (read only) |
 | Weave Relay, Weave I/O | `weave_crystal` | `getChannels`, `getChannel(colour)`, `getNames`, `getNetworkName`, `getTier`, `getRedstoneMode`, `setRedstoneMode` (an I/O only) |

@@ -168,6 +168,8 @@ One line each; the link has the details. *Off* means off by default (see Feature
   books past the anvil's limit; automation with a job list. [Wiki source](docs/wiki/draconic-enchanter.md)
 - **Repair Station** (Wyvern to Chaotic; *off*): repairs an item with energy, no XP.
   [Wiki source](docs/wiki/repair-station.md)
+- **Disenchanter** (Wyvern to Chaotic; *off*): takes enchantments off an item onto books, one, all or a level at a
+  time; splits enchanted books; can feed an Enchanter. [Wiki source](docs/wiki/disenchanter.md)
 - **Soul Spawner** tiers (*off*): kits that turn Draconic's Stabilized Spawner into a tiered Soul Spawner.
   [Wiki source](docs/wiki/soul-spawner.md)
 - **Mob Grinder** and **Celestial Manipulator** tiers (Wyvern to Chaotic): bigger, faster versions of Draconic's own.

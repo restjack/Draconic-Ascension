@@ -170,4 +170,60 @@ class DisenchantLogicTest {
         assertEquals(Mode.PULL, Mode.of(9), "a bad saved index is Pull");
         assertEquals(Mode.DROP, Mode.of(2));
     }
+
+    // ------------------------------------------------------------------ step 3
+
+    @Test
+    void blockFilterAfterTheServer() {
+        Tuning curses = D.withFilters(true, List.of(), List.of(), false);
+        Ench mending = e("minecraft:mending", 1, 1, 4);
+        Filter f = new Filter(true, List.of(" Minecraft:Mending ", "minecraft:mending", ""));
+        assertEquals(List.of("minecraft:mending"), f.keep(), "trimmed, lower case, once, no blanks");
+        Plan p = plan(curses, List.of(SHARP, mending, CURSE), ALL, Mode.PULL, false, f);
+        assertEquals(List.of(SHARP), p.pulled());
+        assertEquals(Refusal.KEPT, refusal(curses, mending, Mode.PULL, f));
+        assertEquals(Refusal.KEPT, refusal(curses, CURSE, Mode.PULL, f), "skip curses even when the server allows them");
+        assertEquals(Refusal.CURSE, refusal(D, CURSE, Mode.PULL, f), "the server's reason comes first");
+        assertEquals(Refusal.KEPT, refusal(D, e("minecraft:mending", 1, 1, 4), Mode.SPLIT, f), "kept before level I");
+        assertTrue(new Filter(false, List.of("#minecraft:curse")).keeps(CURSE), "patterns as on the server lists");
+        assertNull(refusal(D, SHARP, Mode.PULL, Filter.NONE));
+    }
+
+    @Test
+    void filterSavesAndToggles() {
+        assertEquals("", Filter.NONE.encode(), "no filter saves as before");
+        assertEquals(Filter.NONE, Filter.decode(""));
+        assertEquals(Filter.NONE, Filter.decode(null));
+        Filter f = Filter.NONE.withSkipCurses(true).toggled("minecraft:mending").toggled("minecraft:unbreaking");
+        assertEquals("c;minecraft:mending;minecraft:unbreaking", f.encode());
+        assertEquals(f, Filter.decode(f.encode()));
+        Filter g = f.toggled("minecraft:mending");
+        assertEquals(List.of("minecraft:unbreaking"), g.keep());
+        assertEquals("-;minecraft:unbreaking", g.withSkipCurses(false).encode());
+        assertEquals(g.withSkipCurses(false), Filter.decode("-;minecraft:unbreaking"));
+        assertFalse(new Filter(false, List.of("a;b")).listed("a;b"), "no ';' in an entry");
+        List<String> many = new java.util.ArrayList<>();
+        for (int i = 0; i < 50; i++) many.add("m:e" + i);
+        assertEquals(Filter.MAX_KEEP, new Filter(false, many).keep().size());
+    }
+
+    @Test
+    void liquidXpCost() {
+        assertEquals(CostType.LIQUID_XP, CostType.of("liquid_xp"));
+        assertEquals("liquid_xp", CostType.LIQUID_XP.id());
+        assertEquals(0, liquidPoints(0));
+        assertEquals(7, liquidPoints(1));
+        assertEquals(55, liquidPoints(5));
+        assertEquals(1395, liquidPoints(30));
+        Tuning liquid = D.withCost(CostType.LIQUID_XP);
+        Plan p = plan(liquid, List.of(SHARP), ALL);
+        assertEquals(55, DisenchantLogic.cost(liquid, p).points(), "Sharpness V: 5 levels, 55 XP");
+        assertEquals(State.NO_LIQUID, state(liquid, p, true, true, 9, 6, 0, 0, true, 54));
+        assertEquals(State.PULLING, state(liquid, p, true, true, 9, 6, 0, 0, true, 55), "Auto runs: the tank pays");
+        assertEquals(State.READY, state(liquid, p, true, true, 9, 6, 0, 0, false, 55));
+        Plan drop = plan(liquid, List.of(SHARP), ALL, Mode.DROP, false);
+        assertEquals(State.PULLING, state(liquid, drop, true, true, 0, 0, 0, 0, true, 0), "Drop level costs nothing");
+        assertEquals(30_000, D.xpTank());
+        assertEquals(12, D.withXpTank(12).xpTank());
+    }
 }

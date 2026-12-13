@@ -70,6 +70,10 @@ import static dev.restjack.draconicascension.disenchanter.DisenchantLogic.State;
  * turned off greyed with the reason. The button and the card follow the mode (Drop: "XP back" instead of books), the
  * picker greys a level I enchantment in Split level ("level I"), and an enchanted book in the item slot shows its
  * stored enchantments (the book splitter). The window grew 8 px for the pill.
+ * <p>
+ * #499 step 3: Settings holds the block's own filter (Skip curses; Keep the picked one, and the kept list with Clear)
+ * and Feed Enchanter. The picker greys a kept enchantment ("kept") but still lets it be picked, so it can be taken off
+ * the list. With the liquid XP cost the card shows the cost in XP points and the tooltips the XP it can reach.
  */
 public class DisenchanterScreen extends ContainerGuiProvider<DisenchanterMenu> {
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.disenchanter");
@@ -77,6 +81,8 @@ public class DisenchanterScreen extends ContainerGuiProvider<DisenchanterMenu> {
     private static final int IN_X = 25, OUT_X = 47, SLOTS_Y = 22, BOOKS_Y = 56;
     private static final int CARD_X = 70, PICK_Y = 18, BOOK_OUT_Y = 38, PULL_Y = 60, MODE_Y = 89, STATUS_Y = 107;
     private static final String ALL_ID = "all";
+    /** Settings (#499 step 3): the window's width, the Filter heading, the kept list and the Enchanter heading. */
+    private static final int SET_W = 170, FILTER_Y = 13 + SidePanel.ROW + 4, KEPT_Y = FILTER_Y + 13 + 2 * SidePanel.ROW, FEED_Y = KEPT_Y + 22;
     private static final long REPLY_MS = 3000;
 
     private DisenchanterTile tile;
@@ -152,8 +158,7 @@ public class DisenchanterScreen extends ContainerGuiProvider<DisenchanterMenu> {
         place(FlatButton.create(root, () -> TOOLKIT.translate(goKey())).setTooltip(this::pullTip)
                 .setDisabled(() -> tile.stateNow() != State.READY && tile.stateNow() != State.NEEDS_PLAYER)
                 .onPress(tile::requestPull), root, CARD_X + 110, BOOK_OUT_Y + 1, W - 5 - CARD_X - 110, 16);
-        place(StatRows.create(root, this::cardRows).setTooltip(() -> List.of(TOOLKIT.translate("card"),
-                TOOLKIT.translate("card.info").withStyle(ChatFormatting.GRAY))), root, CARD_X, PULL_Y, W - 5 - CARD_X, StatRows.height(2));
+        place(StatRows.create(root, this::cardRows).setTooltip(this::cardTip), root, CARD_X, PULL_Y, W - 5 - CARD_X, StatRows.height(2));
 
         // the mode pill (#499 step 2): Pull / Split level / Drop level
         List<Supplier<Component>> words = new ArrayList<>();
@@ -164,9 +169,10 @@ public class DisenchanterScreen extends ContainerGuiProvider<DisenchanterMenu> {
         // last: the windows lie over everything
         control.attach(this::show);
         sidesWin.attach(TOOLKIT, root, sides(), this::show);
-        GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 13 + SidePanel.ROW + 4, this::show);
-        SidePanel.flatHeading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
+        GuiElement<?> sb = settings.attach(TOOLKIT, root, SET_W, SidePanel.TITLE + FEED_Y + 13 + SidePanel.ROW + 4, this::show);
+        SidePanel.flatHeading(sb, 0, 0, SET_W - 10, Component.translatable("ui.draconicascension.side.look"));
         SidePanel.flatThemeRow(sb, 0, 13, this::show);
+        filterRows(sb);
         info.stats(this::infoStats).guide("disenchanter")
                 .info(TOOLKIT, root, 200, 0, this::infoLines, GuiToolkit.Palette.BG::text, this::show);
         picker.entries(this::entries).picked(() -> tile.target.get().isEmpty() ? ALL_ID : tile.target.get())
@@ -179,6 +185,76 @@ public class DisenchanterScreen extends ContainerGuiProvider<DisenchanterMenu> {
 
     private DisenchantLogic.Mode mode() {
         return tile.modeNow();
+    }
+
+    // ------------------------------------------------------------------ the block's own filter and Feed Enchanter (#499 step 3)
+
+    private DisenchantLogic.Filter filter() {
+        return tile.filterNow();
+    }
+
+    private void filterRows(GuiElement<?> sb) {
+        SidePanel.flatHeading(sb, 0, FILTER_Y, SET_W - 10, TOOLKIT.translate("filter"));
+        SidePanel.flatToggleRow(sb, 0, FILTER_Y + 13, () -> filter().skipCurses(), () -> {
+            boolean on = !filter().skipCurses();
+            tile.requestFilter(filter().withSkipCurses(on));
+            show(TOOLKIT.translate(on ? "filter.curses.now_on" : "filter.curses.now_off"));
+        }, TOOLKIT.translate("filter.curses"), () -> switchTip("filter.curses", filter().skipCurses()));
+        SidePanel.flatToggleRow(sb, 0, FILTER_Y + 13 + SidePanel.ROW, () -> keptNow(), this::toggleKeep,
+                TOOLKIT.translate("filter.keep"), this::keepTip);
+        SidePanel.text(sb, 0, KEPT_Y, SET_W - 46, 20, () -> List.of(keptLine()), GuiToolkit.Palette.BG::text);
+        place(FlatButton.create(sb, () -> TOOLKIT.translate("filter.clear")).setDisabled(() -> filter().keep().isEmpty())
+                .setTooltip(() -> List.of(TOOLKIT.translate("filter.clear"), TOOLKIT.translate("filter.clear.info").withStyle(ChatFormatting.GRAY)))
+                .onPress(() -> {
+                    tile.requestFilter(new DisenchantLogic.Filter(filter().skipCurses(), List.of()));
+                    show(TOOLKIT.translate("filter.cleared"));
+                }), sb, SET_W - 44, KEPT_Y, 34, 14);
+        SidePanel.flatHeading(sb, 0, FEED_Y, SET_W - 10, TOOLKIT.translate("links"));
+        SidePanel.flatToggleRow(sb, 0, FEED_Y + 13, tile.feed::get, () -> {
+            boolean on = !tile.feed.get();
+            tile.requestFeed(on);
+            show(TOOLKIT.translate(on ? "feed.now_on" : "feed.now_off"));
+        }, TOOLKIT.translate("feed"), () -> switchTip("feed", tile.feed.get()));
+    }
+
+    private List<Component> switchTip(String key, boolean on) {
+        return List.of(TOOLKIT.translate(key), TOOLKIT.translate(key + ".info").withStyle(ChatFormatting.GRAY),
+                TOOLKIT.translate(on ? "on" : "off").withStyle(ChatFormatting.GOLD));
+    }
+
+    /** True when the picked enchantment is on the keep list. */
+    private boolean keptNow() {
+        return !tile.target.get().isEmpty() && filter().listed(tile.target.get());
+    }
+
+    private void toggleKeep() {
+        String id = tile.target.get();
+        if (id.isEmpty()) {
+            show(StatusBox.paint(TOOLKIT.translate("filter.keep.pick"), StatusState.WAITING));
+            return;
+        }
+        boolean on = !filter().listed(id);
+        tile.requestFilter(filter().toggled(id));
+        show(TOOLKIT.translate(on ? "filter.keep.added" : "filter.keep.removed", Component.translatable(enchantKey(id))));
+    }
+
+    private List<Component> keepTip() {
+        List<Component> t = new ArrayList<>(switchTip("filter.keep", keptNow()));
+        if (tile.target.get().isEmpty()) t.add(TOOLKIT.translate("filter.keep.pick").withStyle(ChatFormatting.DARK_GRAY));
+        return t;
+    }
+
+    /** "Kept: Mending, Unbreaking" or "Kept: none". */
+    private Component keptLine() {
+        List<String> keep = filter().keep();
+        if (keep.isEmpty()) return TOOLKIT.translate("filter.kept", TOOLKIT.translate("filter.none"));
+        MutableComponent names = Component.empty();
+        for (int i = 0; i < keep.size(); i++) {
+            if (i > 0) names.append(", ");
+            String k = keep.get(i);
+            names.append(k.contains("*") || k.startsWith("#") || k.startsWith("@") ? Component.literal(k) : Component.translatable(enchantKey(k)));
+        }
+        return TOOLKIT.translate("filter.kept", names);
     }
 
     private void pickMode(int k) {
@@ -249,9 +325,11 @@ public class DisenchanterScreen extends ContainerGuiProvider<DisenchanterMenu> {
         for (var entry : e.entrySet()) {
             Holder<Enchantment> h = entry.getKey();
             DisenchantLogic.Ench en = DisenchanterTile.ench(h, entry.getIntValue());
-            DisenchantLogic.Refusal why = DisenchantLogic.refusal(tuning(), en, mode());
+            DisenchantLogic.Refusal why = DisenchantLogic.refusal(tuning(), en, mode(), filter());
+            // a kept one can still be picked, so Keep can take it off the list again
             out.add(new DropPicker.Entry(en.id(), EnchanterRules.name(h, en.level()),
-                    why == null ? null : TOOLKIT.translate("why." + why.key()), why == null, List.of(en.namespace())));
+                    why == null ? null : TOOLKIT.translate("why." + why.key()), why == null || why == DisenchantLogic.Refusal.KEPT,
+                    List.of(en.namespace())));
         }
         return out;
     }
@@ -260,7 +338,7 @@ public class DisenchanterScreen extends ContainerGuiProvider<DisenchanterMenu> {
         List<Component> t = new ArrayList<>();
         t.add(e.name());
         if (e.id().equals(ALL_ID)) t.add(TOOLKIT.translate("target.all.info").withStyle(ChatFormatting.GRAY));
-        else if (!e.usable() && e.note() != null) t.add(TOOLKIT.translate("list.kept", e.note()).withStyle(ChatFormatting.GOLD));
+        else if (e.note() != null) t.add(TOOLKIT.translate("list.kept", e.note()).withStyle(ChatFormatting.GOLD));
         return t;
     }
 
@@ -285,15 +363,18 @@ public class DisenchanterScreen extends ContainerGuiProvider<DisenchanterMenu> {
     private DisenchantLogic.Plan plan() {
         ItemStack s = item();
         return s.isEmpty() ? null : DisenchantLogic.plan(tuning(), DisenchanterTile.enchants(s), tile.target.get(), mode(),
-                DisenchanterTile.isBook(s));
+                DisenchanterTile.isBook(s), filter());
     }
 
     private Component costText(DisenchantLogic.Plan p) {
         if (p == null || !p.any()) return Component.literal("-");
         if (p.mode() == DisenchantLogic.Mode.DROP) return TOOLKIT.translate("cost.free");
         DisenchantLogic.Cost c = DisenchantLogic.cost(tuning(), p);
-        return tuning().cost() == DisenchantLogic.CostType.XP ? TOOLKIT.translate("cost.levels", c.levels())
-                : Component.literal(NumberFormat.op(c.op()));
+        return switch (tuning().cost()) {
+            case XP -> TOOLKIT.translate("cost.levels", c.levels());
+            case LIQUID_XP -> TOOLKIT.translate("xp.points", NumberFormat.full(c.points()));
+            case ENERGY -> Component.literal(NumberFormat.op(c.op()));
+        };
     }
 
     private List<Component> pullTip() {
@@ -306,8 +387,21 @@ public class DisenchanterScreen extends ContainerGuiProvider<DisenchanterMenu> {
             if (m == DisenchantLogic.Mode.DROP) t.add(TOOLKIT.translate("go.drop.xp", DisenchantLogic.xpBack(tuning(), p)).withStyle(ChatFormatting.GOLD));
             else t.add(TOOLKIT.translate("pull.cost", costText(p), p.books()).withStyle(ChatFormatting.GOLD));
         }
+        if (tuning().cost() == DisenchantLogic.CostType.LIQUID_XP) t.add(liquidLine().withStyle(ChatFormatting.GRAY));
         t.add(TOOLKIT.translate("tier." + DisenchantLogic.TIER_NAMES[tile.tier()]).withStyle(ChatFormatting.AQUA));
         return t;
+    }
+
+    private List<Component> cardTip() {
+        List<Component> t = new ArrayList<>(List.of(TOOLKIT.translate("card"), TOOLKIT.translate("card.info").withStyle(ChatFormatting.GRAY)));
+        if (tuning().cost() == DisenchantLogic.CostType.LIQUID_XP) t.add(liquidLine().withStyle(ChatFormatting.GOLD));
+        return t;
+    }
+
+    /** "Liquid XP here: 1,200 XP (tank 800 / 30,000)": what a liquid XP pull can reach (its tank and Rift Tanks next to it). */
+    private MutableComponent liquidLine() {
+        return TOOLKIT.translate("liquid.reach", NumberFormat.full(tile.liquidSeen.get()), NumberFormat.full(tile.xp.get()),
+                NumberFormat.full(tile.xpCapacity()));
     }
 
     /** The card: what the pull takes (books; XP back for Drop level) and what it costs. */
@@ -384,14 +478,15 @@ public class DisenchanterScreen extends ContainerGuiProvider<DisenchanterMenu> {
 
     private List<Component> infoLines() {
         return List.of(Component.translatable("tooltip.draconicascension.disenchanter.what"), TOOLKIT.translate("info.rules"),
-                TOOLKIT.translate("info.modes"), TOOLKIT.translate("info.books"), TOOLKIT.translate("info.auto"));
+                TOOLKIT.translate("info.modes"), TOOLKIT.translate("info.books"), TOOLKIT.translate("info.auto"),
+                TOOLKIT.translate("info.filter"), TOOLKIT.translate("info.liquid"), TOOLKIT.translate("info.feed"));
     }
 
     private List<StatRows.Row> infoStats() {
         DisenchantLogic.Tuning u = tuning();
         int t = tile.tier();
-        Component cost = u.cost() == DisenchantLogic.CostType.XP ? TOOLKIT.translate("cost.levels.point", NumberFormat.decimal(u.xpPerPoint()))
-                : Component.literal(NumberFormat.op(u.opPerPoint()));
+        Component cost = u.cost() == DisenchantLogic.CostType.ENERGY ? Component.literal(NumberFormat.op(u.opPerPoint()))
+                : TOOLKIT.translate(u.cost() == DisenchantLogic.CostType.XP ? "cost.levels.point" : "cost.liquid.point", NumberFormat.decimal(u.xpPerPoint()));
         return List.of(
                 StatRows.row(TOOLKIT.translate("info.tier"), TOOLKIT.translate("tier.short." + DisenchantLogic.TIER_NAMES[t])),
                 StatRows.row(TOOLKIT.translate("info.point"), cost),
@@ -401,7 +496,8 @@ public class DisenchanterScreen extends ContainerGuiProvider<DisenchanterMenu> {
                 StatRows.row(TOOLKIT.translate("mode.split"), TOOLKIT.translate(u.split() ? "on" : "off")),
                 StatRows.row(TOOLKIT.translate("mode.drop"), TOOLKIT.translate(u.drop() ? "on" : "off")),
                 StatRows.row(TOOLKIT.translate("info.drop_xp"), TOOLKIT.translate("xp.points", NumberFormat.decimal(u.dropXp()))),
-                StatRows.row(TOOLKIT.translate("info.book_split"), TOOLKIT.translate(u.books() ? "on" : "off")));
+                StatRows.row(TOOLKIT.translate("info.book_split"), TOOLKIT.translate(u.books() ? "on" : "off")),
+                StatRows.row(TOOLKIT.translate("info.xp_tank"), TOOLKIT.translate("xp.points", NumberFormat.full(tile.xpCapacity()))));
     }
 
     private MutableComponent stateLine() {
