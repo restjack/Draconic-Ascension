@@ -22,8 +22,8 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * Crystal Laser Drill client wiring (#375): the client tick goes to {@link DrillBeams} (part 1) and, part 2, the wheel
- * key: hold V (rebindable, in the Draconic Ascension group of Controls) with a drill in a hand for the settings wheel
- * ({@link LaserDrillWheel}). Part 3b: the Ore Ping's outlines ({@link OrePingMarks}). Part 4: the filter screen
+ * key: hold V (rebindable, in the Draconic Ascension group of Controls) with a drill in a hand for the settings strip
+ * above the hotbar ({@link LaserDrillStrip}, #473; the settings wheel before). Part 3b: the Ore Ping's outlines ({@link OrePingMarks}). Part 4: the filter screen
  * ({@link LaserFilterScreen}). Part 5: the head's item renderer ({@link LaserDrillItemRenderer}), the outline and the
  * Chaotic arcs ({@link DrillMarks}), the hum ({@link DrillHum}, from {@link DrillBeams}). #402: the first-person push ({@link DrillHand}). Lambdas only, so Draconic's beam effect classes are not loaded during mod loading (see
  * {@code LanceClient}).
@@ -31,7 +31,7 @@ import org.lwjgl.glfw.GLFW;
 public final class LaserDrillClient {
     private LaserDrillClient() {}
 
-    /** Hold for the settings wheel; let go to close it. */
+    /** Hold for the settings strip (#473; the settings wheel before, so the id keeps "wheel"); let go to close it. */
     public static final KeyMapping WHEEL = new KeyMapping("key.draconicascension.laser_drill_wheel", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, DAKeys.CATEGORY);
 
@@ -51,10 +51,10 @@ public final class LaserDrillClient {
         // #420: a drill sound from the server, turned down or off by the client option "Laser Drill sounds"
         modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(LaserDrillNet.Sound.TYPE,
                 (payload, context) -> context.enqueueWork(() -> playSound(payload))));
-        // #418: how many digs the wheel's Undo slice can put back
+        // #418: how many digs the strip's Undo tile can put back
         modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(LaserDrillNet.UndoInfo.TYPE,
-                (payload, context) -> context.enqueueWork(() -> LaserDrillWheel.undoInfo(payload))));
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> LaserDrillWheel.undoInfo(new LaserDrillNet.UndoInfo(0, 0)));
+                (payload, context) -> context.enqueueWork(() -> LaserDrillStrip.undoInfo(payload))));
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> LaserDrillStrip.undoInfo(new LaserDrillNet.UndoInfo(0, 0)));
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent.AfterTranslucentParticles e) -> OrePingMarks.render(e));
         // #437 (437b): the Restore module's hole highlight
         modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(LaserDrillNet.Holes.TYPE,
@@ -106,7 +106,7 @@ public final class LaserDrillClient {
             return;
         }
         while (WHEEL.consumeClick()) {}
-        LaserDrillWheel.open(hand);
+        LaserDrillStrip.open(hand);
     }
 
     /** The hand holding a drill (main hand first), or null. */

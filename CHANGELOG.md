@@ -102,6 +102,9 @@ CodeChicken Lib `port.3`.
   drill's store has some (#467, #470).
 - The Laser Drill wheel shows a Restore slice whenever a Restore module is fitted (the Creative drill too): "Restore
   off" while it is switched off, and a click turns it on and opens the Restore page (#471).
+- The Laser Drill's V wheel is now a settings strip just above the hotbar: hold V, pick a tab (Dig, Items, Restore,
+  Modules, Sound) with Shift + scroll or 1-5, scroll along the tiles and click to change. Depth and Range are gone: the
+  drill digs one layer a swing (hold use to keep going) at its full reach, and older drills load that way (#473).
 
 ### Fixed
 

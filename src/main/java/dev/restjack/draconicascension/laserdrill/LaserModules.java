@@ -496,15 +496,6 @@ public final class LaserModules {
         });
     }
 
-    /**
-     * #471: the wheel's outer slices ({@link LaserDrillMath#wheelSlices}) for a drill with {@code fitted} modules, of
-     * which {@code active} are on: Restore shows while it is fitted, on or off.
-     */
-    public static int[] wheelSlices(boolean aoe, Fitted fitted, Fitted active, boolean modules, boolean undo) {
-        return LaserDrillMath.wheelSlices(aoe, fitted.filter(), fitted.magnet(), fitted.riftLink(), fitted.light(), fitted.fill(), fitted.tankLink(),
-                modules, undo, fitted.restore(), active.restore());
-    }
-
     /** Is a Draconic module kind ({@code aoe}, {@code speed}, ...) fitted and on? */
     public static boolean deOn(ItemStack stack, @Nullable ModuleHost host, ModuleType<?> type) {
         return host != null && has(host, type) && isOn(stack, host, type.getName());

@@ -279,11 +279,9 @@ public final class LaserDrillNet {
         LaserDrillMath.Settings now = LaserDrills.settings(stack);
         LaserDrillMath.Settings next = switch (key) {
             case LaserDrillMath.K_MODE, LaserDrillMath.K_FLOOR, LaserDrillMath.K_VOLUME, LaserDrillMath.K_MAGNET, LaserDrillMath.K_CHEST,
-                 LaserDrillMath.K_LIGHT, LaserDrillMath.K_FILL, LaserDrillMath.K_TANK, LaserDrillMath.K_HUM, LaserDrillMath.K_MUTE -> now.with(key, value);
-            case LaserDrillMath.K_DEPTH -> now.withDepthSlice(value);
-            // the full range (the tier's plus Range modules, or more) is kept as 0, "full"
-            case LaserDrillMath.K_RANGE -> now.with(key, value >= LaserDrillMath.maxRange(LaserDrillConfig.tuning(), tier,
-                    LaserModules.active(stack).rangeBonus()) ? 0 : Math.max(0, value));
+                 LaserDrillMath.K_LIGHT, LaserDrillMath.K_FILL, LaserDrillMath.K_TANK, LaserDrillMath.K_HUM, LaserDrillMath.K_MUTE,
+                 LaserDrillMath.K_LENGTH -> now.with(key, value);
+            // #473: Range is retired (the beam always has its full reach): refused, like any key the server doesn't know
             default -> null;
         };
         if (next == null) return false;

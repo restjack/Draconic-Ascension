@@ -178,31 +178,34 @@ For the flat-look check (style guide 1b) export them in both themes, both fonts 
 (eight runs). The Portal Tablet's shots (`tablet_points` and the other `tablet_` pages) show its new Map button in the side column.
 
 The Crystal Laser Drill (#375; shots added by #390, prefix `laser`). No player and no server: each shot builds a drill
-stack (70% energy, modules fitted as the GameTests fit them, the filter and wheel settings in its data) and the screens
-read it in place of the hand. The filter screen's menu returns that stack; the wheel takes it through an export-only
-constructor. The drill sits in the first hotbar slot.
+stack (70% energy, modules fitted as the GameTests fit them, the filter and drill settings in its data) and the screens
+read it in place of the hand. The filter screen's menu returns that stack; the settings strip (#473) takes it through an
+export-only constructor. The drill sits in the first hotbar slot.
 
 | Name | What |
 |---|---|
 | `laser_filter` | Draconic drill (21 boxes, the last 6 locked) with the Filter module and nine more: 14 boxes named (junk on Void, diamond, emerald and lapis on Keep, a `#c:raw_materials` tag box and coal on Chest), "Other drops" on Chest, the Filter on; the first box (cobblestone, Void) picked |
 | `laser_filter_settings`, `laser_filter_info` | The same with the Settings and Info windows open (Info: "14 / 21" boxes) |
 | `laser_filter_no_module` | Wyvern drill (15 boxes) with no modules: the preset's six boxes under the grey wash and "no Filter module" in the status box |
-| `laser_wheel` | The V settings wheel for the same Draconic drill (#404: 13 slices, the most a drill has, since it has every module with a slice): Area mode, 3 deep, AOE, Range, Filter, Magnet, Light, Fill (stone) and Tank usable; Chest and Tank "not linked"; Volume (break sounds) 60%, the middle "Hum 40%". #398: each slice shows its name and value, shortened where the slice is narrow ("Mag", "none"), no icons (no room at 13 slices). The mouse is off the wheel, so the status line shows the key hint |
-| `laser_wheel_no_modules` | #404: the wheel for the Wyvern drill with no modules: only the five basic slices (Mode, Depth, Range, Floor, Volume), each with its icon, name and value; Tunnel mode (length 32); Volume 100%, "Hum 100%" (#403); the line "Fit modules with Shift + C to get more options." under the wheel |
-| `laser_wheel_modules_off` | #404: a Draconic drill with only Magnet, Light Placer and Fill Holes (9 slices): Magnet and Fill switched off on the module page, their slices drawn dimmer with grey labels; Light on |
-| `laser_wheel_creative` | #471: the main wheel of the Creative Laser Drill as made (every module built in, Restore switched off): 14 slices; the Restore slice, dimmed, reads "Restore" / "off" (a click turns the module on and opens the Restore page); Fill shows, Light gives way (the wheel is full; Light's switch is on the Modules page) |
-| `laser_wheel_modules` | #400: the wheel's module page (the Modules slice) for the Draconic drill: AOE and the nine Laser modules, all on; the middle shows the energy a block. #407: each slice shows the module's short name over "on" ("Range", "Smelt"; "Efficiency" as "Effic" where the slice is narrow), no icons (no room for icons and words at 10 slices) |
-| `laser_wheel_modules_chaotic` | #400: the module page for a Chaotic drill with the full build and an Energy Link (20 kinds): page 2 of 2, Ore Locate and Speed off (grey), Energy Capacity "always on" (Smelt, off, is on page 1). #407: each slice shows its short name over on / off ("Speed", "Junk", "Energy"; "always on" shortened to "on" where the slice is narrow), no icons |
-| `laser_wheel_modules_creative` | #401: the module page of the Creative Laser Drill (every kind built in: the 14 Laser kinds, AOE, Speed, Junk Filter, Ender Collection; 18 kinds), page 1 of 2: all on but Silk Touch (off while Fortune is on); the middle says "free" |
+| `laser_strip_dig` | #473: the settings strip above the hotbar (it replaced the V wheel) for the same Draconic drill, Dig tab: Mode (Area, its pattern drawn; picked), Size (the square drawn, "5x5 (max 9)"), Floor on. Top right the energy a swing. (The drill was saved 3 deep: it loads as 1, #473) |
+| `laser_strip_items` | #473: the Items tab of the same drill: Filter (picked; its module's icon), Magnet, Chest and Tank "not linked", Fill (stone, its block as the icon), Light |
+| `laser_strip_sound` | #473: the Sound tab: Hum 40%, Volume 60% (picked), Sounds on, and Undo when the export keeps digs ("-" here) |
+| `laser_strip_dig_no_modules` | #473: the Wyvern drill with no modules in Tunnel mode: Mode (the ring picture), Size dimmed ("1x1", no AOE module; picked, so the info line says why), Length 32, Floor |
+| `laser_strip_modules_none` | #473: the same drill's Modules tab: no tiles, the line "Fit modules with Shift + C to get more options." |
+| `laser_strip_items_off` | #404 / #473: a Draconic drill with only Magnet, Light Placer and Fill Holes, Magnet and Fill switched off: their tiles dimmed (a click switches them on), Light on; Filter, Chest and Tank dimmed "-" (no module) |
+| `laser_strip_modules` | #400 / #473: the Modules tab for the Draconic drill: AOE and the nine Laser modules as tiles with their real icons, all on (green) |
+| `laser_strip_modules_chaotic` | #400 / #473: the Modules tab for a Chaotic drill with the full build: the row scrolled to its last kind (a "<" at the left), Ore Locate and Speed off (grey) |
+| `laser_strip_modules_creative` | #401 / #473: the Modules tab of the Creative Laser Drill (every kind built in): all on but Silk Touch; top right "free" |
+| `laser_strip_restore` | #467 / #473: the Restore tab for a Wyvern drill with a Restore module: Restore on, Material (picked; dimmed with a lock, the info line "Needs a Draconic drill or better."), Topsoil on, Layers 2, Mine ores on, Plants, Trees, Flowing and Area locked; Take out "-"; top right the store "Store: 0" |
+| `laser_strip_restore_chaotic` | #467 / #473: the same tab for a Chaotic drill: every option open, Flowing and Area (#438) on; the row scrolled to Area (picked) |
+| `laser_strip_restore_store` | #467 / #473: a Draconic drill with blocks in its filler store: Take out picked ("1,338 blocks"), top right "Store: 1,338" |
+| `laser_strip_restore_creative` | #471 / #473: the Creative Laser Drill as made: Restore "off" (grey; a click turns the module on) |
 | `laser_module_guide_creative` | #401: Draconic's module screen for the Creative drill (the grid full of its built-in modules) with the module guide: each kind "Built in" (Silk Touch "Built in, switched off"), "Power: none" |
 | `laser_config_hint` | #408: Draconic's item config screen (C) for the Draconic drill (its AOE settings listed), as it first opens (no resize): #395's line "More drill settings: hold V" just above the inventory part |
 | `laser_config_hint_no_modules` | #408: the same screen for the Wyvern drill with no modules: the line shows here too |
-| `laser_wheel_restore` | #467: the wheel's Restore page (#437) for a Wyvern drill with a Restore module: 8 slices (Material "Dirt & stone", Topsoil on, Layers 2, Plants, Trees, Flowing water, Mine ores on, Area); Original, Plants, Trees, Flowing water and Area greyed (they need a Draconic or Chaotic drill); the middle "Restore"; the line "Store: 0 / 2,048 blocks" under the wheel |
-| `laser_wheel_restore_chaotic` | #467: the same page for a Chaotic drill: every option open, Flowing water and Area (#438) on |
-| `laser_wheel_restore_store` | #467: the page for a Draconic drill with blocks in its filler store: "Store: 1,338 / 2,048 blocks" under the wheel (812 dirt, 430 cobblestone, 96 cobbled deepslate; the middle's tooltip lists each, with "Shift + click: take the store out") |
 
-The wheel has no window: it is drawn over the darkened world in play and over the title panorama here, so its picture
-is the whole 240 x 234 wheel area (#404: 2 px taller for the no-modules line). Both themes and fonts as for the other screens, e.g.
+The settings strip (#473) has no window: in play it sits over the world just above the hotbar, here over the title
+panorama at the bottom of the export screen; the picture is the strip, 300 x 83. Both themes and fonts as for the other screens, e.g.
 `python tools/run_client_export.py --only laser theme=light font=smooth`.
 
 The shared channel pick page (#93; shots added by #391, prefix `channel_picker`), as the Rift Charger opens it

@@ -212,6 +212,15 @@ public final class LaserDrillConfig {
         return tuning;
     }
 
+    /**
+     * GameTests (#473: the beam's Range setting is gone, so a test that needs a short beam shortens the tier's): other
+     * numbers for a while ({@code null} puts the file's back). Set and put back within one step of one test, never
+     * across ticks, as {@link #testExtras}.
+     */
+    public static void testTuning(LaserDrillMath.Tuning t) {
+        tuning = t != null ? t : ConfigFiles.SERVER.isLoaded() ? read() : LaserDrillMath.Tuning.DEFAULT;
+    }
+
     static void onConfig(ModConfigEvent e) {
         if (e.getConfig().getSpec() == ConfigFiles.SERVER && ConfigFiles.SERVER.isLoaded()) {
             tuning = read();
