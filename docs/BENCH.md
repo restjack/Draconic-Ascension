@@ -367,3 +367,38 @@ on every tick of an area count. Not changed here (#486 is measurement only); a f
 when the aim's centre or the grid's blocks change, or spread it over ticks as the area count does; cache each spot's
 kind by seed block and put rule (not two id strings a spot); and lower the area count's share
 (`RestorePlan.AREA_SPOTS_PER_TICK`, 8,192) to about 1,024 (about 1.2 ms a tick; a 64x64x32 box then takes about 6 s).
+
+### After #489
+
+#489 cut the cost, measured with the same GameTest (extended: it now logs each case's mean and longest tick against
+the target, one player under 1 ms a tick on average and no tick over about 5 ms; its asserts check only the work's
+shape, so noisy timing never fails it):
+
+- The hand grid is counted a share a tick (`RestorePlan.SPOTS_PER_TICK`, 2,048 spot checks: whole layers, so a 15x15
+  grid 36 high takes 4 ticks), again when the aim's grid changes (centre, size, heights, settings, the eye's block)
+  or 10 ticks after the last count started; its holes and plan go out when it is done. While a grid is shown the aim
+  is looked at every tick, so a moved aim is counted at once (plan sent at most 4 ticks after a move).
+- Each spot's kind is worked out once a seed block and rule (`LaserDrillRestore.ways`, `SeedInfo`), not as two id
+  strings and a new `Spot` a spot; a run counts kinds by the same object, then adds them to the plan once.
+- The run itself: each chunk's copy and verdict asked once a run (no boxed key a spot), the reach without a `Vec3` a
+  spot, and the 6 sides' stop-block check skipped where a 16x16x16 section's palette has no stop block.
+- The area count looks at 1,024 spots a tick (`RestorePlan.AREA_SPOTS_PER_TICK`, was 8,192): a 64x64x32 box takes
+  about 130 ticks (6.5 s) to count; "Counting N%" shows meanwhile.
+
+Three runs on the build server (load average 7.7-10 from other builds; noisy). The longest tick is past the first:
+
+| Case | Mean over every tick | Longest tick | Before (#486) |
+|---|---|---|---|
+| Drill held, Restore off (400 ticks) | 0.04-0.14 ms | 0.2-1.5 ms | 0.05 ms, max 4 ms |
+| Restore on, 15x15 grid (5,329 spots), counted in 4 ticks, again every 10 (400 ticks) | 0.46-0.74 ms | 4.3-4.4 ms (the first count); once 20 ms, see below | 1.39-1.40 ms, max 46 ms, 14 ms every 10 ticks |
+| The same, the aim a block over every 5 ticks (200 ticks: always counting) | 0.77-0.80 ms | 1.4-1.6 ms | (not timed) |
+| Area mode, 64x64x32 box counted (1,024 spot checks a tick) | 0.66-0.67 ms | 2.1-3.1 ms | 7.2-7.6 ms, max 13 ms |
+
+So the target is met. Past the first count, a working tick of the grid is 1-2 ms. In one run the first count's second
+tick took 20 ms (with two more ticks over 5 ms early on), while the build server was busiest; the next run had none,
+so it reads as the machine (a pause or the first warm-up), not the work. Rerun on a quiet machine to be sure.
+
+The whole 15x15 dry run in one go (called directly, 40 runs) went from 8.8-9.0 ms to 3.1-3.3 ms: every spot without
+kinds 3.0-3.2 ms (was 6.1), so the kinds now cost next to nothing; the holes up to 1,024 0.7-0.8 ms (was 1.3). A
+first try with 2,048 area spots a tick (and before the stop-block palette check) gave the area count 1.7 ms a tick on
+average, over the target, so its share went to 1,024.

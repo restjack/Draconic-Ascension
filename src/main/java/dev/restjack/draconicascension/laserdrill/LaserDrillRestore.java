@@ -3,6 +3,7 @@ package dev.restjack.draconicascension.laserdrill;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.restjack.draconicascension.ui.Feedback;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.core.BlockPos;
@@ -661,9 +662,14 @@ public final class LaserDrillRestore {
                                   int yHigh, LaserRestore.Settings set, int max, @Nullable Vec3 eye, double reach) {
         List<BlockPos> out = new ArrayList<>();
         RestorePlan.Spots spots = new RestorePlan.Spots();
-        Done d = run(level, p, s, src, columns, yLow, yHigh, set.clamped(), FREE, NO_COST, max, eye, reach, new ArrayList<>(), new ArrayList<>(), out, null,
-                spots);
+        Done d = dry(level, p, s, src, columns, yLow, yHigh, set.clamped(), max, eye, reach, out, spots);
         return new Preview(out, spots, d);
+    }
+
+    /** #489: {@link #preview}'s dry run into {@code shown} and {@code spots} (a grid count adds to them layer by layer). */
+    private static Done dry(ServerLevel level, ServerPlayer p, LaserDrills.State s, SeedTerrain.Source src, List<int[]> columns, int yLow, int yHigh,
+                            LaserRestore.Settings set, int max, @Nullable Vec3 eye, double reach, List<BlockPos> shown, RestorePlan.Spots spots) {
+        return run(level, p, s, src, columns, yLow, yHigh, set, FREE, NO_COST, max, eye, reach, new ArrayList<>(), new ArrayList<>(), shown, null, spots);
     }
 
     /** #478: a spot's ways to fill it as item and block ids, best first (the order the fill takes the items in). */
@@ -696,14 +702,24 @@ public final class LaserDrillRestore {
         Item missingItem = null;
         boolean noPower = false;
         s.restoreGuards.clear();
-        Map<Long, LaserRestore.Verdict> verdicts = new HashMap<>();
+        s.restoreStop.clear();
+        // #489: each chunk's copy and verdict asked once a run (no boxed key a spot)
+        Long2ObjectOpenHashMap<ChunkSeed> chunks = new Long2ObjectOpenHashMap<>();
+        // #489: a dry run counts its spots by kind here (the same Spot object for the same seed block and rule), then
+        // adds them to the plan once, in the order first met
+        List<RestorePlan.Spot> kinds = plan == null ? null : new ArrayList<>();
+        it.unimi.dsi.fastutil.ints.IntArrayList kindCounts = plan == null ? null : new it.unimi.dsi.fastutil.ints.IntArrayList();
         BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
         AABB body = p.getBoundingBox();
+        double reach2 = reach * reach;
         spots:
         for (int y = yLow; y <= yHigh; y++) {
             for (int[] col : columns) {
                 q.set(col[0], y, col[1]);
-                if (eye != null && Vec3.atCenterOf(q).distanceToSqr(eye) > reach * reach) continue;
+                if (eye != null) { // #489: the distance to the spot's centre, without a Vec3 a spot
+                    double dx = col[0] + 0.5 - eye.x, dy = y + 0.5 - eye.y, dz = col[1] + 0.5 - eye.z;
+                    if (dx * dx + dy * dy + dz * dz > reach2) continue;
+                }
                 if (!level.isLoaded(q)) continue;
                 BlockState nowState = level.getBlockState(q);
                 LaserRestore.Now nowKind = now(nowState);
@@ -713,13 +729,19 @@ public final class LaserDrillRestore {
                 if (nowKind != LaserRestore.Now.AIR && !(set.flowing() && nowKind == LaserRestore.Now.FLOWING) && !ore) continue;
                 int cx = col[0] >> 4, cz = col[1] >> 4;
                 long ck = ChunkPos.pack(cx, cz);
-                SeedTerrain.Copy copy = src.copy(cx, cz);
-                if (copy == null && src.failed(cx, cz)) {
+                ChunkSeed cs = chunks.get(ck);
+                if (cs == null) {
+                    SeedTerrain.Copy c0 = src.copy(cx, cz);
+                    boolean failed = c0 == null && src.failed(cx, cz);
+                    cs = new ChunkSeed(c0, failed, c0 == null ? null : src.verdict(level, cx, cz));
+                    chunks.put(ck, cs);
+                }
+                SeedTerrain.Copy copy = cs.copy();
+                if (cs.failed()) {
                     unsure++;
                     continue;
                 }
-                if (!verdicts.containsKey(ck)) verdicts.put(ck, copy == null ? null : src.verdict(level, cx, cz));
-                LaserRestore.Verdict v = verdicts.get(ck);
+                LaserRestore.Verdict v = cs.verdict();
                 if (copy == null || v == null) {
                     waiting++; // the copies are being made: asked again next tick
                     continue;
@@ -735,25 +757,25 @@ public final class LaserDrillRestore {
                 BlockState seed = copy.at(col[0], y, col[1]);
                 LaserRestore.Seed kind = seed.isAir() || !seed.getFluidState().isEmpty() ? LaserRestore.Seed.OPEN : LaserRestore.Seed.SOLID;
                 if (!LaserRestore.fills(ore ? LaserRestore.Now.AIR : nowKind, kind, false, set.flowing())) continue;
-                String seedId = BuiltInRegistries.BLOCK.getKey(seed.getBlock()).toString();
-                if (LaserRestore.neverBack(seedId)) continue; // #481: bedrock (the Nether's roof) is never put back
+                SeedInfo info = SeedInfo.of(seed.getBlock()); // #489: the id's rules worked out once a block
+                if (info.neverBack()) continue; // #481: bedrock (the Nether's roof) is never put back
                 // #481: under a roof (the Nether) the depth counts from the top of the spot's own solid run, not the roof
                 int depth = copy.ceiling() ? LaserRestore.depthUnder(yy -> solid(copy.at(col[0], yy, col[1])), y, LaserRestore.DEPTH_CAP)
                         : copy.top(col[0], col[1]) - y;
                 if (!LaserRestore.inTopsoil(set.topsoil(), set.layers(), depth)) continue; // 437b: topsoil only
-                BlockPos pos = q.immutable();
-                if (guarded(level, s, pos) || dry == null && body.intersects(new AABB(pos))) {
+                if (guarded(level, s, q) || dry == null && body.intersects(new AABB(q))) {
                     guarded++;
                     continue;
                 }
+                BlockPos pos = q.immutable();
                 // #477: the biome's surface (sand, red sand, snow...) in Dirt and stone; a superflat world (#472) keeps the old rule
                 boolean biomeSurface = !(copy instanceof FlatTerrain.Copy);
-                boolean seedSurface = biomeSurface && LaserRestore.surface(seedId);
+                boolean seedSurface = biomeSurface && info.surface();
                 // #481: bare stone (a peak, stone under gravel or snow) comes back as stone, not grass and dirt
-                boolean bareStone = biomeSurface && LaserRestore.stoneKind(seedId)
-                        && !LaserRestore.soil(BuiltInRegistries.BLOCK.getKey(copy.at(col[0], y + depth, col[1]).getBlock()).toString());
+                boolean bareStone = biomeSurface && info.stoneKind() && !SeedInfo.of(copy.at(col[0], y + depth, col[1]).getBlock()).soil();
                 LaserRestore.Put what = LaserRestore.put(set.material(), seed.is(Blocks.GRASS_BLOCK), seedSurface, bareStone, seedOre(seed), depth);
-                List<Option> options = options(what, seed);
+                Ways ways = ways(what, seed); // #489: worked out once a seed block and rule
+                List<Option> options = ways.options();
                 if (options.isEmpty()) {
                     missing++;
                     continue;
@@ -761,8 +783,14 @@ public final class LaserDrillRestore {
                 if (dry != null) {
                     // #478: with a plan the whole grid is counted, and only the first budget spots are shown
                     if (dry.size() < budget) dry.add(pos);
-                    if (plan != null) plan.add(spot(options));
-                    else if (dry.size() >= budget) break spots;
+                    if (plan != null) {
+                        int i = 0;
+                        while (i < kinds.size() && kinds.get(i) != ways.spot()) i++;
+                        if (i == kinds.size()) {
+                            kinds.add(ways.spot());
+                            kindCounts.add(1);
+                        } else kindCounts.set(i, kindCounts.getInt(i) + 1);
+                    } else if (dry.size() >= budget) break spots;
                     continue;
                 }
                 if (!power.can() || ore && !miner.can()) {
@@ -797,6 +825,7 @@ public final class LaserDrillRestore {
                 }
                 power.pay();
                 placed++;
+                if (state.is(STOP)) s.restoreStop.clear(); // #489: a stop block put down (Original): its section asked again
                 at.add(pos);
                 put.add(new Placed(state, filler == FREE ? null : item, filler == FREE ? null : filler.lastVault()));
                 // 437b: plants back on a restored grass top, where the seed has open ground over it (with its grass, so
@@ -825,7 +854,52 @@ public final class LaserDrillRestore {
                 if (placed >= budget) break spots;
             }
         }
+        if (plan != null) for (int i = 0; i < kinds.size(); i++) plan.add(kinds.get(i), kindCounts.getInt(i));
         return new Done(placed, missing, missingItem, waiting, mismatch, unsure, guarded, blocked, noPower, false, plants, mined);
+    }
+
+    /** #489: a chunk's seed copy, whether making it failed, and its verdict, asked once a run. */
+    private record ChunkSeed(SeedTerrain.@Nullable Copy copy, boolean failed, LaserRestore.@Nullable Verdict verdict) {}
+
+    /**
+     * #489: what the fill's rules need of a seed block's id, worked out once a block instead of building its id string
+     * at every spot: never put back (bedrock), a biome surface block, one of the plain stones, a soil, a raw ore block.
+     */
+    record SeedInfo(boolean neverBack, boolean surface, boolean stoneKind, boolean soil, boolean rawBlock) {
+        private static final Map<Block, SeedInfo> CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+
+        static SeedInfo of(Block b) {
+            SeedInfo i = CACHE.get(b);
+            if (i != null) return i;
+            Identifier key = BuiltInRegistries.BLOCK.getKey(b);
+            String id = key.toString(), path = key.getPath();
+            i = new SeedInfo(LaserRestore.neverBack(id), LaserRestore.surface(id), LaserRestore.stoneKind(id), LaserRestore.soil(id),
+                    path.startsWith("raw_") && path.endsWith("_block"));
+            CACHE.put(b, i);
+            return i;
+        }
+    }
+
+    /** #489: a spot's ways to fill it ({@link #options}) and their {@link RestorePlan.Spot} (null when there is none). */
+    record Ways(List<Option> options, RestorePlan.@Nullable Spot spot) {}
+
+    /** #489: {@link #options} and {@link #spot} by seed block state and rule, worked out once each. */
+    private static final Map<BlockState, Ways[]> WAYS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    static Ways ways(LaserRestore.Put what, BlockState seed) {
+        Ways[] byPut = WAYS.get(seed);
+        if (byPut == null) {
+            if (WAYS.size() > 4096) WAYS.clear(); // a bound, never reached by plain terrain
+            byPut = new Ways[LaserRestore.Put.values().length];
+            WAYS.put(seed, byPut);
+        }
+        Ways w = byPut[what.ordinal()];
+        if (w == null) {
+            List<Option> options = List.copyOf(options(what, seed));
+            w = new Ways(options, options.isEmpty() ? null : spot(options));
+            byPut[what.ordinal()] = w;
+        }
+        return w;
     }
 
     // ------------------------------------------------------------------ 437b: the hole highlight
@@ -844,6 +918,9 @@ public final class LaserDrillRestore {
      * <p>
      * #486: in Area mode a use marks box corners, not the hand grid, so the grid's dry run is not done and no hole is
      * sent (one empty list clears what was shown); the box outline ({@code RestoreAreaMarks}) is the only mark there.
+     * <p>
+     * #489: the grid's dry run is a count spread over a few ticks ({@link #stepGrid}), started when the aim's grid
+     * changes or {@link #HOLE_TICKS} after the last one; its holes and plan go out when it is done.
      */
     static void highlight(ServerLevel level, ServerPlayer p, ItemStack stack, int tier, LaserDrills.State s) {
         if (p instanceof FakePlayer || p.connection == null || !p.connection.hasChannel(LaserDrillNet.Holes.TYPE)) return;
@@ -858,22 +935,17 @@ public final class LaserDrillRestore {
                           java.util.function.Consumer<net.minecraft.network.protocol.common.custom.CustomPacketPayload> send) {
         long now = level.getGameTime();
         if (plans && s.areaCount != null) stepAreaCount(level, p, stack, s, s.areaCount, now); // #478: a share of the box a tick
+        boolean area = LaserRestoreArea.on(stack);
+        if (!area) stepGrid(level, p, stack, tier, s, plans, send, now); // #489: the hand grid, a share a tick
+        else s.gridCount = null;
         if (s.holesAt != Long.MIN_VALUE && now - s.holesAt < HOLE_TICKS && now >= s.holesAt) return;
         s.holesAt = now;
-        boolean area = LaserRestoreArea.on(stack);
-        Preview v = area ? null : LaserDrillItem.restorePreview(level, p, stack, tier, s); // #486: no hand grid in Area mode
-        List<BlockPos> holes = v == null ? List.of() : v.shown();
-        if (!holes.isEmpty() || s.holesSent != 0) {
-            s.holesSent = holes.size();
-            List<Long> out = new ArrayList<>(holes.size());
-            for (BlockPos q : holes) out.add(q.asLong());
-            send.accept(new LaserDrillNet.Holes(out));
+        if (area) { // #486: no hand grid in Area mode: what was shown clears once
+            s.gridAim = null;
+            sendGrid(p, stack, s, plans, send, List.of(), null);
         }
         if (!plans || !(stack.getItem() instanceof LaserDrillItem item)) return;
-        // #478: the grid's plan (none in Area mode: use marks corners there), then the area box's
-        RestorePlan.Result r = v == null ? RestorePlan.Result.EMPTY : plan(p, stack, item, v.spots());
-        if (r.total() > 0 || s.planSent != null && s.planSent.total() > 0) send.accept(new LaserDrillNet.Plan(false, 100, r));
-        s.planSent = r;
+        // #478: the area box's count
         s.areaCount = areaCount(level, p, stack, item, s, now);
         if (s.areaCount != null) {
             RestorePlan.AreaCount c = s.areaCount;
@@ -883,6 +955,105 @@ public final class LaserDrillRestore {
             send.accept(new LaserDrillNet.Plan(true, 100, RestorePlan.Result.EMPTY));
             s.areaPlanSent = false;
         }
+    }
+
+    /** #489: the grid a held drill's Restore preview counts: where, how big, how high, with which settings, from where. */
+    public record GridAim(BlockPos centre, int radius, int yLow, int yHigh, LaserRestore.Settings set, Vec3 eye, double reach) {
+        /** The grid's columns, nearest the centre first (as the fill takes them). */
+        public List<int[]> columns() {
+            return LaserRestore.columns(centre.getX(), centre.getZ(), radius);
+        }
+
+        /** The same grid: centre, size, heights, settings and reach, and the eye in the same block. */
+        public boolean same(@Nullable GridAim o) {
+            return o != null && centre.equals(o.centre) && radius == o.radius && yLow == o.yLow && yHigh == o.yHigh && set.equals(o.set)
+                    && reach == o.reach && BlockPos.containing(eye).equals(BlockPos.containing(o.eye));
+        }
+    }
+
+    /**
+     * #489: the hand grid's dry run, worked a few layers a tick ({@link #GRID_SPOTS_PER_TICK}) from the lowest up, as
+     * the fill takes them: the spots to show (at most {@link #HOLE_MAX}) and every spot's kind, as {@link #preview}.
+     */
+    public static final class GridCount {
+        public final GridAim aim;
+        final List<int[]> columns;
+        /** The game time it started, and the next layer to look at. */
+        public final long started;
+        int y;
+        final List<BlockPos> shown = new ArrayList<>();
+        public final RestorePlan.Spots spots = new RestorePlan.Spots();
+
+        GridCount(GridAim aim, long started) {
+            this.aim = aim;
+            this.columns = aim.columns();
+            this.started = started;
+            this.y = aim.yLow();
+        }
+
+        public boolean done() {
+            return y > aim.yHigh();
+        }
+
+        /** Layers a tick: as many as fit {@link #GRID_SPOTS_PER_TICK} spots, at least one. */
+        int layers() {
+            return Math.max(1, GRID_SPOTS_PER_TICK / Math.max(1, columns.size()));
+        }
+    }
+
+    /**
+     * #489: spots the hand grid's count looks at a tick, at most (whole layers, at least one). A 15x15 grid 36 high
+     * then takes a few ticks; a small grid is done in the tick it starts.
+     */
+    public static final int GRID_SPOTS_PER_TICK = RestorePlan.SPOTS_PER_TICK;
+
+    /**
+     * #489: one held tick of the hand grid's preview. A count starts when the aim's grid changed (centre, size, heights,
+     * settings, the eye's block) or {@link #HOLE_TICKS} after the last one started (blocks may have changed meanwhile),
+     * and takes a share of the grid a tick; when it is done its holes and plan go to the client. While a grid is shown
+     * the aim is looked at every tick, so a moved aim is counted at once; with nothing shown (Restore off, the aim at
+     * the sky) only every {@link #HOLE_TICKS} ticks, so Restore off costs next to nothing.
+     */
+    static void stepGrid(ServerLevel level, ServerPlayer p, ItemStack stack, int tier, LaserDrills.State s, boolean plans,
+                         java.util.function.Consumer<net.minecraft.network.protocol.common.custom.CustomPacketPayload> send, long now) {
+        GridCount g = s.gridCount;
+        if (g == null) {
+            boolean due = s.gridAt == Long.MIN_VALUE || now - s.gridAt >= HOLE_TICKS || now < s.gridAt;
+            if (!due && s.gridAim == null) return;
+            GridAim aim = LaserDrillItem.restoreAim(level, p, stack, tier);
+            if (aim == null) { // Restore off, or the aim at nothing: what was shown clears once
+                if (due) s.gridAt = now;
+                s.gridAim = null;
+                sendGrid(p, stack, s, plans, send, List.of(), null);
+                return;
+            }
+            if (!due && aim.same(s.gridAim)) return;
+            g = s.gridCount = new GridCount(aim, now);
+        }
+        int to = Math.min(g.aim.yHigh(), g.y + g.layers() - 1);
+        dry(level, p, s, source(level, s), g.columns, g.y, to, g.aim.set().clamped(), HOLE_MAX, g.aim.eye(), g.aim.reach(), g.shown, g.spots);
+        g.y = to + 1;
+        if (!g.done()) return;
+        s.gridCount = null;
+        s.gridAim = g.aim;
+        s.gridAt = g.started;
+        sendGrid(p, stack, s, plans, send, g.shown, g.spots);
+    }
+
+    /** #489: a finished grid count's holes and plan to the client; an empty list or plan only once, to clear what was shown. */
+    private static void sendGrid(ServerPlayer p, ItemStack stack, LaserDrills.State s, boolean plans,
+                                 java.util.function.Consumer<net.minecraft.network.protocol.common.custom.CustomPacketPayload> send, List<BlockPos> holes,
+                                 RestorePlan.@Nullable Spots spots) {
+        if (!holes.isEmpty() || s.holesSent != 0) {
+            s.holesSent = holes.size();
+            List<Long> out = new ArrayList<>(holes.size());
+            for (BlockPos q : holes) out.add(q.asLong());
+            send.accept(new LaserDrillNet.Holes(out));
+        }
+        if (!plans || !(stack.getItem() instanceof LaserDrillItem item)) return;
+        RestorePlan.Result r = spots == null ? RestorePlan.Result.EMPTY : plan(p, stack, item, spots);
+        if (r.total() > 0 || s.planSent != null && s.planSent.total() > 0) send.accept(new LaserDrillNet.Plan(false, 100, r));
+        s.planSent = r;
     }
 
     // ------------------------------------------------------------------ #478: the area box's count
@@ -1051,9 +1222,7 @@ public final class LaserDrillRestore {
 
     /** An ore in the seed copy: an ore (the {@code c:ores} tag) or an ore vein's raw block. */
     static boolean seedOre(BlockState seed) {
-        if (LaserDrillItem.isOre(seed)) return true;
-        String path = BuiltInRegistries.BLOCK.getKey(seed.getBlock()).getPath();
-        return path.startsWith("raw_") && path.endsWith("_block");
+        return LaserDrillItem.isOre(seed) || SeedInfo.of(seed.getBlock()).rawBlock();
     }
 
     /** One way to fill a spot: this item puts down this block. */
@@ -1132,9 +1301,34 @@ public final class LaserDrillRestore {
         List<BoundingBox> boxes = s.restoreGuards.computeIfAbsent(ck, k -> boxes(level, pos.getX() >> 4, pos.getZ() >> 4));
         if (boxes == null) return true;
         for (BoundingBox b : boxes) if (b.isInside(pos)) return true;
-        for (Direction d : Direction.values()) if (level.getBlockState(pos.relative(d)).is(STOP)) return true;
+        BlockPos.MutableBlockPos n = new BlockPos.MutableBlockPos(); // #489: no new BlockPos a side
+        for (Direction d : DIRECTIONS) {
+            n.setWithOffset(pos, d);
+            if (stopMaybe(level, s, n) && level.getBlockState(n).is(STOP)) return true;
+        }
         return false;
     }
+
+    /**
+     * #489: may the 16x16x16 section holding {@code pos} have a {@link #STOP} block: its palette is asked once a run
+     * (a section with none needs no side looked at). True where it can't be told cheaply (chunk not loaded, outside the
+     * world's height), so the block itself is looked at as before.
+     */
+    private static boolean stopMaybe(ServerLevel level, LaserDrills.State s, BlockPos pos) {
+        long key = net.minecraft.core.SectionPos.asLong(pos);
+        it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap m = s.restoreStop;
+        if (m.containsKey(key)) return m.get(key);
+        boolean maybe = true;
+        LevelChunk chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+        if (chunk != null && !level.isOutsideBuildHeight(pos.getY())) {
+            int i = chunk.getSectionIndex(pos.getY());
+            if (i >= 0 && i < chunk.getSections().length) maybe = chunk.getSections()[i].maybeHas(st -> st.is(STOP));
+        }
+        m.put(key, maybe);
+        return maybe;
+    }
+
+    private static final Direction[] DIRECTIONS = Direction.values();
 
     /** The structure pieces reaching into a loaded chunk, grown by their shaping; null when a start is not loaded. */
     private static @Nullable List<BoundingBox> boxes(ServerLevel level, int cx, int cz) {

@@ -225,8 +225,16 @@ public final class RestorePlan {
         }
     }
 
-    /** Spots (columns times height) the area count looks at a tick, at most; at least one column. */
-    public static final int AREA_SPOTS_PER_TICK = 8192;
+    /**
+     * #489: spots the hand grid's preview count looks at a tick, at most (about 1.5 ms of server time): a 15x15 grid 36
+     * high is counted in 4 ticks.
+     */
+    public static final int SPOTS_PER_TICK = 2048;
+    /**
+     * Spots (columns times height) the area count looks at a tick, at most; at least one column. #489: 1,024 (was
+     * 8,192, about 9 ms a tick in #486): a 64x64x32 box then takes about 6 s to count.
+     */
+    public static final int AREA_SPOTS_PER_TICK = 1024;
     /** A copy-waiting chunk goes to the back this many times, then counts as skipped. */
     public static final int AREA_WAITS = 200;
     /** A finished count of a running job is done again after this many ticks (the job fills the box meanwhile). */
