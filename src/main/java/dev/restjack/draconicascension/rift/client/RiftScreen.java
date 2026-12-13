@@ -113,6 +113,8 @@ final class RiftScreen extends DaScreen {
     static final int CRYSTAL = 0, LINK = 0, SIDES = 1, NETWORK = 2, CHANNEL = 3, VOID = 6, SETTINGS = 7, INFO = 8;
 
     private static final class View implements GuiProvider {
+        /** #487: the Control panel (crystals); the status line asks it first, so the status, the panel and the tab agree. */
+        private ControlPanel control;
         private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.rift");
         /** The lang prefix of {@link #TOOLKIT}, with the dot. */
         private static final String P = "screen.draconicascension.rift.";
@@ -320,7 +322,7 @@ final class RiftScreen extends DaScreen {
             SidesPopup sidesWin = crystal ? SidesPopup.create().flat(true) : null;
             if (crystal) side.toggle(() -> FieldCrystalClient.TEX.get(SidesPopup.ICON), sidesWin::isOpen, () -> sidesWin.tip(sides(), faceCodes()), sidesWin::toggle);
             // #482: the shared Control tab (left click: the Control panel; right click: next mode)
-            ControlPanel control = crystal ? side.control(ControlPanel.create(RedstoneControl.STANDARD, () -> i("red"), this::cycleRed,
+            control = crystal ? side.control(ControlPanel.create(RedstoneControl.STANDARD, () -> i("red"), this::cycleRed,
                     () -> ControlPanel.signalAt(pos))) : null;
             if (crystal) side.toggle(icon(() -> "surge"), () -> i("surge") > 0,
                     () -> List.of(tr("surge"), tr(ChatFormatting.GRAY, "surge.info1", tu().has("sMult") ? RiftLogic.pct(tu().get("sMult").getAsDouble()) : "2",
@@ -971,9 +973,9 @@ final class RiftScreen extends DaScreen {
                 List<Component> l = new ArrayList<>();
                 l.add(tr(ChatFormatting.LIGHT_PURPLE, "row.member", what(m), where(m)));
                 l.add(tr(ChatFormatting.GRAY, "row.owner", m.get("o").getAsString()));
-                String st = m.has("st") ? m.get("st").getAsString() : "unloaded";
-                if (!m.get("ld").getAsBoolean()) st = "unloaded";
-                l.add(StatusBox.paint(Component.translatable("hud.draconicascension.rift.status." + st), RiftLogic.statusState(st))); // #102
+                String st = RiftLogic.memberStatusCode(m);
+                int rs = RiftLogic.memberRedstone(m); // #490: a redstone stop as the member's Control panel says it
+                l.add(StatusBox.paint(Component.translatable(RiftLogic.statusKey(st, rs)), RiftLogic.statusState(st, rs))); // #102
                 if (m.has("e")) l.add(tr(ChatFormatting.GOLD, "row.cell", NumberFormat.shortNum(m.get("e").getAsLong())));
                 if (!m.get("en").getAsBoolean()) l.add(tr(ChatFormatting.RED, "row.switched_off"));
                 if (!sameDim(m)) l.add(tr(ChatFormatting.GRAY, "row.no_locate"));
@@ -1525,10 +1527,13 @@ final class RiftScreen extends DaScreen {
             if (flash != null && ScreenClock.millis() < flashUntil) return flash;
             String st = t("st");
             // #101: the server sends the state next to the reason; a screen export without it maps the code here
-            StatusState state = StatusState.of(s.has(StatusState.JSON) ? t(StatusState.JSON) : null, RiftLogic.statusState(st));
+            MutableComponent idle = control == null ? null : control.idleLine(); // #487: the Control's state first
+            if (idle != null) return idle;
+            int rs = s.has("red") ? i("red") : 0;
+            StatusState state = StatusState.of(s.has(StatusState.JSON) ? t(StatusState.JSON) : null, RiftLogic.statusState(st, rs));
             if (st.equals("no_channel") && tab == LINK) return StatusBox.paint(tr("pick_here"), state);
             if (creative() && !isVoid() && st.equals("running")) return StatusBox.paint(tr("source_running"), state); // #210: it makes power
-            return StatusBox.paint(Component.translatable("hud.draconicascension.rift.status." + st), state);
+            return StatusBox.paint(Component.translatable(RiftLogic.statusKey(st, rs)), state); // #487: a redstone stop as the Control panel says it
         }
 
         /**

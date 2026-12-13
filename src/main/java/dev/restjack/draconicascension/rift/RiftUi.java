@@ -116,7 +116,7 @@ public final class RiftUi {
 
     private static void crystal(JsonObject o, RiftCrystalTile c) {
         o.addProperty("st", c.status());
-        o.addProperty(StatusState.JSON, RiftLogic.statusState(c.status()).id);
+        o.addProperty(StatusState.JSON, RiftLogic.statusState(c.status(), c.redstone()).id); // #487: a redstone stop as the Control panel says it
         o.addProperty("on", c.online());
         o.addProperty("e", c.storedOP());
         o.addProperty("m", c.capOP());
@@ -202,11 +202,11 @@ public final class RiftUi {
             if (n instanceof RiftCrystalTile c) {
                 e.addProperty("in", c.lastSent());
                 e.addProperty("out", c.lastGot());
-                e.addProperty("st", c.status());
+                RiftLogic.memberStatus(e, c.status(), c.redstone()); // #490: with the mode code on a redstone stop
             } else if (n instanceof RiftDeviceTile dv) {
                 e.addProperty("in", 0);
                 e.addProperty("out", 0);
-                e.addProperty("st", dv.status());
+                RiftLogic.memberStatus(e, dv.status(), dv.redstone()); // #490
             } else if (n instanceof RiftStore s) {
                 e.addProperty("in", 0);
                 e.addProperty("out", 0);

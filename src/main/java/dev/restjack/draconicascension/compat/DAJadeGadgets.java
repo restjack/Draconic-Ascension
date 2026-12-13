@@ -127,7 +127,7 @@ final class DAJadeGadgets {
             String state = t.getStringOr("state", "off");
             // the screen's status line: colour and icon (#101, #102)
             tooltip.add(StatusBox.paint(state.equals("running") ? Component.translatable("screen.draconicascension.rift_magnet.sum.box", t.getStringOr("size", "?"), op(t.getLongOr("vol", 0)))
-                    : Component.translatable("screen.draconicascension.rift_magnet.sum." + state), MagnetLogic.statusState(state)));
+                    : Component.translatable(MagnetLogic.summaryKey(state, t.getIntOr("rs", 0))), MagnetLogic.statusState(state, t.getIntOr("rs", 0)))); // #487
             tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)));
             tooltip.add(Component.translatable("jade.draconicascension.rift_magnet.store", t.getIntOr("used", 0), MagnetTile.SLOTS).withStyle(ChatFormatting.GRAY));
             tooltip.add(JadeLines.xp(t.getIntOr("xp", 0), t.getIntOr("xpmax", 0)));

@@ -130,6 +130,8 @@ final class WardScreen extends DaScreen {
     // ====================================================================================================== the GUI
 
     private static final class View implements GuiProvider {
+        /** #487: the Control panel; the status line asks it first, so the status, the panel and the tab agree. */
+        private ControlPanel control;
         private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.ward_crystal");
         /** The lang prefix of {@link #TOOLKIT}, with the dot. */
         private static final String P = "screen.draconicascension.ward_crystal.";
@@ -352,7 +354,7 @@ final class WardScreen extends DaScreen {
             SidePanel.pair(settings, info);
             SideButtons side = SideButtons.of(TOOLKIT, root, W, 16).flat(true);
             // #482: the shared Control tab (left click: the Control panel; right click: next mode)
-            ControlPanel control = side.control(ControlPanel.create(RedstoneControl.STANDARD, () -> s.get("red").getAsInt(), this::cycleRed,
+            control = side.control(ControlPanel.create(RedstoneControl.STANDARD, () -> s.get("red").getAsInt(), this::cycleRed,
                     () -> ControlPanel.signalAt(pos)).info(() -> List.of(tr("red.comparator"))));
             // #111: Locate sits apart from the paint tools, in the side column; #211: on every page, so the column stays the same
             side.toggle(UiIcons.Client.getter(UiIcons.LOCATE), this::focusLit, this::locateTip, () -> locate(focusCrystal()), LocateButton.LIT_BG);
@@ -2134,6 +2136,7 @@ final class WardScreen extends DaScreen {
             // #101; the same line Jade shows (#138)
             Component line = StatusBox.text(WardLogic.status(ps, s.get("refused").getAsInt(), tu.serverLoadedCap(), secondsLeft(), redMode(),
                     warded.size(), budget(), blockedNow()));
+            if (control != null && control.stops()) line = control.idleLine(); // #487: the Control's state first, as the tab and the panel
             if (ps == WardLogic.LOW || ps == WardLogic.DOWN) return line;
             if (flash != null && ScreenClock.millis() < flashUntil) return flash;
             return line;

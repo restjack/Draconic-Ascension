@@ -58,7 +58,7 @@ final class WeaveMover {
         if (source == null) return 0;
         List<End> ends = new java.util.ArrayList<>();
         for (WeaveTile t : net) {
-            if (t.isRemoved() || !t.io()) continue;
+            if (t.isRemoved() || !t.io() || !t.running()) continue; // #487: an I/O its Control stops takes nothing in
             for (WeaveTile.Slot sl : t.movers()) // #185: cards and the sides' item / fluid parts
                 if (sl.kind.equals(in.kind) && !sl.takes() && sl.s.colour() == in.s.colour() && !sl.at.equals(in.at) && !t.gone(sl)) // #189: never into a replaced block
                     ends.add(new End(t, sl));

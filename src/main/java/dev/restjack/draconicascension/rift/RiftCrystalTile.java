@@ -972,7 +972,7 @@ public class RiftCrystalTile extends TileCrystalBase implements RiftNode, dev.re
 
     @Override
     public void addDisplayData(List<Component> displayList) {
-        displayList.add(Component.translatable("hud.draconicascension.rift.status." + status).withStyle(online ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.RED));
+        displayList.add(Component.translatable(RiftLogic.statusKey(status, redstone)).withStyle(online ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.RED));
         displayList.add(Component.translatable("ui.draconicascension.flow", NumberFormat.shortNum(lastSent + faceIn), NumberFormat.shortNum(lastGot + faceOut))
                 .withStyle(ChatFormatting.GRAY));
     }

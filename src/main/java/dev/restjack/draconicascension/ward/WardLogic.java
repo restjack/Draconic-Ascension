@@ -113,11 +113,8 @@ public final class WardLogic {
         return switch (runState) {
             case LOW -> StatusLine.of(state, SUM + "low", NumberFormat.duration(secondsLeft));
             case DOWN -> StatusLine.of(state, SUM + "down");
-            case OFF -> StatusLine.of(state, SUM + switch (redMode) {
-                case WITH_SIGNAL -> "off";
-                case WITHOUT_SIGNAL -> "off2";
-                default -> "off3";
-            });
+            // #487: a redstone stop reads as the Control panel says it ("Off (Always off)", "Waiting for redstone (...)")
+            case OFF -> RedstoneControl.STANDARD.stopLine(RedstoneControl.STANDARD.code(redMode == null ? RedstoneControl.Mode.ALWAYS_OFF : redMode));
             default -> refused > 0 ? StatusLine.of(state, dev.restjack.draconicascension.ui.Plural.key(SUM + "cap", refused), refused, serverCap) : StatusLine.of(state, SUM + "run", warded, budget, blocked);
         };
     }

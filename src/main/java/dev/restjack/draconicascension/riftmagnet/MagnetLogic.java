@@ -46,6 +46,23 @@ public final class MagnetLogic {
             default -> StatusState.STOPPED;
         };
     }
+
+    /** Lang key start of the screen's and Jade's status words. */
+    public static final String SUM = "screen.draconicascension.rift_magnet.sum.";
+
+    /**
+     * #487: the status words' lang key for a state code (not "running": that line has numbers) and the saved redstone
+     * int: a redstone stop says what the Control panel says ("Off (Always off)", "Waiting for redstone (needs a signal)").
+     */
+    public static String summaryKey(String state, int rs) {
+        return "redstone".equals(state) ? dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.stopKey(rs) : SUM + state;
+    }
+
+    /** #487: {@link #statusState(String)}, with a redstone stop coloured as the Control panel colours it. */
+    public static StatusState statusState(String state, int rs) {
+        return "redstone".equals(state) ? dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.stopState(rs) : statusState(state);
+    }
+
     private MagnetLogic() {}
 
     public static final int FILTER_OFF = 0, FILTER_ALLOW = 1, FILTER_DENY = 2;

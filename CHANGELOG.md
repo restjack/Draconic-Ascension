@@ -129,6 +129,11 @@ CodeChicken Lib `port.3`.
 - Machines share one Control side tab: click it for a Control panel with the four modes (Always on, With signal,
   Without signal, Always off), why the machine is idle and the signal it gets; right-click still steps the mode. The tab
   turns red while the machine waits for redstone, and the status line says "Off" or "Waiting for redstone" (#482).
+- The Control tab is on the Rift Charger and the Weave I/O and Weave Tap too (Always on by default, so nothing changes
+  until you set it), and Solar, Field, Ward and Rift Crystals, the Compact Energy Core and the Rift Magnet now say "Off"
+  or "Waiting for redstone" instead of "Stopped (redstone control)" (#487).
+- The Rift screen's member list and the Draconic HUD on old Rift devices also say "Off" or "Waiting for redstone"
+  for a member stopped by its Control, instead of "Stopped (redstone control)" (#490).
 
 ### Fixed
 

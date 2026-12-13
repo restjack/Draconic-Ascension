@@ -93,10 +93,11 @@ public final class FieldLogic {
 
     /**
      * The status line (#101) the screen and Jade show (#138): redstone stop, no power, no machines, or how many it powers.
-     * {@code limit} is this tier's machine limit ({@link #machineMax}).
+     * {@code limit} is this tier's machine limit ({@link #machineMax}). #487: a redstone stop reads as the Control
+     * panel says it ("Off (Always off)", "Waiting for redstone (needs a signal)").
      */
-    public static StatusLine status(boolean redstoneOk, long stored, int links, int found, int powered, int limit) {
-        if (!redstoneOk) return StatusLine.of(StatusState.STOPPED, SUM + "redstone");
+    public static StatusLine status(int rsMode, boolean signal, long stored, int links, int found, int powered, int limit) {
+        if (!redstoneAllows(rsMode, signal)) return dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.stopLine(rsMode);
         if (stored <= 0) return links == 0 ? StatusLine.of(StatusState.STOPPED, SUM + "no_link")
                 : StatusLine.of(StatusState.WAITING, SUM + "empty");
         if (found == 0) return StatusLine.of(StatusState.WAITING, SUM + "none");

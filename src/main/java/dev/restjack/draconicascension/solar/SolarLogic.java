@@ -38,6 +38,23 @@ public final class SolarLogic {
             default -> StatusState.STOPPED;
         };
     }
+    /** Lang key start of the screen's and Jade's state lines. */
+    public static final String STATE = "screen.draconicascension.solar_crystal.state.";
+
+    /**
+     * #487: the state line's lang key for a status and the saved redstone int: a redstone stop says what the Control
+     * panel says ("Off (Always off)", "Waiting for redstone (needs a signal)"), the rest their own words.
+     */
+    public static String stateKey(int status, int rs) {
+        int st = clamp(status, 0, STATUS_KEYS.length - 1);
+        return st == REDSTONE ? dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.stopKey(rs) : STATE + STATUS_KEYS[st];
+    }
+
+    /** #487: {@link #statusState(int)}, with a redstone stop coloured as the Control panel colours it. */
+    public static StatusState statusState(int status, int rs) {
+        return status == REDSTONE ? dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.stopState(rs) : statusState(status);
+    }
+
     /** Saved redstone ints (#98: {@code RedstoneControl.STANDARD}; Always off is the new 3). */
     public static final int RS_IGNORE = 0, RS_HIGH = 1, RS_LOW = 2, RS_ALWAYS_OFF = 3;
 
