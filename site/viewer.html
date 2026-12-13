@@ -183,7 +183,7 @@ function place() { const o = orbit, t = o.target; camera.position.set(t.x + o.di
 function size() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); if (reduce) requestAnimationFrame(frame); }
 new ResizeObserver(size).observe(view);
 
-// ---------- loaders (relative files under assets/<namespace>/..., written by sync.py)
+// ---------- loaders (relative files under assets/<namespace>/..., written by tools/sync_site_viewer.py)
 const cache = new Map();
 const once = (key, fn) => { if (!cache.has(key)) cache.set(key, fn()); return cache.get(key); };
 const split = id => id.includes(":") ? id.split(":") : ["minecraft", id];
@@ -401,7 +401,7 @@ Kit.photos = list => {
 
 /* =====================================================================================
    BLOCKS. Each: name, hash, blurb, photos, notes, camera, controls(), build() -> parts, tick(parts, time).
-   To add a block: add its files to sync.py BLOCKS, run it, add an entry here.
+   To add a block: add its model to MODELS in tools/sync_site_viewer.py, run it, add an entry here.
    ===================================================================================== */
 const BLOCKS = [];
 
@@ -448,7 +448,7 @@ const BLOCKS = [];
     notes: [
       "<b>Exact:</b> the slab (read from the mod's <code>field_crystal</code> model files and tier textures), the crystal shape (Draconic's <code>crystal.obj</code>, read from the file) and size per tier, crystal height 0.62 and bob, both steel rings (sizes, tilt, spin speeds), the portal ring (3/4 block wide, 1.07 up, tilted 0.42 rad, one turn about every 30 s), its Draconium rim, the 16-slice tint and how flow speeds it up, beam heights, widths and brightness per flow level.",
       "<b>Approximate:</b> DA's crystal shader, Caustic veins (here a shimmer in the channel colour), the End-portal starfield (drawn in the browser, not Minecraft's), the beam texture, and the lighting. Plain colours stand in for the steel (vanilla iron block) and grass, which are not in the repo.",
-      "Change the mod's <code>RiftModel</code> and this block needs the same change by hand; <code>python sync.py --check</code> says when.",
+      "Change the mod's <code>RiftModel</code> and this block needs the same change by hand; <code>python tools/sync_site_viewer.py --check</code> says when.",
     ],
     camera: { target: [.5, .62, .5], dist: 2.7 },
     controls(ui) {
@@ -533,8 +533,10 @@ BLOCKS.push({
 
 // ---------- Compact Energy Core (CoreRenderer: baked slab, mini Draconic energy core sized by fill, 1/2/3 stabilizer-style rings)
 {
-  const TIERS = ["Wyvern", "Draconic", "Chaotic"], TEX = ["wyvern", "draconic", "chaotic"];
-  const S = { tier: 1, fill: .6 };
+  const TIERS = ["Drake", "Wyvern", "Draconic", "Chaotic", "Creative"], TEX = ["drake", "wyvern", "draconic", "chaotic", "creative"];
+  const LOOKI = [0, 1, 2, 3, 3]; // CompactCoreTile.tier(): Creative is Chaotic's tier (CreativeTier.TIER)
+  const S = { tier: 2, fill: .6 };
+  const SHELL = [0x8AE6FF, 0xFFB866]; // CoreRenderer.SHELL / SHELL_CHAOTIC
   const ORB_Y = 0.66;
   // TileEnergyCore default colours, and the _T8 ones for Chaotic
   const FRAME = [0x191919, 0x191919], TRI = [0x660099, 0xa52600], FX = [0x00f2f2, 0xff7f00];
@@ -605,14 +607,13 @@ BLOCKS.push({
   const AX_IN = new THREE.Vector3(0, 1, .5).normalize(), AX_OUT = new THREE.Vector3(0, -1, -.5).normalize();
   BLOCKS.push({
     name: "Compact Energy Core", hash: "compact-core",
-    blurb: "Built from the mod's own slab models and textures and Draconic's energy core model and swirl shader, with the sizes, colours, rings and spin speeds ported from CoreRenderer and LookGeo.",
+    blurb: "Built from the mod's own slab models and textures and its own core sphere, nebula and swirl textures, with the sizes, colours, rings and spin speeds ported from CoreRenderer and LookGeo.",
     photos: [["img/compact_core_wyvern.webp", "Wyvern, one ring, nearly empty"], ["img/compact_core_chaotic.webp", "Chaotic, three rings, orange core"], ["img/compact_core_charged.webp", "Chaotic at night, charging from Rift Crystals"]],
     notes: [
-      "<b>Exact:</b> the slab (read from the mod's three <code>*_compact_energy_core</code> model files and their textures), the core shape (Draconic's <code>energy_core_model.obj</code>, read from the file), orb height 0.66 and bob, orb radius 0.10 + 0.14 × fill, shell 1.08 × that, both spin axes and speeds, inner colour (cyan, orange for Chaotic) and how it dims when empty, the swirl shell colours (Draconic's default, tier 8 for Chaotic), ring count, sizes, lean angles, spin speeds and colours (silver / tier light).",
-      "<b>Close port:</b> the swirl shell runs Draconic's own <code>energy_core.fsh</code> maths, rewritten for WebGL. Small differences in float precision can shift the pattern.",
-      "<b>Approximate:</b> the inner sphere's brightness pulse (Minecraft's lightmap curve is guessed), and general lighting. The core is drawn inside-out like in game (negative scale), so you see its far inner side.",
+      "<b>Exact:</b> the slab (read from the mod's five <code>*_compact_energy_core</code> model files and their textures), the core shape (the mod's <code>compact_core_sphere.obj</code>), the inner nebula and the swirl shell textures (<code>compact_core_inner</code>, <code>compact_core_shell</code>), orb height 0.66 and bob, orb radius 0.10 + 0.14 × fill, shell 1.08 × that, both spin axes and speeds, inner colour (cyan, orange for Chaotic and Creative) and how it dims when empty, the shell tint (pale cyan, warm orange for Chaotic and Creative), ring count (none for Drake, three for Chaotic and Creative), sizes, lean angles, spin speeds and colours (silver / tier light).",
+      "<b>Approximate:</b> the inner sphere's brightness pulse (Minecraft's lightmap curve is guessed), and general lighting. Since #468 the game shows the sphere's outside; so does this page.",
       "Channel storage changes nothing in the 3D look (the renderer does not read it), so there is no switch for it here.",
-      "Change <code>CoreRenderer</code> or <code>LookGeo</code> and this block needs the same change by hand; <code>python sync.py --check</code> says when.",
+      "Change <code>CoreRenderer</code> or <code>LookGeo</code> and this block needs the same change by hand; <code>python tools/sync_site_viewer.py --check</code> says when.",
     ],
     camera: { target: [.5, .5, .5], dist: 2.1 },
     controls(ui) {
@@ -620,34 +621,35 @@ BLOCKS.push({
       ui.slider("fill", "Fill", 0, 100, 1, () => Math.round(S.fill * 100), v => S.fill = v / 100, v => v + " %");
     },
     async build() {
-      const root = new THREE.Group(), chaotic = S.tier >= 2 ? 1 : 0, r = .10 + .14 * S.fill, lit = .25 + .75 * S.fill;
+      const look = LOOKI[S.tier], chaotic = look >= 3 ? 1 : 0, nRings = Math.min(look, 3), root = new THREE.Group(), r = .10 + .14 * S.fill, lit = .25 + .75 * S.fill;
       root.add(await Kit.model(`draconicascension:block/${TEX[S.tier]}_compact_energy_core`));
-      const geo = await Kit.obj("assets/draconicevolution/models/block/energy_core/energy_core_model.obj");
+      const geo = await Kit.obj("assets/draconicascension/models/block/compact_core_sphere.obj");
       const orb = new THREE.Group(); root.add(orb);
-      const innerMat = new THREE.MeshLambertMaterial({ map: Kit.tex("assets/draconicevolution/textures/block/energy_core/energy_core_base.png"), side: THREE.BackSide });
+      // #468: the game places the mesh through its centre and scales by +radius; -radius here is the same corners (three.js turns the winding back)
+      const innerMat = new THREE.MeshLambertMaterial({ map: Kit.tex("assets/draconicascension/textures/block/compact_core_inner.png") });
       const inner = new THREE.Mesh(geo, innerMat); inner.scale.setScalar(-r);
-      const sm = shellMat(chaotic), shell = new THREE.Mesh(geo, sm); shell.scale.setScalar(-r * 1.08);
+      const sm = new THREE.MeshBasicMaterial({ map: Kit.tex("assets/draconicascension/textures/block/compact_core_shell.png"), color: SHELL[chaotic], transparent: true, depthWrite: false, side: THREE.DoubleSide }); // full bright, see-through
+      const shell = new THREE.Mesh(geo, sm); shell.scale.setScalar(-r * 1.08);
       orb.add(inner, shell);
       const rings = [];
       const leanX = [0, .35, -.2], leanZ = [0, .1, .35];
-      for (let k = 0; k <= S.tier; k++) {
+      for (let k = 0; k < nRings; k++) {
         const rr = r + .08 + k * .05, lean = new THREE.Group(), spin = new THREE.Group();
         lean.rotation.set(leanX[k], 0, leanZ[k], "XZY"); lean.add(spin); orb.add(lean);
-        spin.add(new THREE.Mesh(Kit.ring(rr, .018, .006), Kit.metal(k % 2 === 0 ? Kit.LOOK.SILVER : Kit.LOOK.LITE[S.tier + 1])));
+        spin.add(new THREE.Mesh(Kit.ring(rr, .018, .006), Kit.metal(k % 2 === 0 ? Kit.LOOK.SILVER : Kit.LOOK.LITE[look])));
         rings.push({ spin, speed: (.05 + k * .025) * (k % 2 === 0 ? 1 : -1) });
       }
       const pct = Math.round(S.fill * 100);
-      ui.pills([`Fill ${pct} %`, `Orb radius ${r.toFixed(3)}`, `${S.tier + 1} ring${S.tier ? "s" : ""}`, chaotic ? "Tier 8 colours (orange)" : "Default core colours (cyan / purple)"]);
+      ui.pills([`Fill ${pct} %`, `Orb radius ${r.toFixed(3)}`, nRings ? `${nRings} ring${nRings > 1 ? "s" : ""}` : "No rings", chaotic ? "Orange core" : "Cyan core"]);
       return { root, orb, inner, innerMat, inColour: new THREE.Color(INNER[chaotic]).multiplyScalar(lit), shell, sm, rings };
     },
     tick(p, time) {
       p.orb.position.set(.5, ORB_Y + Math.sin(time * .075) * .02, .5);
-      const rot = time / 2 * Math.PI / 180;
+      const rot = time / 4 * Math.PI / 180; // CompactCoreLogic.innerSpin (#441)
       p.inner.quaternion.setFromAxisAngle(AX_IN, rot);
       p.shell.quaternion.setFromAxisAngle(AX_OUT, rot * .5);
       const light = (140 + Math.abs(Math.sin(time / 100) * 100)) / 16; // packed block light 8.75 .. 15
       p.innerMat.color.copy(p.inColour).multiplyScalar(.45 + .55 * (light - 8.75) / 6.25);
-      p.sm.uniforms.Time.value = time / 20;
       p.rings.forEach(r => { r.spin.rotation.y = time * r.speed; });
     },
   });
@@ -655,8 +657,8 @@ BLOCKS.push({
 
 // ---------- Field Crystal (FieldCrystalRenderer + FieldCrystalModel: slab, DE half crystal, steel ring, area box, power arcs)
 {
-  const TIERS = ["Drake", "Wyvern", "Draconic", "Chaotic"], TEX = ["drake", "wyvern", "draconic", "chaotic"], RMAX = [4, 6, 8, 12];
-  const CRYSTAL = [[0, .45, .42], [0, .55, .52], [0, .62, .58], [.04, .72, .66]];
+  const TIERS = ["Drake", "Wyvern", "Draconic", "Chaotic", "Creative"], TEX = ["drake", "wyvern", "draconic", "chaotic", "creative"], RMAX = [4, 6, 8, 12, 12];
+  const CRYSTAL = [[0, .45, .42], [0, .55, .52], [0, .62, .58], [.04, .72, .66], [.04, .72, .66]]; // Creative has Chaotic's tier (CreativeTier.TIER)
   const SOCKET_Y = 5 / 16, SCALE = .55, CRYSTAL_Y = SOCKET_Y + .84 * SCALE / 2;
   const MACHINES = [[3, 0, 1], [-2, 0, 2], [1, 1, -3], [-3, 0, -1]]; // stand-in machines (plain boxes) for the arcs
   const S = { tier: 2, area: true, arcs: true, blocked: false, rad: 4, fit: true };
@@ -668,10 +670,10 @@ BLOCKS.push({
     blurb: "Built from the mod's own slab models and textures and Draconic's half crystal model, with the crystal, ring, area box and power arcs ported from FieldCrystalRenderer and FieldCrystalModel.",
     photos: [["img/field_crystal.webp", "Field Crystal powering machines"], ["img/field_crystal_screen.webp", "Field Crystal screen"]],
     notes: [
-      "<b>Exact:</b> the slab (read from the mod's four <code>*_field_crystal</code> model files and their textures), the crystal shape (Draconic's <code>crystal_half.obj</code>, its \"Crystal\" part, read from the file), its placement (socket at 5/16, scale 0.55, flipped like in game) and spin speed, the teal colour per tier, the steel ring (radius 0.26, 24 segments, tilt 0.3, height, bob and spin), the area box maths and its outline in the tier colour (the shared BoxOutline), and the arcs (4 segments, jitter 0.18 renewed 4 times a second, brightness pulse, colour, hidden while the crystal is blocked).",
+      "<b>Exact:</b> the slab (read from the mod's five <code>*_field_crystal</code> model files and their textures), the crystal shape (Draconic's <code>crystal_half.obj</code>, its \"Crystal\" part, read from the file), its placement (socket at 5/16, scale 0.55, flipped like in game) and spin speed, the teal colour per tier, the steel ring (radius 0.26, 24 segments, tilt 0.3, height, bob and spin), the area box maths and its outline in the tier colour (the shared BoxOutline), and the arcs (4 segments, jitter 0.18 renewed 4 times a second, brightness pulse, colour, hidden while the crystal is blocked).",
       "<b>Approximate:</b> DA's animated crystal shader, Caustic veins (here a shimmer in the tier's teal), the status glow (not drawn here), the steel (a plain colour; vanilla iron is not in the repo), lighting, and line width (1 pixel in browsers, 2.5 and 1.5 px in game). The arc jitter uses a different random generator, so the zigzags differ.",
       "<b>Stand-ins:</b> the grey boxes are pretend machines so the arcs have somewhere to go; in game arcs go to each powered machine (up to 32). The viewer's box is a cube of one radius; in game each axis has its own radius and offset.",
-      "Change <code>FieldCrystalRenderer</code> or <code>FieldCrystalModel</code> and this block needs the same change by hand; <code>python sync.py --check</code> says when.",
+      "Change <code>FieldCrystalRenderer</code> or <code>FieldCrystalModel</code> and this block needs the same change by hand; <code>python tools/sync_site_viewer.py --check</code> says when.",
     ],
     camera: { target: [.5, .5, .5], dist: 2.4 },
     controls(ui) {
@@ -692,7 +694,7 @@ BLOCKS.push({
       const inBox = MACHINES.filter(m => m.every(v => Math.abs(v) <= r));
       MACHINES.forEach(m => { const b = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), machineMat); b.position.set(m[0] + .5, m[1] + .5, m[2] + .5); root.add(b); });
       if (S.area) {
-        const o = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: Kit.LOOK.C[S.tier] }));
+        const o = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: Kit.LOOK.C[Math.min(S.tier, 3)] }));
         const lo = -r + .01, hi = r + 1 - .01; o.position.setScalar((lo + hi) / 2); o.scale.setScalar(hi - lo); root.add(o);
       }
       let arcs = null;
@@ -731,7 +733,8 @@ BLOCKS.push({
 
 // ---------- Rift Charger (ChargerRenderer: baked pad, glowing ring inlay, rings + sparkles rising round a player, area box)
 {
-  const TIERS = ["Drake", "Wyvern", "Draconic", "Chaotic"], TEX = ["drake", "wyvern", "draconic", "chaotic"], REACH = [0, 8, 16, 32];
+  const TIERS = ["Drake", "Wyvern", "Draconic", "Chaotic", "Creative"], TEX = ["drake", "wyvern", "draconic", "chaotic", "creative"], REACH = [0, 8, 16, 32, 32];
+  const LOOKI = [0, 1, 2, 3, 1]; // ChargerRenderer.lookOf: by id start, and creative_ is none of them, so Wyvern's colours
   const PAD = 4 / 16, L = Kit.LOOK;
   const S = { tier: 1, player: true, area: true, rad: 4, fit: true };
   const mix = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);
@@ -748,10 +751,10 @@ BLOCKS.push({
     blurb: "Built from the mod's own Charge Pad models and textures, with the glowing inlay, rising rings, sparkles and area box ported from ChargerRenderer and LookGeo.",
     photos: [["img/rift_charger_player.webp", "Rift Charger with a player on it"], ["img/rift_charger_screen.webp", "Rift Charger screen"]],
     notes: [
-      "<b>Exact:</b> the pad (read from the mod's four <code>*_rift_charger</code> model files and their textures), the ring inlay (radius 0.38, width 0.07, tier colour, slow glow when idle, brighter and lighter while a player stands on it), the three rising rings (radius 0.55, 1.7 blocks climb, one cycle about every 1.8 s, fading), the sparkles (2 / 2 / 4 / 6 by tier, Rift pink and tier light, golden-angle spread), and the area box (tier colour; Basic outlines only the space above the pad).",
+      "<b>Exact:</b> the pad (read from the mod's five <code>*_rift_charger</code> model files and their textures), the ring inlay (radius 0.38, width 0.07, tier colour, slow glow when idle, brighter and lighter while a player stands on it), the three rising rings (radius 0.55, 1.7 blocks climb, one cycle about every 1.8 s, fading), the sparkles (2 / 2 / 4 / 6 by tier, Rift pink and tier light, golden-angle spread), and the area box (tier colour; Basic outlines only the space above the pad).",
       "<b>Approximate:</b> the player is a plain box figure; glow brightness and lighting; lines are 1 pixel wide in browsers (2.5 px in game).",
       "The viewer's box is a cube of one radius (a new charger starts at 4); in game each axis has its own radius and offset, up to the tier's reach 8 / 16 / 32.",
-      "Change <code>ChargerRenderer</code> or <code>LookGeo</code> and this block needs the same change by hand; <code>python sync.py --check</code> says when.",
+      "Change <code>ChargerRenderer</code> or <code>LookGeo</code> and this block needs the same change by hand; <code>python tools/sync_site_viewer.py --check</code> says when.",
     ],
     camera: { target: [.5, .8, .5], dist: 3.4 },
     controls(ui) {
@@ -761,8 +764,8 @@ BLOCKS.push({
       ui.slider("crad", "Area radius (Wyvern and up)", 0, 32, 1, () => S.rad, v => { S.rad = v; S.fit = true; }, v => Math.min(v, REACH[Math.max(1, S.tier)]) + " blocks");
     },
     async build() {
-      const root = new THREE.Group(), look = S.tier, c = L.C[look], lite = L.LITE[look], on = S.player;
-      root.add(await Kit.model(`draconicascension:block/${TEX[look]}_rift_charger`));
+      const root = new THREE.Group(), tier = S.tier, look = LOOKI[tier], c = L.C[look], lite = L.LITE[look], on = S.player;
+      root.add(await Kit.model(`draconicascension:block/${TEX[tier]}_rift_charger`));
       const top = new THREE.Group(); top.position.set(.5, PAD + .004, .5); root.add(top);
       const inlayMat = glow(mix(c, lite, on ? .5 : 0), .5); top.add(new THREE.Mesh(Kit.ring(.38, .07, .002), inlayMat));
       const rings = [], sparks = [];
@@ -771,15 +774,15 @@ BLOCKS.push({
         for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(Kit.ring(.55, .05, .01), glow(lite, 1)); top.add(m); rings.push(m); }
         for (let k = 0; k < Math.max(2, 2 * look); k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(.04, .05, .04), glow(k % 2 === 0 ? lite : L.RIFT, 1)); top.add(m); sparks.push(m); }
       }
-      const r = look ? Math.min(S.rad, REACH[look]) : 0;
+      const r = tier ? Math.min(S.rad, REACH[tier]) : 0;
       if (S.area) {
-        const b = look ? [-r, -r, -r, r, r, r] : [0, 1, 0, 0, 1, 0]; // ChargerTile.box(): Basic is the space above the pad
+        const b = tier ? [-r, -r, -r, r, r, r] : [0, 1, 0, 0, 1, 0]; // ChargerTile.box(): Basic is the space above the pad
         const lo = [b[0] + .01, b[1] + .01, b[2] + .01], hi = [b[3] + 1 - .01, b[4] + 1 - .01, b[5] + 1 - .01];
         const o = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: c }));
         o.position.set((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2); o.scale.set(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]); root.add(o);
       }
-      if (S.fit) { orbit.dist = S.area && look ? Math.min(r * 2.6 + 3.4, 60) : 3.4; S.fit = false; }
-      ui.pills([on ? "Player on the pad: rings rise" : "Idle: slow glow", look ? `Area ${2 * r + 1} wide, reach ${REACH[look]}` : "Basic: pad only", `${on ? Math.max(2, 2 * look) : 0} sparkles`]);
+      if (S.fit) { orbit.dist = S.area && tier ? Math.min(r * 2.6 + 3.4, 60) : 3.4; S.fit = false; }
+      ui.pills([on ? "Player on the pad: rings rise" : "Idle: slow glow", tier ? `Area ${2 * r + 1} wide, reach ${REACH[tier]}` : "Drake: pad only", `${on ? Math.max(2, 2 * look) : 0} sparkles`]);
       return { root, inlayMat, rings, sparks, on };
     },
     tick(p, t) {
@@ -792,7 +795,7 @@ BLOCKS.push({
 
 // ---------- Ward Crystal (WardRenderer + WardModel: field slab, Rose half crystal, status glow, gyroscope rings, lattice dome)
 {
-  const TIERS = ["Drake", "Wyvern", "Draconic", "Chaotic"], TEX = ["drake", "wyvern", "draconic", "chaotic"];
+  const TIERS = ["Drake", "Wyvern", "Draconic", "Chaotic", "Creative"], TEX = ["drake", "wyvern", "draconic", "chaotic", "creative"];
   const ROSE = [.7, .05, .35], GLOW_STEADY = 0xFC88BE, GLOW_LOW = 0xFFAA20; // StatusGlow: steady = rose x1.4 mixed half with white; low = AMBER
   const SOCKET_Y = 5 / 16, SCALE = .55, CRYSTAL_Y = SOCKET_Y + .84 * SCALE / 2, DOME_R = .47;
   const S = { tier: 1, state: 0 }; // WardLogic RUN 0, LOW 1, DOWN 2, OFF 3
@@ -812,7 +815,7 @@ BLOCKS.push({
     blurb: "Built from the mod's own slab models and Draconic's half crystal, with the Rose crystal, its status glow, the gyroscope rings and the lattice dome ported from WardModel, WardRenderer and StatusGlow.",
     photos: [["img/ward_crystal.webp", "Ward Crystal"], ["img/ward_map.webp", "Ward Crystal chunk map"]],
     notes: [
-      "<b>Exact:</b> the slab (the mod's four <code>*_ward_crystal</code> models; they reuse the Field Crystal slab and textures), the half crystal (same shape, place, flip and spin as the Field Crystal), its colour (Rose in every state, like the held item), the status glow in its core (steady while it wards, an amber pulse every 1.25 s when power is low, none when Down or Off), both steel rings (radii 0.26 and 0.215, the first tilted and spinning, the second tumbling on two axes), and the dome (4 latitude circles and 8 meridians, radius 0.47, turning slowly backwards, rose with a slow pulse, red flicker when Low, hidden when Down or Off).",
+      "<b>Exact:</b> the slab (the mod's five <code>*_ward_crystal</code> models; they reuse the Field Crystal slab and textures), the half crystal (same shape, place, flip and spin as the Field Crystal), its colour (Rose in every state, like the held item), the status glow in its core (steady while it wards, an amber pulse every 1.25 s when power is low, none when Down or Off), both steel rings (radii 0.26 and 0.215, the first tilted and spinning, the second tumbling on two axes), and the dome (4 latitude circles and 8 meridians, radius 0.47, turning slowly backwards, rose with a slow pulse, red flicker when Low, hidden when Down or Off).",
       "<b>Approximate:</b> DA's animated crystal shader, Caustic veins (a shimmer here), the glow (a soft dot here; in game the shared halo texture), plain steel colour, lighting, and 1-pixel lines (1.5 px in game).",
     ],
     camera: { target: [.5, .5, .5], dist: 2.2 },
@@ -1183,8 +1186,8 @@ BLOCKS.push({
 
 // ---------- Rift Magnet (MagnetRenderer: baked mast model, tip glow, pulses out to the pull box, box outline)
 {
-  const TIERS = ["Wyvern", "Draconic", "Chaotic"], TEX = ["wyvern", "draconic", "chaotic"], REACH = [8, 16, 32];
-  const S = { tier: 0, on: true, show: true, rad: 4, up: 0, fit: true }; // fit: zoom out to the box after a box change
+  const TIERS = ["Drake", "Wyvern", "Draconic", "Chaotic"], TEX = ["drake", "wyvern", "draconic", "chaotic"], REACH = [4, 8, 16, 32]; // Drake since #121
+  const S = { tier: 1, on: true, show: true, rad: 4, up: 0, fit: true }; // fit: zoom out to the box after a box change
   const TIP_Y = 25.25 / 16, PULSE = 32;
   const box = () => { const r = Math.min(S.rad, REACH[S.tier]), oy = Math.max(r - REACH[S.tier], Math.min(REACH[S.tier] - r, S.up)); // MagnetLogic.clampBox
     return [-r + .01, oy - r + .01, -r + .01, r + 1 - .01, oy + r + 1 - .01, r + 1 - .01]; }; // FieldLogic.box, +1, deflate 0.01
@@ -1193,11 +1196,11 @@ BLOCKS.push({
     blurb: "Built from the mod's own Pulse Antenna models and textures, with the tip glow, pulses and box outline ported from MagnetRenderer and LookGeo.",
     photos: [["img/rift_magnet.webp", "Rift Magnet"], ["img/rift_magnet_screen.webp", "Rift Magnet screen (pull box settings)"]],
     notes: [
-      "<b>Exact:</b> the block, mast, crossbars and tip (read from the mod's three <code>*_rift_magnet</code> model files and their textures), the tip glow (size, tier light colour, pulse when on, slow blink when off), the pulse timing (one every 1.6 s, easing out from the tip to the box edges, fading), the box maths (radius and offset per axis, clamped to the tier's reach 8 / 16 / 32, shrunk by 0.01) and the outline colour.",
+      "<b>Exact:</b> the block, mast, crossbars and tip (read from the mod's four <code>*_rift_magnet</code> model files and their textures), the tip glow (size, tier light colour, pulse when on, slow blink when off), the pulse timing (one every 1.6 s, easing out from the tip to the box edges, fading), the box maths (radius and offset per axis, clamped to the tier's reach 8 / 16 / 32, shrunk by 0.01) and the outline colour.",
       "<b>When things show:</b> pulses only while the magnet is on and Show area is on; the solid outline whenever Show area is on (the magnet on or off does not matter).",
       "<b>Approximate:</b> browsers draw lines 1 pixel wide, so the pulse and outline lines are thinner than in game (2 and 2.5 px there). Glow brightness and lighting are approximate.",
       "The viewer's box is a cube of one radius plus an up/down offset; in game each axis has its own radius and offset.",
-      "Change <code>MagnetRenderer</code> or <code>LookGeo</code> and this block needs the same change by hand; <code>python sync.py --check</code> says when.",
+      "Change <code>MagnetRenderer</code> or <code>LookGeo</code> and this block needs the same change by hand; <code>python tools/sync_site_viewer.py --check</code> says when.",
     ],
     camera: { target: [.5, .8, .5], dist: 3.2 },
     controls(ui) {
@@ -1208,7 +1211,7 @@ BLOCKS.push({
       ui.slider("up", "Box offset up / down", -32, 32, 1, () => S.up, v => { S.up = v; S.fit = true; }, v => (v > 0 ? "+" : "") + v);
     },
     async build() {
-      const root = new THREE.Group(), lite = Kit.LOOK.LITE[S.tier + 1], b = box();
+      const root = new THREE.Group(), lite = Kit.LOOK.LITE[S.tier], b = box(); // the tier is the look index (0 Drake .. 3 Chaotic)
       root.add(await Kit.model(`draconicascension:block/${TEX[S.tier]}_rift_magnet`));
       const glowMat = new THREE.MeshBasicMaterial({ color: lite, transparent: true, depthWrite: false });
       const tip = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), glowMat); tip.position.set(.5, TIP_Y, .5); tip.scale.setScalar(2 * (S.on ? 1.9 : 1.6) / 16); root.add(tip);
@@ -1216,7 +1219,7 @@ BLOCKS.push({
       const lineBox = mat => new THREE.LineSegments(edges, mat);
       let pulse = null;
       if (S.on && S.show) { pulse = lineBox(new THREE.LineBasicMaterial({ color: lite, transparent: true, depthWrite: false })); root.add(pulse); }
-      if (S.show) { const o = lineBox(new THREE.LineBasicMaterial({ color: Kit.LOOK.C[S.tier + 1] })); o.position.set((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2); o.scale.set(b[3] - b[0], b[4] - b[1], b[5] - b[2]); root.add(o); }
+      if (S.show) { const o = lineBox(new THREE.LineBasicMaterial({ color: Kit.LOOK.C[S.tier] })); o.position.set((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2); o.scale.set(b[3] - b[0], b[4] - b[1], b[5] - b[2]); root.add(o); }
       const far = Math.max(S.rad, Math.abs(S.up)) * 2.6 + 3.2;
       if (S.fit && S.show) orbit.dist = Math.min(far, 60); S.fit = false;
       const r = Math.min(S.rad, REACH[S.tier]);

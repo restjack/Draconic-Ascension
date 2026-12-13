@@ -167,6 +167,9 @@ CodeChicken Lib `port.3`.
 - Holding a Laser Drill with Restore on costs the server far less: the hole glow and the strip's block count are
   worked out a share at a time and only again when you aim somewhere new or half a second has passed, and a large
   Area box is counted in smaller steps (the "Counting N%" line shows for a few seconds longer) (#489).
+- The site's 3D block viewer matches the game again: current slab models and textures for every block, the Drake
+  Rift Magnet, every Compact Energy Core tier with its own core sphere, Creative Field, Ward and Charger slabs, and the
+  Portal Pedestal models (#495).
 
 ## [1.10.0] - 2026-12-08
 
