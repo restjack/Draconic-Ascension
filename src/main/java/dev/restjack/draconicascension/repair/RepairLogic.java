@@ -1,5 +1,9 @@
 package dev.restjack.draconicascension.repair;
 
+import dev.restjack.draconicascension.ui.RedstoneControl;
+import dev.restjack.draconicascension.ui.StatusLine;
+import dev.restjack.draconicascension.ui.StatusState;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -35,7 +39,7 @@ public final class RepairLogic {
         TOO_HARD,
         /** Fully repaired: the redstone signal is on. */
         DONE,
-        /** The redstone control or the master switch says stop. */
+        /** The redstone control or the master switch says stop ({@link #offLine} picks the words, #497). */
         OFF,
         /** One point costs more than the station holds: it can never pay. */
         TOO_COSTLY,
@@ -279,6 +283,15 @@ public final class RepairLogic {
         if (nextCost > capacity) return State.TOO_COSTLY;
         if (nextCost > stored) return State.NO_POWER;
         return State.REPAIRING;
+    }
+
+    /**
+     * #497: the status line for {@link State#OFF}. With the master switch on ({@code masterOn}) only the Control stops the
+     * station, so the line says what the Control panel says ("Waiting for redstone (needs a signal)"), from the saved
+     * redstone code {@code rs}, as the Soul Spawner and Mob Grinder do; with it off, "Off (turned off in the server config)".
+     */
+    public static StatusLine offLine(boolean masterOn, int rs) {
+        return masterOn ? RedstoneControl.STANDARD.stopLine(rs) : StatusLine.of(StatusState.STOPPED, "screen.draconicascension.repair_station.state.off");
     }
 
     /**

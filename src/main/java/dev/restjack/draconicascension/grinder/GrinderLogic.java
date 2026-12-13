@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.grinder;
 
 import dev.restjack.draconicascension.ui.BoxPicker;
+import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.StatusState;
 
 
@@ -18,12 +19,25 @@ public final class GrinderLogic {
      * use these, so they cannot drift.
      */
     public static final int ST_IDLE = 0, ST_RUNNING = 1, ST_NO_POWER = 2, ST_OFF = 3, ST_DISABLED = 4;
-    /** Each status code's word, by code: {@code screen.draconicascension.mob_grinder.state.<word>}. */
+    /** Each status code's word, by code: {@code screen.draconicascension.mob_grinder.state.<word>}; #497: "off" has no lang key, {@link #lineKey} says the Control's words. */
     private static final String[] STATE_KEYS = {"idle", "running", "no_power", "off", "disabled"};
 
     /** The lang word of a status code ({@link #ST_IDLE} ...); an unknown code reads as idle. */
     public static String stateKey(int status) {
         return status >= 0 && status < STATE_KEYS.length ? STATE_KEYS[status] : STATE_KEYS[ST_IDLE];
+    }
+
+    /**
+     * #497: the full lang key of the status line. Stopped by the Control ({@link #ST_OFF}) it says what the Control panel
+     * says ("Waiting for redstone (needs a signal)"), from the saved redstone code {@code rs}, as the Soul Spawner does (#494).
+     */
+    public static String lineKey(int status, int rs) {
+        return status == ST_OFF ? RedstoneControl.STANDARD.stopKey(rs) : "screen.draconicascension.mob_grinder.state." + stateKey(status);
+    }
+
+    /** #497: the colour of {@link #lineKey}. */
+    public static StatusState lineState(int status, int rs) {
+        return status == ST_OFF ? RedstoneControl.STANDARD.stopState(rs) : statusState(status);
     }
 
     /**

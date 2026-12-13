@@ -11,6 +11,7 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerSc
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
 import com.brandon3055.brandonscore.lib.IRSSwitchable;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
+import dev.restjack.draconicascension.repair.RepairConfig;
 import dev.restjack.draconicascension.repair.RepairLogic;
 import dev.restjack.draconicascension.repair.RepairMenu;
 import dev.restjack.draconicascension.repair.RepairStationTile;
@@ -274,6 +275,8 @@ public class RepairScreen extends ContainerGuiProvider<RepairMenu> {
         // signal as the Control tab and panel, so the line never says Repairing while the tab is red
         MutableComponent idle = control != null && RepairLogic.controlSays(s) ? control.idleLine() : null;
         if (idle != null) return idle;
+        // #497: off with the Control letting it run: the master switch (or a signal the server has not seen yet)
+        if (s == State.OFF) return StatusBox.text(RepairLogic.offLine(RepairConfig.enabled(), tile.getRSMode().index));
         Component words = s == State.REPAIRING ? TOOLKIT.translate("state.repairing.rate", NumberFormat.full(tile.rate.get() * 20L))
                 : TOOLKIT.translate("state." + s.key());
         return StatusBox.paint(words, colour(s));

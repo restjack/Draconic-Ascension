@@ -65,9 +65,8 @@ final class DAJadeGrinder {
             CompoundTag t = accessor.getServerData().getCompoundOrEmpty("da_grinder");
             if (t.isEmpty()) return;
             // #138: the screen's state first, in its colour and icon, then stored, key values, redstone
-            int st = t.getIntOr("st", GrinderLogic.ST_IDLE);
-            tooltip.add(StatusBox.paint(Component.translatable("screen.draconicascension.mob_grinder.state." + GrinderLogic.stateKey(st)),
-                    GrinderLogic.statusState(st)));
+            int st = t.getIntOr("st", GrinderLogic.ST_IDLE), rsCode = t.getIntOr("rs", 0); // #497: a Control stop in the Control panel's words
+            tooltip.add(StatusBox.paint(Component.translatable(GrinderLogic.lineKey(st, rsCode)), GrinderLogic.lineState(st, rsCode)));
             tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)));
             tooltip.add(Component.translatable("jade.draconicascension.mob_grinder.zone", t.getStringOr("zs", "?"),
                     GrinderLogic.roman(t.getIntOr("loot", 0))).withStyle(ChatFormatting.GRAY));
