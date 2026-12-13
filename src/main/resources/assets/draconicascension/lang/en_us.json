@@ -762,7 +762,6 @@
   "hud.draconicascension.rift.status.channel_gone": "No channel (it was deleted)",
   "hud.draconicascension.rift.status.no_access": "No access (role or team)",
   "hud.draconicascension.rift.status.disabled": "Off (switched off on the network page)",
-  "hud.draconicascension.rift.status.redstone": "Stopped (redstone control)",
   "hud.draconicascension.rift.status.forbidden": "Refuses its Draconic network (draws from another team's claim)",
   "hud.draconicascension.rift.status.running": "Moving power",
   "hud.draconicascension.rift.status.rate_limit": "Moving power (at the rate limit)",
