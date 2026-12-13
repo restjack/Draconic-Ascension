@@ -3,7 +3,7 @@
   "textures": {
     "side": "draconicascension:block/field_crystal_side_drake",
     "top": "draconicascension:block/field_crystal_top_drake",
-    "bottom": "draconicascension:block/field_crystal_bottom",
+    "bottom": "draconicascension:block/crystal_bottom",
     "particle": "#side"
   },
   "elements": [

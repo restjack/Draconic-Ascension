@@ -1,0 +1,13 @@
+{
+  "fieldcrystal/client/FieldCrystalModel.java": "29e92e9efe84bb3f9819ff27ffa62ff499af16595abdbbc2f46c78f67b97764f",
+  "fieldcrystal/client/FieldCrystalRenderer.java": "1c169355eb138b0feacf2b6fd5523b16bd6cdf70857fa987bac3f854271e92d9",
+  "gadget/client/CoreRenderer.java": "6b5dfe92bf6d142d947de8fd3bdfb3caa8e35ec3c813e1d129b119de899ec5ec",
+  "gadget/client/LookGeo.java": "e61449b01bd13333d497f43fbd6795c3fef279ca4136a40e865f3ad9b22e9292",
+  "gadget/client/MagnetRenderer.java": "b0aeeecfe14fbb169446bcf6c730587d7e3300051d0333a8253056f31bb4fe19",
+  "rift/client/RiftBeamFX.java": "9c86bca939800d426e717524d0be531f880b9e2553d6707f16064b5465238593",
+  "rift/client/RiftModel.java": "f32a863f2ea71d0bfc41c8ee54b27f60bd01b34aa46f403ea1b88e69a00500c1",
+  "rift/client/RiftRenderer.java": "5532ac58798e47e021e00944921ec77411a68b6da4c0147b0f57c17d9ddb61e8",
+  "riftcharge/client/ChargerRenderer.java": "02184a0d35e045c1f5c4ae4fc006721141c7fbc703737f6854434eeae1445421",
+  "ward/client/WardModel.java": "e0c3cc0a0a818a13e7bee7b7fa32a921ffe25980b5d862a2a5b78663fff6c3c0",
+  "ward/client/WardRenderer.java": "c7e087b1b981d8050290263eb68a0ce179628a29b381352390d537a66a520634"
+}
