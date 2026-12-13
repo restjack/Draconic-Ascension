@@ -5,8 +5,8 @@ All notable changes to Draconic Ascension, newest first. The format follows
 
 Every job that lands on `main` adds one plain-language line under **Unreleased** (what a player notices, with the issue
 number). At release time the Unreleased section becomes the version's section, and the GitHub release notes are copied
-from it. Also bump `update.json` (the Mods list update check) to the new version. Older versions (1.8.x and before)
-are in the README's changelog and the GitHub releases.
+from it. Also bump `update.json` (the Mods list update check) to the new version. Versions 1.8.2 and before were
+moved here from the README (#475) as they were written there, without the Added / Changed parts.
 
 ## [Unreleased]
 
@@ -136,6 +136,9 @@ CodeChicken Lib `port.3`.
   or "Waiting for redstone" instead of "Stopped (redstone control)" (#487).
 - The Rift screen's member list and the Draconic HUD on old Rift devices also say "Off" or "Waiting for redstone"
   for a member stopped by its Control, instead of "Stopped (redstone control)" (#490).
+- The Laser Drill's guide page, JEI pages and tooltips now describe the settings strip instead of the old V wheel, and
+  the guide covers the whole Restore module: its store, Keep fill and Take out, the tiers, where blocks come from
+  (store, inventory, then a linked Rift Vault), the preview line, area restore, superflat worlds and Undo (#424).
 
 ### Fixed
 
@@ -232,3 +235,190 @@ CodeChicken Lib `port.3`.
 ### Fixed
 
 - The Vault lid flickered; a placed Mob Grinder lost its OP on restart; the Chaos Summoning ritual could load chunks.
+
+## [1.8.2] - 2026-12-05
+
+- The red "Hold the tablet, or wear it in a charm slot" hint is gone: pressing the key left of 1 or Alt+T / B / H
+  without a tablet held or worn does nothing (other mods use those keys).
+
+## [1.8.1] - 2026-12-05
+
+- Fixed: a server (or single-player world) with some mods' recipes failed to start with `Failed to load datapacks`
+  (`StackOverflowError`): the chaos recipe filter now skips a recipe it can't write and checks its fields instead.
+
+## [1.8.0] - 2026-12-05
+
+- Needs Draconic Evolution fork build `3.1.4-unofficial-1.43` and Brandon's Core `port.6` (JEI's item list shows
+  beside every Brandon's Core screen again). Network version changed: server and players update together.
+- New, **off by default** (`riftVault = true` in `[features]` of `config/draconicascension-common.toml` to try it):
+  Vaults (Drake to Chaotic) that share storage over Rift channels, Vault Colour Keys, Vault Upgrade Kits, upgrade cards
+  (Stack, Void, Compacting, Push / Pull), double vaults and `/rift vault` for ops. The Vault Tablet and Terminal come
+  later.
+- Jade: every DA provider has its own name in Jade's config.
+- Chaos Crop: other mods' recipes that take Chaos Seeds or make Chaos Essence (Mystical Automation's Farmer) are
+  removed when recipes load, so the crop's OP cost, Crux timer and planter cap can't be skipped.
+- Rift Magnet: the per-magnet "respect claims" switch is gone; the server key `respectClaims` (was
+  `allowRespectClaims`, on by default) applies to every magnet, and an unowned magnet leaves every claimed or warded
+  chunk alone.
+- Pedestal: walking back through a return portal needs the origin pedestal's access, and every walker is checked
+  against claims and ward teleport locks at the landing, with the pedestal owner's rights (team and FTB allies) for
+  anyone the pedestal lets in.
+- Pedestal and Tablet: portals may keep at most 90 chunks loaded per player (a full Chaotic pedestal) and 256 server-wide (new config keys
+  `maxLoadedChunksPerPlayer` and `maxLoadedChunksServer`); one more is refused with a message.
+- Chaos Guardian respawn: an island grid point needs a real island (End Stone around it), and an island DA never
+  saw broken starts its cooldown the first time a ritual looks at it, so the cooldown can't be skipped.
+- Rift: a channel's Compact Energy Cores follow reach, the cross-dimension rule and the pair's fee, like crystals
+  (filling and drawing both pay it).
+- Fixed: a Mob Grinder XP request for a huge number of levels could hang the server (now at most 10,000 levels, and
+  the XP maths no longer loops).
+- Fixed: Rift Crystals checked claims and wards on only about 1 in 20 crystals; now every crystal checks every 5 s.
+- Fixed: a possible crash from Ward Crystal spawn checks during world generation.
+- Performance: an idle Fusion Conductor rescans recipes every 5 s instead of every half second; Field Crystals skip
+  block entities that take no OP and save only when their targets change.
+- Frame rate: Field, Ward, Rift and Catalyst crystals, the Compact Energy Core and the Fusion Conductor build their
+  models once and only turn them each frame. Past 40 blocks, Field Crystal and Fusion Conductor arcs, Conductor
+  injector beams and Rift beams are not drawn; past 32 blocks, the Compact Core's swirl shell; past 64 blocks, the
+  Crystal Network Monitor's model (its overlay still reaches 160).
+- Crystal Network Monitor overlay: a very big network draws its 4,000 lines nearest you (with a note saying so) instead of
+  all of them; the moving dashes no longer copy every line each frame.
+- Rift: only a block's owner or their team (or an op) can move it to another channel; channel managers keep its
+  settings and the remote on/off. A Drake crystal's chunk-load switch is refused with a message (its buffer can't
+  pay). Channels list at most 256 roles. Power fed through the Rift API follows reach and pays fees.
+- Privacy: Crystal Network Monitor positions and the overlay, Rift Charger card holders and the Rift flow graph are shown only
+  to the owner, their team or an op; others see status and counts.
+- Ward Crystal: chunks another team claims leave the ward within 30 s; a ward that stays down or off for 10 minutes
+  lets its own chunk unload.
+- Screens: refreshes are rate-limited per player (the Ward map to once every 2 s).
+- Fixed: a channel manager could move another player's crystal; an admin's ownership transfer recorded the old
+  owner under the admin's name; breaking a crystal sent a "member offline" alert; a crystal could pass twice its rate
+  in one tick when something drew from it; charge slots charged whole stacks; a channel's once-a-second pass could be
+  skipped under load; the Ward option check accepted a bad flag.
+- Performance: a starved Rift Magnet waits a second between channel draws; Rift charging skips players whose items
+  are full for a second; the ward spawn check uses a type set; Rift member lookups no longer copy the member list.
+- Fixed: a Field Crystal powering more than 32 machines showed no arcs; it now shows the 32 nearest.
+- Pack installer: copying our quest chapters, setting `chaosIslandSeparation` and renaming old KubeJS scripts now
+  needs `packInstaller = true` in `config/draconicascension-startup.toml` (our pack ships it; older pack instances get
+  it written once).
+- Compact Generator and Mob Grinder have an owner: only the owner, their team or an op change their settings,
+  filter or redstone switch, or take and store grinder XP.
+- Celestial Manipulator: weather lock and time speed changes are always announced and logged; the cooldown starts
+  when a run starts and survives a restart.
+- Pedestal: closing a loading portal refunds its OP (also across a chunk unload); held-open portals re-check their
+  landing; claims and wards are checked where you land; powered gear is never put in the capacitor slot; 500 points
+  by default; a broken pedestal's list is forgotten after 90 days.
+- Wrench pick-up skips unbreakable and out-of-reach blocks and keeps the Fusion Conductor's stored OP.
+- Soulbound: pieces come back at once when another mod cancels the death late; one unreadable saved piece no longer
+  loses the rest.
+- Fixed: a stacked fuel's container item was lost in the Compact Generator; Retrogen re-read a broken KubeJS file
+  every tick; bad retrogen markers could throw; point pictures could stop being taken; logging out kept other
+  worlds' Catalyst, Field Crystal, Rift beam and tablet data; bad screen data from the server could throw.
+- Performance: Jade's Summoning Crystal status is cached for a second per island.
+
+## [1.7.4] - 2026-12-03
+
+- Quests for the 1.7 features in the Draconic Ascension chapter's tier columns: Compact Generator, Pedestal,
+  Tablet, Scythe, Celestial Manipulator and Mob Grinder tiers, Drake gear (with a "Drake to Wyvern" step), the
+  Chaos Summoning Crystal and the Chaos Feeder.
+- Jade on the Chaos Summoning Crystal: ritual state (ready, charging, cooldown) and crystals found (n / 4).
+- The Drake bow's inventory icon animates while it is drawn.
+- Players see the server's numbers for the pedestal, tablet and Chaos Crop in tooltips and Jade.
+- New tooltip lines on Chaos Seeds and Chaos Essence; Patchouli fusion pages for the pedestal and tablet tiers.
+- Performance: past 24 blocks a pedestal draws only its orb and beams; AgriTech planters growing Chaos Seeds save
+  only when their state changes.
+
+## [1.7.3] - 2026-12-02
+
+- Chaos Crop is now craftable by default (needs Mystical Agriculture; the seeds and crux need Mystical Agradditions, the
+  feeder AgriTech Evolved). New quest in the Chaotic column. A server with an existing
+  `config/draconicascension-common.toml` sets `chaosCrop = true` in `[features]` and runs `/reload`.
+- Fixed: an AgriTech planter growing Chaos Seeds without power no longer shows its stage creeping up.
+- The Chaos Crux tooltip now explains the planter use (soil slot, with a Chaos Feeder next to the planter).
+
+## [1.7.2] - 2026-12-02
+
+- Drake gear is held as Draconic's 3D models again (with the Drake glow); new Drake-blue inventory icons made from
+  Draconic's own Wyvern icons.
+- Scythes: new "Rift Edge" look for all four tiers: crescent blade, tier gem and handle wraps, shimmering rift runes,
+  and a thicker held model whose runes glow in the dark.
+- Now craftable by default: Advanced Dislocator Pedestal, Draconic Tablet, Mob Grinder tiers, Compact Generator,
+  Celestial Manipulator tiers, Chaos Summoning Crystal, Drake gear and Scythes. A server that already has
+  `config/draconicascension-common.toml` keeps the values written in it: set these keys to `true` in `[features]`
+  and run `/reload`. Looting modules, Injector Upgrade Kits, Soulbound, Chaos Crop and the Sensor stay off.
+
+## [1.7.1] - 2026-12-02
+
+- Fixed: the Mob Grinder, Compact Generator and Celestial Manipulator showed at full block size when held.
+- Hover text for the Core Monitor and the Chaos Summoning Crystal.
+- A beaten Chaos Island's crystal broken by an explosion now starts the island's cooldown too.
+- Advanced Dislocator Pedestal: an Open all button next to Close all.
+- Screens: cut-off or overlapping text fixed on the Mob Grinder, Rift Charger, Rift Crystal (Extras), Ward Crystal
+  (Wards), the Pedestal and Tablet quick wheels, the Tablet header and a few smaller spots.
+- Matching Draconic Evolution fork build `3.1.4-unofficial-1.42`: Draconic Evolution's own Dislocator portal is an
+  animated, glowing purple swirl instead of black. 1.41 still works with DA 1.7.1; only the portal look differs.
+
+## [1.7.0] - 2026-11-30
+
+1.6.0 was never tagged, so everything since 1.5.0 is in this release.
+
+- Drake rename, Injector Upgrade Kits and Soulbound module (details below).
+- Draconic Ascension quest chapter and a tier ladder guide page (Drake → Wyvern → Draconic → Chaotic).
+- Chaos Guardian respawn: four Chaos Summoning Crystals around a beaten Chaos Island bring its Guardian back. Needs the
+  matching Draconic Evolution fork build, `3.1.4-unofficial-1.41` (per-Guardian shield cap).
+- Compact Generator (Drake, Wyvern, Draconic, Chaotic): a fuel generator stronger than Draconic's own; the lower two
+  burn items, the upper two burn lava or other fluid fuels.
+- Chaos crop (needs Mystical Agriculture): grow Chaos Shards from Chaos Seeds on a powered Chaos Crux instead of
+  fighting the Chaos Guardian.
+- Drake gear: a pickaxe, sword, bow and chestpiece between Netherite and Wyvern, fused from Netherite gear, with a
+  small module grid.
+- Scythe (Drake to Chaotic): a modular weapon that hits every mob in an arc in front of you, plus scythe-only
+  Looting modules.
+- Draconic Sensor (Drake to Chaotic): gives a redstone signal from weather, time, nearby mobs and players, items,
+  Wards and stored energy; the Chaotic one can send it over a Rift channel.
+- Celestial Manipulator tiers (Wyvern, Draconic, Chaotic): redstone modes, weather lock, multi-day skips and day speed.
+- Mob Grinder tiers (Wyvern, Draconic, Chaotic): bigger kill zone, more Looting, faster kills and an XP tank.
+- Advanced Dislocator Pedestal (Drake to Chaotic): walk-through portals to saved points on a circle around it, with a
+  full screen and a quick radial wheel.
+- Draconic Tablet (Drake to Chaotic): a handheld pedestal that opens a portal in front of you, with hotkeys and sync
+  with a pedestal.
+- Portal snapshots: each saved point gets a picture of its far side, shown on the open portal, in the wheel and on the
+  Points page.
+- **Basic is now Drake.** The lowest tier of every Draconic Ascension block is called Drake (ladder Drake → Wyvern →
+  Draconic → Chaotic): ids `drake_field_crystal`, `drake_ward_crystal`, `drake_rift_crystal`, `drake_rift_charger`,
+  `drake_solar_crystal`, lang keys, config keys (`fieldCrystal.drakeMaxRadius`, the `[drake]` sections: old `basic`
+  config values reset to the defaults) and textures. Old `basic_*` ids (and `rift_gate`, and `evotweaks:basic_field_crystal`)
+  still load as the new blocks and items through registry aliases; one rename table drives them all
+  (`Renames.java`). Our Draconic Evolution fork (branch `drake-lang`) shows DE's own Basic crystals and the Draconium
+  Fusion Crafting Injector as Drake too (display only, DE ids unchanged).
+- **Injector Upgrade Kits.** Wyvern / Draconic / Chaotic kit: right-click a Fusion Crafting Injector of the tier just
+  below to swap it in place for the next tier (facing, item and single item / stack mode kept; refused while its core is
+  crafting). Fusion recipes: Draconic's own injector step, with a Draconium / Wyvern / Draconic core as the catalyst.
+  Guide page under Fusion Crafting.
+- **Soulbound module.** `item_wyvern_soulbound`, a 1x1 Wyvern-tier module for any module grid (one per piece). On death
+  the piece is taken out before drops and graveless's grave, kept on the player and put back on respawn; costs
+  `opPerTrigger` OP (default 4M) from the piece, or it drops if it can't pay (`keepWithoutPower` to keep it anyway).
+  Server config `draconicascension-soulbound.toml`. Guide page under Equipment.
+
+## [1.5.0] - 2026-11-29
+
+- Solar Crystal: 4 tiers, sun-tracking gimbal with a cored crystal, sends power to linked relays then its
+  output faces, capacitor slot multiplies the buffer, sky dial with sunset countdown. Config: `draconicascension-solar.toml`.
+
+## [1.4.0] - 2026-11-29
+
+- Rift: wireless power channels, Rift Charger (4 tiers) and Link Cards, Rift Meter with alarm, Rift Magnet, Compact Energy Core, Field Crystal Oxygen and Food toggles, ComputerCraft methods. Design: `docs/RIFT-DESIGN.md`.
+
+## [1.3.0]
+
+- Ward Crystal: map zoom / pan, no double warding (`allowOverlap`), other crystals on the map and in the hover
+  panel, Locate, Wards page, settings kept on the item and through the fusion upgrade, Copy / Paste / Reset.
+
+## Notes from the old README
+
+These two notes stood under the README's changelog; they describe the mod as it was at 1.8.x.
+
+The Fusion Conductor and Core Monitor switches and the Conductor tier settings live in Draconic's own config
+(`config/brandon3055/DraconicEvolution.cfg`, sections Extras and Fusion Conductor).
+
+**Old worlds:** these blocks used to live in our Evo Tweaks mod (`evotweaks:`) and in the Draconic fork
+(`draconicevolution:fusion_conductor`, `draconicevolution:core_monitor`). Registry aliases load the old ids as the new
+ones, so placed blocks, their settings and items keep working.
