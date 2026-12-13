@@ -120,6 +120,9 @@ CodeChicken Lib `port.3`.
 - Laser Restore's Dirt & stone follows the biome: deserts get sand and sandstone back, badlands red sand and
   terracotta, snowy slopes snow blocks, restored grass in snowy biomes gets a snow layer, and gravel, podzol or
   mycelium come back where the world had them; each takes its own item, and superflat worlds are unchanged (#477).
+- Laser Restore's Dirt & stone puts stone back on bare peaks (no more grass and dirt there), netherrack, soul sand,
+  soul soil, nylium, basalt and blackstone in the Nether, and end stone in the End; it never puts back bedrock, and
+  Keep fill keeps these blocks too (#481).
 
 ### Fixed
 

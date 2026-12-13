@@ -59,6 +59,7 @@ public final class LaserDrillGameTests {
         all.addAll(LaserRestoreGameTests.tests()); // #437: the Restore module
         all.addAll(LaserRestoreAreaGameTests.tests()); // #438: area restore
         all.addAll(LaserRestoreVaultGameTests.tests()); // #476: filler from the linked Rift Vault
+        all.addAll(LaserRestoreNetherGameTests.tests()); // #481: peaks, the Nether and the End
         return all;
     }
 

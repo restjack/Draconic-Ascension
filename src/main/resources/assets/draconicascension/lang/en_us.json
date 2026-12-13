@@ -7711,7 +7711,7 @@
   "screen.draconicascension.laser_drill_wheel.restore.short": "Fill",
   "screen.draconicascension.laser_drill_wheel.restore.info": "The Restore module on or off. On, the drill fills holes instead of digging; off, it digs again.",
   "screen.draconicascension.laser_drill_wheel.restore.material": "Material",
-  "screen.draconicascension.laser_drill_wheel.restore.material.info": "What holes are filled with: Dirt & stone (grass on top where there was grass, dirt under it, stone below; sand, red sand, snow and the like where the biome had them), or the Original blocks of the world seed (Draconic drill or better; more energy a block). Blocks come from the drill's store first, then your inventory.",
+  "screen.draconicascension.laser_drill_wheel.restore.material.info": "What holes are filled with: Dirt & stone (grass on top where there was grass, dirt under it, stone below; sand, red sand, snow and the like where the biome had them; stone on bare peaks; netherrack, soul sand, nylium and basalt in the Nether; end stone in the End), or the Original blocks of the world seed (Draconic drill or better; more energy a block). Blocks come from the drill's store first, then your inventory.",
   "screen.draconicascension.laser_drill_wheel.restore.material.info.short": "What holes are filled with: Dirt & stone, or the world's Original blocks (Draconic drill or better). Blocks come from the store, then your inventory.",
   "screen.draconicascension.laser_drill_wheel.restore.topsoil": "Topsoil",
   "screen.draconicascension.laser_drill_wheel.restore.topsoil.info": "Fill only the top layers of a hole, so the land looks right with far fewer blocks. Off: holes are filled to the bottom.",
