@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.ui;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.ToIntFunction;
 
 /**
@@ -101,6 +103,42 @@ public final class TextTrim {
             }
         }
         return lines;
+    }
+
+    /**
+     * #474: {@code text} wrapped at word gaps to {@code width} pixels in at most {@code maxLines} lines, the way
+     * {@link #lineCount} counts them (a word wider than the line is broken). When it needs more lines, the last line
+     * holds the rest trimmed with "...". Returns at least one line.
+     */
+    public static List<String> lines(ToIntFunction<String> widthOf, String text, int width, int maxLines) {
+        List<String> out = new ArrayList<>();
+        if (text == null || text.isEmpty()) {
+            out.add(text == null ? "" : text);
+            return out;
+        }
+        String line = "";
+        for (String word : text.split(" ", -1)) {
+            String next = line.isEmpty() ? word : line + " " + word;
+            if (widthOf.applyAsInt(next) <= width) {
+                line = next;
+                continue;
+            }
+            if (!line.isEmpty()) out.add(line);
+            line = word;
+            while (widthOf.applyAsInt(line) > width && line.length() > 1) { // a word longer than the line
+                int cut = line.length() - 1;
+                while (cut > 1 && widthOf.applyAsInt(line.substring(0, cut)) > width) cut--;
+                out.add(line.substring(0, cut));
+                line = line.substring(cut);
+            }
+        }
+        out.add(line);
+        int max = Math.max(1, maxLines);
+        if (out.size() <= max) return out;
+        String rest = String.join(" ", out.subList(max - 1, out.size()));
+        List<String> cut = new ArrayList<>(out.subList(0, max - 1));
+        cut.add(trim(widthOf, rest, width));
+        return cut;
     }
 
     /**

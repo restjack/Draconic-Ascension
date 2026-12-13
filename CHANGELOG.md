@@ -107,6 +107,8 @@ CodeChicken Lib `port.3`.
 - The Laser Drill's V wheel is now a settings strip just above the hotbar: hold V, pick a tab (Dig, Items, Restore,
   Modules, Sound) with Shift + scroll or 1-5, scroll along the tiles and click to change. Depth and Range are gone: the
   drill digs one layer a swing (hold use to keep going) at its full reach, and older drills load that way (#473).
+- The Laser Drill strip's Mode tile draws its pattern (red dug, teal ore, grey stays) and the Size tile draws the
+  square as a grid at its size; the info line wraps to a third line instead of cutting off with "..." (#474).
 
 ### Fixed
 
