@@ -321,6 +321,49 @@ public final class LaserDrillRestore {
         }
     }
 
+    /**
+     * #478: what the fill's supply ({@link #supply}) holds of {@code items}, without taking anything: the drill's store,
+     * the inventory (any stack of the item, as {@link #inventory} takes), and the linked Rift Vault when Restore may use
+     * it now ({@link LaserDrillLink#restoreVault}, then reach and access as {@link Vaulted}; plain items only). Null for
+     * free (Creative mode, the Creative drill). Only the few items the spots can use are counted.
+     */
+    static RestorePlan.@Nullable Supply supplyOf(ServerPlayer p, ItemStack drill, LaserDrillItem item, java.util.Set<String> items) {
+        if (p.getAbilities().instabuild || item.everything) return null;
+        LaserRestore.Store st = store(drill);
+        Map<String, Integer> store = new HashMap<>(), inv = new HashMap<>();
+        Map<Item, String> wanted = new HashMap<>();
+        for (String id : items) {
+            if (st.count(id) > 0) store.put(id, st.count(id));
+            Identifier rl = Identifier.tryParse(id);
+            if (rl != null && BuiltInRegistries.ITEM.containsKey(rl)) wanted.put(BuiltInRegistries.ITEM.getValue(rl), id);
+        }
+        for (ItemStack s : p.getInventory().getNonEquipmentItems()) {
+            String id = s.isEmpty() ? null : wanted.get(s.getItem());
+            if (id != null) inv.merge(id, s.getCount(), Integer::sum);
+        }
+        Map<String, Integer> vault = null;
+        LaserDrillLink.Link link = LaserDrillLink.restoreVault(drill);
+        if (link != null && !wanted.isEmpty()) {
+            ResourceHandler<ItemResource> h = LaserDrillLink.target(p, item.tier, link).handler();
+            if (h != null) {
+                vault = new HashMap<>();
+                for (int i = 0; i < h.size(); i++) {
+                    ItemResource r = h.getResource(i);
+                    if (r.isEmpty() || !r.isComponentsPatchEmpty()) continue;
+                    String id = wanted.get(r.getItem());
+                    if (id != null) vault.merge(id, (int) Math.min(Integer.MAX_VALUE, h.getAmountAsLong(i)), (a, b) -> (int) Math.min(Integer.MAX_VALUE, (long) a + b));
+                }
+            }
+        }
+        return new RestorePlan.Supply(store, inv, vault);
+    }
+
+    /** #478: the plan of a dry fill: {@code spots} against what the player has now ({@link #supplyOf}). */
+    static RestorePlan.Result plan(ServerPlayer p, ItemStack drill, LaserDrillItem item, RestorePlan.Spots spots) {
+        if (spots.total() == 0) return RestorePlan.Result.EMPTY;
+        return RestorePlan.plan(spots, supplyOf(p, drill, item, spots.items()));
+    }
+
     // ------------------------------------------------------------------ #467: take the store out
 
     /** #467: how a Take out went: refused (no drill in that hand), the store empty, all out, part out, nothing fit. */
@@ -553,7 +596,7 @@ public final class LaserDrillRestore {
         List<BlockPos> at = new ArrayList<>();
         List<Placed> put = new ArrayList<>();
         Done d = run(level, p, s, src, LaserRestore.columns(c.getX(), c.getZ(), radius), win[0], win[1], set, filler, power,
-                LaserRestore.perTick(radius), p.getEyePosition(), range + 1.0, at, put, null, set.mine() ? miner : null);
+                LaserRestore.perTick(radius), p.getEyePosition(), range + 1.0, at, put, null, set.mine() ? miner : null, null);
         record(level, s, at, put);
         tell(level, p, s, d, Placed.fromVault(put), filler.vaultStatus());
         return s.lastRestore = d;
@@ -582,7 +625,7 @@ public final class LaserDrillRestore {
     public static Done fill(ServerLevel level, ServerPlayer p, LaserDrills.State s, SeedTerrain.Source src, List<int[]> columns, int yLow, int yHigh,
                             LaserRestore.Settings set, Filler filler, Power power, int budget, @Nullable Vec3 eye, double reach, List<BlockPos> at,
                             List<Placed> put) {
-        return run(level, p, s, src, columns, yLow, yHigh, set.clamped(), filler, power, budget, eye, reach, at, put, null, null);
+        return run(level, p, s, src, columns, yLow, yHigh, set.clamped(), filler, power, budget, eye, reach, at, put, null, null, null);
     }
 
     /** 437c: as above, with Mine ores: {@code miner} breaks each ore (where {@code set.mine()}) before its spot is filled. */
@@ -590,7 +633,7 @@ public final class LaserDrillRestore {
                             LaserRestore.Settings set, Filler filler, Power power, int budget, @Nullable Vec3 eye, double reach, List<BlockPos> at,
                             List<Placed> put, @Nullable Miner miner) {
         LaserRestore.Settings c = set.clamped();
-        return run(level, p, s, src, columns, yLow, yHigh, c, filler, power, budget, eye, reach, at, put, null, c.mine() ? miner : null);
+        return run(level, p, s, src, columns, yLow, yHigh, c, filler, power, budget, eye, reach, at, put, null, c.mine() ? miner : null, null);
     }
 
     /**
@@ -601,8 +644,36 @@ public final class LaserDrillRestore {
     public static List<BlockPos> holes(ServerLevel level, ServerPlayer p, LaserDrills.State s, SeedTerrain.Source src, List<int[]> columns, int yLow,
                                        int yHigh, LaserRestore.Settings set, int max, @Nullable Vec3 eye, double reach) {
         List<BlockPos> out = new ArrayList<>();
-        run(level, p, s, src, columns, yLow, yHigh, set.clamped(), FREE, NO_COST, max, eye, reach, new ArrayList<>(), new ArrayList<>(), out, null);
+        run(level, p, s, src, columns, yLow, yHigh, set.clamped(), FREE, NO_COST, max, eye, reach, new ArrayList<>(), new ArrayList<>(), out, null, null);
         return out;
+    }
+
+    /** #478: a dry fill: the spots to show, every spot's kind, and what the run met (waiting copies, not sure...). */
+    public record Preview(List<BlockPos> shown, RestorePlan.Spots spots, Done done) {}
+
+    /**
+     * #478: what a fill would do among {@code columns}, without placing, paying or taking anything: the spots to show
+     * (at most {@code max}, as {@link #holes}) and every spot's kind, the whole grid ({@link RestorePlan.Spots}: the ways
+     * to fill it, from the same {@link #options} the fill takes them from). The same rules and guards as the fill, the
+     * seed check included; items and energy are not asked here ({@link #plan} counts the items).
+     */
+    public static Preview preview(ServerLevel level, ServerPlayer p, LaserDrills.State s, SeedTerrain.Source src, List<int[]> columns, int yLow,
+                                  int yHigh, LaserRestore.Settings set, int max, @Nullable Vec3 eye, double reach) {
+        List<BlockPos> out = new ArrayList<>();
+        RestorePlan.Spots spots = new RestorePlan.Spots();
+        Done d = run(level, p, s, src, columns, yLow, yHigh, set.clamped(), FREE, NO_COST, max, eye, reach, new ArrayList<>(), new ArrayList<>(), out, null,
+                spots);
+        return new Preview(out, spots, d);
+    }
+
+    /** #478: a spot's ways to fill it as item and block ids, best first (the order the fill takes the items in). */
+    static RestorePlan.Spot spot(List<Option> options) {
+        List<String> items = new ArrayList<>(options.size()), blocks = new ArrayList<>(options.size());
+        for (Option o : options) {
+            items.add(BuiltInRegistries.ITEM.getKey(o.item()).toString());
+            blocks.add(BuiltInRegistries.BLOCK.getKey(o.state().getBlock()).toString());
+        }
+        return new RestorePlan.Spot(items, blocks);
     }
 
     /** What a spot holds now, for {@link LaserRestore#fills}: air, flowing fluid (no source), another fluid, a block. */
@@ -619,7 +690,7 @@ public final class LaserDrillRestore {
      */
     private static Done run(ServerLevel level, ServerPlayer p, LaserDrills.State s, SeedTerrain.Source src, List<int[]> columns, int yLow, int yHigh,
                             LaserRestore.Settings set, Filler filler, Power power, int budget, @Nullable Vec3 eye, double reach, List<BlockPos> at,
-                            List<Placed> put, @Nullable List<BlockPos> dry, @Nullable Miner miner) {
+                            List<Placed> put, @Nullable List<BlockPos> dry, @Nullable Miner miner, RestorePlan.@Nullable Spots plan) {
         int placed = 0, missing = 0, waiting = 0, mismatch = 0, unsure = 0, guarded = 0, blocked = 0, plants = 0, mined = 0;
         boolean mining = set.mine() && (miner != null || dry != null);
         Item missingItem = null;
@@ -688,8 +759,10 @@ public final class LaserDrillRestore {
                     continue;
                 }
                 if (dry != null) {
-                    dry.add(pos);
-                    if (dry.size() >= budget) break spots;
+                    // #478: with a plan the whole grid is counted, and only the first budget spots are shown
+                    if (dry.size() < budget) dry.add(pos);
+                    if (plan != null) plan.add(spot(options));
+                    else if (dry.size() >= budget) break spots;
                     continue;
                 }
                 if (!power.can() || ore && !miner.can()) {
@@ -764,18 +837,120 @@ public final class LaserDrillRestore {
      * One held tick of the hole highlight: every {@link #HOLE_TICKS} ticks the spots the drill would fill where the
      * player aims ({@link LaserDrillItem#restoreHoles}) go to the player's client, which draws them faintly
      * ({@code RestoreHoleMarks}); an empty list once, when there are none any more. Real players only.
+     * <p>
+     * #478: the same dry fill counts every spot of the grid, and the plan ({@link #plan}: blocks by kind, what the
+     * player has) goes along ({@link LaserDrillNet.Plan}) for the strip's Restore tab. In Area mode the marked box is
+     * counted instead, a few columns a tick ({@link #areaCount}). Nothing of this runs while Restore is off.
      */
     static void highlight(ServerLevel level, ServerPlayer p, ItemStack stack, int tier, LaserDrills.State s) {
         if (p instanceof FakePlayer || p.connection == null || !p.connection.hasChannel(LaserDrillNet.Holes.TYPE)) return;
+        boolean plans = p.connection.hasChannel(LaserDrillNet.Plan.TYPE);
         long now = level.getGameTime();
+        if (plans && s.areaCount != null) stepAreaCount(level, p, stack, s, s.areaCount, now); // #478: a share of the box a tick
         if (s.holesAt != Long.MIN_VALUE && now - s.holesAt < HOLE_TICKS && now >= s.holesAt) return;
         s.holesAt = now;
-        List<BlockPos> holes = LaserDrillItem.restoreHoles(level, p, stack, tier, s);
-        if (holes.isEmpty() && s.holesSent == 0) return;
-        s.holesSent = holes.size();
-        List<Long> out = new ArrayList<>(holes.size());
-        for (BlockPos q : holes) out.add(q.asLong());
-        PacketDistributor.sendToPlayer(p, new LaserDrillNet.Holes(out));
+        Preview v = LaserDrillItem.restorePreview(level, p, stack, tier, s);
+        List<BlockPos> holes = v == null ? List.of() : v.shown();
+        if (!holes.isEmpty() || s.holesSent != 0) {
+            s.holesSent = holes.size();
+            List<Long> out = new ArrayList<>(holes.size());
+            for (BlockPos q : holes) out.add(q.asLong());
+            PacketDistributor.sendToPlayer(p, new LaserDrillNet.Holes(out));
+        }
+        if (!plans || !(stack.getItem() instanceof LaserDrillItem item)) return;
+        // #478: the grid's plan (none in Area mode: use marks corners there), then the area box's
+        boolean area = LaserRestoreArea.on(stack);
+        RestorePlan.Result r = v == null || area ? RestorePlan.Result.EMPTY : plan(p, stack, item, v.spots());
+        if (r.total() > 0 || s.planSent != null && s.planSent.total() > 0) PacketDistributor.sendToPlayer(p, new LaserDrillNet.Plan(false, 100, r));
+        s.planSent = r;
+        s.areaCount = areaCount(level, p, stack, item, s, now);
+        if (s.areaCount != null) {
+            RestorePlan.AreaCount c = s.areaCount;
+            PacketDistributor.sendToPlayer(p, new LaserDrillNet.Plan(true, c.percent(), plan(p, stack, item, c.spots)));
+            s.areaPlanSent = true;
+        } else if (s.areaPlanSent) {
+            PacketDistributor.sendToPlayer(p, new LaserDrillNet.Plan(true, 100, RestorePlan.Result.EMPTY));
+            s.areaPlanSent = false;
+        }
+    }
+
+    // ------------------------------------------------------------------ #478: the area box's count
+
+    /**
+     * #478: the box Area mode would restore now: the running job's box, or the first corner to the block the player
+     * aims at (as a corner click would mark it, when it fits {@code restoreAreaMaxSide}); null when there is none (Area
+     * off, no first corner, the aim hits nothing, too wide, another dimension).
+     */
+    static LaserRestore.@Nullable Area areaBox(ServerLevel level, ServerPlayer p, ItemStack stack, LaserDrillItem item, LaserDrills.State s) {
+        if (!LaserRestoreArea.on(stack)) return null;
+        LaserRestore.Area a = area(stack);
+        String dim = level.dimension().identifier().toString();
+        if (a == null || !a.dim().equals(dim)) return null;
+        if (a.running()) return a;
+        int range = LaserDrillMath.range(LaserDrillConfig.tuning(), item.tier, LaserDrills.settings(stack).range(), LaserModules.active(stack).rangeBonus());
+        Vec3 from = p.getEyePosition();
+        BlockHitResult hit = LaserDrillAim.clip(level, p, from, from.add(p.getLookAngle().scale(range)), false);
+        if (hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) return null;
+        BlockPos q = hit.getBlockPos();
+        LaserRestore.Corner c = new LaserRestore.Corner(q.getX(), q.getY(), q.getZ());
+        if (!LaserRestore.fits(a.a(), c, LaserRestoreArea.limits(s).maxSide())) return null;
+        return new LaserRestore.Area(dim, a.a(), c, 0, 0, List.of(), 0, 0, 0, 0, "");
+    }
+
+    /**
+     * #478: the area count to keep: the one going on while its box is the same; a new one for a new box (the aim moved),
+     * and for a running job again {@link RestorePlan#AREA_RECOUNT} ticks after the last count was done (the job fills the
+     * box meanwhile); null when there is no box.
+     */
+    static RestorePlan.@Nullable AreaCount areaCount(ServerLevel level, ServerPlayer p, ItemStack stack, LaserDrillItem item, LaserDrills.State s, long now) {
+        LaserRestore.Area box = areaBox(level, p, stack, item, s);
+        if (box == null) return null;
+        RestorePlan.AreaCount c = s.areaCount;
+        if (c == null || !c.sameBox(box)) return new RestorePlan.AreaCount(box);
+        if (c.done() && box.running() && (now - c.doneAt >= RestorePlan.AREA_RECOUNT || now < c.doneAt)) return new RestorePlan.AreaCount(box);
+        return c;
+    }
+
+    /**
+     * #478: one tick of the area count: a share of the first chunk's columns (at most {@link RestorePlan#areaColumns})
+     * run dry, as the job runs them ({@link #preview}: the same rules, guards and seed check), off any reach. Only
+     * loaded chunks: one that is not loaded is skipped (never loaded here), and the count is a low estimate. A chunk
+     * whose seed copy is still being made is tried again next tick (the copies are made off the server thread).
+     */
+    static void stepAreaCount(ServerLevel level, ServerPlayer p, ItemStack stack, LaserDrills.State s, RestorePlan.AreaCount c, long now) {
+        if (c.done()) return;
+        SeedTerrain.Source src = source(level, s);
+        if (!src.supported()) {
+            c.skipped += c.todo.size();
+            c.todo.clear();
+            c.doneAt = now;
+            return;
+        }
+        long k = c.todo.getFirst();
+        if (!LaserRestoreArea.loaded(level, s, k)) {
+            nextChunk(c, now, true);
+            return;
+        }
+        if (c.todo.size() > 1 && LaserRestoreArea.loaded(level, s, c.todo.get(1)))
+            src.copy(LaserRestore.chunkX(c.todo.get(1)), LaserRestore.chunkZ(c.todo.get(1))); // asked early, as the job does
+        int yLow = Math.max(level.getMinY(), c.box.minY()), yHigh = Math.min(level.getMaxY(), c.box.maxY());
+        List<int[]> cols = LaserRestore.chunkColumns(k, c.box, c.col, RestorePlan.areaColumns(yHigh - yLow + 1));
+        Preview v = preview(level, p, s, src, cols, yLow, yHigh, effective(stack), 0, null, 0);
+        if (v.done().waiting() > 0) { // the copy is being made: these columns again next tick
+            if (++c.waits > RestorePlan.AREA_WAITS) nextChunk(c, now, true);
+            return;
+        }
+        c.spots.addAll(v.spots());
+        c.col += cols.size();
+        if (c.col >= LaserRestore.chunkColumns(k, c.box)) nextChunk(c, now, false);
+    }
+
+    private static void nextChunk(RestorePlan.AreaCount c, long now, boolean skip) {
+        c.todo.removeFirst();
+        c.col = 0;
+        c.waits = 0;
+        if (skip) c.skipped++;
+        if (c.done()) c.doneAt = now;
     }
 
     // ------------------------------------------------------------------ 437b: plants back

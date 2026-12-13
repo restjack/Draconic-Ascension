@@ -334,6 +334,49 @@ public final class LaserStrip {
         return LANG + (LaserRestore.needs(option(tile)) >= LaserRestore.CHAOTIC ? "restore.locked.chaotic" : "restore.locked.draconic");
     }
 
+    // ------------------------------------------------------------------ #478: Restore's preview line
+
+    /**
+     * #478: the Restore tab's preview line for {@code r} ({@code area}: the marked box's estimate, {@code percent} how far
+     * its count is), longest first, so the strip shows the first that fits: "Fills 42 blocks: 30 Dirt, 8 Stone, 4 Grass
+     * Block; you have 120 (store 20, inventory 100, Vault 0). 10 short.", then without the store / inventory / Vault
+     * split, then without the kinds. {@code lang} formats a key, {@code block} names a block id ("" for other blocks),
+     * {@code num} writes a number.
+     */
+    public static List<String> planLadder(RestorePlan.Result r, boolean area, int percent, java.util.function.BiFunction<String, Object[], String> lang,
+                                          java.util.function.Function<String, String> block, java.util.function.LongFunction<String> num) {
+        if (area && percent < 100) return List.of(lang.apply(LANG + "restore.plan.counting", new Object[]{percent}));
+        if (r.total() == 0) return List.of(lang.apply(LANG + (area ? "restore.plan.none_area" : "restore.plan.none"), new Object[0]));
+        List<String> parts = new ArrayList<>();
+        for (RestorePlan.Kind k : RestorePlan.head(r.kinds(), RestorePlan.SHOWN_KINDS))
+            parts.add(k.block().isEmpty() ? lang.apply(LANG + "restore.plan.other", new Object[]{num.apply(k.count())})
+                    : lang.apply(LANG + "restore.plan.kind", new Object[]{num.apply(k.count()), block.apply(k.block())}));
+        int rest = RestorePlan.rest(r.kinds(), RestorePlan.SHOWN_KINDS);
+        if (rest > 0) parts.add(lang.apply(LANG + "restore.plan.other", new Object[]{num.apply(rest)}));
+        String total = num.apply(r.total());
+        String full = lang.apply(LANG + (area ? "restore.plan.area" : "restore.plan.fills"), new Object[]{total, String.join(", ", parts)});
+        String bare = lang.apply(LANG + (area ? "restore.plan.area_bare" : "restore.plan.fills_bare"), new Object[]{total});
+        String tail;
+        String split;
+        if (r.free()) {
+            tail = split = lang.apply(LANG + "restore.plan.free", new Object[0]);
+        } else {
+            tail = lang.apply(LANG + "restore.plan.have_total", new Object[]{num.apply(r.have())});
+            split = r.vault() ? lang.apply(LANG + "restore.plan.have_vault", new Object[]{num.apply(r.have()), num.apply(r.haveStore()), num.apply(r.haveInventory()), num.apply(r.haveVault())})
+                    : lang.apply(LANG + "restore.plan.have", new Object[]{num.apply(r.have()), num.apply(r.haveStore()), num.apply(r.haveInventory())});
+        }
+        String shortBy = r.isShort() ? lang.apply(LANG + "restore.plan.short", new Object[]{num.apply(r.shortBy())}) : "";
+        return List.of(full + split + shortBy, full + tail + shortBy, bare + tail + shortBy);
+    }
+
+    /** #478: the short form for the top right of the Restore tab: "Fills 42", or "10 short" when short; "Counting 40%" for a box being counted. */
+    public static String planTop(RestorePlan.Result r, boolean area, int percent, java.util.function.BiFunction<String, Object[], String> lang,
+                                 java.util.function.LongFunction<String> num) {
+        if (area && percent < 100) return lang.apply(LANG + "restore.plan.top_counting", new Object[]{percent});
+        if (r.isShort()) return lang.apply(LANG + "restore.plan.top_short", new Object[]{num.apply(r.shortBy())});
+        return lang.apply(LANG + "restore.plan.top", new Object[]{num.apply(r.total())});
+    }
+
     /** Blocks one swing takes at most: the square {@code width} wide in Area, Ore only and Tunnel (one layer); one block in Vein. */
     public static long swingBlocks(int mode, int width) {
         return mode == LaserDrillMath.VEIN ? 1 : (long) width * width;
