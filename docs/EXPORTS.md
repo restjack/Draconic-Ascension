@@ -198,7 +198,7 @@ export-only constructor. The drill sits in the first hotbar slot.
 | `laser_strip_modules_creative` | #401 / #473: the Modules tab of the Creative Laser Drill (every kind built in): all on but Silk Touch; top right "free" |
 | `laser_strip_restore` | #467 / #473: the Restore tab for a Wyvern drill with a Restore module: Restore on, Material (picked; dimmed with a lock, the info line "Needs a Draconic drill or better."), Topsoil on, Layers 2, Mine ores on, Plants, Trees, Flowing and Area locked; Take out "-"; top right the store "Store: 0" |
 | `laser_strip_restore_chaotic` | #467 / #473: the same tab for a Chaotic drill: every option open, Flowing and Area (#438) on; the row scrolled to Area (picked) |
-| `laser_strip_restore_store` | #467 / #473: a Draconic drill with blocks in its filler store: Take out picked ("1,338 blocks"), top right "Store: 1,338" |
+| `laser_strip_restore_store` | #467 / #473: a Draconic drill with blocks in its filler store: Take out picked ("1,338 blocks"), Keep fill on beside it (#479), top right "Store: 1,338" |
 | `laser_strip_restore_creative` | #471 / #473: the Creative Laser Drill as made: Restore "off" (grey; a click turns the module on) |
 | `laser_module_guide_creative` | #401: Draconic's module screen for the Creative drill (the grid full of its built-in modules) with the module guide: each kind "Built in" (Silk Touch "Built in, switched off"), "Power: none" |
 | `laser_config_hint` | #408: Draconic's item config screen (C) for the Draconic drill (its AOE settings listed), as it first opens (no resize): #395's line "More drill settings: hold V" just above the inventory part |

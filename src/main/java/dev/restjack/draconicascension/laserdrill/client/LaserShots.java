@@ -232,13 +232,13 @@ public final class LaserShots {
 
     /**
      * #467: a drill of {@code tier} with a Restore module: Topsoil (2 layers) and Mine ores on; on a Chaotic drill
-     * Flowing water and Area too; {@code store} in its filler store (null: empty).
+     * Flowing water and Area too; {@code store} in its filler store (null: empty), with Keep fill on (#479).
      */
     static ItemStack restoreDrill(int tier, LaserRestore.Store store) {
         ItemStack s = drill(tier);
         install(s, module("wyvern_" + LaserModules.RESTORE));
         boolean chaotic = tier >= 3;
-        LaserDrillRestore.setSettings(s, new LaserRestore.Settings(LaserRestore.DIRT_STONE, true, 2, false, false, chaotic, true, chaotic));
+        LaserDrillRestore.setSettings(s, new LaserRestore.Settings(LaserRestore.DIRT_STONE, true, 2, false, false, chaotic, true, chaotic, store != null));
         if (store != null) LaserDrillRestore.setStore(s, store);
         return s;
     }

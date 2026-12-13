@@ -40,9 +40,11 @@ public final class LaserRestore {
      * {@code plants} (grass and flowers back on restored grass), {@code trees} (a sapling now and then, with plants),
      * {@code flowing} (flowing water or lava in a hole may be filled; sources never). 437c: {@code mine} (Mine ores:
      * ores in the grid are mined and their spot filled as it goes; off by default). #438: {@code area} (Area: use marks
-     * two corners and the box between them is restored in the background; Chaotic and up; off by default).
+     * two corners and the box between them is restored in the background; Chaotic and up; off by default). #479:
+     * {@code keep} (Keep fill: dug dirt, stone and surface blocks go into the drill's store first; off by default).
      */
-    public record Settings(int material, boolean topsoil, int layers, boolean plants, boolean trees, boolean flowing, boolean mine, boolean area) {
+    public record Settings(int material, boolean topsoil, int layers, boolean plants, boolean trees, boolean flowing, boolean mine, boolean area,
+                           boolean keep) {
         public static final Settings DEFAULT = new Settings(DIRT_STONE);
 
         /** Only the material; every 437b and 437c option at its default (off, 4 layers). */
@@ -60,27 +62,37 @@ public final class LaserRestore {
             this(material, topsoil, layers, plants, trees, flowing, mine, false);
         }
 
+        /** #438's settings; #479's Keep fill off. */
+        public Settings(int material, boolean topsoil, int layers, boolean plants, boolean trees, boolean flowing, boolean mine, boolean area) {
+            this(material, topsoil, layers, plants, trees, flowing, mine, area, false);
+        }
+
         public Settings clamped() {
-            return new Settings(LaserRestore.material(material), topsoil, LaserRestore.layers(layers), plants, trees, flowing, mine, area);
+            return new Settings(LaserRestore.material(material), topsoil, LaserRestore.layers(layers), plants, trees, flowing, mine, area, keep);
         }
 
         /** The settings as one number, for the wheel's packet: material in bits 0-1, layers 2-5, then the switches. */
         public int pack() {
             Settings c = clamped();
             return c.material | c.layers << 2 | (c.topsoil ? 1 << 6 : 0) | (c.plants ? 1 << 7 : 0) | (c.trees ? 1 << 8 : 0) | (c.flowing ? 1 << 9 : 0)
-                    | (c.mine ? 1 << 10 : 0) | (c.area ? 1 << 11 : 0);
+                    | (c.mine ? 1 << 10 : 0) | (c.area ? 1 << 11 : 0) | (c.keep ? 1 << 12 : 0);
         }
 
         /** The settings from {@link #pack}; a plain material number (437a's packet) reads as that material. */
         public static Settings unpack(int v) {
             int layers = v >> 2 & 15;
             return new Settings(v & 3, (v & 1 << 6) != 0, layers == 0 ? TOPSOIL_LAYERS : layers, (v & 1 << 7) != 0, (v & 1 << 8) != 0,
-                    (v & 1 << 9) != 0, (v & 1 << 10) != 0, (v & 1 << 11) != 0).clamped();
+                    (v & 1 << 9) != 0, (v & 1 << 10) != 0, (v & 1 << 11) != 0, (v & 1 << 12) != 0).clamped();
         }
 
         /** #438: these settings with Area set to {@code on}. */
         public Settings withArea(boolean on) {
-            return new Settings(material, topsoil, layers, plants, trees, flowing, mine, on);
+            return new Settings(material, topsoil, layers, plants, trees, flowing, mine, on, keep);
+        }
+
+        /** #479: these settings with Keep fill set to {@code on}. */
+        public Settings withKeep(boolean on) {
+            return new Settings(material, topsoil, layers, plants, trees, flowing, mine, area, on);
         }
     }
 
@@ -98,22 +110,23 @@ public final class LaserRestore {
 
     /** The Restore page's slices, in order (a click on the wheel's Restore slice opens it). */
     public static final int OPT_MATERIAL = 0, OPT_TOPSOIL = 1, OPT_LAYERS = 2, OPT_PLANTS = 3, OPT_TREES = 4, OPT_FLOWING = 5, OPT_MINE = 6, OPT_AREA = 7,
-            OPTIONS = 8;
+            OPT_KEEP = 8, OPTIONS = 9;
     /** Lang words of the page's slices, by number. */
-    public static final String[] OPTION_KEYS = {"material", "topsoil", "layers", "plants", "trees", "flowing", "mine", "area"};
+    public static final String[] OPTION_KEYS = {"material", "topsoil", "layers", "plants", "trees", "flowing", "mine", "area", "keep"};
 
     /** The settings with one page slice stepped one way ({@code dir} 1 or -1): the material or layers round, a switch flipped. */
     public static Settings step(Settings s, int option, int dir) {
         Settings c = s.clamped();
         return switch (option) {
-            case OPT_MATERIAL -> new Settings(stepMaterial(c.material(), dir), c.topsoil(), c.layers(), c.plants(), c.trees(), c.flowing(), c.mine(), c.area());
-            case OPT_TOPSOIL -> new Settings(c.material(), !c.topsoil(), c.layers(), c.plants(), c.trees(), c.flowing(), c.mine(), c.area());
-            case OPT_LAYERS -> new Settings(c.material(), c.topsoil(), stepLayers(c.layers(), dir), c.plants(), c.trees(), c.flowing(), c.mine(), c.area());
-            case OPT_PLANTS -> new Settings(c.material(), c.topsoil(), c.layers(), !c.plants(), c.trees(), c.flowing(), c.mine(), c.area());
-            case OPT_TREES -> new Settings(c.material(), c.topsoil(), c.layers(), c.plants(), !c.trees(), c.flowing(), c.mine(), c.area());
-            case OPT_FLOWING -> new Settings(c.material(), c.topsoil(), c.layers(), c.plants(), c.trees(), !c.flowing(), c.mine(), c.area());
-            case OPT_MINE -> new Settings(c.material(), c.topsoil(), c.layers(), c.plants(), c.trees(), c.flowing(), !c.mine(), c.area());
+            case OPT_MATERIAL -> new Settings(stepMaterial(c.material(), dir), c.topsoil(), c.layers(), c.plants(), c.trees(), c.flowing(), c.mine(), c.area(), c.keep());
+            case OPT_TOPSOIL -> new Settings(c.material(), !c.topsoil(), c.layers(), c.plants(), c.trees(), c.flowing(), c.mine(), c.area(), c.keep());
+            case OPT_LAYERS -> new Settings(c.material(), c.topsoil(), stepLayers(c.layers(), dir), c.plants(), c.trees(), c.flowing(), c.mine(), c.area(), c.keep());
+            case OPT_PLANTS -> new Settings(c.material(), c.topsoil(), c.layers(), !c.plants(), c.trees(), c.flowing(), c.mine(), c.area(), c.keep());
+            case OPT_TREES -> new Settings(c.material(), c.topsoil(), c.layers(), c.plants(), !c.trees(), c.flowing(), c.mine(), c.area(), c.keep());
+            case OPT_FLOWING -> new Settings(c.material(), c.topsoil(), c.layers(), c.plants(), c.trees(), !c.flowing(), c.mine(), c.area(), c.keep());
+            case OPT_MINE -> new Settings(c.material(), c.topsoil(), c.layers(), c.plants(), c.trees(), c.flowing(), !c.mine(), c.area(), c.keep());
             case OPT_AREA -> c.withArea(!c.area());
+            case OPT_KEEP -> c.withKeep(!c.keep());
             default -> c;
         };
     }
@@ -136,6 +149,7 @@ public final class LaserRestore {
             case OPT_FLOWING -> s.flowing();
             case OPT_MINE -> s.mine();
             case OPT_AREA -> s.area();
+            case OPT_KEEP -> s.keep();
             default -> true;
         };
     }
@@ -170,7 +184,8 @@ public final class LaserRestore {
         Settings c = s.clamped();
         return new Settings(allowed(tier, creative, OPT_MATERIAL) ? c.material() : DIRT_STONE, c.topsoil(), c.layers(),
                 c.plants() && allowed(tier, creative, OPT_PLANTS), c.trees() && allowed(tier, creative, OPT_TREES),
-                c.flowing() && allowed(tier, creative, OPT_FLOWING), c.mine() && allowed(tier, creative, OPT_MINE), c.area() && allowed(tier, creative, OPT_AREA));
+                c.flowing() && allowed(tier, creative, OPT_FLOWING), c.mine() && allowed(tier, creative, OPT_MINE), c.area() && allowed(tier, creative, OPT_AREA),
+                c.keep() && allowed(tier, creative, OPT_KEEP));
     }
 
     /**
@@ -182,7 +197,7 @@ public final class LaserRestore {
         return new Settings(allowed(tier, creative, OPT_MATERIAL) ? n.material() : o.material(), n.topsoil(), n.layers(),
                 allowed(tier, creative, OPT_PLANTS) ? n.plants() : o.plants(), allowed(tier, creative, OPT_TREES) ? n.trees() : o.trees(),
                 allowed(tier, creative, OPT_FLOWING) ? n.flowing() : o.flowing(), allowed(tier, creative, OPT_MINE) ? n.mine() : o.mine(),
-                allowed(tier, creative, OPT_AREA) ? n.area() : o.area());
+                allowed(tier, creative, OPT_AREA) ? n.area() : o.area(), allowed(tier, creative, OPT_KEEP) ? n.keep() : o.keep());
     }
 
     /** A Wyvern drill restores with a small grid: at most this wide (3 = 3x3). Draconic and up use the drill's own grid. */
@@ -207,11 +222,19 @@ public final class LaserRestore {
     // ------------------------------------------------------------------ 437c: the filler store
 
     /**
-     * The items the drill's Restore store keeps (item ids): dirt and stone of the plain kinds. Anything else the drill
-     * mines goes where drops go.
+     * The items the drill's Restore store keeps (item ids): dirt and stone of the plain kinds; #479: also grass blocks
+     * and the biome surface blocks Dirt and stone puts back ({@link #surfaceWays}: sand, sandstone, terracotta, gravel,
+     * snow block...), so Keep fill keeps what a restore in that biome needs. Anything else the drill mines goes where
+     * drops go. Written out here, as this list is made before {@link #surfaceWays}' lists; {@code LaserRestoreTest}
+     * checks every surface item is in it.
      */
     public static final List<String> STORE_ITEMS = List.of("minecraft:dirt", "minecraft:cobblestone", "minecraft:stone", "minecraft:cobbled_deepslate",
-            "minecraft:deepslate");
+            "minecraft:deepslate",
+            // #479: grass and the biome surface blocks
+            "minecraft:grass_block", "minecraft:coarse_dirt", "minecraft:podzol", "minecraft:mycelium", "minecraft:sand", "minecraft:red_sand",
+            "minecraft:sandstone", "minecraft:red_sandstone", "minecraft:gravel", "minecraft:clay", "minecraft:mud", "minecraft:calcite",
+            "minecraft:snow_block", "minecraft:terracotta", "minecraft:white_terracotta", "minecraft:orange_terracotta", "minecraft:yellow_terracotta",
+            "minecraft:brown_terracotta", "minecraft:red_terracotta", "minecraft:light_gray_terracotta");
     /** How many blocks the store holds by default, all kinds together (config {@code restoreStore}), and the most the config allows. */
     public static final int STORE_CAP = 2048, MAX_STORE_CAP = 1_000_000;
 
@@ -222,8 +245,8 @@ public final class LaserRestore {
 
     /**
      * The drill's Restore store (#437 437c): how many of each {@link #STORE_ITEMS} item it holds, saved on the drill
-     * ({@code laser_drill_restore_store}). Dirt and stone the drill digs go here first, up to the cap; filling takes from
-     * here first, then the inventory. Unknown ids and counts under 1 are dropped when read.
+     * ({@code laser_drill_restore_store}). With Keep fill on (#479), the dirt, stone and surface blocks the drill digs go
+     * here first, up to the cap; filling takes from here first, then the inventory. Unknown ids and counts under 1 are dropped when read.
      */
     public record Store(Map<String, Integer> counts) {
         public static final Store EMPTY = new Store(Map.of());
@@ -258,6 +281,15 @@ public final class LaserRestore {
             if (!storable(id) || n <= 0) return this;
             Map<String, Integer> m = new LinkedHashMap<>(counts);
             m.merge(id, n, (a, b) -> (int) Math.min(Integer.MAX_VALUE, (long) a + b));
+            return new Store(m);
+        }
+
+        /** #479: with up to {@code n} fewer {@code id} (as many as it has). */
+        public Store minus(String id, int n) {
+            int have = count(id);
+            if (have <= 0 || n <= 0) return this;
+            Map<String, Integer> m = new LinkedHashMap<>(counts);
+            m.put(id, have - Math.min(have, n));
             return new Store(m);
         }
 

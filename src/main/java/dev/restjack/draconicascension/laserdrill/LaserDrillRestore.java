@@ -105,8 +105,9 @@ public final class LaserDrillRestore {
             Codec.BOOL.optionalFieldOf("trees", false).forGetter(LaserRestore.Settings::trees),
             Codec.BOOL.optionalFieldOf("flowing", false).forGetter(LaserRestore.Settings::flowing),
             Codec.BOOL.optionalFieldOf("mine", false).forGetter(LaserRestore.Settings::mine),
-            Codec.BOOL.optionalFieldOf("area", false).forGetter(LaserRestore.Settings::area) // #438
-    ).apply(b, (m, t, l, pl, tr, f, mi, ar) -> new LaserRestore.Settings(m, t, l, pl, tr, f, mi, ar).clamped()));
+            Codec.BOOL.optionalFieldOf("area", false).forGetter(LaserRestore.Settings::area), // #438
+            Codec.BOOL.optionalFieldOf("keep", false).forGetter(LaserRestore.Settings::keep) // #479: Keep fill
+    ).apply(b, (m, t, l, pl, tr, f, mi, ar, k) -> new LaserRestore.Settings(m, t, l, pl, tr, f, mi, ar, k).clamped()));
     /** On the wire as {@link LaserRestore.Settings#pack}. */
     static final StreamCodec<RegistryFriendlyByteBuf, LaserRestore.Settings> SETTINGS_STREAM = ByteBufCodecs.VAR_INT.map(
             LaserRestore.Settings::unpack, LaserRestore.Settings::pack).cast();
@@ -158,7 +159,7 @@ public final class LaserDrillRestore {
     static final Codec<LaserRestore.Store> STORE_CODEC = Codec.unboundedMap(Codec.STRING, Codec.INT).xmap(LaserRestore.Store::new,
             LaserRestore.Store::counts);
     static final StreamCodec<RegistryFriendlyByteBuf, LaserRestore.Store> STORE_STREAM = ByteBufCodecs.<RegistryFriendlyByteBuf, String, Integer,
-            Map<String, Integer>>map(HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.VAR_INT, 16).map(LaserRestore.Store::new, st -> new HashMap<>(st.counts()));
+            Map<String, Integer>>map(HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.VAR_INT, LaserRestore.STORE_ITEMS.size()).map(LaserRestore.Store::new, st -> new HashMap<>(st.counts()));
 
     /** The drill's Restore store (empty on a new drill). */
     public static LaserRestore.Store store(ItemStack drill) {
@@ -171,8 +172,17 @@ public final class LaserDrillRestore {
     }
 
     /**
+     * #479: does the drill keep the fill it digs: a Restore module is fitted (on or off; the beam only digs while it is
+     * off, or for Mine ores) and Keep fill is on. Off by default, so a drill digs as before unless the player asks.
+     */
+    public static boolean keepsFill(ItemStack drill) {
+        return LaserModules.fitted(drill).restore() && effective(drill).keep();
+    }
+
+    /**
      * 437c: moves the dirt and stone among {@code drops} into the drill's store, up to {@code cap} blocks in all (the
-     * stacks shrink; the rest goes where drops go). Returns how many went in.
+     * stacks shrink; the rest goes where drops go). Returns how many went in. #479: the surface blocks too
+     * ({@link LaserRestore#STORE_ITEMS}); the caller asks {@link #keepsFill} first.
      */
     public static int collect(ItemStack drill, List<ItemStack> drops, int cap) {
         LaserRestore.Store st = store(drill);
