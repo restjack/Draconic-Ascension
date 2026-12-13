@@ -63,6 +63,9 @@ CodeChicken Lib `port.3`.
   store into your inventory; what doesn't fit stays in the store, and the page shows how full the store is (#467).
 - Laser Drill Restore area: the box shows in the world while you hold the drill, from the first corner to the block
   you aim at (red when it is too big), and the running job's box (#469).
+- Laser Restore takes the blocks it needs from the drill's linked Rift Vault (Rift Link module, Chest on) after its
+  store and your inventory, for hand use and area jobs, under the Vault's access rules; Undo puts them back in the
+  Vault (#476).
 
 ### Changed
 

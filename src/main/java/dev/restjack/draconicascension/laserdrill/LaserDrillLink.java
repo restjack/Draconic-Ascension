@@ -221,6 +221,34 @@ public final class LaserDrillLink {
         return h == null ? new Target(null, Status.GONE) : new Target(h, Status.SENT);
     }
 
+    /**
+     * #476: the link Restore may take filler from: a Rift Vault (not a plain container), with the Rift Link module on
+     * and Chest on in the wheel; null when there is none. Reach and access are then {@link #target}'s, as for drops.
+     */
+    static @Nullable Link restoreVault(ItemStack drill) {
+        Link l = link(drill);
+        if (l == null || !l.isVault() || !LaserModules.active(drill).riftLink() || !LaserDrills.settings(drill).chest()) return null;
+        return l;
+    }
+
+    /**
+     * #476: the Vault channel {@code channel} as {@code p} may use it now, for Undo to give Restore's filler back to;
+     * null when the channel is gone or its scope no longer lets the player in. No reach rule: the items go back where
+     * they came from. Never loads a chunk (a channel is not a block).
+     */
+    static @Nullable VaultStorage vaultBack(ServerPlayer p, String channel) {
+        UUID id;
+        try {
+            id = UUID.fromString(channel);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+        MinecraftServer server = p.level().getServer();
+        VaultData.Channel ch = VaultNetwork.indexOf(server).channel(id);
+        if (ch == null || !VaultNetwork.mayUse(p, ch.key)) return null;
+        return VaultNetwork.storage(server, id);
+    }
+
     private static Status reach(LaserDrillMath.Extras x, int tier, boolean vault, boolean same, double dist) {
         return switch (LaserDrillMath.reach(x, tier, vault, same, dist)) {
             case OK -> Status.SENT;
