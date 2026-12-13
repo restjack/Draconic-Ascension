@@ -45,7 +45,7 @@ class JeiInfoTest {
      */
     static final List<String> POWERED = List.of("rift_crystal", "rift_charger", "rift_magnet", "compact_energy_core", "field_crystal",
             "ward_crystal", "solar_crystal", "compact_generator", "mob_grinder", "celestial_manipulator", "launch_pad", "elevator_crystal",
-            "repair_station", "chaos_lance", "laser_drill", "dislocator_pedestal", "dislocator_tablet", "chaos_crux", "chaos_feeder",
+            "repair_station", "disenchanter", "chaos_lance", "laser_drill", "dislocator_pedestal", "dislocator_tablet", "chaos_crux", "chaos_feeder",
             "rift_terminal", "rift_tablet", "rift_nexus", "soul_spawner", "enchanter", "drake_gear", "scythe");
 
     /** #446: machines that need no power to start (allow list): they only get a page, with no power line. */

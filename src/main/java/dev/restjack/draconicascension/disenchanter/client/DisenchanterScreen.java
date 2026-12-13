@@ -1,0 +1,390 @@
+package dev.restjack.draconicascension.disenchanter.client;
+
+import com.brandon3055.brandonscore.client.gui.GuiToolkit;
+import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiSlots;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiText;
+import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
+import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerGuiProvider;
+import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerScreenAccess;
+import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
+import com.brandon3055.brandonscore.lib.IRSSwitchable;
+import dev.restjack.draconicascension.MachineSides;
+import dev.restjack.draconicascension.disenchanter.DisenchantLogic;
+import dev.restjack.draconicascension.disenchanter.DisenchanterConfig;
+import dev.restjack.draconicascension.disenchanter.DisenchanterMenu;
+import dev.restjack.draconicascension.disenchanter.DisenchanterTile;
+import dev.restjack.draconicascension.enchanter.EnchanterRules;
+import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
+import dev.restjack.draconicascension.ui.ControlPanel;
+import dev.restjack.draconicascension.ui.DaContainerScreen;
+import dev.restjack.draconicascension.ui.DropPicker;
+import dev.restjack.draconicascension.ui.FlatButton;
+import dev.restjack.draconicascension.ui.FlatSlots;
+import dev.restjack.draconicascension.ui.FlatWindow;
+import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.RedstoneButton;
+import dev.restjack.draconicascension.ui.RedstoneControl;
+import dev.restjack.draconicascension.ui.ScreenClock;
+import dev.restjack.draconicascension.ui.SideButtons;
+import dev.restjack.draconicascension.ui.SideControl;
+import dev.restjack.draconicascension.ui.SidePanel;
+import dev.restjack.draconicascension.ui.SidesNet;
+import dev.restjack.draconicascension.ui.SidesPicker;
+import dev.restjack.draconicascension.ui.SidesPopup;
+import dev.restjack.draconicascension.ui.SoftStatus;
+import dev.restjack.draconicascension.ui.StatRows;
+import dev.restjack.draconicascension.ui.StatusBox;
+import dev.restjack.draconicascension.ui.StatusState;
+import dev.restjack.draconicascension.ui.TierColours;
+import dev.restjack.draconicascension.ui.UiIcons;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint.literal;
+import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint.relative;
+import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoParam.*;
+import static dev.restjack.draconicascension.disenchanter.DisenchantLogic.State;
+
+/**
+ * Disenchanter screen (#499), 236 x 212 in the flat look, built like the Repair Station's: the energy bar on the left;
+ * the item slot and the item output, the plain book slot under them; on the right the target picker (a
+ * {@link DropPicker}: All, then each enchantment on the item, grey with the reason when the server keeps it on), the
+ * six book outputs, Pull, and a card with what the pull takes and costs. The side column: Sides (the shared 3D
+ * picker), the shared Control (redstone modes), Auto, Settings, Info. A soft status box under it all (the state, or the
+ * reply to a Pull); the player inventory.
+ */
+public class DisenchanterScreen extends ContainerGuiProvider<DisenchanterMenu> {
+    private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.disenchanter");
+    private static final int W = 236, H = 212;
+    private static final int IN_X = 25, OUT_X = 47, SLOTS_Y = 22, BOOKS_Y = 56;
+    private static final int CARD_X = 70, PICK_Y = 18, BOOK_OUT_Y = 38, PULL_Y = 60, CARD_Y = 78, STATUS_Y = 100;
+    private static final String ALL_ID = "all";
+    private static final long REPLY_MS = 3000;
+
+    private DisenchanterTile tile;
+    private ControlPanel control;
+    private final DropPicker picker = DropPicker.of(W - 5 - CARD_X, 7);
+    private Component flash;
+    private long flashUntil;
+    private int seenSeq = -1;
+
+    @Override
+    public GuiElement<?> createRootElement(ModularGui gui) {
+        return FlatWindow.root(gui);
+    }
+
+    private void show(Component c) {
+        flash = c;
+        flashUntil = ScreenClock.millis() + StatusBox.FLASH_MS;
+    }
+
+    private void cycleRs(int step) {
+        int next = RedstoneControl.STANDARD.step(tile.getRSMode().index, step);
+        tile.setRSMode(IRSSwitchable.RSMode.values()[next]);
+        show(RedstoneButton.said(RedstoneControl.STANDARD.mode(next)));
+    }
+
+    @Override
+    public void buildGui(ModularGui gui, ContainerScreenAccess<DisenchanterMenu> screenAccess) {
+        gui.initStandardGui(W, H);
+        DisenchanterMenu menu = screenAccess.getMenu();
+        tile = menu.tile;
+        GuiElement<?> root = gui.getRoot();
+        TOOLKIT.createHeading(root, gui.getGuiTitle(), true);
+
+        SidePanel settings = SidePanel.create("settings").flat(true), info = SidePanel.create("info").flat(true);
+        SidePanel.pair(settings, info);
+        SidesPopup sidesWin = SidesPopup.create().flat(true);
+        SideButtons side = SideButtons.of(TOOLKIT, root, W, 16).flat(true);
+        side.toggle(() -> FieldCrystalClient.TEX.get(SidesPopup.ICON), sidesWin::isOpen, () -> sidesWin.tip(sides(), sideCodes()), sidesWin::toggle);
+        control = side.control(ControlPanel.create(RedstoneControl.STANDARD, () -> tile.getRSMode().index, this::cycleRs,
+                () -> ControlPanel.signalAt(tile.getBlockPos())).info(() -> List.of(TOOLKIT.translate("redstone.info"))));
+        side.toggle(() -> UiIcons.Client.material(UiIcons.AUTO), tile.auto::get, this::autoTip, () -> tile.requestAuto(!tile.auto.get()));
+        side.settings(settings::isOpen, settings::toggle);
+        side.info(info::isOpen, info::toggle);
+
+        FlatSlots flatSlots = FlatSlots.under(root);
+        var playInv = GuiSlots.player(root, screenAccess, menu.main, menu.hotBar);
+        playInv.stream().forEach(flatSlots::add);
+        Constraints.placeInside(playInv.container(), root, Constraints.LayoutPos.BOTTOM_CENTER, 0, -7);
+        TOOLKIT.playerInvTitle(playInv.container());
+        place(SoftStatus.create(root, this::statusRow, null).setTooltip(this::statusTip), root, 5, STATUS_Y, W - 10, 14);
+
+        var energyBar = TOOLKIT.createEnergyBar(root, tile.energy);
+        energyBar.container()
+                .constrain(TOP, relative(root.get(TOP), 18))
+                .constrain(LEFT, relative(root.get(LEFT), 6))
+                .constrain(BOTTOM, relative(root.get(TOP), STATUS_Y - 4))
+                .constrain(WIDTH, literal(14));
+
+        // the item, the item output, the plain books
+        slot(root, flatSlots, screenAccess, menu.input, IN_X, SLOTS_Y, "slot");
+        label(root, IN_X, SLOTS_Y + 20, "slot.label");
+        GuiSlots out = flatSlots.add(new GuiSlots(root, screenAccess, menu.output, 1)).setTooltip(this::outputTip);
+        Constraints.placeInside(out, root, Constraints.LayoutPos.TOP_LEFT, OUT_X, SLOTS_Y);
+        label(root, OUT_X, SLOTS_Y + 20, "out.label");
+        slot(root, flatSlots, screenAccess, menu.books, IN_X, BOOKS_Y, "books");
+        label(root, IN_X, BOOKS_Y + 20, "books.label");
+
+        // the target picker, the book outputs, Pull, the card
+        place(picker.button(root, this::pickLabel).setTooltip(this::pickTip), root, CARD_X, PICK_Y, W - 5 - CARD_X, 16);
+        GuiSlots bookOut = flatSlots.add(new GuiSlots(root, screenAccess, menu.bookOut, DisenchanterTile.BOOK_OUTS))
+                .setTooltip(() -> List.of(TOOLKIT.translate("book_out"), TOOLKIT.translate("book_out.info").withStyle(ChatFormatting.GRAY)));
+        Constraints.placeInside(bookOut, root, Constraints.LayoutPos.TOP_LEFT, CARD_X, BOOK_OUT_Y);
+        place(FlatButton.create(root, () -> TOOLKIT.translate("pull")).setTooltip(this::pullTip)
+                .setDisabled(() -> tile.stateNow() != State.READY && tile.stateNow() != State.NEEDS_PLAYER)
+                .onPress(tile::requestPull), root, CARD_X + 110, BOOK_OUT_Y + 1, W - 5 - CARD_X - 110, 16);
+        place(StatRows.create(root, this::cardRows).setTooltip(() -> List.of(TOOLKIT.translate("card"),
+                TOOLKIT.translate("card.info").withStyle(ChatFormatting.GRAY))), root, CARD_X, PULL_Y, W - 5 - CARD_X, StatRows.height(2));
+
+        // last: the windows lie over everything
+        control.attach(this::show);
+        sidesWin.attach(TOOLKIT, root, sides(), this::show);
+        GuiElement<?> sb = settings.attach(TOOLKIT, root, 150, SidePanel.TITLE + 13 + SidePanel.ROW + 4, this::show);
+        SidePanel.flatHeading(sb, 0, 0, 140, Component.translatable("ui.draconicascension.side.look"));
+        SidePanel.flatThemeRow(sb, 0, 13, this::show);
+        info.stats(this::infoStats).guide("disenchanter")
+                .info(TOOLKIT, root, 200, 0, this::infoLines, GuiToolkit.Palette.BG::text, this::show);
+        picker.entries(this::entries).picked(() -> tile.target.get().isEmpty() ? ALL_ID : tile.target.get())
+                .title(() -> TOOLKIT.translate("list")).emptyText(() -> TOOLKIT.translate("list.empty"))
+                .tooltip(this::entryTip)
+                .onPick(e -> tile.requestTarget(e.id().equals(ALL_ID) ? DisenchantLogic.ALL : e.id()))
+                .onRefused(e -> show(StatusBox.paint(TOOLKIT.translate("list.refused"), StatusState.WAITING)))
+                .attach(TOOLKIT, root);
+    }
+
+    private static <E extends GuiElement<?>> E place(E e, GuiElement<?> root, double x, double y, double w, double h) {
+        e.constrain(LEFT, relative(root.get(LEFT), x)).constrain(TOP, relative(root.get(TOP), y))
+                .constrain(WIDTH, literal(w)).constrain(HEIGHT, literal(h));
+        return e;
+    }
+
+    private void slot(GuiElement<?> root, FlatSlots flat, ContainerScreenAccess<?> access,
+                      com.brandon3055.brandonscore.client.gui.modular.lib.container.SlotGroup group, int x, int y, String name) {
+        GuiSlots s = flat.add(new GuiSlots(root, access, group, 1))
+                .setTooltip(() -> List.of(TOOLKIT.translate(name), TOOLKIT.translate(name + ".info").withStyle(ChatFormatting.GRAY)));
+        Constraints.placeInside(s, root, Constraints.LayoutPos.TOP_LEFT, x, y);
+    }
+
+    private void label(GuiElement<?> root, int slotX, int y, String key) {
+        place(new GuiText(root, () -> TOOLKIT.translate(key)).setTextColour(GuiToolkit.Palette.BG::text)
+                .setShadow(false).setAlignment(Align.CENTER).setTrim(true), root, slotX - 3, y, 24, 9);
+    }
+
+    // ------------------------------------------------------------------ the item and the picker
+
+    private ItemStack item() {
+        return tile.items.getStackInSlot(DisenchanterTile.SLOT_IN);
+    }
+
+    private DisenchantLogic.Tuning tuning() {
+        return DisenchanterConfig.tuning();
+    }
+
+    /** "All", then each enchantment on the item: its name and level, grey with the reason the server keeps it on. */
+    private List<DropPicker.Entry> entries() {
+        List<DropPicker.Entry> out = new ArrayList<>();
+        out.add(new DropPicker.Entry(ALL_ID, TOOLKIT.translate("target.all"), null, true, List.of()));
+        ItemEnchantments e = item().getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
+        for (var entry : e.entrySet()) {
+            Holder<Enchantment> h = entry.getKey();
+            DisenchantLogic.Ench en = DisenchanterTile.ench(h, entry.getIntValue());
+            DisenchantLogic.Refusal why = DisenchantLogic.refusal(tuning(), en);
+            out.add(new DropPicker.Entry(en.id(), EnchanterRules.name(h, en.level()),
+                    why == null ? null : TOOLKIT.translate("why." + why.key()), why == null, List.of(en.namespace())));
+        }
+        return out;
+    }
+
+    private List<Component> entryTip(DropPicker.Entry e) {
+        List<Component> t = new ArrayList<>();
+        t.add(e.name());
+        if (e.id().equals(ALL_ID)) t.add(TOOLKIT.translate("target.all.info").withStyle(ChatFormatting.GRAY));
+        else if (!e.usable() && e.note() != null) t.add(TOOLKIT.translate("list.kept", e.note()).withStyle(ChatFormatting.GOLD));
+        return t;
+    }
+
+    /** The picker button: "All" or the picked enchantment's name. */
+    private Component pickLabel() {
+        String id = tile.target.get();
+        if (id.isEmpty()) return TOOLKIT.translate("target.all");
+        for (DropPicker.Entry e : entries()) if (e.id().equals(id)) return e.name();
+        return Component.translatable(enchantKey(id));
+    }
+
+    private static String enchantKey(String id) {
+        int c = id.indexOf(':');
+        return c < 0 ? "enchantment.minecraft." + id : "enchantment." + id.substring(0, c) + "." + id.substring(c + 1).replace('/', '.');
+    }
+
+    private List<Component> pickTip() {
+        return List.of(TOOLKIT.translate("target"), TOOLKIT.translate("target.info").withStyle(ChatFormatting.GRAY),
+                TOOLKIT.translate("target.now", pickLabel()).withStyle(ChatFormatting.GOLD));
+    }
+
+    private DisenchantLogic.Plan plan() {
+        ItemStack s = item();
+        return s.isEmpty() ? null : DisenchantLogic.plan(tuning(), DisenchanterTile.enchants(s), tile.target.get());
+    }
+
+    private Component costText(DisenchantLogic.Plan p) {
+        if (p == null || !p.any()) return Component.literal("-");
+        DisenchantLogic.Cost c = DisenchantLogic.cost(tuning(), p.pulled());
+        return tuning().cost() == DisenchantLogic.CostType.XP ? TOOLKIT.translate("cost.levels", c.levels())
+                : Component.literal(NumberFormat.op(c.op()));
+    }
+
+    private List<Component> pullTip() {
+        List<Component> t = new ArrayList<>();
+        t.add(TOOLKIT.translate("pull"));
+        t.add(TOOLKIT.translate("pull.info").withStyle(ChatFormatting.GRAY));
+        DisenchantLogic.Plan p = plan();
+        if (p != null && p.any()) t.add(TOOLKIT.translate("pull.cost", costText(p), p.books()).withStyle(ChatFormatting.GOLD));
+        t.add(TOOLKIT.translate("tier." + DisenchantLogic.TIER_NAMES[tile.tier()]).withStyle(ChatFormatting.AQUA));
+        return t;
+    }
+
+    /** The card: what the pull takes (books) and what it costs. */
+    private List<StatRows.Row> cardRows() {
+        DisenchantLogic.Plan p = plan();
+        Component none = Component.literal("-");
+        return List.of(
+                StatRows.row(TOOLKIT.translate("row.books"), p == null || !p.any() ? none : Component.literal(Integer.toString(p.books()))),
+                StatRows.row(TOOLKIT.translate("row.cost"), costText(p)));
+    }
+
+    private List<Component> autoTip() {
+        List<Component> t = new ArrayList<>();
+        t.add(TOOLKIT.translate("auto"));
+        t.add(TOOLKIT.translate("auto.info").withStyle(ChatFormatting.GRAY));
+        t.add(TOOLKIT.translate(tile.auto.get() ? "auto.on" : "auto.off").withStyle(ChatFormatting.GOLD));
+        if (tuning().cost() == DisenchantLogic.CostType.XP) t.add(TOOLKIT.translate("auto.xp").withStyle(ChatFormatting.DARK_GRAY));
+        return t;
+    }
+
+    private List<Component> outputTip() {
+        List<Component> l = new ArrayList<>();
+        l.add(TOOLKIT.translate("out"));
+        l.add(TOOLKIT.translate("out.info").withStyle(ChatFormatting.GRAY));
+        if (!tile.items.getStackInSlot(DisenchanterTile.SLOT_OUT).isEmpty())
+            l.add(TOOLKIT.translate(tile.outPulled.get() ? "out.pulled" : "out.passed").withStyle(ChatFormatting.GOLD));
+        return l;
+    }
+
+    // ------------------------------------------------------------------ sides
+
+    private int[] sideCodes() {
+        return MachineSides.codes(tile.sides.get());
+    }
+
+    private SidesPicker sidesPicker;
+
+    private SidesPicker sides() {
+        if (sidesPicker != null) return sidesPicker;
+        sidesPicker = SidesPicker.world(MachineSides.TABLE, new SidesPicker.Host() {
+            @Override
+            public int code(int side) {
+                return tile.side(side);
+            }
+
+            @Override
+            public boolean change(int side, int code, boolean back) {
+                if (code != tile.side(side))
+                    tile.sendPacketToServer(o -> o.writeByte(side).writeByte(code), DisenchanterTile.PKT_SIDE);
+                return true;
+            }
+
+            @Override
+            public void say(Component message) {
+                show(message);
+            }
+
+            @Override
+            public Component info(SideControl.Mode mode) {
+                return TOOLKIT.translate("side." + mode.id);
+            }
+
+            @Override
+            public List<Component> notes() {
+                return List.of(TOOLKIT.translate("sides.info"));
+            }
+        }).look(SidesPicker.Look.theme(TierColours.argb(tile.tier() + 1))).at(tile::getBlockPos, SidesNet.Flow.ITEMS);
+        return sidesPicker;
+    }
+
+    // ------------------------------------------------------------------ info and status
+
+    private List<Component> infoLines() {
+        return List.of(Component.translatable("tooltip.draconicascension.disenchanter.what"), TOOLKIT.translate("info.rules"),
+                TOOLKIT.translate("info.auto"));
+    }
+
+    private List<StatRows.Row> infoStats() {
+        DisenchantLogic.Tuning u = tuning();
+        int t = tile.tier();
+        Component cost = u.cost() == DisenchantLogic.CostType.XP ? TOOLKIT.translate("cost.levels.point", NumberFormat.decimal(u.xpPerPoint()))
+                : Component.literal(NumberFormat.op(u.opPerPoint()));
+        return List.of(
+                StatRows.row(TOOLKIT.translate("info.tier"), TOOLKIT.translate("tier.short." + DisenchantLogic.TIER_NAMES[t])),
+                StatRows.row(TOOLKIT.translate("info.point"), cost),
+                StatRows.row(TOOLKIT.translate("info.store"), Component.literal(NumberFormat.op(DisenchantLogic.buffer(u, t)))),
+                StatRows.row(TOOLKIT.translate("info.curses"), TOOLKIT.translate(u.curses() ? "yes" : "no")),
+                StatRows.row(TOOLKIT.translate("info.over_max"), TOOLKIT.translate(u.overMax() ? "yes" : "no")));
+    }
+
+    private MutableComponent stateLine() {
+        State s = tile.stateNow();
+        MutableComponent idle = control != null && DisenchantLogic.controlSays(s) ? control.idleLine() : null;
+        if (idle != null) return idle;
+        if (s == State.OFF) return StatusBox.text(DisenchantLogic.offLine(DisenchanterConfig.enabled(), tile.getRSMode().index));
+        return StatusBox.paint(TOOLKIT.translate("state." + s.key()), DisenchantLogic.colour(s));
+    }
+
+    private Component statusRow() {
+        int seq = tile.statusSeq.get();
+        if (seq != seenSeq) {
+            if (seenSeq != -1 && !tile.status.get().getString().isEmpty()) {
+                flash = StatusBox.paint(tile.status.get(), tile.statusOk.get() ? StatusState.WORKING : StatusState.STOPPED);
+                flashUntil = ScreenClock.millis() + REPLY_MS;
+            }
+            seenSeq = seq;
+        }
+        if (flash != null && ScreenClock.millis() < flashUntil) return flash;
+        return stateLine();
+    }
+
+    private List<Component> statusTip() {
+        return List.of(stateLine(), TOOLKIT.translate("hint").withStyle(ChatFormatting.GRAY));
+    }
+
+    public static class Screen extends DaContainerScreen<DisenchanterMenu> {
+        private final DisenchanterScreen provider;
+
+        public Screen(DisenchanterMenu menu, Inventory inv, Component title) {
+            this(menu, inv, title, new DisenchanterScreen());
+        }
+
+        private Screen(DisenchanterMenu menu, Inventory inv, Component title, DisenchanterScreen provider) {
+            super(menu, inv, provider);
+            this.provider = provider;
+            getModularGui().setGuiTitle(title);
+        }
+
+        /** Screen export only: the pick list open under its button. */
+        public void exportPicker() {
+            provider.picker.exportOpen(CARD_X, PICK_Y + 17, "");
+        }
+    }
+}

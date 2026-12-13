@@ -256,6 +256,19 @@ The Repair Station (#421, prefix `repair_station`), default config numbers:
 
 Both themes and fonts as for the other screens, e.g. `python tools/run_client_export.py --only repair_station theme=light font=smooth`.
 
+The Disenchanter (#499 step 1, prefix `disenchanter`), default config numbers. The export has no world, so the
+enchantments come from the vanilla registry lookup:
+
+| Name | What |
+|---|---|
+| `disenchanter_wyvern` | A diamond sword with Sharpness V, Unbreaking III and Looting II, All picked, 24 plain books: "Ready (press Pull)", the card's books and cost |
+| `disenchanter_draconic` | The same sword with Sharpness picked and no plain books: "Waiting (needs more plain books)"; some pipe sides set |
+| `disenchanter_chaotic` | Auto on: the pulled sword in the item output, three single-enchantment books in the book outputs |
+| `disenchanter_empty` | The Wyvern one with nothing in it: "-" in the card |
+| `disenchanter_picker` | The Wyvern one's pick list open: All, then the sword's three enchantments |
+| `disenchanter_sides` | The Draconic one's Sides window: top In, bottom Out, north Off, the rest Both |
+| `disenchanter_settings`, `disenchanter_info` | The Chaotic one's Settings and Info windows (the server's rules, tier, a point's cost, store, curses, over max) |
+
 The Chaos Lance (#374) has no screen; its icons have a shot of their own (#428):
 
 | Name | What |

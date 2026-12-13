@@ -52,13 +52,14 @@ final class SideRowLayout {
     /**
      * #350: the block's name on the first line of a wrapped can't-take row, in {@code room} px. The full name when it
      * fits; else it drops words from the front (the tier word first: "Draconic Compact Energy Core" reads "Compact
-     * Energy Core") while at least two words are left; else the full name cut with "...". The row's tooltip always
-     * has the full name.
+     * Energy Core") while at least two words are left (#499: a two-word name, tier and block, may drop to the block
+     * word alone: "Draconic Disenchanter" reads "Disenchanter"); else the full name cut with "...". The row's tooltip
+     * always has the full name.
      */
     static String cantName(String name, int room, ToIntFunction<String> widthOf) {
         if (widthOf.applyAsInt(name) <= room) return name;
         String[] words = name.strip().split(" +");
-        for (int i = 1; words.length - i >= 2; i++) {
+        for (int i = 1; words.length - i >= Math.min(2, words.length - 1); i++) {
             String rest = String.join(" ", Arrays.copyOfRange(words, i, words.length));
             if (widthOf.applyAsInt(rest) <= room) return rest;
         }

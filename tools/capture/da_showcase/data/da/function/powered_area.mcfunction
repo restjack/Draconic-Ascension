@@ -126,6 +126,10 @@ setblock ~9 ~0 ~66 draconicascension:chaotic_repair_station
 setblock ~4 ~0 ~66 draconicascension:wyvern_enchanter
 setblock ~8 ~0 ~66 draconicascension:draconic_enchanter
 setblock ~12 ~0 ~66 draconicascension:chaotic_enchanter
+# #499: the Disenchanters in the row south of them, powered by the same Creative Field Crystal
+setblock ~1 ~0 ~67 draconicascension:wyvern_disenchanter
+setblock ~6 ~0 ~67 draconicascension:draconic_disenchanter
+setblock ~11 ~0 ~67 draconicascension:chaotic_disenchanter
 fill ~-1 ~ ~53 ~13 ~2 ~53 minecraft:glass
 fill ~-1 ~ ~61 ~13 ~2 ~61 minecraft:glass
 fill ~-1 ~ ~54 ~-1 ~2 ~60 minecraft:glass

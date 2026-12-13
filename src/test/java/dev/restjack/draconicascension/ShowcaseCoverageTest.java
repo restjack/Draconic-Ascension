@@ -119,7 +119,8 @@ class ShowcaseCoverageTest {
             Map.entry("LaunchPadTile", ".*_launch_pad"),
             Map.entry("ElevatorTile", ".*_elevator_crystal"),
             Map.entry("EnchanterTile", ".*_enchanter"),
-            Map.entry("RepairStationTile", ".*_repair_station"));
+            Map.entry("RepairStationTile", ".*_repair_station"),
+            Map.entry("DisenchanterTile", ".*_disenchanter"));
 
     /** Power-taking classes the powered showcase leaves out on purpose, and why. */
     static final Map<String, String> NOT_POWERED = Map.of(

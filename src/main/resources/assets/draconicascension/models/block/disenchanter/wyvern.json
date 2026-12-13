@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "draconicascension:block/disenchanter/top_wyvern",
+    "side": "draconicascension:block/disenchanter/side_wyvern",
+    "bottom": "draconicascension:block/disenchanter/bottom",
+    "particle": "draconicascension:block/disenchanter/side_wyvern"
+  }
+}

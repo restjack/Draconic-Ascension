@@ -1,0 +1,54 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "disenchanter"
+    }
+  ],
+  "type": "draconicevolution:fusion_crafting",
+  "catalyst": "draconicevolution:disenchanter",
+  "ingredients": [
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:wyvern_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:wyvern_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:draconium_block"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:draconium_block"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:bookshelf"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:bookshelf"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:grindstone"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:grindstone"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "draconicascension:wyvern_disenchanter"
+  },
+  "techLevel": "wyvern",
+  "totalEnergy": 16000000
+}
