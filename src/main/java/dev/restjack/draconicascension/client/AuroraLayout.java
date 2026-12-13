@@ -1,7 +1,7 @@
 package dev.restjack.draconicascension.client;
 
 /**
- * Where DA's aurora crystal shader (#174) reads its numbers: byte offsets in the 176-byte parameter block that Brandon's
+ * Where DA's crystal shader (#174) reads its numbers: byte offsets in the 176-byte parameter block that Brandon's
  * Core's {@code BCShader} keeps, matching {@code shaders/include/aurora_params.glsl}. Plain numbers only (no Minecraft
  * classes), so the unit tests can check the GLSL against them. {@link AuroraShader} writes them.
  */

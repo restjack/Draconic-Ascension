@@ -23,8 +23,8 @@ import net.minecraft.world.phys.Vec3;
  * colour, turned onto the face it stands on and leaned. The base stays in the chunk's baked model.
  * <ul>
  *   <li>Inside "Animated range" ({@code motion} spin, or an old bob): the real block's motion on the client clock
- *       (offset per block) and the aurora, as the real crystals ({@link CrystalCache#far}). With "Batched draws" on the
- *       aurora joins the shared draw (#260).</li>
+ *       (offset per block) and the crystal shader, as the real crystals ({@link CrystalCache#far}). With "Batched draws" on the
+ *       crystal shader joins the shared draw (#260).</li>
  *   <li>#365: past "Animated range", or with "Animated crystals" off: nothing here; the crystal is listed for
  *       {@link DecoFarDraw}, which draws the Still look's static mesh from GPU buffers, frozen. No vertex is written.</li>
  *   <li>#365: Still crystals are not drawn here at all: their look is in the chunk mesh ({@link DecoStaticModel}) and

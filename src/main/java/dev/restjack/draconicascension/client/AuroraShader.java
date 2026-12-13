@@ -64,7 +64,7 @@ public final class AuroraShader extends BCShader<AuroraShader> {
         });
     }
 
-    /** The render type crystals bind for the aurora look (quads, no texture). */
+    /** The render type crystals bind for the crystal shader look (quads, no texture). */
     public static RenderType type() {
         if (type == null) type = AURORA.renderType("da_aurora_crystal", null, VertexFormat.Mode.QUADS);
         return type;

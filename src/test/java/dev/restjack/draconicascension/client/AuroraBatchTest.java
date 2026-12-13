@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * #260: the batched aurora draw ({@link AuroraBatchLayout}), checked without a graphics card: the entry packing, the
+ * #260: the batched crystal shader draw ({@link AuroraBatchLayout}), checked without a graphics card: the entry packing, the
  * GLSL block against the Java offsets, how crystals are grouped into draws, the draw order, and that each crystal's
  * vertices are the ones the old per-crystal draw sent, float for float.
  */

@@ -139,6 +139,8 @@ CodeChicken Lib `port.3`.
 - The Laser Drill's guide page, JEI pages and tooltips now describe the settings strip instead of the old V wheel, and
   the guide covers the whole Restore module: its store, Keep fill and Take out, the tiers, where blocks come from
   (store, inventory, then a linked Rift Vault), the preview line, area restore, superflat worlds and Undo (#424).
+- The Enchanter's guide page explains the new prices, paying over time, learning books and automation, and Jade shows
+  "Auto: On" with the number of jobs and the Enchanter's redstone mode (#492).
 
 ### Fixed
 

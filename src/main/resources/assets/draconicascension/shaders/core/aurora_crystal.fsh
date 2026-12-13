@@ -1,7 +1,7 @@
 #version 330
 
 // DA's crystal shader, fragment stage. #441: "Caustic veins" (the owner's pick D, 2026-12-12; it replaced pick C
-// "Heartbeat", which the owner found too busy, and the #174 aurora ribbons before it). A soft web of light veins, like
+// "Heartbeat", which the owner found too busy, and the #174 ribbons before it). A soft web of light veins, like
 // light through water, over a two-tone body in the tier colour; the web drifts slowly up the crystal. Same inputs,
 // parameter block and file name as before, so the Java side and the #260 batched draw are unchanged.
 // Toned down from the mockup to stay calm: the web flows at 0.1 cell a second (mockup 0.15), the veins sway once every

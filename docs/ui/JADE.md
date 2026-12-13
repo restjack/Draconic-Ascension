@@ -37,7 +37,7 @@ neither column below, so a new block gets a provider or a reason here.
 | Vault (4 tiers) | `VaultBlock` | `DAJadeVault` | key, size, fill, Push / Pull power while its port is open (#178: the card on Cable and working here; a cable or a crystal fills it); details: sides, filter, how power gets in, owner |
 | Vault Terminal | `RiftTerminalBlock` | `DAJadeTerminal` (#138) | state ("Ready" / "No power"), stored. #299: runs after Jade's own lines, like `DAJadeTank`, so Jade's FE bar is taken out (`JadeWordsTest`) |
 | Rift Tank | `TankBlock` | `DAJadeTank` (#11) | channel colours and fill, or "Not linked"; stored OP (Jade's own bars show the fluids). #284: runs after Jade's own lines, like `RiftJade`, so Jade's FE bar is taken out (`JadeWordsTest`) |
-| Draconic Enchanter (3 tiers, #422) | `EnchanterBlock` | `DAJadeEnchanter` | stored OP, the tier's cap ("up to 2 levels above their vanilla max"); details: owner |
+| Draconic Enchanter (3 tiers, #422) | `EnchanterBlock` | `DAJadeEnchanter` | stored OP, the tier's cap ("up to 2 levels above their vanilla max"), "Auto: On · N on the job list" while Auto is on (#435, #492), "Redstone: <mode>" when not Always on; details: owner |
 | Chaotic Rift Nexus | `NexusBlock` | `DAJadeNexus` (#12) | state line (Linked / Paused / Standby / Off, with its icon), stored OP, upkeep while linked; details: owner |
 | Solar Crystal (4 tiers) | `SolarCrystalBlock` | `DAJadeSolar` | state (#138: now first), stored, output, comparator, redstone (#162) |
 | Crystal Network Monitor | `CatalystBlock` | `DAJadeCatalyst` | state with counts, stored, flow, redstone output |

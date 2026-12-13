@@ -31,7 +31,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 /**
  * Solar Crystal look (owner's pick 2026-11-29, mockup "C gimbal" with the "cored shell" crystal): the slab (block model),
  * two steel posts holding a gimbal (a vertical ring turning about the east-west axis and a level ring turning about up),
- * and inside it a translucent tier-coloured shell with DA's aurora shader core (#174, was DE's energy-crystal shader). The crystal tilts toward the sun
+ * and inside it a translucent tier-coloured shell with DA's crystal shader core (#174, was DE's energy-crystal shader). The crystal tilts toward the sun
  * along its east-west path and stands upright at night. Ring speed follows the output, so the rings stop when there is
  * no sunlight. The core keeps its tier colour at full strength (#97: it used to dim with the output); the state shows as
  * the core glow ({@code StatusGlow}, drawn by the block renderer). Corner gems: one per link the tier has, lit when bound.
@@ -70,7 +70,7 @@ public final class SolarModel {
         return TIER[Math.max(0, Math.min(3, tier))];
     }
 
-    /** The core this frame (aurora near, plain far; shader parameters taken here, so call during extraction). Place with {@link #coreMat}. */
+    /** The core this frame (crystal shader near, plain far; shader parameters taken here, so call during extraction). Place with {@link #coreMat}. */
     public CrystalLook core(int tier, float distance) {
         float[] c = tier(tier);
         return cache.crystal(distance, c[0], c[1], c[2], GLASS, FarTint.rgba(c[0], c[1], c[2], 1.4F));
@@ -137,7 +137,7 @@ public final class SolarModel {
      * @param aim      crystal tilt in degrees, positive = toward the east (morning)
      * @param ring     gimbal angle in radians (accumulated by the caller at a speed that follows frac)
      * @param links    corner gems the tier has; {@code bound} of them lit
-     * @param distance 0 = near (aurora shader), 1 = far (plain texture)
+     * @param distance 0 = near (crystal shader), 1 = far (plain texture)
      */
     public void emit(MultiBufferSource buffers, int tier, float aim, float ring, int links, int bound, float time, float distance) {
         CCRenderState ccrs = CCRenderState.instance();
@@ -146,7 +146,7 @@ public final class SolarModel {
         ccrs.overlay = OverlayTexture.NO_OVERLAY;
         float[] c = TIER[Math.max(0, Math.min(3, tier))];
 
-        // Core: DA's aurora shader in the tier colour (#174).
+        // Core: DA's crystal shader in the tier colour (#174).
         Matrix4 mat = crystalMatrix(aim, CORE, time / 300F);
         CrystalCache.bind(ccrs, buffers, mat, distance, c[0], c[1], c[2], GLASS, FarTint.rgba(c[0], c[1], c[2], 1.4F));
         DEModelEmission.render(crystal, ccrs, mat);

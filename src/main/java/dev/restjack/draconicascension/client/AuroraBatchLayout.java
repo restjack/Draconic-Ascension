@@ -4,7 +4,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
 /**
- * #260: the batched aurora draw, in plain numbers (no Minecraft classes, so it is unit tested). Up to {@link #SLOTS}
+ * #260: the batched crystal shader draw, in plain numbers (no Minecraft classes, so it is unit tested). Up to {@link #SLOTS}
  * crystals share one draw: Brandon's Core uploads its 176-byte parameter block ({@link AuroraLayout}) and right after it
  * one entry per crystal ({@code ShaderDraw.capture(type, extra)}), read by {@code shaders/include/aurora_batch_params.glsl}.
  * Each crystal's vertices carry its entry's index in UV0.x (the shader never read UV0).

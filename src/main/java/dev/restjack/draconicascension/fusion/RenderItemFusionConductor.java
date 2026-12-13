@@ -14,7 +14,7 @@ import net.minecraft.world.item.ItemStack;
 
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
-/** Fusion Conductor item: the same ice crystal (DA's aurora shader, #174) and rune ring the placed block draws. */
+/** Fusion Conductor item: the same ice crystal (DA's crystal shader, #174) and rune ring the placed block draws. */
 public class RenderItemFusionConductor implements DEItemRenderer {
     private final CCModel crystal = CCModel.combine(new OBJParser(Identifier.fromNamespaceAndPath(MODID, "models/block/crystal.obj")).quads().ignoreMtl().parse().values()).backfacedCopy();
 

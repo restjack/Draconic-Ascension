@@ -35,7 +35,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
  * The Crystal Laser Drill's head in the hand (#375 part 5, Look A "Rift emitter"): the Rift Crystal's own crystal (the
- * same model and aurora shader, in the tier's Rift colour) floating at the end of the shaft, held in two crossed steel
+ * same model and crystal shader, in the tier's Rift colour) floating at the end of the shaft, held in two crossed steel
  * rings (the Rift Crystal's ring band; the Chaotic drill's are black steel). The crystal turns slowly and bobs along the
  * shaft; the rings turn about the shaft, and spin up fast while the holder drills ({@link DrillBeams#extra}). The shaft
  * is the item model's flat layer ({@code <tier>_laser_drill_held}); in a GUI slot, on the ground and in a frame the

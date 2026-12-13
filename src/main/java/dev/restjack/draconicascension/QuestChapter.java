@@ -15,7 +15,7 @@ import java.util.List;
  * Quests reads them at the next world start.
  * <p>
  * Copied once, and only when FTB Quests is installed, its quest folder already exists, {@code questChapter = true}
- * in {@code config/draconicascension-startup.toml} (the default) and the pack installer is off (our pack has its own,
+ * in {@code config/draconicascension-startup.toml} (off by default: a pack turns it on) and the pack installer is off (our pack has its own,
  * fuller chapter). A pack maker may edit the files (never overwritten) or delete them (a marker file stops them coming
  * back). No Minecraft or NeoForge types, so the unit test can run it.
  */
