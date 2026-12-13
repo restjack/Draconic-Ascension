@@ -230,26 +230,22 @@ public final class LaserDrillModeGameTests {
      */
     static void oneBreakSound(GameTestHelper h) {
         int ticks = LaserDrillMath.breakTicks(u(), 0, 1.5F, 0);
-        try {
-            int[] perDig = dig(h, true, false, ticks), perBlock = dig(h, false, false, ticks), muted = dig(h, true, true, ticks);
-            h.assertValueEqual(perDig[0], 9, "one sound: all 9 break");
-            h.assertValueEqual(perDig[1], 1, "one break sound for the dig");
-            h.assertValueEqual(perBlock[0], 9, "per block: all 9 break");
-            h.assertValueEqual(perBlock[1], 9, "config off: one sound per block");
-            h.assertValueEqual(muted[0], 9, "muted: all 9 break");
-            h.assertValueEqual(muted[1], 0, "muted: no break sound");
-        } finally {
-            LaserDrillConfig.testOneBreakSound(null);
-        }
+        int[] perDig = dig(h, true, false, ticks), perBlock = dig(h, false, false, ticks), muted = dig(h, true, true, ticks);
+        h.assertValueEqual(perDig[0], 9, "one sound: all 9 break");
+        h.assertValueEqual(perDig[1], 1, "one break sound for the dig");
+        h.assertValueEqual(perBlock[0], 9, "per block: all 9 break");
+        h.assertValueEqual(perBlock[1], 9, "config off: one sound per block");
+        h.assertValueEqual(muted[0], 9, "muted: all 9 break");
+        h.assertValueEqual(muted[1], 0, "muted: no break sound");
         h.succeed();
     }
 
     /** A fresh 3x3 of stone (one layer a swing) dug with the config and mute as given: {blocks broken, break sounds played}. */
     private static int[] dig(GameTestHelper h, boolean onePerDig, boolean mute, int ticks) {
-        LaserDrillConfig.testOneBreakSound(onePerDig);
         ItemStack stack = drill(0, LaserDrillMath.capacity(u(), 0), true);
         if (mute) set(stack, LaserDrillMath.K_MUTE, 1);
         FakePlayer p = player(h, stack);
+        LaserDrills.of(p).testOneBreakSound = onePerDig; // #484: this player's own switch, not the shared config
         for (int x = 3; x <= 5; x++) for (int y = 1; y <= 3; y++) h.setBlock(new BlockPos(x, y, 5), Blocks.STONE);
         wall(h, p, Blocks.STONE);
         int broken = 0, sounds = 0;
