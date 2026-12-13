@@ -1,0 +1,119 @@
+# Bug report form (#454). GitHub shows it under "New issue". Ids must be unique; IssueTemplatesTest checks the forms.
+name: Bug report
+description: Something in Draconic Ascension is broken, crashes or does the wrong thing.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! The more of this form you fill in, the faster the bug can be found.
+        Tip: the fastest way to fill in the versions is `/da report` (see the "/da report" box below).
+  - type: checkboxes
+    id: searched
+    attributes:
+      label: Did you search first?
+      options:
+        - label: I searched the existing issues (open and closed) and this bug is not there yet.
+          required: true
+  - type: input
+    id: da-version
+    attributes:
+      label: Draconic Ascension version
+      description: |
+        The full version, as shown in the Mods list (main menu, Mods) or in the jar name in your `mods` folder.
+        Test builds look like `1.11.0-dev+4c521a7` (jar `DraconicAscension-26.1.2-1.11.0-dev+4c521a7.jar`);
+        releases are a plain number like `1.10.0`. Please copy the whole thing, including any `-dev+...` part.
+      placeholder: 1.11.0-dev+4c521a7
+    validations:
+      required: true
+  - type: input
+    id: de-version
+    attributes:
+      label: Draconic Evolution version
+      description: From the Mods list or the jar name, e.g. `3.1.4-unofficial-1.45`.
+      placeholder: 3.1.4-unofficial-1.45
+    validations:
+      required: true
+  - type: input
+    id: bc-ccl-versions
+    attributes:
+      label: Brandon's Core and CodeChicken Lib versions
+      description: Both from the Mods list or the jar names.
+      placeholder: "Brandon's Core 3.2.1+26.1.2-port.7, CodeChicken Lib 4.7.0+26.1.2-port.3"
+    validations:
+      required: true
+  - type: input
+    id: neoforge-version
+    attributes:
+      label: NeoForge version
+      description: Shown at the bottom left of the main menu, or in your launcher's profile.
+      placeholder: 26.1.2.126
+    validations:
+      required: true
+  - type: dropdown
+    id: side
+    attributes:
+      label: Single player or server?
+      options:
+        - Single player
+        - Single player, opened to LAN
+        - Dedicated server
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: other-mods
+    attributes:
+      label: Other mods or modpack (optional)
+      description: The modpack name and version, or the other mods you think matter (for example JEI, Jade, CC Tweaked).
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What to do, step by step, so the bug happens again.
+      placeholder: |
+        1. Place a ...
+        2. Put ... in the slot
+        3. Click ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: Include any error message you saw in chat or on screen.
+    validations:
+      required: true
+  - type: textarea
+    id: da-report
+    attributes:
+      label: Output of /da report
+      description: |
+        Run `/da report` in game (it needs operator rights: on a server ask an op, in single player turn cheats on,
+        for example with "Open to LAN" and "Allow Cheats"). Click the title line in chat to copy it (it is also put
+        on your clipboard), then paste it here. It lists versions, feature switches, changed config and the last DA
+        warnings; it has no personal data. Can't run it? Write "can't run it" and fill in the versions above.
+      placeholder: "### Draconic Ascension report ..."
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log (latest.log)
+      description: |
+        The log is the file `latest.log` in the `logs` folder of your game folder (the folder that also holds
+        `mods` and `saves`; most launchers have an "Open folder" button). On a server it is in the `logs` folder
+        next to the server's `mods` folder. Drag the file into this box, or upload it to a paste site and put the
+        link here. After a crash, please also add the newest file from the `crash-reports` folder.
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or video (optional)
+      description: Drag pictures or a short video into this box.

@@ -1,7 +1,7 @@
 modLoader="javafml"
 loaderVersion="${loader_version_range}"
 license="CoFH Don't Be a Jerk License (see LICENSE.md)"
-issueTrackerURL="https://github.com/restjack/Draconic-Ascension/issues"
+issueTrackerURL="https://github.com/restjack/Draconic-Ascension/issues/new/choose"
 
 [[mods]]
 modId="${mod_id}"
