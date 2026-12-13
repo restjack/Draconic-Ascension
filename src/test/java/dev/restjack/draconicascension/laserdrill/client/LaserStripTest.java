@@ -86,8 +86,9 @@ class LaserStripTest {
         assertEquals(TAKE_OUT, restore.getLast(), "#467: Take out last");
         List<Integer> options = new ArrayList<>();
         for (int o : new int[]{LaserRestore.OPT_MATERIAL, LaserRestore.OPT_TOPSOIL, LaserRestore.OPT_LAYERS, LaserRestore.OPT_MINE,
-                LaserRestore.OPT_PLANTS, LaserRestore.OPT_TREES, LaserRestore.OPT_FLOWING, LaserRestore.OPT_AREA}) options.add(OPTION + o);
+                LaserRestore.OPT_PLANTS, LaserRestore.OPT_TREES, LaserRestore.OPT_FLOWING, LaserRestore.OPT_AREA, LaserRestore.OPT_KEEP}) options.add(OPTION + o);
         assertEquals(options, restore.subList(1, restore.size() - 1), "the owner's order");
+        assertEquals(OPTION + LaserRestore.OPT_KEEP, restore.get(restore.size() - 2), "#479: Keep fill next to Take out");
         assertEquals(List.of(MODULE, MODULE + 1, MODULE + 2), tiles(MODULES, false, false, 3, false));
         assertEquals(List.of(), tiles(MODULES, false, false, 0, false));
         assertEquals(List.of(HUM, VOLUME, SOUNDS), tiles(SOUND, false, false, 0, false));
@@ -110,6 +111,10 @@ class LaserStripTest {
         assertEquals(-1, key(UNDO));
         assertEquals(-1, key(TAKE_OUT));
         assertEquals(LaserRestore.OPT_AREA, option(OPTION + LaserRestore.OPT_AREA));
+        assertEquals(LaserRestore.OPT_KEEP, option(OPTION + LaserRestore.OPT_KEEP));
+        assertEquals(-1, option(TAKE_OUT), "#479: Take out is not an option");
+        assertEquals("restore.keep", name(OPTION + LaserRestore.OPT_KEEP));
+        assertFalse(locked(OPTION + LaserRestore.OPT_KEEP, LaserRestore.WYVERN, false), "#479: Keep fill on every drill the module fits");
         assertEquals(-1, option(MODE));
         assertEquals(2, moduleIndex(MODULE + 2));
         assertEquals(-1, moduleIndex(SOUNDS));

@@ -68,6 +68,9 @@ CodeChicken Lib `port.3`.
 - Laser Restore takes the blocks it needs from the drill's linked Rift Vault (Rift Link module, Chest on) after its
   store and your inventory, for hand use and area jobs, under the Vault's access rules; Undo puts them back in the
   Vault (#476).
+- Laser Restore: a Keep fill tile on the drill's Restore tab (off by default) puts the dirt, stone and biome surface
+  blocks (sand, gravel, terracotta...) you dig into the drill's store, up to its size; with it off they drop as usual.
+  Undo of a dig also takes blocks back out of the store (#479).
 
 ### Changed
 

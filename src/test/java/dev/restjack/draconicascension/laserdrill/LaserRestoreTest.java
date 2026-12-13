@@ -311,6 +311,57 @@ class LaserRestoreTest {
         assertTrue(keepLocked(on, Settings.DEFAULT, DRACONIC, false).area(), "the saved value stays");
     }
 
+    // ------------------------------------------------------------------ #479: Keep fill
+
+    /** #479: Keep fill is off by default (old drills and packets read off), survives the packet, any tier may use it, other options keep it. */
+    @Test
+    void keepFillSetting() {
+        assertFalse(Settings.DEFAULT.keep(), "off by default");
+        assertFalse(Settings.unpack(Settings.DEFAULT.pack()).keep());
+        assertFalse(new Settings(ORIGINAL, true, 3, true, true, true, true, true).keep(), "#438's settings: Keep fill off");
+        assertFalse(Settings.unpack(new Settings(ORIGINAL, true, 3, true, true, true, true, true).pack()).keep(), "an old packet: off");
+        Settings on = Settings.DEFAULT.withKeep(true);
+        assertEquals(on, Settings.unpack(on.pack()), "Keep fill survives the packet");
+        Settings all = new Settings(ORIGINAL, true, 3, true, true, true, true, true, true);
+        assertEquals(all, Settings.unpack(all.pack()), "with every other option");
+        assertTrue(step(Settings.DEFAULT, OPT_KEEP, 1).keep());
+        assertFalse(step(on, OPT_KEEP, -1).keep(), "a switch flips either way");
+        assertTrue(on(on, OPT_KEEP) && used(Settings.DEFAULT, OPT_KEEP));
+        assertEquals("keep", OPTION_KEYS[OPT_KEEP]);
+        assertEquals(OPTIONS, OPTION_KEYS.length);
+        for (int o = 0; o < OPTIONS; o++) if (o != OPT_KEEP) assertTrue(step(on, o, 1).keep(), "another option keeps Keep fill: " + OPTION_KEYS[o]);
+        assertFalse(step(on, OPT_KEEP, 1).area() || step(on, OPT_KEEP, 1).mine(), "Keep fill changes nothing else");
+        assertEquals(WYVERN, needs(OPT_KEEP), "every drill the module fits");
+        assertTrue(gate(on, WYVERN, false).keep());
+        assertTrue(keepLocked(Settings.DEFAULT, on, WYVERN, false).keep(), "a Wyvern drill's packet may switch it on");
+        assertFalse(keepLocked(on, Settings.DEFAULT, WYVERN, false).keep(), "and off");
+    }
+
+    /** #479: the store keeps every item Dirt and stone's surface ways use (so Keep fill keeps what a restore in that biome needs), and nothing rare. */
+    @Test
+    void storeKeepsTheSurfaceBlocks() {
+        List<String> seeds = new java.util.ArrayList<>(List.of("sand", "red_sand", "sandstone", "red_sandstone", "terracotta", "gravel", "snow_block",
+                "clay", "mud", "calcite", "powder_snow", "mycelium", "podzol", "coarse_dirt"));
+        for (String c : new String[]{"white", "orange", "yellow", "brown", "red", "light_gray"}) seeds.add(c + "_terracotta");
+        for (String seed : seeds) {
+            List<Way> ways = surfaceWays("minecraft:" + seed);
+            assertFalse(ways.isEmpty(), seed);
+            for (Way w : ways) assertTrue(storable(w.item()), seed + ": " + w.item());
+        }
+        for (String id : List.of("minecraft:dirt", "minecraft:grass_block", "minecraft:stone", "minecraft:cobblestone", "minecraft:deepslate",
+                "minecraft:cobbled_deepslate")) assertTrue(storable(id), id);
+        for (String id : List.of("minecraft:iron_ore", "minecraft:diamond", "minecraft:ice", "minecraft:clay_ball", "minecraft:snowball", "minecraft:flint",
+                "minecraft:blue_terracotta", "minecraft:glass")) assertFalse(storable(id), id);
+        assertEquals(STORE_ITEMS.size(), new java.util.HashSet<>(STORE_ITEMS).size(), "no item twice");
+        assertTrue(STORE_ITEMS.size() <= 64, "the store's packet map has room");
+        Store st = Store.EMPTY.plus("minecraft:sand", 5).plus("minecraft:red_terracotta", 2);
+        assertEquals(7, st.total());
+        assertEquals(st, new Store(st.counts()), "kept when read back");
+        assertEquals(2, st.minus("minecraft:sand", 3).count("minecraft:sand"), "#479: Undo takes some out");
+        assertEquals(Store.EMPTY.plus("minecraft:red_terracotta", 2), st.minus("minecraft:sand", 99), "never below none");
+        assertEquals(st, st.minus("minecraft:dirt", 4), "none to take: unchanged");
+    }
+
     @Test
     void areaBoxAndChunks() {
         Corner a = new Corner(-3, 60, 5), b = new Corner(28, 70, 20);

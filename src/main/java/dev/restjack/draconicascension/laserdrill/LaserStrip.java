@@ -10,7 +10,7 @@ import java.util.List;
  * <p>
  * Five numbered tabs: 1 Dig (Mode, Size, Length in Tunnel mode, Floor), 2 Items (Filter, Magnet, Chest, Tank, Fill,
  * Light), 3 Restore (while a Restore module is fitted: Restore on / off, Material, Topsoil, Layers, Mine ores, Plants,
- * Trees, Flowing, Area, Take out), 4 Modules (one tile per module kind the drill can switch) and 5 Sound (Hum, Volume,
+ * Trees, Flowing, Area, Keep fill (#479), Take out), 4 Modules (one tile per module kind the drill can switch) and 5 Sound (Hum, Volume,
  * Sounds on / off, and Undo while the server keeps digs). Depth and Range are gone (always one layer a swing, always the
  * full reach): see {@link LaserDrillMath.Settings#clamped()}.
  */
@@ -29,9 +29,12 @@ public final class LaserStrip {
     public static final int MODE = 0, SIZE = 1, LENGTH = 2, FLOOR = 3, FILTER = 4, MAGNET = 5, CHEST = 6, TANK = 7, FILL = 8, LIGHT = 9,
             RESTORE_ON = 10, OPTION = 11, TAKE_OUT = OPTION + LaserRestore.OPTIONS, HUM = TAKE_OUT + 1, VOLUME = HUM + 1, SOUNDS = VOLUME + 1,
             UNDO = SOUNDS + 1, MODULE = 100;
-    /** The Restore tab's options in the order the owner asked for (#473): Material, Topsoil, Layers, Mine ores, Plants, Trees, Flowing, Area. */
+    /**
+     * The Restore tab's options in the order the owner asked for (#473): Material, Topsoil, Layers, Mine ores, Plants,
+     * Trees, Flowing, Area; #479: Keep fill last, next to Take out (both are about the store).
+     */
     public static final int[] RESTORE_ORDER = {LaserRestore.OPT_MATERIAL, LaserRestore.OPT_TOPSOIL, LaserRestore.OPT_LAYERS, LaserRestore.OPT_MINE,
-            LaserRestore.OPT_PLANTS, LaserRestore.OPT_TREES, LaserRestore.OPT_FLOWING, LaserRestore.OPT_AREA};
+            LaserRestore.OPT_PLANTS, LaserRestore.OPT_TREES, LaserRestore.OPT_FLOWING, LaserRestore.OPT_AREA, LaserRestore.OPT_KEEP};
 
     /**
      * The tiles of {@code tab}, in order.
