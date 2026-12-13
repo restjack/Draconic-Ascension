@@ -447,7 +447,7 @@ const BLOCKS = [];
     photos: [["img/rift_crystal_tiers.webp", "Draconic and Chaotic, no channel (State: Offline)"], ["img/rift_crystals_flow.webp", "moving power, violet channel, linked crystals"]],
     notes: [
       "<b>Exact:</b> the slab (read from the mod's <code>field_crystal</code> model files and tier textures), the crystal shape (Draconic's <code>crystal.obj</code>, read from the file) and size per tier, crystal height 0.62 and bob, both steel rings (sizes, tilt, spin speeds), the portal ring (3/4 block wide, 1.07 up, tilted 0.42 rad, one turn about every 30 s), its Draconium rim, the 16-slice tint and how flow speeds it up, beam heights, widths and brightness per flow level.",
-      "<b>Approximate:</b> Draconic's crystal shader (here a shimmer in the channel colour), the End-portal starfield (drawn in the browser, not Minecraft's), the beam texture, and the lighting. Plain colours stand in for the steel (vanilla iron block) and grass, which are not in the repo.",
+      "<b>Approximate:</b> DA's crystal shader, Caustic veins (here a shimmer in the channel colour), the End-portal starfield (drawn in the browser, not Minecraft's), the beam texture, and the lighting. Plain colours stand in for the steel (vanilla iron block) and grass, which are not in the repo.",
       "Change the mod's <code>RiftModel</code> and this block needs the same change by hand; <code>python sync.py --check</code> says when.",
     ],
     camera: { target: [.5, .62, .5], dist: 2.7 },
@@ -669,7 +669,7 @@ BLOCKS.push({
     photos: [["img/field_crystal.webp", "Field Crystal powering machines"], ["img/field_crystal_screen.webp", "Field Crystal screen"]],
     notes: [
       "<b>Exact:</b> the slab (read from the mod's four <code>*_field_crystal</code> model files and their textures), the crystal shape (Draconic's <code>crystal_half.obj</code>, its \"Crystal\" part, read from the file), its placement (socket at 5/16, scale 0.55, flipped like in game) and spin speed, the teal colour per tier, the steel ring (radius 0.26, 24 segments, tilt 0.3, height, bob and spin), the area box maths and its outline in the tier colour (the shared BoxOutline), and the arcs (4 segments, jitter 0.18 renewed 4 times a second, brightness pulse, colour, hidden while the crystal is blocked).",
-      "<b>Approximate:</b> DA's animated aurora crystal shader (here a shimmer in the tier's teal), the status glow (not drawn here), the steel (a plain colour; vanilla iron is not in the repo), lighting, and line width (1 pixel in browsers, 2.5 and 1.5 px in game). The arc jitter uses a different random generator, so the zigzags differ.",
+      "<b>Approximate:</b> DA's animated crystal shader, Caustic veins (here a shimmer in the tier's teal), the status glow (not drawn here), the steel (a plain colour; vanilla iron is not in the repo), lighting, and line width (1 pixel in browsers, 2.5 and 1.5 px in game). The arc jitter uses a different random generator, so the zigzags differ.",
       "<b>Stand-ins:</b> the grey boxes are pretend machines so the arcs have somewhere to go; in game arcs go to each powered machine (up to 32). The viewer's box is a cube of one radius; in game each axis has its own radius and offset.",
       "Change <code>FieldCrystalRenderer</code> or <code>FieldCrystalModel</code> and this block needs the same change by hand; <code>python sync.py --check</code> says when.",
     ],
@@ -813,7 +813,7 @@ BLOCKS.push({
     photos: [["img/ward_crystal.webp", "Ward Crystal"], ["img/ward_map.webp", "Ward Crystal chunk map"]],
     notes: [
       "<b>Exact:</b> the slab (the mod's four <code>*_ward_crystal</code> models; they reuse the Field Crystal slab and textures), the half crystal (same shape, place, flip and spin as the Field Crystal), its colour (Rose in every state, like the held item), the status glow in its core (steady while it wards, an amber pulse every 1.25 s when power is low, none when Down or Off), both steel rings (radii 0.26 and 0.215, the first tilted and spinning, the second tumbling on two axes), and the dome (4 latitude circles and 8 meridians, radius 0.47, turning slowly backwards, rose with a slow pulse, red flicker when Low, hidden when Down or Off).",
-      "<b>Approximate:</b> DA's animated aurora crystal shader (a shimmer here), the glow (a soft dot here; in game the shared halo texture), plain steel colour, lighting, and 1-pixel lines (1.5 px in game).",
+      "<b>Approximate:</b> DA's animated crystal shader, Caustic veins (a shimmer here), the glow (a soft dot here; in game the shared halo texture), plain steel colour, lighting, and 1-pixel lines (1.5 px in game).",
     ],
     camera: { target: [.5, .5, .5], dist: 2.2 },
     controls(ui) {

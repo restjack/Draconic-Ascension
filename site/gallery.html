@@ -72,6 +72,7 @@ html.embed body { padding-left: 0 !important; }
   <p id="g-count" class="lbl"></p>
   <input id="g-q" type="search" placeholder="Filter, e.g. vault, drake, card" aria-label="Filter the gallery">
 </header>
+<section id="g-show" class="g-row"><h2>In game</h2><p>The showcase world as the game draws it, crystals and beams included (made with <code>/function da:all_showcase</code> from the dev-only showcase datapack). Click a picture to see it bigger.</p><div class="g-show"><figure><a href="ingame/showcase/rows.webp"><img src="ingame/showcase/rows.webp" alt="The block rows: every machine and crystal, one row per tier" loading="lazy" width="1280" height="720"></a><figcaption>The block rows: every machine and crystal, one row per tier</figcaption></figure><figure><a href="ingame/showcase/top.webp"><img src="ingame/showcase/top.webp" alt="The showcase from above" loading="lazy" width="1280" height="720"></a><figcaption>The showcase from above</figcaption></figure><figure><a href="ingame/showcase/deco.webp"><img src="ingame/showcase/deco.webp" alt="Decorative blocks" loading="lazy" width="1280" height="720"></a><figcaption>Decorative blocks</figcaption></figure><figure><a href="ingame/showcase/lights.webp"><img src="ingame/showcase/lights.webp" alt="Crystal lights, every shape and tier" loading="lazy" width="1280" height="720"></a><figcaption>Crystal lights, every shape and tier</figcaption></figure></div></section>
 <div id="g-rows"></div>
 <dialog id="g-zoom"><img alt=""><p></p><button type="button">Close</button></dialog>
 <p class="lbl">Made with <code>python gallery/build.py &lt;Draconic-Ascension checkout&gt;</code>, which reads the mod's blockstates, item models and textures. Run it again when blocks or items change.</p>
@@ -79,6 +80,10 @@ html.embed body { padding-left: 0 !important; }
 .wrap { max-width: 1500px; }
 #g-q { font: inherit; background: var(--panel); color: var(--fg); border: 1px solid var(--line); padding: 7px 10px; max-width: 340px; }
 #g-rows { display: grid; gap: 26px; }
+.g-show { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 12px; }
+.g-show figure { margin: 0; display: grid; gap: 4px; }
+.g-show img { width: 100%; height: auto; display: block; border: 1px solid var(--line); }
+.g-show figcaption { font-size: 12.5px; color: var(--dim); }
 .g-row { display: grid; gap: 10px; min-width: 0; }
 .g-row[hidden] { display: none; }
 .g-row h2 { font-size: 22px; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }

@@ -65,112 +65,296 @@ html.embed body { padding-left: 0 !important; }
 })();</script>
 <main class="wrap">
 <header>
-  <span class="lbl">Draconic Ascension · 1.7.4 to 1.9.2</span>
+  <span class="lbl">Draconic Ascension · 1.3.0 to 1.10.0, and what is next</span>
   <h1>Changelog</h1>
-  <p>What changed in each release since 1.7.4. Older releases are in the <a href="https://github.com/restjack/Draconic-Ascension#changelog">README</a>. Downloads: <a href="https://github.com/restjack/Draconic-Ascension/releases">GitHub releases</a> (Draconic Ascension jar only; see <a href="install.html">Install</a>).</p>
+  <p>What changed in each release, newest first, from <a href="https://github.com/restjack/Draconic-Ascension/blob/main/CHANGELOG.md">CHANGELOG.md</a> in the repository. <b>Unreleased</b> is what is on <code>main</code> now: dev builds have it, the next release will. Versions 1.8.2 and older were moved there from the README as they were written. Downloads: <a href="https://github.com/restjack/Draconic-Ascension/releases">GitHub releases</a> (Draconic Ascension jar only; see <a href="install.html">Install</a>).</p>
 </header>
 
-<section>
+<section id="unreleased">
+  <h2>Unreleased <small>on main, in dev builds; not released yet</small></h2>
+  <p>Needs Draconic Evolution <code>3.1.4-unofficial-1.45</code> (crystal effect batching, <a href="https://github.com/restjack/Draconic-Ascension/issues/430">#430</a>), Brandon's Core <code>port.7</code> and CodeChicken Lib <code>port.3</code>.</p>
+  <h3>Added</h3>
+  <ul>
+    <li>Laser Drill (<a href="https://github.com/restjack/Draconic-Ascension/issues/375">#375</a>) with modules: Shears (<a href="https://github.com/restjack/Draconic-Ascension/issues/416">#416</a>), Liquid Void (<a href="https://github.com/restjack/Draconic-Ascension/issues/417">#417</a>), Muffler (<a href="https://github.com/restjack/Draconic-Ascension/issues/419">#419</a>), Undo of the last digs (<a href="https://github.com/restjack/Draconic-Ascension/issues/418">#418</a>), a module wheel and guide (<a href="https://github.com/restjack/Draconic-Ascension/issues/404">#404</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/405">#405</a>), sneak lock (<a href="https://github.com/restjack/Draconic-Ascension/issues/406">#406</a>), Creative Laser Drill with every module built in (<a href="https://github.com/restjack/Draconic-Ascension/issues/401">#401</a>).</li>
+    <li>Chaos Lance in four tiers (<a href="https://github.com/restjack/Draconic-Ascension/issues/374">#374</a>) and a Creative Chaos Lance (<a href="https://github.com/restjack/Draconic-Ascension/issues/428">#428</a>).</li>
+    <li>Repair Station in three tiers (<a href="https://github.com/restjack/Draconic-Ascension/issues/421">#421</a>), with sides, redstone control, an output slot and refused items passed on (<a href="https://github.com/restjack/Draconic-Ascension/issues/436">#436</a>).</li>
+    <li>Enchanter in three tiers (<a href="https://github.com/restjack/Draconic-Ascension/issues/422">#422</a>) that goes past vanilla levels, with a searchable drop-down picker and enchantment descriptions (<a href="https://github.com/restjack/Draconic-Ascension/issues/433">#433</a>), level-squared pricing paid over time, learned books and a library view (<a href="https://github.com/restjack/Draconic-Ascension/issues/434">#434</a>).</li>
+    <li>Laser Drill Restore module, part 1 (off by default): refills holes only where the world seed had solid ground, ores come back as their stone; structures, claims and wards are left alone, and restores can be undone (<a href="https://github.com/restjack/Draconic-Ascension/issues/437">#437</a>).</li>
+    <li>Soul Spawner tiers, screen and upgrades (<a href="https://github.com/restjack/Draconic-Ascension/issues/16">#16</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/227">#227</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/313">#313</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/314">#314</a>).</li>
+    <li>Crystal Weave: threads, energy strands, fluid threads, I/O design cards and upgrade kits (<a href="https://github.com/restjack/Draconic-Ascension/issues/81">#81</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/185">#185</a>-<a href="https://github.com/restjack/Draconic-Ascension/issues/192">#192</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/217">#217</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/228">#228</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/285">#285</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/318">#318</a>-<a href="https://github.com/restjack/Draconic-Ascension/issues/326">#326</a>).</li>
+    <li>Network map in the guide (<a href="https://github.com/restjack/Draconic-Ascension/issues/10">#10</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/246">#246</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/279">#279</a>).</li>
+    <li>Decorative blocks: connecting and inner-corner pieces, HD resource packs, crystal doors and trapdoors, double doors, stone walls and pillars, glyph tiles, rune circles, launch pads, elevator crystals, framed and clear crystal glass, decorative pipes, dragon statues (<a href="https://github.com/restjack/Draconic-Ascension/issues/71">#71</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/78">#78</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/221">#221</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/224">#224</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/298">#298</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/349">#349</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/354">#354</a>-<a href="https://github.com/restjack/Draconic-Ascension/issues/358">#358</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/362">#362</a>-<a href="https://github.com/restjack/Draconic-Ascension/issues/365">#365</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/371">#371</a>-<a href="https://github.com/restjack/Draconic-Ascension/issues/373">#373</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/378">#378</a>).</li>
+    <li>Creative tabs per tier and a JEI "da" alias (<a href="https://github.com/restjack/Draconic-Ascension/issues/379">#379</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/380">#380</a>); Creative tier items (<a href="https://github.com/restjack/Draconic-Ascension/issues/181">#181</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/193">#193</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/215">#215</a>).</li>
+    <li>The Mods list shows links to the issue tracker and the wiki, credits, and an "update available" notice from <code>update.json</code> (<a href="https://github.com/restjack/Draconic-Ascension/issues/442">#442</a>).</li>
+    <li><code>/da report</code> (ops) makes a short bug report to paste into a GitHub issue: versions, feature switches, changed config and the last DA warnings, with no personal data; it is copied to your clipboard (<a href="https://github.com/restjack/Draconic-Ascension/issues/453">#453</a>).</li>
+    <li><code>/da export</code> (ops) moves your Rift Vault items into vanilla shulker boxes in barrels next to you, so nothing is lost if DA is removed from a world; <code>/da export all</code> does every player's, and both ask you to confirm first (<a href="https://github.com/restjack/Draconic-Ascension/issues/451">#451</a>).</li>
+    <li>The Draconic Ascension advancement tab grows from 10 to 39 advancements that walk you up the tiers: Rift, Vault, portal, Weave, every machine family, Drake and Chaotic gear; a feature that is switched off shows none (<a href="https://github.com/restjack/Draconic-Ascension/issues/444">#444</a>).</li>
+    <li>ComputerCraft: computers can read Repair Stations, Enchanters, Compact Generators, Mob Grinders, Solar Crystals, Rift Vaults, Rift Tanks, Rift Chargers and Ward Crystals, and set the redstone mode of an owned Repair Station, Compact Generator, Mob Grinder or Solar Crystal (<a href="https://github.com/restjack/Draconic-Ascension/issues/460">#460</a>).</li>
+    <li>With FTB Quests installed, a "Draconic Ascension Path" quest chapter that follows the advancements from Draconium to the Chaotic tier, with small XP rewards; turn on <code>questChapter</code> in the startup config to add it once, and a pack can edit or delete it (<a href="https://github.com/restjack/Draconic-Ascension/issues/445">#445</a>).</li>
+    <li>Enchanter automation: a job list and an Auto switch (off by default) that put every listed enchantment the Enchanter has learned on each item that comes in, paid in energy only (no XP), with an output slot, pipe sides (all off until you set them), redstone control, and items no job fits passed on (<a href="https://github.com/restjack/Draconic-Ascension/issues/435">#435</a>).</li>
+    <li>Laser Drill Restore module, part 2: missing ground glows faintly while you hold the drill, and a Restore options page on the wheel adds Topsoil only (fill just the top layers), Plants (grass, flowers and, as an option, saplings back on restored grass), and Flowing water; holes beside lava or obsidian are left open (<a href="https://github.com/restjack/Draconic-Ascension/issues/437">#437</a>).</li>
+    <li>Laser Restore, part 3: a Mine ores option on the Restore page (off by default) mines the ores in the grid and puts dirt or stone back at once; dirt and stone the drill digs go to its own Restore store first, which filling uses before your inventory; options now follow the drill's tier (Wyvern: dirt and stone, a small grid; Draconic: Original and Plants; Chaotic: Flowing water), and Original costs more energy (<a href="https://github.com/restjack/Draconic-Ascension/issues/437">#437</a>).</li>
+    <li>Laser Restore area restore (Chaotic and Creative drills): turn on Area on the Restore page, use the drill on two corners, and the whole box between them is filled back in the background, a few columns a tick, in loaded chunks only; it stops when blocks or energy run out and goes on when refilled, shows its progress on the drill, sneak + use cancels it, and one Undo takes the whole job back (<a href="https://github.com/restjack/Draconic-Ascension/issues/438">#438</a>).</li>
+    <li>Laser Restore store: Shift + click the middle of the Restore page to take the dirt and stone out of the drill's store into your inventory; what doesn't fit stays in the store, and the page shows how full the store is (<a href="https://github.com/restjack/Draconic-Ascension/issues/467">#467</a>).</li>
+    <li>Laser Drill Restore area: the box shows in the world while you hold the drill, from the first corner to the block you aim at (red when it is too big), and the running job's box (<a href="https://github.com/restjack/Draconic-Ascension/issues/469">#469</a>).</li>
+    <li>Bug report and feature request forms on GitHub: the bug form asks for the versions, steps, <code>/da report</code> and the log, and the Mods list issue link opens the forms (<a href="https://github.com/restjack/Draconic-Ascension/issues/454">#454</a>).</li>
+    <li>Laser Restore takes the blocks it needs from the drill's linked Rift Vault (Rift Link module, Chest on) after its store and your inventory, for hand use and area jobs, under the Vault's access rules; Undo puts them back in the Vault (<a href="https://github.com/restjack/Draconic-Ascension/issues/476">#476</a>).</li>
+    <li>Laser Restore: a Keep fill tile on the drill's Restore tab (off by default) puts the dirt, stone and biome surface blocks (sand, gravel, terracotta...) you dig into the drill's store, up to its size; with it off they drop as usual. Undo of a dig also takes blocks back out of the store (<a href="https://github.com/restjack/Draconic-Ascension/issues/479">#479</a>).</li>
+    <li>Laser Restore preview: with Restore on, the drill's Restore tab says what the next fill puts down and whether you have the blocks ("Fills 49 blocks: 30 Dirt, 15 Grass Block, 4 Stone; you have 41 (store 20, inventory 21)", red when short); in Area mode it counts the marked box (<a href="https://github.com/restjack/Draconic-Ascension/issues/478">#478</a>).</li>
+    <li>A Getting Started page in the guide's Draconic Ascension section (what to build first, power, the Rift network, the Control tab, the advancement tab), and JEI Information pages that now say how to power each machine and tool (<a href="https://github.com/restjack/Draconic-Ascension/issues/446">#446</a>).</li>
+  </ul>
+  <h3>Changed</h3>
+  <ul>
+    <li>Flat look for every Rift, crystal, power, machine and portal screen (<a href="https://github.com/restjack/Draconic-Ascension/issues/196">#196</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/210">#210</a>-<a href="https://github.com/restjack/Draconic-Ascension/issues/214">#214</a>), with stats cards, info pages and shared controls (<a href="https://github.com/restjack/Draconic-Ascension/issues/229">#229</a>-<a href="https://github.com/restjack/Draconic-Ascension/issues/281">#281</a>).</li>
+    <li>Much lower render cost: batched crystal draws (<a href="https://github.com/restjack/Draconic-Ascension/issues/260">#260</a>), steel parts and Compact Cores drawn on the GPU (<a href="https://github.com/restjack/Draconic-Ascension/issues/359">#359</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/425">#425</a>), cheaper idle Celestial Manipulators, Rift Chargers, Rift and Solar Crystals (<a href="https://github.com/restjack/Draconic-Ascension/issues/426">#426</a>), Solar Crystal glass on the GPU (<a href="https://github.com/restjack/Draconic-Ascension/issues/431">#431</a>), batched Chaos Lance and Rift beams (<a href="https://github.com/restjack/Draconic-Ascension/issues/427">#427</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/426">#426</a>), a simpler idle Portal Pedestal look (<a href="https://github.com/restjack/Draconic-Ascension/issues/429">#429</a>).</li>
+    <li>The Laser Drill with the Shears module aims at plants by their outline (<a href="https://github.com/restjack/Draconic-Ascension/issues/423">#423</a>).</li>
+    <li>A too-old Draconic Evolution, Brandon's Core or CodeChicken Lib now shows a clear message at start naming the version needed, instead of crashing later (<a href="https://github.com/restjack/Draconic-Ascension/issues/455">#455</a>).</li>
+    <li>Clearer names for DA's keys in Controls ("Rift Charging: open your charging page", "Portal Tablet: open a portal Back"); the default keys were checked against common mods and kept (<a href="https://github.com/restjack/Draconic-Ascension/issues/452">#452</a>).</li>
+    <li>Shorter item tooltips: every DA item and block item shows what it is and its key state; numbers, tier limits and hints show while you hold Shift ("Hold Shift for details") (<a href="https://github.com/restjack/Draconic-Ascension/issues/447">#447</a>).</li>
+    <li>Smaller world saves over long play: a broken Vault Terminal's pins, pairs of removed Vault and Tank channels, Rift Tank channels with no tank and nothing in them, and tablets never paired or given a point are no longer kept (<a href="https://github.com/restjack/Draconic-Ascension/issues/449">#449</a>).</li>
+    <li>Less network traffic: a Crystal Network Monitor watching a loaded core no longer sends its "last seen" time every second; it is sent once, when the core is no longer loaded (<a href="https://github.com/restjack/Draconic-Ascension/issues/448">#448</a>).</li>
+    <li>Pack makers: every DA recipe can be added, replaced or removed with a datapack or a KubeJS <code>event.custom</code> script, listed with examples in <code>docs/RECIPES-SCRIPTING.md</code>; a Rift Vault Compacting card stops using a removed block recipe after <code>/reload</code>, not only after a restart (<a href="https://github.com/restjack/Draconic-Ascension/issues/459">#459</a>).</li>
+    <li>Less network traffic from busy blocks: Core Monitors, Rift Crystals, Solar Crystals, Rift Tanks, Mob Grinders, Field Crystals, Weaves and Compact Generators send only what changed, or only to players close enough to see it; open Solar Crystal and Repair Station screens update their energy 5 times a second (<a href="https://github.com/restjack/Draconic-Ascension/issues/462">#462</a>).</li>
+    <li>Every push and pull request is built and tested on GitHub Actions, with Draconic Evolution, Brandon's Core and CodeChicken Lib built from the public forks at pinned commits (<code>ci/forks.properties</code>) (<a href="https://github.com/restjack/Draconic-Ascension/issues/461">#461</a>).</li>
+    <li>Test builds are marked as dev builds: the jar, the Mods list and <code>/da report</code> show a version like <code>1.11.0-dev+4c521a7</code> (<code>.dirty</code> for uncommitted changes); only official releases get the plain number (<a href="https://github.com/restjack/Draconic-Ascension/issues/464">#464</a>).</li>
+    <li>The Enchanter library view shows learned enchantments in plain text with their level, and missing ones greyed (<a href="https://github.com/restjack/Draconic-Ascension/issues/465">#465</a>).</li>
+    <li>The Compact Core's floating orb has a new nebula swirl inside (soft spiral arms, bright threads and star specks, same cyan or orange) and turns at half its old speed (<a href="https://github.com/restjack/Draconic-Ascension/issues/441">#441</a>).</li>
+    <li>The Rift portal rim is a new graphite rail with a glowing cyan channel, and DA's crystals show a calm web of soft light veins in the tier colour that drifts slowly up the crystal, with no jump once an hour (<a href="https://github.com/restjack/Draconic-Ascension/issues/441">#441</a>).</li>
+    <li>The Laser Drill wheel's Restore page help line says Shift + click on the middle takes the blocks out when the drill's store has some (<a href="https://github.com/restjack/Draconic-Ascension/issues/467">#467</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/470">#470</a>).</li>
+    <li>The Laser Drill wheel shows a Restore slice whenever a Restore module is fitted (the Creative drill too): "Restore off" while it is switched off, and a click turns it on and opens the Restore page (<a href="https://github.com/restjack/Draconic-Ascension/issues/471">#471</a>).</li>
+    <li>Laser Restore works on superflat worlds: it fills holes back from the world's layer list (never bedrock) instead of saying the ground can't be read; void worlds still show the message (<a href="https://github.com/restjack/Draconic-Ascension/issues/472">#472</a>).</li>
+    <li>The Laser Drill's V wheel is now a settings strip just above the hotbar: hold V, pick a tab (Dig, Items, Restore, Modules, Sound) with Shift + scroll or 1-5, scroll along the tiles and click to change. Depth and Range are gone: the drill digs one layer a swing (hold use to keep going) at its full reach, and older drills load that way (<a href="https://github.com/restjack/Draconic-Ascension/issues/473">#473</a>).</li>
+    <li>The Laser Drill strip's Mode tile draws its pattern (red dug, teal ore, grey stays) and the Size tile draws the square as a grid at its size; the info line wraps to a third line instead of cutting off with "..." (<a href="https://github.com/restjack/Draconic-Ascension/issues/474">#474</a>).</li>
+    <li>Laser Restore's Dirt &amp; stone follows the biome: deserts get sand and sandstone back, badlands red sand and terracotta, snowy slopes snow blocks, restored grass in snowy biomes gets a snow layer, and gravel, podzol or mycelium come back where the world had them; each takes its own item, and superflat worlds are unchanged (<a href="https://github.com/restjack/Draconic-Ascension/issues/477">#477</a>).</li>
+    <li>Laser Restore's Dirt &amp; stone puts stone back on bare peaks (no more grass and dirt there), netherrack, soul sand, soul soil, nylium, basalt and blackstone in the Nether, and end stone in the End; it never puts back bedrock, and Keep fill keeps these blocks too (<a href="https://github.com/restjack/Draconic-Ascension/issues/481">#481</a>).</li>
+    <li>Machines share one Control side tab: click it for a Control panel with the four modes (Always on, With signal, Without signal, Always off), why the machine is idle and the signal it gets; right-click still steps the mode. The tab turns red while the machine waits for redstone, and the status line says "Off" or "Waiting for redstone" (<a href="https://github.com/restjack/Draconic-Ascension/issues/482">#482</a>).</li>
+    <li>The Control tab is on the Rift Charger and the Weave I/O and Weave Tap too (Always on by default, so nothing changes until you set it), and Solar, Field, Ward and Rift Crystals, the Compact Energy Core and the Rift Magnet now say "Off" or "Waiting for redstone" instead of "Stopped (redstone control)" (<a href="https://github.com/restjack/Draconic-Ascension/issues/487">#487</a>).</li>
+    <li>The Rift screen's member list and the Draconic HUD on old Rift devices also say "Off" or "Waiting for redstone" for a member stopped by its Control, instead of "Stopped (redstone control)" (<a href="https://github.com/restjack/Draconic-Ascension/issues/490">#490</a>).</li>
+    <li>The Laser Drill's guide page, JEI pages and tooltips now describe the settings strip instead of the old V wheel, and the guide covers the whole Restore module: its store, Keep fill and Take out, the tiers, where blocks come from (store, inventory, then a linked Rift Vault), the preview line, area restore, superflat worlds and Undo (<a href="https://github.com/restjack/Draconic-Ascension/issues/424">#424</a>).</li>
+    <li>The Enchanter's guide page explains the new prices, paying over time, learning books and automation, and Jade shows "Auto: On" with the number of jobs and the Enchanter's redstone mode (<a href="https://github.com/restjack/Draconic-Ascension/issues/492">#492</a>).</li>
+  </ul>
+  <h3>Fixed</h3>
+  <ul>
+    <li>Rift Crystals no longer all run their once-a-second work on the same tick (<a href="https://github.com/restjack/Draconic-Ascension/issues/426">#426</a>).</li>
+    <li>Many smaller fixes from the UI review and the perf pass (<a href="https://github.com/restjack/Draconic-Ascension/issues/209">#209</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/219">#219</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/234">#234</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/238">#238</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/271">#271</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/280">#280</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/383">#383</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/386">#386</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/409">#409</a>).</li>
+    <li>The Sides window (Repair Station and other machines) now stays fully on screen on small screens, and its picture in the screen export is no longer cut off (<a href="https://github.com/restjack/Draconic-Ascension/issues/439">#439</a>).</li>
+    <li>ComputerCraft: the Fusion Conductor, Rift Magnet, Compact Energy Core and Portal Pedestal now keep ComputerCraft's own item, fluid and energy methods next to DA's; every DA method name stays the same (<a href="https://github.com/restjack/Draconic-Ascension/issues/463">#463</a>).</li>
+    <li>A dev build no longer gets <code>.dirty</code> in its version just for untracked files; only changes to tracked files count, and the Enchanter's price line says "1 job" instead of "1 jobs" (<a href="https://github.com/restjack/Draconic-Ascension/issues/466">#466</a>).</li>
+    <li>The Compact Energy Core's inner sphere now shows its outside (the near half was hidden, so you saw the inside of the far half), and the top of the sphere is no longer flat and dark (<a href="https://github.com/restjack/Draconic-Ascension/issues/468">#468</a>).</li>
+    <li>Rift Vaults no longer vanish 64 blocks away (the closed vault is now part of the world's block mesh), Fusion Conductors and Animated Decorative Crystals are drawn as far as your render distance, and Rift Crystals with their floating disc are drawn to 128 blocks instead of 64 (<a href="https://github.com/restjack/Draconic-Ascension/issues/480">#480</a>).</li>
+    <li>The Rift Tank's three key jewels now sit centred on its top plate as small gems, and a tank with no key colours shows a clean plate instead of grey squares (<a href="https://github.com/restjack/Draconic-Ascension/issues/485">#485</a>).</li>
+    <li>The Control panel's mode rows now show the same icons as the Control tab (power sign, lit and unlit torch, crossed power sign), and a machine placed next to a redstone signal that was already on now sees it at once, so its status line, Control panel and tab always agree instead of saying "Running" while the tab waits for redstone (<a href="https://github.com/restjack/Draconic-Ascension/issues/488">#488</a>).</li>
+    <li>Laser Restore in Area mode no longer shows the hand grid's faint hole glow (a use marks box corners there); the box outline is the only mark, and the server skips that work (<a href="https://github.com/restjack/Draconic-Ascension/issues/486">#486</a>).</li>
+    <li>Holding a Laser Drill with Restore on costs the server far less: the hole glow and the strip's block count are worked out a share at a time and only again when you aim somewhere new or half a second has passed, and a large Area box is counted in smaller steps (the "Counting N%" line shows for a few seconds longer) (<a href="https://github.com/restjack/Draconic-Ascension/issues/489">#489</a>).</li>
+  </ul>
+</section>
+
+<section id="v1.10.0">
+  <h2>1.10.0 <small>2026-12-08</small></h2>
+  <h3>Added</h3>
+  <ul>
+    <li>Smooth screen text (Roboto) on by default (<a href="https://github.com/restjack/Draconic-Ascension/issues/79">#79</a>); DA's own animated crystal shader with an Animated crystals option (<a href="https://github.com/restjack/Draconic-Ascension/issues/174">#174</a>).</li>
+    <li>The Monitor, which also watches a Draconic Reactor (<a href="https://github.com/restjack/Draconic-Ascension/issues/107">#107</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/15">#15</a>); Drake Compact Energy Core (<a href="https://github.com/restjack/Draconic-Ascension/issues/116">#116</a>) and Drake Rift Magnet (<a href="https://github.com/restjack/Draconic-Ascension/issues/121">#121</a>); <code>/da config</code> (<a href="https://github.com/restjack/Draconic-Ascension/issues/75">#75</a>) and <code>/da feature</code>; What to Build Next guide pages (<a href="https://github.com/restjack/Draconic-Ascension/issues/10">#10</a>); Rift Charger on the Energy Transfuser (<a href="https://github.com/restjack/Draconic-Ascension/issues/108">#108</a>); Celestial Manipulator pendant look (<a href="https://github.com/restjack/Draconic-Ascension/issues/72">#72</a>).</li>
+  </ul>
+  <h3>Changed</h3>
+  <ul>
+    <li>The UI review (<a href="https://github.com/restjack/Draconic-Ascension/issues/65">#65</a>): every DA screen, word, tooltip, Jade line, sound and command reviewed.</li>
+    <li>Config is three files (common, server, client); old files move in once and become <code>*.toml.moved</code> (<a href="https://github.com/restjack/Draconic-Ascension/issues/134">#134</a>, <a href="https://github.com/restjack/Draconic-Ascension/issues/165">#165</a>). <code>decorative</code> is on by default for new files; Rift Charger fees follow the Rift rule (<code>feeModel</code>).</li>
+    <li>Renames, ids kept: Crystal Network Monitor, Portal Pedestal, Portal Tablet, Vault Tablet, Vault Terminal, Vault Colour Key, Sensor, Scythe, Chaos Planter Feeder. The guide is GuideME only (<a href="https://github.com/restjack/Draconic-Ascension/issues/82">#82</a>).</li>
+    <li>New blocks and packets: the server and every player update together.</li>
+  </ul>
+  <h3>Removed</h3>
+  <ul>
+    <li>Rift Meter (now a Monitor), inverted lights, Creative Rift Void Crystal, Rift Crystal slots, wireless redstone, chat alerts and the Energy Core section, the channel log, Sensor channel send and Energy watch, the Compact Generator charge slot, Field Crystal Oxygen and Food (now on the Ward Crystal). Old worlds convert, nothing is lost.</li>
+  </ul>
+</section>
+
+<section id="v1.9.2">
   <h2>1.9.2 <small>2026-12-07</small></h2>
+  <h3>Added</h3>
   <ul>
-    <li><b>Config button in the Mods list:</b> Mods &gt; Draconic Ascension &gt; Config edits every DA config file, with a readable name and a tooltip for each option. Server files can be edited there in single player only (NeoForge's rule).</li>
-    <li>Config option comments reviewed: current explanations for the Rift fees, team protection, the Rift Tablet and the vault screen. Feature switches warn that recipes change after <code>/reload</code>. No option was renamed.</li>
-    <li>Own crystal art in place of Draconic Evolution's: a six-sided crystal shape on the Catalyst, Field, Ward, Rift and Solar Crystals and the Fusion Conductor, its own plain texture when the crystal shader is off, and a soft halo behind the Dislocator Pedestal's orb.</li>
-    <li>No packet or config key changes: a 1.9.1 server and 1.9.2 players work together, but updating both is best.</li>
+    <li>Config button in the Mods list, with a name and tooltip for every DA option (server files in single player only).</li>
+    <li>Own crystal art (<a href="https://github.com/restjack/Draconic-Ascension/issues/70">#70</a>): a six-sided crystal shape and its own far texture, and a halo behind the pedestal orb.</li>
+  </ul>
+  <h3>Changed</h3>
+  <ul>
+    <li>Config option comments reviewed (<a href="https://github.com/restjack/Draconic-Ascension/issues/77">#77</a>); feature switches warn that recipes change after <code>/reload</code>. No key renames. Works with a 1.9.1 server or players.</li>
   </ul>
 </section>
 
-<section>
+<section id="v1.9.1">
   <h2>1.9.1 <small>2026-12-06</small></h2>
+  <h3>Changed</h3>
   <ul>
-    <li><b>On by default now:</b> Injector Upgrade Kits, the Soulbound module, Looting modules and the Draconic Sensor. A world that already has <code>config/draconicascension-common.toml</code> keeps them off: set <code>injectorKits</code>, <code>soulbound</code>, <code>looting</code> and <code>sensor</code> to <code>true</code> in <code>[features]</code>.</li>
-    <li>Fixed: the Rift Tablet and Rift Terminal list showed no rows. Renaming a row now names the channel for everyone who may use it (it was a private label, and was lost on an unpaired row).</li>
-    <li>Own art for the Compact Generator, Mob Grinder, Celestial Manipulator, Chaos Crux, Chaos Feeder, Chaos Summoning Crystal, Fusion Conductor (ring, beam, particles) and the Looting and Soulbound module icons.</li>
-    <li>A newly placed Field Crystal starts with its area outline hidden.</li>
-    <li>Server and players update together.</li>
+    <li>Injector Upgrade Kits, the Soulbound module, Looting modules and the Draconic Sensor are on by default. An existing <code>config/draconicascension-common.toml</code> keeps its old values.</li>
+    <li>Renaming a row in the Vault list names the channel for everyone who may use it.</li>
+    <li>Own art for the Compact Generator, Mob Grinder, Celestial Manipulator, Chaos Crux, Chaos Feeder, Chaos Summoning Crystal, the Fusion Conductor's ring, beam and particles, and the Looting and Soulbound icons. A new Field Crystal starts with its outline hidden.</li>
+  </ul>
+  <h3>Fixed</h3>
+  <ul>
+    <li>The Vault Tablet and Vault Terminal list drew no rows.</li>
   </ul>
 </section>
 
-<section>
+<section id="v1.9.0">
   <h2>1.9.0 <small>2026-12-06</small></h2>
+  <h3>Added</h3>
   <ul>
-    <li><b>Every player needs CodeChicken Lib <code>4.7.0+26.1.2-port.3</code></b> (see <a href="install.html">Install</a>). Server and players update together.</li>
-    <li><a href="block.html#vault">Vaults</a> on by default, plus the new Rift Tablet, Rift Terminal and Remote Range card, a new list screen, 13 Vault quests and guide pages. Fixed: the Vault's lid flickered.</li>
-    <li>Teams work the same on every owned block: Personal, Team or Public (FTB Teams, a scoreboard team or <code>/rift party</code>); ops can always get in. Optional <code>protectOwnedBlocks</code> in <code>config/draconicascension-teams.toml</code>.</li>
-    <li>Compact Generator, Chaos Summoning Crystal, Celestial Manipulator and Mob Grinder tiers and Drake gear finished apart from final art: a placed Mob Grinder keeps its OP, Celestial numbers come from the server, the ritual no longer loads chunks.</li>
-    <li>New: a Draconic Ascension advancements tab (10 milestones) and a "What Draconic Ascension adds" section in Draconic's guide.</li>
-    <li>One tiered base style for crystals, the Compact Energy Core, Rift Magnet, Rift Charger, Sensor and Vaults.</li>
-    <li><a href="block.html#decorative">Decorative blocks</a> (off by default): 84 blocks in four tiers, crystal lights in 36 shapes and a rainbow light.</li>
+    <li>Vault Tablet (Drake to Chaotic), Vault Terminal and Remote Range card; a new list screen; 13 Vault quests, guide and JEI pages.</li>
+    <li>A Draconic Ascension advancement tab, a "Draconic Ascension" guide section, tiered block bases, and 84 decorative blocks (off by default).</li>
+  </ul>
+  <h3>Changed</h3>
+  <ul>
+    <li>Vaults are on by default. Players need CodeChicken Lib <code>port.3</code>.</li>
+    <li>Teams: every owned block uses one Personal / Team / Public rule; new optional <code>protectOwnedBlocks</code>.</li>
+  </ul>
+  <h3>Fixed</h3>
+  <ul>
+    <li>The Vault lid flickered; a placed Mob Grinder lost its OP on restart; the Chaos Summoning ritual could load chunks.</li>
   </ul>
 </section>
 
-<section>
+<section id="v1.8.2">
   <h2>1.8.2 <small>2026-12-05</small></h2>
   <ul>
     <li>The red "Hold the tablet, or wear it in a charm slot" hint is gone: pressing the key left of 1 or Alt+T / B / H without a tablet held or worn does nothing (other mods use those keys).</li>
   </ul>
 </section>
 
-<section>
+<section id="v1.8.1">
   <h2>1.8.1 <small>2026-12-05</small></h2>
   <ul>
-    <li>Fixed: a server (or single-player world) with some mods' recipes failed to start with <code>Failed to load datapacks</code> (<code>StackOverflowError</code>). The chaos recipe filter now skips a recipe it can't write and checks its fields instead.</li>
+    <li>Fixed: a server (or single-player world) with some mods' recipes failed to start with <code>Failed to load datapacks</code> (<code>StackOverflowError</code>): the chaos recipe filter now skips a recipe it can't write and checks its fields instead.</li>
   </ul>
 </section>
 
-<section>
-  <h2>1.8.0 <small>2026-12-05, withdrawn: use 1.8.2</small></h2>
-  <p>Needs Draconic Evolution fork build <code>3.1.4-unofficial-1.43</code> and Brandon's Core <code>port.6</code>. Network version changed: server and players update together.</p>
-  <h3>New</h3>
+<section id="v1.8.0">
+  <h2>1.8.0 <small>2026-12-05</small></h2>
   <ul>
-    <li><a href="block.html#vault">Vaults</a>, off by default: Drake to Chaotic vaults that share storage over Rift channels, Rift Colour Keys, Vault Upgrade Kits, upgrade cards and double vaults. Set <code>riftVault = true</code> in <code>[features]</code> to try it.</li>
-    <li>Jade: every Draconic Ascension provider has its own name in Jade's config.</li>
-  </ul>
-  <h3>Rule changes</h3>
-  <ul>
-    <li><a href="block.html#chaos-crop">Chaos Crop</a>: other mods' recipes that take Chaos Seeds or make Chaos Essence are removed, so the crop's cost and timer can't be skipped.</li>
-    <li><a href="block.html#rift-magnet">Rift Magnet</a>: the per-magnet "respect claims" switch is gone; the server key <code>respectClaims</code> (was <code>allowRespectClaims</code>) applies to every magnet.</li>
-    <li><a href="block.html#dislocator-pedestal">Pedestal</a>: walking back through a return portal needs the origin pedestal's access, and every walker is checked against claims and ward locks where they land, with the owner's rights.</li>
-    <li>Pedestal and <a href="block.html#draconic-tablet">Tablet</a>: portals may keep at most 90 chunks loaded per player and 256 server-wide (<code>maxLoadedChunksPerPlayer</code>, <code>maxLoadedChunksServer</code>).</li>
-    <li><a href="block.html#guardian-respawn">Chaos Guardian respawn</a>: a grid point needs a real island, and an island never seen broken starts its cooldown the first time a ritual looks at it.</li>
-    <li><a href="block.html#rift-crystal">Rift</a>: a channel's Compact Energy Cores follow reach, the cross-dimension rule and the pair's fee, like crystals. Only a block's owner or their team (or an op) can move it to another channel. A Drake crystal can't switch chunk loading on. Channels list at most 256 roles. Power fed through the Rift API follows reach and pays fees.</li>
-    <li>Privacy: Crystal Catalyst positions and overlay, Rift Charger card holders and the Rift flow graph show only to the owner, their team or an op.</li>
-    <li><a href="block.html#ward-crystal">Ward Crystal</a>: chunks another team claims leave the ward within 30 s; a ward down or off for 10 minutes lets its own chunk unload.</li>
-    <li><a href="block.html#compact-generator">Compact Generator</a> and <a href="block.html#mob-grinder">Mob Grinder</a> have an owner: only the owner, their team or an op change their settings.</li>
-    <li><a href="block.html#celestial-manipulator">Celestial Manipulator</a>: weather lock and time speed changes are always announced and logged; the cooldown starts when a run starts and survives a restart.</li>
-    <li>Pedestal: closing a loading portal refunds its OP; held-open portals re-check their landing; 500 points by default; a broken pedestal's list is forgotten after 90 days.</li>
-    <li>Pack installer: quest chapters, <code>chaosIslandSeparation</code> and old KubeJS renames need <code>packInstaller = true</code> in <code>config/draconicascension-startup.toml</code>.</li>
+    <li>Needs Draconic Evolution fork build <code>3.1.4-unofficial-1.43</code> and Brandon's Core <code>port.6</code> (JEI's item list shows beside every Brandon's Core screen again). Network version changed: server and players update together.</li>
+    <li>New, <b>off by default</b> (<code>riftVault = true</code> in <code>[features]</code> of <code>config/draconicascension-common.toml</code> to try it): Vaults (Drake to Chaotic) that share storage over Rift channels, Vault Colour Keys, Vault Upgrade Kits, upgrade cards (Stack, Void, Compacting, Push / Pull), double vaults and <code>/rift vault</code> for ops. The Vault Tablet and Terminal come later.</li>
+    <li>Jade: every DA provider has its own name in Jade's config.</li>
+    <li>Chaos Crop: other mods' recipes that take Chaos Seeds or make Chaos Essence (Mystical Automation's Farmer) are removed when recipes load, so the crop's OP cost, Crux timer and planter cap can't be skipped.</li>
+    <li>Rift Magnet: the per-magnet "respect claims" switch is gone; the server key <code>respectClaims</code> (was <code>allowRespectClaims</code>, on by default) applies to every magnet, and an unowned magnet leaves every claimed or warded chunk alone.</li>
+    <li>Pedestal: walking back through a return portal needs the origin pedestal's access, and every walker is checked against claims and ward teleport locks at the landing, with the pedestal owner's rights (team and FTB allies) for anyone the pedestal lets in.</li>
+    <li>Pedestal and Tablet: portals may keep at most 90 chunks loaded per player (a full Chaotic pedestal) and 256 server-wide (new config keys <code>maxLoadedChunksPerPlayer</code> and <code>maxLoadedChunksServer</code>); one more is refused with a message.</li>
+    <li>Chaos Guardian respawn: an island grid point needs a real island (End Stone around it), and an island DA never saw broken starts its cooldown the first time a ritual looks at it, so the cooldown can't be skipped.</li>
+    <li>Rift: a channel's Compact Energy Cores follow reach, the cross-dimension rule and the pair's fee, like crystals (filling and drawing both pay it).</li>
+    <li>Fixed: a Mob Grinder XP request for a huge number of levels could hang the server (now at most 10,000 levels, and the XP maths no longer loops).</li>
+    <li>Fixed: Rift Crystals checked claims and wards on only about 1 in 20 crystals; now every crystal checks every 5 s.</li>
+    <li>Fixed: a possible crash from Ward Crystal spawn checks during world generation.</li>
+    <li>Performance: an idle Fusion Conductor rescans recipes every 5 s instead of every half second; Field Crystals skip block entities that take no OP and save only when their targets change.</li>
+    <li>Frame rate: Field, Ward, Rift and Catalyst crystals, the Compact Energy Core and the Fusion Conductor build their models once and only turn them each frame. Past 40 blocks, Field Crystal and Fusion Conductor arcs, Conductor injector beams and Rift beams are not drawn; past 32 blocks, the Compact Core's swirl shell; past 64 blocks, the Crystal Network Monitor's model (its overlay still reaches 160).</li>
+    <li>Crystal Network Monitor overlay: a very big network draws its 4,000 lines nearest you (with a note saying so) instead of all of them; the moving dashes no longer copy every line each frame.</li>
+    <li>Rift: only a block's owner or their team (or an op) can move it to another channel; channel managers keep its settings and the remote on/off. A Drake crystal's chunk-load switch is refused with a message (its buffer can't pay). Channels list at most 256 roles. Power fed through the Rift API follows reach and pays fees.</li>
+    <li>Privacy: Crystal Network Monitor positions and the overlay, Rift Charger card holders and the Rift flow graph are shown only to the owner, their team or an op; others see status and counts.</li>
+    <li>Ward Crystal: chunks another team claims leave the ward within 30 s; a ward that stays down or off for 10 minutes lets its own chunk unload.</li>
     <li>Screens: refreshes are rate-limited per player (the Ward map to once every 2 s).</li>
+    <li>Fixed: a channel manager could move another player's crystal; an admin's ownership transfer recorded the old owner under the admin's name; breaking a crystal sent a "member offline" alert; a crystal could pass twice its rate in one tick when something drew from it; charge slots charged whole stacks; a channel's once-a-second pass could be skipped under load; the Ward option check accepted a bad flag.</li>
+    <li>Performance: a starved Rift Magnet waits a second between channel draws; Rift charging skips players whose items are full for a second; the ward spawn check uses a type set; Rift member lookups no longer copy the member list.</li>
+    <li>Fixed: a Field Crystal powering more than 32 machines showed no arcs; it now shows the 32 nearest.</li>
+    <li>Pack installer: copying our quest chapters, setting <code>chaosIslandSeparation</code> and renaming old KubeJS scripts now needs <code>packInstaller = true</code> in <code>config/draconicascension-startup.toml</code> (our pack ships it; older pack instances get it written once).</li>
+    <li>Compact Generator and Mob Grinder have an owner: only the owner, their team or an op change their settings, filter or redstone switch, or take and store grinder XP.</li>
+    <li>Celestial Manipulator: weather lock and time speed changes are always announced and logged; the cooldown starts when a run starts and survives a restart.</li>
+    <li>Pedestal: closing a loading portal refunds its OP (also across a chunk unload); held-open portals re-check their landing; claims and wards are checked where you land; powered gear is never put in the capacitor slot; 500 points by default; a broken pedestal's list is forgotten after 90 days.</li>
     <li>Wrench pick-up skips unbreakable and out-of-reach blocks and keeps the Fusion Conductor's stored OP.</li>
-  </ul>
-  <h3>Fixes</h3>
-  <ul>
-    <li>A Mob Grinder XP request for a huge number of levels could hang the server (now at most 10,000 levels).</li>
-    <li>Rift Crystals checked claims and wards on only about 1 in 20 crystals; now every crystal checks every 5 s.</li>
-    <li>A possible crash from Ward Crystal spawn checks during world generation.</li>
-    <li>A channel manager could move another player's crystal; an admin's ownership transfer recorded the wrong owner; breaking a crystal sent a "member offline" alert; a crystal could pass twice its rate in one tick; charge slots charged whole stacks.</li>
-    <li>A Field Crystal powering more than 32 machines showed no arcs; it now shows the 32 nearest.</li>
-    <li>A stacked fuel's container item was lost in the Compact Generator; retrogen re-read a broken KubeJS file every tick; point pictures could stop being taken.</li>
-    <li>Soulbound: pieces come back at once when another mod cancels the death late.</li>
-  </ul>
-  <h3>Performance</h3>
-  <ul>
-    <li>Field, Ward, Rift and Catalyst crystals, the Compact Energy Core and the Fusion Conductor build their models once. Far blocks draw less: arcs and beams past 40 blocks, the Compact Core's swirl past 32, the Catalyst's model past 64.</li>
-    <li>The Crystal Catalyst overlay draws the 4,000 lines nearest you on a very big network.</li>
-    <li>An idle Fusion Conductor rescans every 5 s; Field Crystals skip blocks that take no OP; a starved Rift Magnet waits a second between draws; Rift charging skips players whose items are full.</li>
+    <li>Soulbound: pieces come back at once when another mod cancels the death late; one unreadable saved piece no longer loses the rest.</li>
+    <li>Fixed: a stacked fuel's container item was lost in the Compact Generator; Retrogen re-read a broken KubeJS file every tick; bad retrogen markers could throw; point pictures could stop being taken; logging out kept other worlds' Catalyst, Field Crystal, Rift beam and tablet data; bad screen data from the server could throw.</li>
+    <li>Performance: Jade's Summoning Crystal status is cached for a second per island.</li>
   </ul>
 </section>
 
-<section>
+<section id="v1.7.4">
   <h2>1.7.4 <small>2026-12-03</small></h2>
   <ul>
     <li>Quests for the 1.7 features in the Draconic Ascension chapter's tier columns: Compact Generator, Pedestal, Tablet, Scythe, Celestial Manipulator and Mob Grinder tiers, Drake gear (with a "Drake to Wyvern" step), the Chaos Summoning Crystal and the Chaos Feeder.</li>
-    <li>Jade on the Chaos Summoning Crystal: ritual state and crystals found (n / 4).</li>
+    <li>Jade on the Chaos Summoning Crystal: ritual state (ready, charging, cooldown) and crystals found (n / 4).</li>
     <li>The Drake bow's inventory icon animates while it is drawn.</li>
     <li>Players see the server's numbers for the pedestal, tablet and Chaos Crop in tooltips and Jade.</li>
     <li>New tooltip lines on Chaos Seeds and Chaos Essence; Patchouli fusion pages for the pedestal and tablet tiers.</li>
     <li>Performance: past 24 blocks a pedestal draws only its orb and beams; AgriTech planters growing Chaos Seeds save only when their state changes.</li>
   </ul>
+</section>
+
+<section id="v1.7.3">
+  <h2>1.7.3 <small>2026-12-02</small></h2>
+  <ul>
+    <li>Chaos Crop is now craftable by default (needs Mystical Agriculture; the seeds and crux need Mystical Agradditions, the feeder AgriTech Evolved). New quest in the Chaotic column. A server with an existing <code>config/draconicascension-common.toml</code> sets <code>chaosCrop = true</code> in <code>[features]</code> and runs <code>/reload</code>.</li>
+    <li>Fixed: an AgriTech planter growing Chaos Seeds without power no longer shows its stage creeping up.</li>
+    <li>The Chaos Crux tooltip now explains the planter use (soil slot, with a Chaos Feeder next to the planter).</li>
+  </ul>
+</section>
+
+<section id="v1.7.2">
+  <h2>1.7.2 <small>2026-12-02</small></h2>
+  <ul>
+    <li>Drake gear is held as Draconic's 3D models again (with the Drake glow); new Drake-blue inventory icons made from Draconic's own Wyvern icons.</li>
+    <li>Scythes: new "Rift Edge" look for all four tiers: crescent blade, tier gem and handle wraps, shimmering rift runes, and a thicker held model whose runes glow in the dark.</li>
+    <li>Now craftable by default: Advanced Dislocator Pedestal, Draconic Tablet, Mob Grinder tiers, Compact Generator, Celestial Manipulator tiers, Chaos Summoning Crystal, Drake gear and Scythes. A server that already has <code>config/draconicascension-common.toml</code> keeps the values written in it: set these keys to <code>true</code> in <code>[features]</code> and run <code>/reload</code>. Looting modules, Injector Upgrade Kits, Soulbound, Chaos Crop and the Sensor stay off.</li>
+  </ul>
+</section>
+
+<section id="v1.7.1">
+  <h2>1.7.1 <small>2026-12-02</small></h2>
+  <ul>
+    <li>Fixed: the Mob Grinder, Compact Generator and Celestial Manipulator showed at full block size when held.</li>
+    <li>Hover text for the Core Monitor and the Chaos Summoning Crystal.</li>
+    <li>A beaten Chaos Island's crystal broken by an explosion now starts the island's cooldown too.</li>
+    <li>Advanced Dislocator Pedestal: an Open all button next to Close all.</li>
+    <li>Screens: cut-off or overlapping text fixed on the Mob Grinder, Rift Charger, Rift Crystal (Extras), Ward Crystal (Wards), the Pedestal and Tablet quick wheels, the Tablet header and a few smaller spots.</li>
+    <li>Matching Draconic Evolution fork build <code>3.1.4-unofficial-1.42</code>: Draconic Evolution's own Dislocator portal is an animated, glowing purple swirl instead of black. 1.41 still works with DA 1.7.1; only the portal look differs.</li>
+  </ul>
+</section>
+
+<section id="v1.7.0">
+  <h2>1.7.0 <small>2026-11-30</small></h2>
+  <p>1.6.0 was never tagged, so everything since 1.5.0 is in this release.</p>
+  <ul>
+    <li>Drake rename, Injector Upgrade Kits and Soulbound module (details below).</li>
+    <li>Draconic Ascension quest chapter and a tier ladder guide page (Drake → Wyvern → Draconic → Chaotic).</li>
+    <li>Chaos Guardian respawn: four Chaos Summoning Crystals around a beaten Chaos Island bring its Guardian back. Needs the matching Draconic Evolution fork build, <code>3.1.4-unofficial-1.41</code> (per-Guardian shield cap).</li>
+    <li>Compact Generator (Drake, Wyvern, Draconic, Chaotic): a fuel generator stronger than Draconic's own; the lower two burn items, the upper two burn lava or other fluid fuels.</li>
+    <li>Chaos crop (needs Mystical Agriculture): grow Chaos Shards from Chaos Seeds on a powered Chaos Crux instead of fighting the Chaos Guardian.</li>
+    <li>Drake gear: a pickaxe, sword, bow and chestpiece between Netherite and Wyvern, fused from Netherite gear, with a small module grid.</li>
+    <li>Scythe (Drake to Chaotic): a modular weapon that hits every mob in an arc in front of you, plus scythe-only Looting modules.</li>
+    <li>Draconic Sensor (Drake to Chaotic): gives a redstone signal from weather, time, nearby mobs and players, items, Wards and stored energy; the Chaotic one can send it over a Rift channel.</li>
+    <li>Celestial Manipulator tiers (Wyvern, Draconic, Chaotic): redstone modes, weather lock, multi-day skips and day speed.</li>
+    <li>Mob Grinder tiers (Wyvern, Draconic, Chaotic): bigger kill zone, more Looting, faster kills and an XP tank.</li>
+    <li>Advanced Dislocator Pedestal (Drake to Chaotic): walk-through portals to saved points on a circle around it, with a full screen and a quick radial wheel.</li>
+    <li>Draconic Tablet (Drake to Chaotic): a handheld pedestal that opens a portal in front of you, with hotkeys and sync with a pedestal.</li>
+    <li>Portal snapshots: each saved point gets a picture of its far side, shown on the open portal, in the wheel and on the Points page.</li>
+    <li><b>Basic is now Drake.</b> The lowest tier of every Draconic Ascension block is called Drake (ladder Drake → Wyvern → Draconic → Chaotic): ids <code>drake_field_crystal</code>, <code>drake_ward_crystal</code>, <code>drake_rift_crystal</code>, <code>drake_rift_charger</code>, <code>drake_solar_crystal</code>, lang keys, config keys (<code>fieldCrystal.drakeMaxRadius</code>, the <code>[drake]</code> sections: old <code>basic</code> config values reset to the defaults) and textures. Old <code>basic_*</code> ids (and <code>rift_gate</code>, and <code>evotweaks:basic_field_crystal</code>) still load as the new blocks and items through registry aliases; one rename table drives them all (<code>Renames.java</code>). Our Draconic Evolution fork (branch <code>drake-lang</code>) shows DE's own Basic crystals and the Draconium Fusion Crafting Injector as Drake too (display only, DE ids unchanged).</li>
+    <li><b>Injector Upgrade Kits.</b> Wyvern / Draconic / Chaotic kit: right-click a Fusion Crafting Injector of the tier just below to swap it in place for the next tier (facing, item and single item / stack mode kept; refused while its core is crafting). Fusion recipes: Draconic's own injector step, with a Draconium / Wyvern / Draconic core as the catalyst. Guide page under Fusion Crafting.</li>
+    <li><b>Soulbound module.</b> <code>item_wyvern_soulbound</code>, a 1x1 Wyvern-tier module for any module grid (one per piece). On death the piece is taken out before drops and graveless's grave, kept on the player and put back on respawn; costs <code>opPerTrigger</code> OP (default 4M) from the piece, or it drops if it can't pay (<code>keepWithoutPower</code> to keep it anyway). Server config <code>draconicascension-soulbound.toml</code>. Guide page under Equipment.</li>
+  </ul>
+</section>
+
+<section id="v1.5.0">
+  <h2>1.5.0 <small>2026-11-29</small></h2>
+  <ul>
+    <li>Solar Crystal: 4 tiers, sun-tracking gimbal with a cored crystal, sends power to linked relays then its output faces, capacitor slot multiplies the buffer, sky dial with sunset countdown. Config: <code>draconicascension-solar.toml</code>.</li>
+  </ul>
+</section>
+
+<section id="v1.4.0">
+  <h2>1.4.0 <small>2026-11-29</small></h2>
+  <ul>
+    <li>Rift: wireless power channels, Rift Charger (4 tiers) and Link Cards, Rift Meter with alarm, Rift Magnet, Compact Energy Core, Field Crystal Oxygen and Food toggles, ComputerCraft methods. Design: <code>docs/RIFT-DESIGN.md</code>.</li>
+  </ul>
+</section>
+
+<section id="v1.3.0">
+  <h2>1.3.0</h2>
+  <ul>
+    <li>Ward Crystal: map zoom / pan, no double warding (<code>allowOverlap</code>), other crystals on the map and in the hover panel, Locate, Wards page, settings kept on the item and through the fusion upgrade, Copy / Paste / Reset.</li>
+  </ul>
+</section>
+
+<section id="notes">
+  <h2>Notes from the old README</h2>
+  <p>These two notes stood under the README's changelog; they describe the mod as it was at 1.8.x.</p>
+  <p>The Fusion Conductor and Core Monitor switches and the Conductor tier settings live in Draconic's own config (<code>config/brandon3055/DraconicEvolution.cfg</code>, sections Extras and Fusion Conductor).</p>
+  <p><b>Old worlds:</b> these blocks used to live in our Evo Tweaks mod (<code>evotweaks:</code>) and in the Draconic fork (<code>draconicevolution:fusion_conductor</code>, <code>draconicevolution:core_monitor</code>). Registry aliases load the old ids as the new ones, so placed blocks, their settings and items keep working.</p>
 </section>
 </main>
 </body></html>

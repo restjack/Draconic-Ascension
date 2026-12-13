@@ -65,17 +65,17 @@ html.embed body { padding-left: 0 !important; }
 })();</script>
 <main class="wrap">
 <header>
-  <span class="lbl">Draconic Ascension 1.9.2 · Minecraft 26.1.2 · NeoForge 26.1.2</span>
+  <span class="lbl">Draconic Ascension 1.10.0 · Minecraft 26.1.2 · NeoForge 26.1.2</span>
   <h1>Install</h1>
   <p>Draconic Ascension is an unofficial add-on for Draconic Evolution. It needs our Draconic Evolution 26.1.2 fork and the Brandon's Core and CodeChicken Lib builds that match it. The server <b>and</b> every player need the same jars in <code>mods/</code>.</p>
 </header>
 
 <section>
-  <h2>The jar set for 1.9.2</h2>
+  <h2>The jar set for 1.10.0</h2>
   <div class="tw"><table>
     <thead><tr><th>Jar</th><th>Version</th><th>Where to get it</th></tr></thead>
     <tbody>
-      <tr><td>Draconic Ascension</td><td><code>DraconicAscension-26.1.2-1.9.2.jar</code></td><td><a href="https://github.com/restjack/Draconic-Ascension/releases/latest">Latest GitHub release</a></td></tr>
+      <tr><td>Draconic Ascension</td><td><code>DraconicAscension-26.1.2-1.10.0.jar</code></td><td><a href="https://github.com/restjack/Draconic-Ascension/releases/latest">Latest GitHub release</a></td></tr>
       <tr><td>Draconic Evolution (our fork)</td><td><code>3.1.4-unofficial-1.43</code></td><td>Build it yourself (below)</td></tr>
       <tr><td>Brandon's Core</td><td><code>3.2.1+26.1.2-port.6</code></td><td>Build it yourself (below)</td></tr>
       <tr><td>CodeChicken Lib</td><td><code>4.7.0+26.1.2-port.3</code></td><td>Made by the same build. The ready-made <a href="https://github.com/restjack/CodeChickenLib/releases">download</a> is still <code>port.2</code>; <code>port.3</code> goes up there soon.</td></tr>
@@ -83,7 +83,7 @@ html.embed body { padding-left: 0 !important; }
   </table></div>
   <p>Optional: JEI, Jade, CC: Tweaked, FTB Quests, FTB Teams and FTB Chunks, Curios, Mystical Agriculture (with Mystical Agradditions and AgriTech Evolved for the Chaos Crop).</p>
   <p><b>Players need CodeChicken Lib <code>4.7.0+26.1.2-port.3</code> too, not only the server.</b> With <code>port.2</code> a player hears no Draconic sounds: Brandon's Core <code>port.6</code> sends its sound and entity packets in a form only <code>port.3</code> reads.</p>
-  <p>1.8.0 changed the network version: update the server and all players together. 1.8.0 itself was withdrawn (a server could fail to start). 1.9.0 adds blocks and items: update the server and all players together again. 1.9.1 changes a Rift list packet: update them together once more. 1.9.2 has no packet or config key changes: a 1.9.1 server and 1.9.2 players work together, but updating both is best.</p>
+  <p>1.8.0 changed the network version: update the server and all players together. 1.8.0 itself was withdrawn (a server could fail to start). 1.9.0 adds blocks and items: update the server and all players together again. 1.9.1 changes a Rift list packet: update them together once more. 1.9.2 has no packet or config key changes: a 1.9.1 server and 1.9.2 players work together, but updating both is best. 1.10.0 adds, merges and removes blocks and changes packets: update the server and every player together, and back up the world first (old worlds convert on load, nothing is lost). 1.10.0 uses the same Draconic Evolution, Brandon's Core and CodeChicken Lib builds as 1.9.2.</p>
 </section>
 
 <section>
@@ -113,10 +113,18 @@ html.embed body { padding-left: 0 !important; }
     <tbody>
       <tr><td><code>config/draconicascension-common.toml</code></td><td>common</td><td>Feature switches (<code>[features]</code>), Rift Crystals (<code>[rift]</code>: transfer fees, surge, purposes), Compact Energy Core, Rift Magnet, Field Crystal, Ward Crystal (with Oxygen and Food), Solar Crystal, Portal Pedestal and Portal Tablet (<code>[pedestal]</code>, <code>[tablet]</code>), Chaos Crop, the server-log switches (<code>[auditLog]</code>)</td></tr>
       <tr><td><code>config/draconicascension-server.toml</code></td><td>server</td><td>Teams, Rift Charger and the charging page, Vault (with upgrade cards, Vault Tablet and Vault Terminal), Compact Generator, Mob Grinder tiers, Celestial Manipulator tiers, Sensor, Drake gear (<code>[drakeGear]</code>), Scythe (<code>[scythe]</code>), Soulbound module (<code>[soulbound]</code>), Chaos Guardian respawn (<code>[guardianRespawn]</code>)</td></tr>
-      <tr><td><code>config/draconicascension-client.toml</code></td><td>client</td><td>Vault screen options (crafting grid, sort order, hints, locked slots), portal snapshots (<code>[pictures]</code>) and the energy unit DA's own text shows (<code>[units]</code> <code>energyUnit</code>: RF by default, or OP; the same energy 1:1), on your own computer</td></tr>
+      <tr><td><code>config/draconicascension-client.toml</code></td><td>client</td><td>Vault screen options (crafting grid, sort order, hints, locked slots), portal snapshots (<code>[pictures]</code>), screen text (<code>[screens]</code> <code>smoothText</code>: the smooth font by default, off for the pixel font), animated crystals (<code>[crystals]</code> <code>animatedCrystals</code>) and the energy unit DA's own text shows (<code>[units]</code> <code>energyUnit</code>: RF by default, or OP; the same energy 1:1), on your own computer</td></tr>
       <tr><td><code>config/draconicascension-startup.toml</code></td><td>startup</td><td><code>packInstaller</code> (read once at game start)</td></tr>
     </tbody>
   </table></div>
+  <p><b>Changing them in game.</b> In single player, Mods &gt; Draconic Ascension &gt; Config edits every file, with a name and a tooltip for each option. On a dedicated server that screen can't reach the server's files, so ops use commands (Tab completes the file and the path, one section at a time; <code>&lt;path&gt;</code> is the option's sections joined with dots, e.g. <code>guardianRespawn.cooldownHours</code>):</p>
+  <ul>
+    <li><code>/da config list &lt;file&gt; [&lt;path&gt;]</code>: the file's sections, or a section's sections and options with their values. <code>&lt;file&gt;</code> is <code>common</code>, <code>server</code> or <code>startup</code>.</li>
+    <li><code>/da config get &lt;file&gt; &lt;path&gt;</code>: one option: value, default, what it allows, restart note and comment.</li>
+    <li><code>/da config set &lt;file&gt; &lt;path&gt; &lt;value&gt;</code>: checks the value, saves it to the file and loads it at once; the reply names the old and the new value, and says when a restart is needed.</li>
+    <li><code>/da feature</code>, <code>/da feature &lt;key&gt;</code>, <code>/da feature &lt;key&gt; on|off</code>: list or switch the feature switches (then <code>/reload</code>).</li>
+  </ul>
+  <p>More in the wiki source <a href="https://github.com/restjack/Draconic-Ascension/blob/main/docs/wiki/server-config.md">Changing the config in game</a> and the full command list in <a href="https://github.com/restjack/Draconic-Ascension/blob/main/docs/ui/COMMANDS.md">COMMANDS.md</a>.</p>
 </section>
 
 <section>
