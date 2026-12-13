@@ -5377,7 +5377,7 @@
   "draconicascension.configuration.smoothText.tooltip": "On: DA's own screens draw their text with a smooth font (Roboto) instead of Minecraft's pixel font. Draconic Evolution's, vanilla's and Jade's text stay pixel. A screen picks it up the next time it opens.",
   "draconicascension.configuration.crystals": "Crystals",
   "draconicascension.configuration.animatedCrystals": "Animated crystals",
-  "draconicascension.configuration.animatedCrystals.tooltip": "On: DA's crystals draw with an animated shader up close (a heartbeat glow in the tier colour). Off: the plain crystal texture everywhere, as far away. For slow computers or shader packs.",
+  "draconicascension.configuration.animatedCrystals.tooltip": "On: DA's crystals draw with an animated shader up close (slow light veins in the tier colour). Off: the plain crystal texture everywhere, as far away. For slow computers or shader packs.",
   "draconicascension.configuration.animatedRange": "Animated range",
   "draconicascension.configuration.animatedRange.tooltip": "How far, in blocks, the animated crystal shader reaches. Past it the crystals use the plain far look, which is much cheaper with many crystals. 64 gives the old look.",
   "draconicascension.configuration.batchedDraws": "Batched draws",

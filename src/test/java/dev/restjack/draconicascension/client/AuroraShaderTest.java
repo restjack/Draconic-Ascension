@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Issue #174: DA's aurora crystal shader (the Heartbeat look since #441). Nothing can draw it in a unit test (no graphics card), so this checks what can
+ * Issue #174: DA's aurora crystal shader (the Caustic veins look since #441). Nothing can draw it in a unit test (no graphics card), so this checks what can
  * be checked without one: the three GLSL files exist and hang together (version line, imports, matching in / out
  * names, balanced brackets), the parameter block's std140 layout matches the offsets {@link AuroraShader} writes
  * ({@link AuroraLayout}), the shader reads its parameters, and every crystal renderer uses it on both draw paths.
@@ -95,13 +95,50 @@ class AuroraShaderTest {
     @Test
     void fragmentFollowsTheApprovedMockup() throws IOException {
         String fsh = Files.readString(FSH).replaceAll("\\s+", " ");
-        // #441: the owner's pick C "Heartbeat" (2026-12-12) replaced the #174 aurora ribbons; its key lines
-        for (String line : List.of("float a = abs(p.y) / 0.75;", "float ph = fract(t / 1.3);",
-                "float beat = exp(-ph * 12.0) + 0.6 * step(0.2, ph) * exp(-(ph - 0.2) * 12.0);", "float core = exp(-a * 3.0);",
-                "float w = a - ph * 1.25;", "(1.0 - smoothstep(0.0, 0.12 / sharp, abs(w))) * (1.0 - ph)",
-                "mix(bc, vec3(1.0), 0.4) * band * 1.1", "c = c * lit + bc * rim * 0.7;", "pow(1.0 - abs(dot(nView, toEye)), 2.0)"))
+        // #441: the owner's pick D "Caustic veins" (2026-12-12) replaced pick C "Heartbeat"; its key lines
+        for (String line : List.of("float ang = (abs(p.x) + abs(p.z) > 1e-6) ? atan(p.z, p.x) : 0.0;",
+                "vec2 uv = vec2((ang + PI) / (2.0 * PI) * CELLS, p.y * 2.2 - flow);",
+                "for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {",
+                "vec2 id = vec2(wrapCell(cell.x + g.x), wrapCell(cell.y + g.y));",
+                "vec2 o = 0.5 + 0.3 * sin(6.2831853 * (sway + vec2(h1, h2)));",
+                "if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }",
+                "float vein = 1.0 - smoothstep(0.0, 0.15 / sharp, d2 - d1);",
+                "vec3 body = mix(bc * 0.22, bc.yzx * 0.12, smoothstep(-0.5, 0.5, p.y));",
+                "c = c * lit + bc * rim * 0.7;", "pow(clamp(1.0 - abs(dot(nView, toEye)), 0.0, 1.0), 2.0)"))
             assertTrue(fsh.contains(line), "fragment stage lost the mockup line: " + line);
         assertFalse(fsh.contains("ang * 3.0"), "the aurora ribbons are gone since #441");
+        assertFalse(fsh.contains("float beat"), "the heartbeat is gone since #441 (owner: too distracting)");
+        assertFalse(fsh.contains("normalize(cross"), "normalize of a facet cross product is undefined when it is zero; use safeNormalize");
+    }
+
+    /**
+     * #441: time enters the fragment stage only as {@code fract(t / period)} with the periods of
+     * {@link AuroraLayout#PERIODS}, and {@link AuroraLayout#WRAP_SECONDS} is a whole number of each, so the look at
+     * t = WRAP_SECONDS is the look at t = 0 and the clock wrap shows no jump.
+     */
+    @Test
+    void clockWrapIsAWholeNumberOfEveryPeriod() throws IOException {
+        String code = Files.readString(FSH).replaceAll("//[^\n]*", "");
+        Matcher m = Pattern.compile("fract\\(t / ([0-9.]+)\\)").matcher(code);
+        List<Double> used = new ArrayList<>();
+        while (m.find()) used.add(Double.parseDouble(m.group(1)));
+        assertEquals(List.of(AuroraLayout.SWAY_SECONDS, AuroraLayout.FLOW_SECONDS), used, "the shader's periods are AuroraLayout.PERIODS");
+        int uses = 0;
+        Matcher tm = Pattern.compile("\\bt\\b").matcher(code);
+        while (tm.find()) uses++;
+        assertEquals(1 + used.size(), uses, "t is used only in fract(t / period) (plus its one assignment)");
+        for (double period : AuroraLayout.PERIODS) {
+            double turns = AuroraLayout.WRAP_SECONDS / period;
+            assertEquals(Math.rint(turns), turns, 1e-9, "WRAP_SECONDS is not a whole number of " + period + " s");
+        }
+        // the flow moves CELLS (6) cells a period and the web repeats every 6 cells up, so its wrap is seamless too
+        assertTrue(code.contains("float flow = fract(t / 60.0) * CELLS;") && code.contains("const float CELLS = 6.0;"));
+        // the clock itself wraps to the same phase: one tick before and after the wrap are one tick apart in every period
+        for (double period : AuroraLayout.PERIODS) {
+            double before = AuroraLayout.seconds(AuroraLayout.WRAP_SECONDS * 20 - 1) / period, after = AuroraLayout.seconds(AuroraLayout.WRAP_SECONDS * 20 + 1) / period;
+            double step = (after - Math.floor(after)) - (before - Math.floor(before));
+            assertEquals(0.1 / period, step < 0 ? step + 1 : step, 1e-4, "phase jump at the wrap for " + period + " s");
+        }
     }
 
     /** #441: GLSL leaves smoothstep undefined when edge0 >= edge1, so every call with number edges has them in order. */

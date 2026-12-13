@@ -86,7 +86,7 @@ public final class LookConfig {
                 .define("smoothText", SMOOTH_TEXT_DEFAULT);
         B.pop();
         B.comment("Draconic Ascension crystals (Ward, Field, Solar and Rift crystals, Crystal Network Monitor, Fusion Conductor).", ConfigFiles.LIVE).push("crystals");
-        ANIMATED_CRYSTALS = B.comment("true (default): the crystals draw with an animated shader up close (a heartbeat glow in the tier colour).",
+        ANIMATED_CRYSTALS = B.comment("true (default): the crystals draw with an animated shader up close (slow light veins in the tier colour).",
                         "false: the plain crystal texture everywhere, as far away. For slow computers or shader packs.")
                 .define("animatedCrystals", ANIMATED_CRYSTALS_DEFAULT);
         ANIMATED_RANGE = B.comment("How far (blocks) the animated shader reaches; past it the crystals use the plain far look, which",
