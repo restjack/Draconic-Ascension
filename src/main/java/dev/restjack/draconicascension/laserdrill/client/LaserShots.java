@@ -55,6 +55,8 @@ public final class LaserShots {
                 new Shot("laser_wheel_no_modules", wheel(LaserShots::plainDrill), NONE),
                 // #404: Magnet and Fill switched off on the module page: their slices dimmer
                 new Shot("laser_wheel_modules_off", wheel(LaserShots::someOffDrill), NONE),
+                // #471: the Creative drill's main wheel as made: the Restore slice reads "Restore off" (a click turns it on)
+                new Shot("laser_wheel_creative", wheel(dev.restjack.draconicascension.laserdrill.LaserDrillBuiltIn::stack), NONE),
                 // #400: the module page (Modules slice): the Draconic drill as it opens, and page 2 of a full Chaotic build
                 new Shot("laser_wheel_modules", modules(LaserShots::fullDrill, 0), NONE),
                 new Shot("laser_wheel_modules_chaotic", modules(LaserShots::chaoticDrill, 1), NONE),

@@ -202,7 +202,7 @@ public final class LaserDrillMath {
      * page; #418 Undo; #437 Restore; #403 Volume, the last). The laser hum is the middle, not a slice.
      */
     public static final int SLICES = 15;
-    /** #437: the most slices the wheel shows at once (Restore and Fill never show together). */
+    /** #437: the most slices the wheel shows at once (#471: Restore on hides Fill; Restore off on a full wheel hides Light). */
     public static final int MAX_SHOWN = SLICES - 1;
 
     /**
@@ -239,13 +239,27 @@ public final class LaserDrillMath {
                 : "screen.draconicascension.laser_drill_wheel.status.restore";
     }
 
-    /**
-     * #437: as above, and the Restore slice while a Restore module is on. It takes the Fill slice's place (a drill that
-     * restores does not dig, so Fill Holes has nothing to do), so the wheel never has more than {@link #MAX_SHOWN} slices
-     * and every label still fits.
-     */
+    /** #437: as below, with a Restore module that is fitted and on ({@code restore}), or none. */
     public static int[] wheelSlices(boolean aoe, boolean filter, boolean magnet, boolean chest, boolean light, boolean fill, boolean tank,
                                     boolean modules, boolean undo, boolean restore) {
+        return wheelSlices(aoe, filter, magnet, chest, light, fill, tank, modules, undo, restore, restore);
+    }
+
+    /**
+     * #437: as above, and the Restore slice. #471: it shows whenever a Restore module is fitted ({@code restoreFitted}),
+     * on or off, so the module can be found and switched on from the main wheel ("Restore off"; a click turns it on).
+     * The wheel never has more than {@link #MAX_SHOWN} slices, so every label still fits:
+     * <ul>
+     *   <li>Restore on: it takes the Fill slice's place (a drill that restores does not dig, so Fill Holes has nothing
+     *       to do).</li>
+     *   <li>Restore off and the wheel near full (14 or 15 slices with Light): the Light slice gives way, so the slices
+     *       sit where they sit with Restore on (Fill where Light was) and the narrow side slices keep labels that fit.
+     *       Light's on / off is the Light Placer's switch on the Modules page, so nothing is lost.</li>
+     * </ul>
+     */
+    public static int[] wheelSlices(boolean aoe, boolean filter, boolean magnet, boolean chest, boolean light, boolean fill, boolean tank,
+                                    boolean modules, boolean undo, boolean restoreFitted, boolean restoreOn) {
+        boolean restore = restoreFitted;
         boolean[] has = new boolean[KEYS];
         for (int k : BASIC_SLICES) has[k] = true;
         has[K_SIZE] = aoe;
@@ -258,7 +272,10 @@ public final class LaserDrillMath {
         has[K_MODULES] = modules;
         has[K_UNDO] = undo;
         has[K_RESTORE] = restore;
-        if (restore) has[K_FILL] = false;
+        if (restore && restoreOn) has[K_FILL] = false;
+        int shown = 0;
+        for (int i = 0; i < SLICES; i++) if (has[sliceKey(i)]) shown++;
+        if (restore && !restoreOn && shown >= MAX_SHOWN) has[K_LIGHT] = false; // #471: only with Restore off (it shows with Fill) and a near-full wheel
         int[] out = new int[SLICES];
         int n = 0;
         for (int i = 0; i < SLICES; i++) if (has[sliceKey(i)]) out[n++] = sliceKey(i);
