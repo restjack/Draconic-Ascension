@@ -61,8 +61,8 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * few tens of milliseconds), kept for the last {@link #CACHE} chunks, and read on the server thread once done.
  * <p>
  * Only worlds whose generator is the usual noise generator (the Overworld, the Nether, the End and data-pack worlds
- * built the same way) can be asked; a flat, void or debug world, or another mod's generator, says
- * {@link Source#supported()} false and nothing is filled. A chunk made by an older game version, another seed or
+ * built the same way) can be asked; a superflat world reads its layer list instead ({@link FlatTerrain}, #472); a void
+ * or debug world, or another mod's generator, says {@link Source#supported()} false and nothing is filled. A chunk made by an older game version, another seed or
  * other world-generation mods is caught by the check that compares the ground now with the copy
  * ({@link #check}): when they don't match, nothing is filled.
  */
@@ -90,7 +90,7 @@ public final class SeedTerrain {
 
     /** Where the copies come from: the level's own generator ({@link #of}), or a GameTest's. */
     public interface Source {
-        /** False where the seed can't be asked (a flat, void or debug world, another mod's generator). */
+        /** False where the seed can't be asked (a void or debug world, another mod's generator). */
         boolean supported();
 
         /** The copy of chunk (cx, cz); null while it is being made (asking starts it) or when making it failed. */
@@ -110,16 +110,20 @@ public final class SeedTerrain {
         return t;
     });
 
-    private static final Map<ResourceKey<Level>, LevelSource> SOURCES = new HashMap<>();
+    /** A level's source, with the level it was made for. */
+    private record Kept(ServerLevel level, Source source) {}
 
-    /** The level's source (made on first use). */
+    private static final Map<ResourceKey<Level>, Kept> SOURCES = new HashMap<>();
+
+    /** The level's source (made on first use): #472 the flat layers on a superflat world, else the seed copies. */
     public static synchronized Source of(ServerLevel level) {
-        LevelSource s = SOURCES.get(level.dimension());
-        if (s == null || s.level != level) {
-            s = new LevelSource(level);
-            SOURCES.put(level.dimension(), s);
+        Kept k = SOURCES.get(level.dimension());
+        if (k == null || k.level != level) {
+            java.util.List<BlockState> flat = FlatTerrain.layers(level);
+            k = new Kept(level, flat != null ? FlatTerrain.of(level, flat) : new LevelSource(level));
+            SOURCES.put(level.dimension(), k);
         }
-        return s;
+        return k.source;
     }
 
     /**
@@ -224,8 +228,7 @@ public final class SeedTerrain {
                     if (!failed(x, z)) waiting = true;
                     continue;
                 }
-                for (int i = 0; i < 16; i += 2)
-                    for (int j = 0; j < 16; j += 2) columns.add(new int[]{(x << 4) + i, (z << 4) + j});
+                sample(x, z, columns);
             }
             if (waiting) return null;
             LaserRestore.Verdict v = check(level, this::copyAt, columns);
@@ -238,6 +241,12 @@ public final class SeedTerrain {
             CompletableFuture<Copy> f = copies.get(key(x >> 4, z >> 4));
             return f != null && f.isDone() && !f.isCompletedExceptionally() ? f.getNow(null) : null;
         }
+    }
+
+    /** The columns of chunk (cx, cz) the seed check looks at: every second one each way (64). */
+    static void sample(int cx, int cz, java.util.List<int[]> out) {
+        for (int i = 0; i < 16; i += 2)
+            for (int j = 0; j < 16; j += 2) out.add(new int[]{(cx << 4) + i, (cz << 4) + j});
     }
 
     /** A lookup of the ready copy that holds block column (x, z), or null. */

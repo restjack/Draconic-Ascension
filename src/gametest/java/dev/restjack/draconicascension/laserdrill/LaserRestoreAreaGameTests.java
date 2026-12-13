@@ -55,6 +55,7 @@ public final class LaserRestoreAreaGameTests {
                 new DAGameTests.Test("laser_restore_area_tiers", DAGameTests.AIR_5x4x5, 20, LaserRestoreAreaGameTests::tiers),
                 new DAGameTests.Test("laser_restore_area_take_out", DAGameTests.AIR_9x5x9, 40, LaserRestoreAreaGameTests::takeOut), // #467
                 new DAGameTests.Test("laser_restore_area_unloaded", DAGameTests.AIR_9x5x9, 80, LaserRestoreAreaGameTests::unloaded),
+                new DAGameTests.Test("laser_restore_area_flat", DAGameTests.AIR_9x5x9, 40, LaserRestoreAreaGameTests::flat), // #472
                 new DAGameTests.Test("perf_laser_restore_area", DAGameTests.AIR_5x4x5, PERF_TICKS, LaserRestoreAreaGameTests::perf));
     }
 
@@ -352,6 +353,35 @@ public final class LaserRestoreAreaGameTests {
         ItemStack off = chaotic(false);
         LaserModules.setOn(off, LaserModules.RESTORE, false);
         h.assertTrue(!LaserRestoreArea.on(off), "the Restore module switched off: no Area mode");
+        h.succeed();
+    }
+
+    /**
+     * #472: an area job on a superflat world fills from the layer list (stone, bedrock, dirt, grass from relative y 0):
+     * dirt and grass back, the bedrock layer's spots left open, nothing over the top; one dirt a block. With the void
+     * preset the second corner is refused with the "can't be read" message.
+     */
+    static void flat(GameTestHelper h) {
+        ItemStack stack = chaotic(true);
+        FakePlayer p = setup(h, stack, 64);
+        LaserDrills.State s = LaserDrills.of(p);
+        FlatTerrain.Source flat = LaserRestoreGameTests.flat(h, Blocks.STONE, Blocks.BEDROCK, Blocks.DIRT, Blocks.GRASS_BLOCK);
+        s.restoreSource = new LaserRestoreGameTests.FakeSource(flat.copy(0, 0), LaserRestore.Verdict.OK, false);
+        h.assertValueEqual(start(h, p, stack), LaserRestoreArea.Mark.STARTED, "the job starts");
+        h.assertTrue(run(h, p, stack, a -> false) == null, "the job ended");
+        for (int x = 2; x <= 6; x++)
+            for (int z = 5; z <= 7; z++) {
+                h.assertTrue(is(h, x, 0, z, Blocks.STONE), "the floor untouched");
+                h.assertTrue(is(h, x, 1, z, Blocks.AIR), "bedrock is never placed at " + x + "," + z);
+                h.assertTrue(is(h, x, 2, z, Blocks.DIRT), "dirt at " + x + "," + z);
+                h.assertTrue(is(h, x, 3, z, Blocks.GRASS_BLOCK), "grass on top at " + x + "," + z);
+                h.assertTrue(is(h, x, 4, z, Blocks.AIR), "nothing over the top layer");
+            }
+        h.assertValueEqual(64 - p.getInventory().countItem(Items.DIRT), 30, "one dirt a block");
+        ItemStack other = chaotic(true);
+        FakePlayer q = setup(h, other, 0);
+        LaserDrills.of(q).restoreSource = LaserRestoreGameTests.flat(h, Blocks.AIR);
+        h.assertValueEqual(start(h, q, other), LaserRestoreArea.Mark.UNSUPPORTED, "the void preset: refused");
         h.succeed();
     }
 

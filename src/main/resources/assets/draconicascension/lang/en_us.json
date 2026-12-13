@@ -7762,7 +7762,7 @@
   "screen.draconicascension.laser_drill_wheel.why.no_restore": "Fit a Restore module (Wyvern drill or up).",
   "msg.draconicascension.laser_drill.restore.placed": "Restore: %s blocks put back.",
   "msg.draconicascension.laser_drill.restore.placed_mined": "Restore: %s blocks put back, %s ores mined.",
-  "msg.draconicascension.laser_drill.restore.unsupported": "Restore: this world's ground can't be read from the seed (flat, void or another mod's world type).",
+  "msg.draconicascension.laser_drill.restore.unsupported": "Restore: this world's ground can't be read from the seed (a void world or another mod's world type).",
   "msg.draconicascension.laser_drill.restore.no_power": "Restore: not enough energy.",
   "msg.draconicascension.laser_drill.restore.mismatch": "Restore: the ground here doesn't match the world seed (older or other world generation). Nothing filled.",
   "msg.draconicascension.laser_drill.restore.unsure": "Restore: too little untouched ground near here to check against the seed. Nothing filled.",
