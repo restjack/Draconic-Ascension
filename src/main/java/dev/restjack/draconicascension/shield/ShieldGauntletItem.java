@@ -25,7 +25,7 @@ public class ShieldGauntletItem extends Item implements IFusionDataTransfer {
     public final int tier;
 
     /** The Shield pulse and Shield options keys as the player set them (the client fills these in; null on a server). */
-    public static java.util.function.Supplier<Component> pulseKey = () -> null, optionsKey = () -> null;
+    public static java.util.function.Supplier<Component> pulseKey = () -> null, optionsKey = () -> null, plantKey = () -> null;
 
     public ShieldGauntletItem(Properties properties, int tier) {
         super(properties);
@@ -63,8 +63,12 @@ public class ShieldGauntletItem extends Item implements IFusionDataTransfer {
         tips.add(Component.translatable(k + "charge", NumberFormat.full(ShieldEnergy.stored(stack)), NumberFormat.full(ShieldEnergy.capacity(stack)))
                 .withStyle(ChatFormatting.AQUA));
         Integer mode = stack.get(ShieldGauntlets.MODE.get());
-        String state = mode == null ? "unused" : ShieldMath.Mode.of(mode).name().toLowerCase(java.util.Locale.ROOT);
-        tips.add(Component.translatable(k + "state", Component.translatable(k + "state." + state)).withStyle(ChatFormatting.LIGHT_PURPLE));
+        // #500 step 3: a broken shield reads "broken", not "off (no charge)"; a planted dome says so
+        String state = mode == null ? "unused" : (mode & ShieldService.LOOK_BROKEN) != 0 ? "broken"
+                : ShieldMath.Mode.of(mode & ShieldService.LOOK_MODE).name().toLowerCase(java.util.Locale.ROOT);
+        Component shown = Component.translatable(k + "state." + state);
+        if (mode != null && (mode & ShieldService.LOOK_PLANTED) != 0) shown = Component.translatable(k + "state_planted", shown);
+        tips.add(Component.translatable(k + "state", shown).withStyle(ChatFormatting.LIGHT_PURPLE));
         tips.add(Component.translatable(k + "radius", ShieldMath.radius(u, tier)).withStyle(ChatFormatting.LIGHT_PURPLE));
         // #500 step 2: the per-gauntlet settings
         ShieldMath.Combat c = ShieldConfig.combat();
@@ -85,8 +89,14 @@ public class ShieldGauntletItem extends Item implements IFusionDataTransfer {
         float heavy = c.heavyHit()[ShieldMath.t(tier)];
         tips.detail(Component.translatable(k + (heavy > 0 ? "overload" : "overload_hits"), c.maxHits()[ShieldMath.t(tier)], NumberFormat.seconds(c.hitWindow()),
                 NumberFormat.seconds(c.breakTicks()[ShieldMath.t(tier)]), NumberFormat.full(Math.round(heavy))).withStyle(ChatFormatting.RED));
+        // #500 step 3: the planted dome, fall and fire cover, power from worn armor
+        ShieldMath.Utility x = ShieldConfig.utility();
+        tips.detail(Component.translatable(k + "plant", key(plantKey), x.plantRange()).withStyle(ChatFormatting.GOLD));
+        if (x.fallCover()) tips.detail(Component.translatable(k + "fall", NumberFormat.full(x.fallCost())).withStyle(ChatFormatting.GOLD));
+        if (x.fireCover()) tips.detail(Component.translatable(k + "fire", NumberFormat.seconds(x.fireTicks()), NumberFormat.full(x.fireCost())).withStyle(ChatFormatting.GOLD));
         tips.detail(Component.translatable(k + "wear").withStyle(ChatFormatting.GRAY));
         tips.detail(Component.translatable(k + "charging").withStyle(ChatFormatting.DARK_GRAY));
+        if (x.armorTopUp()) tips.detail(Component.translatable(k + "armor", x.armorReserve()).withStyle(ChatFormatting.DARK_GRAY));
         if (tier < ShieldMath.CHAOTIC) tips.detail(Component.translatable(k + "upgrade").withStyle(ChatFormatting.DARK_GRAY));
         tips.into(tip);
     }

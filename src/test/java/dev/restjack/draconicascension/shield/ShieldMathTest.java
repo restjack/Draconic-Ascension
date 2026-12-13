@@ -173,4 +173,68 @@ class ShieldMathTest {
         assertArrayEquals(new double[]{0, -1}, ShieldMath.outward(5, 2, 5, 7), 1e-9);
         assertArrayEquals(new double[]{1, 0}, ShieldMath.outward(5, 7, 5, 7), 1e-9, "straight above: +x");
     }
+
+    // ------------------------------------------------------------------ step 3
+
+    static final ShieldMath.Utility X = ShieldMath.Utility.DEFAULT;
+
+    @Test
+    void step3Defaults() {
+        assertEquals(32, X.plantRange());
+        assertEquals(150, X.plantedDrainPercent());
+        assertTrue(X.fallCover() && X.fireCover() && X.armorTopUp());
+        assertEquals(100, X.fireTicks(), "5 s of lava a contact");
+        assertEquals(25, X.armorReserve());
+    }
+
+    @Test
+    void plantedDrainIsHalfAgain() {
+        assertEquals(30, ShieldMath.plantedDrain(X, 20));
+        assertEquals(2, ShieldMath.plantedDrain(X, 1), "rounded up");
+        assertEquals(0, ShieldMath.plantedDrain(X, 0));
+        long full = ShieldMath.capacity(U, 0);
+        ShieldMath.Step s = ShieldMath.step(U, 0, full, 100, Long.MIN_VALUE, Long.MIN_VALUE, X);
+        assertEquals(ShieldMath.Mode.STANDBY, s.mode());
+        assertEquals(30, s.cost(), "Wyvern standby 20 x 150%");
+        assertEquals(ShieldMath.Mode.OFF, ShieldMath.step(U, 0, 25, 100, Long.MIN_VALUE, Long.MIN_VALUE, X).mode(), "25 is enough unplanted, not planted");
+        assertEquals(ShieldMath.Mode.STANDBY, ShieldMath.step(U, 0, 25, 100, Long.MIN_VALUE, Long.MIN_VALUE, null).mode());
+    }
+
+    @Test
+    void fallTakesWhatItCanPayFor() {
+        assertEquals(10F, ShieldMath.fallCovered(10, 1_000_000, 20_000));
+        assertEquals(2.5F, ShieldMath.fallCovered(10, 50_000, 20_000), 1e-6);
+        assertEquals(0F, ShieldMath.fallCovered(10, 0, 20_000));
+        assertEquals(10F, ShieldMath.fallCovered(10, 0, 0), "free when the cost is 0");
+        assertEquals(50_000, ShieldMath.fallCost(2.5F, 20_000));
+        assertEquals(0, ShieldMath.fallCost(0, 20_000));
+    }
+
+    @Test
+    void fireWindowAndReset() {
+        long start = ShieldMath.fireStart(100, -1000, -1000);
+        assertEquals(100, start, "a first touch starts a contact");
+        assertTrue(ShieldMath.fireCovered(X, 199, start));
+        assertFalse(ShieldMath.fireCovered(X, 200, start), "after fireCoverSeconds it runs out");
+        assertEquals(100, ShieldMath.fireStart(150, 149, start), "still the same contact");
+        assertEquals(100, ShieldMath.fireStart(209, 149, start), "60 ticks out is not enough");
+        assertEquals(210, ShieldMath.fireStart(210, 149, start), "more than 60 ticks out: a new contact");
+        assertFalse(ShieldMath.fireCovered(new ShieldMath.Utility(32, 150, true, 1, false, 1, 100, true, 25), 100, 100), "fireCover off");
+    }
+
+    @Test
+    void armorKeepsItsReserve() {
+        assertEquals(1_000, ShieldMath.armorTake(X, 5_000, 1_000, 1_000_000, 1_000_000), "at most the rate");
+        assertEquals(500, ShieldMath.armorTake(X, 500, 1_000, 1_000_000, 1_000_000), "at most the room");
+        assertEquals(100, ShieldMath.armorTake(X, 5_000, 1_000, 250_100, 1_000_000), "never under 25%");
+        assertEquals(0, ShieldMath.armorTake(X, 5_000, 1_000, 250_000, 1_000_000));
+        assertEquals(0, ShieldMath.armorTake(new ShieldMath.Utility(32, 150, true, 1, true, 1, 100, false, 25), 5_000, 1_000, 1_000_000, 1_000_000), "off");
+    }
+
+    @Test
+    void domeLookScalesAlpha() {
+        assertEquals(0x48, ShieldMath.DomeLook.NORMAL.alpha(0x48));
+        assertTrue(ShieldMath.DomeLook.FAINT.alpha(0x48) < 0x48 && ShieldMath.DomeLook.FAINT.alpha(0x48) > 0);
+        assertEquals(0, ShieldMath.DomeLook.HIDDEN.alpha(0x48));
+    }
 }

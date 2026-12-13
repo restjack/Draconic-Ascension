@@ -123,9 +123,15 @@ public final class ShieldMath {
 
     /** Step 2: as above, and a broken shield ({@code now < brokenUntil}) is off and costs nothing until it comes back. */
     public static Step step(Tuning u, int tier, long stored, long now, long activeUntil, long brokenUntil) {
+        return step(u, tier, stored, now, activeUntil, brokenUntil, null);
+    }
+
+    /** Step 3: as above; {@code planted} non-null: a planted dome, its drain times {@link Utility#plantedDrainPercent}. */
+    public static Step step(Tuning u, int tier, long stored, long now, long activeUntil, long brokenUntil, Utility planted) {
         if (now < brokenUntil) return new Step(Mode.OFF, 0);
         Mode mode = now < activeUntil ? Mode.ACTIVE : Mode.STANDBY;
         long cost = drain(u, tier, mode);
+        if (planted != null) cost = plantedDrain(planted, cost);
         if (stored <= 0 || stored < cost) return new Step(Mode.OFF, 0);
         return new Step(mode, cost);
     }
@@ -201,6 +207,88 @@ public final class ShieldMath {
         double dx = px - cx, dz = pz - cz;
         double len = Math.sqrt(dx * dx + dz * dz);
         return len < 1e-6 ? new double[]{1, 0} : new double[]{dx / len, dz / len};
+    }
+
+    // ------------------------------------------------------------------ step 3: planted dome, fall and fire cover, armor power
+
+    /**
+     * Step 3 config numbers; {@link #DEFAULT} until the file is loaded.
+     *
+     * @param plantRange          a planted dome is picked up by itself when the wearer is further than this from it (blocks)
+     * @param plantedDrainPercent a planted dome's drain, in percent of the normal standby or active drain
+     * @param fallCover           the shield takes fall damage for energy
+     * @param fallCost            energy per point of fall damage taken (2 points = one heart)
+     * @param fireCover           the shield takes lava and fire damage for a short time, for energy
+     * @param fireCost            energy per tick of lava or fire contact while it covers
+     * @param fireTicks           ticks one contact is covered at most; after {@link #FIRE_RESET_TICKS} out of the heat it
+     *                            starts again
+     * @param armorTopUp          the gauntlet tops itself up from a worn Draconic Evolution chestpiece
+     * @param armorReserve        it never takes the chestpiece below this percent of its capacity
+     */
+    public record Utility(int plantRange, int plantedDrainPercent, boolean fallCover, long fallCost, boolean fireCover, long fireCost, int fireTicks,
+                          boolean armorTopUp, int armorReserve) {
+        public static final Utility DEFAULT = new Utility(32, 150, true, 20_000, true, 2_000, 100, true, 25);
+    }
+
+    /** Ticks out of lava and fire after which the next contact is covered from the start again (3 s). */
+    public static final int FIRE_RESET_TICKS = 60;
+
+    /** A planted dome's drain: {@code drain} times {@code plantedDrainPercent} (rounded up, never below 0). */
+    public static long plantedDrain(Utility k, long drain) {
+        if (drain <= 0) return 0;
+        long pct = Math.max(0, k.plantedDrainPercent());
+        return (drain * pct + 99) / 100;
+    }
+
+    /** Points of {@code damage} the shield can take with {@code stored} energy at {@code cost} a point (all of it, some, or none). */
+    public static float fallCovered(float damage, long stored, long cost) {
+        if (damage <= 0) return 0;
+        if (cost <= 0) return damage;
+        return (float) Math.min(damage, (double) Math.max(0, stored) / cost);
+    }
+
+    /** Energy for {@code points} of fall damage (rounded up). */
+    public static long fallCost(float points, long cost) {
+        return points <= 0 || cost <= 0 ? 0 : (long) Math.ceil(points * (double) cost);
+    }
+
+    /** The start of the fire contact a tick at {@code now} belongs to: a new one after {@link #FIRE_RESET_TICKS} out of the heat. */
+    public static long fireStart(long now, long lastHot, long start) {
+        return now - lastHot > FIRE_RESET_TICKS ? now : start;
+    }
+
+    /** The fire contact that started at {@code start} is still covered at {@code now}. */
+    public static boolean fireCovered(Utility k, long now, long start) {
+        return k.fireCover() && now - start < k.fireTicks();
+    }
+
+    /**
+     * What the gauntlet takes from a worn chestpiece in one top-up: what it has room for, at most {@code max}, and never
+     * so much that the chestpiece drops under its reserve.
+     */
+    public static long armorTake(Utility k, long gauntletRoom, long max, long armorStored, long armorCapacity) {
+        if (!k.armorTopUp() || gauntletRoom <= 0 || max <= 0 || armorStored <= 0) return 0;
+        long reserve = (long) Math.ceil(Math.max(0, armorCapacity) * (Math.max(0, Math.min(100, k.armorReserve())) / 100.0));
+        return Math.max(0, Math.min(Math.min(gauntletRoom, max), armorStored - reserve));
+    }
+
+    /** Client setting: how a dome looks on this computer (yours and other players' each have one). */
+    public enum DomeLook {
+        NORMAL, FAINT, HIDDEN;
+
+        /** The dome's alpha times this (percent). */
+        public int percent() {
+            return switch (this) {
+                case NORMAL -> 100;
+                case FAINT -> 35;
+                case HIDDEN -> 0;
+            };
+        }
+
+        /** {@code alpha} (0-255) as this look draws it. */
+        public int alpha(int alpha) {
+            return Math.max(0, Math.min(255, alpha * percent() / 100));
+        }
     }
 
     // ------------------------------------------------------------------ no stacking
