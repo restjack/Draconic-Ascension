@@ -158,7 +158,7 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
 
     /** Working card slots on this tier (the Creative one has the Chaotic number). */
     public int upgradeSlots() {
-        return SpawnerUpgrades.slots(tier, SpawnerConfig.upgrades());
+        return SpawnerUpgrades.slots(tier, upgradeTuning());
     }
 
     /** The card kind in each slot (null for empty or not a card). */
@@ -180,7 +180,7 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
 
     /** What the cards do on this tier now: delays, batch, area, player check, spawn rules, extra OP. */
     public SpawnerUpgrades.Effect effect() {
-        return SpawnerUpgrades.effect(activeCards(), tier, tuning(), SpawnerConfig.upgrades());
+        return SpawnerUpgrades.effect(activeCards(), tier, tuning(), upgradeTuning());
     }
 
     /** The spawn area's reach on X and Z (4; the Range card's number with one). */
@@ -298,8 +298,28 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
         return creative;
     }
 
+    /**
+     * GameTests only (#483, the #432 pattern): this spawner's own numbers, upgrade numbers and blocked list instead of the
+     * config's, never saved (null in play: the config's). A test that needs other numbers sets them here, on its own
+     * spawner. It must never swap the config's: a config reload (an edit or a save of the server file, read on NeoForge's
+     * file watcher thread) can put the file's numbers back in the middle of a test, and every other test reads them too.
+     */
+    @Nullable SpawnerLogic.Tuning testTuning;
+    @Nullable SpawnerUpgrades.Tuning testUpgrades;
+    @Nullable List<String> testBlocked;
+
     public SpawnerLogic.Tuning tuning() {
-        return SpawnerConfig.tuning();
+        return testTuning != null ? testTuning : SpawnerConfig.tuning();
+    }
+
+    /** The upgrade cards' numbers (#313). */
+    public SpawnerUpgrades.Tuning upgradeTuning() {
+        return testUpgrades != null ? testUpgrades : SpawnerConfig.upgrades();
+    }
+
+    /** DA's own {@code blockedMobs} list. */
+    public List<String> blockedMobs() {
+        return testBlocked != null ? testBlocked : SpawnerConfig.blockedMobs();
     }
 
     public int waitTicks() {
@@ -345,12 +365,12 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
      * May this soul spawn here? DE's soul list (white or black) and boss rule, and DA's own {@code blockedMobs}
      * (part 2), checked when spawning.
      */
-    public static boolean soulAllowed(EntityType<?> type) {
+    public static boolean soulAllowed(EntityType<?> type, List<String> blocked) {
         String id = BuiltInRegistries.ENTITY_TYPE.getKey(type).toString();
         boolean boss = type.builtInRegistryHolder().is(Tags.EntityTypes.BOSSES);
         return SpawnerLogic.allowedByList(id, DEConfig.spawnerList, DEConfig.spawnerListWhiteList)
                 && SpawnerLogic.allowedBoss(boss, DEConfig.allowBossSouls)
-                && !SpawnerLogic.blockedByServer(id, SpawnerConfig.blockedMobs());
+                && !SpawnerLogic.blockedByServer(id, blocked);
     }
 
     // ------------------------------------------------------------------ tick
@@ -402,7 +422,7 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
         Identifier id = mobId();
         if (id == null) return SpawnerLogic.ST_NO_SOUL;
         EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
-        if (type == null || !soulAllowed(type)) return SpawnerLogic.ST_BLOCKED;
+        if (type == null || !soulAllowed(type, blockedMobs())) return SpawnerLogic.ST_BLOCKED;
         return SpawnerLogic.ST_RUNNING;
     }
 

@@ -92,13 +92,6 @@ public final class SpawnerConfig {
         return upgrades;
     }
 
-    /** GameTests only (#313): swaps the upgrade numbers; returns the old ones. */
-    static SpawnerUpgrades.Tuning swapUpgradesForTest(SpawnerUpgrades.Tuning t) {
-        SpawnerUpgrades.Tuning old = upgrades;
-        upgrades = t;
-        return old;
-    }
-
     /** {@code blockedMobs}: DA's own list of mobs the Soul Spawners never make (empty outside a world). */
     public static List<String> blockedMobs() {
         return blocked;
@@ -106,23 +99,6 @@ public final class SpawnerConfig {
 
     public static SpawnerLogic.Tuning tuning() {
         return tuning;
-    }
-
-    /**
-     * GameTests only (#227): swaps the numbers and the blocked list; returns the old ones as {@code Object[]{tuning, blocked}}
-     * so the test puts them back in the same tick.
-     */
-    static Object[] swapForTest(SpawnerLogic.Tuning t, List<String> b) {
-        Object[] old = {tuning, blocked};
-        tuning = t;
-        blocked = List.copyOf(b);
-        return old;
-    }
-
-    @SuppressWarnings("unchecked")
-    static void restoreForTest(Object[] old) {
-        tuning = (SpawnerLogic.Tuning) old[0];
-        blocked = (List<String>) old[1];
     }
 
     /** The master switch (true outside a world: tooltips then show the defaults). */

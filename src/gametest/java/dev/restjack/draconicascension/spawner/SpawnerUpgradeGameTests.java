@@ -33,6 +33,10 @@ import static dev.restjack.draconicascension.spawner.SpawnerGameTests.*;
  * ({@link #fixed}), remove their mobs at once instead of killing them (a dead mob blocks a spawn spot for 20 ticks,
  * {@link SpawnerGameTests#removeAll}), and the light test waits until its glowstone is lit
  * ({@link SpawnerGameTests#onLitGlowstone}).
+ * <p>
+ * #483: a test that needs other numbers sets them on its own spawner ({@link SoulSpawnerTile#testTuning},
+ * {@link SoulSpawnerTile#testUpgrades}), never in the config: a config reload on NeoForge's file watcher thread could put
+ * the file's numbers back in the middle of the test, and the other tests read the config too.
  */
 public final class SpawnerUpgradeGameTests {
     private SpawnerUpgradeGameTests() {}
@@ -74,41 +78,37 @@ public final class SpawnerUpgradeGameTests {
         SoulSpawnerTile t = spawner(h, pos, 0, EntityType.CHICKEN, 10_000_000);
         t.ownBudget = new SpawnerLogic.TickBudget();
         var level = h.getLevel();
-        Object[] cfg = SpawnerConfig.swapForTest(fixed(40, 4, true), SpawnerConfig.blockedMobs());
-        try {
-            t.tick();
-            h.assertValueEqual(t.waitTicks(), 39, "no card: the tier's 40 ticks (one gone)");
-            t.upgrades.setStackInSlot(0, card(SpawnerUpgrades.Kind.SPEED));
-            t.setSoul(soul(EntityType.CHICKEN)); // a fresh wait
-            t.tick();
-            h.assertValueEqual(t.waitTicks(), 29, "Speed: 75% of 40 = 30 ticks (one gone)");
-            h.assertValueEqual(t.effect().perSpawn(), 4, "Speed alone keeps the batch");
+        t.testTuning = fixed(40, 4, true); // #483: this spawner only
+        t.tick();
+        h.assertValueEqual(t.waitTicks(), 39, "no card: the tier's 40 ticks (one gone)");
+        t.upgrades.setStackInSlot(0, card(SpawnerUpgrades.Kind.SPEED));
+        t.setSoul(soul(EntityType.CHICKEN)); // a fresh wait
+        t.tick();
+        h.assertValueEqual(t.waitTicks(), 29, "Speed: 75% of 40 = 30 ticks (one gone)");
+        h.assertValueEqual(t.effect().perSpawn(), 4, "Speed alone keeps the batch");
 
-            int most = 0;
-            for (int i = 0; i < 8; i++) most = Math.max(most, t.trySpawn(level).made());
-            h.assertValueEqual(most, 4, "no Count card: at most the tier's 4 a spawn");
-            t.upgrades.setStackInSlot(1, card(SpawnerUpgrades.Kind.COUNT));
-            h.assertValueEqual(t.effect().perSpawn(), 5, "Count: 125% of 4");
-            removeAll(h, Chicken.class);
-            most = 0;
-            long before = t.opStorage.getOPStored(), paid = 0;
-            int made = 0;
-            for (int i = 0; i < 8; i++) {
-                SoulSpawnerTile.SpawnResult r = t.trySpawn(level);
-                h.assertTrue(r.made() <= 5, "past the Count batch: " + r.made());
-                most = Math.max(most, r.made());
-                made += r.made();
-                removeAll(h, Chicken.class); // gone at once: a dead chicken still blocks a spot (#353)
-            }
-            h.assertValueEqual(most, 5, "Count: 5 a spawn");
-            // chickens: 4 health, paid as the 5-point floor; Speed + Count add 25% + 25%, rounded up
-            long plain = SpawnerLogic.spawnCost(4F, SpawnerConfig.tuning().opPerHealth()[0]);
-            long each = (plain * (100 + SpawnerConfig.upgrades().cost(SpawnerUpgrades.Kind.SPEED) + SpawnerConfig.upgrades().cost(SpawnerUpgrades.Kind.COUNT)) + 99) / 100;
-            h.assertValueEqual(t.mobCost.get(), each, "a mob's cost with both cards");
-            h.assertValueEqual(before - t.opStorage.getOPStored(), each * made, "OP paid");
-        } finally {
-            SpawnerConfig.restoreForTest(cfg);
+        int most = 0;
+        for (int i = 0; i < 8; i++) most = Math.max(most, t.trySpawn(level).made());
+        h.assertValueEqual(most, 4, "no Count card: at most the tier's 4 a spawn");
+        t.upgrades.setStackInSlot(1, card(SpawnerUpgrades.Kind.COUNT));
+        h.assertValueEqual(t.effect().perSpawn(), 5, "Count: 125% of 4");
+        removeAll(h, Chicken.class);
+        most = 0;
+        long before = t.opStorage.getOPStored(), paid = 0;
+        int made = 0;
+        for (int i = 0; i < 8; i++) {
+            SoulSpawnerTile.SpawnResult r = t.trySpawn(level);
+            h.assertTrue(r.made() <= 5, "past the Count batch: " + r.made());
+            most = Math.max(most, r.made());
+            made += r.made();
+            removeAll(h, Chicken.class); // gone at once: a dead chicken still blocks a spot (#353)
         }
+        h.assertValueEqual(most, 5, "Count: 5 a spawn");
+        // chickens: 4 health, paid as the 5-point floor; Speed + Count add 25% + 25%, rounded up
+        long plain = SpawnerLogic.spawnCost(4F, t.tuning().opPerHealth()[0]);
+        long each = (plain * (100 + t.upgradeTuning().cost(SpawnerUpgrades.Kind.SPEED) + t.upgradeTuning().cost(SpawnerUpgrades.Kind.COUNT)) + 99) / 100;
+        h.assertValueEqual(t.mobCost.get(), each, "a mob's cost with both cards");
+        h.assertValueEqual(before - t.opStorage.getOPStored(), each * made, "OP paid");
         removeAll(h, Chicken.class);
         h.succeed();
     }
@@ -152,27 +152,24 @@ public final class SpawnerUpgradeGameTests {
         t.ownBudget = new SpawnerLogic.TickBudget();
         var level = h.getLevel();
         h.assertValueEqual(t.effect().playerRange(), 0, "default: no player needed");
-        SpawnerUpgrades.Tuning up = SpawnerConfig.upgrades();
-        SpawnerUpgrades.Tuning check = new SpawnerUpgrades.Tuning(up.slots(), new int[]{16, 16, 16}, up.speedDelayPercent(), up.countPercent(),
+        SpawnerUpgrades.Tuning up = t.upgradeTuning();
+        // #483: the server's player range on this spawner only
+        t.testUpgrades = new SpawnerUpgrades.Tuning(up.slots(), new int[]{16, 16, 16}, up.speedDelayPercent(), up.countPercent(),
                 up.rangeSpawnArea(), up.rangePlayerPercent(), up.costPercent());
-        SpawnerUpgrades.Tuning old = SpawnerConfig.swapUpgradesForTest(check);
-        try {
-            h.assertTrue(!t.playerNear(level, 16), "a player near the test spot");
-            SoulSpawnerTile.SpawnResult r = t.trySpawn(level);
-            h.assertValueEqual(r.status(), SpawnerLogic.ST_NO_PLAYER, "no player in range");
-            h.assertValueEqual(r.made(), 0, "made with no player");
-            h.assertValueEqual(t.opStorage.getOPStored(), 1_000_000L, "OP spent with no player");
-            t.upgrades.setStackInSlot(0, card(SpawnerUpgrades.Kind.RANGE));
-            h.assertValueEqual(t.effect().playerRange(), 32, "Range doubles the check");
-            t.upgrades.setStackInSlot(1, card(SpawnerUpgrades.Kind.NO_PLAYER));
-            h.assertValueEqual(t.effect().playerRange(), 0, "No Player: no check");
-            h.assertValueEqual(t.effect().costPercent(), up.cost(SpawnerUpgrades.Kind.RANGE) + up.cost(SpawnerUpgrades.Kind.NO_PLAYER), "both cards cost");
-            int made = 0;
-            for (int i = 0; i < 5 && made == 0; i++) made = t.trySpawn(level).made();
-            h.assertTrue(made > 0, "the No Player card spawns with nobody near");
-        } finally {
-            SpawnerConfig.swapUpgradesForTest(old);
-        }
+        h.assertTrue(!t.playerNear(level, 16), "a player near the test spot");
+        SoulSpawnerTile.SpawnResult r = t.trySpawn(level);
+        h.assertValueEqual(r.status(), SpawnerLogic.ST_NO_PLAYER, "no player in range");
+        h.assertValueEqual(r.made(), 0, "made with no player");
+        h.assertValueEqual(t.opStorage.getOPStored(), 1_000_000L, "OP spent with no player");
+        t.upgrades.setStackInSlot(0, card(SpawnerUpgrades.Kind.RANGE));
+        h.assertValueEqual(t.effect().playerRange(), 32, "Range doubles the check");
+        t.upgrades.setStackInSlot(1, card(SpawnerUpgrades.Kind.NO_PLAYER));
+        h.assertValueEqual(t.effect().playerRange(), 0, "No Player: no check");
+        h.assertValueEqual(t.effect().costPercent(), up.cost(SpawnerUpgrades.Kind.RANGE) + up.cost(SpawnerUpgrades.Kind.NO_PLAYER), "both cards cost");
+        int made = 0;
+        for (int i = 0; i < 5 && made == 0; i++) made = t.trySpawn(level).made();
+        h.assertTrue(made > 0, "the No Player card spawns with nobody near");
+        t.testUpgrades = null; // back on the config's numbers
         h.assertValueEqual(t.effect().costPercent(), up.cost(SpawnerUpgrades.Kind.RANGE), "default config: No Player does nothing and costs nothing");
         h.killAllEntitiesOfClass(Chicken.class);
         h.succeed();
@@ -187,19 +184,15 @@ public final class SpawnerUpgradeGameTests {
         var level = h.getLevel();
         onLitGlowstone(h, () -> { // #353: once the light is there
             t.setSoul(soul(EntityType.ZOMBIE));
-            Object[] cfg = SpawnerConfig.swapForTest(fixed(40, 4, false), SpawnerConfig.blockedMobs());
-            try {
-                SoulSpawnerTile.SpawnResult r = t.trySpawn(level);
-                h.assertValueEqual(r.status(), SpawnerLogic.ST_LIGHT, "too bright without the card");
-                h.assertValueEqual(r.made(), 0, "zombies in the light without the card");
-                t.upgrades.setStackInSlot(0, card(SpawnerUpgrades.Kind.LIGHT));
-                h.assertTrue(t.effect().ignoreRules(), "the Light card ignores the spawn rules");
-                int made = 0;
-                for (int i = 0; i < 5 && made == 0; i++) made = t.trySpawn(level).made();
-                h.assertTrue(made > 0, "the Light card spawns zombies in the light");
-            } finally {
-                SpawnerConfig.restoreForTest(cfg);
-            }
+            t.testTuning = fixed(40, 4, false); // #483: spawn rules on, on this spawner only
+            SoulSpawnerTile.SpawnResult r = t.trySpawn(level);
+            h.assertValueEqual(r.status(), SpawnerLogic.ST_LIGHT, "too bright without the card");
+            h.assertValueEqual(r.made(), 0, "zombies in the light without the card");
+            t.upgrades.setStackInSlot(0, card(SpawnerUpgrades.Kind.LIGHT));
+            h.assertTrue(t.effect().ignoreRules(), "the Light card ignores the spawn rules");
+            int made = 0;
+            for (int i = 0; i < 5 && made == 0; i++) made = t.trySpawn(level).made();
+            h.assertTrue(made > 0, "the Light card spawns zombies in the light");
             h.killAllEntitiesOfClass(Zombie.class);
             h.succeed();
         });
@@ -210,7 +203,7 @@ public final class SpawnerUpgradeGameTests {
         BlockPos pos = new BlockPos(2, 1, 2);
         h.setBlock(pos, block(0));
         SoulSpawnerTile t = tile(h, pos);
-        h.assertValueEqual(t.upgradeSlots(), SpawnerConfig.upgrades().slots()[0], "Wyvern slots");
+        h.assertValueEqual(t.upgradeSlots(), t.upgradeTuning().slots()[0], "Wyvern slots");
         ItemStack speed = card(SpawnerUpgrades.Kind.SPEED);
         h.assertTrue(t.cardFits(0, speed), "a card in slot 1");
         h.assertTrue(!t.cardFits(0, new ItemStack(net.minecraft.world.item.Items.DIRT)), "dirt in a card slot");
@@ -293,7 +286,7 @@ public final class SpawnerUpgradeGameTests {
         SoulSpawnerTile loaded = tile(h, b);
         loaded.loadCustomOnly(TagValueInput.create(ProblemReporter.DISCARDING, regs, old));
         h.assertValueEqual(loaded.activeCards(), Set.<SpawnerUpgrades.Kind>of(), "no cards in an old save");
-        SpawnerLogic.Tuning u = SpawnerConfig.tuning();
+        SpawnerLogic.Tuning u = loaded.tuning();
         SpawnerUpgrades.Effect e = loaded.effect();
         h.assertValueEqual(e, new SpawnerUpgrades.Effect(u.minDelay()[1], Math.max(u.minDelay()[1], u.maxDelay()[1]), u.perSpawn()[1],
                 SpawnerLogic.SPAWN_RANGE, 0, u.ignoreSpawnRules()[1], 0), "an old save's numbers");
