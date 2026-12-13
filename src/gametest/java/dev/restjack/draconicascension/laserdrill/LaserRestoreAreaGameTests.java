@@ -452,34 +452,7 @@ public final class LaserRestoreAreaGameTests {
         LaserDrills.State s = LaserDrills.of(p);
         LaserRestore.Limits lim = new LaserRestore.Limits(PERF_SIDE, LaserRestore.AREA_COLUMNS, LaserRestore.AREA_BLOCKS, LaserRestore.AREA_UNDO);
         s.areaLimits = lim;
-        var ra = level.registryAccess();
-        var settings = ra.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD);
-        var preset = ra.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST).getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD);
-        NoiseBasedChunkGenerator gen = new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(preset), settings);
-        RandomState rs = RandomState.create(settings.value(), ra.lookupOrThrow(Registries.NOISE), 438L);
-        SeedTerrain.Source real = SeedTerrain.of(level, gen, rs, 438L);
-        s.restoreSource = new SeedTerrain.Source() {
-            @Override
-            public boolean supported() {
-                return real.supported();
-            }
-
-            @Override
-            public SeedTerrain.@Nullable Copy copy(int cx, int cz) {
-                return real.copy(cx, cz);
-            }
-
-            @Override
-            public boolean failed(int cx, int cz) {
-                return real.failed(cx, cz);
-            }
-
-            @Override
-            public LaserRestore.@Nullable Verdict verdict(ServerLevel l, int cx, int cz) {
-                LaserRestore.Verdict v = real.verdict(l, cx, cz); // its cost is in the timing
-                return v == null ? null : LaserRestore.Verdict.OK;
-            }
-        };
+        s.restoreSource = realSource(level, 438L);
         int chunks = PERF_SIDE / 16;
         List<long[]> forced = new ArrayList<>();
         long[] times = new long[PERF_TICKS];
@@ -567,6 +540,42 @@ public final class LaserRestoreAreaGameTests {
                     for (long[] c : forced) level.setChunkForced((int) c[0], (int) c[1], false);
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * Real seed copies for the perf checks: the overworld's noise generator with {@code seed}, made off the server thread
+     * by {@link SeedTerrain}'s own worker. The seed check runs as usual (its cost is in the timing); its verdict is taken
+     * as OK (the flat test ground is far under the seed's). #486's preview perf uses it too.
+     */
+    static SeedTerrain.Source realSource(ServerLevel level, long seed) {
+        var ra = level.registryAccess();
+        var settings = ra.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD);
+        var preset = ra.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST).getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD);
+        NoiseBasedChunkGenerator gen = new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(preset), settings);
+        RandomState rs = RandomState.create(settings.value(), ra.lookupOrThrow(Registries.NOISE), seed);
+        SeedTerrain.Source real = SeedTerrain.of(level, gen, rs, seed);
+        return new SeedTerrain.Source() {
+            @Override
+            public boolean supported() {
+                return real.supported();
+            }
+
+            @Override
+            public SeedTerrain.@Nullable Copy copy(int cx, int cz) {
+                return real.copy(cx, cz);
+            }
+
+            @Override
+            public boolean failed(int cx, int cz) {
+                return real.failed(cx, cz);
+            }
+
+            @Override
+            public LaserRestore.@Nullable Verdict verdict(ServerLevel l, int cx, int cz) {
+                LaserRestore.Verdict v = real.verdict(l, cx, cz); // its cost is in the timing
+                return v == null ? null : LaserRestore.Verdict.OK;
+            }
+        };
     }
 
     /** The time of the ticks that were not waiting for seed copies. */

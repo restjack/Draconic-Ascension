@@ -5,9 +5,12 @@ import dev.restjack.draconicascension.vault.VaultStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
 import java.util.ArrayList;
@@ -35,7 +38,9 @@ public final class LaserRestorePreviewGameTests {
                 new DAGameTests.Test("laser_restore_preview_short", DAGameTests.AIR_9x5x9, 20, LaserRestorePreviewGameTests::shortOfBlocks),
                 new DAGameTests.Test("laser_restore_preview_surface", DAGameTests.AIR_9x5x9, 20, LaserRestorePreviewGameTests::surface),
                 new DAGameTests.Test("laser_restore_preview_area_count", DAGameTests.AIR_9x5x9, 40, LaserRestorePreviewGameTests::areaCount),
-                new DAGameTests.Test("laser_restore_preview_vault", DAGameTests.AIR_9x5x9, 20, LaserRestorePreviewGameTests::vault));
+                new DAGameTests.Test("laser_restore_preview_vault", DAGameTests.AIR_9x5x9, 20, LaserRestorePreviewGameTests::vault),
+                new DAGameTests.Test("laser_restore_area_no_holes", DAGameTests.AIR_9x5x9, 20, LaserRestorePreviewGameTests::areaNoHoles), // #486
+                new DAGameTests.Test("perf_laser_restore_preview", DAGameTests.AIR_5x4x5, PERF_LIMIT, LaserRestorePreviewGameTests::perf)); // #486
     }
 
     /** The test area: columns x 2 to 6, z 5 to 7 (relative), a stone floor at y 0, air over it to y 4. */
@@ -211,5 +216,223 @@ public final class LaserRestorePreviewGameTests {
         RestorePlan.Result off = LaserDrillRestore.plan(p, stack, (LaserDrillItem) stack.getItem(), preview(h, p, src, cols, LaserRestore.Settings.DEFAULT).spots());
         h.assertTrue(!off.vault() && off.haveVault() == 0 && off.isShort() && off.shortBy() == 45, "Chest off: no Vault, all 45 short");
         h.succeed();
+    }
+    /**
+     * #486: in Area mode a use marks box corners, not the hand grid, so the held tick ({@link LaserDrillRestore#highlight})
+     * sends no hand-grid holes: one empty list clears what was shown, then nothing; the grid's plan clears too. The area
+     * box's count still goes once a first corner is marked. Area off first, to show the same aim has holes.
+     */
+    static void areaNoHoles(GameTestHelper h) {
+        ItemStack stack = drill(3, LaserDrillMath.capacity(u(), 3), false); // Chaotic: Area is there
+        install(stack, LaserModuleGameTests.module("wyvern_laser_restore"));
+        LaserDrillRestore.setSettings(stack, LaserRestore.Settings.DEFAULT);
+        FakePlayer p = player(h, stack);
+        area(h);
+        LaserDrills.State s = LaserDrills.of(p);
+        s.restoreSource = grassSeed(h);
+        s.areaLimits = LaserRestoreAreaGameTests.LIM;
+        LaserDrillGameTests.aim(h, p, new BlockPos(4, 0, 6));
+        List<CustomPacketPayload> sent = new ArrayList<>();
+        // Area off: the hand grid's holes and plan go out
+        LaserDrillRestore.highlight(h.getLevel(), p, stack, 3, s, true, sent::add);
+        h.assertTrue(holes(sent) != null && !holes(sent).isEmpty(), "Area off: the grid's holes are sent: " + sent);
+        h.assertTrue(gridPlan(sent) != null && gridPlan(sent).total() > 0, "Area off: the grid's plan is sent");
+        // Area on: one empty list clears the glow, and the grid's plan clears
+        LaserDrillRestore.setSettings(stack, LaserRestore.Settings.DEFAULT.withArea(true));
+        h.assertTrue(LaserRestoreArea.on(stack), "Area on");
+        sent.clear();
+        s.holesAt = Long.MIN_VALUE; // the next held tick works it out again
+        LaserDrillRestore.highlight(h.getLevel(), p, stack, 3, s, true, sent::add);
+        h.assertTrue(holes(sent) != null && holes(sent).isEmpty(), "Area on: an empty list clears the shown holes: " + sent);
+        h.assertTrue(gridPlan(sent) != null && gridPlan(sent).total() == 0, "Area on: the grid's plan clears");
+        // a first corner marked: the box is counted, still no hand-grid hole
+        BlockPos corner = h.absolutePos(new BlockPos(2, 1, 5));
+        h.assertValueEqual(LaserRestoreArea.mark(p, stack, corner, LaserRestoreAreaGameTests.LIM), LaserRestoreArea.Mark.FIRST, "first corner");
+        for (int i = 0; i < 3; i++) {
+            sent.clear();
+            s.holesAt = Long.MIN_VALUE;
+            LaserDrillRestore.highlight(h.getLevel(), p, stack, 3, s, true, sent::add);
+            h.assertTrue(holes(sent) == null, "Area on: no holes sent at all: " + sent);
+            h.assertTrue(gridPlan(sent) == null, "Area on: no grid plan");
+        }
+        h.assertTrue(s.areaCount != null, "the area box is counted");
+        h.assertTrue(sent.stream().anyMatch(q -> q instanceof LaserDrillNet.Plan pl && pl.area()), "the box's count is sent");
+        h.succeed();
+    }
+
+    /** The spots of the last Holes packet in {@code sent}, or null when none was sent. */
+    private static @org.jetbrains.annotations.Nullable List<Long> holes(List<CustomPacketPayload> sent) {
+        List<Long> out = null;
+        for (CustomPacketPayload q : sent) if (q instanceof LaserDrillNet.Holes hs) out = hs.spots();
+        return out;
+    }
+
+    /** The last hand-grid (not area) plan in {@code sent}, or null when none was sent. */
+    private static RestorePlan.@org.jetbrains.annotations.Nullable Result gridPlan(List<CustomPacketPayload> sent) {
+        RestorePlan.Result out = null;
+        for (CustomPacketPayload q : sent) if (q instanceof LaserDrillNet.Plan pl && !pl.area()) out = pl.result();
+        return out;
+    }
+    // ------------------------------------------------------------------ #486: what the preview costs the server
+
+    /** Where the perf check runs: chunk (PERF_CX, PERF_CZ) and up, far from every other test and from #438's. */
+    static final int PERF_CX = 31_000, PERF_CZ = 31_000, PERF_SIDE = 64, PERF_HIGH = 32;
+    /**
+     * Ticks timed with Restore off and with the hand grid; area counts timed; the most ticks kept a case; the test's
+     * tick limit (the test server runs flat out, so the wait for the seed copies is thousands of ticks).
+     */
+    static final int PERF_TICKS = 400, PERF_ROUNDS = 5, PERF_KEEP = 20_000, PERF_LIMIT = 200_000;
+
+    /** One case's tick times: every tick, and the working ticks (the ones that did the case's work). */
+    private static final class Times {
+        final long[] all = new long[PERF_KEEP], work = new long[PERF_KEEP];
+        int n, w;
+
+        void add(long dt, boolean working) {
+            if (n < all.length) all[n++] = dt;
+            if (working && w < work.length) work[w++] = dt;
+        }
+
+        static String stats(long[] t, int n) {
+            if (n == 0) return "none";
+            long sum = 0, max = 0;
+            for (int i = 0; i < n; i++) {
+                sum += t[i];
+                max = Math.max(max, t[i]);
+            }
+            long[] s = java.util.Arrays.copyOf(t, n);
+            java.util.Arrays.sort(s);
+            return String.format(java.util.Locale.ROOT, "mean %.3f ms, median %.3f ms, max %.3f ms", sum / 1e6 / n, s[n / 2] / 1e6, max / 1e6);
+        }
+
+        String line(String what, String working) {
+            return String.format(java.util.Locale.ROOT, "DA-PERF laser_restore_preview %s: %d ticks, %d working (%s): working %s; every tick %s%n",
+                    what, n, w, working, stats(work, w), stats(all, n));
+        }
+    }
+
+    /**
+     * #486, the server cost of #478's preview ({@link LaserDrillRestore#highlight}, the work a held drill does a tick for
+     * a real player), on real seed copies (seed 486, made off the server thread before the timing starts) far from the
+     * other tests, with the Creative drill (15x15 grid). Three cases, each tick timed: (1) Restore off, 400 ticks;
+     * (2) Restore on, aiming straight down at the ground: the 15x15 grid's dry run (36 high: 4 under the aim's grid, 24
+     * over) every 10 ticks, 400 ticks; (3) Area mode, a first corner marked and the aim at the far corner: a 64x64 box
+     * 32 high counted chunk by chunk (256 columns x 32 = 8192 spot checks a tick), counted 5 times. The flat test world
+     * is air where the seed has deepslate, so nearly every spot is one to fill: the heaviest case. The numbers go to the
+     * log and {@code da-perf.txt} ("DA-PERF laser_restore_preview"). Timing on a shared build server is noisy.
+     */
+    static void perf(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ItemStack stack = new ItemStack(LaserDrills.CREATIVE.get()); // free, 15x15: the cost measured is the world's
+        LaserDrillBuiltIn.fill(stack);
+        LaserModules.setOn(stack, LaserModules.RESTORE, false);
+        LaserDrillRestore.setSettings(stack, LaserRestore.Settings.DEFAULT);
+        FakePlayer p = player(h, stack);
+        LaserDrills.State s = LaserDrills.of(p);
+        LaserRestore.Limits lim = new LaserRestore.Limits(PERF_SIDE, LaserRestore.AREA_COLUMNS, LaserRestore.AREA_BLOCKS, LaserRestore.AREA_UNDO);
+        s.areaLimits = lim;
+        s.restoreSource = LaserRestoreAreaGameTests.realSource(level, 486L);
+        int tier = ((LaserDrillItem) stack.getItem()).tier;
+        int chunks = PERF_SIDE / 16, x0 = PERF_CX << 4, z0 = PERF_CZ << 4;
+        List<long[]> forced = new ArrayList<>();
+        int[] top = {0}, gridSpots = {0}, areaSpots = {0}, holesSent = {0}, rounds = {0};
+        Times off = new Times(), grid = new Times(), area = new Times(), areaRefresh = new Times();
+        Times gridKinds = new Times(), gridHoles = new Times(), gridAll = new Times();
+        java.util.function.Consumer<CustomPacketPayload> sink = q -> {
+            if (q instanceof LaserDrillNet.Holes hs) holesSent[0] = hs.spots().size();
+            if (q instanceof LaserDrillNet.Plan pl && pl.area()) areaSpots[0] = pl.result().total();
+            if (q instanceof LaserDrillNet.Plan pl && !pl.area()) gridSpots[0] = Math.max(gridSpots[0], pl.result().total());
+        };
+        h.startSequence()
+                .thenExecute(() -> { // set up, untimed: the box's chunks and a ring around them loaded
+                    for (int cx = PERF_CX - 1; cx <= PERF_CX + chunks; cx++)
+                        for (int cz = PERF_CZ - 1; cz <= PERF_CZ + chunks; cz++) {
+                            level.setChunkForced(cx, cz, true);
+                            level.getChunk(cx, cz);
+                            forced.add(new long[]{cx, cz});
+                        }
+                    top[0] = level.getHeight(Heightmap.Types.WORLD_SURFACE, x0 + 8, z0 + 8);
+                    p.snapTo(x0 + 8.5, top[0] + 3, z0 + 8.5, 0F, 90F); // straight down at the ground
+                })
+                .thenWaitUntil(() -> { // the seed copies made (off the server thread), untimed
+                    boolean ready = true;
+                    for (long[] c : forced) {
+                        int cx = (int) c[0], cz = (int) c[1];
+                        boolean inBox = cx >= PERF_CX && cx < PERF_CX + chunks && cz >= PERF_CZ && cz < PERF_CZ + chunks;
+                        ready &= s.restoreSource.copy(cx, cz) != null && (!inBox || s.restoreSource.verdict(level, cx, cz) != null);
+                    }
+                    h.assertTrue(ready, "seed copies being made");
+                })
+                .thenWaitUntil(() -> { // (1) Restore off
+                    long t0 = System.nanoTime();
+                    LaserDrillRestore.highlight(level, p, stack, tier, s, true, sink);
+                    off.add(System.nanoTime() - t0, true);
+                    h.assertTrue(off.n >= PERF_TICKS, "Restore off");
+                })
+                .thenExecute(() -> {
+                    h.assertTrue(holesSent[0] == 0 && gridSpots[0] == 0, "Restore off: nothing sent");
+                    LaserModules.setOn(stack, LaserModules.RESTORE, true);
+                    s.holesAt = Long.MIN_VALUE;
+                })
+                .thenWaitUntil(() -> { // (2) the 15x15 grid, a dry run every 10 ticks
+                    long before = s.holesAt;
+                    long t0 = System.nanoTime();
+                    LaserDrillRestore.highlight(level, p, stack, tier, s, true, sink);
+                    grid.add(System.nanoTime() - t0, s.holesAt != before);
+                    h.assertTrue(grid.n >= PERF_TICKS, "the grid");
+                })
+                .thenExecute(() -> {
+                    h.assertTrue(gridSpots[0] > 15 * 15 && holesSent[0] > 0, "the grid has spots to fill: " + gridSpots[0]);
+                    // the split, on the same grid: the dry run with every spot's kind (#478) against the holes alone,
+                    // which stop at the first HOLE_MAX spots (the highlight before #478)
+                    int[] win = LaserRestore.window(top[0], 7, level.getMinY(), level.getMaxY());
+                    List<int[]> cols = LaserRestore.columns(x0 + 8, z0 + 8, 7);
+                    LaserRestore.Settings rs = LaserDrillRestore.effective(stack);
+                    for (int i = 0; i < PERF_TICKS / 10; i++) {
+                        long t0 = System.nanoTime();
+                        LaserDrillRestore.preview(level, p, s, s.restoreSource, cols, win[0], win[1], rs, LaserDrillRestore.HOLE_MAX, null, 0);
+                        long t1 = System.nanoTime();
+                        LaserDrillRestore.holes(level, p, s, s.restoreSource, cols, win[0], win[1], rs, LaserDrillRestore.HOLE_MAX, null, 0);
+                        long t2 = System.nanoTime();
+                        LaserDrillRestore.holes(level, p, s, s.restoreSource, cols, win[0], win[1], rs, Integer.MAX_VALUE, null, 0);
+                        gridKinds.add(t1 - t0, true);
+                        gridHoles.add(t2 - t1, true);
+                        gridAll.add(System.nanoTime() - t2, true);
+                    }
+                    LaserRestoreAreaGameTests.note(gridKinds.line("grid 15x15 dry run alone", "every spot and its kind, as #478"));
+                    LaserRestoreAreaGameTests.note(gridAll.line("grid 15x15 holes alone", "every spot, no kinds"));
+                    LaserRestoreAreaGameTests.note(gridHoles.line("grid 15x15 holes to " + LaserDrillRestore.HOLE_MAX, "as before #478"));
+                    LaserDrillRestore.setSettings(stack, LaserRestore.Settings.DEFAULT.withArea(true));
+                    p.snapTo(x0 + PERF_SIDE - 0.5, top[0] + 3, z0 + PERF_SIDE - 0.5, 0F, 90F); // the far corner: the ground at top - 1
+                    LaserRestoreArea.Mark m = LaserRestoreArea.mark(p, stack, new BlockPos(x0, top[0] + PERF_HIGH - 2, z0), lim);
+                    h.assertValueEqual(m, LaserRestoreArea.Mark.FIRST, "the first corner");
+                    s.holesAt = Long.MIN_VALUE;
+                })
+                .thenWaitUntil(() -> { // (3) Area mode: the 64x64 box counted, PERF_ROUNDS times
+                    RestorePlan.AreaCount c = s.areaCount;
+                    int todo = c == null ? -1 : c.todo.size(), col = c == null ? 0 : c.col;
+                    boolean counting = c != null && !c.done();
+                    long before = s.holesAt;
+                    long t0 = System.nanoTime();
+                    LaserDrillRestore.highlight(level, p, stack, tier, s, true, sink);
+                    long dt = System.nanoTime() - t0;
+                    area.add(dt, counting && (c.todo.size() != todo || c.col != col));
+                    if (s.holesAt != before) areaRefresh.add(dt, true);
+                    if (s.areaCount != null && s.areaCount.done() && s.holesAt != before) { // its plan sent: count the same box again
+                        if (++rounds[0] < PERF_ROUNDS) s.areaCount = new RestorePlan.AreaCount(s.areaCount.box);
+                    }
+                    h.assertTrue(rounds[0] >= PERF_ROUNDS, "counting the box");
+                })
+                .thenExecute(() -> {
+                    h.assertTrue(holesSent[0] == 0, "#486: no hand-grid holes in Area mode");
+                    h.assertTrue(areaSpots[0] > PERF_SIDE * PERF_SIDE, "the box has spots to fill: " + areaSpots[0]);
+                    LaserRestoreAreaGameTests.note(off.line("restore off", "every tick"));
+                    LaserRestoreAreaGameTests.note(grid.line("grid 15x15", "the dry run, every 10 ticks, " + gridSpots[0] + " spots"));
+                    LaserRestoreAreaGameTests.note(area.line("area 64x64x" + PERF_HIGH, "a chunk counted, 8192 spot checks; "
+                            + PERF_ROUNDS + " counts of " + areaSpots[0] + " spots"));
+                    LaserRestoreAreaGameTests.note(areaRefresh.line("area refresh", "every 10 ticks: the aim, the box and its plan sent"));
+                    for (long[] c : forced) level.setChunkForced((int) c[0], (int) c[1], false);
+                })
+                .thenSucceed();
     }
 }

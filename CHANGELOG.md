@@ -147,6 +147,8 @@ CodeChicken Lib `port.3`.
   floating disc are drawn to 128 blocks instead of 64 (#480).
 - The Rift Tank's three key jewels now sit centred on its top plate as small gems, and a tank with no key
   colours shows a clean plate instead of grey squares (#485).
+- Laser Restore in Area mode no longer shows the hand grid's faint hole glow (a use marks box corners there); the
+  box outline is the only mark, and the server skips that work (#486).
 
 ## [1.10.0] - 2026-12-08
 

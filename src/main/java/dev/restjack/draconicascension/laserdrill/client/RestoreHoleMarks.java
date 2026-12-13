@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.restjack.draconicascension.laserdrill.LaserDrillItem;
 import dev.restjack.draconicascension.laserdrill.LaserDrillNet;
+import dev.restjack.draconicascension.laserdrill.LaserRestoreArea;
 import dev.restjack.draconicascension.ui.ScreenClock;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.client.Minecraft;
@@ -11,6 +12,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -22,6 +24,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
  * glow faintly: the outer faces of the missing volume, see-through, depth tested, so the hole reads as a soft ghost of
  * the ground that was there. A spot that is no longer empty (just filled) stops showing at once; the whole set goes
  * when the drill leaves the hand, after {@link #STALE} ticks without news, on another dimension or on logout. Client only.
+ * #486: nothing glows in Area mode (a use marks box corners there; {@link RestoreAreaMarks} draws the box).
  * <p>
  * Cost: at most {@code LaserDrillRestore.HOLE_MAX} spots, only their outer faces (24 vertices a lone spot), one batch
  * a frame; nothing while the list is empty.
@@ -67,6 +70,12 @@ public final class RestoreHoleMarks {
         var mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || !mc.level.dimension().identifier().toString().equals(dim) || now() - at > STALE
                 || !(mc.player.getMainHandItem().getItem() instanceof LaserDrillItem || mc.player.getOffhandItem().getItem() instanceof LaserDrillItem)) {
+            SPOTS.clear();
+            return;
+        }
+        // #486: Area mode marks box corners, not the hand grid: its box outline is the only mark (the server sends none)
+        ItemStack held = mc.player.getMainHandItem().getItem() instanceof LaserDrillItem ? mc.player.getMainHandItem() : mc.player.getOffhandItem();
+        if (LaserRestoreArea.on(held)) {
             SPOTS.clear();
             return;
         }
