@@ -607,7 +607,7 @@ public final class LaserDrillWheel implements GuiProvider {
             if (h.ring() == WheelGeo.OUTER_RING && h.index() < LaserRestore.OPTIONS)
                 return tr(T + "status.slice", tr(optionName(h.index())), optionValue(h.index()));
             if (h.ring() == WheelGeo.CENTRE) return tr(T + "status.restore_centre"); // #467: Shift + click takes the store out
-            return tr(T + "status.restore");
+            return tr(LaserDrillMath.restoreHelpKey(LaserDrillRestore.store(stack()).total()));
         }
         if (modulePage) {
             List<LaserModules.Kind> page = pageKinds();

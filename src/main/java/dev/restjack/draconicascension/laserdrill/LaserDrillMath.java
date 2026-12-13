@@ -231,6 +231,15 @@ public final class LaserDrillMath {
     }
 
     /**
+     * #470 ride-along (#467): the wheel's Restore page help line (a lang key); with blocks in the drill's store it also
+     * says Shift + click on the middle takes them out.
+     */
+    public static String restoreHelpKey(long storeTotal) {
+        return storeTotal > 0 ? "screen.draconicascension.laser_drill_wheel.status.restore_store"
+                : "screen.draconicascension.laser_drill_wheel.status.restore";
+    }
+
+    /**
      * #437: as above, and the Restore slice while a Restore module is on. It takes the Fill slice's place (a drill that
      * restores does not dig, so Fill Holes has nothing to do), so the wheel never has more than {@link #MAX_SHOWN} slices
      * and every label still fits.

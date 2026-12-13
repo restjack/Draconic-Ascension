@@ -96,6 +96,8 @@ CodeChicken Lib `port.3`.
   cyan or orange) and turns at half its old speed (#441).
 - The Rift portal rim is a new graphite rail with a glowing cyan channel, and DA's crystals pulse with a double
   heartbeat glow at the waist that sends a bright band out to both tips, in the tier colour (#441).
+- The Laser Drill wheel's Restore page help line says Shift + click on the middle takes the blocks out when the
+  drill's store has some (#467, #470).
 
 ### Fixed
 
