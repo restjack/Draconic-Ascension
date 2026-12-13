@@ -31,7 +31,8 @@ import snownee.jade.api.config.IPluginConfig;
  * direction that is on with its colour, type and value or speed (#187): aqua while it carries a signal, grey at 0, red when it can't work, gold
  * while the clock guard holds it); then
  * the network name (grey, like a mode); with details the strength of each colour that is on and the owner last (dark
- * grey). The Weave uses no power and has no redstone control, so there is no stored or redstone line. Names only for
+ * grey). The Weave uses no power, so there is no stored line; #487: an I/O's Control shows after the network name (not
+ * for Always on). Names only for
  * the owner, their team or an op; strangers see counts and values.
  */
 @WailaPlugin(DraconicAscension.MODID)
@@ -110,6 +111,7 @@ public class DAJadeWeave implements IWailaPlugin {
             CompoundTag tag = new CompoundTag();
             tag.putString("st", JadeLines.pack(t.statusLine()));
             tag.putString("owner", t.ownerName());
+            if (t.io()) tag.putInt("rs", t.redstone()); // #487: the Control
             if (all) tag.putString("name", t.networkName());
             tag.putInt("links", t.links().size());
             tag.putInt("net", t.netSize());
@@ -199,6 +201,9 @@ public class DAJadeWeave implements IWailaPlugin {
             // 4. modes: the network's name (not a Rift channel, so no channel colour)
             String name = f.getStringOr("name", "");
             if (!name.isEmpty()) tooltip.add(Component.translatable(k + "name", JadeText.fit(name, JadeText.NAME_CHARS)).withStyle(ChatFormatting.GRAY));
+            // 5. #487: an I/O's Control (nothing for Always on)
+            Component rs = dev.restjack.draconicascension.ui.RedstoneButton.jadeLine(dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.mode(f.getIntOr("rs", 0)));
+            if (rs != null) tooltip.add(rs);
             // 6. details: each colour that is on, then the owner last
             int[] ch = f.getIntArray("ch").orElse(new int[0]);
             if (accessor.showDetails() && ch.length == WeaveLogic.COLOURS) {

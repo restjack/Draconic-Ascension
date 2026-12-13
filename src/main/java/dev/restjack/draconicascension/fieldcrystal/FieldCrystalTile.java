@@ -373,7 +373,7 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
 
     /** The screen's status line, for Jade (#138). */
     public dev.restjack.draconicascension.ui.StatusLine statusLine() {
-        return FieldLogic.status(FieldLogic.redstoneAllows(redstoneMode, signal), getEnergyStored(), getLinks().size(), machines.size(), powered.size(),
+        return FieldLogic.status(redstoneMode, signal, getEnergyStored(), getLinks().size(), machines.size(), powered.size(),
                 FieldLogic.machineMax(getTier()));
     }
 

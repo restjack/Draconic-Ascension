@@ -80,8 +80,8 @@ rift
 ```
 
 exports the nine pedestal files (five pedestals, four portal panes) and `rift_crystal`. `dislocator_pedestal_portal`
-alone gives the four portal panes; on the screen side, `compact_generator_` gives all four generator shots (`_drake`,
-`_wyvern`, `_draconic`, `_chaotic`). Prefixes are case-sensitive; blank lines are ignored.
+alone gives the four portal panes; on the screen side, `compact_generator_` gives all eight generator shots (`_drake`,
+`_wyvern`, `_draconic`, `_chaotic`, `_settings`, `_info`, `_control`, `_control_waiting`). Prefixes are case-sensitive; blank lines are ignored.
 
 **Both at once.** With both request files there, the shapes are written first (the game stays open), then the screen
 shots, then the game quits.

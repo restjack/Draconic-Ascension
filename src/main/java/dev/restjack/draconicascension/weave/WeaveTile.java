@@ -73,6 +73,15 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     private String ownerName = "";
     private boolean locked;
     private int cmpColour = DyeColor.RED.getId();
+    /**
+     * #487: the shared Control on an I/O ({@link dev.restjack.draconicascension.ui.RedstoneControl#STANDARD}). While it
+     * stops the I/O, no item, fluid or energy goes in or out at its sides and threads; its redstone colours keep working
+     * (the Weave carries redstone, so a stop there would cut signals other blocks rely on). Saved as "red"; an I/O saved
+     * before has none: Always on (0). Copied with the design (Crystal Binder).
+     */
+    private int redstone;
+    /** #487: a redstone signal reaches the block (read on each move tick; not saved). */
+    private boolean signal;
 
     // runtime (channels and lit also go to the client for the renderer)
     private int[] channels = new int[WeaveLogic.COLOURS];
@@ -354,6 +363,29 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
 
     public int tier() { return tier; }
     public boolean io() { return io; }
+
+    /** #487: the saved Control (redstone control) int, {@link dev.restjack.draconicascension.ui.RedstoneControl#STANDARD}. */
+    public int redstone() { return redstone; }
+
+    /** #487: true while the Control lets this I/O move items, fluids and energy (a Relay moves nothing: always true). */
+    public boolean running() {
+        return !io || dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.runs(redstone, signal);
+    }
+
+    /** #487: a computer sets an I/O's Control (refused on a Relay, or an I/O no player owns). */
+    public @Nullable String computerRedstone(String mode) {
+        if (!io) return "Only a Weave I/O or Weave Tap has a Control";
+        return dev.restjack.draconicascension.compat.ComputerAccess.setRedstone(owner, mode, c -> {
+            redstone = c;
+            setChanged();
+        });
+    }
+
+    /** #487 GameTests: set the Control as the screen does, and read the signal now. */
+    public void redstoneForTest(int code) {
+        redstone = dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.load(code);
+        if (level != null) signal = level.hasNeighborSignal(worldPosition);
+    }
     public List<BlockPos> links() { return links; }
     public int threadCount() { return threads.size(); }
     public int[] channels() { return channels; }
@@ -409,7 +441,10 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         }
         if (!threads.isEmpty()) checkThreads(); // #192: nothing to do without threads
         // #69: item and fluid In cards, spread over the ticks by position
-        if (io && (level.getGameTime() + worldPosition.asLong()) % WeaveLogic.MOVE_TICKS == 0) moveAll();
+        if (io && (level.getGameTime() + worldPosition.asLong()) % WeaveLogic.MOVE_TICKS == 0) {
+            signal = level.hasNeighborSignal(worldPosition); // #487: the Control
+            if (running()) moveAll();
+        }
     }
 
     private void moveAll() {
@@ -1133,6 +1168,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         for (String n : chanNames) names.add(StringTag.valueOf(n));
         d.put("cn", names);
         d.putInt("cmp", cmpColour);
+        d.putInt("red", redstone); // #487: the Control
         d.putInt("ns", ns);
         d.putInt("nt", threads.size());
         return d;
@@ -1257,6 +1293,8 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
                     t.setChanged();
                 }
             }
+            // #487: the Control (a design from before has none: this I/O keeps its own)
+            d.getInt("red").ifPresent(v -> redstone = dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.load(v));
             int cmp = d.getIntOr("cmp", cmpColour);
             if (cmp >= 0 && cmp < WeaveLogic.COLOURS && WeaveLogic.colourAllowed(u, tier, cmp)) {
                 cmpColour = cmp;
@@ -1527,6 +1565,8 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         o.addProperty("rmax", u.remotes()[tier]);
         o.addProperty("rrange", u.remoteRange()[tier]);
         o.addProperty("cmp", cmpColour);
+        o.addProperty("red", redstone); // #487: the Control
+        o.addProperty("run", running());
         o.addProperty("epm", WeaveConfig.energyPerMove(tier, creative)); // #81: energy per move at Max
         JsonArray lk = new JsonArray();
         for (BlockPos p : links) {
@@ -1747,7 +1787,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
 
     private static final Set<String> ACTIONS = Set.of("mode", "col", "inv", "th", "tog", "pu", "de", "take", "auto", "name", "cname", "cmp", "lock", "unlink",
             "pr", "rr", "sk", "fmo", "fadd", "fdel", "fclr", "face", "sp", "pw", "keep", "paste", "cut", "dcopy", "dpaste", "dkeep",
-            "lsave", "lpaste", "lren", "ldel", "lcard", "lfrom");
+            "lsave", "lpaste", "lren", "ldel", "lcard", "lfrom", "red");
 
     /**
      * A click from the screen. Rows: {@code i} 0..5 a side, then the threads (#189). A row's message also names the type
@@ -1798,6 +1838,12 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
                     t.chanNames[i] = v;
                     t.setChanged();
                 }
+                return;
+            }
+            case "red" -> { // #487: the Control (a panel pick is several steps)
+                if (!io) return;
+                redstone = dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.step(redstone, msg.has("d") ? msg.get("d").getAsInt() : 1);
+                setChanged();
                 return;
             }
             case "cmp" -> {
@@ -2066,6 +2112,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         t.putString("ownn", ownerName);
         t.putBoolean("lock", locked);
         t.putInt("cmp", cmpColour);
+        if (redstone != 0) t.putInt("red", redstone); // #487: the Control; none = Always on
         // #187: "io" holds the sides in the new model (an old save has "sides" instead, read by readOldSides)
         ListTag sl6 = new ListTag();
         for (int i = 0; i < 6; i++) {
@@ -2121,6 +2168,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
             ownerName = t.getStringOr("ownn", ownerName);
             locked = t.getBooleanOr("lock", false);
             cmpColour = Math.clamp(t.getIntOr("cmp", cmpColour), 0, 15);
+            redstone = dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.load(t.getIntOr("red", 0)); // #487
             resetParts();
             if (t.getList("io").isPresent()) readSides(t.getList("io").get());
             else t.getList("sides").ifPresent(this::readOldSides); // #187: a save from before the new side model
@@ -2348,6 +2396,8 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
             if (sl.st.held) held++;
             if (lone(sl) || vaultRefuses(sl)) lone++; // nothing can move through it either way
         }
+        // #487: stopped by the Control first, in the Control panel's words
+        if (!running()) return dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.stopLine(redstone);
         // #187: an I/O counts the colours it uses (redstone, items and fluids), a Relay the colours that are on
         return WeaveLogic.status(io, links.isEmpty() && selfPair() ? 1 : links.size(), used, broken, guarded, held, lone,
                 Integer.bitCount(io ? cardMask() : litMask()));

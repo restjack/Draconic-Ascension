@@ -1,6 +1,8 @@
 package dev.restjack.draconicascension.weave;
 
+import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
+import dev.restjack.draconicascension.compat.ComputerAccess;
 import dan200.computercraft.api.peripheral.IPeripheral;
 import net.minecraft.world.item.DyeColor;
 
@@ -10,6 +12,7 @@ import java.util.Map;
 /**
  * CC: Tweaked peripheral "weave_crystal" (#80), read only in part 1: the network's colours and names. Writing a colour
  * from a computer ({@code setChannel}) is left for a later part (it needs a "computer" In source on the network).
+ * #487: an I/O's Control (redstone control) can be read and set, as on its screen.
  */
 public class PeripheralWeave implements IPeripheral {
     private final WeaveTile tile;
@@ -59,5 +62,18 @@ public class PeripheralWeave implements IPeripheral {
     @LuaFunction(mainThread = true)
     public final String getTier() {
         return WeaveLogic.TIER_NAMES[tile.tier()];
+    }
+
+    /** #487: an I/O's Control: "always_on", "with_signal", "without_signal" or "always_off" (a Relay: always_on). */
+    @LuaFunction(mainThread = true)
+    public final String getRedstoneMode() {
+        return ComputerAccess.redstoneName(tile.redstone());
+    }
+
+    /** #487: sets an I/O's Control (always_off pauses its items, fluids and energy). Fails on a Relay or an I/O no player owns. */
+    @LuaFunction(mainThread = true)
+    public final void setRedstoneMode(String mode) throws LuaException {
+        String error = tile.computerRedstone(mode);
+        if (error != null) throw new LuaException(error);
     }
 }

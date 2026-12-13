@@ -24,6 +24,22 @@ public final class RiftLogic {
      * working while power moves, waiting while it could move but has nothing to do, stopped until the player changes
      * something. Unknown codes are waiting.
      */
+    /** Lang key start of the crystals' status words (the HUD, the screen and Jade share them). */
+    public static final String STATUS = "hud.draconicascension.rift.status.";
+
+    /**
+     * #487: the status words' lang key for a status and the crystal's saved redstone int: a redstone stop says what the
+     * Control panel says ("Off (Always off)", "Waiting for redstone (needs a signal)"), the rest their own words.
+     */
+    public static String statusKey(String st, int rs) {
+        return "redstone".equals(st) ? dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.stopKey(rs) : STATUS + st;
+    }
+
+    /** #487: {@link #statusState(String)}, with a redstone stop coloured as the Control panel colours it. */
+    public static StatusState statusState(String st, int rs) {
+        return "redstone".equals(st) ? dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.stopState(rs) : statusState(st);
+    }
+
     public static StatusState statusState(String st) {
         return switch (st) {
             case "running", "rate_limit", "void" -> StatusState.WORKING;

@@ -137,8 +137,9 @@ public class RiftJade implements IWailaPlugin {
             // the HUD's wording for "forbidden" is too wide for a Jade row: Jade has its own shorter one
             String st = f.getStringOr("st", "no_channel");
             // the screen's status colours and icon (#101, #102)
-            tooltip.add(StatusBox.paint(Component.translatable(st.equals("forbidden") ? S + "flow.forbidden" : "hud.draconicascension.rift.status." + st),
-                    RiftLogic.statusState(st)));
+            int rsCode = f.getIntOr("rs", 0); // #487: a redstone stop as the Control panel says it
+            tooltip.add(StatusBox.paint(Component.translatable(st.equals("forbidden") ? S + "flow.forbidden" : RiftLogic.statusKey(st, rsCode)),
+                    RiftLogic.statusState(st, rsCode)));
             if (f.contains("mode")) {
                 tooltip.add(Component.translatable(P + "crystal", Component.translatable(S + "mode." + f.getIntOr("mode", 0)), s(f.getLongOr("rate", 0)))
                         .withStyle(ChatFormatting.DARK_PURPLE));

@@ -67,7 +67,8 @@ final class DAJadeSolar {
             if (t.isEmpty()) return;
             // state first, then stored (#138)
             int st = SolarLogic.clamp(t.getIntOr("st", SolarLogic.IDLE), 0, SolarLogic.STATUS_KEYS.length - 1);
-            tooltip.add(StatusBox.paint(Component.translatable(S + "state." + SolarLogic.STATUS_KEYS[st]), SolarLogic.statusState(st)));
+            int rsCode = t.getIntOr("rs", 0); // #487: a redstone stop as the Control panel says it
+            tooltip.add(StatusBox.paint(Component.translatable(SolarLogic.stateKey(st, rsCode)), SolarLogic.statusState(st, rsCode)));
             tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)));
             tooltip.add(Component.translatable(S + "output", NumberFormat.shortNum(t.getLongOr("out", 0))).withStyle(ChatFormatting.AQUA));
             tooltip.add(Component.translatable(S + "comparator", t.getIntOr("cmp", 0)).withStyle(ChatFormatting.GRAY));

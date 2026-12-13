@@ -266,8 +266,12 @@ class WardLogicTest {
         assertEquals(SUM + "low", WardLogic.status(LOW, 0, 64, 30, mode, 4, 9, 7).key());
         assertEquals(SUM + "down", WardLogic.status(DOWN, 0, 64, 30, mode, 4, 9, 7).key());
         assertEquals(dev.restjack.draconicascension.ui.StatusState.STOPPED, WardLogic.status(DOWN, 0, 64, 30, mode, 4, 9, 7).state());
-        assertEquals(SUM + "off", WardLogic.status(OFF, 0, 64, 30, mode, 4, 9, 7).key());
-        assertEquals(SUM + "off2", WardLogic.status(OFF, 0, 64, 30, dev.restjack.draconicascension.ui.RedstoneControl.Mode.WITHOUT_SIGNAL, 4, 9, 7).key());
-        assertEquals(SUM + "off3", WardLogic.status(OFF, 0, 64, 30, dev.restjack.draconicascension.ui.RedstoneControl.Mode.ALWAYS_OFF, 4, 9, 7).key());
+        // #487: the Control panel's words
+        String c = "ui.draconicascension.control.idle.";
+        assertEquals(c + "needs_signal", WardLogic.status(OFF, 0, 64, 30, mode, 4, 9, 7).key());
+        assertEquals(dev.restjack.draconicascension.ui.StatusState.WAITING, WardLogic.status(OFF, 0, 64, 30, mode, 4, 9, 7).state());
+        assertEquals(c + "needs_no_signal", WardLogic.status(OFF, 0, 64, 30, dev.restjack.draconicascension.ui.RedstoneControl.Mode.WITHOUT_SIGNAL, 4, 9, 7).key());
+        assertEquals(c + "off", WardLogic.status(OFF, 0, 64, 30, dev.restjack.draconicascension.ui.RedstoneControl.Mode.ALWAYS_OFF, 4, 9, 7).key());
+        assertEquals(dev.restjack.draconicascension.ui.StatusState.STOPPED, WardLogic.status(OFF, 0, 64, 30, dev.restjack.draconicascension.ui.RedstoneControl.Mode.ALWAYS_OFF, 4, 9, 7).state());
     }
 }

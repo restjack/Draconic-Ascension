@@ -388,7 +388,9 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, d
     public void addDisplayData(List<Component> displayList) {
         super.addDisplayData(displayList);
         int st = SolarLogic.clamp(status.get(), 0, SolarLogic.STATUS_KEYS.length - 1);
-        displayList.add(Component.translatable("hud.draconicascension.solar_crystal." + SolarLogic.STATUS_KEYS[st], NumberFormat.shortNum(outputShown.get()))
+        // #487: a redstone stop says what the Control panel says
+        displayList.add((st == SolarLogic.REDSTONE ? Component.translatable(SolarLogic.stateKey(st, redstone.get()))
+                : Component.translatable("hud.draconicascension.solar_crystal." + SolarLogic.STATUS_KEYS[st], NumberFormat.shortNum(outputShown.get())))
                 .withStyle(st == SolarLogic.RUN || st == SolarLogic.DARK ? ChatFormatting.GOLD : st == SolarLogic.NIGHT ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GRAY));
     }
 

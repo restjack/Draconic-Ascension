@@ -283,6 +283,28 @@ public final class RedstoneControl {
         };
     }
 
+    /**
+     * #487: the status line words for a block whose server says the control stops it now ("redstone" in its status),
+     * from the mode alone: "Off (Always off)", "Waiting for redstone (needs a signal)" or "(needs no signal)". The
+     * screen, Jade and the HUD then say what the Control panel says, even when the client's signal lags a tick. Always
+     * on, Pulse and a block's own modes never stop it this way: they read as waiting for a signal.
+     */
+    public String stopKey(int code) {
+        Choice c = choice(code);
+        if (c == Mode.ALWAYS_OFF) return CONTROL + ".idle.off";
+        return CONTROL + ".idle." + (c == Mode.WITHOUT_SIGNAL ? "needs_no_signal" : "needs_signal");
+    }
+
+    /** #487: the colour of {@link #stopKey}: red (stopped) for Always off, amber (waiting) for the rest. */
+    public StatusState stopState(int code) {
+        return choice(code) == Mode.ALWAYS_OFF ? StatusState.STOPPED : StatusState.WAITING;
+    }
+
+    /** #487: {@link #stopKey} with its colour, as a status box line. */
+    public StatusLine stopLine(int code) {
+        return StatusLine.of(stopState(code), stopKey(code));
+    }
+
     /** The Control tab's icon (a path under {@code textures/gui/}): the mode's own icon; a block's own mode: the redstone icon. */
     public static String tabIcon(Choice c) {
         // #488: the tab and the panel's rows show the same icon (the mode's own, Mode#sprite)
