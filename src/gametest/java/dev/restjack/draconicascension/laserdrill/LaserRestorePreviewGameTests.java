@@ -233,8 +233,8 @@ public final class LaserRestorePreviewGameTests {
         s.areaLimits = LaserRestoreAreaGameTests.LIM;
         LaserDrillGameTests.aim(h, p, new BlockPos(4, 0, 6));
         List<CustomPacketPayload> sent = new ArrayList<>();
-        // Area off: the hand grid's holes and plan go out
-        LaserDrillRestore.highlight(h.getLevel(), p, stack, 3, s, true, sent::add);
+        // Area off: the hand grid's holes and plan go out (#489: once its count is done, a share a tick)
+        held(h, p, stack, s, sent);
         h.assertTrue(holes(sent) != null && !holes(sent).isEmpty(), "Area off: the grid's holes are sent: " + sent);
         h.assertTrue(gridPlan(sent) != null && gridPlan(sent).total() > 0, "Area off: the grid's plan is sent");
         // Area on: one empty list clears the glow, and the grid's plan clears
@@ -260,6 +260,13 @@ public final class LaserRestorePreviewGameTests {
         h.succeed();
     }
 
+    /** #489: held ticks until the hand grid's count is done (it takes a share of the grid a tick). */
+    private static void held(GameTestHelper h, FakePlayer p, ItemStack stack, LaserDrills.State s, List<CustomPacketPayload> sent) {
+        int i = 0;
+        do LaserDrillRestore.highlight(h.getLevel(), p, stack, 3, s, true, sent::add);
+        while (s.gridCount != null && ++i < 100);
+    }
+
     /** The spots of the last Holes packet in {@code sent}, or null when none was sent. */
     private static @org.jetbrains.annotations.Nullable List<Long> holes(List<CustomPacketPayload> sent) {
         List<Long> out = null;
@@ -282,6 +289,9 @@ public final class LaserRestorePreviewGameTests {
      * tick limit (the test server runs flat out, so the wait for the seed copies is thousands of ticks).
      */
     static final int PERF_TICKS = 400, PERF_ROUNDS = 5, PERF_KEEP = 20_000, PERF_LIMIT = 200_000;
+    /** #489: the target for one player (logged, not asserted: timing on a shared build server is noisy); the aim moved every this many ticks. */
+    static final double TARGET_MEAN_MS = 1.0, TARGET_MAX_MS = 5.0;
+    static final int PERF_MOVE = 5;
 
     /** One case's tick times: every tick, and the working ticks (the ones that did the case's work). */
     private static final class Times {
@@ -305,6 +315,34 @@ public final class LaserRestorePreviewGameTests {
             return String.format(java.util.Locale.ROOT, "mean %.3f ms, median %.3f ms, max %.3f ms", sum / 1e6 / n, s[n / 2] / 1e6, max / 1e6);
         }
 
+        /** Mean over every tick, ms. */
+        double mean() {
+            long sum = 0;
+            for (int i = 0; i < n; i++) sum += all[i];
+            return n == 0 ? 0 : sum / 1e6 / n;
+        }
+
+        /** The longest tick, ms, from tick {@code from} on (1: past the first, which loads classes and asks the seed check). */
+        double max(int from) {
+            long max = 0;
+            for (int i = from; i < n; i++) max = Math.max(max, all[i]);
+            return max / 1e6;
+        }
+
+        /** #489: against the target for one player: under 1 ms a tick on average, no tick over about 5 ms. */
+        String target(String what) {
+            boolean met = mean() < TARGET_MEAN_MS && max(1) <= TARGET_MAX_MS;
+            int at = 1;
+            for (int i = 1; i < n; i++) if (all[i] > all[at]) at = i;
+            int over = 0;
+            StringBuilder overAt = new StringBuilder();
+            for (int i = 1; i < n; i++)
+                if (all[i] / 1e6 > TARGET_MAX_MS && over++ < 8) overAt.append(overAt.isEmpty() ? " at " : ", ").append(i);
+            return String.format(java.util.Locale.ROOT,
+                    "DA-PERF laser_restore_preview target %s: mean %.3f ms, max %.3f ms (tick %d; %d ticks over %.0f ms%s; first tick %.3f ms): %s%n",
+                    what, mean(), max(1), at, over, TARGET_MAX_MS, overAt, n == 0 ? 0 : all[0] / 1e6, met ? "met" : "OVER (mean < " + TARGET_MEAN_MS + " ms, max <= " + TARGET_MAX_MS + " ms)");
+        }
+
         String line(String what, String working) {
             return String.format(java.util.Locale.ROOT, "DA-PERF laser_restore_preview %s: %d ticks, %d working (%s): working %s; every tick %s%n",
                     what, n, w, working, stats(work, w), stats(all, n));
@@ -314,10 +352,13 @@ public final class LaserRestorePreviewGameTests {
     /**
      * #486, the server cost of #478's preview ({@link LaserDrillRestore#highlight}, the work a held drill does a tick for
      * a real player), on real seed copies (seed 486, made off the server thread before the timing starts) far from the
-     * other tests, with the Creative drill (15x15 grid). Three cases, each tick timed: (1) Restore off, 400 ticks;
-     * (2) Restore on, aiming straight down at the ground: the 15x15 grid's dry run (36 high: 4 under the aim's grid, 24
-     * over) every 10 ticks, 400 ticks; (3) Area mode, a first corner marked and the aim at the far corner: a 64x64 box
-     * 32 high counted chunk by chunk (256 columns x 32 = 8192 spot checks a tick), counted 5 times. The flat test world
+     * other tests, with the Creative drill (15x15 grid). Each tick timed: (1) Restore off, 400 ticks; (2) Restore on,
+     * aiming straight down at the ground: the 15x15 grid's dry run (36 high: 4 under the aim's grid, 24 over), #489: a
+     * share a tick ({@link RestorePlan#SPOTS_PER_TICK}), again every 10 ticks, 400 ticks; (2b) #489: the same with the
+     * aim a block over every 5 ticks, 200 ticks; (3) Area mode, a first corner marked and the aim at the far corner: a
+     * 64x64 box 32 high counted chunk by chunk (#489: {@link RestorePlan#AREA_SPOTS_PER_TICK} spot checks a tick, was
+     * 8,192), counted 5 times. #489: each case's mean and longest tick are logged against the target (one player: under
+     * 1 ms a tick on average, no tick over about 5 ms); the asserts check only the work's shape. The flat test world
      * is air where the seed has deepslate, so nearly every spot is one to fill: the heaviest case. The numbers go to the
      * log and {@code da-perf.txt} ("DA-PERF laser_restore_preview"). Timing on a shared build server is noisy.
      */
@@ -335,8 +376,9 @@ public final class LaserRestorePreviewGameTests {
         int tier = ((LaserDrillItem) stack.getItem()).tier;
         int chunks = PERF_SIDE / 16, x0 = PERF_CX << 4, z0 = PERF_CZ << 4;
         List<long[]> forced = new ArrayList<>();
-        int[] top = {0}, gridSpots = {0}, areaSpots = {0}, holesSent = {0}, rounds = {0};
-        Times off = new Times(), grid = new Times(), area = new Times(), areaRefresh = new Times();
+        int[] top = {0}, gridSpots = {0}, areaSpots = {0}, holesSent = {0}, rounds = {0}, gridSteps = {0}, gridCounts = {0}, maxSteps = {0}, steps = {0};
+        long[] movedAt = {Long.MIN_VALUE}, lag = {0}, moves = {0}, movedTo = {0, 0};
+        Times off = new Times(), grid = new Times(), moving = new Times(), area = new Times(), areaRefresh = new Times();
         Times gridKinds = new Times(), gridHoles = new Times(), gridAll = new Times();
         java.util.function.Consumer<CustomPacketPayload> sink = q -> {
             if (q instanceof LaserDrillNet.Holes hs) holesSent[0] = hs.spots().size();
@@ -374,15 +416,54 @@ public final class LaserRestorePreviewGameTests {
                     LaserModules.setOn(stack, LaserModules.RESTORE, true);
                     s.holesAt = Long.MIN_VALUE;
                 })
-                .thenWaitUntil(() -> { // (2) the 15x15 grid, a dry run every 10 ticks
-                    long before = s.holesAt;
+                .thenWaitUntil(() -> { // (2) the 15x15 grid, counted a share a tick, again every 10 ticks
+                    LaserDrillRestore.GridCount before = s.gridCount;
+                    long beforeAt = s.gridAt;
                     long t0 = System.nanoTime();
                     LaserDrillRestore.highlight(level, p, stack, tier, s, true, sink);
-                    grid.add(System.nanoTime() - t0, s.holesAt != before);
+                    long dt = System.nanoTime() - t0;
+                    boolean working = before != null || s.gridCount != null || s.gridAt != beforeAt;
+                    grid.add(dt, working);
+                    if (working) {
+                        gridSteps[0]++;
+                        steps[0]++;
+                    }
+                    if (s.gridCount == null && working) { // a count done this tick
+                        gridCounts[0]++;
+                        maxSteps[0] = Math.max(maxSteps[0], steps[0]);
+                        steps[0] = 0;
+                    }
                     h.assertTrue(grid.n >= PERF_TICKS, "the grid");
                 })
                 .thenExecute(() -> {
                     h.assertTrue(gridSpots[0] > 15 * 15 && holesSent[0] > 0, "the grid has spots to fill: " + gridSpots[0]);
+                    // #489: structure only: the 15x15 grid is counted over a few ticks, and again about every 10 ticks
+                    h.assertTrue(maxSteps[0] > 1 && maxSteps[0] < LaserDrillRestore.HOLE_TICKS, "a count takes a few ticks: " + maxSteps[0]);
+                    h.assertTrue(gridCounts[0] >= PERF_TICKS / LaserDrillRestore.HOLE_TICKS / 2, "counted again and again: " + gridCounts[0]);
+                    s.gridAt = Long.MIN_VALUE;
+                })
+                .thenWaitUntil(() -> { // (2b) #489: the aim moves a block every PERF_MOVE ticks: each move is counted at once
+                    if (moving.n % PERF_MOVE == 0) {
+                        int dx = (moving.n / PERF_MOVE) % 2;
+                        p.snapTo(x0 + 8.5 + dx, top[0] + 3, z0 + 8.5, 0F, 90F);
+                        movedTo[0] = x0 + 8 + dx;
+                        movedAt[0] = moving.n;
+                        movedTo[1] = level.getGameTime();
+                    }
+                    long t0 = System.nanoTime();
+                    LaserDrillRestore.highlight(level, p, stack, tier, s, true, sink);
+                    moving.add(System.nanoTime() - t0, true);
+                    if (movedAt[0] != Long.MIN_VALUE && s.gridCount == null && s.gridAim != null && s.gridAim.centre().getX() == movedTo[0]
+                            && s.gridAt >= movedTo[1]) {
+                        lag[0] = Math.max(lag[0], moving.n - movedAt[0]); // ticks from the move to its plan sent (1: the same tick)
+                        moves[0]++;
+                        movedAt[0] = Long.MIN_VALUE;
+                    }
+                    h.assertTrue(moving.n >= PERF_TICKS / 2, "the aim moving");
+                })
+                .thenExecute(() -> {
+                    h.assertTrue(moves[0] >= PERF_TICKS / 2 / PERF_MOVE / 2, "the moved aim's grid is counted: " + moves[0]);
+                    h.assertTrue(lag[0] <= LaserDrillRestore.HOLE_TICKS, "a moved aim's plan within half a second: " + lag[0] + " ticks");
                     // the split, on the same grid: the dry run with every spot's kind (#478) against the holes alone,
                     // which stop at the first HOLE_MAX spots (the highlight before #478)
                     int[] win = LaserRestore.window(top[0], 7, level.getMinY(), level.getMaxY());
@@ -427,9 +508,16 @@ public final class LaserRestorePreviewGameTests {
                     h.assertTrue(holesSent[0] == 0, "#486: no hand-grid holes in Area mode");
                     h.assertTrue(areaSpots[0] > PERF_SIDE * PERF_SIDE, "the box has spots to fill: " + areaSpots[0]);
                     LaserRestoreAreaGameTests.note(off.line("restore off", "every tick"));
-                    LaserRestoreAreaGameTests.note(grid.line("grid 15x15", "the dry run, every 10 ticks, " + gridSpots[0] + " spots"));
-                    LaserRestoreAreaGameTests.note(area.line("area 64x64x" + PERF_HIGH, "a chunk counted, 8192 spot checks; "
-                            + PERF_ROUNDS + " counts of " + areaSpots[0] + " spots"));
+                    LaserRestoreAreaGameTests.note(grid.line("grid 15x15", "the count's share, " + RestorePlan.SPOTS_PER_TICK + " spot checks; "
+                            + gridCounts[0] + " counts of " + gridSpots[0] + " spots, " + maxSteps[0] + " ticks each at most"));
+                    LaserRestoreAreaGameTests.note(moving.line("grid 15x15 aim moving", "the aim a block over every " + PERF_MOVE
+                            + " ticks; its plan sent " + lag[0] + " ticks after a move at most"));
+                    LaserRestoreAreaGameTests.note(area.line("area 64x64x" + PERF_HIGH, "a share of a chunk counted, " + RestorePlan.AREA_SPOTS_PER_TICK
+                            + " spot checks; " + PERF_ROUNDS + " counts of " + areaSpots[0] + " spots"));
+                    LaserRestoreAreaGameTests.note(off.target("restore off"));
+                    LaserRestoreAreaGameTests.note(grid.target("grid 15x15"));
+                    LaserRestoreAreaGameTests.note(moving.target("grid 15x15 aim moving"));
+                    LaserRestoreAreaGameTests.note(area.target("area 64x64x" + PERF_HIGH));
                     LaserRestoreAreaGameTests.note(areaRefresh.line("area refresh", "every 10 ticks: the aim, the box and its plan sent"));
                     for (long[] c : forced) level.setChunkForced((int) c[0], (int) c[1], false);
                 })

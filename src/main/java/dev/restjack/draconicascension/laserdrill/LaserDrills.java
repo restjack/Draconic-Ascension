@@ -297,6 +297,8 @@ public final class LaserDrills {
         public LaserDrillRestore.Done lastRestore = LaserDrillRestore.Done.NONE;
         /** #437: structure boxes per chunk for this tick (cleared each tick). */
         final java.util.Map<Long, java.util.List<net.minecraft.world.level.levelgen.structure.BoundingBox>> restoreGuards = new java.util.HashMap<>();
+        /** #489: per run of a restore, whether a 16x16x16 section may hold a stop block (section key to answer). */
+        final it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap restoreStop = new it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap();
 
         /**
          * #438: the area job running now (ahead of what is saved on its drill), when it last ticked and was saved, when it
@@ -334,6 +336,13 @@ public final class LaserDrills {
         RestorePlan.Result planSent;
         RestorePlan.AreaCount areaCount;
         boolean areaPlanSent;
+        /**
+         * #489: the hand grid's count going on (null: none), the grid of the last one done (null: nothing shown), and
+         * when that one started (game time).
+         */
+        LaserDrillRestore.GridCount gridCount;
+        LaserDrillRestore.GridAim gridAim;
+        long gridAt = Long.MIN_VALUE;
 
         /** #437: restores that can be undone now (tests). */
         public int restoreUndos() {

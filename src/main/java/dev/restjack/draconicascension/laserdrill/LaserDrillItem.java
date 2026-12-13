@@ -954,6 +954,16 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
      * the aim hits nothing.
      */
     static LaserDrillRestore.@Nullable Preview restorePreview(ServerLevel level, ServerPlayer p, ItemStack stack, int tier, LaserDrills.State s) {
+        LaserDrillRestore.GridAim a = restoreAim(level, p, stack, tier);
+        return a == null ? null : LaserDrillRestore.preview(level, p, s, LaserDrillRestore.source(level, s), a.columns(), a.yLow(), a.yHigh(), a.set(),
+                LaserDrillRestore.HOLE_MAX, a.eye(), a.reach());
+    }
+
+    /**
+     * #489: the grid the Restore preview would count now (the aim, the grid's columns and heights, the settings, the
+     * reach), without counting it; null without a Restore module that is on, or when the aim hits nothing.
+     */
+    static LaserDrillRestore.@Nullable GridAim restoreAim(ServerLevel level, ServerPlayer p, ItemStack stack, int tier) {
         LaserDrillMath.Tuning u = LaserDrillConfig.tuning();
         int aoe = 0, setting = -1;
         LaserModules.Fitted fitted;
@@ -975,8 +985,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         int radius = LaserRestore.radius(LaserDrillMath.radius(u, tier, creative, aoe, setting), tier, creative);
         BlockPos c = LaserDrillRestore.centre(hit, rs);
         int[] win = LaserRestore.window(c.getY(), radius, level.getMinY(), level.getMaxY());
-        return LaserDrillRestore.preview(level, p, s, LaserDrillRestore.source(level, s), LaserRestore.columns(c.getX(), c.getZ(), radius), win[0], win[1],
-                rs, LaserDrillRestore.HOLE_MAX, from, range + 1.0);
+        return new LaserDrillRestore.GridAim(c, radius, win[0], win[1], rs, from, range + 1.0);
     }
 
     /**

@@ -152,6 +152,9 @@ CodeChicken Lib `port.3`.
   line, Control panel and tab always agree instead of saying "Running" while the tab waits for redstone (#488).
 - Laser Restore in Area mode no longer shows the hand grid's faint hole glow (a use marks box corners there); the
   box outline is the only mark, and the server skips that work (#486).
+- Holding a Laser Drill with Restore on costs the server far less: the hole glow and the strip's block count are
+  worked out a share at a time and only again when you aim somewhere new or half a second has passed, and a large
+  Area box is counted in smaller steps (the "Counting N%" line shows for a few seconds longer) (#489).
 
 ## [1.10.0] - 2026-12-08
 
