@@ -26,6 +26,20 @@ public final class ChargeLogic {
     public static final String[] TIER_NAMES = {"drake", "wyvern", "draconic", "chaotic"};
     public static final int DRAKE = 0, WYVERN = 1, DRACONIC = 2, CHAOTIC = 3;
 
+    /** #496: the Creative charger's look index: Chaotic, the tier it runs on. */
+    public static final int CREATIVE_LOOK = CHAOTIC;
+
+    /**
+     * The renderer's look index (0 Drake .. 3 Chaotic) for a charger block id ({@code <tier>_rift_charger}), or -1 if the
+     * id has no tier prefix. #496: {@code creative_rift_charger} takes the Chaotic look, like the Creative Field Crystal
+     * (both run on Chaotic numbers); its slab has the Creative textures. It fell back to Wyvern purple before.
+     */
+    public static int look(String path) {
+        if (path.startsWith(dev.restjack.draconicascension.ui.CreativeTier.PREFIX)) return CREATIVE_LOOK;
+        for (int i = 0; i < TIER_NAMES.length; i++) if (path.startsWith(TIER_NAMES[i] + "_")) return i;
+        return -1;
+    }
+
     /** Range result for card charging: why a charger can or cannot reach a paired card's player. */
     public enum Reach { OK, NO_CARDS, OTHER_DIMENSION }
 

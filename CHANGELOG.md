@@ -198,6 +198,8 @@ CodeChicken Lib `port.3`.
   rule as the other DA machines (#494).
 - The Laser Tank Link's JEI page says the Remote Range card only works from a loaded tank on the channel, as the
   Bucket Card's page does (#498).
+- The Creative Rift Charger's glowing rings, sparkles and area box now use the Chaotic colours, like the Creative Field
+  Crystal, instead of Wyvern purple (#496).
 
 ## [1.10.0] - 2026-12-08
 
