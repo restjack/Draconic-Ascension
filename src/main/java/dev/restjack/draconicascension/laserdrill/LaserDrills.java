@@ -322,6 +322,10 @@ public final class LaserDrills {
         /** #437 (437b): when the hole highlight was last worked out, and how many spots were sent then. */
         long holesAt = Long.MIN_VALUE;
         int holesSent;
+        /** #478: the last Restore preview sent for the grid (null: none), and the area box's count while one is shown. */
+        RestorePlan.Result planSent;
+        RestorePlan.AreaCount areaCount;
+        boolean areaPlanSent;
 
         /** #437: restores that can be undone now (tests). */
         public int restoreUndos() {

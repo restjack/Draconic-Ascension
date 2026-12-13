@@ -193,6 +193,54 @@ public final class LaserDrillNet {
     }
 
     /**
+     * #478, server to client (the player only): Restore's preview for the strip, what the next fill would put down and
+     * whether the player has the blocks ({@link RestorePlan.Result}). {@code area}: the marked area box's estimate
+     * (else the grid where the drill aims); {@code percent}: how far the box's count is (100 when done, and always for
+     * the grid). Sent with the hole highlight, every {@link LaserDrillRestore#HOLE_TICKS} ticks while the drill is held
+     * with Restore on and there is something to show; an empty result clears it. Client handler: {@code LaserDrillClient}.
+     */
+    public record Plan(boolean area, int percent, RestorePlan.Result result) implements CustomPacketPayload {
+        public static final Type<Plan> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "laser_drill_restore_plan"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Plan> CODEC = StreamCodec.of(Plan::write, Plan::read);
+
+        private static void write(RegistryFriendlyByteBuf buf, Plan v) {
+            RestorePlan.Result r = v.result();
+            buf.writeBoolean(v.area());
+            buf.writeVarInt(Math.max(0, Math.min(100, v.percent())));
+            buf.writeVarInt(r.total());
+            List<RestorePlan.Kind> kinds = RestorePlan.forWire(r.kinds());
+            buf.writeVarInt(kinds.size());
+            for (RestorePlan.Kind k : kinds) {
+                buf.writeUtf(k.block(), 256);
+                buf.writeVarInt(k.count());
+            }
+            buf.writeBoolean(r.free());
+            buf.writeVarInt(r.shortBy());
+            buf.writeVarInt(r.haveStore());
+            buf.writeVarInt(r.haveInventory());
+            buf.writeVarInt(r.haveVault());
+            buf.writeBoolean(r.vault());
+        }
+
+        private static Plan read(RegistryFriendlyByteBuf buf) {
+            boolean area = buf.readBoolean();
+            int percent = buf.readVarInt(), total = buf.readVarInt(), n = buf.readVarInt();
+            if (n < 0 || n > RestorePlan.MAX_KINDS) throw new io.netty.handler.codec.DecoderException("too many kinds: " + n);
+            List<RestorePlan.Kind> kinds = new java.util.ArrayList<>(n);
+            for (int i = 0; i < n; i++) kinds.add(new RestorePlan.Kind(buf.readUtf(256), buf.readVarInt()));
+            boolean free = buf.readBoolean();
+            int shortBy = buf.readVarInt(), store = buf.readVarInt(), inv = buf.readVarInt(), vault = buf.readVarInt();
+            boolean hasVault = buf.readBoolean();
+            return new Plan(area, percent, new RestorePlan.Result(total, kinds, free, shortBy, store, inv, vault, hasVault));
+        }
+
+        @Override
+        public Type<Plan> type() {
+            return TYPE;
+        }
+    }
+
+    /**
      * #418, server to client (the player only): how many digs the undo can put back and how many blocks the newest one
      * holds, for the wheel's Undo slice. Sent when it changes. Client handler: {@code LaserDrillClient}.
      */
@@ -227,6 +275,7 @@ public final class LaserDrillNet {
         }));
         registrar.playToClient(UndoInfo.TYPE, UndoInfo.CODEC); // #418, client handler: LaserDrillClient
         registrar.playToClient(Holes.TYPE, Holes.CODEC); // #437 (437b), client handler: LaserDrillClient
+        registrar.playToClient(Plan.TYPE, Plan.CODEC); // #478, client handler: LaserDrillClient
         registrar.playToClient(Ping.TYPE, Ping.CODEC); // client handler: LaserDrillClient
         registrar.playToClient(Lock.TYPE, Lock.CODEC); // #406, client handler: LaserDrillClient
         registrar.playToClient(Sound.TYPE, Sound.CODEC); // #420, client handler: LaserDrillClient

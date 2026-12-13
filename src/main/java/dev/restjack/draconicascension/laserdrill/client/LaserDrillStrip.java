@@ -24,6 +24,7 @@ import dev.restjack.draconicascension.laserdrill.LaserFilter;
 import dev.restjack.draconicascension.laserdrill.LaserFilters;
 import dev.restjack.draconicascension.laserdrill.LaserModules;
 import dev.restjack.draconicascension.laserdrill.LaserRestore;
+import dev.restjack.draconicascension.laserdrill.LaserRestoreArea;
 import dev.restjack.draconicascension.laserdrill.LaserStrip;
 import dev.restjack.draconicascension.ui.DaScreen;
 import dev.restjack.draconicascension.ui.KeyHints;
@@ -85,6 +86,8 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * keeps it, and the item comes back with it. Carried over from the wheel: Filter Shift + click opens the filter screen
  * (part 4); a module switched off (#404) shows dimmed and a click switches it back on (#471 "Restore off" too); Undo asks
  * once and undoes on the second click (#418); the Restore options with their tier locks (437b, 437c) and Take out (#467).
+ * #478: with Restore on, the Restore tab shows the server's preview ({@link RestorePlanView}): top right what the next
+ * fill needs ("Fills 42", red "10 short"), and the Restore tile's info line and tooltip the whole line.
  */
 public final class LaserDrillStrip implements GuiProvider {
     static final String T = "screen.draconicascension.laser_drill_wheel.";
@@ -117,6 +120,8 @@ public final class LaserDrillStrip implements GuiProvider {
     /** Dev screen export only ({@link LaserShots}): the drill to show (no player there); null in play. */
     private final @Nullable Supplier<ItemStack> held;
     private final boolean export;
+    /** #478, dev screen export only: the Restore preview to show (no server there). */
+    private final LaserDrillNet.@Nullable Plan exportPlan;
     private int tab;
     private final int[] pick, first;
     /** #418: when Undo was clicked once (ms; 0 = not asked). */
@@ -132,6 +137,7 @@ public final class LaserDrillStrip implements GuiProvider {
         this.hand = hand;
         this.held = null;
         this.export = false;
+        this.exportPlan = null;
         this.tab = lastTab;
         this.pick = LAST_PICK;
         this.first = LAST_FIRST;
@@ -143,9 +149,15 @@ public final class LaserDrillStrip implements GuiProvider {
 
     /** Dev screen export only ({@link LaserShots}): the strip for {@code held}, on tab {@code tab} with tile {@code picked} picked. */
     LaserDrillStrip(Supplier<ItemStack> held, int tab, int picked) {
+        this(held, tab, picked, null);
+    }
+
+    /** #478, dev screen export only: as above, with this Restore preview as if the server had sent it. */
+    LaserDrillStrip(Supplier<ItemStack> held, int tab, int picked, LaserDrillNet.@Nullable Plan plan) {
         this.hand = InteractionHand.MAIN_HAND;
         this.held = held;
         this.export = true;
+        this.exportPlan = plan;
         this.tab = tab;
         this.pick = new int[LaserStrip.TABS];
         this.first = new int[LaserStrip.TABS];
@@ -466,6 +478,13 @@ public final class LaserDrillStrip implements GuiProvider {
             KeyMapping k = com.brandon3055.draconicevolution.client.keybinding.KeyBindings.toolModules;
             return tr(T + "status.no_modules", k == null ? Component.literal("Shift + C") : k.getTranslatedKeyMessage()).getString();
         }
+        LaserDrillNet.Plan plan = tile == LaserStrip.RESTORE_ON ? plan() : null;
+        if (plan != null) { // #478: the Restore tile's line is the preview: what the next fill puts down, and the blocks you have
+            colour[0] = planColour(plan);
+            List<String> forms = planTexts(plan);
+            for (String f : forms) if (TextTrim.lineCount(font::width, f, LaserStrip.INFO_ROOM) <= LaserStrip.INFO_LINES) return f;
+            return forms.getLast();
+        }
         Component name = fullName(tile), value = valueText(tile);
         String line = "";
         for (String what : ladder(whatKey(tile))) {
@@ -473,6 +492,36 @@ public final class LaserDrillStrip implements GuiProvider {
             if (TextTrim.lineCount(font::width, line, LaserStrip.INFO_ROOM) <= LaserStrip.INFO_LINES) break;
         }
         return line;
+    }
+
+    // ------------------------------------------------------------------ #478: Restore's preview
+
+    /**
+     * #478: the Restore preview for this drill (the server's, {@link RestorePlanView}): the area box's in Area mode,
+     * else the grid's where it aims; null while Restore is off or there is none.
+     */
+    private LaserDrillNet.@Nullable Plan plan() {
+        if (export) return exportPlan;
+        if (!active().restore()) return null;
+        return RestorePlanView.current(LaserRestoreArea.on(stack()));
+    }
+
+    /** A block's shown name from its id ("Grass Block"); the id itself when it is not known. */
+    private static String blockName(String id) {
+        Identifier rl = Identifier.tryParse(id);
+        if (rl == null || !BuiltInRegistries.BLOCK.containsKey(rl)) return id;
+        return BuiltInRegistries.BLOCK.getValue(rl).getName().getString();
+    }
+
+    /** #478: the preview line's forms, longest first ({@link LaserStrip#planLadder}). */
+    private static List<String> planTexts(LaserDrillNet.Plan p) {
+        return LaserStrip.planLadder(p.result(), p.area(), p.percent(), (k, a) -> tr(k, a).getString(), LaserDrillStrip::blockName, NumberFormat::full);
+    }
+
+    /** #478: red when the player lacks blocks, grey while the box is still being counted, else green. */
+    private static int planColour(LaserDrillNet.Plan p) {
+        if (p.area() && p.percent() < 100) return ListColours.dim();
+        return p.result().isShort() ? 0xFFFF5555 : 0xFF55FF55;
     }
 
     /** The key help as one row: "Click: change · Scroll: move; Shift + scroll or 1-5 for tabs". */
@@ -797,6 +846,8 @@ public final class LaserDrillStrip implements GuiProvider {
         if (o == LaserRestore.OPT_MATERIAL || o == LaserRestore.OPT_KEEP || tile == LaserStrip.TAKE_OUT || tile == LaserStrip.RESTORE_ON)
             tip.addAll(storeLines()); // 437c; #479 Keep fill
         if (o == LaserRestore.OPT_AREA) tip.addAll(areaLines()); // #438
+        if (tile == LaserStrip.RESTORE_ON && plan() instanceof LaserDrillNet.Plan pl) // #478: the preview in full
+            tip.add(Component.literal(planTexts(pl).getFirst()).withColor(planColour(pl) & 0xFFFFFF));
         if (locked(tile)) tip.add(lockedLine(tile).copy().withStyle(ChatFormatting.GOLD));
         else if (switchedOff(tile)) tip.add(tr(T + "why.switched_off").withStyle(ChatFormatting.GOLD));
         else if (!usable(tile)) tip.add(why(tile).copy().withStyle(ChatFormatting.GOLD));
@@ -907,9 +958,15 @@ public final class LaserDrillStrip implements GuiProvider {
             int room = LaserStrip.W - LaserStrip.PAD - 2 - (LaserStrip.TABS > 0 ? tabBox(font, LaserStrip.TABS - 1)[0] + tabBox(font, LaserStrip.TABS - 1)[1] : nameBox[0]) - 4;
             double right = x0 + LaserStrip.W - LaserStrip.PAD - 2;
             String energy = fit(font, energyTexts(), room);
+            int energyColour = 0xFFFFAA00;
+            LaserDrillNet.Plan plan = tab == LaserStrip.RESTORE ? plan() : null;
+            if (plan != null) { // #478: on the Restore tab, what the next fill needs ("Fills 42", red "10 short")
+                energy = fit(font, List.of(LaserStrip.planTop(plan.result(), plan.area(), plan.percent(), (k, a) -> tr(k, a).getString(), NumberFormat::full)), room);
+                energyColour = planColour(plan);
+            }
             boolean store = fitted().restore();
             double ey = y0 + LaserStrip.PAD + (store ? 0 : 5);
-            r.drawString(energy, right - font.width(energy), ey, 0xFFFFAA00, false);
+            r.drawString(energy, right - font.width(energy), ey, energyColour, false);
             if (store) {
                 String st = fit(font, ladder(T + "store.count", NumberFormat.full(LaserDrillRestore.store(stack()).total())), room);
                 r.drawString(st, right - font.width(st), ey + 9, 0xFF55FFFF, false);

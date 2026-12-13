@@ -498,4 +498,54 @@ class LaserStripTest {
             for (String l : lines) assertTrue(font.width.applyAsInt(l) <= INFO_ROOM, font.name + ": " + l);
         }
     }
+
+    // ------------------------------------------------------------------ #478: Restore's preview
+
+    private static List<String> plan(dev.restjack.draconicascension.laserdrill.RestorePlan.Result r, boolean area, int percent) {
+        java.util.Map<String, String> names = java.util.Map.of("minecraft:light_gray_terracotta", "Light Gray Terracotta", "minecraft:red_sandstone",
+                "Red Sandstone", "minecraft:coarse_dirt", "Coarse Dirt", "minecraft:dirt", "Dirt", "minecraft:stone", "Stone", "minecraft:grass_block", "Grass Block");
+        return planLadder(r, area, percent, (k, a) -> lang(k, a), id -> names.getOrDefault(id, id), n -> String.format(Locale.ROOT, "%,d", n));
+    }
+
+    private static dev.restjack.draconicascension.laserdrill.RestorePlan.Kind kind(String id, int n) {
+        return new dev.restjack.draconicascension.laserdrill.RestorePlan.Kind(id, n);
+    }
+
+    /**
+     * #478: the preview line reads as the issue asks ("Fills 49 blocks: 30 Dirt, 15 Grass Block, 4 Stone; you have 129
+     * (store 20, inventory 109)."), red when short; its last form fits the info line's lines even for the longest
+     * block names and numbers, and the top right's short form fits beside the tabs, in both fonts.
+     */
+    @Test
+    void planLineReadsAndFits() {
+        var plain = new dev.restjack.draconicascension.laserdrill.RestorePlan.Result(49,
+                List.of(kind("minecraft:dirt", 30), kind("minecraft:grass_block", 15), kind("minecraft:stone", 4)), false, 0, 20, 109, 0, false);
+        assertEquals("Fills 49 blocks: 30 Dirt, 15 Grass Block, 4 Stone; you have 129 (store 20, inventory 109).", plan(plain, false, 100).getFirst());
+        var worst = new dev.restjack.draconicascension.laserdrill.RestorePlan.Result(999_999,
+                List.of(kind("minecraft:light_gray_terracotta", 999_999), kind("minecraft:red_sandstone", 999_999), kind("minecraft:coarse_dirt", 999_999),
+                        kind("", 999_999)), false, 999_999, 999_999, 999_999, 999_999, true);
+        assertTrue(plan(worst, false, 100).getFirst().contains("Vault 999,999") && plan(worst, false, 100).getFirst().endsWith("999,999 short."));
+        assertTrue(plan(worst, false, 100).getFirst().contains("999,999 other"), "kinds past the third as other blocks");
+        var free = new dev.restjack.draconicascension.laserdrill.RestorePlan.Result(4, List.of(kind("minecraft:dirt", 4)), true, 0, 0, 0, 0, false);
+        assertEquals("Fills 4 blocks: 4 Dirt; no blocks needed (Creative).", plan(free, false, 100).getFirst());
+        assertEquals("Counting the box: 40%...", plan(worst, true, 40).getFirst());
+        assertEquals(lang(T + "restore.plan.none"), plan(dev.restjack.draconicascension.laserdrill.RestorePlan.Result.EMPTY, false, 100).getFirst());
+        assertTrue(plan(plain, true, 100).getFirst().startsWith("The box fills about 49 blocks"));
+        for (Font font : fonts()) {
+            for (var r : List.of(plain, worst, free))
+                for (boolean area : new boolean[]{false, true}) {
+                    List<String> forms = plan(r, area, 100);
+                    assertTrue(TextTrim.lineCount(font.width, forms.getLast(), INFO_ROOM) <= INFO_LINES, font.name + ": " + forms.getLast());
+                }
+            assertTrue(TextTrim.lineCount(font.width, plan(plain, false, 100).getFirst(), INFO_ROOM) <= INFO_LINES, font.name + ": the full line fits");
+            int widest = 0;
+            for (String t : TAB_NAMES) widest = Math.max(widest, font.width.applyAsInt(lang(T + "tab." + t)));
+            int room = topRightRoom(widest);
+            java.util.function.LongFunction<String> num = n -> String.format(Locale.ROOT, "%,d", n);
+            for (String top : List.of(planTop(worst, false, 100, (k, a) -> lang(k, a), num), planTop(plain, false, 100, (k, a) -> lang(k, a), num),
+                    planTop(worst, true, 99, (k, a) -> lang(k, a), num)))
+                assertTrue(font.width.applyAsInt(top) <= room, font.name + ": top right " + top + " in " + room);
+        }
+        assertEquals("999,999 short", planTop(worst, false, 100, (k, a) -> lang(k, a), n -> String.format(Locale.ROOT, "%,d", n)));
+    }
 }

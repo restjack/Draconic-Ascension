@@ -60,6 +60,10 @@ public final class LaserDrillClient {
         modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(LaserDrillNet.Holes.TYPE,
                 (payload, context) -> context.enqueueWork(() -> RestoreHoleMarks.receive(payload))));
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent.AfterTranslucentParticles e) -> RestoreHoleMarks.render(e));
+        // #478: Restore's preview for the strip (what the next fill puts down, and the blocks you have)
+        modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(LaserDrillNet.Plan.TYPE,
+                (payload, context) -> context.enqueueWork(() -> RestorePlanView.receive(payload))));
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> RestorePlanView.clear());
         // #469: the Restore area's box (first corner to the aim, or the running job)
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent.AfterTranslucentParticles e) -> RestoreAreaMarks.render(e));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> RestoreHoleMarks.clear());
