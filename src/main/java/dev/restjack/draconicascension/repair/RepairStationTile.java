@@ -69,6 +69,8 @@ public class RepairStationTile extends TileBCore implements IRSSwitchable, MenuP
     public static final int PKT_SIDE = 60;
 
     private final int tier;
+    /** #488: read the redstone signal once since loading ({@link dev.restjack.draconicascension.ui.SignalRecheck}). */
+    private boolean signalRead;
     public final ManagedItemHandler items = new ManagedItemHandler(this, 2);
     public final OPStorage energy;
     /** What pipes see, by side (#436). */
@@ -240,6 +242,7 @@ public class RepairStationTile extends TileBCore implements IRSSwitchable, MenuP
         items.loadPending();
         super.tick();
         if (!(level instanceof ServerLevel)) return;
+        signalRead = dev.restjack.draconicascension.ui.SignalRecheck.tick(this, signalRead); // #488
         RepairLogic.Tuning u = tuning();
         long cap = RepairLogic.buffer(u, tier);
         if (energy.getMaxOPStored() != cap) energy.setCapacity(Math.max(cap, energy.getOPStored()));

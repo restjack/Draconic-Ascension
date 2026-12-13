@@ -131,11 +131,12 @@ public final class GeneratorLogic {
     /**
      * #212: the state line's lang key ending for the screen: "running" while it makes OP, "off" when redstone stops it,
      * else why it is idle: "idle.full" (buffer full), "idle.fuel" (nothing to burn; never on the Creative generator)
-     * or plain "idle".
+     * or plain "idle". #488: {@code enabled} is what the redstone control says (the same mode and signal as the Control
+     * tab and panel), and it comes first: a synced rate from a tick ago never shows Running while the tab is red.
      */
     public static String stateKey(boolean enabled, long made, long stored, long capacity, double fuelOnHand, boolean creative) {
-        if (made > 0) return "running";
         if (!enabled) return "off";
+        if (made > 0) return "running";
         if (capacity > 0 && stored >= capacity) return "idle.full";
         if (!creative && fuelOnHand <= 0) return "idle.fuel";
         return "idle";

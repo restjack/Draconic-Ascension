@@ -267,4 +267,11 @@ class RepairLogicTest {
         assertFalse(passes(State.NO_POWER), "waiting for energy keeps it");
         assertFalse(passes(State.EMPTY));
     }
+
+    /** #488: the Control's line stands in for exactly the states the station reaches only when it would run. */
+    @Test
+    void controlSaysForTheRunningStates() {
+        for (State s : State.values())
+            assertEquals(s == State.OFF || s == State.TOO_COSTLY || s == State.NO_POWER || s == State.REPAIRING, controlSays(s), s.name());
+    }
 }
