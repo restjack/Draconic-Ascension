@@ -238,11 +238,107 @@ class LaserStripTest {
             assertEquals(25, p.length);
             assertTrue(seen.add(java.util.Arrays.toString(p)), "each mode its own picture");
         }
-        assertEquals(16, sizeSquare(15, 15), "the widest fills the box");
-        assertEquals(2, sizeSquare(1, 15), "1x1 still shows");
-        for (int w = 1; w < 15; w += 2) assertTrue(sizeSquare(w, 15) <= sizeSquare(w + 2, 15), "grows with the size");
         assertEquals(25, swingBlocks(LaserDrillMath.AREA, 5));
         assertEquals(1, swingBlocks(LaserDrillMath.VEIN, 5));
+    }
+
+    /** #474: the cells of a 5 x 5 mode picture equal to {@code kind}, as row * 5 + column. */
+    private static Set<Integer> cells(int[] p, int kind) {
+        Set<Integer> out = new HashSet<>();
+        for (int i = 0; i < p.length; i++) if (p[i] == kind) out.add(i);
+        return out;
+    }
+
+    /** #474: the cells of {@code set} reachable from its first one through side-by-side neighbours. */
+    private static Set<Integer> joined(Set<Integer> set) {
+        Set<Integer> seen = new HashSet<>();
+        java.util.ArrayDeque<Integer> todo = new java.util.ArrayDeque<>();
+        todo.add(set.iterator().next());
+        while (!todo.isEmpty()) {
+            int c = todo.poll();
+            if (!set.contains(c) || !seen.add(c)) continue;
+            int x = c % MODE_GRID, y = c / MODE_GRID;
+            if (x > 0) todo.add(c - 1);
+            if (x < MODE_GRID - 1) todo.add(c + 1);
+            if (y > 0) todo.add(c - MODE_GRID);
+            if (y < MODE_GRID - 1) todo.add(c + MODE_GRID);
+        }
+        return seen;
+    }
+
+    @Test
+    void modePicturesShowWhatTheBeamTakes() {
+        int all = MODE_GRID * MODE_GRID;
+        assertTrue(MODE_GRID * MODE_CELL <= 16, "fits the 16 px icon spot");
+        for (int m = 0; m < LaserDrillMath.MODES; m++)
+            for (int c : modePicture(m)) assertTrue(c >= CELL_EMPTY && c < CELL_COLOURS.length, "a known cell");
+        assertEquals(4, new HashSet<>(java.util.Arrays.stream(CELL_COLOURS).boxed().toList()).size(), "red, teal and grey differ");
+
+        int[] area = modePicture(LaserDrillMath.AREA);
+        assertEquals(all, cells(area, CELL_DIG).size(), "Area: the full square is dug");
+
+        int[] ore = modePicture(LaserDrillMath.ORE);
+        Set<Integer> ores = cells(ore, CELL_ORE);
+        assertTrue(ores.size() >= 4, "Ore only: several ores");
+        assertTrue(cells(ore, CELL_DIG).isEmpty(), "Ore only: no stone is dug");
+        assertEquals(all, ores.size() + cells(ore, CELL_STAYS).size(), "Ore only: the rest stays");
+        for (int c : ores) {
+            Set<Integer> mates = new HashSet<>(ores);
+            mates.remove(c);
+            for (int d : new int[]{c - 1, c + 1, c - MODE_GRID, c + MODE_GRID})
+                if (Math.abs(d % MODE_GRID - c % MODE_GRID) <= 1) assertFalse(mates.contains(d), "Ore only: the ores are scattered, not touching (" + c + ")");
+        }
+
+        int[] vein = modePicture(LaserDrillMath.VEIN);
+        Set<Integer> chain = cells(vein, CELL_ORE);
+        assertTrue(chain.size() >= 5, "Vein: a chain of ores");
+        assertEquals(chain, joined(chain), "Vein: the ores are one connected chain");
+        assertTrue(cells(vein, CELL_DIG).isEmpty(), "Vein: no stone is dug");
+        assertEquals(all, chain.size() + cells(vein, CELL_STAYS).size(), "Vein: the rest stays");
+
+        int[] tunnel = modePicture(LaserDrillMath.TUNNEL);
+        assertEquals(Set.of(6, 7, 8, 11, 12, 13, 16, 17, 18), cells(tunnel, CELL_DIG), "Tunnel: a small square in the middle is dug");
+        assertEquals(all - 9, cells(tunnel, CELL_STAYS).size(), "Tunnel: the ring round it stays");
+
+        assertArrayEquals(area, modePicture(99), "an unknown mode draws as Area");
+    }
+
+    @Test
+    void sizePictureDrawsTheSquareAtItsSize() {
+        assertEquals(LaserDrillMath.MAX_SIZE, SIZE_CAP);
+        assertEquals(1, sizeCells(0), "never less than one cell");
+        assertEquals(1, sizeCells(1));
+        assertEquals(7, sizeCells(7));
+        assertEquals(15, sizeCells(15));
+        assertEquals(SIZE_CAP, sizeCells(31), "capped at 15 x 15");
+        assertEquals(16, sizeCellPixels(1));
+        assertEquals(5, sizeCellPixels(3));
+        assertEquals(3, sizeCellPixels(5));
+        assertEquals(2, sizeCellPixels(7));
+        assertEquals(1, sizeCellPixels(9));
+        assertEquals(1, sizeCellPixels(15));
+        for (int w = 0; w <= 33; w++) {
+            int n = sizeCells(w), px = sizeCellPixels(n), side = n * px, from = (SIZE_BOX - side) / 2;
+            int[] p = sizePicture(w);
+            assertEquals(SIZE_BOX * SIZE_BOX, p.length);
+            assertTrue(side <= SIZE_BOX, w + ": fits the box");
+            int filled = 0;
+            Set<Integer> cellsSeen = new HashSet<>();
+            for (int y = 0; y < SIZE_BOX; y++)
+                for (int x = 0; x < SIZE_BOX; x++) {
+                    int v = p[y * SIZE_BOX + x];
+                    boolean in = x >= from && x < from + side && y >= from && y < from + side;
+                    assertEquals(in, v != 0, w + ": pixel " + x + "," + y + " in the square");
+                    if (!in) continue;
+                    filled++;
+                    int cx = (x - from) / px, cy = (y - from) / px;
+                    cellsSeen.add(cy * n + cx);
+                    assertEquals((cx + cy) % 2 == 0 ? 1 : 2, v, w + ": a checker, so each cell shows");
+                }
+            assertEquals(side * side, filled);
+            assertEquals(n * n, cellsSeen.size(), w + ": " + n + " x " + n + " cells");
+            assertTrue(from >= 0 && SIZE_BOX - side - 2 * from <= 1, w + ": centred");
+        }
     }
 
     @Test
@@ -325,7 +421,7 @@ class LaserStripTest {
         }
     }
 
-    /** The info line's fixed texts fit its two lines without a cut. */
+    /** The info line's fixed texts fit its lines without a cut. */
     @Test
     void infoLinesFit() {
         List<String> lines = List.of("Click: " + lang(T + "hint.change") + " \u00b7 Scroll: " + lang(T + "hint.move"), lang(T + "why.no_restore"), lang(T + "status.no_modules", "Shift + C"),
@@ -335,7 +431,66 @@ class LaserStripTest {
                 lang(T + "info.line", "Size", "15x15 (max 15)", lang(T + "why.no_aoe")));
         for (Font font : fonts())
             for (String line : lines) {
-                assertTrue(TextTrim.lineCount(font.width, line, INFO_ROOM) <= INFO_LINES, font.name + ": more than two lines: " + line);
+                assertTrue(TextTrim.lineCount(font.width, line, INFO_ROOM) <= INFO_LINES, font.name + ": more than " + INFO_LINES + " lines: " + line);
             }
+    }
+
+    /** #474: the info line's end texts for a tile, each as its ladder (full, .short, .shorter): what it does, why not, locked, off. */
+    private static List<List<String>> whats(int tile) {
+        List<List<String>> out = new ArrayList<>();
+        Set<String> keys = new java.util.LinkedHashSet<>();
+        for (int m = 0; m < LaserDrillMath.MODES; m++) {
+            keys.add(infoKey(tile, m));
+            keys.add(whyKey(tile, m));
+        }
+        if (option(tile) >= 0) keys.add(lockedKey(tile));
+        if (needsModule(tile) != null) keys.add(T + "why.switched_off");
+        for (String k : keys) {
+            if (k.startsWith(T + "restore.why.") && !LANG.has(k)) continue; // options that are always usable have no why
+            out.add(ladder(k));
+        }
+        return out;
+    }
+
+    /**
+     * #474: every info line ("Name: value. What it does") of every tile and value, with each end text (what the tile
+     * does, why it can't change, locked, switched off), fits {@link LaserStrip#INFO_LINES} lines in both fonts, using
+     * the end text's .short or .shorter form where the full one is too long, as {@code LaserDrillStrip.infoLine}
+     * does. Nothing is cut with "...".
+     */
+    @Test
+    void everyInfoTextFits() {
+        assertEquals(T, LaserStrip.LANG);
+        List<String> bad = new ArrayList<>();
+        for (Font font : fonts())
+            for (int tile : allTiles()) {
+                List<String> names = new ArrayList<>();
+                if (moduleIndex(tile) >= 0) for (String type : LaserDrillMath.SWITCHABLE) names.add(lang(T + "module." + type));
+                else names.add(lang(T + name(tile)));
+                for (String name : names)
+                    for (List<String> value : values(tile))
+                        for (List<String> what : whats(tile)) {
+                            boolean ok = false;
+                            for (String w : what)
+                                if (TextTrim.lineCount(font.width, lang(T + "info.line", name, value.get(0), w), INFO_ROOM) <= INFO_LINES) {
+                                    ok = true;
+                                    break;
+                                }
+                            if (!ok) bad.add(font.name + ": " + lang(T + "info.line", name, value.get(0), what.getLast()));
+                        }
+            }
+        assertTrue(bad.isEmpty(), bad.stream().distinct().count() + " info lines need more than " + INFO_LINES + " lines:\n" + String.join("\n", bad.stream().distinct().toList()));
+    }
+
+    /** #474: the info line wraps into its lines and only cuts what is past the last one. */
+    @Test
+    void infoLineWraps() {
+        for (Font font : fonts()) {
+            String text = lang(T + "info.line", lang(T + "take_out"), lang(T + "value.blocks", "999,999"), lang(T + "take_out.info"));
+            List<String> lines = TextTrim.lines(font.width, text, INFO_ROOM, INFO_LINES);
+            assertTrue(lines.size() <= INFO_LINES);
+            assertEquals(text, String.join(" ", lines), font.name + ": nothing cut");
+            for (String l : lines) assertTrue(font.width.applyAsInt(l) <= INFO_ROOM, font.name + ": " + l);
+        }
     }
 }

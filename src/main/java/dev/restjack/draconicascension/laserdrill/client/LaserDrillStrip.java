@@ -425,38 +425,30 @@ public final class LaserDrillStrip implements GuiProvider {
 
     /** 437c: the line a locked tile shows: the tier it needs ("Needs a Draconic drill or better."). */
     private Component lockedLine(int tile) {
-        return tr(LaserRestore.needs(LaserStrip.option(tile)) >= LaserRestore.CHAOTIC ? T + "restore.locked.chaotic" : T + "restore.locked.draconic");
+        return tr(LaserStrip.lockedKey(tile));
     }
 
     /** Why a tile can't change now. */
     private Component why(int tile) {
-        if (tile == LaserStrip.SIZE) return tr(settings().mode() == LaserDrillMath.VEIN ? T + "why.vein" : T + "why.no_aoe");
-        if (tile == LaserStrip.UNDO) return tr(T + "why.no_undo");
-        if (tile == LaserStrip.TAKE_OUT) return tr(T + "restore.store.empty");
-        int o = LaserStrip.option(tile);
-        if (o >= 0) return tr(T + "restore.why." + LaserRestore.OPTION_KEYS[o]);
-        return switch (tile) {
-            case LaserStrip.FILTER -> tr(T + "why.no_filter");
-            case LaserStrip.MAGNET -> tr(T + "why.no_magnet");
-            case LaserStrip.CHEST -> tr(T + "why.no_link");
-            case LaserStrip.LIGHT -> tr(T + "why.no_light");
-            case LaserStrip.FILL -> tr(T + "why.no_fill");
-            case LaserStrip.TANK -> tr(T + "why.no_tank");
-            default -> tr(T + "why.no_restore");
-        };
+        return tr(LaserStrip.whyKey(tile, settings().mode()));
     }
 
-    /** What the tile does: its .info text. */
+    /** What the tile does: its .info text (the tooltip shows it whole). */
     private Component info(int tile) {
-        LaserModules.Kind k = LaserStrip.moduleIndex(tile) >= 0 ? moduleOf(tile) : null;
-        if (k != null) return tr(T + "modules.off.info");
-        if (tile == LaserStrip.MODE) return tr(MODE[settings().mode()] + ".info");
-        String n = nameKey(tile);
-        return n == null ? Component.empty() : tr(n + ".info");
+        return tr(LaserStrip.infoKey(tile, settings().mode()));
     }
 
-    /** The info line: what was said for 2 s, else "Name: value." and the reason it is dimmed or what it does. */
-    private String infoLine(int[] colour) {
+    /** #474: the lang key of the end of the picked tile's info line: why it is locked, off or dimmed, else what it does. */
+    private String whatKey(int tile) {
+        int mode = settings().mode();
+        return locked(tile) ? LaserStrip.lockedKey(tile) : switchedOff(tile) ? T + "why.switched_off" : !usable(tile) ? LaserStrip.whyKey(tile, mode) : LaserStrip.infoKey(tile, mode);
+    }
+
+    /**
+     * The info line: what was said for 2 s, else "Name: value." and the reason it is dimmed or what it does. #474: the
+     * end text's {@code .short} or {@code .shorter} form when the full one needs more than {@link LaserStrip#INFO_LINES}.
+     */
+    private String infoLine(Font font, int[] colour) {
         colour[0] = ListColours.text();
         if (undoAsked()) {
             colour[0] = 0xFFFFAA00;
@@ -473,8 +465,13 @@ public final class LaserDrillStrip implements GuiProvider {
             KeyMapping k = com.brandon3055.draconicevolution.client.keybinding.KeyBindings.toolModules;
             return tr(T + "status.no_modules", k == null ? Component.literal("Shift + C") : k.getTranslatedKeyMessage()).getString();
         }
-        Component what = locked(tile) ? lockedLine(tile) : switchedOff(tile) ? tr(T + "why.switched_off") : !usable(tile) ? why(tile) : info(tile);
-        return tr(T + "info.line", fullName(tile), valueText(tile), what).getString();
+        Component name = fullName(tile), value = valueText(tile);
+        String line = "";
+        for (String what : ladder(whatKey(tile))) {
+            line = tr(T + "info.line", name, value, what).getString();
+            if (TextTrim.lineCount(font::width, line, LaserStrip.INFO_ROOM) <= LaserStrip.INFO_LINES) break;
+        }
+        return line;
     }
 
     /** The key help as one row: "Click: change · Scroll: move; Shift + scroll or 1-5 for tabs". */
@@ -924,9 +921,9 @@ public final class LaserDrillStrip implements GuiProvider {
             if (from + LaserStrip.SHOWN < tiles.size()) r.drawString(">", x0 + LaserStrip.W - 6, y0 + LaserStrip.TILES_Y + 15, text, false);
             // info line(s)
             int[] colour = new int[1];
-            String[] lines = TextTrim.twoLines(font::width, infoLine(colour), LaserStrip.INFO_ROOM);
-            for (int k = 0; k < lines.length; k++)
-                r.drawString(lines[k], x0 + LaserStrip.PAD + 1, y0 + LaserStrip.INFO_Y + k * LaserStrip.LINE, colour[0], false);
+            List<String> lines = TextTrim.lines(font::width, infoLine(font, colour), LaserStrip.INFO_ROOM, LaserStrip.INFO_LINES);
+            for (int k = 0; k < lines.size(); k++)
+                r.drawString(lines.get(k), x0 + LaserStrip.PAD + 1, y0 + LaserStrip.INFO_Y + k * LaserStrip.LINE, colour[0], false);
         }
 
         private void tile(GuiRender r, Font font, int tile, double x, double y, boolean picked, int tierRgb) {
@@ -954,28 +951,30 @@ public final class LaserDrillStrip implements GuiProvider {
             r.drawString(value, cx - font.width(value) / 2.0, y + LaserStrip.CHIP_Y + 1, dimmed ? ValueChip.DIM_TEXT : ValueChip.TEXT, false);
         }
 
-        /** The Mode tile's picture ({@link LaserStrip#modePicture}): 5 x 5 cells of 3 px. */
+        /** #474: the Mode tile's picture ({@link LaserStrip#modePicture}): 5 x 5 cells of 3 px, on whole pixels. */
         private void modePicture(GuiRender r, double x, double y) {
             int[] cells = LaserStrip.modePicture(settings().mode());
+            int g = LaserStrip.MODE_GRID, c = LaserStrip.MODE_CELL;
             for (int i = 0; i < cells.length; i++) {
-                int c = switch (cells[i]) {
-                    case 1 -> 0xFF9A9AA6;
-                    case 2 -> 0xFF4FE0D0;
-                    case 3 -> 0x509A9AA6;
-                    default -> 0;
-                };
-                if (c != 0) r.rect(x + 0.5 + (i % 5) * 3, y + 0.5 + (i / 5) * 3, 3, 3, c);
+                int colour = LaserStrip.CELL_COLOURS[cells[i]];
+                if (colour != 0) r.rect(x + (i % g) * c, y + (i / g) * c, c, c, colour);
             }
         }
 
-        /** The Size tile's picture: the drill's widest square, and the square it digs now inside it. */
+        /** #474: the Size tile's picture ({@link LaserStrip#sizePicture}): the square it digs as a grid of cells, in the tier colour. */
         private void sizePicture(GuiRender r, double x, double y, int tierRgb) {
             int[] sz = size();
-            int max = LaserDrillMath.maxWidth(LaserDrillConfig.tuning(), tier(), LaserDrillBuiltIn.is(stack()));
             int w = sz == null || settings().mode() == LaserDrillMath.VEIN ? 1 : 2 * sz[0] + 1;
-            r.borderRect(x, y, 16, 16, 1, 0, ListColours.edge());
-            int side = LaserStrip.sizeSquare(w, max);
-            r.rect(x + (16 - side) / 2.0, y + (16 - side) / 2.0, side, side, tierRgb);
+            int[] px = LaserStrip.sizePicture(w);
+            int dark = 0xFF000000 | ((tierRgb >> 1) & 0x7F7F7F) + ((tierRgb >> 2) & 0x3F3F3F); // three quarters as bright
+            int box = LaserStrip.SIZE_BOX;
+            for (int row = 0; row < box; row++) // one rect per run of a shade, so 1 px cells stay cheap
+                for (int col = 0; col < box; ) {
+                    int v = px[row * box + col], end = col + 1;
+                    while (end < box && px[row * box + end] == v) end++;
+                    if (v != 0) r.rect(x + col, y + row, end - col, 1, v == 1 ? tierRgb : dark);
+                    col = end;
+                }
         }
     }
 

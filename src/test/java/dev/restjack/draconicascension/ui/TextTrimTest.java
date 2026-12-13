@@ -171,6 +171,27 @@ class TextTrimTest {
         assertTrue(l[0].endsWith(TextTrim.ELLIPSIS));
     }
 
+    /** #474: {@code lines} wraps like {@code lineCount} and cuts only past the last line. */
+    @Test
+    void linesWrapAndCutOnlyPastTheLast() {
+        String text = "Main Base far away over the hills and far away";
+        for (int max = 1; max <= 6; max++) {
+            List<String> l = TextTrim.lines(FONT, text, 40, max);
+            int need = TextTrim.lineCount(FONT, text, 40);
+            assertEquals(Math.min(need, max), l.size(), "lines " + max);
+            for (String s : l) assertTrue(FONT.applyAsInt(s) <= 40, s);
+            if (max >= need) assertEquals(text, String.join(" ", l), "nothing cut when it fits");
+            else assertTrue(l.getLast().endsWith(TextTrim.ELLIPSIS), "the last line shows the cut");
+            for (int i = 0; i < l.size() - 1; i++) assertFalse(l.get(i).endsWith(TextTrim.ELLIPSIS));
+        }
+        assertEquals(List.of("Farm"), TextTrim.lines(FONT, "Farm", 46, 3));
+        assertEquals(List.of(""), TextTrim.lines(FONT, "", 46, 3));
+        assertEquals(List.of(""), TextTrim.lines(FONT, null, 46, 3));
+        List<String> word = TextTrim.lines(FONT, "Supercalifragilistic", 40, 3);
+        assertEquals(TextTrim.lineCount(FONT, "Supercalifragilistic", 40), word.size(), "a long word is broken, as lineCount counts it");
+        assertEquals("Supercalifragilistic", String.join("", word));
+    }
+
     /** #213: the flat entity filter's text buttons drop Brandon's Core's "[ ]". */
     @Test
     void unbracketDropsTheBrackets() {
