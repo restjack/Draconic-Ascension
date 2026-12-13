@@ -1,8 +1,8 @@
 # Control tab (wiki source)
 
 Source text for the public wiki card (gh-pages is the wiki session's job). Not a feature switch: every machine listed
-below has it. No in-game guide page describes the Control tab yet (the Compact Generator page still calls redstone
-control "a button on its screen"). Words come from `ui.draconicascension.control.*` and
+below has it. In game, the guide's Getting Started page has a Control tab section and the Compact Generator page names
+the tab. Words come from `ui.draconicascension.control.*` and
 `ui.draconicascension.redstone.*` in the lang file; style rules in `docs/ui/STYLE-GUIDE.md` section 3, "Redstone control".
 
 ## What it does
@@ -54,8 +54,9 @@ Shape screen, and the Monitor's "Alarm works" choice stays on its own page.
 ## Jade, ComputerCraft, comparator
 
 - **Jade:** "Redstone: With signal" (grey) when the mode is not the default, on every machine above except the
-  Enchanter and the Repair Station. On the crystals, Compact Energy Core, Rift Magnet, Rift Charger and Weave I/O the
-  Jade status line also says "Off" or "Waiting for redstone".
+  Repair Station. While the Control stops the block, the Jade status line also says "Off" or "Waiting for redstone"
+  on the Field, Ward, Solar and Rift Crystals, Rift Magnet, Rift Charger, Weave I/O, Soul Spawner, Mob Grinder and
+  Repair Station. The Compact Energy Core has no Jade status line.
 - **CC: Tweaked:** `getRedstoneMode()` and `setRedstoneMode(mode)` with `always_on`, `with_signal`, `without_signal`
   or `always_off` (any case) on the Compact Generator, Mob Grinder, Repair Station, Solar Crystal, Rift Charger and
   Weave I/O / Tap. The Ward Crystal has `getRedstoneMode()` only (a computer changes nothing on a ward). Setting needs

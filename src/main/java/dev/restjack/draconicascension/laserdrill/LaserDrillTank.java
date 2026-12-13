@@ -33,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>
  * Built on the Rift Tank's own channel code, as the Bucket Card is: the channel by its key ({@link TankChannels}), the
  * player's access to it ({@link TankTile#mayUse}), the plain channel handler ({@link TankTile#channelHandler}) and the
- * Remote Range card (a tank on the channel holding one lets the link work from anywhere). Without that card the reach is
+ * Remote Range card (a loaded tank on the channel holding one lets the link work from anywhere). Without that card the reach is
  * the Rift Link's, by drill tier (config {@code linkRange}): Drake 64 blocks, Wyvern 256, Draconic the whole dimension,
  * Chaotic any dimension. No energy is taken.
  */
