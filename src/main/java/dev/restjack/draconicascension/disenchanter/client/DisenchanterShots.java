@@ -50,6 +50,11 @@ public final class DisenchanterShots {
         list.add(new Shot("disenchanter_empty", () -> screen(DisenchantLogic.WYVERN, false), s -> {}));
         list.add(new Shot("disenchanter_picker", () -> screen(DisenchantLogic.WYVERN, true), s -> ((DisenchanterScreen.Screen) s).exportPicker()));
         list.add(new Shot("disenchanter_sides", SidesPopup.exportOpen(() -> screen(DisenchantLogic.DRACONIC, true)), s -> {}));
+        // #499 step 2: the book splitter, Drop level, Split level's pick list
+        list.add(new Shot("disenchanter_book_split", () -> modeScreen(DisenchantLogic.DRACONIC, DisenchantLogic.Mode.PULL, true), s -> {}));
+        list.add(new Shot("disenchanter_drop", () -> modeScreen(DisenchantLogic.CHAOTIC, DisenchantLogic.Mode.DROP, false), s -> {}));
+        list.add(new Shot("disenchanter_split_picker", () -> modeScreen(DisenchantLogic.WYVERN, DisenchantLogic.Mode.SPLIT, false),
+                s -> ((DisenchanterScreen.Screen) s).exportPicker()));
         for (String w : new String[]{"settings", "info"})
             list.add(new Shot("disenchanter_" + w, SidePanel.exportOpen(w, () -> screen(DisenchantLogic.CHAOTIC, true)), s -> {}));
         return list;
@@ -97,6 +102,27 @@ public final class DisenchanterShots {
             tile.state.set((byte) st.ordinal());
             tile.energy.modifyEnergyStored(tile.energy.getMaxOPStored() * 3 / 5);
         }
+        return open(tile);
+    }
+
+    /**
+     * #499 step 2: {@code mode} picked, ready, 24 plain books. {@code book}: an enchanted book with Sharpness V,
+     * Unbreaking III and Looting II in the item slot; else a sword with Sharpness V and Looting I (Looting greys out in
+     * Split level).
+     */
+    private static Screen modeScreen(int t, DisenchantLogic.Mode mode, boolean book) {
+        DisenchanterTile tile = tile(t);
+        ItemEnchantments.Mutable m = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
+        m.set(ench(Enchantments.SHARPNESS), 5);
+        if (book) m.set(ench(Enchantments.UNBREAKING), 3);
+        m.set(ench(Enchantments.LOOTING), book ? 2 : 1);
+        ItemStack s = new ItemStack(book ? Items.ENCHANTED_BOOK : Items.DIAMOND_SWORD);
+        s.set(book ? DataComponents.STORED_ENCHANTMENTS : DataComponents.ENCHANTMENTS, m.toImmutable());
+        tile.items.setStackInSlot(DisenchanterTile.SLOT_IN, s);
+        tile.items.setStackInSlot(DisenchanterTile.SLOT_BOOKS, new ItemStack(Items.BOOK, 24));
+        tile.mode.set((byte) mode.ordinal());
+        tile.state.set((byte) State.READY.ordinal());
+        tile.energy.modifyEnergyStored(tile.energy.getMaxOPStored() * 3 / 5);
         return open(tile);
     }
 

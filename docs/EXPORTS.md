@@ -267,7 +267,10 @@ enchantments come from the vanilla registry lookup:
 | `disenchanter_empty` | The Wyvern one with nothing in it: "-" in the card |
 | `disenchanter_picker` | The Wyvern one's pick list open: All, then the sword's three enchantments |
 | `disenchanter_sides` | The Draconic one's Sides window: top In, bottom Out, north Off, the rest Both |
-| `disenchanter_settings`, `disenchanter_info` | The Chaotic one's Settings and Info windows (the server's rules, tier, a point's cost, store, curses, over max) |
+| `disenchanter_settings`, `disenchanter_info` | The Chaotic one's Settings and Info windows (the server's rules, tier, a point's cost, store, curses, over max; step 2: Split level, Drop level, Drop XP a point, Books in) |
+| `disenchanter_book_split` | #499 step 2: the Draconic one with an enchanted book (Sharpness V, Unbreaking III, Looting II) in the item slot, Pull picked: the book splitter, "Books 3" in the card, the mode pill under it |
+| `disenchanter_drop` | The Chaotic one, Drop level picked, the sword in the item slot: the button says Drop, the card "XP back" and "Free" |
+| `disenchanter_split_picker` | The Wyvern one, Split level picked, a sword with Sharpness V and Looting I: the pick list open, Looting grey ("level I") |
 
 The Chaos Lance (#374) has no screen; its icons have a shot of their own (#428):
 

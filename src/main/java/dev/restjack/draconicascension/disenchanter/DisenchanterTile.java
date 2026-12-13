@@ -36,6 +36,7 @@ import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -46,6 +47,7 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.item.ItemResource;
@@ -78,6 +80,12 @@ import static dev.restjack.draconicascension.disenchanter.DisenchantLogic.State;
  * (only while Auto is on), and take from the outputs, on the sides set In, Out or Both ({@link MachineSides}, every
  * side Both by default). The shared Control (redstone modes) holds every pull, manual ones too, while it says off; the
  * signal is read again on the first tick and once a second ({@link dev.restjack.draconicascension.ui.SignalRecheck}).
+ * <p>
+ * Step 2: the {@link #mode} ({@link DisenchantLogic.Mode}): Pull, Split level (one level onto a level I book) or Drop
+ * level (one level off, XP back: to the player who pressed, or as XP orbs at the block when Auto does it; orbs rather
+ * than a hidden store, so no XP sits in the block where nobody can see it until step 3 links liquid XP tanks). An
+ * enchanted book in the item slot is read by its stored enchantments: Pull splits it into one book per enchantment;
+ * a book left with none turns back into a plain book (into the book slot when there is room).
  */
 public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuProvider, IInteractTile, ITilePlaceListener, Owned,
         dev.restjack.draconicascension.ScreenCapRate {
@@ -85,6 +93,8 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
     public static final int SLOT_IN = 0, SLOT_BOOKS = 1, SLOT_OUT = 2, SLOT_BOOK_OUT = 3, BOOK_OUTS = 6, SLOTS = SLOT_BOOK_OUT + BOOK_OUTS;
     /** Client to server: pull now (no data), set the target (string; "" = All), Auto (bool), one pipe side (byte side, byte code). */
     public static final int PKT_PULL = 1, PKT_TARGET = 2, PKT_AUTO = 3, PKT_SIDE = 4;
+    /** Client to server: the mode (byte, {@link DisenchantLogic.Mode} index) (#499 step 2). */
+    public static final int PKT_MODE = 5;
 
     private final int tier;
     /** Read the redstone signal once since loading (#488). */
@@ -101,6 +111,8 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
     public final ManagedByte state = register(new ManagedByte("state", (byte) 0, DataFlags.SYNC_TILE));
     /** The target: {@link DisenchantLogic#ALL} or one enchantment id. */
     public final ManagedString target = register(new ManagedString("target", DisenchantLogic.ALL, DataFlags.SAVE_NBT_SYNC_TILE));
+    /** The mode ({@link DisenchantLogic.Mode} index; Pull by default, so blocks from step 1 load as they were). */
+    public final ManagedByte mode = register(new ManagedByte("mode", (byte) 0, DataFlags.SAVE_NBT_SYNC_TILE));
     /** Auto (off by default). */
     public final ManagedBool auto = register(new ManagedBool("auto", false, DataFlags.SAVE_NBT_SYNC_TILE));
     /** The pipe sides ({@link MachineSides}), every side Both by default. */
@@ -141,6 +153,7 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
         setServerSidePacketHandler(PKT_PULL, (in, p) -> pull(p));
         setServerSidePacketHandler(PKT_TARGET, (in, p) -> setTarget(p, in.readString()));
         setServerSidePacketHandler(PKT_AUTO, (in, p) -> setAuto(p, in.readBoolean()));
+        setServerSidePacketHandler(PKT_MODE, (in, p) -> setMode(p, DisenchantLogic.Mode.of(in.readByte())));
         setServerSidePacketHandler(PKT_SIDE, (in, p) -> {
             int side = in.readByte(), code = in.readByte();
             if (!mayEdit(p)) {
@@ -160,6 +173,10 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
         return testTuning != null ? testTuning : DisenchanterConfig.tuning();
     }
 
+    public DisenchantLogic.Mode modeNow() {
+        return DisenchantLogic.Mode.of(mode.get());
+    }
+
     public State stateNow() {
         return State.of(state.get());
     }
@@ -177,6 +194,16 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
     }
 
     // ------------------------------------------------------------------ reading the item
+
+    /** True for an enchanted book: its stored enchantments are read and changed instead (the book splitter). */
+    public static boolean isBook(ItemStack s) {
+        return s.is(Items.ENCHANTED_BOOK);
+    }
+
+    /** The item's enchantments, or a book's stored ones. */
+    public static ItemEnchantments current(ItemStack s) {
+        return EnchanterRules.current(s);
+    }
 
     /** The item's enchantments as {@link DisenchantLogic.Ench} records, in the order the item keeps them. */
     public static List<DisenchantLogic.Ench> enchants(ItemStack s) {
@@ -206,14 +233,13 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
     /** The item's enchantments, holder to level. */
     static Map<Holder<Enchantment>, Integer> holders(ItemStack s) {
         Map<Holder<Enchantment>, Integer> out = new LinkedHashMap<>();
-        ItemEnchantments e = s.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
-        for (var entry : e.entrySet()) out.put(entry.getKey(), entry.getIntValue());
+        for (var entry : current(s).entrySet()) out.put(entry.getKey(), entry.getIntValue());
         return out;
     }
 
-    /** The plan for this item and the current target (null for an empty slot). */
+    /** The plan for this item, the current target and the mode (null for an empty slot). */
     public @Nullable DisenchantLogic.Plan planFor(ItemStack s) {
-        return s.isEmpty() ? null : DisenchantLogic.plan(tuning(), enchants(s), target.get());
+        return s.isEmpty() ? null : DisenchantLogic.plan(tuning(), enchants(s), target.get(), modeNow(), isBook(s));
     }
 
     public int books() {
@@ -230,7 +256,7 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
     /** The state for the item now in the slot (the server's view; the client reads {@link #state}). */
     public State stateOf(ItemStack s) {
         DisenchantLogic.Plan plan = planFor(s);
-        boolean has = !s.isEmpty() && !s.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY).isEmpty();
+        boolean has = !s.isEmpty() && !current(s).isEmpty();
         return DisenchantLogic.state(tuning(), plan, has, running(), books(), freeBookOuts(), energy.getOPStored(),
                 energy.getMaxOPStored(), auto.get());
     }
@@ -279,6 +305,18 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
         sendPacketToServer(out -> out.writeBoolean(on), PKT_AUTO);
     }
 
+    public void requestMode(DisenchantLogic.Mode m) {
+        sendPacketToServer(out -> out.writeByte(m.ordinal()), PKT_MODE);
+    }
+
+    /** Server: the mode. Null when set, else the refusal's key. A mode the server turned off can still be picked (the state says so). */
+    public @Nullable String setMode(ServerPlayer p, DisenchantLogic.Mode m) {
+        if (!mayEdit(p)) return reply("locked");
+        mode.set((byte) m.ordinal());
+        setChanged();
+        return null;
+    }
+
     /** Server: set the target ("" = All). Null when set, else the refusal's key. */
     public @Nullable String setTarget(ServerPlayer p, String id) {
         if (!mayEdit(p)) return reply("locked");
@@ -310,7 +348,7 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
         return p.getAbilities().instabuild;
     }
 
-    /** The pull itself; {@code payer} null for Auto (energy only). */
+    /** The pull itself (any mode); {@code payer} null for Auto (energy only; Drop level's XP goes out as orbs). */
     @Nullable String pullNow(@Nullable ServerPlayer payer) {
         if (!(level instanceof ServerLevel sl)) return "off";
         if (!running()) return reply("off");
@@ -320,47 +358,88 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
         if (on.isEmpty()) return reply("nothing");
         DisenchantLogic.Tuning u = tuning();
         DisenchantLogic.Plan plan = planFor(s);
+        DisenchantLogic.Mode m = plan.mode();
+        if (!u.allows(m, plan.book())) return reply(plan.book() && !u.books() ? "books_off" : "mode_off");
+        if (plan.single()) return reply("single");
         if (plan.targetMissing()) return reply("not_on_item");
-        if (!plan.any()) return reply("refused");
+        if (!plan.any()) return reply(DisenchantLogic.onlyLevelOne(u, plan) ? "min_level" : "refused");
         if (books() < plan.books()) return reply("no_books", plan.books());
         if (freeBookOuts() < plan.books()) return reply("output_full", plan.books());
-        DisenchantLogic.Cost cost = DisenchantLogic.cost(u, plan.pulled());
+        DisenchantLogic.Cost cost = DisenchantLogic.cost(u, plan);
         if (u.cost() == DisenchantLogic.CostType.ENERGY) {
             if (cost.op() > energy.getOPStored()) return reply("no_power", NumberFormat.op(cost.op()));
-        } else {
+        } else if (cost.levels() > 0) {
             if (payer == null) return "needs_player";
             if (!freeXp(payer) && payer.experienceLevel < cost.levels()) return reply("no_xp", cost.levels());
         }
 
-        // pay, then take the enchantments off, each onto its own book
+        // pay, then take the levels off: whole (Pull), one onto a level I book (Split), one for XP (Drop)
         if (u.cost() == DisenchantLogic.CostType.ENERGY) energy.modifyEnergyStored(-cost.op());
-        else if (!freeXp(payer) && cost.levels() > 0) payer.giveExperienceLevels(-cost.levels());
-        Set<String> ids = new HashSet<>();
-        for (DisenchantLogic.Ench e : plan.pulled()) ids.add(e.id());
+        else if (payer != null && !freeXp(payer) && cost.levels() > 0) payer.giveExperienceLevels(-cost.levels());
+        Map<String, DisenchantLogic.Ench> picked = new LinkedHashMap<>();
+        for (DisenchantLogic.Ench e : plan.pulled()) picked.put(e.id(), e);
         ItemStack c = s.copy();
-        EnchantmentHelper.updateEnchantments(c, m -> m.removeIf(h -> ids.contains(EnchanterRules.id(h))));
+        EnchantmentHelper.updateEnchantments(c, mut -> {
+            for (Holder<Enchantment> h : on.keySet()) {
+                DisenchantLogic.Ench e = picked.get(EnchanterRules.id(h));
+                if (e != null) mut.set(h, plan.left(e)); // 0 removes it
+            }
+        });
         if (DisenchantLogic.damages(tier) && c.isDamageableItem())
-            c.setDamageValue(DisenchantLogic.damageAfter(c.getDamageValue(), c.getMaxDamage(), plan.books(), u.wyvernDamage()));
+            c.setDamageValue(DisenchantLogic.damageAfter(c.getDamageValue(), c.getMaxDamage(), plan.pulled().size(), u.wyvernDamage()));
         if (DisenchantLogic.resetsRepairCost(tier)) c.set(DataComponents.REPAIR_COST, 0);
-        items.setStackInSlot(SLOT_IN, c);
         ItemStack bookStack = items.getStackInSlot(SLOT_BOOKS).copy();
         bookStack.shrink(plan.books());
         items.setStackInSlot(SLOT_BOOKS, bookStack.isEmpty() ? ItemStack.EMPTY : bookStack);
+        items.setStackInSlot(SLOT_IN, plan.book() && current(c).isEmpty() ? emptiedBook() : c);
         int slot = SLOT_BOOK_OUT;
-        for (var entry : on.entrySet()) {
-            if (!ids.contains(EnchanterRules.id(entry.getKey()))) continue;
-            while (!items.getStackInSlot(slot).isEmpty()) slot++;
-            items.setStackInSlot(slot, book(entry.getKey(), entry.getValue()));
+        if (plan.books() > 0) {
+            for (var entry : on.entrySet()) {
+                DisenchantLogic.Ench e = picked.get(EnchanterRules.id(entry.getKey()));
+                if (e == null) continue;
+                while (!items.getStackInSlot(slot).isEmpty()) slot++;
+                items.setStackInSlot(slot, book(entry.getKey(), plan.taken(e)));
+            }
+        }
+        int xp = DisenchantLogic.xpBack(u, plan);
+        if (xp > 0) {
+            if (payer != null) payer.giveExperiencePoints(xp);
+            else ExperienceOrb.award(sl, Vec3.atCenterOf(worldPosition).add(0, 0.7, 0), xp);
         }
         made.set(made.get() + plan.books());
         pulledSome = true;
         glow = 10;
         setChanged();
-        sl.playSound(null, worldPosition, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 1F, 0.8F);
-        DraconicAscension.LOG.debug("Disenchanter ({}): pulled {} from {} for {} OP / {} levels", DisenchantLogic.TIER_NAMES[tier], ids,
-                c.getItem(), u.cost() == DisenchantLogic.CostType.ENERGY ? cost.op() : 0, u.cost() == DisenchantLogic.CostType.XP ? cost.levels() : 0);
-        setStatus(Component.translatable("msg.draconicascension.disenchanter.pulled", plan.books()), true);
+        sl.playSound(null, worldPosition, m == DisenchantLogic.Mode.DROP ? SoundEvents.GRINDSTONE_USE : SoundEvents.ENCHANTMENT_TABLE_USE,
+                SoundSource.BLOCKS, 1F, 0.8F);
+        DraconicAscension.LOG.debug("Disenchanter ({}, {}): {} from {} for {} OP / {} levels, {} XP back", DisenchantLogic.TIER_NAMES[tier],
+                m.key(), picked.keySet(), c.getItem(), u.cost() == DisenchantLogic.CostType.ENERGY ? cost.op() : 0,
+                u.cost() == DisenchantLogic.CostType.XP ? cost.levels() : 0, xp);
+        Component done = switch (m) {
+            case PULL -> Component.translatable(plan.book() ? "msg.draconicascension.disenchanter.split_book"
+                    : "msg.draconicascension.disenchanter.pulled", plan.books());
+            case SPLIT -> Component.translatable("msg.draconicascension.disenchanter.split", plan.books());
+            case DROP -> Component.translatable("msg.draconicascension.disenchanter.dropped", plan.pulled().size(), xp);
+        };
+        setStatus(done, true);
         return null;
+    }
+
+    /**
+     * A book left with no enchantments turns back into a plain book: into the book slot when it has room (so it is used
+     * again), else it stays in the item slot (Auto moves it on to the output).
+     */
+    private ItemStack emptiedBook() {
+        ItemStack b = items.getStackInSlot(SLOT_BOOKS);
+        if (b.isEmpty()) {
+            items.setStackInSlot(SLOT_BOOKS, new ItemStack(Items.BOOK));
+            return ItemStack.EMPTY;
+        }
+        if (b.is(Items.BOOK) && b.getCount() < b.getMaxStackSize()) {
+            items.setStackInSlot(SLOT_BOOKS, b.copyWithCount(b.getCount() + 1));
+            return ItemStack.EMPTY;
+        }
+        return new ItemStack(Items.BOOK);
     }
 
     /** An enchanted book holding one enchantment at its level (over-max levels as they were). */

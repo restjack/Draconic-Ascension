@@ -21,7 +21,7 @@ import snownee.jade.api.config.IPluginConfig;
 
 /**
  * Jade lines for the Disenchanter (#499): its state in the screen's words (a Control stop in the Control panel's words,
- * as #497), what it pulls (All or one enchantment), the plain books it holds, and the stored energy while pulls cost
+ * as #497), the mode (#499 step 2: Pull, Split level or Drop level), what it works on (All or one enchantment), the plain books it holds, and the stored energy while pulls cost
  * energy. Runs after Jade's own energy line, so it can take that bar out (as the Repair Station's).
  */
 final class DAJadeDisenchanter {
@@ -49,6 +49,7 @@ final class DAJadeDisenchanter {
             c.putInt("rs", t.getRSMode().index); // a Control stop in the Control panel's words (#497)
             c.putBoolean("on", DisenchanterConfig.enabled());
             c.putString("target", t.target.get());
+            c.putInt("mode", t.mode.get());
             c.putBoolean("auto", t.auto.get());
             c.putInt("books", t.books());
             c.putBoolean("xp", t.tuning().cost() == DisenchantLogic.CostType.XP);
@@ -83,6 +84,9 @@ final class DAJadeDisenchanter {
             String target = t.getStringOr("target", "");
             Component what = target.isEmpty() ? Component.translatable("screen.draconicascension.disenchanter.target.all")
                     : Component.translatable(enchantKey(target));
+            DisenchantLogic.Mode mode = DisenchantLogic.Mode.of(t.getIntOr("mode", 0));
+            tooltip.add(Component.translatable("screen.draconicascension.disenchanter.mode.now",
+                    Component.translatable("screen.draconicascension.disenchanter.mode." + mode.key())).withStyle(ChatFormatting.AQUA));
             tooltip.add(Component.translatable("jade.draconicascension.disenchanter.target", what).withStyle(ChatFormatting.AQUA));
             if (t.getBooleanOr("auto", false))
                 tooltip.add(Component.translatable("jade.draconicascension.disenchanter.auto").withStyle(ChatFormatting.GRAY));

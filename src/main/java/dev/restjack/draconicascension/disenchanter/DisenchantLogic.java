@@ -16,9 +16,13 @@ import java.util.Set;
  * Jade read.
  * <p>
  * It only sees {@link Ench} records, never Minecraft classes: the block reads them from the item's enchantments
- * component, so datapack and other mods' enchantments work the same as vanilla's. Later steps build on this class:
- * the book splitter (#499 step 2) feeds it the stored enchantments of a book, and partial levels add a plan that takes
- * one level off instead of the whole enchantment.
+ * component (an enchanted book's stored enchantments), so datapack and other mods' enchantments work the same as
+ * vanilla's.
+ * <p>
+ * Step 2 adds the {@link Mode}s: Pull takes the whole enchantment onto a book (on an enchanted book: the book splitter,
+ * one book per enchantment), Split level takes one level onto a level I book and leaves the rest, Drop level takes one
+ * level off and gives XP back instead of a book. One {@link Plan} covers all three, so the filters and tier rules are the
+ * same for each.
  * <p>
  * Tier index: 0 Wyvern, 1 Draconic, 2 Chaotic.
  */
@@ -30,6 +34,30 @@ public final class DisenchantLogic {
 
     /** The target that pulls every enchantment it may. Any other target is one enchantment id. */
     public static final String ALL = "";
+
+    // ------------------------------------------------------------------ modes (#499 step 2)
+
+    /**
+     * What a press does to each picked enchantment (saved as its index, so keep the order; new ones go at the end).
+     * On an enchanted book Pull is the book splitter: each stored enchantment onto its own book.
+     */
+    public enum Mode {
+        /** The whole enchantment onto its own book. */
+        PULL,
+        /** One level onto a level I book; the item keeps the rest (Sharpness V: IV on the item, a Sharpness I book). */
+        SPLIT,
+        /** One level off, no book; XP back instead (to the player who pressed, else as orbs at the block). */
+        DROP;
+
+        public String key() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+
+        public static Mode of(int index) {
+            Mode[] all = values();
+            return index < 0 || index >= all.length ? PULL : all[index];
+        }
+    }
 
     // ------------------------------------------------------------------ what it pays with
 
@@ -86,7 +114,9 @@ public final class DisenchantLogic {
         /** On the deny list, or not on a non-empty allow list. */
         DENIED,
         /** Its level is above the normal max, and the server keeps those on. */
-        OVER_MAX;
+        OVER_MAX,
+        /** Split level on a level I enchantment: there is no level to split off (Pull takes it whole). */
+        MIN_LEVEL;
 
         public String key() {
             return name().toLowerCase(Locale.ROOT);
@@ -109,21 +139,44 @@ public final class DisenchantLogic {
      * @param buffer       energy the block holds, per tier
      * @param input        most energy taken in per tick, per tier
      * @param ticksPerPull ticks between two pulls while Auto is on, per tier
+     * @param split        Split level may be used (#499 step 2)
+     * @param drop         Drop level may be used
+     * @param books        enchanted books may go in (the book splitter, and Split or Drop on a book)
+     * @param dropXp       XP points back for one point of a dropped level (that level times the anvil cost)
      */
     public record Tuning(CostType cost, long opPerPoint, double xpPerPoint, double wyvernDamage, boolean curses,
-                         List<String> allow, List<String> deny, boolean overMax, long[] buffer, long[] input, int[] ticksPerPull) {
+                         List<String> allow, List<String> deny, boolean overMax, long[] buffer, long[] input, int[] ticksPerPull,
+                         boolean split, boolean drop, boolean books, double dropXp) {
         public static final Tuning DEFAULT = new Tuning(CostType.ENERGY, 20_000, 1.0, 0.1, false, List.of(), List.of(), false,
-                new long[]{1_000_000, 4_000_000, 16_000_000}, new long[]{50_000, 200_000, 800_000}, new int[]{40, 20, 10});
+                new long[]{1_000_000, 4_000_000, 16_000_000}, new long[]{50_000, 200_000, 800_000}, new int[]{40, 20, 10},
+                true, true, true, 5.0);
 
         /** The same numbers with other filters (GameTests set them on one block, never in the config). */
         public Tuning withFilters(boolean curses, List<String> allow, List<String> deny, boolean overMax) {
             return new Tuning(cost, opPerPoint, xpPerPoint, wyvernDamage, curses, List.copyOf(allow), List.copyOf(deny), overMax,
-                    buffer, input, ticksPerPull);
+                    buffer, input, ticksPerPull, split, drop, books, dropXp);
         }
 
         /** The same numbers paid another way. */
         public Tuning withCost(CostType c) {
-            return new Tuning(c, opPerPoint, xpPerPoint, wyvernDamage, curses, allow, deny, overMax, buffer, input, ticksPerPull);
+            return new Tuning(c, opPerPoint, xpPerPoint, wyvernDamage, curses, allow, deny, overMax, buffer, input, ticksPerPull,
+                    split, drop, books, dropXp);
+        }
+
+        /** The same numbers with other mode switches (GameTests, on one block). */
+        public Tuning withModes(boolean split, boolean drop, boolean books) {
+            return new Tuning(cost, opPerPoint, xpPerPoint, wyvernDamage, curses, allow, deny, overMax, buffer, input, ticksPerPull,
+                    split, drop, books, dropXp);
+        }
+
+        /** True when the server lets this mode run (on a book: also the book switch). */
+        public boolean allows(Mode m, boolean book) {
+            if (book && !books) return false;
+            return switch (m) {
+                case PULL -> true;
+                case SPLIT -> split;
+                case DROP -> drop;
+            };
         }
     }
 
@@ -193,35 +246,73 @@ public final class DisenchantLogic {
         return null;
     }
 
+    /** {@link #refusal(Tuning, Ench)}, then the mode's own reason: Split level needs a level above I. */
+    public static Refusal refusal(Tuning u, Ench e, Mode m) {
+        Refusal r = refusal(u, e);
+        if (r == null && m == Mode.SPLIT && e.level() <= 1) return Refusal.MIN_LEVEL;
+        return r;
+    }
+
     // ------------------------------------------------------------------ the plan
 
     /**
-     * What one pull does: the enchantments it takes off (each onto its own book) and the ones it leaves, with why.
-     * {@code targetMissing}: a single target was asked for and the item does not have it.
+     * What one press does: the enchantments it works on ({@code pulled}, at their level now) and the ones it leaves,
+     * with why. {@code targetMissing}: a single target was asked for and the item does not have it. {@code book}: the
+     * input is an enchanted book. {@code single}: Pull on a book that holds one enchantment only (nothing to split).
      */
-    public record Plan(List<Ench> pulled, List<Ench> refused, boolean targetMissing) {
+    public record Plan(Mode mode, boolean book, List<Ench> pulled, List<Ench> refused, boolean targetMissing, boolean single) {
         public boolean any() {
             return !pulled.isEmpty();
         }
 
-        /** Plain books it needs: one for each pulled enchantment. */
+        /** Plain books it needs (and book outputs): one for each enchantment, none for Drop level. */
         public int books() {
-            return pulled.size();
+            return mode == Mode.DROP ? 0 : pulled.size();
+        }
+
+        /** The level that goes onto the book (or is dropped): all of it for Pull, one for Split and Drop. */
+        public int taken(Ench e) {
+            return mode == Mode.PULL ? e.level() : 1;
+        }
+
+        /** The level left on the item: none for Pull, one less for Split and Drop. */
+        public int left(Ench e) {
+            return mode == Mode.PULL ? 0 : Math.max(0, e.level() - 1);
+        }
+
+        /** The enchantments as they come off: at the level {@link #taken} (the cost reads these). */
+        public List<Ench> takenOff() {
+            List<Ench> out = new ArrayList<>();
+            for (Ench e : pulled) out.add(new Ench(e.id(), taken(e), e.maxLevel(), e.anvilCost(), e.curse(), e.tags()));
+            return out;
         }
     }
 
-    /** The plan for the item's enchantments {@code on} and the target ({@link #ALL} or one id). */
+    /** The plan for the item's enchantments {@code on} and the target ({@link #ALL} or one id): Pull on an item. */
     public static Plan plan(Tuning u, List<Ench> on, String target) {
+        return plan(u, on, target, Mode.PULL, false);
+    }
+
+    /** The plan for {@code mode}; {@code book}: {@code on} are a book's stored enchantments. */
+    public static Plan plan(Tuning u, List<Ench> on, String target, Mode mode, boolean book) {
+        if (book && mode == Mode.PULL && on.size() == 1) return new Plan(mode, true, List.of(), List.of(), false, true);
         List<Ench> pulled = new ArrayList<>(), refused = new ArrayList<>();
         boolean all = target == null || target.isEmpty();
         boolean found = all;
         for (Ench e : on) {
             if (!all && !e.id().equals(target)) continue;
             found = true;
-            if (refusal(u, e) == null) pulled.add(e);
+            if (refusal(u, e, mode) == null) pulled.add(e);
             else refused.add(e);
         }
-        return new Plan(List.copyOf(pulled), List.copyOf(refused), !found);
+        return new Plan(mode, book, List.copyOf(pulled), List.copyOf(refused), !found, false);
+    }
+
+    /** True when nothing is pulled only because every picked one is at level I (Split level): the screen says "use Pull". */
+    public static boolean onlyLevelOne(Tuning u, Plan p) {
+        if (p.any() || p.refused().isEmpty() || p.mode() != Mode.SPLIT) return false;
+        for (Ench e : p.refused()) if (refusal(u, e, Mode.SPLIT) != Refusal.MIN_LEVEL) return false;
+        return true;
     }
 
     // ------------------------------------------------------------------ cost and tiers
@@ -238,6 +329,21 @@ public final class DisenchantLogic {
 
     /** The most energy one pull may cost (keeps sums far from overflow). */
     public static final long MAX_COST = 1_000_000_000_000L;
+
+    /** The cost of one press: the levels it takes off (Split: one level each); Drop level costs nothing (it gives XP back). */
+    public static Cost cost(Tuning u, Plan p) {
+        return p.mode() == Mode.DROP ? new Cost(0, 0) : cost(u, p.takenOff());
+    }
+
+    /**
+     * XP points a Drop level gives back: {@code dropXp} for each point of the dropped levels (each dropped level times
+     * its anvil cost: Sharpness V to IV is 5 points, 25 XP by default). 0 for the other modes.
+     */
+    public static int xpBack(Tuning u, Plan p) {
+        if (p.mode() != Mode.DROP || !p.any()) return 0;
+        double xp = Math.max(0, u.dropXp()) * points(p.pulled());
+        return (int) Math.min(1_000_000, Math.round(xp));
+    }
 
     public static Cost cost(Tuning u, List<Ench> pulled) {
         long pts = points(pulled);
@@ -296,7 +402,13 @@ public final class DisenchantLogic {
         /** Ready: press Pull. */
         READY,
         /** Auto is on and it pulls by itself. */
-        PULLING;
+        PULLING,
+        /** The picked mode (or books in the input) is turned off in the server config (#499 step 2). */
+        MODE_OFF,
+        /** Pull on a book that holds one enchantment only: nothing to split. */
+        SINGLE,
+        /** Split level, and each picked enchantment is at level I: nothing to split off (use Pull). */
+        MIN_LEVEL;
 
         public String key() {
             return name().toLowerCase(Locale.ROOT);
@@ -304,7 +416,7 @@ public final class DisenchantLogic {
 
         /** The item will never be pulled from as things stand: Auto passes it on to the output. */
         public boolean skipped() {
-            return this == NOTHING || this == REFUSED || this == NOT_ON_ITEM;
+            return this == NOTHING || this == REFUSED || this == NOT_ON_ITEM || this == MODE_OFF || this == SINGLE || this == MIN_LEVEL;
         }
 
         public static State of(int index) {
@@ -314,8 +426,9 @@ public final class DisenchantLogic {
     }
 
     /**
-     * The state, in this order: empty, the item's own reasons (no enchantments, all refused, the picked one missing),
-     * off, books, output space, then the cost (XP needs nothing from the block), then ready (or pulling with Auto).
+     * The state, in this order: empty, the item's own reasons (no enchantments, the mode turned off, a one-enchantment
+     * book, the picked one missing, all refused), off, books, output space, then the cost (XP needs nothing from the
+     * block; Drop level costs nothing, so Auto runs it with an XP cost too), then ready (or pulling with Auto).
      *
      * @param plan      the plan for the item now in the slot (null: the slot is empty)
      * @param books     plain books in the book slot
@@ -327,16 +440,18 @@ public final class DisenchantLogic {
                               long stored, long capacity, boolean auto) {
         if (plan == null) return State.EMPTY;
         if (!hasEnchantments) return State.NOTHING;
+        if (!u.allows(plan.mode(), plan.book())) return State.MODE_OFF;
+        if (plan.single()) return State.SINGLE;
         if (plan.targetMissing()) return State.NOT_ON_ITEM;
-        if (!plan.any()) return State.REFUSED;
+        if (!plan.any()) return onlyLevelOne(u, plan) ? State.MIN_LEVEL : State.REFUSED;
         if (!running) return State.OFF;
         if (books < plan.books()) return State.NO_BOOKS;
         if (freeOut < plan.books()) return State.OUTPUT_FULL;
+        Cost c = cost(u, plan);
         if (u.cost() == CostType.ENERGY) {
-            long op = cost(u, plan.pulled()).op();
-            if (op > capacity) return State.TOO_COSTLY;
-            if (op > stored) return State.NO_POWER;
-        } else if (auto) {
+            if (c.op() > capacity) return State.TOO_COSTLY;
+            if (c.op() > stored) return State.NO_POWER;
+        } else if (auto && c.levels() > 0) {
             return State.NEEDS_PLAYER;
         }
         return auto ? State.PULLING : State.READY;

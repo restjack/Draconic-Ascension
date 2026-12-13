@@ -62,7 +62,8 @@ class DisenchantLogicTest {
         assertEquals(11 * D.opPerPoint(), c.op());
         assertEquals(11, c.levels());
         assertEquals(new Cost(0, 0), DisenchantLogic.cost(D, List.of()));
-        Tuning half = new Tuning(CostType.XP, 1, 0.5, 0.1, false, List.of(), List.of(), false, D.buffer(), D.input(), D.ticksPerPull());
+        Tuning half = new Tuning(CostType.XP, 1, 0.5, 0.1, false, List.of(), List.of(), false, D.buffer(), D.input(), D.ticksPerPull(),
+                true, true, true, 5.0);
         assertEquals(3, DisenchantLogic.cost(half, List.of(SHARP)).levels(), "2.5 rounds up");
         assertEquals(CostType.XP, CostType.of(" XP "));
         assertNull(CostType.of("liquid"));
@@ -104,5 +105,69 @@ class DisenchantLogicTest {
         assertTrue(controlSays(State.READY) && !controlSays(State.EMPTY));
         assertTrue(offLine(true, 1).key().endsWith(".idle.needs_signal"), "a Control stop in the Control panel's words");
         assertEquals("screen.draconicascension.disenchanter.state.off", offLine(false, 1).key());
+    }
+
+    // ------------------------------------------------------------------ step 2: modes and books
+
+    @Test
+    void splitLevel() {
+        Plan p = plan(D, List.of(SHARP, UNB), "minecraft:sharpness", Mode.SPLIT, false);
+        assertEquals(List.of(SHARP), p.pulled());
+        assertEquals(1, p.taken(SHARP), "one level onto the book");
+        assertEquals(4, p.left(SHARP), "Sharpness V keeps IV");
+        assertEquals(1, p.books());
+        assertEquals(D.opPerPoint(), DisenchantLogic.cost(D, p).op(), "one level of Sharpness: 1 point");
+        Ench one = e("minecraft:looting", 1, 3, 2);
+        assertEquals(Refusal.MIN_LEVEL, refusal(D, one, Mode.SPLIT));
+        assertNull(refusal(D, one, Mode.PULL));
+        Plan lone = plan(D, List.of(one), ALL, Mode.SPLIT, false);
+        assertTrue(onlyLevelOne(D, lone));
+        assertEquals(State.MIN_LEVEL, state(D, lone, true, true, 9, 6, 1L << 40, 1L << 40, false));
+        assertTrue(State.MIN_LEVEL.skipped(), "Auto moves an item split down to level I on");
+        Plan mixed = plan(D, List.of(one, CURSE), ALL, Mode.SPLIT, false);
+        assertFalse(onlyLevelOne(D, mixed), "a curse too: the usual refused line");
+        assertEquals(Refusal.CURSE, refusal(D, CURSE, Mode.SPLIT), "the filters come first");
+    }
+
+    @Test
+    void dropLevel() {
+        Plan p = plan(D, List.of(SHARP, UNB, CURSE), ALL, Mode.DROP, false);
+        assertEquals(List.of(SHARP, UNB), p.pulled(), "curses stay, as for Pull");
+        assertEquals(0, p.books(), "no books");
+        assertEquals(4, p.left(SHARP));
+        assertEquals(new Cost(0, 0), DisenchantLogic.cost(D, p), "free");
+        assertEquals(Math.round(5.0 * (5 + 6)), xpBack(D, p), "5 XP a point of the dropped levels");
+        assertEquals(0, xpBack(D, plan(D, List.of(SHARP), ALL, Mode.SPLIT, false)), "only Drop gives XP");
+        Tuning xp = D.withCost(CostType.XP);
+        assertEquals(State.PULLING, state(xp, p, true, true, 0, 0, 0, 1, true), "Drop costs nothing: Auto runs with an XP cost");
+    }
+
+    @Test
+    void bookSplitter() {
+        Plan p = plan(D, List.of(SHARP, UNB, MOD, CURSE), ALL, Mode.PULL, true);
+        assertTrue(p.book());
+        assertEquals(List.of(SHARP, UNB, MOD), p.pulled());
+        assertEquals(3, p.books(), "a plain book each");
+        Plan one = plan(D, List.of(SHARP), ALL, Mode.PULL, true);
+        assertTrue(one.single(), "a one-enchantment book: nothing to split");
+        assertEquals(State.SINGLE, state(D, one, true, true, 9, 6, 1L << 40, 1L << 40, false));
+        Plan lvl = plan(D, List.of(SHARP), ALL, Mode.SPLIT, true);
+        assertFalse(lvl.single(), "Split level works on a one-enchantment book");
+        assertEquals(List.of(SHARP), lvl.pulled());
+    }
+
+    @Test
+    void modeSwitches() {
+        Tuning off = D.withModes(false, false, false);
+        assertTrue(off.allows(Mode.PULL, false));
+        assertFalse(off.allows(Mode.SPLIT, false));
+        assertFalse(off.allows(Mode.DROP, false));
+        assertFalse(off.allows(Mode.PULL, true), "books off");
+        assertTrue(D.withModes(true, true, false).allows(Mode.SPLIT, false));
+        Plan p = plan(off, List.of(SHARP), ALL, Mode.SPLIT, false);
+        assertEquals(State.MODE_OFF, state(off, p, true, true, 9, 6, 1L << 40, 1L << 40, false));
+        assertTrue(State.MODE_OFF.skipped());
+        assertEquals(Mode.PULL, Mode.of(9), "a bad saved index is Pull");
+        assertEquals(Mode.DROP, Mode.of(2));
     }
 }
