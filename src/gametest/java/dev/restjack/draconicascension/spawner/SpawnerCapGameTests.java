@@ -132,21 +132,20 @@ public final class SpawnerCapGameTests {
         SoulSpawnerTile loaded = tile(h, b);
         loaded.loadCustomOnly(TagValueInput.create(ProblemReporter.DISCARDING, regs, old));
         h.assertValueEqual(loaded.capSet.get(), 0, "no setting in an old save");
-        h.assertValueEqual(loaded.localCap(), SpawnerConfig.tuning().localCap()[1], "an old save: the config's cap");
+        h.assertValueEqual(loaded.localCap(), loaded.tuning().localCap()[1], "an old save: the config's cap");
 
         // the config's cap changes: the unset spawner follows; a setting above the new number is cut down to it
-        SpawnerLogic.Tuning u = SpawnerConfig.tuning();
+        SpawnerLogic.Tuning u = t.tuning();
         int[] caps = Arrays.copyOf(u.localCap(), u.localCap().length);
         caps[1] = 6;
         SpawnerLogic.Tuning lower = new SpawnerLogic.Tuning(u.minDelay(), u.maxDelay(), u.perSpawn(), caps, u.opPerHealth(), u.buffer(),
                 u.input(), u.ignoreSpawnRules(), u.maxMobsNearby(), u.maxSpawnsPerTick(), u.obeyMobCap(), u.keepSeconds());
-        Object[] cfg = SpawnerConfig.swapForTest(lower, SpawnerConfig.blockedMobs());
-        try {
-            h.assertValueEqual(loaded.localCap(), 6, "unset: the new config number");
-            h.assertValueEqual(t.localCap(), 6, "set to 10: cut to the config's 6");
-        } finally {
-            SpawnerConfig.restoreForTest(cfg);
-        }
+        loaded.testTuning = lower; // #483: on these two spawners only, never in the config
+        t.testTuning = lower;
+        h.assertValueEqual(loaded.localCap(), 6, "unset: the new config number");
+        h.assertValueEqual(t.localCap(), 6, "set to 10: cut to the config's 6");
+        loaded.testTuning = null;
+        t.testTuning = null;
         h.assertValueEqual(t.localCap(), 10, "the setting is kept");
         h.succeed();
     }
