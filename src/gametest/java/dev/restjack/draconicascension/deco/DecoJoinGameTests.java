@@ -1,6 +1,5 @@
 package dev.restjack.draconicascension.deco;
 
-import dev.restjack.draconicascension.Config;
 import dev.restjack.draconicascension.DAGameTests;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -109,15 +108,13 @@ public final class DecoJoinGameTests {
     static void switchOff(GameTestHelper helper) {
         Block lamp = block("draconic_rift_lamp");
         BlockPos a = new BlockPos(1, 1, 2);
-        Config.DECO_CONNECT.set(false);
-        try {
+        // #484: off for this step only, not in the shared config (a config reload could undo that mid-test)
+        JoinSides.withSwitchForTest(false, () -> {
             helper.setBlock(a, lamp);
             helper.setBlock(a.east(), lamp);
             expect(helper, a, "", "switch off: the first lamp");
             expect(helper, a.east(), "", "switch off: the second lamp");
-        } finally {
-            Config.DECO_CONNECT.set(true);
-        }
+        });
         helper.setBlock(a.above(), lamp);
         expect(helper, a.above(), "down", "switch on again: a new lamp joins");
         helper.succeed();

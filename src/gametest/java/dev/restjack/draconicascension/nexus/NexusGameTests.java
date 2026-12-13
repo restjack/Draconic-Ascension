@@ -1,7 +1,6 @@
 package dev.restjack.draconicascension.nexus;
 
 import com.mojang.authlib.GameProfile;
-import dev.restjack.draconicascension.Config;
 import dev.restjack.draconicascension.DAGameTests;
 import dev.restjack.draconicascension.rift.RiftChannel;
 import dev.restjack.draconicascension.rift.RiftConfig;
@@ -47,16 +46,9 @@ public final class NexusGameTests {
         return t;
     }
 
-    /** Runs {@code body} with the riftNexus switch on, then puts it back (same tick). */
+    /** Runs {@code body} with the riftNexus switch on or off (#484: for this call only, never the shared config). */
     static void withSwitch(boolean on, Runnable body) {
-        var v = Config.featureValue(NexusLinks.FEATURE);
-        boolean before = v.getAsBoolean();
-        v.set(on);
-        try {
-            body.run();
-        } finally {
-            v.set(before);
-        }
+        NexusLinks.withSwitchForTest(on, body);
     }
 
     static long second() {

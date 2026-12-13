@@ -111,6 +111,8 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
     private static final GameProfile PROFILE = new GameProfile(UUID.fromString("3f1c6a52-8f0e-4c55-9a7e-d4a5e0c3b912"), "Draconic Ascension Grinder");
 
     private final int tier;
+    /** #488: read the redstone signal once since loading ({@link dev.restjack.draconicascension.ui.SignalRecheck}). */
+    private boolean signalRead;
     /** Creative Mob Grinder (#181): the buffer stays full, so it never stops for power. */
     private final boolean creative;
     public final ManagedItemHandler items = new ManagedItemHandler(this, 2);
@@ -486,6 +488,7 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
             clientTick();
             return;
         }
+        signalRead = dev.restjack.draconicascension.ui.SignalRecheck.tick(this, signalRead); // #488
         GrinderLogic.Tuning u = tuning();
         if (opStorage.getMaxOPStored() != u.buffer()[tier]) opStorage.setCapacity(Math.max(u.buffer()[tier], opStorage.getOPStored()));
         if (opStorage.maxReceive() != u.input()[tier]) opStorage.setMaxReceive(u.input()[tier]);

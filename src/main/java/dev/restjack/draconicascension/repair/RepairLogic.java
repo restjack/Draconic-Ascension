@@ -281,6 +281,15 @@ public final class RepairLogic {
         return State.REPAIRING;
     }
 
+    /**
+     * #488: true for the states the redstone control can stand in for (off, too costly, waiting for energy, repairing):
+     * the item would be repaired if the station ran. The screen shows the Control's own line over these while the
+     * control stops the station, so its status, the Control panel and the tab say the same.
+     */
+    public static boolean controlSays(State s) {
+        return s == State.OFF || s == State.TOO_COSTLY || s == State.NO_POWER || s == State.REPAIRING;
+    }
+
     /** Why the item is never repaired at this tier, or null when it can be. */
     public static State skip(Tuning u, int tier, Item item) {
         if (!item.durability()) return State.NO_DURABILITY;

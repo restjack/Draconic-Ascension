@@ -2,6 +2,7 @@ package dev.restjack.draconicascension.laserdrill;
 
 import dev.restjack.draconicascension.ConfigBuilders;
 import dev.restjack.draconicascension.ConfigFiles;
+import net.minecraft.world.entity.Entity;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -142,7 +143,6 @@ public final class LaserDrillConfig {
     private static volatile LaserDrillMath.ModuleCosts moduleCosts = LaserDrillMath.ModuleCosts.DEFAULT;
 
     private static volatile boolean oneBreakSound = true;
-    private static volatile Boolean testOneBreakSound;
     private static volatile int mufflerPercent = LaserDrillMath.MUFFLER_PERCENT;
     private static volatile int undoDigs = LaserUndo.DEFAULT_DIGS, undoMinutes = LaserUndo.DEFAULT_MINUTES;
     private static volatile int restoreStore = LaserRestore.STORE_CAP, restoreOriginalPercent = LaserRestore.ORIGINAL_PERCENT;
@@ -180,13 +180,13 @@ public final class LaserDrillConfig {
 
     /** #403: one break sound per dig (true, the default) or one per block. */
     public static boolean oneBreakSound() {
-        Boolean t = testOneBreakSound;
-        return t != null ? t : oneBreakSound;
+        return oneBreakSound;
     }
 
-    /** GameTests: one break sound per dig or per block for a while ({@code null} puts the file's back). */
-    public static void testOneBreakSound(Boolean on) {
-        testOneBreakSound = on;
+    /** {@link #oneBreakSound()}, or the GameTest-only value on {@code p} (#484). */
+    public static boolean oneBreakSound(Entity p) {
+        LaserDrills.State s = testState(p);
+        return s != null && s.testOneBreakSound != null ? s.testOneBreakSound : oneBreakSound;
     }
 
     /** #400: the active module costs (defaults until the file is loaded). */
@@ -199,12 +199,10 @@ public final class LaserDrillConfig {
         return extras;
     }
 
-    /**
-     * GameTests: other part 3 numbers for a while ({@code null} puts the file's back). Set and put back within one step
-     * of one test, never across ticks: tests run side by side and all read these (#432).
-     */
-    public static void testExtras(LaserDrillMath.Extras x) {
-        extras = x != null ? x : ConfigFiles.SERVER.isLoaded() ? readExtras() : LaserDrillMath.Extras.DEFAULT;
+    /** {@link #extras()}, or the GameTest-only numbers on {@code p} (#484). */
+    public static LaserDrillMath.Extras extras(Entity p) {
+        LaserDrills.State s = testState(p);
+        return s != null && s.testExtras != null ? s.testExtras : extras;
     }
 
     /** The current numbers (defaults until the file is loaded, e.g. item tooltips on the title screen). */
@@ -212,13 +210,19 @@ public final class LaserDrillConfig {
         return tuning;
     }
 
+    /** {@link #tuning()}, or the GameTest-only numbers on {@code p} (#484). */
+    public static LaserDrillMath.Tuning tuning(Entity p) {
+        LaserDrills.State s = testState(p);
+        return s != null && s.testTuning != null ? s.testTuning : tuning;
+    }
+
     /**
-     * GameTests (#473: the beam's Range setting is gone, so a test that needs a short beam shortens the tier's): other
-     * numbers for a while ({@code null} puts the file's back). Set and put back within one step of one test, never
-     * across ticks, as {@link #testExtras}.
+     * #484: the drill state of {@code p} when it already has one (null otherwise, so this never adds one). GameTests put
+     * their own numbers there instead of changing the shared config: a config save in another test makes NeoForge reload
+     * the file about half a second later, which put the file's numbers back mid-test (#483).
      */
-    public static void testTuning(LaserDrillMath.Tuning t) {
-        tuning = t != null ? t : ConfigFiles.SERVER.isLoaded() ? read() : LaserDrillMath.Tuning.DEFAULT;
+    private static LaserDrills.State testState(Entity p) {
+        return p == null ? null : p.getExistingDataOrNull(LaserDrills.STATE.get());
     }
 
     static void onConfig(ModConfigEvent e) {

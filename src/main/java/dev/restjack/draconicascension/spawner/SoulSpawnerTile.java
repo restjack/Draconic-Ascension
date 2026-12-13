@@ -108,6 +108,8 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
     private static final Map<ResourceKey<Level>, SpawnerLogic.TickBudget> BUDGETS = new HashMap<>();
 
     private final int tier;
+    /** #488: read the redstone signal once since loading ({@link dev.restjack.draconicascension.ui.SignalRecheck}). */
+    private boolean signalRead;
     /** The Creative Soul Spawner (#181 pattern): Chaotic numbers, needs no OP; the caps still apply. */
     private final boolean creative;
     public final OPStorage opStorage;
@@ -379,6 +381,7 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
     public void tick() {
         super.tick();
         if (!(level instanceof ServerLevel sl)) return;
+        signalRead = dev.restjack.draconicascension.ui.SignalRecheck.tick(this, signalRead); // #488
         SpawnerLogic.Tuning u = tuning();
         if (opStorage.getMaxOPStored() != u.buffer()[tier]) opStorage.setCapacity(Math.max(u.buffer()[tier], opStorage.getOPStored()));
         if (opStorage.maxReceive() != u.input()[tier]) opStorage.setMaxReceive(u.input()[tier]);

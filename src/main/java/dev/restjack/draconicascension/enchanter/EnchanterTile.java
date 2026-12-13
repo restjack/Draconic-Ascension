@@ -109,6 +109,8 @@ public class EnchanterTile extends TileBCore implements IRSSwitchable, MenuProvi
     public final ManagedLong done = register(new ManagedLong("done", 0L, DataFlags.SAVE_NBT_SYNC_CONTAINER));
     /** #434: the running job ({@link #job()}); kind 0 = none, so an old save loads idle. */
     private final ManagedInt jobKind = register(new ManagedInt("job_kind", 0, DataFlags.SAVE_NBT_SYNC_CONTAINER));
+    /** #488: read the redstone signal once since loading ({@link dev.restjack.draconicascension.ui.SignalRecheck}). */
+    private boolean signalRead;
     private final ManagedString jobId = register(new ManagedString("job_id", "", DataFlags.SAVE_NBT_SYNC_CONTAINER));
     private final ManagedInt jobLevel = register(new ManagedInt("job_level", 0, DataFlags.SAVE_NBT_SYNC_CONTAINER));
     private final ManagedLong jobTotal = register(new ManagedLong("job_total", 0L, DataFlags.SAVE_NBT_SYNC_CONTAINER));
@@ -188,6 +190,7 @@ public class EnchanterTile extends TileBCore implements IRSSwitchable, MenuProvi
     public void tick() {
         super.tick();
         if (level == null || level.isClientSide()) return;
+        signalRead = dev.restjack.draconicascension.ui.SignalRecheck.tick(this, signalRead); // #488
         EnchanterLogic.Tuning u = tuning();
         if (opStorage.getMaxOPStored() != u.buffer()[tier]) opStorage.setCapacity(Math.max(u.buffer()[tier], opStorage.getOPStored()));
         if (opStorage.maxReceive() != u.input()[tier]) opStorage.setMaxReceive(u.input()[tier]);

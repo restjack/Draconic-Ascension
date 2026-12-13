@@ -42,7 +42,7 @@ public final class LaserDrillPing {
         if (!(stack.getItem() instanceof LaserDrillItem drill) || !p.isSecondaryUseActive()) return false;
         LaserModules.Fitted f = LaserModules.active(stack); // #400: a switched-off Ore Locate does nothing
         if (!f.ping()) return false;
-        int range = LaserDrillMath.range(LaserDrillConfig.tuning(), drill.tier, LaserDrills.settings(stack).range(), f.rangeBonus());
+        int range = LaserDrillMath.range(LaserDrillConfig.tuning(p), drill.tier, LaserDrills.settings(stack).range(), f.rangeBonus());
         Vec3 from = p.getEyePosition();
         Vec3 to = from.add(p.getLookAngle().scale(range));
         return LaserDrillAim.clip(level, p, from, to, f.shears()).getType() == HitResult.Type.MISS; // #423: the same look as the dig
@@ -55,7 +55,7 @@ public final class LaserDrillPing {
         LaserDrills.State s = LaserDrills.of(p);
         long now = level.getGameTime();
         if (s.lastPing != Long.MIN_VALUE && now - s.lastPing < LaserDrillMath.PING_COOLDOWN && now >= s.lastPing) return Result.WAIT;
-        LaserDrillMath.Extras x = LaserDrillConfig.extras();
+        LaserDrillMath.Extras x = LaserDrillConfig.extras(p);
         boolean creative = p.getAbilities().instabuild || LaserDrillBuiltIn.is(stack); // #401: the Creative drill pings free
         long cost = creative ? 0 : Math.max(0, x.pingCost());
         if (cost > 0 && drill.getEnergyStored(stack) < cost) {

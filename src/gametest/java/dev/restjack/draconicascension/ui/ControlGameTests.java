@@ -1,11 +1,13 @@
 package dev.restjack.draconicascension.ui;
 
+import com.brandon3055.brandonscore.blocks.TileBCore;
 import com.brandon3055.brandonscore.lib.IRSSwitchable.RSMode;
 import dev.restjack.draconicascension.DAGameTests;
 import dev.restjack.draconicascension.generator.CompactGeneratorTile;
 import dev.restjack.draconicascension.generator.CompactGenerators;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
 import java.util.ArrayList;
@@ -24,6 +26,7 @@ public final class ControlGameTests {
         List<DAGameTests.Test> out = new ArrayList<>();
         for (RedstoneControl.Mode m : RedstoneControl.STANDARD.modes())
             out.add(new DAGameTests.Test("control_generator_" + m.id, DAGameTests.AIR_5x4x5, 40, h -> mode(h, m)));
+        out.add(new DAGameTests.Test("control_signal_before_placing", DAGameTests.AIR_5x4x5, 40, ControlGameTests::signalFirst)); // #488
         return out;
     }
 
@@ -56,6 +59,39 @@ public final class ControlGameTests {
             }
             // the mode is saved on the block: it comes back from the tile's save data
             h.assertTrue(quiet.getRSMode().index == code && powered.getRSMode().index == code, m.id + ": the mode stays");
+        });
+    }
+
+    /**
+     * #488: a machine placed next to a redstone block that is already there gets no neighbour update, and Brandon's Core
+     * read the signal only on one, so it ran with Without signal while its Control tab said "Waiting for redstone". Each
+     * Brandon's Core machine with the Control now reads the signal on its first tick: it agrees with the signal the
+     * Control panel shows (the one {@code getBestNeighborSignal} gives).
+     */
+    static void signalFirst(GameTestHelper h) {
+        Block[] blocks = {CompactGenerators.BLOCK_LIST.get(0).get(), dev.restjack.draconicascension.grinder.MobGrinders.BLOCK_LIST.get(0).get(),
+                dev.restjack.draconicascension.repair.RepairStations.BLOCK_LIST.get(0).get(),
+                dev.restjack.draconicascension.enchanter.Enchanters.BLOCK_LIST.get(0).get(),
+                dev.restjack.draconicascension.spawner.SoulSpawners.BLOCK_LIST.get(0).get()};
+        BlockPos rs = new BlockPos(2, 1, 2);
+        BlockPos[] at = {new BlockPos(1, 1, 2), new BlockPos(3, 1, 2), new BlockPos(2, 1, 1), new BlockPos(2, 1, 3), new BlockPos(2, 2, 2)};
+        h.setBlock(rs, Blocks.REDSTONE_BLOCK);
+        int without = RedstoneControl.STANDARD.code(RedstoneControl.Mode.WITHOUT_SIGNAL);
+        TileBCore[] tiles = new TileBCore[blocks.length];
+        for (int i = 0; i < blocks.length; i++) {
+            h.setBlock(at[i], blocks[i]);
+            tiles[i] = h.getBlockEntity(at[i], TileBCore.class);
+            tiles[i].setRSMode(RSMode.values()[without]);
+        }
+        h.succeedWhen(() -> {
+            for (int i = 0; i < blocks.length; i++) {
+                int sig = h.getLevel().getBestNeighborSignal(h.absolutePos(at[i]));
+                String name = blocks[i].getName().getString();
+                h.assertTrue(sig == 15, name + " gets 15 (" + sig + ")");
+                h.assertTrue(RedstoneControl.STANDARD.stops(without, sig), name + ": the Control says it waits");
+                h.assertTrue(!tiles[i].isTileEnabled() == RedstoneControl.STANDARD.stops(without, sig),
+                        name + " runs while its Control says Waiting for redstone");
+            }
         });
     }
 }

@@ -55,13 +55,13 @@ public final class RedstoneControl {
     /** The modes, in the order the cycle button shows them. */
     public enum Mode implements Choice {
         /** Ignores redstone (was Ignore, Ignored, Ignore redstone). */
-        ALWAYS_ON("always_on", UiIcons.REDSTONE_ALWAYS),
+        ALWAYS_ON("always_on", UiIcons.CONTROL_ON),
         /** Runs only with a signal (was Signal, Run when / while powered, On with a signal). */
-        WITH_SIGNAL("with_signal", UiIcons.REDSTONE_HIGH),
+        WITH_SIGNAL("with_signal", UiIcons.CONTROL_WITH),
         /** Runs only without a signal (was No signal, Stop when powered, Run while not powered, On without a signal). */
-        WITHOUT_SIGNAL("without_signal", UiIcons.REDSTONE_LOW),
+        WITHOUT_SIGNAL("without_signal", UiIcons.CONTROL_WITHOUT),
         /** Never runs. */
-        ALWAYS_OFF("always_off", UiIcons.REDSTONE_NEVER),
+        ALWAYS_OFF("always_off", UiIcons.CONTROL_OFF),
         /** One job per pulse (a signal turning on); only blocks that run one job at a time. */
         PULSE("pulse", UiIcons.REDSTONE_PULSE);
 
@@ -85,7 +85,11 @@ public final class RedstoneControl {
             return WORD_PREFIX + id;
         }
 
-        /** The 16 px icon, a path under {@code textures/gui/} (the shared sheet, {@link UiIcons}). */
+        /**
+         * The 16 px icon, a path under {@code textures/gui/} (the shared sheet, {@link UiIcons}). #488: the Control set
+         * (power sign, lit torch, unlit torch, crossed power sign; Pulse keeps its own), the same on the Control tab,
+         * the panel's rows and every other place a mode shows its icon.
+         */
         @Override
         public String sprite() {
             return sprite.sprite();
@@ -242,6 +246,15 @@ public final class RedstoneControl {
     }
 
     /**
+     * #488: true when the control stops the block now (Off or Waiting for redstone). A screen's status line asks this
+     * first, with the same mode and signal as the Control tab and panel, so the three never disagree.
+     */
+    public boolean stops(int code, int signal) {
+        State s = state(code, signal);
+        return s == State.OFF || s == State.WAITING;
+    }
+
+    /**
      * The reason under the state ("Needs a signal", "Set to Always off"); for Pulse and a block's own mode, its info
      * line (or its word when it has none).
      */
@@ -270,16 +283,10 @@ public final class RedstoneControl {
         };
     }
 
-    /** The Control tab's icon (a path under {@code textures/gui/}): one per shared mode; Pulse and a block's own: the redstone icon. */
+    /** The Control tab's icon (a path under {@code textures/gui/}): the mode's own icon; a block's own mode: the redstone icon. */
     public static String tabIcon(Choice c) {
-        if (!(c instanceof Mode m)) return UiIcons.REDSTONE.sprite();
-        return (switch (m) {
-            case ALWAYS_ON -> UiIcons.CONTROL_ON;
-            case WITH_SIGNAL -> UiIcons.CONTROL_WITH;
-            case WITHOUT_SIGNAL -> UiIcons.CONTROL_WITHOUT;
-            case ALWAYS_OFF -> UiIcons.CONTROL_OFF;
-            case PULSE -> UiIcons.REDSTONE_PULSE;
-        }).sprite();
+        // #488: the tab and the panel's rows show the same icon (the mode's own, Mode#sprite)
+        return c instanceof Mode m ? m.sprite() : UiIcons.REDSTONE.sprite();
     }
 
     /** The code of the panel's row {@code n} (1 = the top row: the 1-9 keys); -1 when there is no such row. */

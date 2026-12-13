@@ -99,6 +99,8 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
     private double burnBuffer, makeBuffer;
     /** #462: ticks in a row with nothing made (not saved); a full buffer turns the lit look off after {@link #OFF_AFTER}. */
     private int idleTicks;
+    /** #488: read the redstone signal once since loading ({@link dev.restjack.draconicascension.ui.SignalRecheck}). */
+    private boolean signalRead;
     static final int OFF_AFTER = 10;
     private int lastComparator = -1;
 
@@ -272,6 +274,7 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
         items.loadPending();
         super.tick();
         if (!(level instanceof ServerLevel)) return;
+        signalRead = dev.restjack.draconicascension.ui.SignalRecheck.tick(this, signalRead); // #488
         Tuning u = tuning();
         if (opStorage.getMaxOPStored() != u.buffer()[tier]) opStorage.setCapacity(Math.max(u.buffer()[tier], opStorage.getOPStored()));
         long ext = maxExtract(u, tier);

@@ -389,7 +389,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         List<BlockPos> brokenAt = new ArrayList<>();
         List<BlockState> brokenStates = new ArrayList<>();
         // #403: one break sound per dig (after the loop) unless the config asks for one per block
-        boolean onePerDig = LaserDrillConfig.oneBreakSound();
+        boolean onePerDig = LaserDrillConfig.oneBreakSound(p);
         int sounds = 0;
 
         Set<BlockPos> working = new HashSet<>();
@@ -1047,7 +1047,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
      * the eye and {@code end} takes {@link #HURT_DAMAGE} as a hit from the player (a player only where PvP lets you).
      */
     static void hurtMob(ServerLevel level, ServerPlayer p, Vec3 from, Vec3 end) {
-        if (!LaserDrillConfig.extras().hurtsMobs() || level.getGameTime() % HURT_GAP != 0) return;
+        if (!LaserDrillConfig.extras(p).hurtsMobs() || level.getGameTime() % HURT_GAP != 0) return;
         AABB box = new AABB(from, end).inflate(1);
         var hit = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(level, p, from, end, box,
                 e -> e instanceof LivingEntity l && l.isAlive() && !e.isSpectator() && e != p && (!(e instanceof Player other) || p.canHarmPlayer(other)), 0F);
