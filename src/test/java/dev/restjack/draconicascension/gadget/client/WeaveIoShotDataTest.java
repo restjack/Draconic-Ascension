@@ -134,4 +134,37 @@ class WeaveIoShotDataTest {
         assertTrue(d.get("cw").getAsBoolean() && d.get("cb").getAsBoolean(), "a written and a blank card: To card and From card work");
         assertFalse(WeaveIoShotData.state().has("dl"), "the other I/O shots keep their state");
     }
+
+    /** #491: the I/O and Tap screens get the Control tab from their own state, the Relay (and the screen before its first reply) doesn't. */
+    @Test
+    void theControlTabComesFromTheScreensOwnState() {
+        assertTrue(WeaveIoLayout.hasControl(WeaveIoShotData.state()), "an I/O");
+        assertTrue(WeaveIoLayout.hasControl(WeaveIoShotData.tapState()), "a Tap");
+        JsonObject relay = dev.restjack.draconicascension.ScreenPlaceholders.weave(0);
+        assertFalse(WeaveIoLayout.hasControl(relay), "before the first reply");
+        relay.addProperty("io", false);
+        relay.addProperty("tap", -1);
+        assertFalse(WeaveIoLayout.hasControl(relay), "a Relay");
+        assertFalse(WeaveIoLayout.hasControl(null));
+    }
+
+    /** #491: the Tap shot's sample is a Tap facing the Chest: only that side set, the network's red ends kept. */
+    @Test
+    void theTapShotIsATapFacingTheChest() {
+        JsonObject tap = WeaveIoShotData.tapState();
+        assertEquals(WeaveIoShotData.NORTH, tap.get("tap").getAsInt());
+        var sd = tap.getAsJsonArray("sd");
+        for (int i = 0; i < 6; i++) {
+            JsonObject side = sd.get(i).getAsJsonObject();
+            for (JsonElement e : side.getAsJsonArray("t")) {
+                boolean set = e.getAsJsonObject().get("set").getAsBoolean();
+                if (i != WeaveIoShotData.NORTH) assertFalse(set, "a Tap sets only its facing side");
+            }
+            if (i != WeaveIoShotData.NORTH) assertTrue(side.get("b").getAsString().isEmpty());
+        }
+        assertEquals(WeaveIoShotData.CHEST, sd.get(WeaveIoShotData.NORTH).getAsJsonObject().get("b").getAsString());
+        for (JsonElement e : tap.getAsJsonArray("use"))
+            assertEquals(WeaveIoShotData.RED, e.getAsJsonObject().get("c").getAsInt(), "only the Chest's colour is in use");
+        assertEquals(-1, WeaveIoShotData.state().get("tap").getAsInt(), "the I/O shots keep their state");
+    }
 }

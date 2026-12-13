@@ -134,11 +134,20 @@ final class WeaveView extends GadgetView {
     private boolean clipMoves;
 
     WeaveView(BlockPos pos) {
+        this(pos, tapSideAt(pos));
+    }
+
+    /** #491, screen export: a view whose Tap side is given ({@code -1} for a Relay or I/O), as there is no block to read. */
+    WeaveView(BlockPos pos, int tapSide) {
         super(pos, "weave");
+        this.tapSide = tapSide;
+        if (tapSide >= 0) side = tapSide;
+    }
+
+    private static int tapSideAt(BlockPos pos) {
         var level = Minecraft.getInstance().level;
         BlockState st = level == null ? null : level.getBlockState(pos);
-        tapSide = st != null && st.getBlock() instanceof WeaveTapBlock ? st.getValue(WeaveTapBlock.FACING).ordinal() : -1;
-        if (tapSide >= 0) side = tapSide;
+        return st != null && st.getBlock() instanceof WeaveTapBlock ? st.getValue(WeaveTapBlock.FACING).ordinal() : -1;
     }
 
     @Override
@@ -447,11 +456,11 @@ final class WeaveView extends GadgetView {
 
     @Override
     void sideButtons(SideButtons sb) {
-        // #487: I/O only: the shared Control first (it pauses items, fluids and energy; redstone keeps working)
-        var lvl = net.minecraft.client.Minecraft.getInstance().level;
-        if (lvl != null && lvl.getBlockEntity(pos) instanceof WeaveTile w && w.io())
-            control(sb, dev.restjack.draconicascension.ui.RedstoneControl.STANDARD, () -> i("red"), this::cycleRed)
-                    .info(() -> List.of(tk.translate("control.info")));
+        // #487: I/O and Tap only: the shared Control first (it pauses items, fluids and energy; redstone keeps working).
+        // #491: always added, shown from the screen's own data like Alerts and Network (a hidden tab leaves no hole);
+        // the client world has no block there in a screen export
+        control(sb, dev.restjack.draconicascension.ui.RedstoneControl.STANDARD, () -> i("red"), this::cycleRed, () -> WeaveIoLayout.hasControl(s))
+                .info(() -> List.of(tk.translate("control.info")));
         // I/O only: Alerts (what can't work), then the Network view
         sb.button(() -> FlatButton.hdSprite("alerts"), this::alertsTip, this::goToAlert, this::goToAlert).setEnabled(this::io);
         sb.toggle(() -> FlatButton.hdSprite("network"), () -> netView, this::netTip, this::flipNet).setEnabled(this::io);

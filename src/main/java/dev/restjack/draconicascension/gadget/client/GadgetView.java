@@ -236,16 +236,31 @@ public abstract class GadgetView implements GuiProvider {
      */
     dev.restjack.draconicascension.ui.ControlPanel control(SideButtons side, dev.restjack.draconicascension.ui.RedstoneControl c,
                                                            java.util.function.IntSupplier code, java.util.function.IntConsumer step) {
-        return control = side.control(dev.restjack.draconicascension.ui.ControlPanel.create(c, code, step,
-                () -> dev.restjack.draconicascension.ui.ControlPanel.signalAt(pos)));
+        return control(side, c, code, step, () -> true);
     }
+
+    /**
+     * #491: as {@link #control(SideButtons, dev.restjack.draconicascension.ui.RedstoneControl, java.util.function.IntSupplier, java.util.function.IntConsumer)},
+     * the tab shown only while {@code shown} holds, read from the view's own data (never the client world, which a screen
+     * export doesn't have). While it is hidden, {@link #controlIdle} is null.
+     */
+    dev.restjack.draconicascension.ui.ControlPanel control(SideButtons side, dev.restjack.draconicascension.ui.RedstoneControl c,
+                                                           java.util.function.IntSupplier code, java.util.function.IntConsumer step,
+                                                           java.util.function.Supplier<Boolean> shown) {
+        controlShown = shown;
+        return control = side.control(dev.restjack.draconicascension.ui.ControlPanel.create(c, code, step,
+                () -> dev.restjack.draconicascension.ui.ControlPanel.signalAt(pos)), shown);
+    }
+
+    /** #491: whether the Control tab shows (see the five-argument {@code control}). */
+    private java.util.function.Supplier<Boolean> controlShown = () -> true;
 
     /**
      * #487: the Control's "Off" / "Waiting for redstone" line while it stops the block, from the same mode and signal as
      * the tab and the panel; null while it may run (or the view has no Control). Status lines ask this first.
      */
     @org.jetbrains.annotations.Nullable net.minecraft.network.chat.MutableComponent controlIdle() {
-        return control == null ? null : control.idleLine();
+        return control == null || !controlShown.get() ? null : control.idleLine();
     }
 
     /** The view's side buttons above Settings and Info, in the house order: Sides, Redstone, Locate, block actions. */

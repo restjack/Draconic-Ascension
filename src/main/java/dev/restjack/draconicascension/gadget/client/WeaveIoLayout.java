@@ -21,6 +21,15 @@ package dev.restjack.draconicascension.gadget.client;
 final class WeaveIoLayout {
     private WeaveIoLayout() {}
 
+    /**
+     * #491: the side column shows the Control tab (#487) for an I/O and a Tap (both send {@code "io": true}), never for a
+     * Relay. Read from the screen's own state ({@code WeaveTile.screenState}), not the client world, so the screen export
+     * shows it too; false before the first reply.
+     */
+    static boolean hasControl(@org.jetbrains.annotations.Nullable com.google.gson.JsonObject state) {
+        return state != null && state.has("io") && state.get("io").getAsBoolean();
+    }
+
     /** The window's width. */
     static final int W = 300;
     /** The Links button's width; the tabs' row: its left edge, the gap between tabs and its width. */

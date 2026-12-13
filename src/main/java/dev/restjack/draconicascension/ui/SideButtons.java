@@ -122,9 +122,19 @@ public final class SideButtons {
      * for redstone. Call {@link ControlPanel#attach} later in the build, before the Settings and Info windows.
      */
     public ControlPanel control(ControlPanel panel) {
+        return control(panel, () -> true);
+    }
+
+    /**
+     * #491: as {@link #control(ControlPanel)}, the tab shown only while {@code shown} holds (from the screen's own data,
+     * so a screen that serves more than one block, the Weave Relay and I/O, decides it after the first reply). A hidden
+     * tab takes no place in the column (no hole), and its panel can't be opened.
+     */
+    public ControlPanel control(ControlPanel panel, Supplier<Boolean> shown) {
         Button b = (Button) add(panel::tabIcon, panel::isOpen, panel::tabTip, panel::toggle, () -> panel.stepMode(shiftDown() ? -1 : 1));
         b.window = true;
         b.red = panel::red;
+        b.setEnabled(shown);
         panel.place(root, windowW - INSET - 2, top);
         return panel;
     }

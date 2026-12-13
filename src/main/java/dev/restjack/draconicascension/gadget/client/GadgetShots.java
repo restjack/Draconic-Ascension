@@ -51,7 +51,9 @@ public final class GadgetShots {
                 new ScreenExport.Shot("weave_io_saved_designs", SidePanel.exportOpen("settings", () -> io(WeaveSides.ITEMS, WeaveIoShotData.NORTH)), s -> {
                     ((GadgetScreen) s).receive(WeaveIoShotData.designState());
                     ((WeaveView) ((GadgetScreen) s).view()).exportList(WeaveIoShotData.PICKED);
-                }));
+                }),
+                // #491: the Weave Tap (facing a Chest) on its Items tab, with the Control tab (#487) in its side column
+                new ScreenExport.Shot("weave_tap", GadgetShots::tap, s -> ((GadgetScreen) s).receive(WeaveIoShotData.tapState())));
     }
 
     /** #296: a Draconic Weave I/O screen on tab {@code tab} with side {@code row} picked; the state comes on the page step. */
@@ -60,6 +62,15 @@ public final class GadgetShots {
         v.exportPick(tab, row);
         GadgetScreen s = new GadgetScreen(v);
         s.getModularGui().setGuiTitle(Component.translatable("block.draconicascension.draconic_weave_io"));
+        return s;
+    }
+
+    /** #491: a Draconic Weave Tap facing north (a Chest there) on its Items tab; the facing is given, as there is no block. */
+    private static Screen tap() {
+        WeaveView v = new WeaveView(new BlockPos(WeaveIoShotData.X, WeaveIoShotData.Y, WeaveIoShotData.Z), WeaveIoShotData.NORTH);
+        v.exportPick(WeaveSides.ITEMS, WeaveIoShotData.NORTH);
+        GadgetScreen s = new GadgetScreen(v);
+        s.getModularGui().setGuiTitle(Component.translatable("block.draconicascension.draconic_weave_tap"));
         return s;
     }
 

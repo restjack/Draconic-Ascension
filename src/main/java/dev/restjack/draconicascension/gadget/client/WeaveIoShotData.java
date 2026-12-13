@@ -148,6 +148,38 @@ final class WeaveIoShotData {
         return o;
     }
 
+    /**
+     * #491: the Weave Tap shot ({@code weave_tap}): the same Draconic crystal as a Tap facing the Chest (north), so only
+     * that side is set; the lamp and the energy core are not there. A Tap sends {@code "io": true} like an I/O (so it has
+     * the Control tab) and its facing side as {@code "tap"}. The network's far ends (the Furnace) stay.
+     */
+    static JsonObject tapState() {
+        JsonObject o = state();
+        o.addProperty("tap", NORTH);
+        o.addProperty("name", "Furnace stack");
+        JsonArray sd = o.getAsJsonArray("sd");
+        for (int i = 0; i < 6; i++) {
+            if (i == NORTH) continue;
+            JsonObject side = sd.get(i).getAsJsonObject();
+            side.addProperty("b", "");
+            side.addProperty("can", 1 << WeaveSides.REDSTONE);
+            for (var e : side.getAsJsonArray("t")) {
+                JsonObject ty = e.getAsJsonObject();
+                ty.addProperty("m", WeaveSides.OFF);
+                ty.addProperty("set", false);
+                for (String d : new String[]{"in", "out"}) {
+                    ty.getAsJsonObject(d).addProperty("on", false);
+                    ty.getAsJsonObject(d).addProperty("v", 0);
+                }
+            }
+        }
+        JsonArray use = new JsonArray();
+        for (var e : o.getAsJsonArray("use"))
+            if (e.getAsJsonObject().get("c").getAsInt() == RED) use.add(e);
+        o.add("use", use);
+        return o;
+    }
+
     /** One direction of a side's type, as {@code WeaveTile.dirJson} writes it. */
     private static JsonObject dir(boolean on, int colour, boolean moves, int value) {
         JsonObject c = new JsonObject();
