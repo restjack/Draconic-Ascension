@@ -377,4 +377,24 @@ class LaserRestoreTest {
         assertEquals(Limits.DEFAULT, Limits.DEFAULT.clamped());
         assertEquals(new Area("d", new Corner(1, 2, 3), null, 0, 0, List.of(), 0, 0, 0, 99, null).status(), 0, "a bad status reads as running");
     }
+
+    /** #472: the superflat layer lookup: layer 0 at the bottom, air outside the list and for a missing layer. */
+    @Test
+    void flatLayers() {
+        List<String> layers = java.util.Arrays.asList("bedrock", "dirt", "dirt", null, "grass_block");
+        assertEquals("bedrock", flatLayer(layers, -64, -64, "air"));
+        assertEquals("dirt", flatLayer(layers, -64, -62, "air"));
+        assertEquals("grass_block", flatLayer(layers, -64, -60, "air"));
+        assertEquals("air", flatLayer(layers, -64, -61, "air"), "a missing layer is air");
+        assertEquals("air", flatLayer(layers, -64, -59, "air"), "over the top layer");
+        assertEquals("air", flatLayer(layers, -64, -65, "air"), "under the bottom");
+        assertEquals("air", flatLayer(layers, -64, Integer.MAX_VALUE, "air"));
+        assertEquals("air", flatLayer(layers, 0, Integer.MIN_VALUE, "air"));
+        assertEquals(-60, flatTop(layers, -64, l -> !l.equals("air")));
+        assertEquals(-62, flatTop(layers, -64, l -> l.equals("dirt")));
+        assertEquals(Integer.MIN_VALUE, flatTop(List.of("air"), -64, l -> !l.equals("air")), "the void preset has no top");
+        assertTrue(flatFillable(layers, l -> !l.equals("air") && !l.equals("bedrock")));
+        assertFalse(flatFillable(List.of("air"), l -> !l.equals("air") && !l.equals("bedrock")), "the void preset");
+        assertFalse(flatFillable(List.of("bedrock", "air"), l -> !l.equals("air") && !l.equals("bedrock")), "bedrock is never put back");
+    }
 }

@@ -316,6 +316,37 @@ public final class LaserRestore {
         return !topsoil || depth < layers(layers);
     }
 
+    // ------------------------------------------------------------------ #472: superflat worlds
+
+    /**
+     * #472: the flat world's layer at height {@code y}: layer 0 is at {@code minY}, the next one over it, and so on;
+     * {@code air} under the bottom layer, over the top one, and for a missing (null) layer.
+     */
+    public static <T> T flatLayer(List<T> layers, int minY, int y, T air) {
+        long i = (long) y - minY;
+        if (i < 0 || i >= layers.size()) return air;
+        T t = layers.get((int) i);
+        return t == null ? air : t;
+    }
+
+    /** #472: the height of the highest layer {@code solid} says yes to; {@link Integer#MIN_VALUE} for none. */
+    public static <T> int flatTop(List<T> layers, int minY, java.util.function.Predicate<T> solid) {
+        for (int i = layers.size() - 1; i >= 0; i--) {
+            T t = layers.get(i);
+            if (t != null && solid.test(t)) return minY + i;
+        }
+        return Integer.MIN_VALUE;
+    }
+
+    /**
+     * #472: can Restore fill anything from these layers: at least one layer {@code fillable} says yes to (solid and not
+     * bedrock). The void preset (only air) and an all-bedrock list can't, so they keep the "can't be read" message.
+     */
+    public static <T> boolean flatFillable(List<T> layers, java.util.function.Predicate<T> fillable) {
+        for (T t : layers) if (t != null && fillable.test(t)) return true;
+        return false;
+    }
+
     // ------------------------------------------------------------------ what goes down
 
     /** How many dirt go under the top in Dirt and stone (the top itself is grass or dirt). */

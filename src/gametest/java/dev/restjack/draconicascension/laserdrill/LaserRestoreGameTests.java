@@ -72,7 +72,11 @@ public final class LaserRestoreGameTests {
                 new DAGameTests.Test("laser_restore_store_take_out", DAGameTests.AIR_5x4x5, 20, LaserRestoreGameTests::takeOut),
                 new DAGameTests.Test("laser_restore_store_take_out_partial", DAGameTests.AIR_5x4x5, 20, LaserRestoreGameTests::takeOutPartial),
                 // #471 / #473: the settings strip's Restore tab
-                new DAGameTests.Test("laser_restore_strip_tab", DAGameTests.AIR_5x4x5, 20, LaserRestoreGameTests::stripTab));
+                new DAGameTests.Test("laser_restore_strip_tab", DAGameTests.AIR_5x4x5, 20, LaserRestoreGameTests::stripTab),
+                // #472: superflat worlds
+                new DAGameTests.Test("laser_restore_flat_layers", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::flatLayers),
+                new DAGameTests.Test("laser_restore_flat_seed_check", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::flatSeedCheck),
+                new DAGameTests.Test("laser_restore_flat_void", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::flatVoid));
     }
 
     /** #473: the settings strip's Restore tab tiles for {@code stack}, as the strip works them out (#471: whenever the module is fitted). */
@@ -344,6 +348,111 @@ public final class LaserRestoreGameTests {
             }
         };
         return SeedTerrain.check(h.getLevel(), (x, z) -> copy, cols);
+    }
+
+    // ------------------------------------------------------------------ #472: superflat worlds
+
+    /** A flat source in test coordinates: layer 0 at the test's relative y 0. */
+    static FlatTerrain.Source flat(GameTestHelper h, Block... layers) {
+        List<BlockState> l = new ArrayList<>();
+        for (Block b : layers) l.add(b.defaultBlockState());
+        return FlatTerrain.source(h.absolutePos(BlockPos.ZERO).getY(), l);
+    }
+
+    /**
+     * #472: on a superflat world the layer list is the original ground: layers bedrock, stone, dirt, grass from relative
+     * y 0. Dirt and stone: grass on the grass layer, dirt under it (the stone layer is within the dirt depth); Original:
+     * the exact layers. Bedrock is never placed back (its spot stays air); nothing over the top layer; a block already
+     * there stays.
+     */
+    static void flatLayers(GameTestHelper h) {
+        FakePlayer p = player(h, ItemStack.EMPTY);
+        FlatTerrain.Source flat = flat(h, Blocks.BEDROCK, Blocks.STONE, Blocks.DIRT, Blocks.GRASS_BLOCK);
+        h.assertTrue(flat.supported(), "a layer list with ground can be restored");
+        SeedTerrain.Copy copy = flat.copy(0, 0);
+        int y0 = h.absolutePos(BlockPos.ZERO).getY();
+        h.assertTrue(copy != null && copy.top(0, 0) == y0 + 3, "the top is the grass layer");
+        h.assertTrue(flat.copy(99, -99) == copy && !flat.failed(0, 0), "every chunk the same, always ready");
+        List<int[]> cols = new ArrayList<>();
+        for (int x = 2; x <= 6; x++)
+            for (int z = 5; z <= 7; z++) {
+                BlockPos a = h.absolutePos(new BlockPos(x, 0, z));
+                cols.add(new int[]{a.getX(), a.getZ()});
+            }
+        h.setBlock(new BlockPos(5, 2, 6), Blocks.COBBLESTONE);
+        SeedTerrain.Source src = new FakeSource(copy, LaserRestore.Verdict.OK, false); // the seed check has its own test
+        LaserDrillRestore.Done d = fill(h, p, src, cols, LaserRestore.DIRT_STONE, new ArrayList<>(), new ArrayList<>());
+        h.assertValueEqual(d.placed(), 15 * 3 - 1, "three a column (not the bedrock), but the cobblestone");
+        for (int x = 2; x <= 6; x++)
+            for (int z = 5; z <= 7; z++) {
+                h.assertTrue(is(h, x, 0, z, Blocks.AIR), "bedrock is never placed at " + x + "," + z);
+                h.assertTrue(is(h, x, 3, z, Blocks.GRASS_BLOCK), "grass on top at " + x + "," + z);
+                h.assertTrue(is(h, x, 4, z, Blocks.AIR), "nothing over the top layer");
+                h.assertTrue(is(h, x, 1, z, Blocks.DIRT), "dirt under the grass (within the dirt depth)");
+            }
+        h.assertTrue(is(h, 5, 2, 6, Blocks.COBBLESTONE), "never replaces a block");
+        // Original: the exact layers, still no bedrock
+        for (int x = 2; x <= 6; x++) for (int z = 5; z <= 7; z++) for (int y = 0; y <= 4; y++) h.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+        d = fill(h, p, src, cols, LaserRestore.ORIGINAL, new ArrayList<>(), new ArrayList<>());
+        h.assertValueEqual(d.placed(), 15 * 3, "three a column");
+        h.assertTrue(is(h, 3, 0, 6, Blocks.AIR) && is(h, 3, 1, 6, Blocks.STONE) && is(h, 3, 2, 6, Blocks.DIRT) && is(h, 3, 3, 6, Blocks.GRASS_BLOCK),
+                "Original: stone, dirt, grass as the layers; bedrock left out");
+        h.succeed();
+    }
+
+    /**
+     * #472: the seed check on a flat world compares the ground now with the top layer, as on a seed world: ground where
+     * the top layer is agrees (OK), ground well above it is land the layers never had (MISMATCH). The flat source never
+     * waits for a copy. The GameTest world's own source is the flat one when the world is superflat.
+     */
+    static void flatSeedCheck(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        List<int[]> cols = new ArrayList<>();
+        for (int x = 0; x <= 3; x++)
+            for (int z = 5; z <= 8; z++) {
+                h.setBlock(new BlockPos(x, 1, z), Blocks.DIRT);
+                BlockPos a = h.absolutePos(new BlockPos(x, 0, z));
+                cols.add(new int[]{a.getX(), a.getZ()});
+            }
+        FlatTerrain.Source match = flat(h, Blocks.STONE, Blocks.GRASS_BLOCK); // top at relative y 1, where the dirt is
+        h.assertValueEqual(SeedTerrain.check(level, (x, z) -> match.copy(x >> 4, z >> 4), cols), LaserRestore.Verdict.OK, "the ground is the top layer");
+        FlatTerrain.Source low = FlatTerrain.source(h.absolutePos(BlockPos.ZERO).getY() - 10,
+                List.of(Blocks.BEDROCK.defaultBlockState(), Blocks.DIRT.defaultBlockState(), Blocks.GRASS_BLOCK.defaultBlockState()));
+        h.assertValueEqual(SeedTerrain.check(level, (x, z) -> low.copy(x >> 4, z >> 4), cols), LaserRestore.Verdict.MISMATCH,
+                "ground far above the top layer: another world");
+        BlockPos a = h.absolutePos(new BlockPos(1, 1, 6));
+        h.assertTrue(match.verdict(level, a.getX() >> 4, a.getZ() >> 4) != null, "the flat source never waits");
+        List<BlockState> own = FlatTerrain.layers(level);
+        SeedTerrain.Source real = SeedTerrain.of(level);
+        if (own != null) h.assertTrue(real instanceof FlatTerrain.Source, "a superflat level reads its layers");
+        else h.assertFalse(real instanceof FlatTerrain.Source, "only a superflat level reads layers");
+        h.succeed();
+    }
+
+    /**
+     * #472: the void preset (only air) and a list with nothing but bedrock or water can't be restored: the beam keeps the
+     * "can't be read" message and places nothing.
+     */
+    static void flatVoid(GameTestHelper h) {
+        h.assertFalse(flat(h, Blocks.AIR).supported(), "the void preset");
+        h.assertFalse(flat(h, Blocks.BEDROCK, Blocks.AIR).supported(), "bedrock only: nothing to put back");
+        h.assertFalse(flat(h, Blocks.WATER).supported(), "water only");
+        h.assertTrue(flat(h, Blocks.BEDROCK, Blocks.SAND, Blocks.WATER).supported(), "sand under water can");
+        ItemStack stack = drill(1, LaserDrillMath.capacity(u(), 1), false);
+        install(stack, LaserModuleGameTests.module("wyvern_laser_restore"));
+        FakePlayer p = player(h, stack);
+        p.getInventory().add(new ItemStack(Items.DIRT, 16));
+        LaserDrills.State s = LaserDrills.of(p);
+        for (int x = 3; x <= 5; x++) for (int z = 4; z <= 6; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+        h.setBlock(new BlockPos(4, 0, 4), Blocks.AIR);
+        h.setBlock(new BlockPos(4, 1, 5), Blocks.STONE);
+        s.restoreSource = flat(h, Blocks.AIR);
+        aim(h, p, new BlockPos(4, 1, 5));
+        LaserDrillItem.drillTick(p, stack);
+        h.assertTrue(s.lastRestore.unsupported(), "the red message");
+        h.assertTrue(is(h, 4, 0, 4, Blocks.AIR), "nothing placed");
+        h.assertValueEqual(p.getInventory().countItem(Items.DIRT), 16, "no dirt used");
+        h.succeed();
     }
 
     // ------------------------------------------------------------------ 437b
