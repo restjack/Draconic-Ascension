@@ -21,6 +21,10 @@ Usage (game closed; one client at a time):
   --only laser (not in the default list, #375 part 5; camera spots untested): <out>/laser/*.png, the Crystal Laser
              Drills on stands, the drills and modules in item frames, on the floor, then each tier in the hand.
 
+Brandon's Core's look-at HUD box (block name, "No channel", "In 0 . Out 0" over Rift Crystals, Field and Ward
+Crystals, the Catalyst and other blocks with HUD text) draws even with the game's HUD off (F1), so each run turns it
+off in run/client/config/brandon3055/hud_settings.json before the game starts and puts the file back after (#493).
+
 The showcase datapack (tools/capture/da_showcase) is copied into the capture world: in any world with it,
 /function da:all_showcase places every block (da:deco_showcase, da:light_shapes for parts), /function
 da:powered_showcase the powered machine rows and deco joins (#366, tools/capture/README.md).
@@ -248,6 +252,34 @@ def install_deps(mods_src, run_dir):
         print(f"installed {src[-1].name}")
 
 
+BC_HUD = Path("config") / "brandon3055" / "hud_settings.json"   # under the run dir, read once when the game starts
+BC_HUD_OFF = {   # Brandon's Core's three HUD boxes (HudManager), all off; the positions are BC's defaults
+    "brandonscore:item_hud": "{enabled:0b,pos_x:0.0d,pos_y:0.20494d}",
+    "brandonscore:block_hud": "{enabled:0b,pos_x:0.0d,pos_y:0.04593d}",
+    "brandonscore:block_item_hud": "{enabled:0b,pos_x:0.99023d,pos_y:0.72438d}",
+}
+
+
+def bc_hud_off(run_dir):
+    """#493: turns Brandon's Core's look-at HUD off for the capture. It ignores F1 (the devbridge "hud": False), so
+    the block pictures showed its box at the right edge. Returns the file's old text (None: there was none) for
+    bc_hud_restore."""
+    path = run_dir / BC_HUD
+    old = path.read_text(encoding="utf-8") if path.exists() else None
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(BC_HUD_OFF, indent=4), encoding="utf-8")
+    return old
+
+
+def bc_hud_restore(run_dir, old):
+    """Puts the owner's own Brandon's Core HUD settings back after the capture (or removes the capture's file)."""
+    path = run_dir / BC_HUD
+    if old is None:
+        path.unlink(missing_ok=True)
+    else:
+        path.write_text(old, encoding="utf-8")
+
+
 def add_datapack(harness):
     worlds = [w for w in (harness / "templates" / PROJECT).glob("*") if (w / "level.dat").exists()]
     for w in worlds:
@@ -335,8 +367,13 @@ def run_steps(harness, repo, java_home, devbridge_jar, name, the_steps, keep_ope
     script.parent.mkdir(exist_ok=True)
     script.write_text(json.dumps({"steps": the_steps}, indent=1), encoding="utf-8")
     # The scripts' own pass/fail is not the point here (optional steps); the pictures are.
-    subprocess.run(mctest + ["--scripts", str(script), "--accept-log"] + (["--keep-open"] if keep_open else []),
-                   cwd=harness)
+    run_dir = repo / "run" / "client"
+    old_hud = bc_hud_off(run_dir)
+    try:
+        subprocess.run(mctest + ["--scripts", str(script), "--accept-log"] + (["--keep-open"] if keep_open else []),
+                       cwd=harness)
+    finally:
+        bc_hud_restore(run_dir, old_hud)
     runs = sorted((harness / "results").glob(f"{PROJECT}-*"))
     if not runs:
         sys.exit("no results")
