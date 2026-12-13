@@ -110,7 +110,8 @@ public final class LaserDrillStrip implements GuiProvider {
             new ItemStack(Items.COMPARATOR), new ItemStack(Items.NOTE_BLOCK)};
     /** Restore option icons, by {@code LaserRestore.OPT_*}. */
     private static final ItemStack[] RESTORE_ICON = {new ItemStack(Items.GRASS_BLOCK), new ItemStack(Items.DIRT), new ItemStack(Items.LADDER),
-            new ItemStack(Items.POPPY), new ItemStack(Items.OAK_SAPLING), new ItemStack(Items.WATER_BUCKET), new ItemStack(Items.IRON_ORE), new ItemStack(Items.MAP)};
+            new ItemStack(Items.POPPY), new ItemStack(Items.OAK_SAPLING), new ItemStack(Items.WATER_BUCKET), new ItemStack(Items.IRON_ORE), new ItemStack(Items.MAP),
+            new ItemStack(Items.BUNDLE)}; // #479: Keep fill
 
     private final InteractionHand hand;
     /** Dev screen export only ({@link LaserShots}): the drill to show (no player there); null in play. */
@@ -793,7 +794,8 @@ public final class LaserDrillStrip implements GuiProvider {
             tip.add((LaserDrillConfig.undoMinutes() > 0 ? tr(T + "undo.kept", LaserDrillConfig.undoDigs(), NumberFormat.duration(LaserDrillConfig.undoMinutes() * 60L))
                     : tr(T + "undo.kept.logout", LaserDrillConfig.undoDigs())).withStyle(ChatFormatting.DARK_GRAY));
         }
-        if (o == LaserRestore.OPT_MATERIAL || tile == LaserStrip.TAKE_OUT || tile == LaserStrip.RESTORE_ON) tip.addAll(storeLines()); // 437c
+        if (o == LaserRestore.OPT_MATERIAL || o == LaserRestore.OPT_KEEP || tile == LaserStrip.TAKE_OUT || tile == LaserStrip.RESTORE_ON)
+            tip.addAll(storeLines()); // 437c; #479 Keep fill
         if (o == LaserRestore.OPT_AREA) tip.addAll(areaLines()); // #438
         if (locked(tile)) tip.add(lockedLine(tile).copy().withStyle(ChatFormatting.GOLD));
         else if (switchedOff(tile)) tip.add(tr(T + "why.switched_off").withStyle(ChatFormatting.GOLD));

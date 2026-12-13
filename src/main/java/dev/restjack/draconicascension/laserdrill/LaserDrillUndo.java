@@ -42,8 +42,9 @@ import java.util.Map;
  *       {@link LaserUndo#COOLDOWN} ticks.</li>
  *   <li>A spot someone changed since the dig keeps their change ({@link LaserUndo#spotFree}); so does a spot not loaded.</li>
  *   <li>Each block needs its own item ({@link LaserUndo#fromItem}), else its stand-in ({@link LaserUndo#standIn}: stone
- *       takes cobblestone, grass dirt); ores need the ore item. Items come from the inventory first, then the linked
- *       chest or Rift Vault (Rift Link module on, under the link's usual reach and rules). All the items are taken
+ *       takes cobblestone, grass dirt); ores need the ore item. Items come from the inventory first, then the drill's
+ *       Restore store (#479: where Keep fill put the dug dirt and stone), then the linked chest or Rift Vault (Rift
+ *       Link module on, under the link's usual reach and rules). All the items are taken
  *       before any block is placed; a block that can't go down gives its item back.</li>
  *   <li>Each block goes down as the player placing it ({@link LaserDrillWorld#place}: spawn protection, the place event
  *       that claims and wards cancel). Lowest first.</li>
@@ -259,7 +260,7 @@ public final class LaserDrillUndo {
         }
 
         // the items first: each block's own item, then the stand-in for the ones short of it
-        Pool pool = new Pool(p, free ? null : link(p, drill, tier));
+        Pool pool = new Pool(p, free ? null : drill, free ? null : link(p, drill, tier));
         List<Spot> placeOwn = new ArrayList<>(), placeStand = new ArrayList<>();
         if (free) placeOwn.addAll(spots);
         else {
@@ -346,17 +347,20 @@ public final class LaserDrillUndo {
     }
 
     /**
-     * The items an undo takes: from the inventory first, then the link. It remembers where each came from, so what is
-     * not used goes back there ({@link #refund}; the inventory, or the feet when it is full).
+     * The items an undo takes: from the inventory first, then the drill's Restore store (#479), then the link. It
+     * remembers where each came from, so what is not used goes back there ({@link #refund}; the inventory, or the feet
+     * when it is full).
      */
     static final class Pool {
         private final ServerPlayer p;
+        private final @Nullable ItemStack drill;
         private final @Nullable ResourceHandler<ItemResource> link;
         private final Map<Item, List<ItemStack>> fromInventory = new HashMap<>(), fromLink = new HashMap<>();
-        private final Map<Item, Integer> have = new HashMap<>();
+        private final Map<Item, Integer> have = new HashMap<>(), fromStore = new HashMap<>();
 
-        Pool(ServerPlayer p, @Nullable ResourceHandler<ItemResource> link) {
+        Pool(ServerPlayer p, @Nullable ItemStack drill, @Nullable ResourceHandler<ItemResource> link) {
             this.p = p;
+            this.drill = drill;
             this.link = link;
         }
 
@@ -372,6 +376,16 @@ public final class LaserDrillUndo {
                 got += k;
             }
             if (got > 0) p.getInventory().setChanged();
+            if (got < n && drill != null) { // #479: the drill's Restore store
+                String id = BuiltInRegistries.ITEM.getKey(item).toString();
+                LaserRestore.Store st = LaserDrillRestore.store(drill);
+                int k = Math.min(n - got, st.count(id));
+                if (k > 0) {
+                    LaserDrillRestore.setStore(drill, st.minus(id, k));
+                    fromStore.merge(item, k, Integer::sum);
+                    got += k;
+                }
+            }
             while (got < n && link != null) {
                 ResourceStack<ItemResource> r = ResourceHandlerUtil.extractFirst(link, res -> res.is(item), n - got, null);
                 if (r == null || r.amount() <= 0) break;
@@ -395,7 +409,7 @@ public final class LaserDrillUndo {
             have.merge(item, n, Integer::sum);
         }
 
-        /** Every unused item back where it came from: the link's first, then the inventory's. */
+        /** Every unused item back where it came from: the link's first, then the store's (#479), then the inventory's. */
         void refund() {
             for (Map.Entry<Item, Integer> e : have.entrySet()) {
                 int left = e.getValue();
@@ -406,6 +420,11 @@ public final class LaserDrillUndo {
                     int in = link == null ? 0 : ResourceHandlerUtil.insertStacking(link, ItemResource.of(st), k, null);
                     if (in < k) p.getInventory().placeItemBackInInventory(st.copyWithCount(k - in));
                     left -= k;
+                }
+                int stored = Math.min(left, fromStore.getOrDefault(e.getKey(), 0));
+                if (stored > 0 && drill != null) {
+                    LaserDrillRestore.setStore(drill, LaserDrillRestore.store(drill).plus(BuiltInRegistries.ITEM.getKey(e.getKey()).toString(), stored));
+                    left -= stored;
                 }
                 for (ItemStack st : fromInventory.getOrDefault(e.getKey(), List.of())) {
                     if (left <= 0) break;

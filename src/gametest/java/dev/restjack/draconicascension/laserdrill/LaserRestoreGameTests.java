@@ -83,7 +83,13 @@ public final class LaserRestoreGameTests {
                 new DAGameTests.Test("laser_restore_surface_snowy", DAGameTests.AIR_9x5x9, 40, LaserRestoreGameTests::surfaceSnowy),
                 new DAGameTests.Test("laser_restore_surface_plains", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::surfacePlains),
                 new DAGameTests.Test("laser_restore_surface_items", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::surfaceItems),
-                new DAGameTests.Test("laser_restore_surface_flat", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::surfaceFlat));
+                new DAGameTests.Test("laser_restore_surface_flat", DAGameTests.AIR_9x5x9, 20, LaserRestoreGameTests::surfaceFlat),
+                // #479: Keep fill
+                new DAGameTests.Test("laser_restore_keep_fill_on_off", DAGameTests.AIR_9x5x9, 60, LaserRestoreGameTests::keepFillOnOff),
+                new DAGameTests.Test("laser_restore_keep_fill_cap", DAGameTests.AIR_9x5x9, 40, LaserRestoreGameTests::keepFillCap),
+                new DAGameTests.Test("laser_restore_keep_fill_before_smelt", DAGameTests.AIR_9x5x9, 60, LaserRestoreGameTests::keepFillBeforeSmelt),
+                new DAGameTests.Test("laser_restore_keep_fill_undo", DAGameTests.AIR_9x5x9, 40, LaserRestoreGameTests::keepFillUndo),
+                new DAGameTests.Test("laser_restore_keep_fill_round_trip", DAGameTests.AIR_9x5x9, 40, LaserRestoreGameTests::keepFillRoundTrip));
     }
 
     /** #473: the settings strip's Restore tab tiles for {@code stack}, as the strip works them out (#471: whenever the module is fitted). */
@@ -949,13 +955,14 @@ public final class LaserRestoreGameTests {
     }
 
     /**
-     * The Restore store: a drill with the module fitted (switched off, so it digs) puts the dirt it digs in its store
+     * The Restore store: a drill with the module fitted (switched off, so it digs) and Keep fill on puts the dirt it digs in its store
      * instead of dropping it; the store keeps only dirt and stone, up to its size; it survives save and load.
      */
     static void storeCollects(GameTestHelper h) {
         ItemStack stack = drill(1, LaserDrillMath.capacity(u(), 1), false);
         install(stack, LaserModuleGameTests.module("wyvern_laser_restore"));
         LaserModules.setOn(stack, LaserModules.RESTORE, false);
+        LaserDrillRestore.setSettings(stack, LaserRestore.Settings.DEFAULT.withKeep(true)); // #479: Keep fill
         FakePlayer p = player(h, stack);
         LaserDrillGameTests.wall(h, p, Blocks.DIRT);
         for (int i = 0; i < 60 && !h.getBlockState(new BlockPos(4, 2, 4)).isAir(); i++) LaserDrillItem.drillTick(p, stack);
@@ -974,6 +981,138 @@ public final class LaserRestoreGameTests {
         LaserDrillRestore.setSettings(stack, new LaserRestore.Settings(LaserRestore.DIRT_STONE, false, 4, false, false, false, true));
         h.assertTrue(LaserDrillRestore.settings(LaserPowerGameTests.saveAndLoad(h, stack)).mine(), "Mine ores is saved too");
         h.assertTrue(!LaserDrillRestore.settings(LaserPowerGameTests.saveAndLoad(h, drill(1, 0, false))).mine(), "a drill without it: off");
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ #479: Keep fill
+
+    /** A drill of {@code tier} with a 3x3 grid, full energy, a Restore module (switched off, so it digs) and Keep fill {@code keep}. */
+    private static ItemStack keepDrill(int tier, boolean keep, String... more) {
+        ItemStack stack = drill(tier, LaserDrillMath.capacity(u(), tier), true);
+        install(stack, LaserModuleGameTests.module("wyvern_laser_restore"));
+        for (String m : more) install(stack, LaserModuleGameTests.module(m));
+        LaserModules.setOn(stack, LaserModules.RESTORE, false);
+        LaserDrillRestore.setSettings(stack, LaserRestore.Settings.DEFAULT.withKeep(keep));
+        return stack;
+    }
+
+    /** Digs the 3x3 wall of {@code block} (holding use until it is gone), then lets go. */
+    private static void dig(GameTestHelper h, FakePlayer p, ItemStack stack, Block block) {
+        LaserDrillGameTests.wall(h, p, block);
+        for (int i = 0; i < 400 && LaserDrillGameTests.count(h, block) > 0; i++) LaserDrillItem.drillTick(p, stack);
+        h.assertValueEqual(LaserDrillGameTests.count(h, block), 0, "the " + block + " wall is dug");
+        LaserDrillUndo.endDig(p);
+    }
+
+    /**
+     * #479: Keep fill off (the default, and an old drill): the dug dirt goes where drops go, the store stays empty.
+     * Switched on: the next dig's dirt goes into the store, nothing dropped; a surface block (sand) too; an old drill's
+     * settings (no Keep fill saved) read off, and Keep fill is saved with the drill.
+     */
+    static void keepFillOnOff(GameTestHelper h) {
+        ItemStack stack = keepDrill(1, false);
+        FakePlayer p = player(h, stack);
+        dig(h, p, stack, Blocks.DIRT);
+        h.assertValueEqual(LaserDrillRestore.store(stack).total(), 0, "Keep fill off: nothing kept");
+        h.assertValueEqual(drops(h, p, Items.DIRT), 9, "the dirt dropped as before");
+        for (var e : h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                new net.minecraft.world.phys.AABB(h.absolutePos(BlockPos.ZERO)).expandTowards(9, 5, 9).inflate(2))) e.discard();
+        p.getInventory().clearContent();
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+        LaserDrillRestore.setSettings(stack, LaserRestore.step(LaserDrillRestore.settings(stack), LaserRestore.OPT_KEEP, 1));
+        h.assertTrue(LaserDrillRestore.keepsFill(stack), "Keep fill on");
+        dig(h, p, stack, Blocks.DIRT);
+        h.assertValueEqual(LaserDrillRestore.store(stack).count("minecraft:dirt"), 9, "Keep fill on: the dirt went into the store");
+        h.assertValueEqual(drops(h, p, Items.DIRT), 0, "not dropped too");
+        dig(h, p, stack, Blocks.SAND);
+        h.assertValueEqual(LaserDrillRestore.store(stack).count("minecraft:sand"), 9, "#477's surface blocks too");
+        h.assertValueEqual(drops(h, p, Items.SAND), 0, "no sand dropped");
+        h.assertTrue(LaserDrillRestore.settings(LaserPowerGameTests.saveAndLoad(h, stack)).keep(), "Keep fill is saved");
+        ItemStack old = drill(1, 0, false);
+        LaserDrillRestore.setSettings(old, new LaserRestore.Settings(LaserRestore.DIRT_STONE, true, 2, false, false, false, true, false));
+        h.assertFalse(LaserDrillRestore.settings(LaserPowerGameTests.saveAndLoad(h, old)).keep(), "an old drill's settings: Keep fill off");
+        h.assertTrue(LaserDrillRestore.settings(LaserPowerGameTests.saveAndLoad(h, old)).mine(), "and the rest as saved");
+        // the strip's packet: taken while a Restore module is fitted, refused without one
+        ItemStack plain = drill(1, 0, false);
+        FakePlayer q = player(h, plain);
+        h.assertFalse(LaserDrillNet.set(plain, 1, LaserDrillMath.K_RESTORE, LaserRestore.Settings.DEFAULT.withKeep(true).pack()), "no Restore module: refused");
+        h.assertFalse(LaserDrillRestore.keepsFill(q.getMainHandItem()), "and nothing kept");
+        ItemStack fresh = keepDrill(1, false);
+        h.assertTrue(LaserDrillNet.set(fresh, 1, LaserDrillMath.K_RESTORE, LaserRestore.Settings.DEFAULT.withKeep(true).pack()), "the tile's packet is taken");
+        h.assertTrue(LaserDrillRestore.keepsFill(fresh), "a Wyvern drill may keep fill");
+        h.succeed();
+    }
+
+    /** #479: the store takes only up to its size ({@code restoreStore}); the rest of the dig goes where drops go. */
+    static void keepFillCap(GameTestHelper h) {
+        int cap = LaserDrillConfig.restoreStore();
+        ItemStack stack = keepDrill(1, true);
+        int room = Math.min(4, cap);
+        LaserDrillRestore.setStore(stack, LaserRestore.Store.EMPTY.plus("minecraft:cobblestone", cap - room));
+        FakePlayer p = player(h, stack);
+        dig(h, p, stack, Blocks.DIRT);
+        h.assertValueEqual(LaserDrillRestore.store(stack).total(), cap, "the store is full");
+        h.assertValueEqual(LaserDrillRestore.store(stack).count("minecraft:dirt"), room, "it took what fit");
+        h.assertValueEqual(drops(h, p, Items.DIRT), 9 - room, "the rest dropped");
+        h.succeed();
+    }
+
+    /**
+     * #479: the store takes the drops as mined, before Smelt: with a Smelt module, dug cobblestone goes into the store as
+     * cobblestone and sand as sand (not stone and glass); what isn't fill (an ore) is still smelted.
+     */
+    static void keepFillBeforeSmelt(GameTestHelper h) {
+        ItemStack stack = keepDrill(2, true, "draconic_laser_smelt");
+        h.assertTrue(LaserModules.active(stack).smelt(), "Smelt on");
+        FakePlayer p = player(h, stack);
+        dig(h, p, stack, Blocks.COBBLESTONE);
+        h.assertValueEqual(LaserDrillRestore.store(stack).count("minecraft:cobblestone"), 9, "cobblestone kept as cobblestone");
+        h.assertValueEqual(LaserDrillRestore.store(stack).count("minecraft:stone"), 0, "not smelted first");
+        dig(h, p, stack, Blocks.SAND);
+        h.assertValueEqual(LaserDrillRestore.store(stack).count("minecraft:sand"), 9, "sand kept as sand");
+        h.assertValueEqual(drops(h, p, Items.GLASS), 0, "no glass");
+        dig(h, p, stack, Blocks.IRON_ORE);
+        h.assertTrue(drops(h, p, Items.IRON_INGOT) >= 9, "an ore is not fill: smelted as before");
+        h.succeed();
+    }
+
+    /**
+     * #479: Undo of a dig whose dirt Keep fill put in the store: the inventory's dirt first, then the store's; all nine
+     * back, nothing made or lost. Take out still empties the store into the inventory.
+     */
+    static void keepFillUndo(GameTestHelper h) {
+        ItemStack stack = keepDrill(1, true);
+        FakePlayer p = player(h, stack);
+        dig(h, p, stack, Blocks.DIRT);
+        h.assertValueEqual(LaserDrillRestore.store(stack).count("minecraft:dirt"), 9, "kept");
+        p.getInventory().add(new ItemStack(Items.DIRT, 2));
+        LaserDrillUndo.Result r = LaserDrillUndo.undo(p, 0);
+        h.assertValueEqual(r.status(), LaserDrillUndo.Status.DONE, "undone");
+        h.assertValueEqual(r.restored(), 9, "all nine back");
+        h.assertValueEqual(LaserDrillGameTests.count(h, Blocks.DIRT), 9, "the wall is whole again");
+        h.assertValueEqual(p.getInventory().countItem(Items.DIRT), 0, "the inventory's two first");
+        h.assertValueEqual(LaserDrillRestore.store(stack).count("minecraft:dirt"), 2, "then seven from the store");
+        h.assertValueEqual(LaserDrillRestore.takeOut(p, 0), LaserDrillRestore.TakeOut.ALL, "Take out as before");
+        h.assertTrue(p.getInventory().countItem(Items.DIRT) == 2 && LaserDrillRestore.store(stack).total() == 0, "the last two out");
+        h.succeed();
+    }
+
+    /** #479: dig, then restore: the dirt Keep fill kept fills the holes, from the store, the inventory untouched. */
+    static void keepFillRoundTrip(GameTestHelper h) {
+        ItemStack stack = keepDrill(1, true);
+        FakePlayer p = player(h, stack);
+        dig(h, p, stack, Blocks.DIRT);
+        h.assertValueEqual(LaserDrillRestore.store(stack).total(), 9, "nine dirt kept");
+        p.getInventory().add(new ItemStack(Items.DIRT, 64));
+        List<int[]> cols = area(h);
+        SeedTerrain.Copy seed = new FakeCopy(h, 1, true, null, null, Blocks.IRON_ORE);
+        int y0 = h.absolutePos(BlockPos.ZERO).getY();
+        LaserDrillRestore.Done d = LaserDrillRestore.fill(h.getLevel(), p, LaserDrills.of(p), new FakeSource(seed, LaserRestore.Verdict.OK, false), cols,
+                y0, y0 + 4, LaserRestore.DIRT_STONE, LaserDrillRestore.stored(stack, LaserDrillRestore.inventory(p)), LaserDrillRestore.NO_COST, 9, null, 0,
+                new ArrayList<>(), new ArrayList<>());
+        h.assertValueEqual(d.placed(), 9, "nine grass tops back");
+        h.assertValueEqual(LaserDrillRestore.store(stack).total(), 0, "all from the store");
+        h.assertValueEqual(p.getInventory().countItem(Items.DIRT), 64, "the inventory untouched");
         h.succeed();
     }
 

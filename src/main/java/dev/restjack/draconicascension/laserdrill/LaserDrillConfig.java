@@ -69,8 +69,8 @@ public final class LaserDrillConfig {
                 .defineInRange("undoDigs", LaserUndo.DEFAULT_DIGS, 0, LaserUndo.MAX_DIGS);
         UNDO_MINUTES = B.comment("Undo: minutes a dig can still be undone. 0 = until the player logs out.")
                 .defineInRange("undoMinutes", LaserUndo.DEFAULT_MINUTES, 0, LaserUndo.MAX_MINUTES);
-        RESTORE_STORE = B.comment("Laser Restore module (#437): how many blocks of dirt and stone a drill keeps in its own Restore store, all kinds together.",
-                        "A drill with the module fitted puts the dirt and stone it digs there first; filling takes from it first, then the inventory. 0 = no store.")
+        RESTORE_STORE = B.comment("Laser Restore module (#437): how many blocks of dirt, stone and biome surface blocks a drill keeps in its own Restore store, all kinds together.",
+                        "With Keep fill on (the Restore tab, #479; off by default) the drill puts those it digs there first; filling takes from it first, then the inventory. 0 = no store.")
                 .defineInRange("restoreStore", LaserRestore.STORE_CAP, 0, LaserRestore.MAX_STORE_CAP);
         RESTORE_ORIGINAL_PERCENT = B.comment("Laser Restore module (#437): energy of a block put back with the Original material, in percent of a Dirt & stone block (200 = twice).",
                         "Original still takes the real block (or its plain drop) from the store or inventory.")

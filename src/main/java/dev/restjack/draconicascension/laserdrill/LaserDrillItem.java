@@ -470,11 +470,13 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
     /**
      * The drops of a tick to Draconic's collection (Junk Filter, Ender Collection, then the player's feet), with the
      * notes when a link or tank could not take them. #437 (437c): with a Restore module fitted (on or off), its dirt and
-     * stone go to the drill's Restore store first.
+     * stone go to the drill's Restore store first. #479: only with Keep fill on; the store takes the drops as mined,
+     * before the Filter, Smelt, Junk Filter, Rift Link and Magnet see them (so cobblestone stays cobblestone, and a
+     * Filter's Void box doesn't void what Keep fill keeps); what is past the store's cap goes on as before.
      */
     private static void routeDrops(ServerLevel level, ServerPlayer p, ItemStack stack, LaserDrillItem drill, LaserDrills.State s, LaserModules.Fitted fitted,
                                    LaserDrillMath.Settings set, InventoryDynamic drops, int xp, boolean free, boolean junk, boolean ender) {
-        if (LaserModules.fitted(stack).restore()) LaserDrillRestore.collect(stack, drops.getStacks(), LaserDrillConfig.restoreStore());
+        if (LaserDrillRestore.keepsFill(stack)) LaserDrillRestore.collect(stack, drops.getStacks(), LaserDrillConfig.restoreStore());
         LaserDrillDrops.Routed routed = null;
         try (ModuleHost host = DECapabilities.getHost(stack)) {
             // #401: the Creative drill's Ender Collection draws on an endless store, not the drill
