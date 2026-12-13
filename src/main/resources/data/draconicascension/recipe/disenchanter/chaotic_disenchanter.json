@@ -1,0 +1,50 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "disenchanter"
+    }
+  ],
+  "type": "draconicevolution:fusion_crafting",
+  "catalyst": "draconicascension:draconic_disenchanter",
+  "ingredients": [
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:chaotic_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:chaotic_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:large_chaos_frag"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:large_chaos_frag"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:large_chaos_frag"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:large_chaos_frag"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:anvil"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "draconicascension:chaotic_disenchanter"
+  },
+  "techLevel": "chaotic",
+  "totalEnergy": 1024000000
+}

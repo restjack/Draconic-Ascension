@@ -75,6 +75,7 @@ why.
 | Laser Drill hum (#375 part 5) | `DrillHum` (started by `DrillBeams`) | `item.laser_drill.hum` (sounds.json: vanilla `block.beacon.ambient`) | 0.4 times the drill's Laser hum (#403), its Muffler (#419) and each player's client option "Laser Drill sounds" (#420); pitch 0.7 (Drake) to 1.06 (Chaotic); everyone near hears it | a loop while the beam fires; stops when it stops, at hum 0 or muted |
 | Dragon Bust / Dragon Head growl when its redstone signal comes on (#377) | `DragonStatueBlock.growl` (block event; also for a statue on a powered Trophy Pedestal) | `entity.ender_dragon.growl` | 0.3 / 1.4-1.6, each player's computer | once per signal coming on (not per bite); off with the client option "Statue growl" |
 | Draconic Enchanter enchant or merge (#422) | `EnchanterTile.finish` | `block.enchantment_table.use` | 1 / 1 | once per enchant or merge the server accepts; a refused request plays nothing (the status line says why) |
+| Disenchanter pull (#499) | `DisenchanterTile.pullNow` | `block.enchantment_table.use` | 1 / 0.8 | once per pull the server accepts (Pull or Auto); a refused pull plays nothing (the status line says why) |
 | Shared sounds | `UiSounds` | click, bell, teleport whoosh and Weave chime | see above | see above |
 
 Guardian sounds stay local (#162): vanilla plays the Wither's spawn and the dragon's death to every player (a global

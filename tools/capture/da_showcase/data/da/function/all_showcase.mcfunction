@@ -132,6 +132,10 @@ setblock ~16 ~4 ~93 draconicascension:creative_elevator_crystal
 setblock ~4 ~ ~96 draconicascension:wyvern_repair_station
 setblock ~8 ~ ~96 draconicascension:draconic_repair_station
 setblock ~12 ~ ~96 draconicascension:chaotic_repair_station
+# Disenchanters (#499): Wyvern, Draconic, Chaotic, on the Repair Stations' row east of them
+setblock ~18 ~ ~96 draconicascension:wyvern_disenchanter
+setblock ~22 ~ ~96 draconicascension:draconic_disenchanter
+setblock ~26 ~ ~96 draconicascension:chaotic_disenchanter
 execute positioned ~ ~ ~96 run function da:deco_showcase
 execute positioned ~30 ~ ~ run function da:light_shapes
 tellraw @s {"text":"All DA blocks placed south of you: one row per block, tiers west to east (Drake, Wyvern, Draconic, Chaotic, Creative). The Launch Pads, the Elevator Crystal pairs and the Repair Stations close the machine rows, then the decorative rows follow; the 36 crystal light shapes are 30 blocks east.","color":"aqua"}

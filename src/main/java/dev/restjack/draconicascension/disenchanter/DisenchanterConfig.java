@@ -1,0 +1,101 @@
+package dev.restjack.draconicascension.disenchanter;
+
+import dev.restjack.draconicascension.ConfigBuilders;
+import dev.restjack.draconicascension.ConfigFiles;
+import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+import java.util.List;
+
+import static dev.restjack.draconicascension.disenchanter.DisenchantLogic.TIERS;
+import static dev.restjack.draconicascension.disenchanter.DisenchantLogic.TIER_NAMES;
+
+/**
+ * config/draconicascension-server.toml, section [disenchanter] (#499): the master switch, what a pull costs (energy or
+ * XP levels), the Wyvern wear, the filters (curses, allow and deny lists, levels over the max), and store, input and
+ * Auto pace per tier.
+ * <p>
+ * SERVER config: NeoForge sends it to every player, so the screen shows the server's rules. The numbers are kept in
+ * {@link #tuning()} and only rebuilt when the file loads, so a tick reads no config values.
+ */
+public final class DisenchanterConfig {
+    private DisenchanterConfig() {}
+
+    private static final ModConfigSpec.Builder B = ConfigBuilders.SERVER;
+    public static final ModConfigSpec.BooleanValue ENABLED;
+    private static final ModConfigSpec.ConfigValue<String> COST;
+    private static final ModConfigSpec.LongValue OP_PER_POINT;
+    private static final ModConfigSpec.DoubleValue XP_PER_POINT, WYVERN_DAMAGE;
+    private static final ModConfigSpec.BooleanValue CURSES, OVER_MAX;
+    private static final ModConfigSpec.ConfigValue<List<? extends String>> ALLOW, DENY;
+    private static final ModConfigSpec.LongValue[] BUFFER = new ModConfigSpec.LongValue[TIERS], INPUT = new ModConfigSpec.LongValue[TIERS];
+    private static final ModConfigSpec.IntValue[] PACE = new ModConfigSpec.IntValue[TIERS];
+
+    static {
+        DisenchantLogic.Tuning d = DisenchantLogic.Tuning.DEFAULT;
+        B.comment("Disenchanter: pulls enchantments off an item, each onto its own enchanted book (one plain book each).",
+                "Works on any enchantment in the item's enchantments, from vanilla, datapacks or other mods.",
+                "Wyvern wears the item down, Draconic leaves it as it was, Chaotic also sets the anvil's repair cost back to 0.",
+                ConfigFiles.LIVE).push("disenchanter");
+        ENABLED = B.comment("Master switch: when false, the Disenchanters pull nothing.").define("enabled", true);
+        COST = B.comment("What a pull costs: \"energy\" (from the block's store; automation works) or \"xp\" (levels from the",
+                        "player who presses Pull; Auto waits).")
+                .define("costType", d.cost().id(), o -> o instanceof String s && DisenchantLogic.CostType.of(s) != null);
+        OP_PER_POINT = B.comment("Energy (OP) for one cost point. Points: each pulled enchantment's level times its anvil cost",
+                "(1 common to 8 very rare). Sharpness V is 5 points, Mending 4.").defineInRange("opPerPoint", d.opPerPoint(), 1L, 1_000_000_000L);
+        XP_PER_POINT = B.comment("XP levels for one cost point (rounded up for the whole pull).")
+                .defineInRange("xpLevelsPerPoint", d.xpPerPoint(), 0.0, 100.0);
+        WYVERN_DAMAGE = B.comment("Wyvern Disenchanter: the share of the item's max durability it wears off for each pulled enchantment",
+                "(0.1: a tenth). It never breaks the item: at least one point of durability is left.")
+                .defineInRange("wyvernDamage", d.wyvernDamage(), 0.0, 1.0);
+        CURSES = B.comment("Curses can be pulled. Off: curses stay on the item.").define("allowCurses", d.curses());
+        ALLOW = B.comment("When not empty, only these enchantments can be pulled. Patterns: an id (\"minecraft:sharpness\",",
+                        "* for any letters: \"minecraft:*_protection\"), a tag (\"#minecraft:curse\") or a mod or datapack (\"@somemod\").")
+                .defineListAllowEmpty("allowList", List.of(), () -> "", o -> o instanceof String);
+        DENY = B.comment("Enchantments never pulled, in the same patterns. The deny list wins over the allow list.")
+                .defineListAllowEmpty("denyList", List.of(), () -> "", o -> o instanceof String);
+        OVER_MAX = B.comment("Levels above an enchantment's normal max level (Sharpness X) can be pulled. Off: they stay on the item.")
+                .define("overMaxLevels", d.overMax());
+        for (int t = 0; t < TIERS; t++) {
+            B.push(TIER_NAMES[t]);
+            BUFFER[t] = B.comment("Energy buffer, OP.").defineInRange("bufferOP", d.buffer()[t], 1_000L, Long.MAX_VALUE / 4);
+            INPUT[t] = B.comment("Most OP per tick it takes in.").defineInRange("inputPerTick", d.input()[t], 1L, Long.MAX_VALUE / 4);
+            PACE[t] = B.comment("With Auto on: ticks between two pulls.").defineInRange("ticksPerPull", d.ticksPerPull()[t], 1, 72_000);
+            B.pop();
+        }
+        B.pop();
+    }
+
+    private static volatile DisenchantLogic.Tuning tuning = DisenchantLogic.Tuning.DEFAULT;
+
+    /** The current numbers (defaults until the file is loaded). */
+    public static DisenchantLogic.Tuning tuning() {
+        return tuning;
+    }
+
+    public static boolean enabled() {
+        return !ConfigFiles.SERVER.isLoaded() || ENABLED.get();
+    }
+
+    static void onConfig(ModConfigEvent e) {
+        if (e.getConfig().getSpec() == ConfigFiles.SERVER && ConfigFiles.SERVER.isLoaded()) tuning = read();
+    }
+
+    /** Leaving a world unloads the SERVER config: back to the defaults until the next world sends its numbers. */
+    static void onUnload(ModConfigEvent.Unloading e) {
+        if (e.getConfig().getSpec() == ConfigFiles.SERVER) tuning = DisenchantLogic.Tuning.DEFAULT;
+    }
+
+    private static DisenchantLogic.Tuning read() {
+        long[] buffer = new long[TIERS], input = new long[TIERS];
+        int[] pace = new int[TIERS];
+        for (int t = 0; t < TIERS; t++) {
+            buffer[t] = BUFFER[t].get();
+            input[t] = INPUT[t].get();
+            pace[t] = PACE[t].get();
+        }
+        DisenchantLogic.CostType cost = DisenchantLogic.CostType.of(COST.get());
+        return new DisenchantLogic.Tuning(cost == null ? DisenchantLogic.CostType.ENERGY : cost, OP_PER_POINT.get(), XP_PER_POINT.get(),
+                WYVERN_DAMAGE.get(), CURSES.get(), List.copyOf(ALLOW.get()), List.copyOf(DENY.get()), OVER_MAX.get(), buffer, input, pace);
+    }
+}

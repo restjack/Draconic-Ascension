@@ -178,6 +178,8 @@ public final class PerfPlan {
         k.add(kind("enchanters", "Draconic Enchanters, empty", 2, List.of("wyvern", "draconic", "chaotic"), one(DA + "{tier}_enchanter"), Work.NONE)); // #422
         k.add(kind("repair_stations", "Repair Stations with nothing in the slot (#421)", 2, List.of("wyvern", "draconic", "chaotic"),
                 one(DA + "{tier}_repair_station"), Work.NONE));
+        k.add(kind("disenchanters", "Disenchanters with nothing in the slot (#499)", 2, List.of("wyvern", "draconic", "chaotic"),
+                one(DA + "{tier}_disenchanter"), Work.NONE));
         return List.copyOf(k);
     }
 

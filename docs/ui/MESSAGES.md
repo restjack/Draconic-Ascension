@@ -107,6 +107,7 @@ unless the "Who" column says otherwise.
 | `TankTile`, `BucketCard` | Rift Tank: bucket on an unlinked tank, no access, no Vault with these colours. Bucket Card: linked; not linked yet; tank has no colours; channel gone; too far; picked up, poured, next slot; nothing to pick up or pour | Bar | Fail. Card: Done; Fail; Fail; Fail; Fail; Done, Done, Row; Fail | `msg.draconicascension.rift_tank.*`, `msg.draconicascension.bucket_card.*` (#11) |
 | `RepairStationTile` | someone else's station: its pipe sides not changed (#436) | Bar | Fail | `access.*` |
 | `EnchanterTile` | someone else's Enchanter: its pipe sides not changed (#435) | Bar | Fail | `access.*` |
+| `DisenchanterTile` | someone else's Disenchanter: its pipe sides not changed (#499); a Pull's reply (pulled, or why not) goes to the screen's status line, not a message | Bar | Fail | `access.*` |
 
 Not in this list: lines inside a screen (the status box at the bottom of DA screens), Jade lines ([JADE.md](JADE.md))
 and tooltips. Those are not chat.

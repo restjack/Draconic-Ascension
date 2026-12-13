@@ -18,10 +18,10 @@ when a block or item that draws or ticks is in no kind (`bench/PerfPlan.kinds()`
 
 | | Count | Draw or tick | In a bench kind |
 |---|---|---|---|
-| Blocks | 260 | 123 | 139 |
+| Blocks | 263 | 126 | 142 |
 | Items (not block items) | 92 | 19 | 5 |
 
-The 258 block items share their block's row.
+The 261 block items share their block's row.
 
 ## Blocks
 
@@ -43,6 +43,7 @@ The 258 block items share their block's row.
 | `chaotic_crystal_trapdoor` | - | - | no (nothing to measure) |
 | `chaotic_crystal_wall` | - | - | no (nothing to measure) |
 | `chaotic_decorative_pipe` | - | - | yes: pipes |
+| `chaotic_disenchanter` | - | block entity | yes: disenchanters |
 | `chaotic_dislocator_pedestal` | BER | block entity | yes: portal_pedestals |
 | `chaotic_dragon_bust` | - | scheduled | yes: statues, statues_powered |
 | `chaotic_dragon_head` | - | scheduled | yes: statues, statues_powered |
@@ -125,6 +126,7 @@ The 258 block items share their block's row.
 | `draconic_crystal_trapdoor` | - | - | no (nothing to measure) |
 | `draconic_crystal_wall` | - | - | no (nothing to measure) |
 | `draconic_decorative_pipe` | - | - | yes: pipes |
+| `draconic_disenchanter` | - | block entity | yes: disenchanters |
 | `draconic_dislocator_pedestal` | BER | block entity | yes: portal_pedestals |
 | `draconic_dragon_bust` | - | scheduled | yes: statues, statues_powered |
 | `draconic_dragon_head` | - | scheduled | yes: statues, statues_powered |
@@ -247,6 +249,7 @@ The 258 block items share their block's row.
 | `wyvern_crystal_trapdoor` | - | - | no (nothing to measure) |
 | `wyvern_crystal_wall` | - | - | no (nothing to measure) |
 | `wyvern_decorative_pipe` | - | - | yes: pipes |
+| `wyvern_disenchanter` | - | block entity | yes: disenchanters |
 | `wyvern_dislocator_pedestal` | BER | block entity | yes: portal_pedestals |
 | `wyvern_dragon_bust` | - | scheduled | yes: statues, statues_powered |
 | `wyvern_dragon_head` | - | scheduled | yes: statues, statues_powered |

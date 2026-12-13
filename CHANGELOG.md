@@ -76,6 +76,8 @@ CodeChicken Lib `port.3`.
   short); in Area mode it counts the marked box (#478).
 - A Getting Started page in the guide's Draconic Ascension section (what to build first, power, the Rift network, the
   Control tab, the advancement tab), and JEI Information pages that now say how to power each machine and tool (#446).
+- Disenchanter in three tiers (off by default): pulls one picked enchantment or all of them off an item onto their own
+  books, any mod's enchantments too; Wyvern wears the item, Chaotic also resets its anvil repair cost (#499).
 
 ### Changed
 

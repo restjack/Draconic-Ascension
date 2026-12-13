@@ -1019,6 +1019,18 @@
     {
       "id": "draconicascension:chaotic_repair_station",
       "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_disenchanter",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_disenchanter",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_disenchanter",
+      "required": false
     }
   ]
 }
