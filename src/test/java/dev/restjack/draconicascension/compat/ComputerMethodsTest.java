@@ -44,7 +44,8 @@ class ComputerMethodsTest {
                 "getEnergy", "getEnergyCapacity", "getXp", "getXpCapacity", "getBuffer", "getStats", "getFilterMode", "setFilterMode",
                 "getFilter", "addFilter", "removeFilter", "getChannel", "listChannels", "getChannelInfo", "setChannel"));
         PINNED.put("draconic_sensor", List.of("getSignal", "getValue", "getWatch", "getStatus", "getTier", "getSeen"));
-        PINNED.put("weave_crystal", List.of("getChannels", "getChannel", "getNames", "getNetworkName", "getTier"));
+        PINNED.put("weave_crystal", List.of("getChannels", "getChannel", "getNames", "getNetworkName", "getTier",
+                "getRedstoneMode", "setRedstoneMode")); // #487: an I/O's Control
         // #460
         PINNED.put("repair_station", List.of("getState", "getTier", "getEnergy", "getEnergyCapacity", "getItems", "getProgress",
                 "getRedstoneMode", "setRedstoneMode"));

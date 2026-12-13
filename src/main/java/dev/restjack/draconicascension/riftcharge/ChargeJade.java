@@ -60,9 +60,9 @@ public class ChargeJade implements IWailaPlugin {
             JsonObject o = JsonParser.parseString(raw).getAsJsonObject();
             String k = "jade.draconicascension.rift_charger.";
             // #487: stopped by the Control first, in the Control panel's words
-            int rs = o.has("rs") ? o.get("rs").getAsInt() : 0;
+            int rsCode = o.has("rs") ? o.get("rs").getAsInt() : 0;
             if (o.has("run") && !o.get("run").getAsBoolean())
-                tooltip.add(dev.restjack.draconicascension.ui.StatusBox.text(dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.stopLine(rs)));
+                tooltip.add(dev.restjack.draconicascension.ui.StatusBox.text(dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.stopLine(rsCode)));
             if (o.get("t").getAsInt() >= ChargeLogic.DRACONIC)
                 tooltip.add(Component.translatable(k + "cards", o.get("cards").getAsInt(), o.get("ccap").getAsInt()).withStyle(ChatFormatting.LIGHT_PURPLE));
             String ch = o.get("ch").getAsString();
@@ -71,8 +71,8 @@ public class ChargeJade implements IWailaPlugin {
             tooltip.add(Component.translatable(k + "rate", NumberFormat.shortNum(o.get("sec").getAsLong() / 20)).withStyle(ChatFormatting.GOLD));
             if (!o.get("paid").getAsBoolean()) tooltip.add(Component.translatable(k + "no_upkeep", NumberFormat.shortNum(o.get("upk").getAsLong())).withStyle(ChatFormatting.RED));
             // #487: the Control's mode after the key values (docs/ui/JADE.md, #162); nothing for Always on
-            Component red = dev.restjack.draconicascension.ui.RedstoneButton.jadeLine(dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.mode(rs));
-            if (red != null) tooltip.add(red);
+            Component rs = dev.restjack.draconicascension.ui.RedstoneButton.jadeLine(dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.mode(rsCode));
+            if (rs != null) tooltip.add(rs);
             if (accessor.showDetails()) {
                 tooltip.add(Component.translatable(k + "upkeep", NumberFormat.shortNum(o.get("upk").getAsLong())).withStyle(ChatFormatting.DARK_GRAY));
                 Component owner = JadeLines.ownerDetail(true, o.get("owner").getAsString());

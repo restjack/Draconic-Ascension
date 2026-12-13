@@ -104,6 +104,8 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
     static final int ACCEPT_LABEL_W = 84, ACCEPT_PILL_W = 122;
 
     private ChargerTile tile;
+    /** #487: the Control panel; the status line asks it first, so the status, the panel and the tab agree. */
+    private dev.restjack.draconicascension.ui.ControlPanel control;
     private BlockPos pos;
     private JsonObject s = new JsonObject();
     private boolean loaded;
@@ -142,7 +144,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
         SidePanel.pair(settings, infoWin);
         SideButtons side = SideButtons.of(TOOLKIT, root, W, 16).flat(true);
         // #487: the shared Control tab first (house order: Sides, Control, Locate, block actions)
-        dev.restjack.draconicascension.ui.ControlPanel control = side.control(dev.restjack.draconicascension.ui.ControlPanel.create(
+        control = side.control(dev.restjack.draconicascension.ui.ControlPanel.create(
                 dev.restjack.draconicascension.ui.RedstoneControl.STANDARD, () -> integer("red"), this::cycleRed,
                 () -> dev.restjack.draconicascension.ui.ControlPanel.signalAt(pos)).info(() -> List.of(TOOLKIT.translate("control.info"))));
         side.toggle(() -> FieldCrystalClient.TEX.get(LocateButton.ICON), () -> LocateButton.isOn(pos),
@@ -622,7 +624,9 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
     private Component statusLine() {
         if (flash.get() != null) return flash.get();
         if (!loaded) return TOOLKIT.translate("loading");
-        // #487: stopped by the Control: "Off (Always off)" or "Waiting for redstone (needs a signal)", as the panel says
+        // #487: stopped by the Control: "Off (Always off)" or "Waiting for redstone (needs a signal)", as the tab and the panel
+        Component idle = control == null ? null : control.idleLine();
+        if (idle != null) return idle;
         if (s.has("run") && !bool(s, "run")) return StatusBox.text(dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.stopLine(integer("red")));
         // #101: green = working, amber = waiting, red = stopped
         if (!bool(s, "paid")) return StatusBox.paint(TOOLKIT.translate("sum.no_upkeep", NumberFormat.shortNum(lng("upk"))), StatusState.STOPPED);

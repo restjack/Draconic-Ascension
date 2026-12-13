@@ -127,6 +127,8 @@ final class FieldCrystalScreen extends DaScreen {
     // ====================================================================================================== the GUI
 
     private static final class View implements GuiProvider {
+        /** #487: the Control panel; the status line asks it first, so the status, the panel and the tab agree. */
+        private ControlPanel control;
         private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.field_crystal");
         /** The lang prefix of {@link #TOOLKIT}, with the dot. */
         private static final String P = "screen.draconicascension.field_crystal.";
@@ -196,7 +198,7 @@ final class FieldCrystalScreen extends DaScreen {
             info.flat(true);
             SideButtons side = SideButtons.of(TOOLKIT, root, W, 16).flat(true);
             // #482: the shared Control tab (left click: the Control panel; right click: next mode)
-            ControlPanel control = side.control(ControlPanel.create(RedstoneControl.STANDARD, this::red, this::cycleRedstone,
+            control = side.control(ControlPanel.create(RedstoneControl.STANDARD, this::red, this::cycleRedstone,
                     () -> ControlPanel.signalAt(pos)));
             // #211 audit: Locate in the side column (the crystal and every machine it powers), not in the mode row
             side.toggle(() -> FieldCrystalClient.TEX.get(LocateButton.ICON), () -> LocateButton.isOn(pos),
@@ -394,6 +396,8 @@ final class FieldCrystalScreen extends DaScreen {
             if (!loaded) return TOOLKIT.translate("loading");
             // #101: green = working, amber = waiting, red = stopped
             if (s.has("edit") && !s.get("edit").getAsBoolean()) return StatusBox.paint(TOOLKIT.translate("locked", s.get("owner").getAsString()), StatusState.STOPPED);
+            MutableComponent idle = control == null ? null : control.idleLine(); // #487: the Control's state first
+            if (idle != null) return idle;
             boolean signal = s.get("sig").getAsBoolean();
             // the same line Jade shows (#138)
             return StatusBox.text(FieldLogic.status(red(), signal, s.get("e").getAsLong(), s.get("links").getAsInt(),

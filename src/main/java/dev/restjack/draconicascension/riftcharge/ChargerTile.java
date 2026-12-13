@@ -497,6 +497,21 @@ public class ChargerTile extends TileBCore implements MenuProvider, IInteractTil
         return dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.runs(redstone, signal);
     }
 
+    /** #487 GameTests: set the Control as the screen does. */
+    public void redstoneForTest(int code) {
+        redstone = dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.load(code);
+        setChanged();
+    }
+
+    /** #487 GameTests: the settings kept on the item when broken, and reading them back. */
+    public CompoundTag settingsForTest() {
+        return settingsTag();
+    }
+
+    public void loadSettingsForTest(CompoundTag t) {
+        readSettings(t);
+    }
+
     /** #487: a computer sets the Control (refused on a charger no player owns). */
     public @Nullable String computerRedstone(String mode) {
         return dev.restjack.draconicascension.compat.ComputerAccess.setRedstone(owner, mode, c -> {

@@ -75,6 +75,8 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * Everything comes from the tile's synced fields and the client world clock; buttons send small tile packets.
  */
 public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
+    /** #487: the Control panel; the status box asks it first, so the status, the panel and the tab agree. */
+    private ControlPanel control;
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.solar_crystal");
     private static final int W = 298, H = 236, CX = 24, CY = 37, CW = W - CX - 5, CH = 101;
     /** Accents (dark-theme values; text on the boxes goes through {@code ListColours.on}); box colours: {@code ListColours} (#177). */
@@ -118,7 +120,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
                 () -> List.of(TOOLKIT.translate("page.sides"), TOOLKIT.translate("page.sides.info").withStyle(ChatFormatting.GRAY)),
                 () -> page = page == 2 ? 0 : 2);
         // #482: the shared Control tab (left click: the Control panel; right click: next mode)
-        ControlPanel control = side.control(ControlPanel.create(RedstoneControl.STANDARD, tile.redstone::get, this::cycleRs,
+        control = side.control(ControlPanel.create(RedstoneControl.STANDARD, tile.redstone::get, this::cycleRs,
                 () -> ControlPanel.signalAt(tile.getBlockPos())));
         BlockPos self = tile.getBlockPos();
         side.toggle(() -> FieldCrystalClient.TEX.get(LocateButton.ICON), () -> LocateButton.isOn(self),
@@ -580,7 +582,8 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             double x = xMin(), y = yMin(), w = xSize(), h = ySize();
             Font font = r.font();
             int st = SolarLogic.clamp(tile.status.get(), 0, SolarLogic.STATUS_KEYS.length - 1);
-            StatusState state = SolarLogic.statusState(st, tile.redstone.get()); // #487: a redstone stop as the Control panel says it
+            boolean stopped = control != null && control.stops(); // #487: the Control's state first, as the tab and the panel
+            StatusState state = stopped ? control.idleState() : SolarLogic.statusState(st, tile.redstone.get());
             int sc = dev.restjack.draconicascension.ui.StatusBox.argb(state); // #101
             // #211: the soft status panel, tinted toward the state's colour; #280: text StatusBox.SOFT_TEXT_X in
             dev.restjack.draconicascension.ui.StatusBox.soft(r, x, y, w, h, sc & 0xFFFFFF);
@@ -593,7 +596,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
             } else {
                 // #102: the state's icon starts the line, so it does not rest on the colour alone
                 // #283: the state colour lifted until it reads on the tinted fill
-                Component painted = dev.restjack.draconicascension.ui.StatusBox.softText(dev.restjack.draconicascension.ui.StatusBox.paint(Component.translatable(SolarLogic.stateKey(st, tile.redstone.get())), state), sc & 0xFFFFFF);
+                Component painted = dev.restjack.draconicascension.ui.StatusBox.softText((stopped ? control.idleLine() : dev.restjack.draconicascension.ui.StatusBox.paint(Component.translatable(SolarLogic.stateKey(st, tile.redstone.get())), state)), sc & 0xFFFFFF);
                 for (var l : font.split(painted, tw)) {
                     if (line >= 3) break;
                     r.drawString(l, x + tx, y + 4 + line++ * 10, dev.restjack.draconicascension.ui.StatusBox.softColour(sc, sc & 0xFFFFFF), false);

@@ -240,6 +240,14 @@ public abstract class GadgetView implements GuiProvider {
                 () -> dev.restjack.draconicascension.ui.ControlPanel.signalAt(pos)));
     }
 
+    /**
+     * #487: the Control's "Off" / "Waiting for redstone" line while it stops the block, from the same mode and signal as
+     * the tab and the panel; null while it may run (or the view has no Control). Status lines ask this first.
+     */
+    @org.jetbrains.annotations.Nullable net.minecraft.network.chat.MutableComponent controlIdle() {
+        return control == null ? null : control.idleLine();
+    }
+
     /** The view's side buttons above Settings and Info, in the house order: Sides, Redstone, Locate, block actions. */
     void sideButtons(SideButtons side) {}
 

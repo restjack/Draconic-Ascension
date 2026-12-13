@@ -179,6 +179,11 @@ public final class ControlPanel {
         return idleLine(control, code(), signal());
     }
 
+    /** #487: the colour of {@link #idleLine()}: red for Off, amber for Waiting for redstone (green while it may run). */
+    public StatusState idleState() {
+        return control.state(code(), signal()).status;
+    }
+
     /** #488: true when the control stops the block now (Off or Waiting for redstone), as the tab and the panel show it. */
     public boolean stops() {
         return control.stops(code(), signal());

@@ -447,6 +447,11 @@ final class WeaveView extends GadgetView {
 
     @Override
     void sideButtons(SideButtons sb) {
+        // #487: I/O only: the shared Control first (it pauses items, fluids and energy; redstone keeps working)
+        var lvl = net.minecraft.client.Minecraft.getInstance().level;
+        if (lvl != null && lvl.getBlockEntity(pos) instanceof WeaveTile w && w.io())
+            control(sb, dev.restjack.draconicascension.ui.RedstoneControl.STANDARD, () -> i("red"), this::cycleRed)
+                    .info(() -> List.of(tk.translate("control.info")));
         // I/O only: Alerts (what can't work), then the Network view
         sb.button(() -> FlatButton.hdSprite("alerts"), this::alertsTip, this::goToAlert, this::goToAlert).setEnabled(this::io);
         sb.toggle(() -> FlatButton.hdSprite("network"), () -> netView, this::netTip, this::flipNet).setEnabled(this::io);
@@ -1790,8 +1795,24 @@ final class WeaveView extends GadgetView {
      * Working line that needs more than the box's two rows says each type and direction once, without the colours
      * ("Working: items in and out · energy in"); the tooltip has it in full.
      */
+    /** #487: the Control's step (1 next, -1 back, or more for a pick in the panel), sent as one message. */
+    private void cycleRed(int d) {
+        if (!b("edit")) {
+            say(tk.translate("locked", str("owner")));
+            return;
+        }
+        int v = dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.step(i("red"), d);
+        s.addProperty("red", v);
+        say(dev.restjack.draconicascension.ui.RedstoneButton.said(dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.mode(v)));
+        JsonObject m = new JsonObject();
+        m.addProperty("d", d);
+        send("red", m);
+    }
+
     private Component summary(boolean fit) {
         if (!b("edit")) return StatusBox.paint(tk.translate("locked", str("owner")), StatusState.STOPPED);
+        Component idle = io() ? controlIdle() : null; // #487: the Control's state first, as the tab and the panel
+        if (idle != null) return idle;
         if (!io()) {
             int links = i("links");
             return links == 0 ? StatusBox.paint(tk.translate("st.no_links"), StatusState.WAITING)
