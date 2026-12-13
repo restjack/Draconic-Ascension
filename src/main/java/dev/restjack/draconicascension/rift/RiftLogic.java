@@ -40,6 +40,33 @@ public final class RiftLogic {
         return "redstone".equals(st) ? dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.stopState(rs) : statusState(st);
     }
 
+    /** #490: the member row field of a member's redstone mode code (the saved int); only sent with a redstone stop. */
+    public static final String MEMBER_RS = "rs";
+
+    /**
+     * #490: a member row's status for the Rift screen's member list: the status code and, only when the member's
+     * Control stops it, its redstone mode code, so the list says "Off" or "Waiting for redstone" like the block's own
+     * screen. Other rows stay as small as before.
+     */
+    public static void memberStatus(com.google.gson.JsonObject row, String st, int rs) {
+        row.addProperty("st", st);
+        if ("redstone".equals(st)) row.addProperty(MEMBER_RS, rs);
+    }
+
+    /**
+     * #490: a member row's status as the list shows it: "unloaded" when its chunk is not loaded, else the row's status
+     * code (old rows without one read as unloaded).
+     */
+    public static String memberStatusCode(com.google.gson.JsonObject row) {
+        if (row.has("ld") && !row.get("ld").getAsBoolean()) return "unloaded";
+        return row.has("st") ? row.get("st").getAsString() : "unloaded";
+    }
+
+    /** #490: a member row's redstone mode code (0, Always on, when the row has none). */
+    public static int memberRedstone(com.google.gson.JsonObject row) {
+        return row.has(MEMBER_RS) ? row.get(MEMBER_RS).getAsInt() : 0;
+    }
+
     public static StatusState statusState(String st) {
         return switch (st) {
             case "running", "rate_limit", "void" -> StatusState.WORKING;

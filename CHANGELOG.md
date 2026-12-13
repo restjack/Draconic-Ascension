@@ -132,6 +132,8 @@ CodeChicken Lib `port.3`.
 - The Control tab is on the Rift Charger and the Weave I/O and Weave Tap too (Always on by default, so nothing changes
   until you set it), and Solar, Field, Ward and Rift Crystals, the Compact Energy Core and the Rift Magnet now say "Off"
   or "Waiting for redstone" instead of "Stopped (redstone control)" (#487).
+- The Rift screen's member list and the Draconic HUD on old Rift devices also say "Off" or "Waiting for redstone"
+  for a member stopped by its Control, instead of "Stopped (redstone control)" (#490).
 
 ### Fixed
 

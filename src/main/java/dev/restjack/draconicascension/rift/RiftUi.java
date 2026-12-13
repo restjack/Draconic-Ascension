@@ -202,11 +202,11 @@ public final class RiftUi {
             if (n instanceof RiftCrystalTile c) {
                 e.addProperty("in", c.lastSent());
                 e.addProperty("out", c.lastGot());
-                e.addProperty("st", c.status());
+                RiftLogic.memberStatus(e, c.status(), c.redstone()); // #490: with the mode code on a redstone stop
             } else if (n instanceof RiftDeviceTile dv) {
                 e.addProperty("in", 0);
                 e.addProperty("out", 0);
-                e.addProperty("st", dv.status());
+                RiftLogic.memberStatus(e, dv.status(), dv.redstone()); // #490
             } else if (n instanceof RiftStore s) {
                 e.addProperty("in", 0);
                 e.addProperty("out", 0);

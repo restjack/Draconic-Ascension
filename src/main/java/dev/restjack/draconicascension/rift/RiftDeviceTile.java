@@ -357,7 +357,8 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
     }
 
     public void addDisplayData(List<Component> l) {
-        l.add(Component.translatable("hud.draconicascension.rift.status." + status).withStyle(online ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.RED));
+        // #490: a redstone stop says what the Control panel says ("Off (Always off)", "Waiting for redstone (...)")
+        l.add(Component.translatable(RiftLogic.statusKey(status, redstone)).withStyle(online ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.RED));
         if (alarming) l.add(Component.translatable("hud.draconicascension.rift.alarm").withStyle(ChatFormatting.RED));
     }
 
