@@ -89,6 +89,9 @@ CodeChicken Lib `port.3`.
 - Shield Gauntlet combat: a knockback pulse (G, and by itself on a hit), reflect on Draconic and Chaotic (sneak + Alt+G
   sends arrows and fireballs back at the shooter), team mates and pets pass (Alt+G picks who), and too many or too heavy
   hits break the shield for a few seconds, with a low-power warning (#500 step 2).
+- Shield Gauntlet utility: plant the dome as a base defence (Alt+P), it takes falls and a few seconds of lava for
+  energy, tops itself up from worn Draconic armor, shows a ripple where it is hit and "broken" while broken, and the dome
+  can be made faint or hidden on your computer (#500 step 3).
 
 ### Changed
 

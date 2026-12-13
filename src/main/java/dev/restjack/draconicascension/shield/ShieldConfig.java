@@ -12,7 +12,7 @@ import java.util.List;
  * config/draconicascension-server.toml, section [shieldGauntlet] (#500): how long the shield stays active after a hit,
  * whether it works against other players, the block list, then per tier the radius, how much it holds and its standby
  * and active drain. Step 2 adds reflect, the knockback pulse, overload, the low-power warning and the friends defaults
- * ({@link #combat()}).
+ * ({@link #combat()}). Step 3 adds the planted dome, fall and fire cover and the top-up from worn armor ({@link #utility()}).
  * <p>
  * SERVER config: NeoForge sends it to every player, so tooltips show the server's numbers. The numbers are kept in
  * {@link #tuning()} and {@link #blockList()} and only rebuilt when the file loads, so a tick reads no config values.
@@ -35,10 +35,15 @@ public final class ShieldConfig {
     public static final ModConfigSpec.IntValue[] MAX_HITS = new ModConfigSpec.IntValue[ShieldMath.TIERS],
             BREAK_SECONDS = new ModConfigSpec.IntValue[ShieldMath.TIERS];
     public static final ModConfigSpec.DoubleValue[] HEAVY_HIT = new ModConfigSpec.DoubleValue[ShieldMath.TIERS];
+    // step 3
+    public static final ModConfigSpec.IntValue PLANT_RANGE, PLANTED_DRAIN, FIRE_SECONDS, ARMOR_RESERVE;
+    public static final ModConfigSpec.BooleanValue FALL_COVER, FIRE_COVER, ARMOR_TOP_UP;
+    public static final ModConfigSpec.LongValue FALL_COST, FIRE_COST;
 
     static {
         ShieldMath.Tuning d = ShieldMath.Tuning.DEFAULT;
         ShieldMath.Combat k = ShieldMath.Combat.DEFAULT;
+        ShieldMath.Utility x = ShieldMath.Utility.DEFAULT;
         B.comment("Shield Gauntlet: an area shield worn in a Curios hands slot (or held in the off hand). It keeps hostile mobs",
                 "out and stops projectiles and thrown items at its edge, for energy from the gauntlet.", ConfigFiles.LIVE).push("shieldGauntlet");
         ACTIVE_SECONDS = B.comment("Seconds the shield stays active (bright, big drain) after a hit, then back to standby.")
@@ -63,6 +68,21 @@ public final class ShieldConfig {
                 .define("friendsTeam", k.friendsTeam());
         FRIENDS_PETS = B.comment("Default for each gauntlet: tamed pets of the wearer or the wearer's team pass and are never pushed.")
                 .define("friendsPets", k.friendsPets());
+        PLANT_RANGE = B.comment("A planted dome (the Shield plant key) is picked up by itself when its wearer goes further away than this (blocks).")
+                .defineInRange("plantRange", x.plantRange(), 4, 256);
+        PLANTED_DRAIN = B.comment("A planted dome's drain, in percent of the normal standby or active drain (150: half as much again).")
+                .defineInRange("plantedDrainPercent", x.plantedDrainPercent(), 0, 1000);
+        FALL_COVER = B.comment("The shield takes fall damage for the wearer, for energy (fallCostPerDamage).").define("fallCover", x.fallCover());
+        FALL_COST = B.comment("Energy per point of fall damage the shield takes (2 points = one heart). Short of energy it takes what it can.")
+                .defineInRange("fallCostPerDamage", x.fallCost(), 0L, 1_000_000_000L);
+        FIRE_COVER = B.comment("The shield takes lava and fire damage for a short time, for energy (fireCostPerTick).").define("fireCover", x.fireCover());
+        FIRE_COST = B.comment("Energy per tick of lava or fire contact while the shield covers it.")
+                .defineInRange("fireCostPerTick", x.fireCost(), 0L, 1_000_000_000L);
+        FIRE_SECONDS = B.comment("Seconds one lava or fire contact is covered at most. After 3 seconds out of the heat it starts again.")
+                .defineInRange("fireCoverSeconds", x.fireTicks() / 20, 1, 600);
+        ARMOR_TOP_UP = B.comment("The gauntlet tops itself up from a worn Draconic Evolution chestpiece, once a second.").define("armorTopUp", x.armorTopUp());
+        ARMOR_RESERVE = B.comment("The gauntlet never takes the chestpiece below this percent of its charge, so its own shield and flight keep power.")
+                .defineInRange("armorReservePercent", x.armorReserve(), 0, 100);
         for (int t = 0; t < ShieldMath.TIERS; t++) {
             B.push(ShieldMath.TIER_NAMES[t]);
             RADIUS[t] = B.comment("Radius of the shield sphere in blocks.").defineInRange("radius", d.radius()[t], 1, ShieldMath.MAX_RADIUS);
@@ -88,6 +108,7 @@ public final class ShieldConfig {
 
     private static volatile ShieldMath.Tuning tuning = ShieldMath.Tuning.DEFAULT;
     private static volatile ShieldMath.Combat combat = ShieldMath.Combat.DEFAULT;
+    private static volatile ShieldMath.Utility utility = ShieldMath.Utility.DEFAULT;
     private static volatile ShieldRules.BlockList blockList = ShieldRules.parse(ShieldRules.DEFAULT_BLOCK_LIST);
 
     /** The current numbers (defaults until the file is loaded, e.g. item tooltips on the title screen). */
@@ -100,6 +121,11 @@ public final class ShieldConfig {
         return combat;
     }
 
+    /** Step 3 numbers (defaults until the file is loaded). */
+    public static ShieldMath.Utility utility() {
+        return utility;
+    }
+
     public static ShieldRules.BlockList blockList() {
         return blockList;
     }
@@ -108,6 +134,8 @@ public final class ShieldConfig {
         if (e.getConfig().getSpec() == ConfigFiles.SERVER && ConfigFiles.SERVER.isLoaded()) {
             tuning = read();
             combat = readCombat();
+            utility = new ShieldMath.Utility(PLANT_RANGE.get(), PLANTED_DRAIN.get(), FALL_COVER.get(), FALL_COST.get(), FIRE_COVER.get(), FIRE_COST.get(),
+                    FIRE_SECONDS.get() * 20, ARMOR_TOP_UP.get(), ARMOR_RESERVE.get());
             List<? extends String> lines = BLOCK_LIST.get();
             blockList = ShieldRules.parse(lines);
             for (String bad : ShieldRules.bad(lines)) DraconicAscension.LOG.warn("[shieldGauntlet] blockList: skipped \"{}\" (not an id or #tag)", bad);
@@ -119,6 +147,7 @@ public final class ShieldConfig {
         if (e.getConfig().getSpec() == ConfigFiles.SERVER) {
             tuning = ShieldMath.Tuning.DEFAULT;
             combat = ShieldMath.Combat.DEFAULT;
+            utility = ShieldMath.Utility.DEFAULT;
             blockList = ShieldRules.parse(ShieldRules.DEFAULT_BLOCK_LIST);
         }
     }

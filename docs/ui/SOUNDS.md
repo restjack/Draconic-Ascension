@@ -82,6 +82,8 @@ why.
 | Shield Gauntlet breaks (#500 step 2) | `ShieldService.breakShield` | `item.shield.break` + a ring of sparks at the edge | 1 / 0.8 | once per break |
 | Shield Gauntlet back up after a break (#500 step 2) | `ShieldService.restore` | `block.beacon.activate`; only the wearer hears it | 0.5 / 1.6 | once per break |
 | Shield Gauntlet low power (#500 step 2) | `ShieldService.lowPower` | `block.note_block.bass`; only the wearer hears it | 0.6 / 0.6 | once each time it drops under the line |
+| Shield Gauntlet dome planted (#500 step 3) | `ShieldService.plant` | `block.beacon.power_select` at the dome | 0.6 / 1.4 | once per key press |
+| Shield Gauntlet dome picked up (#500 step 3) | `ShieldService.pickUp` | `block.beacon.deactivate`; only the wearer hears it | 0.5 / 1.4 | once per pick-up |
 | Shared sounds | `UiSounds` | click, bell, teleport whoosh and Weave chime | see above | see above |
 
 Guardian sounds stay local (#162): vanilla plays the Wither's spawn and the dragon's death to every player (a global

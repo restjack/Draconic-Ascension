@@ -12,25 +12,71 @@ item_ids:
 
 # Shield Gauntlet
 
-An **area shield**. Wear it in a Curios hands slot, or hold it in your off hand. While it has energy, hostile mobs can't come inside a sphere around you, and arrows, fireballs and thrown things stop at its edge. It comes in three tiers: the Wyvern, Draconic and Chaotic Shield Gauntlet, with a radius of 3, 5 and 8 blocks.
+An **area shield**. Wear it in a Curios hands slot, or hold it in your off hand. While it has energy, hostile mobs can't come inside a sphere around you, and arrows, fireballs and thrown things stop at its edge. You can also plant it as a base defence, and it takes falls and short lava dips for you. It comes in three tiers: the Wyvern, Draconic and Chaotic Shield Gauntlet.
 
 **Not craftable yet on most servers.** This feature is still being tested, so its recipes are switched off by default. Server owners: `/da feature shieldGauntlet on` (ops), or set `shieldGauntlet = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
 
-- On standby it uses a little energy every tick and shows a faint dome. When something hits the shield or you, it turns active for 4 seconds: a brighter dome and much more energy.
+| Tier | Radius | Holds | Standby | Active |
+|---|---|---|---|---|
+| Wyvern | 3 blocks | 2M OP | 20 OP/t | 1,000 OP/t |
+| Draconic | 5 blocks | 8M OP | 40 OP/t | 2,500 OP/t |
+| Chaotic | 8 blocks | 32M OP | 80 OP/t | 6,000 OP/t |
+
+These are the default numbers; the server can change them, and the tooltip shows its own.
+
+## How it works
+
+- On standby it uses a little energy every tick and shows a faint dome in its tier colour. When something hits the shield or you, it turns active for 4 seconds: a brighter dome and much more energy. A small ring ripples on the dome where it was hit.
 - With no energy there is no shield.
 - Only one gauntlet works at a time: the highest tier that has charge.
-- Other players and what they shoot pass through, unless the server turns on `worksInPvp`. Bosses pass through.
+- Other players and what they shoot pass through, unless the server turns on `worksInPvp`. Bosses (and Draconic's Chaos Guardian) pass through.
 - An arrow or trident a player could pick up drops at the edge; other projectiles are gone, without exploding.
-- Charge it on a Rift Charger or in any charger. Fusing it to the next tier keeps its charge.
+- The tooltip shows the charge and the shield's state: not worn, standby, active, off (no charge), broken, and "planted" while it is planted.
+
+## Keys
+
+All three are in Options, Controls, Key Binds, in the Draconic Ascension group, and only do something while you wear a gauntlet.
+
+- **Shield Gauntlet: knockback pulse** (G): the knockback pulse.
+- **Shield Gauntlet: who passes** (Alt+G): who passes. Sneak + this key: reflect on or off.
+- **Shield Gauntlet: plant or pick up the dome** (Alt+P): the planted dome.
 
 ## Combat
 
-- **Knockback pulse:** press the Shield pulse key (G by default) to throw mobs out of the shield. It also goes off by itself when a hit wakes the shield. Each pulse uses energy, then waits a few seconds.
-- **Reflect** (Draconic and Chaotic): sneak and press the Shield options key (Alt+G by default) to turn it on. Arrows, fireballs and snowballs then fly back at whoever shot them, for extra energy each. Potions, eggs, ender pearls and a player's trident are only stopped.
-- **Friends:** the Shield options key (Alt+G) picks who passes: team and pets, pets only, team only, or nobody. Team mates (FTB Teams, a scoreboard team or a `/rift party`) and their shots pass; tamed pets of you or your team are never pushed. You always pass your own shield.
-- **Overload:** too many hits in a short time, or one very heavy hit (a creeper blast), break the shield. It stays off for a few seconds, then comes back by itself.
+- **Knockback pulse:** throws hostile and neutral mobs out of the shield. It also goes off by itself when a hit wakes the shield. Each pulse uses energy (50k, 150k or 400k OP), then waits 3 seconds.
+- **Reflect** (Draconic and Chaotic): sneak + Alt+G turns it on. With reflect on, arrows, fireballs, wither skulls, wind charges, snowballs and llama spit fly back at whoever shot them, for extra energy each (25k or 40k OP). Potions, eggs, ender pearls and a player's trident are only stopped.
+- **Friends:** the who-passes key (Alt+G) picks who passes: team and pets, pets only, team only, or nobody. Team mates (FTB Teams, a scoreboard team or a `/rift party`) and their shots pass; tamed pets of you or your team are never pushed. You always pass your own shield.
+- **Overload:** more hits than it takes in 2 seconds (10, 20 or 40), or one very heavy hit (12, 24 or 48 damage, a creeper blast for example), break the shield. It stays off for 10, 8 or 6 seconds, shows as a faint grey dome, then comes back by itself.
 - **Low power:** a warning plays once when the charge drops under 10%.
-- Server owners: radius, energy, active time, PvP, the block list, reflect, the pulse, overload, the warning and the friends defaults are in `[shieldGauntlet]` in `config/draconicascension-server.toml`.
+
+## Planted dome
+
+Press the plant key (Alt+P) to leave the dome where you stand, as a base defence. Press it again to pick it up.
+
+- While planted it guards the planted sphere, not you: mobs are kept out of it and projectiles stop at its edge, but a hit on you outside it is not its business.
+- It uses half as much energy again as a dome around you (150%), from the gauntlet you still wear.
+- It comes back to you by itself when you go more than 32 blocks away, change dimension, log out, die or take the gauntlet off. Nothing is placed in the world, and you have one planted dome at most.
+- With the shield down (no charge, or broken) there is nothing to plant.
+
+## Falls and lava
+
+While the shield is up and you are inside it:
+
+- **Falls:** it takes fall damage for you, for 20,000 OP a point (2 points = one heart). Short of energy, it takes what it can pay for and you take the rest.
+- **Lava and fire:** it takes lava and fire damage for 2,000 OP a tick, for up to 5 seconds a contact. Then it runs out (the action bar says so) until you have been out of the heat for 3 seconds.
+- Neither counts as a hit: they don't wake the shield or break it.
+
+## Charging
+
+The gauntlet keeps its own charge. Nothing can take energy out of it; only the shield spends it.
+
+- **Rift charging:** a worn gauntlet (Curios slot or off hand) is charged by a Rift Charger like any other worn item: on its pad, in its area, or anywhere through a paired Link Card. See [Rift Charger](../energy_network/rift_charger.md).
+- **Draconic armor:** once a second it tops itself up from a worn Draconic Evolution chestpiece, leaving the chestpiece at least 25% of its charge so its own shield and flight keep power.
+- **An Energy Core:** link the core's crystals to a Rift Charger with the Crystal Binder (or put its power on a Rift channel the charger draws from). The charger then charges the gauntlet as above.
+- **Any charger:** Draconic's Draconium Capacitor (with Charge Curios or Charge Held Items on), the Energy Transfuser, a Rift Charger's item slots, or any FE charger.
+- Fusing it to the next tier keeps its charge.
+
+Server owners: every number on this page is in `[shieldGauntlet]` in `config/draconicascension-server.toml`. Your own dome and other players' domes can each be made Faint or Hidden on your computer: Mods, Draconic Ascension, Config, or `ownDome` and `otherDomes` in `[shieldGauntlet]` of `config/draconicascension-client.toml`.
 
 ## Recipes
 

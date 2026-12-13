@@ -173,6 +173,14 @@ public final class ChargeService {
         }
     }
 
+    /**
+     * GameTests (#500): one charging tick for {@code p} now, as the server tick gives every online player. A fake player
+     * is not in the player list that tick walks.
+     */
+    public static void chargeNow(ServerPlayer p) {
+        charge(p);
+    }
+
     /** The paired card here, if the player carries it and may be charged from here (cardReach aside). */
     private static ChargerTile.Paired usableCard(ServerPlayer p, ChargerTile t) {
         ChargerTile.Paired c = t.card(p.getUUID());

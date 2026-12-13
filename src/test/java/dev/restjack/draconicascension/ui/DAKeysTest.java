@@ -48,9 +48,9 @@ class DAKeysTest {
     }
 
     @Test
-    void nineKeysAllInTheDaGroup() throws IOException {
+    void tenKeysAllInTheDaGroup() throws IOException {
         List<Key> keys = keys();
-        assertEquals(9, keys.size(), "DA hotkeys (update this test and the #452 table when one is added): " + keys.stream().map(Key::name).toList());
+        assertEquals(10, keys.size(), "DA hotkeys (update this test and the #452 table when one is added): " + keys.stream().map(Key::name).toList());
         for (Key k : keys) {
             boolean own = k.category().equals("CATEGORY") && k.source().matches("(?s).*\\bCATEGORY = [a-z.]*DAKeys\\.CATEGORY;.*");
             assertTrue(own || k.category().equals("DAKeys.CATEGORY"), k.name() + " is not in the Draconic Ascension group: " + k.category());

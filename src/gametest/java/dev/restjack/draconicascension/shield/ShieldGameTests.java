@@ -28,7 +28,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * #500 steps 1 and 2: the Shield Gauntlet's core (and step 2's reflect, pulse, overload, low power and friends) on a fake player standing in the middle of a 9 x 9 room with the gauntlet in
+ * #500 steps 1 to 3: the Shield Gauntlet's core (step 2's reflect, pulse, overload, low power and friends; step 3's planted
+ * dome, fall and lava cover, Rift charging, armor top-up and broken look) on a fake player standing in the middle of a 9 x 9 room with the gauntlet in
  * its off hand (the GameTest server has no Curios; {@link ShieldService.State#testCurios} stands in for its slots).
  * Each test gives the player its own numbers ({@link ShieldService.State#testTuning}, never the shared config, #484).
  * A call of {@link ShieldService#tick} is one shield tick (the server calls it from the player tick).
@@ -52,7 +53,15 @@ public final class ShieldGameTests {
                 new DAGameTests.Test("shield_pulse_on_hit", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::pulseOnHit),
                 new DAGameTests.Test("shield_overload_breaks_then_back", DAGameTests.AIR_9x5x9, 100, ShieldGameTests::overloadBreaks),
                 new DAGameTests.Test("shield_low_power_warns_once", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::lowPowerOnce),
-                new DAGameTests.Test("shield_friends_pass", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::friendsPass));
+                new DAGameTests.Test("shield_friends_pass", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::friendsPass),
+                // step 3
+                new DAGameTests.Test("shield_planted_keeps_mobs_out", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::plantedKeepsMobsOut),
+                new DAGameTests.Test("shield_plant_pick_up", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::plantPickUp),
+                new DAGameTests.Test("shield_fall_blocked_for_energy", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::fallBlocked),
+                new DAGameTests.Test("shield_lava_covered_then_runs_out", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::lavaCovered),
+                new DAGameTests.Test("shield_rift_charging_worn", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::riftCharging),
+                new DAGameTests.Test("shield_armor_top_up", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::armorTopUp),
+                new DAGameTests.Test("shield_broken_state", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::brokenState));
     }
 
     /** The room's middle block (relative). */
@@ -81,7 +90,16 @@ public final class ShieldGameTests {
         ShieldService.of(p).testTuning = tuning();
         ShieldService.of(p).testBlockList = ShieldRules.BlockList.NONE;
         ShieldService.of(p).testCombat = combat(false, 0, 1_000, 0);
+        ShieldService.of(p).testUtility = utility(32, false);
         return p;
+    }
+
+    /**
+     * Step 3 test numbers: a planted dome picked up beyond {@code plantRange}, drain x1.5 while planted; fall cover 1,000
+     * a point; fire cover 100 a tick for 5 ticks; the armor top-up as given, keeping 50% in the chestpiece.
+     */
+    static ShieldMath.Utility utility(int plantRange, boolean armor) {
+        return new ShieldMath.Utility(plantRange, 150, true, 1_000, true, 100, 5, armor, 50);
     }
 
     /**
@@ -425,6 +443,163 @@ public final class ShieldGameTests {
             d.parties.remove(leader);
             d.partyNames.remove(leader);
         }
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ step 3
+
+    /**
+     * Planted in the middle, the dome keeps a zombie out of its own sphere while the wearer stands at the room's edge,
+     * outside it: a zombie next to the wearer is not its business, nor is a hit on the wearer. It drains x1.5.
+     */
+    static void plantedKeepsMobsOut(GameTestHelper h) {
+        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        ShieldService.State s = ShieldService.of(p);
+        ShieldService.tick(p);
+        ShieldService.onKey(p, ShieldNet.Key.PLANT);
+        h.assertTrue(s.planted() != null, "planted");
+        Vec3 c = s.planted();
+        BlockPos abs = h.absolutePos(BlockPos.ZERO);
+        p.snapTo(abs.getX() + 0.5, abs.getY() + 1, abs.getZ() + 4.5, 0F, 0F); // walks to the room's edge: 4 blocks off, outside radius 3
+        Zombie inside = mob(h, EntityType.ZOMBIE, 5); // 1 block from the dome's middle
+        Zombie byWearer = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 1)); // 3 from the wearer, over 4 from the middle
+        Vec3 byBefore = byWearer.position();
+        long before = s.stored();
+        ShieldService.tick(p);
+        h.assertTrue(s.planted() == c, "still planted where it was");
+        h.assertValueEqual(before - s.stored(), 15L, "planted standby drain: 10 x 150%");
+        Vec3 m = inside.getBoundingBox().getCenter();
+        h.assertTrue(Math.hypot(m.x - c.x, m.z - c.z) >= 3, "the zombie is pushed out of the planted sphere");
+        h.assertTrue(byWearer.position().distanceTo(byBefore) < 1e-6, "the zombie by the wearer is left alone");
+        h.assertFalse(ShieldService.onMelee(p, p.damageSources().mobAttack(byWearer), h.getLevel().getGameTime()), "a hit on the wearer outside the dome doesn't wake it");
+        h.assertValueEqual(ShieldNet.dome(p, s).planted(), true, "the dome packet says planted");
+        h.assertTrue(ShieldNet.dome(p, s).x() == c.x && ShieldNet.dome(p, s).z() == c.z, "at the planted middle");
+        h.succeed();
+    }
+
+    /** The key plants it and picks it up again; walking past plantRange picks it up by itself; with no charge nothing is planted. */
+    static void plantPickUp(GameTestHelper h) {
+        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        ShieldService.State s = ShieldService.of(p);
+        s.testUtility = utility(3, false);
+        ShieldService.tick(p);
+        ShieldService.onKey(p, ShieldNet.Key.PLANT);
+        h.assertTrue(s.planted() != null, "planted");
+        ShieldService.onKey(p, ShieldNet.Key.PLANT);
+        h.assertTrue(s.planted() == null, "picked up by the key");
+        ShieldService.onKey(p, ShieldNet.Key.PLANT);
+        h.assertTrue(s.planted() != null, "planted again");
+        BlockPos abs = h.absolutePos(BlockPos.ZERO);
+        p.snapTo(abs.getX() + 0.5, abs.getY() + 1, abs.getZ() + 4.5, 0F, 0F); // 4 blocks away, plantRange 3
+        ShieldService.tick(p);
+        h.assertTrue(s.planted() == null, "too far: picked up by itself");
+        h.assertTrue(ShieldService.center(p, s).distanceTo(p.position()) < 2, "the sphere is around the wearer again");
+        FakePlayer empty = wearer(h, gauntlet(0, 0));
+        ShieldService.tick(empty);
+        ShieldService.onKey(empty, ShieldNet.Key.PLANT);
+        h.assertTrue(ShieldService.of(empty).planted() == null, "no charge: nothing to plant");
+        h.succeed();
+    }
+
+    /** A 10-point fall is taken for 10 x 1,000; with 4,500 left a second fall is taken in part (4.5 points). Not a hit. */
+    static void fallBlocked(GameTestHelper h) {
+        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        ShieldService.State s = ShieldService.of(p);
+        s.testTuning = noDrain(false);
+        ShieldService.tick(p);
+        long now = h.getLevel().getGameTime();
+        h.assertValueEqual(ShieldService.cover(p, p.damageSources().fall(), 10F, now), 0F, "the fall is taken");
+        h.assertValueEqual(s.stored(), FULL - 10_000, "for 1,000 a point");
+        h.assertValueEqual(s.mode(), ShieldMath.Mode.STANDBY, "a fall doesn't wake the shield");
+        ShieldService.commit(s);
+        ShieldEnergy.set(s.stack(), 4_500);
+        float left = ShieldService.cover(p, p.damageSources().fall(), 10F, now);
+        h.assertTrue(Math.abs(left - 5.5F) < 1e-3, "short of energy it takes what it can pay for: " + left);
+        h.assertValueEqual(s.stored(), 0L, "and the charge is spent");
+        h.assertValueEqual(ShieldService.cover(p, p.damageSources().generic(), 3F, now), 3F, "other damage is left alone");
+        h.succeed();
+    }
+
+    /** Lava contact is taken for 100 a tick for 5 ticks, then it runs out (one warning); 3 s out of the heat starts a new contact. */
+    static void lavaCovered(GameTestHelper h) {
+        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        ShieldService.State s = ShieldService.of(p);
+        s.testTuning = noDrain(false);
+        ShieldService.tick(p);
+        long now = h.getLevel().getGameTime();
+        for (int i = 0; i < 5; i++) {
+            h.assertValueEqual(ShieldService.cover(p, p.damageSources().lava(), 4F, now + i), 0F, "covered, tick " + i);
+            h.assertValueEqual(ShieldService.cover(p, p.damageSources().onFire(), 1F, now + i), 0F, "burning in the same tick is covered too");
+        }
+        h.assertValueEqual(s.stored(), FULL - 500, "100 a tick, once a tick");
+        h.assertValueEqual(ShieldService.cover(p, p.damageSources().lava(), 4F, now + 5), 4F, "the cover ran out");
+        h.assertValueEqual(s.stored(), FULL - 500, "nothing taken once it ran out");
+        long later = now + 5 + ShieldMath.FIRE_RESET_TICKS + 1;
+        h.assertValueEqual(ShieldService.cover(p, p.damageSources().inFire(), 2F, later), 0F, "a new contact is covered again");
+        h.assertValueEqual(s.fireCovered, 6, "six ticks covered in all");
+        h.succeed();
+    }
+
+    /**
+     * The Rift charge network fills a worn gauntlet with nothing added for it: a Creative Rift Charger under the wearer
+     * charges the off-hand gauntlet like any worn item (the server's charging tick; a fake player gets it by hand).
+     */
+    static void riftCharging(GameTestHelper h) {
+        ItemStack g = gauntlet(0, 0);
+        FakePlayer p = wearer(h, g);
+        h.setBlock(new BlockPos(MID.getX(), 0, MID.getZ()), dev.restjack.draconicascension.riftcharge.RiftCharge.CREATIVE.get());
+        h.succeedWhen(() -> {
+            dev.restjack.draconicascension.riftcharge.ChargeService.chargeNow(p);
+            h.assertTrue(ShieldEnergy.stored(g) > 0, "the charger filled the worn gauntlet");
+        });
+    }
+
+    /** A worn Draconic chestpiece tops the gauntlet up, but never below its 50% reserve; with the top-up off nothing moves. */
+    static void armorTopUp(GameTestHelper h) {
+        ItemStack g = gauntlet(0, 0);
+        FakePlayer p = wearer(h, g);
+        ShieldService.State s = ShieldService.of(p);
+        s.testTuning = noDrain(false);
+        ItemStack chest = new ItemStack(com.brandon3055.draconicevolution.init.DEContent.CHESTPIECE_DRACONIC.get());
+        try (com.brandon3055.draconicevolution.api.capability.ModuleHost host = com.brandon3055.draconicevolution.api.capability.DECapabilities.getHost(chest)) {
+            var e = com.brandon3055.draconicevolution.init.DEModules.DRACONIC_ENERGY.get().createEntity();
+            e.setPos(0, 0);
+            host.addModule(e, new com.brandon3055.draconicevolution.api.modules.lib.StackModuleContext(chest, null, net.minecraft.world.entity.EquipmentSlot.CHEST));
+        }
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, chest);
+        var st = EnergyUtils.getStorage(p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST));
+        h.assertTrue(st != null && st.getMaxOPStored() > 0, "the chestpiece holds energy");
+        st.modifyEnergyStored(st.getMaxOPStored());
+        long cap = st.getMaxOPStored();
+        ShieldService.tick(p);
+        h.assertValueEqual(ShieldService.topUp(p, s), 0L, "the top-up is off in the test numbers");
+        s.testUtility = utility(32, true);
+        long got = ShieldService.topUp(p, s);
+        h.assertTrue(got > 0, "topped up from the chestpiece");
+        h.assertValueEqual(got, Math.min(FULL, Math.min(ShieldMath.receiveRate(FULL) * 20, cap - (cap + 1) / 2)), "at most a second's charge rate");
+        h.assertValueEqual(ShieldEnergy.stored(g), got, "the gauntlet has it");
+        var now = EnergyUtils.getStorage(p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST)); // a fresh view: one holds its own copy
+        h.assertValueEqual(now.getOPStored(), cap - got, "the chestpiece lost it");
+        now.modifyEnergyStored(-(now.getOPStored() - cap / 2)); // down to its reserve
+        h.assertValueEqual(ShieldService.topUp(p, s), 0L, "never under the 50% reserve");
+        h.succeed();
+    }
+
+    /** A broken shield says so: the dome packet has the broken flag and the tier's radius, the item's look the broken bit. */
+    static void brokenState(GameTestHelper h) {
+        ItemStack g = gauntlet(0, FULL);
+        FakePlayer p = wearer(h, g);
+        ShieldService.State s = ShieldService.of(p);
+        s.testCombat = combat(false, 0, 1_000, 5);
+        Zombie z = mob(h, EntityType.ZOMBIE, 8);
+        ShieldService.tick(p);
+        ShieldService.onMelee(p, p.damageSources().mobAttack(z), 6, h.getLevel().getGameTime());
+        h.assertTrue(s.broken(), "broken by a heavy hit");
+        ShieldNet.Dome d = ShieldNet.dome(p, s);
+        h.assertTrue(d.broken() && d.modeEnum() == ShieldMath.Mode.OFF, "the packet: off, broken");
+        h.assertValueEqual(d.radius(), 3F, "with the tier's radius, for the grey dome");
+        Integer look = g.get(ShieldGauntlets.MODE.get());
+        h.assertTrue(look != null && (look & ShieldService.LOOK_BROKEN) != 0, "the tooltip reads broken, not off (no charge)");
         h.succeed();
     }
 }

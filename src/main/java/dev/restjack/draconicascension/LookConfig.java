@@ -3,6 +3,7 @@ package dev.restjack.draconicascension;
 import dev.restjack.draconicascension.celestial.CelestialLook;
 import dev.restjack.draconicascension.drakegear.DrakeLook;
 import dev.restjack.draconicascension.laserdrill.LaserDrillMath;
+import dev.restjack.draconicascension.shield.ShieldMath;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -39,6 +40,9 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * player's own drill and other players' (break sounds, fizzle, hum, pings); QUIET plays them at "Quiet percent" (30).
  * It multiplies with the drill's own Volume and hum and with a Laser Muffler ({@code LaserDrillMath#heard}). The server
  * sends drill sounds as DA's own packet ({@code LaserDrillNet.Sound}) so this computer can turn them down.
+ * <p>
+ * "Own dome" and "Other players' domes" (#500 step 3): NORMAL (default), FAINT or HIDDEN for the Shield Gauntlet's dome
+ * and its hit ripples ({@code ShieldDomes}). Only the look; the server does the shielding.
  */
 public final class LookConfig {
     private LookConfig() {}
@@ -73,6 +77,8 @@ public final class LookConfig {
     /** #420: "Laser Drill sounds" and its QUIET percent. */
     private static final ModConfigSpec.EnumValue<LaserDrillMath.HeardSounds> DRILL_SOUNDS;
     private static final ModConfigSpec.IntValue DRILL_QUIET;
+    /** #500 step 3: how Shield Gauntlet domes look on this computer, your own and other players'. */
+    private static final ModConfigSpec.EnumValue<ShieldMath.DomeLook> OWN_DOME, OTHER_DOMES;
 
     static {
         B.comment("Celestial Manipulator: how it looks on this computer.", ConfigFiles.LIVE).push("celestialManipulator");
@@ -126,6 +132,12 @@ public final class LookConfig {
         DRILL_QUIET = B.comment("QUIET plays drill sounds at this percent (30 by default; the Muffler is 20).")
                 .defineInRange("drillQuietPercent", LaserDrillMath.QUIET_PERCENT, 0, 100);
         B.pop();
+        B.comment("Shield Gauntlet: how the shield domes look on this computer. The shield works the same whatever you pick.", ConfigFiles.LIVE)
+                .push("shieldGauntlet");
+        OWN_DOME = B.comment("Your own dome. NORMAL (default), FAINT (about a third as strong) or HIDDEN (no dome and no ripples).")
+                .defineEnum("ownDome", ShieldMath.DomeLook.NORMAL);
+        OTHER_DOMES = B.comment("Other players' domes. NORMAL (default), FAINT or HIDDEN.").defineEnum("otherDomes", ShieldMath.DomeLook.NORMAL);
+        B.pop();
     }
 
     /**
@@ -136,6 +148,15 @@ public final class LookConfig {
             return ConfigFiles.CLIENT.isLoaded() ? LaserDrillMath.clientPercent(DRILL_SOUNDS.get(), DRILL_QUIET.get()) : LaserDrillMath.MAX_VOLUME;
         } catch (RuntimeException e) {
             return LaserDrillMath.MAX_VOLUME;
+        }
+    }
+
+    /** #500 step 3: the look of your own dome ({@code own}) or other players' domes; NORMAL while the file is not loaded. */
+    public static ShieldMath.DomeLook shieldDome(boolean own) {
+        try {
+            return ConfigFiles.CLIENT.isLoaded() ? (own ? OWN_DOME : OTHER_DOMES).get() : ShieldMath.DomeLook.NORMAL;
+        } catch (RuntimeException e) {
+            return ShieldMath.DomeLook.NORMAL;
         }
     }
 

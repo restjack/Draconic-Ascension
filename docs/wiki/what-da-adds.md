@@ -18,6 +18,7 @@ These features are off by default (the in-game start page and `docs/FEATURES.md`
 - `elevator`: Elevator Crystals
 - `repairStation`: Repair Stations
 - `chaosLance`: Chaos Lance (a beam weapon)
+- `shieldGauntlet`: Shield Gauntlet (an area shield)
 - `laserDrill`: Laser Drill (a mining laser)
 - `enchanter`: Enchanters
 - `riftNexus`: Rift Nexus
@@ -126,6 +127,7 @@ What Draconic Ascension adds to Draconic's **Tools, Armour & Modules** section, 
 | Drake Gear | Pickaxe, sword, bow, chestpiece | A step between Netherite and Wyvern, with a 2x2 module grid | `drakeGear` (on) |
 | Scythe | Drake to Chaotic | A full-strength hit also hits every mob in an arc | `scythe` (on) |
 | Chaos Lance | Drake to Chaotic | A beam weapon that runs on stored energy | `chaosLance` (**off**) |
+| [Shield Gauntlet](shield-gauntlet.md) | Wyvern to Chaotic | An area shield worn in a Curios hands slot or the off hand: keeps mobs and projectiles out, plants as a base defence, takes falls and short lava dips | `shieldGauntlet` (**off**) |
 | Laser Drill | Drake to Chaotic | A mining laser with a Draconic module grid | `laserDrill` (**off**) |
 | Looting Modules (on the scythe page) | I to IV | Looting for the scythe only; also needs `scythe` | `looting` (on) |
 | Soulbound Module | Wyvern | The piece stays with you when you die | `soulbound` (on) |
@@ -141,6 +143,7 @@ What Draconic Ascension adds to Draconic's **Tools, Armour & Modules** section, 
 ### Off by default
 
 - `chaosLance`: Chaos Lance
+- `shieldGauntlet`: Shield Gauntlet
 - `laserDrill`: Laser Drill
 - `laserRestore`: Laser Drill (the Restore module)
 
