@@ -278,7 +278,8 @@ public class GeneratorScreen extends ContainerGuiProvider<GeneratorMenu> {
         String k = stateKey();
         if (k.equals("off")) { // #482: "Off (Always off)" or "Waiting for redstone (needs a signal)"
             MutableComponent idle = control == null ? null : control.idleLine();
-            if (idle != null) return idle;
+            // #497: no panel yet: the same words from the saved mode, never a line of its own
+            return idle != null ? idle : StatusBox.text(dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.stopLine(tile.getRSMode().index));
         }
         Component words = k.equals("running") ? TOOLKIT.translate("state.running.rate", NumberFormat.opt(tile.rate.get())) : TOOLKIT.translate("state." + k);
         return StatusBox.paint(words, state());

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.repair;
 
+import dev.restjack.draconicascension.ui.StatusState;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -273,5 +274,21 @@ class RepairLogicTest {
     void controlSaysForTheRunningStates() {
         for (State s : State.values())
             assertEquals(s == State.OFF || s == State.TOO_COSTLY || s == State.NO_POWER || s == State.REPAIRING, controlSays(s), s.name());
+    }
+
+    /** #497: off with the master switch on is a Control stop, in the Control panel's words; with it off, the config's words. */
+    @Test
+    void offLineSaysTheControlPanelWords() {
+        dev.restjack.draconicascension.ui.RedstoneControl rc = dev.restjack.draconicascension.ui.RedstoneControl.STANDARD;
+        int withSignal = rc.code(dev.restjack.draconicascension.ui.RedstoneControl.Mode.WITH_SIGNAL);
+        int withoutSignal = rc.code(dev.restjack.draconicascension.ui.RedstoneControl.Mode.WITHOUT_SIGNAL);
+        int alwaysOff = rc.code(dev.restjack.draconicascension.ui.RedstoneControl.Mode.ALWAYS_OFF);
+        assertEquals("ui.draconicascension.control.idle.needs_signal", offLine(true, withSignal).key());
+        assertEquals(StatusState.WAITING, offLine(true, withSignal).state());
+        assertEquals("ui.draconicascension.control.idle.needs_no_signal", offLine(true, withoutSignal).key());
+        assertEquals("ui.draconicascension.control.idle.off", offLine(true, alwaysOff).key());
+        assertEquals(StatusState.STOPPED, offLine(true, alwaysOff).state());
+        assertEquals("screen.draconicascension.repair_station.state.off", offLine(false, withSignal).key());
+        assertEquals(StatusState.STOPPED, offLine(false, withSignal).state());
     }
 }

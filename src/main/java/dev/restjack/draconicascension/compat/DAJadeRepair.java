@@ -1,10 +1,12 @@
 package dev.restjack.draconicascension.compat;
 
 import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.repair.RepairConfig;
 import dev.restjack.draconicascension.repair.RepairLogic;
 import dev.restjack.draconicascension.repair.RepairStationBlock;
 import dev.restjack.draconicascension.repair.RepairStationTile;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.StatusBox;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -20,7 +22,7 @@ import snownee.jade.api.JadeIds;
 import snownee.jade.api.config.IPluginConfig;
 
 /**
- * Jade lines for the Repair Station (#421): its state (the screen's words), the item's durability while one is in, and
+ * Jade lines for the Repair Station (#421): its state (the screen's words; #497: a Control stop in the Control panel's), the item's durability while one is in, and
  * the stored energy. Runs after Jade's own energy line (as the Launch Pad's, #357), so it can take that FE bar out.
  */
 final class DAJadeRepair {
@@ -46,6 +48,8 @@ final class DAJadeRepair {
             CompoundTag c = new CompoundTag();
             c.putInt("st", t.state.get());
             c.putInt("rate", t.rate.get());
+            c.putInt("rs", t.getRSMode().index); // #497: a Control stop in the Control panel's words
+            c.putBoolean("on", RepairConfig.enabled());
             c.putLong("e", t.energy.getOPStored());
             c.putLong("m", t.energy.getMaxOPStored());
             ItemStack s = t.items.getStackInSlot(0);
@@ -69,12 +73,16 @@ final class DAJadeRepair {
             if (t.isEmpty()) return;
             tooltip.remove(JadeIds.UNIVERSAL_ENERGY_STORAGE); // the stored line below says it
             RepairLogic.State st = RepairLogic.State.of(t.getIntOr("st", 0));
-            Component words = st == RepairLogic.State.REPAIRING
-                    ? Component.translatable("screen.draconicascension.repair_station.state.repairing.rate", NumberFormat.shortNum(t.getIntOr("rate", 0) * 20L))
-                    : Component.translatable("screen.draconicascension.repair_station.state." + st.key());
-            ChatFormatting colour = st == RepairLogic.State.REPAIRING || st == RepairLogic.State.DONE ? ChatFormatting.GREEN
-                    : st == RepairLogic.State.EMPTY || st == RepairLogic.State.NO_POWER ? ChatFormatting.GOLD : ChatFormatting.RED;
-            tooltip.add(words.copy().withStyle(colour));
+            if (st == RepairLogic.State.OFF) { // #497: the Control panel's words for a Control stop
+                tooltip.add(StatusBox.text(RepairLogic.offLine(t.getBooleanOr("on", true), t.getIntOr("rs", 0))));
+            } else {
+                Component words = st == RepairLogic.State.REPAIRING
+                        ? Component.translatable("screen.draconicascension.repair_station.state.repairing.rate", NumberFormat.shortNum(t.getIntOr("rate", 0) * 20L))
+                        : Component.translatable("screen.draconicascension.repair_station.state." + st.key());
+                ChatFormatting colour = st == RepairLogic.State.REPAIRING || st == RepairLogic.State.DONE ? ChatFormatting.GREEN
+                        : st == RepairLogic.State.EMPTY || st == RepairLogic.State.NO_POWER ? ChatFormatting.GOLD : ChatFormatting.RED;
+                tooltip.add(words.copy().withStyle(colour));
+            }
             if (t.contains("max")) {
                 int max = t.getIntOr("max", 0);
                 tooltip.add(Component.translatable("jade.draconicascension.repair_station.durability",

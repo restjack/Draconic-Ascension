@@ -146,6 +146,9 @@ CodeChicken Lib `port.3`.
   Push / Pull Card; the Rift Charger, Soul Spawner, Generator and Rift pages name the Control tab; the Soul Spawner's
   status line and Jade now say "Waiting for redstone" like the other machines instead of "Stopped (redstone control)";
   the longest JEI pages (Laser Drill, Laser Restore and others) are shorter, with the detail in the guide (#494).
+- Mob Grinder and Repair Station: when the Control stops them, Jade (and the screen) now says the Control panel's words,
+  "Waiting for redstone (needs a signal)" or "(needs no signal)", instead of "Stopped by its Control"; a Repair Station
+  turned off in the server config now says so (#497).
 
 ### Fixed
 
