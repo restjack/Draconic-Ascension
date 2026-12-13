@@ -214,8 +214,7 @@ public final class LaserDrillWheel implements GuiProvider {
             kinds = LaserModules.kinds(s);
             var lvl = Minecraft.getInstance().level;
             perBlock = s.getItem() instanceof LaserDrillItem d ? LaserModules.perBlock(s, d.tier, false, lvl == null ? null : lvl.dimension().identifier().toString()) : 0;
-            keys = LaserDrillMath.wheelSlices(size(s) != null, fitted.filter(), fitted.magnet(), fitted.riftLink(), fitted.light(), fitted.fill(),
-                    fitted.tankLink(), !kinds.isEmpty(), LaserDrillConfig.undoDigs() > 0, active.restore());
+            keys = LaserModules.wheelSlices(size(s) != null, fitted, active, !kinds.isEmpty(), LaserDrillConfig.undoDigs() > 0);
             fittedOf = s;
             fittedAt = now;
         }
@@ -317,10 +316,16 @@ public final class LaserDrillWheel implements GuiProvider {
                     : tr(T + "value.modules", kinds().stream().filter(LaserModules.Kind::on).count(), kinds().size());
             // #418: "Sure?" after the first click, else the digs that can be undone
             case LaserDrillMath.K_UNDO -> undoAsked() ? tr(T + "value.sure") : undoDigs == 0 ? tr(T + "value.none") : tr(T + "value.digs", undoDigs);
-            // #437: the Restore module's material
-            case LaserDrillMath.K_RESTORE -> fitted().restore() ? tr(restoreKey()) : tr(T + "value.none");
+            // #437: the Restore module's material; #471: "off" while the module is switched off
+            case LaserDrillMath.K_RESTORE -> !fitted().restore() ? tr(T + "value.none") : !restoreOn() ? tr(T + "value.off") : tr(restoreKey());
             default -> tr(T + "value.none");
         };
+    }
+
+    /** #471: the Restore module is fitted and switched on. */
+    private boolean restoreOn() {
+        refresh();
+        return active.restore();
     }
 
     /** #437: the lang key of the drill's Restore material ("Dirt & stone", "Original"). */
@@ -671,7 +676,7 @@ public final class LaserDrillWheel implements GuiProvider {
                     : ladder(T + "value.modules", kinds().stream().filter(LaserModules.Kind::on).count(), kinds().size());
             case LaserDrillMath.K_VOLUME -> s.muted() ? ladder(T + "value.muted") : List.of(full);
             case LaserDrillMath.K_UNDO -> undoAsked() ? ladder(T + "value.sure") : undoDigs == 0 ? List.of(full) : ladder(T + "value.digs", undoDigs);
-            case LaserDrillMath.K_RESTORE -> fitted().restore() ? ladder(restoreKey()) : List.of(full);
+            case LaserDrillMath.K_RESTORE -> !fitted().restore() ? List.of(full) : !restoreOn() ? ladder(T + "value.off") : ladder(restoreKey()); // #471
             default -> List.of(full);
         };
     }
@@ -933,7 +938,10 @@ public final class LaserDrillWheel implements GuiProvider {
             int key = ring == WheelGeo.OUTER_RING ? key(i) : -1;
             boolean shift = Minecraft.getInstance().hasShiftDown();
             if (key == LaserDrillMath.K_FILTER && button == 0 && shift) openFilter();
-            else if (button == 0 && switchedOff(key)) toggle(kindOf(key)); // #404: a dimmed slice: a click switches its module back on
+            else if (button == 0 && switchedOff(key)) { // #404: a dimmed slice: a click switches its module back on
+                toggle(kindOf(key));
+                if (key == LaserDrillMath.K_RESTORE) restorePage = true; // #471: "Restore off": on, and straight to its page
+            }
             else if (key == LaserDrillMath.K_VOLUME) send(LaserDrillMath.K_MUTE, settings().muted() ? 0 : 1); // #403: a click mutes or unmutes
             else if (key == LaserDrillMath.K_UNDO) undo(button); // #418: click twice to undo, right-click to take it back
             else if (key == LaserDrillMath.K_RESTORE && button == 0 && fitted().restore()) restorePage = true; // #437 (437b): its page

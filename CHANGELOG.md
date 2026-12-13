@@ -98,6 +98,8 @@ CodeChicken Lib `port.3`.
   heartbeat glow at the waist that sends a bright band out to both tips, in the tier colour (#441).
 - The Laser Drill wheel's Restore page help line says Shift + click on the middle takes the blocks out when the
   drill's store has some (#467, #470).
+- The Laser Drill wheel shows a Restore slice whenever a Restore module is fitted (the Creative drill too): "Restore
+  off" while it is switched off, and a click turns it on and opens the Restore page (#471).
 
 ### Fixed
 

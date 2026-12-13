@@ -115,6 +115,7 @@ class LaserWheelLabelTest {
             case LaserDrillMath.K_RESTORE -> { // #437
                 out.add(ladder(T + "value.dirt_stone"));
                 out.add(ladder(T + "value.original"));
+                out.add(off); // #471: "Restore off" while the module is switched off
             }
             default -> fail("no values for slice " + key);
         }
@@ -133,13 +134,22 @@ class LaserWheelLabelTest {
         return false;
     }
 
-    /** All 1024 slice sets (#404: each module slice there or not; #418 Undo on or off; #437 Restore), in the wheel's order. */
+    /**
+     * All 2048 slice sets (#404: each module slice there or not; #418 Undo on or off; #437 Restore; #471 Restore fitted
+     * but off), in the wheel's order.
+     */
     private static List<int[]> layouts() {
         List<int[]> out = new ArrayList<>();
-        for (int m = 0; m < 1024; m++)
+        for (int m = 0; m < 2048; m++)
             out.add(LaserDrillMath.wheelSlices((m & 1) != 0, (m & 2) != 0, (m & 4) != 0, (m & 8) != 0, (m & 16) != 0, (m & 32) != 0,
-                    (m & 64) != 0, (m & 128) != 0, (m & 256) != 0, (m & 512) != 0));
+                    (m & 64) != 0, (m & 128) != 0, (m & 256) != 0, (m & 512) != 0, (m & 1024) != 0));
         return out;
+    }
+
+    /** #471: no slice set has more than {@link LaserDrillMath#MAX_SHOWN} slices. */
+    @Test
+    void noLayoutIsTooFull() {
+        for (int[] keys : layouts()) assertTrue(keys.length <= LaserDrillMath.MAX_SHOWN, java.util.Arrays.toString(keys));
     }
 
     /**
@@ -176,14 +186,19 @@ class LaserWheelLabelTest {
         }
     }
 
-    /** The full Draconic drill (14 slices with #418 Undo; #437 Restore takes Fill's place): every label whole (some shortened), no icons. */
+    /**
+     * The full Draconic drill (14 slices with #418 Undo; #437 Restore takes Fill's place; #471 Restore off takes Light's,
+     * as on the Creative drill): every label whole (some shortened), no icons.
+     */
     @Test
     void fullDrillLabelsAreWhole() {
-        for (boolean restore : new boolean[]{false, true}) fullDrillLabelsAreWhole(restore);
+        fullDrillLabelsAreWhole(false, false);
+        fullDrillLabelsAreWhole(true, true);
+        fullDrillLabelsAreWhole(true, false);
     }
 
-    private static void fullDrillLabelsAreWhole(boolean restore) {
-        int[] keys = LaserDrillMath.wheelSlices(true, true, true, true, true, true, true, true, true, restore);
+    private static void fullDrillLabelsAreWhole(boolean restore, boolean restoreOn) {
+        int[] keys = LaserDrillMath.wheelSlices(true, true, true, true, true, true, true, true, true, restore, restoreOn);
         assertEquals(LaserDrillMath.MAX_SHOWN, keys.length);
         for (Font font : fonts()) {
             // one text per slice: the widest value of each
@@ -358,6 +373,24 @@ class LaserWheelLabelTest {
         assertEquals(noRestore, java.util.Arrays.stream(all).boxed().toList(), "the full wheel keeps the old order");
         // #437: with Restore on, Restore shows and Fill (nothing to do while restoring) does not: never more than 14 slices
         assertEquals(noFill, java.util.Arrays.stream(LaserDrillMath.wheelSlices(true, true, true, true, true, true, true, true, true, true)).boxed().toList());
+        // #471: a Restore module fitted but off (the Creative drill as made) still shows its slice ("Restore off");
+        // on a full wheel Light gives way (its switch is on the Modules page), Fill stays (the drill digs)
+        List<Integer> noLight = new ArrayList<>(order);
+        noLight.remove((Integer) LaserDrillMath.K_LIGHT);
+        assertEquals(noLight, java.util.Arrays.stream(LaserDrillMath.wheelSlices(true, true, true, true, true, true, true, true, true, true, false)).boxed().toList());
+        assertEquals(noFill, java.util.Arrays.stream(LaserDrillMath.wheelSlices(true, true, true, true, true, true, true, true, true, true, true)).boxed().toList());
+        assertEquals(noRestore, java.util.Arrays.stream(LaserDrillMath.wheelSlices(true, true, true, true, true, true, true, true, true, false, false)).boxed().toList(),
+                "no Restore module: no Restore slice");
+        // near full (no Undo, 14 with Light): Light gives way too, so slices sit where they do with Restore on
+        int[] noUndo = LaserDrillMath.wheelSlices(true, true, true, true, true, true, true, true, false, true, false);
+        List<Integer> noUndoList = java.util.Arrays.stream(noUndo).boxed().toList();
+        assertTrue(noUndoList.containsAll(List.of(LaserDrillMath.K_RESTORE, LaserDrillMath.K_FILL)) && !noUndoList.contains(LaserDrillMath.K_LIGHT), noUndoList.toString());
+        assertEquals(LaserDrillMath.MAX_SHOWN - 1, noUndo.length);
+        // room to spare (no Tank, no Undo: 13 with Light): Restore off, Light and Fill all show
+        List<Integer> roomy = java.util.Arrays.stream(LaserDrillMath.wheelSlices(true, true, true, true, true, true, false, true, false, true, false)).boxed().toList();
+        assertTrue(roomy.containsAll(List.of(LaserDrillMath.K_RESTORE, LaserDrillMath.K_LIGHT, LaserDrillMath.K_FILL)), roomy.toString());
+        assertArrayEquals(new int[]{LaserDrillMath.K_MODE, LaserDrillMath.K_DEPTH, LaserDrillMath.K_RANGE, LaserDrillMath.K_FLOOR,
+                LaserDrillMath.K_RESTORE, LaserDrillMath.K_VOLUME}, LaserDrillMath.wheelSlices(false, false, false, false, false, false, false, false, false, true, false));
         assertArrayEquals(new int[]{LaserDrillMath.K_MODE, LaserDrillMath.K_SIZE, LaserDrillMath.K_DEPTH, LaserDrillMath.K_RANGE, LaserDrillMath.K_MAGNET,
                         LaserDrillMath.K_FLOOR, LaserDrillMath.K_MODULES, LaserDrillMath.K_VOLUME},
                 LaserDrillMath.wheelSlices(true, false, true, false, false, false, false, true, false));
