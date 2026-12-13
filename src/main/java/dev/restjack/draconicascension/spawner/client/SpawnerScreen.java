@@ -260,8 +260,8 @@ public class SpawnerScreen extends ContainerGuiProvider<SpawnerMenu> {
 
     /** The state line: its icon and words in its colour ("Waiting (too many mobs nearby)"). */
     private MutableComponent stateLine() {
-        SpawnerStatus s = status();
-        return StatusBox.paint(Component.translatable(s.key()), s.state);
+        int st = tile.status.get(), rs = tile.redstoneCode(); // #494: a Control stop in the Control panel's words
+        return StatusBox.paint(Component.translatable(SpawnerLogic.lineKey(st, rs)), SpawnerLogic.lineState(st, rs));
     }
 
     private Component statusRow() {

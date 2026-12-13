@@ -34,7 +34,7 @@ import java.util.function.ToIntFunction;
 /**
  * The Laser Drill's world modules (#375 part 3b), run after each tick's breaks:
  * <ul>
- *   <li><b>Tank Link</b> (Tank slice on, a Rift Tank channel linked): lava and water sources in the area, or right next
+ *   <li><b>Tank Link</b> (Tank tile on, a Rift Tank channel linked): lava and water sources in the area, or right next
  *       to a block that just broke, are pulled into the channel ({@link LaserDrillTank}).</li>
  *   <li><b>Freeze</b>: what the tank didn't take turns solid: lava to stone, water to packed ice (plain ice would melt
  *       by the Light Placer's torches). Frozen blocks in the area are mined like any other; the ones beside it seal the
@@ -42,8 +42,8 @@ import java.util.function.ToIntFunction;
  *   <li><b>Liquid Void</b> (#417): what the tank and Freeze left of the lava and water inside the dig area is cleared to
  *       air ({@link #voidLiquid}); fluid beside the area is left alone. The order is {@link LaserDrillMath#liquidSteps}.</li>
  *   <li><b>Fill Holes</b> (Tunnel mode): air and fluid in the ring of blocks around the layer being dug (walls, roof,
- *       floor) is filled with the Fill slice's block, taken from the inventory.</li>
- *   <li><b>Light Placer</b> (Light slice on): a torch from the inventory on a just-dug spot where it is dark (light below
+ *       floor) is filled with the Fill tile's block, taken from the inventory.</li>
+ *   <li><b>Light Placer</b> (Light tile on): a torch from the inventory on a just-dug spot where it is dark (light below
  *       {@link LaserDrillMath#LIGHT_BELOW}), at least {@link LaserDrillMath#LIGHT_SPACING} blocks from the last ones, so
  *       about one every 7 blocks along a tunnel. The beam leaves torches alone while the module is in.</li>
  * </ul>
@@ -164,7 +164,7 @@ public final class LaserDrillWorld {
     }
 
     /**
-     * Fill Holes: puts the Fill slice's block ({@code fill}, 0 off) into every air or fluid block of {@code ring}, one
+     * Fill Holes: puts the Fill tile's block ({@code fill}, 0 off) into every air or fluid block of {@code ring}, one
      * item each from the inventory. Never where the player stands. Returns the blocks placed.
      */
     static int fill(ServerLevel level, ServerPlayer p, LaserDrills.State s, int fill, List<BlockPos> ring, boolean creative) {

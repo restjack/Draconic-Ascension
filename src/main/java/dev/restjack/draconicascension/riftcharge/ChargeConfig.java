@@ -37,7 +37,7 @@ public final class ChargeConfig {
             BUFFER[i] = B.comment("OP the charger holds (fed by cables next to it, or its discharge slot).", ConfigFiles.WORLD_RESTART)
                     .worldRestart().defineInRange("buffer", buffer[i], 1L, Long.MAX_VALUE / 4);
             THROUGHPUT[i] = B.comment("Most OP per tick the charger sends to all players together.").defineInRange("throughput", through[i], 1L, Long.MAX_VALUE / 4);
-            PLAYER_RATE[i] = B.comment("Most OP per tick one player gets from this charger (the owner can set a lower limit per paired card).")
+            PLAYER_RATE[i] = B.comment("Most OP per tick one player gets from this charger.")
                     .defineInRange("perPlayerRate", player[i], 1L, Long.MAX_VALUE / 4);
             SLOT_RATE[i] = B.comment("OP per tick in or out of each of the four item slots (each set to charge or discharge).").defineInRange("itemSlotRate", slot[i], 1L, Long.MAX_VALUE / 4);
             if (i >= ChargeLogic.WYVERN)

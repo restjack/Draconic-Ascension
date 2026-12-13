@@ -40,7 +40,7 @@ public final class WeaveConfig {
                     .defineInRange("energyPerMove", WeaveLogic.ENERGY_PER_MOVE[t], 1, WeaveLogic.ENERGY_MAX);
             B.pop();
         }
-        CLOCK = B.comment("Clock guard: an Out card whose output would change more than this many times in one second is held until the next second (0 = off).")
+        CLOCK = B.comment("Clock guard: an Out side whose output would change more than this many times in one second is held until the next second (0 = off).")
                 .defineInRange("clockLimit", d.clockLimit(), 0, 20);
         THREAD_SPEED = B.comment("Fastest speed a Weave Thread moves items and fluids at: 0 Max (as a side), 1 Half, 2 Quarter, 3 Slow.",
                         "Threads are slower than a Tap on the machine by default.")

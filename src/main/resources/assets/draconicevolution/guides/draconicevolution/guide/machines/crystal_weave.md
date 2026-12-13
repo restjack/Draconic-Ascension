@@ -109,7 +109,15 @@ The Crystal Binder keeps up to **8 named designs**. In Settings, **Designs** (be
 
 At the top the **network name** (every crystal on the network shows it) and the **Links** button (its tooltip lists the linked crystals and how far they are). Then the tabs, the 3D view, the six sides and the picked side's rows. The status box always says what the I/O does ("Working: Red items in · Cyan fluid out") or why it waits.
 
-On the right edge: **Alerts** lists what can't work (click it to go there), **Network** shows every colour in use (what sends it and what takes it, on every crystal) and the threads in the view's place (click a thread to edit it, click a colour to name it), **Settings** has the **comparator colour**, the owner lock and the **Design** buttons, and **Info** explains it all.
+On the right edge: **Control** (an I/O or Tap; see below), **Alerts** lists what can't work (click it to go there), **Network** shows every colour in use (what sends it and what takes it, on every crystal) and the threads in the view's place (click a thread to edit it, click a colour to name it), **Settings** has the **comparator colour**, the owner lock and the **Design** buttons, and **Info** explains it all.
+
+## Control
+
+A Weave I/O or Tap has a **Control** tab in the side column, as on DA's machines: **Always on**, **With signal**, **Without signal** or **Always off**, read from a redstone signal at the crystal itself. While it is off, no items, fluids or energy go in or out of that crystal (its sides and threads); its redstone colours keep working. A Relay has no Control. The status box and Jade say when the Control stops it, and a design carries its Control.
+
+## Protected threads
+
+A thread can only be made to a block you may use: not inside another team's claim or an active Ward Crystal of someone who is not you, your team or an ally (the Binder says "You can't use ... here"). A thread already made is checked again every few seconds (and within a second when a Ward Crystal turns on or off), as the crystal's owner. While its block is protected the thread stops: nothing goes in or out, a redstone In reads 0, it shows red with **Protected**, and Alerts lists it. It works again by itself once the claim or ward is gone. Server owners: `threadCheckSeconds` in the `[weave]` section of the server config.
 
 ## Good to know
 
@@ -119,7 +127,7 @@ On the right edge: **Alerts** lists what can't work (click it to go there), **Ne
 - Hold a **Crystal Binder** to see the links. Each shows as a glass tube with two stripes winding round it; the stripes take the colour of each channel that crosses the link in turn, every channel however many (items, fluids and redstone; energy never crosses a link). The stripes turn from the In end to the Out end. Threads show as lines from the crystal to their face, one strand per channel in its colour: items are dashed, fluids wavy, energy a zigzag with fast sparks, redstone a dotted glow, running from the In end to the Out end. Jade on a crystal lists its links, channels and threads; Jade on a block lists the threads into it. "Moving dashes" in the client config stops the movement.
 - Status glow: the crystal keeps its colour; a glow in its core is steady while any colour is on and gone when all are off. It uses no power, so it never pulses amber.
 - The owner, their team or an op can change it; Jade shows strangers values, not names.
-- With CC: Tweaked it is a read-only peripheral `weave_crystal`: `getChannels`, `getChannel`, `getNames`, `getNetworkName`, `getTier`.
+- With CC: Tweaked it is a peripheral `weave_crystal`: `getChannels`, `getChannel`, `getNames`, `getNetworkName`, `getTier`, and on an I/O or Tap `getRedstoneMode` and `setRedstoneMode` (its Control). A computer can only change a crystal a player owns.
 - Server owners: the tier numbers (energy per move too) and the clock guard are in the `[weave]` section of `config/draconicascension-server.toml` (an old `draconicascension-weave.toml` moves in by itself).
 
 ## Upgrading in place
@@ -132,7 +140,7 @@ A **Weave Upgrade Kit** (Wyvern, Draconic or Chaotic) raises a placed Weave Rela
 <Recipe id="draconicascension:crystal_weave/drake_weave_io" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:crystal_weave/drake_weave_tap" fallbackText="This recipe is switched off on this server." />
 
-Each tier above Drake is fused from the one below: a Wyvern Core and two Ender Pearls, an Awakened Core and two Eyes of Ender, a Chaotic Core and two Small Chaos Fragments.
+Each tier above Drake is fused from the one below: a Wyvern Core and two Ender Pearls, an Awakened Core and two Eyes of Ender, a Chaotic Core and two Medium Chaos Fragments.
 
 <Recipe id="draconicascension:crystal_weave/wyvern_weave_relay" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:crystal_weave/wyvern_weave_io" fallbackText="This recipe is switched off on this server." />

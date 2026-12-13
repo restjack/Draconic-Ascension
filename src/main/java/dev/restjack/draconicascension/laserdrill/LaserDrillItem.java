@@ -79,7 +79,7 @@ import java.util.function.Supplier;
  * Ender Collection (the drops). It is not a Draconic mining tool, so a left-click is a plain hand hit and never
  * Draconic's instant AOE break. Its OP store is receive only: Rift charging and any charger fill it, nothing drains it.
  * <p>
- * Part 2: the modes Area, Ore only, Vein and Tunnel, the range, keep-floor and volume settings (set on the wheel, kept in
+ * Part 2: the modes Area, Ore only, Vein and Tunnel, the range, keep-floor and volume settings (set on the strip, kept in
  * {@link LaserDrills#SETTINGS}), the mining action bar and the low-energy warning at 10%.
  * <p>
  * #401: the Creative Laser Drill is this item with {@link #everything}: Chaotic numbers, every module built in
@@ -90,7 +90,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
     public static final String SIZE_PROP = "mining_aoe";
     /** At most one "out of energy" line a second per player. */
     static final int FAIL_GAP = 20;
-    /** Part 2: the wheel key's name as bound (set by the client; null on a server). */
+    /** Part 2: the settings key's name as bound (set by the client; null on a server). */
     public static Supplier<Component> wheelKey = () -> null;
     /** Part 2: the mode names in the tooltip, by mode number. */
     private static final String[] TIP_MODES = {"tooltip.draconicascension.laser_drill.mode.area", "tooltip.draconicascension.laser_drill.mode.ore",
@@ -151,7 +151,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
     }
 
     /**
-     * Fusion keeps the modules, OP and enchantments (Draconic's own transfer) and, part 2, the wheel's settings; part 3 /
+     * Fusion keeps the modules, OP and enchantments (Draconic's own transfer) and, part 2, the strip's settings; part 3 /
      * 3b the links, part 4 the filter, #400 the modules switched off.
      */
     @Override
@@ -646,7 +646,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
     /**
      * May the beam work on this block: not air or a fluid, breakable (hardness 0 or more), not tagged
      * {@code draconicascension:laser_drill_immune}, no block entity unless {@code mineTileEntities}, and with
-     * {@code keepFloor} (the wheel's Floor setting, on by default) never a block the player stands on. Not
+     * {@code keepFloor} (the strip's Floor setting, on by default) never a block the player stands on. Not
      * {@code minecraft:dragon_immune}: that tag holds obsidian, which the drill should mine (slowly); the blocks in it
      * that matter (bedrock, portal frames) are unbreakable anyway.
      */
@@ -757,7 +757,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
     /** Players this close (blocks) are told about a lock (about the distance players are seen at). */
     static final double LOCK_WATCH = 160;
 
-    /** Starts over (the wheel, a module switched, out of energy, use let go): the aim's memory and the sneak lock. */
+    /** Starts over (the strip, a module switched, out of energy, use let go): the aim's memory and the sneak lock. */
     static void release(ServerPlayer p, LaserDrills.State s) {
         s.release();
         syncLock(p, s);
@@ -1008,7 +1008,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
     static void hud(ServerLevel level, ServerPlayer p, ItemStack stack, int tier) {
         LaserDrills.State s = LaserDrills.of(p);
         long now = level.getGameTime();
-        LaserDrillUndo.tick(p, s, now); // #418: old digs go, the wheel hears the count
+        LaserDrillUndo.tick(p, s, now); // #418: old digs go, the strip hears the count
         LaserDrillRestore.highlight(level, p, stack, tier, s); // #437 (437b): the holes the Restore module would fill
         boolean fresh = LaserDrillHud.newlyHeld(now, s.lastHeld);
         s.lastHeld = now;

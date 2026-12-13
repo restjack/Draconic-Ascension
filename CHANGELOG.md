@@ -141,6 +141,11 @@ CodeChicken Lib `port.3`.
   (store, inventory, then a linked Rift Vault), the preview line, area restore, superflat worlds and Undo (#424).
 - The Enchanter's guide page explains the new prices, paying over time, learning books and automation, and Jade shows
   "Auto: On" with the number of jobs and the Enchanter's redstone mode (#492).
+- Guide pages, JEI pages and status lines catch up with the game: the Crystal Weave page covers the Control tab,
+  protected threads and the Chaotic recipes' Medium Chaos Fragments; the Rift Tank says its side rate only limits the
+  Push / Pull Card; the Rift Charger, Soul Spawner, Generator and Rift pages name the Control tab; the Soul Spawner's
+  status line and Jade now say "Waiting for redstone" like the other machines instead of "Stopped (redstone control)";
+  the longest JEI pages (Laser Drill, Laser Restore and others) are shorter, with the detail in the guide (#494).
 
 ### Fixed
 
@@ -167,6 +172,8 @@ CodeChicken Lib `port.3`.
 - Holding a Laser Drill with Restore on costs the server far less: the hole glow and the strip's block count are
   worked out a share at a time and only again when you aim somewhere new or half a second has passed, and a large
   Area box is counted in smaller steps (the "Counting N%" line shows for a few seconds longer) (#489).
+- ComputerCraft: a computer can no longer change a Compact Energy Core or Rift Magnet that no player owns, the same
+  rule as the other DA machines (#494).
 
 ## [1.10.0] - 2026-12-08
 

@@ -27,7 +27,7 @@ public final class LaserRestore {
     /** The feature switch (recipe only, like every switch but the Nexus): off by default. */
     public static final String FEATURE = "laserRestore";
 
-    // ------------------------------------------------------------------ the Material setting (the wheel's Restore slice)
+    // ------------------------------------------------------------------ the Material setting (the strip's Material tile)
 
     /** Material: dirt and stone (grass on top where the seed had grass), or the seed's own blocks. */
     public static final int DIRT_STONE = 0, ORIGINAL = 1, MATERIALS = 2;
@@ -71,7 +71,7 @@ public final class LaserRestore {
             return new Settings(LaserRestore.material(material), topsoil, LaserRestore.layers(layers), plants, trees, flowing, mine, area, keep);
         }
 
-        /** The settings as one number, for the wheel's packet: material in bits 0-1, layers 2-5, then the switches. */
+        /** The settings as one number, for the strip's packet: material in bits 0-1, layers 2-5, then the switches. */
         public int pack() {
             Settings c = clamped();
             return c.material | c.layers << 2 | (c.topsoil ? 1 << 6 : 0) | (c.plants ? 1 << 7 : 0) | (c.trees ? 1 << 8 : 0) | (c.flowing ? 1 << 9 : 0)
@@ -106,15 +106,15 @@ public final class LaserRestore {
         return Math.floorMod(material(m) + dir, MATERIALS);
     }
 
-    // ------------------------------------------------------------------ 437b: the wheel's Restore page
+    // ------------------------------------------------------------------ 437b: the strip's Restore tab
 
-    /** The Restore page's slices, in order (a click on the wheel's Restore slice opens it). */
+    /** The Restore options, by number (the strip shows them in {@link LaserStrip#RESTORE_ORDER}). */
     public static final int OPT_MATERIAL = 0, OPT_TOPSOIL = 1, OPT_LAYERS = 2, OPT_PLANTS = 3, OPT_TREES = 4, OPT_FLOWING = 5, OPT_MINE = 6, OPT_AREA = 7,
             OPT_KEEP = 8, OPTIONS = 9;
-    /** Lang words of the page's slices, by number. */
+    /** Lang words of the tab's tiles, by number. */
     public static final String[] OPTION_KEYS = {"material", "topsoil", "layers", "plants", "trees", "flowing", "mine", "area", "keep"};
 
-    /** The settings with one page slice stepped one way ({@code dir} 1 or -1): the material or layers round, a switch flipped. */
+    /** The settings with one Restore tab tile stepped one way ({@code dir} 1 or -1): the material or layers round, a switch flipped. */
     public static Settings step(Settings s, int option, int dir) {
         Settings c = s.clamped();
         return switch (option) {
@@ -131,7 +131,7 @@ public final class LaserRestore {
         };
     }
 
-    /** Does a page slice do anything now: Layers only with Topsoil on, Trees only with Plants on (drawn dim otherwise). */
+    /** Does a Restore tab tile do anything now: Layers only with Topsoil on, Trees only with Plants on (drawn dim otherwise). */
     public static boolean used(Settings s, int option) {
         return switch (option) {
             case OPT_LAYERS -> s.topsoil();
@@ -140,7 +140,7 @@ public final class LaserRestore {
         };
     }
 
-    /** Is a page slice's switch on (Material and Layers: when used). */
+    /** Is a Restore tab tile's switch on (Material and Layers: when used). */
     public static boolean on(Settings s, int option) {
         return switch (option) {
             case OPT_TOPSOIL, OPT_LAYERS -> s.topsoil();
@@ -160,8 +160,8 @@ public final class LaserRestore {
     public static final int WYVERN = 1, DRACONIC = 2, CHAOTIC = 3;
 
     /**
-     * The tier a page slice needs: Wyvern for Dirt and stone, Topsoil and Mine ores; Draconic for the Original material
-     * (the Material slice) and Plants (and Trees); Chaotic for Flowing water and #438's Area. The Creative drill has every one.
+     * The tier a Restore tab tile needs: Wyvern for Dirt and stone, Topsoil and Mine ores; Draconic for the Original material
+     * (the Material tile) and Plants (and Trees); Chaotic for Flowing water and #438's Area. The Creative drill has every one.
      */
     public static int needs(int option) {
         return switch (option) {
@@ -171,7 +171,7 @@ public final class LaserRestore {
         };
     }
 
-    /** May a drill of {@code tier} (or the Creative drill) use a page slice. */
+    /** May a drill of {@code tier} (or the Creative drill) use a Restore tab tile. */
     public static boolean allowed(int tier, boolean creative, int option) {
         return creative || tier >= needs(option);
     }
@@ -189,7 +189,7 @@ public final class LaserRestore {
     }
 
     /**
-     * A change from the wheel ({@code next}) as a drill of {@code tier} may make it: each option its tier may not use
+     * A change from the strip ({@code next}) as a drill of {@code tier} may make it: each option its tier may not use
      * keeps the value it had ({@code now}), so a packet can't switch a locked option on.
      */
     public static Settings keepLocked(Settings now, Settings next, int tier, boolean creative) {
@@ -690,7 +690,7 @@ public final class LaserRestore {
         }
     }
 
-    /** What an area job is doing now (saved by number; shown on the drill's tooltip and the wheel). */
+    /** What an area job is doing now (saved by number; shown on the drill's tooltip and the strip). */
     public enum AreaStatus { RUNNING, WAIT_SEED, NO_ITEMS, NO_POWER, WAIT_CHUNKS, OTHER_DIMENSION, MODULE_OFF }
 
     /** Lang words of {@link AreaStatus}, by number. */

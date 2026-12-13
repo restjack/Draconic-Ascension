@@ -9,6 +9,7 @@ item_ids:
   - draconicascension:wyvern_rift_charger
   - draconicascension:draconic_rift_charger
   - draconicascension:chaotic_rift_charger
+  - draconicascension:creative_rift_charger
   - draconicascension:rift_link_card
 ---
 
@@ -32,7 +33,13 @@ The charger's screen lists every paired card with its owner, its state and a **R
 
 Each card is a **Primary** or a **Backup** with a failover priority (0 to 9): Primaries are tried before Backups, then **higher numbers first**. When your charging switches to a Backup, comes back to the Primary or stops, you get an alert (a chat line and a toast).
 
+**Control**: the Control tab in the side column (Always on, With signal, Without signal, Always off). While it stops the charger, it charges no players and no items in Charge slots (Discharge slots still fill it), and pays no card upkeep. A computer (CC: Tweaked) can read and set it.
+
 Press **K**, or the **My charging page** button on the charger's screen, for your charging page: which groups charge (armour, Curios, held items, inventory), pinned slots, the order, only below X%, skip batteries, pause, and the chargers your cards are paired with.
+
+## Creative Rift Charger
+
+The **Creative Rift Charger** is for testing. It has no recipe and charges for free: no power, no fee and no card upkeep, with the Chaotic reach and rates.
 
 <Recipe id="draconicascension:rift_charging/drake_rift_charger" fallbackText="This recipe is switched off on this server." />
 

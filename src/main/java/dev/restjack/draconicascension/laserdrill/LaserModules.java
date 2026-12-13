@@ -79,7 +79,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  *   <li>#437, Wyvern (Wyvern drills and up): Restore, the beam fills holes back to the ground the world first
  *       generated with instead of digging ({@link LaserDrillRestore}); recipe behind its own switch {@code laserRestore}.</li>
  * </ul>
- * #400: every module on a drill (these and Draconic's) can be switched off on the wheel while it stays fitted
+ * #400: every module on a drill (these and Draconic's) can be switched off on the strip while it stays fitted
  * ({@link #isOn}, the drill's {@link LaserDrills#OFF} list); {@link #active} is what the drill really uses, and each active
  * module adds to the energy a block ({@link #load}).
  * <p>
@@ -444,15 +444,15 @@ public final class LaserModules {
     public static final String AOE = "aoe", SPEED = "speed", JUNK_FILTER = "junk_filter", ENDER_COLLECTION = "ender_collection",
             ENERGY_LINK = "energy_link", SOULBOUND = "soulbound";
 
-    /** The kinds switched off on the wheel's module page (type names); empty on a new drill or one saved before #400. */
+    /** The kinds switched off on the strip's Modules tab (type names); empty on a new drill or one saved before #400. */
     public static Set<String> off(ItemStack stack) {
         List<String> list = stack.get(LaserDrills.OFF.get());
         return list == null ? Set.of() : Set.copyOf(list);
     }
 
     /**
-     * Is module kind {@code type} on for this drill (fitted or not)? Kinds that had a switch before keep it, so the slice
-     * and the module page agree: Magnet, Light Placer, Rift Link (the Chest slice), Filter, and Draconic's Energy Link
+     * Is module kind {@code type} on for this drill (fitted or not)? Kinds that had a switch before keep it, so the tile
+     * and the Modules tab agree: Magnet, Light Placer, Rift Link (the Chest tile), Filter, and Draconic's Energy Link
      * (its own "enabled" setting). The rest are on unless in {@link #off}; kinds DA can't switch are always on.
      */
     public static boolean isOn(ItemStack stack, @Nullable ModuleHost host, String type) {
@@ -520,7 +520,7 @@ public final class LaserModules {
     }
 
     /**
-     * Switches module kind {@code type} on or off on a drill (server; the wheel's copy too). False for a kind DA can't
+     * Switches module kind {@code type} on or off on a drill (server; the strip's copy too). False for a kind DA can't
      * switch or one the drill doesn't have fitted.
      */
     public static boolean setOn(ItemStack stack, String type, boolean on) {
@@ -550,7 +550,7 @@ public final class LaserModules {
         }
     }
 
-    /** One fitted module kind on the wheel's module page. */
+    /** One fitted module kind on the strip's Modules tab. */
     public record Kind(String type, Item item, int count, boolean on, boolean switchable) {}
 
     /** The drill's fitted module kinds in page order ({@link LaserDrillMath#pageOrder}), with how many and whether on. */

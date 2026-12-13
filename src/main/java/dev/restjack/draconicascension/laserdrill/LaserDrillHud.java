@@ -6,7 +6,7 @@ package dev.restjack.draconicascension.laserdrill;
  * Two lines, both on the action bar, so the game's own timer shows each for {@link #SHOW_TICKS} and fades it out:
  * <ul>
  *   <li>the summary, "3x3, 1 deep · range 32 · drops: feet": once when a drill comes into a hand (picked in the hotbar,
- *   or put in the off hand) and once when what it says changes (a setting on the wheel or the config screen, a module
+ *   or put in the off hand) and once when what it says changes (a setting on the strip or the config screen, a module
  *   switched on or off). Not while firing; a refusal or warning still on the bar goes first, then the summary.</li>
  *   <li>"N blocks left · E a block" while a dig runs (#396), every {@code BAR_GAP} ticks; when the dig ends nothing more
  *   is sent, so it fades.</li>

@@ -103,6 +103,11 @@ class SpawnerStatusTest {
                 .getAsJsonObject();
         String guide = Files.readString(Path.of("src/main/resources/assets/draconicevolution/guides/draconicevolution/guide/machines/soul_spawner_tiers.md"));
         for (SpawnerStatus s : SpawnerStatus.values()) {
+            if (s == SpawnerStatus.OFF) { // #494: a Control stop shows the Control panel's words (SpawnerLogic.lineKey), amber
+                assertTrue(guide.contains("| " + lang.get("ui.draconicascension.control.idle.needs_signal").getAsString() + " or (needs no signal) | amber |"),
+                        "guide row for a Control stop");
+                continue;
+            }
             String words = lang.get(s.key()).getAsString();
             String colour = switch (s.state) {
                 case WORKING -> "green";

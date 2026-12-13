@@ -4,6 +4,7 @@ import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
 import dan200.computercraft.api.peripheral.PeripheralType;
+import dev.restjack.draconicascension.compat.ComputerAccess;
 import dev.restjack.draconicascension.rift.api.RiftApi;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
@@ -19,7 +20,8 @@ import java.util.UUID;
  * CC: Tweaked peripheral "rift_magnet" (#59). Reads and sets the magnet like its screen does, and reads Rift channels
  * through {@link RiftApi} only, as the magnet's owner: a computer sees exactly the channels the owner may draw from.
  * Energy is in OP. Since #463 a generic source, so CC's own inventory, fluid_storage and energy_storage methods stay on
- * the block. Registered by DAComputers.registerSources only when computercraft is installed.
+ * the block. Registered by DAComputers.registerSources only when computercraft is installed. #494: every setter is
+ * refused on a magnet no player owns ({@link ComputerAccess}).
  */
 public class PeripheralMagnet implements GenericPeripheral {
     private static final String[] MODES = {"off", "allow", "deny"};
@@ -44,7 +46,7 @@ public class PeripheralMagnet implements GenericPeripheral {
     public static boolean isEnabled(MagnetTile tile) { return tile.enabled(); }
 
     @LuaFunction(mainThread = true)
-    public static void setEnabled(MagnetTile tile, boolean on) { tile.setEnabled(on); }
+    public static void setEnabled(MagnetTile tile, boolean on) throws LuaException { owned(tile); tile.setEnabled(on); }
 
     @LuaFunction(mainThread = true)
     public static int getRange(MagnetTile tile) { return tile.range(); }
@@ -54,6 +56,7 @@ public class PeripheralMagnet implements GenericPeripheral {
 
     @LuaFunction(mainThread = true)
     public static int setRange(MagnetTile tile, int range) throws LuaException {
+        owned(tile);
         if (range < 1) throw new LuaException("Range must be at least 1");
         tile.setRange(range);
         return tile.range();
@@ -70,7 +73,8 @@ public class PeripheralMagnet implements GenericPeripheral {
 
     /** Set the box (radius and offset per axis); clamped to the tier's reach. Returns the box it ended up with. */
     @LuaFunction(mainThread = true)
-    public static Map<String, Object> setBox(MagnetTile tile, int rx, int ry, int rz, Optional<Integer> ox, Optional<Integer> oy, Optional<Integer> oz) {
+    public static Map<String, Object> setBox(MagnetTile tile, int rx, int ry, int rz, Optional<Integer> ox, Optional<Integer> oy, Optional<Integer> oz) throws LuaException {
+        owned(tile);
         tile.setBox(new int[]{rx, ry, rz}, new int[]{ox.orElse(0), oy.orElse(0), oz.orElse(0)});
         return getBox(tile);
     }
@@ -122,6 +126,7 @@ public class PeripheralMagnet implements GenericPeripheral {
 
     @LuaFunction(mainThread = true)
     public static void setFilterMode(MagnetTile tile, String mode) throws LuaException {
+        owned(tile);
         for (int i = 0; i < MODES.length; i++) if (MODES[i].equalsIgnoreCase(mode)) {
             tile.setFilterMode(i);
             return;
@@ -135,13 +140,17 @@ public class PeripheralMagnet implements GenericPeripheral {
     /** "minecraft:cobblestone", "@create" (a mod) or "#c:ores" (a tag). Returns the stored entry. */
     @LuaFunction(mainThread = true)
     public static String addFilter(MagnetTile tile, String entry) throws LuaException {
+        owned(tile);
         String e = tile.addFilter(entry);
         if (e == null) throw new LuaException("Not added: invalid entry, already listed, or the filter is full (" + MagnetLogic.FILTER_MAX + ")");
         return e;
     }
 
     @LuaFunction(mainThread = true)
-    public static boolean removeFilter(MagnetTile tile, String entry) { return tile.removeFilter(entry); }
+    public static boolean removeFilter(MagnetTile tile, String entry) throws LuaException {
+        owned(tile);
+        return tile.removeFilter(entry);
+    }
 
     // ------------------------------------------------------------------ Rift channels (through RiftApi only)
 
@@ -171,7 +180,14 @@ public class PeripheralMagnet implements GenericPeripheral {
     /** Draw from this channel (id), or nil / "" for cable only. False if the owner may not draw from it. */
     @LuaFunction(mainThread = true)
     public static boolean setChannel(MagnetTile tile, Optional<String> id) throws LuaException {
+        owned(tile);
         return tile.setChannel(id.isEmpty() || id.get().isEmpty() ? null : uuid(id.get()));
+    }
+
+    /** #494: a computer only changes a magnet a player owns (the rule the #460 peripherals follow). */
+    private static void owned(MagnetTile tile) throws LuaException {
+        String error = ComputerAccess.ownerError(tile.owner());
+        if (error != null) throw new LuaException(error);
     }
 
     private static UUID uuid(String id) throws LuaException {

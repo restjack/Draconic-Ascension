@@ -73,7 +73,7 @@ Right-click the spawner with an empty hand to open its screen. It shows the mob,
 | Running | green | Nothing: it is spawning. |
 | Waiting (no soul inside) | amber | Put in a Mob Soul or a spawn egg. |
 | Low power (too little stored for one mob) | red | Feed it OP. |
-| Stopped (redstone control) | red | Change the signal or the Redstone setting. |
+| Waiting for redstone (needs a signal) or (needs no signal) | amber | Change the signal or the Control setting. |
 | Off (turned off in the server config) | red | Server owners: `enabled` in `[soulSpawner]`. |
 | Waiting (too many mobs nearby) | amber | Its mob cap is reached, or 100 mobs of any kind are within 16 blocks: kill some, or raise the cap. |
 | Stopped (this soul is not allowed here) | red | The mob is on a blocked list: use another soul. |
@@ -83,7 +83,7 @@ Right-click the spawner with an empty hand to open its screen. It shows the mob,
 
 **Mob cap**: open **Settings** on the side and use the **-** and **+** buttons (Shift-click: steps of 10), or click the number and type one. It goes from 1 to the tier's number (36 / 48 / 72 by default). A spawner set to the top follows the server's number. The cap is kept when you break the spawner or raise its tier with a kit.
 
-The **Redstone** button on the side picks **Always on**, **With signal** or **Without signal** (click for the next, right-click for the one before). A new spawner is Always on. A spawner made from Draconic's spawner with the Wyvern kit starts on Without signal, Draconic's own rule (a signal stops it). The **Info** button lists the tier's numbers (with the cards).
+The **Control** tab in the side column picks **Always on**, **With signal** or **Without signal**. A new spawner is Always on. A spawner made from Draconic's spawner with the Wyvern kit starts on Without signal, Draconic's own rule (a signal stops it). The **Info** button lists the tier's numbers (with the cards).
 
 The spawner glows while it spawns, and stays lit for 2 seconds after it stops, so it does not flicker at the edge of its power. Jade shows its state (the same line as the screen), OP, soul, the mob cap ("Mob cap: 12 / 36"), the cards in use, the next spawn, how many mobs it made, and how many [Mob Grinders](mob_grinder_tiers.md) reach into its spawn area.
 

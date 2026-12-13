@@ -29,7 +29,7 @@ public final class TankConfig {
             FLUIDS[t] = B.comment("Fluids a channel of this tier holds (one per slot).").defineInRange("fluids", d.fluids()[t], 1, 64);
             MB[t] = B.comment("mB each fluid slot holds.").defineInRange("mbPerFluid", d.mbPerFluid()[t], 1000L, TankLogic.MAX_MB_PER_FLUID);
             CARDS[t] = B.comment("Card slots in the tank.").defineInRange("cardSlots", d.cardSlots()[t], 0, 4);
-            RATE[t] = B.comment("Most mB one side moves each tick (pipes and the Push / Pull card).").defineInRange("maxRate", d.maxRate()[t], 250, 1_000_000);
+            RATE[t] = B.comment("Most mB the Push / Pull card moves through one side each tick (pipes are not limited).").defineInRange("maxRate", d.maxRate()[t], 250, 1_000_000);
             CROSS[t] = B.comment("OP per mB a tank pays when it is in another dimension than its channel's first tank.",
                     "-1 = this tier's channels stay in one dimension.").defineInRange("otherDimensionCost", d.crossCost()[t], -1, 1_000_000);
             BUFFER[t] = B.comment("The tank's energy buffer in OP (for the Push / Pull card and the other-dimension cost).")
