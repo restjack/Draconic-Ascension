@@ -55,6 +55,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
@@ -99,6 +100,11 @@ import static dev.restjack.draconicascension.quarry.QuarryMath.State;
  * storage next to it after each piece ({@link #afterPart}; none there: it skips them and says so). The job queue
  * ({@link #queued}) starts the next job when one finishes, each checked against the cap on its own. The forgotten
  * quarry check pauses a job and lets every chunk go once the owner has been away {@code forgottenAfterDays}.
+ * <p>
+ * Part 3: the frame animation's state for the client ({@link QuarryFrame}): the piece being mined ({@link #frame}, once
+ * a piece), its progress in {@value QuarryFrame#FILL_STEPS} steps ({@link #fill}) and a low-power flag ({@link #lowPower}),
+ * both at most once every {@value QuarryFrame#SYNC_GAP} ticks; and two events sent only to players nearby: an ore found
+ * (at most one every {@value QuarryFrame#ORE_GAP} ticks) and the job finished. Nothing else is sent for the look.
  */
 public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile, ITilePlaceListener, Owned,
         dev.restjack.draconicascension.ScreenCapRate {
@@ -106,6 +112,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public static final int PKT_START = 1, PKT_STOP = 2, PKT_CLEAR = 3, PKT_SETTINGS = 4;
     /** Part 2: the whole setup (a {@link Spec} tag); add the setup to the queue; remove a queued job (int); move one (int, int). */
     public static final int PKT_SETUP = 5, PKT_QUEUE_ADD = 6, PKT_QUEUE_REMOVE = 7, PKT_QUEUE_MOVE = 8;
+    /** Part 3, server to client: an ore was mined (long: its position); the job finished (no data). */
+    public static final int PKT_FX_ORE = 20, PKT_FX_FINISH = 21;
     /** Positions it looks at in one tick at most (air and stepped-over blocks), so a tall empty chunk is cheap. */
     static final int SCAN_PER_TICK = 1024;
     /** Lane length a new controller starts with. */
@@ -157,6 +165,13 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public final ManagedNBT queue = register(new ManagedNBT("queue", new CompoundTag(), DataFlags.SYNC_TILE));
     /** The tunnel's floor or a light was left out for want of blocks or torches next to it (this job). */
     public final ManagedBool skipped = register(new ManagedBool("skipped", false, DataFlags.SYNC_TILE));
+    // part 3: the frame animation ({@link QuarryFrame}); not saved, worked out again as it runs
+    /** The piece being mined: x0, z0, x1, z1, top, bottom and its number {@code i}; empty without a job. Changes once a piece. */
+    public final ManagedNBT frame = register(new ManagedNBT("frame", new CompoundTag(), DataFlags.SYNC_TILE));
+    /** The piece's progress, 0 to {@link QuarryFrame#FILL_STEPS}. */
+    public final ManagedByte fill = register(new ManagedByte("fill", (byte) 0, DataFlags.SYNC_TILE));
+    /** Under a few seconds of mining in store: the scan slows. */
+    public final ManagedBool lowPower = register(new ManagedBool("low_power", false, DataFlags.SYNC_TILE));
 
     // ------------------------------------------------------------------ the job (saved, server side)
     private @Nullable QuarryMath.Lane lane;
@@ -173,6 +188,9 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     private double budget;
     private long[] ticketsNow = new long[0];
     private @Nullable List<Map.Entry<BlockPos, Direction>> outputs;
+    /** Part 3: the piece {@link #frame} shows, and when the frame state and the last ore flash were last sent (game time). */
+    private @Nullable Part framePart;
+    private long frameSent = Long.MIN_VALUE, oreSent = Long.MIN_VALUE;
 
     /** GameTests only: this block's own numbers, never saved, so no test changes the shared config (#484). */
     public @Nullable QuarryMath.Tuning testTuning;
@@ -180,6 +198,21 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public @Nullable Boolean testFeature;
     /** GameTests only: every block mined, in order (null: not kept). */
     public @Nullable List<BlockPos> testLog;
+    /** GameTests only: ore flash and finish events sent (to whoever was near, maybe nobody), and ores mined. */
+    public int testOreFx, testFinishFx, testOres;
+
+    /** Part 3: the client's frame animation gets the events here (set by {@code QuarryClient}; nothing on a server). */
+    public interface FxHook {
+        FxHook NONE = new FxHook() {};
+
+        default void tick(QuarryTile t) {}
+
+        default void ore(QuarryTile t, BlockPos at) {}
+
+        default void finish(QuarryTile t) {}
+    }
+
+    public static FxHook clientFx = FxHook.NONE;
 
     public QuarryTile(BlockPos pos, BlockState state) {
         super(Quarries.TILE.get(), pos, state);
@@ -195,6 +228,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         setServerSidePacketHandler(PKT_QUEUE_ADD, (in, p) -> queueAdd(p));
         setServerSidePacketHandler(PKT_QUEUE_REMOVE, (in, p) -> queueRemove(p, in.readInt()));
         setServerSidePacketHandler(PKT_QUEUE_MOVE, (in, p) -> queueMove(p, in.readInt(), in.readInt()));
+        setClientSidePacketHandler(PKT_FX_ORE, in -> clientFx.ore(this, BlockPos.of(in.readLong())));
+        setClientSidePacketHandler(PKT_FX_FINISH, in -> clientFx.finish(this));
         installIOTracker(energy);
     }
 
@@ -612,6 +647,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         cursor.top = QuarryMath.Cursor.UNSET;
         index.set(0);
         total.set(0);
+        frameOff();
         setChanged();
         return ok("cleared");
     }
@@ -643,7 +679,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     @Override
     public void tick() {
         super.tick();
-        if (!(level instanceof ServerLevel sl)) return;
+        if (!(level instanceof ServerLevel sl)) {
+            if (level != null) clientFx.tick(this);
+            return;
+        }
         QuarryMath.Tuning u = tuning();
         long cap = QuarryMath.buffer(u, tier);
         if (energy.getMaxOPStored() != cap) energy.setCapacity(Math.max(cap, energy.getOPStored()));
@@ -656,7 +695,92 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         index.set(cursor.index);
         layer.set(cursor.started() ? cursor.y : 0);
         costNow.set(costPerBlock());
+        frameState(sl, u);
         tickets(sl, u, st);
+    }
+
+    // ------------------------------------------------------------------ part 3: the frame animation's state and events
+
+    /**
+     * The frame's state for the client: the piece at once when it changes (fill back to 0); the fill step and the power
+     * flag at most every {@link QuarryFrame#SYNC_GAP} ticks. No job: the frame is cleared (a finished job keeps its last
+     * piece, so the client folds it into the controller).
+     */
+    private void frameState(ServerLevel sl, QuarryMath.Tuning u) {
+        Plan pl = plan;
+        if (!jobOn.get()) {
+            if (!finished.get()) frameOff();
+            return;
+        }
+        if (pl == null || cursor.index >= pl.total()) return; // the last piece just done: kept until it finishes
+        Part part = pl.part(cursor.index);
+        long now = sl.getGameTime();
+        if (!part.equals(framePart)) {
+            framePart = part;
+            CompoundTag t = new CompoundTag();
+            t.putInt("x0", part.x0());
+            t.putInt("z0", part.z0());
+            t.putInt("x1", part.x1());
+            t.putInt("z1", part.z1());
+            t.putInt("top", part.top());
+            t.putInt("bottom", part.bottom());
+            t.putInt("i", cursor.index);
+            frame.set(t);
+            dev.restjack.draconicascension.ManagedBytes.set(fill, 0);
+            frameSent = now;
+            return;
+        }
+        if (!QuarryFrame.due(now, frameSent, QuarryFrame.SYNC_GAP)) return;
+        int f = cursor.started() ? QuarryFrame.fillStep(cursor.top, part.bottom(), cursor.y, cursor.cell, part.cells()) : 0;
+        boolean low = QuarryFrame.lowPower(lowPower.get(), energy.getOPStored(), costPerBlock(), QuarryMath.speed(u, tier));
+        if (f == fill.get() && low == lowPower.get()) return;
+        dev.restjack.draconicascension.ManagedBytes.set(fill, f);
+        if (low != lowPower.get()) lowPower.set(low);
+        frameSent = now;
+    }
+
+    private void frameOff() {
+        framePart = null;
+        if (!frame.get().isEmpty()) frame.set(new CompoundTag());
+        dev.restjack.draconicascension.ManagedBytes.set(fill, 0);
+        if (lowPower.get()) lowPower.set(false);
+    }
+
+    /** The piece the client's frame shows: {x0, z0, x1, z1, top, bottom, i}, or null without one. */
+    public static int @Nullable [] framePiece(CompoundTag t) {
+        if (t.isEmpty()) return null;
+        return new int[]{t.getIntOr("x0", 0), t.getIntOr("z0", 0), t.getIntOr("x1", 0), t.getIntOr("z1", 0), t.getIntOr("top", 0),
+                t.getIntOr("bottom", 0), t.getIntOr("i", 0)};
+    }
+
+    /** An ore was mined at {@code at}: a flash for the players near it, at most one every {@link QuarryFrame#ORE_GAP} ticks. */
+    private void oreFx(ServerLevel sl, BlockPos at) {
+        testOres++;
+        long now = sl.getGameTime();
+        if (!QuarryFrame.due(now, oreSent, QuarryFrame.ORE_GAP)) return;
+        oreSent = now;
+        testOreFx++;
+        var c = at.getCenter();
+        double r = QuarryFrame.FX_RANGE * QuarryFrame.FX_RANGE;
+        codechicken.lib.packet.PacketCustom packet = null;
+        for (ServerPlayer p : sl.players()) {
+            if (p.distanceToSqr(c) > r) continue;
+            if (packet == null) packet = sendPacketToClient(out -> out.writeLong(at.asLong()), PKT_FX_ORE);
+            packet.sendToPlayer(p);
+        }
+    }
+
+    /** The job finished: the green fold and the beacon for the players near the controller (once a job). */
+    private void finishFx(ServerLevel sl) {
+        testFinishFx++;
+        var c = worldPosition.getCenter();
+        double r = 4 * QuarryFrame.FX_RANGE * QuarryFrame.FX_RANGE; // twice the range: the beacon is seen from far
+        codechicken.lib.packet.PacketCustom packet = null;
+        for (ServerPlayer p : sl.players()) {
+            if (p.distanceToSqr(c) > r) continue;
+            if (packet == null) packet = sendPacketToClient(out -> {}, PKT_FX_FINISH);
+            packet.sendToPlayer(p);
+        }
     }
 
     private State work(ServerLevel sl, QuarryMath.Tuning u) {
@@ -725,6 +849,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             mined.set(mined.get() + 1);
             budget -= 20;
             if (testLog != null) testLog.add(p);
+            if (bs.is(Tags.Blocks.ORES)) oreFx(sl, p);
             for (ItemStack d : drops) if (!d.isEmpty()) pending.add(d.copy());
             boolean room = flush(sl);
             boolean done = cursor.advance(bottom);
@@ -839,6 +964,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (p != null) Feedback.chat(p, getBlockState().getBlock().getName(), Feedback.Kind.DONE, "msg.draconicascension.quarry.finished",
                 total.get(), NumberFormat.full(mined.get()), worldPosition.getX(), worldPosition.getY(), worldPosition.getZ());
         sl.playSound(null, worldPosition, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.6F, 1.4F);
+        finishFx(sl);
         if (next()) {
             if (p != null) Feedback.chat(p, getBlockState().getBlock().getName(), Feedback.Kind.NOTICE, "msg.draconicascension.quarry.next_chat",
                     worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), queued().size());

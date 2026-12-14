@@ -2,19 +2,29 @@ package dev.restjack.draconicascension.quarry.client;
 
 import dev.restjack.draconicascension.quarry.Quarries;
 import dev.restjack.draconicascension.quarry.QuarryMenu;
+import dev.restjack.draconicascension.quarry.QuarryTile;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
-/** Client half of the Crystal Quarry (#511): the controller's screen (the blocks are plain models) and the area preview (part 2). */
+/**
+ * Client half of the Crystal Quarry (#511): the controller's screen (the blocks are plain models), the area preview
+ * (part 2) and the frame animation (part 3, {@link QuarryFrameFx}).
+ */
 public final class QuarryClient {
     private QuarryClient() {}
 
     public static void register(IEventBus modBus) {
         modBus.addListener((RegisterMenuScreensEvent e) -> e.register(Quarries.MENU.get(), (QuarryMenu m, net.minecraft.world.entity.player.Inventory i, net.minecraft.network.chat.Component t) -> new QuarryScreen.Screen(m, i, t)));
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent.AfterTranslucentParticles e) -> QuarryPreview.render(e));
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> QuarryPreview.clear());
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
+            QuarryPreview.clear();
+            QuarryFrameFx.clear();
+        });
+        QuarryTile.clientFx = QuarryFrameFx.INSTANCE;
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> QuarryFrameFx.clientTick());
     }
 }
