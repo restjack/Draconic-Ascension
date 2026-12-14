@@ -34,7 +34,7 @@ import java.util.function.Consumer;
  * Curios charm slot (or held) its hotkeys work without opening it. The item carries only its UUID (the points live in
  * {@link TabletData}) and its charge ({@code tablet_op}). Fusion-upgrading it to the next tier keeps both.
  */
-public class TabletItem extends Item implements IFusionDataTransfer, IDEEquipment {
+public class TabletItem extends Item implements IFusionDataTransfer, IDEEquipment, dev.restjack.draconicascension.SteadyInHand {
     public final int tier;
 
     public TabletItem(Properties properties, int tier) {

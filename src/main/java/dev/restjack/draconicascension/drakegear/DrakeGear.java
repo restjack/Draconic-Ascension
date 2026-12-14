@@ -212,6 +212,12 @@ public final class DrakeGear {
             super(new DrakeTier.Sword(), p);
         }
 
+        /** #508: a charge does not reset mining (Draconic's reequip rule already keeps it still in the hand). */
+        @Override
+        public boolean shouldCauseBlockBreakReset(ItemStack oldStack, ItemStack newStack) {
+            return dev.restjack.draconicascension.SteadyHandRule.reequip(oldStack.getItem(), newStack.getItem(), false);
+        }
+
         @Override
         public @NotNull ModuleHostImpl instantiateHost(ItemStack stack) {
             return grid("sword");
@@ -233,6 +239,12 @@ public final class DrakeGear {
     public static final class Bow extends ModularBow {
         Bow(TechProperties p) {
             super(p);
+        }
+
+        /** #508: a charge does not reset mining (Draconic's reequip rule already keeps it still in the hand). */
+        @Override
+        public boolean shouldCauseBlockBreakReset(ItemStack oldStack, ItemStack newStack) {
+            return dev.restjack.draconicascension.SteadyHandRule.reequip(oldStack.getItem(), newStack.getItem(), false);
         }
 
         @Override
@@ -260,6 +272,12 @@ public final class DrakeGear {
      * {@link #getDefaultAttributeModifiers} when that component is empty; then the numbers come live from the config.
      */
     public static final class Chestpiece extends ModularChestpiece {
+        /** #508: a charge does not reset mining (Draconic's reequip rule already keeps it still in the hand). */
+        @Override
+        public boolean shouldCauseBlockBreakReset(ItemStack oldStack, ItemStack newStack) {
+            return dev.restjack.draconicascension.SteadyHandRule.reequip(oldStack.getItem(), newStack.getItem(), false);
+        }
+
         /** The numbers the modifiers were built from, and the modifiers. One object, so the client and the server thread
          *  of a single-player game (both call this) never see one thread's numbers with the other's modifiers. */
         private record Built(int armor, double toughness, double knockback, ItemAttributeModifiers modifiers) {}

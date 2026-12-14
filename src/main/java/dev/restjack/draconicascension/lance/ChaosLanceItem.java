@@ -56,7 +56,7 @@ import java.util.function.Consumer;
  * <p>#428: the Creative Chaos Lance is this item with {@link #creative} set: its own numbers
  * ({@link LanceMath#creative}), no energy cost, no charge bar, a pink beam (#503) and the config's wait (none by default).
  */
-public class ChaosLanceItem extends Item implements IFusionDataTransfer {
+public class ChaosLanceItem extends Item implements IFusionDataTransfer, dev.restjack.draconicascension.SteadyInHand {
     public final int tier;
     /** #428: the Creative Chaos Lance (its own numbers, no energy). */
     public final boolean creative;
