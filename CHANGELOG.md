@@ -217,6 +217,10 @@ CodeChicken Lib `port.3`.
 - Crystal Quarry Restore module: after the job it now fills the holes back to the land's first shape (the seed's, or
   level ground with grass or the old top block), from the dirt and stone in the storage, paid per block put back. The
   old "ores only, stone put back" is the new Ores only switch on the Setup page, free and with no module (#511).
+- Crystal Quarry: water and lava in the area no longer pour into the pit. Before a layer is mined, water freezes to
+  packed ice and lava turns to obsidian (sources) or cobblestone (flowing), then they are mined like blocks, for one
+  block's power each. Liquid Void and Lava to Power still take the liquid first, and a new Drain only switch (with Liquid
+  Void) just empties a lake or a lava pool (#516).
 
 ### Fixed
 

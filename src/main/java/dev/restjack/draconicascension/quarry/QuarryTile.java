@@ -124,9 +124,9 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public static final int PKT_CONTINUE = 12, PKT_INFO = 13;
     /**
      * Part 5: the info switches: alerts muted, the beacon over the working chunk, stop at finds. #511 follow-up: the
-     * Setup page's Ores only ({@link #oresOnly}).
+     * Setup page's Ores only ({@link #oresOnly}). #516: the Setup page's Drain only ({@link #drainOnly}).
      */
-    public static final int INFO_MUTE = 0, INFO_BEACON = 1, INFO_FINDS = 2, INFO_ORES = 3;
+    public static final int INFO_MUTE = 0, INFO_BEACON = 1, INFO_FINDS = 2, INFO_ORES = 3, INFO_DRAIN = 4;
     /** Part 3, server to client: an ore was mined (long: its position); the job finished (no data). */
     public static final int PKT_FX_ORE = 20, PKT_FX_FINISH = 21;
     /** Positions it looks at in one tick at most (air and stepped-over blocks), so a tall empty chunk is cheap. */
@@ -213,6 +213,11 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      * stone goes back. It was the Restore module's job before; Restore is now the restore pass ({@link QuarryRestore}).
      */
     public final ManagedBool oresOnly = register(new ManagedBool("ores_only", false, DataFlags.SYNC_TILE));
+    /**
+     * #516: Drain only (the Setup page, needs Liquid Void): the job only clears the water and lava in its area into a
+     * tank (or away) and mines nothing else, to empty a lake or a lava pool.
+     */
+    public final ManagedBool drainOnly = register(new ManagedBool("drain_only", false, DataFlags.SYNC_TILE));
 
     // ------------------------------------------------------------------ the job (saved, server side)
     private @Nullable QuarryMath.Lane lane;
@@ -227,6 +232,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     private final List<ItemStack> pending = new ArrayList<>();
     /** Mining budget per head: blocks per second added each tick, a block costs 20. */
     private final double[] budgets = new double[QuarryMath.HEADS[QuarryMath.CREATIVE]];
+    /** #516: per head, the piece and layer whose liquid pass is done ({@link #layerKey}); not saved (the pass runs again, it finds nothing). */
+    private final long[] liquidDone = newLiquidDone();
     /** Part 4b: the Extra Heads' cursors (the built-in head is {@link #cursor}), the next piece no head has had, and pieces given back by a removed head. */
     private final List<QuarryMath.Cursor> extraHeads = new ArrayList<>();
     private int nextPiece;
@@ -268,6 +275,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /** GameTests only (part 4b): module effects for this block (null: the config's); pieces scanned, edge blocks kept, ore drops smelted, lava pumped, stone put back, torches set, Ward links, items sent by Rift Output. */
     public QuarryModules.@Nullable Effects testEffects;
     public int testScanned, testEdgeKept, testSmelted, testLava, testCleanCut, testTorches, testWardLinked, testRiftSent;
+    /** GameTests only (#516): liquid blocks made solid (frozen, turned to obsidian or cobblestone), waterlogged blocks drained, edge spots sealed. */
+    public int testSolid, testDrained, testSealed;
     /** GameTests only (part 5): the alerts sent, in order (null: not kept). Kept whether or not the owner is online. */
     public @Nullable List<QuarryInfo.Cause> testAlerts;
     /** GameTests only (#511 follow-up): where the seed copies come from (null: the level's own); pieces filled from the seed copy and from the plain shape. */
@@ -884,6 +893,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (p != null && !mayEdit(p)) return reply("locked");
         if (!formed.get()) return reply("not_formed");
         if (!featureOn()) return reply("feature_off");
+        if (drainOnly.get() && !activeModules().liquidVoid()) return reply("drain_needs_void"); // #516
         if (jobOn.get()) {
             if (running.get()) return reply("running");
             running.set(true);
@@ -934,6 +944,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         passed.clear();
         if (!found.get().isEmpty()) found.set(new CompoundTag());
         Arrays.fill(budgets, 0);
+        Arrays.fill(liquidDone, Long.MIN_VALUE);
         setChanged();
         return ok("started", pl.total());
     }
@@ -1256,6 +1267,12 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             return State.OUTPUT_FULL;
         }
         QuarryModules.Active m = activeModules();
+        if (drainOnly.get() && !m.liquidVoid()) { // #516: Liquid Void taken out or switched off: Drain only stops rather than dig
+            running.set(false);
+            reply("drain_needs_void");
+            setChanged();
+            return State.STOPPED;
+        }
         syncHeads(pl, m);
         FakePlayer as = QuarryWorld.as(sl, owner.get(), owner.name());
         double speed = QuarryMath.speed(u, tier) * QuarryModules.speedFactor(effects(), m);
@@ -1288,7 +1305,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /**
      * One head's work this tick on its piece: the piece's top found (with the Ore Scanner, its ores counted first and a
      * piece with none skipped), then blocks mined top down while its budget lasts. Part 4b: Safe Edges, Clean Cut,
-     * Auto-Smelt, Lava to Power, Rift Output (in {@link #flush}).
+     * Auto-Smelt, Lava to Power, Rift Output (in {@link #flush}). #516: before a layer is mined, its liquid pass
+     * ({@link #liquidPass}) makes the water and lava in it and in the layer above solid (or pumps it away), so nothing
+     * pours into the pit; liquid met later (it flowed in from outside the area) is handled the same way where the head
+     * reaches it. Drain only: the pass is all it does, each layer is then skipped whole.
      */
     private State mineHead(ServerLevel sl, QuarryMath.Tuning u, Plan pl, QuarryModules.Active m, QuarryMath.Cursor c, int h, FakePlayer as,
                            double speed, int percent) {
@@ -1335,17 +1355,42 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (QuarryWorld.chunkGuarded(sl, at, owner.get())) return State.PROTECTED;
         long cost = QuarryModules.withPercent(QuarryMath.cost(u, tier, distance(part)), percent);
         boolean edges = m.has(QuarryModules.Kind.SAFE_EDGES), lavaPower = m.has(QuarryModules.Kind.LAVA_POWER);
-        int[] box = edges ? pl.bounds() : null;
-        boolean oresOnly = this.oresOnly.get();
+        int[] box = areaBox(pl); // #516: always, for the liquid seal at the edge (part 4b: Safe Edges)
+        boolean oresOnly = this.oresOnly.get(), drain = drainOnly.get();
+        long solid = QuarryMath.solidifyCost(cost, effects().solidifyPercent());
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int scanned = 0; scanned < SCAN_PER_TICK && budgets[h] >= 20; scanned++) {
+            long layer = layerKey(i, c.y);
+            if (liquidDone[h] != layer) { // #516: the layer's liquid pass first
+                State w = liquidPass(sl, part, c.y, h, m, box, edges, cost, solid, as);
+                if (w != null) return w;
+                liquidDone[h] = layer;
+                if (budgets[h] < 20) return State.RUNNING;
+            }
+            if (drain) { // #516 Drain only: the pass cleared the layer, nothing else is mined
+                if (c.skipLayer(bottom)) {
+                    pieceDone(sl, part, c, i, pl, m);
+                    return State.RUNNING;
+                }
+                continue;
+            }
             pos.set((cx << 4) + c.localX(), c.y, (cz << 4) + c.localZ());
             if (!sl.getWorldBorder().isWithinBounds(pos)) return State.BORDER;
             BlockState bs = sl.getBlockState(pos);
             boolean own = ownBlock(pos);
-            boolean lava = !own && lavaPower && bs.getFluidState().isSource() && bs.getFluidState().is(net.minecraft.tags.FluidTags.LAVA)
-                    && bs.getBlock() instanceof LiquidBlock;
-            boolean liquid = !own && (lava || m.liquidVoid() && voidable(bs));
+            // #516: liquid that came in after the pass (from outside the area) is handled where the head meets it
+            QuarryMath.LiquidStep ls = own ? QuarryMath.LiquidStep.NONE : liquidStep(sl, pos, bs, m, box, edges);
+            if (ls.solid()) {
+                if (sl.getServer().isUnderSpawnProtection(sl, pos, as)) return State.PROTECTED;
+                State w = solidify(sl, pos.immutable(), bs, ls, m, cost, solid);
+                if (w != null) return w;
+                budgets[h] -= 20;
+                bs = sl.getBlockState(pos);
+                ls = QuarryMath.LiquidStep.NONE;
+                if (budgets[h] < 20) return State.RUNNING; // mined next tick
+            }
+            boolean lava = ls == QuarryMath.LiquidStep.POWER;
+            boolean liquid = lava || ls == QuarryMath.LiquidStep.VOID;
             if (!own && !liquid && stopFinds.get() && !besideSelf(pos)) { // part 5: a spawner, storage or a geode stops the job until Continue
                 String kind = QuarryWorld.findAt(sl, pos, bs);
                 if (kind != null) {
@@ -1363,6 +1408,13 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 step = true;
                 testEdgeKept++;
             }
+            // #516, no Safe Edges: a block on the edge with water or lava just outside is mined and its spot sealed with
+            // that liquid made solid, so the liquid freezes where it would come in; one already sealed (frozen) stays
+            BlockState seal = step || edges || oresOnly ? null : QuarryWorld.sealFor(sl, pos, box);
+            if (seal != null && QuarryWorld.sealBlock(bs)) {
+                seal = null;
+                step = true;
+            }
             if (step) {
                 if (c.advance(bottom)) { // chunk done: the next one loads, this one lets go
                     pieceDone(sl, part, c, i, pl, m);
@@ -1371,7 +1423,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 continue;
             }
             if (sl.getServer().isUnderSpawnProtection(sl, pos, as) || !liquid && QuarryWorld.cancelled(sl, pos, bs, as)) return State.PROTECTED;
-            if (cost > 0 && energy.getOPStored() < cost) {
+            long need = seal == null ? cost : cost + solid;
+            if (need > 0 && energy.getOPStored() < need) {
                 Arrays.fill(budgets, 0);
                 return State.NO_POWER;
             }
@@ -1410,6 +1463,11 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 pending.add(d.copy());
             }
             if (!oresOnly && m.has(QuarryModules.Kind.CLEAN_CUT)) cleanCut(sl, p); // part 4b Clean Cut
+            if (seal != null && sl.getBlockState(p).isAir()) { // #516: the edge sealed
+                sl.setBlock(p, seal, Block.UPDATE_ALL);
+                if (solid > 0) energy.modifyEnergyStored(-solid);
+                testSealed++;
+            }
             boolean room = flush(sl);
             boolean done = c.advance(bottom);
             if (done) pieceDone(sl, part, c, i, pl, m);
@@ -1496,8 +1554,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
     /** A head finished piece {@code i}: the tunnel's floor and lights, Mob Guard, the map; then the head takes the next piece. */
     private void pieceDone(ServerLevel sl, Part part, QuarryMath.Cursor c, int i, Plan pl, QuarryModules.Active m) {
-        afterPart(sl, part);
-        if (m.has(QuarryModules.Kind.MOB_GUARD)) mobGuard(sl, part);
+        if (!drainOnly.get()) { // #516: Drain only digs nothing, so it lays no floor and lights nothing
+            afterPart(sl, part);
+            if (m.has(QuarryModules.Kind.MOB_GUARD)) mobGuard(sl, part);
+        }
         setMapState(i, MAP_DONE);
         claim(c, pl);
     }
@@ -1506,7 +1566,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
     /** The Restore module is on and this job puts the land back: not with Ores only (nothing is dug out) or in a Tunnel. */
     private boolean restoreWanted(QuarryModules.Active m) {
-        return m.restore() && !oresOnly.get() && job != null && job.mode() != QuarryMath.TUNNEL;
+        return m.restore() && !oresOnly.get() && !drainOnly.get() && job != null && job.mode() != QuarryMath.TUNNEL;
     }
 
     /** No restore pass: the kept ground and the pass's place go (the last pass's counts stay for the status until a new job). */
@@ -1815,6 +1875,113 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         sl.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
     }
 
+    // ------------------------------------------------------------------ #516: liquids made solid before mining
+
+    private static long[] newLiquidDone() {
+        long[] a = new long[QuarryMath.HEADS[QuarryMath.CREATIVE]];
+        Arrays.fill(a, Long.MIN_VALUE);
+        return a;
+    }
+
+    /** #516: the job's outline ({@link Plan#bounds}), kept while the plan stays the same. */
+    private int[] areaBox(Plan pl) {
+        if (boxOf != pl || box == null) {
+            box = pl.bounds();
+            boxOf = pl;
+        }
+        return box;
+    }
+
+    private @Nullable Plan boxOf;
+    private int @Nullable [] box;
+
+    /** #516: a piece and a layer in one number, for {@link #liquidDone}. */
+    private static long layerKey(int piece, int y) {
+        return (long) piece << 32 | (y & 0xFFFFFFFFL);
+    }
+
+    /**
+     * #516: what happens to the liquid at {@code pos} ({@link QuarryMath#liquidStep}). On the area's edge with liquid just
+     * outside (with Safe Edges: anything it holds back) it is always made solid and kept as the wall. Not with Ores only.
+     */
+    private QuarryMath.LiquidStep liquidStep(ServerLevel sl, BlockPos pos, BlockState bs, QuarryModules.Active m, int[] box, boolean edges) {
+        QuarryMath.Liquid l = QuarryWorld.liquid(bs);
+        if (l == QuarryMath.Liquid.NONE || l == QuarryMath.Liquid.OTHER) return QuarryMath.LiquidStep.NONE;
+        boolean wall = edges ? QuarryWorld.holdsBack(sl, pos, box) : QuarryWorld.sealFor(sl, pos, box) != null;
+        QuarryMath.LiquidStep step = QuarryMath.liquidStep(l, m.has(QuarryModules.Kind.LAVA_POWER), m.liquidVoid(), wall);
+        // Ores only digs no pit, so nothing is made solid (that would leave ice in the ground); the modules still pump
+        return oresOnly.get() && step.solid() ? QuarryMath.LiquidStep.NONE : step;
+    }
+
+    /**
+     * #516: the liquid pass of layer {@code y} of a piece, and of the layer above it while that is inside the piece:
+     * every water and lava block there is made solid, or pumped away by Lava to Power or Liquid Void, before a block of
+     * the layer is mined, so nothing flows into the pit. Liquid outside the area is never touched. Each block costs one
+     * block's time, and power as a block (Lava to Power, Liquid Void) or {@code solid} OP (made solid). Returns null when
+     * the pass is done, RUNNING when the head's time ran out (it goes on next tick; what is done stays done), or the
+     * state it waits in. Sections with no fluid at all are passed over at once.
+     */
+    private @Nullable State liquidPass(ServerLevel sl, Part part, int y, int h, QuarryModules.Active m, int[] box, boolean edges, long cost,
+                                       long solid, FakePlayer as) {
+        LevelChunk ch = sl.getChunk(part.cx(), part.cz());
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        for (int ly = y + 1; ly >= y; ly--) {
+            if (ly > part.top() || ly > sl.getMaxY() || ly < sl.getMinY()) continue;
+            int si = sl.getSectionIndex(ly);
+            if (si < 0 || si >= ch.getSections().length) continue;
+            var sec = ch.getSections()[si];
+            if (sec == null || sec.hasOnlyAir() || !sec.maybeHas(b -> !b.getFluidState().isEmpty())) continue;
+            for (int z = part.z0(); z <= part.z1(); z++)
+                for (int x = part.x0(); x <= part.x1(); x++) {
+                    BlockState bs = sec.getBlockState(x & 15, ly & 15, z & 15);
+                    if (bs.getFluidState().isEmpty()) continue;
+                    q.set(x, ly, z);
+                    if (ownBlock(q)) continue;
+                    QuarryMath.LiquidStep step = liquidStep(sl, q, bs, m, box, edges);
+                    if (step == QuarryMath.LiquidStep.NONE) continue;
+                    if (budgets[h] < 20) return State.RUNNING;
+                    if (sl.getServer().isUnderSpawnProtection(sl, q, as)) continue; // the head waits there when it gets to it
+                    State w = solidify(sl, q.immutable(), bs, step, m, cost, solid);
+                    if (w != null) return w;
+                    budgets[h] -= 20;
+                }
+        }
+        return null;
+    }
+
+    /**
+     * #516: one liquid block's step: pumped (Lava to Power), to the tank or cleared (Liquid Void), or made solid (a
+     * waterlogged block drained, its water to the tank with Liquid Void). Null when done, NO_POWER when the store
+     * can't pay for it.
+     */
+    private @Nullable State solidify(ServerLevel sl, BlockPos p, BlockState bs, QuarryMath.LiquidStep step, QuarryModules.Active m, long cost, long solid) {
+        boolean asBlock = step == QuarryMath.LiquidStep.POWER || step == QuarryMath.LiquidStep.VOID
+                || step == QuarryMath.LiquidStep.DRAIN && m.liquidVoid();
+        long price = asBlock ? cost : solid;
+        if (price > 0 && energy.getOPStored() < price) {
+            Arrays.fill(budgets, 0);
+            return State.NO_POWER;
+        }
+        switch (step) {
+            case POWER -> pumpLava(sl, p);
+            case VOID -> clearLiquid(sl, p, bs);
+            case DRAIN -> {
+                if (m.liquidVoid()) toTank(sl, bs.getFluidState());
+                sl.setBlock(p, QuarryWorld.solidOf(step, bs), Block.UPDATE_ALL);
+                testDrained++;
+            }
+            default -> {
+                BlockState to = QuarryWorld.solidOf(step, bs);
+                if (to == null) return null;
+                sl.setBlock(p, to, Block.UPDATE_ALL);
+                testSolid++;
+            }
+        }
+        if (price > 0) energy.modifyEnergyStored(-price);
+        setChanged();
+        return null;
+    }
+
     /** Auto-Smelt: an ore's drops smelted by the furnace recipes (in place); returns how many items were smelted. */
     private static int smelt(ServerLevel sl, List<ItemStack> drops) {
         int before = 0;
@@ -1914,13 +2081,6 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         return dev.restjack.draconicascension.vault.VaultNetwork.storage(server, id);
     }
 
-    /** Part 4a: water or lava Liquid Void clears (source or flowing). */
-    static boolean voidable(BlockState bs) {
-        var f = bs.getFluidState();
-        return dev.restjack.draconicascension.laserdrill.LaserDrillMath.voidable(bs.getBlock() instanceof LiquidBlock,
-                f.is(net.minecraft.tags.FluidTags.WATER), f.is(net.minecraft.tags.FluidTags.LAVA));
-    }
-
     /** Part 4a Restore: the stone an ore's spot gets back ({@link dev.restjack.draconicascension.laserdrill.LaserRestore#oreStone}). */
     static BlockState oreStone(BlockState ore) {
         String id = dev.restjack.draconicascension.laserdrill.LaserRestore.oreStone(BuiltInRegistries.BLOCK.getKey(ore.getBlock()).getPath());
@@ -1931,23 +2091,26 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /** Part 4a Liquid Void: a source goes into the first fluid store touching a casing that takes a whole bucket (a Rift Tank); then the block is cleared. */
     private void clearLiquid(ServerLevel sl, BlockPos p, BlockState bs) {
         testVoided++;
-        var fs = bs.getFluidState();
-        if (fs.isSource()) {
-            var res = net.neoforged.neoforge.transfer.fluid.FluidResource.of(fs.getType());
-            for (var o : outputs()) {
-                if (!sl.isLoaded(o.getKey())) continue;
-                ResourceHandler<net.neoforged.neoforge.transfer.fluid.FluidResource> h = sl.getCapability(Capabilities.Fluid.BLOCK, o.getKey(), o.getValue());
-                if (h == null) continue;
-                try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
-                    if (h.insert(res, dev.restjack.draconicascension.laserdrill.LaserDrillTank.BUCKET, tx) < dev.restjack.draconicascension.laserdrill.LaserDrillTank.BUCKET)
-                        continue; // not committed: nothing went in
-                    tx.commit();
-                }
-                testTanked++;
-                break;
-            }
-        }
+        toTank(sl, bs.getFluidState());
         sl.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+    }
+
+    /** Part 4a Liquid Void: a source's bucket into the first fluid store touching a casing that takes all of it; nothing for flowing liquid. */
+    private void toTank(ServerLevel sl, net.minecraft.world.level.material.FluidState fs) {
+        if (!fs.isSource()) return;
+        var res = net.neoforged.neoforge.transfer.fluid.FluidResource.of(fs.getType());
+        for (var o : outputs()) {
+            if (!sl.isLoaded(o.getKey())) continue;
+            ResourceHandler<net.neoforged.neoforge.transfer.fluid.FluidResource> h = sl.getCapability(Capabilities.Fluid.BLOCK, o.getKey(), o.getValue());
+            if (h == null) continue;
+            try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                if (h.insert(res, dev.restjack.draconicascension.laserdrill.LaserDrillTank.BUCKET, tx) < dev.restjack.draconicascension.laserdrill.LaserDrillTank.BUCKET)
+                    continue; // not committed: nothing went in
+                tx.commit();
+            }
+            testTanked++;
+            return;
+        }
     }
 
     /** The forgotten quarry check: the owner away (offline) for the server's number of days. Keeps the last time seen. */
@@ -2162,6 +2325,13 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             case INFO_ORES -> { // #511 follow-up: a Setup switch, so only while no job is set
                 if (jobOn.get()) return reply("job_set");
                 oresOnly.set(on);
+                if (on) drainOnly.set(false);
+            }
+            case INFO_DRAIN -> { // #516: a Setup switch too; needs Liquid Void fitted and on
+                if (jobOn.get()) return reply("job_set");
+                if (on && !activeModules().liquidVoid()) return reply("drain_needs_void");
+                drainOnly.set(on);
+                if (on) oresOnly.set(false);
             }
             case INFO_FINDS -> {
                 stopFinds.set(on);
@@ -2175,7 +2345,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             }
         }
         setChanged();
-        String k = which == INFO_MUTE ? "alerts" : which == INFO_BEACON ? "beacon" : which == INFO_ORES ? "ores" : "finds";
+        String k = which == INFO_MUTE ? "alerts" : which == INFO_BEACON ? "beacon" : which == INFO_ORES ? "ores" : which == INFO_DRAIN ? "drain" : "finds";
         boolean shownOn = which == INFO_MUTE ? !on : on;
         return ok("info." + k + (shownOn ? ".on" : ".off"));
     }
@@ -2373,6 +2543,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (beacon.get()) t.putBoolean("beacon", true);
         if (!stopFinds.get()) t.putBoolean("no_finds", true);
         if (oresOnly.get()) t.putBoolean("ores_only", true); // #511 follow-up
+        if (drainOnly.get()) t.putBoolean("drain_only", true); // #516
         t.putBoolean("restore_pass", true); // #511 follow-up: Restore is the restore pass (older saves: see load)
         if (jobOn.get() && job != null) {
             t.putBoolean("job", true);
@@ -2437,6 +2608,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         beacon.set(t.getBooleanOr("beacon", false));
         stopFinds.set(!t.getBooleanOr("no_finds", false));
         oresOnly.set(t.getBooleanOr("ores_only", false));
+        drainOnly.set(t.getBooleanOr("drain_only", false));
         passed.clear();
         endRestore();
         if (t.getBooleanOr("job", false)) {
@@ -2557,7 +2729,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (t.getBooleanOr("job", false) || t.contains("pending") || t.contains("e") || t.getLongOr("mined", 0L) > 0
                 || t.getIntOr("dir", 0) != QuarryMath.NORTH || t.getIntOr("length", DEFAULT_LENGTH) != DEFAULT_LENGTH || t.getBooleanOr("turn", false)
                 || t.getIntOr("floor", QuarryMath.FLOOR_BEDROCK) != QuarryMath.FLOOR_BEDROCK || t.contains("setup") || t.contains("queue") || t.contains("mods")
-                || t.contains("muted") || t.contains("beacon") || t.contains("no_finds") || t.contains("ores_only"))
+                || t.contains("muted") || t.contains("beacon") || t.contains("no_finds") || t.contains("ores_only")
+                || t.contains("drain_only"))
             components.set(Quarries.DATA.get(), CustomData.of(t));
     }
 

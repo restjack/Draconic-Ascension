@@ -380,13 +380,25 @@ public final class QuarryModules {
     /**
      * Server config {@code [crystalQuarry.moduleEffect]}: each Speed adds {@code speedPercent} of the tier's speed; each
      * Efficiency takes {@code efficiencySlowPercent} off it (one after another); Overclock (only with
-     * {@code allowOverclock}) doubles it; Lava to Power gives {@code lavaOP} OP for each lava source it pumps.
+     * {@code allowOverclock}) doubles it; Lava to Power gives {@code lavaOP} OP for each lava source it pumps. #516 (no
+     * module, {@code [crystalQuarry] liquidSolidifyPercent}): each liquid block made solid before mining costs
+     * {@code solidifyPercent} of a block.
      */
-    public record Effects(int speedPercent, int efficiencySlowPercent, boolean allowOverclock, long lavaOP) {
-        public static final Effects DEFAULT = new Effects(50, 25, false, 20_000L);
+    public record Effects(int speedPercent, int efficiencySlowPercent, boolean allowOverclock, long lavaOP, int solidifyPercent) {
+        public static final Effects DEFAULT = new Effects(50, 25, false, 20_000L, QuarryMath.SOLIDIFY_PERCENT);
+
+        /** Part 4b's numbers, the #516 cost at its default. */
+        public Effects(int speedPercent, int efficiencySlowPercent, boolean allowOverclock, long lavaOP) {
+            this(speedPercent, efficiencySlowPercent, allowOverclock, lavaOP, QuarryMath.SOLIDIFY_PERCENT);
+        }
 
         public Effects withOverclock(boolean on) {
-            return new Effects(speedPercent, efficiencySlowPercent, on, lavaOP);
+            return new Effects(speedPercent, efficiencySlowPercent, on, lavaOP, solidifyPercent);
+        }
+
+        /** #516: the same numbers with another cost for making a liquid solid (GameTests). */
+        public Effects withSolidify(int percent) {
+            return new Effects(speedPercent, efficiencySlowPercent, allowOverclock, lavaOP, percent);
         }
     }
 
