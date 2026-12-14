@@ -1,7 +1,28 @@
 {
   "variants": {
-    "": {
+    "formed=false,status=idle": {
       "model": "draconicascension:block/quarry/crystal"
+    },
+    "formed=true,status=idle": {
+      "model": "draconicascension:block/quarry/crystal_idle"
+    },
+    "formed=false,status=working": {
+      "model": "draconicascension:block/quarry/crystal"
+    },
+    "formed=true,status=working": {
+      "model": "draconicascension:block/quarry/crystal_working"
+    },
+    "formed=false,status=waiting": {
+      "model": "draconicascension:block/quarry/crystal"
+    },
+    "formed=true,status=waiting": {
+      "model": "draconicascension:block/quarry/crystal_waiting"
+    },
+    "formed=false,status=done": {
+      "model": "draconicascension:block/quarry/crystal"
+    },
+    "formed=true,status=done": {
+      "model": "draconicascension:block/quarry/crystal_done"
     }
   }
 }

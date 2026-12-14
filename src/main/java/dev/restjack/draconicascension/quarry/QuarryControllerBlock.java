@@ -38,6 +38,25 @@ public class QuarryControllerBlock extends EntityBlockBCore implements com.brand
         builder.add(FORMED);
     }
 
+    /** #515: a neighbour changed: the controller reads its redstone signal again (also from the casings). */
+    @Override
+    public void neighborChanged(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, Block block,
+                                   @org.jetbrains.annotations.Nullable net.minecraft.world.level.redstone.Orientation orientation, boolean movedByPiston) {
+        super.neighborChanged(state, level, pos, block, orientation, movedByPiston);
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof QuarryTile t) t.readSignal();
+    }
+
+    /** #515: a comparator reads the job: 0 no job, 1-14 its percent, 15 done. */
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.core.Direction direction) {
+        return level.getBlockEntity(pos) instanceof QuarryTile t ? t.comparator() : 0;
+    }
+
     @Override
     public int getLightEmission(BlockState state, BlockGetter level, BlockPos pos) {
         return state.getValue(FORMED) ? 9 : 0;

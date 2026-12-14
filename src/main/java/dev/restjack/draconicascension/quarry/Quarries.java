@@ -93,8 +93,9 @@ public final class Quarries {
 
     public static final DeferredHolder<Block, QuarryPartBlock> CASING = BLOCKS.register("quarry_casing",
             id -> new QuarryPartBlock(untiered(id, 0), "casing"));
-    public static final DeferredHolder<Block, QuarryPartBlock> CRYSTAL = BLOCKS.register("quarry_crystal",
-            id -> new QuarryPartBlock(untiered(id, 12), "crystal"));
+    /** #514: light by its status while formed, none unformed ({@link QuarryCrystalBlock#light}). */
+    public static final DeferredHolder<Block, QuarryCrystalBlock> CRYSTAL = BLOCKS.register("quarry_crystal",
+            id -> new QuarryCrystalBlock(untiered(id, 0)));
     public static final DeferredHolder<Item, ItemBlockBCore> CASING_ITEM = ITEMS.register("quarry_casing",
             id -> new ItemBlockBCore(CASING.get(), new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix()));
     public static final DeferredHolder<Item, ItemBlockBCore> CRYSTAL_ITEM = ITEMS.register("quarry_crystal",

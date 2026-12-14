@@ -9,7 +9,10 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 import java.util.List;
@@ -20,14 +23,27 @@ import java.util.List;
  * every tick, and the casings hand energy to it through a block capability ({@link Quarries}). Part 5: the overlay
  * ({@link QuarryOverlay}) shows on the parts too. Using a casing or the crystal of a formed quarry acts as using its
  * controller (the controller is boxed in once built): the screen opens, a module item goes in ({@link Quarries#formedOf}).
+ * <p>
+ * #514: {@link #FORMED} is set by the controller when its multiblock forms or breaks (only on a change): a formed
+ * casing's stripes glow (an emissive layer in the model) and join into one ring round the base. The crystal adds its
+ * status ({@link QuarryCrystalBlock}).
  */
 public class QuarryPartBlock extends com.brandon3055.brandonscore.blocks.BlockBCore implements com.brandon3055.brandonscore.api.hud.IHudBlock {
     /** {@code casing} or {@code crystal}: the tooltip's words. */
     public final String part;
 
+    /** #514: part of a formed quarry (set by the controller, {@link QuarryTile#checkFormed}). */
+    public static final BooleanProperty FORMED = QuarryControllerBlock.FORMED;
+
     public QuarryPartBlock(Properties properties, String part) {
         super(properties);
         this.part = part;
+        registerDefaultState(stateDefinition.any().setValue(FORMED, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(FORMED);
     }
 
     @Override
@@ -69,6 +85,28 @@ public class QuarryPartBlock extends com.brandon3055.brandonscore.blocks.BlockBC
         if (level.isClientSide()) return;
         QuarryTile t = Quarries.controllerNear(level, pos);
         if (t != null) t.checkFormed();
+    }
+
+    /** #515: a neighbour of a casing changed: its quarry reads its redstone signal again. */
+    @Override
+    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block,
+                                   @org.jetbrains.annotations.Nullable net.minecraft.world.level.redstone.Orientation orientation, boolean movedByPiston) {
+        super.neighborChanged(state, level, pos, block, orientation, movedByPiston);
+        if (level.isClientSide() || this instanceof QuarryCrystalBlock) return;
+        QuarryTile t = Quarries.controllerOf(level, pos);
+        if (t != null) t.readSignal();
+    }
+
+    /** #515: a comparator on a casing reads its quarry's job, as on the controller. */
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return !(this instanceof QuarryCrystalBlock);
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, net.minecraft.core.Direction direction) {
+        QuarryTile t = Quarries.controllerOf(level, pos);
+        return t == null ? 0 : t.comparator();
     }
 
     @Override

@@ -48,6 +48,9 @@ public final class QuarryShots {
         list.add(new Shot("quarry_modules_creative", QuarryShots::modulesCreative, s -> {}));
         // part 5: stopped at a find, the info switches
         list.add(new Shot("quarry_found", QuarryShots::found, s -> {}));
+        // #515: the Control panel open (With signal, no signal: paused by redstone), and the red Control tab it closes to
+        list.add(new Shot("quarry_control", dev.restjack.draconicascension.ui.ControlPanel.exportOpen(QuarryShots::redstone), s -> {}));
+        list.add(new Shot("quarry_redstone", QuarryShots::redstone, s -> {}));
         for (String w : new String[]{"settings", "info"})
             list.add(new Shot("quarry_" + w, SidePanel.exportOpen(w, () -> idle(QuarryMath.WYVERN)), s -> {}));
         return list;
@@ -87,6 +90,13 @@ public final class QuarryShots {
         ManagedBytes.set(t.state, st.ordinal());
         t.energy.modifyEnergyStored(t.energy.getMaxOPStored() * 3 / 5);
         return t;
+    }
+
+    /** #515: the Draconic job paused by redstone: With signal and no signal (the export has no world). */
+    private static Screen redstone() {
+        QuarryTile t = runningTile(QuarryMath.DRACONIC, State.REDSTONE, 0);
+        t.redstone.set((byte) dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.code(dev.restjack.draconicascension.ui.RedstoneControl.Mode.WITH_SIGNAL));
+        return open(t);
     }
 
     /** #511 part 5: the Draconic job stopped at a spawner (Continue on the Start button), Alerts muted, Beacon on. */

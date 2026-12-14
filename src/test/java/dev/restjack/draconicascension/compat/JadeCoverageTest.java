@@ -64,6 +64,16 @@ class JadeCoverageTest {
         return out;
     }
 
+    /** Every DA class that extends another class, and that class (#514: the Quarry Crystal extends QuarryPartBlock, a BlockBCore). */
+    private static Map<String, String> everyParent() throws IOException {
+        Map<String, String> out = new TreeMap<>();
+        for (String text : sources()) {
+            Matcher m = BLOCK_CLASS.matcher(text);
+            while (m.find()) out.put(m.group(1), m.group(2));
+        }
+        return out;
+    }
+
     /**
      * Block classes some Jade provider draws lines for. Jade also uses a provider for every subclass of its class, so a
      * DA block that extends a covered DA block is covered too (#185: the Weave Tap extends WeaveBlock).
@@ -75,9 +85,9 @@ class JadeCoverageTest {
             Matcher m = PROVIDER.matcher(text);
             while (m.find()) out.add(m.group(1));
         }
-        Map<String, String> parents = parents();
+        Map<String, String> parents = parents(), every = everyParent();
         for (String b : parents.keySet())
-            for (String p = parents.get(b); p != null && parents.containsKey(p); p = parents.get(p))
+            for (String p = parents.get(b); p != null && every.containsKey(p); p = every.get(p)) // #514: also via a DA class that extends a BC block
                 if (out.contains(p)) {
                     out.add(b);
                     break;

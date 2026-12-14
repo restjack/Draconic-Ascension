@@ -592,7 +592,9 @@ public final class QuarryMath {
         /** Part 5: stopped at a find (a spawner, a chest, a structure, a geode) until the owner presses Continue. */
         FOUND("found"),
         /** #511 follow-up: the job is mined and the Restore module puts the land back ({@link QuarryRestore}). */
-        RESTORING("restoring");
+        RESTORING("restoring"),
+        /** #515: the redstone Control stops it (With signal / Without signal / Always off); the job is kept. */
+        REDSTONE("redstone");
 
         private final String key;
 
@@ -612,7 +614,7 @@ public final class QuarryMath {
         /** True while the job is paused and waits for something (not stopped, not done). */
         public boolean waiting() {
             return this == NO_POWER || this == OUTPUT_FULL || this == PROTECTED || this == BORDER || this == OWNER_AWAY
-                    || this == NOT_FORMED || this == FEATURE_OFF || this == FORGOTTEN || this == FOUND;
+                    || this == NOT_FORMED || this == FEATURE_OFF || this == FORGOTTEN || this == FOUND || this == REDSTONE;
         }
     }
 
@@ -620,9 +622,35 @@ public final class QuarryMath {
     public static int colour(State s) {
         return switch (s) {
             case RUNNING, LOADING, FINISHED, RESTORING -> 0;
-            case IDLE, STOPPED, OUTPUT_FULL, PROTECTED, BORDER, OWNER_AWAY, FORGOTTEN, FOUND -> 1;
+            case IDLE, STOPPED, OUTPUT_FULL, PROTECTED, BORDER, OWNER_AWAY, FORGOTTEN, FOUND, REDSTONE -> 1;
             default -> 2;
         };
+    }
+
+    /** #514: the crystal's status codes ({@code QuarryCrystalBlock.Status} in this order). */
+    public static final int GLOW_IDLE = 0, GLOW_WORKING = 1, GLOW_WAITING = 2, GLOW_DONE = 3;
+
+    /**
+     * #514: what a formed quarry's crystal shows in a state: working while it mines (or loads a chunk, or restores),
+     * done when the job is finished, waiting while the job waits for something, idle with no job, stopped, or the
+     * feature off.
+     */
+    public static int glow(State s) {
+        return switch (s) {
+            case RUNNING, LOADING, RESTORING -> GLOW_WORKING;
+            case FINISHED -> GLOW_DONE;
+            case IDLE, STOPPED, FEATURE_OFF, NOT_FORMED -> GLOW_IDLE;
+            default -> GLOW_WAITING;
+        };
+    }
+
+    /**
+     * #515: the comparator's reading of the job: 0 with no job, 15 when it is finished, 1 to 14 for the job percent
+     * (0 to 99) while it runs or waits.
+     */
+    public static int comparator(boolean job, boolean finished, int percent) {
+        if (!job) return finished ? 15 : 0;
+        return 1 + Math.min(13, Math.max(0, percent) * 14 / 100);
     }
 
     /**
@@ -632,7 +660,7 @@ public final class QuarryMath {
     public static int loadedChunks(State s) {
         return switch (s) {
             case RUNNING, LOADING, PROTECTED, BORDER, RESTORING -> 2;
-            case NO_POWER, OUTPUT_FULL, FOUND -> 1;
+            case NO_POWER, OUTPUT_FULL, FOUND, REDSTONE -> 1; // #515: a redstone pause lets the mined chunk go
             default -> 0;
         };
     }

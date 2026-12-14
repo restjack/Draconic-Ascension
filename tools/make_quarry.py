@@ -13,9 +13,15 @@ Textures (textures/block/quarry/):
   side_<t>        the controller's side: a gauge window with three dim bars, tier lines
   side_<t>_on     the same, lit (the multiblock is formed)
   bottom          one shared underside
+  casing_glow     #514: the formed casing's glowing stripe, edge to edge, so eight casings make one ring (emissive layer)
+  crystal_glow_<status>  #514: the formed crystal's pulse (an animated strip + .mcmeta, emissive layer): idle (dim
+                  purple, slow), working (bright purple, fast), waiting (amber), done (green)
 for t in drake, wyvern, draconic, chaotic, creative.
+
+Glow layers keep alpha at 0 or 255 (cutout); the models' light_emission makes them full bright.
 """
 import json
+import math
 import os
 import sys
 
@@ -32,6 +38,16 @@ C = D.C
 MOD = "draconicascension"
 FAMILY = "quarry"
 VIOLET = (0x9A, 0x5C, 0xF0)
+GEM = [(8.0, 1.8), (12.4, 6.0), (10.8, 13.6), (5.2, 13.6), (3.6, 6.0)]
+STRIPE = (7.2, 8.8)  # the casing's rail rows; the formed glow runs edge to edge on them
+# #514 crystal statuses: colour, pulse low and high (brightness), frame time in ticks (16 frames a pulse)
+STATUSES = {
+    "idle": ((0x9A, 0x5C, 0xF0), 0.40, 0.70, 6),
+    "working": ((0xB8, 0x80, 0xFF), 0.80, 1.30, 2),
+    "waiting": ((0xFF, 0xA8, 0x2C), 0.65, 1.05, 4),
+    "done": ((0x4C, 0xE0, 0x6C), 0.65, 1.05, 5),
+}
+PULSE_FRAMES = 16
 
 
 def base(s, seed):
@@ -113,6 +129,55 @@ def side(t, s, on):
     return c
 
 
+def hard(c):
+    """Glow layers: alpha to 0 or 255 (a cutout layer; the model's light_emission makes it glow)."""
+    c.px = [(p[0], p[1], p[2], 255) if p[3] >= 128 else (0, 0, 0, 0) for p in c.px]
+    return c
+
+
+def bright(colour, f):
+    """The colour at brightness f: darker below 1, towards white above 1."""
+    return H.shade(colour, f) if f <= 1 else H.mix(colour, WHITE, min(1.0, f - 1))
+
+
+def casing_glow(s):
+    """#514: the formed casing's stripe, lit, over the whole width: next to each other they make one unbroken ring."""
+    c = H.Canvas(16, 16, s)
+    y0, y1 = STRIPE
+    c.rect(0, y0, 15.99, y1, bright(VIOLET, 1.1))
+    if s > 1:
+        c.rect(0, y0 + 0.3, 15.99, y0 + 0.6, bright(VIOLET, 1.45))
+    else:
+        c.rect(0, y0, 15.99, y0, bright(VIOLET, 1.3))
+    return hard(c)
+
+
+def crystal_glow(status, s):
+    """#514: the formed crystal's pulse: the gem in the status colour, brightness rising and falling over 16 frames."""
+    colour, lo, hi, _ = STATUSES[status]
+    frames = []
+    for i in range(PULSE_FRAMES):
+        f = lo + (hi - lo) * (0.5 - 0.5 * math.cos(2 * math.pi * i / PULSE_FRAMES))
+        c = H.Canvas(16, 16, s)
+        c.polygon(GEM, bright(colour, f * 0.8))
+        c.polygon([GEM[0], GEM[1], (8.0, 7.4)], bright(colour, f * 1.1))
+        c.polygon([GEM[0], (8.0, 7.4), GEM[4]], bright(colour, f * 0.95))
+        c.polygon([(8.0, 7.4), GEM[2], GEM[3]], bright(colour, f * 0.65))
+        lit = bright(colour, f + 0.5)
+        c.line(8.0, 2.6, 8.0, 6.8, 0.6 if s == 1 else 0.35, lit)
+        if s > 1:
+            c.line(5.0, 6.4, 7.4, 7.2, 0.3, lit)
+        frames.append(hard(c))
+    return frames
+
+
+def save_strip(frames, path, frametime):
+    H.strip(frames).save(path)
+    with open(path + ".mcmeta", "w", encoding="utf-8", newline="\n") as f:
+        json.dump({"animation": {"frametime": frametime, "interpolate": True}}, f, indent=2)
+        f.write("\n")
+
+
 def bottom(s):
     c = D.grain(H.Canvas(16, 16, s), GRAPH, "qbot")
     D.frame(c, 0, 0, 15, 15, EDGE)
@@ -125,7 +190,11 @@ def save_textures(scale):
     casing(scale).save(os.path.join(d, "casing.png"))
     crystal(scale).save(os.path.join(d, "crystal.png"))
     bottom(scale).save(os.path.join(d, "bottom.png"))
-    n = 3
+    casing_glow(scale).save(os.path.join(d, "casing_glow.png"))
+    n = 4
+    for st, (_, _, _, ft) in STATUSES.items():
+        save_strip(crystal_glow(st, scale), os.path.join(d, f"crystal_glow_{st}.png"), ft)
+        n += 1
     for t in TIERS:
         top(t, scale).save(os.path.join(d, f"top_{t}.png"))
         side(t, scale, False).save(os.path.join(d, f"side_{t}.png"))
@@ -141,14 +210,42 @@ def write_json(path, obj):
         f.write("\n")
 
 
+SIDES = ("north", "south", "west", "east")
+
+
+def glow_model(base, glow, faces):
+    """#514: a full cube of `base` with an emissive layer of `glow` on `faces` (the same cube, light_emission 15)."""
+    every = ("down", "up") + SIDES
+    return {"parent": "minecraft:block/block",
+            "textures": {"base": base, "glow": glow, "particle": base},
+            "elements": [
+                {"from": [0, 0, 0], "to": [16, 16, 16],
+                 "faces": {f: {"uv": [0, 0, 16, 16], "texture": "#base", "cullface": f} for f in every}},
+                {"from": [0, 0, 0], "to": [16, 16, 16],
+                 "faces": {f: {"uv": [0, 0, 16, 16], "texture": "#glow", "cullface": f} for f in faces},
+                 "light_emission": 15}]}
+
+
 def write_models():
     a = H.MOD_ASSETS
     for part in ("casing", "crystal"):
         m = f"{MOD}:block/{FAMILY}/{part}"
         write_json(os.path.join(a, "models", "block", FAMILY, f"{part}.json"),
                    {"parent": "minecraft:block/cube_all", "textures": {"all": f"{MOD}:block/{FAMILY}/{part}"}})
-        write_json(os.path.join(a, "blockstates", f"quarry_{part}.json"), {"variants": {"": {"model": m}}})
         write_json(os.path.join(a, "items", f"quarry_{part}.json"), {"model": {"type": "minecraft:model", "model": m}})
+    # #514: the formed casing's stripes glow on its four sides (the top and bottom stay plain)
+    tex = f"{MOD}:block/{FAMILY}/"
+    write_json(os.path.join(a, "models", "block", FAMILY, "casing_formed.json"),
+               glow_model(tex + "casing", tex + "casing_glow", SIDES))
+    write_json(os.path.join(a, "blockstates", "quarry_casing.json"),
+               {"variants": {"formed=false": {"model": tex + "casing"}, "formed=true": {"model": tex + "casing_formed"}}})
+    variants = {}
+    for st in STATUSES:
+        write_json(os.path.join(a, "models", "block", FAMILY, f"crystal_{st}.json"),
+                   glow_model(tex + "crystal", tex + f"crystal_glow_{st}", ("down", "up") + SIDES))
+        variants[f"formed=false,status={st}"] = {"model": tex + "crystal"}
+        variants[f"formed=true,status={st}"] = {"model": tex + f"crystal_{st}"}
+    write_json(os.path.join(a, "blockstates", "quarry_crystal.json"), {"variants": variants})
     for t in TIERS:
         for on in (False, True):
             name = f"{t}_controller" + ("_on" if on else "")

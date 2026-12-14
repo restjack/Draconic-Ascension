@@ -131,6 +131,9 @@ CodeChicken Lib `port.3`.
 - Chrono Burst Module for the Shield Gauntlet (#513, with the Chrono Crystal, off by default): fit it into a worn
   gauntlet, then Alt+R speeds up the machine you look at, 4x for 10 seconds with a 30 second wait, paid from the
   gauntlet's charge; the time left shows next to the hotbar.
+- Crystal Quarry redstone Control (Always on / With signal / Without signal / Always off) on a new Control tab, read
+  from the controller or any casing. A redstone pause keeps the job, lets the mined chunk go and carries on where it
+  stopped. A comparator on a casing or the controller reads the job: 0 no job, 1 to 14 while mining, 15 done (#515).
 
 ### Changed
 
@@ -217,6 +220,9 @@ CodeChicken Lib `port.3`.
 - Crystal Quarry Restore module: after the job it now fills the holes back to the land's first shape (the seed's, or
   level ground with grass or the old top block), from the dirt and stone in the storage, paid per block put back. The
   old "ores only, stone put back" is the new Ores only switch on the Setup page, free and with no module (#511).
+- Crystal Quarry looks formed: the casings' purple stripes glow as one ring round the base, and the crystal gives light
+  and pulses (dim purple idle, brighter while mining, amber while waiting, green when done). A broken quarry goes dark,
+  so a missing part is easy to spot (#514).
 - Crystal Quarry: water and lava in the area no longer pour into the pit. Before a layer is mined, water freezes to
   packed ice and lava turns to obsidian (sources) or cobblestone (flowing), then they are mined like blocks, for one
   block's power each. Liquid Void and Lava to Power still take the liquid first, and a new Drain only switch (with Liquid
