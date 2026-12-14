@@ -256,6 +256,8 @@ CodeChicken Lib `port.3`.
   works in the off hand or a Curios hands slot, and only the working one shows a shield mode in its tooltip (#501).
 - Shield Gauntlets, Chaos Lances, Laser Drills and Portal and Vault Tablets no longer bob down and up in the hand (or
   reset mining) each time the Rift network or a worn chestpiece charges them (#508).
+- Crystal Quarry: using any Quarry Casing or the Quarry Crystal of a built quarry now opens the controller's screen
+  (or puts a module in), since the controller is boxed in; an unbuilt controller says what is missing (#511).
 
 ## [1.10.0] - 2026-12-08
 

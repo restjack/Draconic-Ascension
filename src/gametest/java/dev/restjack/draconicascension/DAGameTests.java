@@ -148,6 +148,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.quarry.QuarryGameTests.tests()); // issue #511
             list.addAll(dev.restjack.draconicascension.quarry.QuarryModuleGameTests.tests()); // issue #511 part 4a
             list.addAll(dev.restjack.draconicascension.quarry.QuarryOwnModuleGameTests.tests()); // issue #511 part 4b
+            list.addAll(dev.restjack.draconicascension.quarry.QuarryPartUseGameTests.tests()); // issue #511 fix: parts open the controller
             list.addAll(dev.restjack.draconicascension.quarry.QuarryInfoGameTests.tests()); // issue #511 part 5
             list.addAll(dev.restjack.draconicascension.quarry.QuarryRestoreGameTests.tests()); // issue #511 follow-up: the restore pass
             list.addAll(dev.restjack.draconicascension.chrono.ChronoGameTests.tests()); // issue #512

@@ -703,6 +703,21 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         return ok;
     }
 
+    /**
+     * #511 build hint: what is missing, in plain words ("Needs 8 Quarry Casings around the controller on the same level
+     * (5 of 8 placed) and the Quarry Crystal on top (missing)."). Shown when the controller (or a part) is used unformed.
+     */
+    public Component buildHint() {
+        int casings = 0;
+        if (level != null)
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dz = -1; dz <= 1; dz++)
+                    if ((dx != 0 || dz != 0) && level.getBlockState(worldPosition.offset(dx, 0, dz)).is(Quarries.CASING.get())) casings++;
+        boolean crystal = level != null && level.getBlockState(worldPosition.above()).is(Quarries.CRYSTAL.get());
+        return Component.translatable("msg.draconicascension.quarry.build_hint", casings,
+                Component.translatable("msg.draconicascension.quarry.build_hint." + (crystal ? "placed" : "missing")));
+    }
+
     /** Looks at the multiblock: forms (particles and a sound) or unforms (the job pauses, nothing is lost). */
     public void checkFormed() {
         if (!(level instanceof ServerLevel sl)) return;
@@ -2294,6 +2309,11 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             String no = insertModule((ServerPlayer) player, held);
             Feedback.bar(player, Feedback.line(no == null ? Feedback.Kind.DONE : Feedback.Kind.FAIL, status.get()));
             return InteractionResult.CONSUME;
+        }
+        if (!formed.get()) { // #511: say what is missing to build it (bar and the screen's status line)
+            Component hint = buildHint();
+            setStatus(hint, false);
+            Feedback.bar(player, Feedback.line(Feedback.Kind.NOTICE, hint));
         }
         player.openMenu(this, worldPosition);
         return InteractionResult.CONSUME;
