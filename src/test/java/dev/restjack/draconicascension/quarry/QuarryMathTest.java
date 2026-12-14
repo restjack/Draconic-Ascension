@@ -9,7 +9,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** #511 part 1: the Crystal Quarry's numbers, lane shape and cursor (no game needed). */
+/** #511 parts 1 and 2: the Crystal Quarry's numbers, lane, box and tunnel shapes, presets, estimate and cursor (no game needed). */
 class QuarryMathTest {
     private static final QuarryMath.Tuning U = QuarryMath.Tuning.DEFAULT;
 
@@ -105,5 +105,138 @@ class QuarryMathTest {
         assertEquals(0, QuarryMath.loadedChunks(QuarryMath.State.FINISHED));
         assertEquals(0, QuarryMath.loadedChunks(QuarryMath.State.OWNER_AWAY));
         for (QuarryMath.State s : QuarryMath.State.values()) assertEquals(s, QuarryMath.State.of(s.ordinal()));
+    }
+
+    // ------------------------------------------------------------------ part 2
+
+    private static QuarryMath.Plan plan(QuarryMath.Spec s) {
+        return QuarryMath.plan(s, U, QuarryMath.DRAKE, 0, 64, 0, -64, 319);
+    }
+
+    @Test
+    void boxSidesAndForgottenDefaults() {
+        assertArrayEquals(new int[]{32, 64, 128, 192, 192}, U.boxSide());
+        assertEquals(7, U.forgottenDays());
+        // the tier's largest box fits the cap wherever it sits: its area in whole chunks
+        QuarryMath.Spec big = QuarryMath.Spec.DEFAULT.withMode(QuarryMath.BOX).withBox(QuarryMath.SIDE_MARKED, 5, -10, 5, 192, 10, 192);
+        QuarryMath.Plan p = QuarryMath.plan(big, U, QuarryMath.CHAOTIC, 0, 64, 0, -64, 319);
+        assertEquals(144, p.chunks());
+        assertEquals(169, p.total(), "it touches 13 x 13 chunks, one at a time");
+        assertNull(QuarryMath.refusal(big, p, U, QuarryMath.CHAOTIC));
+        assertEquals("box_too_wide", QuarryMath.refusal(big, p, U, QuarryMath.DRACONIC));
+        assertEquals("too_big", QuarryMath.refusal(big, p, U.withCap(100), QuarryMath.CHAOTIC));
+    }
+
+    @Test
+    void boxSitsOnItsSideCentred() {
+        assertArrayEquals(new int[]{-12, -26}, QuarryMath.placeBox(QuarryMath.NORTH, 25, 25));
+        assertArrayEquals(new int[]{2, -12}, QuarryMath.placeBox(QuarryMath.EAST, 25, 25));
+        assertArrayEquals(new int[]{-12, 2}, QuarryMath.placeBox(QuarryMath.SOUTH, 25, 25));
+        assertArrayEquals(new int[]{-26, -12}, QuarryMath.placeBox(QuarryMath.WEST, 25, 25));
+        QuarryMath.Spec s = QuarryMath.Spec.DEFAULT.withMode(QuarryMath.BOX).onSide(QuarryMath.EAST).resized(25, 25, 25);
+        assertEquals(0, s.boxTop(), "resizing keeps the top");
+        assertEquals(-24, s.by());
+        QuarryMath.Spec marked = s.withBox(QuarryMath.SIDE_MARKED, 7, 3, -9, 4, 5, 6).resized(10, 5, 10);
+        assertEquals(7, marked.bx(), "placed by hand: the corner stays");
+        assertEquals(-9, marked.bz());
+    }
+
+    @Test
+    void boxExtentsAndOrder() {
+        // 20 x 4 x 20 from (2, 60, 2): chunks 0..1 by 0..1, rows going south (marked boxes), west to east across
+        QuarryMath.Spec s = QuarryMath.Spec.DEFAULT.withMode(QuarryMath.BOX).withBox(QuarryMath.SIDE_MARKED, 2, -4, 2, 20, 4, 20);
+        QuarryMath.Plan p = plan(s);
+        assertEquals(4, p.total());
+        assertEquals(4, p.chunks());
+        QuarryMath.Part a = p.part(0), b = p.part(1), c = p.part(2);
+        assertEquals(new QuarryMath.Part(0, 0, 2, 2, 15, 15, 63, 60), a);
+        assertEquals(new QuarryMath.Part(1, 0, 16, 2, 21, 15, 63, 60), b);
+        assertEquals(new QuarryMath.Part(0, 1, 2, 16, 15, 21, 63, 60), c);
+        assertArrayEquals(new int[]{2, 60, 2, 21, 63, 21}, p.bounds());
+        int cells = 0;
+        for (int i = 0; i < p.total(); i++) cells += p.part(i).cells();
+        assertEquals(400, cells, "every column once");
+        // a box on the north side: the row next to the quarry first
+        QuarryMath.Plan n = plan(QuarryMath.Spec.DEFAULT.withMode(QuarryMath.BOX).onSide(QuarryMath.NORTH).resized(16, 4, 30));
+        assertTrue(n.part(0).cz() > n.part(n.total() - 1).cz(), "nearest row first");
+    }
+
+    @Test
+    void presetShapes() {
+        QuarryMath.Spec s = QuarryMath.Spec.DEFAULT.withMode(QuarryMath.BOX).onSide(QuarryMath.EAST).resized(10, 8, 12);
+        // the depth Y: 10 below the quarry
+        s = s.withBox(s.side(), s.bx(), -10, s.bz(), s.bw(), s.boxTop() + 11, s.bl());
+        QuarryMath.Spec flat = QuarryMath.preset(s, QuarryMath.FLATTEN, 64, 319);
+        assertEquals(-10, flat.by(), "down to the depth Y");
+        assertEquals(319 - 64, flat.boxTop(), "from the sky");
+        assertEquals(QuarryMath.placeBox(QuarryMath.EAST, 10, 12)[0], flat.bx(), "on its side");
+        QuarryMath.Spec sky = QuarryMath.preset(s, QuarryMath.CLEAR_SKY, 64, 319);
+        assertEquals(-4, sky.bx(), "centred on the quarry");
+        assertEquals(-5, sky.bz());
+        assertEquals(319 - 64, sky.boxTop());
+        QuarryMath.Spec base = QuarryMath.preset(s, QuarryMath.BASEMENT, 64, 319);
+        assertEquals(-1, base.boxTop(), "from just under the quarry");
+        assertEquals(s.bh(), base.bh(), "its height kept");
+        assertEquals(QuarryMath.GAP, base.bx(), "just past the casings");
+        assertEquals(-1, base.bz(), "flush with the multiblock's corner");
+        assertEquals(QuarryMath.SIDE_MARKED, base.side());
+    }
+
+    @Test
+    void aboveTheController() {
+        QuarryMath.Spec s = QuarryMath.Spec.DEFAULT.withMode(QuarryMath.BOX).withBox(QuarryMath.NORTH, -2, 3, -20, 5, 6, 5);
+        QuarryMath.Plan p = plan(s);
+        assertEquals(64 + 8, p.part(0).top());
+        assertEquals(64 + 3, p.part(0).bottom());
+    }
+
+    @Test
+    void tunnelShape() {
+        QuarryMath.Spec t = QuarryMath.Spec.DEFAULT.withMode(QuarryMath.TUNNEL).withLane(QuarryMath.EAST, 4, false, 0).withTunnel(5, 40, -10, true);
+        assertArrayEquals(new int[]{2, -2, 41, 2}, QuarryMath.tunnelRect(t));
+        QuarryMath.Plan p = plan(t);
+        // x 2..41 crosses chunks 0, 1, 2; z -2..2 crosses chunks -1 and 0
+        assertEquals(6, p.total());
+        assertEquals(6, p.chunks(), "a tunnel counts the chunks it touches");
+        assertEquals(0, p.part(0).cx(), "nearest first");
+        assertEquals(2, p.part(5).cx());
+        assertEquals(54, p.part(0).bottom());
+        assertEquals(58, p.part(0).top(), "5 high");
+        QuarryMath.Spec west = t.withLane(QuarryMath.WEST, 4, false, 0).withTunnel(3, 10, 0, true);
+        assertArrayEquals(new int[]{-11, -1, -2, 1}, QuarryMath.tunnelRect(west));
+        assertEquals(QuarryMath.TUNNEL_MAX, t.withTunnel(20, 5, 0, true).tsize());
+        assertEquals(QuarryMath.TUNNEL_MIN, t.withTunnel(1, 5, 0, true).tsize());
+        assertTrue(QuarryMath.lightAt(t, 6));
+        assertTrue(QuarryMath.lightAt(t, 14));
+        assertFalse(QuarryMath.lightAt(t, 7));
+    }
+
+    @Test
+    void cursorWalksAPiece() {
+        QuarryMath.Cursor c = new QuarryMath.Cursor();
+        c.shape(new QuarryMath.Part(0, 0, 4, 6, 6, 7, 10, 10));
+        assertTrue(c.begin(10, 10));
+        List<String> seen = new ArrayList<>();
+        boolean done = false;
+        while (!done) {
+            seen.add(c.localX() + "," + c.localZ());
+            done = c.advance(10);
+        }
+        assertEquals(List.of("4,6", "5,6", "6,6", "4,7", "5,7", "6,7"), seen, "x then z, inside the piece");
+    }
+
+    @Test
+    void estimateAndForgotten() {
+        QuarryMath.Spec s = QuarryMath.Spec.DEFAULT.withMode(QuarryMath.BOX).withBox(QuarryMath.SIDE_MARKED, 2, -4, 2, 10, 4, 10);
+        QuarryMath.Estimate e = QuarryMath.estimate(plan(s), U, QuarryMath.DRAKE, 0, 64, 0);
+        assertEquals(400, e.blocks());
+        assertEquals(400L * 5_000, e.op(), "all in the controller's chunk: no fee");
+        assertEquals(200, e.seconds(), "2 blocks a second");
+        long day = 86_400_000L;
+        assertFalse(QuarryMath.forgotten(10 * day, 4 * day, 7));
+        assertTrue(QuarryMath.forgotten(11 * day, 4 * day, 7));
+        assertFalse(QuarryMath.forgotten(100 * day, 4 * day, 0), "0: never");
+        assertEquals(1, QuarryMath.colour(QuarryMath.State.FORGOTTEN));
+        assertEquals(0, QuarryMath.loadedChunks(QuarryMath.State.FORGOTTEN), "it lets every chunk go");
     }
 }

@@ -58,6 +58,10 @@ public final class Quarries {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> DATA = COMPONENTS.register("quarry_data",
             () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
 
+    /** #511 part 2: a Laser Drill linked to a quarry to mark its box ({@link QuarryMarker}): dimension, controller, first corner. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> MARKER = COMPONENTS.register("quarry_marker",
+            () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
+
     public static final DeferredHolder<Block, QuarryPartBlock> CASING = BLOCKS.register("quarry_casing",
             id -> new QuarryPartBlock(untiered(id, 0), "casing"));
     public static final DeferredHolder<Block, QuarryPartBlock> CRYSTAL = BLOCKS.register("quarry_crystal",

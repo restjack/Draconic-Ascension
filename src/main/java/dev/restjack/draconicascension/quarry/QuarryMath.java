@@ -28,38 +28,55 @@ public final class QuarryMath {
     /** Blocks in one layer of a chunk. */
     public static final int CELLS = 256;
 
+    /** Largest box side per tier (#511 part 2): Drake 32, Wyvern 64, Draconic 128, Chaotic and Creative 192. */
+    public static final int[] BOX_SIDE = {32, 64, 128, 192, 192};
+    /** Days the owner may be away before a quarry counts as forgotten (part 2; 0: never). */
+    public static final int FORGOTTEN_DAYS = 7;
+
     /** The server's numbers, one array entry per tier (Drake to Creative). */
     public record Tuning(boolean chunkLoading, boolean onlyOwnerOnline, int maxChunks, double[] speed, long[] opPerBlock,
-                         double[] feePercent, int[] laneWidth, long[] buffer, long[] input) {
+                         double[] feePercent, int[] laneWidth, long[] buffer, long[] input, int[] boxSide, int forgottenDays) {
         public static final Tuning DEFAULT = new Tuning(true, false, 144,
                 new double[]{2, 4, 16, 64, 128},
                 new long[]{5_000, 4_000, 3_200, 2_500, 0},
                 new double[]{2, 2, 2, 1, 0},
                 new int[]{1, 1, 2, 3, 3},
                 new long[]{2_000_000, 8_000_000, 32_000_000, 128_000_000, 1_000},
-                new long[]{20_000, 80_000, 320_000, 1_280_000, 0});
+                new long[]{20_000, 80_000, 320_000, 1_280_000, 0},
+                BOX_SIDE.clone(), FORGOTTEN_DAYS);
+
+        /** Part 1's numbers (the box sides and forgotten days at their defaults). */
+        public Tuning(boolean chunkLoading, boolean onlyOwnerOnline, int maxChunks, double[] speed, long[] opPerBlock,
+                      double[] feePercent, int[] laneWidth, long[] buffer, long[] input) {
+            this(chunkLoading, onlyOwnerOnline, maxChunks, speed, opPerBlock, feePercent, laneWidth, buffer, input, BOX_SIDE.clone(), FORGOTTEN_DAYS);
+        }
 
         /** The same numbers with another cap (GameTests set it on their own block). */
         public Tuning withCap(int cap) {
-            return new Tuning(chunkLoading, onlyOwnerOnline, cap, speed, opPerBlock, feePercent, laneWidth, buffer, input);
+            return new Tuning(chunkLoading, onlyOwnerOnline, cap, speed, opPerBlock, feePercent, laneWidth, buffer, input, boxSide, forgottenDays);
         }
 
         /** The same numbers with this speed for every tier (GameTests). */
         public Tuning withSpeed(double blocksPerSecond) {
             double[] s = new double[TIERS];
             java.util.Arrays.fill(s, blocksPerSecond);
-            return new Tuning(chunkLoading, onlyOwnerOnline, maxChunks, s, opPerBlock, feePercent, laneWidth, buffer, input);
+            return new Tuning(chunkLoading, onlyOwnerOnline, maxChunks, s, opPerBlock, feePercent, laneWidth, buffer, input, boxSide, forgottenDays);
         }
 
         /** The same numbers with this lane width for every tier (GameTests). */
         public Tuning withWidth(int width) {
             int[] w = new int[TIERS];
             java.util.Arrays.fill(w, width);
-            return new Tuning(chunkLoading, onlyOwnerOnline, maxChunks, speed, opPerBlock, feePercent, w, buffer, input);
+            return new Tuning(chunkLoading, onlyOwnerOnline, maxChunks, speed, opPerBlock, feePercent, w, buffer, input, boxSide, forgottenDays);
         }
 
         public Tuning withLoading(boolean on, boolean ownerOnline) {
-            return new Tuning(on, ownerOnline, maxChunks, speed, opPerBlock, feePercent, laneWidth, buffer, input);
+            return new Tuning(on, ownerOnline, maxChunks, speed, opPerBlock, feePercent, laneWidth, buffer, input, boxSide, forgottenDays);
+        }
+
+        /** The same numbers with this forgotten-owner limit in days (0: off; GameTests). */
+        public Tuning withForgotten(int days) {
+            return new Tuning(chunkLoading, onlyOwnerOnline, maxChunks, speed, opPerBlock, feePercent, laneWidth, buffer, input, boxSide, days);
         }
     }
 
@@ -176,6 +193,17 @@ public final class QuarryMath {
     public static final class Cursor {
         public static final int UNSET = Integer.MIN_VALUE;
         public int index, top = UNSET, y, cell;
+        /** Part 2: the piece of the chunk it walks ({@link #shape}): its west / north corner (chunk-local), width and cells. */
+        int x0, z0, w = 16, cells = CELLS;
+
+        /** Part 2: walk only this piece of the chunk (a box or tunnel's part); a whole chunk by default. */
+        public void shape(Part p) {
+            x0 = p.x0() & 15;
+            z0 = p.z0() & 15;
+            w = p.width();
+            cells = p.cells();
+            if (cell >= cells) cell = 0;
+        }
 
         /** Starts the current chunk at {@code top} (its highest block); returns false when it has nothing above the floor. */
         public boolean begin(int top, int floor) {
@@ -195,7 +223,7 @@ public final class QuarryMath {
 
         /** One block on; returns true when the chunk is done (then the cursor is on the next chunk, not started). */
         public boolean advance(int floor) {
-            if (++cell < CELLS) return false;
+            if (++cell < cells) return false;
             cell = 0;
             if (--y >= floor) return false;
             nextChunk();
@@ -210,12 +238,339 @@ public final class QuarryMath {
         }
 
         public int localX() {
-            return cell & 15;
+            return x0 + cell % w;
         }
 
         public int localZ() {
-            return cell >> 4;
+            return z0 + cell / w;
         }
+    }
+
+    // ------------------------------------------------------------------ part 2: modes, box, tunnel, the plan of a job
+
+    public static final int LANE = 0, BOX = 1, TUNNEL = 2, MODES = 3;
+    public static final String[] MODE_NAMES = {"lane", "box", "tunnel"};
+    /** Box presets: flatten mountain (sky down to the Y, on the picked side), basement (down from the multiblock's corner), clear to sky (all round). */
+    public static final int FLATTEN = 0, BASEMENT = 1, CLEAR_SKY = 2;
+    public static final String[] PRESET_NAMES = {"flatten", "basement", "sky"};
+    public static final int TUNNEL_MIN = 3, TUNNEL_MAX = 9, TUNNEL_LENGTH_MAX = 1024;
+    /** A box placed by hand (Laser Drill corners or a preset): resizing keeps its corner, not a side. */
+    public static final int SIDE_MARKED = -1;
+    /** Torches in a tunnel: one every this many blocks along it. */
+    public static final int LIGHT_EVERY = 8;
+    /** Jobs waiting in the queue at most. */
+    public static final int QUEUE_MAX = 6;
+    /** The distance from the controller to a box or tunnel's near edge: just past the casings. */
+    public static final int GAP = 2;
+
+    /** The largest box side for a tier. */
+    public static int boxSide(Tuning u, int tier) {
+        return Math.max(1, u.boxSide()[t(tier)]);
+    }
+
+    /**
+     * One job's settings, as the screen sets them and the queue keeps them. Lane: direction, length, Turn, floor (an
+     * absolute Y or {@link #FLOOR_BEDROCK}). Box: its west-bottom-north corner relative to the controller and its size
+     * (width x, height, length z) and the side it was placed on ({@link #SIDE_MARKED}: by hand). Tunnel: size (3 to 9
+     * square), length in blocks, the floor Y relative to the controller, floor and lights on or off. The direction is
+     * the Lane's and the Tunnel's; the box keeps its own side.
+     */
+    public record Spec(int mode, int dir, int length, boolean turn, int floor,
+                       int side, int bx, int by, int bz, int bw, int bh, int bl,
+                       int tsize, int tlength, int ty, boolean lights) {
+        public static final Spec DEFAULT = defaults();
+
+        private static Spec defaults() {
+            int[] at = placeBox(NORTH, 16, 16);
+            return new Spec(LANE, NORTH, 4, false, FLOOR_BEDROCK, NORTH, at[0], -15, at[1], 16, 16, 16, TUNNEL_MIN, 32, 0, true);
+        }
+
+        public Spec {
+            mode = Math.floorMod(mode, MODES);
+            dir = Math.floorMod(dir, 4);
+            length = Math.max(1, length);
+            side = side < 0 ? SIDE_MARKED : Math.floorMod(side, 4);
+            bw = Math.max(1, bw);
+            bh = Math.max(1, bh);
+            bl = Math.max(1, bl);
+            tsize = Math.max(TUNNEL_MIN, Math.min(TUNNEL_MAX, tsize));
+            tlength = Math.max(1, Math.min(TUNNEL_LENGTH_MAX, tlength));
+        }
+
+        public Spec withMode(int m) {
+            return new Spec(m, dir, length, turn, floor, side, bx, by, bz, bw, bh, bl, tsize, tlength, ty, lights);
+        }
+
+        public Spec withLane(int d, int len, boolean t, int fl) {
+            return new Spec(mode, d, len, t, fl, side, bx, by, bz, bw, bh, bl, tsize, tlength, ty, lights);
+        }
+
+        /** The box as it is (corner and size; {@code sd}: the side it sits on or {@link #SIDE_MARKED}). */
+        public Spec withBox(int sd, int x, int y, int z, int w, int h, int l) {
+            return new Spec(mode, dir, length, turn, floor, sd, x, y, z, w, h, l, tsize, tlength, ty, lights);
+        }
+
+        /**
+         * The box resized to {@code w} x {@code h} x {@code l}: on its side it stays centred there; placed by hand it keeps
+         * its north-west corner. The top stays where it is (the height grows down).
+         */
+        public Spec resized(int w, int h, int l) {
+            int top = by + bh - 1;
+            if (side == SIDE_MARKED) return withBox(side, bx, top - h + 1, bz, w, h, l);
+            int[] at = placeBox(side, w, l);
+            return withBox(side, at[0], top - h + 1, at[1], w, h, l);
+        }
+
+        /** The box moved to this side of the controller (same size). */
+        public Spec onSide(int sd) {
+            int[] at = placeBox(sd, bw, bl);
+            return withBox(sd, at[0], by, at[1], bw, bh, bl);
+        }
+
+        public Spec withTunnel(int size, int len, int y, boolean l) {
+            return new Spec(mode, dir, length, turn, floor, side, bx, by, bz, bw, bh, bl, size, len, y, l);
+        }
+
+        /** The box's top Y (relative to the controller). */
+        public int boxTop() {
+            return by + bh - 1;
+        }
+    }
+
+    /**
+     * Where a box of {@code w} (x) by {@code l} (z) sits on a side of the controller: its near edge {@link #GAP} blocks
+     * out (just past the casings), centred across (an even size has the extra block east or south). {x, z} of its
+     * north-west corner, relative to the controller.
+     */
+    public static int[] placeBox(int side, int w, int l) {
+        return switch (Math.floorMod(side, 4)) {
+            case NORTH -> new int[]{-(w - 1) / 2, -GAP - l + 1};
+            case SOUTH -> new int[]{-(w - 1) / 2, GAP};
+            case EAST -> new int[]{GAP, -(l - 1) / 2};
+            default -> new int[]{-GAP - w + 1, -(l - 1) / 2};
+        };
+    }
+
+    /**
+     * A preset applied to a box spec. Flatten mountain: the same box on its side (north when placed by hand) from the
+     * sky down to its bottom Y. Clear to sky: centred on the controller (round the multiblock, which is never mined),
+     * from the sky down to its bottom Y. Basement: from just under the controller down, its height kept, one corner
+     * touching the multiblock's corner on the picked side (the box runs to the right of that side). {@code py}: the
+     * controller's Y; {@code maxY}: the world's highest Y.
+     */
+    public static Spec preset(Spec s, int preset, int py, int maxY) {
+        int side = s.side() == SIDE_MARKED ? NORTH : s.side();
+        int bottom = s.by();
+        switch (preset) {
+            case FLATTEN -> {
+                int[] at = placeBox(side, s.bw(), s.bl());
+                int h = Math.max(1, maxY - py - bottom + 1);
+                return s.withBox(SIDE_MARKED, at[0], bottom, at[1], s.bw(), h, s.bl());
+            }
+            case CLEAR_SKY -> {
+                int h = Math.max(1, maxY - py - bottom + 1);
+                return s.withBox(SIDE_MARKED, -(s.bw() - 1) / 2, bottom, -(s.bl() - 1) / 2, s.bw(), h, s.bl());
+            }
+            default -> {
+                // the box's corner diagonal to the multiblock's left corner (seen from the controller looking to that side)
+                int along = side == EAST || side == WEST ? s.bw() : s.bl(), across = side == EAST || side == WEST ? s.bl() : s.bw();
+                int x, z;
+                switch (side) {
+                    case NORTH -> { x = -1; z = -GAP - along + 1; }
+                    case SOUTH -> { x = 1 - across + 1; z = GAP; }
+                    case EAST -> { x = GAP; z = -1; }
+                    default -> { x = -GAP - along + 1; z = 1 - across + 1; }
+                }
+                int h = s.bh();
+                return s.withBox(SIDE_MARKED, x, -h, z, s.bw(), h, s.bl());
+            }
+        }
+    }
+
+    /** The piece of one chunk a job mines: the chunk, the blocks across it (world x0..x1, z0..z1), top and bottom Y. */
+    public record Part(int cx, int cz, int x0, int z0, int x1, int z1, int top, int bottom) {
+        public int width() {
+            return x1 - x0 + 1;
+        }
+
+        public int cells() {
+            return width() * (z1 - z0 + 1);
+        }
+    }
+
+    /**
+     * A job's plan: its pieces in order. {@link #total} pieces; {@link #chunks} what counts against the cap (the Lane
+     * and the Tunnel: every chunk they touch; the Box: its area in whole chunks, a side rounded up, so the tier's
+     * largest box fits the cap wherever it sits).
+     */
+    public interface Plan {
+        int total();
+
+        Part part(int i);
+
+        int chunks();
+
+        /** The outline: world {minX, minY, minZ, maxX, maxY, maxZ} (for the preview). */
+        int[] bounds();
+    }
+
+    /** A Lane as a plan, from the controller's chunk ({@code ocx}, {@code ocz}). */
+    public record LanePlan(Lane lane, int ocx, int ocz, int floor, int maxY) implements Plan {
+        public int total() {
+            return lane.total();
+        }
+
+        public int chunks() {
+            return lane.total();
+        }
+
+        public Part part(int i) {
+            int[] off = lane.offset(i);
+            int cx = ocx + off[0], cz = ocz + off[1];
+            return new Part(cx, cz, cx << 4, cz << 4, (cx << 4) + 15, (cz << 4) + 15, maxY, floor);
+        }
+
+        public int[] bounds() {
+            int minX = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+            for (int i = 0; i < total(); i++) {
+                Part p = part(i);
+                minX = Math.min(minX, p.x0);
+                minZ = Math.min(minZ, p.z0);
+                maxX = Math.max(maxX, p.x1);
+                maxZ = Math.max(maxZ, p.z1);
+            }
+            return new int[]{minX, floor, minZ, maxX, maxY, maxZ};
+        }
+    }
+
+    /**
+     * A box or tunnel as a plan: the blocks from (minX, minZ) to (maxX, maxZ), top to bottom, cut into chunk pieces.
+     * The pieces go along {@code dir} first, nearest first (a box: rows away from the controller; a tunnel: down its
+     * length), then across, west to east or north to south.
+     */
+    public record AreaPlan(int minX, int minZ, int maxX, int maxZ, int top, int bottom, int dir, boolean box) implements Plan {
+        private int cminX() { return minX >> 4; }
+        private int cmaxX() { return maxX >> 4; }
+        private int cminZ() { return minZ >> 4; }
+        private int cmaxZ() { return maxZ >> 4; }
+
+        private boolean alongX() {
+            return dir == EAST || dir == WEST;
+        }
+
+        private int alongCount() {
+            return alongX() ? cmaxX() - cminX() + 1 : cmaxZ() - cminZ() + 1;
+        }
+
+        private int acrossCount() {
+            return alongX() ? cmaxZ() - cminZ() + 1 : cmaxX() - cminX() + 1;
+        }
+
+        public int total() {
+            return alongCount() * acrossCount();
+        }
+
+        public int chunks() {
+            if (!box) return total();
+            return ((maxX - minX + 1 + 15) / 16) * ((maxZ - minZ + 1 + 15) / 16);
+        }
+
+        public Part part(int i) {
+            int n = acrossCount();
+            int a = Math.max(0, i) / n, c = Math.max(0, i) % n;
+            int cx, cz;
+            if (alongX()) {
+                cx = dir == EAST ? cminX() + a : cmaxX() - a;
+                cz = cminZ() + c;
+            } else {
+                cz = dir == SOUTH ? cminZ() + a : cmaxZ() - a;
+                cx = cminX() + c;
+            }
+            return new Part(cx, cz, Math.max(minX, cx << 4), Math.max(minZ, cz << 4), Math.min(maxX, (cx << 4) + 15), Math.min(maxZ, (cz << 4) + 15),
+                    top, bottom);
+        }
+
+        public int[] bounds() {
+            return new int[]{minX, bottom, minZ, maxX, top, maxZ};
+        }
+
+        /** Blocks inside it. */
+        public long volume() {
+            return (long) (maxX - minX + 1) * (maxZ - minZ + 1) * Math.max(0, top - bottom + 1);
+        }
+    }
+
+    /** The tunnel's blocks across and along for a spec, relative to the controller: {minX, minZ, maxX, maxZ}. */
+    public static int[] tunnelRect(Spec s) {
+        int d = s.dir(), dx = dx(d), dz = dz(d), rx = -dz, rz = dx;
+        int a0 = GAP, a1 = GAP + s.tlength() - 1, c0 = -(s.tsize() - 1) / 2, c1 = s.tsize() / 2;
+        int xa = dx * a0 + rx * c0, za = dz * a0 + rz * c0, xb = dx * a1 + rx * c1, zb = dz * a1 + rz * c1;
+        return new int[]{Math.min(xa, xb), Math.min(za, zb), Math.max(xa, xb), Math.max(za, zb)};
+    }
+
+    /**
+     * The plan a spec makes for a controller at (px, py, pz) in a world from {@code minY} to {@code maxY}, with the
+     * tier's lane width. Every Y is cut to the world (bedrock itself is never mined: it can't be broken).
+     */
+    public static Plan plan(Spec s, Tuning u, int tier, int px, int py, int pz, int minY, int maxY) {
+        switch (s.mode()) {
+            case BOX -> {
+                int top = Math.min(maxY, py + s.boxTop()), bottom = Math.max(minY, py + s.by());
+                return new AreaPlan(px + s.bx(), pz + s.bz(), px + s.bx() + s.bw() - 1, pz + s.bz() + s.bl() - 1, top, bottom,
+                        s.side() == SIDE_MARKED ? SOUTH : s.side(), true);
+            }
+            case TUNNEL -> {
+                int[] r = tunnelRect(s);
+                int bottom = Math.max(minY, Math.min(maxY, py + s.ty())), top = Math.min(maxY, bottom + s.tsize() - 1);
+                return new AreaPlan(px + r[0], pz + r[1], px + r[2], pz + r[3], top, bottom, s.dir(), false);
+            }
+            default -> {
+                Lane lane = new Lane(s.dir(), width(u, tier), s.length(), s.turn());
+                return new LanePlan(lane, px >> 4, pz >> 4, floor(s.floor(), minY, maxY), maxY);
+            }
+        }
+    }
+
+    /** Why a spec can't run (a refusal's key) or null: over the cap, or a box wider than the tier allows. */
+    public static @org.jetbrains.annotations.Nullable String refusal(Spec s, Plan p, Tuning u, int tier) {
+        if (s.mode() == BOX && (s.bw() > boxSide(u, tier) || s.bl() > boxSide(u, tier))) return "box_too_wide";
+        if (p.chunks() > Math.max(0, u.maxChunks())) return "too_big";
+        return null;
+    }
+
+    /** The preview's estimate: blocks at most (lane: from the controller's level down), OP and seconds. */
+    public record Estimate(long blocks, long op, long seconds) {}
+
+    /**
+     * An estimate of a plan's work. A box or tunnel: its whole volume (air and stone alike: the most it can be). A
+     * lane: every chunk from the controller's Y down to its floor (the ground is not known before it is mined). OP: each
+     * piece at its distance fee from the controller's chunk; seconds at the tier's speed.
+     */
+    public static Estimate estimate(Plan p, Tuning u, int tier, int px, int py, int pz) {
+        long blocks = 0;
+        double op = 0;
+        int ocx = px >> 4, ocz = pz >> 4;
+        for (int i = 0; i < p.total(); i++) {
+            Part part = p.part(i);
+            int top = p instanceof LanePlan ? Math.min(part.top(), py) : part.top();
+            long n = (long) part.cells() * Math.max(0, top - part.bottom() + 1);
+            blocks += n;
+            op += (double) n * cost(u, tier, distance(part.cx() - ocx, part.cz() - ocz));
+        }
+        double speed = speed(u, tier);
+        long secs = speed <= 0 ? 0 : (long) Math.ceil(blocks / speed);
+        return new Estimate(blocks, Math.round(op), secs);
+    }
+
+    /** True for the tunnel's light spots: every {@link #LIGHT_EVERY} blocks along it from the fourth, on its left wall. */
+    public static boolean lightAt(Spec s, int along) {
+        return Math.floorMod(along - GAP - LIGHT_EVERY / 2, LIGHT_EVERY) == 0;
+    }
+
+    /** Has the owner been away too long: away (not online) for at least {@code days} days ({@code days} 0: never). */
+    public static boolean forgotten(long nowMs, long seenMs, int days) {
+        if (days <= 0 || seenMs <= 0) return false;
+        return nowMs - seenMs >= days * 86_400_000L;
     }
 
     // ------------------------------------------------------------------ states
@@ -224,7 +579,7 @@ public final class QuarryMath {
     public enum State {
         IDLE("idle"), RUNNING("running"), STOPPED("stopped"), FINISHED("finished"), NOT_FORMED("not_formed"),
         FEATURE_OFF("feature_off"), NO_POWER("no_power"), OUTPUT_FULL("output_full"), PROTECTED("protected"),
-        BORDER("border"), OWNER_AWAY("owner_away"), LOADING("loading");
+        BORDER("border"), OWNER_AWAY("owner_away"), LOADING("loading"), FORGOTTEN("forgotten");
 
         private final String key;
 
@@ -244,7 +599,7 @@ public final class QuarryMath {
         /** True while the job is paused and waits for something (not stopped, not done). */
         public boolean waiting() {
             return this == NO_POWER || this == OUTPUT_FULL || this == PROTECTED || this == BORDER || this == OWNER_AWAY
-                    || this == NOT_FORMED || this == FEATURE_OFF;
+                    || this == NOT_FORMED || this == FEATURE_OFF || this == FORGOTTEN;
         }
     }
 
@@ -252,7 +607,7 @@ public final class QuarryMath {
     public static int colour(State s) {
         return switch (s) {
             case RUNNING, LOADING, FINISHED -> 0;
-            case IDLE, STOPPED, OUTPUT_FULL, PROTECTED, BORDER, OWNER_AWAY -> 1;
+            case IDLE, STOPPED, OUTPUT_FULL, PROTECTED, BORDER, OWNER_AWAY, FORGOTTEN -> 1;
             default -> 2;
         };
     }

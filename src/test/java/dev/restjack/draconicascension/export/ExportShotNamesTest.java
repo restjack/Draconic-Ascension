@@ -55,7 +55,8 @@ class ExportShotNamesTest {
             "disenchanter_book_split", "disenchanter_drop", "disenchanter_split_picker", // #499 step 2: modes and books
             "disenchanter_filter", // #499 step 3: the block's filter and Feed Enchanter
             "shield_settings", "shield_settings_custom", // #506: the Shield Gauntlet's settings screen
-            "quarry_idle", "quarry_running", "quarry_output_full", "quarry_not_formed", "quarry_creative"); // #511: the Quarry Controller
+            "quarry_idle", "quarry_running", "quarry_output_full", "quarry_not_formed", "quarry_creative", // #511: the Quarry Controller
+            "quarry_box", "quarry_box_flatten", "quarry_tunnel", "quarry_tunnel_short", "quarry_queue", "quarry_forgotten"); // #511 part 2
     /** #409: the export's Draconic Evolution shots: only DeShots makes de_ shots, so {@code --only de_} takes them alone. */
     private static final String DE_SHOTS = "dev.restjack.draconicascension.export.client.DeShots";
     /**
