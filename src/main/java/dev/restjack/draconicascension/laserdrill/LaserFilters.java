@@ -36,7 +36,7 @@ public final class LaserFilters {
             Codec.INT.optionalFieldOf("action", LaserFilter.VOID).forGetter(LaserFilter.Rule::action)
     ).apply(b, LaserFilter.Rule::new));
     /** Saved by name; a missing field takes its default, so later parts can add more. */
-    static final Codec<LaserFilter.Filter> CODEC = RecordCodecBuilder.create(b -> b.group(
+    public static final Codec<LaserFilter.Filter> CODEC = RecordCodecBuilder.create(b -> b.group(
             Codec.BOOL.optionalFieldOf("on", LaserFilter.Filter.DEFAULT.on()).forGetter(LaserFilter.Filter::on),
             Codec.INT.optionalFieldOf("other", LaserFilter.Filter.DEFAULT.other()).forGetter(LaserFilter.Filter::other),
             RULE_CODEC.listOf().optionalFieldOf("rules", List.of()).forGetter(LaserFilter.Filter::rules)

@@ -6,9 +6,12 @@ import dev.restjack.draconicascension.team.TeamAccess;
 import dev.restjack.draconicascension.ward.WardCrystalTile;
 import dev.restjack.draconicascension.ward.WardIndex;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -71,6 +74,25 @@ public final class QuarryWorld {
     }
 
     private static final ItemStack TOOL = new ItemStack(Items.NETHERITE_PICKAXE);
+
+    /** Part 4a: what the block drops when mined with {@code tool} ({@link #tool}). */
+    public static List<ItemStack> drops(ServerLevel level, BlockPos pos, BlockState state, FakePlayer as, ItemStack tool) {
+        return Block.getDrops(state, level, pos, null, as, tool);
+    }
+
+    /**
+     * Part 4a: the tool the loot sees with the quarry's modules: a netherite pickaxe with Silk Touch or Fortune
+     * {@code fortune}, or Shears ({@code shear}: the Shears module on and a shear-able block, {@link
+     * dev.restjack.draconicascension.laserdrill.LaserShears#shearable}). No module: the plain pickaxe.
+     */
+    public static ItemStack tool(ServerLevel level, int fortune, boolean silk, boolean shear) {
+        if (fortune <= 0 && !silk && !shear) return TOOL;
+        ItemStack t = new ItemStack(shear ? Items.SHEARS : Items.NETHERITE_PICKAXE);
+        var lookup = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        if (silk) lookup.get(Enchantments.SILK_TOUCH).ifPresent(h -> EnchantmentHelper.updateEnchantments(t, m -> m.upgrade(h, 1)));
+        else if (fortune > 0) lookup.get(Enchantments.FORTUNE).ifPresent(h -> EnchantmentHelper.updateEnchantments(t, m -> m.upgrade(h, fortune)));
+        return t;
+    }
 
     /** The owner's stand-in for events and spawn protection (a fake player with the owner's id). */
     public static FakePlayer as(ServerLevel level, @Nullable UUID owner, String name) {

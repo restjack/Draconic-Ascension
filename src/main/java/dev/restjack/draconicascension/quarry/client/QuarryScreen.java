@@ -15,6 +15,7 @@ import dev.restjack.draconicascension.gadget.client.GadgetView;
 import dev.restjack.draconicascension.quarry.QuarryMath;
 import dev.restjack.draconicascension.quarry.QuarryMath.Spec;
 import dev.restjack.draconicascension.quarry.QuarryMenu;
+import dev.restjack.draconicascension.quarry.QuarryModules;
 import dev.restjack.draconicascension.quarry.QuarryTile;
 import dev.restjack.draconicascension.ui.DaContainerScreen;
 import dev.restjack.draconicascension.ui.FlatButton;
@@ -51,7 +52,7 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 import static dev.restjack.draconicascension.quarry.QuarryMath.State;
 
 /**
- * Quarry Controller screen (#511), flat look like the Laser Drill and Shield settings: the energy bar on the left, three
+ * Quarry Controller screen (#511), flat look like the Laser Drill and Shield settings: the energy bar on the left, four
  * pages, Start (Resume) / Stop / Clear / Queue under them, and a soft status box (the state, or the reply to a button).
  * <ul>
  *   <li><b>Setup</b> (part 2): the mode pill (Lane / Box / Tunnel) and its rows. Lane: direction, "stop after" chunks,
@@ -61,6 +62,9 @@ import static dev.restjack.draconicascension.quarry.QuarryMath.State;
  *       {@link QuarryPreview}) and the estimate: chunks against the cap, blocks, energy and time.</li>
  *   <li><b>Job</b>: the running job (mode and chunk, layer, blocks mined, cost a block, items held) and what waits.</li>
  *   <li><b>Queue</b>: the jobs that start one after another when a job finishes; each row moves up or down or goes.</li>
+ *   <li><b>Modules</b> (part 4a): a row per module slot (Creative: per built-in module) with its cost, On / Off and Take
+ *       out; the Filter's boxes with Copy from drill; what the active modules add to a block. Modules go in by using them
+ *       on the controller.</li>
  * </ul>
  * The side column: Settings (the look) and Info (what it does, the tier's numbers, the guide page). The setup can
  * change only while no job is set (Clear first); Queue adds the setup to the queue at any time.
@@ -69,8 +73,10 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     static final String P = "screen.draconicascension.quarry.";
     private static final GuiToolkit TK = new GuiToolkit("screen.draconicascension.quarry");
     private static final int W = 240, X = 26, PILL_X = 64, CW = W - 6 - X, ROW = SidePanel.ROW, TAB_LINE = 0xFF3A8FB7;
-    static final String[] PAGES = {"setup", "job", "queue"};
-    public static final int SETUP = 0, JOB = 1, QUEUE = 2;
+    static final String[] PAGES = {"setup", "job", "queue", "modules"};
+    public static final int SETUP = 0, JOB = 1, QUEUE = 2, MODULES = 3;
+    /** Part 4a: a module row's height on the Modules page, and the most rows (Chaotic's 8 slots). */
+    private static final int MOD_ROW = 13, MOD_ROWS = 8;
     private static final int TAB_Y = 15, PAGE_Y = 34, PREVIEW_Y = PAGE_Y + 6 * ROW, EST_Y = PREVIEW_Y + ROW + 1,
             BUTTONS_Y = EST_Y + 22, STATUS_Y = BUTTONS_Y + 20, H = STATUS_Y + 30;
     private static final long REPLY_MS = 3000;
@@ -126,12 +132,14 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
             GuiButton b = FlatButton.tab(root, () -> pageName(pi), () -> TAB_LINE).setToggleMode(() -> page == pi)
                     .setTooltip(() -> List.of(tr("page." + PAGES[pi]), tr("page." + PAGES[pi] + ".info").withStyle(ChatFormatting.GRAY)))
                     .onPress(() -> page = pi);
-            place(b, root, X + p * 56, TAB_Y, 54, 15);
+            int tw = (CW + 2) / PAGES.length - 2;
+            place(b, root, X + p * (tw + 2), TAB_Y, tw, 15);
         }
 
         buildSetup(group(root, () -> page == SETUP));
         buildJob(group(root, () -> page == JOB));
         buildQueue(group(root, () -> page == QUEUE));
+        buildModules(group(root, () -> page == MODULES));
 
         int bw = (CW - 12) / 4;
         place(FlatButton.create(root, () -> tr(tile.jobOn.get() && !tile.running.get() ? "resume" : "start"))
@@ -153,6 +161,105 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         SidePanel.flatThemeRow(sb, 0, 13, this::show);
         info.stats(this::infoStats).guide("crystal_quarry")
                 .info(TK, root, 200, 0, this::infoLines, Palette.BG::text, this::show);
+    }
+
+    // ------------------------------------------------------------------ Modules (part 4a)
+
+    /**
+     * The Modules page: a row per slot (Creative: per built-in module), each with its cost and an On / Off switch, and
+     * Take out for a fitted one; the Filter's boxes with Copy from drill; what all active modules add to a block.
+     */
+    private void buildModules(GuiElement<?> g) {
+        SidePanel.flatHeading(g, X, PAGE_Y, CW, Component.empty());
+        place(text(g, this::modulesHeading).setTooltip(this::modulesTip), g, X, PAGE_Y + 2, CW, 9);
+        for (int i = 0; i < MOD_ROWS; i++) {
+            int ri = i, y = PAGE_Y + 13 + i * MOD_ROW;
+            GuiElement<?> row = group(g, () -> ri < modRows());
+            place(text(row, () -> modName(ri)).setTooltip(() -> modTip(ri)), row, X, y + 2, CW - 78, 9);
+            place(text(row, () -> modCost(ri)).setTooltip(() -> modTip(ri)), row, X + CW - 76, y + 2, 30, 9);
+            GuiElement<?> filled = group(row, () -> modFit(ri) != null);
+            place(FlatButton.create(filled, () -> onOff(modOn(ri))).setTooltip(() -> modTip(ri)).onPress(() -> {
+                QuarryModules.Fit f = modFit(ri);
+                if (f != null) tile.requestSwitchModule(f.kind(), !modOn(ri));
+            }), filled, X + CW - 44, y, 26, 11);
+            GuiElement<?> take = group(row, () -> modFit(ri) != null && !QuarryModules.builtIn(tile.tier()));
+            place(FlatButton.create(take, () -> UiFont.pixel("x")).setTooltip(() -> List.of(tr("module.take"), tr("module.take.info").withStyle(ChatFormatting.GRAY)))
+                    .onPress(() -> tile.requestTakeModule(ri)), take, X + CW - 15, y, 13, 11);
+        }
+        int fy = PAGE_Y + 13 + MOD_ROWS * MOD_ROW + 2;
+        place(text(g, this::filterLine).setTooltip(this::filterTip), g, X, fy + 3, CW - 74, 9);
+        place(FlatButton.create(g, () -> tr("module.filter.copy")).setTooltip(this::filterTip).onPress(tile::requestCopyFilter), g, X + CW - 72, fy, 72, 13);
+        place(text(g, this::modulesTotal).setTooltip(this::modulesTip), g, X, fy + 16, CW, 9);
+    }
+
+    /** Rows shown: the tier's slots, or every built-in module on Creative. */
+    private int modRows() {
+        return Math.min(MOD_ROWS, QuarryModules.builtIn(tile.tier()) ? QuarryModules.Kind.values().length : QuarryModules.slots(tile.tier()));
+    }
+
+    private QuarryModules.@org.jetbrains.annotations.Nullable Fit modFit(int i) {
+        List<QuarryModules.Fit> present = QuarryModules.present(tile.fitted(), tile.tier());
+        return i < present.size() ? present.get(i) : null;
+    }
+
+    private boolean modOn(int i) {
+        QuarryModules.Fit f = modFit(i);
+        return f != null && tile.activeModules().has(f.kind());
+    }
+
+    static Component kindName(QuarryModules.Fit f) {
+        MutableComponent c = tr("module." + f.kind().key);
+        if (f.kind() == QuarryModules.Kind.FORTUNE) c.append(" ").append(Component.translatable("enchantment.level." + f.level()));
+        return c;
+    }
+
+    private Component modName(int i) {
+        QuarryModules.Fit f = modFit(i);
+        if (f == null) return tr("module.empty").withStyle(ChatFormatting.DARK_GRAY);
+        return kindName(f);
+    }
+
+    private Component modCost(int i) {
+        QuarryModules.Fit f = modFit(i);
+        if (f == null) return Component.empty();
+        if (QuarryMath.creative(tile.tier())) return tr("free");
+        return tr("module.percent", QuarryModules.percent(tile.moduleCosts(), f.kind(), f.level()));
+    }
+
+    private List<Component> modTip(int i) {
+        QuarryModules.Fit f = modFit(i);
+        if (f == null) return List.of(tr("module.empty"), tr("module.empty.info").withStyle(ChatFormatting.GRAY));
+        List<Component> l = new ArrayList<>(List.of(kindName(f), onOff(modOn(i)), tr("module." + f.kind().key + ".info").withStyle(ChatFormatting.GRAY)));
+        l.add((QuarryMath.creative(tile.tier()) ? tr("module.cost.free")
+                : tr("module.cost", QuarryModules.percent(tile.moduleCosts(), f.kind(), f.level()))).withStyle(ChatFormatting.GOLD));
+        if (f.kind() == QuarryModules.Kind.FORTUNE || f.kind() == QuarryModules.Kind.SILK) l.add(tr("module.clash").withStyle(ChatFormatting.GRAY));
+        return l;
+    }
+
+    private Component modulesHeading() {
+        if (QuarryModules.builtIn(tile.tier())) return tr("modules.built_in");
+        return tr("modules.slots", tile.fitted().size(), QuarryModules.slots(tile.tier()));
+    }
+
+    private Component modulesTotal() {
+        if (QuarryMath.creative(tile.tier())) return tr("modules.total.free");
+        int pct = tile.modulePercent();
+        long base = QuarryMath.cost(tuning(), tile.tier(), 0);
+        return tr("modules.total", pct, NumberFormat.op(QuarryModules.withPercent(base, pct)));
+    }
+
+    private List<Component> modulesTip() {
+        return List.of(tr("page.modules"), tr("modules.info").withStyle(ChatFormatting.GRAY), modulesTotal().copy().withStyle(ChatFormatting.GOLD),
+                tr("modules.upgrade").withStyle(ChatFormatting.GRAY));
+    }
+
+    private Component filterLine() {
+        int n = tile.filterRules().rules().size();
+        return n == 0 ? tr("module.filter.none") : tr("module.filter.boxes", n);
+    }
+
+    private List<Component> filterTip() {
+        return List.of(tr("module.filter.copy"), filterLine(), tr("module.filter.copy.info").withStyle(ChatFormatting.GRAY));
     }
 
     private Component pageName(int p) {
@@ -437,12 +544,13 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         QuarryMath.Plan p = setupPlan();
         if (p == null) return Component.empty();
         QuarryMath.Estimate e = QuarryMath.estimate(p, tuning(), tile.tier(), tile.getBlockPos().getX(), py(), tile.getBlockPos().getZ());
-        Component op = QuarryMath.creative(tile.tier()) ? tr("free") : Component.literal(NumberFormat.op(e.op()));
+        Component op = QuarryMath.creative(tile.tier()) ? tr("free") : Component.literal(NumberFormat.op(QuarryModules.withPercent(e.op(), tile.modulePercent())));
         return tr(mode() == QuarryMath.LANE ? "est.work.about" : "est.work", NumberFormat.full(e.blocks()), op, NumberFormat.duration(e.seconds()));
     }
 
     private List<Component> estimateTip() {
         return List.of(tr("est"), estimateChunks(), estimateWork(), tr("est.info").withStyle(ChatFormatting.GRAY),
+                tr("est.modules", tile.modulePercent()).withStyle(ChatFormatting.GOLD),
                 tr("est.cap", tuning().maxChunks()).withStyle(ChatFormatting.GRAY));
     }
 
@@ -614,7 +722,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
 
     private List<Component> infoLines() {
         return List.of(Component.translatable("tooltip.draconicascension.quarry.controller"), tr("info.build"), tr("info.lane"), tr("info.box"),
-                tr("info.tunnel"), tr("info.queue"), tr("info.output"), tr("info.power"), tr("info.waits"), tr("info.loading"), tr("info.forgotten"));
+                tr("info.tunnel"), tr("info.queue"), tr("info.output"), tr("info.power"), tr("info.modules"), tr("info.waits"), tr("info.loading"), tr("info.forgotten"));
     }
 
     private List<StatRows.Row> infoStats() {

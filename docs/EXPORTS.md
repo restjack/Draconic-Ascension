@@ -291,6 +291,8 @@ The Quarry Controller (#511 parts 1 and 2, prefix `quarry`), default config numb
 | `quarry_tunnel_short` | That tunnel running (Job page, chunk 3 / 7): the second line says the floor and lights are skipped for want of blocks |
 | `quarry_queue` | The Chaotic one's Queue page with three jobs waiting (a box, a tunnel, a lane), each with up, down and remove |
 | `quarry_forgotten` | A Wyvern job paused because its owner has been away too long: "Paused (owner away too long)" |
+| `quarry_modules` | #511 part 4a: the Draconic one's Modules page: 4 of 6 slots used (Fortune II, Shears, Filter switched off, Muffler), each with its cost, On / Off and Take out; the Filter's 5 boxes with Copy from drill; what the modules add a block |
+| `quarry_modules_creative` | The Creative one's Modules page: every module built in, Silk Touch, Liquid Void and Muffler on, the rest off, all free |
 
 The Chaos Lance (#374) has no screen; its icons have a shot of their own (#428):
 

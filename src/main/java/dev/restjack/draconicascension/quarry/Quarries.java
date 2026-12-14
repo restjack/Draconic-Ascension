@@ -11,6 +11,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
@@ -74,7 +75,29 @@ public final class Quarries {
 
     /** CONTROLLERS.get(tier), 0 Drake to 4 Creative. */
     public static final List<DeferredHolder<Block, QuarryControllerBlock>> CONTROLLERS = new ArrayList<>();
-    public static final List<DeferredHolder<Item, ItemBlockBCore>> CONTROLLER_ITEMS = new ArrayList<>();
+    public static final List<DeferredHolder<Item, ControllerItem>> CONTROLLER_ITEMS = new ArrayList<>();
+
+    /**
+     * The controller item. Part 4a: the fusion upgrade (the lower tier as catalyst) copies the job, settings, modules, held
+     * items and OP onto the result; modules beyond the new tier's slots go to the held items when it is placed.
+     */
+    public static final class ControllerItem extends ItemBlockBCore implements com.brandon3055.draconicevolution.api.crafting.IFusionDataTransfer {
+        ControllerItem(Block block, Item.Properties properties) {
+            super(block, properties);
+        }
+
+        @Override
+        public void transferIngredientData(ItemStack result, com.brandon3055.draconicevolution.api.crafting.IFusionInventory inv,
+                                           net.minecraft.core.HolderLookup.Provider provider) {
+            carry(inv.getCatalystStack(), result);
+        }
+    }
+
+    /** Copies a controller item's saved data onto another; nothing when it has none. */
+    public static void carry(ItemStack from, ItemStack to) {
+        CustomData d = from.get(DATA.get());
+        if (d != null) to.set(DATA.get(), d);
+    }
 
     static {
         Rarity[] rarity = {Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE, Rarity.EPIC, Rarity.EPIC};
@@ -83,7 +106,7 @@ public final class Quarries {
             String name = QuarryMath.TIER_NAMES[t] + "_quarry_controller";
             var block = BLOCKS.register(name, id -> new QuarryControllerBlock(tiered(id, t), t));
             CONTROLLERS.add(block);
-            CONTROLLER_ITEMS.add(ITEMS.register(name, id -> new ItemBlockBCore(block.get(),
+            CONTROLLER_ITEMS.add(ITEMS.register(name, id -> new ControllerItem(block.get(),
                     new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix().rarity(rarity[t]))));
         }
     }

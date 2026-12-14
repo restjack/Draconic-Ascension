@@ -114,6 +114,10 @@ CodeChicken Lib `port.3`.
 - Crystal Quarry part 3: a crystal frame over the chunk being mined, with pylons that fill purple to orange, glowing
   rails, a gantry and laser, a scan light, ore flashes, a fold-and-walk to the next chunk and a beacon on finish; client
   setting "Quarry animation" Full / Light / Off (#511).
+- Crystal Quarry part 4a: module slots (2 / 4 / 6 / 8 by tier) for the Laser Drill's own modules: Fortune or Silk
+  Touch, Shears, Liquid Void (sources into a Rift Tank next to it), Muffler, Filter and Restore (ores only, stone put
+  back), each switchable with its cost on the new Modules page; the Creative quarry has them all built in, and the
+  fusion upgrade keeps the job and modules (#511).
 
 ### Changed
 

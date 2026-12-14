@@ -21,7 +21,7 @@ import java.util.function.Consumer;
 import static dev.restjack.draconicascension.quarry.QuarryMath.State;
 
 /**
- * Dev screen export (see {@link ScreenExport}): the Quarry Controller screen (#511 parts 1 and 2). Default config numbers; the
+ * Dev screen export (see {@link ScreenExport}): the Quarry Controller screen (#511 parts 1, 2 and 4a). Default config numbers; the
  * export has no world, so the depth row counts from Y -64.
  */
 public final class QuarryShots {
@@ -43,6 +43,9 @@ public final class QuarryShots {
         list.add(new Shot("quarry_tunnel_short", () -> runningTunnel(State.RUNNING, true), s -> {}));
         list.add(new Shot("quarry_queue", QuarryShots::queue, s -> {}));
         list.add(new Shot("quarry_forgotten", () -> running(QuarryMath.WYVERN, State.FORGOTTEN, 0), s -> {}));
+        // part 4a: the Modules page
+        list.add(new Shot("quarry_modules", QuarryShots::modules, s -> {}));
+        list.add(new Shot("quarry_modules_creative", QuarryShots::modulesCreative, s -> {}));
         for (String w : new String[]{"settings", "info"})
             list.add(new Shot("quarry_" + w, SidePanel.exportOpen(w, () -> idle(QuarryMath.WYVERN)), s -> {}));
         return list;
@@ -135,6 +138,42 @@ public final class QuarryShots {
         ManagedBytes.set(t.state, State.IDLE.ordinal());
         t.energy.modifyEnergyStored(t.energy.getMaxOPStored() / 3);
         return open(t, QuarryScreen.QUEUE);
+    }
+
+    /** Draconic, the Modules page: Fortune II, Shears, Filter (5 boxes copied, switched off) and a Muffler in 4 of its 6 slots. */
+    private static Screen modules() {
+        QuarryTile t = tile(QuarryMath.DRACONIC);
+        net.minecraft.nbt.CompoundTag m = new net.minecraft.nbt.CompoundTag();
+        net.minecraft.nbt.ListTag items = new net.minecraft.nbt.ListTag();
+        for (String id : new String[]{"item_draconic_laser_fortune", "item_drake_laser_shears", "item_drake_laser_filter", "item_drake_laser_muffler"})
+            items.add(net.minecraft.nbt.StringTag.valueOf("draconicascension:" + id));
+        m.put("items", items);
+        net.minecraft.nbt.ListTag off = new net.minecraft.nbt.ListTag();
+        off.add(net.minecraft.nbt.StringTag.valueOf("filter"));
+        m.put("off", off);
+        java.util.List<dev.restjack.draconicascension.laserdrill.LaserFilter.Rule> rules = new java.util.ArrayList<>();
+        String[] ids = {"minecraft:cobblestone", "minecraft:cobbled_deepslate", "minecraft:dirt", "minecraft:gravel", "minecraft:andesite"};
+        for (int i = 0; i < ids.length; i++) rules.add(new dev.restjack.draconicascension.laserdrill.LaserFilter.Rule(i, ids[i], "",
+                dev.restjack.draconicascension.laserdrill.LaserFilter.VOID));
+        dev.restjack.draconicascension.laserdrill.LaserFilters.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE,
+                new dev.restjack.draconicascension.laserdrill.LaserFilter.Filter(true, dev.restjack.draconicascension.laserdrill.LaserFilter.CHEST, rules))
+                .result().ifPresent(f -> m.put("filter", f));
+        t.mods.set(m);
+        ManagedBytes.set(t.state, State.IDLE.ordinal());
+        t.energy.modifyEnergyStored(t.energy.getMaxOPStored() / 2);
+        return open(t, QuarryScreen.MODULES);
+    }
+
+    /** Creative, the Modules page: every module built in, Silk Touch, Liquid Void and Muffler switched on, the rest off. */
+    private static Screen modulesCreative() {
+        QuarryTile t = tile(QuarryMath.CREATIVE);
+        net.minecraft.nbt.CompoundTag m = new net.minecraft.nbt.CompoundTag();
+        net.minecraft.nbt.ListTag off = new net.minecraft.nbt.ListTag();
+        for (String k : new String[]{"fortune", "shears", "filter", "restore"}) off.add(net.minecraft.nbt.StringTag.valueOf(k));
+        m.put("off", off);
+        t.mods.set(m);
+        ManagedBytes.set(t.state, State.IDLE.ordinal());
+        return open(t, QuarryScreen.MODULES);
     }
 
     private static void set(QuarryTile t, QuarryMath.Spec s) {
