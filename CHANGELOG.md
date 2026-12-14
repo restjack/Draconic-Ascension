@@ -207,6 +207,7 @@ CodeChicken Lib `port.3`.
   Crystal, Compact Energy Core, Solar Crystal, Dislocator Pedestal and its portal, Celestial Manipulator, Rift Vault
   swirl, Mob Grinder area outline, Elevator and Launch Pad sparks, and the Laser Drill and Chaos Lance beams (were
   white or Chaotic red). They still work on Chaotic numbers (#503).
+- Crystal Quarry Overclock module: 2x speed now costs 3x the power a tick (+50% a block), not 3x a block (#511).
 
 ### Fixed
 

@@ -87,7 +87,7 @@ The quarry's own:
 - **Mob Guard**: torches on the floor of each finished chunk.
 - **Lava to Power** (Draconic and up): lava in the area becomes energy.
 - **Rift Output** (Draconic and up): drops go straight to a Rift Vault channel.
-- **Overclock** (Chaotic only): twice the speed for three times the power, only if the server allows it (off by default).
+- **Overclock** (Chaotic only): twice the speed for three times the power a tick (+50% a block), only if the server allows it (off by default).
 
 ## Info features
 
