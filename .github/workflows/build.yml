@@ -2,7 +2,8 @@
 # Draconic Evolution, Brandon's Core and CodeChicken Lib are built from the public forks at the commits pinned in
 # ci/forks.properties (cached by those commits); the other mods come from their public Maven / Modrinth files listed in
 # ci/mods.txt. All of them go into libs/ on the runner only. Only test reports are uploaded: no artifact holds a
-# dependency jar (DE's and Brandon's Core's licence forbids uploading theirs), and the DA jar is not uploaded either.
+# dependency jar (DE's and Brandon's Core's licence forbids uploading theirs). The DA jar is published only by a manual
+# run with "dev_release" ticked: it replaces the rolling "dev" pre-release with the DA jar alone (owner trial, 2026-12).
 name: Build
 
 # Actions are pinned by commit (tag in the comment); bump by looking up the new tag's commit.
@@ -12,6 +13,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      dev_release:
+        description: Publish the DA jar as the rolling "dev" pre-release
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -80,3 +86,52 @@ jobs:
             build/test-results/
             build/reports/tests/
             build/gametest/report.xml
+
+      # Manual dev release only: hand the DA jar (and nothing from libs/) to the release job.
+      - name: Pick the DA jar
+        if: github.event_name == 'workflow_dispatch' && inputs.dev_release
+        run: |
+          mapfile -t jars < <(find build/libs -maxdepth 1 -name 'DraconicAscension-*.jar' ! -name '*-sources.jar')
+          if [ "${#jars[@]}" -ne 1 ]; then echo "::error::expected one DA jar, found: ${jars[*]}"; exit 1; fi
+          mkdir -p dev-jar && cp "${jars[0]}" dev-jar/
+          ls -1 dev-jar
+
+      - name: Upload the DA jar for the release job
+        if: github.event_name == 'workflow_dispatch' && inputs.dev_release
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: da-dev-jar
+          retention-days: 1
+          if-no-files-found: error
+          path: dev-jar/DraconicAscension-*.jar
+
+  dev-release:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.dev_release && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Get the DA jar
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: da-dev-jar
+          path: dev-jar
+
+      - name: Replace the rolling dev pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          jar="$(ls dev-jar/DraconicAscension-*.jar)"
+          name="$(basename "$jar")"
+          printf '%s\n' \
+            "Automatic development build of \`main\` at ${GITHUB_SHA::7}. Not a release: it may have bugs and is not checked in game." \
+            "" \
+            "Needs the Draconic Evolution, Brandon's Core and CodeChicken Lib builds named in the Unreleased section of" \
+            "\`CHANGELOG.md\`. New features are off until switched on with \`/da feature\`." \
+            > notes.md
+          gh release delete dev --cleanup-tag --yes || true
+          gh release create dev "$jar#$name" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Development build ($name)" --notes-file notes.md
