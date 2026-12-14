@@ -19,7 +19,7 @@ import java.util.Map;
  * Our own creative tabs (#379): Blocks (machines and other working blocks), Deco blocks and Items, each grouped and in
  * tier order ({@link TabOrder}, #137). Which tab shows an item is {@link TabOrder#tabsOf}. Built from the item registry
  * when a tab opens, so new content shows up without being listed here (an item no tab lists is in none, and
- * {@code TabOrderTest} and {@code CreativeTabGameTests} fail). Old ids kept only for old saves
+ * {@code TabOrderTest} and {@code CreativeTabGameTests} fail). Energy items that are {@link CreativeCharged.Full} also show a full copy (#505). Old ids kept only for old saves
  * ({@link Migrations#hidden}) are left out. The Blocks tab keeps the old single tab's id ({@code main}), so saved
  * references and other mods' lookups still find it.
  */
@@ -57,7 +57,8 @@ final class DATab {
             if (id.getNamespace().equals(DraconicAscension.MODID) && !Migrations.hidden(id.getPath()) // #129: no old ids
                     && TabOrder.inTab(tab, id.getPath())) items.put(id.getPath(), item);
         });
-        for (String path : TabOrder.sort(List.copyOf(items.keySet()))) out.accept(dev.restjack.draconicascension.laserdrill.LaserDrillBuiltIn.tabStack(items.get(path)));
+        for (String path : TabOrder.sort(List.copyOf(items.keySet())))
+            CreativeCharged.stacks(dev.restjack.draconicascension.laserdrill.LaserDrillBuiltIn.tabStack(items.get(path))).forEach(out::accept); // #505: and full copies
     }
 
     private static ItemStack icon(String path) {

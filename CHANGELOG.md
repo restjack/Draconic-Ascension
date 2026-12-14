@@ -167,6 +167,8 @@ CodeChicken Lib `port.3`.
 - Mob Grinder and Repair Station: when the Control stops them, Jade (and the screen) now says the Control panel's words,
   "Waiting for redstone (needs a signal)" or "(needs no signal)", instead of "Stopped by its Control"; a Repair Station
   turned off in the server config now says so (#497).
+- Shield Gauntlet: the creative tabs (Combat and DA's Items tab) now show a fully charged copy of each
+  tier next to the empty one, so testing needs no charger (#505).
 
 ### Fixed
 
