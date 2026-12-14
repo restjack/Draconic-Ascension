@@ -863,7 +863,8 @@ public final class ShieldService {
     /**
      * Every gauntlet the player wears, Curios slots first, then the off hand. Curios is reached only through Brandon's
      * Core's equipment manager ({@link ChargeService#curios}; Draconic Evolution sets it only when Curios is installed),
-     * so DA has no Curios dependency. The {@code curios:hands} tag lets the gauntlet into the hands slot.
+     * so DA has no Curios dependency. The {@code curios:hands} tag lets the gauntlet into the hands slot. The main hand
+     * does not count (#501): it holds tools and weapons, and a gauntlet there would switch on and off with the hotbar.
      */
     public static List<Worn> worn(Player p, State s) {
         List<Worn> out = new ArrayList<>();
@@ -892,6 +893,8 @@ public final class ShieldService {
         for (Worn w : worn) c.add(new ShieldMath.Candidate(tierOf(w.stack()), w.stack() == s.stack ? s.stored() : ShieldEnergy.stored(w.stack())));
         int i = ShieldMath.pick(c);
         Worn pick = i < 0 ? null : worn.get(i);
+        // #501: only the working gauntlet shows a mode; a spare one (or one loaded with an old look) reads unused
+        for (Worn w : worn) if (w != pick && w.stack() != s.stack && w.stack().has(ShieldGauntlets.MODE.get())) clearLook(w);
         if (pick != null && pick.stack() == s.stack) {
             s.handler = pick.handler();
             s.slot = pick.slot();
@@ -906,6 +909,22 @@ public final class ShieldService {
             // a gauntlet put on already low doesn't warn; the warning is for one that runs low while worn
             s.warned = ShieldMath.lowPower(ShieldEnergy.stored(s.stack), ShieldMath.capacity(tuning(s), tierOf(s.stack)), combat(s).lowPowerPercent());
         }
+    }
+
+    /** #501: takes the look off a worn gauntlet that doesn't work, and puts it back into its Curios slot so the client sees it. */
+    private static void clearLook(Worn w) {
+        w.stack().remove(ShieldGauntlets.MODE.get());
+        if (w.handler() != null && w.slot() >= 0 && w.slot() < w.handler().getSlots() && w.handler().getStackInSlot(w.slot()) == w.stack())
+            w.handler().setStackInSlot(w.slot(), w.stack());
+    }
+
+    /**
+     * #501: true when {@code stack} is a gauntlet carrying a look it should not: {@code p} has no shield, or works another
+     * gauntlet. {@link ShieldGauntletItem#inventoryTick} clears it.
+     */
+    public static boolean staleLook(Player p, ItemStack stack) {
+        if (!stack.has(ShieldGauntlets.MODE.get())) return false;
+        return !p.hasData(ShieldGauntlets.STATE.get()) || of(p).stack != stack;
     }
 
     /** Writes the drain and mode to the stack, and back into its Curios slot so the client sees it. */

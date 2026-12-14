@@ -195,6 +195,7 @@ public final class PerfPlan {
         m.put("dislocator_pedestal_portal", "a portal cell: only a Portal Pedestal with a linked point opens one (no clean way to hold 200 open)");
         m.put(".*rift_lamp", "a lamp: its only tick is the vanilla lamp's short delay when its signal goes off; nothing runs while it stands");
         m.put(".*_(dislocator|rift)_tablet", "ticks only while a player carries it (one player in a bench); no world cost per placed block");
+        m.put(".*_shield_gauntlet", "ticks only while a player carries it, and then only drops a stale shield look (#501); no world cost");
         m.put("creative_rift_void_crystal", "the Creative Rift Crystal's Void form as an item; placed it is a creative_rift_crystal (rift_crystals), and "
                 + "its item renderer only draws in a hand or an inventory");
         m.put("laser_drill.*|.*_laser_drill", "its beam follows the player holding it: one beam in a bench with one player; lance_beams draws the same Rift beam effect 200 times");

@@ -96,6 +96,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.team.TeamGameTests.tests()); // issue #14
             list.addAll(MigrationGameTests.tests()); // issue #145
             list.addAll(SaveSizeGameTests.tests()); // issue #449
+            list.addAll(ComponentHashGameTests.tests()); // issue #501
             list.addAll(dev.restjack.draconicascension.monitor.MonitorMergeGameTests.tests()); // issue #107
             list.addAll(dev.restjack.draconicascension.monitor.ReactorMonitorGameTests.tests()); // issue #15
             list.addAll(dev.restjack.draconicascension.monitor.MonitorMissingGameTests.tests()); // issue #175
