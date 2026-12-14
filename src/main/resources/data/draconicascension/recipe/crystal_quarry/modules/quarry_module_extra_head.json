@@ -1,0 +1,30 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "crystalQuarry"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "#P#",
+    "ABA",
+    "#Q#"
+  ],
+  "key": {
+    "#": "#c:nuggets/draconium_awakened",
+    "A": "draconicevolution:wyvern_core",
+    "B": "draconicevolution:module_core",
+    "P": "draconicascension:quarry_crystal",
+    "Q": "draconicascension:quarry_casing"
+  },
+  "result": {
+    "count": 1,
+    "id": "draconicascension:quarry_module_extra_head"
+  }
+}

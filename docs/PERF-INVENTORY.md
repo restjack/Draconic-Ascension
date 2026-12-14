@@ -19,7 +19,7 @@ when a block or item that draws or ticks is in no kind (`bench/PerfPlan.kinds()`
 | | Count | Draw or tick | In a bench kind |
 |---|---|---|---|
 | Blocks | 270 | 131 | 149 |
-| Items (not block items) | 95 | 22 | 5 |
+| Items (not block items) | 106 | 22 | 5 |
 
 The 268 block items share their block's row.
 
@@ -372,6 +372,17 @@ The 268 block items share their block's row.
 | `item_wyvern_looting` | - | - | no (nothing to measure) |
 | `item_wyvern_soulbound` | - | - | no (nothing to measure) |
 | `push_pull_card` | - | - | no (nothing to measure) |
+| `quarry_module_auto_smelt` | - | - | no (nothing to measure) |
+| `quarry_module_clean_cut` | - | - | no (nothing to measure) |
+| `quarry_module_efficiency` | - | - | no (nothing to measure) |
+| `quarry_module_extra_head` | - | - | no (nothing to measure) |
+| `quarry_module_lava_power` | - | - | no (nothing to measure) |
+| `quarry_module_mob_guard` | - | - | no (nothing to measure) |
+| `quarry_module_ore_scanner` | - | - | no (nothing to measure) |
+| `quarry_module_overclock` | - | - | no (nothing to measure) |
+| `quarry_module_rift_output` | - | - | no (nothing to measure) |
+| `quarry_module_safe_edges` | - | - | no (nothing to measure) |
+| `quarry_module_speed` | - | - | no (nothing to measure) |
 | `remote_range_card` | - | - | no (nothing to measure) |
 | `rift_colour_key` | - | - | no (nothing to measure) |
 | `rift_dimensional_upgrade` | - | - | no (nothing to measure) |

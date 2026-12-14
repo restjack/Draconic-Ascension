@@ -118,6 +118,10 @@ CodeChicken Lib `port.3`.
   Touch, Shears, Liquid Void (sources into a Rift Tank next to it), Muffler, Filter and Restore (ores only, stone put
   back), each switchable with its cost on the new Modules page; the Creative quarry has them all built in, and the
   fusion upgrade keeps the job and modules (#511).
+- Crystal Quarry part 4b: the quarry's own modules: Speed and Efficiency (stack 1 / 2 / 3 / 4 by tier), Ore Scanner
+  (skips chunks with no ores, with a map of the job on the Job page), Extra Head (a second and third head, each mining
+  its own chunk), Auto-Smelt, Safe Edges, Clean Cut, Mob Guard, Lava to Power, Rift Output (to a Rift Vault channel)
+  and Overclock (Chaotic only, off unless the server allows it); the Creative quarry has them all built in (#511).
 
 ### Changed
 

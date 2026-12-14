@@ -6,6 +6,14 @@ import dev.restjack.draconicascension.team.TeamAccess;
 import dev.restjack.draconicascension.ward.WardCrystalTile;
 import dev.restjack.draconicascension.ward.WardIndex;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
+import dev.restjack.draconicascension.ward.WardLogic;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.block.FallingBlock;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.neoforged.neoforge.common.Tags;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -99,6 +107,63 @@ public final class QuarryWorld {
         UUID id = owner != null ? owner : NOBODY;
         String n = name == null || name.isBlank() ? "[DA Quarry]" : name;
         return FakePlayerFactory.get(level, new GameProfile(id, n.length() > 16 ? n.substring(0, 16) : n));
+    }
+
+    // ------------------------------------------------------------------ part 4b
+
+    /**
+     * Ore Scanner: the ores ({@code c:ores}) in a piece from {@code top} down to its bottom. Sections without any ore in
+     * their palette are skipped whole, so a piece costs little to look through.
+     */
+    public static int ores(ServerLevel level, QuarryMath.Part part, int top) {
+        LevelChunk c = level.getChunk(part.cx(), part.cz());
+        int n = 0;
+        int lo = Math.max(part.bottom(), level.getMinY()), hi = Math.min(top, level.getMaxY());
+        if (hi < lo) return 0;
+        LevelChunkSection[] sections = c.getSections();
+        for (int si = level.getSectionIndex(lo); si <= level.getSectionIndex(hi) && si < sections.length; si++) {
+            if (si < 0) continue;
+            LevelChunkSection sec = sections[si];
+            if (sec == null || sec.hasOnlyAir() || !sec.maybeHas(s -> s.is(Tags.Blocks.ORES))) continue;
+            int y0 = SectionPos.sectionToBlockCoord(level.getSectionYFromSectionIndex(si));
+            for (int y = Math.max(lo, y0); y <= Math.min(hi, y0 + 15); y++)
+                for (int x = part.x0(); x <= part.x1(); x++)
+                    for (int z = part.z0(); z <= part.z1(); z++)
+                        if (sec.getBlockState(x & 15, y & 15, z & 15).is(Tags.Blocks.ORES)) n++;
+        }
+        return n;
+    }
+
+    /**
+     * Safe Edges: a block on the edge of the job's area ({@code box}: world minX, minY, minZ, maxX, maxY, maxZ) with water,
+     * lava or a falling block (sand, gravel) just outside it, which would pour or fall in once it is gone.
+     */
+    public static boolean holdsBack(ServerLevel level, BlockPos pos, int[] box) {
+        int x = pos.getX(), z = pos.getZ();
+        if (x != box[0] && x != box[3] && z != box[2] && z != box[5] && pos.getY() != box[4]) return false;
+        BlockPos.MutableBlockPos n = new BlockPos.MutableBlockPos();
+        for (Direction d : Direction.values()) {
+            if (d == Direction.DOWN) continue;
+            n.setWithOffset(pos, d);
+            boolean outside = n.getX() < box[0] || n.getX() > box[3] || n.getZ() < box[2] || n.getZ() > box[5] || n.getY() > box[4];
+            if (!outside || !level.isLoaded(n)) continue;
+            BlockState b = level.getBlockState(n);
+            if (!b.getFluidState().isEmpty() || b.getBlock() instanceof FallingBlock) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Mob Guard: an active Ward Crystal over this chunk, of the owner or a friend (team, ally), that keeps hostile mobs from
+     * spawning naturally.
+     */
+    public static boolean friendlyWard(ServerLevel level, int cx, int cz, @Nullable UUID owner) {
+        if (owner == null) return false;
+        for (WardCrystalTile w : WardIndex.at(level, cx, cz)) {
+            if (!w.active() || !TeamAccess.who(level.getServer(), w.owner(), owner).friend()) continue;
+            if (w.blocksSpawn(EntityType.ZOMBIE, WardLogic.GROUP_HOSTILE, WardLogic.REASON_NATURAL, false)) return true;
+        }
+        return false;
     }
 
     private static final UUID NOBODY = UUID.fromString("3d9a8c3e-5b1f-4f61-9a2c-511000000000");

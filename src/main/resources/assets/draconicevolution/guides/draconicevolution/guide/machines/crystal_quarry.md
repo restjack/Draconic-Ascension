@@ -12,6 +12,17 @@ item_ids:
   - draconicascension:draconic_quarry_controller
   - draconicascension:chaotic_quarry_controller
   - draconicascension:creative_quarry_controller
+  - draconicascension:quarry_module_speed
+  - draconicascension:quarry_module_efficiency
+  - draconicascension:quarry_module_ore_scanner
+  - draconicascension:quarry_module_extra_head
+  - draconicascension:quarry_module_auto_smelt
+  - draconicascension:quarry_module_safe_edges
+  - draconicascension:quarry_module_clean_cut
+  - draconicascension:quarry_module_mob_guard
+  - draconicascension:quarry_module_lava_power
+  - draconicascension:quarry_module_rift_output
+  - draconicascension:quarry_module_overclock
 ---
 
 # Quarry Controller
@@ -39,3 +50,7 @@ Each chunk away from the controller adds 2% to a block's cost (1% for Chaotic). 
 ## Lane
 
 Pick a direction, how many chunks along it, Turn (come back one lane width over) and the depth, then press **Start**. Stop keeps the job; Clear drops it so you can set a new lane. It waits (never skips) at the world border, spawn protection, claimed chunks and chunks under someone else's Ward Crystal.
+
+## Quarry modules
+
+The quarry's own modules go in by using them on the controller: Speed and Efficiency (these stack), Ore Scanner, Extra Head, Auto-Smelt, Safe Edges, Clean Cut, Mob Guard, Lava to Power, Rift Output and Overclock. Each tooltip names the lowest tier it fits and its power cost. The Modules page shows them.

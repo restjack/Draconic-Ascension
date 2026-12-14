@@ -87,4 +87,70 @@ class QuarryModulesTest {
         }
         assertNull(Kind.ofType("laser_range"));
     }
+
+    // ------------------------------------------------------------------ part 4b
+
+    @Test
+    void ownModulesTierGatesAndStacks() {
+        assertEquals("tier", QuarryModules.refusal(List.of(), Kind.ORE_SCANNER, QuarryMath.DRAKE));
+        assertNull(QuarryModules.refusal(List.of(), Kind.ORE_SCANNER, QuarryMath.WYVERN));
+        assertEquals("tier", QuarryModules.refusal(List.of(), Kind.EXTRA_HEAD, QuarryMath.WYVERN));
+        assertEquals("tier", QuarryModules.refusal(List.of(), Kind.OVERCLOCK, QuarryMath.DRACONIC));
+        assertEquals("overclock_off", QuarryModules.refusal(List.of(), Kind.OVERCLOCK, QuarryMath.CHAOTIC, false));
+        assertNull(QuarryModules.refusal(List.of(), Kind.OVERCLOCK, QuarryMath.CHAOTIC, true));
+        int[] limits = {1, 2, 3, 4};
+        int[] tiers = {QuarryMath.DRAKE, QuarryMath.WYVERN, QuarryMath.DRACONIC, QuarryMath.CHAOTIC};
+        for (int i = 0; i < tiers.length; i++) {
+            List<Fit> f = new java.util.ArrayList<>();
+            for (int n = 0; n < limits[i]; n++) {
+                assertNull(QuarryModules.refusal(f, Kind.SPEED, tiers[i]));
+                f.add(new Fit(Kind.SPEED, 1));
+            }
+            assertEquals("stack_full", QuarryModules.refusal(f, Kind.SPEED, tiers[i]));
+        }
+        assertEquals(1, Kind.EXTRA_HEAD.stackLimit(QuarryMath.DRACONIC));
+        assertEquals(2, Kind.EXTRA_HEAD.stackLimit(QuarryMath.CHAOTIC));
+        assertEquals("has", QuarryModules.refusal(List.of(new Fit(Kind.MOB_GUARD, 1)), Kind.MOB_GUARD, QuarryMath.CHAOTIC));
+    }
+
+    @Test
+    void keepHoldsWhatATierCannotTake() {
+        List<Fit> f = List.of(new Fit(Kind.SPEED, 1), new Fit(Kind.SPEED, 1), new Fit(Kind.ORE_SCANNER, 1), new Fit(Kind.MOB_GUARD, 1));
+        assertArrayEquals(new boolean[]{true, false, false, true}, QuarryModules.keep(f, QuarryMath.DRAKE));
+        assertArrayEquals(new boolean[]{true, true, true, true}, QuarryModules.keep(f, QuarryMath.WYVERN));
+    }
+
+    @Test
+    void stacksCountAndCostEach() {
+        List<Fit> f = List.of(new Fit(Kind.SPEED, 1), new Fit(Kind.SPEED, 1), new Fit(Kind.EFFICIENCY, 1), new Fit(Kind.EXTRA_HEAD, 1));
+        QuarryModules.Active a = QuarryModules.active(f, Set.of(), QuarryMath.DRACONIC);
+        assertEquals(2, a.count(Kind.SPEED));
+        assertEquals(2, a.heads());
+        assertEquals(2 * 25 - 20 + 10, QuarryModules.percent(C, a));
+        QuarryModules.Active eff = QuarryModules.active(List.of(new Fit(Kind.EFFICIENCY, 1), new Fit(Kind.EFFICIENCY, 1)), Set.of(), QuarryMath.WYVERN);
+        assertEquals(-40, QuarryModules.percent(C, eff));
+        assertEquals(4_080, QuarryModules.withPercent(5_100, -20));
+        assertEquals(510, QuarryModules.withPercent(5_100, -500)); // never below -90%
+        QuarryModules.Active creative = QuarryModules.active(List.of(), Set.of(), QuarryMath.CREATIVE, false);
+        assertEquals(4, creative.count(Kind.SPEED));
+        assertEquals(3, creative.heads());
+        assertFalse(creative.has(Kind.OVERCLOCK));
+    }
+
+    @Test
+    void speedFactor() {
+        QuarryModules.Effects e = QuarryModules.Effects.DEFAULT;
+        assertFalse(e.allowOverclock());
+        assertEquals(1.0, QuarryModules.speedFactor(e, QuarryModules.Active.NONE), 1e-9);
+        QuarryModules.Active two = QuarryModules.active(List.of(new Fit(Kind.SPEED, 1), new Fit(Kind.SPEED, 1)), Set.of(), QuarryMath.WYVERN);
+        assertEquals(2.0, QuarryModules.speedFactor(e, two), 1e-9);
+        QuarryModules.Active slow = QuarryModules.active(List.of(new Fit(Kind.EFFICIENCY, 1), new Fit(Kind.EFFICIENCY, 1)), Set.of(), QuarryMath.WYVERN);
+        assertEquals(0.75 * 0.75, QuarryModules.speedFactor(e, slow), 1e-9);
+        List<Fit> oc = List.of(new Fit(Kind.OVERCLOCK, 1));
+        assertFalse(QuarryModules.active(oc, Set.of(), QuarryMath.CHAOTIC, false).has(Kind.OVERCLOCK));
+        QuarryModules.Active on = QuarryModules.active(oc, Set.of(), QuarryMath.CHAOTIC, true);
+        assertEquals(2.0, QuarryModules.speedFactor(e.withOverclock(true), on), 1e-9);
+        assertEquals(200, QuarryModules.percent(C, on));
+        assertEquals(7_575, QuarryModules.withPercent(2_525, 200));
+    }
 }

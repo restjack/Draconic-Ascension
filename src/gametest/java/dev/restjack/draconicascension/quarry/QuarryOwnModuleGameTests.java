@@ -1,0 +1,496 @@
+package dev.restjack.draconicascension.quarry;
+
+import dev.restjack.draconicascension.DAGameTests;
+import dev.restjack.draconicascension.vault.VaultGameTests;
+import dev.restjack.draconicascension.vault.VaultTile;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import static dev.restjack.draconicascension.quarry.QuarryGameTests.Site;
+import static dev.restjack.draconicascension.quarry.QuarryGameTests.boxInF;
+import static dev.restjack.draconicascension.quarry.QuarryGameTests.build;
+import static dev.restjack.draconicascension.quarry.QuarryGameTests.countIn;
+import static dev.restjack.draconicascension.quarry.QuarryGameTests.fast;
+import static dev.restjack.draconicascension.quarry.QuarryGameTests.fillF;
+import static dev.restjack.draconicascension.quarry.QuarryGameTests.floor;
+import static dev.restjack.draconicascension.quarry.QuarryGameTests.laneToF;
+import static dev.restjack.draconicascension.quarry.QuarryGameTests.ok;
+import static dev.restjack.draconicascension.quarry.QuarryGameTests.site;
+import static dev.restjack.draconicascension.quarry.QuarryModuleGameTests.module;
+import static dev.restjack.draconicascension.quarry.QuarryModuleGameTests.runToEnd;
+
+/**
+ * #511 part 4b: the Crystal Quarry's own modules. Tier gates and stack limits, Overclock off by default, Speed /
+ * Efficiency / Overclock on the rate and the cost a block, the Ore Scanner's skip and map, Extra Heads (a piece each, its
+ * own fee and chunk, the tickets), Auto-Smelt, Safe Edges, Clean Cut, Mob Guard (torches, or a friendly ward), Lava to
+ * Power and Rift Output. Numbers for a test go on its own block ({@link QuarryTile#testTuning},
+ * {@link QuarryTile#testEffects}), never in the shared config.
+ */
+public final class QuarryOwnModuleGameTests {
+    private QuarryOwnModuleGameTests() {}
+
+    public static List<DAGameTests.Test> tests() {
+        String box = DAGameTests.AIR_32x4x32;
+        return List.of(
+                new DAGameTests.Test("quarry_own_module_gates", box, 40, QuarryOwnModuleGameTests::gates),
+                new DAGameTests.Test("quarry_own_module_speed", box, 200, QuarryOwnModuleGameTests::speed),
+                new DAGameTests.Test("quarry_own_module_efficiency", box, 200, QuarryOwnModuleGameTests::efficiency),
+                new DAGameTests.Test("quarry_own_module_overclock", box, 200, QuarryOwnModuleGameTests::overclock),
+                new DAGameTests.Test("quarry_own_module_ore_scanner", box, 200, QuarryOwnModuleGameTests::oreScanner),
+                new DAGameTests.Test("quarry_own_module_head_fee", box, 200, QuarryOwnModuleGameTests::headFee),
+                new DAGameTests.Test("quarry_own_module_head_tickets", box, 400, QuarryOwnModuleGameTests::headTickets),
+                new DAGameTests.Test("quarry_own_module_auto_smelt", box, 200, QuarryOwnModuleGameTests::autoSmelt),
+                new DAGameTests.Test("quarry_own_module_safe_edges", box, 200, QuarryOwnModuleGameTests::safeEdges),
+                new DAGameTests.Test("quarry_own_module_clean_cut", box, 200, QuarryOwnModuleGameTests::cleanCut),
+                new DAGameTests.Test("quarry_own_module_mob_guard", box, 200, QuarryOwnModuleGameTests::mobGuard),
+                new DAGameTests.Test("quarry_own_module_mob_guard_ward", box, 200, QuarryOwnModuleGameTests::mobGuardWard),
+                new DAGameTests.Test("quarry_own_module_lava_power", box, 200, QuarryOwnModuleGameTests::lavaPower),
+                new DAGameTests.Test("quarry_own_module_rift_output", box, 200, QuarryOwnModuleGameTests::riftOutput));
+    }
+
+    static String id(QuarryModules.Kind k) {
+        return "quarry_module_" + k.key;
+    }
+
+    static void put(GameTestHelper h, QuarryTile t, QuarryModules.Kind k) {
+        QuarryModuleGameTests.put(h, t, id(k));
+    }
+
+    static String refused(GameTestHelper h, QuarryTile t, QuarryModules.Kind k) {
+        ItemStack st = module(h, id(k));
+        String no = t.insertModule(null, st);
+        h.assertTrue(no == null || st.getCount() == 1, "a refused module is not used up");
+        return no;
+    }
+
+    /** A formed quarry of {@code tier} with its power full, a chest at the back, nothing set yet. */
+    static QuarryTile quarry(GameTestHelper h, Site s, int tier, double speed) {
+        QuarryTile t = build(h, s, tier, true);
+        t.testTuning = fast(speed);
+        t.energy.modifyEnergyStored(t.energy.getMaxOPStored() - t.energy.getOPStored());
+        h.setBlock(s.backCasing().above(), Blocks.CHEST);
+        return t;
+    }
+
+    static BlockPos chest(Site s) {
+        return s.backCasing().above();
+    }
+
+    // ------------------------------------------------------------------ gates and stacks
+
+    /**
+     * Drake refuses the Wyvern+, Draconic+ and Chaotic-only modules (module.tier); Speed stacks 1 / 2 / 3 / 4 by tier, then
+     * module.stack_full; Extra Head 1 at Draconic, 2 at Chaotic; a Chaotic with 4 Speed and 4 Efficiency is full. Overclock
+     * is off by default (module.overclock_off) and goes in once this block allows it. Creative's built-in stacks count at
+     * the most, and its Overclock does nothing while not allowed.
+     */
+    static void gates(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        h.assertTrue(!QuarryModules.Effects.DEFAULT.allowOverclock(), "Overclock off by default");
+        h.assertTrue(!QuarryConfig.moduleEffects().allowOverclock(), "Overclock off in the test server's config");
+        QuarryTile d = build(h, s, QuarryMath.DRAKE, true);
+        for (QuarryModules.Kind k : List.of(QuarryModules.Kind.ORE_SCANNER, QuarryModules.Kind.AUTO_SMELT, QuarryModules.Kind.EXTRA_HEAD,
+                QuarryModules.Kind.LAVA_POWER, QuarryModules.Kind.RIFT_OUTPUT, QuarryModules.Kind.OVERCLOCK))
+            h.assertValueEqual(refused(h, d, k), "module.tier", "Drake refuses " + k.key);
+        put(h, d, QuarryModules.Kind.SPEED);
+        h.assertValueEqual(refused(h, d, QuarryModules.Kind.SPEED), "module.stack_full", "Drake: one Speed");
+        put(h, d, QuarryModules.Kind.MOB_GUARD);
+        h.assertValueEqual(refused(h, d, QuarryModules.Kind.SAFE_EDGES), "module.slots_full", "Drake: two slots");
+        int[] want = {1, 2, 3, 4};
+        int[] tiers = {QuarryMath.DRAKE, QuarryMath.WYVERN, QuarryMath.DRACONIC, QuarryMath.CHAOTIC};
+        for (int i = 0; i < tiers.length; i++) {
+            h.assertValueEqual(QuarryModules.Kind.SPEED.stackLimit(tiers[i]), want[i], "Speed stack at tier " + tiers[i]);
+            h.assertValueEqual(QuarryModules.Kind.EFFICIENCY.stackLimit(tiers[i]), want[i], "Efficiency stack at tier " + tiers[i]);
+        }
+        // a Chaotic one: four Speed, four Efficiency, then full; Overclock off until this block allows it
+        h.setBlock(s.controller(), Quarries.CONTROLLERS.get(QuarryMath.CHAOTIC).get());
+        QuarryTile c = h.getBlockEntity(s.controller(), QuarryTile.class);
+        c.testFeature = true;
+        c.testEffects = QuarryModules.Effects.DEFAULT;
+        h.assertValueEqual(refused(h, c, QuarryModules.Kind.OVERCLOCK), "module.overclock_off", "Overclock off by default");
+        c.testEffects = QuarryModules.Effects.DEFAULT.withOverclock(true);
+        put(h, c, QuarryModules.Kind.OVERCLOCK);
+        put(h, c, QuarryModules.Kind.EXTRA_HEAD);
+        put(h, c, QuarryModules.Kind.EXTRA_HEAD);
+        h.assertValueEqual(refused(h, c, QuarryModules.Kind.EXTRA_HEAD), "module.stack_full", "Chaotic: two Extra Heads");
+        ok(h, c.takeModule(null, 0), "Overclock out");
+        ok(h, c.takeModule(null, 0), "Extra Head out");
+        ok(h, c.takeModule(null, 0), "Extra Head out");
+        for (int i = 0; i < 4; i++) put(h, c, QuarryModules.Kind.SPEED);
+        h.assertValueEqual(refused(h, c, QuarryModules.Kind.SPEED), "module.stack_full", "Chaotic: four Speed");
+        for (int i = 0; i < 4; i++) put(h, c, QuarryModules.Kind.EFFICIENCY);
+        h.assertValueEqual(refused(h, c, QuarryModules.Kind.SAFE_EDGES), "module.slots_full", "Chaotic: eight slots full");
+        h.assertValueEqual(c.activeModules().count(QuarryModules.Kind.SPEED), 4, "four Speed at work");
+        // Draconic: one Extra Head (two heads)
+        h.setBlock(s.controller(), Quarries.CONTROLLERS.get(QuarryMath.DRACONIC).get());
+        QuarryTile dr = h.getBlockEntity(s.controller(), QuarryTile.class);
+        dr.testFeature = true;
+        h.assertValueEqual(refused(h, dr, QuarryModules.Kind.OVERCLOCK), "module.tier", "Draconic refuses Overclock");
+        put(h, dr, QuarryModules.Kind.EXTRA_HEAD);
+        h.assertValueEqual(refused(h, dr, QuarryModules.Kind.EXTRA_HEAD), "module.stack_full", "Draconic: one Extra Head");
+        h.assertValueEqual(dr.activeHeads(), 2, "Draconic: two heads");
+        // Creative: stacks at the most once switched on; Overclock not while it is off in config
+        h.setBlock(s.controller(), Quarries.CONTROLLERS.get(QuarryMath.CREATIVE).get());
+        QuarryTile cr = h.getBlockEntity(s.controller(), QuarryTile.class);
+        cr.testFeature = true;
+        cr.testEffects = QuarryModules.Effects.DEFAULT;
+        h.assertTrue(!cr.activeModules().has(QuarryModules.Kind.SPEED), "Creative: off at first");
+        ok(h, cr.switchModule(null, QuarryModules.Kind.SPEED, true), "Creative Speed on");
+        ok(h, cr.switchModule(null, QuarryModules.Kind.EXTRA_HEAD, true), "Creative Extra Head on");
+        ok(h, cr.switchModule(null, QuarryModules.Kind.OVERCLOCK, true), "Creative Overclock on");
+        h.assertValueEqual(cr.activeModules().count(QuarryModules.Kind.SPEED), 4, "Creative Speed stacks four");
+        h.assertValueEqual(cr.activeHeads(), 3, "Creative: three heads");
+        h.assertTrue(!cr.activeModules().has(QuarryModules.Kind.OVERCLOCK), "Creative Overclock does nothing while not allowed");
+        cr.testEffects = QuarryModules.Effects.DEFAULT.withOverclock(true);
+        h.assertTrue(cr.activeModules().has(QuarryModules.Kind.OVERCLOCK), "allowed: Creative Overclock works");
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ rate and cost
+
+    /** Mines F's cobblestone at {@code speed} and checks the blocks mined in 20 ticks once it runs. */
+    static void rate(GameTestHelper h, QuarryTile t, int min, int max, Runnable more) {
+        long[] from = {0};
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> ok(h, t.start(null), "Start"))
+                .thenWaitUntil(() -> h.assertTrue(t.mined.get() > 0, "it mines"))
+                .thenExecute(() -> from[0] = t.mined.get())
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    long n = t.mined.get() - from[0];
+                    h.assertTrue(n >= min && n <= max, n + " blocks in 20 ticks (want " + min + " to " + max + ")");
+                    h.assertValueEqual(t.stateNow(), QuarryMath.State.RUNNING, "still running");
+                    more.run();
+                })
+                .thenSucceed();
+    }
+
+    /** Drake at 1 block a tick, one Speed: +50% (30 in 20 ticks), the cost a block +25% (5,100 to 6,375). */
+    static void speed(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        fillF(h, s, 1, 3, Blocks.COBBLESTONE);
+        QuarryTile t = quarry(h, s, QuarryMath.DRAKE, 20);
+        t.testEffects = QuarryModules.Effects.DEFAULT;
+        laneToF(h, t, s, 1);
+        put(h, t, QuarryModules.Kind.SPEED);
+        h.assertTrue(Math.abs(QuarryModules.speedFactor(t.effects(), t.activeModules()) - 1.5) < 1e-9, "one Speed: 1.5x");
+        rate(h, t, 28, 32, () -> h.assertValueEqual(t.costPerBlock(), 6_375L, "the cost a block +25%"));
+    }
+
+    /** Drake at 1 block a tick, one Efficiency: -25% (15 in 20 ticks), the cost a block -20% (5,100 to 4,080). */
+    static void efficiency(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        fillF(h, s, 1, 3, Blocks.COBBLESTONE);
+        QuarryTile t = quarry(h, s, QuarryMath.DRAKE, 20);
+        t.testEffects = QuarryModules.Effects.DEFAULT;
+        laneToF(h, t, s, 1);
+        put(h, t, QuarryModules.Kind.EFFICIENCY);
+        rate(h, t, 13, 17, () -> h.assertValueEqual(t.costPerBlock(), 4_080L, "the cost a block -20%"));
+    }
+
+    /** Chaotic at half a block a tick, Overclock allowed on this block: twice as fast (20 in 20 ticks), 3x the cost a block. */
+    static void overclock(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        fillF(h, s, 1, 3, Blocks.COBBLESTONE);
+        QuarryTile t = quarry(h, s, QuarryMath.CHAOTIC, 10);
+        t.testEffects = QuarryModules.Effects.DEFAULT.withOverclock(true);
+        laneToF(h, t, s, 1);
+        put(h, t, QuarryModules.Kind.OVERCLOCK);
+        long each = QuarryMath.cost(t.testTuning, QuarryMath.CHAOTIC, 1);
+        rate(h, t, 18, 22, () -> h.assertValueEqual(t.costPerBlock(), each * 3, "the cost a block x3"));
+    }
+
+    // ------------------------------------------------------------------ Ore Scanner
+
+    /**
+     * Wyvern, a box over F's last row (stone only) and the next chunk south (two diamond ores): F's piece is scanned and
+     * skipped (its stone stays); the south piece is mined; the map has both chunks with their states and ores.
+     */
+    static void oreScanner(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        for (int x = 0; x < 4; x++) {
+            h.setBlock(s.inF(x, 1, 15), Blocks.STONE);
+            h.setBlock(s.inF(x, 1, 16), x % 2 == 0 ? Blocks.DIAMOND_ORE : Blocks.STONE);
+        }
+        QuarryTile t = quarry(h, s, QuarryMath.WYVERN, 400);
+        boxInF(h, t, s, 0, 1, 15, 3, 1, 16);
+        put(h, t, QuarryModules.Kind.ORE_SCANNER);
+        long f = ChunkPos.pack(h.absolutePos(s.inF(0, 0, 15))), south = ChunkPos.pack(h.absolutePos(s.inF(0, 0, 16)));
+        runToEnd(h, t, () -> {
+            h.assertValueEqual(t.testScanned, 2, "two pieces scanned");
+            for (int x = 0; x < 4; x++) h.assertBlockPresent(Blocks.STONE, s.inF(x, 1, 15));
+            h.assertValueEqual(t.mined.get(), 4L, "only the south piece mined");
+            h.assertValueEqual(countIn(h, chest(s), Items.DIAMOND), 2, "two diamonds");
+            int[][] map = QuarryTile.mapOf(t.map.get());
+            h.assertValueEqual(map.length, 2, "two pieces on the map");
+            for (int[] p : map) {
+                if (ChunkPos.pack(p[0], p[1]) == f) {
+                    h.assertValueEqual(p[2], (int) QuarryTile.MAP_SKIPPED, "F skipped");
+                    h.assertValueEqual(p[3], 0, "F: no ores");
+                } else {
+                    h.assertTrue(ChunkPos.pack(p[0], p[1]) == south, "the south chunk");
+                    h.assertValueEqual(p[2], (int) QuarryTile.MAP_DONE, "south done");
+                    h.assertValueEqual(p[3], 2, "south: two ores");
+                }
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------ Extra Head
+
+    /** The box's column in the controller's own chunk, next to F (relative to F). */
+    static int ownX(Site s) {
+        return s.dir() == QuarryMath.EAST ? -1 : 16;
+    }
+
+    /**
+     * Draconic with an Extra Head, a box of two blocks in the controller's chunk and two in F: the heads mine a piece each
+     * side by side (the first two blocks from different chunks), each at its own fee (no fee in its own chunk, +2% in F),
+     * both with the Extra Head's +10%.
+     */
+    static void headFee(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        int ox = ownX(s), fx = ox < 0 ? 0 : 15;
+        for (int z = 0; z < 2; z++) {
+            h.setBlock(s.inF(ox, 1, z), Blocks.DIRT);
+            h.setBlock(s.inF(fx, 1, z), Blocks.DIRT);
+        }
+        QuarryTile t = quarry(h, s, QuarryMath.DRACONIC, 20);
+        boxInF(h, t, s, Math.min(ox, fx), 1, 0, Math.max(ox, fx), 1, 1);
+        put(h, t, QuarryModules.Kind.EXTRA_HEAD);
+        t.testLog = new ArrayList<>();
+        long full = t.energy.getOPStored();
+        QuarryModules.Costs c = t.moduleCosts();
+        int pct = QuarryModules.percent(c, QuarryModules.Kind.EXTRA_HEAD, 1);
+        h.assertValueEqual(pct, 10, "Extra Head +10%");
+        long near = QuarryModules.withPercent(QuarryMath.cost(t.testTuning, QuarryMath.DRACONIC, 0), pct);
+        long far = QuarryModules.withPercent(QuarryMath.cost(t.testTuning, QuarryMath.DRACONIC, 1), pct);
+        runToEnd(h, t, () -> {
+            h.assertValueEqual(t.mined.get(), 4L, "four mined");
+            h.assertValueEqual(full - t.energy.getOPStored(), 2 * near + 2 * far, "each head pays its own fee");
+            h.assertTrue(near != far, "the fees differ");
+            long a = ChunkPos.pack(t.testLog.get(0)), b = ChunkPos.pack(t.testLog.get(1));
+            h.assertTrue(a != b, "the first two blocks from two chunks (side by side): " + a + ", " + b);
+        });
+    }
+
+    /**
+     * Draconic with an Extra Head and chunk loading on, a box over F's last row and the chunk south of it: while both heads
+     * work it holds three chunks (its own and one a head) and the frame names the extra head's piece; done: none.
+     */
+    static void headTickets(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        for (int x = 0; x < 2; x++)
+            for (int y = 1; y <= 3; y++)
+                for (int z = 15; z <= 16; z++) h.setBlock(s.inF(x, y, z), Blocks.COBBLESTONE);
+        QuarryTile t = quarry(h, s, QuarryMath.DRACONIC, 2);
+        t.testTuning = fast(2).withLoading(true, false);
+        boxInF(h, t, s, 0, 1, 15, 1, 3, 16);
+        put(h, t, QuarryModules.Kind.EXTRA_HEAD);
+        ServerLevel level = h.getLevel();
+        BlockPos owner = h.absolutePos(s.controller());
+        long f = ChunkPos.pack(h.absolutePos(s.inF(0, 0, 15))), south = ChunkPos.pack(h.absolutePos(s.inF(0, 0, 16)));
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> ok(h, t.start(null), "Start"))
+                .thenWaitUntil(() -> h.assertTrue(t.mined.get() >= 2, "both heads at work"))
+                .thenWaitUntil(() -> h.assertValueEqual(QuarryTile.frameHeads(t.frame.get()).size(), 1, "the frame names the extra head"))
+                .thenExecute(() -> {
+                    h.assertValueEqual(t.heads(), 2, "two heads");
+                    h.assertValueEqual(t.heldChunks(), 3, "its own chunk and one a head");
+                    h.assertTrue(QuarryTickets.holds(level, owner, f), "F held");
+                    h.assertTrue(QuarryTickets.holds(level, owner, south), "the south chunk held");
+                    int[] pieces = t.headPieces();
+                    h.assertTrue(pieces[0] != pieces[1], "a piece each");
+                })
+                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "done"))
+                .thenIdle(1)
+                .thenExecute(() -> {
+                    h.assertValueEqual(t.mined.get(), 12L, "all twelve mined");
+                    h.assertValueEqual(t.heldChunks(), 0, "done: every chunk let go");
+                })
+                .thenSucceed();
+    }
+
+    // ------------------------------------------------------------------ the other modules
+
+    /** Wyvern, Auto-Smelt: four iron ores give four iron ingots, no raw iron. */
+    static void autoSmelt(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        for (int x = 0; x < 4; x++) h.setBlock(s.inF(x, 1, 0), Blocks.IRON_ORE);
+        QuarryTile t = quarry(h, s, QuarryMath.WYVERN, 400);
+        boxInF(h, t, s, 0, 1, 0, 3, 1, 0);
+        put(h, t, QuarryModules.Kind.AUTO_SMELT);
+        runToEnd(h, t, () -> {
+            h.assertValueEqual(countIn(h, chest(s), Items.IRON_INGOT), 4, "four ingots");
+            h.assertValueEqual(countIn(h, chest(s), Items.RAW_IRON), 0, "no raw iron");
+            h.assertValueEqual(t.testSmelted, 4, "four smelted");
+        });
+    }
+
+    /**
+     * Drake, Safe Edges, F's lane: sand and a waterlogged slab just south of F's edge; the two edge blocks next to them
+     * stay as a wall, the one between them is mined.
+     */
+    static void safeEdges(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        for (int x = 5; x <= 9; x++) h.setBlock(s.inF(x, 1, 15), Blocks.DIRT);
+        h.setBlock(s.inF(5, 1, 16), Blocks.SAND);
+        h.setBlock(s.inF(9, 1, 16), Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.WATERLOGGED, true)
+                .setValue(BlockStateProperties.SLAB_TYPE, net.minecraft.world.level.block.state.properties.SlabType.BOTTOM));
+        QuarryTile t = quarry(h, s, QuarryMath.DRAKE, 400);
+        laneToF(h, t, s, 1);
+        put(h, t, QuarryModules.Kind.SAFE_EDGES);
+        runToEnd(h, t, () -> {
+            h.assertBlockPresent(Blocks.DIRT, s.inF(5, 1, 15));
+            h.assertBlockPresent(Blocks.DIRT, s.inF(9, 1, 15));
+            for (int x = 6; x <= 8; x++) h.assertBlockPresent(Blocks.AIR, s.inF(x, 1, 15));
+            h.assertValueEqual(t.testEdgeKept, 2, "two edge blocks kept");
+            h.assertValueEqual(t.mined.get(), 3L, "three mined");
+        });
+    }
+
+    /** Drake, Clean Cut, a box one block high under gravel: each cobblestone mined goes back, so no gravel falls in. */
+    static void cleanCut(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        for (int x = 0; x < 4; x++) {
+            h.setBlock(s.inF(x, 1, 0), Blocks.COBBLESTONE);
+            h.setBlock(s.inF(x, 2, 0), Blocks.GRAVEL);
+        }
+        QuarryTile t = quarry(h, s, QuarryMath.DRAKE, 400);
+        boxInF(h, t, s, 0, 1, 0, 3, 1, 0);
+        put(h, t, QuarryModules.Kind.CLEAN_CUT);
+        runToEnd(h, t, () -> {
+            h.assertValueEqual(t.testCleanCut, 4, "four put back");
+            for (int x = 0; x < 4; x++) {
+                h.assertBlockPresent(Blocks.COBBLESTONE, s.inF(x, 1, 0));
+                h.assertBlockPresent(Blocks.GRAVEL, s.inF(x, 2, 0));
+            }
+            h.assertValueEqual(countIn(h, chest(s), Items.COBBLESTONE), 0, "the cobblestone went back");
+        });
+    }
+
+    /** Drake, Mob Guard, F's lane with 8 torches in the chest: a torch every 8 blocks on F's floor (4), 4 left. */
+    static void mobGuard(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        h.setBlock(s.inF(0, 1, 0), Blocks.DIRT);
+        QuarryTile t = quarry(h, s, QuarryMath.DRAKE, 400);
+        laneToF(h, t, s, 1);
+        put(h, t, QuarryModules.Kind.MOB_GUARD);
+        h.getBlockEntity(chest(s), net.minecraft.world.level.block.entity.ChestBlockEntity.class).setItem(0, new ItemStack(Items.TORCH, 8));
+        runToEnd(h, t, () -> {
+            h.assertValueEqual(t.testTorches, 4, "four torches");
+            for (int x = 4; x < 16; x += 8)
+                for (int z = 4; z < 16; z += 8) h.assertBlockPresent(Blocks.TORCH, s.inF(x, 1, z));
+            h.assertValueEqual(countIn(h, chest(s), Items.TORCH), 4, "four left");
+            h.assertValueEqual(t.testWardLinked, 0, "no ward");
+        });
+    }
+
+    /** Mob Guard under the owner's own Creative Ward Crystal: it links to the ward and lights nothing. */
+    static void mobGuardWard(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        h.setBlock(s.inF(0, 1, 0), Blocks.DIRT);
+        ServerPlayer p = VaultGameTests.player(h);
+        BlockPos ward = s.inF(8, 1, 8);
+        h.setBlock(ward, dev.restjack.draconicascension.ward.WardCrystals.CREATIVE.get());
+        CompoundTag wt = new CompoundTag();
+        wt.putString("wc_owner", p.getUUID().toString());
+        h.getBlockEntity(ward, dev.restjack.draconicascension.ward.WardCrystalTile.class).readExtraNBT(wt);
+        QuarryTile t = quarry(h, s, QuarryMath.DRAKE, 400);
+        t.owner.placed(p);
+        laneToF(h, t, s, 1);
+        put(h, t, QuarryModules.Kind.MOB_GUARD);
+        h.getBlockEntity(chest(s), net.minecraft.world.level.block.entity.ChestBlockEntity.class).setItem(0, new ItemStack(Items.TORCH, 8));
+        runToEnd(h, t, () -> {
+            h.assertValueEqual(t.testWardLinked, 1, "linked to the ward");
+            h.assertValueEqual(t.testTorches, 0, "no torches");
+            h.assertValueEqual(countIn(h, chest(s), Items.TORCH), 8, "all eight left");
+        });
+    }
+
+    /** Draconic, Lava to Power, a box of four enclosed lava sources: each pumped for 20,000 OP less its cost as a block. */
+    static void lavaPower(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        for (int x = 3; x <= 8; x++)
+            for (int z = 4; z <= 6; z++) h.setBlock(s.inF(x, 1, z), Blocks.STONE);
+        for (int x = 4; x <= 7; x++) h.setBlock(s.inF(x, 1, 5), Blocks.LAVA);
+        QuarryTile t = quarry(h, s, QuarryMath.DRACONIC, 400);
+        t.testEffects = QuarryModules.Effects.DEFAULT;
+        t.energy.modifyEnergyStored(1_000_000L - t.energy.getOPStored());
+        boxInF(h, t, s, 4, 1, 5, 7, 1, 5);
+        put(h, t, QuarryModules.Kind.LAVA_POWER);
+        long each = QuarryModules.withPercent(QuarryMath.cost(t.testTuning, QuarryMath.DRACONIC, 1), t.moduleCosts().lavaPower());
+        runToEnd(h, t, () -> {
+            h.assertValueEqual(t.testLava, 4, "four lava sources pumped");
+            for (int x = 4; x <= 7; x++) h.assertBlockPresent(Blocks.AIR, s.inF(x, 1, 5));
+            h.assertValueEqual(t.energy.getOPStored(), 1_000_000L + 4 * (QuarryModules.Effects.DEFAULT.lavaOP() - each), "power gained");
+        });
+    }
+
+    /**
+     * Rift Output linked by sneak-using it on the owner's Rift Vault, then put in a Draconic quarry the same player owns
+     * (no chest): the four dirt it mines go straight to the vault's channel.
+     */
+    static void riftOutput(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        for (int x = 0; x < 4; x++) h.setBlock(s.inF(x, 1, 0), Blocks.DIRT);
+        ServerPlayer p = VaultGameTests.player(h);
+        BlockPos at = s.inF(8, 1, 8);
+        VaultTile v = VaultGameTests.placeFresh(h, p, at);
+        UUID channel = v.channelId();
+        QuarryTile t = build(h, s, QuarryMath.DRACONIC, true);
+        t.testTuning = fast(400);
+        t.energy.modifyEnergyStored(t.energy.getMaxOPStored() - t.energy.getOPStored());
+        t.owner.placed(p);
+        boxInF(h, t, s, 0, 1, 0, 3, 1, 0);
+        ItemStack mod = module(h, id(QuarryModules.Kind.RIFT_OUTPUT));
+        p.setItemInHand(InteractionHand.MAIN_HAND, mod);
+        p.setShiftKeyDown(true);
+        BlockPos abs = h.absolutePos(at);
+        mod.useOn(new UseOnContext(p, InteractionHand.MAIN_HAND, new BlockHitResult(abs.getCenter(), Direction.UP, abs, false)));
+        CompoundTag link = QuarryModuleItem.link(mod);
+        h.assertTrue(link != null && channel.toString().equals(link.getStringOr("id", "")), "linked to the vault's channel");
+        ok(h, t.insertModule(null, mod), "Rift Output in");
+        h.assertTrue(t.riftLink() != null, "the quarry keeps the link");
+        runToEnd(h, t, () -> {
+            h.assertValueEqual(t.testRiftSent, 4, "four sent");
+            long dirt = VaultGameTests.contents(VaultGameTests.storage(h, channel)).getOrDefault(ItemResource.of(Items.DIRT), 0L);
+            h.assertValueEqual(dirt, 4L, "four dirt in the vault");
+            h.assertValueEqual(t.held.get(), 0, "nothing held");
+        });
+    }
+}

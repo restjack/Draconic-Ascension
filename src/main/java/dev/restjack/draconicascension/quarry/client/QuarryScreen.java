@@ -77,6 +77,8 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     public static final int SETUP = 0, JOB = 1, QUEUE = 2, MODULES = 3;
     /** Part 4a: a module row's height on the Modules page, and the most rows (Chaotic's 8 slots). */
     private static final int MOD_ROW = 13, MOD_ROWS = 8;
+    /** Part 4b: Creative's built-in modules, two columns of this many rows, this high. */
+    private static final int CREATIVE_ROWS = 9, CREATIVE_ROW = 11;
     private static final int TAB_Y = 15, PAGE_Y = 34, PREVIEW_Y = PAGE_Y + 6 * ROW, EST_Y = PREVIEW_Y + ROW + 1,
             BUTTONS_Y = EST_Y + 22, STATUS_Y = BUTTONS_Y + 20, H = STATUS_Y + 30;
     private static final long REPLY_MS = 3000;
@@ -172,17 +174,29 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     private void buildModules(GuiElement<?> g) {
         SidePanel.flatHeading(g, X, PAGE_Y, CW, Component.empty());
         place(text(g, this::modulesHeading).setTooltip(this::modulesTip), g, X, PAGE_Y + 2, CW, 9);
-        for (int i = 0; i < MOD_ROWS; i++) {
-            int ri = i, y = PAGE_Y + 13 + i * MOD_ROW;
+        boolean creative = QuarryModules.builtIn(tile.tier());
+        int rows = creative ? QuarryModules.Kind.values().length : MOD_ROWS;
+        for (int i = 0; i < rows; i++) {
+            int ri = i;
             GuiElement<?> row = group(g, () -> ri < modRows());
+            GuiElement<?> filled = group(row, () -> modFit(ri) != null);
+            if (creative) { // part 4b: every built-in module in two columns of 9, an On / Off switch each (all free)
+                int colW = (CW - 4) / 2, x = X + (i / CREATIVE_ROWS) * (colW + 4), y = PAGE_Y + 13 + (i % CREATIVE_ROWS) * CREATIVE_ROW;
+                place(text(row, () -> modName(ri)).setTooltip(() -> modTip(ri)), row, x, y + 1, colW - 28, 9);
+                place(FlatButton.create(filled, () -> onOff(modOn(ri))).setTooltip(() -> modTip(ri)).onPress(() -> {
+                    QuarryModules.Fit f = modFit(ri);
+                    if (f != null) tile.requestSwitchModule(f.kind(), !modOn(ri));
+                }), filled, x + colW - 26, y, 26, 10);
+                continue;
+            }
+            int y = PAGE_Y + 13 + i * MOD_ROW;
             place(text(row, () -> modName(ri)).setTooltip(() -> modTip(ri)), row, X, y + 2, CW - 78, 9);
             place(text(row, () -> modCost(ri)).setTooltip(() -> modTip(ri)), row, X + CW - 76, y + 2, 30, 9);
-            GuiElement<?> filled = group(row, () -> modFit(ri) != null);
             place(FlatButton.create(filled, () -> onOff(modOn(ri))).setTooltip(() -> modTip(ri)).onPress(() -> {
                 QuarryModules.Fit f = modFit(ri);
                 if (f != null) tile.requestSwitchModule(f.kind(), !modOn(ri));
             }), filled, X + CW - 44, y, 26, 11);
-            GuiElement<?> take = group(row, () -> modFit(ri) != null && !QuarryModules.builtIn(tile.tier()));
+            GuiElement<?> take = group(row, () -> modFit(ri) != null);
             place(FlatButton.create(take, () -> UiFont.pixel("x")).setTooltip(() -> List.of(tr("module.take"), tr("module.take.info").withStyle(ChatFormatting.GRAY)))
                     .onPress(() -> tile.requestTakeModule(ri)), take, X + CW - 15, y, 13, 11);
         }
@@ -194,7 +208,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
 
     /** Rows shown: the tier's slots, or every built-in module on Creative. */
     private int modRows() {
-        return Math.min(MOD_ROWS, QuarryModules.builtIn(tile.tier()) ? QuarryModules.Kind.values().length : QuarryModules.slots(tile.tier()));
+        return QuarryModules.builtIn(tile.tier()) ? QuarryModules.Kind.values().length : Math.min(MOD_ROWS, QuarryModules.slots(tile.tier()));
     }
 
     private QuarryModules.@org.jetbrains.annotations.Nullable Fit modFit(int i) {
@@ -210,6 +224,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     static Component kindName(QuarryModules.Fit f) {
         MutableComponent c = tr("module." + f.kind().key);
         if (f.kind() == QuarryModules.Kind.FORTUNE) c.append(" ").append(Component.translatable("enchantment.level." + f.level()));
+        else if (f.kind().stacks() && f.level() > 1) c.append(" ").append(tr("module.times", f.level())); // Creative's built-in stack
         return c;
     }
 
@@ -223,16 +238,23 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         QuarryModules.Fit f = modFit(i);
         if (f == null) return Component.empty();
         if (QuarryMath.creative(tile.tier())) return tr("free");
-        return tr("module.percent", QuarryModules.percent(tile.moduleCosts(), f.kind(), f.level()));
+        return tr("module.percent", signed(QuarryModules.percent(tile.moduleCosts(), f.kind(), f.kind() == QuarryModules.Kind.FORTUNE ? f.level() : 1)));
     }
 
     private List<Component> modTip(int i) {
         QuarryModules.Fit f = modFit(i);
         if (f == null) return List.of(tr("module.empty"), tr("module.empty.info").withStyle(ChatFormatting.GRAY));
         List<Component> l = new ArrayList<>(List.of(kindName(f), onOff(modOn(i)), tr("module." + f.kind().key + ".info").withStyle(ChatFormatting.GRAY)));
+        int pct = QuarryModules.percent(tile.moduleCosts(), f.kind(), f.kind() == QuarryModules.Kind.FORTUNE ? f.level() : 1);
         l.add((QuarryMath.creative(tile.tier()) ? tr("module.cost.free")
-                : tr("module.cost", QuarryModules.percent(tile.moduleCosts(), f.kind(), f.level()))).withStyle(ChatFormatting.GOLD));
+                : pct < 0 ? tr("module.cost.less", -pct) : tr("module.cost", pct)).withStyle(ChatFormatting.GOLD));
         if (f.kind() == QuarryModules.Kind.FORTUNE || f.kind() == QuarryModules.Kind.SILK) l.add(tr("module.clash").withStyle(ChatFormatting.GRAY));
+        if (f.kind().stacks()) l.add(tr("module.stacks", QuarryModules.count(tile.fitted(), f.kind()), f.kind().stackLimit(tile.tier())).withStyle(ChatFormatting.GRAY));
+        if (f.kind() == QuarryModules.Kind.OVERCLOCK && !tile.effects().allowOverclock()) l.add(tr("module.overclock_off").withStyle(ChatFormatting.RED));
+        if (f.kind() == QuarryModules.Kind.RIFT_OUTPUT) {
+            var link = tile.riftLink();
+            l.add((link == null ? tr("module.rift_output.none") : tr("module.rift_output.linked", link.getStringOr("name", ""))).withStyle(ChatFormatting.AQUA));
+        }
         return l;
     }
 
@@ -245,7 +267,12 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         if (QuarryMath.creative(tile.tier())) return tr("modules.total.free");
         int pct = tile.modulePercent();
         long base = QuarryMath.cost(tuning(), tile.tier(), 0);
-        return tr("modules.total", pct, NumberFormat.op(QuarryModules.withPercent(base, pct)));
+        return tr("modules.total", signed(pct), NumberFormat.op(QuarryModules.withPercent(base, pct)));
+    }
+
+    /** A percent with its sign: "+35", "-20", "0". */
+    static String signed(int pct) {
+        return pct > 0 ? "+" + pct : Integer.toString(pct);
     }
 
     private List<Component> modulesTip() {
@@ -545,7 +572,11 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         if (p == null) return Component.empty();
         QuarryMath.Estimate e = QuarryMath.estimate(p, tuning(), tile.tier(), tile.getBlockPos().getX(), py(), tile.getBlockPos().getZ());
         Component op = QuarryMath.creative(tile.tier()) ? tr("free") : Component.literal(NumberFormat.op(QuarryModules.withPercent(e.op(), tile.modulePercent())));
-        return tr(mode() == QuarryMath.LANE ? "est.work.about" : "est.work", NumberFormat.full(e.blocks()), op, NumberFormat.duration(e.seconds()));
+        // part 4b: Speed, Efficiency and Overclock change the speed; each head mines its own piece at that speed
+        QuarryModules.Active a = tile.activeModules();
+        double faster = QuarryModules.speedFactor(tile.effects(), a) * Math.min(a.heads(), QuarryMath.HEADS[tile.tier()]);
+        long secs = faster <= 0 ? e.seconds() : (long) Math.ceil(e.seconds() / faster);
+        return tr(mode() == QuarryMath.LANE ? "est.work.about" : "est.work", NumberFormat.full(e.blocks()), op, NumberFormat.duration(secs));
     }
 
     private List<Component> estimateTip() {
@@ -560,6 +591,55 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         SidePanel.flatHeading(g, X, PAGE_Y, CW, tr("job"));
         place(StatRows.create(g, this::jobRows).setTooltip(this::jobTip), g, X, PAGE_Y + 13, CW, StatRows.height(5));
         place(text(g, this::queueLine), g, X, PAGE_Y + 15 + StatRows.height(5), CW, 9);
+        // part 4b: the job's map (lane or area, a cell a chunk) and what the heads and the Ore Scanner found
+        int my = PAGE_Y + 15 + StatRows.height(5) + 12, mh = BUTTONS_Y - 3 - my, mw = 100;
+        place(new QuarryJobMap(g, () -> tile, this::mapCellTip).setTooltip(this::mapTip), g, X + CW - mw, my, mw, mh);
+        place(text(g, this::headsLine).setTooltip(this::mapTip), g, X, my + 2, CW - mw - 4, 9);
+        place(text(g, this::mapLine).setTooltip(this::mapTip), g, X, my + 13, CW - mw - 4, 9);
+        place(text(g, this::oresLine).setTooltip(this::mapTip), g, X, my + 24, CW - mw - 4, 9);
+    }
+
+    private Component headsLine() {
+        return tr("map.heads", tile.jobOn.get() ? tile.activeHeads() : 0, QuarryMath.HEADS[tile.tier()]);
+    }
+
+    private Component mapLine() {
+        int[][] m = QuarryTile.mapOf(tile.map.get());
+        if (m.length == 0) return tr("map.none").withStyle(ChatFormatting.DARK_GRAY);
+        int done = 0;
+        for (int[] p : m) if (p[2] == QuarryTile.MAP_DONE || p[2] == QuarryTile.MAP_SKIPPED) done++;
+        return tr("map.done", done, m.length);
+    }
+
+    private Component oresLine() {
+        int[][] m = QuarryTile.mapOf(tile.map.get());
+        int ores = 0, scanned = 0, skipped = 0;
+        for (int[] p : m) {
+            if (p[3] >= 0) {
+                scanned++;
+                ores += p[3];
+            }
+            if (p[2] == QuarryTile.MAP_SKIPPED) skipped++;
+        }
+        if (scanned == 0) return tr(tile.activeModules().has(QuarryModules.Kind.ORE_SCANNER) ? "map.ores.none_yet" : "map.ores.off").withStyle(ChatFormatting.DARK_GRAY);
+        return tr("map.ores", NumberFormat.full(ores), scanned, skipped);
+    }
+
+    private List<Component> mapTip() {
+        return List.of(tr("map"), tr("map.info").withStyle(ChatFormatting.GRAY), tr("map.legend").withStyle(ChatFormatting.GRAY),
+                headsLine().copy().withStyle(ChatFormatting.GOLD), tr("map.heads.info").withStyle(ChatFormatting.GRAY));
+    }
+
+    private List<Component> mapCellTip(QuarryJobMap.Cell c) {
+        String st = switch (c.state()) {
+            case QuarryTile.MAP_WORKING -> "working";
+            case QuarryTile.MAP_DONE -> "done";
+            case QuarryTile.MAP_SKIPPED -> "skipped";
+            default -> "waiting";
+        };
+        List<Component> l = new ArrayList<>(List.of(tr("map.chunk", c.cx(), c.cz()), tr("map.state." + st).withStyle(ChatFormatting.GRAY)));
+        l.add((c.ores() < 0 ? tr("map.cell.unscanned") : tr("map.cell.ores", c.ores())).withStyle(ChatFormatting.GOLD));
+        return l;
     }
 
     private Component queueLine() {
@@ -733,7 +813,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
                 StatRows.row(tr("info.speed"), tr("info.speed.value", NumberFormat.decimal(QuarryMath.speed(u, t)))),
                 StatRows.row(tr("info.width"), tr("info.chunks", QuarryMath.width(u, t))),
                 StatRows.row(tr("info.box_side"), tr("info.box.value", QuarryMath.boxSide(u, t), QuarryMath.boxSide(u, t))),
-                StatRows.row(tr("info.heads"), Component.literal(Integer.toString(QuarryMath.HEADS[t]))),
+                StatRows.row(tr("info.heads"), tr("info.heads.value", QuarryMath.HEADS[t])),
                 StatRows.row(tr("info.cost"), QuarryMath.creative(t) ? tr("free") : Component.literal(NumberFormat.op(QuarryMath.cost(u, t, 0)))),
                 StatRows.row(tr("info.fee"), tr("info.fee.value", NumberFormat.decimal(u.feePercent()[t]))),
                 StatRows.row(tr("info.store"), Component.literal(NumberFormat.op(QuarryMath.buffer(u, t)))),
