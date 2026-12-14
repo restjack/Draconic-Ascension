@@ -63,6 +63,25 @@ public final class Quarries {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> MARKER = COMPONENTS.register("quarry_marker",
             () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
 
+    /** #511 part 4b: a Rift Output module's link to a Rift Vault channel ({id, name}). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> MODULE_LINK = COMPONENTS.register("quarry_module_link",
+            () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
+
+    /**
+     * #511 part 4b: the quarry's own module items, {@code quarry_module_<key>}, one per quarry-only kind
+     * ({@link QuarryModules.Kind#own}), in kind order. Rarity by the lowest tier.
+     */
+    public static final java.util.Map<QuarryModules.Kind, DeferredHolder<Item, QuarryModuleItem>> MODULE_ITEMS = new java.util.EnumMap<>(QuarryModules.Kind.class);
+
+    static {
+        Rarity[] rarity = {Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE, Rarity.EPIC, Rarity.EPIC};
+        for (QuarryModules.Kind k : QuarryModules.Kind.values()) {
+            if (!k.own()) continue;
+            MODULE_ITEMS.put(k, ITEMS.register("quarry_module_" + k.key, id -> new QuarryModuleItem(new Item.Properties()
+                    .setId(ResourceKey.create(Registries.ITEM, id)).rarity(rarity[k.minTier]), k)));
+        }
+    }
+
     public static final DeferredHolder<Block, QuarryPartBlock> CASING = BLOCKS.register("quarry_casing",
             id -> new QuarryPartBlock(untiered(id, 0), "casing"));
     public static final DeferredHolder<Block, QuarryPartBlock> CRYSTAL = BLOCKS.register("quarry_crystal",
@@ -145,6 +164,9 @@ public final class Quarries {
             e.accept(CASING_ITEM.get());
             e.accept(CRYSTAL_ITEM.get());
             CONTROLLER_ITEMS.forEach(item -> e.accept(item.get()));
+        });
+        modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
+            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) MODULE_ITEMS.values().forEach(m -> e.accept(m.get()));
         });
         QuarryTickets.registerEvents(NeoForge.EVENT_BUS);
     }

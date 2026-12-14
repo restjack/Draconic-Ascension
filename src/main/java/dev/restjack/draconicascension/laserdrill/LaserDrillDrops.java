@@ -132,7 +132,7 @@ public final class LaserDrillDrops {
     }
 
     /** Smelts every stack that has a furnace recipe, in place (split into full stacks). Returns the furnace XP for them. */
-    static int smelt(ServerLevel level, List<ItemStack> items, java.util.function.DoubleSupplier roll) {
+    public static int smelt(ServerLevel level, List<ItemStack> items, java.util.function.DoubleSupplier roll) {
         int xp = 0;
         List<ItemStack> out = new ArrayList<>();
         for (ItemStack s : items) {

@@ -116,6 +116,7 @@ unless the "Who" column says otherwise.
 | `QuarryTile` | the Crystal Quarry's job is done: chat to the owner if online (#511), with the chunks and blocks mined and where; button replies (started, stopped, refused and why) go to the screen's status line, not a message | Chat | Done | `msg.draconicascension.quarry.finished` |
 | `QuarryTile` | #511 part 2: the next queued job started after one finished: chat to the owner if online, with where and how many still wait | Chat | Notice | `msg.draconicascension.quarry.next_chat` |
 | `QuarryMarker` | #511 part 2: marking a quarry's box with the Laser Drill: linked, first corner, box set (the quarry's reply), refused, cancelled, link lost | Action bar | Done / Notice / Fail | `msg.draconicascension.quarry.mark.*`, the quarry's `msg.draconicascension.quarry.marked` / refusal |
+| `QuarryModuleItem` | #511 part 4b: sneak-using a Rift Output quarry module on a Rift Vault: linked to its channel, or refused (a channel the player may not use) | Action bar | Done / Fail | `msg.draconicascension.quarry.module.rift_link.*` |
 
 Not in this list: lines inside a screen (the status box at the bottom of DA screens), Jade lines ([JADE.md](JADE.md))
 and tooltips. Those are not chat.

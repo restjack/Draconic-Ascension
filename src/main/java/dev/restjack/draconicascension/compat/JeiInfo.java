@@ -30,6 +30,7 @@ public final class JeiInfo {
         String p = path.startsWith("item_") ? path.substring(5) : path;
         if (p.startsWith("polished_") || p.startsWith("chiseled_")) p = p.substring(9);
         for (String t : TIERS) if (p.startsWith(t)) { p = p.substring(t.length()); break; }
+        if (p.startsWith("quarry_module_")) return "quarry_module"; // #511 part 4b: one page for the quarry's own modules
         if (p.startsWith("stone")) return "deco_stone"; // the decorative building set: polished, bricks, tiles, stairs, slabs
         return DRAKE_GEAR.contains(p) ? "drake_gear" : p;
     }

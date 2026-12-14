@@ -94,7 +94,7 @@ public final class VaultGameTests {
     // ------------------------------------------------------------------ helpers
 
     /** A fresh fake player in the test's level (own UUID, so own Personal channel). It drops every packet. */
-    static ServerPlayer player(GameTestHelper h) {
+    public static ServerPlayer player(GameTestHelper h) {
         UUID id = UUID.randomUUID();
         return new FakePlayer(h.getLevel(), new GameProfile(id, "da-test-" + id.toString().substring(0, 8)));
     }
@@ -110,7 +110,7 @@ public final class VaultGameTests {
         return t;
     }
 
-    static VaultTile placeFresh(GameTestHelper h, ServerPlayer player, BlockPos at) {
+    public static VaultTile placeFresh(GameTestHelper h, ServerPlayer player, BlockPos at) {
         return place(h, player, new ItemStack(RiftVaults.ITEMS.get(VaultLogic.DRAKE).get()), at);
     }
 
@@ -118,14 +118,14 @@ public final class VaultGameTests {
         return h.getLevel().getServer();
     }
 
-    static VaultStorage storage(GameTestHelper h, UUID channel) {
+    public static VaultStorage storage(GameTestHelper h, UUID channel) {
         VaultStorage st = VaultNetwork.storage(server(h), channel);
         h.assertTrue(st != null, "no storage for channel " + channel);
         return st;
     }
 
     /** Readable items by kind (item + components), from the model. */
-    static Map<ItemResource, Long> contents(VaultStorage st) {
+    public static Map<ItemResource, Long> contents(VaultStorage st) {
         return new HashMap<>(st.model().totals());
     }
 

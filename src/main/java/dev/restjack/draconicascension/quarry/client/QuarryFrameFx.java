@@ -163,6 +163,8 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
         double finishY;
         final List<Ore> ores = new ArrayList<>();
 
+        /** Part 4b: a frame for each Extra Head's piece. */
+        final List<HeadFx> heads = new ArrayList<>();
         private final Slot[] pylons = slots(4), crystals = slots(4), rails = slots(4), scanLine = slots(4);
         private final Slot gantry = new Slot(), laser = new Slot(), scanLight = new Slot(), beacon = new Slot();
 
@@ -227,6 +229,16 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
                     }
                 }
             }
+            if (!heads.isEmpty() && t.jobOn.get() && !finishing) { // part 4b: the Extra Heads' frames, standing (no walk)
+                for (HeadFx hf : heads) {
+                    if (!hf.measure(level)) continue;
+                    double mx = (hf.p[0] + hf.p[2] + 1) / 2.0, mz = (hf.p[1] + hf.p[3] + 1) / 2.0;
+                    if (cam.distanceToSqr(mx, hf.frameY, mz) >= FAR * FAR) continue;
+                    if (b == null) b = batch(level);
+                    if (b == null) return;
+                    hf.draw(t, level, b, now, low, look);
+                }
+            }
             if (!ores.isEmpty()) {
                 if (b == null) b = batch(level);
                 if (b != null) ores(b, c, now);
@@ -240,6 +252,8 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
                 boolean first = pieceFrom == null; // just came into view: no move, it stands where it is
                 pieceFrom = tag;
                 int[] next = QuarryTile.framePiece(tag);
+                adoptHeads(QuarryTile.frameHeads(tag));
+                if (!first && next != null && java.util.Arrays.equals(next, piece)) return; // part 4b: only an Extra Head's piece or fill changed
                 int[] old = piece;
                 double oldY = frameY;
                 piece = next;
@@ -263,6 +277,21 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
                 }
             }
             if (piece != null && !measured) measure(level, piece);
+        }
+
+        /** Part 4b: the Extra Heads' pieces: a head on the same piece keeps its frame (and its measure); a new piece gets a new one. */
+        private void adoptHeads(List<int[]> next) {
+            List<HeadFx> out = new ArrayList<>(next.size());
+            for (int[] p : next) {
+                HeadFx keep = null;
+                for (HeadFx h : heads)
+                    if (h.p[0] == p[0] && h.p[1] == p[1] && h.p[2] == p[2] && h.p[3] == p[3] && h.p[4] == p[4] && h.p[5] == p[5]) keep = h;
+                if (keep == null) keep = new HeadFx(p);
+                keep.p = p;
+                out.add(keep);
+            }
+            heads.clear();
+            heads.addAll(out);
         }
 
         /** The rail height (a few blocks over the highest ground at the corners and middle) and the pylons' feet. */
@@ -369,6 +398,64 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
                 o.home().feed(b, x + (hx - x) * k0, y + (hy - y) * k0, z + (hz - z) * k0, x + (hx - x) * k1, y + (hy - y) * k1, z + (hz - z) * k1,
                         ORE_RGB, 0.06F, 1F);
             }
+        }
+    }
+
+    /**
+     * Part 4b: one Extra Head's frame: four pylons with crystals ({x0, z0, x1, z1, top, bottom, fill}: the fill colours them),
+     * the rails, and its laser at work. It stands on its piece (no fold or walk). Light: frame and laser; Off: laser only.
+     */
+    static final class HeadFx {
+        int[] p;
+        double frameY;
+        private final double[] foot = new double[4];
+        private boolean measured;
+        private final Slot[] pylons = Fx.slots(4), crystals = Fx.slots(4), rails = Fx.slots(4);
+        private final Slot laser = new Slot();
+
+        HeadFx(int[] p) {
+            this.p = p;
+        }
+
+        /** The rail height and the feet, found once (from the heightmap here); false while its chunk is not loaded. */
+        boolean measure(ClientLevel level) {
+            if (measured) return true;
+            if (!level.hasChunk(p[0] >> 4, p[1] >> 4)) return false;
+            int[][] at = {{p[0], p[1]}, {p[2], p[1]}, {p[2], p[3]}, {p[0], p[3]}};
+            int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, (p[0] + p[2]) / 2, (p[1] + p[3]) / 2);
+            int[] ground = new int[4];
+            for (int i = 0; i < 4; i++) {
+                ground[i] = level.getHeight(Heightmap.Types.WORLD_SURFACE, at[i][0], at[i][1]);
+                top = Math.max(top, ground[i]);
+            }
+            frameY = Math.min(top, p[4] + 1) + 3;
+            for (int i = 0; i < 4; i++) foot[i] = Math.max(p[5], Math.min(ground[i], frameY - 4));
+            measured = true;
+            return true;
+        }
+
+        void draw(QuarryTile t, ClientLevel level, RiftBeamBatch<BeamAnchor> b, long now, boolean low, QuarryFrame.Look look) {
+            double y = frameY;
+            if (look.frame()) {
+                double[][] c = {{p[0] + 0.5, p[1] + 0.5}, {p[2] + 0.5, p[1] + 0.5}, {p[2] + 0.5, p[3] + 0.5}, {p[0] + 0.5, p[3] + 0.5}};
+                int crystal = QuarryFrame.fillRgb(p.length > 6 ? p[6] : 0);
+                for (int i = 0; i < 4; i++) {
+                    pylons[i].feed(b, c[i][0], foot[i], c[i][1], c[i][0], y, c[i][1], QuarryFrame.PURPLE, 0.07F, 0.6F);
+                    crystals[i].feed(b, c[i][0], y - 0.6, c[i][1], c[i][0], y + 0.9, c[i][1], crystal, 0.22F, 1F);
+                    double[] n = c[(i + 1) % 4];
+                    rails[i].feed(b, c[i][0], y, c[i][1], n[0], y, n[1], QuarryFrame.PURPLE, 0.05F, 0.8F);
+                }
+            }
+            if (t.stateNow() != QuarryMath.State.RUNNING) return;
+            double x0 = p[0], z0 = p[1], x1 = p[2] + 1, z1 = p[3] + 1;
+            double gz = z0 + 0.5 + (z1 - z0 - 1) * QuarryFrame.gantry(now + 17, low);
+            double hx = x0 + 0.5 + (x1 - x0 - 1) * QuarryFrame.head(now + 17, low);
+            int bx = (int) Math.floor(hx), bz = (int) Math.floor(gz);
+            if (!level.hasChunk(bx >> 4, bz >> 4)) return;
+            int surface = level.getHeight(Heightmap.Types.WORLD_SURFACE, bx, bz);
+            double ty = Math.max(p[5], Math.min(p[4] + 1, surface));
+            if (ty >= y - 0.3) return;
+            laser.feed(b, hx, y - 0.15, gz, hx, ty, gz, QuarryFrame.LASER, 0.05F, 1F);
         }
     }
 }
