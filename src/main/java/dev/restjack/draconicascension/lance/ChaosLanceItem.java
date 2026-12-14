@@ -54,9 +54,9 @@ import java.util.function.Consumer;
  * fill it. The beam is drawn on each nearby client by the Rift beam renderer ({@link LanceNet}, {@code LanceClient}).
  * Fusion to the next tier keeps the charge.
  * <p>#428: the Creative Chaos Lance is this item with {@link #creative} set: its own numbers
- * ({@link LanceMath#creative}), no energy cost, no charge bar, a white beam and the config's wait (none by default).
+ * ({@link LanceMath#creative}), no energy cost, no charge bar, a pink beam (#503) and the config's wait (none by default).
  */
-public class ChaosLanceItem extends Item implements IFusionDataTransfer {
+public class ChaosLanceItem extends Item implements IFusionDataTransfer, dev.restjack.draconicascension.SteadyInHand {
     public final int tier;
     /** #428: the Creative Chaos Lance (its own numbers, no energy). */
     public final boolean creative;
@@ -195,7 +195,7 @@ public class ChaosLanceItem extends Item implements IFusionDataTransfer {
         LanceNet.send(level, start, end, look);
     }
 
-    /** A small burst in the tier colour (#428: white for the Creative lance) and a few end-rod sparks. */
+    /** A small burst in the tier colour (#503: the Creative pink for the Creative lance) and a few end-rod sparks. */
     private static void spark(ServerLevel level, Vec3 at, int look) {
         level.sendParticles(new DustParticleOptions(LanceMath.beamRgb(look), 1.0F), at.x, at.y, at.z, 8, 0.15, 0.15, 0.15, 0);
         level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 3, 0.05, 0.05, 0.05, 0.05);

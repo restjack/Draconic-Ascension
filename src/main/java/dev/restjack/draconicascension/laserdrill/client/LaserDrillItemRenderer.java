@@ -56,7 +56,7 @@ public record LaserDrillItemRenderer(CCModel crystal, int tier, boolean creative
     private static final Vector3 AXIS = new Vector3(LaserDrillLook.AXIS_X, LaserDrillLook.AXIS_Y, LaserDrillLook.AXIS_Z);
     private static final Vector3 Z_AXIS = new Vector3(0, 0, 1);
 
-    /** {@code creative} (#401): the Creative drill's white crystal. */
+    /** {@code creative} (#401): the Creative drill's pink crystal (#503). */
     public record Unbaked(int tier, boolean creative) implements SpecialModelRenderer.Unbaked<Drawn> {
         public static final MapCodec<Unbaked> MAP_CODEC = RecordCodecBuilder.mapCodec(b -> b.group(
                 Codec.INT.optionalFieldOf("tier", 0).forGetter(Unbaked::tier),

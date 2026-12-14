@@ -1,5 +1,7 @@
 package dev.restjack.draconicascension.solar.client;
 
+import dev.restjack.draconicascension.ui.CreativeLook;
+import dev.restjack.draconicascension.ui.CreativeTier;
 import dev.restjack.draconicascension.ui.ScreenClock;
 import com.brandon3055.brandonscore.api.TimeKeeper;
 import com.brandon3055.brandonscore.client.render.ExtractedModel;
@@ -32,7 +34,7 @@ public record SolarItemRenderer(SolarModel model, int tier) implements SpecialMo
 
         @Override
         public SpecialModelRenderer<ExtractedModel> bake(SpecialModelRenderer.BakingContext context) {
-            return new SolarItemRenderer(new SolarModel(true), Math.max(0, Math.min(3, tier)));
+            return new SolarItemRenderer(new SolarModel(true), Math.max(0, Math.min(CreativeLook.LOOK, tier))); // 4: Creative look (#503)
         }
     }
 
@@ -40,7 +42,7 @@ public record SolarItemRenderer(SolarModel model, int tier) implements SpecialMo
     public ExtractedModel extractArgument(ItemStack stack) {
         ExtractedModel.Capture capture = new ExtractedModel.Capture();
         float time = ScreenClock.ticks(TimeKeeper.getClientTick());
-        int links = SolarLogic.links(tier);
+        int links = SolarLogic.links(Math.min(CreativeTier.TIER, tier)); // Creative: Chaotic links
         model.emit(capture, tier, 25, time * SolarRenderer.RING_SPEED, links, 0, time, 0); // #97: gems dim and no glow, as a fresh placed crystal
         return capture.finish();
     }

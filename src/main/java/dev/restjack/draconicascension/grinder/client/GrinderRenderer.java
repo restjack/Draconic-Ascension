@@ -7,6 +7,7 @@ import codechicken.lib.vec.Translation;
 import codechicken.lib.vec.Vector3;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.restjack.draconicascension.ui.CreativeLook;
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.ui.BoxOutline;
 import dev.restjack.draconicascension.grinder.GrinderLogic;
@@ -53,6 +54,8 @@ public class GrinderRenderer implements BlockEntityRenderer<MobGrinderTile, Grin
         Vector3 targetA, targetB;
         double animA, animB;
         int tier;
+        /** #503: the outline look: tier + 1 (1 Wyvern .. 3 Chaotic), or {@link CreativeLook#LOOK}. */
+        int look;
         AABB area;
     }
 
@@ -69,6 +72,7 @@ public class GrinderRenderer implements BlockEntityRenderer<MobGrinderTile, Grin
         if (!state.valid) return;
         state.facing = bs.getValue(MobGrinderBlock.FACING);
         state.tier = bs.getBlock() instanceof MobGrinderBlock g ? g.tier : 0;
+        state.look = CreativeLook.look(bs.getBlock() instanceof MobGrinderBlock m && m.creative, state.tier + 1); // #503: Creative pink
         state.centre = Vector3.fromTileCenter(tile);
         state.targetA = aim(tile.targetA, partialTicks);
         state.targetB = aim(tile.targetB, partialTicks);
@@ -91,7 +95,7 @@ public class GrinderRenderer implements BlockEntityRenderer<MobGrinderTile, Grin
         Vector3 a = state.targetA == null ? null : state.targetA.copy(), b = state.targetB == null ? null : state.targetB.copy();
         double animA = state.animA, animB = state.animB;
         collector.submitCustomGeometry(poseStack, sword(state.tier), (pose, vertices) -> swords(pose, vertices, light, facing, centre, a, animA, b, animB));
-        if (state.area != null) BoxOutline.submit(poseStack, collector, state.area, state.tier + 1); // tier look: 1 Wyvern .. 3 Chaotic
+        if (state.area != null) BoxOutline.submit(poseStack, collector, state.area, state.look); // 1 Wyvern .. 3 Chaotic, 4 Creative
     }
 
     /** Both swords (also drawn by the shape export, {@link GrinderShapes}); a and b are their targets, null = resting. */

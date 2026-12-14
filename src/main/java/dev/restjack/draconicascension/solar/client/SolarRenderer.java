@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.solar.client;
 
+import dev.restjack.draconicascension.ui.CreativeLook;
 import dev.restjack.draconicascension.ui.ScreenClock;
 import com.brandon3055.brandonscore.api.TimeKeeper;
 import com.brandon3055.brandonscore.client.render.ExtractedModel;
@@ -81,7 +82,7 @@ public class SolarRenderer implements BlockEntityRenderer<SolarCrystalTile, Sola
         double dx = player == null ? 0 : player.getX() - (pos.getX() + 0.5), dy = player == null ? 0 : player.getY() - (pos.getY() + 0.5),
                 dz = player == null ? 0 : player.getZ() - (pos.getZ() + 0.5);
         float far = dev.restjack.draconicascension.client.CrystalCache.far(dx * dx + dy * dy + dz * dz);
-        int tier = tile.getTier();
+        int tier = CreativeLook.look(tile.creative(), tile.getTier()); // #503: the Creative pink, still Chaotic numbers
         state.core = model.core(tier, far);
         state.shell = model.shell(tier);
         state.gemLit = model.gem(true);
@@ -95,7 +96,7 @@ public class SolarRenderer implements BlockEntityRenderer<SolarCrystalTile, Sola
         state.time = time;
         state.links = tile.maxLinks();
         state.bound = tile.getLinks().size();
-        float[] c = SolarModel.TIER[Math.max(0, Math.min(3, tile.getTier()))];
+        float[] c = SolarModel.TIER[Math.max(0, Math.min(SolarModel.TIER.length - 1, tier))];
         state.beamRgb = (Math.round(255 * Math.min(1, c[0] * 0.5F + 0.5F)) << 16) | (Math.round(255 * Math.min(1, c[1] * 0.5F + 0.5F)) << 8)
                 | Math.round(255 * Math.min(1, c[2] * 0.5F + 0.5F));
         state.glow = StatusGlow.argb(StatusGlow.solar(tile.status.get()), StatusGlow.pack(c[0], c[1], c[2]), time / 20F);

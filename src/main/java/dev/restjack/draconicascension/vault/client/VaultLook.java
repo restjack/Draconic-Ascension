@@ -236,6 +236,8 @@ public final class VaultLook {
     /** What one vault looks like this frame. */
     static final class Look {
         int tier;
+        /** #503: the Creative Vault: its swirl takes the shared Creative pink. */
+        boolean creative;
         Direction facing = Direction.SOUTH;
         /** The lid's eased openness, 0-1. */
         float open;
@@ -319,7 +321,7 @@ public final class VaultLook {
      * inside, the base's floor) so it never z-fights it at a distance, and the two frames of a layer 0.05 px apart.
      */
     private static void swirl(Look s, PoseStack pose, SubmitNodeCollector out, float alpha) {
-        int tint = VaultEffects.TRIM[VaultLogic.tier(s.tier)];
+        int tint = VaultEffects.TRIM[VaultEffects.look(s.tier, s.creative)];
         float[] f = VaultLogic.swirlFrame(s.time);
         float[] g = VaultLogic.swirlFrame(s.time + 16); // frames offset by 8 (2 ticks each) so the layers never match
         // lid: pivot (0, 9, 1) px, turned with the lid; the quads just under the lid's inside, x 2-14, z 1-13

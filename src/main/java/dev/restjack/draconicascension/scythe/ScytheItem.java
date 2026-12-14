@@ -55,6 +55,12 @@ import java.util.function.Supplier;
  * grid's config screen lowers the radius instead. Looting comes from {@link Scythes#LOOTING} modules.
  */
 public class ScytheItem extends ModularSword {
+    /** #508: a charge does not reset mining (Draconic's reequip rule already keeps it still in the hand). */
+    @Override
+    public boolean shouldCauseBlockBreakReset(ItemStack oldStack, ItemStack newStack) {
+        return dev.restjack.draconicascension.SteadyHandRule.reequip(oldStack.getItem(), newStack.getItem(), false);
+    }
+
     /** Property id in the module grid's config screen (lang: item_prop.draconicevolution.scythe_radius). */
     public static final String RADIUS_PROP = "scythe_radius";
 

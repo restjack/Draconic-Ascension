@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.celestial.client;
 
+import dev.restjack.draconicascension.ui.CreativeLook;
 import dev.restjack.draconicascension.ui.ScreenClock;
 import com.brandon3055.brandonscore.api.TimeKeeper;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -69,6 +70,8 @@ public class CelestialRenderer implements BlockEntityRenderer<CelestialTile, Cel
 
     public static class State extends BlockEntityRenderState {
         int tier;
+        /** #503: the pendant's colour look: the tier, or {@link CreativeLook#LOOK} on the Creative one (Chaotic numbers). */
+        int colours;
         CelestialLook.Look look = CelestialLook.DEFAULT;
         float angle;
     }
@@ -81,7 +84,9 @@ public class CelestialRenderer implements BlockEntityRenderer<CelestialTile, Cel
     @Override
     public void extractRenderState(CelestialTile tile, State s, float partialTicks, Vec3 cameraPosition, ModelFeatureRenderer.CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(tile, s, partialTicks, cameraPosition, breakProgress);
-        s.tier = tile.getBlockState().getBlock() instanceof CelestialBlock b ? b.tier : CelestialLogic.WYVERN;
+        CelestialBlock block = tile.getBlockState().getBlock() instanceof CelestialBlock b ? b : null;
+        s.tier = block != null ? block.tier : CelestialLogic.WYVERN;
+        s.colours = block != null ? CreativeLook.look(block.creative, block.tier) : s.tier;
         s.look = LookConfig.celestial();
         float time = ScreenClock.ticks(TimeKeeper.getClientTick()) + partialTicks;
         float dt = tile.renderTime < 0 ? 0 : Math.max(0, Math.min(20, time - tile.renderTime));
@@ -96,7 +101,7 @@ public class CelestialRenderer implements BlockEntityRenderer<CelestialTile, Cel
     @Override
     public void submit(State s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
         if (s.look == CelestialLook.Look.CLASSIC) submitClassic(pose, collector, s.tier, s.lightCoords);
-        else PendantModel.submit(pose, collector, s.tier, s.angle, s.lightCoords);
+        else PendantModel.submit(pose, collector, s.colours, s.angle, s.lightCoords);
     }
 
     /** The older look: frame lit by the world, orb at full light (its block model had light_emission 15). */

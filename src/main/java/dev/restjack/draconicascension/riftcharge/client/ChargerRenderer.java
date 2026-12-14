@@ -134,7 +134,7 @@ public class ChargerRenderer implements BlockEntityRenderer<ChargerTile, Charger
             }
             collector.submitCustomGeometry(pose, LookGeo.GLOW, (p, vc) -> {
                 // sparkles: tier light and Rift pink
-                for (int k = 0; k < Math.max(2, 2 * s.look); k++) {
+                for (int k = 0; k < Math.max(2, 2 * Math.min(s.look, ChargeLogic.CHAOTIC)); k++) { // Creative: as many as Chaotic (#503)
                     float q = (t * 0.02F + k * 0.21F) % 1F;
                     double a = k * 2.39996;
                     float x = (float) Math.cos(a) * 0.45F, z = (float) Math.sin(a) * 0.45F, y = q * 2F, d = 0.02F;

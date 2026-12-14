@@ -173,6 +173,10 @@ CodeChicken Lib `port.3`.
   turned off in the server config now says so (#497).
 - Shield Gauntlet: the creative tabs (Combat and DA's Items tab) now show a fully charged copy of each
   tier next to the empty one, so testing needs no charger (#505).
+- Every Creative block now glows in one Creative colour, the Creative Rift Crystal's pink: the Rift Charger, Field
+  Crystal, Compact Energy Core, Solar Crystal, Dislocator Pedestal and its portal, Celestial Manipulator, Rift Vault
+  swirl, Mob Grinder area outline, Elevator and Launch Pad sparks, and the Laser Drill and Chaos Lance beams (were
+  white or Chaotic red). They still work on Chaotic numbers (#503).
 
 ### Fixed
 
@@ -210,6 +214,8 @@ CodeChicken Lib `port.3`.
   Crystal, instead of Wyvern purple (#496).
 - Shield Gauntlets can be clicked and moved in any inventory again, so one fits in the Curios hands slot; the gauntlet
   works in the off hand or a Curios hands slot, and only the working one shows a shield mode in its tooltip (#501).
+- Shield Gauntlets, Chaos Lances, Laser Drills and Portal and Vault Tablets no longer bob down and up in the hand (or
+  reset mining) each time the Rift network or a worn chestpiece charges them (#508).
 
 ## [1.10.0] - 2026-12-08
 

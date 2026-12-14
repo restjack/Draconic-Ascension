@@ -36,7 +36,7 @@ import java.util.function.Consumer;
  * the charge component and {@link TabletEnergy} (receive only, Brandon's Core / FE chargers). Shift + right-click a
  * vault pairs it; right-click (or the hotkey, held or worn in a Curios charm slot) opens the list.
  */
-public class RiftTabletItem extends Item implements IFusionDataTransfer, IDEEquipment {
+public class RiftTabletItem extends Item implements IFusionDataTransfer, IDEEquipment, dev.restjack.draconicascension.SteadyInHand {
     public final int tier;
 
     public RiftTabletItem(Properties properties, int tier) {
