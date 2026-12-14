@@ -237,4 +237,41 @@ class ShieldMathTest {
         assertTrue(ShieldMath.DomeLook.FAINT.alpha(0x48) < 0x48 && ShieldMath.DomeLook.FAINT.alpha(0x48) > 0);
         assertEquals(0, ShieldMath.DomeLook.HIDDEN.alpha(0x48));
     }
+
+    /** #506: the size picked is kept between 1 and the tier's radius; 0 is the full size. */
+    @Test
+    void sizeStaysInTheTier() {
+        assertEquals(5, ShieldMath.radius(U, 1, 0), "0: full size");
+        assertEquals(3, ShieldMath.radius(U, 1, 3));
+        assertEquals(5, ShieldMath.radius(U, 1, 99), "never above the tier's radius");
+        assertEquals(5, ShieldMath.radius(U, 1, -4));
+    }
+
+    /** #506: a smaller shield drains (size / full)^2 of the drain, rounded up, at least 1; never more than the full drain. */
+    @Test
+    void smallerDrainsLess() {
+        assertEquals(25, ShieldMath.radiusDrain(100, 5, 10), "half the size: a quarter");
+        assertEquals(100, ShieldMath.radiusDrain(100, 10, 10));
+        assertEquals(100, ShieldMath.radiusDrain(100, 12, 10), "never more");
+        assertEquals(1, ShieldMath.radiusDrain(20, 1, 8), "20 / 64 rounds up to 1");
+        assertEquals(0, ShieldMath.radiusDrain(0, 1, 8));
+        ShieldMath.Step full = ShieldMath.step(U, 2, 1_000_000, 0, Long.MIN_VALUE, Long.MIN_VALUE, null);
+        ShieldMath.Step half = ShieldMath.step(U, 2, 1_000_000, 0, Long.MIN_VALUE, Long.MIN_VALUE, null, 4);
+        assertEquals(80, full.cost());
+        assertEquals(20, half.cost(), "radius 4 of 8: a quarter of 80");
+    }
+
+    /** #506: edge damage numbers, its cooldown, and the fainter of two dome looks. */
+    @Test
+    void edgeAndLook() {
+        ShieldMath.Edge e = ShieldMath.Edge.DEFAULT;
+        assertTrue(e.on());
+        for (int t = 1; t < ShieldMath.TIERS; t++) assertTrue(ShieldMath.edgeDamage(e, t) >= ShieldMath.edgeDamage(e, t - 1), "no less each tier");
+        assertTrue(ShieldMath.edgeDamage(e, 2) <= 4, "only a little damage");
+        assertFalse(ShieldMath.edgeReady(e, 10, 0));
+        assertTrue(ShieldMath.edgeReady(e, 20, 0));
+        assertEquals(ShieldMath.DomeLook.FAINT, ShieldMath.DomeLook.NORMAL.fainter(ShieldMath.DomeLook.FAINT));
+        assertEquals(ShieldMath.DomeLook.HIDDEN, ShieldMath.DomeLook.HIDDEN.fainter(ShieldMath.DomeLook.NORMAL));
+        assertEquals(ShieldMath.DomeLook.NORMAL, ShieldMath.DomeLook.of(7));
+    }
 }

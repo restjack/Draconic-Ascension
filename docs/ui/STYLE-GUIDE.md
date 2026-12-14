@@ -81,7 +81,7 @@ type on every screen (section 2).
   | Portal Tablet: open a portal Back | Alt+B |
   | Portal Tablet: open a portal home (Recall) | Alt+H |
   | Shield Gauntlet: knockback pulse (#500) | G |
-  | Shield Gauntlet: who passes (sneak: reflect on or off) (#500) | Alt+G (J would clash with map mods) |
+  | Shield Gauntlet: open settings (#500, #506) | Alt+G (J would clash with map mods) |
   | Shield Gauntlet: plant or pick up the dome (#500 step 3) | Alt+P (Ctrl+G would go off while sprinting) |
 
 - A new key: its `new KeyMapping(...)` on one line in the form the others use, `DAKeys.CATEGORY`, a lang line in the

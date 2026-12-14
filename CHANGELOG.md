@@ -94,6 +94,10 @@ CodeChicken Lib `port.3`.
   can be made faint or hidden on your computer (#500 step 3).
 - Disenchanter: Store and Take in Settings put your own XP into its XP tank and take it back out (click 1 level,
   Shift 10, Ctrl all; owner or team only) (#504).
+- Shield Gauntlet settings screen (Alt+G, or right-click it in your main hand): on / off, a smaller size that uses less
+  energy, reflect, who passes, pulse on hit, edge damage that zaps hostile mobs it pushes out, your own dome's look and
+  the ground ring. The dome has a new look: a drifting hex grid, brighter edges, a ground ring, and an anchor and beam
+  when planted (#506).
 
 ### Changed
 

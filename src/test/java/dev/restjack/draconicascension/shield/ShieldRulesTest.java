@@ -108,4 +108,15 @@ class ShieldRulesTest {
         assertFalse(ShieldRules.meleeActivates(false, true, false, false, false), "a friend's hit doesn't wake it");
         assertTrue(ShieldRules.meleeActivates(false, false, false, false, false));
     }
+
+    /** #506: the edge hurts hostile mobs only: never friends, listed mobs, neutral or passive mobs, or projectiles. */
+    @Test
+    void edgeHurtsHostilesOnly() {
+        assertTrue(ShieldRules.edgeHurts(new ShieldRules.Facts(ShieldRules.Kind.HOSTILE, false, false, false, false, false)));
+        assertFalse(ShieldRules.edgeHurts(new ShieldRules.Facts(ShieldRules.Kind.HOSTILE, true, false, false, false, false)), "listed");
+        assertFalse(ShieldRules.edgeHurts(new ShieldRules.Facts(ShieldRules.Kind.HOSTILE, false, false, false, false, true)), "a friend");
+        assertFalse(ShieldRules.edgeHurts(new ShieldRules.Facts(ShieldRules.Kind.NEUTRAL, false, false, false, false, false)), "neutral");
+        assertFalse(ShieldRules.edgeHurts(new ShieldRules.Facts(ShieldRules.Kind.OTHER, false, false, false, false, false)), "passive");
+        assertFalse(ShieldRules.edgeHurts(new ShieldRules.Facts(ShieldRules.Kind.PROJECTILE, false, false, false, false, false)), "a projectile");
+    }
 }
