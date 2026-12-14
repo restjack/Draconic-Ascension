@@ -37,6 +37,13 @@ The distance fee is added to a block's cost for each chunk between the controlle
   Restore fills the holes back after the job (the seed's shape, or level ground with its top block), from the dirt and
   stone in the storage; each block put back costs `moduleCost.restore` percent of a block. The old "ores only, stone put
   back" is now the Setup page's **Ores only** switch (no module, no extra power).
+- **Water and lava** (#516, built in): before a layer is mined, the water and lava in it and in the layer above (inside
+  the area only) are made solid: water to packed ice (no drop without Silk Touch), lava sources to obsidian, flowing
+  lava to cobblestone; a waterlogged block is drained. Then they are mined as blocks, so nothing pours into the pit.
+  Each liquid made solid costs `liquidSolidifyPercent` percent of a block (100). Liquid outside the area is never
+  touched: an edge block with water or lava just outside is mined and its spot sealed with that liquid made solid
+  (Safe Edges keeps the block instead). Liquid Void and Lava to Power take the liquid first. Other fluids are stepped
+  over. **Drain only** (Setup page, needs Liquid Void) only clears the liquid and mines nothing else.
 
 ## Info features
 

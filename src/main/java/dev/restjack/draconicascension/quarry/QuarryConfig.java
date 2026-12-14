@@ -21,7 +21,7 @@ public final class QuarryConfig {
 
     private static final ModConfigSpec.Builder B = ConfigBuilders.SERVER;
     private static final ModConfigSpec.BooleanValue LOADING, OWNER_ONLINE;
-    private static final ModConfigSpec.IntValue MAX_CHUNKS, FORGOTTEN;
+    private static final ModConfigSpec.IntValue MAX_CHUNKS, FORGOTTEN, SOLIDIFY;
     private static final ModConfigSpec.DoubleValue[] SPEED = new ModConfigSpec.DoubleValue[TIERS], FEE = new ModConfigSpec.DoubleValue[TIERS];
     private static final ModConfigSpec.LongValue[] COST = new ModConfigSpec.LongValue[TIERS], BUFFER = new ModConfigSpec.LongValue[TIERS],
             INPUT = new ModConfigSpec.LongValue[TIERS];
@@ -51,6 +51,11 @@ public final class QuarryConfig {
                 "its own cap. Creative quarries follow it too.").defineInRange("maxChunks", d.maxChunks(), 1, 4096);
         FORGOTTEN = B.comment("Forgotten quarry check: a quarry whose owner has been offline this many days pauses and lets all its",
                 "chunks go (its own too); it carries on when the owner logs in. 0: never.").defineInRange("forgottenAfterDays", d.forgottenDays(), 0, 3650);
+        SOLIDIFY = B.comment("Liquids in the area (#516): before mining a layer, water in it and the layer above is frozen to packed ice,",
+                "a lava source turned to obsidian and flowing lava to cobblestone, then mined as blocks (packed ice drops nothing",
+                "without Silk Touch). Liquid Void and Lava to Power take the liquid instead when fitted. Each liquid block made solid",
+                "costs this many percent of a block's cost. Other fluids are stepped over.")
+                .defineInRange("liquidSolidifyPercent", QuarryMath.SOLIDIFY_PERCENT, 0, 1000);
         for (int t = 0; t < TIERS; t++) {
             B.push(TIER_NAMES[t]);
             SPEED[t] = B.comment("Blocks mined per second.").defineInRange("blocksPerSecond", d.speed()[t], 0.05, 4096.0);
@@ -139,7 +144,8 @@ public final class QuarryConfig {
             moduleCosts = new QuarryModules.Costs(f, COST_SILK.get(), COST_SHEARS.get(), COST_LIQUID_VOID.get(), COST_MUFFLER.get(), COST_FILTER.get(),
                     COST_RESTORE.get(), COST_SPEED.get(), COST_EFFICIENCY.get(), COST_ORE_SCANNER.get(), COST_EXTRA_HEAD.get(), COST_AUTO_SMELT.get(),
                     COST_SAFE_EDGES.get(), COST_CLEAN_CUT.get(), COST_MOB_GUARD.get(), COST_LAVA_POWER.get(), COST_RIFT_OUTPUT.get(), COST_OVERCLOCK.get());
-            moduleEffects = new QuarryModules.Effects(SPEED_PERCENT.get(), EFFICIENCY_SLOW.get(), ALLOW_OVERCLOCK.get(), LAVA_OP.get());
+            moduleEffects = new QuarryModules.Effects(SPEED_PERCENT.get(), EFFICIENCY_SLOW.get(), ALLOW_OVERCLOCK.get(), LAVA_OP.get(),
+                    SOLIDIFY.get());
         }
     }
 
