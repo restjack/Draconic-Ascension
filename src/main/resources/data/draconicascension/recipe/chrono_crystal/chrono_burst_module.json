@@ -1,0 +1,29 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "chronoCrystal"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "DCD",
+    "WXW",
+    "DCD"
+  ],
+  "key": {
+    "D": "draconicevolution:draconium_ingot",
+    "C": "minecraft:clock",
+    "W": "draconicevolution:wyvern_core",
+    "X": "draconicascension:drake_chrono_crystal"
+  },
+  "result": {
+    "count": 1,
+    "id": "draconicascension:chrono_burst_module"
+  }
+}

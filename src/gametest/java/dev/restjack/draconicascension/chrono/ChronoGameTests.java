@@ -18,7 +18,7 @@ import java.util.UUID;
 /**
  * #512: the Chrono Crystal in a real world. Each tier makes a furnace exactly its multiplier times as fast and pays
  * exactly base x 1.5 x multiplier a tick for it; random ticks make sugar cane grow faster; no power, no speed-up; crystals
- * do not stack; the blocked tag and list; the server cap; a stranger's ward; the feature switch. Every crystal gets its
+ * do not stack, and only a powered one claims the blocks (#512 follow-up); the blocked tag and list; the server cap; a stranger's ward; the feature switch. Every crystal gets its
  * numbers and switch through its own test fields: no global config is changed.
  */
 public final class ChronoGameTests {
@@ -38,11 +38,13 @@ public final class ChronoGameTests {
         list.add(new DAGameTests.Test("chrono_growth", DAGameTests.AIR_9x5x9, 200, ChronoGameTests::growth));
         list.add(new DAGameTests.Test("chrono_no_power", DAGameTests.AIR_9x5x9, 200, ChronoGameTests::noPower));
         list.add(new DAGameTests.Test("chrono_no_stacking", DAGameTests.AIR_9x5x9, 200, ChronoGameTests::noStacking));
+        list.add(new DAGameTests.Test("chrono_unpowered_stronger", DAGameTests.AIR_9x5x9, 200, ChronoGameTests::unpoweredStrongerLetsWeakerRun));
         list.add(new DAGameTests.Test("chrono_tie", DAGameTests.AIR_9x5x9, 200, ChronoGameTests::tie));
         list.add(new DAGameTests.Test("chrono_blocked", DAGameTests.AIR_9x5x9, 200, ChronoGameTests::blocked));
         list.add(new DAGameTests.Test("chrono_cap", DAGameTests.AIR_9x5x9, 200, ChronoGameTests::cap));
         list.add(new DAGameTests.Test("chrono_ward", DAGameTests.AIR_32x4x32, 200, ChronoGameTests::ward));
         list.add(new DAGameTests.Test("chrono_feature_off", DAGameTests.AIR_9x5x9, 200, ChronoGameTests::featureOff));
+        list.addAll(ChronoBurstGameTests.tests()); // #513
         return list;
     }
 
@@ -181,18 +183,87 @@ public final class ChronoGameTests {
         });
     }
 
-    /** A Drake and a Chaotic crystal both reach the furnace: the Chaotic one speeds it up (16x, not 18x); the Drake one idles. */
+    /**
+     * A Drake and a Chaotic crystal both reach the furnace: the Chaotic one speeds it up (16x, not 18x); the Drake one
+     * idles. Then the Chaotic one is switched off: it claims nothing now, and the Drake one takes the furnace (2x).
+     */
     static void noStacking(GameTestHelper h) {
         ChronoTile drake = crystal(h, new BlockPos(3, 1, 4), 0, tuning());
         ChronoTile chaotic = crystal(h, new BlockPos(5, 1, 4), 3, tuning());
         var f = furnace(h, new BlockPos(4, 1, 4));
-        watch(h, List.of(f), List.of(drake, chaotic), (work, paid) -> {
-            h.assertValueEqual(work[0], (long) WINDOW * 16, "the highest tier wins; no stacking");
-            h.assertValueEqual(drake.machinesForTest(), 0, "the Drake crystal leaves it to the Chaotic one");
-            h.assertValueEqual(drake.state(), ChronoLogic.IDLE, "and idles");
-            h.assertValueEqual(paid[0], 0L, "the Drake one pays nothing");
-            h.assertValueEqual(paid[1], WINDOW * BASE * 3 * 16 / 2, "the Chaotic one pays for it");
-        });
+        long[] w0 = new long[1], e0 = new long[2];
+        h.startSequence()
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    w0[0] = work(f);
+                    e0[0] = drake.opStorage.getOPStored();
+                    e0[1] = chaotic.opStorage.getOPStored();
+                })
+                .thenIdle(WINDOW)
+                .thenExecute(() -> {
+                    h.assertValueEqual(work(f) - w0[0], (long) WINDOW * 16, "the highest tier wins; no stacking");
+                    h.assertValueEqual(drake.machinesForTest(), 0, "the Drake crystal leaves it to the Chaotic one");
+                    h.assertValueEqual(drake.state(), ChronoLogic.IDLE, "and idles");
+                    h.assertValueEqual(e0[0] - drake.opStorage.getOPStored(), 0L, "the Drake one pays nothing");
+                    h.assertValueEqual(e0[1] - chaotic.opStorage.getOPStored(), WINDOW * BASE * 3 * 16 / 2, "the Chaotic one pays for it");
+                    chaotic.on.set(false);
+                })
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    w0[0] = work(f);
+                    e0[0] = drake.opStorage.getOPStored();
+                })
+                .thenIdle(WINDOW)
+                .thenExecute(() -> {
+                    h.assertFalse(chaotic.claims(), "a switched-off crystal claims nothing");
+                    h.assertValueEqual(work(f) - w0[0], (long) WINDOW * 2, "switched off, the Chaotic one leaves the furnace to the Drake one");
+                    h.assertValueEqual(drake.state(), ChronoLogic.RUNNING, "the Drake one runs");
+                    h.assertValueEqual(e0[0] - drake.opStorage.getOPStored(), WINDOW * BASE * 3 * 2 / 2, "and pays for it");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * #512 follow-up: only a powered crystal claims. An empty Chaotic crystal and a full Drake one reach the furnace: the
+     * Drake one speeds it up (2x) and pays; the Chaotic one waits. Once the Chaotic one is filled it takes the furnace
+     * back (16x) and the Drake one idles.
+     */
+    static void unpoweredStrongerLetsWeakerRun(GameTestHelper h) {
+        ChronoTile drake = crystal(h, new BlockPos(3, 1, 4), 0, tuning());
+        ChronoTile chaotic = crystal(h, new BlockPos(5, 1, 4), 3, tuning());
+        chaotic.opStorage.modifyEnergyStored(-chaotic.opStorage.getOPStored());
+        var f = furnace(h, new BlockPos(4, 1, 4));
+        long[] w0 = new long[1], e0 = new long[2];
+        h.startSequence()
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    w0[0] = work(f);
+                    e0[0] = drake.opStorage.getOPStored();
+                })
+                .thenIdle(WINDOW)
+                .thenExecute(() -> {
+                    h.assertValueEqual(chaotic.state(), ChronoLogic.NO_POWER, "the Chaotic one waits for power");
+                    h.assertFalse(chaotic.claims(), "and claims nothing");
+                    h.assertValueEqual(drake.machinesForTest(), 1, "the Drake one has the furnace");
+                    h.assertValueEqual(work(f) - w0[0], (long) WINDOW * 2, "the weaker powered crystal speeds it up");
+                    h.assertValueEqual(e0[0] - drake.opStorage.getOPStored(), WINDOW * BASE * 3 * 2 / 2, "and pays for it");
+                    chaotic.opStorage.modifyEnergyStored(chaotic.opStorage.getMaxOPStored());
+                })
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    w0[0] = work(f);
+                    e0[0] = drake.opStorage.getOPStored();
+                    e0[1] = chaotic.opStorage.getOPStored();
+                })
+                .thenIdle(WINDOW)
+                .thenExecute(() -> {
+                    h.assertTrue(chaotic.claims(), "filled, the Chaotic one claims again");
+                    h.assertValueEqual(work(f) - w0[0], (long) WINDOW * 16, "and speeds the furnace up, alone");
+                    h.assertValueEqual(drake.state(), ChronoLogic.IDLE, "the Drake one idles");
+                    h.assertValueEqual(e0[0] - drake.opStorage.getOPStored(), 0L, "and pays nothing");
+                    h.assertValueEqual(e0[1] - chaotic.opStorage.getOPStored(), WINDOW * BASE * 3 * 16 / 2, "the Chaotic one pays");
+                })
+                .thenSucceed();
     }
 
     /** Two Wyvern crystals reach the furnace: one speeds it up (4x), always the same one, and only it pays. */

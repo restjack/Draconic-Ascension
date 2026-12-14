@@ -8,6 +8,7 @@ item_ids:
   - draconicascension:wyvern_shield_gauntlet
   - draconicascension:draconic_shield_gauntlet
   - draconicascension:chaotic_shield_gauntlet
+  - draconicascension:chrono_burst_module
 ---
 
 # Shield Gauntlet
@@ -42,6 +43,7 @@ All three are in Options, Controls, Key Binds, in the Draconic Ascension group.
 - **Shield Gauntlet: knockback pulse** (G): the knockback pulse, while you wear a gauntlet.
 - **Shield Gauntlet: open settings** (Alt+G): the settings screen, for the gauntlet you wear or hold. Right-clicking with a gauntlet in your main hand opens it too.
 - **Shield Gauntlet: plant or pick up the dome** (Alt+P): the planted dome, while you wear a gauntlet.
+- **Shield Gauntlet: chrono burst on the block you look at** (Alt+R): with a **Chrono Burst Module** fitted (use the module while you wear the gauntlet), speeds up the machine you look at, 4x for 10 seconds, then waits 30 seconds. It pays a Chrono Crystal's price from the gauntlet's charge and follows the Chrono Crystal's rules. Needs the Chrono Crystal feature.
 
 ## Settings
 

@@ -865,6 +865,10 @@ public final class ShieldService {
      */
     public static void onKey(Player p, int action) {
         if (!(p.level() instanceof ServerLevel level)) return;
+        if (action == ShieldNet.Key.CHRONO) { // #513: its own gauntlet (the one with the module), its own answers
+            dev.restjack.draconicascension.chrono.ChronoBurst.onKey(p);
+            return;
+        }
         long now = level.getGameTime();
         State s = of(p);
         if (s.stack.isEmpty()) rescan(p, s, now);

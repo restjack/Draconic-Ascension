@@ -68,7 +68,7 @@ type on every screen (section 2).
 - Every DA hotkey sits in one **Draconic Ascension** group in Options, Controls, Key Binds (`ui.DAKeys.CATEGORY`).
   A name reads "Thing: what it does": the thing it works on, a colon, then what it does in lower case ("Portal
   Tablet: open the tablet", #452). A binding is saved by the key's own name, so moving groups keeps it.
-- The ten keys and their defaults (#452; checked against JEI, Jade, FTB Chunks, Draconic Evolution and common
+- The eleven keys and their defaults (#452; checked against JEI, Jade, FTB Chunks, Draconic Evolution and common
   minimaps, none changed):
 
   | Name in Controls | Default |
@@ -83,6 +83,7 @@ type on every screen (section 2).
   | Shield Gauntlet: knockback pulse (#500) | G |
   | Shield Gauntlet: open settings (#500, #506) | Alt+G (J would clash with map mods) |
   | Shield Gauntlet: plant or pick up the dome (#500 step 3) | Alt+P (Ctrl+G would go off while sprinting) |
+  | Shield Gauntlet: chrono burst on the block you look at (#513) | Alt+R (R is free in vanilla; Alt+G is the settings) |
 
 - A new key: its `new KeyMapping(...)` on one line in the form the others use, `DAKeys.CATEGORY`, a lang line in the
   form above, a default no other DA key has (or unbound where a clash with a common mod is likely), and a row here.

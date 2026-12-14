@@ -38,6 +38,17 @@ class ChronoLogicTest {
     }
 
     @Test
+    void aCrystalThatRanDryRestartsWithASecondOfPower() {
+        // #512 follow-up: no flicker at the edge of its power
+        assertEquals(20, RESTART_TICKS);
+        assertEquals(20 * 30, restartNeed(30));
+        assertEquals(0, restartNeed(0));
+        assertEquals(Long.MAX_VALUE, restartNeed(Long.MAX_VALUE / 3), "saturates, never wraps");
+        assertEquals(NO_POWER, decide(true, true, true, 1, false, 30 * 19, restartNeed(30)));
+        assertEquals(RUNNING, decide(true, true, true, 1, false, 30 * 20, restartNeed(30)));
+    }
+
+    @Test
     void theCapLimitsEveryTier() {
         Tuning capped = U.withCap(4);
         assertEquals(2, multiplier(capped, 0, false));

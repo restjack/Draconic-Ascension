@@ -19,7 +19,7 @@ when a block or item that draws or ticks is in no kind (`bench/PerfPlan.kinds()`
 | | Count | Draw or tick | In a bench kind |
 |---|---|---|---|
 | Blocks | 275 | 136 | 154 |
-| Items (not block items) | 107 | 22 | 5 |
+| Items (not block items) | 108 | 22 | 5 |
 
 The 273 block items share their block's row.
 
@@ -319,6 +319,7 @@ The 273 block items share their block's row.
 | `chaotic_soul_spawner_kit` | - | - | no (nothing to measure) |
 | `chaotic_stack_card` | - | - | no (nothing to measure) |
 | `chaotic_weave_kit` | - | - | no (nothing to measure) |
+| `chrono_burst_module` | - | - | no (nothing to measure) |
 | `compacting_card` | - | - | no (nothing to measure) |
 | `creative_chaos_lance` | beam (Rift beam effect) | - | yes: lance_beams |
 | `creative_laser_drill` | beam (Rift beam effect), item renderer | in inventory | skipped: its beam follows the player holding it: one beam in a bench with one player; lance_beams draws the same Rift beam effect 200 times |

@@ -70,7 +70,7 @@ import static dev.restjack.draconicascension.chrono.ChronoLogic.*;
  * Once a second (and when any crystal changes) it looks again at what is in its cube: block entities with a ticker,
  * and blocks that take random ticks. It leaves out its own kind, the blocked list and tag, blocks in a chunk guarded
  * by someone else's Ward Crystal or FTB claim, unloaded and non-ticking chunks, and blocks a stronger crystal already
- * speeds up (no stacking, {@link ChronoLogic#beats}). Saved: OP, the On switch, radius, mode, redstone mode and owner.
+ * speeds up (no stacking, {@link ChronoLogic#beats}; only a crystal that runs, so has the power, claims: {@link #claims}). Saved: OP, the On switch, radius, mode, redstone mode and owner.
  */
 public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider, IInteractTile, dev.restjack.draconicascension.team.Owned {
     /** Client to server: the On switch (int 0 / 1), the radius (int), the mode (int). */
@@ -115,7 +115,9 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
     private int growthCount;
     /** Positions whose ticker threw: left alone until the crystal is placed again. */
     private final Set<Long> broken = new HashSet<>();
-    private boolean indexed, signalRead, wasActive;
+    private boolean indexed, signalRead;
+    /** It ran this tick (it paid for its blocks), so it claims them against weaker crystals (#512 follow-up). */
+    private boolean claiming;
     private long scannedVersion = -1;
     private int ticks;
     private double randomDebt;
@@ -177,9 +179,26 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
         return ChronoLogic.status(state.get(), getRSMode().index, targets(), multiplierNow.get(), costNow.get());
     }
 
-    /** True while it claims blocks: the feature, the On switch and redstone let it run (power does not count). */
+    /** True while it may run: the feature, the On switch and redstone let it (power does not count). */
     boolean active() {
         return !isRemoved() && featureOn() && on.get() && isTileEnabled();
+    }
+
+    /**
+     * True while it claims its blocks against weaker crystals (no stacking): it may run and it ran on its last tick, so
+     * it had the power for them. An unpowered, switched-off or redstone-stopped crystal claims nothing, and a weaker
+     * powered one in range speeds the shared blocks up instead (#512 follow-up). The claim changes only when the running
+     * state does, and a crystal that ran dry starts again only with {@link ChronoLogic#restartNeed} stored, so a
+     * crystal at the edge of its power hands blocks back and forth at most about once a second, never every tick.
+     */
+    public boolean claims() {
+        return claiming && active();
+    }
+
+    private void setClaiming(boolean v) {
+        if (claiming == v) return;
+        claiming = v;
+        ChronoIndex.changed();
     }
 
     // ------------------------------------------------------------------ tick
@@ -203,13 +222,10 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
     void work(ServerLevel sl) {
         ticks++;
         boolean feature = featureOn(), active = active();
-        if (active != wasActive) {
-            wasActive = active;
-            ChronoIndex.changed();
-        }
         int mult = multiplier();
         if (multiplierNow.get() != mult) multiplierNow.set((byte) Math.min(127, mult));
         if (!active) {
+            setClaiming(false);
             clearTargets();
             setState(decide(feature, on.get(), isTileEnabled(), 0, creative, 0, 0));
             return;
@@ -218,8 +234,11 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
         int n = machineList.size() + growthCount;
         long cost = creative ? 0 : ChronoLogic.cost(tuning().baseCost(), mult, n);
         if (costNow.get() != cost) costNow.set(cost);
-        int s = decide(true, true, true, n, creative, opStorage.getOPStored(), cost);
+        // a crystal that ran dry waits for a second's worth before it starts (and claims) again
+        long need = state.get() == NO_POWER ? ChronoLogic.restartNeed(cost) : cost;
+        int s = decide(true, true, true, n, creative, opStorage.getOPStored(), need);
         setState(s);
+        setClaiming(s == RUNNING);
         if (s != RUNNING) return;
         if (cost > 0) opStorage.modifyEnergyStored(-cost);
         if (mult > 1) {
@@ -295,7 +314,7 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
         BlockPos c = worldPosition;
         List<ChronoTile> rivals = new ArrayList<>();
         for (ChronoTile t : ChronoIndex.in(sl)) {
-            if (t == this || !t.active()) continue;
+            if (t == this || !t.claims()) continue;
             int tr = t.radiusNow();
             BlockPos o = t.getBlockPos();
             if (Math.abs(o.getX() - c.getX()) > r + tr || Math.abs(o.getY() - c.getY()) > r + tr || Math.abs(o.getZ() - c.getZ()) > r + tr) continue;
@@ -324,7 +343,7 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
             BlockState st = be.getBlockState();
             if (blocked(st) || !sl.shouldTickBlocksAt(p)) continue;
             BlockEntityTicker ticker = st.getTicker(sl, (BlockEntityType) be.getType());
-            if (ticker == null || taken(rivals, p, true)) continue;
+            if (ticker == null || taken(rivals, p, true) || ChronoBurst.beatsCrystal(sl, p, multiplier())) continue;
             machineList.add(new Machine(be, p, st.getBlock(), (BlockEntityTicker<BlockEntity>) ticker));
         }
     }
@@ -350,7 +369,7 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
         }
     }
 
-    /** A stronger crystal (or an equal one placed first by position) already speeds this block up. */
+    /** A stronger powered crystal (or an equal one placed first by position) already speeds this block up. */
     private static boolean taken(List<ChronoTile> rivals, BlockPos p, boolean machine) {
         for (ChronoTile t : rivals) {
             int m = t.modeNow();
@@ -363,8 +382,13 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
 
     /** Never sped up: the block tag, the config list (ids, tags, mods), and every Chrono Crystal. */
     public boolean blocked(BlockState st) {
+        return blocked(st, tuning());
+    }
+
+    /** Never sped up under {@code t}: the block tag, its list (ids, tags, mods), and every Chrono Crystal (#513: the burst too). */
+    public static boolean blocked(BlockState st, Tuning t) {
         if (st.getBlock() instanceof ChronoCrystalBlock || st.is(BLOCKED_TAG)) return true;
-        List<String> list = tuning().blocked();
+        List<String> list = t.blocked();
         if (list.isEmpty()) return false;
         if (ChronoLogic.listedById(list, BuiltInRegistries.BLOCK.getKey(st.getBlock()).toString())) return true;
         for (String s : list) {
@@ -380,9 +404,16 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
      * or an ally, or another team's FTB Chunks claim. An unowned crystal counts as a stranger everywhere a ward stands.
      */
     private boolean chunkGuarded(ServerLevel sl, LevelChunk chunk) {
-        UUID o = owner.get();
-        int cx = chunk.getPos().x(), cz = chunk.getPos().z();
-        if (o != null && PedestalTravel.blocked(sl, new BlockPos(cx << 4, worldPosition.getY(), cz << 4), o, true, false)) return true;
+        return guarded(sl, chunk.getPos().x(), chunk.getPos().z(), worldPosition.getY(), owner.get());
+    }
+
+    /**
+     * Chunk {@code cx, cz} is someone else's ground for {@code o} (null: a stranger everywhere a ward stands): an active
+     * Ward Crystal whose owner is not {@code o}, their team or an ally, or another team's FTB Chunks claim. #513: the
+     * Chrono burst asks it for the wearer.
+     */
+    public static boolean guarded(ServerLevel sl, int cx, int cz, int y, @Nullable UUID o) {
+        if (o != null && PedestalTravel.blocked(sl, new BlockPos(cx << 4, y, cz << 4), o, true, false)) return true;
         for (WardCrystalTile w : WardIndex.at(sl, cx, cz)) {
             if (!w.active()) continue;
             if (o == null || !TeamAccess.who(sl.getServer(), w.owner(), o).friend()) return true;
