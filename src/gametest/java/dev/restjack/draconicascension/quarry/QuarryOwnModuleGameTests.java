@@ -210,7 +210,8 @@ public final class QuarryOwnModuleGameTests {
         rate(h, t, 13, 17, () -> h.assertValueEqual(t.costPerBlock(), 4_080L, "the cost a block -20%"));
     }
 
-    /** Chaotic at half a block a tick, Overclock allowed on this block: twice as fast (20 in 20 ticks), 3x the cost a block. */
+    /** Chaotic at half a block a tick, Overclock allowed on this block: twice as fast (20 in 20 ticks),
+     * 1.5x the cost a block, so 3x the power a tick (a block a tick, not half). */
     static void overclock(GameTestHelper h) {
         floor(h);
         Site s = site(h);
@@ -220,7 +221,11 @@ public final class QuarryOwnModuleGameTests {
         laneToF(h, t, s, 1);
         put(h, t, QuarryModules.Kind.OVERCLOCK);
         long each = QuarryMath.cost(t.testTuning, QuarryMath.CHAOTIC, 1);
-        rate(h, t, 18, 22, () -> h.assertValueEqual(t.costPerBlock(), each * 3, "the cost a block x3"));
+        rate(h, t, 18, 22, () -> {
+            h.assertValueEqual(t.costPerBlock(), QuarryModules.withPercent(each, 50), "the cost a block x1.5");
+            // a block a tick with Overclock, half a block a tick without: 2 x 1.5 = 3x a tick
+            h.assertTrue(Math.abs(t.costPerBlock() * 2 - each * 3) <= 1, "the power a tick x3");
+        });
     }
 
     // ------------------------------------------------------------------ Ore Scanner

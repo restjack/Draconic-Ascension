@@ -150,7 +150,8 @@ class QuarryModulesTest {
         assertFalse(QuarryModules.active(oc, Set.of(), QuarryMath.CHAOTIC, false).has(Kind.OVERCLOCK));
         QuarryModules.Active on = QuarryModules.active(oc, Set.of(), QuarryMath.CHAOTIC, true);
         assertEquals(2.0, QuarryModules.speedFactor(e.withOverclock(true), on), 1e-9);
-        assertEquals(200, QuarryModules.percent(C, on));
-        assertEquals(7_575, QuarryModules.withPercent(2_525, 200));
+        assertEquals(50, QuarryModules.percent(C, on));
+        // 1.5x a block at 2x speed: 3x the power a tick
+        assertEquals(3_000, QuarryModules.withPercent(2_000, 50));
     }
 }
