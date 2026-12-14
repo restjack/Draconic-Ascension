@@ -92,6 +92,8 @@ CodeChicken Lib `port.3`.
 - Shield Gauntlet utility: plant the dome as a base defence (Alt+P), it takes falls and a few seconds of lava for
   energy, tops itself up from worn Draconic armor, shows a ripple where it is hit and "broken" while broken, and the dome
   can be made faint or hidden on your computer (#500 step 3).
+- Disenchanter: Store and Take in Settings put your own XP into its XP tank and take it back out (click 1 level,
+  Shift 10, Ctrl all; owner or team only) (#504).
 
 ### Changed
 
@@ -165,6 +167,8 @@ CodeChicken Lib `port.3`.
 - Mob Grinder and Repair Station: when the Control stops them, Jade (and the screen) now says the Control panel's words,
   "Waiting for redstone (needs a signal)" or "(needs no signal)", instead of "Stopped by its Control"; a Repair Station
   turned off in the server config now says so (#497).
+- Shield Gauntlet: the creative tabs (Combat and DA's Items tab) now show a fully charged copy of each
+  tier next to the empty one, so testing needs no charger (#505).
 - Every Creative block now glows in one Creative colour, the Creative Rift Crystal's pink: the Rift Charger, Field
   Crystal, Compact Energy Core, Solar Crystal, Dislocator Pedestal and its portal, Celestial Manipulator, Rift Vault
   swirl, Mob Grinder area outline, Elevator and Launch Pad sparks, and the Laser Drill and Chaos Lance beams (were

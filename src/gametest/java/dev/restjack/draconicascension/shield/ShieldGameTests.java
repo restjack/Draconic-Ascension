@@ -65,7 +65,8 @@ public final class ShieldGameTests {
                 // #501
                 new DAGameTests.Test("shield_off_hand_without_curios", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::offHandWithoutCurios),
                 new DAGameTests.Test("shield_curios_slot_only", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::curiosSlotOnly),
-                new DAGameTests.Test("shield_spare_look_cleared", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::spareLookCleared));
+                new DAGameTests.Test("shield_spare_look_cleared", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::spareLookCleared),
+                new DAGameTests.Test("shield_creative_tabs_full_copies", DAGameTests.AIR_5x4x5, 20, ShieldGameTests::creativeFullCopies));
     }
 
     /** The room's middle block (relative). */
@@ -675,6 +676,36 @@ public final class ShieldGameTests {
         h.assertTrue(s.stack() == chaotic, "the Chaotic one works");
         h.assertTrue(chaotic.has(ShieldGauntlets.MODE.get()), "and shows its mode");
         h.assertFalse(wyvern.has(ShieldGauntlets.MODE.get()), "the spare one's old look is gone");
+        h.succeed();
+    }
+
+    /**
+     * #505: every creative tab with the gauntlet (vanilla Combat and DA's Items tab) shows each tier empty and, right
+     * after it, a full copy (energy == capacity) that hashes like a click.
+     */
+    static void creativeFullCopies(GameTestHelper h) {
+        var level = h.getLevel();
+        var params = new net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters(level.enabledFeatures(), true, level.registryAccess());
+        for (var key : List.of(net.minecraft.world.item.CreativeModeTabs.COMBAT,
+                net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.CREATIVE_MODE_TAB,
+                        net.minecraft.resources.Identifier.fromNamespaceAndPath(dev.restjack.draconicascension.DraconicAscension.MODID, "items")))) {
+            var tab = net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB.getValueOrThrow(key);
+            tab.buildContents(params);
+            List<ItemStack> shown = List.copyOf(tab.getDisplayItems());
+            for (var holder : ShieldGauntlets.ITEM_LIST) {
+                int at = -1;
+                for (int i = 0; i < shown.size(); i++) if (shown.get(i).is(holder.get())) { at = i; break; }
+                h.assertTrue(at >= 0 && at + 1 < shown.size(), holder.getId() + " missing in " + key.identifier());
+                ItemStack empty = shown.get(at), full = shown.get(at + 1);
+                h.assertValueEqual(ShieldEnergy.stored(empty), 0L, holder.getId() + " first copy empty in " + key.identifier());
+                h.assertTrue(full.is(holder.get()), holder.getId() + " full copy right after the empty one in " + key.identifier());
+                long cap = ShieldEnergy.capacity(full);
+                h.assertTrue(cap > 0, "capacity > 0");
+                h.assertValueEqual(ShieldEnergy.stored(full), cap, holder.getId() + " full copy in " + key.identifier());
+                h.assertValueEqual(shown.stream().filter(st -> st.is(holder.get())).count(), 2L, holder.getId() + " shown twice in " + key.identifier());
+                dev.restjack.draconicascension.ComponentHashGameTests.clickHash(h, full);
+            }
+        }
         h.succeed();
     }
 }

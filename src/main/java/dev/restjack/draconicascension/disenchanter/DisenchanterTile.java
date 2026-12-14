@@ -109,6 +109,8 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
     public static final int PKT_MODE = 5;
     /** Client to server (#499 step 3): the filter (string, {@link DisenchantLogic.Filter#encode()}), Feed Enchanter (bool). */
     public static final int PKT_FILTER = 6, PKT_FEED = 7;
+    /** Client to server (#504): Store or Take XP by hand (byte op, {@code XpMath.TAKE} / {@code STORE}; int levels, 0 = all). */
+    public static final int PKT_XP = 8;
     /** Ticks between two looks for an Enchanter to feed. */
     static final int FEED_TICKS = 10;
 
@@ -184,6 +186,7 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
         setServerSidePacketHandler(PKT_MODE, (in, p) -> setMode(p, DisenchantLogic.Mode.of(in.readByte())));
         setServerSidePacketHandler(PKT_FILTER, (in, p) -> setFilter(p, DisenchantLogic.Filter.decode(in.readString())));
         setServerSidePacketHandler(PKT_FEED, (in, p) -> setFeed(p, in.readBoolean()));
+        setServerSidePacketHandler(PKT_XP, (in, p) -> xpRequest(p, in.readByte(), in.readInt()));
         setServerSidePacketHandler(PKT_SIDE, (in, p) -> {
             int side = in.readByte(), code = in.readByte();
             if (!mayEdit(p)) {
@@ -392,6 +395,29 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
 
     public void requestFeed(boolean on) {
         sendPacketToServer(out -> out.writeBoolean(on), PKT_FEED);
+    }
+
+    /** Store ({@code XpMath.STORE}) or Take ({@code XpMath.TAKE}) {@code levels} levels (0 = all) by hand (#504). */
+    public void requestXp(int op, int levels) {
+        sendPacketToServer(out -> out.writeByte(op).writeInt(levels), PKT_XP);
+    }
+
+    /**
+     * Server (#504): the shared XP panel's Take / Store, as on the Rift Tank and Mob Grinder. Only players who may change
+     * the block (the owner, their team or an op). Store moves the player's XP into the tank, up to its room; Take gives
+     * the tank's XP to the player. Works with every cost type. Null when allowed, else the refusal's key.
+     */
+    public @Nullable String xpRequest(ServerPlayer p, int op, int levels) {
+        if (!mayEdit(p)) return reply("locked");
+        int now = (int) Math.min(Integer.MAX_VALUE, xp.get());
+        int cap = (int) Math.min(Integer.MAX_VALUE, Math.max(now, xpCapacity()));
+        int after = dev.restjack.draconicascension.ui.XpTanks.request(p, op, levels, now, cap);
+        if (after != now) {
+            xp.set(after);
+            setChanged();
+            if (level != null) level.playSound(null, worldPosition, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.3F, 1F);
+        }
+        return null;
     }
 
     // ------------------------------------------------------------------ computers (#499 step 3; rules in ComputerAccess)
