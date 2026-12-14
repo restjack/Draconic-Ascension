@@ -40,7 +40,8 @@ public final class GuidePages {
             Map.entry("laser_filter", "equipment/laser_drill.md"), // #375 part 4: the Laser Drill's filter screen
             Map.entry("repair_station", "machines/repair_station.md"), // #421
             Map.entry("disenchanter", "machines/disenchanter.md"), // #499
-            Map.entry("crystal_quarry", "machines/crystal_quarry.md")); // #511
+            Map.entry("crystal_quarry", "machines/crystal_quarry.md"), // #511
+            Map.entry("chrono_crystal", "machines/chrono_crystal.md")); // #512
 
     /** The guide page for a screen's Info window, or null when it has none. */
     public static String page(String screen) {

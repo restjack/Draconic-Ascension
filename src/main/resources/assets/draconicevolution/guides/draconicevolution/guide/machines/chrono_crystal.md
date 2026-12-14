@@ -1,0 +1,54 @@
+---
+navigation:
+  title: "Chrono Crystal"
+  parent: machines/index.md
+  icon: draconicascension:drake_chrono_crystal
+  position: 27
+item_ids:
+  - draconicascension:drake_chrono_crystal
+  - draconicascension:wyvern_chrono_crystal
+  - draconicascension:draconic_chrono_crystal
+  - draconicascension:chaotic_chrono_crystal
+  - draconicascension:creative_chrono_crystal
+---
+
+# Chrono Crystal
+
+A **Chrono Crystal** speeds up the blocks in a cube around it: machines (anything that ticks by itself, like furnaces, smokers and hoppers) and growing blocks (crops, saplings, sugar cane, grass). It comes in four tiers, plus a Creative one.
+
+**Not craftable yet on most servers.** This feature is still being tested, so its recipes are switched off by default. Server owners: `/da feature chronoCrystal on` (ops), or set `chronoCrystal = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`. Switched off, placed crystals stop too.
+
+| Tier | Speed | Largest cube | Power for each block it speeds up |
+|---|---|---|---|
+| Drake | 2x | 7 x 7 x 7 | 3 x base a tick |
+| Wyvern | 4x | 9 x 9 x 9 | 6 x base a tick |
+| Draconic | 8x | 11 x 11 x 11 | 12 x base a tick |
+| Chaotic | 16x | 13 x 13 x 13 | 24 x base a tick |
+| Creative | the server's top speed | 13 x 13 x 13 | free |
+
+The base is 8 OP by default, so a Drake crystal speeding up one furnace uses 24 OP a tick. The server sets the base, the radius of each tier and a top speed for every crystal.
+
+## Using it
+
+1. Place it, and feed it energy from a cable or a crystal binder.
+2. Pick the **Radius** (1 up to the tier's limit) and what it **Speeds up**: Machines, Growth or Both.
+3. Switch it **On**. The stats card shows how many blocks it speeds up and what a tick costs.
+
+Short of energy, it waits and speeds nothing up. The **Control** tab sets how redstone runs it.
+
+## Rules
+
+- Crystals do not stack. Where two cubes overlap, the fastest crystal speeds the block up; with the same speed, just one of them does.
+- Spawners, reactors, energy cores and other speed-up blocks are never sped up (the block tag `draconicascension:chrono_blocked`, plus the server's own list).
+- Another player's Ward Crystal or claim keeps it out of those chunks.
+- Only the owner, their team or an op can change its settings.
+- Jade shows its state, what it speeds up and what it costs.
+
+## Recipes
+
+The Drake crystal is crafted from Draconium, a clock and a Draconium Core. Each tier above is fused from the one below with that tier's cores and clocks.
+
+<Recipe id="draconicascension:chrono_crystal/drake_chrono_crystal" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:chrono_crystal/wyvern_chrono_crystal" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:chrono_crystal/draconic_chrono_crystal" fallbackText="This recipe is switched off on this server." />
+<Recipe id="draconicascension:chrono_crystal/chaotic_chrono_crystal" fallbackText="This recipe is switched off on this server." />

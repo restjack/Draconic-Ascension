@@ -41,6 +41,7 @@ SCRIPTS = [
     ("make_repair_stations.py", []),  # Repair Stations (#421), in the deco look
     ("make_disenchanters.py", []),  # Disenchanters (#499), in the deco look
     ("make_quarry.py", []),  # Crystal Quarry (#511), in the deco look
+    ("make_chrono_crystals.py", []),  # Chrono Crystals (#512), in the deco look
     ("make_laser_drill.py", []),  # Crystal Laser Drill icons and shafts (#375 part 5b; item textures)
     ("make_laser_modules.py", []),  # Laser Drill module glyphs and DA's module chips (#375 part 5b)
 ]

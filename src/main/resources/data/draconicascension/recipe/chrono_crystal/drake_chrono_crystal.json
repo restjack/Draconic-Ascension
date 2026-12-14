@@ -1,0 +1,30 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "chronoCrystal"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "DCD",
+    "QRQ",
+    "DSD"
+  ],
+  "key": {
+    "D": "draconicevolution:draconium_ingot",
+    "C": "minecraft:clock",
+    "Q": "minecraft:quartz_block",
+    "R": "draconicevolution:draconium_core",
+    "S": "minecraft:sugar"
+  },
+  "result": {
+    "count": 1,
+    "id": "draconicascension:drake_chrono_crystal"
+  }
+}

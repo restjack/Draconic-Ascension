@@ -24,6 +24,7 @@ What Draconic Ascension adds to Draconic's **Machines** section, and what it cha
 | [Repair Station](../machines/repair_station.md) | Wyvern, Draconic, Chaotic | Repairs an item's durability with energy, no XP | `repairStation` (**off**) |
 | [Disenchanter Tiers](../machines/disenchanter.md) | Wyvern, Draconic, Chaotic | Pulls enchantments off an item onto books, one or all | `disenchanter` (**off**) |
 | [Crystal Quarry](../machines/crystal_quarry.md) | Drake to Chaotic, Creative | A 3x3 multiblock that mines a lane of chunks down to a set Y | `crystalQuarry` (**off**) |
+| [Chrono Crystal](../machines/chrono_crystal.md) | Drake to Chaotic, Creative | Speeds up machines and growing blocks in a cube around it | `chronoCrystal` (**off**) |
 | [Crystal Weave](../machines/crystal_weave.md) | Drake to Chaotic | Redstone on 16 colour channels between linked crystals | `crystalWeave` (**off**) |
 | [Rift Tanks](../machines/rift_tank.md) | Drake to Chaotic | Tanks with the same colours share their fluids | `riftTank` (on) |
 | [Decorative Blocks](../machines/decorative_blocks.md) | Drake to Chaotic | Building blocks, fences and walls, lights, lamps, lanterns, a trophy pedestal | `decorative` (on) |
@@ -46,3 +47,4 @@ The vault page also covers the Vault Colour Key, the Vault Upgrade Kits and the 
 - `repairStation`: [Repair Station](../machines/repair_station.md)
 - `disenchanter`: [Disenchanter Tiers](../machines/disenchanter.md)
 - `crystalQuarry`: [Crystal Quarry](../machines/crystal_quarry.md)
+- `chronoCrystal`: [Chrono Crystal](../machines/chrono_crystal.md)

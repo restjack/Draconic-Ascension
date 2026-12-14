@@ -15,6 +15,8 @@ CodeChicken Lib `port.3`.
 
 ### Added
 
+- Chrono Crystal in four tiers and a Creative one (#512, off by default): speeds up machines and growing crops in a
+  cube around it, 2x to 16x, for energy for each block it speeds up.
 - Laser Drill (#375) with modules: Shears (#416), Liquid Void (#417), Muffler (#419), Undo of the last digs (#418),
   a module wheel and guide (#404, #405), sneak lock (#406), Creative Laser Drill with every module built in (#401).
 - Chaos Lance in four tiers (#374) and a Creative Chaos Lance (#428).

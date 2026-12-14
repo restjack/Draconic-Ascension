@@ -18,10 +18,10 @@ when a block or item that draws or ticks is in no kind (`bench/PerfPlan.kinds()`
 
 | | Count | Draw or tick | In a bench kind |
 |---|---|---|---|
-| Blocks | 270 | 131 | 149 |
+| Blocks | 275 | 136 | 154 |
 | Items (not block items) | 107 | 22 | 5 |
 
-The 268 block items share their block's row.
+The 273 block items share their block's row.
 
 ## Blocks
 
@@ -31,6 +31,7 @@ The 268 block items share their block's row.
 | `chaos_feeder` | - | block entity | yes: chaos_machines |
 | `chaos_summoning_crystal` | - | - | no (nothing to measure) |
 | `chaotic_celestial_manipulator` | BER | block entity | yes: celestial_manipulators |
+| `chaotic_chrono_crystal` | BER | block entity | yes: chrono_crystals |
 | `chaotic_clear_crystal_glass` | - | - | yes: joined_glass |
 | `chaotic_compact_energy_core` | BER | block entity | yes: compact_cores |
 | `chaotic_compact_generator` | - | block entity | yes: compact_generators |
@@ -96,6 +97,7 @@ The 268 block items share their block's row.
 | `chiseled_wyvern_stone_wall` | - | - | no (nothing to measure) |
 | `core_monitor` | BER | block entity | yes: core_monitors |
 | `creative_celestial_manipulator` | BER | block entity | yes: celestial_manipulators |
+| `creative_chrono_crystal` | BER | block entity | yes: chrono_crystals |
 | `creative_compact_energy_core` | BER | block entity | yes: compact_cores |
 | `creative_compact_generator` | - | block entity | yes: compact_generators |
 | `creative_dislocator_pedestal` | BER | block entity | yes: portal_pedestals |
@@ -116,6 +118,7 @@ The 268 block items share their block's row.
 | `decorative_crystal` | BER | - | skipped: measured by the crystal steps of the FPS bench (deco_200_still, deco_200_animated; #365) |
 | `dislocator_pedestal_portal` | BER | block entity | skipped: a portal cell: only a Portal Pedestal with a linked point opens one (no clean way to hold 200 open) |
 | `draconic_celestial_manipulator` | BER | block entity | yes: celestial_manipulators |
+| `draconic_chrono_crystal` | BER | block entity | yes: chrono_crystals |
 | `draconic_clear_crystal_glass` | - | - | yes: joined_glass |
 | `draconic_compact_energy_core` | BER | block entity | yes: compact_cores |
 | `draconic_compact_generator` | - | block entity | yes: compact_generators |
@@ -170,6 +173,7 @@ The 268 block items share their block's row.
 | `draconic_weave_io` | BER | block entity | yes: weave |
 | `draconic_weave_relay` | BER | block entity | yes: weave |
 | `draconic_weave_tap` | BER | block entity | yes: weave |
+| `drake_chrono_crystal` | BER | block entity | yes: chrono_crystals |
 | `drake_clear_crystal_glass` | - | - | yes: joined_glass |
 | `drake_compact_energy_core` | BER | block entity | yes: compact_cores |
 | `drake_compact_generator` | - | block entity | yes: compact_generators |
@@ -243,6 +247,7 @@ The 268 block items share their block's row.
 | `rift_meter` | - | block entity | yes: rift_devices |
 | `rift_terminal` | - | block entity | yes: rift_devices |
 | `wyvern_celestial_manipulator` | BER | block entity | yes: celestial_manipulators |
+| `wyvern_chrono_crystal` | BER | block entity | yes: chrono_crystals |
 | `wyvern_clear_crystal_glass` | - | - | yes: joined_glass |
 | `wyvern_compact_energy_core` | BER | block entity | yes: compact_cores |
 | `wyvern_compact_generator` | - | block entity | yes: compact_generators |

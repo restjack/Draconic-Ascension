@@ -186,6 +186,8 @@ public final class PerfPlan {
                 quarry.add(p(dx, 0, dz, dx == 0 && dz == 0 ? DA + "{tier}_quarry_controller" : DA + "quarry_casing"));
         quarry.add(p(0, 1, 0, DA + "quarry_crystal"));
         k.add(kind("quarries", "Crystal Quarries, formed, no job (#511; perf_quarry_working measures them mining)", 4, T5, List.of(quarry), Work.NONE));
+        k.add(kind("chrono_crystals", "Chrono Crystals with nothing in reach (#512; perf_chrono_working measures them speeding up furnaces and crops)",
+                2, T5, one(DA + "{tier}_chrono_crystal"), Work.NONE));
         return List.copyOf(k);
     }
 

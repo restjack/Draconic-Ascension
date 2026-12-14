@@ -1,0 +1,19 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "draconicascension:block/chrono_crystal/creative"
+      },
+      {
+        "type": "minecraft:special",
+        "base": "draconicascension:block/chrono_crystal/creative",
+        "model": {
+          "type": "draconicascension:chrono_crystal",
+          "tier": 4
+        }
+      }
+    ]
+  }
+}

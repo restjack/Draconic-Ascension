@@ -1,0 +1,63 @@
+{
+  "values": [
+    "minecraft:spawner",
+    "minecraft:trial_spawner",
+    "minecraft:vault",
+    {
+      "id": "#draconicascension:chrono_crystals",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_soul_spawner",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_soul_spawner",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_soul_spawner",
+      "required": false
+    },
+    {
+      "id": "draconicascension:creative_soul_spawner",
+      "required": false
+    },
+    {
+      "id": "draconicevolution:stabilized_spawner",
+      "required": false
+    },
+    {
+      "id": "draconicevolution:reactor_core",
+      "required": false
+    },
+    {
+      "id": "draconicevolution:reactor_stabilizer",
+      "required": false
+    },
+    {
+      "id": "draconicevolution:reactor_injector",
+      "required": false
+    },
+    {
+      "id": "draconicevolution:energy_core",
+      "required": false
+    },
+    {
+      "id": "torcherino:torcherino",
+      "required": false
+    },
+    {
+      "id": "torcherino:lanterino",
+      "required": false
+    },
+    {
+      "id": "torcherino:compressed_torcherino",
+      "required": false
+    },
+    {
+      "id": "torcherino:double_compressed_torcherino",
+      "required": false
+    }
+  ]
+}

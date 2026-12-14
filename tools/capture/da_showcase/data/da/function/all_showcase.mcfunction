@@ -154,6 +154,19 @@ setblock ~-8 ~1 ~16 draconicascension:quarry_crystal
 fill ~-9 ~ ~19 ~-7 ~ ~21 draconicascension:quarry_casing
 setblock ~-8 ~ ~20 draconicascension:creative_quarry_controller
 setblock ~-8 ~1 ~20 draconicascension:quarry_crystal
+# Chrono Crystals (#512): one per tier south of the quarries, a furnace beside each
+fill ~-12 ~-1 ~24 ~-4 ~-1 ~42 minecraft:smooth_stone
+fill ~-12 ~ ~24 ~-4 ~4 ~42 minecraft:air
+setblock ~-8 ~ ~26 draconicascension:drake_chrono_crystal
+setblock ~-10 ~ ~26 minecraft:furnace[facing=east]
+setblock ~-8 ~ ~30 draconicascension:wyvern_chrono_crystal
+setblock ~-10 ~ ~30 minecraft:furnace[facing=east]
+setblock ~-8 ~ ~34 draconicascension:draconic_chrono_crystal
+setblock ~-10 ~ ~34 minecraft:furnace[facing=east]
+setblock ~-8 ~ ~38 draconicascension:chaotic_chrono_crystal
+setblock ~-10 ~ ~38 minecraft:furnace[facing=east]
+setblock ~-8 ~ ~42 draconicascension:creative_chrono_crystal
+setblock ~-10 ~ ~42 minecraft:furnace[facing=east]
 execute positioned ~ ~ ~96 run function da:deco_showcase
 execute positioned ~30 ~ ~ run function da:light_shapes
 tellraw @s {"text":"All DA blocks placed south of you: one row per block, tiers west to east (Drake, Wyvern, Draconic, Chaotic, Creative). The Launch Pads, the Elevator Crystal pairs and the Repair Stations close the machine rows, then the decorative rows follow; the 36 crystal light shapes are 30 blocks east.","color":"aqua"}

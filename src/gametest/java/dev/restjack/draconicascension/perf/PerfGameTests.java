@@ -39,6 +39,8 @@ import java.util.function.Supplier;
  *       ({@code perf_rift_channel_600}: 599, #267).</li>
  *   <li>{@code perf_weave_clock}: 64 Weave I/Os in one network; a redstone clock on the first one, a lamp on each.</li>
  *   <li>{@code perf_quarry_working}: four Creative Crystal Quarries mining one chunk of cobblestone into chests (#511).</li>
+ *   <li>{@code perf_chrono_working}: eight Chaotic Chrono Crystals (radius 2) each speeding up ten working furnaces and
+ *   eight sweet berry bushes at 16x (#512).</li>
  * </ol>
  * Each scene counts sync packets and block updates for a window, then times the tiles' own tick. The numbers go to
  * the log ("DA-PERF") and to {@code da-perf.txt} in the GameTest server's folder. Each test has an environment of its
@@ -56,7 +58,8 @@ public final class PerfGameTests {
                 new DAGameTests.Test("perf_rift_channel", DAGameTests.AIR_32x4x32, max, h -> riftChannel(h, 100)),
                 new DAGameTests.Test("perf_rift_channel_600", DAGameTests.AIR_32x4x32, max, h -> riftChannel(h, 600)), // #267
                 new DAGameTests.Test("perf_weave_clock", DAGameTests.AIR_32x4x32, max, PerfGameTests::weaveClock),
-                new DAGameTests.Test("perf_quarry_working", DAGameTests.AIR_32x4x32, max, PerfGameTests::quarryWorking)); // #511
+                new DAGameTests.Test("perf_quarry_working", DAGameTests.AIR_32x4x32, max, PerfGameTests::quarryWorking), // #511
+                new DAGameTests.Test("perf_chrono_working", DAGameTests.AIR_32x4x32, max, PerfGameTests::chronoWorking)); // #512
     }
 
     // ------------------------------------------------------------------ scenes
@@ -239,6 +242,57 @@ public final class PerfGameTests {
             h.assertTrue(mined > 0, "the quarries mined nothing");
             double perSecond = w.syncPackets("quarry_controller") / (w.ticks() / 20.0) / w.tiles("quarry_controller");
             h.assertTrue(perSecond <= 5.0, "a working quarry sends " + perSecond + " sync packets a second");
+        });
+    }
+
+    /**
+     * #512: eight Chaotic Chrono Crystals, radius 2, each in its own 5 x 5 cell: ten furnaces smelting (the two outer
+     * columns, on the floor) and eight sweet berry bushes on dirt round it. The cells don't touch, so no crystal takes
+     * another's blocks. The crystals' own tick (timed) includes the furnaces' extra ticks and the extra random ticks.
+     */
+    static void chronoWorking(GameTestHelper h) {
+        floor(h);
+        List<BlockEntity> crystals = new ArrayList<>(), furnaces = new ArrayList<>();
+        for (int row = 0; row < 2; row++)
+            for (int col = 0; col < 4; col++) {
+                BlockPos c = new BlockPos(3 + 6 * col, 2, 6 + 12 * row);
+                for (int dx = -2; dx <= 2; dx++)
+                    for (int dz = -2; dz <= 2; dz++) {
+                        BlockPos p = c.offset(dx, -1, dz);
+                        if (Math.abs(dx) == 2) {
+                            h.setBlock(p, Blocks.FURNACE);
+                            var f = h.getBlockEntity(p, net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity.class);
+                            f.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.RAW_IRON, 64));
+                            f.setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL, 64));
+                            furnaces.add(f);
+                        } else {
+                            h.setBlock(p, Blocks.DIRT);
+                            if (dx != 0 || dz != 0) h.setBlock(p.above(), Blocks.SWEET_BERRY_BUSH);
+                        }
+                    }
+                h.setBlock(c, dev.restjack.draconicascension.chrono.Chronos.block(3));
+                var t = h.getBlockEntity(c, dev.restjack.draconicascension.chrono.ChronoTile.class);
+                t.testSwitch = true;
+                t.radius.set((byte) 2);
+                t.opStorage.modifyEnergyStored(t.opStorage.getMaxOPStored());
+                crystals.add(t);
+            }
+        Map<String, List<BlockEntity>> groups = new LinkedHashMap<>();
+        groups.put("chrono_crystal", crystals);
+        run(h, "chrono_working", () -> groups, null, w -> {
+            int machines = 0, growing = 0;
+            for (BlockEntity be : crystals) {
+                var t = (dev.restjack.draconicascension.chrono.ChronoTile) be;
+                machines += t.machinesForTest();
+                growing += t.growthForTest();
+                h.assertValueEqual(t.state(), dev.restjack.draconicascension.chrono.ChronoLogic.RUNNING, "every crystal runs");
+            }
+            int made = furnaces.stream().mapToInt(f -> ((net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity) f).getItem(2).getCount()).sum();
+            note(String.format("DA-PERF chrono_working: %d crystals at 16x speed up %d furnaces and %d growing blocks; %d iron ingots made%n",
+                    crystals.size(), machines, growing, made));
+            h.assertValueEqual(machines, furnaces.size(), "every furnace is sped up");
+            double perSecond = w.syncPackets("chrono_crystal") / (w.ticks() / 20.0) / w.tiles("chrono_crystal");
+            h.assertTrue(perSecond <= 2.0, "a working Chrono Crystal sends " + perSecond + " sync packets a second");
         });
     }
 

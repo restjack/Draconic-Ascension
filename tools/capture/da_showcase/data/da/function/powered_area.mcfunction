@@ -146,6 +146,12 @@ setblock ~13 ~1 ~71 draconicascension:quarry_crystal
 fill ~16 ~0 ~70 ~18 ~0 ~72 draconicascension:quarry_casing
 setblock ~17 ~0 ~71 draconicascension:creative_quarry_controller
 setblock ~17 ~1 ~71 draconicascension:quarry_crystal
+# #512: the Chrono Crystals in a row south of the quarries
+setblock ~1 ~0 ~74 draconicascension:drake_chrono_crystal
+setblock ~5 ~0 ~74 draconicascension:wyvern_chrono_crystal
+setblock ~9 ~0 ~74 draconicascension:draconic_chrono_crystal
+setblock ~13 ~0 ~74 draconicascension:chaotic_chrono_crystal
+setblock ~17 ~0 ~74 draconicascension:creative_chrono_crystal
 fill ~-1 ~ ~53 ~13 ~2 ~53 minecraft:glass
 fill ~-1 ~ ~61 ~13 ~2 ~61 minecraft:glass
 fill ~-1 ~ ~54 ~-1 ~2 ~60 minecraft:glass

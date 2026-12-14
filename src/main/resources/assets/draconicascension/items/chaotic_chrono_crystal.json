@@ -1,0 +1,19 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "draconicascension:block/chrono_crystal/chaotic"
+      },
+      {
+        "type": "minecraft:special",
+        "base": "draconicascension:block/chrono_crystal/chaotic",
+        "model": {
+          "type": "draconicascension:chrono_crystal",
+          "tier": 3
+        }
+      }
+    ]
+  }
+}

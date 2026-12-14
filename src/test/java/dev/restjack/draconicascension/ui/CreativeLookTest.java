@@ -38,7 +38,8 @@ class CreativeLookTest {
             Map.entry("creative_elevator_crystal", new String[]{"elevator/ElevatorBlock.java"}),
             Map.entry("creative_launch_pad", new String[]{"launchpad/LaunchPadBlock.java"}),
             Map.entry("creative_laser_drill", new String[]{"laserdrill/LaserDrillLook.java"}),
-            Map.entry("creative_chaos_lance", new String[]{"lance/LanceMath.java"}));
+            Map.entry("creative_chaos_lance", new String[]{"lance/LanceMath.java"}),
+            Map.entry("creative_chrono_crystal", new String[]{"chrono/client/ChronoRenderer.java", "chrono/client/ChronoModel.java"}));
 
     /** Creative ids with no tier-coloured glow, beam, outline or particles, and why. */
     private static final Map<String, String> NO_TIER_COLOUR = Map.of(

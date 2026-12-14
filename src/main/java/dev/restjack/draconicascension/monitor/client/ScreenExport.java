@@ -105,6 +105,7 @@ public final class ScreenExport {
             "dev.restjack.draconicascension.disenchanter.client.DisenchanterShots", // #499: the Disenchanter (after the others, so their shots stay as they were)
             "dev.restjack.draconicascension.shield.client.ShieldShots", // #506: the Shield Gauntlet's settings screen (last, so the others stay as they were)
             "dev.restjack.draconicascension.quarry.client.QuarryShots", // #511: the Quarry Controller (last, so the others stay as they were)
+            "dev.restjack.draconicascension.chrono.client.ChronoShots", // #512: the Chrono Crystal (last, so the others stay as they were)
     };
     private static final int WARMUP = 30, PER_SHOT = 10, TAIL = 30, MARGIN = 4;
     /** #282: the panorama's fixed turn (degrees) behind every shot, so the background is the same in every run. */

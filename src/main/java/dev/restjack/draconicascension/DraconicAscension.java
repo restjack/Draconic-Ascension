@@ -76,6 +76,7 @@ public final class DraconicAscension {
         dev.restjack.draconicascension.repair.RepairStations.register(modBus); // Repair Stations (#421)
         dev.restjack.draconicascension.disenchanter.Disenchanters.register(modBus); // Disenchanters (#499)
         dev.restjack.draconicascension.quarry.Quarries.register(modBus); // Crystal Quarry (#511)
+        dev.restjack.draconicascension.chrono.Chronos.register(modBus); // Chrono Crystal (#512)
         dev.restjack.draconicascension.shield.ShieldGauntlets.register(modBus); // Shield Gauntlet (#500)
         dev.restjack.draconicascension.weave.Weave.register(modBus, container); // Crystal Weave part 1 (#80)
         dev.restjack.draconicascension.celestial.Celestials.register(modBus, container); // Celestial Manipulator tiers
@@ -123,6 +124,7 @@ public final class DraconicAscension {
             dev.restjack.draconicascension.repair.client.RepairClient.register(modBus); // Repair Station screen (#421)
             dev.restjack.draconicascension.disenchanter.client.DisenchanterClient.register(modBus); // Disenchanter screen (#499)
             dev.restjack.draconicascension.quarry.client.QuarryClient.register(modBus); // Crystal Quarry screen (#511)
+            dev.restjack.draconicascension.chrono.client.ChronoClient.register(modBus); // Chrono Crystal renderer + screen (#512)
             dev.restjack.draconicascension.shield.client.ShieldClient.register(modBus); // Shield Gauntlet dome (#500)
             if (net.neoforged.fml.ModList.get().isLoaded("mysticalagriculture"))
                 dev.restjack.draconicascension.chaoscrop.client.CropTooltips.register(); // Chaos Seeds / Essence hints (job 17)

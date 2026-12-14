@@ -58,7 +58,8 @@ class ExportShotNamesTest {
             "quarry_idle", "quarry_running", "quarry_output_full", "quarry_not_formed", "quarry_creative", // #511: the Quarry Controller
             "quarry_box", "quarry_box_flatten", "quarry_tunnel", "quarry_tunnel_short", "quarry_queue", "quarry_forgotten", // #511 part 2
             "quarry_modules", "quarry_modules_creative", // #511 part 4a
-            "quarry_found"); // #511 part 5
+            "quarry_found", // #511 part 5
+            "chrono_running", "chrono_no_power", "chrono_idle", "chrono_creative", "chrono_settings", "chrono_info"); // #512: the Chrono Crystal
     /** #409: the export's Draconic Evolution shots: only DeShots makes de_ shots, so {@code --only de_} takes them alone. */
     private static final String DE_SHOTS = "dev.restjack.draconicascension.export.client.DeShots";
     /**

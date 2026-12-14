@@ -44,7 +44,8 @@ public final class TabOrder {
                     "weave_relay", "weave_io", "weave_tap", "weave_kit", "weave_design_card",
                     "weave_redstone_card", "weave_item_card", "weave_fluid_card", "repair_station",
                     "disenchanter", // #499
-                    "quarry_controller", "quarry_casing", "quarry_crystal", "quarry_module", "quarry_remote"), // #511
+                    "quarry_controller", "quarry_casing", "quarry_crystal", "quarry_module", "quarry_remote", // #511
+                    "chrono_crystal"), // #512
             // storage: the Vault family
             List.of("rift_vault", "rift_vault_kit", "rift_colour_key", "stack_card", "void_card", "compacting_card",
                     "push_pull_card", "remote_range_card", "rift_tablet", "rift_terminal", "rift_tank", "fluid_filter_card", "bucket_card"),
@@ -68,6 +69,7 @@ public final class TabOrder {
                     "enchanter", // #422
                     "disenchanter", // #499
                     "quarry_controller", "quarry_casing", "quarry_crystal", // #511
+                    "chrono_crystal", // #512
                     // storage
                     "rift_vault", "rift_terminal", "rift_tank",
                     // travel
