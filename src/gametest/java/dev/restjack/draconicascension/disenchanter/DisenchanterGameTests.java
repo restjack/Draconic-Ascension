@@ -41,6 +41,10 @@ import java.util.UUID;
  * liquid (the rest to the player), the block's own filter (skip curses, keep Mending; Auto passes a kept-only item on),
  * the computer setters refused on a block no player owns, and Feed Enchanter teaching an Enchanter next to it.
  * <p>
+ * #504: Store and Take XP by hand (the shared XP panel's request): store one level and all of it, take one level and all
+ * of it, refused for a player who is not the owner or on their team, and Store stopping at the tank's room. Each runs on
+ * a different cost type, as it works with every one.
+ * <p>
  * Tests that need other rules set them on their own block ({@link DisenchanterTile#testTuning}), never in the shared
  * config (#484, GameTestSharedConfigTest).
  */
@@ -75,7 +79,13 @@ public final class DisenchanterGameTests {
                 new DAGameTests.Test("disenchanter_drop_to_liquid", DAGameTests.AIR_5x4x5, 40, DisenchanterGameTests::dropToLiquid),
                 new DAGameTests.Test("disenchanter_block_filter", DAGameTests.AIR_5x4x5, 200, DisenchanterGameTests::blockFilter),
                 new DAGameTests.Test("disenchanter_computer_owner", DAGameTests.AIR_5x4x5, 20, DisenchanterGameTests::computerOwner),
-                new DAGameTests.Test("disenchanter_feeds_enchanter", DAGameTests.AIR_5x4x5, 100, DisenchanterGameTests::feedsEnchanter));
+                new DAGameTests.Test("disenchanter_feeds_enchanter", DAGameTests.AIR_5x4x5, 100, DisenchanterGameTests::feedsEnchanter),
+                new DAGameTests.Test("disenchanter_xp_store_some", DAGameTests.AIR_5x4x5, 20, DisenchanterGameTests::xpStoreSome),
+                new DAGameTests.Test("disenchanter_xp_store_all", DAGameTests.AIR_5x4x5, 20, DisenchanterGameTests::xpStoreAll),
+                new DAGameTests.Test("disenchanter_xp_take_some", DAGameTests.AIR_5x4x5, 20, DisenchanterGameTests::xpTakeSome),
+                new DAGameTests.Test("disenchanter_xp_take_all", DAGameTests.AIR_5x4x5, 20, DisenchanterGameTests::xpTakeAll),
+                new DAGameTests.Test("disenchanter_xp_not_owner", DAGameTests.AIR_5x4x5, 20, DisenchanterGameTests::xpNotOwner),
+                new DAGameTests.Test("disenchanter_xp_store_capped", DAGameTests.AIR_5x4x5, 20, DisenchanterGameTests::xpStoreCapped));
     }
 
     static final BlockPos AT = new BlockPos(2, 1, 2);
@@ -799,5 +809,83 @@ public final class DisenchanterGameTests {
             h.assertValueEqual(bookLevel(t, mending), 0, "the Mending book was used");
             h.assertValueEqual(bookLevel(t, vanish), 1, "the curse book stays for pipes");
         });
+    }
+
+    // ------------------------------------------------------------------ #504: Store and Take by hand
+
+    static long points(FakePlayer p) {
+        return dev.restjack.draconicascension.ui.XpMath.playerPoints(p.experienceLevel, p.experienceProgress);
+    }
+
+    /** Store 1 level (energy cost): level 10 to 9, the 25 points of that level into the tank (and claims the block). */
+    static void xpStoreSome(GameTestHelper h) {
+        DisenchanterTile t = block(h, DisenchantLogic.DRACONIC);
+        t.testTuning = DisenchanterConfig.tuning().withCost(DisenchantLogic.CostType.ENERGY);
+        FakePlayer p = player(h, 10);
+        ok(h, t.xpRequest(p, dev.restjack.draconicascension.ui.XpMath.STORE, dev.restjack.draconicascension.ui.XpMath.CLICK_LEVELS), "store 1 level");
+        h.assertValueEqual(p.experienceLevel, 9, "player down to level 9");
+        h.assertValueEqual(t.xp.get(), 25L, "the tank holds level 9 to 10's 25 points");
+        h.assertValueEqual(t.owner.get(), p.getUUID(), "the block is now the player's");
+        h.succeed();
+    }
+
+    /** Store all of it (XP levels cost): level 10 is 160 points, all into the tank, the player at 0. */
+    static void xpStoreAll(GameTestHelper h) {
+        DisenchanterTile t = block(h, DisenchantLogic.DRACONIC);
+        t.testTuning = DisenchanterConfig.tuning().withCost(DisenchantLogic.CostType.XP);
+        FakePlayer p = player(h, 10);
+        ok(h, t.xpRequest(p, dev.restjack.draconicascension.ui.XpMath.STORE, dev.restjack.draconicascension.ui.XpMath.ALL), "store all");
+        h.assertValueEqual(t.xp.get(), 160L, "160 points (level 10) in the tank");
+        h.assertValueEqual(points(p), 0L, "the player has none left");
+        h.succeed();
+    }
+
+    /** Take 1 level (liquid XP cost): 7 points from 1,000 take the player from level 0 to 1. */
+    static void xpTakeSome(GameTestHelper h) {
+        DisenchanterTile t = block(h, DisenchantLogic.DRACONIC);
+        t.testTuning = DisenchanterConfig.tuning().withCost(DisenchantLogic.CostType.LIQUID_XP);
+        FakePlayer p = player(h, 0);
+        t.xp.set(1_000);
+        ok(h, t.xpRequest(p, dev.restjack.draconicascension.ui.XpMath.TAKE, dev.restjack.draconicascension.ui.XpMath.CLICK_LEVELS), "take 1 level");
+        h.assertValueEqual(p.experienceLevel, 1, "player at level 1");
+        h.assertValueEqual(t.xp.get(), 993L, "7 points taken from the tank");
+        h.succeed();
+    }
+
+    /** Take all of it: the tank's 100 points go to the player and the tank is empty. */
+    static void xpTakeAll(GameTestHelper h) {
+        DisenchanterTile t = block(h, DisenchantLogic.WYVERN);
+        FakePlayer p = player(h, 0);
+        t.xp.set(100);
+        ok(h, t.xpRequest(p, dev.restjack.draconicascension.ui.XpMath.TAKE, dev.restjack.draconicascension.ui.XpMath.ALL), "take all");
+        h.assertValueEqual(t.xp.get(), 0L, "the tank is empty");
+        h.assertValueEqual(points(p), 100L, "the player got all 100 points");
+        h.succeed();
+    }
+
+    /** Another player's block: Store and Take are refused and nothing moves either way. */
+    static void xpNotOwner(GameTestHelper h) {
+        DisenchanterTile t = block(h, DisenchantLogic.DRACONIC);
+        t.owner.placed(player(h, 0));
+        FakePlayer other = player(h, 10);
+        t.xp.set(500);
+        h.assertValueEqual(t.xpRequest(other, dev.restjack.draconicascension.ui.XpMath.STORE, dev.restjack.draconicascension.ui.XpMath.ALL), "locked", "store refused");
+        h.assertValueEqual(t.xpRequest(other, dev.restjack.draconicascension.ui.XpMath.TAKE, dev.restjack.draconicascension.ui.XpMath.ALL), "locked", "take refused");
+        h.assertValueEqual(t.xp.get(), 500L, "the tank kept its XP");
+        h.assertValueEqual(other.experienceLevel, 10, "the player kept theirs");
+        h.assertValueEqual(points(other), dev.restjack.draconicascension.ui.XpMath.totalXp(10), "and gained none");
+        h.succeed();
+    }
+
+    /** Store all into a nearly full tank (50 points on this block, 20 in it): only the 30 that fit move. */
+    static void xpStoreCapped(GameTestHelper h) {
+        DisenchanterTile t = block(h, DisenchantLogic.DRACONIC);
+        t.testTuning = DisenchanterConfig.tuning().withXpTank(50);
+        FakePlayer p = player(h, 10);
+        t.xp.set(20);
+        ok(h, t.xpRequest(p, dev.restjack.draconicascension.ui.XpMath.STORE, dev.restjack.draconicascension.ui.XpMath.ALL), "store all");
+        h.assertValueEqual(t.xp.get(), 50L, "the tank is full at 50");
+        h.assertValueEqual(points(p), 160L - 30L, "only 30 points left the player");
+        h.succeed();
     }
 }

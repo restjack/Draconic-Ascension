@@ -92,6 +92,8 @@ CodeChicken Lib `port.3`.
 - Shield Gauntlet utility: plant the dome as a base defence (Alt+P), it takes falls and a few seconds of lava for
   energy, tops itself up from worn Draconic armor, shows a ripple where it is hit and "broken" while broken, and the dome
   can be made faint or hidden on your computer (#500 step 3).
+- Disenchanter: Store and Take in Settings put your own XP into its XP tank and take it back out (click 1 level,
+  Shift 10, Ctrl all; owner or team only) (#504).
 
 ### Changed
 

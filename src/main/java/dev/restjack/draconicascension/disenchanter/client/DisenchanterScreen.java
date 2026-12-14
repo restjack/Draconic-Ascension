@@ -40,6 +40,7 @@ import dev.restjack.draconicascension.ui.StatusBox;
 import dev.restjack.draconicascension.ui.StatusState;
 import dev.restjack.draconicascension.ui.TierColours;
 import dev.restjack.draconicascension.ui.UiIcons;
+import dev.restjack.draconicascension.ui.XpPanel;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
@@ -83,6 +84,8 @@ public class DisenchanterScreen extends ContainerGuiProvider<DisenchanterMenu> {
     private static final String ALL_ID = "all";
     /** Settings (#499 step 3): the window's width, the Filter heading, the kept list and the Enchanter heading. */
     private static final int SET_W = 170, FILTER_Y = 13 + SidePanel.ROW + 4, KEPT_Y = FILTER_Y + 13 + 2 * SidePanel.ROW, FEED_Y = KEPT_Y + 22;
+    /** Settings (#504): the XP tank heading, with the shared XP panel (Take / Store by hand) under it. */
+    private static final int XP_Y = FEED_Y + 13 + SidePanel.ROW + 4;
     private static final long REPLY_MS = 3000;
 
     private DisenchanterTile tile;
@@ -169,7 +172,7 @@ public class DisenchanterScreen extends ContainerGuiProvider<DisenchanterMenu> {
         // last: the windows lie over everything
         control.attach(this::show);
         sidesWin.attach(TOOLKIT, root, sides(), this::show);
-        GuiElement<?> sb = settings.attach(TOOLKIT, root, SET_W, SidePanel.TITLE + FEED_Y + 13 + SidePanel.ROW + 4, this::show);
+        GuiElement<?> sb = settings.attach(TOOLKIT, root, SET_W, SidePanel.TITLE + XP_Y + 13 + XpPanel.H + 4, this::show);
         SidePanel.flatHeading(sb, 0, 0, SET_W - 10, Component.translatable("ui.draconicascension.side.look"));
         SidePanel.flatThemeRow(sb, 0, 13, this::show);
         filterRows(sb);
@@ -215,6 +218,15 @@ public class DisenchanterScreen extends ContainerGuiProvider<DisenchanterMenu> {
             tile.requestFeed(on);
             show(TOOLKIT.translate(on ? "feed.now_on" : "feed.now_off"));
         }, TOOLKIT.translate("feed"), () -> switchTip("feed", tile.feed.get()));
+        // #504: the XP tank by hand, the shared XP panel as on the Rift Tank and Mob Grinder
+        SidePanel.flatHeading(sb, 0, XP_Y, SET_W - 10, TOOLKIT.translate("xp_tank"));
+        XpPanel.build(TOOLKIT, sb, 0, XP_Y + 13, SET_W - 10, new XpPanel.Host() {
+            @Override public long xp() { return tile.xp.get(); }
+            @Override public long tank() { return Math.max(1, tile.xpCapacity()); }
+            @Override public void say(Component message) { show(message); }
+            @Override public void send(int op, int levels) { tile.requestXp(op, levels); }
+            @Override public Component comparator() { return null; }
+        }, true);
     }
 
     private List<Component> switchTip(String key, boolean on) {

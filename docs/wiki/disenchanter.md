@@ -46,6 +46,7 @@ level. `costType` picks how a point is paid:
 ### Liquid XP
 
 - The XP tank is a fluid tank for pipes: any fluid in `c:experience` goes in and comes out (20 mB a point).
+- Store / Take by hand (#504): the shared XP panel in Settings (`XpPanel`, Click 1 level, Shift 10, Ctrl all), owner or team only (`mayEdit`), Store capped at the tank's room; any cost type.
 - A Rift Tank right next to it gives XP from its channel through the tank's facing side when that side is Out or
   Both, and takes Drop level's XP back on a side set In or Both (not in Drain mode). Rift Tanks keep XP as points, so
   this needs no liquid XP mod. The usual rules of the tank hold: its owner check, a side kept for another fluid, its
