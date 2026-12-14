@@ -85,7 +85,7 @@ import java.util.function.Supplier;
  * #401: the Creative Laser Drill is this item with {@link #everything}: Chaotic numbers, every module built in
  * ({@link LaserDrillBuiltIn}), no energy cost, the Creative pink beam (#503).
  */
-public class LaserDrillItem extends Item implements IModularEnergyItem {
+public class LaserDrillItem extends Item implements IModularEnergyItem, dev.restjack.draconicascension.SteadyInHand {
     /** Property id of the size slider in the module grid's config screen: Draconic's own, so its lang applies. */
     public static final String SIZE_PROP = "mining_aoe";
     /** At most one "out of energy" line a second per player. */
@@ -237,7 +237,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
 
     @Override
     public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
-        return oldStack.getItem() != newStack.getItem() || slotChanged;
+        return dev.restjack.draconicascension.SteadyInHand.super.shouldCauseReequipAnimation(oldStack, newStack, slotChanged); // #508
     }
 
     /** What one tick of drilling did. Part 3: USABLE, aimed at a chest or machine without sneaking (nothing fires). */
