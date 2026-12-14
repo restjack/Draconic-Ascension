@@ -213,6 +213,10 @@ CodeChicken Lib `port.3`.
 - Crystal Quarry Overclock module: 2x speed now costs 3x the power a tick (+50% a block), not 3x a block (#511).
 - Chrono Crystals: only a running crystal claims the blocks where cubes overlap. One with no power, switched off or
   stopped by redstone no longer keeps a weaker powered crystal from speeding them up (#512).
+- Crystal Quarry Speed module: +50% power a block each (was +25%), the same power rule as Overclock (#511).
+- Crystal Quarry Restore module: after the job it now fills the holes back to the land's first shape (the seed's, or
+  level ground with grass or the old top block), from the dirt and stone in the storage, paid per block put back. The
+  old "ores only, stone put back" is the new Ores only switch on the Setup page, free and with no module (#511).
 
 ### Fixed
 

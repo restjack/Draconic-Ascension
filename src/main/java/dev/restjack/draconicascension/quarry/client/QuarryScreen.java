@@ -59,7 +59,8 @@ import static dev.restjack.draconicascension.quarry.QuarryMath.State;
  *       depth to Y, Turn. Box: the side it sits on, its size (width x length x height, typed), top Y, depth (its bottom
  *       Y) and the presets (Flatten mountain, Basement, Clear to sky). Tunnel: direction, size (3 to 9), length in
  *       blocks, its floor Y, floor and lights. Then the Preview toggle (the see-through outline in the world,
- *       {@link QuarryPreview}) and the estimate: chunks against the cap, blocks, energy and time.</li>
+ *       {@link QuarryPreview}), Ores only (#511 follow-up: only ores mined, their stone put back) and the estimate:
+ *       chunks against the cap, blocks, energy and time.</li>
  *   <li><b>Job</b>: the running job (mode and chunk, layer, blocks mined, cost a block, items held) and what waits.
  *       Part 5: the switches Alerts (chat alerts when it stops), Beacon (a beam over the working chunk) and Stop at
  *       finds; stopped at a find, Start reads Continue.</li>
@@ -252,7 +253,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         if (f == null) return List.of(tr("module.empty"), tr("module.empty.info").withStyle(ChatFormatting.GRAY));
         List<Component> l = new ArrayList<>(List.of(kindName(f), onOff(modOn(i)), tr("module." + f.kind().key + ".info").withStyle(ChatFormatting.GRAY)));
         int pct = QuarryModules.percent(tile.moduleCosts(), f.kind(), f.kind() == QuarryModules.Kind.FORTUNE ? f.level() : 1);
-        l.add((QuarryMath.creative(tile.tier()) ? tr("module.cost.free")
+        l.add((QuarryMath.creative(tile.tier()) ? tr("module.cost.free") : f.kind() == QuarryModules.Kind.RESTORE ? tr("module.cost.restore", pct)
                 : pct < 0 ? tr("module.cost.less", -pct) : tr("module.cost", pct)).withStyle(ChatFormatting.GOLD));
         if (f.kind() == QuarryModules.Kind.FORTUNE || f.kind() == QuarryModules.Kind.SILK) l.add(tr("module.clash").withStyle(ChatFormatting.GRAY));
         if (f.kind().stacks()) l.add(tr("module.stacks", QuarryModules.count(tile.fitted(), f.kind()), f.kind().stackLimit(tile.tier())).withStyle(ChatFormatting.GRAY));
@@ -369,6 +370,11 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         // every mode: the preview and the estimate
         SidePanel.flatToggleRow(g, X, PREVIEW_Y, () -> QuarryPreview.on(tile.getBlockPos()), () -> show(tr(QuarryPreview.toggle(tile) ? "msg.preview.on"
                 : "msg.preview.off")), tr("preview"), this::previewTip);
+        // #511 follow-up: Ores only (was the Restore module's job), every mode, set while no job is set
+        SidePanel.flatToggleRow(g, X + CW / 2, PREVIEW_Y, () -> tile.oresOnly.get(), () -> {
+            if (locked()) return;
+            tile.requestInfo(QuarryTile.INFO_ORES, !tile.oresOnly.get());
+        }, tr("ores"), () -> lockedLine(new ArrayList<>(List.of(tr("ores"), onOff(tile.oresOnly.get()), tr("ores.info").withStyle(ChatFormatting.GRAY)))));
         place(text(g, this::estimateChunks).setTooltip(this::estimateTip), g, X, EST_Y, CW, 9);
         place(text(g, this::estimateWork).setTooltip(this::estimateTip), g, X, EST_Y + 10, CW, 9);
     }

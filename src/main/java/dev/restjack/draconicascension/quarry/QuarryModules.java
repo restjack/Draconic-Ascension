@@ -10,7 +10,8 @@ import java.util.Set;
 /**
  * Crystal Quarry modules (#511 part 4a), the plain rules (no game needed). The quarry takes the Laser Drill's own module
  * items (#375), so one item works in both: Fortune (I to III) or Silk Touch (never both), Shears (#416), Liquid Void (#417),
- * Muffler (#419), Filter (part 4 of #375) and Restore (#437).
+ * Muffler (#419), Filter (part 4 of #375) and Restore (#437; since the #511 follow-up the restore pass after the job,
+ * {@link QuarryRestore}, paid per block put back, not per block mined).
  * <ul>
  *   <li>Slots: {@link QuarryMath#MODULE_SLOTS} by tier (2 / 4 / 6 / 8). One of each kind. Creative has none: every kind is
  *       built in, each switched on or off on the Modules tab (all off on a new one), free.</li>
@@ -21,7 +22,7 @@ import java.util.Set;
  * Part 4b: the quarry's own module items ({@link QuarryModuleItem}), each with a lowest tier and, for Speed, Efficiency
  * and Extra Head, a stack limit that grows with the tier ({@link Kind#stackLimit}):
  * <ul>
- *   <li>Speed (all, 1 / 2 / 3 / 4): +{@code speedPercent} blocks a second each, +25% power a block each.</li>
+ *   <li>Speed (all, 1 / 2 / 3 / 4): +{@code speedPercent} blocks a second each, +50% power a block each (the owner's rule, as Overclock).</li>
  *   <li>Efficiency (all, 1 / 2 / 3 / 4): -20% power a block each, {@code efficiencySlowPercent} slower each.</li>
  *   <li>Ore Scanner (Wyvern+): looks through a piece before mining it, skips a piece with no ores, and counts its ores
  *       for the Job page's map.</li>
@@ -309,13 +310,14 @@ public final class QuarryModules {
      * Server config {@code [crystalQuarry.moduleCost]}: percent of a block's cost (with the distance fee) each active
      * module adds. Fortune by level (index 1 to 3). Part 4b: each Speed and each Efficiency counts (Efficiency takes off,
      * so it is below 0), each Extra Head's own blocks pay their own distance fee besides; Overclock 50 is
-     * 1.5x a block, so its 2x speed costs 3x the power a tick (the owner's rule: each 2x speed costs 3x the power).
+     * 1.5x a block, so its 2x speed costs 3x the power a tick (the owner's rule: each 2x speed costs 3x the power), and
+     * Speed 50 follows the same rule (+50% a block each, #511 follow-up).
      */
     public record Costs(int[] fortune, int silk, int shears, int liquidVoid, int muffler, int filter, int restore, int speed, int efficiency,
                         int oreScanner, int extraHead, int autoSmelt, int safeEdges, int cleanCut, int mobGuard, int lavaPower, int riftOutput,
                         int overclock) {
         public static final Costs DEFAULT = new Costs(new int[]{0, 10, 20, 30}, 10, 5, 5, 0, 5, 10,
-                25, -20, 5, 10, 15, 5, 5, 5, 0, 10, 50);
+                50, -20, 5, 10, 15, 5, 5, 5, 0, 10, 50);
 
         /** Part 4a's numbers, the new kinds at their defaults. */
         public Costs(int[] fortune, int silk, int shears, int liquidVoid, int muffler, int filter, int restore) {
@@ -351,10 +353,14 @@ public final class QuarryModules {
         };
     }
 
-    /** The percent all active modules add (each of a stack counts), never below {@link #MIN_PERCENT}. */
+    /**
+     * The percent all active modules add to a mined block (each of a stack counts), never below {@link #MIN_PERCENT}.
+     * Restore is left out: it is paid for each block it puts back ({@link QuarryRestore#blockCost}).
+     */
     public static int percent(Costs c, Active a) {
         int x = 0;
         for (Kind k : a.on()) {
+            if (k == Kind.RESTORE) continue;
             int one = percent(c, k, k == Kind.FORTUNE ? a.fortune() : 1);
             if (k != Kind.EFFICIENCY) one = Math.max(0, one);
             else one = Math.min(0, one);

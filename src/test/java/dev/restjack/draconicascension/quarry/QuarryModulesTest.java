@@ -126,7 +126,8 @@ class QuarryModulesTest {
         QuarryModules.Active a = QuarryModules.active(f, Set.of(), QuarryMath.DRACONIC);
         assertEquals(2, a.count(Kind.SPEED));
         assertEquals(2, a.heads());
-        assertEquals(2 * 25 - 20 + 10, QuarryModules.percent(C, a));
+        assertEquals(2 * 50 - 20 + 10, QuarryModules.percent(C, a)); // Speed +50% each (the power rule)
+        assertEquals(7_650, QuarryModules.withPercent(5_100, 50)); // one Speed: 1.5x a block
         QuarryModules.Active eff = QuarryModules.active(List.of(new Fit(Kind.EFFICIENCY, 1), new Fit(Kind.EFFICIENCY, 1)), Set.of(), QuarryMath.WYVERN);
         assertEquals(-40, QuarryModules.percent(C, eff));
         assertEquals(4_080, QuarryModules.withPercent(5_100, -20));
