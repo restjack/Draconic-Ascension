@@ -61,7 +61,11 @@ public final class ShieldGameTests {
                 new DAGameTests.Test("shield_lava_covered_then_runs_out", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::lavaCovered),
                 new DAGameTests.Test("shield_rift_charging_worn", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::riftCharging),
                 new DAGameTests.Test("shield_armor_top_up", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::armorTopUp),
-                new DAGameTests.Test("shield_broken_state", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::brokenState));
+                new DAGameTests.Test("shield_broken_state", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::brokenState),
+                // #501
+                new DAGameTests.Test("shield_off_hand_without_curios", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::offHandWithoutCurios),
+                new DAGameTests.Test("shield_curios_slot_only", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::curiosSlotOnly),
+                new DAGameTests.Test("shield_spare_look_cleared", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::spareLookCleared));
     }
 
     /** The room's middle block (relative). */
@@ -600,6 +604,77 @@ public final class ShieldGameTests {
         h.assertValueEqual(d.radius(), 3F, "with the tier's radius, for the grey dome");
         Integer look = g.get(ShieldGauntlets.MODE.get());
         h.assertTrue(look != null && (look & ShieldService.LOOK_BROKEN) != 0, "the tooltip reads broken, not off (no charge)");
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ #501: where it works, and no stale look
+
+    /**
+     * #501: the off hand works with no Curios at all (the GameTest server has none and no test slots are set): the shield
+     * comes up, the item's look is set and the stack hashes as a client click does. Moved to the main hand it lets go:
+     * Off, and the look is gone. Then a stale look on it in the inventory is dropped by its inventory tick.
+     */
+    static void offHandWithoutCurios(GameTestHelper h) {
+        ItemStack g = gauntlet(0, FULL);
+        FakePlayer p = wearer(h, g);
+        ShieldService.State s = ShieldService.of(p);
+        h.assertTrue(s.testCurios == null && dev.restjack.draconicascension.riftcharge.ChargeService.curios(p) == null, "no Curios here");
+        ShieldService.tick(p);
+        h.assertValueEqual(s.mode(), ShieldMath.Mode.STANDBY, "the off hand works");
+        h.assertTrue(s.stack() == g, "this gauntlet");
+        h.assertTrue(g.has(ShieldGauntlets.MODE.get()), "the look is on the item");
+        dev.restjack.draconicascension.ComponentHashGameTests.clickHash(h, g); // throws as the client did before #501
+        p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        p.setItemInHand(InteractionHand.MAIN_HAND, g);
+        ShieldService.tick(p);
+        h.assertValueEqual(s.mode(), ShieldMath.Mode.OFF, "the main hand does not work");
+        h.assertTrue(s.stack().isEmpty(), "let go");
+        h.assertFalse(g.has(ShieldGauntlets.MODE.get()), "the look came off with it");
+        g.set(ShieldGauntlets.MODE.get(), ShieldMath.Mode.ACTIVE.ordinal() | ShieldService.LOOK_PLANTED);
+        g.inventoryTick(h.getLevel(), p, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+        h.assertFalse(g.has(ShieldGauntlets.MODE.get()), "a stale look in the inventory is dropped");
+        h.succeed();
+    }
+
+    /**
+     * #501: a gauntlet in a Curios slot only (the off hand empty) works; its look goes back into the slot and hashes.
+     * Taken out of the slot it lets go and the look is gone.
+     */
+    static void curiosSlotOnly(GameTestHelper h) {
+        ItemStack g = gauntlet(1, FULL);
+        FakePlayer p = wearer(h, ItemStack.EMPTY);
+        ShieldService.State s = ShieldService.of(p);
+        ItemStackHandler curios = new ItemStackHandler(1);
+        curios.setStackInSlot(0, g);
+        s.testCurios = curios;
+        ShieldService.tick(p);
+        h.assertValueEqual(s.mode(), ShieldMath.Mode.STANDBY, "the Curios slot works");
+        h.assertTrue(s.stack() == g, "this gauntlet");
+        h.assertTrue(curios.getStackInSlot(0).has(ShieldGauntlets.MODE.get()), "the look is on the item in the slot");
+        dev.restjack.draconicascension.ComponentHashGameTests.clickHash(h, curios.getStackInSlot(0));
+        curios.setStackInSlot(0, ItemStack.EMPTY);
+        ShieldService.tick(p);
+        h.assertValueEqual(s.mode(), ShieldMath.Mode.OFF, "taken off: off");
+        h.assertFalse(g.has(ShieldGauntlets.MODE.get()), "and the look came off with it");
+        h.succeed();
+    }
+
+    /**
+     * #501: a spare gauntlet worn next to the working one never shows a mode: a Wyvern one in the off hand carrying an old
+     * "active, planted" look (as from a save) loses it at the first scan, while the Chaotic one in the Curios slot works.
+     */
+    static void spareLookCleared(GameTestHelper h) {
+        ItemStack wyvern = gauntlet(0, FULL), chaotic = gauntlet(2, FULL);
+        wyvern.set(ShieldGauntlets.MODE.get(), ShieldMath.Mode.ACTIVE.ordinal() | ShieldService.LOOK_PLANTED);
+        FakePlayer p = wearer(h, wyvern);
+        ShieldService.State s = ShieldService.of(p);
+        ItemStackHandler curios = new ItemStackHandler(1);
+        curios.setStackInSlot(0, chaotic);
+        s.testCurios = curios;
+        ShieldService.tick(p);
+        h.assertTrue(s.stack() == chaotic, "the Chaotic one works");
+        h.assertTrue(chaotic.has(ShieldGauntlets.MODE.get()), "and shows its mode");
+        h.assertFalse(wyvern.has(ShieldGauntlets.MODE.get()), "the spare one's old look is gone");
         h.succeed();
     }
 }

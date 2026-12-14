@@ -6,11 +6,16 @@ import dev.restjack.draconicascension.ui.NumberFormat;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
 
@@ -105,6 +110,17 @@ public class ShieldGauntletItem extends Item implements IFusionDataTransfer {
     static Component key(java.util.function.Supplier<Component> key) {
         Component c = key.get();
         return c != null ? c : Component.translatable("tooltip.draconicascension.shield_gauntlet.no_key");
+    }
+
+    // ------------------------------------------------------------------ stale look (#501)
+
+    /**
+     * A gauntlet in the inventory (not the off hand or a Curios slot, which the shield scan looks after) drops a mode it
+     * still carries, so a stale "active" or "planted" never shows (#501).
+     */
+    @Override
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity owner, @Nullable EquipmentSlot slot) {
+        if (owner instanceof Player p && ShieldService.staleLook(p, stack)) stack.remove(ShieldGauntlets.MODE.get());
     }
 
     // ------------------------------------------------------------------ fusion upgrade

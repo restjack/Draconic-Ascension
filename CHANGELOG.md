@@ -200,6 +200,8 @@ CodeChicken Lib `port.3`.
   Bucket Card's page does (#498).
 - The Creative Rift Charger's glowing rings, sparkles and area box now use the Chaotic colours, like the Creative Field
   Crystal, instead of Wyvern purple (#496).
+- Shield Gauntlets can be clicked and moved in any inventory again, so one fits in the Curios hands slot; the gauntlet
+  works in the off hand or a Curios hands slot, and only the working one shows a shield mode in its tooltip (#501).
 
 ## [1.10.0] - 2026-12-08
 

@@ -27,7 +27,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
  * Shield Gauntlet registration (#500): three items {@code <tier>_shield_gauntlet} (Wyvern, Draconic, Chaotic), the
- * {@code shield_op} charge component, the {@code shield_mode} look component (synced, never saved), OP / FE
+ * {@code shield_op} charge component, the {@code shield_mode} look component (synced; only on the working gauntlet, #501), OP / FE
  * capabilities (receive only, so chargers fill it), the per-player shield state (never saved), the dome packet
  * ({@link ShieldNet}) and the server events ({@link ShieldService}). Numbers in [shieldGauntlet] of the server config;
  * recipes behind the {@code shieldGauntlet} feature switch, the items are always registered (as every DA feature).
@@ -51,9 +51,15 @@ public final class ShieldGauntlets {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Long>> OP = COMPONENTS.register("shield_op",
             () -> DataComponentType.<Long>builder().persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG).build());
 
-    /** The worn gauntlet's mode for its tooltip ({@link ShieldMath.Mode} ordinal). Synced, never saved: a loaded one reads Off. */
+    /**
+     * The worn gauntlet's look for its tooltip ({@link ShieldService#look}). Synced, and it has a codec (#501): on 26.1 every
+     * client container click hashes the stacks with the saved codec, so a component without one made every click on the
+     * gauntlet fail. It is only on the gauntlet that works now: {@link ShieldService#release} takes it off when the
+     * gauntlet comes off, is swapped or its wearer logs out (before the player is saved), the rescan takes it off worn
+     * gauntlets that don't work, and {@link ShieldGauntletItem#inventoryTick} off gauntlets in the inventory.
+     */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> MODE = COMPONENTS.register("shield_mode",
-            () -> DataComponentType.<Integer>builder().networkSynchronized(ByteBufCodecs.VAR_INT).build());
+            () -> DataComponentType.<Integer>builder().persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT).build());
 
     /** Step 2: the wearer turned reflect on for this gauntlet (sneak + the Shield options key; Draconic and Chaotic). Saved. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> REFLECT = COMPONENTS.register("shield_reflect",
