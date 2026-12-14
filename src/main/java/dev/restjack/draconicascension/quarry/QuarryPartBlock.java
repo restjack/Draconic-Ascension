@@ -4,9 +4,13 @@ import dev.restjack.draconicascension.ui.ShiftTooltip;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 
 import java.util.List;
 
@@ -14,7 +18,8 @@ import java.util.List;
  * Crystal Quarry parts (#511): the Quarry Casing (eight round the controller; power and output go through them) and the
  * Quarry Crystal (on top of the controller). Plain blocks with no block entity: the controller checks its multiblock
  * every tick, and the casings hand energy to it through a block capability ({@link Quarries}). Part 5: the overlay
- * ({@link QuarryOverlay}) shows on the parts too.
+ * ({@link QuarryOverlay}) shows on the parts too. Using a casing or the crystal of a formed quarry acts as using its
+ * controller (the controller is boxed in once built): the screen opens, a module item goes in ({@link Quarries#formedOf}).
  */
 public class QuarryPartBlock extends com.brandon3055.brandonscore.blocks.BlockBCore implements com.brandon3055.brandonscore.api.hud.IHudBlock {
     /** {@code casing} or {@code crystal}: the tooltip's words. */
@@ -32,6 +37,22 @@ public class QuarryPartBlock extends com.brandon3055.brandonscore.blocks.BlockBC
         tip.detail(Component.translatable("tooltip.draconicascension.quarry.build").withStyle(ChatFormatting.DARK_GRAY));
         tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
+    }
+
+    /** #511: a part of a formed quarry used with an item: as if the controller were used (a module goes in, or the screen). */
+    @Override
+    public InteractionResult useItemOn(ItemStack held, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        QuarryTile t = Quarries.formedOf(level, pos);
+        if (t == null) return super.useItemOn(held, state, level, pos, player, hand, hit);
+        return t.onBlockUse(t.getBlockState(), player, hand, hit);
+    }
+
+    /** #511: a part of a formed quarry used with an empty hand opens the controller's screen. */
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        QuarryTile t = Quarries.formedOf(level, pos);
+        if (t == null) return super.useWithoutItem(state, level, pos, player, hit);
+        return t.onBlockUse(t.getBlockState(), player, InteractionHand.MAIN_HAND, hit);
     }
 
     /** A part placed or broken: the controller next to it looks again at once (it also looks every tick). */

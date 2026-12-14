@@ -32,9 +32,19 @@ The **Quarry Controller** is the heart of a **Crystal Quarry**. A Crystal Quarry
 
 **Not craftable yet on most servers.** This feature is still being tested, so its recipes are switched off by default. Server owners: `/da feature crystalQuarry on` (ops), or set `crystalQuarry = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
 
-## Building it
+## How to build
 
-Place a **Quarry Controller**, eight **Quarry Casings** round it (a 3 x 3 square) and the **Quarry Crystal** on top of the controller. It forms with a flash. Breaking any part stops it; the job is kept, also on a broken controller.
+Place a **Quarry Controller**, eight **Quarry Casings** round it (a 3 x 3 square, all on the same level) and the **Quarry Crystal** on top of the controller. It forms with a flash. Breaking any part stops it; the job is kept, also on a broken controller.
+
+Seen from above (C = Quarry Casing, Q = Quarry Controller, with the Quarry Crystal on top of Q):
+
+| | | |
+|---|---|---|
+| C | C | C |
+| C | Q | C |
+| C | C | C |
+
+Once it is built the controller is boxed in: use any casing or the crystal to open its screen or put a module in. Used while not formed, it says what is missing.
 
 Power and storage go on any casing. It never drops items: when the storage is full it holds them and waits.
 

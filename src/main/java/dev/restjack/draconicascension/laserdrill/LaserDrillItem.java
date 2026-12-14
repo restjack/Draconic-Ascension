@@ -173,7 +173,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem, dev.rest
     /**
      * Part 3: sneak + use on a container with a Rift Link module links it (or unlinks the linked one). Part 3b: sneak +
      * use on a Rift Tank with a Tank Link module links its channel (it goes first: a Rift Tank holds items too).
-     * #511 part 2: sneak + use on a Quarry Controller links the drill to mark the quarry's box; while linked, sneak + use
+     * #511 part 2: sneak + use on a Quarry Controller (or a part of a formed one) links the drill to mark the quarry's box; while linked, sneak + use
      * on blocks marks its two corners ({@code QuarryMarker}). Anything else passes, so the drill fires as usual.
      */
     @Override
@@ -182,10 +182,16 @@ public class LaserDrillItem extends Item implements IModularEnergyItem, dev.rest
         if (player == null || !player.isSecondaryUseActive()) return InteractionResult.PASS;
         ItemStack stack = ctx.getItemInHand();
         // #511 part 2: sneak + use on a Quarry Controller links the drill to mark its box; while linked, sneak + use marks corners
-        boolean controller = ctx.getLevel().getBlockEntity(ctx.getClickedPos()) instanceof dev.restjack.draconicascension.quarry.QuarryTile;
+        // a casing or the crystal of a formed quarry counts as its controller (it is boxed in once built)
+        BlockPos ctrl = ctx.getLevel().getBlockEntity(ctx.getClickedPos()) instanceof dev.restjack.draconicascension.quarry.QuarryTile ? ctx.getClickedPos() : null;
+        if (ctrl == null) {
+            var q = dev.restjack.draconicascension.quarry.Quarries.formedOf(ctx.getLevel(), ctx.getClickedPos());
+            if (q != null) ctrl = q.getBlockPos();
+        }
+        boolean controller = ctrl != null;
         if (controller || dev.restjack.draconicascension.quarry.QuarryMarker.active(stack)) {
             if (player instanceof ServerPlayer sp) {
-                if (controller) dev.restjack.draconicascension.quarry.QuarryMarker.link(sp, stack, ctx.getClickedPos());
+                if (controller) dev.restjack.draconicascension.quarry.QuarryMarker.link(sp, stack, ctrl);
                 else dev.restjack.draconicascension.quarry.QuarryMarker.mark(sp, stack, ctx.getClickedPos());
             }
             return InteractionResult.SUCCESS;

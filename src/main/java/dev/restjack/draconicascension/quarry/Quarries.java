@@ -209,6 +209,18 @@ public final class Quarries {
         return null;
     }
 
+    /**
+     * #511: the formed quarry a part belongs to: for the Quarry Crystal the formed controller under it, for a Quarry
+     * Casing {@link #controllerOf}; null for any other block or an unformed part. Using a part acts as using this one.
+     */
+    public static @Nullable QuarryTile formedOf(Level level, BlockPos part) {
+        var state = level.getBlockState(part);
+        if (state.is(CRYSTAL.get()))
+            return level.isLoaded(part.below()) && level.getBlockEntity(part.below()) instanceof QuarryTile t && t.isFormed() ? t : null;
+        if (state.is(CASING.get())) return controllerOf(level, part);
+        return null;
+    }
+
     /** A controller next to a part (round a casing, or under the crystal), formed or not; null when none. */
     public static @Nullable QuarryTile controllerNear(Level level, BlockPos part) {
         if (level.isLoaded(part.below()) && level.getBlockEntity(part.below()) instanceof QuarryTile t) return t;
