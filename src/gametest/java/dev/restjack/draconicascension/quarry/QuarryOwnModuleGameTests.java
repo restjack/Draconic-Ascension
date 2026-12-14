@@ -85,6 +85,9 @@ public final class QuarryOwnModuleGameTests {
     static QuarryTile quarry(GameTestHelper h, Site s, int tier, double speed) {
         QuarryTile t = build(h, s, tier, true);
         t.testTuning = fast(speed);
+        // the module costs this file's numbers are worked out from, not the run folder's server config: a config file
+        // written before a default changed keeps its old value (Overclock 200 before 50) and would fail the cost checks
+        t.testCosts = QuarryModules.Costs.DEFAULT;
         t.energy.modifyEnergyStored(t.energy.getMaxOPStored() - t.energy.getOPStored());
         h.setBlock(s.backCasing().above(), Blocks.CHEST);
         return t;
