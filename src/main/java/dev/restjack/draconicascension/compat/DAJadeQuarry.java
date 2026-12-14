@@ -3,6 +3,8 @@ package dev.restjack.draconicascension.compat;
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.quarry.Quarries;
 import dev.restjack.draconicascension.quarry.QuarryControllerBlock;
+import dev.restjack.draconicascension.quarry.QuarryInfo;
+import dev.restjack.draconicascension.quarry.QuarryInfoText;
 import dev.restjack.draconicascension.quarry.QuarryMath;
 import dev.restjack.draconicascension.quarry.QuarryPartBlock;
 import dev.restjack.draconicascension.quarry.QuarryTile;
@@ -22,7 +24,9 @@ import snownee.jade.api.config.IPluginConfig;
 /**
  * Jade lines for the Crystal Quarry (#511): the controller's state in the screen's words, the job's chunk ("chunk 3 / 12")
  * and the layer it mines, items held for want of room, and the stored energy (after Jade's own energy line, which it
- * takes out). A casing or the crystal says whether it is part of a formed quarry.
+ * takes out). A casing or the crystal says whether it is part of a formed quarry. Part 5: the same lines as the Quarry
+ * Remote and the overlay ({@link QuarryInfoText#lines}): what it stopped at, job %, time left, power per tick and storage
+ * fill, for the owner, their team and ops.
  */
 final class DAJadeQuarry {
     private DAJadeQuarry() {}
@@ -57,6 +61,9 @@ final class DAJadeQuarry {
             c.putLong("e", t.energy.getOPStored());
             c.putLong("m", t.energy.getMaxOPStored());
             c.putBoolean("free", QuarryMath.creative(t.tier()));
+            boolean may = !(accessor.getPlayer() instanceof net.minecraft.server.level.ServerPlayer sp)
+                    || dev.restjack.draconicascension.team.TeamAccess.mayEdit(t.owner.get(), sp);
+            if (may) c.put("r", t.readout(true).save()); // part 5
             data.put(KEY, c);
         }
 
@@ -84,8 +91,12 @@ final class DAJadeQuarry {
                 if (t.getIntOr("y", 0) != 0)
                     tooltip.add(Component.translatable("jade.draconicascension.quarry.layer", t.getIntOr("y", 0)).withStyle(ChatFormatting.GRAY));
             }
-            int held = t.getIntOr("held", 0);
-            if (held > 0) tooltip.add(Component.translatable("jade.draconicascension.quarry.held", held).withStyle(ChatFormatting.GOLD));
+            CompoundTag r = t.getCompoundOrEmpty("r");
+            if (!r.isEmpty()) QuarryInfoText.lines(QuarryInfo.Readout.load(r), t.getBooleanOr("free", false)).forEach(tooltip::add); // part 5
+            else {
+                int held = t.getIntOr("held", 0);
+                if (held > 0) tooltip.add(Component.translatable("jade.draconicascension.quarry.held", held).withStyle(ChatFormatting.GOLD));
+            }
             if (!t.getBooleanOr("free", false)) tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)));
         }
 

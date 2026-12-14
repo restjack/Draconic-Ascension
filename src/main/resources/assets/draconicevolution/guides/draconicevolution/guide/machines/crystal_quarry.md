@@ -23,11 +23,12 @@ item_ids:
   - draconicascension:quarry_module_lava_power
   - draconicascension:quarry_module_rift_output
   - draconicascension:quarry_module_overclock
+  - draconicascension:quarry_remote
 ---
 
 # Quarry Controller
 
-The **Quarry Controller** is the heart of a **Crystal Quarry**. A Crystal Quarry mines a lane of chunks, one chunk at a time, from the top down to a Y you pick, and puts what it mines into storage next to it.
+The **Quarry Controller** is the heart of a **Crystal Quarry**. A Crystal Quarry mines a lane of chunks, an exact box or a tunnel, one chunk at a time from the top down, and puts what it mines into storage next to it.
 
 **Not craftable yet on most servers.** This feature is still being tested, so its recipes are switched off by default. Server owners: `/da feature crystalQuarry on` (ops), or set `crystalQuarry = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
 
@@ -37,20 +38,69 @@ Place a **Quarry Controller**, eight **Quarry Casings** round it (a 3 x 3 square
 
 Power and storage go on any casing. It never drops items: when the storage is full it holds them and waits.
 
-| Tier | Blocks a second | Lane width | Energy a block |
-|---|---|---|---|
-| Drake | 2 | 1 chunk | 5,000 OP |
-| Wyvern | 4 | 1 chunk | 4,000 OP |
-| Draconic | 16 | 2 chunks | 3,200 OP |
-| Chaotic | 64 | 3 chunks | 2,500 OP |
-| Creative | server setting | 3 chunks | free |
+## Tiers
 
-Each chunk away from the controller adds 2% to a block's cost (1% for Chaotic). A job may cover at most 144 chunks (server setting).
+| Tier | Blocks a second | Energy a block | Distance fee | Lane width | Box side | Heads | Module slots | Stores |
+|---|---|---|---|---|---|---|---|---|
+| Drake | 2 | 5,000 OP | 2% a chunk | 1 chunk | 32 | 1 | 2 | 2M OP |
+| Wyvern | 4 | 4,000 OP | 2% a chunk | 1 chunk | 64 | 1 | 4 | 8M OP |
+| Draconic | 16 | 3,200 OP | 2% a chunk | 2 chunks | 128 | 2 | 6 | 32M OP |
+| Chaotic | 64 | 2,500 OP | 1% a chunk | 3 chunks | 192 | 3 | 8 | 128M OP |
+| Creative | 128 | free | none | 3 chunks | 192 | 3 | all built in | - |
 
-## Lane
+These are the defaults; server owners can change them in the `[crystalQuarry]` section of `config/draconicascension-server.toml`.
 
-Pick a direction, how many chunks along it, Turn (come back one lane width over) and the depth, then press **Start**. Stop keeps the job; Clear drops it so you can set a new lane. It waits (never skips) at the world border, spawn protection, claimed chunks and chunks under someone else's Ward Crystal.
+## Modes
 
-## Quarry modules
+- **Lane**: pick a direction, how many chunks along it, Turn (come back one lane width over) and the depth.
+- **Box**: an exact box (width, length and height) on a side of the quarry, or marked with the Laser Drill. It may start above the quarry to cut into a hill.
+- **Tunnel**: a square tunnel 3 x 3 to 9 x 9 at a set Y, up to 1024 blocks long, with a floor and torches from the storage next to it.
 
-The quarry's own modules go in by using them on the controller: Speed and Efficiency (these stack), Ore Scanner, Extra Head, Auto-Smelt, Safe Edges, Clean Cut, Mob Guard, Lava to Power, Rift Output and Overclock. Each tooltip names the lowest tier it fits and its power cost. The Modules page shows them.
+Press **Start**. Stop keeps the job; Clear drops it. **Queue** adds the setup to the queue (up to 6 jobs); the next one starts when a job finishes.
+
+A job may cover at most 144 chunks (12 x 12), counting the whole area; a box counts its area in whole chunks.
+
+It waits (never skips) at the world border, spawn protection, claimed chunks and chunks under someone else's Ward Crystal.
+
+## Power
+
+Each block costs the tier's energy plus the distance fee for each chunk between the controller's chunk and the chunk being mined. Power goes into any casing.
+
+## Chunk loading
+
+The quarry keeps its own chunk and the chunk it mines loaded; a finished chunk lets go at once. Out of power, only its own chunk stays. A quarry whose owner has been offline for 7 days pauses and lets its chunks go until they log in. Server owners can also let quarries work only while their owner is online.
+
+## Modules
+
+Use a module on the controller to put it in; the Modules page shows them. Each tooltip names the lowest tier it fits and its power cost.
+
+From the Laser Drill: Fortune, Silk Touch, Shears, Liquid Void, Muffler, Filter and Restore.
+
+The quarry's own:
+
+- **Speed** and **Efficiency** stack (up to 1 / 2 / 3 / 4 by tier). Speed: 50% more blocks a second each, 25% more power a block each. Efficiency: 20% less power a block each, 25% slower each.
+- **Ore Scanner** (Wyvern and up): skips a chunk with no ores.
+- **Extra Head** (Draconic and up): one more head that mines its own chunk at the same time.
+- **Auto-Smelt** (Wyvern and up): ores come out smelted.
+- **Safe Edges**: leaves a wall where the edge holds back water, lava, sand or gravel.
+- **Clean Cut**: puts stone back where sand or gravel would fall in.
+- **Mob Guard**: torches on the floor of each finished chunk.
+- **Lava to Power** (Draconic and up): lava in the area becomes energy.
+- **Rift Output** (Draconic and up): drops go straight to a Rift Vault channel.
+- **Overclock** (Chaotic only): twice the speed for three times the power, only if the server allows it (off by default).
+
+## Info features
+
+These are built in: no module and no power.
+
+- **Quarry Remote**: sneak and use it on the quarry to link it. While you hold it, it shows the state, job %, time left, power a tick and how full the storage is, from any distance. Use it in the air for a map waypoint of the chunk being mined in chat. A quarry whose chunk is not loaded shows its last reading and how old it is.
+- **Overlay**: hold a Quarry Remote or a Shield Gauntlet and look at the quarry (within 32 blocks) to see the same lines. Jade shows them too.
+- **Alerts**: the owner gets a chat message when it stops for no power, full storage, a blocked chunk or a find, and when the job is done. A stop must last 5 seconds first, and the same one comes at most once every 5 minutes. **Alerts** on the Job page turns them off.
+- **Stop at finds** (on by default, Job page): it stops at a spawner, a chest, a geode or a structure (not mineshafts) so you can look first. **Continue** goes on past that one find; spawners and chests are still left in place.
+- **Beacon** (Job page): a beam over the chunk being mined, only on your screen.
+
+Only the owner, their team and ops see the details; others see only the state.
+
+## Animation
+
+The client setting **Quarry animation** (`frameAnimation` in `config/draconicascension-client.toml`): Full (default) shows the frame, gantry, scan and ore flashes; Light shows the frame and the laser; Off shows the laser only. It mines the same whatever you pick.

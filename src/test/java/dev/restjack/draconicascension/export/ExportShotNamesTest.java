@@ -57,7 +57,8 @@ class ExportShotNamesTest {
             "shield_settings", "shield_settings_custom", // #506: the Shield Gauntlet's settings screen
             "quarry_idle", "quarry_running", "quarry_output_full", "quarry_not_formed", "quarry_creative", // #511: the Quarry Controller
             "quarry_box", "quarry_box_flatten", "quarry_tunnel", "quarry_tunnel_short", "quarry_queue", "quarry_forgotten", // #511 part 2
-            "quarry_modules", "quarry_modules_creative"); // #511 part 4a
+            "quarry_modules", "quarry_modules_creative", // #511 part 4a
+            "quarry_found"); // #511 part 5
     /** #409: the export's Draconic Evolution shots: only DeShots makes de_ shots, so {@code --only de_} takes them alone. */
     private static final String DE_SHOTS = "dev.restjack.draconicascension.export.client.DeShots";
     /**

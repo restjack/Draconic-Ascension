@@ -21,6 +21,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.NeoForge;
@@ -41,6 +42,8 @@ import java.util.UUID;
  *       break event, sent as the owner).</li>
  *   <li><b>Leaves alone</b> (steps over): air, liquids, blocks that can't be broken (bedrock, barriers), blocks with a
  *       block entity (chests, spawners, machines: their contents would spill), and the quarry's own blocks.</li>
+ *   <li><b>Stops at</b> (part 5, Stop at finds on): spawners, storage, geodes and structures ({@link #findAt},
+ *       {@link #structureAt}) until the owner presses Continue.</li>
  * </ul>
  */
 public final class QuarryWorld {
@@ -164,6 +167,37 @@ public final class QuarryWorld {
             if (w.blocksSpawn(EntityType.ZOMBIE, WardLogic.GROUP_HOSTILE, WardLogic.REASON_NATURAL, false)) return true;
         }
         return false;
+    }
+
+    // ------------------------------------------------------------------ part 5: stop at finds
+
+    /**
+     * A find the quarry stops at (when Stop at finds is on): "spawner" (a monster or trial spawner), "geode" (an amethyst
+     * block or budding amethyst) or "chest" (any block entity that holds items: chests, barrels, hoppers, furnaces); null
+     * otherwise. Spawners and storage are stepped over after Continue, as before; a geode is mined.
+     */
+    public static @Nullable String findAt(ServerLevel level, BlockPos pos, BlockState state) {
+        if (state.is(Blocks.SPAWNER) || state.is(Blocks.TRIAL_SPAWNER)) return "spawner";
+        if (state.is(Blocks.BUDDING_AMETHYST) || state.is(Blocks.AMETHYST_BLOCK)) return "geode";
+        if (state.hasBlockEntity() && level.getBlockEntity(pos) instanceof net.minecraft.world.Container) return "chest";
+        return null;
+    }
+
+    /**
+     * A structure with a piece in this chunk (its id path, "village_plains"), or null. Mineshafts are left out: they run
+     * under most of the world and would stop a quarry in nearly every chunk.
+     */
+    public static @Nullable String structureAt(ServerLevel level, int cx, int cz) {
+        LevelChunk c = level.getChunk(cx, cz);
+        var reg = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
+        for (var e : c.getAllReferences().entrySet()) {
+            if (e.getValue() == null || e.getValue().isEmpty()) continue;
+            net.minecraft.world.level.levelgen.structure.Structure s = e.getKey();
+            if (s.type() == net.minecraft.world.level.levelgen.structure.StructureType.MINESHAFT) continue;
+            var id = reg.getKey(s);
+            return id == null ? "structure" : id.getPath();
+        }
+        return null;
     }
 
     private static final UUID NOBODY = UUID.fromString("3d9a8c3e-5b1f-4f61-9a2c-511000000000");

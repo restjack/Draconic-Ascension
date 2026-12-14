@@ -46,6 +46,8 @@ public final class QuarryShots {
         // part 4a: the Modules page
         list.add(new Shot("quarry_modules", QuarryShots::modules, s -> {}));
         list.add(new Shot("quarry_modules_creative", QuarryShots::modulesCreative, s -> {}));
+        // part 5: stopped at a find, the info switches
+        list.add(new Shot("quarry_found", QuarryShots::found, s -> {}));
         for (String w : new String[]{"settings", "info"})
             list.add(new Shot("quarry_" + w, SidePanel.exportOpen(w, () -> idle(QuarryMath.WYVERN)), s -> {}));
         return list;
@@ -65,6 +67,10 @@ public final class QuarryShots {
 
     /** A job running North, 6 chunks long: chunk 5 of 12 (Draconic, 2 wide), layer Y 42. {@code held}: items waiting for room. */
     private static Screen running(int tier, State st, int held) {
+        return open(runningTile(tier, st, held));
+    }
+
+    private static QuarryTile runningTile(int tier, State st, int held) {
         QuarryTile t = tile(tier);
         QuarryMath.Lane lane = new QuarryMath.Lane(QuarryMath.NORTH, QuarryMath.width(QuarryMath.Tuning.DEFAULT, tier), 6, false);
         t.length.set(6);
@@ -80,6 +86,22 @@ public final class QuarryShots {
         t.held.set(held);
         ManagedBytes.set(t.state, st.ordinal());
         t.energy.modifyEnergyStored(t.energy.getMaxOPStored() * 3 / 5);
+        return t;
+    }
+
+    /** #511 part 5: the Draconic job stopped at a spawner (Continue on the Start button), Alerts muted, Beacon on. */
+    private static Screen found() {
+        QuarryTile t = runningTile(QuarryMath.DRACONIC, State.FOUND, 0);
+        net.minecraft.nbt.CompoundTag f = new net.minecraft.nbt.CompoundTag();
+        f.putString("kind", "spawner");
+        f.putString("key", "b:0");
+        f.putString("name", "block.minecraft.spawner");
+        f.putInt("x", -219);
+        f.putInt("y", 31);
+        f.putInt("z", 342);
+        t.found.set(f);
+        t.alertsMuted.set(true);
+        t.beacon.set(true);
         return open(t);
     }
 

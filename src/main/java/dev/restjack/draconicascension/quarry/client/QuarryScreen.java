@@ -60,7 +60,9 @@ import static dev.restjack.draconicascension.quarry.QuarryMath.State;
  *       Y) and the presets (Flatten mountain, Basement, Clear to sky). Tunnel: direction, size (3 to 9), length in
  *       blocks, its floor Y, floor and lights. Then the Preview toggle (the see-through outline in the world,
  *       {@link QuarryPreview}) and the estimate: chunks against the cap, blocks, energy and time.</li>
- *   <li><b>Job</b>: the running job (mode and chunk, layer, blocks mined, cost a block, items held) and what waits.</li>
+ *   <li><b>Job</b>: the running job (mode and chunk, layer, blocks mined, cost a block, items held) and what waits.
+ *       Part 5: the switches Alerts (chat alerts when it stops), Beacon (a beam over the working chunk) and Stop at
+ *       finds; stopped at a find, Start reads Continue.</li>
  *   <li><b>Queue</b>: the jobs that start one after another when a job finishes; each row moves up or down or goes.</li>
  *   <li><b>Modules</b> (part 4a): a row per module slot (Creative: per built-in module) with its cost, On / Off and Take
  *       out; the Filter's boxes with Copy from drill; what the active modules add to a block. Modules go in by using them
@@ -144,8 +146,12 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         buildModules(group(root, () -> page == MODULES));
 
         int bw = (CW - 12) / 4;
-        place(FlatButton.create(root, () -> tr(tile.jobOn.get() && !tile.running.get() ? "resume" : "start"))
-                .setTooltip(this::startTip).setDisabled(() -> tile.running.get()).onPress(tile::requestStart), root, X, BUTTONS_Y, bw, 16);
+        // part 5: stopped at a find, Start becomes Continue (passes that find)
+        place(FlatButton.create(root, () -> tr(found() ? "continue" : tile.jobOn.get() && !tile.running.get() ? "resume" : "start"))
+                .setTooltip(this::startTip).setDisabled(() -> tile.running.get() && !found()).onPress(() -> {
+                    if (found()) tile.requestContinue();
+                    else tile.requestStart();
+                }), root, X, BUTTONS_Y, bw, 16);
         place(FlatButton.create(root, () -> tr("stop")).setTooltip(() -> List.of(tr("stop"), tr("stop.info").withStyle(ChatFormatting.GRAY)))
                 .setDisabled(() -> !tile.running.get()).onPress(tile::requestStop), root, X + bw + 4, BUTTONS_Y, bw, 16);
         place(FlatButton.create(root, () -> tr("clear")).setTooltip(() -> List.of(tr("clear"), tr("clear.info").withStyle(ChatFormatting.GRAY)))
@@ -597,6 +603,18 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         place(text(g, this::headsLine).setTooltip(this::mapTip), g, X, my + 2, CW - mw - 4, 9);
         place(text(g, this::mapLine).setTooltip(this::mapTip), g, X, my + 13, CW - mw - 4, 9);
         place(text(g, this::oresLine).setTooltip(this::mapTip), g, X, my + 24, CW - mw - 4, 9);
+        // part 5: the info switches: chat alerts, the beacon over the working chunk, stop at finds
+        int iy = BUTTONS_Y - 33, half = (CW - mw - 4) / 2;
+        SidePanel.flatToggleRow(g, X, iy, () -> !tile.alertsMuted.get(), () -> tile.requestInfo(QuarryTile.INFO_MUTE, !tile.alertsMuted.get()),
+                tr("alerts"), () -> infoTip("alerts", !tile.alertsMuted.get()));
+        SidePanel.flatToggleRow(g, X + half, iy, () -> tile.beacon.get(), () -> tile.requestInfo(QuarryTile.INFO_BEACON, !tile.beacon.get()),
+                tr("beacon"), () -> infoTip("beacon", tile.beacon.get()));
+        SidePanel.flatToggleRow(g, X, iy + 15, () -> tile.stopFinds.get(), () -> tile.requestInfo(QuarryTile.INFO_FINDS, !tile.stopFinds.get()),
+                tr("finds"), () -> infoTip("finds", tile.stopFinds.get()));
+    }
+
+    private List<Component> infoTip(String k, boolean on) {
+        return List.of(tr(k), onOff(on), tr(k + ".info").withStyle(ChatFormatting.GRAY));
     }
 
     private Component headsLine() {
@@ -794,7 +812,14 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         return l;
     }
 
+    /** Part 5: stopped at a find (a spawner, storage, a geode, a structure), waiting for Continue. */
+    private boolean found() {
+        return !tile.found.get().isEmpty();
+    }
+
     private List<Component> startTip() {
+        if (found()) return List.of(tr("continue"), QuarryTile.foundLine(tile.found.get()).copy().withStyle(ChatFormatting.GOLD),
+                tr("continue.info").withStyle(ChatFormatting.GRAY));
         List<Component> l = new ArrayList<>(List.of(tr("start"), tr("start.info").withStyle(ChatFormatting.GRAY)));
         if (!tile.jobOn.get()) l.add(estimateChunks());
         return l;
@@ -851,6 +876,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     /** The second line: where it mines now (and a tunnel short of blocks or torches), or the job the setup makes. */
     private Component secondLine() {
         if (tile.jobOn.get()) {
+            if (found()) return QuarryTile.foundLine(tile.found.get());
             if (tile.skipped.get()) return tr("second.skipped");
             return tr("second.job", tile.chunkX.get(), tile.chunkZ.get(), NumberFormat.full(tile.energy.getOPStored()));
         }
@@ -860,6 +886,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     private List<Component> statusTip() {
         List<Component> l = new ArrayList<>(List.of(stateLine(), tr("state." + tile.stateNow().key() + ".info").withStyle(ChatFormatting.GRAY)));
         if (tile.skipped.get()) l.add(tr("second.skipped.info").withStyle(ChatFormatting.GOLD));
+        if (found()) l.add(tr("continue.info").withStyle(ChatFormatting.GOLD));
         l.add(tr("hint").withStyle(ChatFormatting.DARK_GRAY));
         return l;
     }

@@ -77,7 +77,7 @@ public final class ComponentHashGameTests {
                 "compact_generator_data", "soul_spawner_data", "compact_core_data", "rift_magnet_data", "mob_grinder_data",
                 "sensor_data", "dislocator_pedestal_data", "rift_tank_data", "rift_tank_card", "solar_crystal_settings",
                 "ward_settings", "enchanter_data", "chaos_crop_data", "crystal_catalyst_settings",
-                "quarry_data", "quarry_marker", "quarry_module_link")) // #511
+                "quarry_data", "quarry_marker", "quarry_module_link", "quarry_remote")) // #511
             m.put(s, data);
         m.put("weave_binder", GlobalPos.of(Level.OVERWORLD, new BlockPos(1, 64, -2)));
         m.put("laser_drill_settings", LaserDrillMath.Settings.DEFAULT);

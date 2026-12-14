@@ -293,6 +293,7 @@ The Quarry Controller (#511 parts 1 and 2, prefix `quarry`), default config numb
 | `quarry_forgotten` | A Wyvern job paused because its owner has been away too long: "Paused (owner away too long)" |
 | `quarry_modules` | #511 part 4a: the Draconic one's Modules page: 4 of 6 slots used (Fortune II, Shears, Filter switched off, Muffler), each with its cost, On / Off and Take out; the Filter's 5 boxes with Copy from drill; what the modules add a block |
 | `quarry_modules_creative` | The Creative one's Modules page: every module built in, Silk Touch, Liquid Void and Muffler on, the rest off, all free |
+| `quarry_found` | #511 part 5: the Draconic job stopped at a spawner on the Job page: the Start button says Continue, the second line names the find; Alerts off, Beacon on, Stop at finds on |
 
 The Chaos Lance (#374) has no screen; its icons have a shot of their own (#428):
 

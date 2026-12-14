@@ -148,6 +148,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.quarry.QuarryGameTests.tests()); // issue #511
             list.addAll(dev.restjack.draconicascension.quarry.QuarryModuleGameTests.tests()); // issue #511 part 4a
             list.addAll(dev.restjack.draconicascension.quarry.QuarryOwnModuleGameTests.tests()); // issue #511 part 4b
+            list.addAll(dev.restjack.draconicascension.quarry.QuarryInfoGameTests.tests()); // issue #511 part 5
             list.addAll(dev.restjack.draconicascension.celestial.client.PendantPartsGameTests.tests()); // issue #426
             list.addAll(dev.restjack.draconicascension.lance.LanceCreativeGameTests.tests()); // issue #428
             list.addAll(RecipeScriptGameTests.tests()); // issue #459

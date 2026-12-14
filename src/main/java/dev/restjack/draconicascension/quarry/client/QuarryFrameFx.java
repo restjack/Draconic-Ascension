@@ -34,6 +34,9 @@ import java.util.Map;
  * Culled: nothing is aimed when the camera is more than {@value #FAR} blocks from the piece (the controller for the
  * beacon), or when the piece's chunk is not loaded here (out of render distance: just skipped).
  * <p>
+ * Part 5: with the screen's Beacon switch on, a tall beam over the working chunk (cyan while it works, orange while it
+ * waits), seen up to {@value #WAYPOINT_FAR} blocks, whatever the animation setting.
+ * <p>
  * Sound: a quiet piston sound when the frame folds and unfolds, as a block sound (it follows the client's Blocks
  * volume); quieter with a Muffler ({@link #muffled}, part 4a).
  */
@@ -47,6 +50,9 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
     /** Ore flash: the glow and the beam home last this many ticks; at most {@value #ORES} at a time per quarry. */
     static final int ORE_LIFE = 24, ORES = 6;
     static final int ORE_RGB = 0xFFD54A, BEACON_HEIGHT = 96;
+    /** Part 5: the waypoint beacon over the working chunk (the screen's Beacon switch): its height and how far it shows. */
+    static final int WAYPOINT_HEIGHT = 160;
+    static final double WAYPOINT_FAR = 512;
 
     private static final Map<BlockPos, Fx> ALL = new HashMap<>();
     private static @Nullable RiftBeamBatch<BeamAnchor> batch;
@@ -166,7 +172,7 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
         /** Part 4b: a frame for each Extra Head's piece. */
         final List<HeadFx> heads = new ArrayList<>();
         private final Slot[] pylons = slots(4), crystals = slots(4), rails = slots(4), scanLine = slots(4);
-        private final Slot gantry = new Slot(), laser = new Slot(), scanLight = new Slot(), beacon = new Slot();
+        private final Slot gantry = new Slot(), laser = new Slot(), scanLight = new Slot(), beacon = new Slot(), waypoint = new Slot();
 
         private static Slot[] slots(int n) {
             Slot[] s = new Slot[n];
@@ -204,6 +210,15 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
                 }
             }
             int[] p = piece;
+            // part 5: the waypoint beacon over the working chunk, whatever the animation setting (the owner switched it on)
+            if (p != null && t.jobOn.get() && t.beacon.get()) {
+                double mx = (p[0] + p[2] + 1) / 2.0, mz = (p[1] + p[3] + 1) / 2.0, y = measured ? frameY : c.getY() + 2;
+                if (cam.distanceToSqr(mx, y, mz) < WAYPOINT_FAR * WAYPOINT_FAR) {
+                    if (b == null) b = batch(level);
+                    if (b == null) return;
+                    waypoint.feed(b, mx, y, mz, mx, y + WAYPOINT_HEIGHT, mz, t.stateNow().waiting() ? QuarryFrame.ORANGE : QuarryFrame.SCAN, 0.3F, 1F);
+                }
+            }
             if (p != null && t.jobOn.get() && !finishing && measured) {
                 double mx = (p[0] + p[2] + 1) / 2.0, mz = (p[1] + p[3] + 1) / 2.0;
                 if (cam.distanceToSqr(mx, frameY, mz) < FAR * FAR && level.hasChunk(p[0] >> 4, p[1] >> 4)) {
