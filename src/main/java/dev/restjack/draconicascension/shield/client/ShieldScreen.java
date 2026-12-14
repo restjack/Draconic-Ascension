@@ -55,10 +55,11 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
  * #506: the Shield Gauntlet's settings screen, in the flat look of the Laser Drill's settings (style guide 1b): flat
  * switches with their names, pills for pick-one choices, "-" / "+" with a type box for the size, a soft status box
  * that says what the shield does and what each click changed. Opened with the Shield settings key (Alt+G) for the worn
- * gauntlet, or a right-click with the gauntlet in the main hand (that one is edited). 264 x 184, game not paused.
+ * gauntlet, or a right-click with the gauntlet in the main hand (that one is edited). 264 x 202, game not paused.
  * <ul>
  *   <li><b>Shield</b>: Shield on, Reflect (Draconic and Chaotic, if the server allows it), Pulse on hit, Edge damage,
- *       Size (1 up to the tier's radius; smaller drains less), Who passes (team and pets, pets, team, nobody).</li>
+ *       My shots pass (#509: your own shots, and friends', go out through the shield, if the server allows it), Size (1
+ *       up to the tier's radius; smaller drains less), Who passes (team and pets, pets, team, nobody).</li>
  *   <li><b>Look</b>: Your dome (Normal, Faint, Hidden: how you see your own dome) and Ground ring (off: no bright ring
  *       on the ground, and the dome fades out toward the ground, so it leaves no circle on the floor).</li>
  * </ul>
@@ -111,7 +112,7 @@ public final class ShieldScreen extends DaScreen {
     static final class View implements GuiProvider {
         static final String P = "screen.draconicascension.shield.";
         private static final GuiToolkit TK = new GuiToolkit("screen.draconicascension.shield");
-        static final int W = 264, H = 184, ROW = 18, COL_B = 132, PILL_X = 92;
+        static final int W = 264, H = 202, ROW = 18, COL_B = 132, PILL_X = 92;
         /** The item's values are taken again this many ticks after the last click. */
         private static final int RELOAD_TICKS = 20;
 
@@ -194,6 +195,8 @@ public final class ShieldScreen extends DaScreen {
             y += ROW;
             SidePanel.flatToggleRow(root, x, y, this::pulseShown, this::togglePulse, tr("toggle.pulse"), this::pulseTip);
             SidePanel.flatToggleRow(root, x + COL_B, y, this::edgeShown, this::toggleEdge, tr("toggle.edge"), this::edgeTip);
+            y += ROW;
+            SidePanel.flatToggleRow(root, x, y, this::myShotsShown, this::toggleMyShots, tr("toggle.my_shots"), this::myShotsTip);
             y += ROW;
             sizeRow(root, x, y);
             y += ROW;
@@ -291,6 +294,37 @@ public final class ShieldScreen extends DaScreen {
             o = o.withEdgeDamage(!o.edgeDamage());
             send();
             say(o.edgeDamage() ? "edge.on" : "edge.off");
+        }
+
+        /**
+         * #509: the server may switch the setting off (then your shots stop at the edge), or not stop outgoing shots at
+         * all (then every shot goes out, and the switch shows on).
+         */
+        private boolean myShotsShown() {
+            ShieldMath.Deflect d = ShieldConfig.deflect();
+            return !d.outgoing() || d.myShots() && o.myShots();
+        }
+
+        private void toggleMyShots() {
+            ShieldMath.Deflect d = ShieldConfig.deflect();
+            if (!d.outgoing()) {
+                say("my_shots.all_pass");
+                return;
+            }
+            if (!d.myShots()) {
+                say("server_off");
+                return;
+            }
+            o = o.withMyShots(!o.myShots());
+            send();
+            say(o.myShots() ? "my_shots.on" : "my_shots.off");
+        }
+
+        private List<Component> myShotsTip() {
+            ShieldMath.Deflect d = ShieldConfig.deflect();
+            Component info = tr("toggle.my_shots.info");
+            if (!d.outgoing()) return tip("my_shots", true, info, tr("msg.my_shots.all_pass"));
+            return d.myShots() ? tip("my_shots", o.myShots(), info) : tip("my_shots", false, info, tr("msg.server_off"));
         }
 
         private void toggleGround() {

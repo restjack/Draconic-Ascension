@@ -325,6 +325,80 @@ public final class ShieldMath {
         return now - last >= Math.max(1, k.cooldown());
     }
 
+    // ------------------------------------------------------------------ #509: two-way deflector, trapping, timed plant
+
+    /**
+     * #509 config numbers; {@link #DEFAULT} until the file is loaded. Arrays are per tier (Wyvern, Draconic, Chaotic).
+     *
+     * @param explosions    the shield holds blasts at its edge, both ways: a blast outside breaks nothing and hurts no
+     *                      one inside, a blast inside breaks nothing and hurts no one outside
+     * @param blastCost     energy per point of blast power held (TNT is 4, a creeper 3, a charged creeper 6)
+     * @param maxBlast      a blast of more power than this overloads the shield: it breaks and the blast goes through
+     *                      (0: never)
+     * @param outgoing      projectiles fired from inside are stopped at the edge too
+     * @param myShots       the gauntlet's "My shots pass" setting may let the wearer's (and friends') shots out
+     * @param trapMobs      a planted dome keeps mobs inside until it ends
+     * @param trapPlayers   a planted dome keeps other players inside too, where PvP and {@code worksInPvp} allow
+     * @param plantTicks    how long a planted dome lasts (0: until picked up)
+     * @param plantCooldown ticks after a planted dome ends before the next one can be planted
+     */
+    public record Deflect(boolean explosions, long[] blastCost, float[] maxBlast, boolean outgoing, boolean myShots, boolean trapMobs,
+                          boolean trapPlayers, int[] plantTicks, int plantCooldown) {
+        public static final Deflect DEFAULT = new Deflect(true, new long[]{25_000, 50_000, 100_000}, new float[]{6, 10, 20}, true, true, true,
+                false, new int[]{600, 600, 600}, 200);
+    }
+
+    /** Energy to hold a blast of {@code power} (rounded up; nothing for no power). */
+    public static long blastCost(Deflect k, int tier, float power) {
+        long per = Math.max(0, k.blastCost()[t(tier)]);
+        return power <= 0 || per <= 0 ? 0 : (long) Math.ceil(per * (double) power);
+    }
+
+    /** A blast of {@code power} is too strong for this tier: the shield breaks and the blast goes through. */
+    public static boolean blastOverloads(Deflect k, int tier, float power) {
+        float max = k.maxBlast()[t(tier)];
+        return max > 0 && power > max;
+    }
+
+    /** The game time a dome planted at {@code now} drops by itself; {@link Long#MAX_VALUE} when there is no limit. */
+    public static long plantedUntil(Deflect k, int tier, long now) {
+        int ticks = k.plantTicks()[t(tier)];
+        return ticks <= 0 ? Long.MAX_VALUE : now + ticks;
+    }
+
+    /** Ticks left before a dome can be planted again, the last one having ended at {@code lastEnd} (0: now). */
+    public static long plantWait(Deflect k, long now, long lastEnd) {
+        return Math.max(0, k.plantCooldown() - (now - lastEnd));
+    }
+
+    /**
+     * #509: what a sphere does to a blast's effect at p: true when p and the blast's middle b are on different sides of
+     * the edge (one inside, one outside), so the shield holds it.
+     */
+    public static boolean otherSide(double px, double py, double pz, double bx, double by, double bz, double cx, double cy, double cz, double r) {
+        return inside(px, py, pz, cx, cy, cz, r) != inside(bx, by, bz, cx, cy, cz, r);
+    }
+
+    /**
+     * #509, trapping: how far to move a thing whose middle is at p back inside the sphere, to {@code margin} inside the
+     * edge of radius {@code r}. Sideways at its own height when the sphere reaches that height; else (above or below it)
+     * straight toward the middle. {0, 0, 0} when it is already that far in.
+     */
+    public static double[] pushIn(double px, double py, double pz, double cx, double cy, double cz, double r, double margin) {
+        double dx = px - cx, dy = py - cy, dz = pz - cz;
+        double want = Math.max(0, r - margin);
+        if (dx * dx + dy * dy + dz * dz <= want * want) return new double[]{0, 0, 0};
+        double ring2 = want * want - dy * dy;
+        double flat = Math.sqrt(dx * dx + dz * dz);
+        if (ring2 > 1e-6 && flat > 1e-6) {
+            double k = (Math.sqrt(ring2) - flat) / flat;
+            return new double[]{dx * k, 0, dz * k};
+        }
+        double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        double k = (want - len) / len;
+        return new double[]{dx * k, dy * k, dz * k};
+    }
+
     /** Client setting: how a dome looks on this computer (yours and other players' each have one). */
     public enum DomeLook {
         NORMAL, FAINT, HIDDEN;

@@ -119,4 +119,19 @@ class ShieldRulesTest {
         assertFalse(ShieldRules.edgeHurts(new ShieldRules.Facts(ShieldRules.Kind.OTHER, false, false, false, false, false)), "passive");
         assertFalse(ShieldRules.edgeHurts(new ShieldRules.Facts(ShieldRules.Kind.PROJECTILE, false, false, false, false, false)), "a projectile");
     }
+
+    /** #509: going out, only listed shots and, with My shots pass, the wearer's and friends'. */
+    @Test
+    void passesOut() {
+        ShieldRules.Facts own = new ShieldRules.Facts(PROJECTILE, false, true, false, false, false);
+        ShieldRules.Facts friend = new ShieldRules.Facts(PROJECTILE, false, false, true, false, true);
+        ShieldRules.Facts stranger = new ShieldRules.Facts(PROJECTILE, false, false, true, false, false);
+        ShieldRules.Facts boss = new ShieldRules.Facts(PROJECTILE, true, false, false, false, false);
+        assertTrue(ShieldRules.passesOut(own, true));
+        assertFalse(ShieldRules.passesOut(own, false), "My shots pass off");
+        assertTrue(ShieldRules.passesOut(friend, true));
+        assertFalse(ShieldRules.passesOut(friend, false));
+        assertFalse(ShieldRules.passesOut(stranger, true), "another player's shot from inside stops");
+        assertTrue(ShieldRules.passesOut(boss, false), "listed");
+    }
 }

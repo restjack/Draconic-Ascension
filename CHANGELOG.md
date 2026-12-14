@@ -98,6 +98,10 @@ CodeChicken Lib `port.3`.
   energy, reflect, who passes, pulse on hit, edge damage that zaps hostile mobs it pushes out, your own dome's look and
   the ground ring. The dome has a new look: a drifting hex grid, brighter edges, a ground ring, and an anchor and beam
   when planted (#506).
+- Shield Gauntlet works both ways: explosions outside it break nothing inside and blasts inside break nothing
+  outside (for energy; a huge blast breaks it), shots from inside stop at the edge unless "My shots pass" is on, and a
+  planted dome keeps mobs in until it ends. A planted dome now lasts 30 seconds, with a countdown on the dome and your
+  screen, then a short wait before the next (#509).
 
 ### Changed
 

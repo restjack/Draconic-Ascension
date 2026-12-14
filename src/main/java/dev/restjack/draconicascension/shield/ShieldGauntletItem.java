@@ -109,6 +109,11 @@ public class ShieldGauntletItem extends Item implements IFusionDataTransfer, dev
         tips.add(Component.translatable(k + "reflect", Component.translatable(k + "reflect." + reflect)).withStyle(ChatFormatting.LIGHT_PURPLE));
         tips.add(Component.translatable(k + "friends", Component.translatable(k + "friends." + ShieldRules.Friends.id(ShieldService.friends(stack, c))))
                 .withStyle(ChatFormatting.LIGHT_PURPLE));
+        // #509: My shots pass (only while the server stops shots going out)
+        ShieldMath.Deflect v = ShieldConfig.deflect();
+        if (v.outgoing())
+            tips.add(Component.translatable(k + "my_shots", Component.translatable(k + (!v.myShots() ? "reflect.server_off" : o.myShots() ? "reflect.on" : "reflect.off")))
+                    .withStyle(ChatFormatting.LIGHT_PURPLE));
         tips.detail(Component.translatable(k + "drain", NumberFormat.full(ShieldMath.radiusDrain(ShieldMath.drain(u, tier, ShieldMath.Mode.STANDBY), size, full)),
                 NumberFormat.full(ShieldMath.radiusDrain(ShieldMath.drain(u, tier, ShieldMath.Mode.ACTIVE), size, full)), NumberFormat.seconds(u.activeTicks()))
                 .withStyle(ChatFormatting.GOLD));
@@ -130,6 +135,16 @@ public class ShieldGauntletItem extends Item implements IFusionDataTransfer, dev
         // #500 step 3: the planted dome, fall and fire cover, power from worn armor
         ShieldMath.Utility x = ShieldConfig.utility();
         tips.detail(Component.translatable(k + "plant", key(plantKey), x.plantRange()).withStyle(ChatFormatting.GOLD));
+        // #509: the two-way deflector and the planted dome's time
+        int plant = v.plantTicks()[ShieldMath.t(tier)];
+        if (plant > 0) tips.detail(Component.translatable(k + "plant_time", NumberFormat.seconds(plant), NumberFormat.seconds(v.plantCooldown())).withStyle(ChatFormatting.GOLD));
+        if (v.trapMobs()) tips.detail(Component.translatable(k + "plant_trap").withStyle(ChatFormatting.GOLD));
+        if (v.explosions()) {
+            float max = v.maxBlast()[ShieldMath.t(tier)];
+            tips.detail(Component.translatable(k + (max > 0 ? "blast" : "blast_any"), NumberFormat.full(v.blastCost()[ShieldMath.t(tier)]), NumberFormat.decimal(max))
+                    .withStyle(ChatFormatting.GOLD));
+        }
+        if (v.outgoing()) tips.detail(Component.translatable(k + (v.myShots() ? "outgoing" : "outgoing_all")).withStyle(ChatFormatting.GOLD));
         if (x.fallCover()) tips.detail(Component.translatable(k + "fall", NumberFormat.full(x.fallCost())).withStyle(ChatFormatting.GOLD));
         if (x.fireCover()) tips.detail(Component.translatable(k + "fire", NumberFormat.seconds(x.fireTicks()), NumberFormat.full(x.fireCost())).withStyle(ChatFormatting.GOLD));
         tips.detail(Component.translatable(k + "wear").withStyle(ChatFormatting.GRAY));

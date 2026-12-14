@@ -73,6 +73,11 @@ The plant key leaves the sphere where the wearer stands; the key again picks it 
 - Drain: the normal standby or active drain x `plantedDrainPercent` (150%), from the worn gauntlet.
 - It comes back to the wearer by itself beyond `plantRange` (32 blocks), on a dimension change, log out, death, or when
   the gauntlet is taken off. It is never saved and places no blocks; one per player.
+- #509: it lasts `plantSeconds` (30 per tier), with a countdown ring on the dome and on the action bar, then
+  `plantCooldownSeconds` (10) before the next. It keeps mobs inside until it ends (`trapMobs`; players with
+  `trapPlayers` where PvP allows); the wearer and friends walk through.
+- #509, both ways (worn or planted): blasts are held at the edge (`holdExplosions`, `blastCostPerPower`,
+  `maxBlastPower`), and shots from inside stop at the edge (`stopOutgoing`) unless the gauntlet's My shots pass is on.
 
 ## Falls and lava
 

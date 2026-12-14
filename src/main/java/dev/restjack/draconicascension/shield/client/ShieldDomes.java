@@ -43,7 +43,11 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  *   <li><b>Anchor</b> (planted only, nothing placed): a pulsing ring on the ground at the middle and a beam of light up
  *       from it.</li>
  *   <li>The hit ripple (step 3), as before.</li>
+ *   <li><b>Countdown</b> (#509, a planted dome with a time limit): a ring on the ground around the anchor that shrinks
+ *       from a full circle to nothing as the dome's time runs out, over a faint full ring.</li>
  * </ul>
+ * #509: the whole sphere is drawn, the part under the ground at {@value #UNDER} of its brightness (it shows in holes
+ * and caves); a dome planted in the air has no ground and shows its lower half like its top.
  * The gauntlet's Ground ring setting off ({@link ShieldNet.Dome#groundOff}): no ring, and shell and grid fade out over
  * the last {@value #GROUND_FADE} blocks above the ground, so the dome leaves no circle on the floor. The wearer's own
  * look setting ({@link ShieldNet.Dome#ownLook}) applies to their own view, with this computer's setting
@@ -73,11 +77,20 @@ public final class ShieldDomes {
     static final float U_TILES = 8, V_TILES = 4, DRIFT_U = 0.0012F, DRIFT_V = -0.004F;
     /** #506: with the ground ring off, shell and grid fade out over this many blocks above the ground. */
     static final float GROUND_FADE = 1.25F;
+    /**
+     * #509: the part of the sphere under the ground is drawn at this share of its brightness: the shield is a full sphere
+     * (mobs can't come in from below either), so it shows faintly in a dug hole or a cave, without a bright bowl through
+     * the floor. Blocks hide it where there is no hole.
+     */
+    static final float UNDER = 0.3F;
     /** #506: the ground ring's segments, its width on the floor and its glow up the wall (blocks). */
     static final int RING = 48;
     static final float RIM_IN = 0.45F, RIM_OUT = 0.06F, RIM_UP = 0.5F, LIFT = 0.02F;
     /** #506: the anchor's ring radius and width, the beam's half width and height (at most the dome's radius). */
     static final float ANCHOR_R = 0.55F, ANCHOR_W = 0.12F, BEAM_W = 0.14F, BEAM_H = 3.5F;
+    /** #509: the countdown ring's radius and width, its bright and faint alpha. */
+    static final float TIMER_R = 1.05F, TIMER_W = 0.14F;
+    static final int TIMER_ALPHA = 0xD0, TIMER_FAINT = 0x30;
     /** A planted dome not sent again for this long (ticks) is gone (its wearer left, or this player walked away). */
     static final int PLANTED_STALE = 120;
     /** A ripple's life (ticks), how many are kept, its ring's segments, start and end size and alpha. */
@@ -248,6 +261,10 @@ public final class ShieldDomes {
             int lite = lighten(rgb, 0.35F);
             if (!d.groundOff()) rim(vc, pose, lite, look.alpha(active ? RIM_ACTIVE : RIM_STANDBY));
             if (d.planted()) anchor(vc, pose, lite, look.alpha(Math.round(ANCHOR_ALPHA * (0.75F + 0.25F * Mth.sin(time * 0.2F)))), time);
+            if (d.planted() && d.total() > 0) {
+                float left = d.left() - (now - k.heard()) - partial;
+                timer(vc, pose, lite, look.alpha(TIMER_ALPHA), look.alpha(TIMER_FAINT), Mth.clamp(left / d.total(), 0F, 1F));
+            }
         }
         for (var rit = RIPPLES.iterator(); rit.hasNext(); ) {
             Hit h = rit.next();
@@ -305,8 +322,8 @@ public final class ShieldDomes {
                 float side = 1 - ndv;
                 float s = (0.35F + 0.65F * side * side) * (0.85F + 0.15F * Mth.sin(time * 0.12F + PHASE[i][j]));
                 float above = u[1] * rad - ground; // blocks above the ground (or the sphere's bottom)
-                if (above < 0) s = 0;
-                else if (groundOff && above < GROUND_FADE) s *= above / GROUND_FADE;
+                if (above < 0) s *= UNDER; // #509: the full sphere, faint under the ground
+                else if (groundOff && above < GROUND_FADE) s *= UNDER + (1 - UNDER) * above / GROUND_FADE;
                 SHADE[i][j] = s;
             }
         }
@@ -434,6 +451,18 @@ public final class ShieldDomes {
             vc.addVertex(p, mx + ox, y + h, mz + oz).setColor(none);
             vc.addVertex(p, mx - ox, y + h, mz - oz).setColor(none);
         }
+    }
+
+    /**
+     * #509: a planted dome's countdown: a faint full ring around the anchor on the ground, and over it a bright arc that
+     * covers {@code part} of the circle (1: all the time is left, 0: none).
+     */
+    private static void timer(VertexConsumer vc, PoseStack.Pose p, int rgb, int alpha, int faint, float part) {
+        if (alpha <= 0) return;
+        float y = (Float.isNaN(drop) ? my - Math.min(rad, 0.9F) + LIFT : my - drop + LIFT) + 0.005F;
+        int bright = alpha << 24 | rgb, soft = faint << 24 | rgb;
+        int lit = Math.round(part * RING);
+        for (int k = 0; k < RING; k++) ringQuad(vc, p, y, TIMER_R, TIMER_R + TIMER_W, k, k < lit ? bright : soft, k < lit ? bright : soft);
     }
 
     private static void anchorQuad(VertexConsumer vc, PoseStack.Pose p, float y, float r0, float r1, int k, int k2, int c0, int c1) {
