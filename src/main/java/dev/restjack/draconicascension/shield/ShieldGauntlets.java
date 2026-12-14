@@ -2,6 +2,7 @@ package dev.restjack.draconicascension.shield;
 
 import com.brandon3055.brandonscore.capability.CapabilityOP;
 import com.mojang.serialization.Codec;
+import dev.restjack.draconicascension.CreativeCharged;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -9,6 +10,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.config.ModConfigEvent;
@@ -100,7 +102,8 @@ public final class ShieldGauntlets {
         modBus.addListener(ShieldGauntlets::capabilities);
         modBus.addListener(ShieldNet::register);
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.COMBAT) ITEM_LIST.forEach(item -> e.accept(item.get()));
+            if (e.getTabKey() == CreativeModeTabs.COMBAT) // #505: each empty, then full
+                ITEM_LIST.forEach(item -> CreativeCharged.stacks(new ItemStack(item.get())).forEach(e::accept));
         });
         ShieldService.registerEvents();
     }

@@ -26,7 +26,7 @@ import java.util.function.Consumer;
  * much bigger one for a few seconds after something lands ({@link ShieldService}). The charge is {@link ShieldEnergy}:
  * receive only, so Rift Chargers and any charger fill it. Fusion to the next tier keeps the charge.
  */
-public class ShieldGauntletItem extends Item implements IFusionDataTransfer {
+public class ShieldGauntletItem extends Item implements IFusionDataTransfer, dev.restjack.draconicascension.CreativeCharged.Full {
     public final int tier;
 
     /** The Shield pulse and Shield options keys as the player set them (the client fills these in; null on a server). */
@@ -35,6 +35,14 @@ public class ShieldGauntletItem extends Item implements IFusionDataTransfer {
     public ShieldGauntletItem(Properties properties, int tier) {
         super(properties);
         this.tier = tier;
+    }
+
+    /** #505: the creative tabs' full copy. */
+    @Override
+    public ItemStack fullCopy(ItemStack empty) {
+        ItemStack full = empty.copy();
+        ShieldEnergy.set(full, ShieldEnergy.capacity(full));
+        return full;
     }
 
     // ------------------------------------------------------------------ charge bar
