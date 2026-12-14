@@ -1059,6 +1059,26 @@
     {
       "id": "draconicascension:creative_quarry_controller",
       "required": false
+    },
+    {
+      "id": "draconicascension:drake_chrono_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_chrono_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_chrono_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_chrono_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:creative_chrono_crystal",
+      "required": false
     }
   ]
 }

@@ -27,6 +27,7 @@ A feature that is off can't be crafted: its recipes don't load and JEI doesn't s
 - `laserRestore`: [Laser Drill](../equipment/laser_drill.md) (the Restore module)
 - `disenchanter`: [Disenchanter Tiers](../machines/disenchanter.md)
 - `crystalQuarry`: [Crystal Quarry](../machines/crystal_quarry.md)
+- `chronoCrystal`: [Chrono Crystal](../machines/chrono_crystal.md)
 - `shieldGauntlet`: [Shield Gauntlet](../equipment/shield_gauntlet.md)
 
 ## Everywhere

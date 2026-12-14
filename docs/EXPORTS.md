@@ -295,6 +295,16 @@ The Quarry Controller (#511 parts 1 and 2, prefix `quarry`), default config numb
 | `quarry_modules_creative` | The Creative one's Modules page: every module built in, Silk Touch, Liquid Void and Muffler on, the rest off, all free |
 | `quarry_found` | #511 part 5: the Draconic job stopped at a spawner on the Job page: the Start button says Continue, the second line names the find; Alerts off, Beacon on, Stop at finds on |
 
+The Chrono Crystal (#512, prefix `chrono`), default config numbers (base 8 OP a block a tick). The export has no world, so the counts are set by hand:
+
+| Name | What |
+|---|---|
+| `chrono_running` | A Chaotic one speeding up 12 machines and 40 growing blocks at 16x: the cost row (52 x 192 OP a tick), "Speeding up 52 blocks at 16x" |
+| `chrono_no_power` | A Wyvern one with an empty store and 6 machines in range: "Waiting (needs ... OP a tick)", the amber state |
+| `chrono_idle` | A Drake one with nothing in range: "Idle (nothing in range to speed up)" |
+| `chrono_creative` | The Creative one running: the cost rows say Free, the power line "Needs no power" |
+| `chrono_settings`, `chrono_info` | The Chaotic one's Settings (the look) and Info windows (what it does, the power rule, no stacking, the limits; owner, speed, largest radius, per block) |
+
 The Chaos Lance (#374) has no screen; its icons have a shot of their own (#428):
 
 | Name | What |

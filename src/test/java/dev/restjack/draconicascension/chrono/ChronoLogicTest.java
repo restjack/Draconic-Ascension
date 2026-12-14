@@ -1,0 +1,110 @@
+package dev.restjack.draconicascension.chrono;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static dev.restjack.draconicascension.chrono.ChronoLogic.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** #512: the Chrono Crystal's rules with no game: the power formula, the cap, no stacking, the state order, the blocked list. */
+class ChronoLogicTest {
+    private static final Tuning U = Tuning.DEFAULT;
+
+    @Test
+    void tierNumbersAsDecided() {
+        assertArrayEquals(new int[]{2, 4, 8, 16}, MULTIPLIER);
+        assertArrayEquals(new int[]{3, 4, 5, 6}, U.radius());
+        assertEquals(6, U.creativeRadius());
+        assertEquals(8, U.baseCost());
+        assertEquals(16, U.maxMultiplier());
+        for (int t = 0; t < TIERS; t++) assertEquals(MULTIPLIER[t], multiplier(U, t, false));
+        assertEquals(16, multiplier(U, 0, true), "Creative runs at the cap");
+    }
+
+    @Test
+    void powerIsThreeTimesBaseAt2xAndDoublesWithEachDoubling() {
+        // the owner: "per 2x speed each time cost is 3x power cost so that a 4x would cost 6x power"
+        assertEquals(3, costPerBlock(1, 2));
+        assertEquals(6, costPerBlock(1, 4));
+        assertEquals(12, costPerBlock(1, 8));
+        assertEquals(24, costPerBlock(1, 16));
+        assertEquals(24 * 8, costPerBlock(U.baseCost(), 16));
+        assertEquals(30 * 7, cost(10, 2, 7), "per block times the blocks");
+        assertEquals(0, cost(10, 4, 0));
+        assertEquals(0, cost(0, 4, 5), "a base of 0 makes it free");
+        assertEquals(5, cost(1, 3, 1), "an odd multiplier from a low cap rounds up: 4.5 -> 5");
+        assertEquals(Long.MAX_VALUE, cost(Long.MAX_VALUE / 2, 16, 10), "saturates, never wraps");
+    }
+
+    @Test
+    void theCapLimitsEveryTier() {
+        Tuning capped = U.withCap(4);
+        assertEquals(2, multiplier(capped, 0, false));
+        assertEquals(4, multiplier(capped, 1, false));
+        assertEquals(4, multiplier(capped, 3, false));
+        assertEquals(4, multiplier(capped, 0, true));
+        assertEquals(64, multiplier(U.withCap(64), 0, true), "Creative follows a raised cap");
+        assertEquals(16, multiplier(U.withCap(64), 3, false), "a tier never goes above its own speed");
+        assertEquals(1, multiplier(U.withCap(0), 3, false), "a cap below 1 counts as 1");
+    }
+
+    @Test
+    void radiusAndCube() {
+        assertEquals(3, radiusMax(U, 0, false));
+        assertEquals(6, radiusMax(U, 3, false));
+        assertEquals(6, radiusMax(U, 0, true));
+        assertTrue(inRange(3, 3, -3, 0));
+        assertFalse(inRange(3, 4, 0, 0));
+        assertFalse(inRange(3, 0, 0, -4));
+    }
+
+    @Test
+    void noStackingHighestWinsAndTiesAreStable() {
+        assertTrue(beats(16, 100, 2, 5));
+        assertFalse(beats(2, 5, 16, 100));
+        assertTrue(beats(4, 5, 4, 100), "same speed: the lower position wins");
+        assertFalse(beats(4, 100, 4, 5));
+        assertFalse(beats(4, 5, 4, 5), "never beats itself");
+    }
+
+    @Test
+    void stateOrder() {
+        assertEquals(DISABLED, decide(false, true, true, 5, false, 1000, 10));
+        assertEquals(OFF, decide(true, false, true, 5, false, 1000, 10));
+        assertEquals(REDSTONE, decide(true, true, false, 5, false, 1000, 10));
+        assertEquals(IDLE, decide(true, true, true, 0, false, 0, 0));
+        assertEquals(NO_POWER, decide(true, true, true, 5, false, 9, 10));
+        assertEquals(RUNNING, decide(true, true, true, 5, false, 10, 10));
+        assertEquals(RUNNING, decide(true, true, true, 5, true, 0, 0), "Creative needs no power");
+        assertEquals(15, comparator(RUNNING));
+        assertEquals(0, comparator(NO_POWER));
+    }
+
+    @Test
+    void modes() {
+        assertTrue(machines(MODE_MACHINES) && !growth(MODE_MACHINES));
+        assertTrue(growth(MODE_GROWTH) && !machines(MODE_GROWTH));
+        assertTrue(machines(MODE_BOTH) && growth(MODE_BOTH));
+        assertEquals(MODE_BOTH, mode(99));
+        assertEquals(MODE_MACHINES, mode(-1));
+    }
+
+    @Test
+    void randomTicksMatchTheMultiplier() {
+        // vanilla: 3 / 4096 a block a tick; at 4x the crystal adds 3 times that
+        assertEquals(4096 * 3.0 * 3 / 4096, extraRandomTicks(4096, 4, 3), 1e-9);
+        assertEquals(0, extraRandomTicks(100, 1, 3));
+        assertEquals(0, extraRandomTicks(100, 4, 0), "randomTickSpeed 0: no growth anywhere");
+    }
+
+    @Test
+    void blockedListByIdAndMod() {
+        List<String> l = List.of("minecraft:spawner", "@torcherino", "#minecraft:logs", " ");
+        assertTrue(listedById(l, "minecraft:spawner"));
+        assertTrue(listedById(l, "torcherino:torcherino"));
+        assertFalse(listedById(l, "minecraft:furnace"));
+        assertFalse(listedById(l, "minecraft:logs"), "tags are checked against the block, not the id");
+        assertFalse(listedById(l, "torcherinox:thing"));
+    }
+}

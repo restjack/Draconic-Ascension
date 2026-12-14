@@ -1,0 +1,9 @@
+{
+  "parent": "draconicascension:block/field_crystal",
+  "textures": {
+    "side": "draconicascension:block/chrono_crystal/side_creative",
+    "top": "draconicascension:block/chrono_crystal/top_creative",
+    "bottom": "draconicascension:block/chrono_crystal/bottom",
+    "particle": "draconicascension:block/chrono_crystal/side_creative"
+  }
+}
