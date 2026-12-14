@@ -296,6 +296,8 @@ The Quarry Controller (#511 parts 1 and 2, prefix `quarry`), default config numb
 | `quarry_found` | #511 part 5: the Draconic job stopped at a spawner on the Job page: the Start button says Continue, the second line names the find; Alerts off, Beacon on, Stop at finds on |
 | `quarry_control` | #515: the Draconic job on the Job page with the Control panel open beside the side column: the four mode rows (With signal picked), "Waiting for redstone" / "Needs a signal", the signal row at 0 |
 | `quarry_redstone` | #515: the panel closed: the Control tab red (the With signal icon), the status box "Paused by redstone" |
+| `quarry_restore` | #517: the Draconic one's Restore tab: Dirt and stone, Each chunk, Mined + store, a 2-stack reserve; Dirt, Stone, Cobble and Sand on; the estimate (dirt short, stone enough, 40 sand short) and the buffer 2,310 / 65,536 |
+| `quarry_sides` | #517: the Sides tab: the multiblock in 3D with a Rift Vault under a casing (Both), a barrel (Out), a chest (In) and a Rift Tank (Off), the key and the counts (no world: the chest draws no model) |
 
 The Chrono Crystal (#512, prefix `chrono`), default config numbers (base 8 OP a block a tick). The export has no world, so the counts are set by hand:
 

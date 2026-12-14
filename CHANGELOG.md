@@ -134,6 +134,8 @@ CodeChicken Lib `port.3`.
 - Crystal Quarry redstone Control (Always on / With signal / Without signal / Always off) on a new Control tab, read
   from the controller or any casing. A redstone pause keeps the job, lets the mined chunk go and carries on where it
   stopped. A comparator on a casing or the controller reads the job: 0 no job, 1 to 14 while mining, 15 done (#515).
+- Crystal Quarry Restore and Sides tabs (#517): pick what Restore puts back, when (each chunk or after the job) and
+  where it takes blocks from, and set each chest or tank next to the quarry to Out, In, Both or Off in a 3D view.
 
 ### Changed
 

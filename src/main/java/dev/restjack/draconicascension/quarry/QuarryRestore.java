@@ -81,6 +81,11 @@ public final class QuarryRestore {
         return LaserRestore.verdict(agree, higher);
     }
 
+    /** #517: a column's ground y now, as {@link Records#record} keeps it (the estimate of a piece not mined yet). */
+    public static int groundNow(ServerLevel sl, int x, int z) {
+        return Records.ground(sl, x, z, sl.dimensionType().hasCeiling());
+    }
+
     /** The power one block put back costs: {@code percent} of a block's cost (0 stays 0: Creative is free). */
     public static long blockCost(long blockCost, int percent) {
         if (blockCost <= 0 || percent <= 0) return 0;
@@ -102,6 +107,11 @@ public final class QuarryRestore {
 
         public int @Nullable [] get(int piece) {
             return pieces.get(piece);
+        }
+
+        /** #517: a piece filled back (chunk by chunk): its ground is no longer kept. */
+        public void remove(int piece) {
+            pieces.remove(piece);
         }
 
         public void clear() {
@@ -133,15 +143,22 @@ public final class QuarryRestore {
             boolean roof = sl.dimensionType().hasCeiling(); // the Nether: the ground under the roof, not the roof
             for (int x = part.x0(); x <= part.x1(); x++)
                 for (int z = part.z0(); z <= part.z1(); z++) {
-                    int g = SeedTerrain.ground(sl, x, z, roof);
+                    int g = ground(sl, x, z, roof);
                     if (g == Integer.MIN_VALUE) continue;
-                    // the #437 ground scan looks past grass and the other soils on top (its seed check allows for that);
-                    // the shape needs the real top, so it steps up over them
-                    for (int up = 0; up < 4 && g < sl.getMaxY() && soil(sl.getBlockState(new net.minecraft.core.BlockPos(x, g + 1, z))); up++) g++;
                     BlockState top = sl.getBlockState(new net.minecraft.core.BlockPos(x, g, z));
                     cols[index(x, z)] = pack(g, minY, paletteOf(BuiltInRegistries.BLOCK.getKey(top.getBlock()).toString()));
                 }
             pieces.put(index, cols);
+        }
+
+        /** A column's ground y now: the #437 ground scan, stepped up over grass and the other soils on top. */
+        static int ground(ServerLevel sl, int x, int z, boolean roof) {
+            int g = SeedTerrain.ground(sl, x, z, roof);
+            if (g == Integer.MIN_VALUE) return g;
+            // the #437 ground scan looks past grass and the other soils on top (its seed check allows for that);
+            // the shape needs the real top, so it steps up over them
+            for (int up = 0; up < 4 && g < sl.getMaxY() && soil(sl.getBlockState(new net.minecraft.core.BlockPos(x, g + 1, z))); up++) g++;
+            return g;
         }
 
         /** A soil top the ground scan looks past: grass, podzol, mycelium... ({@link LaserRestore#soil}). */
