@@ -18,10 +18,10 @@ when a block or item that draws or ticks is in no kind (`bench/PerfPlan.kinds()`
 
 | | Count | Draw or tick | In a bench kind |
 |---|---|---|---|
-| Blocks | 263 | 126 | 142 |
+| Blocks | 270 | 131 | 149 |
 | Items (not block items) | 95 | 22 | 5 |
 
-The 261 block items share their block's row.
+The 268 block items share their block's row.
 
 ## Blocks
 
@@ -55,6 +55,7 @@ The 261 block items share their block's row.
 | `chaotic_inverted_rift_lamp` | - | scheduled | skipped: a lamp: its only tick is the vanilla lamp's short delay when its signal goes off; nothing runs while it stands |
 | `chaotic_launch_pad` | - | - | yes: launch_pads |
 | `chaotic_mob_grinder` | BER | block entity | yes: mob_grinders |
+| `chaotic_quarry_controller` | - | block entity | yes: quarries |
 | `chaotic_repair_station` | - | block entity | yes: repair_stations |
 | `chaotic_rift_charger` | BER | block entity | yes: rift_chargers |
 | `chaotic_rift_crystal` | BER | block entity | yes: rift_crystals |
@@ -102,6 +103,7 @@ The 261 block items share their block's row.
 | `creative_field_crystal` | BER | block entity | yes: field_crystals |
 | `creative_launch_pad` | - | - | yes: launch_pads |
 | `creative_mob_grinder` | BER | block entity | yes: mob_grinders |
+| `creative_quarry_controller` | - | block entity | yes: quarries |
 | `creative_rift_charger` | BER | block entity | yes: rift_chargers |
 | `creative_rift_crystal` | BER | block entity | yes: rift_crystals |
 | `creative_rift_vault` | BER, particles | block entity | yes: rift_vaults |
@@ -138,6 +140,7 @@ The 261 block items share their block's row.
 | `draconic_inverted_rift_lamp` | - | scheduled | skipped: a lamp: its only tick is the vanilla lamp's short delay when its signal goes off; nothing runs while it stands |
 | `draconic_launch_pad` | - | - | yes: launch_pads |
 | `draconic_mob_grinder` | BER | block entity | yes: mob_grinders |
+| `draconic_quarry_controller` | - | block entity | yes: quarries |
 | `draconic_repair_station` | - | block entity | yes: repair_stations |
 | `draconic_rift_charger` | BER | block entity | yes: rift_chargers |
 | `draconic_rift_crystal` | BER | block entity | yes: rift_crystals |
@@ -188,6 +191,7 @@ The 261 block items share their block's row.
 | `drake_inverted_crystal_light` | - | - | no (nothing to measure) |
 | `drake_inverted_rift_lamp` | - | scheduled | skipped: a lamp: its only tick is the vanilla lamp's short delay when its signal goes off; nothing runs while it stands |
 | `drake_launch_pad` | - | - | yes: launch_pads |
+| `drake_quarry_controller` | - | block entity | yes: quarries |
 | `drake_rift_charger` | BER | block entity | yes: rift_chargers |
 | `drake_rift_crystal` | BER | block entity | yes: rift_crystals |
 | `drake_rift_lamp` | - | scheduled | skipped: a lamp: its only tick is the vanilla lamp's short delay when its signal goes off; nothing runs while it stands |
@@ -232,6 +236,8 @@ The 261 block items share their block's row.
 | `polished_wyvern_stone_slab` | - | - | no (nothing to measure) |
 | `polished_wyvern_stone_stairs` | - | - | no (nothing to measure) |
 | `polished_wyvern_stone_wall` | - | - | no (nothing to measure) |
+| `quarry_casing` | - | - | yes: quarries |
+| `quarry_crystal` | - | - | yes: quarries |
 | `rainbow_crystal_light` | - | - | no (nothing to measure) |
 | `rainbow_inverted_crystal_light` | - | - | no (nothing to measure) |
 | `rift_meter` | - | block entity | yes: rift_devices |
@@ -261,6 +267,7 @@ The 261 block items share their block's row.
 | `wyvern_inverted_rift_lamp` | - | scheduled | skipped: a lamp: its only tick is the vanilla lamp's short delay when its signal goes off; nothing runs while it stands |
 | `wyvern_launch_pad` | - | - | yes: launch_pads |
 | `wyvern_mob_grinder` | BER | block entity | yes: mob_grinders |
+| `wyvern_quarry_controller` | - | block entity | yes: quarries |
 | `wyvern_repair_station` | - | block entity | yes: repair_stations |
 | `wyvern_rift_charger` | BER | block entity | yes: rift_chargers |
 | `wyvern_rift_crystal` | BER | block entity | yes: rift_crystals |

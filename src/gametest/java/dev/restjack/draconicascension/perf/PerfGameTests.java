@@ -38,6 +38,7 @@ import java.util.function.Supplier;
  *   <li>{@code perf_rift_channel}: one Creative Rift Crystal feeding 99 Drake crystals on one channel
  *       ({@code perf_rift_channel_600}: 599, #267).</li>
  *   <li>{@code perf_weave_clock}: 64 Weave I/Os in one network; a redstone clock on the first one, a lamp on each.</li>
+ *   <li>{@code perf_quarry_working}: four Creative Crystal Quarries mining one chunk of cobblestone into chests (#511).</li>
  * </ol>
  * Each scene counts sync packets and block updates for a window, then times the tiles' own tick. The numbers go to
  * the log ("DA-PERF") and to {@code da-perf.txt} in the GameTest server's folder. Each test has an environment of its
@@ -54,7 +55,8 @@ public final class PerfGameTests {
                 new DAGameTests.Test("perf_every_block_idle", DAGameTests.AIR_32x4x32, max, PerfGameTests::everyBlock),
                 new DAGameTests.Test("perf_rift_channel", DAGameTests.AIR_32x4x32, max, h -> riftChannel(h, 100)),
                 new DAGameTests.Test("perf_rift_channel_600", DAGameTests.AIR_32x4x32, max, h -> riftChannel(h, 600)), // #267
-                new DAGameTests.Test("perf_weave_clock", DAGameTests.AIR_32x4x32, max, PerfGameTests::weaveClock));
+                new DAGameTests.Test("perf_weave_clock", DAGameTests.AIR_32x4x32, max, PerfGameTests::weaveClock),
+                new DAGameTests.Test("perf_quarry_working", DAGameTests.AIR_32x4x32, max, PerfGameTests::quarryWorking)); // #511
     }
 
     // ------------------------------------------------------------------ scenes
@@ -199,6 +201,44 @@ public final class PerfGameTests {
             note(String.format("DA-PERF weave_clock: %d network passes for %d clock flips (%.1f a flip)%n", n, flips, (double) n / flips));
             // #223 guard: one pass for the flip, one when the lamps answer (64 before the fix); a little room for timing
             h.assertTrue(n <= flips * 3, "Weave network passes " + n + " for " + flips + " flips: members are recomputing one by one again");
+        });
+    }
+
+    /**
+     * #511: four formed Creative Crystal Quarries side by side in the chunk next to the box's whole chunk (F), each
+     * mining F (three layers of cobblestone) at 12 blocks a second into a chest above a casing. Their numbers are set
+     * on the blocks (no shared config). Guard: a working quarry sends few sync packets (the job's chunk and the state
+     * are block synced, the rest goes only to an open screen).
+     */
+    static void quarryWorking(GameTestHelper h) {
+        floor(h);
+        var site = dev.restjack.draconicascension.quarry.QuarryGameTests.site(h);
+        for (int x = 0; x < 16; x++)
+            for (int z = 0; z < 16; z++)
+                for (int y = 1; y <= 3; y++) h.setBlock(site.inF(x, y, z), Blocks.COBBLESTONE);
+        List<BlockEntity> quarries = new ArrayList<>();
+        for (int k = 0; k < 4; k++) {
+            BlockPos c = site.controller().offset(0, 0, -7 + 4 * k);
+            var at = new dev.restjack.draconicascension.quarry.QuarryGameTests.Site(site.f(), c, site.dir());
+            var t = dev.restjack.draconicascension.quarry.QuarryGameTests.build(h, at, dev.restjack.draconicascension.quarry.QuarryMath.CREATIVE, true);
+            t.testTuning = dev.restjack.draconicascension.quarry.QuarryGameTests.fast(12);
+            h.setBlock(at.backCasing().above(), Blocks.CHEST);
+            dev.restjack.draconicascension.quarry.QuarryGameTests.laneToF(h, t, at, 1);
+            quarries.add(t);
+        }
+        Map<String, List<BlockEntity>> groups = new LinkedHashMap<>();
+        groups.put("quarry_controller", quarries);
+        boolean[] started = {false};
+        run(h, "quarry_working", () -> groups, () -> {
+            if (started[0]) return;
+            started[0] = true;
+            for (BlockEntity be : quarries) ((dev.restjack.draconicascension.quarry.QuarryTile) be).start(null);
+        }, w -> {
+            long mined = quarries.stream().mapToLong(b -> ((dev.restjack.draconicascension.quarry.QuarryTile) b).mined.get()).sum();
+            note(String.format("DA-PERF quarry_working: %d blocks mined by %d quarries%n", mined, quarries.size()));
+            h.assertTrue(mined > 0, "the quarries mined nothing");
+            double perSecond = w.syncPackets("quarry_controller") / (w.ticks() / 20.0) / w.tiles("quarry_controller");
+            h.assertTrue(perSecond <= 5.0, "a working quarry sends " + perSecond + " sync packets a second");
         });
     }
 

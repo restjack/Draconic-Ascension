@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "formed=false": {
+      "model": "draconicascension:block/quarry/creative_controller"
+    },
+    "formed=true": {
+      "model": "draconicascension:block/quarry/creative_controller_on"
+    }
+  }
+}

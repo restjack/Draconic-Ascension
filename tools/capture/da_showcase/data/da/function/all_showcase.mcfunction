@@ -136,6 +136,24 @@ setblock ~12 ~ ~96 draconicascension:chaotic_repair_station
 setblock ~18 ~ ~96 draconicascension:wyvern_disenchanter
 setblock ~22 ~ ~96 draconicascension:draconic_disenchanter
 setblock ~26 ~ ~96 draconicascension:chaotic_disenchanter
+# Crystal Quarries (#511): one formed quarry per tier (eight casings round the controller, the crystal on top), west of the machine rows
+fill ~-12 ~-1 ~2 ~-4 ~-1 ~22 minecraft:smooth_stone
+fill ~-12 ~ ~2 ~-4 ~4 ~22 minecraft:air
+fill ~-9 ~ ~3 ~-7 ~ ~5 draconicascension:quarry_casing
+setblock ~-8 ~ ~4 draconicascension:drake_quarry_controller
+setblock ~-8 ~1 ~4 draconicascension:quarry_crystal
+fill ~-9 ~ ~7 ~-7 ~ ~9 draconicascension:quarry_casing
+setblock ~-8 ~ ~8 draconicascension:wyvern_quarry_controller
+setblock ~-8 ~1 ~8 draconicascension:quarry_crystal
+fill ~-9 ~ ~11 ~-7 ~ ~13 draconicascension:quarry_casing
+setblock ~-8 ~ ~12 draconicascension:draconic_quarry_controller
+setblock ~-8 ~1 ~12 draconicascension:quarry_crystal
+fill ~-9 ~ ~15 ~-7 ~ ~17 draconicascension:quarry_casing
+setblock ~-8 ~ ~16 draconicascension:chaotic_quarry_controller
+setblock ~-8 ~1 ~16 draconicascension:quarry_crystal
+fill ~-9 ~ ~19 ~-7 ~ ~21 draconicascension:quarry_casing
+setblock ~-8 ~ ~20 draconicascension:creative_quarry_controller
+setblock ~-8 ~1 ~20 draconicascension:quarry_crystal
 execute positioned ~ ~ ~96 run function da:deco_showcase
 execute positioned ~30 ~ ~ run function da:light_shapes
 tellraw @s {"text":"All DA blocks placed south of you: one row per block, tiers west to east (Drake, Wyvern, Draconic, Chaotic, Creative). The Launch Pads, the Elevator Crystal pairs and the Repair Stations close the machine rows, then the decorative rows follow; the 36 crystal light shapes are 30 blocks east.","color":"aqua"}

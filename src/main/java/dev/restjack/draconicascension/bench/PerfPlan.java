@@ -180,6 +180,12 @@ public final class PerfPlan {
                 one(DA + "{tier}_repair_station"), Work.NONE));
         k.add(kind("disenchanters", "Disenchanters with nothing in the slot (#499)", 2, List.of("wyvern", "draconic", "chaotic"),
                 one(DA + "{tier}_disenchanter"), Work.NONE));
+        List<Part> quarry = new ArrayList<>(); // #511: a formed Crystal Quarry with no job (its tick checks the 3x3 and idles)
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++)
+                quarry.add(p(dx, 0, dz, dx == 0 && dz == 0 ? DA + "{tier}_quarry_controller" : DA + "quarry_casing"));
+        quarry.add(p(0, 1, 0, DA + "quarry_crystal"));
+        k.add(kind("quarries", "Crystal Quarries, formed, no job (#511; perf_quarry_working measures them mining)", 4, T5, List.of(quarry), Work.NONE));
         return List.copyOf(k);
     }
 

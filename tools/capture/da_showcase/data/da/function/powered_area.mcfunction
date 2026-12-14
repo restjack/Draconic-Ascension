@@ -130,6 +130,22 @@ setblock ~12 ~0 ~66 draconicascension:chaotic_enchanter
 setblock ~1 ~0 ~67 draconicascension:wyvern_disenchanter
 setblock ~6 ~0 ~67 draconicascension:draconic_disenchanter
 setblock ~11 ~0 ~67 draconicascension:chaotic_disenchanter
+# #511: the Crystal Quarries, formed, in a row south of the Disenchanters; power goes in through the casings
+fill ~0 ~0 ~70 ~2 ~0 ~72 draconicascension:quarry_casing
+setblock ~1 ~0 ~71 draconicascension:drake_quarry_controller
+setblock ~1 ~1 ~71 draconicascension:quarry_crystal
+fill ~4 ~0 ~70 ~6 ~0 ~72 draconicascension:quarry_casing
+setblock ~5 ~0 ~71 draconicascension:wyvern_quarry_controller
+setblock ~5 ~1 ~71 draconicascension:quarry_crystal
+fill ~8 ~0 ~70 ~10 ~0 ~72 draconicascension:quarry_casing
+setblock ~9 ~0 ~71 draconicascension:draconic_quarry_controller
+setblock ~9 ~1 ~71 draconicascension:quarry_crystal
+fill ~12 ~0 ~70 ~14 ~0 ~72 draconicascension:quarry_casing
+setblock ~13 ~0 ~71 draconicascension:chaotic_quarry_controller
+setblock ~13 ~1 ~71 draconicascension:quarry_crystal
+fill ~16 ~0 ~70 ~18 ~0 ~72 draconicascension:quarry_casing
+setblock ~17 ~0 ~71 draconicascension:creative_quarry_controller
+setblock ~17 ~1 ~71 draconicascension:quarry_crystal
 fill ~-1 ~ ~53 ~13 ~2 ~53 minecraft:glass
 fill ~-1 ~ ~61 ~13 ~2 ~61 minecraft:glass
 fill ~-1 ~ ~54 ~-1 ~2 ~60 minecraft:glass

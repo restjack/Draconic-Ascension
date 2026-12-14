@@ -275,6 +275,17 @@ enchantments come from the vanilla registry lookup:
 | `shield_settings` | #506: the Shield Gauntlet's settings screen for a Draconic gauntlet at 75% charge, all defaults (on, full size, pulse on hit, edge damage, team and pets pass, Normal look, ground ring on) |
 | `shield_settings_custom` | #506: the same screen for a Chaotic gauntlet: size 5 of 8, reflect on, pets only, pulse on hit and edge damage off, Faint look, ground ring off |
 
+The Quarry Controller (#511 part 1, prefix `quarry`), default config numbers. The export has no world, so the depth row counts from Y -64:
+
+| Name | What |
+|---|---|
+| `quarry_idle` | A formed Drake controller with no job, a third full: the Lane settings (East, stop after 8 chunks, down to Y 0), "Idle (set the lane, press Start)" |
+| `quarry_running` | A Draconic one mining North, 6 chunks long and 2 wide: chunk 5 / 12, layer Y 42, blocks mined, the cost a block with the distance fee; the lane rows greyed (a job is set) |
+| `quarry_output_full` | The same job on a Chaotic one (3 wide) with 1,408 items held: "Waiting (the storage next to it is full)" |
+| `quarry_not_formed` | A Drake controller without its casings and crystal: "Not formed" |
+| `quarry_creative` | The Creative one running: the cost row says Free |
+| `quarry_settings`, `quarry_info` | The Wyvern one's Settings (the look) and Info windows (what it does, the tier's speed, lane width, heads, cost, fee, store, the chunk cap, chunk loading) |
+
 The Chaos Lance (#374) has no screen; its icons have a shot of their own (#428):
 
 | Name | What |

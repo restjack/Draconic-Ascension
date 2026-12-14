@@ -1,0 +1,54 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "crystalQuarry"
+    }
+  ],
+  "type": "draconicevolution:fusion_crafting",
+  "catalyst": "draconicascension:drake_quarry_controller",
+  "ingredients": [
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:wyvern_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:wyvern_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:wyvern_energy_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:wyvern_energy_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:draconium_block"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:draconium_block"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:diamond_pickaxe"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:diamond_pickaxe"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "draconicascension:wyvern_quarry_controller"
+  },
+  "techLevel": "wyvern",
+  "totalEnergy": 16000000
+}
