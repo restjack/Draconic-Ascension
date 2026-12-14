@@ -3,14 +3,17 @@ package dev.restjack.draconicascension.quarry.client;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiText;
+import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerGuiProvider;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerScreenAccess;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.gadget.client.GadgetView;
 import dev.restjack.draconicascension.quarry.QuarryMath;
+import dev.restjack.draconicascension.quarry.QuarryMath.Spec;
 import dev.restjack.draconicascension.quarry.QuarryMenu;
 import dev.restjack.draconicascension.quarry.QuarryTile;
 import dev.restjack.draconicascension.ui.DaContainerScreen;
@@ -33,9 +36,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint.literal;
@@ -44,24 +51,42 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 import static dev.restjack.draconicascension.quarry.QuarryMath.State;
 
 /**
- * Quarry Controller screen (#511 part 1), flat look like the Laser Drill and Shield settings: the energy bar on the left;
- * Lane (direction pills, "stop after" chunks with "-" / "+" and a type box, depth to Y the same way, Turn); the Job card
- * (chunk, layer, blocks mined, cost a block, items held); Start (Resume) / Stop / Clear; a soft status box (the state,
- * or the reply to a button). The side column: Settings (the look) and Info (what it does, the tier's numbers, the
- * guide page). The lane can change only while no job is set (Clear first).
+ * Quarry Controller screen (#511), flat look like the Laser Drill and Shield settings: the energy bar on the left, three
+ * pages, Start (Resume) / Stop / Clear / Queue under them, and a soft status box (the state, or the reply to a button).
+ * <ul>
+ *   <li><b>Setup</b> (part 2): the mode pill (Lane / Box / Tunnel) and its rows. Lane: direction, "stop after" chunks,
+ *       depth to Y, Turn. Box: the side it sits on, its size (width x length x height, typed), top Y, depth (its bottom
+ *       Y) and the presets (Flatten mountain, Basement, Clear to sky). Tunnel: direction, size (3 to 9), length in
+ *       blocks, its floor Y, floor and lights. Then the Preview toggle (the see-through outline in the world,
+ *       {@link QuarryPreview}) and the estimate: chunks against the cap, blocks, energy and time.</li>
+ *   <li><b>Job</b>: the running job (mode and chunk, layer, blocks mined, cost a block, items held) and what waits.</li>
+ *   <li><b>Queue</b>: the jobs that start one after another when a job finishes; each row moves up or down or goes.</li>
+ * </ul>
+ * The side column: Settings (the look) and Info (what it does, the tier's numbers, the guide page). The setup can
+ * change only while no job is set (Clear first); Queue adds the setup to the queue at any time.
  */
 public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     static final String P = "screen.draconicascension.quarry.";
     private static final GuiToolkit TK = new GuiToolkit("screen.draconicascension.quarry");
-    private static final int W = 240, X = 26, PILL_X = 64, CW = W - 6 - X;
-    private static final int LANE_Y = 16, JOB_Y = LANE_Y + 13 + 4 * SidePanel.ROW + 2, CARD_Y = JOB_Y + 13,
-            BUTTONS_Y = CARD_Y + StatRows.height(5) + 4, STATUS_Y = BUTTONS_Y + 20, H = STATUS_Y + 30;
+    private static final int W = 240, X = 26, PILL_X = 64, CW = W - 6 - X, ROW = SidePanel.ROW, TAB_LINE = 0xFF3A8FB7;
+    static final String[] PAGES = {"setup", "job", "queue"};
+    public static final int SETUP = 0, JOB = 1, QUEUE = 2;
+    private static final int TAB_Y = 15, PAGE_Y = 34, PREVIEW_Y = PAGE_Y + 6 * ROW, EST_Y = PREVIEW_Y + ROW + 1,
+            BUTTONS_Y = EST_Y + 22, STATUS_Y = BUTTONS_Y + 20, H = STATUS_Y + 30;
     private static final long REPLY_MS = 3000;
 
     private QuarryTile tile;
     private Component flash;
     private long flashUntil;
     private int seenSeq = -1;
+    private int page = -1;
+
+    public QuarryScreen() {}
+
+    /** Opens on this page (the export's shots). */
+    QuarryScreen(int page) {
+        this.page = page;
+    }
 
     @Override
     public GuiElement<?> createRootElement(ModularGui gui) {
@@ -81,6 +106,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     public void buildGui(ModularGui gui, ContainerScreenAccess<QuarryMenu> screenAccess) {
         gui.initStandardGui(W, H);
         tile = screenAccess.getMenu().tile;
+        if (page < 0) page = tile.jobOn.get() ? JOB : SETUP;
         GuiElement<?> root = gui.getRoot();
         TK.createHeading(root, gui.getGuiTitle(), true);
 
@@ -94,34 +120,30 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         energyBar.container().constrain(TOP, relative(root.get(TOP), 18)).constrain(LEFT, relative(root.get(LEFT), 6))
                 .constrain(BOTTOM, relative(root.get(TOP), STATUS_Y - 4)).constrain(WIDTH, literal(14));
 
-        // Lane
-        SidePanel.flatHeading(root, X, LANE_Y, CW, tr("lane"));
-        int y = LANE_Y + 13;
-        label(root, X, y + 4, tr("dir"), this::dirTip);
-        List<Supplier<Component>> dirs = new ArrayList<>();
-        for (String d : QuarryMath.DIR_NAMES) dirs.add(() -> tr("dir." + d + ".short"));
-        place(new SegmentStrip(root, dirs, () -> tile.dir.get(), this::pickDir, k -> dirTip()).usable(k -> editable()),
-                root, X + PILL_X, y + 2, 96, 13);
-        y += SidePanel.ROW;
-        numberRow(root, y, tr("length"), this::lengthSpec, () -> tile.length.get(), this::lengthTyped, this::lengthStep,
-                () -> tr("length.of", maxLength()), this::lengthTip);
-        y += SidePanel.ROW;
-        numberRow(root, y, tr("floor"), this::floorSpec, this::floorShown, this::floorTyped, this::floorStep,
-                () -> tile.floor.get() == QuarryMath.FLOOR_BEDROCK ? tr("floor.bedrock") : tr("floor.y"), this::floorTip);
-        y += SidePanel.ROW;
-        SidePanel.flatToggleRow(root, X, y, () -> tile.turn.get(), this::toggleTurn, tr("turn"), this::turnTip);
+        // the page tabs
+        for (int p = 0; p < PAGES.length; p++) {
+            int pi = p;
+            GuiButton b = FlatButton.tab(root, () -> pageName(pi), () -> TAB_LINE).setToggleMode(() -> page == pi)
+                    .setTooltip(() -> List.of(tr("page." + PAGES[pi]), tr("page." + PAGES[pi] + ".info").withStyle(ChatFormatting.GRAY)))
+                    .onPress(() -> page = pi);
+            place(b, root, X + p * 56, TAB_Y, 54, 15);
+        }
 
-        // Job
-        SidePanel.flatHeading(root, X, JOB_Y, CW, tr("job"));
-        place(StatRows.create(root, this::jobRows).setTooltip(this::jobTip), root, X, CARD_Y, CW, StatRows.height(5));
-        int bw = (CW - 8) / 3;
+        buildSetup(group(root, () -> page == SETUP));
+        buildJob(group(root, () -> page == JOB));
+        buildQueue(group(root, () -> page == QUEUE));
+
+        int bw = (CW - 12) / 4;
         place(FlatButton.create(root, () -> tr(tile.jobOn.get() && !tile.running.get() ? "resume" : "start"))
                 .setTooltip(this::startTip).setDisabled(() -> tile.running.get()).onPress(tile::requestStart), root, X, BUTTONS_Y, bw, 16);
         place(FlatButton.create(root, () -> tr("stop")).setTooltip(() -> List.of(tr("stop"), tr("stop.info").withStyle(ChatFormatting.GRAY)))
                 .setDisabled(() -> !tile.running.get()).onPress(tile::requestStop), root, X + bw + 4, BUTTONS_Y, bw, 16);
         place(FlatButton.create(root, () -> tr("clear")).setTooltip(() -> List.of(tr("clear"), tr("clear.info").withStyle(ChatFormatting.GRAY)))
                 .setDisabled(() -> tile.running.get() || !tile.jobOn.get() && !tile.finished.get()).onPress(tile::requestClear),
-                root, X + 2 * (bw + 4), BUTTONS_Y, CW - 2 * (bw + 4), 16);
+                root, X + 2 * (bw + 4), BUTTONS_Y, bw, 16);
+        place(FlatButton.create(root, () -> tr("queue.add")).setTooltip(this::queueAddTip)
+                .setDisabled(() -> tile.queued().size() >= QuarryMath.QUEUE_MAX).onPress(tile::requestQueueAdd),
+                root, X + 3 * (bw + 4), BUTTONS_Y, CW - 3 * (bw + 4), 16);
         place(SoftStatus.create(root, this::statusRow, this::secondLine).setTooltip(this::statusTip), root, 6, STATUS_Y, W - 12, 24);
 
         // last: the windows lie over everything
@@ -133,7 +155,114 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
                 .info(TK, root, 200, 0, this::infoLines, Palette.BG::text, this::show);
     }
 
-    // ------------------------------------------------------------------ the lane settings
+    private Component pageName(int p) {
+        if (p == QUEUE && !tile.queued().isEmpty()) return tr("page.queue.n", tile.queued().size());
+        return tr("page." + PAGES[p]);
+    }
+
+    // ------------------------------------------------------------------ Setup
+
+    private void buildSetup(GuiElement<?> g) {
+        int y = PAGE_Y;
+        label(g, X, y + 4, tr("mode"), this::modeTip);
+        List<Supplier<Component>> modes = new ArrayList<>();
+        for (String m : QuarryMath.MODE_NAMES) modes.add(() -> tr("mode." + m));
+        place(new SegmentStrip(g, modes, () -> tile.mode.get(), this::pickMode, k -> modeTip()).usable(k -> editable()), g, X + PILL_X, y + 2, 120, 13);
+
+        // Lane
+        GuiElement<?> lane = group(g, () -> mode() == QuarryMath.LANE);
+        y = PAGE_Y + ROW;
+        dirRow(lane, y);
+        numberRow(lane, y + ROW, tr("length"), this::lengthSpec, () -> tile.length.get(), t -> typed(t, v -> setLength((int) v)),
+                d -> setLength((int) lengthSpec().next(tile.length.get(), d, NumberBox.shift(), NumberBox.ctrl())),
+                () -> tr("length.of", maxLength()), this::lengthTip);
+        numberRow(lane, y + 2 * ROW, tr("floor"), this::floorSpec, this::floorShown, t -> typed(t, this::setFloor),
+                d -> setFloor(floorSpec().next(floorShown(), d, NumberBox.shift(), NumberBox.ctrl())),
+                () -> tile.floor.get() == QuarryMath.FLOOR_BEDROCK ? tr("floor.bedrock") : tr("floor.y"), this::floorTip);
+        SidePanel.flatToggleRow(lane, X, y + 3 * ROW, () -> tile.turn.get(), this::toggleTurn, tr("turn"), this::turnTip);
+
+        // Box
+        GuiElement<?> box = group(g, () -> mode() == QuarryMath.BOX);
+        label(box, X, y + 4, tr("side"), this::sideTip);
+        List<Supplier<Component>> dirs = new ArrayList<>();
+        for (String d : QuarryMath.DIR_NAMES) dirs.add(() -> tr("dir." + d + ".short"));
+        place(new SegmentStrip(box, dirs, () -> tile.side.get(), this::pickSide, k -> sideTip()).usable(k -> editable()), box, X + PILL_X, y + 2, 96, 13);
+        sizeRow(box, y + ROW);
+        numberRow(box, y + 2 * ROW, tr("top"), () -> NumberInput.numbers(minY(), maxY()), () -> py() + tile.by.get() + tile.bh.get() - 1,
+                t -> typed(t, this::setTop), d -> setTop(NumberInput.numbers(minY(), maxY()).next(py() + spec().boxTop(), d, NumberBox.shift(), NumberBox.ctrl())),
+                () -> tr("floor.y"), this::topTip);
+        numberRow(box, y + 3 * ROW, tr("floor"), () -> NumberInput.numbers(minY(), py() + spec().boxTop()), () -> py() + tile.by.get(),
+                t -> typed(t, this::setBottom), d -> setBottom(NumberInput.numbers(minY(), py() + spec().boxTop()).next(py() + tile.by.get(), d,
+                        NumberBox.shift(), NumberBox.ctrl())), () -> tr("floor.y"), this::bottomTip);
+        label(box, X, y + 4 * ROW + 4, tr("preset"), this::presetTip);
+        int pw = (CW - PILL_X - 8) / 3;
+        for (int k = 0; k < QuarryMath.PRESET_NAMES.length; k++) {
+            int pk = k;
+            String n = QuarryMath.PRESET_NAMES[k];
+            place(FlatButton.create(box, () -> tr("preset." + n)).setDisabled(() -> !editable())
+                    .setTooltip(() -> lockedLine(new ArrayList<>(List.of(tr("preset." + n), tr("preset." + n + ".info").withStyle(ChatFormatting.GRAY)))))
+                    .onPress(() -> preset(pk)), box, X + PILL_X + k * (pw + 4), y + 4 * ROW + 2, pw, 14);
+        }
+
+        // Tunnel
+        GuiElement<?> tunnel = group(g, () -> mode() == QuarryMath.TUNNEL);
+        dirRow(tunnel, y);
+        numberRow(tunnel, y + ROW, tr("tsize"), () -> NumberInput.items(QuarryMath.TUNNEL_MIN, QuarryMath.TUNNEL_MAX), () -> tile.tsize.get(),
+                t -> typed(t, v -> setTunnel((int) v, tile.tlength.get(), tile.ty.get(), tile.lights.get())),
+                d -> setTunnel((int) NumberInput.items(QuarryMath.TUNNEL_MIN, QuarryMath.TUNNEL_MAX).next(tile.tsize.get(), d, false, false),
+                        tile.tlength.get(), tile.ty.get(), tile.lights.get()),
+                () -> tr("tsize.of", tile.tsize.get(), tile.tsize.get()), this::tsizeTip);
+        numberRow(tunnel, y + 2 * ROW, tr("tlength"), () -> NumberInput.items(1, QuarryMath.TUNNEL_LENGTH_MAX), () -> tile.tlength.get(),
+                t -> typed(t, v -> setTunnel(tile.tsize.get(), (int) v, tile.ty.get(), tile.lights.get())),
+                d -> setTunnel(tile.tsize.get(), (int) NumberInput.items(1, QuarryMath.TUNNEL_LENGTH_MAX).next(tile.tlength.get(), d, NumberBox.shift(),
+                        NumberBox.ctrl()), tile.ty.get(), tile.lights.get()), () -> tr("tlength.of"), this::tlengthTip);
+        numberRow(tunnel, y + 3 * ROW, tr("ty"), () -> NumberInput.numbers(minY() + 1, maxY()), () -> py() + tile.ty.get(),
+                t -> typed(t, v -> setTunnel(tile.tsize.get(), tile.tlength.get(), (int) v - py(), tile.lights.get())),
+                d -> setTunnel(tile.tsize.get(), tile.tlength.get(), (int) NumberInput.numbers(minY() + 1, maxY()).next(py() + tile.ty.get(), d,
+                        NumberBox.shift(), NumberBox.ctrl()) - py(), tile.lights.get()), () -> tr("floor.y"), this::tyTip);
+        SidePanel.flatToggleRow(tunnel, X, y + 4 * ROW, () -> tile.lights.get(),
+                () -> {
+                    if (locked()) return;
+                    setTunnel(tile.tsize.get(), tile.tlength.get(), tile.ty.get(), !tile.lights.get());
+                }, tr("lights"), this::lightsTip);
+
+        // every mode: the preview and the estimate
+        SidePanel.flatToggleRow(g, X, PREVIEW_Y, () -> QuarryPreview.on(tile.getBlockPos()), () -> show(tr(QuarryPreview.toggle(tile) ? "msg.preview.on"
+                : "msg.preview.off")), tr("preview"), this::previewTip);
+        place(text(g, this::estimateChunks).setTooltip(this::estimateTip), g, X, EST_Y, CW, 9);
+        place(text(g, this::estimateWork).setTooltip(this::estimateTip), g, X, EST_Y + 10, CW, 9);
+    }
+
+    private void dirRow(GuiElement<?> g, int y) {
+        label(g, X, y + 4, tr("dir"), this::dirTip);
+        List<Supplier<Component>> dirs = new ArrayList<>();
+        for (String d : QuarryMath.DIR_NAMES) dirs.add(() -> tr("dir." + d + ".short"));
+        place(new SegmentStrip(g, dirs, () -> tile.dir.get(), this::pickDir, k -> dirTip()).usable(k -> editable()), g, X + PILL_X, y + 2, 96, 13);
+    }
+
+    /** The box's size: width x length x height, three type boxes. */
+    private void sizeRow(GuiElement<?> g, int y) {
+        label(g, X, y + 4, tr("size"), this::sizeTip);
+        int bx = X + PILL_X;
+        for (int k = 0; k < 3; k++) {
+            int ki = k;
+            Supplier<NumberInput> spec = () -> ki == 2 ? NumberInput.items(1, maxY() - minY() + 1) : NumberInput.items(1, boxMax());
+            LongSupplier now = () -> ki == 0 ? tile.bw.get() : ki == 1 ? tile.bl.get() : tile.bh.get();
+            var tf = NumberBox.create(TK, g, spec, now, Long::toString, t -> typed(t, v -> setSize(ki, (int) v)));
+            FlatButton.flatten(tf);
+            place(tf.container(), g, bx + k * 42, y + 3, 32, 12);
+            tf.container().setTooltip(this::sizeTip);
+            if (k < 2) place(text(g, () -> Component.literal("x")), g, bx + k * 42 + 35, y + 5, 6, 9);
+        }
+    }
+
+    private int mode() {
+        return tile.mode.get();
+    }
+
+    private Spec spec() {
+        return tile.setup();
+    }
 
     private QuarryMath.Tuning tuning() {
         return tile.tuning();
@@ -145,6 +274,14 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
 
     private int maxLength() {
         return Math.max(1, QuarryMath.maxLength(tuning(), tile.tier(), tile.turn.get()));
+    }
+
+    private int boxMax() {
+        return QuarryMath.boxSide(tuning(), tile.tier());
+    }
+
+    private int py() {
+        return tile.getBlockPos().getY();
     }
 
     private int minY() {
@@ -164,21 +301,47 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         return true;
     }
 
-    private void send(int dir, int length, boolean turn, int floor) {
-        tile.requestSettings(dir, length, turn, floor);
+    private void send(Spec s) {
+        tile.requestSetup(s);
+    }
+
+    /** A typed number: says what was wrong, or hands the value on. */
+    private void typed(NumberInput.Typed t, java.util.function.LongConsumer use) {
+        if (locked()) return;
+        Component m = NumberBox.message(t, Long::toString);
+        if (!t.ok()) {
+            show(m);
+            return;
+        }
+        use.accept(t.value());
+        if (m != null) show(m);
+    }
+
+    private void pickMode(int k) {
+        if (locked() || k == mode()) return;
+        send(spec().withMode(k));
+        show(tr("msg.mode", tr("mode." + QuarryMath.MODE_NAMES[k])));
     }
 
     private void pickDir(int k) {
         if (locked() || k == tile.dir.get()) return;
-        send(k, tile.length.get(), tile.turn.get(), tile.floor.get());
+        Spec s = spec();
+        send(s.withLane(k, s.length(), s.turn(), s.floor()));
         show(tr("msg.dir", tr("dir." + QuarryMath.DIR_NAMES[k])));
+    }
+
+    private void pickSide(int k) {
+        if (locked() || k == tile.side.get()) return;
+        send(spec().onSide(k));
+        show(tr("msg.side", tr("dir." + QuarryMath.DIR_NAMES[k])));
     }
 
     private void toggleTurn() {
         if (locked()) return;
-        boolean t = !tile.turn.get();
+        Spec s = spec();
+        boolean t = !s.turn();
         int max = Math.max(1, QuarryMath.maxLength(tuning(), tile.tier(), t));
-        send(tile.dir.get(), Math.min(tile.length.get(), max), t, tile.floor.get());
+        send(s.withLane(s.dir(), Math.min(s.length(), max), t, s.floor()));
         show(tr(t ? "msg.turn.on" : "msg.turn.off"));
     }
 
@@ -186,29 +349,15 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         return NumberInput.items(1, maxLength());
     }
 
-    private void lengthStep(int dir) {
+    private void setLength(int after) {
         if (locked()) return;
-        int before = tile.length.get(), after = lengthSpec().next(before, dir, NumberBox.shift(), NumberBox.ctrl());
-        setLength(before, after);
-    }
-
-    private void lengthTyped(NumberInput.Typed t) {
-        if (locked()) return;
-        Component m = NumberBox.message(t, Long::toString);
-        if (!t.ok()) {
-            show(m);
-            return;
-        }
-        setLength(tile.length.get(), (int) t.value());
-        if (m != null) show(m);
-    }
-
-    private void setLength(int before, int after) {
+        int before = tile.length.get();
         if (after == before) {
             show(after >= maxLength() ? tr("msg.length_max", maxLength()) : tr("msg.length_min"));
             return;
         }
-        send(tile.dir.get(), after, tile.turn.get(), tile.floor.get());
+        Spec s = spec();
+        send(s.withLane(s.dir(), after, s.turn(), s.floor()));
         show(tr("msg.length", after, laneChunks(after)));
     }
 
@@ -224,28 +373,119 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         return tile.floor.get() == QuarryMath.FLOOR_BEDROCK ? minY() : tile.floor.get();
     }
 
-    private void floorStep(int dir) {
-        if (locked()) return;
-        long before = floorShown(), after = floorSpec().next(before, dir, NumberBox.shift(), NumberBox.ctrl());
-        setFloor(before, after);
-    }
-
-    private void floorTyped(NumberInput.Typed t) {
-        if (locked()) return;
-        Component m = NumberBox.message(t, Long::toString);
-        if (!t.ok()) {
-            show(m);
-            return;
-        }
-        setFloor(floorShown(), t.value());
-        if (m != null) show(m);
-    }
-
-    private void setFloor(long before, long after) {
-        if (after == before) return;
+    private void setFloor(long after) {
+        if (locked() || after == floorShown()) return;
         int f = after <= minY() ? QuarryMath.FLOOR_BEDROCK : (int) after;
-        send(tile.dir.get(), tile.length.get(), tile.turn.get(), f);
+        Spec s = spec();
+        send(s.withLane(s.dir(), s.length(), s.turn(), f));
         show(f == QuarryMath.FLOOR_BEDROCK ? tr("msg.floor.bedrock") : tr("msg.floor", f));
+    }
+
+    private void setSize(int which, int v) {
+        Spec s = spec();
+        int w = which == 0 ? v : s.bw(), l = which == 1 ? v : s.bl(), h = which == 2 ? v : s.bh();
+        w = Math.min(w, boxMax());
+        l = Math.min(l, boxMax());
+        send(s.resized(w, h, l));
+        show(tr("msg.size", w, l, h));
+    }
+
+    private void setTop(long top) {
+        if (locked()) return;
+        Spec s = spec();
+        int t = (int) top - py(), bottom = Math.min(s.by(), t);
+        send(s.withBox(s.side(), s.bx(), bottom, s.bz(), s.bw(), t - bottom + 1, s.bl()));
+        show(tr("msg.top", top));
+    }
+
+    private void setBottom(long bottom) {
+        if (locked()) return;
+        Spec s = spec();
+        int b = Math.min((int) bottom - py(), s.boxTop());
+        send(s.withBox(s.side(), s.bx(), b, s.bz(), s.bw(), s.boxTop() - b + 1, s.bl()));
+        show(tr("msg.floor", b + py()));
+    }
+
+    private void preset(int k) {
+        if (locked()) return;
+        send(QuarryMath.preset(spec(), k, py(), maxY()));
+        show(tr("msg.preset", tr("preset." + QuarryMath.PRESET_NAMES[k])));
+    }
+
+    private void setTunnel(int size, int len, int y, boolean lights) {
+        if (locked()) return;
+        send(spec().withTunnel(size, len, y, lights));
+        show(tr("msg.tunnel", size, size, len, py() + y));
+    }
+
+    // ------------------------------------------------------------------ the estimate
+
+    private QuarryMath.Plan setupPlan() {
+        return tile.planOf(spec());
+    }
+
+    private Component estimateChunks() {
+        QuarryMath.Plan p = setupPlan();
+        if (p == null) return Component.empty();
+        String no = QuarryMath.refusal(spec(), p, tuning(), tile.tier());
+        if ("box_too_wide".equals(no)) return tr("est.too_wide", boxMax()).withStyle(ChatFormatting.RED);
+        MutableComponent c = tr("est.chunks", p.chunks(), tuning().maxChunks());
+        return no != null ? c.withStyle(ChatFormatting.RED) : c;
+    }
+
+    private Component estimateWork() {
+        QuarryMath.Plan p = setupPlan();
+        if (p == null) return Component.empty();
+        QuarryMath.Estimate e = QuarryMath.estimate(p, tuning(), tile.tier(), tile.getBlockPos().getX(), py(), tile.getBlockPos().getZ());
+        Component op = QuarryMath.creative(tile.tier()) ? tr("free") : Component.literal(NumberFormat.op(e.op()));
+        return tr(mode() == QuarryMath.LANE ? "est.work.about" : "est.work", NumberFormat.full(e.blocks()), op, NumberFormat.duration(e.seconds()));
+    }
+
+    private List<Component> estimateTip() {
+        return List.of(tr("est"), estimateChunks(), estimateWork(), tr("est.info").withStyle(ChatFormatting.GRAY),
+                tr("est.cap", tuning().maxChunks()).withStyle(ChatFormatting.GRAY));
+    }
+
+    // ------------------------------------------------------------------ Job and Queue
+
+    private void buildJob(GuiElement<?> g) {
+        SidePanel.flatHeading(g, X, PAGE_Y, CW, tr("job"));
+        place(StatRows.create(g, this::jobRows).setTooltip(this::jobTip), g, X, PAGE_Y + 13, CW, StatRows.height(5));
+        place(text(g, this::queueLine), g, X, PAGE_Y + 15 + StatRows.height(5), CW, 9);
+    }
+
+    private Component queueLine() {
+        int n = tile.queued().size();
+        return n == 0 ? tr("job.queue.none") : tr("job.queue", n, describe(tile.queued().get(0)));
+    }
+
+    private void buildQueue(GuiElement<?> g) {
+        SidePanel.flatHeading(g, X, PAGE_Y, CW, tr("queue"));
+        place(text(g, () -> tile.queued().isEmpty() ? tr("queue.none") : Component.empty()).setTooltip(this::queueTip), g, X, PAGE_Y + 17, CW, 9);
+        for (int i = 0; i < QuarryMath.QUEUE_MAX; i++) {
+            int ri = i, y = PAGE_Y + 13 + i * ROW;
+            BooleanSupplier here = () -> ri < tile.queued().size();
+            GuiElement<?> row = group(g, here::getAsBoolean);
+            place(text(row, () -> ri < tile.queued().size() ? Component.literal((ri + 1) + ". ").append(describe(tile.queued().get(ri))) : Component.empty())
+                    .setTooltip(this::queueTip), row, X, y + 5, CW - 48, 9);
+            place(FlatButton.create(row, () -> UiFont.pixel("^")).setTooltip(() -> List.of(tr("queue.up"))).setDisabled(() -> ri == 0)
+                    .onPress(() -> tile.requestQueueMove(ri, -1)), row, X + CW - 45, y + 3, 13, 12);
+            place(FlatButton.create(row, () -> UiFont.pixel("v")).setTooltip(() -> List.of(tr("queue.down")))
+                    .setDisabled(() -> ri >= tile.queued().size() - 1).onPress(() -> tile.requestQueueMove(ri, 1)), row, X + CW - 30, y + 3, 13, 12);
+            place(FlatButton.create(row, () -> UiFont.pixel("x")).setTooltip(() -> List.of(tr("queue.remove")))
+                    .onPress(() -> tile.requestQueueRemove(ri)), row, X + CW - 15, y + 3, 13, 12);
+        }
+    }
+
+    /** One line for a job: "Box 25 x 25 x 25, Y 40 to 64", "Lane north, 4 chunks, to bedrock", "Tunnel 3 x 3 east, 64 long, Y 12". */
+    Component describe(Spec s) {
+        int py = py();
+        return switch (s.mode()) {
+            case QuarryMath.BOX -> tr("describe.box", s.bw(), s.bl(), s.bh(), py + s.by(), py + s.boxTop());
+            case QuarryMath.TUNNEL -> tr("describe.tunnel", s.tsize(), s.tsize(), tr("dir." + QuarryMath.DIR_NAMES[s.dir()]), s.tlength(), py + s.ty());
+            default -> tr("describe.lane", tr("dir." + QuarryMath.DIR_NAMES[s.dir()]), s.length(),
+                    s.floor() == QuarryMath.FLOOR_BEDROCK ? tr("floor.bedrock") : tr("floor.now", s.floor()));
+        };
     }
 
     // ------------------------------------------------------------------ words
@@ -255,35 +495,95 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         return l;
     }
 
+    private List<Component> withHints(List<Component> l, NumberInput spec) {
+        l.addAll(ScreenKit.hints(spec.hints(0)));
+        return lockedLine(l);
+    }
+
+    private List<Component> modeTip() {
+        return lockedLine(new ArrayList<>(List.of(tr("mode"), tr("mode." + QuarryMath.MODE_NAMES[mode()]).withStyle(GadgetView.value()),
+                tr("mode." + QuarryMath.MODE_NAMES[mode()] + ".info").withStyle(ChatFormatting.GRAY))));
+    }
+
     private List<Component> dirTip() {
         return lockedLine(new ArrayList<>(List.of(tr("dir"), tr("dir." + QuarryMath.DIR_NAMES[tile.dir.get()]).withStyle(GadgetView.value()),
-                tr("dir.info").withStyle(ChatFormatting.GRAY))));
+                tr(mode() == QuarryMath.TUNNEL ? "dir.tunnel.info" : "dir.info").withStyle(ChatFormatting.GRAY))));
+    }
+
+    private List<Component> sideTip() {
+        int s = tile.side.get();
+        return lockedLine(new ArrayList<>(List.of(tr("side"), (s < 0 ? tr("side.marked") : tr("dir." + QuarryMath.DIR_NAMES[s])).withStyle(GadgetView.value()),
+                tr("side.info").withStyle(ChatFormatting.GRAY), tr("side.drill").withStyle(ChatFormatting.GRAY))));
+    }
+
+    private List<Component> sizeTip() {
+        return withHints(new ArrayList<>(List.of(tr("size"), tr("size.now", tile.bw.get(), tile.bl.get(), tile.bh.get()).withStyle(GadgetView.value()),
+                tr("size.info", boxMax()).withStyle(ChatFormatting.GRAY))), NumberInput.items(1, boxMax()));
+    }
+
+    private List<Component> topTip() {
+        return withHints(new ArrayList<>(List.of(tr("top"), tr("floor.now", py() + spec().boxTop()).withStyle(GadgetView.value()),
+                tr("top.info").withStyle(ChatFormatting.GRAY))), NumberInput.numbers(minY(), maxY()));
+    }
+
+    private List<Component> bottomTip() {
+        return withHints(new ArrayList<>(List.of(tr("floor"), tr("floor.now", py() + tile.by.get()).withStyle(GadgetView.value()),
+                tr("floor.box.info").withStyle(ChatFormatting.GRAY))), NumberInput.numbers(minY(), maxY()));
+    }
+
+    private List<Component> presetTip() {
+        return lockedLine(new ArrayList<>(List.of(tr("preset"), tr("preset.info").withStyle(ChatFormatting.GRAY))));
+    }
+
+    private List<Component> tsizeTip() {
+        return withHints(new ArrayList<>(List.of(tr("tsize"), tr("tsize.of", tile.tsize.get(), tile.tsize.get()).withStyle(GadgetView.value()),
+                tr("tsize.info").withStyle(ChatFormatting.GRAY))), NumberInput.items(QuarryMath.TUNNEL_MIN, QuarryMath.TUNNEL_MAX));
+    }
+
+    private List<Component> tlengthTip() {
+        return withHints(new ArrayList<>(List.of(tr("tlength"), tr("tlength.now", tile.tlength.get()).withStyle(GadgetView.value()),
+                tr("tlength.info").withStyle(ChatFormatting.GRAY))), NumberInput.items(1, QuarryMath.TUNNEL_LENGTH_MAX));
+    }
+
+    private List<Component> tyTip() {
+        return withHints(new ArrayList<>(List.of(tr("ty"), tr("floor.now", py() + tile.ty.get()).withStyle(GadgetView.value()),
+                tr("ty.info").withStyle(ChatFormatting.GRAY))), NumberInput.numbers(minY() + 1, maxY()));
+    }
+
+    private List<Component> lightsTip() {
+        return lockedLine(new ArrayList<>(List.of(tr("lights"), onOff(tile.lights.get()), tr("lights.info").withStyle(ChatFormatting.GRAY))));
+    }
+
+    private List<Component> previewTip() {
+        return List.of(tr("preview"), onOff(QuarryPreview.on(tile.getBlockPos())), tr("preview.info").withStyle(ChatFormatting.GRAY));
+    }
+
+    private static Component onOff(boolean on) {
+        return Component.translatable(on ? "screen.draconicascension.gadget.on" : "screen.draconicascension.gadget.off").withStyle(GadgetView.good(on));
     }
 
     private List<Component> lengthTip() {
         List<Component> l = new ArrayList<>(List.of(tr("length"), tr("length.now", tile.length.get(), laneChunks(tile.length.get())).withStyle(GadgetView.value()),
                 tr("length.info", QuarryMath.width(tuning(), tile.tier()), tuning().maxChunks()).withStyle(ChatFormatting.GRAY)));
-        l.addAll(ScreenKit.hints(lengthSpec().hints(0)));
-        return lockedLine(l);
+        return withHints(l, lengthSpec());
     }
 
     private List<Component> floorTip() {
         List<Component> l = new ArrayList<>(List.of(tr("floor"), (tile.floor.get() == QuarryMath.FLOOR_BEDROCK ? tr("floor.bedrock")
                 : tr("floor.now", tile.floor.get())).withStyle(GadgetView.value()), tr("floor.info").withStyle(ChatFormatting.GRAY)));
-        l.addAll(ScreenKit.hints(floorSpec().hints(0)));
-        return lockedLine(l);
+        return withHints(l, floorSpec());
     }
 
     private List<Component> turnTip() {
-        return lockedLine(new ArrayList<>(List.of(tr("turn"), Component.translatable(tile.turn.get() ? "screen.draconicascension.gadget.on"
-                : "screen.draconicascension.gadget.off").withStyle(GadgetView.good(tile.turn.get())), tr("turn.info").withStyle(ChatFormatting.GRAY))));
+        return lockedLine(new ArrayList<>(List.of(tr("turn"), onOff(tile.turn.get()), tr("turn.info").withStyle(ChatFormatting.GRAY))));
     }
 
     private List<StatRows.Row> jobRows() {
         Component none = Component.literal("-");
         boolean job = tile.jobOn.get();
         return List.of(
-                StatRows.row(tr("row.chunk"), job ? tr("row.chunk.of", Math.min(tile.index.get() + 1, tile.total.get()), tile.total.get()) : none),
+                StatRows.row(tr("row.chunk"), job ? tr("row.chunk.mode", tr("mode." + QuarryMath.MODE_NAMES[Math.floorMod(tile.jobMode.get(), QuarryMath.MODES)]),
+                        Math.min(tile.index.get() + 1, tile.total.get()), tile.total.get()) : none),
                 StatRows.row(tr("row.layer"), job && tile.layer.get() != 0 ? tr("row.layer.y", tile.layer.get()) : none),
                 StatRows.row(tr("row.mined"), Component.literal(NumberFormat.full(tile.mined.get()))),
                 StatRows.row(tr("row.cost"), QuarryMath.creative(tile.tier()) ? tr("free") : job ? Component.literal(NumberFormat.op(tile.costNow.get())) : none),
@@ -295,15 +595,26 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
                 tr("job.fee", NumberFormat.decimal(tuning().feePercent()[tile.tier()])).withStyle(ChatFormatting.GOLD));
     }
 
+    private List<Component> queueTip() {
+        return List.of(tr("queue"), tr("queue.info", QuarryMath.QUEUE_MAX).withStyle(ChatFormatting.GRAY));
+    }
+
+    private List<Component> queueAddTip() {
+        List<Component> l = new ArrayList<>(List.of(tr("queue.add"), tr("queue.add.info").withStyle(ChatFormatting.GRAY),
+                describe(spec()).copy().withStyle(ChatFormatting.GOLD)));
+        if (tile.queued().size() >= QuarryMath.QUEUE_MAX) l.add(tr("queue.full", QuarryMath.QUEUE_MAX).withStyle(GadgetView.good(false)));
+        return l;
+    }
+
     private List<Component> startTip() {
         List<Component> l = new ArrayList<>(List.of(tr("start"), tr("start.info").withStyle(ChatFormatting.GRAY)));
-        if (!tile.jobOn.get()) l.add(tr("start.lane", laneChunks(tile.length.get()), tuning().maxChunks()).withStyle(ChatFormatting.GOLD));
+        if (!tile.jobOn.get()) l.add(estimateChunks());
         return l;
     }
 
     private List<Component> infoLines() {
-        return List.of(Component.translatable("tooltip.draconicascension.quarry.controller"), tr("info.build"), tr("info.lane"),
-                tr("info.output"), tr("info.power"), tr("info.waits"), tr("info.loading"));
+        return List.of(Component.translatable("tooltip.draconicascension.quarry.controller"), tr("info.build"), tr("info.lane"), tr("info.box"),
+                tr("info.tunnel"), tr("info.queue"), tr("info.output"), tr("info.power"), tr("info.waits"), tr("info.loading"), tr("info.forgotten"));
     }
 
     private List<StatRows.Row> infoStats() {
@@ -313,12 +624,14 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
                 StatRows.row(tr("info.tier"), Component.translatable("tooltip.draconicascension.quarry.tier." + QuarryMath.TIER_NAMES[t])),
                 StatRows.row(tr("info.speed"), tr("info.speed.value", NumberFormat.decimal(QuarryMath.speed(u, t)))),
                 StatRows.row(tr("info.width"), tr("info.chunks", QuarryMath.width(u, t))),
+                StatRows.row(tr("info.box_side"), tr("info.box.value", QuarryMath.boxSide(u, t), QuarryMath.boxSide(u, t))),
                 StatRows.row(tr("info.heads"), Component.literal(Integer.toString(QuarryMath.HEADS[t]))),
                 StatRows.row(tr("info.cost"), QuarryMath.creative(t) ? tr("free") : Component.literal(NumberFormat.op(QuarryMath.cost(u, t, 0)))),
                 StatRows.row(tr("info.fee"), tr("info.fee.value", NumberFormat.decimal(u.feePercent()[t]))),
                 StatRows.row(tr("info.store"), Component.literal(NumberFormat.op(QuarryMath.buffer(u, t)))),
                 StatRows.row(tr("info.cap"), tr("info.chunks", u.maxChunks())),
-                StatRows.row(tr("info.loading"), tr(u.chunkLoading() ? (u.onlyOwnerOnline() ? "info.loading.online" : "on") : "off")));
+                StatRows.row(tr("info.loading"), tr(u.chunkLoading() ? (u.onlyOwnerOnline() ? "info.loading.online" : "on") : "off")),
+                StatRows.row(tr("info.forgotten_after"), u.forgottenDays() > 0 ? tr("info.forgotten.value", u.forgottenDays()) : tr("off")));
     }
 
     private static StatusState paintOf(State s) {
@@ -347,17 +660,20 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         return stateLine();
     }
 
-    /** The second line: where it mines now, or the lane the settings make. */
+    /** The second line: where it mines now (and a tunnel short of blocks or torches), or the job the setup makes. */
     private Component secondLine() {
-        if (tile.jobOn.get())
+        if (tile.jobOn.get()) {
+            if (tile.skipped.get()) return tr("second.skipped");
             return tr("second.job", tile.chunkX.get(), tile.chunkZ.get(), NumberFormat.full(tile.energy.getOPStored()));
-        return tr("second.lane", laneChunks(tile.length.get()), tr("dir." + QuarryMath.DIR_NAMES[tile.dir.get()]),
-                tile.floor.get() == QuarryMath.FLOOR_BEDROCK ? tr("floor.bedrock") : tr("floor.now", tile.floor.get()));
+        }
+        return describe(spec());
     }
 
     private List<Component> statusTip() {
-        return List.of(stateLine(), tr("state." + tile.stateNow().key() + ".info").withStyle(ChatFormatting.GRAY),
-                tr("hint").withStyle(ChatFormatting.DARK_GRAY));
+        List<Component> l = new ArrayList<>(List.of(stateLine(), tr("state." + tile.stateNow().key() + ".info").withStyle(ChatFormatting.GRAY)));
+        if (tile.skipped.get()) l.add(tr("second.skipped.info").withStyle(ChatFormatting.GOLD));
+        l.add(tr("hint").withStyle(ChatFormatting.DARK_GRAY));
+        return l;
     }
 
     // ------------------------------------------------------------------ layout helpers
@@ -366,25 +682,43 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         void step(int dir);
     }
 
-    private void numberRow(GuiElement<?> root, int y, Component name, Supplier<NumberInput> spec, java.util.function.LongSupplier current,
-                           java.util.function.Consumer<NumberInput.Typed> typed, Step step, Supplier<Component> after,
-                           Supplier<List<Component>> tip) {
-        label(root, X, y + 4, name, tip);
-        place(FlatButton.create(root, () -> UiFont.pixel("-")).setTooltip(tip).setDisabled(() -> !editable()).onPress(() -> step.step(-1)),
-                root, X + PILL_X, y + 3, 13, 12);
-        var tf = NumberBox.create(TK, root, spec, current, Long::toString, typed);
+    private void numberRow(GuiElement<?> g, int y, Component name, Supplier<NumberInput> spec, LongSupplier current,
+                           Consumer<NumberInput.Typed> typed, Step step, Supplier<Component> after, Supplier<List<Component>> tip) {
+        label(g, X, y + 4, name, tip);
+        place(FlatButton.create(g, () -> UiFont.pixel("-")).setTooltip(tip).setDisabled(() -> !editable()).onPress(() -> {
+            if (!locked()) step.step(-1);
+        }), g, X + PILL_X, y + 3, 13, 12);
+        var tf = NumberBox.create(TK, g, spec, current, Long::toString, typed);
         FlatButton.flatten(tf);
-        place(tf.container(), root, X + PILL_X + 15, y + 3, 30, 12);
+        place(tf.container(), g, X + PILL_X + 15, y + 3, 30, 12);
         tf.container().setTooltip(tip);
-        place(FlatButton.create(root, () -> UiFont.pixel("+")).setTooltip(tip).setDisabled(() -> !editable()).onPress(() -> step.step(1)),
-                root, X + PILL_X + 47, y + 3, 13, 12);
-        place(new GuiText(root, after).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true).setTooltip(tip),
-                root, X + PILL_X + 64, y + 5, CW - PILL_X - 64, 9);
+        place(FlatButton.create(g, () -> UiFont.pixel("+")).setTooltip(tip).setDisabled(() -> !editable()).onPress(() -> {
+            if (!locked()) step.step(1);
+        }), g, X + PILL_X + 47, y + 3, 13, 12);
+        place(text(g, after).setTooltip(tip), g, X + PILL_X + 64, y + 5, CW - PILL_X - 64, 9);
     }
 
-    private static void label(GuiElement<?> root, double x, double y, Component text, Supplier<List<Component>> tip) {
-        place(new GuiText(root, () -> text).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true).setTooltip(tip),
-                root, x, y, PILL_X - 4, 9);
+    private static GuiText text(GuiElement<?> g, Supplier<Component> t) {
+        return new GuiText(g, t).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true);
+    }
+
+    private static void label(GuiElement<?> g, double x, double y, Component text, Supplier<List<Component>> tip) {
+        place(text(g, () -> text).setTooltip(tip), g, x, y, PILL_X - 4, 9);
+    }
+
+    /** An empty element over the whole window, shown while {@code shown}: a page or a mode's rows. */
+    private static GuiElement<?> group(GuiElement<?> parent, Supplier<Boolean> shown) {
+        Group g = new Group(parent);
+        g.constrain(LEFT, relative(parent.get(LEFT), 0)).constrain(TOP, relative(parent.get(TOP), 0))
+                .constrain(WIDTH, literal(W)).constrain(HEIGHT, literal(H));
+        g.setEnabled(shown);
+        return g;
+    }
+
+    private static final class Group extends GuiElement<Group> {
+        Group(@NotNull GuiParent<?> parent) {
+            super(parent);
+        }
     }
 
     private static <E extends GuiElement<?>> E place(E e, GuiElement<?> parent, double x, double y, double w, double h) {
@@ -396,6 +730,12 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     public static class Screen extends DaContainerScreen<QuarryMenu> {
         public Screen(QuarryMenu menu, Inventory inv, Component title) {
             super(menu, inv, new QuarryScreen());
+            getModularGui().setGuiTitle(title);
+        }
+
+        /** The export: opened on a page. */
+        Screen(QuarryMenu menu, Inventory inv, Component title, int page) {
+            super(menu, inv, new QuarryScreen(page));
             getModularGui().setGuiTitle(title);
         }
     }

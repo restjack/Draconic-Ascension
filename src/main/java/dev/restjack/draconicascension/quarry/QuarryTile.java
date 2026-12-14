@@ -10,6 +10,7 @@ import com.brandon3055.brandonscore.lib.datamanager.ManagedBool;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedByte;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedInt;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedLong;
+import com.brandon3055.brandonscore.lib.datamanager.ManagedNBT;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedTextComponent;
 import dev.restjack.draconicascension.MachineOwner;
 import dev.restjack.draconicascension.team.Owned;
@@ -39,9 +40,16 @@ import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FallingBlock;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -51,6 +59,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
 import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.resource.ResourceStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -60,6 +69,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static dev.restjack.draconicascension.quarry.QuarryMath.Part;
+import static dev.restjack.draconicascension.quarry.QuarryMath.Plan;
+import static dev.restjack.draconicascension.quarry.QuarryMath.Spec;
 import static dev.restjack.draconicascension.quarry.QuarryMath.State;
 
 /**
@@ -80,11 +92,20 @@ import static dev.restjack.draconicascension.quarry.QuarryMath.State;
  * Chunk loading ({@link QuarryTickets}, server config): its own chunk and the chunk it mines; finished chunks let go at
  * once; out of power only its own chunk stays. A finished job stops, lets its chunks go and tells the owner in chat.
  * The {@code crystalQuarry} feature switch off stops placed quarries too.
+ * <p>
+ * Part 2: the setup is a {@link Spec} (Lane, Box or Tunnel; {@link #setup()}); Start turns it into a {@link Plan} of
+ * chunk pieces ({@link QuarryMath#plan}), each mined top down like a Lane chunk. A Box sits on a side of the controller,
+ * typed, or marked with two Laser Drill corners ({@link QuarryMarker}); a Tunnel lays a floor and torches from the
+ * storage next to it after each piece ({@link #afterPart}; none there: it skips them and says so). The job queue
+ * ({@link #queued}) starts the next job when one finishes, each checked against the cap on its own. The forgotten
+ * quarry check pauses a job and lets every chunk go once the owner has been away {@code forgottenAfterDays}.
  */
 public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile, ITilePlaceListener, Owned,
         dev.restjack.draconicascension.ScreenCapRate {
     /** Client to server: Start / resume (no data), Stop, Clear the job, the lane settings (byte dir, int length, bool turn, int floor). */
     public static final int PKT_START = 1, PKT_STOP = 2, PKT_CLEAR = 3, PKT_SETTINGS = 4;
+    /** Part 2: the whole setup (a {@link Spec} tag); add the setup to the queue; remove a queued job (int); move one (int, int). */
+    public static final int PKT_SETUP = 5, PKT_QUEUE_ADD = 6, PKT_QUEUE_REMOVE = 7, PKT_QUEUE_MOVE = 8;
     /** Positions it looks at in one tick at most (air and stepped-over blocks), so a tall empty chunk is cheap. */
     static final int SCAN_PER_TICK = 1024;
     /** Lane length a new controller starts with. */
@@ -118,10 +139,33 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public final ManagedTextComponent status = register(new ManagedTextComponent("status", DataFlags.SYNC_CONTAINER));
     public final ManagedInt statusSeq = register(new ManagedInt("status_seq", 0, DataFlags.SYNC_CONTAINER));
     public final ManagedBool statusOk = register(new ManagedBool("status_ok", false, DataFlags.SYNC_CONTAINER));
+    // part 2: the rest of the setup ({@link #setup()}), the running job's mode, the queue, floor and lights skipped
+    public final ManagedByte mode = register(new ManagedByte("mode", (byte) QuarryMath.LANE, DataFlags.SYNC_TILE));
+    public final ManagedByte side = register(new ManagedByte("side", (byte) Spec.DEFAULT.side(), DataFlags.SYNC_TILE));
+    public final ManagedInt bx = register(new ManagedInt("bx", Spec.DEFAULT.bx(), DataFlags.SYNC_TILE));
+    public final ManagedInt by = register(new ManagedInt("by", Spec.DEFAULT.by(), DataFlags.SYNC_TILE));
+    public final ManagedInt bz = register(new ManagedInt("bz", Spec.DEFAULT.bz(), DataFlags.SYNC_TILE));
+    public final ManagedInt bw = register(new ManagedInt("bw", Spec.DEFAULT.bw(), DataFlags.SYNC_TILE));
+    public final ManagedInt bh = register(new ManagedInt("bh", Spec.DEFAULT.bh(), DataFlags.SYNC_TILE));
+    public final ManagedInt bl = register(new ManagedInt("bl", Spec.DEFAULT.bl(), DataFlags.SYNC_TILE));
+    public final ManagedByte tsize = register(new ManagedByte("tsize", (byte) Spec.DEFAULT.tsize(), DataFlags.SYNC_TILE));
+    public final ManagedInt tlength = register(new ManagedInt("tlength", Spec.DEFAULT.tlength(), DataFlags.SYNC_TILE));
+    public final ManagedInt ty = register(new ManagedInt("ty", Spec.DEFAULT.ty(), DataFlags.SYNC_TILE));
+    public final ManagedBool lights = register(new ManagedBool("lights", Spec.DEFAULT.lights(), DataFlags.SYNC_TILE));
+    public final ManagedByte jobMode = register(new ManagedByte("job_mode", (byte) QuarryMath.LANE, DataFlags.SYNC_TILE));
+    /** The queue: {@code jobs}, a list of {@link Spec} tags, first to start first. */
+    public final ManagedNBT queue = register(new ManagedNBT("queue", new CompoundTag(), DataFlags.SYNC_TILE));
+    /** The tunnel's floor or a light was left out for want of blocks or torches next to it (this job). */
+    public final ManagedBool skipped = register(new ManagedBool("skipped", false, DataFlags.SYNC_TILE));
 
     // ------------------------------------------------------------------ the job (saved, server side)
     private @Nullable QuarryMath.Lane lane;
+    /** The running job's setup (part 2); its plan is worked out again from it after a load. */
+    private @Nullable Spec job;
+    private @Nullable Plan plan;
     private int originX, originZ, floorY;
+    /** When the owner was last seen online (wall clock, ms; 0: not yet), for the forgotten quarry check. */
+    long ownerSeen;
     private final QuarryMath.Cursor cursor = new QuarryMath.Cursor();
     /** Items mined that found no room yet: they wait here, never dropped. */
     private final List<ItemStack> pending = new ArrayList<>();
@@ -147,6 +191,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         setServerSidePacketHandler(PKT_STOP, (in, p) -> stop(p));
         setServerSidePacketHandler(PKT_CLEAR, (in, p) -> clear(p));
         setServerSidePacketHandler(PKT_SETTINGS, (in, p) -> settings(p, in.readByte(), in.readInt(), in.readBoolean(), in.readInt()));
+        setServerSidePacketHandler(PKT_SETUP, (in, p) -> setup(p, QuarrySpecs.load(in.readCompoundNBT())));
+        setServerSidePacketHandler(PKT_QUEUE_ADD, (in, p) -> queueAdd(p));
+        setServerSidePacketHandler(PKT_QUEUE_REMOVE, (in, p) -> queueRemove(p, in.readInt()));
+        setServerSidePacketHandler(PKT_QUEUE_MOVE, (in, p) -> queueMove(p, in.readInt(), in.readInt()));
         installIOTracker(energy);
     }
 
@@ -187,9 +235,84 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
     /** OP of one block in the chunk being mined (0 for Creative or when no job). */
     public long costPerBlock() {
-        if (lane == null || cursor.index >= lane.total()) return 0;
-        int[] off = lane.offset(cursor.index);
-        return QuarryMath.cost(tuning(), tier, QuarryMath.distance(off[0], off[1]));
+        Plan pl = plan();
+        if (pl == null || cursor.index >= pl.total()) return 0;
+        Part part = pl.part(cursor.index);
+        return QuarryMath.cost(tuning(), tier, distance(part));
+    }
+
+    /** Chunks from the controller's chunk to a piece's chunk. */
+    private int distance(Part part) {
+        return QuarryMath.distance(part.cx() - (worldPosition.getX() >> 4), part.cz() - (worldPosition.getZ() >> 4));
+    }
+
+    /** The setup the screen shows: Lane, Box and Tunnel settings and the mode picked. */
+    public Spec setup() {
+        return new Spec(mode.get(), dir.get(), length.get(), turn.get(), floor.get(), side.get(), bx.get(), by.get(), bz.get(),
+                bw.get(), bh.get(), bl.get(), tsize.get(), tlength.get(), ty.get(), lights.get());
+    }
+
+    private void apply(Spec s) {
+        mode.set((byte) s.mode());
+        dir.set((byte) s.dir());
+        length.set(s.length());
+        turn.set(s.turn());
+        floor.set(s.floor());
+        side.set((byte) s.side());
+        bx.set(s.bx());
+        by.set(s.by());
+        bz.set(s.bz());
+        bw.set(s.bw());
+        bh.set(s.bh());
+        bl.set(s.bl());
+        tsize.set((byte) s.tsize());
+        tlength.set(s.tlength());
+        ty.set(s.ty());
+        lights.set(s.lights());
+    }
+
+    /** The plan a setup makes here (null without a level). */
+    public @Nullable Plan planOf(Spec s) {
+        int minY = level == null ? -64 : level.getMinY(), maxY = level == null ? 319 : level.getMaxY(); // no level: the screen export
+        return QuarryMath.plan(s, tuning(), tier, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), minY, maxY);
+    }
+
+    /** The running job's plan, or null. */
+    public @Nullable Plan plan() {
+        if (plan != null || job == null || level == null) return plan;
+        if (job.mode() == QuarryMath.LANE && lane != null) plan = new QuarryMath.LanePlan(lane, originX, originZ, floorY, level.getMaxY());
+        else plan = planOf(job);
+        if (plan != null) total.set(plan.total());
+        return plan;
+    }
+
+    /** The running job's setup, or null. */
+    public @Nullable Spec job() {
+        return job;
+    }
+
+    /** The jobs waiting in the queue, first to start first (client and server). */
+    public List<Spec> queued() {
+        CompoundTag now = queue.get();
+        if (now != queuedFrom) { // read once per change (the screen asks many times a frame)
+            List<Spec> out = new ArrayList<>();
+            for (Tag e : now.getList("jobs").orElseGet(ListTag::new)) if (e instanceof CompoundTag c) out.add(QuarrySpecs.load(c));
+            queuedCache = List.copyOf(out);
+            queuedFrom = now;
+        }
+        return new ArrayList<>(queuedCache);
+    }
+
+    private @Nullable CompoundTag queuedFrom;
+    private List<Spec> queuedCache = List.of();
+
+    private void setQueue(List<Spec> jobs) {
+        CompoundTag t = new CompoundTag();
+        ListTag list = new ListTag();
+        for (Spec s : jobs) list.add(QuarrySpecs.save(s));
+        if (!list.isEmpty()) t.put("jobs", list);
+        queue.set(t);
+        setChanged();
     }
 
     // ------------------------------------------------------------------ the multiblock
@@ -293,6 +416,22 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         sendPacketToServer(out -> out.writeByte(d).writeInt(len).writeBoolean(t).writeInt(fl), PKT_SETTINGS);
     }
 
+    public void requestSetup(Spec s) {
+        sendPacketToServer(out -> out.writeCompoundNBT(QuarrySpecs.save(s)), PKT_SETUP);
+    }
+
+    public void requestQueueAdd() {
+        sendPacketToServer(out -> {}, PKT_QUEUE_ADD);
+    }
+
+    public void requestQueueRemove(int i) {
+        sendPacketToServer(out -> out.writeInt(i), PKT_QUEUE_REMOVE);
+    }
+
+    public void requestQueueMove(int i, int by) {
+        sendPacketToServer(out -> out.writeInt(i).writeInt(by), PKT_QUEUE_MOVE);
+    }
+
     /** May this player change it? The owner, their team or an op; claims an unowned block. */
     public boolean mayEdit(ServerPlayer player) {
         return owner.edit(player, this::setChanged);
@@ -300,16 +439,36 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
     /** Server: the lane settings. Only while no job is set. Null when set, else the refusal's key. */
     public @Nullable String settings(@Nullable ServerPlayer p, int d, int len, boolean t, int fl) {
+        return setup(p, setup().withLane(d, len, t, fl));
+    }
+
+    /**
+     * Server: the whole setup (part 2), cut to what the tier and the world allow: the lane's length to the cap, a box's
+     * sides to the tier's largest and its Y to the world, a tunnel's Y to the world. Only while no job is set.
+     */
+    public @Nullable String setup(@Nullable ServerPlayer p, Spec s) {
         if (p != null && !mayEdit(p)) return reply("locked");
         if (jobOn.get()) return reply("job_set");
-        int max = Math.max(1, QuarryMath.maxLength(tuning(), tier, t));
-        dir.set((byte) Math.floorMod(d, 4));
-        length.set(Math.max(1, Math.min(max, len)));
-        turn.set(t);
-        floor.set(level == null || fl == QuarryMath.FLOOR_BEDROCK || fl <= level.getMinY() ? QuarryMath.FLOOR_BEDROCK
-                : Math.min(level.getMaxY(), fl));
+        apply(fit(s));
         setChanged();
         return null;
+    }
+
+    /** A setup cut to the tier and the world. */
+    Spec fit(Spec s) {
+        QuarryMath.Tuning u = tuning();
+        int max = Math.max(1, QuarryMath.maxLength(u, tier, s.turn()));
+        int fl = level == null || s.floor() == QuarryMath.FLOOR_BEDROCK || s.floor() <= level.getMinY() ? QuarryMath.FLOOR_BEDROCK
+                : Math.min(level.getMaxY(), s.floor());
+        s = s.withLane(s.dir(), Math.min(max, s.length()), s.turn(), fl);
+        int side = QuarryMath.boxSide(u, tier), py = worldPosition.getY();
+        int minRel = level == null ? -4096 : level.getMinY() - py, maxRel = level == null ? 4096 : level.getMaxY() - py;
+        int w = Math.min(side, s.bw()), l = Math.min(side, s.bl());
+        int top = Math.max(minRel, Math.min(maxRel, s.boxTop())), bottom = Math.max(minRel, Math.min(top, s.by()));
+        if (w != s.bw() || l != s.bl()) s = s.resized(w, s.bh(), l);
+        s = s.withBox(s.side(), s.bx(), bottom, s.bz(), w, top - bottom + 1, l);
+        int tyMax = maxRel - s.tsize() + 1;
+        return s.withTunnel(s.tsize(), s.tlength(), Math.max(minRel + 1, Math.min(tyMax, s.ty())), s.lights());
     }
 
     /** Server: Start a new job from the settings, or carry on with a stopped one. Null when started, else the refusal's key. */
@@ -320,27 +479,115 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (jobOn.get()) {
             if (running.get()) return reply("running");
             running.set(true);
+            ownerSeen = System.currentTimeMillis();
             setChanged();
             return ok("resumed");
         }
-        QuarryMath.Lane l = settingsLane();
+        return begin(setup());
+    }
+
+    /** Starts a job from a setup when it fits (the cap, the tier's box). Null when started, else the refusal's key. */
+    private @Nullable String begin(Spec s) {
+        Plan pl = planOf(s);
+        if (pl == null) return reply("not_formed");
         QuarryMath.Tuning u = tuning();
-        if (!QuarryMath.fits(u, l)) return reply("too_big", l.total(), u.maxChunks());
-        lane = l;
+        String no = QuarryMath.refusal(s, pl, u, tier);
+        if ("box_too_wide".equals(no)) return reply(no, QuarryMath.boxSide(u, tier));
+        if (no != null) return reply(no, pl.chunks(), u.maxChunks());
+        job = s;
+        plan = pl;
         originX = worldPosition.getX() >> 4;
         originZ = worldPosition.getZ() >> 4;
-        floorY = QuarryMath.floor(floor.get(), level.getMinY(), level.getMaxY());
+        if (pl instanceof QuarryMath.LanePlan lp) {
+            lane = lp.lane();
+            floorY = lp.floor();
+        } else {
+            lane = null;
+            floorY = pl.part(0).bottom();
+        }
+        jobMode.set((byte) s.mode());
+        ownerSeen = System.currentTimeMillis(); // a job just set counts as the owner's side being here
         cursor.index = 0;
         cursor.top = QuarryMath.Cursor.UNSET;
         mined.set(0);
-        total.set(l.total());
+        total.set(pl.total());
         index.set(0);
         jobOn.set(true);
         running.set(true);
         finished.set(false);
+        skipped.set(false);
         budget = 0;
         setChanged();
-        return ok("started", l.total());
+        return ok("started", pl.total());
+    }
+
+    // ------------------------------------------------------------------ the queue (part 2)
+
+    /** Server: adds the setup to the end of the queue, when it fits on its own. Null when added, else the refusal's key. */
+    public @Nullable String queueAdd(@Nullable ServerPlayer p) {
+        if (p != null && !mayEdit(p)) return reply("locked");
+        List<Spec> q = queued();
+        if (q.size() >= QuarryMath.QUEUE_MAX) return reply("queue_full", QuarryMath.QUEUE_MAX);
+        Spec s = setup();
+        Plan pl = planOf(s);
+        if (pl == null) return reply("not_formed");
+        QuarryMath.Tuning u = tuning();
+        String no = QuarryMath.refusal(s, pl, u, tier);
+        if ("box_too_wide".equals(no)) return reply(no, QuarryMath.boxSide(u, tier));
+        if (no != null) return reply(no, pl.chunks(), u.maxChunks());
+        q.add(s);
+        setQueue(q);
+        return ok("queued", q.size());
+    }
+
+    /** Server: takes job {@code i} (0 first) out of the queue. */
+    public @Nullable String queueRemove(@Nullable ServerPlayer p, int i) {
+        if (p != null && !mayEdit(p)) return reply("locked");
+        List<Spec> q = queued();
+        if (i < 0 || i >= q.size()) return reply("queue_none");
+        q.remove(i);
+        setQueue(q);
+        return ok("unqueued", i + 1);
+    }
+
+    /** Server: moves job {@code i} up ({@code by} -1) or down (+1) the queue. */
+    public @Nullable String queueMove(@Nullable ServerPlayer p, int i, int by) {
+        if (p != null && !mayEdit(p)) return reply("locked");
+        List<Spec> q = queued();
+        int to = i + Integer.signum(by);
+        if (i < 0 || i >= q.size() || to < 0 || to >= q.size()) return reply("queue_none");
+        q.add(to, q.remove(i));
+        setQueue(q);
+        return ok("moved", i + 1, to + 1);
+    }
+
+    /** Starts the first queued job that fits (a job that no longer fits is dropped and said so). True when one started. */
+    private boolean next() {
+        List<Spec> q = queued();
+        while (!q.isEmpty()) {
+            Spec s = q.remove(0);
+            setQueue(q);
+            if (begin(s) == null) {
+                ok("next", total.get(), q.size());
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Server: marks a box with two corners (world positions; the Laser Drill). Null when set, else the refusal's key. */
+    public @Nullable String markBox(@Nullable ServerPlayer p, BlockPos a, BlockPos b) {
+        if (p != null && !mayEdit(p)) return reply("locked");
+        if (jobOn.get()) return reply("job_set");
+        int w = Math.abs(a.getX() - b.getX()) + 1, h = Math.abs(a.getY() - b.getY()) + 1, l = Math.abs(a.getZ() - b.getZ()) + 1;
+        int max = QuarryMath.boxSide(tuning(), tier);
+        if (w > max || l > max) return reply("box_too_wide", max);
+        BlockPos o = worldPosition;
+        Spec s = setup().withMode(QuarryMath.BOX).withBox(QuarryMath.SIDE_MARKED, Math.min(a.getX(), b.getX()) - o.getX(),
+                Math.min(a.getY(), b.getY()) - o.getY(), Math.min(a.getZ(), b.getZ()) - o.getZ(), w, h, l);
+        apply(fit(s));
+        setChanged();
+        return ok("marked", w, l, h);
     }
 
     /** Server: Stop (the job is kept; Start carries on). */
@@ -357,6 +604,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (p != null && !mayEdit(p)) return reply("locked");
         if (running.get()) return reply("stop_first");
         lane = null;
+        job = null;
+        plan = null;
         jobOn.set(false);
         finished.set(false);
         cursor.index = 0;
@@ -414,25 +663,36 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (!formed.get()) return State.NOT_FORMED;
         if (!pending.isEmpty() && sl.getGameTime() % 10 == 0) flush(sl);
         if (!featureOn()) return State.FEATURE_OFF;
-        if (!jobOn.get() || lane == null) return finished.get() ? State.FINISHED : State.IDLE;
+        Plan pl = plan();
+        if (!jobOn.get() || pl == null) return finished.get() ? State.FINISHED : State.IDLE;
         if (!running.get()) return State.STOPPED;
-        if (u.onlyOwnerOnline() && !ownerOnline(sl)) {
+        boolean online = ownerOnline(sl);
+        if (u.onlyOwnerOnline() && !online) {
             QuarryTickets.sleep(sl, worldPosition, owner.get());
             return State.OWNER_AWAY;
+        }
+        if (forgotten(online, u)) {
+            QuarryTickets.sleep(sl, worldPosition, owner.get());
+            return State.FORGOTTEN;
         }
         QuarryTickets.awake(worldPosition, owner.get());
         if (!pending.isEmpty() && !flush(sl)) {
             budget = 0;
             return State.OUTPUT_FULL;
         }
-        if (cursor.index >= lane.total()) return finish(sl);
-        int[] off = lane.offset(cursor.index);
-        int cx = originX + off[0], cz = originZ + off[1];
+        if (cursor.index >= pl.total()) return finish(sl);
+        Part part = pl.part(cursor.index);
+        cursor.shape(part);
+        int cx = part.cx(), cz = part.cz();
         chunkX.set(cx);
         chunkZ.set(cz);
         if (!sl.hasChunk(cx, cz)) return State.LOADING;
+        int bottom = part.bottom();
         if (!cursor.started()) {
-            if (!cursor.begin(top(sl, cx, cz), floorY)) return State.RUNNING; // nothing above the floor: on to the next chunk
+            if (!cursor.begin(top(sl, part), bottom)) { // nothing above the floor: on to the next chunk
+                afterPart(sl, part);
+                return State.RUNNING;
+            }
         }
         double speed = QuarryMath.speed(u, tier);
         budget = Math.min(budget + speed, Math.max(20, speed + 20));
@@ -440,14 +700,17 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         FakePlayer as = QuarryWorld.as(sl, owner.get(), owner.name());
         BlockPos at = new BlockPos(cx << 4, 0, cz << 4);
         if (QuarryWorld.chunkGuarded(sl, at, owner.get())) return State.PROTECTED;
-        long cost = QuarryMath.cost(u, tier, QuarryMath.distance(off[0], off[1]));
+        long cost = QuarryMath.cost(u, tier, distance(part));
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int scanned = 0; scanned < SCAN_PER_TICK && budget >= 20; scanned++) {
             pos.set((cx << 4) + cursor.localX(), cursor.y, (cz << 4) + cursor.localZ());
             if (!sl.getWorldBorder().isWithinBounds(pos)) return State.BORDER;
             BlockState bs = sl.getBlockState(pos);
             if (ownBlock(pos) || QuarryWorld.skipped(sl, pos, bs)) {
-                if (cursor.advance(floorY)) return State.RUNNING; // chunk done: the next one loads, this one lets go
+                if (cursor.advance(bottom)) { // chunk done: the next one loads, this one lets go
+                    afterPart(sl, part);
+                    return State.RUNNING;
+                }
                 continue;
             }
             if (sl.getServer().isUnderSpawnProtection(sl, pos, as) || QuarryWorld.cancelled(sl, pos, bs, as)) return State.PROTECTED;
@@ -464,7 +727,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             if (testLog != null) testLog.add(p);
             for (ItemStack d : drops) if (!d.isEmpty()) pending.add(d.copy());
             boolean room = flush(sl);
-            boolean done = cursor.advance(floorY);
+            boolean done = cursor.advance(bottom);
+            if (done) afterPart(sl, part);
             setChanged();
             if (!room) return State.OUTPUT_FULL;
             if (done) return State.RUNNING;
@@ -472,13 +736,88 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         return State.RUNNING;
     }
 
-    /** The highest block of a chunk (the world's lowest Y less one when it is empty). */
-    static int top(ServerLevel sl, int cx, int cz) {
-        LevelChunk c = sl.getChunk(cx, cz);
+    /** The forgotten quarry check: the owner away (offline) for the server's number of days. Keeps the last time seen. */
+    private boolean forgotten(boolean online, QuarryMath.Tuning u) {
+        if (u.forgottenDays() <= 0 || owner.get() == null) return false;
+        long now = System.currentTimeMillis();
+        if (online || ownerSeen <= 0) {
+            if (now - ownerSeen > 60_000) setChanged(); // saved about once a minute, not every tick
+            ownerSeen = now;
+            return false;
+        }
+        return QuarryMath.forgotten(now, ownerSeen, u.forgottenDays());
+    }
+
+    /** The highest block of a piece (no higher than its top; the world's lowest Y less one when it is empty). */
+    static int top(ServerLevel sl, Part part) {
+        LevelChunk c = sl.getChunk(part.cx(), part.cz());
         int top = sl.getMinY() - 1;
-        for (int x = 0; x < 16; x++)
-            for (int z = 0; z < 16; z++) top = Math.max(top, c.getHeight(Heightmap.Types.WORLD_SURFACE, x, z));
-        return Math.min(top, sl.getMaxY());
+        for (int x = part.x0(); x <= part.x1(); x++)
+            for (int z = part.z0(); z <= part.z1(); z++) top = Math.max(top, c.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15));
+        return Math.min(top, Math.min(part.top(), sl.getMaxY()));
+    }
+
+    /**
+     * A piece is done. A Tunnel with floor and lights on: the floor under it is filled where it is open (air, liquid,
+     * plants) and a torch goes on the left wall every {@link QuarryMath#LIGHT_EVERY} blocks, from blocks and torches in
+     * the storage touching the casings. None there: that part is skipped, {@link #skipped} is set and the status says so
+     * once a job.
+     */
+    void afterPart(ServerLevel sl, Part part) {
+        Spec s = job;
+        if (s == null || s.mode() != QuarryMath.TUNNEL || !s.lights()) return;
+        FakePlayer as = QuarryWorld.as(sl, owner.get(), owner.name());
+        int d = s.dir(), dx = QuarryMath.dx(d), dz = QuarryMath.dz(d), rx = -dz, rz = dx, wall = -(s.tsize() - 1) / 2;
+        int px = worldPosition.getX(), pz = worldPosition.getZ();
+        boolean short_ = false;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int x = part.x0(); x <= part.x1(); x++)
+            for (int z = part.z0(); z <= part.z1(); z++) {
+                pos.set(x, part.bottom() - 1, z);
+                if (open(sl, pos) && sl.getWorldBorder().isWithinBounds(pos) && !sl.getServer().isUnderSpawnProtection(sl, pos, as)) {
+                    BlockState floorBlock = take(sl, true);
+                    if (floorBlock == null) short_ = true;
+                    else sl.setBlockAndUpdate(pos.immutable(), floorBlock);
+                }
+                int along = (x - px) * dx + (z - pz) * dz, across = (x - px) * rx + (z - pz) * rz;
+                if (across != wall || !QuarryMath.lightAt(s, along)) continue;
+                pos.set(x, part.bottom(), z);
+                if (!sl.getBlockState(pos).isAir() || !Blocks.TORCH.defaultBlockState().canSurvive(sl, pos)) continue;
+                if (take(sl, false) == null) short_ = true;
+                else sl.setBlockAndUpdate(pos.immutable(), Blocks.TORCH.defaultBlockState());
+            }
+        if (short_ && !skipped.get()) {
+            skipped.set(true);
+            reply("tunnel_short");
+        }
+    }
+
+    /** Open for the floor: air, a liquid or a block that may be replaced (grass, snow). */
+    private static boolean open(ServerLevel sl, BlockPos pos) {
+        BlockState b = sl.getBlockState(pos);
+        return b.isAir() || b.getBlock() instanceof LiquidBlock || b.canBeReplaced();
+    }
+
+    /** A plain full block for a floor: no block entity, does not fall, a full cube; never a quarry part. */
+    static boolean floorItem(ItemResource r) {
+        if (!(r.getItem() instanceof BlockItem bi)) return false;
+        Block b = bi.getBlock();
+        if (b instanceof FallingBlock || b instanceof QuarryControllerBlock || b instanceof QuarryPartBlock) return false;
+        BlockState st = b.defaultBlockState();
+        return !st.hasBlockEntity() && Block.isShapeFullBlock(st.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO));
+    }
+
+    /** Takes one floor block ({@code floorBlock}) or one torch from the storage touching the casings; null when there is none. */
+    private @Nullable BlockState take(ServerLevel sl, boolean floorBlock) {
+        for (var o : outputs()) {
+            if (!sl.isLoaded(o.getKey())) continue;
+            ResourceHandler<ItemResource> h = sl.getCapability(Capabilities.Item.BLOCK, o.getKey(), o.getValue());
+            if (h == null) continue;
+            ResourceStack<ItemResource> got = ResourceHandlerUtil.extractFirst(h, floorBlock ? QuarryTile::floorItem : r -> r.is(Items.TORCH), 1, null);
+            if (got == null || got.amount() <= 0) continue;
+            return floorBlock && got.resource().getItem() instanceof BlockItem bi ? bi.getBlock().defaultBlockState() : Blocks.TORCH.defaultBlockState();
+        }
+        return null;
     }
 
     private boolean ownerOnline(ServerLevel sl) {
@@ -486,18 +825,25 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         return o != null && sl.getServer().getPlayerList().getPlayer(o) != null;
     }
 
-    /** The job ran to its end: it stops, lets its chunks go and tells the owner. */
+    /** The job ran to its end: it stops, lets its chunks go and tells the owner; the next queued job starts. */
     private State finish(ServerLevel sl) {
         jobOn.set(false);
         running.set(false);
         finished.set(true);
         lane = null;
+        job = null;
+        plan = null;
         setChanged();
         UUID o = owner.get();
         ServerPlayer p = o == null ? null : sl.getServer().getPlayerList().getPlayer(o);
         if (p != null) Feedback.chat(p, getBlockState().getBlock().getName(), Feedback.Kind.DONE, "msg.draconicascension.quarry.finished",
                 total.get(), NumberFormat.full(mined.get()), worldPosition.getX(), worldPosition.getY(), worldPosition.getZ());
         sl.playSound(null, worldPosition, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.6F, 1.4F);
+        if (next()) {
+            if (p != null) Feedback.chat(p, getBlockState().getBlock().getName(), Feedback.Kind.NOTICE, "msg.draconicascension.quarry.next_chat",
+                    worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), queued().size());
+            return State.RUNNING;
+        }
         return State.FINISHED;
     }
 
@@ -505,11 +851,13 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     private void tickets(ServerLevel sl, QuarryMath.Tuning u, State st) {
         int n = u.chunkLoading() ? QuarryMath.loadedChunks(st) : 0;
         long[] want;
+        Plan pl = plan;
         if (n == 0) want = new long[0];
-        else if (n == 1 || lane == null || cursor.index >= lane.total()) want = new long[]{ChunkPos.pack(worldPosition)};
+        else if (n == 1 || pl == null || cursor.index >= pl.total()) want = new long[]{ChunkPos.pack(worldPosition)};
         else {
-            int[] off = lane.offset(cursor.index);
-            want = new long[]{ChunkPos.pack(worldPosition), ChunkPos.pack(originX + off[0], originZ + off[1])};
+            Part part = pl.part(cursor.index);
+            long mine = ChunkPos.pack(part.cx(), part.cz()), own = ChunkPos.pack(worldPosition);
+            want = mine == own ? new long[]{own} : new long[]{own, mine};
         }
         if (Arrays.equals(want, ticketsNow)) return;
         ticketsNow = want;
@@ -575,18 +923,26 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         t.putInt("floor", floor.get());
         t.putBoolean("finished", finished.get());
         t.putLong("mined", mined.get());
-        if (jobOn.get() && lane != null) {
+        Spec set = setup();
+        if (!set.equals(Spec.DEFAULT)) t.put("setup", QuarrySpecs.save(set));
+        if (!queue.get().isEmpty()) t.put("queue", queue.get().copy());
+        if (ownerSeen > 0) t.putLong("seen", ownerSeen);
+        if (jobOn.get() && job != null) {
             t.putBoolean("job", true);
             t.putBoolean("running", running.get());
-            t.putInt("jdir", lane.dir());
-            t.putInt("jwidth", lane.width());
-            t.putInt("jlength", lane.length());
-            t.putBoolean("jturn", lane.turn());
+            t.put("jspec", QuarrySpecs.save(job));
+            if (lane != null) {
+                t.putInt("jdir", lane.dir());
+                t.putInt("jwidth", lane.width());
+                t.putInt("jlength", lane.length());
+                t.putBoolean("jturn", lane.turn());
+            }
             t.putInt("ox", originX);
             t.putInt("oz", originZ);
             t.putInt("fy", floorY);
             t.putInt("index", cursor.index);
-            t.putInt("total", lane.total());
+            t.putInt("total", total.get());
+            if (skipped.get()) t.putBoolean("skipped", true);
             if (cursor.started()) {
                 t.putInt("top", cursor.top);
                 t.putInt("y", cursor.y);
@@ -608,14 +964,23 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     }
 
     void load(CompoundTag t, boolean item) {
-        dir.set((byte) Math.floorMod(t.getIntOr("dir", QuarryMath.NORTH), 4));
-        length.set(Math.max(1, t.getIntOr("length", DEFAULT_LENGTH)));
-        turn.set(t.getBooleanOr("turn", false));
-        floor.set(t.getIntOr("floor", QuarryMath.FLOOR_BEDROCK));
+        Spec set = t.getCompound("setup").map(QuarrySpecs::load).orElse(Spec.DEFAULT);
+        apply(set.withLane(t.getIntOr("dir", QuarryMath.NORTH), Math.max(1, t.getIntOr("length", DEFAULT_LENGTH)), t.getBooleanOr("turn", false),
+                t.getIntOr("floor", QuarryMath.FLOOR_BEDROCK)));
+        queue.set(t.getCompound("queue").map(CompoundTag::copy).orElseGet(CompoundTag::new));
+        ownerSeen = t.getLongOr("seen", 0L);
+        plan = null;
         finished.set(t.getBooleanOr("finished", false));
         mined.set(Math.max(0, t.getLongOr("mined", 0L)));
         if (t.getBooleanOr("job", false)) {
-            lane = new QuarryMath.Lane(t.getIntOr("jdir", 0), t.getIntOr("jwidth", 1), t.getIntOr("jlength", 1), t.getBooleanOr("jturn", false));
+            // part 1 saves have no jspec: a Lane job
+            job = t.getCompound("jspec").map(QuarrySpecs::load).orElseGet(() -> Spec.DEFAULT.withLane(t.getIntOr("jdir", 0), t.getIntOr("jlength", 1),
+                    t.getBooleanOr("jturn", false), QuarryMath.FLOOR_BEDROCK));
+            lane = job.mode() == QuarryMath.LANE
+                    ? new QuarryMath.Lane(t.getIntOr("jdir", 0), t.getIntOr("jwidth", 1), t.getIntOr("jlength", 1), t.getBooleanOr("jturn", false))
+                    : null;
+            jobMode.set((byte) job.mode());
+            skipped.set(t.getBooleanOr("skipped", false));
             originX = t.getIntOr("ox", worldPosition.getX() >> 4);
             originZ = t.getIntOr("oz", worldPosition.getZ() >> 4);
             if (item) { // placed again somewhere else: the lane starts from where the controller is now
@@ -630,10 +995,11 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             if (item) cursor.top = QuarryMath.Cursor.UNSET; // a new spot: the chunk is read again from its top
             jobOn.set(true);
             running.set(t.getBooleanOr("running", false));
-            total.set(lane.total());
+            total.set(lane != null ? lane.total() : Math.max(0, t.getIntOr("total", 0)));
             index.set(cursor.index);
         } else {
             lane = null;
+            job = null;
             jobOn.set(false);
             running.set(false);
             total.set(0);
@@ -688,7 +1054,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         CompoundTag t = data(true);
         if (t.getBooleanOr("job", false) || t.contains("pending") || t.contains("e") || t.getLongOr("mined", 0L) > 0
                 || t.getIntOr("dir", 0) != QuarryMath.NORTH || t.getIntOr("length", DEFAULT_LENGTH) != DEFAULT_LENGTH || t.getBooleanOr("turn", false)
-                || t.getIntOr("floor", QuarryMath.FLOOR_BEDROCK) != QuarryMath.FLOOR_BEDROCK)
+                || t.getIntOr("floor", QuarryMath.FLOOR_BEDROCK) != QuarryMath.FLOOR_BEDROCK || t.contains("setup") || t.contains("queue"))
             components.set(Quarries.DATA.get(), CustomData.of(t));
     }
 

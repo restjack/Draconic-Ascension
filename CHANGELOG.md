@@ -107,6 +107,10 @@ CodeChicken Lib `port.3`.
   pick, into storage touching a casing. Power goes into any casing; it waits instead of dropping items when storage
   is full, and waits at the world border, claims and other players' Ward Crystals. Keeps its chunks loaded while it
   works (server setting) (#511).
+- Crystal Quarry part 2: Box mode (an exact width, length and height, typed or marked with two Laser Drill corners,
+  also above the quarry to cut into a hill; presets Flatten mountain, Basement and Clear to sky), Tunnel mode (3x3 to
+  9x9 at a set Y, laying a floor and torches from storage next to it), a see-through preview of the area with a chunk,
+  energy and time estimate, a job queue, and a pause for quarries whose owner has been away for days (#511).
 
 ### Changed
 

@@ -21,16 +21,16 @@ public final class QuarryConfig {
 
     private static final ModConfigSpec.Builder B = ConfigBuilders.SERVER;
     private static final ModConfigSpec.BooleanValue LOADING, OWNER_ONLINE;
-    private static final ModConfigSpec.IntValue MAX_CHUNKS;
+    private static final ModConfigSpec.IntValue MAX_CHUNKS, FORGOTTEN;
     private static final ModConfigSpec.DoubleValue[] SPEED = new ModConfigSpec.DoubleValue[TIERS], FEE = new ModConfigSpec.DoubleValue[TIERS];
     private static final ModConfigSpec.LongValue[] COST = new ModConfigSpec.LongValue[TIERS], BUFFER = new ModConfigSpec.LongValue[TIERS],
             INPUT = new ModConfigSpec.LongValue[TIERS];
-    private static final ModConfigSpec.IntValue[] WIDTH = new ModConfigSpec.IntValue[TIERS];
+    private static final ModConfigSpec.IntValue[] WIDTH = new ModConfigSpec.IntValue[TIERS], BOX = new ModConfigSpec.IntValue[TIERS];
 
     static {
         QuarryMath.Tuning d = QuarryMath.Tuning.DEFAULT;
         B.comment("Crystal Quarry: a 3x3 multiblock (Quarry Casings round a Quarry Controller, the Quarry Crystal on top) that mines",
-                "a lane of chunks, one chunk at a time, from the top down to a set Y. Output goes into inventories touching a casing;",
+                "a lane of chunks, a box or a tunnel, one chunk at a time, from the top down to a set Y. Output goes into inventories touching a casing;",
                 "it waits when they are full and never drops items. It also waits at Ward Crystals, claims, spawn protection and",
                 "the world border. Recipes behind the crystalQuarry feature switch.", ConfigFiles.LIVE).push("crystalQuarry");
         LOADING = B.comment("Quarries keep chunks loaded: the controller's chunk and the chunk being mined (finished chunks unload",
@@ -39,7 +39,10 @@ public final class QuarryConfig {
         OWNER_ONLINE = B.comment("Only while the owner is online: a quarry whose owner is offline pauses and lets its chunks go;",
                 "it starts again when the owner logs in.").define("onlyWhileOwnerOnline", d.onlyOwnerOnline());
         MAX_CHUNKS = B.comment("Most chunks one job may cover, counting the whole job's area (every chunk of the lane, and the way",
-                "back with Turn). 144 is 12 x 12 chunks. Creative quarries follow it too.").defineInRange("maxChunks", d.maxChunks(), 1, 4096);
+                "back with Turn; a box counts its area in whole chunks, a side rounded up). 144 is 12 x 12 chunks. Each queued job has",
+                "its own cap. Creative quarries follow it too.").defineInRange("maxChunks", d.maxChunks(), 1, 4096);
+        FORGOTTEN = B.comment("Forgotten quarry check: a quarry whose owner has been offline this many days pauses and lets all its",
+                "chunks go (its own too); it carries on when the owner logs in. 0: never.").defineInRange("forgottenAfterDays", d.forgottenDays(), 0, 3650);
         for (int t = 0; t < TIERS; t++) {
             B.push(TIER_NAMES[t]);
             SPEED[t] = B.comment("Blocks mined per second.").defineInRange("blocksPerSecond", d.speed()[t], 0.05, 4096.0);
@@ -48,6 +51,7 @@ public final class QuarryConfig {
             FEE[t] = B.comment("Distance fee: percent of the cost added for each chunk between the controller's chunk and the",
                     "chunk being mined (2: a block 10 chunks away costs 20% more).").defineInRange("feePercentPerChunk", d.feePercent()[t], 0.0, 1000.0);
             WIDTH[t] = B.comment("Lane width in chunks.").defineInRange("laneWidth", d.laneWidth()[t], 1, 9);
+            BOX[t] = B.comment("Box mode: the widest and longest box, in blocks (its height is the world's).").defineInRange("maxBoxSide", d.boxSide()[t], 1, 1024);
             BUFFER[t] = B.comment("Energy store, OP.").defineInRange("bufferOP", d.buffer()[t], 1L, Long.MAX_VALUE / 4);
             INPUT[t] = B.comment("Most OP per tick it takes in.").defineInRange("inputPerTick", d.input()[t], 0L, Long.MAX_VALUE / 4);
             B.pop();
@@ -80,7 +84,7 @@ public final class QuarryConfig {
     private static QuarryMath.Tuning read() {
         double[] speed = new double[TIERS], fee = new double[TIERS];
         long[] cost = new long[TIERS], buffer = new long[TIERS], input = new long[TIERS];
-        int[] width = new int[TIERS];
+        int[] width = new int[TIERS], box = new int[TIERS];
         for (int t = 0; t < TIERS; t++) {
             speed[t] = SPEED[t].get();
             fee[t] = FEE[t].get();
@@ -88,7 +92,8 @@ public final class QuarryConfig {
             buffer[t] = BUFFER[t].get();
             input[t] = INPUT[t].get();
             width[t] = WIDTH[t].get();
+            box[t] = BOX[t].get();
         }
-        return new QuarryMath.Tuning(LOADING.get(), OWNER_ONLINE.get(), MAX_CHUNKS.get(), speed, cost, fee, width, buffer, input);
+        return new QuarryMath.Tuning(LOADING.get(), OWNER_ONLINE.get(), MAX_CHUNKS.get(), speed, cost, fee, width, buffer, input, box, FORGOTTEN.get());
     }
 }

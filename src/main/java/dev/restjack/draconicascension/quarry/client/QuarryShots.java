@@ -7,6 +7,7 @@ import dev.restjack.draconicascension.monitor.client.ScreenExport.Shot;
 import dev.restjack.draconicascension.quarry.Quarries;
 import dev.restjack.draconicascension.quarry.QuarryMath;
 import dev.restjack.draconicascension.quarry.QuarryMenu;
+import dev.restjack.draconicascension.quarry.QuarrySpecs;
 import dev.restjack.draconicascension.quarry.QuarryTile;
 import dev.restjack.draconicascension.ui.SidePanel;
 import net.minecraft.client.gui.screens.Screen;
@@ -20,7 +21,7 @@ import java.util.function.Consumer;
 import static dev.restjack.draconicascension.quarry.QuarryMath.State;
 
 /**
- * Dev screen export (see {@link ScreenExport}): the Quarry Controller screen (#511 part 1). Default config numbers; the
+ * Dev screen export (see {@link ScreenExport}): the Quarry Controller screen (#511 parts 1 and 2). Default config numbers; the
  * export has no world, so the depth row counts from Y -64.
  */
 public final class QuarryShots {
@@ -35,6 +36,13 @@ public final class QuarryShots {
         list.add(new Shot("quarry_output_full", () -> running(QuarryMath.CHAOTIC, State.OUTPUT_FULL, 1_408), s -> {}));
         list.add(new Shot("quarry_not_formed", QuarryShots::notFormed, s -> {}));
         list.add(new Shot("quarry_creative", () -> running(QuarryMath.CREATIVE, State.RUNNING, 0), s -> {}));
+        // part 2: Box and Tunnel setups, a preset, the queue, a tunnel short of blocks, a forgotten quarry
+        list.add(new Shot("quarry_box", () -> box(false), s -> {}));
+        list.add(new Shot("quarry_box_flatten", () -> box(true), s -> {}));
+        list.add(new Shot("quarry_tunnel", QuarryShots::tunnel, s -> {}));
+        list.add(new Shot("quarry_tunnel_short", () -> runningTunnel(State.RUNNING, true), s -> {}));
+        list.add(new Shot("quarry_queue", QuarryShots::queue, s -> {}));
+        list.add(new Shot("quarry_forgotten", () -> running(QuarryMath.WYVERN, State.FORGOTTEN, 0), s -> {}));
         for (String w : new String[]{"settings", "info"})
             list.add(new Shot("quarry_" + w, SidePanel.exportOpen(w, () -> idle(QuarryMath.WYVERN)), s -> {}));
         return list;
@@ -72,6 +80,82 @@ public final class QuarryShots {
         return open(t);
     }
 
+    /** Wyvern, Box mode: 25 x 25 x 25 on the east side, its top level with the controller ({@code flatten}: the Flatten mountain preset to Y 60). */
+    private static Screen box(boolean flatten) {
+        QuarryTile t = tile(QuarryMath.WYVERN);
+        QuarryMath.Spec s = QuarryMath.Spec.DEFAULT.withMode(QuarryMath.BOX).onSide(QuarryMath.EAST).resized(25, 25, 25);
+        if (flatten) s = QuarryMath.preset(s.withBox(s.side(), s.bx(), 60 - POS.getY(), s.bz(), s.bw(), s.boxTop() - (60 - POS.getY()) + 1, s.bl()),
+                QuarryMath.FLATTEN, POS.getY(), 319);
+        set(t, s);
+        ManagedBytes.set(t.state, State.IDLE.ordinal());
+        t.energy.modifyEnergyStored(t.energy.getMaxOPStored() / 2);
+        return open(t, QuarryScreen.SETUP);
+    }
+
+    /** Draconic, Tunnel mode: 5 x 5 going east, 96 long, its floor at Y 12, floor and lights on. */
+    private static Screen tunnel() {
+        QuarryTile t = tile(QuarryMath.DRACONIC);
+        set(t, QuarryMath.Spec.DEFAULT.withMode(QuarryMath.TUNNEL).withLane(QuarryMath.EAST, 4, false, QuarryMath.FLOOR_BEDROCK)
+                .withTunnel(5, 96, 12 - POS.getY(), true));
+        ManagedBytes.set(t.state, State.IDLE.ordinal());
+        t.energy.modifyEnergyStored(t.energy.getMaxOPStored() / 4);
+        return open(t, QuarryScreen.SETUP);
+    }
+
+    /** That tunnel running with no blocks or torches next to it ({@code short_}): the second line says the floor is skipped. */
+    private static Screen runningTunnel(State st, boolean short_) {
+        QuarryTile t = tile(QuarryMath.DRACONIC);
+        t.jobOn.set(true);
+        t.running.set(true);
+        ManagedBytes.set(t.jobMode, QuarryMath.TUNNEL);
+        t.total.set(7);
+        t.index.set(2);
+        t.layer.set(15);
+        t.chunkX.set(-12);
+        t.chunkZ.set(24);
+        t.mined.set(2_310);
+        t.costNow.set(QuarryMath.cost(QuarryMath.Tuning.DEFAULT, QuarryMath.DRACONIC, 2));
+        t.skipped.set(short_);
+        ManagedBytes.set(t.state, st.ordinal());
+        t.energy.modifyEnergyStored(t.energy.getMaxOPStored() / 2);
+        return open(t, QuarryScreen.JOB);
+    }
+
+    /** Chaotic, the Queue page: a box, a tunnel and a lane waiting. */
+    private static Screen queue() {
+        QuarryTile t = tile(QuarryMath.CHAOTIC);
+        net.minecraft.nbt.CompoundTag q = new net.minecraft.nbt.CompoundTag();
+        net.minecraft.nbt.ListTag jobs = new net.minecraft.nbt.ListTag();
+        QuarryMath.Spec d = QuarryMath.Spec.DEFAULT;
+        jobs.add(QuarrySpecs.save(d.withMode(QuarryMath.BOX).onSide(QuarryMath.SOUTH).resized(64, 40, 48)));
+        jobs.add(QuarrySpecs.save(d.withMode(QuarryMath.TUNNEL).withLane(QuarryMath.WEST, 4, false, QuarryMath.FLOOR_BEDROCK).withTunnel(3, 200, -40, true)));
+        jobs.add(QuarrySpecs.save(d.withLane(QuarryMath.NORTH, 6, true, 0)));
+        q.put("jobs", jobs);
+        t.queue.set(q);
+        ManagedBytes.set(t.state, State.IDLE.ordinal());
+        t.energy.modifyEnergyStored(t.energy.getMaxOPStored() / 3);
+        return open(t, QuarryScreen.QUEUE);
+    }
+
+    private static void set(QuarryTile t, QuarryMath.Spec s) {
+        ManagedBytes.set(t.mode, s.mode());
+        ManagedBytes.set(t.dir, s.dir());
+        t.length.set(s.length());
+        t.turn.set(s.turn());
+        t.floor.set(s.floor());
+        ManagedBytes.set(t.side, s.side());
+        t.bx.set(s.bx());
+        t.by.set(s.by());
+        t.bz.set(s.bz());
+        t.bw.set(s.bw());
+        t.bh.set(s.bh());
+        t.bl.set(s.bl());
+        ManagedBytes.set(t.tsize, s.tsize());
+        t.tlength.set(s.tlength());
+        t.ty.set(s.ty());
+        t.lights.set(s.lights());
+    }
+
     /** A Drake controller with its casings not all in place: "Not formed". */
     private static Screen notFormed() {
         QuarryTile t = tile(QuarryMath.DRAKE);
@@ -90,7 +174,11 @@ public final class QuarryShots {
     }
 
     private static Screen open(QuarryTile tile) {
+        return open(tile, tile.jobOn.get() ? QuarryScreen.JOB : QuarryScreen.SETUP);
+    }
+
+    private static Screen open(QuarryTile tile, int page) {
         Inventory inv = ScreenExport.noPlayerInventory();
-        return new QuarryScreen.Screen(new QuarryMenu(0, inv, tile), inv, tile.getBlockState().getBlock().getName());
+        return new QuarryScreen.Screen(new QuarryMenu(0, inv, tile), inv, tile.getBlockState().getBlock().getName(), page);
     }
 }

@@ -22,10 +22,12 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * #511 part 1: the Crystal Quarry on the server. Forming and unforming (the job kept), the lane's mining order and depth,
+ * #511 parts 1 and 2: the Crystal Quarry on the server. Forming and unforming (the job kept), the lane's mining order and depth,
  * output into a chest touching a casing, holding items when the chest is full (nothing dropped), the power cost with
  * the distance fee, the chunk cap, chunk loading counts, waiting at a stranger's Ward Crystal and at the world border,
- * what it steps over, the job kept on the dropped controller, and the feature switch off.
+ * what it steps over, the job kept on the dropped controller, and the feature switch off. Part 2: a box's extents and
+ * order, the presets, a box above the controller, a tunnel's floor and lights (and without blocks), depth in every mode,
+ * the cap per queued job, the queue moving on, the forgotten-owner pause, and marking a box with the Laser Drill.
  * <p>
  * Every test uses the 32 x 32 box, which always holds one whole chunk (F): the quarry stands in the chunk next to it and
  * mines F, so it never touches blocks outside the box. Numbers for one test go on its own block
@@ -48,7 +50,18 @@ public final class QuarryGameTests {
                 new DAGameTests.Test("quarry_world_border", box, 20, QuarryGameTests::worldBorder),
                 new DAGameTests.Test("quarry_steps_over", box, 200, QuarryGameTests::stepsOver),
                 new DAGameTests.Test("quarry_item_keeps_job", box, 100, QuarryGameTests::itemKeepsJob),
-                new DAGameTests.Test("quarry_feature_off", box, 60, QuarryGameTests::featureOff));
+                new DAGameTests.Test("quarry_feature_off", box, 60, QuarryGameTests::featureOff),
+                // part 2
+                new DAGameTests.Test("quarry_box_extents_and_order", box, 200, QuarryGameTests::boxExtentsAndOrder),
+                new DAGameTests.Test("quarry_box_presets", box, 300, QuarryGameTests::boxPresets),
+                new DAGameTests.Test("quarry_box_above_controller", box, 200, QuarryGameTests::boxAboveController),
+                new DAGameTests.Test("quarry_tunnel_floor_and_lights", box, 300, QuarryGameTests::tunnelFloorAndLights),
+                new DAGameTests.Test("quarry_tunnel_skips_without_blocks", box, 200, QuarryGameTests::tunnelSkips),
+                new DAGameTests.Test("quarry_depth_every_mode", box, 40, QuarryGameTests::depthEveryMode),
+                new DAGameTests.Test("quarry_queue_cap_per_job", box, 40, QuarryGameTests::queueCapPerJob),
+                new DAGameTests.Test("quarry_queue_advances", box, 300, QuarryGameTests::queueAdvances),
+                new DAGameTests.Test("quarry_forgotten_owner", box, 300, QuarryGameTests::forgottenOwner),
+                new DAGameTests.Test("quarry_corner_marking", box, 60, QuarryGameTests::cornerMarking));
     }
 
     // ------------------------------------------------------------------ the site
@@ -501,6 +514,381 @@ public final class QuarryGameTests {
                     ok(h, t.stop(null), "Stop");
                     h.assertValueEqual(t.start(null), "feature_off", "Start refused");
                     h.assertValueEqual(t.heldChunks(), 0, "no chunks held");
+                })
+                .thenSucceed();
+    }
+
+    // ------------------------------------------------------------------ part 2
+
+    /** The controller's absolute Y. */
+    static int py(GameTestHelper h, Site s) {
+        return h.absolutePos(s.controller).getY();
+    }
+
+    /** A box of F (relative F corners, inclusive) as a setup placed by hand. */
+    static void boxInF(GameTestHelper h, QuarryTile t, Site s, int x0, int y0, int z0, int x1, int y1, int z1) {
+        ok(h, t.markBox(null, h.absolutePos(s.inF(x0, y0, z0)), h.absolutePos(s.inF(x1, y1, z1))), "box set");
+    }
+
+    /**
+     * A box of F marked from (2, 1, 3) to (9, 3, 7) with F full of cobblestone (y 1 to 3): it mines exactly the box, top
+     * layer first, x fastest then z, and nothing round it.
+     */
+    static void boxExtentsAndOrder(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        fillF(h, s, 1, 3, Blocks.COBBLESTONE);
+        QuarryTile t = build(h, s, QuarryMath.CREATIVE, true);
+        t.testTuning = fast(4000);
+        t.testLog = new ArrayList<>();
+        h.setBlock(s.backCasing().above(), Blocks.CHEST);
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    boxInF(h, t, s, 9, 3, 7, 2, 1, 3);
+                    h.assertValueEqual((int) t.mode.get(), QuarryMath.BOX, "box mode");
+                    h.assertValueEqual(t.bw.get(), 8, "width");
+                    h.assertValueEqual(t.bl.get(), 5, "length");
+                    h.assertValueEqual(t.bh.get(), 3, "height");
+                    ok(h, t.start(null), "Start");
+                })
+                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "done"))
+                .thenExecute(() -> {
+                    List<BlockPos> log = t.testLog;
+                    h.assertValueEqual(log.size(), 8 * 5 * 3, "the box's blocks");
+                    BlockPos f = h.absolutePos(s.inF(0, 0, 0));
+                    for (int i = 0; i < log.size(); i++) {
+                        int layer = i / 40, cell = i % 40;
+                        BlockPos want = f.offset(2 + cell % 8, 3 - layer, 3 + cell / 8);
+                        if (!log.get(i).equals(want)) {
+                            h.fail("block " + i + " mined at " + log.get(i) + ", wanted " + want + " (top down, x then z)");
+                            return;
+                        }
+                    }
+                    for (int x = 0; x < 16; x++)
+                        for (int z = 0; z < 16; z++)
+                            for (int y = 1; y <= 3; y++) {
+                                boolean in = x >= 2 && x <= 9 && z >= 3 && z <= 7;
+                                if (in) h.assertBlockNotPresent(Blocks.COBBLESTONE, s.inF(x, y, z));
+                                else h.assertBlockPresent(Blocks.COBBLESTONE, s.inF(x, y, z));
+                            }
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Presets on an 8 x 3 x 8 box on F's side with its depth at the controller's level: Flatten mines from the sky down
+     * to that Y on the side (8 x 8 x 3 of dirt, the rest stays); Clear to sky is centred on the controller up to the
+     * sky; Basement runs down from just under the controller from its corner.
+     */
+    static void boxPresets(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        fillF(h, s, 1, 3, Blocks.DIRT);
+        QuarryTile t = build(h, s, QuarryMath.CREATIVE, true);
+        t.testTuning = fast(4000);
+        h.setBlock(s.backCasing().above(), Blocks.CHEST);
+        h.setBlock(s.backCasing().above().above(), Blocks.CHEST);
+        int py = py(h, s), maxY = h.getLevel().getMaxY();
+        QuarryMath.Spec base = QuarryMath.Spec.DEFAULT.withMode(QuarryMath.BOX).onSide(s.dir()).resized(8, 3, 8);
+        base = base.withBox(base.side(), base.bx(), 0, base.bz(), 8, 3, 8);
+        QuarryMath.Spec b0 = base;
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    ok(h, t.setup(null, QuarryMath.preset(b0, QuarryMath.CLEAR_SKY, py, maxY)), "Clear to sky");
+                    int[] sky = t.planOf(t.setup()).bounds();
+                    BlockPos c = h.absolutePos(s.controller);
+                    h.assertValueEqual(sky[0], c.getX() - 3, "sky: centred (west edge)");
+                    h.assertValueEqual(sky[3], c.getX() + 4, "sky: centred (east edge)");
+                    h.assertValueEqual(sky[1], py, "sky: from the depth Y");
+                    h.assertValueEqual(sky[4], maxY, "sky: to the top of the world");
+                    ok(h, t.setup(null, QuarryMath.preset(b0, QuarryMath.BASEMENT, py, maxY)), "Basement");
+                    int[] cellar = t.planOf(t.setup()).bounds();
+                    h.assertValueEqual(cellar[4], py - 1, "basement: from just under the controller");
+                    h.assertValueEqual(cellar[1], py - 3, "basement: its height kept");
+                    ok(h, t.setup(null, QuarryMath.preset(b0, QuarryMath.FLATTEN, py, maxY)), "Flatten mountain");
+                    h.assertValueEqual(t.planOf(t.setup()).bounds()[4], maxY, "flatten: from the sky");
+                    ok(h, t.start(null), "Start");
+                })
+                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "done"))
+                .thenExecute(() -> {
+                    h.assertValueEqual(t.mined.get(), 8L * 8 * 3, "8 x 8 x 3 flattened");
+                    int left = 0;
+                    for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) for (int y = 1; y <= 3; y++)
+                        if (h.getBlockState(s.inF(x, y, z)).is(Blocks.DIRT)) left++;
+                    h.assertValueEqual(left, 16 * 16 * 3 - 8 * 8 * 3, "the rest of F stays");
+                    h.assertBlockPresent(Blocks.STONE, s.inF(0, 0, 0));
+                })
+                .thenSucceed();
+    }
+
+    /** A 6 x 2 x 6 box whose bottom is one above the controller (a hillside cut): y 2 and 3 go, y 1 stays. */
+    static void boxAboveController(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        fillF(h, s, 1, 3, Blocks.DIRT);
+        QuarryTile t = build(h, s, QuarryMath.CREATIVE, true);
+        t.testTuning = fast(4000);
+        h.setBlock(s.backCasing().above(), Blocks.CHEST);
+        QuarryMath.Spec b = QuarryMath.Spec.DEFAULT.withMode(QuarryMath.BOX).onSide(s.dir()).resized(6, 2, 6);
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    ok(h, t.setup(null, b.withBox(b.side(), b.bx(), 1, b.bz(), 6, 2, 6)), "a box above the controller");
+                    h.assertValueEqual(t.by.get(), 1, "its bottom one above");
+                    ok(h, t.start(null), "Start");
+                })
+                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "done"))
+                .thenExecute(() -> {
+                    h.assertValueEqual(t.mined.get(), 72L, "6 x 6 x 2");
+                    int y1 = 0;
+                    for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) if (h.getBlockState(s.inF(x, 1, z)).is(Blocks.DIRT)) y1++;
+                    h.assertValueEqual(y1, 256, "the controller's level stays");
+                })
+                .thenSucceed();
+    }
+
+    /** Relative position {@code along} blocks out from the controller and {@code across} to the right, at relative y. */
+    static BlockPos tunnelAt(Site s, int along, int across, int y) {
+        int dx = QuarryMath.dx(s.dir()), dz = QuarryMath.dz(s.dir());
+        return new BlockPos(s.controller.getX() + dx * along - dz * across, y, s.controller.getZ() + dz * along + dx * across);
+    }
+
+    /**
+     * A 3 x 3 tunnel 16 long through F (dirt), its floor at the controller's level, floor and lights on: it mines 3 x 3 x
+     * 16, fills the holes in the floor (air and water) from the chest and puts torches on the left wall at 6 and 14
+     * blocks out. Nothing is skipped.
+     */
+    static void tunnelFloorAndLights(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        fillF(h, s, 1, 3, Blocks.DIRT);
+        BlockPos hole = tunnelAt(s, 5, 0, 0), wet = tunnelAt(s, 9, 1, 0);
+        h.setBlock(hole, Blocks.AIR);
+        h.setBlock(wet, Blocks.WATER);
+        QuarryTile t = build(h, s, QuarryMath.CREATIVE, true);
+        t.testTuning = fast(4000);
+        BlockPos chest = s.backCasing().above();
+        h.setBlock(chest, Blocks.CHEST);
+        Container c = h.getBlockEntity(chest, ChestBlockEntity.class);
+        c.setItem(0, new ItemStack(Items.COBBLESTONE, 16));
+        c.setItem(1, new ItemStack(Items.TORCH, 8));
+        h.setBlock(s.backCasing().above().above(), Blocks.CHEST);
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    ok(h, t.setup(null, QuarryMath.Spec.DEFAULT.withMode(QuarryMath.TUNNEL).withLane(s.dir(), 4, false, QuarryMath.FLOOR_BEDROCK)
+                            .withTunnel(3, 16, 0, true)), "tunnel setup");
+                    ok(h, t.start(null), "Start");
+                })
+                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "done"))
+                .thenExecute(() -> {
+                    h.assertValueEqual(t.mined.get(), 3L * 3 * 16, "3 x 3 x 16");
+                    for (int a = 2; a < 18; a++)
+                        for (int c2 = -1; c2 <= 1; c2++)
+                            for (int y = 1; y <= 3; y++) {
+                                BlockState b = h.getBlockState(tunnelAt(s, a, c2, y));
+                                h.assertTrue(b.isAir() || b.is(Blocks.TORCH), "the tunnel is open at " + a + "," + c2 + "," + y);
+                            }
+                    h.assertTrue(h.getBlockState(hole).isSolid(), "the hole in the floor is filled");
+                    h.assertTrue(h.getBlockState(wet).isSolid(), "the water in the floor is filled");
+                    h.assertBlockPresent(Blocks.TORCH, tunnelAt(s, 6, -1, 1));
+                    h.assertBlockPresent(Blocks.TORCH, tunnelAt(s, 14, -1, 1));
+                    h.assertBlockPresent(Blocks.DIRT, tunnelAt(s, 6, -2, 1));
+                    h.assertTrue(!t.skipped.get(), "nothing skipped");
+                })
+                .thenSucceed();
+    }
+
+    /** The same tunnel through air with an empty chest: the hole stays, no torches, and it says the floor was skipped. */
+    static void tunnelSkips(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        BlockPos hole = tunnelAt(s, 5, 0, 0);
+        h.setBlock(hole, Blocks.AIR);
+        QuarryTile t = build(h, s, QuarryMath.CREATIVE, true);
+        t.testTuning = fast(4000);
+        h.setBlock(s.backCasing().above(), Blocks.CHEST);
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    ok(h, t.setup(null, QuarryMath.Spec.DEFAULT.withMode(QuarryMath.TUNNEL).withLane(s.dir(), 4, false, QuarryMath.FLOOR_BEDROCK)
+                            .withTunnel(3, 16, 0, true)), "tunnel setup");
+                    ok(h, t.start(null), "Start");
+                })
+                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "done"))
+                .thenExecute(() -> {
+                    h.assertTrue(h.getBlockState(hole).isAir(), "no blocks: the hole stays");
+                    h.assertBlockNotPresent(Blocks.TORCH, tunnelAt(s, 6, -1, 1));
+                    h.assertTrue(t.skipped.get(), "it says the floor and lights were skipped");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Depth in every mode: a new Lane goes down to bedrock (the world's lowest Y); a Box's bottom is its depth and never
+     * below the world; a Tunnel's floor Y is its depth, kept inside the world.
+     */
+    static void depthEveryMode(GameTestHelper h) {
+        Site s = site(h);
+        QuarryTile t = build(h, s, QuarryMath.CREATIVE, true);
+        t.testTuning = fast(1);
+        int minY = h.getLevel().getMinY(), maxY = h.getLevel().getMaxY(), py = py(h, s);
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    h.assertValueEqual(t.floor.get(), QuarryMath.FLOOR_BEDROCK, "a new controller: down to bedrock");
+                    h.assertValueEqual(t.planOf(t.setup()).part(0).bottom(), minY, "the lane's bottom: the world's lowest Y");
+                    QuarryMath.Spec b = t.setup().withMode(QuarryMath.BOX);
+                    ok(h, t.setup(null, b.withBox(b.side(), b.bx(), -5000, b.bz(), b.bw(), 5000, b.bl())), "a box far down");
+                    h.assertValueEqual(py + t.by.get(), minY, "the box's bottom kept inside the world");
+                    h.assertValueEqual(t.planOf(t.setup()).part(0).bottom(), minY, "the box mines down to its depth");
+                    ok(h, t.setup(null, t.setup().withMode(QuarryMath.TUNNEL).withTunnel(5, 10, 1, true)), "a tunnel at Y + 1");
+                    h.assertValueEqual(t.planOf(t.setup()).part(0).bottom(), py + 1, "the tunnel's floor is its depth");
+                    ok(h, t.setup(null, t.setup().withTunnel(5, 10, 9999, true)), "a tunnel too high");
+                    h.assertValueEqual(py + t.ty.get(), maxY - 4, "kept inside the world");
+                    // a setup saves and loads whole (the dropped controller, the queue, the screen's packet)
+                    QuarryMath.Spec all = QuarryMath.Spec.DEFAULT.withMode(QuarryMath.TUNNEL).withLane(QuarryMath.WEST, 9, true, 12)
+                            .withBox(QuarryMath.SIDE_MARKED, 3, -7, 9, 25, 30, 40).withTunnel(7, 300, -20, false);
+                    h.assertValueEqual(QuarrySpecs.load(QuarrySpecs.save(all)), all, "saved and loaded");
+                    h.assertValueEqual(QuarrySpecs.load(new CompoundTag()), QuarryMath.Spec.DEFAULT, "nothing saved: the defaults");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Each queued job has its own cap (here 4 on the block): two lanes of 4 chunks queue (8 in all), a box of 6 chunks is
+     * refused; up, down and remove work; the queue holds at most six.
+     */
+    static void queueCapPerJob(GameTestHelper h) {
+        Site s = site(h);
+        QuarryTile t = build(h, s, QuarryMath.CREATIVE, true);
+        t.testTuning = fast(1).withCap(4);
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    ok(h, t.settings(null, QuarryMath.NORTH, 4, false, QuarryMath.FLOOR_BEDROCK), "lane 4");
+                    ok(h, t.queueAdd(null), "the first lane queues");
+                    ok(h, t.settings(null, QuarryMath.SOUTH, 4, false, QuarryMath.FLOOR_BEDROCK), "lane 4 south");
+                    ok(h, t.queueAdd(null), "the second queues too: each job has its own cap");
+                    QuarryMath.Spec b = t.setup().withMode(QuarryMath.BOX).resized(32, 4, 32);
+                    ok(h, t.setup(null, b.withBox(QuarryMath.SIDE_MARKED, 0, 0, 0, 32, 4, 40)), "a 32 x 40 box");
+                    h.assertValueEqual(t.queueAdd(null), "too_big", "a box of 6 chunks is refused");
+                    h.assertValueEqual(t.queued().size(), 2, "two waiting");
+                    ok(h, t.queueMove(null, 1, -1), "move the second up");
+                    h.assertValueEqual(t.queued().get(0).dir(), QuarryMath.SOUTH, "south first now");
+                    ok(h, t.queueRemove(null, 0), "remove it");
+                    h.assertValueEqual(t.queued().size(), 1, "one left");
+                    h.assertValueEqual(t.queued().get(0).dir(), QuarryMath.NORTH, "north left");
+                    ok(h, t.setup(null, t.setup().withMode(QuarryMath.LANE).withLane(QuarryMath.EAST, 1, false, QuarryMath.FLOOR_BEDROCK)), "lane 1");
+                    for (int i = 1; i < QuarryMath.QUEUE_MAX; i++) ok(h, t.queueAdd(null), "queue " + i);
+                    h.assertValueEqual(t.queueAdd(null), "queue_full", "six at most");
+                })
+                .thenSucceed();
+    }
+
+    /** Two boxes of F: the first runs, the queued one starts by itself when it finishes, and both are mined. */
+    static void queueAdvances(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        fillF(h, s, 1, 1, Blocks.DIRT);
+        QuarryTile t = build(h, s, QuarryMath.CREATIVE, true);
+        t.testTuning = fast(400);
+        t.testLog = new ArrayList<>();
+        h.setBlock(s.backCasing().above(), Blocks.CHEST);
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    boxInF(h, t, s, 10, 1, 10, 14, 1, 14);
+                    ok(h, t.queueAdd(null), "the second box queued");
+                    boxInF(h, t, s, 0, 1, 0, 3, 1, 3);
+                    ok(h, t.start(null), "the first box starts");
+                })
+                .thenWaitUntil(() -> {
+                    h.assertTrue(t.queued().isEmpty(), "the queued job started");
+                    h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "both done");
+                })
+                .thenExecute(() -> {
+                    h.assertValueEqual(t.testLog.size(), 16 + 25, "both boxes mined");
+                    h.assertBlockNotPresent(Blocks.DIRT, s.inF(0, 1, 0));
+                    h.assertBlockNotPresent(Blocks.DIRT, s.inF(14, 1, 14));
+                    h.assertBlockPresent(Blocks.DIRT, s.inF(7, 1, 7));
+                    h.assertValueEqual(t.mined.get(), 25L, "the counter is the last job's");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * The owner (offline) last seen 8 days ago with a 7-day limit: the job pauses (Forgotten) and lets every chunk go;
+     * seen a day ago, it carries on.
+     */
+    static void forgottenOwner(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        fillF(h, s, 1, 3, Blocks.DIRT);
+        QuarryTile t = build(h, s, QuarryMath.CREATIVE, true);
+        t.owner.placed(player(h));
+        t.testTuning = fast(2).withLoading(true, false).withForgotten(7);
+        h.setBlock(s.backCasing().above(), Blocks.CHEST);
+        laneToF(h, t, s, 1);
+        long day = 86_400_000L;
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    ok(h, t.start(null), "Start");
+                    t.ownerSeen = System.currentTimeMillis() - 8 * day;
+                })
+                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FORGOTTEN, "forgotten: paused"))
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    h.assertValueEqual(t.heldChunks(), 0, "every chunk let go");
+                    h.assertTrue(t.running.get() && t.jobOn.get(), "the job is kept");
+                    t.ownerSeen = System.currentTimeMillis() - day;
+                })
+                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.RUNNING, "seen a day ago: it carries on"))
+                .thenExecute(() -> {
+                    ok(h, t.stop(null), "Stop");
+                    h.assertValueEqual(QuarryMath.Tuning.DEFAULT.forgottenDays(), 7, "the default: 7 days");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Marking with the Laser Drill: sneak + use on the controller links, two corners set the box (Box mode, placed by
+     * hand) and end the link; a box wider than the tier is refused and keeps the first corner; using the controller
+     * again cancels.
+     */
+    static void cornerMarking(GameTestHelper h) {
+        Site s = site(h);
+        QuarryTile t = build(h, s, QuarryMath.DRAKE, true);
+        FakePlayer p = player(h);
+        ItemStack drill = new ItemStack(dev.restjack.draconicascension.laserdrill.LaserDrills.all().get(0));
+        BlockPos ctrl = h.absolutePos(s.controller);
+        BlockPos a = h.absolutePos(s.inF(1, 1, 2)), b = h.absolutePos(s.inF(10, 3, 6));
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    h.assertValueEqual(QuarryMarker.link(p, drill, ctrl), QuarryMarker.Mark.LINKED, "linked");
+                    h.assertTrue(QuarryMarker.active(drill), "the drill marks now");
+                    h.assertValueEqual(QuarryMarker.mark(p, drill, a), QuarryMarker.Mark.FIRST, "first corner");
+                    h.assertValueEqual(QuarryMarker.first(drill), a, "kept on the drill");
+                    h.assertValueEqual(QuarryMarker.mark(p, drill, a.offset(40, 0, 0)), QuarryMarker.Mark.REFUSED, "40 wide: over Drake's 32");
+                    h.assertValueEqual(QuarryMarker.first(drill), a, "the first corner stays");
+                    h.assertValueEqual(QuarryMarker.mark(p, drill, b), QuarryMarker.Mark.SET, "second corner");
+                    h.assertTrue(!QuarryMarker.active(drill), "the link ends");
+                    h.assertValueEqual((int) t.mode.get(), QuarryMath.BOX, "box mode");
+                    h.assertValueEqual((int) t.side.get(), QuarryMath.SIDE_MARKED, "placed by hand");
+                    int[] bounds = t.planOf(t.setup()).bounds();
+                    h.assertValueEqual(bounds[0], a.getX(), "west edge");
+                    h.assertValueEqual(bounds[3], b.getX(), "east edge");
+                    h.assertValueEqual(bounds[1], a.getY(), "bottom");
+                    h.assertValueEqual(bounds[4], b.getY(), "top");
+                    h.assertValueEqual(bounds[2], a.getZ(), "north edge");
+                    h.assertValueEqual(bounds[5], b.getZ(), "south edge");
+                    QuarryMarker.link(p, drill, ctrl);
+                    h.assertValueEqual(QuarryMarker.link(p, drill, ctrl), QuarryMarker.Mark.CANCELLED, "the same controller again cancels");
+                    h.assertTrue(!QuarryMarker.active(drill), "no link");
                 })
                 .thenSucceed();
     }

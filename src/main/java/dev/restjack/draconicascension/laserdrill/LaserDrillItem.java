@@ -173,13 +173,23 @@ public class LaserDrillItem extends Item implements IModularEnergyItem, dev.rest
     /**
      * Part 3: sneak + use on a container with a Rift Link module links it (or unlinks the linked one). Part 3b: sneak +
      * use on a Rift Tank with a Tank Link module links its channel (it goes first: a Rift Tank holds items too).
-     * Anything else passes, so the drill fires as usual.
+     * #511 part 2: sneak + use on a Quarry Controller links the drill to mark the quarry's box; while linked, sneak + use
+     * on blocks marks its two corners ({@code QuarryMarker}). Anything else passes, so the drill fires as usual.
      */
     @Override
     public InteractionResult useOn(UseOnContext ctx) {
         Player player = ctx.getPlayer();
         if (player == null || !player.isSecondaryUseActive()) return InteractionResult.PASS;
         ItemStack stack = ctx.getItemInHand();
+        // #511 part 2: sneak + use on a Quarry Controller links the drill to mark its box; while linked, sneak + use marks corners
+        boolean controller = ctx.getLevel().getBlockEntity(ctx.getClickedPos()) instanceof dev.restjack.draconicascension.quarry.QuarryTile;
+        if (controller || dev.restjack.draconicascension.quarry.QuarryMarker.active(stack)) {
+            if (player instanceof ServerPlayer sp) {
+                if (controller) dev.restjack.draconicascension.quarry.QuarryMarker.link(sp, stack, ctx.getClickedPos());
+                else dev.restjack.draconicascension.quarry.QuarryMarker.mark(sp, stack, ctx.getClickedPos());
+            }
+            return InteractionResult.SUCCESS;
+        }
         LaserModules.Fitted fitted = LaserModules.fitted(stack);
         if (fitted.tankLink() && ctx.getLevel().getBlockEntity(ctx.getClickedPos()) instanceof dev.restjack.draconicascension.tank.TankTile) {
             if (player instanceof ServerPlayer sp) LaserDrillTank.use(sp, stack, ctx.getClickedPos());

@@ -114,6 +114,8 @@ unless the "Who" column says otherwise.
 | `EnchanterTile` | someone else's Enchanter: its pipe sides not changed (#435) | Bar | Fail | `access.*` |
 | `DisenchanterTile` | someone else's Disenchanter: its pipe sides not changed (#499); a Pull's reply (pulled, or why not) goes to the screen's status line, not a message | Bar | Fail | `access.*` |
 | `QuarryTile` | the Crystal Quarry's job is done: chat to the owner if online (#511), with the chunks and blocks mined and where; button replies (started, stopped, refused and why) go to the screen's status line, not a message | Chat | Done | `msg.draconicascension.quarry.finished` |
+| `QuarryTile` | #511 part 2: the next queued job started after one finished: chat to the owner if online, with where and how many still wait | Chat | Notice | `msg.draconicascension.quarry.next_chat` |
+| `QuarryMarker` | #511 part 2: marking a quarry's box with the Laser Drill: linked, first corner, box set (the quarry's reply), refused, cancelled, link lost | Action bar | Done / Notice / Fail | `msg.draconicascension.quarry.mark.*`, the quarry's `msg.draconicascension.quarry.marked` / refusal |
 
 Not in this list: lines inside a screen (the status box at the bottom of DA screens), Jade lines ([JADE.md](JADE.md))
 and tooltips. Those are not chat.
