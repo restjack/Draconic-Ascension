@@ -112,6 +112,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public static final int PKT_START = 1, PKT_STOP = 2, PKT_CLEAR = 3, PKT_SETTINGS = 4;
     /** Part 2: the whole setup (a {@link Spec} tag); add the setup to the queue; remove a queued job (int); move one (int, int). */
     public static final int PKT_SETUP = 5, PKT_QUEUE_ADD = 6, PKT_QUEUE_REMOVE = 7, PKT_QUEUE_MOVE = 8;
+    /** Part 4a: take module {@code i} out (int); switch a module kind on or off (string key, bool); copy the Laser Drill's filter in the main hand. */
+    public static final int PKT_MOD_TAKE = 9, PKT_MOD_SWITCH = 10, PKT_FILTER_COPY = 11;
     /** Part 3, server to client: an ore was mined (long: its position); the job finished (no data). */
     public static final int PKT_FX_ORE = 20, PKT_FX_FINISH = 21;
     /** Positions it looks at in one tick at most (air and stepped-over blocks), so a tall empty chunk is cheap. */
@@ -172,6 +174,11 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public final ManagedByte fill = register(new ManagedByte("fill", (byte) 0, DataFlags.SYNC_TILE));
     /** Under a few seconds of mining in store: the scan slows. */
     public final ManagedBool lowPower = register(new ManagedBool("low_power", false, DataFlags.SYNC_TILE));
+    // part 4a: the modules ({@link QuarryModules}); saved in writeExtraNBT and on the dropped controller
+    /** {items: [module item ids], off: [kind keys switched off], filter: the Filter's rules}. */
+    public final ManagedNBT mods = register(new ManagedNBT("mods", new CompoundTag(), DataFlags.SYNC_TILE));
+    /** A Muffler is in and on: the frame's sounds and the quarry's own sounds play quieter. */
+    public final ManagedBool muffled = register(new ManagedBool("muffled", false, DataFlags.SYNC_TILE));
 
     // ------------------------------------------------------------------ the job (saved, server side)
     private @Nullable QuarryMath.Lane lane;
@@ -200,6 +207,9 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public @Nullable List<BlockPos> testLog;
     /** GameTests only: ore flash and finish events sent (to whoever was near, maybe nobody), and ores mined. */
     public int testOreFx, testFinishFx, testOres;
+    /** GameTests only: module costs for this block (null: the config's); liquids cleared, of them sent to a tank; drops voided. */
+    public @Nullable QuarryModules.Costs testCosts;
+    public int testVoided, testTanked, testFiltered;
 
     /** Part 3: the client's frame animation gets the events here (set by {@code QuarryClient}; nothing on a server). */
     public interface FxHook {
@@ -228,6 +238,14 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         setServerSidePacketHandler(PKT_QUEUE_ADD, (in, p) -> queueAdd(p));
         setServerSidePacketHandler(PKT_QUEUE_REMOVE, (in, p) -> queueRemove(p, in.readInt()));
         setServerSidePacketHandler(PKT_QUEUE_MOVE, (in, p) -> queueMove(p, in.readInt(), in.readInt()));
+        setServerSidePacketHandler(PKT_MOD_TAKE, (in, p) -> takeModule(p, in.readInt()));
+        setServerSidePacketHandler(PKT_MOD_SWITCH, (in, p) -> {
+            QuarryModules.Kind k = QuarryModules.Kind.ofKey(in.readString());
+            boolean on = in.readBoolean();
+            if (k != null) switchModule(p, k, on);
+        });
+        setServerSidePacketHandler(PKT_FILTER_COPY, (in, p) -> copyFilter(p));
+        mods.set(modsDefault());
         setClientSidePacketHandler(PKT_FX_ORE, in -> clientFx.ore(this, BlockPos.of(in.readLong())));
         setClientSidePacketHandler(PKT_FX_FINISH, in -> clientFx.finish(this));
         installIOTracker(energy);
@@ -268,12 +286,200 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         return lane;
     }
 
-    /** OP of one block in the chunk being mined (0 for Creative or when no job). */
+    /** OP of one block in the chunk being mined, with the active modules (0 for Creative or when no job). */
     public long costPerBlock() {
         Plan pl = plan();
         if (pl == null || cursor.index >= pl.total()) return 0;
         Part part = pl.part(cursor.index);
-        return QuarryMath.cost(tuning(), tier, distance(part));
+        return QuarryModules.withPercent(QuarryMath.cost(tuning(), tier, distance(part)), modulePercent());
+    }
+
+    // ------------------------------------------------------------------ part 4a: modules
+
+    public QuarryModules.Costs moduleCosts() {
+        return testCosts != null ? testCosts : QuarryConfig.moduleCosts();
+    }
+
+    /** What a new controller of this tier has: nothing; Creative: every built-in module switched off. */
+    private CompoundTag modsDefault() {
+        CompoundTag t = new CompoundTag();
+        if (QuarryModules.builtIn(tier)) t.put("off", strings(QuarryModules.keys(QuarryModules.creativeDefaultOff())));
+        return t;
+    }
+
+    private static ListTag strings(List<String> list) {
+        ListTag l = new ListTag();
+        for (String s : list) l.add(net.minecraft.nbt.StringTag.valueOf(s));
+        return l;
+    }
+
+    private static List<String> strings(CompoundTag t, String key) {
+        List<String> out = new ArrayList<>();
+        for (Tag e : t.getList(key).orElseGet(ListTag::new)) e.asString().ifPresent(out::add);
+        return out;
+    }
+
+    private @Nullable CompoundTag modsFrom;
+    private List<ItemStack> modItems = List.of();
+    private List<QuarryModules.Fit> modFits = List.of();
+    private java.util.Set<QuarryModules.Kind> modOff = java.util.Set.of();
+    private dev.restjack.draconicascension.laserdrill.LaserFilter.Filter modFilter = dev.restjack.draconicascension.laserdrill.LaserFilter.Filter.DEFAULT;
+
+    /** Reads {@link #mods} once per change. */
+    private void readMods() {
+        CompoundTag now = mods.get();
+        if (now == modsFrom) return;
+        List<ItemStack> items = new ArrayList<>();
+        List<QuarryModules.Fit> fits = new ArrayList<>();
+        for (String id : strings(now, "items")) {
+            var rid = net.minecraft.resources.Identifier.tryParse(id);
+            var item = rid == null ? null : BuiltInRegistries.ITEM.getOptional(rid).orElse(null);
+            if (item == null) continue;
+            ItemStack st = new ItemStack(item);
+            QuarryModules.Fit f = fitOf(st);
+            if (f == null) continue;
+            items.add(st);
+            fits.add(f);
+        }
+        modItems = List.copyOf(items);
+        modFits = List.copyOf(fits);
+        modOff = QuarryModules.kinds(strings(now, "off"));
+        modFilter = now.get("filter") instanceof Tag ft
+                ? dev.restjack.draconicascension.laserdrill.LaserFilters.CODEC.parse(NbtOps.INSTANCE, ft).result()
+                .orElse(dev.restjack.draconicascension.laserdrill.LaserFilter.Filter.DEFAULT)
+                : dev.restjack.draconicascension.laserdrill.LaserFilter.Filter.DEFAULT;
+        modsFrom = now;
+    }
+
+    private void writeMods(List<ItemStack> items, java.util.Set<QuarryModules.Kind> off, dev.restjack.draconicascension.laserdrill.LaserFilter.Filter filter) {
+        CompoundTag t = new CompoundTag();
+        List<String> ids = new ArrayList<>();
+        for (ItemStack s : items) ids.add(BuiltInRegistries.ITEM.getKey(s.getItem()).toString());
+        if (!ids.isEmpty()) t.put("items", strings(ids));
+        if (!off.isEmpty()) t.put("off", strings(QuarryModules.keys(off)));
+        if (!filter.equals(dev.restjack.draconicascension.laserdrill.LaserFilter.Filter.DEFAULT))
+            dev.restjack.draconicascension.laserdrill.LaserFilters.CODEC.encodeStart(NbtOps.INSTANCE, filter).result().ifPresent(f -> t.put("filter", f));
+        mods.set(t);
+        setChanged();
+    }
+
+    /** The module kind and level of an item, or null when the quarry doesn't take it (any of the Laser Drill's modules listed in {@link QuarryModules.Kind}). */
+    public static QuarryModules.@Nullable Fit fitOf(ItemStack stack) {
+        if (!(stack.getItem() instanceof com.brandon3055.draconicevolution.api.modules.items.ModuleItem<?> mi)) return null;
+        var m = mi.getModule();
+        QuarryModules.Kind k = QuarryModules.Kind.ofType(m.getType().getName());
+        if (k == null) return null;
+        int level = m.getData() instanceof dev.restjack.draconicascension.laserdrill.LaserModules.FortuneData f ? f.level() : 1;
+        return new QuarryModules.Fit(k, level);
+    }
+
+    /** The module items in the slots (copies), first slot first. */
+    public List<ItemStack> moduleItems() {
+        readMods();
+        return modItems.stream().map(ItemStack::copy).toList();
+    }
+
+    /** The fitted modules (none on Creative, whose are built in). */
+    public List<QuarryModules.Fit> fitted() {
+        readMods();
+        return modFits;
+    }
+
+    /** The kinds switched off. */
+    public java.util.Set<QuarryModules.Kind> modulesOff() {
+        readMods();
+        return modOff;
+    }
+
+    /** The Filter module's rules (copied from a Laser Drill). */
+    public dev.restjack.draconicascension.laserdrill.LaserFilter.Filter filterRules() {
+        readMods();
+        return modFilter;
+    }
+
+    /** What it uses now. */
+    public QuarryModules.Active activeModules() {
+        return QuarryModules.active(fitted(), modulesOff(), tier);
+    }
+
+    /** Percent the active modules add to a block's cost. */
+    public int modulePercent() {
+        return QuarryModules.percent(moduleCosts(), activeModules());
+    }
+
+    /** Server: puts one of {@code stack} in a slot (taken from the stack). Null when it went in, else the refusal's key. */
+    public @Nullable String insertModule(@Nullable ServerPlayer p, ItemStack stack) {
+        if (p != null && !mayEdit(p)) return reply("locked");
+        QuarryModules.Fit f = fitOf(stack);
+        if (f == null) return reply("module.not_module");
+        String no = QuarryModules.refusal(fitted(), f.kind(), tier);
+        if (no != null) return reply("module." + no, stack.getHoverName(), QuarryModules.slots(tier));
+        List<ItemStack> items = new ArrayList<>(moduleItems());
+        items.add(stack.copyWithCount(1));
+        writeMods(items, modulesOff(), filterRules());
+        Component name = stack.getHoverName();
+        stack.shrink(1);
+        return ok("module.in", name, items.size(), QuarryModules.slots(tier));
+    }
+
+    /** Server: takes the module in slot {@code i} out into the player's inventory (at their feet when it is full). */
+    public @Nullable String takeModule(@Nullable ServerPlayer p, int i) {
+        if (p != null && !mayEdit(p)) return reply("locked");
+        List<ItemStack> items = new ArrayList<>(moduleItems());
+        if (i < 0 || i >= items.size()) return reply("module.none");
+        ItemStack out = items.remove(i);
+        writeMods(items, modulesOff(), filterRules());
+        if (p != null && !p.getInventory().add(out.copy())) p.drop(out.copy(), false);
+        return ok("module.out", out.getHoverName());
+    }
+
+    /** Server: switches a kind on or off (a fitted one, or a Creative built-in one). On Creative, Fortune on turns Silk Touch off and back. */
+    public @Nullable String switchModule(@Nullable ServerPlayer p, QuarryModules.Kind k, boolean on) {
+        if (p != null && !mayEdit(p)) return reply("locked");
+        List<QuarryModules.Fit> present = QuarryModules.present(fitted(), tier);
+        if (present.stream().noneMatch(f -> f.kind() == k)) return reply("module.none");
+        boolean both = present.stream().anyMatch(f -> f.kind() == QuarryModules.Kind.FORTUNE) && present.stream().anyMatch(f -> f.kind() == QuarryModules.Kind.SILK);
+        writeMods(moduleItems(), QuarryModules.switched(modulesOff(), k, on, both), filterRules());
+        return ok(on ? "module.on" : "module.off", Component.translatable("screen.draconicascension.quarry.module." + k.key));
+    }
+
+    /** Server: copies the filter of the Laser Drill in the player's main hand (its Keep / Void / Chest boxes). */
+    public @Nullable String copyFilter(@Nullable ServerPlayer p) {
+        if (p == null) return reply("module.filter_no_drill");
+        ItemStack drill = p.getMainHandItem();
+        if (!(drill.getItem() instanceof dev.restjack.draconicascension.laserdrill.LaserDrillItem)) return reply("module.filter_no_drill");
+        return useFilter(p, dev.restjack.draconicascension.laserdrill.LaserFilters.filter(drill));
+    }
+
+    /** Server (GameTests too): uses these Filter rules. */
+    public @Nullable String useFilter(@Nullable ServerPlayer p, dev.restjack.draconicascension.laserdrill.LaserFilter.Filter f) {
+        if (p != null && !mayEdit(p)) return reply("locked");
+        writeMods(moduleItems(), modulesOff(), f.withOn(true));
+        return ok("module.filter_copied", f.rules().size());
+    }
+
+    /** A loaded controller holds more modules than its tier has slots (a Creative one: any): the rest go to the held items. */
+    private void overflowModules() {
+        List<ItemStack> items = new ArrayList<>(moduleItems());
+        int extra = QuarryModules.overflow(items.size(), tier);
+        if (QuarryModules.builtIn(tier)) extra = items.size();
+        if (extra <= 0) return;
+        List<ItemStack> keep = new ArrayList<>(items.subList(0, items.size() - extra));
+        for (ItemStack s : items.subList(items.size() - extra, items.size())) pending.add(s.copy());
+        writeMods(keep, modulesOff(), filterRules());
+        held.set(pending.stream().mapToInt(ItemStack::getCount).sum());
+    }
+
+    public void requestTakeModule(int i) {
+        sendPacketToServer(out -> out.writeInt(i), PKT_MOD_TAKE);
+    }
+
+    public void requestSwitchModule(QuarryModules.Kind k, boolean on) {
+        sendPacketToServer(out -> out.writeString(k.key).writeBoolean(on), PKT_MOD_SWITCH);
+    }
+
+    public void requestCopyFilter() {
+        sendPacketToServer(out -> {}, PKT_FILTER_COPY);
     }
 
     /** Chunks from the controller's chunk to a piece's chunk. */
@@ -382,11 +588,16 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         double x = worldPosition.getX() + 0.5, y = worldPosition.getY() + 1.5, z = worldPosition.getZ() + 0.5;
         if (now) {
             sl.sendParticles(ParticleTypes.END_ROD, x, y, z, 40, 1.2, 0.6, 1.2, 0.02);
-            sl.playSound(null, worldPosition, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.8F, 1.2F);
+            sl.playSound(null, worldPosition, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, volume(0.8F), 1.2F);
         } else {
             sl.sendParticles(ParticleTypes.SMOKE, x, y, z, 20, 1.0, 0.4, 1.0, 0.01);
-            sl.playSound(null, worldPosition, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.8F, 1.0F);
+            sl.playSound(null, worldPosition, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, volume(0.8F), 1.0F);
         }
+    }
+
+    /** Part 4a: a sound's volume, a fifth with a Muffler on ({@link QuarryFrame#MUFFLED}). */
+    float volume(float v) {
+        return muffled.get() ? v * QuarryFrame.MUFFLED : v;
     }
 
     /** One of the multiblock's own blocks (the 3x3 base and the crystal): never mined. */
@@ -688,6 +899,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (energy.getMaxOPStored() != cap) energy.setCapacity(Math.max(cap, energy.getOPStored()));
         long in = QuarryMath.input(u, tier);
         if (energy.maxReceive() != in) energy.setMaxReceive(in);
+        boolean muff = activeModules().muffler();
+        if (muff != muffled.get()) muffled.set(muff);
         checkFormed();
         if (sl.getGameTime() % 40 == Math.floorMod(worldPosition.asLong(), 40)) outputs = null; // a new chest next to it
         State st = work(sl, u);
@@ -824,33 +1037,58 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         FakePlayer as = QuarryWorld.as(sl, owner.get(), owner.name());
         BlockPos at = new BlockPos(cx << 4, 0, cz << 4);
         if (QuarryWorld.chunkGuarded(sl, at, owner.get())) return State.PROTECTED;
-        long cost = QuarryMath.cost(u, tier, distance(part));
+        QuarryModules.Active m = activeModules();
+        long cost = QuarryModules.withPercent(QuarryMath.cost(u, tier, distance(part)), QuarryModules.percent(moduleCosts(), m));
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int scanned = 0; scanned < SCAN_PER_TICK && budget >= 20; scanned++) {
             pos.set((cx << 4) + cursor.localX(), cursor.y, (cz << 4) + cursor.localZ());
             if (!sl.getWorldBorder().isWithinBounds(pos)) return State.BORDER;
             BlockState bs = sl.getBlockState(pos);
-            if (ownBlock(pos) || QuarryWorld.skipped(sl, pos, bs)) {
+            boolean own = ownBlock(pos), liquid = !own && m.liquidVoid() && voidable(bs);
+            // part 4a: Restore mines only ores (and puts their stone back), so everything else is stepped over
+            if (!liquid && (own || QuarryWorld.skipped(sl, pos, bs) || m.restore() && !bs.is(Tags.Blocks.ORES))) {
                 if (cursor.advance(bottom)) { // chunk done: the next one loads, this one lets go
                     afterPart(sl, part);
                     return State.RUNNING;
                 }
                 continue;
             }
-            if (sl.getServer().isUnderSpawnProtection(sl, pos, as) || QuarryWorld.cancelled(sl, pos, bs, as)) return State.PROTECTED;
+            if (sl.getServer().isUnderSpawnProtection(sl, pos, as) || !liquid && QuarryWorld.cancelled(sl, pos, bs, as)) return State.PROTECTED;
             if (cost > 0 && energy.getOPStored() < cost) {
                 budget = 0;
                 return State.NO_POWER;
             }
             BlockPos p = pos.immutable();
-            List<ItemStack> drops = QuarryWorld.drops(sl, p, bs, as);
-            sl.removeBlock(p, false);
+            if (liquid) { // part 4a Liquid Void: a source to a tank touching a casing when one takes it, else cleared; costs as a block
+                clearLiquid(sl, p, bs);
+                if (cost > 0) energy.modifyEnergyStored(-cost);
+                budget -= 20;
+                setChanged();
+                if (cursor.advance(bottom)) {
+                    afterPart(sl, part);
+                    return State.RUNNING;
+                }
+                continue;
+            }
+            ItemStack tool = QuarryWorld.tool(sl, m.fortune(), m.silk(), m.shears() && dev.restjack.draconicascension.laserdrill.LaserShears.shearable(bs));
+            List<ItemStack> drops = QuarryWorld.drops(sl, p, bs, as, tool);
+            if (m.restore()) sl.setBlock(p, oreStone(bs), Block.UPDATE_ALL);
+            else sl.removeBlock(p, false);
             if (cost > 0) energy.modifyEnergyStored(-cost);
             mined.set(mined.get() + 1);
             budget -= 20;
             if (testLog != null) testLog.add(p);
             if (bs.is(Tags.Blocks.ORES)) oreFx(sl, p);
-            for (ItemStack d : drops) if (!d.isEmpty()) pending.add(d.copy());
+            var rules = m.filter() ? filterRules() : null;
+            for (ItemStack d : drops) {
+                if (d.isEmpty()) continue;
+                if (rules != null && dev.restjack.draconicascension.laserdrill.LaserFilters.decide(rules, Math.min(tier, QuarryMath.CHAOTIC), d)
+                        == dev.restjack.draconicascension.laserdrill.LaserFilter.VOID) {
+                    testFiltered += d.getCount();
+                    continue;
+                }
+                pending.add(d.copy());
+            }
             boolean room = flush(sl);
             boolean done = cursor.advance(bottom);
             if (done) afterPart(sl, part);
@@ -859,6 +1097,42 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             if (done) return State.RUNNING;
         }
         return State.RUNNING;
+    }
+
+    /** Part 4a: water or lava Liquid Void clears (source or flowing). */
+    static boolean voidable(BlockState bs) {
+        var f = bs.getFluidState();
+        return dev.restjack.draconicascension.laserdrill.LaserDrillMath.voidable(bs.getBlock() instanceof LiquidBlock,
+                f.is(net.minecraft.tags.FluidTags.WATER), f.is(net.minecraft.tags.FluidTags.LAVA));
+    }
+
+    /** Part 4a Restore: the stone an ore's spot gets back ({@link dev.restjack.draconicascension.laserdrill.LaserRestore#oreStone}). */
+    static BlockState oreStone(BlockState ore) {
+        String id = dev.restjack.draconicascension.laserdrill.LaserRestore.oreStone(BuiltInRegistries.BLOCK.getKey(ore.getBlock()).getPath());
+        var rid = net.minecraft.resources.Identifier.tryParse(id);
+        return (rid == null ? Blocks.STONE : BuiltInRegistries.BLOCK.getOptional(rid).orElse(Blocks.STONE)).defaultBlockState();
+    }
+
+    /** Part 4a Liquid Void: a source goes into the first fluid store touching a casing that takes a whole bucket (a Rift Tank); then the block is cleared. */
+    private void clearLiquid(ServerLevel sl, BlockPos p, BlockState bs) {
+        testVoided++;
+        var fs = bs.getFluidState();
+        if (fs.isSource()) {
+            var res = net.neoforged.neoforge.transfer.fluid.FluidResource.of(fs.getType());
+            for (var o : outputs()) {
+                if (!sl.isLoaded(o.getKey())) continue;
+                ResourceHandler<net.neoforged.neoforge.transfer.fluid.FluidResource> h = sl.getCapability(Capabilities.Fluid.BLOCK, o.getKey(), o.getValue());
+                if (h == null) continue;
+                try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                    if (h.insert(res, dev.restjack.draconicascension.laserdrill.LaserDrillTank.BUCKET, tx) < dev.restjack.draconicascension.laserdrill.LaserDrillTank.BUCKET)
+                        continue; // not committed: nothing went in
+                    tx.commit();
+                }
+                testTanked++;
+                break;
+            }
+        }
+        sl.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
     }
 
     /** The forgotten quarry check: the owner away (offline) for the server's number of days. Keeps the last time seen. */
@@ -963,7 +1237,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         ServerPlayer p = o == null ? null : sl.getServer().getPlayerList().getPlayer(o);
         if (p != null) Feedback.chat(p, getBlockState().getBlock().getName(), Feedback.Kind.DONE, "msg.draconicascension.quarry.finished",
                 total.get(), NumberFormat.full(mined.get()), worldPosition.getX(), worldPosition.getY(), worldPosition.getZ());
-        sl.playSound(null, worldPosition, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.6F, 1.4F);
+        sl.playSound(null, worldPosition, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, volume(0.6F), 1.4F);
         finishFx(sl);
         if (next()) {
             if (p != null) Feedback.chat(p, getBlockState().getBlock().getName(), Feedback.Kind.NOTICE, "msg.draconicascension.quarry.next_chat",
@@ -1001,6 +1275,12 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public InteractionResult onBlockUse(BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!(player instanceof ServerPlayer)) return InteractionResult.SUCCESS;
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+        ItemStack held = player.getMainHandItem();
+        if (!player.isShiftKeyDown() && fitOf(held) != null) { // part 4a: a module goes in a slot
+            String no = insertModule((ServerPlayer) player, held);
+            Feedback.bar(player, Feedback.line(no == null ? Feedback.Kind.DONE : Feedback.Kind.FAIL, status.get()));
+            return InteractionResult.CONSUME;
+        }
         player.openMenu(this, worldPosition);
         return InteractionResult.CONSUME;
     }
@@ -1053,6 +1333,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (!set.equals(Spec.DEFAULT)) t.put("setup", QuarrySpecs.save(set));
         if (!queue.get().isEmpty()) t.put("queue", queue.get().copy());
         if (ownerSeen > 0) t.putLong("seen", ownerSeen);
+        if (!mods.get().equals(modsDefault())) t.put("mods", mods.get().copy());
         if (jobOn.get() && job != null) {
             t.putBoolean("job", true);
             t.putBoolean("running", running.get());
@@ -1139,6 +1420,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             if (!s.isEmpty()) pending.add(s);
         }
         held.set(pending.stream().mapToInt(ItemStack::getCount).sum());
+        mods.set(t.getCompound("mods").map(CompoundTag::copy).orElseGet(this::modsDefault));
+        overflowModules(); // an upgraded or changed controller: modules beyond its slots are held, never lost
         if (item && t.contains("e")) {
             long e = Math.max(0, t.getLongOr("e", 0L));
             energy.setCapacity(Math.max(QuarryMath.buffer(tuning(), tier), e));
@@ -1180,7 +1463,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         CompoundTag t = data(true);
         if (t.getBooleanOr("job", false) || t.contains("pending") || t.contains("e") || t.getLongOr("mined", 0L) > 0
                 || t.getIntOr("dir", 0) != QuarryMath.NORTH || t.getIntOr("length", DEFAULT_LENGTH) != DEFAULT_LENGTH || t.getBooleanOr("turn", false)
-                || t.getIntOr("floor", QuarryMath.FLOOR_BEDROCK) != QuarryMath.FLOOR_BEDROCK || t.contains("setup") || t.contains("queue"))
+                || t.getIntOr("floor", QuarryMath.FLOOR_BEDROCK) != QuarryMath.FLOOR_BEDROCK || t.contains("setup") || t.contains("queue") || t.contains("mods"))
             components.set(Quarries.DATA.get(), CustomData.of(t));
     }
 

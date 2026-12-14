@@ -26,6 +26,9 @@ public final class QuarryConfig {
     private static final ModConfigSpec.LongValue[] COST = new ModConfigSpec.LongValue[TIERS], BUFFER = new ModConfigSpec.LongValue[TIERS],
             INPUT = new ModConfigSpec.LongValue[TIERS];
     private static final ModConfigSpec.IntValue[] WIDTH = new ModConfigSpec.IntValue[TIERS], BOX = new ModConfigSpec.IntValue[TIERS];
+    /** Part 4a: [crystalQuarry.moduleCost], percent of a block's cost each active module adds. */
+    private static final ModConfigSpec.IntValue[] COST_FORTUNE = new ModConfigSpec.IntValue[QuarryModules.MAX_FORTUNE + 1];
+    private static final ModConfigSpec.IntValue COST_SILK, COST_SHEARS, COST_LIQUID_VOID, COST_MUFFLER, COST_FILTER, COST_RESTORE;
 
     static {
         QuarryMath.Tuning d = QuarryMath.Tuning.DEFAULT;
@@ -56,7 +59,27 @@ public final class QuarryConfig {
             INPUT[t] = B.comment("Most OP per tick it takes in.").defineInRange("inputPerTick", d.input()[t], 0L, Long.MAX_VALUE / 4);
             B.pop();
         }
+        QuarryModules.Costs c = QuarryModules.Costs.DEFAULT;
+        B.comment("Modules (part 4): each module in the controller and switched on adds this many percent of a block's cost (with the",
+                "distance fee). The Laser Drill's module items fit the quarry too. Creative quarries stay free.").push("moduleCost");
+        String[] fortune = {null, "fortuneWyvern", "fortuneDraconic", "fortuneChaotic"};
+        for (int l = 1; l <= QuarryModules.MAX_FORTUNE; l++)
+            COST_FORTUNE[l] = B.comment("Fortune " + l + " (the " + fortune[l].substring(7) + " Laser Fortune module).").defineInRange(fortune[l], c.fortune()[l], 0, 1000);
+        COST_SILK = B.comment("Silk Touch.").defineInRange("silkTouch", c.silk(), 0, 1000);
+        COST_SHEARS = B.comment("Shears.").defineInRange("shears", c.shears(), 0, 1000);
+        COST_LIQUID_VOID = B.comment("Liquid Void (each lava or water block cleared also costs one block).").defineInRange("liquidVoid", c.liquidVoid(), 0, 1000);
+        COST_MUFFLER = B.comment("Muffler.").defineInRange("muffler", c.muffler(), 0, 1000);
+        COST_FILTER = B.comment("Filter.").defineInRange("filter", c.filter(), 0, 1000);
+        COST_RESTORE = B.comment("Restore (only ores are mined, their stone put back).").defineInRange("restore", c.restore(), 0, 1000);
         B.pop();
+        B.pop();
+    }
+
+    private static volatile QuarryModules.Costs moduleCosts = QuarryModules.Costs.DEFAULT;
+
+    /** Part 4a: the module costs (defaults until the file is loaded). */
+    public static QuarryModules.Costs moduleCosts() {
+        return moduleCosts;
     }
 
     private static volatile QuarryMath.Tuning tuning = QuarryMath.Tuning.DEFAULT;
@@ -73,12 +96,21 @@ public final class QuarryConfig {
     }
 
     static void onConfig(ModConfigEvent e) {
-        if (e.getConfig().getSpec() == ConfigFiles.SERVER && ConfigFiles.SERVER.isLoaded()) tuning = read();
+        if (e.getConfig().getSpec() == ConfigFiles.SERVER && ConfigFiles.SERVER.isLoaded()) {
+            tuning = read();
+            int[] f = new int[QuarryModules.MAX_FORTUNE + 1];
+            for (int l = 1; l <= QuarryModules.MAX_FORTUNE; l++) f[l] = COST_FORTUNE[l].get();
+            moduleCosts = new QuarryModules.Costs(f, COST_SILK.get(), COST_SHEARS.get(), COST_LIQUID_VOID.get(), COST_MUFFLER.get(), COST_FILTER.get(),
+                    COST_RESTORE.get());
+        }
     }
 
     /** Leaving a world unloads the SERVER config: back to the defaults until the next world sends its numbers. */
     static void onUnload(ModConfigEvent.Unloading e) {
-        if (e.getConfig().getSpec() == ConfigFiles.SERVER) tuning = QuarryMath.Tuning.DEFAULT;
+        if (e.getConfig().getSpec() == ConfigFiles.SERVER) {
+            tuning = QuarryMath.Tuning.DEFAULT;
+            moduleCosts = QuarryModules.Costs.DEFAULT;
+        }
     }
 
     private static QuarryMath.Tuning read() {

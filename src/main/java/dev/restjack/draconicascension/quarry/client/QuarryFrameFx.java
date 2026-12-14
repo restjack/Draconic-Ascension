@@ -35,7 +35,7 @@ import java.util.Map;
  * beacon), or when the piece's chunk is not loaded here (out of render distance: just skipped).
  * <p>
  * Sound: a quiet piston sound when the frame folds and unfolds, as a block sound (it follows the client's Blocks
- * volume); {@link #muffled} is the hook for a Muffler (part 4).
+ * volume); quieter with a Muffler ({@link #muffled}, part 4a).
  */
 public final class QuarryFrameFx implements QuarryTile.FxHook {
     public static final QuarryFrameFx INSTANCE = new QuarryFrameFx();
@@ -118,9 +118,9 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
         return batch;
     }
 
-    /** Part 4 sets this from the quarry's Muffler module; none yet. */
+    /** Part 4a: a Muffler in the quarry and on (synced): the fold and walk sounds play at a fifth. */
     static boolean muffled(QuarryTile t) {
-        return false;
+        return t.muffled.get();
     }
 
     // ------------------------------------------------------------------ one beam
