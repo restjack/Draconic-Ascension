@@ -267,4 +267,58 @@ class QuarryMathTest {
         assertTrue(QuarryMath.State.REDSTONE.waiting());
         assertEquals(QuarryMath.GLOW_WAITING, QuarryMath.glow(QuarryMath.State.REDSTONE));
     }
+
+    // ------------------------------------------------------------------ #516: liquids
+
+    @Test
+    void liquidStepFreezesWithNoModule() {
+        assertEquals(QuarryMath.LiquidStep.ICE, QuarryMath.liquidStep(QuarryMath.Liquid.WATER, false, false, false));
+        assertEquals(QuarryMath.LiquidStep.ICE, QuarryMath.liquidStep(QuarryMath.Liquid.WATER_PLANT, false, false, false));
+        assertEquals(QuarryMath.LiquidStep.OBSIDIAN, QuarryMath.liquidStep(QuarryMath.Liquid.LAVA_SOURCE, false, false, false));
+        assertEquals(QuarryMath.LiquidStep.COBBLE, QuarryMath.liquidStep(QuarryMath.Liquid.LAVA_FLOWING, false, false, false));
+        assertEquals(QuarryMath.LiquidStep.DRAIN, QuarryMath.liquidStep(QuarryMath.Liquid.WATERLOGGED, false, false, false));
+        assertEquals(QuarryMath.LiquidStep.NONE, QuarryMath.liquidStep(QuarryMath.Liquid.OTHER, true, true, false), "modded fluids: as before");
+        assertEquals(QuarryMath.LiquidStep.NONE, QuarryMath.liquidStep(QuarryMath.Liquid.NONE, true, true, true));
+    }
+
+    @Test
+    void liquidStepModulesFirstButNotOnTheWall() {
+        assertEquals(QuarryMath.LiquidStep.POWER, QuarryMath.liquidStep(QuarryMath.Liquid.LAVA_SOURCE, true, true, false), "Lava to Power first");
+        assertEquals(QuarryMath.LiquidStep.VOID, QuarryMath.liquidStep(QuarryMath.Liquid.LAVA_SOURCE, false, true, false));
+        assertEquals(QuarryMath.LiquidStep.VOID, QuarryMath.liquidStep(QuarryMath.Liquid.LAVA_FLOWING, true, true, false));
+        assertEquals(QuarryMath.LiquidStep.COBBLE, QuarryMath.liquidStep(QuarryMath.Liquid.LAVA_FLOWING, true, false, false), "Lava to Power takes sources only");
+        assertEquals(QuarryMath.LiquidStep.VOID, QuarryMath.liquidStep(QuarryMath.Liquid.WATER, true, true, false));
+        assertEquals(QuarryMath.LiquidStep.DRAIN, QuarryMath.liquidStep(QuarryMath.Liquid.WATERLOGGED, true, true, false));
+        // on the area's edge with liquid outside, the liquid is made solid and kept, never pumped away
+        assertEquals(QuarryMath.LiquidStep.ICE, QuarryMath.liquidStep(QuarryMath.Liquid.WATER, true, true, true));
+        assertEquals(QuarryMath.LiquidStep.OBSIDIAN, QuarryMath.liquidStep(QuarryMath.Liquid.LAVA_SOURCE, true, true, true));
+        assertEquals(QuarryMath.LiquidStep.COBBLE, QuarryMath.liquidStep(QuarryMath.Liquid.LAVA_FLOWING, true, true, true));
+        for (QuarryMath.LiquidStep st : QuarryMath.LiquidStep.values())
+            assertEquals(st == QuarryMath.LiquidStep.ICE || st == QuarryMath.LiquidStep.OBSIDIAN || st == QuarryMath.LiquidStep.COBBLE
+                    || st == QuarryMath.LiquidStep.DRAIN, st.solid(), st.name());
+    }
+
+    @Test
+    void solidifyCostIsAPercentOfABlock() {
+        assertEquals(5_100, QuarryMath.solidifyCost(5_100, 100));
+        assertEquals(2_550, QuarryMath.solidifyCost(5_100, 50));
+        assertEquals(0, QuarryMath.solidifyCost(5_100, 0));
+        assertEquals(0, QuarryMath.solidifyCost(0, 100), "Creative stays free");
+        assertTrue(QuarryMath.solidifyCost(Long.MAX_VALUE / 2, 1000) > 0, "no overflow");
+        assertEquals(100, QuarryMath.SOLIDIFY_PERCENT);
+        assertEquals(100, QuarryModules.Effects.DEFAULT.solidifyPercent());
+        assertEquals(40, QuarryModules.Effects.DEFAULT.withSolidify(40).solidifyPercent());
+    }
+
+    @Test
+    void skipLayerGoesToTheNextLayer() {
+        QuarryMath.Cursor c = new QuarryMath.Cursor();
+        assertTrue(c.begin(10, 9));
+        c.advance(9);
+        assertFalse(c.skipLayer(9));
+        assertEquals(9, c.y);
+        assertEquals(0, c.cell);
+        assertTrue(c.skipLayer(9), "the last layer: the chunk is done");
+        assertEquals(1, c.index);
+    }
 }

@@ -230,6 +230,15 @@ public final class QuarryMath {
             return true;
         }
 
+        /**
+         * #516: the rest of this layer at once (Drain only, whose layer pass already cleared it); returns true when the
+         * chunk is done, as {@link #advance}.
+         */
+        public boolean skipLayer(int floor) {
+            cell = cells - 1;
+            return advance(floor);
+        }
+
         public void nextChunk() {
             index++;
             top = UNSET;
@@ -654,5 +663,51 @@ public final class QuarryMath {
             case NO_POWER, OUTPUT_FULL, FOUND, REDSTONE -> 1; // #515: a redstone pause lets the mined chunk go
             default -> 0;
         };
+    }
+
+    // ------------------------------------------------------------------ #516: liquids made solid before mining
+
+    /**
+     * #516: what a block holds, for the liquid pass: a plain water block (source or flowing), a lava source, flowing lava,
+     * a waterlogged block, water held by a block that can't be drained (kelp, seagrass, a bubble column), another fluid
+     * (a modded one: left as before), or none.
+     */
+    public enum Liquid { NONE, WATER, LAVA_SOURCE, LAVA_FLOWING, WATERLOGGED, WATER_PLANT, OTHER }
+
+    /**
+     * #516: what the quarry does with one liquid block: Lava to Power pumps it, Liquid Void sends it to a tank (or clears
+     * it), or it is made solid (packed ice, obsidian, cobblestone) and then mined; a waterlogged block is drained (its
+     * water to the tank with Liquid Void) and then mined; NONE leaves it (stepped over, as before #516).
+     */
+    public enum LiquidStep { NONE, POWER, VOID, ICE, OBSIDIAN, COBBLE, DRAIN;
+        /** True when the step leaves a solid block in place (to be mined, or kept as a Safe Edges wall). */
+        public boolean solid() {
+            return this == ICE || this == OBSIDIAN || this == COBBLE || this == DRAIN;
+        }
+    }
+
+    /**
+     * #516: the step for a liquid. Lava to Power ({@code lavaPower}) takes a lava source first, then Liquid Void
+     * ({@code liquidVoid}) any water or lava; else water freezes to packed ice, a lava source turns to obsidian and
+     * flowing lava to cobblestone. {@code wall}: Safe Edges keeps this block as its wall (liquid just outside the area),
+     * so it is always made solid, never pumped away. Other fluids are left alone.
+     */
+    public static LiquidStep liquidStep(Liquid l, boolean lavaPower, boolean liquidVoid, boolean wall) {
+        return switch (l) {
+            case NONE, OTHER -> LiquidStep.NONE;
+            case WATERLOGGED -> LiquidStep.DRAIN;
+            case WATER, WATER_PLANT -> liquidVoid && !wall ? LiquidStep.VOID : LiquidStep.ICE;
+            case LAVA_SOURCE -> wall ? LiquidStep.OBSIDIAN : lavaPower ? LiquidStep.POWER : liquidVoid ? LiquidStep.VOID : LiquidStep.OBSIDIAN;
+            case LAVA_FLOWING -> liquidVoid && !wall ? LiquidStep.VOID : LiquidStep.COBBLE;
+        };
+    }
+
+    /** #516: the default cost of making one liquid block solid, in percent of a block's cost (server config). */
+    public static final int SOLIDIFY_PERCENT = 100;
+
+    /** #516: OP to make one liquid block solid: {@code percent} of a block's {@code cost} (never below 0). */
+    public static long solidifyCost(long cost, int percent) {
+        if (cost <= 0 || percent <= 0) return 0;
+        return cost > Long.MAX_VALUE / percent ? Long.MAX_VALUE / 100 : cost * percent / 100;
     }
 }

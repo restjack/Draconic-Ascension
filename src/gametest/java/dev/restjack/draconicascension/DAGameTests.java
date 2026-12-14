@@ -153,6 +153,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.quarry.QuarryRestoreGameTests.tests()); // issue #511 follow-up: the restore pass
             list.addAll(dev.restjack.draconicascension.quarry.QuarryLookGameTests.tests()); // issue #514: the formed look
             list.addAll(dev.restjack.draconicascension.quarry.QuarryRedstoneGameTests.tests()); // issue #515: redstone control and comparator
+            list.addAll(dev.restjack.draconicascension.quarry.QuarryLiquidGameTests.tests()); // issue #516: liquids made solid before mining
             list.addAll(dev.restjack.draconicascension.chrono.ChronoGameTests.tests()); // issue #512
             list.addAll(dev.restjack.draconicascension.celestial.client.PendantPartsGameTests.tests()); // issue #426
             list.addAll(dev.restjack.draconicascension.lance.LanceCreativeGameTests.tests()); // issue #428

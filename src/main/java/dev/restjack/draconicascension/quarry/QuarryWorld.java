@@ -24,6 +24,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.tags.FluidTags;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
@@ -40,8 +42,13 @@ import java.util.UUID;
  *       team (FTB Chunks, the same check as the Portal Pedestal and the Weave threads); in a chunk an active Ward Crystal
  *       of someone who is not the owner, their team or an ally guards; and where another mod cancels the break (the
  *       break event, sent as the owner).</li>
- *   <li><b>Leaves alone</b> (steps over): air, liquids, blocks that can't be broken (bedrock, barriers), blocks with a
- *       block entity (chests, spawners, machines: their contents would spill), and the quarry's own blocks.</li>
+ *   <li><b>Leaves alone</b> (steps over): air, blocks that can't be broken (bedrock, barriers), blocks with a block
+ *       entity (chests, spawners, machines: their contents would spill), the quarry's own blocks, and fluids other than
+ *       water and lava (a modded oil, say).</li>
+ *   <li><b>Liquids</b> (#516, {@link #liquid}): before a layer is mined, the water and lava in it and in the layer above
+ *       (inside the area only) are made solid, so nothing pours into the pit: water to packed ice, a lava source to
+ *       obsidian, flowing lava to cobblestone; a waterlogged block is drained. Then they are mined as blocks. Lava to
+ *       Power and Liquid Void take the liquid instead when fitted ({@link QuarryMath#liquidStep}).</li>
  *   <li><b>Stops at</b> (part 5, Stop at finds on): spawners, storage, geodes and structures ({@link #findAt},
  *       {@link #structureAt}) until the owner presses Continue.</li>
  * </ul>
@@ -72,11 +79,44 @@ public final class QuarryWorld {
         return NeoForge.EVENT_BUS.post(new BreakBlockEvent(level, pos, state, as)).isCanceled();
     }
 
-    /** True for a block the quarry steps over: air, liquid, unbreakable, or one with a block entity. */
+    /**
+     * True for a block the quarry steps over: air, liquid, unbreakable, or one with a block entity. #516: water and lava
+     * are made solid before they get here ({@link #liquid}), so only other fluids, and liquid that may not be touched,
+     * are stepped over.
+     */
     public static boolean skipped(ServerLevel level, BlockPos pos, BlockState state) {
         if (state.isAir() || state.getBlock() instanceof LiquidBlock) return true;
         if (state.getDestroySpeed(level, pos) < 0) return true;
         return state.hasBlockEntity();
+    }
+
+    /**
+     * #516: the liquid a block holds, by the fluid tags (so a pack's fluid tagged as water or lava counts): a plain water
+     * or lava block, a waterlogged block, water in a block that can't be drained (kelp, seagrass, a bubble column),
+     * another fluid, or none.
+     */
+    public static QuarryMath.Liquid liquid(BlockState state) {
+        var f = state.getFluidState();
+        if (f.isEmpty()) return QuarryMath.Liquid.NONE;
+        boolean water = f.is(FluidTags.WATER), lava = f.is(FluidTags.LAVA);
+        if (state.getBlock() instanceof LiquidBlock) {
+            if (water) return QuarryMath.Liquid.WATER;
+            if (lava) return f.isSource() ? QuarryMath.Liquid.LAVA_SOURCE : QuarryMath.Liquid.LAVA_FLOWING;
+            return QuarryMath.Liquid.OTHER;
+        }
+        if (water && state.hasProperty(BlockStateProperties.WATERLOGGED)) return QuarryMath.Liquid.WATERLOGGED;
+        return water ? QuarryMath.Liquid.WATER_PLANT : QuarryMath.Liquid.OTHER;
+    }
+
+    /** #516: what a liquid becomes when it is made solid ({@link QuarryMath.LiquidStep#solid}); null for the other steps. */
+    public static @Nullable BlockState solidOf(QuarryMath.LiquidStep step, BlockState state) {
+        return switch (step) {
+            case ICE -> Blocks.PACKED_ICE.defaultBlockState();
+            case OBSIDIAN -> Blocks.OBSIDIAN.defaultBlockState();
+            case COBBLE -> Blocks.COBBLESTONE.defaultBlockState();
+            case DRAIN -> state.setValue(BlockStateProperties.WATERLOGGED, false);
+            default -> null;
+        };
     }
 
     /** What the block drops when the quarry mines it (as a netherite pickaxe would, no enchantments). */
@@ -154,6 +194,33 @@ public final class QuarryWorld {
             if (!b.getFluidState().isEmpty() || b.getBlock() instanceof FallingBlock) return true;
         }
         return false;
+    }
+
+    /**
+     * #516, without Safe Edges: what seals a block on the area's edge ({@code box} as for {@link #holdsBack}) once it is
+     * mined, when water or lava is just outside it (not below): packed ice for water, obsidian for a lava source,
+     * cobblestone for flowing lava; null when no such liquid is outside. Liquid outside the area is never touched.
+     */
+    public static @Nullable BlockState sealFor(ServerLevel level, BlockPos pos, int[] box) {
+        int x = pos.getX(), z = pos.getZ();
+        if (x != box[0] && x != box[3] && z != box[2] && z != box[5] && pos.getY() != box[4]) return null;
+        BlockPos.MutableBlockPos n = new BlockPos.MutableBlockPos();
+        for (Direction d : Direction.values()) {
+            if (d == Direction.DOWN) continue;
+            n.setWithOffset(pos, d);
+            boolean outside = n.getX() < box[0] || n.getX() > box[3] || n.getZ() < box[2] || n.getZ() > box[5] || n.getY() > box[4];
+            if (!outside || !level.isLoaded(n)) continue;
+            var f = level.getBlockState(n).getFluidState();
+            if (f.isEmpty()) continue;
+            if (f.is(FluidTags.WATER)) return Blocks.PACKED_ICE.defaultBlockState();
+            if (f.is(FluidTags.LAVA)) return (f.isSource() ? Blocks.OBSIDIAN : Blocks.COBBLESTONE).defaultBlockState();
+        }
+        return null;
+    }
+
+    /** #516: a block a liquid is made into (packed ice, obsidian, cobblestone): on the edge it is kept as the seal. */
+    public static boolean sealBlock(BlockState state) {
+        return state.is(Blocks.PACKED_ICE) || state.is(Blocks.OBSIDIAN) || state.is(Blocks.COBBLESTONE);
     }
 
     /**

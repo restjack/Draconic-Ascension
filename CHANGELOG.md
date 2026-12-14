@@ -223,6 +223,10 @@ CodeChicken Lib `port.3`.
 - Crystal Quarry looks formed: the casings' purple stripes glow as one ring round the base, and the crystal gives light
   and pulses (dim purple idle, brighter while mining, amber while waiting, green when done). A broken quarry goes dark,
   so a missing part is easy to spot (#514).
+- Crystal Quarry: water and lava in the area no longer pour into the pit. Before a layer is mined, water freezes to
+  packed ice and lava turns to obsidian (sources) or cobblestone (flowing), then they are mined like blocks, for one
+  block's power each. Liquid Void and Lava to Power still take the liquid first, and a new Drain only switch (with Liquid
+  Void) just empties a lake or a lava pool (#516).
 
 ### Fixed
 

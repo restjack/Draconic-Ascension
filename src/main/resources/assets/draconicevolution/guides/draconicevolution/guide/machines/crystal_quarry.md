@@ -68,6 +68,14 @@ These are the defaults; server owners can change them in the `[crystalQuarry]` s
 
 **Ores only** (a Setup switch, every mode): mines only the ores and puts their stone back, so the ground stays whole. It needs no module and costs no extra power.
 
+**Drain** (Drain only, a Setup switch, needs Liquid Void): only clears the water and lava in the area into a tank (or away) and mines nothing else, to empty a lake or a lava pool.
+
+## Water and lava
+
+Liquids in the area never pour into the pit. Before the quarry mines a layer, the water in it and in the layer above freezes to packed ice, lava sources turn to obsidian and flowing lava to cobblestone. Then they are mined like other blocks: packed ice gives nothing without Silk Touch, obsidian gives obsidian. A waterlogged block is drained first. Each liquid made solid costs as much power as a block.
+
+Liquid outside the area is never touched. Where water or lava sits just outside the edge, the edge block is mined and its spot sealed with the liquid made solid; with **Safe Edges** the edge block stays instead. Liquid Void (to a tank) and Lava to Power (to energy) take the liquid first when they are fitted. Other fluids are stepped over.
+
 Press **Start**. Stop keeps the job; Clear drops it. **Queue** adds the setup to the queue (up to 6 jobs); the next one starts when a job finishes.
 
 A job may cover at most 144 chunks (12 x 12), counting the whole area; a box counts its area in whole chunks.
@@ -96,7 +104,7 @@ The quarry's own:
 - **Ore Scanner** (Wyvern and up): skips a chunk with no ores.
 - **Extra Head** (Draconic and up): one more head that mines its own chunk at the same time.
 - **Auto-Smelt** (Wyvern and up): ores come out smelted.
-- **Safe Edges**: leaves a wall where the edge holds back water, lava, sand or gravel.
+- **Safe Edges**: leaves a wall where the edge holds back water, lava, sand or gravel (water and lava on the edge itself freeze into that wall).
 - **Clean Cut**: puts stone back where sand or gravel would fall in.
 - **Mob Guard**: torches on the floor of each finished chunk.
 - **Lava to Power** (Draconic and up): lava in the area becomes energy.

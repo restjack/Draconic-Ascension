@@ -80,6 +80,8 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     public static final int SETUP = 0, JOB = 1, QUEUE = 2, MODULES = 3;
     /** Part 4a: a module row's height on the Modules page, and the most rows (Chaotic's 8 slots). */
     private static final int MOD_ROW = 13, MOD_ROWS = 8;
+    /** #516: the Setup page's last row holds three switches: Preview, Ores only and Drain (their x past {@link #X}). */
+    private static final int ORES_X = 68, DRAIN_X = 148;
     /** Part 4b: Creative's built-in modules, two columns of this many rows, this high. */
     private static final int CREATIVE_ROWS = 9, CREATIVE_ROW = 11;
     private static final int TAB_Y = 15, PAGE_Y = 34, PREVIEW_Y = PAGE_Y + 6 * ROW, EST_Y = PREVIEW_Y + ROW + 1,
@@ -377,10 +379,15 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         SidePanel.flatToggleRow(g, X, PREVIEW_Y, () -> QuarryPreview.on(tile.getBlockPos()), () -> show(tr(QuarryPreview.toggle(tile) ? "msg.preview.on"
                 : "msg.preview.off")), tr("preview"), this::previewTip);
         // #511 follow-up: Ores only (was the Restore module's job), every mode, set while no job is set
-        SidePanel.flatToggleRow(g, X + CW / 2, PREVIEW_Y, () -> tile.oresOnly.get(), () -> {
+        SidePanel.flatToggleRow(g, X + ORES_X, PREVIEW_Y, () -> tile.oresOnly.get(), () -> {
             if (locked()) return;
             tile.requestInfo(QuarryTile.INFO_ORES, !tile.oresOnly.get());
         }, tr("ores"), () -> lockedLine(new ArrayList<>(List.of(tr("ores"), onOff(tile.oresOnly.get()), tr("ores.info").withStyle(ChatFormatting.GRAY)))));
+        // #516: Drain only (needs Liquid Void), every mode, set while no job is set; the row is short ("Drain") to fit three switches
+        SidePanel.flatToggleRow(g, X + DRAIN_X, PREVIEW_Y, () -> tile.drainOnly.get(), () -> {
+            if (locked()) return;
+            tile.requestInfo(QuarryTile.INFO_DRAIN, !tile.drainOnly.get());
+        }, tr("drain"), () -> lockedLine(new ArrayList<>(List.of(tr("drain.name"), onOff(tile.drainOnly.get()), tr("drain.info").withStyle(ChatFormatting.GRAY)))));
         place(text(g, this::estimateChunks).setTooltip(this::estimateTip), g, X, EST_Y, CW, 9);
         place(text(g, this::estimateWork).setTooltip(this::estimateTip), g, X, EST_Y + 10, CW, 9);
     }
