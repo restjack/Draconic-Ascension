@@ -38,7 +38,8 @@ Short of energy, it waits and speeds nothing up. The **Control** tab sets how re
 
 ## Rules
 
-- Crystals do not stack. Where two cubes overlap, the fastest crystal speeds the block up; with the same speed, just one of them does.
+- Crystals do not stack. Where two cubes overlap, the fastest running crystal speeds the block up; with the same speed, just one of them does.
+- A crystal with no power, switched off or stopped by redstone leaves its blocks to the next crystal in range. One that ran out of power starts again once it holds a second's worth.
 - Spawners, reactors, energy cores and other speed-up blocks are never sped up (the block tag `draconicascension:chrono_blocked`, plus the server's own list).
 - Another player's Ward Crystal or claim keeps it out of those chunks.
 - Only the owner, their team or an op can change its settings.

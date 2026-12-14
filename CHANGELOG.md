@@ -208,6 +208,8 @@ CodeChicken Lib `port.3`.
   swirl, Mob Grinder area outline, Elevator and Launch Pad sparks, and the Laser Drill and Chaos Lance beams (were
   white or Chaotic red). They still work on Chaotic numbers (#503).
 - Crystal Quarry Overclock module: 2x speed now costs 3x the power a tick (+50% a block), not 3x a block (#511).
+- Chrono Crystals: only a running crystal claims the blocks where cubes overlap. One with no power, switched off or
+  stopped by redstone no longer keeps a weaker powered crystal from speeding them up (#512).
 
 ### Fixed
 

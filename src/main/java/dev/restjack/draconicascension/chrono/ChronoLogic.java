@@ -91,6 +91,15 @@ public final class ChronoLogic {
         return cost(base, multiplier, 1);
     }
 
+    /** Ticks of power a crystal that ran dry must hold before it starts again (#512 follow-up: no flicker at the edge). */
+    public static final int RESTART_TICKS = 20;
+
+    /** What a crystal that ran dry needs stored to start again: {@link #RESTART_TICKS} ticks of {@code cost}. Saturates. */
+    public static long restartNeed(long cost) {
+        if (cost <= 0) return 0;
+        return cost > Long.MAX_VALUE / RESTART_TICKS ? Long.MAX_VALUE : cost * RESTART_TICKS;
+    }
+
     public static boolean machines(int mode) {
         return mode == MODE_MACHINES || mode == MODE_BOTH;
     }
@@ -104,7 +113,7 @@ public final class ChronoLogic {
     }
 
     /**
-     * No stacking: of two crystals that both reach a block, the one with the higher multiplier speeds it up; on a tie
+     * No stacking: of two powered crystals that both reach a block, the one with the higher multiplier speeds it up; on a tie
      * the one at the lower packed position ({@code BlockPos.asLong}), so the pick never changes between ticks.
      */
     public static boolean beats(int multA, long posA, int multB, long posB) {
