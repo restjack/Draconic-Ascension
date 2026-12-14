@@ -51,6 +51,7 @@ The tier tooltip, the card and the Info window show the server's numbers.
 ### Liquid XP
 
 - Pipes fill the XP tank with any mod's liquid XP (fluids in the `c:experience` tag), and can pump it out again.
+- **Store** and **Take** in Settings move your own XP into the XP tank (up to its room) and back out: click for 1 level, Shift-click for 10, Ctrl-click for all of it. Only the owner or their team. Works with every cost type.
 - A **Rift Tank** next to it gives XP from its channel on the tank's side that faces the Disenchanter, when that side is set **Out** or **Both**. Rift Tanks keep XP as points, so this works with no liquid XP mod: store XP into the tank from its screen. A tank away from its home dimension pays its usual energy for it.
 - With the liquid XP cost, **Drop level** puts its XP back into the XP tank, then into a Rift Tank next to it on a side set **In** or **Both**, while there is room. Only what does not fit goes to the player, or out as orbs.
 - The card's tooltip shows the liquid XP it can reach. Breaking the block lets its XP tank out as XP orbs.
