@@ -28,11 +28,16 @@ public final class ShieldNet {
     static final double SEND_RANGE = 128;
 
     /**
-     * One wearer's dome. Step 3: {@link #flags} ({@link #PLANTED}: the dome stays at {@code x, y, z}, its middle;
-     * {@link #BROKEN}: overloaded and coming back, drawn as a faint grey dome of the tier's radius).
+     * One wearer's dome. Step 3: {@link #flags} ({@link #PLANTED}: the dome stays at {@code x, y, z}, its middle, with
+     * the ground {@code drop} blocks under it (#506); {@link #BROKEN}: overloaded and coming back, drawn as a faint grey
+     * dome of the tier's radius). #506: {@link #GROUND_OFF} (the gauntlet's ground ring is off: no ring, the dome fades
+     * out toward the ground) and the wearer's own look for their dome ({@link #ownLook}, 2 bits at {@link #LOOK_SHIFT}).
+     * #509: a planted dome's time: {@code left} ticks of {@code total} when it was sent (total 0: no time limit), for the
+     * countdown ring.
      */
-    public record Dome(int entity, int tier, int mode, float radius, int flags, double x, double y, double z) implements CustomPacketPayload {
-        public static final int PLANTED = 1, BROKEN = 2;
+    public record Dome(int entity, int tier, int mode, float radius, int flags, double x, double y, double z, float drop, int left,
+                       int total) implements CustomPacketPayload {
+        public static final int PLANTED = 1, BROKEN = 2, GROUND_OFF = 4, LOOK_SHIFT = 3;
         public static final Type<Dome> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "shield_dome"));
         static final StreamCodec<RegistryFriendlyByteBuf, Dome> CODEC = StreamCodec.of((buf, d) -> {
             buf.writeVarInt(d.entity);
@@ -44,13 +49,19 @@ public final class ShieldNet {
                 buf.writeDouble(d.x);
                 buf.writeDouble(d.y);
                 buf.writeDouble(d.z);
+                buf.writeFloat(d.drop);
+                buf.writeVarInt(d.left);
+                buf.writeVarInt(d.total);
             }
         }, buf -> {
             int entity = buf.readVarInt(), tier = buf.readByte(), mode = buf.readByte();
             float radius = buf.readFloat();
             int flags = buf.readByte();
-            boolean planted = (flags & PLANTED) != 0;
-            return new Dome(entity, tier, mode, radius, flags, planted ? buf.readDouble() : 0, planted ? buf.readDouble() : 0, planted ? buf.readDouble() : 0);
+            if ((flags & PLANTED) == 0) return new Dome(entity, tier, mode, radius, flags, 0, 0, 0, 0, 0, 0);
+            double x = buf.readDouble(), y = buf.readDouble(), z = buf.readDouble();
+            float drop = buf.readFloat();
+            int left = buf.readVarInt();
+            return new Dome(entity, tier, mode, radius, flags, x, y, z, drop, left, buf.readVarInt());
         });
 
         public ShieldMath.Mode modeEnum() {
@@ -63,6 +74,16 @@ public final class ShieldNet {
 
         public boolean broken() {
             return (flags & BROKEN) != 0;
+        }
+
+        /** #506: the gauntlet's ground ring is off. */
+        public boolean groundOff() {
+            return (flags & GROUND_OFF) != 0;
+        }
+
+        /** #506: how the wearer wants to see their own dome (Normal, Faint, Hidden). */
+        public ShieldMath.DomeLook ownLook() {
+            return ShieldMath.DomeLook.of(flags >> LOOK_SHIFT & 3);
         }
 
         @Override
@@ -92,7 +113,8 @@ public final class ShieldNet {
 
     /**
      * Step 2, client to server: a Shield Gauntlet key was pressed. {@link #PULSE}: the knockback pulse; {@link #FRIENDS}:
-     * the next friends setting; {@link #REFLECT}: reflect on or off; step 3 {@link #PLANT}: plant the dome or pick it up. The server checks everything (worn, tier, energy,
+     * the next friends setting; {@link #REFLECT}: reflect on or off (#506: the client sends neither now, the settings
+     * screen does it; kept for older clients); step 3 {@link #PLANT}: plant the dome or pick it up. The server checks everything (worn, tier, energy,
      * cooldown) and answers on the action bar.
      */
     public record Key(int action) implements CustomPacketPayload {
@@ -107,12 +129,36 @@ public final class ShieldNet {
         }
     }
 
+    /**
+     * #506, client to server: the settings screen's choices for one gauntlet: {@code target}
+     * ({@link ShieldService#TARGET_WORN} the working worn one, {@link ShieldService#TARGET_MAIN_HAND} the one in the main
+     * hand), its {@link ShieldOptions}, reflect and friends. Sent on every change; the server checks it all
+     * ({@link ShieldService#applySettings}).
+     */
+    public record Settings(int target, ShieldOptions options, boolean reflect, int friends) implements CustomPacketPayload {
+        public static final Type<Settings> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "shield_settings"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Settings> CODEC = StreamCodec.of((buf, m) -> {
+            buf.writeByte(m.target);
+            ShieldOptions.STREAM.encode(buf, m.options);
+            buf.writeBoolean(m.reflect);
+            buf.writeByte(m.friends);
+        }, buf -> new Settings(buf.readByte(), ShieldOptions.STREAM.decode(buf), buf.readBoolean(), buf.readByte()));
+
+        @Override
+        public Type<Settings> type() {
+            return TYPE;
+        }
+    }
+
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("2").optional(); // 2: step 3's dome flags and ripple
+        var registrar = event.registrar("4").optional(); // 2: step 3's dome flags and ripple; 3: #506's settings and dome look; 4: #509's timer and My shots pass
         registrar.playToClient(Dome.TYPE, Dome.CODEC); // client handler: ShieldClient
         registrar.playToClient(Ripple.TYPE, Ripple.CODEC);
         registrar.playToServer(Key.TYPE, Key.CODEC, (key, context) -> context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer p) ShieldService.onKey(p, key.action());
+        }));
+        registrar.playToServer(Settings.TYPE, Settings.CODEC, (m, context) -> context.enqueueWork(() -> {
+            if (context.player() instanceof ServerPlayer p) ShieldService.applySettings(p, m.target(), m.options(), m.reflect(), m.friends());
         }));
     }
 
@@ -120,8 +166,9 @@ public final class ShieldNet {
         int flags = ShieldService.lookFlags(s);
         float radius = s.radius > 0 ? s.radius : (flags & Dome.BROKEN) != 0 ? ShieldService.tierRadius(s) : 0;
         Vec3 c = s.planted;
-        return c == null ? new Dome(wearer.getId(), Math.max(0, s.tier), s.mode.ordinal(), radius, flags, 0, 0, 0)
-                : new Dome(wearer.getId(), Math.max(0, s.tier), s.mode.ordinal(), radius, flags, c.x, c.y, c.z);
+        if (c == null) return new Dome(wearer.getId(), Math.max(0, s.tier), s.mode.ordinal(), radius, flags, 0, 0, 0, 0, 0, 0);
+        int total = s.plantedTotal, left = total <= 0 ? 0 : (int) Math.max(0, Math.min(total, s.plantedUntil - wearer.level().getGameTime()));
+        return new Dome(wearer.getId(), Math.max(0, s.tier), s.mode.ordinal(), radius, flags, c.x, c.y, c.z, s.plantedDrop, left, total);
     }
 
     /** Sends the wearer's dome to every real player near them, or near the planted dome, who has DA (the wearer too). */

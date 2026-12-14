@@ -21,6 +21,7 @@ public final class CreativeTier {
     public static final String PREFIX = "creative_";
     /** The tier a Creative block runs on: the top tier. */
     public static final int TIER = BreakTimes.CHAOTIC;
+    /** #503: the Creative look and colour (a fifth look, the Creative pink) are in {@link CreativeLook}. */
     /** Lang key of the shown tier name, "Creative". */
     public static final String NAME_KEY = "tier.draconicascension.creative";
 

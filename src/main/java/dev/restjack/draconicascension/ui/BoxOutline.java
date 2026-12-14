@@ -14,7 +14,8 @@ import net.minecraft.world.phys.AABB;
  * When: only while the block's "Show area" toggle is on, screen open or not (#166; before, it also showed while the
  * screen was open).
  * Look: solid lines {@value #WIDTH} px wide in the block's tier colour ({@link LookGeo#C}: Drake blue, Wyvern purple,
- * Draconic orange, Chaotic red), through the vanilla line render type (Sodium / Iris safe). Client only.
+ * Draconic orange, Chaotic red; Creative blocks the shared Creative pink, #503), through the vanilla line render type
+ * (Sodium / Iris safe). Client only.
  * <p>
  * Renderers ask {@link #shown} with the toggle.
  */
@@ -28,7 +29,7 @@ public final class BoxOutline {
         return showArea;
     }
 
-    /** The colour for a tier look (0 Drake .. 3 Chaotic). */
+    /** The colour for a look (0 Drake .. 3 Chaotic, 4 Creative: {@link CreativeLook#LOOK}, #503). */
     public static int colour(int look) {
         return 0xFF000000 | LookGeo.C[Math.max(0, Math.min(LookGeo.C.length - 1, look))];
     }

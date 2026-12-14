@@ -14,6 +14,7 @@ import dev.restjack.draconicascension.client.CachedGeo;
 import dev.restjack.draconicascension.client.CrystalCache;
 import dev.restjack.draconicascension.client.FarTint;
 import dev.restjack.draconicascension.client.CrystalLook;
+import dev.restjack.draconicascension.ui.CreativeLook;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -33,7 +34,13 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  */
 public final class FieldCrystalModel {
     /** Teal crystal colours per tier, a little brighter each tier. */
-    private static final float[][] CRYSTAL = {{0F, 0.45F, 0.42F}, {0F, 0.55F, 0.52F}, {0F, 0.62F, 0.58F}, {0.04F, 0.72F, 0.66F}};
+    /** Per look: Drake .. Chaotic teal, then the Creative pink (#503, {@link CreativeLook#LOOK}; times 1.4 is {@link CreativeLook#RGB}). */
+    private static final float[][] CRYSTAL = {{0F, 0.45F, 0.42F}, {0F, 0.55F, 0.52F}, {0F, 0.62F, 0.58F}, {0.04F, 0.72F, 0.66F}, creative()};
+
+    private static float[] creative() {
+        int c = CreativeLook.RGB;
+        return new float[]{(c >> 16 & 255) / 255F / 1.4F, (c >> 8 & 255) / 255F / 1.4F, (c & 255) / 255F / 1.4F};
+    }
 
     private static final RenderType FALLBACK = RenderTypes.entityTranslucent(Identifier.fromNamespaceAndPath(MODID, "textures/block/crystal_far.png"));
     /** Same steel as the Fusion Conductor ring. */

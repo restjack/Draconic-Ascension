@@ -31,21 +31,36 @@ These are the default numbers; the server can change them, and the tooltip shows
 - Only one gauntlet works at a time: the highest tier that has charge.
 - Other players and what they shoot pass through, unless the server turns on `worksInPvp`. Bosses (and Draconic's Chaos Guardian) pass through.
 - An arrow or trident a player could pick up drops at the edge; other projectiles are gone, without exploding.
+- It works both ways: shots fired from inside stop at the edge too (yours pass while **My shots pass** is on).
+- **Explosions:** a blast outside breaks no blocks and hurts no one inside the dome, and a blast inside breaks nothing and hurts no one outside it. Each blast held costs energy (25k, 50k or 100k OP a point of blast power; TNT is 4). A blast too big for the tier (over 6, 10 or 20 power) breaks the shield and goes through.
 - The tooltip shows the charge and the shield's state: not worn, standby, active, off (no charge), broken, and "planted" while it is planted.
 
 ## Keys
 
-All three are in Options, Controls, Key Binds, in the Draconic Ascension group, and only do something while you wear a gauntlet.
+All three are in Options, Controls, Key Binds, in the Draconic Ascension group.
 
-- **Shield Gauntlet: knockback pulse** (G): the knockback pulse.
-- **Shield Gauntlet: who passes** (Alt+G): who passes. Sneak + this key: reflect on or off.
-- **Shield Gauntlet: plant or pick up the dome** (Alt+P): the planted dome.
+- **Shield Gauntlet: knockback pulse** (G): the knockback pulse, while you wear a gauntlet.
+- **Shield Gauntlet: open settings** (Alt+G): the settings screen, for the gauntlet you wear or hold. Right-clicking with a gauntlet in your main hand opens it too.
+- **Shield Gauntlet: plant or pick up the dome** (Alt+P): the planted dome, while you wear a gauntlet.
+
+## Settings
+
+Each gauntlet keeps its own settings:
+
+- **On:** switch the shield off to keep its charge. Off, it uses no energy and does nothing.
+- **Size:** from 1 block up to the tier's radius. A smaller shield uses less energy (half the size, a quarter of the energy).
+- **Reflect** (Draconic and Chaotic) and **who passes**: see Combat below.
+- **Pulse on hit:** the knockback pulse goes off by itself when a hit wakes the shield.
+- **Edge damage:** hostile mobs pushed out of the shield take a little damage, for some energy each. Team mates, pets, passive mobs and bosses are never hurt.
+- **Your dome:** how you see your own dome: Normal, Faint or Hidden. Others still see it.
+- **Ground ring:** the bright ring where the dome meets the ground. Off, the dome fades out toward the ground and leaves no circle, for everyone.
+- **My shots pass:** your own arrows and thrown things, and your friends' if friends pass, go out through the shield. Off, they stop at the edge like everyone else's.
 
 ## Combat
 
 - **Knockback pulse:** throws hostile and neutral mobs out of the shield. It also goes off by itself when a hit wakes the shield. Each pulse uses energy (50k, 150k or 400k OP), then waits 3 seconds.
-- **Reflect** (Draconic and Chaotic): sneak + Alt+G turns it on. With reflect on, arrows, fireballs, wither skulls, wind charges, snowballs and llama spit fly back at whoever shot them, for extra energy each (25k or 40k OP). Potions, eggs, ender pearls and a player's trident are only stopped.
-- **Friends:** the who-passes key (Alt+G) picks who passes: team and pets, pets only, team only, or nobody. Team mates (FTB Teams, a scoreboard team or a `/rift party`) and their shots pass; tamed pets of you or your team are never pushed. You always pass your own shield.
+- **Reflect** (Draconic and Chaotic): turn it on in the settings screen. With reflect on, arrows, fireballs, wither skulls, wind charges, snowballs and llama spit fly back at whoever shot them, for extra energy each (25k or 40k OP). Potions, eggs, ender pearls and a player's trident are only stopped.
+- **Friends:** the settings screen picks who passes: team and pets, pets only, team only, or nobody. Team mates (FTB Teams, a scoreboard team or a `/rift party`) and their shots pass; tamed pets of you or your team are never pushed. You always pass your own shield.
 - **Overload:** more hits than it takes in 2 seconds (10, 20 or 40), or one very heavy hit (12, 24 or 48 damage, a creeper blast for example), break the shield. It stays off for 10, 8 or 6 seconds, shows as a faint grey dome, then comes back by itself.
 - **Low power:** a warning plays once when the charge drops under 10%.
 
@@ -57,6 +72,8 @@ Press the plant key (Alt+P) to leave the dome where you stand, as a base defence
 - It uses half as much energy again as a dome around you (150%), from the gauntlet you still wear.
 - It comes back to you by itself when you go more than 32 blocks away, change dimension, log out, die or take the gauntlet off. Nothing is placed in the world, and you have one planted dome at most.
 - With the shield down (no charge, or broken) there is nothing to plant.
+- It lasts 30 seconds, then comes back to you by itself. A ring around the anchor shrinks as its time runs out, and the action bar counts down. Then wait 10 seconds before planting again.
+- It keeps mobs inside until it ends, as well as hostile mobs outside. You and your friends walk through.
 
 ## Falls and lava
 

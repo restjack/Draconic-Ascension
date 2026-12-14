@@ -27,13 +27,28 @@ defence, it takes falls and short lava dips for the wearer, and it charges from 
 
 ## Keys
 
-In Options, Controls, Key Binds, group Draconic Ascension; they only send anything while a gauntlet is worn.
+In Options, Controls, Key Binds, group Draconic Ascension. Pulse and plant only send anything while a gauntlet is worn.
 
 | Key | Default | Does |
 |---|---|---|
 | Shield Gauntlet: knockback pulse | G | the pulse |
-| Shield Gauntlet: who passes (sneak: reflect on or off) | Alt+G | the friends setting; with sneak, reflect |
+| Shield Gauntlet: open settings | Alt+G | the settings screen for the worn gauntlet, else the one in the main hand (right-click with it in the main hand opens it too) |
 | Shield Gauntlet: plant or pick up the dome | Alt+P | the planted dome |
+
+## Settings (#506)
+
+Saved per gauntlet (`shield_options`; reflect and who passes keep `shield_reflect` and `shield_friends`). The screen
+sends them to the server (`shield_settings`), which checks them: the size is kept between 1 and the tier's radius.
+
+- **On**: off means no shield and no drain.
+- **Size**: 1 up to the tier's radius; drain scales with (size / full size) squared, never up. Full size is kept as
+  "full", so it follows the server's `radius`.
+- **Reflect**, **who passes**, **pulse on hit** (also needs the server's `pulseOnHit`).
+- **Edge damage** (server `edgeDamage` on): a hostile mob pushed out takes `edgeDamageAmount` (1 / 1.5 / 2) for
+  `edgeCost` (5k / 10k / 20k OP), at most once per `edgeCooldownTicks` (20) per mob, no knockback. Never friends,
+  block-listed (bosses) or passive mobs. Death message: "was zapped by ...'s shield".
+- **Your dome**: Normal / Faint / Hidden, the wearer's own view (the fainter of this and the client `ownDome` wins).
+- **Ground ring**: off hides the bright ground ring and fades the dome out toward the ground, for every viewer.
 
 ## Combat
 
@@ -58,6 +73,11 @@ The plant key leaves the sphere where the wearer stands; the key again picks it 
 - Drain: the normal standby or active drain x `plantedDrainPercent` (150%), from the worn gauntlet.
 - It comes back to the wearer by itself beyond `plantRange` (32 blocks), on a dimension change, log out, death, or when
   the gauntlet is taken off. It is never saved and places no blocks; one per player.
+- #509: it lasts `plantSeconds` (30 per tier), with a countdown ring on the dome and on the action bar, then
+  `plantCooldownSeconds` (10) before the next. It keeps mobs inside until it ends (`trapMobs`; players with
+  `trapPlayers` where PvP allows); the wearer and friends walk through.
+- #509, both ways (worn or planted): blasts are held at the edge (`holdExplosions`, `blastCostPerPower`,
+  `maxBlastPower`), and shots from inside stop at the edge (`stopOutgoing`) unless the gauntlet's My shots pass is on.
 
 ## Falls and lava
 

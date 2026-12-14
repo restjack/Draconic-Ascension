@@ -108,4 +108,30 @@ class ShieldRulesTest {
         assertFalse(ShieldRules.meleeActivates(false, true, false, false, false), "a friend's hit doesn't wake it");
         assertTrue(ShieldRules.meleeActivates(false, false, false, false, false));
     }
+
+    /** #506: the edge hurts hostile mobs only: never friends, listed mobs, neutral or passive mobs, or projectiles. */
+    @Test
+    void edgeHurtsHostilesOnly() {
+        assertTrue(ShieldRules.edgeHurts(new ShieldRules.Facts(ShieldRules.Kind.HOSTILE, false, false, false, false, false)));
+        assertFalse(ShieldRules.edgeHurts(new ShieldRules.Facts(ShieldRules.Kind.HOSTILE, true, false, false, false, false)), "listed");
+        assertFalse(ShieldRules.edgeHurts(new ShieldRules.Facts(ShieldRules.Kind.HOSTILE, false, false, false, false, true)), "a friend");
+        assertFalse(ShieldRules.edgeHurts(new ShieldRules.Facts(ShieldRules.Kind.NEUTRAL, false, false, false, false, false)), "neutral");
+        assertFalse(ShieldRules.edgeHurts(new ShieldRules.Facts(ShieldRules.Kind.OTHER, false, false, false, false, false)), "passive");
+        assertFalse(ShieldRules.edgeHurts(new ShieldRules.Facts(ShieldRules.Kind.PROJECTILE, false, false, false, false, false)), "a projectile");
+    }
+
+    /** #509: going out, only listed shots and, with My shots pass, the wearer's and friends'. */
+    @Test
+    void passesOut() {
+        ShieldRules.Facts own = new ShieldRules.Facts(PROJECTILE, false, true, false, false, false);
+        ShieldRules.Facts friend = new ShieldRules.Facts(PROJECTILE, false, false, true, false, true);
+        ShieldRules.Facts stranger = new ShieldRules.Facts(PROJECTILE, false, false, true, false, false);
+        ShieldRules.Facts boss = new ShieldRules.Facts(PROJECTILE, true, false, false, false, false);
+        assertTrue(ShieldRules.passesOut(own, true));
+        assertFalse(ShieldRules.passesOut(own, false), "My shots pass off");
+        assertTrue(ShieldRules.passesOut(friend, true));
+        assertFalse(ShieldRules.passesOut(friend, false));
+        assertFalse(ShieldRules.passesOut(stranger, true), "another player's shot from inside stops");
+        assertTrue(ShieldRules.passesOut(boss, false), "listed");
+    }
 }

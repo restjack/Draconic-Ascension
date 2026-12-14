@@ -93,6 +93,7 @@ public final class ComponentHashGameTests {
         m.put("shield_mode", 9); // standby, planted
         m.put("shield_reflect", true);
         m.put("shield_friends", 3);
+        m.put("shield_options", new dev.restjack.draconicascension.shield.ShieldOptions(false, 4, false, false, 2, false, false)); // #506, #509
         m.put("tablet_id", id);
         m.put("tablet_op", 1_000L);
         m.put("rift_card", new LinkCard.Data(id, "name", 42L, 1, "at", 2, false));

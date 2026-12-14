@@ -67,8 +67,8 @@ public final class LaserDrillLook {
     }
 
     /** The Chaotic drill's black steel rings; the other tiers plain steel (-1). */
-    /** #401: the Creative drill's beam, sparks and crystal: a cool white, told apart from every tier. */
-    public static final int CREATIVE_RGB = 0xF4F7FF;
+    /** #401: the Creative drill's beam, sparks and crystal; #503: the shared Creative pink (was a cool white). */
+    public static final int CREATIVE_RGB = dev.restjack.draconicascension.ui.CreativeLook.RGB;
 
     public static int ringTint(int tier) {
         return tier >= LaserDrillMath.CHAOTIC ? 0xFF3C3842 : -1;

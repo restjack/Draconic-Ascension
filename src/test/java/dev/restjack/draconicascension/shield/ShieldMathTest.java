@@ -237,4 +237,86 @@ class ShieldMathTest {
         assertTrue(ShieldMath.DomeLook.FAINT.alpha(0x48) < 0x48 && ShieldMath.DomeLook.FAINT.alpha(0x48) > 0);
         assertEquals(0, ShieldMath.DomeLook.HIDDEN.alpha(0x48));
     }
+
+    /** #506: the size picked is kept between 1 and the tier's radius; 0 is the full size. */
+    @Test
+    void sizeStaysInTheTier() {
+        assertEquals(5, ShieldMath.radius(U, 1, 0), "0: full size");
+        assertEquals(3, ShieldMath.radius(U, 1, 3));
+        assertEquals(5, ShieldMath.radius(U, 1, 99), "never above the tier's radius");
+        assertEquals(5, ShieldMath.radius(U, 1, -4));
+    }
+
+    /** #506: a smaller shield drains (size / full)^2 of the drain, rounded up, at least 1; never more than the full drain. */
+    @Test
+    void smallerDrainsLess() {
+        assertEquals(25, ShieldMath.radiusDrain(100, 5, 10), "half the size: a quarter");
+        assertEquals(100, ShieldMath.radiusDrain(100, 10, 10));
+        assertEquals(100, ShieldMath.radiusDrain(100, 12, 10), "never more");
+        assertEquals(1, ShieldMath.radiusDrain(20, 1, 8), "20 / 64 rounds up to 1");
+        assertEquals(0, ShieldMath.radiusDrain(0, 1, 8));
+        ShieldMath.Step full = ShieldMath.step(U, 2, 1_000_000, 0, Long.MIN_VALUE, Long.MIN_VALUE, null);
+        ShieldMath.Step half = ShieldMath.step(U, 2, 1_000_000, 0, Long.MIN_VALUE, Long.MIN_VALUE, null, 4);
+        assertEquals(80, full.cost());
+        assertEquals(20, half.cost(), "radius 4 of 8: a quarter of 80");
+    }
+
+    /** #506: edge damage numbers, its cooldown, and the fainter of two dome looks. */
+    @Test
+    void edgeAndLook() {
+        ShieldMath.Edge e = ShieldMath.Edge.DEFAULT;
+        assertTrue(e.on());
+        for (int t = 1; t < ShieldMath.TIERS; t++) assertTrue(ShieldMath.edgeDamage(e, t) >= ShieldMath.edgeDamage(e, t - 1), "no less each tier");
+        assertTrue(ShieldMath.edgeDamage(e, 2) <= 4, "only a little damage");
+        assertFalse(ShieldMath.edgeReady(e, 10, 0));
+        assertTrue(ShieldMath.edgeReady(e, 20, 0));
+        assertEquals(ShieldMath.DomeLook.FAINT, ShieldMath.DomeLook.NORMAL.fainter(ShieldMath.DomeLook.FAINT));
+        assertEquals(ShieldMath.DomeLook.HIDDEN, ShieldMath.DomeLook.HIDDEN.fainter(ShieldMath.DomeLook.NORMAL));
+        assertEquals(ShieldMath.DomeLook.NORMAL, ShieldMath.DomeLook.of(7));
+    }
+
+    /** #509: blast cost and overload, the planted dome's end and cooldown. */
+    @Test
+    void deflectNumbers() {
+        ShieldMath.Deflect d = ShieldMath.Deflect.DEFAULT;
+        assertEquals(100_000, ShieldMath.blastCost(d, 0, 4F), "TNT on a Wyvern gauntlet: 4 x 25,000");
+        assertEquals(75_000, ShieldMath.blastCost(d, 0, 3F), "a creeper");
+        assertEquals(0, ShieldMath.blastCost(d, 0, 0F));
+        assertFalse(ShieldMath.blastOverloads(d, 0, 6F), "a charged creeper: just held by a Wyvern gauntlet");
+        assertTrue(ShieldMath.blastOverloads(d, 0, 7F), "a wither spawning: too much");
+        assertFalse(ShieldMath.blastOverloads(d, 2, 7F), "the Chaotic one holds it");
+        ShieldMath.Deflect never = new ShieldMath.Deflect(true, new long[]{1, 1, 1}, new float[]{0, 0, 0}, true, true, true, false, new int[]{0, 0, 0}, 0);
+        assertFalse(ShieldMath.blastOverloads(never, 0, 1000F), "0: never");
+        assertEquals(1_600, ShieldMath.plantedUntil(d, 1, 1_000), "30 s");
+        assertEquals(Long.MAX_VALUE, ShieldMath.plantedUntil(never, 1, 1_000), "0: no limit");
+        assertEquals(200, ShieldMath.plantWait(d, 1_000, 1_000));
+        assertEquals(50, ShieldMath.plantWait(d, 1_150, 1_000));
+        assertEquals(0, ShieldMath.plantWait(d, 1_200, 1_000));
+        assertEquals(0, ShieldMath.plantWait(never, 1_000, 1_000));
+    }
+
+    /** #509: a blast's effect is held when it and the blast's middle are on different sides of the edge. */
+    @Test
+    void otherSide() {
+        assertTrue(ShieldMath.otherSide(1, 0, 0, 5, 0, 0, 0, 0, 0, 3), "inside, blast outside");
+        assertTrue(ShieldMath.otherSide(5, 0, 0, 1, 0, 0, 0, 0, 0, 3), "outside, blast inside");
+        assertFalse(ShieldMath.otherSide(1, 0, 0, -1, 0, 0, 0, 0, 0, 3), "both inside");
+        assertFalse(ShieldMath.otherSide(5, 0, 0, 9, 0, 0, 0, 0, 0, 3), "both outside");
+    }
+
+    /** #509: a trapped thing is moved back to the margin inside the edge: sideways at its height, else toward the middle. */
+    @Test
+    void pushIn() {
+        double[] d = ShieldMath.pushIn(4, 0, 0, 0, 0, 0, 3, 0.5);
+        assertEquals(-1.5, d[0], 1e-9);
+        assertEquals(0, d[1], 1e-9);
+        assertArrayEquals(new double[]{0, 0, 0}, ShieldMath.pushIn(2, 0, 0, 0, 0, 0, 3, 0.5), "already in");
+        d = ShieldMath.pushIn(0, 4, 0, 0, 0, 0, 3, 0.5);
+        assertEquals(0, d[0], 1e-9);
+        assertEquals(-1.5, d[1], 1e-9, "straight above: down toward the middle");
+        d = ShieldMath.pushIn(3, 1, 4, 0, 0, 0, 3, 0.5);
+        double x = 3 + d[0], y = 1 + d[1], z = 4 + d[2];
+        assertEquals(0, d[1], 1e-9, "sideways");
+        assertEquals(2.5, Math.sqrt(x * x + y * y + z * z), 1e-9, "to 0.5 inside the edge");
+    }
 }

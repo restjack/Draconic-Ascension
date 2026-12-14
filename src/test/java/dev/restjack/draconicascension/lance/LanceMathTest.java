@@ -192,8 +192,8 @@ class LanceMathTest {
 
     @Test
     void beamColours() {
-        assertEquals(LanceMath.CREATIVE_RGB, LanceMath.beamRgb(LanceMath.CREATIVE), "the Creative lance is white");
-        assertEquals(dev.restjack.draconicascension.laserdrill.LaserDrillLook.CREATIVE_RGB, LanceMath.CREATIVE_RGB, "the Creative drill's white");
+        assertEquals(LanceMath.CREATIVE_RGB, LanceMath.beamRgb(LanceMath.CREATIVE), "the Creative lance is the Creative pink (#503)");
+        assertEquals(dev.restjack.draconicascension.laserdrill.LaserDrillLook.CREATIVE_RGB, LanceMath.CREATIVE_RGB, "the Creative drill's colour");
         for (int t = 0; t < 4; t++) assertEquals(dev.restjack.draconicascension.ui.TierColours.rgb(t), LanceMath.beamRgb(t), "tier " + t);
     }
 }

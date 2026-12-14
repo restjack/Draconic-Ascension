@@ -90,6 +90,26 @@ public final class ShieldMath {
         return u.radius()[t(tier)];
     }
 
+    /**
+     * #506: the radius a gauntlet works at: the size the wearer picked ({@code wanted}, 0 or less: the tier's full size),
+     * never above the tier's radius on this server and never below 1.
+     */
+    public static int radius(Tuning u, int tier, int wanted) {
+        int max = radius(u, tier);
+        return wanted <= 0 ? max : Math.max(1, Math.min(max, wanted));
+    }
+
+    /**
+     * #506: the drain of a shield made smaller than its tier's size: the full drain times (radius / full radius)
+     * squared, rounded up, at least 1 while the full drain is above 0. A shield at full size (or bigger) pays the full
+     * drain, never more.
+     */
+    public static long radiusDrain(long drain, int radius, int full) {
+        if (drain <= 0 || full <= 0 || radius >= full) return Math.max(0, drain);
+        long r = Math.max(1, radius), f = full;
+        return Math.max(1, (drain * r * r + f * f - 1) / (f * f));
+    }
+
     public static long capacity(Tuning u, int tier) {
         return u.capacity()[t(tier)];
     }
@@ -128,9 +148,14 @@ public final class ShieldMath {
 
     /** Step 3: as above; {@code planted} non-null: a planted dome, its drain times {@link Utility#plantedDrainPercent}. */
     public static Step step(Tuning u, int tier, long stored, long now, long activeUntil, long brokenUntil, Utility planted) {
+        return step(u, tier, stored, now, activeUntil, brokenUntil, planted, radius(u, tier));
+    }
+
+    /** #506: as above, at {@code radius}: a shield made smaller drains less ({@link #radiusDrain}). */
+    public static Step step(Tuning u, int tier, long stored, long now, long activeUntil, long brokenUntil, Utility planted, int radius) {
         if (now < brokenUntil) return new Step(Mode.OFF, 0);
         Mode mode = now < activeUntil ? Mode.ACTIVE : Mode.STANDBY;
-        long cost = drain(u, tier, mode);
+        long cost = radiusDrain(drain(u, tier, mode), radius, radius(u, tier));
         if (planted != null) cost = plantedDrain(planted, cost);
         if (stored <= 0 || stored < cost) return new Step(Mode.OFF, 0);
         return new Step(mode, cost);
@@ -272,9 +297,122 @@ public final class ShieldMath {
         return Math.max(0, Math.min(Math.min(gauntletRoom, max), armorStored - reserve));
     }
 
+    // ------------------------------------------------------------------ #506: edge damage
+
+    /**
+     * #506 config numbers: hostile mobs the shield pushes out also take a little damage. {@link #DEFAULT} until the file
+     * is loaded. Arrays are per tier (Wyvern, Draconic, Chaotic).
+     *
+     * @param on       edge damage is allowed on this server (each gauntlet can still turn it off)
+     * @param damage   damage per hit (2 = one heart)
+     * @param cost     energy per hit
+     * @param cooldown ticks before the same mob can be hurt by the edge again
+     */
+    public record Edge(boolean on, float[] damage, long[] cost, int cooldown) {
+        public static final Edge DEFAULT = new Edge(true, new float[]{1F, 1.5F, 2F}, new long[]{5_000, 10_000, 20_000}, 20);
+    }
+
+    public static float edgeDamage(Edge k, int tier) {
+        return Math.max(0, k.damage()[t(tier)]);
+    }
+
+    public static long edgeCost(Edge k, int tier) {
+        return Math.max(0, k.cost()[t(tier)]);
+    }
+
+    /** The edge may hurt a mob it last hurt at {@code last}: its cooldown is over. */
+    public static boolean edgeReady(Edge k, long now, long last) {
+        return now - last >= Math.max(1, k.cooldown());
+    }
+
+    // ------------------------------------------------------------------ #509: two-way deflector, trapping, timed plant
+
+    /**
+     * #509 config numbers; {@link #DEFAULT} until the file is loaded. Arrays are per tier (Wyvern, Draconic, Chaotic).
+     *
+     * @param explosions    the shield holds blasts at its edge, both ways: a blast outside breaks nothing and hurts no
+     *                      one inside, a blast inside breaks nothing and hurts no one outside
+     * @param blastCost     energy per point of blast power held (TNT is 4, a creeper 3, a charged creeper 6)
+     * @param maxBlast      a blast of more power than this overloads the shield: it breaks and the blast goes through
+     *                      (0: never)
+     * @param outgoing      projectiles fired from inside are stopped at the edge too
+     * @param myShots       the gauntlet's "My shots pass" setting may let the wearer's (and friends') shots out
+     * @param trapMobs      a planted dome keeps mobs inside until it ends
+     * @param trapPlayers   a planted dome keeps other players inside too, where PvP and {@code worksInPvp} allow
+     * @param plantTicks    how long a planted dome lasts (0: until picked up)
+     * @param plantCooldown ticks after a planted dome ends before the next one can be planted
+     */
+    public record Deflect(boolean explosions, long[] blastCost, float[] maxBlast, boolean outgoing, boolean myShots, boolean trapMobs,
+                          boolean trapPlayers, int[] plantTicks, int plantCooldown) {
+        public static final Deflect DEFAULT = new Deflect(true, new long[]{25_000, 50_000, 100_000}, new float[]{6, 10, 20}, true, true, true,
+                false, new int[]{600, 600, 600}, 200);
+    }
+
+    /** Energy to hold a blast of {@code power} (rounded up; nothing for no power). */
+    public static long blastCost(Deflect k, int tier, float power) {
+        long per = Math.max(0, k.blastCost()[t(tier)]);
+        return power <= 0 || per <= 0 ? 0 : (long) Math.ceil(per * (double) power);
+    }
+
+    /** A blast of {@code power} is too strong for this tier: the shield breaks and the blast goes through. */
+    public static boolean blastOverloads(Deflect k, int tier, float power) {
+        float max = k.maxBlast()[t(tier)];
+        return max > 0 && power > max;
+    }
+
+    /** The game time a dome planted at {@code now} drops by itself; {@link Long#MAX_VALUE} when there is no limit. */
+    public static long plantedUntil(Deflect k, int tier, long now) {
+        int ticks = k.plantTicks()[t(tier)];
+        return ticks <= 0 ? Long.MAX_VALUE : now + ticks;
+    }
+
+    /** Ticks left before a dome can be planted again, the last one having ended at {@code lastEnd} (0: now). */
+    public static long plantWait(Deflect k, long now, long lastEnd) {
+        return Math.max(0, k.plantCooldown() - (now - lastEnd));
+    }
+
+    /**
+     * #509: what a sphere does to a blast's effect at p: true when p and the blast's middle b are on different sides of
+     * the edge (one inside, one outside), so the shield holds it.
+     */
+    public static boolean otherSide(double px, double py, double pz, double bx, double by, double bz, double cx, double cy, double cz, double r) {
+        return inside(px, py, pz, cx, cy, cz, r) != inside(bx, by, bz, cx, cy, cz, r);
+    }
+
+    /**
+     * #509, trapping: how far to move a thing whose middle is at p back inside the sphere, to {@code margin} inside the
+     * edge of radius {@code r}. Sideways at its own height when the sphere reaches that height; else (above or below it)
+     * straight toward the middle. {0, 0, 0} when it is already that far in.
+     */
+    public static double[] pushIn(double px, double py, double pz, double cx, double cy, double cz, double r, double margin) {
+        double dx = px - cx, dy = py - cy, dz = pz - cz;
+        double want = Math.max(0, r - margin);
+        if (dx * dx + dy * dy + dz * dz <= want * want) return new double[]{0, 0, 0};
+        double ring2 = want * want - dy * dy;
+        double flat = Math.sqrt(dx * dx + dz * dz);
+        if (ring2 > 1e-6 && flat > 1e-6) {
+            double k = (Math.sqrt(ring2) - flat) / flat;
+            return new double[]{dx * k, 0, dz * k};
+        }
+        double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        double k = (want - len) / len;
+        return new double[]{dx * k, dy * k, dz * k};
+    }
+
     /** Client setting: how a dome looks on this computer (yours and other players' each have one). */
     public enum DomeLook {
         NORMAL, FAINT, HIDDEN;
+
+        /** #506: by ordinal (the gauntlet's own look setting); anything else is NORMAL. */
+        public static DomeLook of(int ordinal) {
+            DomeLook[] all = values();
+            return ordinal >= 0 && ordinal < all.length ? all[ordinal] : NORMAL;
+        }
+
+        /** #506: the fainter of two looks (the computer's setting and the gauntlet's own). */
+        public DomeLook fainter(DomeLook other) {
+            return other != null && other.percent() < percent() ? other : this;
+        }
 
         /** The dome's alpha times this (percent). */
         public int percent() {

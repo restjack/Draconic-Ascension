@@ -87,6 +87,7 @@ class LangUnusedTest {
         a.put("tooltip.draconicascension.vault_card.", "VaultCardItem: k + the card's name (k = \"tooltip.draconicascension.vault_card.\")");
         a.put("screen.draconicascension.rift_vault.", "Rift Vault screens");
         a.put("screen.draconicascension.rift_list.", "Rift Vault list screen: K + key");
+        a.put("death.attack.draconicascension.", "#506: death messages the game builds from a damage type's message_id (data/draconicascension/damage_type)");
         return a;
     }
 

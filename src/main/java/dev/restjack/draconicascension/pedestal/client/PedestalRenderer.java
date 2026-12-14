@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.pedestal.client;
 
+import dev.restjack.draconicascension.ui.CreativeLook;
 import dev.restjack.draconicascension.ui.ScreenClock;
 import com.brandon3055.draconicevolution.init.DEContent;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -107,7 +108,7 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalTile, Pedes
     @Override
     public void extractRenderState(PedestalTile tile, State s, float partialTicks, Vec3 cameraPosition, ModelFeatureRenderer.CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(tile, s, partialTicks, cameraPosition, breakProgress);
-        s.tier = Math.clamp(tile.tier, 0, 3);
+        s.tier = CreativeLook.look(tile.creative, Math.clamp(tile.tier, 0, 3)); // the look; Creative pink (#503)
         s.distSq = cameraPosition == null ? 0 : cameraPosition.distanceToSqr(Vec3.atCenterOf(tile.getBlockPos()));
         s.far = s.distSq > DETAIL_DISTANCE * DETAIL_DISTANCE;
         s.active = tile.anyOpen() || tile.anyLoading();

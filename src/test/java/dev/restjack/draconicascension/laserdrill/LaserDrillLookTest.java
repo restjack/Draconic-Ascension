@@ -158,7 +158,7 @@ class LaserDrillLookTest {
         }
     }
 
-    /** #401: the Creative drill: Chaotic's head renderer with its white crystal, its own icon and shaft, in both HD packs. */
+    /** #401: the Creative drill: Chaotic's head renderer with its Creative pink crystal (#503), its own icon and shaft, in both HD packs. */
     @Test
     void creativeDrillHasItsOwnLook() throws IOException {
         String name = "creative_laser_drill";

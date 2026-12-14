@@ -61,7 +61,7 @@ public class LaunchPadBlock extends EntityBlockBCore {
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 4, 16);
     /** Ticks between two "no power" sounds for the same entity. */
     static final int FAIL_GAP = 20;
-    /** The tier colours of the launch sparks (deco_hd.py TIERS); Creative cycles through all four. */
+    /** The tier colours of the launch sparks (deco_hd.py TIERS); Creative: the shared Creative pink (#503; it cycled through all four). */
     static final int[] COLOURS = {0x48B8FF, 0xA564FF, 0xFF9D3E, 0xE93851};
 
     public static final KeyHints HINTS = KeyHints.of().rightClick("tooltip.draconicascension.launch_pad.strength")
@@ -196,7 +196,7 @@ public class LaunchPadBlock extends EntityBlockBCore {
         double x = pos.getX() + 0.5, y = pos.getY() + 0.3, z = pos.getZ() + 0.5;
         for (int i = 0; i < 12; i++) {
             double a = Math.PI * 2 * i / 12;
-            int c = pad.creative ? COLOURS[i % COLOURS.length] : COLOURS[pad.tier];
+            int c = pad.creative ? dev.restjack.draconicascension.ui.CreativeLook.RGB : COLOURS[pad.tier]; // #503: Creative pink
             level.sendParticles(new DustParticleOptions(c, 1.0F), x + Math.cos(a) * 0.45, y, z + Math.sin(a) * 0.45, 1, 0, 0.02, 0, 0);
         }
         double len = Math.max(1e-6, Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]));

@@ -42,6 +42,7 @@ import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
 import net.minecraft.world.entity.projectile.hurtingprojectile.AbstractHurtingProjectile;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ServerExplosion;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -50,6 +51,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 
@@ -103,6 +105,21 @@ import java.util.concurrent.ConcurrentHashMap;
  *   <li>Look: a ripple where something hits the shield ({@link ShieldNet.Ripple}), and the dome's planted and broken
  *       flags ({@link #lookFlags}), also on the item's tooltip.</li>
  * </ul>
+ * #509, the two-way deflector (numbers in {@link ShieldMath.Deflect}):
+ * <ul>
+ *   <li>Explosions ({@link #onDetonate}, {@link #hold}): a blast on one side of the edge breaks no block and hurts or
+ *       pushes nothing on the other side, for {@code blastCostPerPower} a point of blast power, with a ripple where it
+ *       meets the edge. A blast over the tier's {@code maxBlastPower} breaks the shield and goes through; so does one the
+ *       charge can't pay for. Worn and planted shields alike. Several shields: each holds what is on its far side,
+ *       nearest to the blast first; what one already held costs the next nothing.</li>
+ *   <li>Outgoing shots ({@link #enforce}): a projectile leaving the sphere from inside is stopped at the edge, except a
+ *       listed one and, with the gauntlet's "My shots pass" on, the wearer's and friends' ({@link ShieldRules#passesOut}).
+ *       A projectile sent back by reflect always goes out.</li>
+ *   <li>Trapping ({@link #trap}): a planted dome keeps mobs (and other players, where the server allows it) that are
+ *       inside in, until it ends; the wearer and friends walk through. The worn shield never keeps anything in.</li>
+ *   <li>Time limit: a planted dome comes back by itself after {@code plantSeconds}, with a countdown on the dome and on
+ *       the wearer's action bar; then {@code plantCooldownSeconds} before the next plant.</li>
+ * </ul>
  */
 public final class ShieldService {
     private ShieldService() {}
@@ -136,6 +153,10 @@ public final class ShieldService {
         public ShieldMath.Combat testCombat;
         /** GameTests only: step 3 numbers of this player (#484). */
         public ShieldMath.Utility testUtility;
+        /** GameTests only: #506 edge numbers of this player. */
+        public ShieldMath.Edge testEdge;
+        /** GameTests only: #509 deflector numbers of this player. */
+        public ShieldMath.Deflect testDeflect;
 
         ItemStack stack = ItemStack.EMPTY;
         /** The Curios handler holding {@link #stack}, or null for the off hand. */
@@ -162,8 +183,9 @@ public final class ShieldService {
         ShieldMath.Hits hits = ShieldMath.Hits.NONE;
         /** The low-power warning was given; again only after the charge is back over the line. */
         boolean warned;
-        /** Step 3: the planted dome's middle and dimension, or null. */
+        /** Step 3: the planted dome's middle and dimension, or null. #506: how far the ground is below that middle. */
         Vec3 planted;
+        float plantedDrop;
         net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> plantedIn;
         int sentFlags;
         Vec3 sentPlanted;
@@ -175,6 +197,18 @@ public final class ShieldService {
         public float fallTaken;
         public int fireCovered, ripples;
         public long fromArmor;
+        /** #506: when the edge last hurt each mob (entity id to game time), and how many edge hits so far (tests). */
+        final it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap edgeHits = new it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap();
+        public int edgeHurt;
+        /** #509: the last tick this shield ran (blasts only count a shield that is being ticked). */
+        long lastTick = Long.MIN_VALUE;
+        /** #509: when the planted dome drops by itself ({@link Long#MAX_VALUE}: never) and its full time; the last dome's end. */
+        long plantedUntil = Long.MAX_VALUE, lastPlantEnd = -(1L << 40);
+        int plantedTotal;
+        /** #509: entity ids the planted dome keeps in. */
+        final it.unimi.dsi.fastutil.ints.IntOpenHashSet trapped = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
+        /** #509 counts (tests): blasts held, blasts that broke the shield, shots stopped going out, times a trapped thing was put back. */
+        public int blastsHeld, blastsThrough, heldOut, keptIn;
 
         /** The planted dome's middle, or null while the dome goes with the wearer. */
         public Vec3 planted() {
@@ -221,6 +255,14 @@ public final class ShieldService {
         return s.testUtility != null ? s.testUtility : ShieldConfig.utility();
     }
 
+    static ShieldMath.Edge edge(State s) {
+        return s.testEdge != null ? s.testEdge : ShieldConfig.edge();
+    }
+
+    static ShieldMath.Deflect deflect(State s) {
+        return s.testDeflect != null ? s.testDeflect : ShieldConfig.deflect();
+    }
+
     static ShieldRules.BlockList blockList(State s) {
         return s.testBlockList != null ? s.testBlockList : ShieldConfig.blockList();
     }
@@ -237,6 +279,7 @@ public final class ShieldService {
         });
         NeoForge.EVENT_BUS.addListener(ProjectileImpactEvent.class, ShieldService::onImpact);
         NeoForge.EVENT_BUS.addListener(LivingIncomingDamageEvent.class, ShieldService::onDamage);
+        NeoForge.EVENT_BUS.addListener(ExplosionEvent.Detonate.class, ShieldService::onDetonate);
         NeoForge.EVENT_BUS.addListener((PlayerEvent.StartTracking e) -> {
             if (e.getTarget() instanceof Player wearer && e.getEntity() instanceof ServerPlayer viewer && wearer.hasData(ShieldGauntlets.STATE.get()))
                 ShieldNet.sendTo(viewer, ShieldNet.dome(wearer, of(wearer)));
@@ -248,6 +291,7 @@ public final class ShieldService {
             if (!e.getEntity().hasData(ShieldGauntlets.STATE.get())) return;
             State s = of(e.getEntity());
             s.planted = null; // a planted dome stays in its own dimension only while its wearer is there
+            s.trapped.clear();
             s.resend = true;
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.Clone e) -> {
@@ -319,6 +363,7 @@ public final class ShieldService {
             if ((now + p.getId()) % RESCAN_TICKS != 0 || worn(p, null).isEmpty()) return;
         }
         State s = of(p);
+        s.lastTick = now;
         if (!stillWorn(p, s) || now - s.lastScan >= RESCAN_TICKS) rescan(p, s, now);
         if (s.stack.isEmpty()) {
             setMode(p, s, ShieldMath.Mode.OFF, -1, 0);
@@ -329,11 +374,28 @@ public final class ShieldService {
         if (s.planted != null) {
             if (s.plantedIn != level.dimension()) s.planted = null;
             else if (p.position().distanceToSqr(s.planted) > sq(utility(s).plantRange())) pickUp(p, s, "far");
+            else if (now >= s.plantedUntil) pickUp(p, s, "time"); // #509: its time is up
+            else if (s.plantedUntil != Long.MAX_VALUE && (s.plantedUntil - now) % 20 == 0)
+                Feedback.bar(p, Feedback.Kind.NOTICE, MSG + "plant.left", NumberFormat.seconds(s.plantedUntil - now));
         }
         if (s.broken() && now >= s.brokenUntil) restore(level, p, s);
-        ShieldMath.Step step = ShieldMath.step(u, tier, s.stored(), now, s.activeUntil, s.brokenUntil, s.planted != null ? utility(s) : null);
+        ShieldOptions o = ShieldOptions.of(s.stack);
+        if (!o.on()) {
+            // #506: switched off in its settings: no shield, no drain, a planted dome goes away
+            if (s.planted != null) s.lastPlantEnd = now;
+            s.planted = null;
+            s.trapped.clear();
+            s.activeUntil = Long.MIN_VALUE;
+            if (setMode(p, s, ShieldMath.Mode.OFF, tier, 0) || now - s.lastCommit >= COMMIT_TICKS) {
+                commit(s);
+                s.lastCommit = now;
+            }
+            return;
+        }
+        int radius = ShieldMath.radius(u, tier, o.radius());
+        ShieldMath.Step step = ShieldMath.step(u, tier, s.stored(), now, s.activeUntil, s.brokenUntil, s.planted != null ? utility(s) : null, radius);
         s.pending += step.cost();
-        boolean changed = setMode(p, s, step.mode(), tier, step.up() ? ShieldMath.radius(u, tier) : 0);
+        boolean changed = setMode(p, s, step.mode(), tier, step.up() ? radius : 0);
         if (step.up()) enforce(level, p, s, now);
         if (hot(p)) fireContact(p, s, now);
         lowPower(level, p, s);
@@ -354,6 +416,8 @@ public final class ShieldService {
 
     /** Sets the shield's mode and look; tells nearby clients when it changed. True when it changed. */
     static boolean setMode(Player p, State s, ShieldMath.Mode mode, int tier, float radius) {
+        if (mode != ShieldMath.Mode.OFF && radius > 0) UP.add(p);
+        else UP.remove(p);
         s.mode = mode;
         s.tier = tier;
         s.radius = radius;
@@ -370,15 +434,20 @@ public final class ShieldService {
         return true;
     }
 
-    /** Step 3: the dome's look flags ({@link ShieldNet.Dome#PLANTED}, {@link ShieldNet.Dome#BROKEN}). */
+    /**
+     * Step 3: the dome's look flags ({@link ShieldNet.Dome#PLANTED}, {@link ShieldNet.Dome#BROKEN}). #506: the gauntlet's
+     * look settings too ({@link ShieldNet.Dome#GROUND_OFF}, the wearer's own look in {@link ShieldNet.Dome#LOOK_SHIFT}).
+     */
     static int lookFlags(State s) {
-        return (s.planted != null ? ShieldNet.Dome.PLANTED : 0) | (s.broken() ? ShieldNet.Dome.BROKEN : 0);
+        ShieldOptions o = ShieldOptions.of(s.stack);
+        return (s.planted != null ? ShieldNet.Dome.PLANTED : 0) | (s.broken() ? ShieldNet.Dome.BROKEN : 0)
+                | (o.ground() ? 0 : ShieldNet.Dome.GROUND_OFF) | o.domeLook().ordinal() << ShieldNet.Dome.LOOK_SHIFT;
     }
 
-    /** The working gauntlet's radius by its tier (also while it is down). */
+    /** The working gauntlet's radius by its tier and its size setting (also while it is down). */
     static float tierRadius(State s) {
         int tier = s.stack.isEmpty() ? s.tier : tierOf(s.stack);
-        return tier < 0 ? 0 : ShieldMath.radius(tuning(s), tier);
+        return tier < 0 ? 0 : ShieldMath.radius(tuning(s), tier, ShieldOptions.of(s.stack).radius());
     }
 
     /** Where the sphere is: the middle of the wearer, or where it was planted (step 3). */
@@ -397,20 +466,37 @@ public final class ShieldService {
         double r = s.radius;
         Vec3 c = center(p, s);
         boolean pvp = tuning(s).pvp(), reflect = reflects(s);
+        boolean outgoing = deflect(s).outgoing(), myShots = myShots(s);
         AABB box = new AABB(c, c).inflate(r + SCAN_EXTRA);
         for (Entity e : level.getEntities(p, box)) {
             if (s.mode == ShieldMath.Mode.OFF) return; // broke on a hit this tick
             if (!e.isAlive() || e.isRemoved()) continue;
             if (e instanceof Projectile pr) {
                 Vec3 v = pr.getDeltaMovement();
-                if (!ShieldMath.crosses(pr.getX(), pr.getY(), pr.getZ(), v.x, v.y, v.z, c.x, c.y, c.z, r)) continue;
-                ShieldRules.Action a = ShieldRules.decide(facts(p, s, pr), pvp, reflect);
+                // #509: leaving = inside now and outside after this tick's move, or it already left since the last tick
+                boolean in = ShieldMath.inside(pr.getX(), pr.getY(), pr.getZ(), c.x, c.y, c.z, r);
+                boolean leaving = outgoing && (in ? !ShieldMath.inside(pr.getX() + v.x, pr.getY() + v.y, pr.getZ() + v.z, c.x, c.y, c.z, r)
+                        : ShieldMath.inside(pr.xo, pr.yo, pr.zo, c.x, c.y, c.z, r));
+                if (!leaving && !ShieldMath.crosses(pr.getX(), pr.getY(), pr.getZ(), v.x, v.y, v.z, c.x, c.y, c.z, r)) continue;
+                ShieldRules.Facts f = facts(p, s, pr);
+                ShieldRules.Action a = ShieldRules.decide(f, pvp, reflect);
+                if (a == ShieldRules.Action.PASS) {
+                    // #509: allowed inside, but going out: only listed shots, reflected ones, and with "My shots pass" the wearer's and friends'
+                    if (!leaving || pr.entityTags().contains(REFLECTED) || ShieldRules.passesOut(f, myShots)) continue;
+                    Vec3 at = pr.position();
+                    stop(level, pr);
+                    s.heldOut++;
+                    ripple(level, p, s, at, now); // the wearer's own shots don't count as hits on the shield
+                    continue;
+                }
                 if (a != ShieldRules.Action.STOP && a != ShieldRules.Action.REFLECT) continue;
                 Vec3 at = pr.position();
                 if (a != ShieldRules.Action.REFLECT || !reflect(level, p, s, pr)) stop(level, pr);
                 ripple(level, p, s, at, now);
                 blocked(p, s, now);
-            } else if (e instanceof Enemy && e instanceof LivingEntity) {
+            } else {
+                if (s.planted != null && (e instanceof Mob || e instanceof Player) && trap(level, p, s, e, c, r, now)) continue;
+                if (!(e instanceof Enemy && e instanceof LivingEntity)) continue;
                 Vec3 m = e.getBoundingBox().getCenter();
                 double reach = r + e.getBbWidth() / 2;
                 if (!ShieldMath.inside(m.x, m.y, m.z, c.x, c.y, c.z, reach)) continue;
@@ -422,8 +508,154 @@ public final class ShieldService {
                 e.setDeltaMovement(d[0] / len * PUSH_SPEED, e.getDeltaMovement().y, d[2] / len * PUSH_SPEED);
                 e.hurtMarked = true;
                 s.blocked++;
+                edge(level, p, s, (LivingEntity) e, now);
             }
         }
+    }
+
+    // ------------------------------------------------------------------ #509: outgoing shots, trapping, explosions
+
+    /** #509: the tag a projectile sent back by reflect carries, so it may leave the sphere whatever "My shots pass" says. */
+    static final String REFLECTED = "draconicascension.shield_reflected";
+    /** #509: a trapped thing ends this far inside the edge, moving inward at this speed. */
+    static final double TRAP_MARGIN = 0.3, TRAP_SPEED = 0.2;
+    /** #509: a trapped thing found this far past the edge (it was teleported) is let go. */
+    static final double TRAP_LOST = 3;
+
+    /** "My shots pass" is on: allowed on the server and set on the gauntlet. */
+    static boolean myShots(State s) {
+        return deflect(s).myShots() && ShieldOptions.of(s.stack).myShots();
+    }
+
+    /**
+     * #509: a planted dome keeps {@code e} inside. A mob (not a friend, not listed) or another player (only with
+     * {@code trapPlayers}, where PvP, {@code worksInPvp} and teams allow, not in creative or spectator) whose middle is
+     * inside the sphere is kept in until the dome ends: moved back to {@value #TRAP_MARGIN} inside the edge when it
+     * reaches it. A hostile one also takes the edge damage. True when the dome looks after {@code e} (it is trapped), so
+     * the push-out rule leaves it alone.
+     */
+    static boolean trap(ServerLevel level, Player p, State s, Entity e, Vec3 c, double r, long now) {
+        ShieldMath.Deflect d = deflect(s);
+        if (e instanceof Player other) {
+            if (!d.trapPlayers() || other.isSpectator() || other.isCreative() || !tuning(s).pvp() || !other.canHarmPlayer(p) || friend(p, s, other))
+                return false;
+        } else if (!d.trapMobs() || listed(blockList(s), e) || friend(p, s, e)) return false;
+        Vec3 m = e.getBoundingBox().getCenter();
+        double d2 = ShieldMath.dist2(m.x, m.y, m.z, c.x, c.y, c.z);
+        if (!s.trapped.contains(e.getId())) {
+            if (d2 > r * r) return false;
+            s.trapped.add(e.getId());
+        } else if (d2 > sq(r + TRAP_LOST)) {
+            s.trapped.remove(e.getId());
+            return false;
+        }
+        double in = Math.max(0.5, r - e.getBbWidth() / 2);
+        double[] v = ShieldMath.pushIn(m.x, m.y, m.z, c.x, c.y, c.z, in, TRAP_MARGIN);
+        if (v[0] == 0 && v[1] == 0 && v[2] == 0) return true;
+        if (e instanceof Player) e.teleportTo(e.getX() + v[0], e.getY() + v[1], e.getZ() + v[2]);
+        else e.move(MoverType.SELF, new Vec3(v[0], v[1], v[2]));
+        double len = Math.sqrt(v[0] * v[0] + v[2] * v[2]);
+        if (len > 1e-6) e.setDeltaMovement(v[0] / len * TRAP_SPEED, e.getDeltaMovement().y, v[2] / len * TRAP_SPEED);
+        e.hurtMarked = true;
+        s.keptIn++;
+        ripple(level, p, s, m, now);
+        if (e instanceof Enemy && e instanceof LivingEntity mob) edge(level, p, s, mob, now);
+        return true;
+    }
+
+    /** Shields up now (their wearers), for blasts. Weak, so a gone player is dropped; only touched on the server thread. */
+    static final java.util.Set<Player> UP = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+    /**
+     * #509: a blast goes off. Every shield up in that level and near enough ({@link #hold}), nearest to the blast's
+     * middle first, takes out of the blast's lists the blocks and entities on its far side.
+     */
+    static void onDetonate(ExplosionEvent.Detonate e) {
+        if (UP.isEmpty() || !(e.getLevel() instanceof ServerLevel level)) return;
+        ServerExplosion x = e.getExplosion();
+        Vec3 b = x.center();
+        long now = level.getGameTime();
+        List<Player> near = new ArrayList<>();
+        for (Player p : new ArrayList<>(UP)) {
+            if (p.level() != level || !p.hasData(ShieldGauntlets.STATE.get())) continue;
+            State s = of(p);
+            // a shield that is not being ticked (its wearer left) holds nothing
+            if (s.mode == ShieldMath.Mode.OFF || s.stack.isEmpty() || s.radius <= 0 || now - s.lastTick > 1 || !deflect(s).explosions()) continue;
+            double reach = s.radius + x.radius() * 2 + 2;
+            if (center(p, s).distanceToSqr(b) <= reach * reach) near.add(p);
+        }
+        if (near.isEmpty()) return;
+        near.sort(java.util.Comparator.comparingDouble(p -> center(p, of(p)).distanceToSqr(b)));
+        for (Player p : near) hold(level, p, of(p), x, e.getAffectedBlocks(), e.getAffectedEntities(), now);
+    }
+
+    /**
+     * #509: one shield holds a blast: the blocks and entities on the other side of its edge from the blast's middle are
+     * taken out of the blast's lists (so they are not broken, hurt or pushed), for the tier's {@code blastCostPerPower}
+     * times the blast's power; a ripple shows where it meets the edge, and it counts as a hit. Nothing to hold (all on one
+     * side), a listed source (a boss), too little charge: it does nothing. A blast over {@code maxBlastPower} breaks the
+     * shield and goes through. True when it held.
+     */
+    static boolean hold(ServerLevel level, Player p, State s, ServerExplosion x, List<net.minecraft.core.BlockPos> blocks, List<Entity> entities, long now) {
+        ShieldRules.BlockList bl = blockList(s);
+        if (x.getDirectSourceEntity() != null && listed(bl, x.getDirectSourceEntity())
+                || x.getIndirectSourceEntity() != null && listed(bl, x.getIndirectSourceEntity())) return false;
+        Vec3 c = center(p, s), b = x.center();
+        double r = s.radius;
+        java.util.function.Predicate<net.minecraft.core.BlockPos> blockHeld = pos ->
+                ShieldMath.otherSide(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, b.x, b.y, b.z, c.x, c.y, c.z, r);
+        java.util.function.Predicate<Entity> entityHeld = en -> {
+            Vec3 m = en.getBoundingBox().getCenter();
+            return ShieldMath.otherSide(m.x, m.y, m.z, b.x, b.y, b.z, c.x, c.y, c.z, r);
+        };
+        // count first: an explosion without blocks hands over an unmodifiable empty list
+        boolean anyBlock = blocks.stream().anyMatch(blockHeld), anyEntity = entities.stream().anyMatch(entityHeld);
+        if (!anyBlock && !anyEntity) return false;
+        int tier = tierOf(s.stack);
+        float power = x.radius();
+        ShieldMath.Deflect d = deflect(s);
+        if (ShieldMath.blastOverloads(d, tier, power)) {
+            s.blastsThrough++;
+            breakShield(level, p, s, now);
+            return false;
+        }
+        long cost = ShieldMath.blastCost(d, tier, power);
+        if (s.stored() < cost) return false;
+        s.pending += cost;
+        if (anyBlock) blocks.removeIf(blockHeld);
+        if (anyEntity) entities.removeIf(entityHeld);
+        s.blastsHeld++;
+        ripple(level, p, s, b, now);
+        hit(p, s, 0, now);
+        return true;
+    }
+
+    // ------------------------------------------------------------------ edge damage (#506)
+
+    /**
+     * #506: a hostile mob the edge pushed out takes the tier's {@code edgeDamageAmount}, for {@code edgeCost}, at most
+     * once per {@code edgeCooldownTicks} per mob. Only while the server and the gauntlet both have edge damage on, and the
+     * charge pays for it; never friends or listed mobs ({@link ShieldRules#edgeHurts}). The damage is DA's own
+     * {@code shield_edge} type, from the wearer, with no knockback. True when it hurt.
+     */
+    static boolean edge(ServerLevel level, Player p, State s, LivingEntity mob, long now) {
+        ShieldMath.Edge k = edge(s);
+        if (!k.on() || s.stack.isEmpty() || !ShieldOptions.of(s.stack).edgeDamage()) return false;
+        if (!ShieldRules.edgeHurts(facts(p, s, mob))) return false;
+        int tier = tierOf(s.stack);
+        float damage = ShieldMath.edgeDamage(k, tier);
+        long cost = ShieldMath.edgeCost(k, tier);
+        if (damage <= 0 || s.stored() < cost) return false;
+        if (s.edgeHits.containsKey(mob.getId()) && !ShieldMath.edgeReady(k, now, s.edgeHits.get(mob.getId()))) return false;
+        if (s.edgeHits.size() > 64) s.edgeHits.int2LongEntrySet().removeIf(en -> ShieldMath.edgeReady(k, now, en.getLongValue()));
+        s.edgeHits.put(mob.getId(), now);
+        var types = level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE);
+        if (!mob.hurtServer(level, new DamageSource(types.getOrThrow(ShieldGauntlets.EDGE_DAMAGE), p), damage)) return false;
+        s.pending += cost;
+        s.edgeHurt++;
+        Vec3 m = mob.getBoundingBox().getCenter();
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, m.x, m.y, m.z, 5, 0.2, 0.3, 0.2, 0.05);
+        return true;
     }
 
     // ------------------------------------------------------------------ rules
@@ -516,6 +748,7 @@ public final class ShieldService {
             proj.needsSync = true;
         }, p, EntityReference.of(p), false);
         pr.hurtMarked = true;
+        pr.addTag(REFLECTED); // #509: it may go out through the shield
         s.reflected++;
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, pr.getX(), pr.getY(), pr.getZ(), 8, 0.15, 0.15, 0.15, 0.08);
         level.playSound(null, pr.getX(), pr.getY(), pr.getZ(), SoundEvents.BREEZE_DEFLECT, SoundSource.PLAYERS, 0.7F, 1.2F);
@@ -666,8 +899,10 @@ public final class ShieldService {
                 }
             }
             case ShieldNet.Key.PLANT -> {
+                long wait = ShieldMath.plantWait(deflect(s), now, s.lastPlantEnd);
                 if (s.planted != null) pickUp(p, s, "picked_up");
                 else if (s.mode == ShieldMath.Mode.OFF || s.radius <= 0) Feedback.bar(p, Feedback.Kind.FAIL, MSG + "plant.off");
+                else if (wait > 0) Feedback.bar(p, Feedback.Kind.NOTICE, MSG + "plant.cooldown", NumberFormat.seconds(wait)); // #509
                 else plant(p, s);
             }
             default -> {}
@@ -676,22 +911,39 @@ public final class ShieldService {
 
     // ------------------------------------------------------------------ planted dome (step 3)
 
-    /** Leaves the sphere where it is now (the wearer's middle) as a base defence; the next tick tells the clients. */
+    /**
+     * Leaves the sphere where it is now (the wearer's middle) as a base defence; the next tick tells the clients. #509:
+     * for the tier's {@code plantSeconds} at most.
+     */
     static void plant(Player p, State s) {
+        long now = p.level().getGameTime();
+        ShieldMath.Deflect d = deflect(s);
         s.planted = center(p, s);
+        // #509: the ground ring only where there is ground: planted in the air (jumping, flying) the dome has none
+        s.plantedDrop = p.onGround() ? p.getBbHeight() / 2 : 0;
         s.plantedIn = p.level().dimension();
+        s.plantedUntil = ShieldMath.plantedUntil(d, tierOf(s.stack), now);
+        s.plantedTotal = s.plantedUntil == Long.MAX_VALUE ? 0 : (int) (s.plantedUntil - now);
+        s.trapped.clear();
         if (p.level() instanceof ServerLevel level)
             level.playSound(null, s.planted.x, s.planted.y, s.planted.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.6F, 1.4F);
-        Feedback.bar(p, Feedback.Kind.DONE, MSG + "plant.done", utility(s).plantRange());
+        if (s.plantedTotal > 0) Feedback.bar(p, Feedback.Kind.DONE, MSG + "plant.done_timed", NumberFormat.seconds(s.plantedTotal), utility(s).plantRange());
+        else Feedback.bar(p, Feedback.Kind.DONE, MSG + "plant.done", utility(s).plantRange());
     }
 
-    /** The planted dome goes back to the wearer; {@code why}: picked_up (the key) or far (walked too far away). */
+    /**
+     * The planted dome goes back to the wearer; {@code why}: picked_up (the key), far (walked too far away) or time (#509:
+     * its time is up). What it kept in is let go, and the plant cooldown starts.
+     */
     static void pickUp(Player p, State s, String why) {
         if (s.planted == null) return;
         s.planted = null;
+        s.plantedUntil = Long.MAX_VALUE;
+        s.lastPlantEnd = p.level().getGameTime();
+        s.trapped.clear();
         s.resend = true;
         toPlayer(p, SoundEvents.BEACON_DEACTIVATE, 0.5F, 1.4F);
-        Feedback.bar(p, why.equals("far") ? Feedback.Kind.NOTICE : Feedback.Kind.DONE, MSG + "plant." + why);
+        Feedback.bar(p, why.equals("picked_up") ? Feedback.Kind.DONE : Feedback.Kind.NOTICE, MSG + "plant." + why);
     }
 
     // ------------------------------------------------------------------ fall and fire cover (step 3)
@@ -850,7 +1102,8 @@ public final class ShieldService {
     static void activate(Player p, State s, long now) {
         s.activeUntil = ShieldMath.activeUntil(tuning(s), now);
         if (s.mode == ShieldMath.Mode.STANDBY && setMode(p, s, ShieldMath.Mode.ACTIVE, s.tier, s.radius)) {
-            if (combat(s).pulseOnHit() && p.level() instanceof ServerLevel level) pulse(level, p, s, now);
+            // #506: the gauntlet's own Pulse on hit as well as the server's
+            if (combat(s).pulseOnHit() && ShieldOptions.of(s.stack).pulseOnHit() && p.level() instanceof ServerLevel level) pulse(level, p, s, now);
             commit(s);
         }
     }
@@ -939,16 +1192,63 @@ public final class ShieldService {
             s.handler.setStackInSlot(s.slot, s.stack);
     }
 
-    /** Step 3: the item's look value: the mode's ordinal, plus {@link #LOOK_BROKEN} and {@link #LOOK_PLANTED}. */
-    public static final int LOOK_MODE = 3, LOOK_BROKEN = 4, LOOK_PLANTED = 8;
+    /**
+     * Step 3: the item's look value: the mode's ordinal, plus {@link #LOOK_BROKEN} and {@link #LOOK_PLANTED}. #506:
+     * {@link #LOOK_SWITCHED_OFF} when its settings switched it off.
+     */
+    public static final int LOOK_MODE = 3, LOOK_BROKEN = 4, LOOK_PLANTED = 8, LOOK_SWITCHED_OFF = 16;
 
     static int look(State s) {
-        return s.mode.ordinal() | (s.broken() ? LOOK_BROKEN : 0) | (s.planted != null ? LOOK_PLANTED : 0);
+        return s.mode.ordinal() | (s.broken() ? LOOK_BROKEN : 0) | (s.planted != null ? LOOK_PLANTED : 0)
+                | (ShieldOptions.of(s.stack).on() ? 0 : LOOK_SWITCHED_OFF);
+    }
+
+    // ------------------------------------------------------------------ settings screen (#506)
+
+    /** {@link ShieldNet.Settings#target}: the working worn gauntlet, or the one held in the main hand. */
+    public static final int TARGET_WORN = 0, TARGET_MAIN_HAND = 1;
+
+    /**
+     * The gauntlet that works for {@code p} as the server picks it (Curios slots, then the off hand; the highest charged
+     * tier), or empty. The settings screen edits this one on the client.
+     */
+    public static ItemStack working(Player p) {
+        List<Worn> worn = worn(p, null);
+        List<ShieldMath.Candidate> c = new ArrayList<>(worn.size());
+        for (Worn w : worn) c.add(new ShieldMath.Candidate(tierOf(w.stack()), ShieldEnergy.stored(w.stack())));
+        int i = ShieldMath.pick(c);
+        return i < 0 ? ItemStack.EMPTY : worn.get(i).stack();
+    }
+
+    /**
+     * #506: the settings screen's choices for one gauntlet ({@link ShieldNet.Settings}). The server checks them: the
+     * size from 1 to the tier's radius here ({@link ShieldOptions#clean}), reflect only where the server and the tier
+     * allow it (else it stays as it was), friends as bits. False (with an action-bar line) when there is no gauntlet.
+     */
+    public static boolean applySettings(Player p, int target, ShieldOptions options, boolean reflect, int friends) {
+        if (!(p.level() instanceof ServerLevel level)) return false;
+        State s = of(p);
+        ItemStack stack;
+        if (target == TARGET_MAIN_HAND) stack = p.getMainHandItem();
+        else {
+            if (s.stack.isEmpty()) rescan(p, s, level.getGameTime());
+            stack = s.stack;
+        }
+        if (!(stack.getItem() instanceof ShieldGauntletItem g)) {
+            Feedback.bar(p, Feedback.Kind.FAIL, MSG + "none");
+            return false;
+        }
+        stack.set(ShieldGauntlets.OPTIONS.get(), options.clean(ShieldMath.radius(tuning(s), g.tier)));
+        if (ShieldMath.canReflect(combat(s), g.tier)) stack.set(ShieldGauntlets.REFLECT.get(), reflect);
+        stack.set(ShieldGauntlets.FRIENDS.get(), friends & ShieldRules.Friends.BOTH);
+        if (stack == s.stack) commit(s);
+        return true;
     }
 
     /** Lets go of the current gauntlet: its drain is written and it reads Off. A planted dome ends with it. */
     static void release(State s) {
         s.planted = null;
+        s.trapped.clear();
         if (s.stack.isEmpty()) return;
         s.mode = ShieldMath.Mode.OFF;
         commit(s);

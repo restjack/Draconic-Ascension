@@ -833,7 +833,7 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
             level.setBlock(p, PedestalPortalBlock.state(o.state == OPEN), 3);
             if (level.getBlockEntity(p) instanceof PedestalPortalTile pt) {
                 pt.link(worldPosition, o.id);
-                if (p.equals(o.lead)) pt.makeLead(o.pane, tier, id, o.point, level.getGameTime());
+                if (p.equals(o.lead)) pt.makeLead(o.pane, dev.restjack.draconicascension.ui.CreativeLook.look(creative, tier), id, o.point, level.getGameTime()); // #503: colour look
             }
             o.placed.add(p);
         }
