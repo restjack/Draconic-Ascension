@@ -239,4 +239,19 @@ class QuarryMathTest {
         assertEquals(1, QuarryMath.colour(QuarryMath.State.FORGOTTEN));
         assertEquals(0, QuarryMath.loadedChunks(QuarryMath.State.FORGOTTEN), "it lets every chunk go");
     }
+
+    /** #514: what the crystal shows in each state; every state has one. */
+    @Test
+    void crystalGlowByState() {
+        assertEquals(QuarryMath.GLOW_WORKING, QuarryMath.glow(QuarryMath.State.RUNNING));
+        assertEquals(QuarryMath.GLOW_WORKING, QuarryMath.glow(QuarryMath.State.LOADING));
+        assertEquals(QuarryMath.GLOW_WORKING, QuarryMath.glow(QuarryMath.State.RESTORING));
+        assertEquals(QuarryMath.GLOW_DONE, QuarryMath.glow(QuarryMath.State.FINISHED));
+        assertEquals(QuarryMath.GLOW_IDLE, QuarryMath.glow(QuarryMath.State.IDLE));
+        assertEquals(QuarryMath.GLOW_IDLE, QuarryMath.glow(QuarryMath.State.STOPPED));
+        assertEquals(QuarryMath.GLOW_IDLE, QuarryMath.glow(QuarryMath.State.FEATURE_OFF));
+        for (QuarryMath.State st : new QuarryMath.State[]{QuarryMath.State.NO_POWER, QuarryMath.State.OUTPUT_FULL, QuarryMath.State.PROTECTED,
+                QuarryMath.State.BORDER, QuarryMath.State.OWNER_AWAY, QuarryMath.State.FORGOTTEN, QuarryMath.State.FOUND})
+            assertEquals(QuarryMath.GLOW_WAITING, QuarryMath.glow(st), st.key());
+    }
 }

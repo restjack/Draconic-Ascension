@@ -251,6 +251,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /** The copy the piece being restored is filled from (the seed's or the plain shape), worked out once a piece. */
     private dev.restjack.draconicascension.laserdrill.SeedTerrain.@Nullable Copy restoreCopy;
     private int restoreCopyPiece = -1;
+    /** #514: the parts' formed look (block states only). */
+    private final QuarryLook look = new QuarryLook();
     /** Part 5: the alert state (not saved); a GameTest may put in one with shorter times. */
     public QuarryInfo.Tracker alerts = new QuarryInfo.Tracker();
 
@@ -729,6 +731,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         BlockState s = getBlockState();
         if (s.hasProperty(QuarryControllerBlock.FORMED) && s.getValue(QuarryControllerBlock.FORMED) != now)
             sl.setBlockAndUpdate(worldPosition, s.setValue(QuarryControllerBlock.FORMED, now));
+        look.formed(sl, worldPosition, now); // #514: the casings' ring and the crystal light up or go dark
         double x = worldPosition.getX() + 0.5, y = worldPosition.getY() + 1.5, z = worldPosition.getZ() + 0.5;
         if (now) {
             sl.sendParticles(ParticleTypes.END_ROD, x, y, z, 40, 1.2, 0.6, 1.2, 0.02);
@@ -1092,6 +1095,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (sl.getGameTime() % 40 == Math.floorMod(worldPosition.asLong(), 40)) outputs = null; // a new chest next to it
         State st = work(sl, u);
         dev.restjack.draconicascension.ManagedBytes.set(state, st.ordinal());
+        look.tick(sl, worldPosition, formed.get(), st); // #514: the crystal's status (only on a change)
         alert(sl, st);
         if (Math.floorMod(sl.getGameTime() + worldPosition.asLong(), BOARD_TICKS) == 0) toBoard(sl);
         index.set(pieceNow());
@@ -2345,6 +2349,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             QuarryTickets.awake(pos, owner.get());
             BOARD.remove(boardKey(sl.dimension().identifier().toString(), pos)); // part 5: a remote no longer finds it
             ticketsNow = new long[0];
+            look.removed(sl, pos); // #514: its parts go dark
         }
         super.preRemoveSideEffects(pos, state);
     }

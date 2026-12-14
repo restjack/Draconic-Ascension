@@ -217,6 +217,9 @@ CodeChicken Lib `port.3`.
 - Crystal Quarry Restore module: after the job it now fills the holes back to the land's first shape (the seed's, or
   level ground with grass or the old top block), from the dirt and stone in the storage, paid per block put back. The
   old "ores only, stone put back" is the new Ores only switch on the Setup page, free and with no module (#511).
+- Crystal Quarry looks formed: the casings' purple stripes glow as one ring round the base, and the crystal gives light
+  and pulses (dim purple idle, brighter while mining, amber while waiting, green when done). A broken quarry goes dark,
+  so a missing part is easy to spot (#514).
 
 ### Fixed
 

@@ -616,6 +616,23 @@ public final class QuarryMath {
         };
     }
 
+    /** #514: the crystal's status codes ({@code QuarryCrystalBlock.Status} in this order). */
+    public static final int GLOW_IDLE = 0, GLOW_WORKING = 1, GLOW_WAITING = 2, GLOW_DONE = 3;
+
+    /**
+     * #514: what a formed quarry's crystal shows in a state: working while it mines (or loads a chunk, or restores),
+     * done when the job is finished, waiting while the job waits for something, idle with no job, stopped, or the
+     * feature off.
+     */
+    public static int glow(State s) {
+        return switch (s) {
+            case RUNNING, LOADING, RESTORING -> GLOW_WORKING;
+            case FINISHED -> GLOW_DONE;
+            case IDLE, STOPPED, FEATURE_OFF, NOT_FORMED -> GLOW_IDLE;
+            default -> GLOW_WAITING;
+        };
+    }
+
     /**
      * Chunks the quarry keeps loaded in a state: its own and the one it mines while it runs (or waits at a protected
      * spot, so it sees the protection go), its own alone while it waits for power or room, none otherwise.

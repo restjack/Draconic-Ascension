@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
+    "formed=false": {
       "model": "draconicascension:block/quarry/casing"
+    },
+    "formed=true": {
+      "model": "draconicascension:block/quarry/casing_formed"
     }
   }
 }
