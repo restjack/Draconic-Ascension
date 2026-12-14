@@ -90,6 +90,26 @@ public final class ShieldMath {
         return u.radius()[t(tier)];
     }
 
+    /**
+     * #506: the radius a gauntlet works at: the size the wearer picked ({@code wanted}, 0 or less: the tier's full size),
+     * never above the tier's radius on this server and never below 1.
+     */
+    public static int radius(Tuning u, int tier, int wanted) {
+        int max = radius(u, tier);
+        return wanted <= 0 ? max : Math.max(1, Math.min(max, wanted));
+    }
+
+    /**
+     * #506: the drain of a shield made smaller than its tier's size: the full drain times (radius / full radius)
+     * squared, rounded up, at least 1 while the full drain is above 0. A shield at full size (or bigger) pays the full
+     * drain, never more.
+     */
+    public static long radiusDrain(long drain, int radius, int full) {
+        if (drain <= 0 || full <= 0 || radius >= full) return Math.max(0, drain);
+        long r = Math.max(1, radius), f = full;
+        return Math.max(1, (drain * r * r + f * f - 1) / (f * f));
+    }
+
     public static long capacity(Tuning u, int tier) {
         return u.capacity()[t(tier)];
     }
@@ -128,9 +148,14 @@ public final class ShieldMath {
 
     /** Step 3: as above; {@code planted} non-null: a planted dome, its drain times {@link Utility#plantedDrainPercent}. */
     public static Step step(Tuning u, int tier, long stored, long now, long activeUntil, long brokenUntil, Utility planted) {
+        return step(u, tier, stored, now, activeUntil, brokenUntil, planted, radius(u, tier));
+    }
+
+    /** #506: as above, at {@code radius}: a shield made smaller drains less ({@link #radiusDrain}). */
+    public static Step step(Tuning u, int tier, long stored, long now, long activeUntil, long brokenUntil, Utility planted, int radius) {
         if (now < brokenUntil) return new Step(Mode.OFF, 0);
         Mode mode = now < activeUntil ? Mode.ACTIVE : Mode.STANDBY;
-        long cost = drain(u, tier, mode);
+        long cost = radiusDrain(drain(u, tier, mode), radius, radius(u, tier));
         if (planted != null) cost = plantedDrain(planted, cost);
         if (stored <= 0 || stored < cost) return new Step(Mode.OFF, 0);
         return new Step(mode, cost);
@@ -272,9 +297,48 @@ public final class ShieldMath {
         return Math.max(0, Math.min(Math.min(gauntletRoom, max), armorStored - reserve));
     }
 
+    // ------------------------------------------------------------------ #506: edge damage
+
+    /**
+     * #506 config numbers: hostile mobs the shield pushes out also take a little damage. {@link #DEFAULT} until the file
+     * is loaded. Arrays are per tier (Wyvern, Draconic, Chaotic).
+     *
+     * @param on       edge damage is allowed on this server (each gauntlet can still turn it off)
+     * @param damage   damage per hit (2 = one heart)
+     * @param cost     energy per hit
+     * @param cooldown ticks before the same mob can be hurt by the edge again
+     */
+    public record Edge(boolean on, float[] damage, long[] cost, int cooldown) {
+        public static final Edge DEFAULT = new Edge(true, new float[]{1F, 1.5F, 2F}, new long[]{5_000, 10_000, 20_000}, 20);
+    }
+
+    public static float edgeDamage(Edge k, int tier) {
+        return Math.max(0, k.damage()[t(tier)]);
+    }
+
+    public static long edgeCost(Edge k, int tier) {
+        return Math.max(0, k.cost()[t(tier)]);
+    }
+
+    /** The edge may hurt a mob it last hurt at {@code last}: its cooldown is over. */
+    public static boolean edgeReady(Edge k, long now, long last) {
+        return now - last >= Math.max(1, k.cooldown());
+    }
+
     /** Client setting: how a dome looks on this computer (yours and other players' each have one). */
     public enum DomeLook {
         NORMAL, FAINT, HIDDEN;
+
+        /** #506: by ordinal (the gauntlet's own look setting); anything else is NORMAL. */
+        public static DomeLook of(int ordinal) {
+            DomeLook[] all = values();
+            return ordinal >= 0 && ordinal < all.length ? all[ordinal] : NORMAL;
+        }
+
+        /** #506: the fainter of two looks (the computer's setting and the gauntlet's own). */
+        public DomeLook fainter(DomeLook other) {
+            return other != null && other.percent() < percent() ? other : this;
+        }
 
         /** The dome's alpha times this (percent). */
         public int percent() {

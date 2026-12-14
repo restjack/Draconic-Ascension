@@ -71,6 +71,18 @@ public final class ShieldGauntlets {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> FRIENDS = COMPONENTS.register("shield_friends",
             () -> DataComponentType.<Integer>builder().persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT).build());
 
+    /** #506: the settings screen's choices ({@link ShieldOptions}: on / off, size, pulse on hit, edge damage, look, ground ring). Saved. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ShieldOptions>> OPTIONS = COMPONENTS.register("shield_options",
+            () -> DataComponentType.<ShieldOptions>builder().persistent(ShieldOptions.CODEC).networkSynchronized(ShieldOptions.STREAM).build());
+
+    /**
+     * #506: the edge's damage type ({@code data/draconicascension/damage_type/shield_edge.json}; in the
+     * {@code minecraft:no_knockback} tag, as the shield already pushes the mob out). Death message
+     * {@code death.attack.draconicascension.shield_edge}.
+     */
+    public static final ResourceKey<net.minecraft.world.damagesource.DamageType> EDGE_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE,
+            net.minecraft.resources.Identifier.fromNamespaceAndPath(MODID, "shield_edge"));
+
     /** Per-player shield state. No serializer and no copy handler: never saved. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<ShieldService.State>> STATE = ATTACHMENTS.register("shield_state",
             () -> AttachmentType.builder(ShieldService.State::new).build());

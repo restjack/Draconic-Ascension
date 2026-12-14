@@ -66,7 +66,12 @@ public final class ShieldGameTests {
                 new DAGameTests.Test("shield_off_hand_without_curios", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::offHandWithoutCurios),
                 new DAGameTests.Test("shield_curios_slot_only", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::curiosSlotOnly),
                 new DAGameTests.Test("shield_spare_look_cleared", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::spareLookCleared),
-                new DAGameTests.Test("shield_creative_tabs_full_copies", DAGameTests.AIR_5x4x5, 20, ShieldGameTests::creativeFullCopies));
+                new DAGameTests.Test("shield_creative_tabs_full_copies", DAGameTests.AIR_5x4x5, 20, ShieldGameTests::creativeFullCopies),
+                // #506
+                new DAGameTests.Test("shield_edge_hurts_hostile", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::edgeHurtsHostile),
+                new DAGameTests.Test("shield_edge_spares_friends", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::edgeSparesFriends),
+                new DAGameTests.Test("shield_settings_packet", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::settingsPacket),
+                new DAGameTests.Test("shield_smaller_drains_less", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::smallerDrainsLess));
     }
 
     /** The room's middle block (relative). */
@@ -96,7 +101,13 @@ public final class ShieldGameTests {
         ShieldService.of(p).testBlockList = ShieldRules.BlockList.NONE;
         ShieldService.of(p).testCombat = combat(false, 0, 1_000, 0);
         ShieldService.of(p).testUtility = utility(32, false);
+        ShieldService.of(p).testEdge = edge(false); // #506: only the edge tests hurt mobs
         return p;
+    }
+
+    /** #506 test numbers: edge damage {@code on} or off on the "server", 2 / 3 / 4 damage for 500 / 700 / 900 a hit, a 20-tick cooldown. */
+    static ShieldMath.Edge edge(boolean on) {
+        return new ShieldMath.Edge(on, new float[]{2, 3, 4}, new long[]{500, 700, 900}, 20);
     }
 
     /**
@@ -706,6 +717,133 @@ public final class ShieldGameTests {
                 dev.restjack.draconicascension.ComponentHashGameTests.clickHash(h, full);
             }
         }
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ #506
+
+    /**
+     * A zombie the edge pushes out takes a little damage (the Wyvern 2) for the edge cost, once: pushed in again in the
+     * same tick it is not hurt again (cooldown), but it is pushed.
+     */
+    static void edgeHurtsHostile(GameTestHelper h) {
+        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        ShieldService.State s = ShieldService.of(p);
+        s.testTuning = noDrain(false);
+        s.testEdge = edge(true);
+        Zombie z = mob(h, EntityType.ZOMBIE, 5);
+        float max = z.getHealth();
+        ShieldService.tick(p);
+        h.assertTrue(flat(p, z) >= 3, "pushed out");
+        h.assertTrue(z.getHealth() < max && z.getHealth() > max - 3, "hurt a little: " + z.getHealth());
+        h.assertValueEqual(s.edgeHurt, 1, "one edge hit");
+        h.assertValueEqual(s.stored(), FULL - 500, "the edge cost");
+        DamageSource last = z.getLastDamageSource();
+        h.assertTrue(last != null && last.is(ShieldGauntlets.EDGE_DAMAGE) && last.getEntity() == p, "DA's shield edge damage, from the wearer");
+        float after = z.getHealth();
+        BlockPos abs = h.absolutePos(new BlockPos(5, 1, MID.getZ()));
+        z.snapTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0F, 0F);
+        ShieldService.tick(p);
+        h.assertTrue(flat(p, z) >= 3, "pushed out again");
+        h.assertValueEqual(z.getHealth(), after, "not hurt again within the cooldown");
+        h.assertValueEqual(s.stored(), FULL - 500, "and nothing paid");
+        h.succeed();
+    }
+
+    /**
+     * Never hurt: the wearer's tamed wolf, a block-listed zombie; a skeleton is only pushed while the gauntlet has edge
+     * damage off, or the server does. Nothing paid.
+     */
+    static void edgeSparesFriends(GameTestHelper h) {
+        ItemStack g = gauntlet(0, FULL);
+        FakePlayer p = wearer(h, g);
+        ShieldService.State s = ShieldService.of(p);
+        s.testTuning = noDrain(false);
+        s.testEdge = edge(true);
+        s.testBlockList = ShieldRules.parse(List.of("minecraft:zombie"));
+        Wolf pet = wolf(h, 5, 4, p);
+        Zombie z = mob(h, EntityType.ZOMBIE, 3);
+        float petMax = pet.getHealth(), zMax = z.getHealth();
+        g.set(ShieldGauntlets.OPTIONS.get(), ShieldOptions.DEFAULT.withEdgeDamage(false));
+        Mob sk = mob(h, EntityType.SKELETON, 6);
+        float skMax = sk.getHealth();
+        ShieldService.tick(p);
+        h.assertTrue(flat(p, sk) >= 3, "the skeleton is pushed out");
+        h.assertValueEqual(sk.getHealth(), skMax, "gauntlet's edge damage off: not hurt");
+        g.set(ShieldGauntlets.OPTIONS.get(), ShieldOptions.DEFAULT);
+        s.testEdge = edge(false);
+        BlockPos abs = h.absolutePos(new BlockPos(5, 1, 2));
+        sk.snapTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0F, 0F);
+        ShieldService.tick(p);
+        h.assertTrue(flat(p, sk) >= 3, "pushed out again");
+        h.assertValueEqual(sk.getHealth(), skMax, "server's edge damage off: not hurt");
+        s.testEdge = edge(true);
+        for (int i = 0; i < 3; i++) ShieldService.tick(p);
+        h.assertValueEqual(pet.getHealth(), petMax, "the tamed wolf is never hurt");
+        h.assertValueEqual(z.getHealth(), zMax, "the listed zombie is never hurt");
+        h.assertValueEqual(s.edgeHurt, 0, "no edge hits");
+        h.assertValueEqual(s.stored(), FULL, "nothing paid");
+        h.succeed();
+    }
+
+    /**
+     * The settings packet's handler: the size is kept up to the tier's radius (99 on a Wyvern gauntlet of radius 3 is
+     * its full size), a smaller one works at once; reflect stays off on a Wyvern gauntlet; friends and the look are
+     * saved and hash like a click; the dome packet carries the look; switched off: no shield and no drain.
+     */
+    static void settingsPacket(GameTestHelper h) {
+        ItemStack g = gauntlet(0, FULL);
+        FakePlayer p = wearer(h, g);
+        ShieldService.State s = ShieldService.of(p);
+        ShieldService.tick(p);
+        h.assertTrue(ShieldService.applySettings(p, ShieldService.TARGET_WORN, ShieldOptions.DEFAULT.withRadius(99), true, ShieldRules.Friends.PETS),
+                "taken");
+        h.assertValueEqual(ShieldOptions.of(g).radius(), 0, "99 is more than radius 3: the full size");
+        h.assertFalse(Boolean.TRUE.equals(g.get(ShieldGauntlets.REFLECT.get())), "no reflect on a Wyvern gauntlet");
+        h.assertValueEqual(g.get(ShieldGauntlets.FRIENDS.get()), ShieldRules.Friends.PETS, "friends saved");
+        ShieldService.tick(p);
+        h.assertValueEqual(s.radius(), 3F, "full size");
+        ShieldOptions look = new ShieldOptions(true, 2, false, false, ShieldMath.DomeLook.FAINT.ordinal(), false);
+        ShieldService.applySettings(p, ShieldService.TARGET_WORN, look, false, ShieldRules.Friends.NONE);
+        h.assertValueEqual(ShieldOptions.of(g), look, "the settings are saved on the gauntlet");
+        ShieldService.tick(p);
+        h.assertValueEqual(s.radius(), 2F, "smaller at once");
+        ShieldNet.Dome dome = ShieldNet.dome(p, s);
+        h.assertTrue(dome.groundOff(), "the dome packet says no ground ring");
+        h.assertValueEqual(dome.ownLook(), ShieldMath.DomeLook.FAINT, "and the wearer's look");
+        dev.restjack.draconicascension.ComponentHashGameTests.clickHash(h, g);
+        ShieldService.applySettings(p, ShieldService.TARGET_WORN, look.withOn(false), false, ShieldRules.Friends.NONE);
+        long before = s.stored();
+        Zombie z = mob(h, EntityType.ZOMBIE, 5);
+        double at = flat(p, z);
+        for (int i = 0; i < 3; i++) ShieldService.tick(p);
+        h.assertValueEqual(s.mode(), ShieldMath.Mode.OFF, "switched off: no shield");
+        h.assertValueEqual(s.stored(), before, "and no drain");
+        h.assertTrue(Math.abs(flat(p, z) - at) < 1e-6, "the zombie is not moved");
+        int mode = g.getOrDefault(ShieldGauntlets.MODE.get(), 0);
+        h.assertTrue((mode & ShieldService.LOOK_SWITCHED_OFF) != 0, "the tooltip says switched off");
+        p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        ItemStack held = gauntlet(2, FULL);
+        p.setItemInHand(InteractionHand.MAIN_HAND, held);
+        h.assertTrue(ShieldService.applySettings(p, ShieldService.TARGET_MAIN_HAND, ShieldOptions.DEFAULT.withRadius(4), true, ShieldRules.Friends.BOTH),
+                "the main-hand gauntlet");
+        h.assertValueEqual(ShieldOptions.of(held).radius(), 4, "size 4 of 5 kept on the Chaotic gauntlet in the main hand");
+        h.assertTrue(Boolean.TRUE.equals(held.get(ShieldGauntlets.REFLECT.get())), "reflect on for a Chaotic gauntlet");
+        h.succeed();
+    }
+
+    /** A Draconic gauntlet (radius 4, standby 20 a tick) set to size 2 drains 20 x (2 / 4)^2 = 5 a tick. */
+    static void smallerDrainsLess(GameTestHelper h) {
+        ItemStack g = gauntlet(1, FULL);
+        g.set(ShieldGauntlets.OPTIONS.get(), ShieldOptions.DEFAULT.withRadius(2));
+        FakePlayer p = wearer(h, g);
+        ShieldService.State s = ShieldService.of(p);
+        for (int i = 0; i < 4; i++) ShieldService.tick(p);
+        h.assertValueEqual(s.radius(), 2F, "size 2");
+        h.assertValueEqual(s.stored(), FULL - 4 * 5, "a quarter of the drain");
+        g.set(ShieldGauntlets.OPTIONS.get(), ShieldOptions.DEFAULT);
+        for (int i = 0; i < 4; i++) ShieldService.tick(p);
+        h.assertValueEqual(s.stored(), FULL - 4 * 5 - 4 * 20, "full size: the full drain");
         h.succeed();
     }
 }

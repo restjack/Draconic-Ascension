@@ -10,9 +10,13 @@ Writes under src/main/resources/assets/draconicascension/:
                                              a white glint) and a tier-coloured cuff at the wrist
   models/item/<tier>_shield_gauntlet.json    a flat item (minecraft:item/generated)
   items/<tier>_shield_gauntlet.json
+  textures/misc/shield_hex.png               #506: 64x64 white energy grid for the dome (ShieldDomes): hex lines with a
+                                             soft glow, brighter corners, a faint fill; alpha only, tinted in game by
+                                             the tier colour. Tiles both ways (2 hexes across, 2 rows down)
 Tier colours: the house tier colours (ui/TierColours.java): Wyvern purple, Draconic orange, Chaotic red.
 """
 import json
+import math
 import os
 import sys
 
@@ -81,7 +85,57 @@ def write_json(path, data):
         f.write("\n")
 
 
+HEX_W = HEX_H = 64
+SQ3 = math.sqrt(3)
+
+
+def hex_edge(x, y):
+    """Distance (hex units, side 1) from the point to the nearest hex edge, and to the nearest corner. Pointy-top hexes;
+    the texture's 64 px across are 2 hexes (period sqrt(3) each) and its 64 px down 2 rows (period 3)."""
+    X = x / (HEX_W / 2) * SQ3
+    Y = y / HEX_H * 3
+    q = SQ3 / 3 * X - Y / 3
+    r = 2 / 3 * Y
+    cx, cz = q, r
+    cy = -cx - cz
+    rx, ry, rz = round(cx), round(cy), round(cz)
+    dx, dy, dz = abs(rx - cx), abs(ry - cy), abs(rz - cz)
+    if dx > dy and dx > dz:
+        rx = -ry - rz
+    elif dy > dz:
+        ry = -rx - rz
+    else:
+        rz = -rx - ry
+    mx, my = SQ3 * (rx + rz / 2), 1.5 * rz
+    ox, oy = X - mx, Y - my
+    proj = max(abs(ox), abs(0.5 * ox + SQ3 / 2 * oy), abs(-0.5 * ox + SQ3 / 2 * oy))
+    edge = SQ3 / 2 - proj
+    corner = min(math.hypot(ox - math.cos(a) , oy - math.sin(a)) for a in [math.pi / 6 + k * math.pi / 3 for k in range(6)])
+    return edge, corner
+
+
+def hex_texture():
+    """The dome's energy grid: alpha 255 on the lines, a glow fading over 3 px, corners brighter, 20 inside."""
+    unit = HEX_W / 2 / SQ3  # px per hex unit across
+    px = []
+    for y in range(HEX_H):
+        for x in range(HEX_W):
+            total = 0.0
+            for sy in range(4):
+                for sx in range(4):
+                    e, c = hex_edge(x + (sx + 0.5) / 4, y + (sy + 0.5) / 4)
+                    e *= unit
+                    c *= unit
+                    a = 1.0 if e < 0.8 else max(0.0, 0.55 * (1 - (e - 0.8) / 3.0))
+                    if c < 2.5:
+                        a = 1.0
+                    total += max(a, 0.08)
+            px.append((255, 255, 255, round(255 * total / 16)))
+    return px
+
+
 def main():
+    pngio.write_png(os.path.join(ASSETS, "textures", "misc", "shield_hex.png"), HEX_W, HEX_H, hex_texture())
     assert len(GRID) == 16
     for tier, colour in TIERS.items():
         name = f"{tier}_shield_gauntlet"
@@ -90,7 +144,7 @@ def main():
                    {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/{name}"}})
         write_json(os.path.join(ASSETS, "items", name + ".json"),
                    {"model": {"type": "minecraft:model", "model": f"{MOD}:item/{name}"}})
-    print(f"Shield Gauntlet: {len(TIERS)} textures, models and item definitions written")
+    print(f"Shield Gauntlet: {len(TIERS)} textures, models and item definitions written, and the dome's grid")
 
 
 if __name__ == "__main__":

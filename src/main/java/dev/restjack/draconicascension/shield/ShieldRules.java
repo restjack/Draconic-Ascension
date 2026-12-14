@@ -70,6 +70,14 @@ public final class ShieldRules {
         return !f.blockListed() && !f.friend() && (f.kind() == Kind.HOSTILE || f.kind() == Kind.NEUTRAL);
     }
 
+    /**
+     * #506: the edge hurts only hostile mobs it pushes out: never friends, listed mobs (bosses), neutral or passive
+     * mobs, players or projectiles.
+     */
+    public static boolean edgeHurts(Facts f) {
+        return f.kind() == Kind.HOSTILE && !f.blockListed() && !f.friend();
+    }
+
     // ------------------------------------------------------------------ friends (step 2)
 
     /**

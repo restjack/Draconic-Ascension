@@ -136,6 +136,8 @@ public final class ShieldService {
         public ShieldMath.Combat testCombat;
         /** GameTests only: step 3 numbers of this player (#484). */
         public ShieldMath.Utility testUtility;
+        /** GameTests only: #506 edge numbers of this player. */
+        public ShieldMath.Edge testEdge;
 
         ItemStack stack = ItemStack.EMPTY;
         /** The Curios handler holding {@link #stack}, or null for the off hand. */
@@ -162,8 +164,9 @@ public final class ShieldService {
         ShieldMath.Hits hits = ShieldMath.Hits.NONE;
         /** The low-power warning was given; again only after the charge is back over the line. */
         boolean warned;
-        /** Step 3: the planted dome's middle and dimension, or null. */
+        /** Step 3: the planted dome's middle and dimension, or null. #506: how far the ground is below that middle. */
         Vec3 planted;
+        float plantedDrop;
         net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> plantedIn;
         int sentFlags;
         Vec3 sentPlanted;
@@ -175,6 +178,9 @@ public final class ShieldService {
         public float fallTaken;
         public int fireCovered, ripples;
         public long fromArmor;
+        /** #506: when the edge last hurt each mob (entity id to game time), and how many edge hits so far (tests). */
+        final it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap edgeHits = new it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap();
+        public int edgeHurt;
 
         /** The planted dome's middle, or null while the dome goes with the wearer. */
         public Vec3 planted() {
@@ -219,6 +225,10 @@ public final class ShieldService {
 
     static ShieldMath.Utility utility(State s) {
         return s.testUtility != null ? s.testUtility : ShieldConfig.utility();
+    }
+
+    static ShieldMath.Edge edge(State s) {
+        return s.testEdge != null ? s.testEdge : ShieldConfig.edge();
     }
 
     static ShieldRules.BlockList blockList(State s) {
@@ -331,9 +341,21 @@ public final class ShieldService {
             else if (p.position().distanceToSqr(s.planted) > sq(utility(s).plantRange())) pickUp(p, s, "far");
         }
         if (s.broken() && now >= s.brokenUntil) restore(level, p, s);
-        ShieldMath.Step step = ShieldMath.step(u, tier, s.stored(), now, s.activeUntil, s.brokenUntil, s.planted != null ? utility(s) : null);
+        ShieldOptions o = ShieldOptions.of(s.stack);
+        if (!o.on()) {
+            // #506: switched off in its settings: no shield, no drain, a planted dome goes away
+            s.planted = null;
+            s.activeUntil = Long.MIN_VALUE;
+            if (setMode(p, s, ShieldMath.Mode.OFF, tier, 0) || now - s.lastCommit >= COMMIT_TICKS) {
+                commit(s);
+                s.lastCommit = now;
+            }
+            return;
+        }
+        int radius = ShieldMath.radius(u, tier, o.radius());
+        ShieldMath.Step step = ShieldMath.step(u, tier, s.stored(), now, s.activeUntil, s.brokenUntil, s.planted != null ? utility(s) : null, radius);
         s.pending += step.cost();
-        boolean changed = setMode(p, s, step.mode(), tier, step.up() ? ShieldMath.radius(u, tier) : 0);
+        boolean changed = setMode(p, s, step.mode(), tier, step.up() ? radius : 0);
         if (step.up()) enforce(level, p, s, now);
         if (hot(p)) fireContact(p, s, now);
         lowPower(level, p, s);
@@ -370,15 +392,20 @@ public final class ShieldService {
         return true;
     }
 
-    /** Step 3: the dome's look flags ({@link ShieldNet.Dome#PLANTED}, {@link ShieldNet.Dome#BROKEN}). */
+    /**
+     * Step 3: the dome's look flags ({@link ShieldNet.Dome#PLANTED}, {@link ShieldNet.Dome#BROKEN}). #506: the gauntlet's
+     * look settings too ({@link ShieldNet.Dome#GROUND_OFF}, the wearer's own look in {@link ShieldNet.Dome#LOOK_SHIFT}).
+     */
     static int lookFlags(State s) {
-        return (s.planted != null ? ShieldNet.Dome.PLANTED : 0) | (s.broken() ? ShieldNet.Dome.BROKEN : 0);
+        ShieldOptions o = ShieldOptions.of(s.stack);
+        return (s.planted != null ? ShieldNet.Dome.PLANTED : 0) | (s.broken() ? ShieldNet.Dome.BROKEN : 0)
+                | (o.ground() ? 0 : ShieldNet.Dome.GROUND_OFF) | o.domeLook().ordinal() << ShieldNet.Dome.LOOK_SHIFT;
     }
 
-    /** The working gauntlet's radius by its tier (also while it is down). */
+    /** The working gauntlet's radius by its tier and its size setting (also while it is down). */
     static float tierRadius(State s) {
         int tier = s.stack.isEmpty() ? s.tier : tierOf(s.stack);
-        return tier < 0 ? 0 : ShieldMath.radius(tuning(s), tier);
+        return tier < 0 ? 0 : ShieldMath.radius(tuning(s), tier, ShieldOptions.of(s.stack).radius());
     }
 
     /** Where the sphere is: the middle of the wearer, or where it was planted (step 3). */
@@ -422,8 +449,37 @@ public final class ShieldService {
                 e.setDeltaMovement(d[0] / len * PUSH_SPEED, e.getDeltaMovement().y, d[2] / len * PUSH_SPEED);
                 e.hurtMarked = true;
                 s.blocked++;
+                edge(level, p, s, (LivingEntity) e, now);
             }
         }
+    }
+
+    // ------------------------------------------------------------------ edge damage (#506)
+
+    /**
+     * #506: a hostile mob the edge pushed out takes the tier's {@code edgeDamageAmount}, for {@code edgeCost}, at most
+     * once per {@code edgeCooldownTicks} per mob. Only while the server and the gauntlet both have edge damage on, and the
+     * charge pays for it; never friends or listed mobs ({@link ShieldRules#edgeHurts}). The damage is DA's own
+     * {@code shield_edge} type, from the wearer, with no knockback. True when it hurt.
+     */
+    static boolean edge(ServerLevel level, Player p, State s, LivingEntity mob, long now) {
+        ShieldMath.Edge k = edge(s);
+        if (!k.on() || s.stack.isEmpty() || !ShieldOptions.of(s.stack).edgeDamage()) return false;
+        if (!ShieldRules.edgeHurts(facts(p, s, mob))) return false;
+        int tier = tierOf(s.stack);
+        float damage = ShieldMath.edgeDamage(k, tier);
+        long cost = ShieldMath.edgeCost(k, tier);
+        if (damage <= 0 || s.stored() < cost) return false;
+        if (s.edgeHits.containsKey(mob.getId()) && !ShieldMath.edgeReady(k, now, s.edgeHits.get(mob.getId()))) return false;
+        if (s.edgeHits.size() > 64) s.edgeHits.int2LongEntrySet().removeIf(en -> ShieldMath.edgeReady(k, now, en.getLongValue()));
+        s.edgeHits.put(mob.getId(), now);
+        var types = level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE);
+        if (!mob.hurtServer(level, new DamageSource(types.getOrThrow(ShieldGauntlets.EDGE_DAMAGE), p), damage)) return false;
+        s.pending += cost;
+        s.edgeHurt++;
+        Vec3 m = mob.getBoundingBox().getCenter();
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, m.x, m.y, m.z, 5, 0.2, 0.3, 0.2, 0.05);
+        return true;
     }
 
     // ------------------------------------------------------------------ rules
@@ -679,6 +735,7 @@ public final class ShieldService {
     /** Leaves the sphere where it is now (the wearer's middle) as a base defence; the next tick tells the clients. */
     static void plant(Player p, State s) {
         s.planted = center(p, s);
+        s.plantedDrop = p.getBbHeight() / 2;
         s.plantedIn = p.level().dimension();
         if (p.level() instanceof ServerLevel level)
             level.playSound(null, s.planted.x, s.planted.y, s.planted.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.6F, 1.4F);
@@ -850,7 +907,8 @@ public final class ShieldService {
     static void activate(Player p, State s, long now) {
         s.activeUntil = ShieldMath.activeUntil(tuning(s), now);
         if (s.mode == ShieldMath.Mode.STANDBY && setMode(p, s, ShieldMath.Mode.ACTIVE, s.tier, s.radius)) {
-            if (combat(s).pulseOnHit() && p.level() instanceof ServerLevel level) pulse(level, p, s, now);
+            // #506: the gauntlet's own Pulse on hit as well as the server's
+            if (combat(s).pulseOnHit() && ShieldOptions.of(s.stack).pulseOnHit() && p.level() instanceof ServerLevel level) pulse(level, p, s, now);
             commit(s);
         }
     }
@@ -939,11 +997,57 @@ public final class ShieldService {
             s.handler.setStackInSlot(s.slot, s.stack);
     }
 
-    /** Step 3: the item's look value: the mode's ordinal, plus {@link #LOOK_BROKEN} and {@link #LOOK_PLANTED}. */
-    public static final int LOOK_MODE = 3, LOOK_BROKEN = 4, LOOK_PLANTED = 8;
+    /**
+     * Step 3: the item's look value: the mode's ordinal, plus {@link #LOOK_BROKEN} and {@link #LOOK_PLANTED}. #506:
+     * {@link #LOOK_SWITCHED_OFF} when its settings switched it off.
+     */
+    public static final int LOOK_MODE = 3, LOOK_BROKEN = 4, LOOK_PLANTED = 8, LOOK_SWITCHED_OFF = 16;
 
     static int look(State s) {
-        return s.mode.ordinal() | (s.broken() ? LOOK_BROKEN : 0) | (s.planted != null ? LOOK_PLANTED : 0);
+        return s.mode.ordinal() | (s.broken() ? LOOK_BROKEN : 0) | (s.planted != null ? LOOK_PLANTED : 0)
+                | (ShieldOptions.of(s.stack).on() ? 0 : LOOK_SWITCHED_OFF);
+    }
+
+    // ------------------------------------------------------------------ settings screen (#506)
+
+    /** {@link ShieldNet.Settings#target}: the working worn gauntlet, or the one held in the main hand. */
+    public static final int TARGET_WORN = 0, TARGET_MAIN_HAND = 1;
+
+    /**
+     * The gauntlet that works for {@code p} as the server picks it (Curios slots, then the off hand; the highest charged
+     * tier), or empty. The settings screen edits this one on the client.
+     */
+    public static ItemStack working(Player p) {
+        List<Worn> worn = worn(p, null);
+        List<ShieldMath.Candidate> c = new ArrayList<>(worn.size());
+        for (Worn w : worn) c.add(new ShieldMath.Candidate(tierOf(w.stack()), ShieldEnergy.stored(w.stack())));
+        int i = ShieldMath.pick(c);
+        return i < 0 ? ItemStack.EMPTY : worn.get(i).stack();
+    }
+
+    /**
+     * #506: the settings screen's choices for one gauntlet ({@link ShieldNet.Settings}). The server checks them: the
+     * size from 1 to the tier's radius here ({@link ShieldOptions#clean}), reflect only where the server and the tier
+     * allow it (else it stays as it was), friends as bits. False (with an action-bar line) when there is no gauntlet.
+     */
+    public static boolean applySettings(Player p, int target, ShieldOptions options, boolean reflect, int friends) {
+        if (!(p.level() instanceof ServerLevel level)) return false;
+        State s = of(p);
+        ItemStack stack;
+        if (target == TARGET_MAIN_HAND) stack = p.getMainHandItem();
+        else {
+            if (s.stack.isEmpty()) rescan(p, s, level.getGameTime());
+            stack = s.stack;
+        }
+        if (!(stack.getItem() instanceof ShieldGauntletItem g)) {
+            Feedback.bar(p, Feedback.Kind.FAIL, MSG + "none");
+            return false;
+        }
+        stack.set(ShieldGauntlets.OPTIONS.get(), options.clean(ShieldMath.radius(tuning(s), g.tier)));
+        if (ShieldMath.canReflect(combat(s), g.tier)) stack.set(ShieldGauntlets.REFLECT.get(), reflect);
+        stack.set(ShieldGauntlets.FRIENDS.get(), friends & ShieldRules.Friends.BOTH);
+        if (stack == s.stack) commit(s);
+        return true;
     }
 
     /** Lets go of the current gauntlet: its drain is written and it reads Off. A planted dome ends with it. */
