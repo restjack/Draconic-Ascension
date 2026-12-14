@@ -254,4 +254,17 @@ class QuarryMathTest {
                 QuarryMath.State.BORDER, QuarryMath.State.OWNER_AWAY, QuarryMath.State.FORGOTTEN, QuarryMath.State.FOUND})
             assertEquals(QuarryMath.GLOW_WAITING, QuarryMath.glow(st), st.key());
     }
+
+    /** #515: the comparator: 0 no job, 15 done, 1 to 14 by the job's percent; a redstone pause keeps only its own chunk. */
+    @Test
+    void comparatorAndRedstonePause() {
+        assertEquals(0, QuarryMath.comparator(false, false, 0));
+        assertEquals(15, QuarryMath.comparator(false, true, 100));
+        assertEquals(1, QuarryMath.comparator(true, false, 0));
+        assertEquals(8, QuarryMath.comparator(true, false, 50));
+        assertEquals(14, QuarryMath.comparator(true, false, 99));
+        assertEquals(1, QuarryMath.loadedChunks(QuarryMath.State.REDSTONE));
+        assertTrue(QuarryMath.State.REDSTONE.waiting());
+        assertEquals(QuarryMath.GLOW_WAITING, QuarryMath.glow(QuarryMath.State.REDSTONE));
+    }
 }

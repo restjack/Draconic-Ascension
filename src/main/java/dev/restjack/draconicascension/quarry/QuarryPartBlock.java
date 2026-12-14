@@ -87,6 +87,28 @@ public class QuarryPartBlock extends com.brandon3055.brandonscore.blocks.BlockBC
         if (t != null) t.checkFormed();
     }
 
+    /** #515: a neighbour of a casing changed: its quarry reads its redstone signal again. */
+    @Override
+    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block,
+                                   @org.jetbrains.annotations.Nullable net.minecraft.world.level.redstone.Orientation orientation, boolean movedByPiston) {
+        super.neighborChanged(state, level, pos, block, orientation, movedByPiston);
+        if (level.isClientSide() || this instanceof QuarryCrystalBlock) return;
+        QuarryTile t = Quarries.controllerOf(level, pos);
+        if (t != null) t.readSignal();
+    }
+
+    /** #515: a comparator on a casing reads its quarry's job, as on the controller. */
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return !(this instanceof QuarryCrystalBlock);
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, net.minecraft.core.Direction direction) {
+        QuarryTile t = Quarries.controllerOf(level, pos);
+        return t == null ? 0 : t.comparator();
+    }
+
     @Override
     public boolean shouldDisplayHudText(Level level, BlockPos pos, net.minecraft.world.entity.player.Player player) {
         return QuarryOverlay.holding(player) && Quarries.controllerNear(level, pos) != null;

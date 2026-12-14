@@ -294,6 +294,8 @@ The Quarry Controller (#511 parts 1 and 2, prefix `quarry`), default config numb
 | `quarry_modules` | #511 part 4a: the Draconic one's Modules page: 4 of 6 slots used (Fortune II, Shears, Filter switched off, Muffler), each with its cost, On / Off and Take out; the Filter's 5 boxes with Copy from drill; what the modules add a block |
 | `quarry_modules_creative` | The Creative one's Modules page: every module built in, Silk Touch, Liquid Void and Muffler on, the rest off, all free |
 | `quarry_found` | #511 part 5: the Draconic job stopped at a spawner on the Job page: the Start button says Continue, the second line names the find; Alerts off, Beacon on, Stop at finds on |
+| `quarry_control` | #515: the Draconic job on the Job page with the Control panel open beside the side column: the four mode rows (With signal picked), "Waiting for redstone" / "Needs a signal", the signal row at 0 |
+| `quarry_redstone` | #515: the panel closed: the Control tab red (the With signal icon), the status box "Paused by redstone" |
 
 The Chrono Crystal (#512, prefix `chrono`), default config numbers (base 8 OP a block a tick). The export has no world, so the counts are set by hand:
 

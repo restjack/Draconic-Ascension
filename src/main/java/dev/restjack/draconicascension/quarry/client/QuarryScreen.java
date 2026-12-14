@@ -91,6 +91,8 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     private long flashUntil;
     private int seenSeq = -1;
     private int page = -1;
+    /** #515: the shared Control panel (the redstone Control), from its side tab. */
+    private dev.restjack.draconicascension.ui.ControlPanel control;
 
     public QuarryScreen() {}
 
@@ -124,6 +126,9 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         SidePanel settings = SidePanel.create("settings").flat(true), info = SidePanel.create("info").flat(true);
         SidePanel.pair(settings, info);
         SideButtons side = SideButtons.of(TK, root, W, 16).flat(true);
+        // #515: the shared Control tab; the signal is the strongest on the controller or a casing (the server reads it)
+        control = side.control(dev.restjack.draconicascension.ui.ControlPanel.create(dev.restjack.draconicascension.ui.RedstoneControl.STANDARD,
+                () -> tile.redstone.get(), this::stepRedstone, () -> tile.signal.get()).info(() -> List.of(tr("redstone.info"))));
         side.settings(settings::isOpen, settings::toggle);
         side.info(info::isOpen, info::toggle);
 
@@ -163,6 +168,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
                 root, X + 3 * (bw + 4), BUTTONS_Y, CW - 3 * (bw + 4), 16);
         place(SoftStatus.create(root, this::statusRow, this::secondLine).setTooltip(this::statusTip), root, 6, STATUS_Y, W - 12, 24);
 
+        control.attach(this::show); // #515: after the screen's own parts, before the Settings and Info windows
         // last: the windows lie over everything
         int setW = 170;
         GuiElement<?> sb = settings.attach(TK, root, setW, SidePanel.TITLE + 13 + SidePanel.ROW + 4, this::show);
@@ -889,10 +895,17 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         return describe(spec());
     }
 
+    /** #515: one step of the Control (or the steps to a pick in the panel); the server says the new mode. */
+    private void stepRedstone(int steps) {
+        tile.requestRedstone(steps);
+    }
+
     private List<Component> statusTip() {
         List<Component> l = new ArrayList<>(List.of(stateLine(), tr("state." + tile.stateNow().key() + ".info").withStyle(ChatFormatting.GRAY)));
         if (tile.skipped.get()) l.add(tr("second.skipped.info").withStyle(ChatFormatting.GOLD));
         if (found()) l.add(tr("continue.info").withStyle(ChatFormatting.GOLD));
+        if (tile.stateNow() == QuarryMath.State.REDSTONE && control != null && control.idleLine() != null)
+            l.add(control.idleLine().withStyle(ChatFormatting.GOLD)); // #515: why (needs a signal, needs none, Always off)
         l.add(tr("hint").withStyle(ChatFormatting.DARK_GRAY));
         return l;
     }

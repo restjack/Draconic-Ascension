@@ -16,6 +16,7 @@ import dev.restjack.draconicascension.MachineOwner;
 import dev.restjack.draconicascension.team.Owned;
 import dev.restjack.draconicascension.ui.Feedback;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.RedstoneControl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -122,6 +123,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public static final int PKT_MOD_TAKE = 9, PKT_MOD_SWITCH = 10, PKT_FILTER_COPY = 11;
     /** Part 5: Continue past the find it stopped at (no data); an info switch (byte {@link #INFO_ALERTS} ..., bool on). */
     public static final int PKT_CONTINUE = 12, PKT_INFO = 13;
+    /** #515: step the redstone Control (int steps: 1 next, -1 back, more for a pick in the Control panel). */
+    public static final int PKT_REDSTONE = 14;
     /**
      * Part 5: the info switches: alerts muted, the beacon over the working chunk, stop at finds. #511 follow-up: the
      * Setup page's Ores only ({@link #oresOnly}).
@@ -213,6 +216,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      * stone goes back. It was the Restore module's job before; Restore is now the restore pass ({@link QuarryRestore}).
      */
     public final ManagedBool oresOnly = register(new ManagedBool("ores_only", false, DataFlags.SYNC_TILE));
+    /** #515: the redstone Control ({@link RedstoneControl#STANDARD}'s saved int; Always on at first). */
+    public final ManagedByte redstone = register(new ManagedByte("redstone", (byte) 0, DataFlags.SYNC_TILE));
+    /** #515: the strongest redstone signal on the controller or a casing (0-15), read when a neighbour changes. */
+    public final ManagedByte signal = register(new ManagedByte("signal", (byte) 0, DataFlags.SYNC_TILE));
 
     // ------------------------------------------------------------------ the job (saved, server side)
     private @Nullable QuarryMath.Lane lane;
@@ -312,6 +319,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         setServerSidePacketHandler(PKT_FILTER_COPY, (in, p) -> copyFilter(p));
         setServerSidePacketHandler(PKT_CONTINUE, (in, p) -> continueFind(p));
         setServerSidePacketHandler(PKT_INFO, (in, p) -> setInfo(p, in.readByte(), in.readBoolean()));
+        setServerSidePacketHandler(PKT_REDSTONE, (in, p) -> stepRedstone(p, in.readInt()));
         mods.set(modsDefault());
         setClientSidePacketHandler(PKT_FX_ORE, in -> clientFx.ore(this, BlockPos.of(in.readLong())));
         setClientSidePacketHandler(PKT_FX_FINISH, in -> clientFx.finish(this));
@@ -732,6 +740,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (s.hasProperty(QuarryControllerBlock.FORMED) && s.getValue(QuarryControllerBlock.FORMED) != now)
             sl.setBlockAndUpdate(worldPosition, s.setValue(QuarryControllerBlock.FORMED, now));
         look.formed(sl, worldPosition, now); // #514: the casings' ring and the crystal light up or go dark
+        readSignal(); // #515: a casing's signal counts only while it is part of the quarry
         double x = worldPosition.getX() + 0.5, y = worldPosition.getY() + 1.5, z = worldPosition.getZ() + 0.5;
         if (now) {
             sl.sendParticles(ParticleTypes.END_ROD, x, y, z, 40, 1.2, 0.6, 1.2, 0.02);
@@ -1093,9 +1102,11 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (muff != muffled.get()) muffled.set(muff);
         checkFormed();
         if (sl.getGameTime() % 40 == Math.floorMod(worldPosition.asLong(), 40)) outputs = null; // a new chest next to it
+        if (!signalRead) readSignal(); // #515: after loading; then only when a neighbour changes
         State st = work(sl, u);
         dev.restjack.draconicascension.ManagedBytes.set(state, st.ordinal());
         look.tick(sl, worldPosition, formed.get(), st); // #514: the crystal's status (only on a change)
+        if (Math.floorMod(sl.getGameTime() + worldPosition.asLong(), COMPARATOR_TICKS) == 0) comparatorTick(sl); // #515
         alert(sl, st);
         if (Math.floorMod(sl.getGameTime() + worldPosition.asLong(), BOARD_TICKS) == 0) toBoard(sl);
         index.set(pieceNow());
@@ -1244,6 +1255,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         Plan pl = plan();
         if (!jobOn.get() || pl == null) return finished.get() ? State.FINISHED : State.IDLE;
         if (!running.get()) return State.STOPPED;
+        if (!redstoneRuns()) return State.REDSTONE; // #515: paused, the job kept; the mined chunk lets go (tickets)
         if (!found.get().isEmpty()) return State.FOUND; // part 5: waits for Continue
         boolean online = ownerOnline(sl);
         if (u.onlyOwnerOnline() && !online) {
@@ -2192,6 +2204,84 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         sendPacketToServer(out -> out.writeByte(which).writeBoolean(on), PKT_INFO);
     }
 
+    // ------------------------------------------------------------------ #515: redstone control and comparator
+
+    /** Ticks between two comparator readings (the job's percent moves slowly). */
+    static final int COMPARATOR_TICKS = 20;
+    private boolean signalRead;
+    private int comparatorNow;
+
+    /** True when the redstone Control lets it run now. */
+    public boolean redstoneRuns() {
+        return RedstoneControl.STANDARD.runs(redstone.get(), signal.get() > 0);
+    }
+
+    /** Client: step the Control (1 next, -1 back, or the steps to a mode picked in the panel). */
+    public void requestRedstone(int steps) {
+        sendPacketToServer(out -> out.writeInt(steps), PKT_REDSTONE);
+    }
+
+    /** Steps the Control (owner, team or op only); null when taken, else the refusal key. */
+    public @Nullable String stepRedstone(@Nullable ServerPlayer p, int steps) {
+        if (p != null && !mayEdit(p)) return reply("locked");
+        redstone.set((byte) RedstoneControl.STANDARD.step(redstone.get(), steps));
+        setChanged();
+        return ok("redstone", Component.translatable(RedstoneControl.STANDARD.choice(redstone.get()).key()));
+    }
+
+    /**
+     * Reads the strongest signal on the controller or any of its casings. Called after loading and when a neighbour of
+     * the controller or a casing changes ({@link QuarryControllerBlock}, {@link QuarryPartBlock}), never every tick.
+     */
+    public void readSignal() {
+        if (!(level instanceof ServerLevel sl)) return;
+        signalRead = true;
+        int best = sl.getBestNeighborSignal(worldPosition);
+        for (int dx = -1; dx <= 1 && best < 15; dx++)
+            for (int dz = -1; dz <= 1; dz++) {
+                if (dx == 0 && dz == 0) continue;
+                BlockPos p = worldPosition.offset(dx, 0, dz);
+                if (sl.isLoaded(p) && sl.getBlockState(p).is(Quarries.CASING.get())) best = Math.max(best, sl.getBestNeighborSignal(p));
+            }
+        dev.restjack.draconicascension.ManagedBytes.set(signal, best);
+    }
+
+    /** What a comparator on the controller or a casing reads (0 no job, 1-14 the job's percent, 15 done). */
+    public int comparator() {
+        return comparatorNow;
+    }
+
+    private void comparatorTick(ServerLevel sl) {
+        Plan pl = jobOn.get() ? plan() : null;
+        int now = QuarryMath.comparator(pl != null, finished.get(), pl == null ? 0 : jobPercent(pl));
+        if (now == comparatorNow) return;
+        comparatorNow = now;
+        sl.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++) {
+                BlockPos p = worldPosition.offset(dx, 0, dz);
+                if ((dx != 0 || dz != 0) && sl.isLoaded(p) && sl.getBlockState(p).is(Quarries.CASING.get()))
+                    sl.updateNeighbourForOutputSignal(p, Quarries.CASING.get());
+            }
+    }
+
+    /** The job's percent (0-99 until done): pieces done plus the share of the pieces being mined, as the Readout counts it. */
+    private int jobPercent(Plan pl) {
+        int n = pl.total(), done = 0;
+        double partial = 0;
+        for (int h = 0; h < heads(); h++) {
+            QuarryMath.Cursor c = head(h);
+            if (c.index < 0 || c.index >= n || !c.started()) continue;
+            Part p = pl.part(c.index);
+            long all = (long) Math.max(0, c.top - p.bottom() + 1) * p.cells();
+            long gone = Math.min(all, (long) (c.top - c.y) * p.cells() + c.cell);
+            if (all > 0) partial += (double) gone / all;
+        }
+        for (int i = 0; i < n; i++)
+            if (mapSt != null && i < mapSt.length ? mapSt[i] == MAP_DONE || mapSt[i] == MAP_SKIPPED : i < pieceNow()) done++;
+        return QuarryInfo.percent(done, partial, n);
+    }
+
     /** Feeds the state to the alert tracker; sends the alert it gives (chat to the owner, when online). */
     private void alert(ServerLevel sl, State st) {
         QuarryInfo.Cause c = alerts.feed(QuarryInfo.Cause.of(st), sl.getGameTime(), alertsMuted.get());
@@ -2378,6 +2468,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (beacon.get()) t.putBoolean("beacon", true);
         if (!stopFinds.get()) t.putBoolean("no_finds", true);
         if (oresOnly.get()) t.putBoolean("ores_only", true); // #511 follow-up
+        if (redstone.get() != 0) t.putInt("red", redstone.get()); // #515
         t.putBoolean("restore_pass", true); // #511 follow-up: Restore is the restore pass (older saves: see load)
         if (jobOn.get() && job != null) {
             t.putBoolean("job", true);
@@ -2442,6 +2533,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         beacon.set(t.getBooleanOr("beacon", false));
         stopFinds.set(!t.getBooleanOr("no_finds", false));
         oresOnly.set(t.getBooleanOr("ores_only", false));
+        redstone.set((byte) RedstoneControl.STANDARD.load(t.getIntOr("red", 0))); // #515 (older saves: Always on)
         passed.clear();
         endRestore();
         if (t.getBooleanOr("job", false)) {
@@ -2562,7 +2654,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (t.getBooleanOr("job", false) || t.contains("pending") || t.contains("e") || t.getLongOr("mined", 0L) > 0
                 || t.getIntOr("dir", 0) != QuarryMath.NORTH || t.getIntOr("length", DEFAULT_LENGTH) != DEFAULT_LENGTH || t.getBooleanOr("turn", false)
                 || t.getIntOr("floor", QuarryMath.FLOOR_BEDROCK) != QuarryMath.FLOOR_BEDROCK || t.contains("setup") || t.contains("queue") || t.contains("mods")
-                || t.contains("muted") || t.contains("beacon") || t.contains("no_finds") || t.contains("ores_only"))
+                || t.contains("muted") || t.contains("beacon") || t.contains("no_finds") || t.contains("ores_only")
+                || t.contains("red"))
             components.set(Quarries.DATA.get(), CustomData.of(t));
     }
 
