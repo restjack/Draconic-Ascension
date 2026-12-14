@@ -128,6 +128,9 @@ CodeChicken Lib `port.3`.
   fill from anywhere; chat alerts when it stops (no power, storage full, blocked, a find, done), which the owner can
   mute; it stops at spawners, chests, geodes and structures until you press Continue; a beacon over the working chunk;
   and the same numbers in an overlay while holding the remote or a Shield Gauntlet, and in Jade (#511).
+- Chrono Burst Module for the Shield Gauntlet (#513, with the Chrono Crystal, off by default): fit it into a worn
+  gauntlet, then Alt+R speeds up the machine you look at, 4x for 10 seconds with a 30 second wait, paid from the
+  gauntlet's charge; the time left shows next to the hotbar.
 
 ### Changed
 
@@ -208,6 +211,8 @@ CodeChicken Lib `port.3`.
   swirl, Mob Grinder area outline, Elevator and Launch Pad sparks, and the Laser Drill and Chaos Lance beams (were
   white or Chaotic red). They still work on Chaotic numbers (#503).
 - Crystal Quarry Overclock module: 2x speed now costs 3x the power a tick (+50% a block), not 3x a block (#511).
+- Chrono Crystals: only a running crystal claims the blocks where cubes overlap. One with no power, switched off or
+  stopped by redstone no longer keeps a weaker powered crystal from speeding them up (#512).
 
 ### Fixed
 

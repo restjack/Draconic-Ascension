@@ -119,6 +119,8 @@ public final class ShieldNet {
      */
     public record Key(int action) implements CustomPacketPayload {
         public static final int PULSE = 0, FRIENDS = 1, REFLECT = 2, PLANT = 3;
+        /** #513: the Chrono burst on the block the wearer looks at (a gauntlet with the Chrono Burst Module). */
+        public static final int CHRONO = 4;
         public static final Type<Key> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "shield_key"));
         static final StreamCodec<RegistryFriendlyByteBuf, Key> CODEC = StreamCodec.of((buf, k) -> buf.writeByte(k.action),
                 buf -> new Key(buf.readByte()));

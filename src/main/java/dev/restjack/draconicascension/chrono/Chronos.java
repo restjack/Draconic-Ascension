@@ -38,6 +38,8 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * Chrono Crystal registration (#512, idea I43): four tiers (Drake 2x, Wyvern 4x, Draconic 8x, Chaotic 16x) and a
  * Creative one, one block entity, one menu, the settings component of a broken crystal. Numbers in [chronoCrystal] of
  * the server config; recipes and the crystals' work behind the {@code chronoCrystal} feature switch (off by default).
+ * #513: the Chrono Burst Module item, the {@code chrono_burst} component it leaves on a Shield Gauntlet, and the bursts
+ * ({@link ChronoBurst}), behind the same switch.
  * Only called with Draconic Evolution loaded.
  */
 public final class Chronos {
@@ -55,6 +57,14 @@ public final class Chronos {
     /** OP and settings of a broken crystal; copied by the loot table. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> SETTINGS = COMPONENTS.register("chrono_crystal_settings",
             () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
+
+    /** #513: a Shield Gauntlet with the Chrono Burst Module in it, and its burst times ({@link ChronoBurstData}). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ChronoBurstData>> BURST = COMPONENTS.register("chrono_burst",
+            () -> DataComponentType.<ChronoBurstData>builder().persistent(ChronoBurstData.CODEC).networkSynchronized(ChronoBurstData.STREAM).build());
+
+    /** #513: the Chrono Burst Module, fitted into a worn Shield Gauntlet by using it. */
+    public static final DeferredHolder<Item, ChronoBurstModuleItem> MODULE = ITEMS.register("chrono_burst_module",
+            id -> new ChronoBurstModuleItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).rarity(Rarity.UNCOMMON)));
 
     /** BLOCK_LIST.get(tier), 0 Drake to 3 Chaotic. */
     public static final List<DeferredHolder<Block, ChronoCrystalBlock>> BLOCK_LIST = new ArrayList<>();
@@ -110,7 +120,9 @@ public final class Chronos {
         modBus.addListener(Chronos::capabilities);
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) ITEM_LIST.forEach(item -> e.accept(item.get()));
+            if (e.getTabKey() == CreativeModeTabs.COMBAT) e.accept(MODULE.get()); // #513: next to the Shield Gauntlets
         });
+        ChronoBurst.registerEvents(); // #513
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> ChronoIndex.clear());
     }
 
