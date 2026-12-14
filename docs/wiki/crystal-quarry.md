@@ -33,7 +33,7 @@ The distance fee is added to a block's cost for each chunk between the controlle
 - **Modules** (used on the controller): the Laser Drill's Fortune, Silk Touch, Shears, Liquid Void, Muffler, Filter
   and Restore, and the quarry's own Speed and Efficiency (stack 1 / 2 / 3 / 4 by tier), Ore Scanner and Auto-Smelt
   (Wyvern and up), Extra Head, Lava to Power and Rift Output (Draconic and up), Safe Edges, Clean Cut, Mob Guard and
-  Overclock (Chaotic only, `allowOverclock` off). Most add a share to the cost a block; Efficiency takes some off (`[crystalQuarry.moduleCost]`).
+  Overclock (Chaotic only, `allowOverclock` off; 2x speed for 3x power a tick, +50% a block). Most add a share to the cost a block; Efficiency takes some off (`[crystalQuarry.moduleCost]`).
 
 ## Info features
 

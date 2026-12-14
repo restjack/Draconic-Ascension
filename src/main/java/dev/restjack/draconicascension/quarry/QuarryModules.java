@@ -33,7 +33,7 @@ import java.util.Set;
  *   <li>Mob Guard (all): torches on a finished piece's floor, unless a friendly Ward Crystal over it keeps mobs away.</li>
  *   <li>Lava to Power (Draconic+): lava sources are pumped for {@code lavaOP} OP each.</li>
  *   <li>Rift Output (Draconic+): drops go to the Rift Vault channel the module was linked to.</li>
- *   <li>Overclock (Chaotic only): 2x speed for 3x power, only with the server's {@code allowOverclock} (off).</li>
+ *   <li>Overclock (Chaotic only): 2x speed for 3x power a tick (+50% a block), only with the server's {@code allowOverclock} (off).</li>
  * </ul>
  */
 public final class QuarryModules {
@@ -308,13 +308,14 @@ public final class QuarryModules {
     /**
      * Server config {@code [crystalQuarry.moduleCost]}: percent of a block's cost (with the distance fee) each active
      * module adds. Fortune by level (index 1 to 3). Part 4b: each Speed and each Efficiency counts (Efficiency takes off,
-     * so it is below 0), each Extra Head's own blocks pay their own distance fee besides; Overclock 200 is 3x the power.
+     * so it is below 0), each Extra Head's own blocks pay their own distance fee besides; Overclock 50 is
+     * 1.5x a block, so its 2x speed costs 3x the power a tick (the owner's rule: each 2x speed costs 3x the power).
      */
     public record Costs(int[] fortune, int silk, int shears, int liquidVoid, int muffler, int filter, int restore, int speed, int efficiency,
                         int oreScanner, int extraHead, int autoSmelt, int safeEdges, int cleanCut, int mobGuard, int lavaPower, int riftOutput,
                         int overclock) {
         public static final Costs DEFAULT = new Costs(new int[]{0, 10, 20, 30}, 10, 5, 5, 0, 5, 10,
-                25, -20, 5, 10, 15, 5, 5, 5, 0, 10, 200);
+                25, -20, 5, 10, 15, 5, 5, 5, 0, 10, 50);
 
         /** Part 4a's numbers, the new kinds at their defaults. */
         public Costs(int[] fortune, int silk, int shears, int liquidVoid, int muffler, int filter, int restore) {

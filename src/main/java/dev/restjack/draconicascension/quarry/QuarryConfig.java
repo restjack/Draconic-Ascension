@@ -88,14 +88,14 @@ public final class QuarryConfig {
         COST_MOB_GUARD = B.comment("Mob Guard.").defineInRange("mobGuard", c.mobGuard(), 0, 1000);
         COST_LAVA_POWER = B.comment("Lava to Power (Draconic and up).").defineInRange("lavaToPower", c.lavaPower(), 0, 1000);
         COST_RIFT_OUTPUT = B.comment("Rift Output (Draconic and up).").defineInRange("riftOutput", c.riftOutput(), 0, 1000);
-        COST_OVERCLOCK = B.comment("Overclock (Chaotic only; 200 is 3x the power for its 2x speed).").defineInRange("overclock", c.overclock(), 0, 1000);
+        COST_OVERCLOCK = B.comment("Overclock (Chaotic only; 50 is 1.5x a block, so its 2x speed costs 3x the power a tick).").defineInRange("overclock", c.overclock(), 0, 1000);
         B.pop();
         QuarryModules.Effects fx = QuarryModules.Effects.DEFAULT;
         B.comment("What the quarry's own modules do (part 4b).").push("moduleEffect");
         SPEED_PERCENT = B.comment("Each Speed module adds this many percent of the tier's blocks a second.").defineInRange("speedPercent", fx.speedPercent(), 0, 1000);
         EFFICIENCY_SLOW = B.comment("Each Efficiency module makes the quarry this many percent slower (one after another).")
                 .defineInRange("efficiencySlowPercent", fx.efficiencySlowPercent(), 0, 90);
-        ALLOW_OVERCLOCK = B.comment("Allow the Overclock module (Chaotic only): 2x speed for 3x power. Off: it can't go in, and one",
+        ALLOW_OVERCLOCK = B.comment("Allow the Overclock module (Chaotic only): 2x speed for 3x power a tick. Off: it can't go in, and one",
                 "already in does nothing.").define("allowOverclock", fx.allowOverclock());
         LAVA_OP = B.comment("Lava to Power: OP for each lava source the quarry pumps away (what its store has room for).")
                 .defineInRange("lavaOP", fx.lavaOP(), 0L, 100_000_000L);
