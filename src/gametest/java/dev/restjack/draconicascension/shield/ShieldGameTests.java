@@ -17,6 +17,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -71,7 +72,16 @@ public final class ShieldGameTests {
                 new DAGameTests.Test("shield_edge_hurts_hostile", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::edgeHurtsHostile),
                 new DAGameTests.Test("shield_edge_spares_friends", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::edgeSparesFriends),
                 new DAGameTests.Test("shield_settings_packet", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::settingsPacket),
-                new DAGameTests.Test("shield_smaller_drains_less", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::smallerDrainsLess));
+                new DAGameTests.Test("shield_smaller_drains_less", DAGameTests.AIR_9x5x9, 40, ShieldGameTests::smallerDrainsLess),
+                // #509
+                new DAGameTests.Test("shield_blast_outside_held", DAGameTests.AIR_9x5x9, 20, ShieldGameTests::blastOutsideHeld),
+                new DAGameTests.Test("shield_blast_inside_held", DAGameTests.AIR_9x5x9, 20, ShieldGameTests::blastInsideHeld),
+                new DAGameTests.Test("shield_big_blast_breaks", DAGameTests.AIR_9x5x9, 20, ShieldGameTests::bigBlastBreaks),
+                new DAGameTests.Test("shield_outgoing_shots", DAGameTests.AIR_9x5x9, 20, ShieldGameTests::outgoingShots),
+                new DAGameTests.Test("shield_planted_traps_mob", DAGameTests.AIR_9x5x9, 100, ShieldGameTests::plantedTrapsMob),
+                new DAGameTests.Test("shield_planted_drops_after_time", DAGameTests.AIR_9x5x9, 100, ShieldGameTests::plantedDropsAfterTime),
+                new DAGameTests.Test("shield_no_charge_all_through", DAGameTests.AIR_9x5x9, 20, ShieldGameTests::noChargeAllThrough),
+                new DAGameTests.Test("shield_planted_in_air_full_sphere", DAGameTests.AIR_9x5x9, 20, ShieldGameTests::plantedInAirFullSphere));
     }
 
     /** The room's middle block (relative). */
@@ -102,7 +112,18 @@ public final class ShieldGameTests {
         ShieldService.of(p).testCombat = combat(false, 0, 1_000, 0);
         ShieldService.of(p).testUtility = utility(32, false);
         ShieldService.of(p).testEdge = edge(false); // #506: only the edge tests hurt mobs
+        ShieldService.of(p).testDeflect = deflect(false, false, 0, 0); // #509: blasts held; no outgoing stop, no trap, no time limit
         return p;
+    }
+
+    /**
+     * #509 test numbers: blasts held for 1,000 / 2,000 / 3,000 a point of power, over 6 power breaks it; outgoing shots
+     * stopped as given (My shots pass allowed); a planted dome traps mobs as given (never players), lasts {@code plantTicks}
+     * (0: no limit), then {@code cooldown} ticks before the next.
+     */
+    static ShieldMath.Deflect deflect(boolean outgoing, boolean trap, int plantTicks, int cooldown) {
+        return new ShieldMath.Deflect(true, new long[]{1_000, 2_000, 3_000}, new float[]{6, 6, 6}, outgoing, true, trap, false,
+                new int[]{plantTicks, plantTicks, plantTicks}, cooldown);
     }
 
     /** #506 test numbers: edge damage {@code on} or off on the "server", 2 / 3 / 4 damage for 500 / 700 / 900 a hit, a 20-tick cooldown. */
@@ -844,6 +865,272 @@ public final class ShieldGameTests {
         g.set(ShieldGauntlets.OPTIONS.get(), ShieldOptions.DEFAULT);
         for (int i = 0; i < 4; i++) ShieldService.tick(p);
         h.assertValueEqual(s.stored(), FULL - 4 * 5 - 4 * 20, "full size: the full drain");
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ #509
+
+    /** A TNT-sized blast (power 4) at a room spot (relative), as nobody's. */
+    static void blast(GameTestHelper h, double x, double y, double z, float power) {
+        Vec3 at = h.absoluteVec(new Vec3(x, y, z));
+        h.getLevel().explode(null, at.x, at.y, at.z, power, Level.ExplosionInteraction.TNT);
+    }
+
+    /** The floor blocks (y 0) whose middle is inside a sphere of {@code r} around the room spot {@code c}, or outside it. */
+    static List<BlockPos> floor(Vec3 c, double r, boolean inside) {
+        List<BlockPos> out = new java.util.ArrayList<>();
+        for (int x = 0; x < 9; x++)
+            for (int z = 0; z < 9; z++)
+                if (ShieldMath.inside(x + 0.5, 0.5, z + 0.5, c.x, c.y, c.z, r) == inside) out.add(new BlockPos(x, 0, z));
+        return out;
+    }
+
+    /** The wearer's middle as a room spot. */
+    static Vec3 mid(GameTestHelper h, Player p) {
+        return ShieldService.center(p, ShieldService.of(p)).subtract(Vec3.atLowerCornerOf(h.absolutePos(BlockPos.ZERO)));
+    }
+
+    /**
+     * TNT just outside the shield (Wyvern, radius 3): no floor block inside breaks, the pig inside is not hurt or moved,
+     * the block under the blast does break, and the shield pays 4 x 1,000 and turns active.
+     */
+    static void blastOutsideHeld(GameTestHelper h) {
+        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        ShieldService.State s = ShieldService.of(p);
+        s.testTuning = noDrain(false);
+        Mob pig = h.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(3, 1, 4));
+        float max = pig.getHealth();
+        Vec3 pigAt = pig.position();
+        ShieldService.tick(p);
+        Vec3 c = mid(h, p);
+        blast(h, 1.0, 1.1, 4.5, 4F);
+        for (BlockPos f : floor(c, 3, true)) h.assertTrue(h.getBlockState(f).is(Blocks.STONE), "inside the shield: " + f + " is still stone");
+        h.assertFalse(h.getBlockState(new BlockPos(1, 0, 4)).is(Blocks.STONE), "the floor under the blast broke");
+        h.assertValueEqual(pig.getHealth(), max, "the pig inside is not hurt");
+        h.assertTrue(pig.position().distanceTo(pigAt) < 1e-6, "nor pushed");
+        h.assertValueEqual(s.blastsHeld, 1, "one blast held");
+        h.assertValueEqual(s.stored(), FULL - 4_000, "4 power x 1,000");
+        h.assertValueEqual(s.mode(), ShieldMath.Mode.ACTIVE, "a blast is a hit");
+        h.succeed();
+    }
+
+    /** TNT inside the shield: the floor right under it breaks, no floor block outside breaks, and a zombie outside is not hurt. */
+    static void blastInsideHeld(GameTestHelper h) {
+        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        ShieldService.State s = ShieldService.of(p);
+        s.testTuning = noDrain(false);
+        Zombie z = mob(h, EntityType.ZOMBIE, 8);
+        float max = z.getHealth();
+        ShieldService.tick(p);
+        Vec3 c = mid(h, p);
+        h.assertFalse(ShieldMath.inside(z.getBoundingBox().getCenter().x - h.absolutePos(BlockPos.ZERO).getX(), c.y, c.z, c.x, c.y, c.z, 3), "the zombie is outside");
+        blast(h, 3.0, 1.1, 4.5, 4F);
+        h.assertFalse(h.getBlockState(new BlockPos(3, 0, 4)).is(Blocks.STONE), "inside, the blast works as normal");
+        for (BlockPos f : floor(c, 3, false)) h.assertTrue(h.getBlockState(f).is(Blocks.STONE), "outside the shield: " + f + " is still stone");
+        h.assertValueEqual(z.getHealth(), max, "the zombie outside is not hurt");
+        h.assertValueEqual(s.blastsHeld, 1, "one blast held");
+        h.assertValueEqual(s.stored(), FULL - 4_000, "paid");
+        h.succeed();
+    }
+
+    /** A blast over the tier's 6 power breaks the shield and goes through: the pig inside is hurt, nothing is paid. */
+    static void bigBlastBreaks(GameTestHelper h) {
+        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        ShieldService.State s = ShieldService.of(p);
+        s.testTuning = noDrain(false);
+        Mob pig = h.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(3, 1, 4));
+        float max = pig.getHealth();
+        ShieldService.tick(p);
+        blast(h, 1.0, 1.1, 4.5, 7F);
+        h.assertTrue(s.broken(), "broken");
+        h.assertValueEqual(s.blastsThrough, 1, "went through");
+        h.assertValueEqual(s.blastsHeld, 0, "not held");
+        h.assertTrue(pig.isRemoved() || pig.getHealth() < max, "the pig inside is hurt");
+        h.assertValueEqual(s.stored(), FULL, "nothing paid");
+        h.succeed();
+    }
+
+    /**
+     * Shots leaving from inside: with "My shots pass" off the wearer's arrow stops at the edge (not a hit on the shield);
+     * on, it goes out; a stranger's arrow from inside stops either way; one flying inward is left alone; the server's
+     * myShotsPass off stops the wearer's too; with stopOutgoing off everything goes out as before.
+     */
+    static void outgoingShots(GameTestHelper h) {
+        ItemStack g = gauntlet(0, FULL);
+        FakePlayer p = wearer(h, g);
+        ShieldService.State s = ShieldService.of(p);
+        s.testTuning = noDrain(false);
+        s.testDeflect = deflect(true, false, 0, 0);
+        FakePlayer stranger = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "da-shield-stranger"));
+        ShieldService.tick(p);
+        g.set(ShieldGauntlets.OPTIONS.get(), ShieldOptions.DEFAULT.withMyShots(false));
+        Arrow own = arrow(h, p, 7.3, 0.6), inward = arrow(h, p, 7.3, -0.6);
+        ShieldService.tick(p);
+        h.assertTrue(own.isRemoved(), "My shots pass off: the wearer's arrow stops at the edge");
+        h.assertFalse(inward.isRemoved(), "an arrow flying inward is left alone");
+        h.assertValueEqual(s.heldOut, 1, "one shot held in");
+        h.assertValueEqual(s.blocked, 0, "the wearer's own shot is not a hit");
+        h.assertValueEqual(s.mode(), ShieldMath.Mode.STANDBY, "and doesn't wake the shield");
+        inward.discard();
+        g.set(ShieldGauntlets.OPTIONS.get(), ShieldOptions.DEFAULT);
+        Arrow out = arrow(h, p, 7.3, 0.6), strangers = arrow(h, stranger, 7.3, 0.6);
+        ShieldService.tick(p);
+        h.assertFalse(out.isRemoved(), "My shots pass on: the wearer's arrow goes out");
+        h.assertTrue(strangers.isRemoved(), "a stranger's arrow from inside stops");
+        out.discard();
+        s.testDeflect = new ShieldMath.Deflect(true, new long[]{1, 1, 1}, new float[]{6, 6, 6}, true, false, false, false, new int[]{0, 0, 0}, 0);
+        Arrow serverOff = arrow(h, p, 7.3, 0.6);
+        ShieldService.tick(p);
+        h.assertTrue(serverOff.isRemoved(), "the server's myShotsPass off: stopped");
+        s.testDeflect = deflect(false, false, 0, 0);
+        Arrow free = arrow(h, stranger, 7.3, 0.6);
+        ShieldService.tick(p);
+        h.assertFalse(free.isRemoved(), "stopOutgoing off: it goes out as before");
+        free.discard();
+        h.succeed();
+    }
+
+    /** Distance from a room spot to the middle of {@code e}, sideways. */
+    static double flatTo(GameTestHelper h, Vec3 c, Entity e) {
+        Vec3 m = e.getBoundingBox().getCenter().subtract(Vec3.atLowerCornerOf(h.absolutePos(BlockPos.ZERO)));
+        return Math.hypot(m.x - c.x, m.z - c.z);
+    }
+
+    /** Moves {@code e}'s feet to a room spot. */
+    static void put(GameTestHelper h, Entity e, double x, double z) {
+        Vec3 a = h.absoluteVec(new Vec3(x, 1, z));
+        e.snapTo(a.x, a.y, a.z, 0F, 0F);
+    }
+
+    /**
+     * A zombie inside a planted dome (radius 3, 40 ticks) is put back each time it reaches or passes the edge; the wearer
+     * walks out and back freely. When the dome's time is up it can leave.
+     */
+    static void plantedTrapsMob(GameTestHelper h) {
+        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        ShieldService.State s = ShieldService.of(p);
+        s.testTuning = noDrain(false);
+        s.testDeflect = deflect(false, true, 40, 0);
+        ShieldService.tick(p);
+        ShieldService.onKey(p, ShieldNet.Key.PLANT);
+        h.assertTrue(s.planted() != null, "planted");
+        Vec3 c = mid(h, p);
+        Zombie z = mob(h, EntityType.ZOMBIE, 5);
+        ShieldService.tick(p);
+        h.assertTrue(flatTo(h, c, z) < 1.5, "inside, left where it is");
+        put(h, z, c.x + 2.9, c.z);
+        ShieldService.tick(p);
+        h.assertTrue(flatTo(h, c, z) <= 2.71, "at the edge: put back in, " + flatTo(h, c, z));
+        put(h, z, c.x + 3.6, c.z);
+        ShieldService.tick(p);
+        h.assertTrue(flatTo(h, c, z) <= 2.71, "a step out: put back in, " + flatTo(h, c, z));
+        h.assertTrue(s.keptIn >= 2, "kept in twice");
+        put(h, p, c.x + 4, c.z);
+        ShieldService.tick(p);
+        h.assertTrue(Math.abs(p.getX() - h.absoluteVec(c).x - 4) < 1e-6, "the wearer walks out freely");
+        put(h, p, c.x, c.z);
+        h.onEachTick(() -> ShieldService.tick(p));
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(s.planted() == null, "the dome's time is up"))
+                .thenExecute(() -> {
+                    put(h, z, c.x + 3.6, c.z);
+                    ShieldService.tick(p);
+                    h.assertTrue(flatTo(h, c, z) > 3.5, "the dome is gone: the zombie can leave, " + flatTo(h, c, z));
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A planted dome of 20 ticks drops by itself after exactly that long, the dome packet counts down, and the next plant
+     * waits out the 30-tick cooldown.
+     */
+    static void plantedDropsAfterTime(GameTestHelper h) {
+        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        ShieldService.State s = ShieldService.of(p);
+        s.testTuning = noDrain(false);
+        s.testDeflect = deflect(false, false, 20, 30);
+        ShieldService.tick(p);
+        long start = h.getLevel().getGameTime();
+        ShieldService.onKey(p, ShieldNet.Key.PLANT);
+        h.assertTrue(s.planted() != null, "planted");
+        ShieldNet.Dome dome = ShieldNet.dome(p, s);
+        h.assertValueEqual(dome.total(), 20, "the dome packet's time");
+        h.assertValueEqual(dome.left(), 20, "all of it left");
+        long[] ended = {0};
+        h.onEachTick(() -> ShieldService.tick(p));
+        h.startSequence()
+                .thenExecuteAfter(10, () -> {
+                    h.assertTrue(s.planted() != null, "still planted after 10 ticks");
+                    int left = ShieldNet.dome(p, s).left();
+                    h.assertTrue(left > 0 && left <= 10, "counting down: " + left);
+                })
+                .thenWaitUntil(() -> h.assertTrue(s.planted() == null, "dropped"))
+                .thenExecute(() -> {
+                    ended[0] = h.getLevel().getGameTime();
+                    h.assertTrue(ended[0] - start >= 20 && ended[0] - start <= 21, "after its time: " + (ended[0] - start));
+                    ShieldService.onKey(p, ShieldNet.Key.PLANT);
+                    h.assertTrue(s.planted() == null, "cooldown: not planted again yet");
+                })
+                .thenWaitUntil(() -> {
+                    ShieldService.onKey(p, ShieldNet.Key.PLANT);
+                    h.assertTrue(s.planted() != null, "after the cooldown it plants");
+                })
+                .thenExecute(() -> h.assertTrue(h.getLevel().getGameTime() - ended[0] >= 30, "not before the cooldown"))
+                .thenSucceed();
+    }
+
+    /** With no charge everything goes through: a blast hurts the pig inside, the wearer's arrow leaves, nothing is planted. */
+    static void noChargeAllThrough(GameTestHelper h) {
+        ItemStack g = gauntlet(0, 0);
+        FakePlayer p = wearer(h, g);
+        ShieldService.State s = ShieldService.of(p);
+        s.testDeflect = deflect(true, true, 40, 0);
+        g.set(ShieldGauntlets.OPTIONS.get(), ShieldOptions.DEFAULT.withMyShots(false));
+        Mob pig = h.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(3, 1, 4));
+        float max = pig.getHealth();
+        ShieldService.tick(p);
+        h.assertValueEqual(s.mode(), ShieldMath.Mode.OFF, "no shield");
+        Arrow own = arrow(h, p, 7.3, 0.6);
+        ShieldService.tick(p);
+        h.assertFalse(own.isRemoved(), "the wearer's arrow goes out");
+        own.discard();
+        ShieldService.onKey(p, ShieldNet.Key.PLANT);
+        h.assertTrue(s.planted() == null, "nothing planted");
+        blast(h, 1.0, 1.1, 4.5, 4F);
+        h.assertValueEqual(s.blastsHeld, 0, "no blast held");
+        h.assertTrue(pig.isRemoved() || pig.getHealth() < max, "the pig is hurt");
+        h.succeed();
+    }
+
+    /**
+     * The shield is a full sphere: planted in the air (the wearer 2.6 blocks up, no ground under the dome), it pushes a
+     * zombie standing under it out sideways and stops an arrow shot straight up from below. The dome packet has no ground.
+     */
+    static void plantedInAirFullSphere(GameTestHelper h) {
+        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        ShieldService.State s = ShieldService.of(p);
+        s.testTuning = noDrain(false);
+        put(h, p, 4.5, 4.5);
+        Vec3 up = h.absoluteVec(new Vec3(4.5, 3.6, 4.5));
+        p.snapTo(up.x, up.y, up.z, 0F, 0F);
+        p.setOnGround(false);
+        ShieldService.tick(p);
+        ShieldService.onKey(p, ShieldNet.Key.PLANT);
+        h.assertTrue(s.planted() != null, "planted in the air");
+        h.assertValueEqual(ShieldNet.dome(p, s).drop(), 0F, "no ground under it: the client draws the whole sphere");
+        Vec3 c = mid(h, p); // y 4.5: the sphere reaches down to 1.5
+        Zombie z = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(4, 1, 4));
+        put(h, z, c.x + 0.5, c.z);
+        double zy = z.getY();
+        Arrow a = h.spawn(EntityType.ARROW, new Vec3(c.x, 1.1, c.z));
+        a.setNoGravity(true);
+        a.setDeltaMovement(0, 0.6, 0);
+        ShieldService.tick(p);
+        h.assertTrue(a.isRemoved(), "the arrow from below stops at the bottom of the sphere");
+        double dy = z.getBoundingBox().getCenter().y - h.absoluteVec(c).y;
+        double ring = Math.sqrt(3.3 * 3.3 - dy * dy);
+        h.assertTrue(flatTo(h, c, z) >= ring, "the zombie under the dome is pushed out sideways: " + flatTo(h, c, z) + " of " + ring);
+        h.assertTrue(Math.abs(z.getY() - zy) < 1e-6, "at its own height");
         h.succeed();
     }
 }

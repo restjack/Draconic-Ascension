@@ -31,6 +31,8 @@ These are the default numbers; the server can change them, and the tooltip shows
 - Only one gauntlet works at a time: the highest tier that has charge.
 - Other players and what they shoot pass through, unless the server turns on `worksInPvp`. Bosses (and Draconic's Chaos Guardian) pass through.
 - An arrow or trident a player could pick up drops at the edge; other projectiles are gone, without exploding.
+- It works both ways: shots fired from inside stop at the edge too (yours pass while **My shots pass** is on).
+- **Explosions:** a blast outside breaks no blocks and hurts no one inside the dome, and a blast inside breaks nothing and hurts no one outside it. Each blast held costs energy (25k, 50k or 100k OP a point of blast power; TNT is 4). A blast too big for the tier (over 6, 10 or 20 power) breaks the shield and goes through.
 - The tooltip shows the charge and the shield's state: not worn, standby, active, off (no charge), broken, and "planted" while it is planted.
 
 ## Keys
@@ -52,6 +54,7 @@ Each gauntlet keeps its own settings:
 - **Edge damage:** hostile mobs pushed out of the shield take a little damage, for some energy each. Team mates, pets, passive mobs and bosses are never hurt.
 - **Your dome:** how you see your own dome: Normal, Faint or Hidden. Others still see it.
 - **Ground ring:** the bright ring where the dome meets the ground. Off, the dome fades out toward the ground and leaves no circle, for everyone.
+- **My shots pass:** your own arrows and thrown things, and your friends' if friends pass, go out through the shield. Off, they stop at the edge like everyone else's.
 
 ## Combat
 
@@ -69,6 +72,8 @@ Press the plant key (Alt+P) to leave the dome where you stand, as a base defence
 - It uses half as much energy again as a dome around you (150%), from the gauntlet you still wear.
 - It comes back to you by itself when you go more than 32 blocks away, change dimension, log out, die or take the gauntlet off. Nothing is placed in the world, and you have one planted dome at most.
 - With the shield down (no charge, or broken) there is nothing to plant.
+- It lasts 30 seconds, then comes back to you by itself. A ring around the anchor shrinks as its time runs out, and the action bar counts down. Then wait 10 seconds before planting again.
+- It keeps mobs inside until it ends, as well as hostile mobs outside. You and your friends walk through.
 
 ## Falls and lava
 

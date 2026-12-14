@@ -78,6 +78,16 @@ public final class ShieldRules {
         return f.kind() == Kind.HOSTILE && !f.blockListed() && !f.friend();
     }
 
+    /**
+     * #509: may a projectile the shield lets be ({@link Action#PASS}) leave the sphere from inside? Only a listed one
+     * (bosses' shots), and, with "My shots pass" on ({@code myShots}: the gauntlet's setting and the server's), the
+     * wearer's own and a friend's. Everything else, other players' shots too, is stopped at the edge.
+     */
+    public static boolean passesOut(Facts f, boolean myShots) {
+        if (f.blockListed()) return true;
+        return myShots && (f.ownedByWearer() || f.friend());
+    }
+
     // ------------------------------------------------------------------ friends (step 2)
 
     /**

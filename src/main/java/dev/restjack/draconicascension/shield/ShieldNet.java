@@ -32,8 +32,11 @@ public final class ShieldNet {
      * the ground {@code drop} blocks under it (#506); {@link #BROKEN}: overloaded and coming back, drawn as a faint grey
      * dome of the tier's radius). #506: {@link #GROUND_OFF} (the gauntlet's ground ring is off: no ring, the dome fades
      * out toward the ground) and the wearer's own look for their dome ({@link #ownLook}, 2 bits at {@link #LOOK_SHIFT}).
+     * #509: a planted dome's time: {@code left} ticks of {@code total} when it was sent (total 0: no time limit), for the
+     * countdown ring.
      */
-    public record Dome(int entity, int tier, int mode, float radius, int flags, double x, double y, double z, float drop) implements CustomPacketPayload {
+    public record Dome(int entity, int tier, int mode, float radius, int flags, double x, double y, double z, float drop, int left,
+                       int total) implements CustomPacketPayload {
         public static final int PLANTED = 1, BROKEN = 2, GROUND_OFF = 4, LOOK_SHIFT = 3;
         public static final Type<Dome> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "shield_dome"));
         static final StreamCodec<RegistryFriendlyByteBuf, Dome> CODEC = StreamCodec.of((buf, d) -> {
@@ -47,14 +50,18 @@ public final class ShieldNet {
                 buf.writeDouble(d.y);
                 buf.writeDouble(d.z);
                 buf.writeFloat(d.drop);
+                buf.writeVarInt(d.left);
+                buf.writeVarInt(d.total);
             }
         }, buf -> {
             int entity = buf.readVarInt(), tier = buf.readByte(), mode = buf.readByte();
             float radius = buf.readFloat();
             int flags = buf.readByte();
-            if ((flags & PLANTED) == 0) return new Dome(entity, tier, mode, radius, flags, 0, 0, 0, 0);
+            if ((flags & PLANTED) == 0) return new Dome(entity, tier, mode, radius, flags, 0, 0, 0, 0, 0, 0);
             double x = buf.readDouble(), y = buf.readDouble(), z = buf.readDouble();
-            return new Dome(entity, tier, mode, radius, flags, x, y, z, buf.readFloat());
+            float drop = buf.readFloat();
+            int left = buf.readVarInt();
+            return new Dome(entity, tier, mode, radius, flags, x, y, z, drop, left, buf.readVarInt());
         });
 
         public ShieldMath.Mode modeEnum() {
@@ -144,7 +151,7 @@ public final class ShieldNet {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("3").optional(); // 2: step 3's dome flags and ripple; 3: #506's settings and dome look
+        var registrar = event.registrar("4").optional(); // 2: step 3's dome flags and ripple; 3: #506's settings and dome look; 4: #509's timer and My shots pass
         registrar.playToClient(Dome.TYPE, Dome.CODEC); // client handler: ShieldClient
         registrar.playToClient(Ripple.TYPE, Ripple.CODEC);
         registrar.playToServer(Key.TYPE, Key.CODEC, (key, context) -> context.enqueueWork(() -> {
@@ -159,8 +166,9 @@ public final class ShieldNet {
         int flags = ShieldService.lookFlags(s);
         float radius = s.radius > 0 ? s.radius : (flags & Dome.BROKEN) != 0 ? ShieldService.tierRadius(s) : 0;
         Vec3 c = s.planted;
-        return c == null ? new Dome(wearer.getId(), Math.max(0, s.tier), s.mode.ordinal(), radius, flags, 0, 0, 0, 0)
-                : new Dome(wearer.getId(), Math.max(0, s.tier), s.mode.ordinal(), radius, flags, c.x, c.y, c.z, s.plantedDrop);
+        if (c == null) return new Dome(wearer.getId(), Math.max(0, s.tier), s.mode.ordinal(), radius, flags, 0, 0, 0, 0, 0, 0);
+        int total = s.plantedTotal, left = total <= 0 ? 0 : (int) Math.max(0, Math.min(total, s.plantedUntil - wearer.level().getGameTime()));
+        return new Dome(wearer.getId(), Math.max(0, s.tier), s.mode.ordinal(), radius, flags, c.x, c.y, c.z, s.plantedDrop, left, total);
     }
 
     /** Sends the wearer's dome to every real player near them, or near the planted dome, who has DA (the wearer too). */

@@ -13,7 +13,8 @@ import java.util.List;
  * whether it works against other players, the block list, then per tier the radius, how much it holds and its standby
  * and active drain. Step 2 adds reflect, the knockback pulse, overload, the low-power warning and the friends defaults
  * ({@link #combat()}). Step 3 adds the planted dome, fall and fire cover and the top-up from worn armor ({@link #utility()}).
- * #506 adds the edge damage ({@link #edge()}).
+ * #506 adds the edge damage ({@link #edge()}). #509 adds the two-way deflector: blasts, outgoing shots, trapping and the
+ * planted dome's time limit ({@link #deflect()}).
  * <p>
  * SERVER config: NeoForge sends it to every player, so tooltips show the server's numbers. The numbers are kept in
  * {@link #tuning()} and {@link #blockList()} and only rebuilt when the file loads, so a tick reads no config values.
@@ -45,12 +46,19 @@ public final class ShieldConfig {
     public static final ModConfigSpec.IntValue EDGE_COOLDOWN;
     public static final ModConfigSpec.DoubleValue[] EDGE_HURT = new ModConfigSpec.DoubleValue[ShieldMath.TIERS];
     public static final ModConfigSpec.LongValue[] EDGE_COST = new ModConfigSpec.LongValue[ShieldMath.TIERS];
+    // #509: two-way deflector
+    public static final ModConfigSpec.BooleanValue HOLD_EXPLOSIONS, STOP_OUTGOING, MY_SHOTS, TRAP_MOBS, TRAP_PLAYERS;
+    public static final ModConfigSpec.IntValue PLANT_COOLDOWN;
+    public static final ModConfigSpec.LongValue[] BLAST_COST = new ModConfigSpec.LongValue[ShieldMath.TIERS];
+    public static final ModConfigSpec.DoubleValue[] MAX_BLAST = new ModConfigSpec.DoubleValue[ShieldMath.TIERS];
+    public static final ModConfigSpec.IntValue[] PLANT_SECONDS = new ModConfigSpec.IntValue[ShieldMath.TIERS];
 
     static {
         ShieldMath.Tuning d = ShieldMath.Tuning.DEFAULT;
         ShieldMath.Combat k = ShieldMath.Combat.DEFAULT;
         ShieldMath.Utility x = ShieldMath.Utility.DEFAULT;
         ShieldMath.Edge g = ShieldMath.Edge.DEFAULT;
+        ShieldMath.Deflect v = ShieldMath.Deflect.DEFAULT;
         B.comment("Shield Gauntlet: an area shield worn in a Curios hands slot (or held in the off hand). It keeps hostile mobs",
                 "out and stops projectiles and thrown items at its edge, for energy from the gauntlet.", ConfigFiles.LIVE).push("shieldGauntlet");
         ACTIVE_SECONDS = B.comment("Seconds the shield stays active (bright, big drain) after a hit, then back to standby.")
@@ -96,6 +104,23 @@ public final class ShieldConfig {
                 .define("edgeDamage", g.on());
         EDGE_COOLDOWN = B.comment("Ticks before the edge can hurt the same mob again (20 ticks = 1 s).")
                 .defineInRange("edgeCooldownTicks", g.cooldown(), 1, 1200);
+        HOLD_EXPLOSIONS = B.comment("The shield holds explosions at its edge, both ways: a blast outside breaks no blocks and hurts no one inside,",
+                        "a blast inside breaks nothing and hurts no one outside. Costs blastCostPerPower; a blast over maxBlastPower breaks",
+                        "the shield and goes through.")
+                .define("holdExplosions", v.explosions());
+        STOP_OUTGOING = B.comment("Projectiles fired from inside the shield are stopped at its edge too (the wearer's own only when",
+                        "\"My shots pass\" is off). Off: anything may shoot out, as before.")
+                .define("stopOutgoing", v.outgoing());
+        MY_SHOTS = B.comment("Each gauntlet's \"My shots pass\" setting may let the wearer's shots (and friends', if friends pass) go out.",
+                        "Off: every shot from inside stops at the edge while stopOutgoing is on.")
+                .define("myShotsPass", v.myShots());
+        TRAP_MOBS = B.comment("A planted dome keeps mobs inside until it ends, as well as hostile mobs outside. The wearer and friends",
+                        "walk through. A worn shield never keeps anything in.")
+                .define("trapMobs", v.trapMobs());
+        TRAP_PLAYERS = B.comment("A planted dome also keeps other players inside, where PvP is on and worksInPvp allows it.")
+                .define("trapPlayers", v.trapPlayers());
+        PLANT_COOLDOWN = B.comment("Seconds after a planted dome ends before the next one can be planted.")
+                .defineInRange("plantCooldownSeconds", v.plantCooldown() / 20, 0, 600);
         for (int t = 0; t < ShieldMath.TIERS; t++) {
             B.push(ShieldMath.TIER_NAMES[t]);
             RADIUS[t] = B.comment("Radius of the shield sphere in blocks: the biggest size. A gauntlet can be set smaller in its settings, and then",
@@ -118,6 +143,12 @@ public final class ShieldConfig {
             EDGE_HURT[t] = B.comment("Damage a hostile mob takes when the edge pushes it out (2 = one heart). 0: none.")
                     .defineInRange("edgeDamageAmount", (double) g.damage()[t], 0.0, 100.0);
             EDGE_COST[t] = B.comment("Energy per edge hit.").defineInRange("edgeCost", g.cost()[t], 0L, 1_000_000_000L);
+            BLAST_COST[t] = B.comment("Energy per point of blast power the shield holds (TNT is 4, a creeper 3, a charged creeper 6).")
+                    .defineInRange("blastCostPerPower", v.blastCost()[t], 0L, 1_000_000_000L);
+            MAX_BLAST[t] = B.comment("A blast of more power than this breaks the shield, and then goes through. 0: never.")
+                    .defineInRange("maxBlastPower", (double) v.maxBlast()[t], 0.0, 1_000.0);
+            PLANT_SECONDS[t] = B.comment("Seconds a planted dome lasts, then it comes back to the wearer by itself. 0: until picked up.")
+                    .defineInRange("plantSeconds", v.plantTicks()[t] / 20, 0, 3600);
             B.pop();
         }
         B.pop();
@@ -127,6 +158,7 @@ public final class ShieldConfig {
     private static volatile ShieldMath.Combat combat = ShieldMath.Combat.DEFAULT;
     private static volatile ShieldMath.Utility utility = ShieldMath.Utility.DEFAULT;
     private static volatile ShieldMath.Edge edge = ShieldMath.Edge.DEFAULT;
+    private static volatile ShieldMath.Deflect deflect = ShieldMath.Deflect.DEFAULT;
     private static volatile ShieldRules.BlockList blockList = ShieldRules.parse(ShieldRules.DEFAULT_BLOCK_LIST);
 
     /** The current numbers (defaults until the file is loaded, e.g. item tooltips on the title screen). */
@@ -149,6 +181,11 @@ public final class ShieldConfig {
         return edge;
     }
 
+    /** #509 numbers (defaults until the file is loaded). */
+    public static ShieldMath.Deflect deflect() {
+        return deflect;
+    }
+
     public static ShieldRules.BlockList blockList() {
         return blockList;
     }
@@ -166,6 +203,16 @@ public final class ShieldConfig {
                 cost[t] = EDGE_COST[t].get();
             }
             edge = new ShieldMath.Edge(EDGE_DAMAGE.get(), hurt, cost, EDGE_COOLDOWN.get());
+            long[] blast = new long[ShieldMath.TIERS];
+            float[] maxBlast = new float[ShieldMath.TIERS];
+            int[] plant = new int[ShieldMath.TIERS];
+            for (int t = 0; t < ShieldMath.TIERS; t++) {
+                blast[t] = BLAST_COST[t].get();
+                maxBlast[t] = MAX_BLAST[t].get().floatValue();
+                plant[t] = PLANT_SECONDS[t].get() * 20;
+            }
+            deflect = new ShieldMath.Deflect(HOLD_EXPLOSIONS.get(), blast, maxBlast, STOP_OUTGOING.get(), MY_SHOTS.get(), TRAP_MOBS.get(),
+                    TRAP_PLAYERS.get(), plant, PLANT_COOLDOWN.get() * 20);
             List<? extends String> lines = BLOCK_LIST.get();
             blockList = ShieldRules.parse(lines);
             for (String bad : ShieldRules.bad(lines)) DraconicAscension.LOG.warn("[shieldGauntlet] blockList: skipped \"{}\" (not an id or #tag)", bad);
@@ -179,6 +226,7 @@ public final class ShieldConfig {
             combat = ShieldMath.Combat.DEFAULT;
             utility = ShieldMath.Utility.DEFAULT;
             edge = ShieldMath.Edge.DEFAULT;
+            deflect = ShieldMath.Deflect.DEFAULT;
             blockList = ShieldRules.parse(ShieldRules.DEFAULT_BLOCK_LIST);
         }
     }

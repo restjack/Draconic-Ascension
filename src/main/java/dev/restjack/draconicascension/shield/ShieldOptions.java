@@ -19,9 +19,16 @@ import net.minecraft.world.item.ItemStack;
  * @param look       how the wearer sees their own dome: {@link ShieldMath.DomeLook} ordinal (Normal, Faint, Hidden)
  * @param ground     the bright ring where the dome meets the ground; off: no ring, and the dome fades out toward the
  *                   ground, so it leaves no circle on the floor
+ * @param myShots    #509 "My shots pass": the wearer's own shots (and friends', if friends pass) go out through the
+ *                   shield; off: they stop at the edge like everyone else's (if the server allows the setting)
  */
-public record ShieldOptions(boolean on, int radius, boolean pulseOnHit, boolean edgeDamage, int look, boolean ground) {
-    public static final ShieldOptions DEFAULT = new ShieldOptions(true, 0, true, true, 0, true);
+public record ShieldOptions(boolean on, int radius, boolean pulseOnHit, boolean edgeDamage, int look, boolean ground, boolean myShots) {
+    public static final ShieldOptions DEFAULT = new ShieldOptions(true, 0, true, true, 0, true, true);
+
+    /** #506 settings without the #509 field: "My shots pass" on. */
+    public ShieldOptions(boolean on, int radius, boolean pulseOnHit, boolean edgeDamage, int look, boolean ground) {
+        this(on, radius, pulseOnHit, edgeDamage, look, ground, true);
+    }
 
     /** Saved form: every field optional, a missing one takes its default. */
     public static final Codec<ShieldOptions> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -30,7 +37,8 @@ public record ShieldOptions(boolean on, int radius, boolean pulseOnHit, boolean 
             Codec.BOOL.optionalFieldOf("pulse_on_hit", true).forGetter(ShieldOptions::pulseOnHit),
             Codec.BOOL.optionalFieldOf("edge_damage", true).forGetter(ShieldOptions::edgeDamage),
             Codec.INT.optionalFieldOf("look", 0).forGetter(ShieldOptions::look),
-            Codec.BOOL.optionalFieldOf("ground", true).forGetter(ShieldOptions::ground)
+            Codec.BOOL.optionalFieldOf("ground", true).forGetter(ShieldOptions::ground),
+            Codec.BOOL.optionalFieldOf("my_shots", true).forGetter(ShieldOptions::myShots) // #509
     ).apply(i, ShieldOptions::new));
 
     public static final StreamCodec<ByteBuf, ShieldOptions> STREAM = StreamCodec.composite(
@@ -40,6 +48,7 @@ public record ShieldOptions(boolean on, int radius, boolean pulseOnHit, boolean 
             ByteBufCodecs.BOOL, ShieldOptions::edgeDamage,
             ByteBufCodecs.VAR_INT, ShieldOptions::look,
             ByteBufCodecs.BOOL, ShieldOptions::ground,
+            ByteBufCodecs.BOOL, ShieldOptions::myShots,
             ShieldOptions::new);
 
     /** The gauntlet's settings, or {@link #DEFAULT}. */
@@ -55,7 +64,7 @@ public record ShieldOptions(boolean on, int radius, boolean pulseOnHit, boolean 
     public ShieldOptions clean(int max) {
         int r = radius <= 0 || radius >= max ? 0 : Math.max(1, radius);
         int l = look >= 0 && look < ShieldMath.DomeLook.values().length ? look : 0;
-        return new ShieldOptions(on, r, pulseOnHit, edgeDamage, l, ground);
+        return new ShieldOptions(on, r, pulseOnHit, edgeDamage, l, ground, myShots);
     }
 
     public ShieldMath.DomeLook domeLook() {
@@ -63,26 +72,30 @@ public record ShieldOptions(boolean on, int radius, boolean pulseOnHit, boolean 
     }
 
     public ShieldOptions withOn(boolean v) {
-        return new ShieldOptions(v, radius, pulseOnHit, edgeDamage, look, ground);
+        return new ShieldOptions(v, radius, pulseOnHit, edgeDamage, look, ground, myShots);
     }
 
     public ShieldOptions withRadius(int v) {
-        return new ShieldOptions(on, v, pulseOnHit, edgeDamage, look, ground);
+        return new ShieldOptions(on, v, pulseOnHit, edgeDamage, look, ground, myShots);
     }
 
     public ShieldOptions withPulseOnHit(boolean v) {
-        return new ShieldOptions(on, radius, v, edgeDamage, look, ground);
+        return new ShieldOptions(on, radius, v, edgeDamage, look, ground, myShots);
     }
 
     public ShieldOptions withEdgeDamage(boolean v) {
-        return new ShieldOptions(on, radius, pulseOnHit, v, look, ground);
+        return new ShieldOptions(on, radius, pulseOnHit, v, look, ground, myShots);
     }
 
     public ShieldOptions withLook(int v) {
-        return new ShieldOptions(on, radius, pulseOnHit, edgeDamage, v, ground);
+        return new ShieldOptions(on, radius, pulseOnHit, edgeDamage, v, ground, myShots);
     }
 
     public ShieldOptions withGround(boolean v) {
-        return new ShieldOptions(on, radius, pulseOnHit, edgeDamage, look, v);
+        return new ShieldOptions(on, radius, pulseOnHit, edgeDamage, look, v, myShots);
+    }
+
+    public ShieldOptions withMyShots(boolean v) {
+        return new ShieldOptions(on, radius, pulseOnHit, edgeDamage, look, ground, v);
     }
 }
