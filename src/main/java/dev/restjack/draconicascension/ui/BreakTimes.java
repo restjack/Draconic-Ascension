@@ -118,7 +118,8 @@ public final class BreakTimes {
             new Family("launch_pad", Table.MACHINE, DRAKE, CREATIVE),
             new Family("elevator_crystal", Table.MACHINE, DRAKE, CREATIVE),
             new Family("repair_station", Table.MACHINE, WYVERN, CHAOTIC),
-            new Family("disenchanter", Table.MACHINE, WYVERN, CHAOTIC)); // #499
+            new Family("disenchanter", Table.MACHINE, WYVERN, CHAOTIC), // #499
+            new Family("quarry_controller", Table.MACHINE, DRAKE, CREATIVE)); // #511
 
     /** Creative blocks outside the families: break like the Chaotic crystal row. */
     public static final List<String> CREATIVE_CRYSTALS = List.of(); // none left: the Creative Rift Void Crystal is the Creative Rift Crystal's Void mode (#128)
@@ -127,5 +128,6 @@ public final class BreakTimes {
      * Untiered machines (ids stay; shown names Crystal Network Monitor, Vault Terminal, Monitor). Wyvern machine row,
      * need a pickaxe to drop. The hidden old Rift Meter block (#107) keeps the same values.
      */
-    public static final List<String> UNTIERED = List.of("crystal_catalyst", "rift_terminal", "core_monitor");
+    public static final List<String> UNTIERED = List.of("crystal_catalyst", "rift_terminal", "core_monitor",
+            "quarry_casing", "quarry_crystal"); // #511
 }

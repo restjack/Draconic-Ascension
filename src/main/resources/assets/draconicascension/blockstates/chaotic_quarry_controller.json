@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "formed=false": {
+      "model": "draconicascension:block/quarry/chaotic_controller"
+    },
+    "formed=true": {
+      "model": "draconicascension:block/quarry/chaotic_controller_on"
+    }
+  }
+}

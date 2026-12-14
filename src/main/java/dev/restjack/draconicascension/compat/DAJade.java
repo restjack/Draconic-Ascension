@@ -56,6 +56,7 @@ public class DAJade implements IWailaPlugin {
         DAJadeElevator.register(registration); // Elevator Crystals (#358)
         DAJadeRepair.register(registration); // Repair Stations (#421)
         DAJadeDisenchanter.register(registration); // Disenchanters (#499)
+        DAJadeQuarry.register(registration); // Crystal Quarry (#511)
     }
 
     @Override
@@ -82,6 +83,7 @@ public class DAJade implements IWailaPlugin {
         DAJadeElevator.registerClient(registration); // Elevator Crystals (#358)
         DAJadeRepair.registerClient(registration); // Repair Stations (#421)
         DAJadeDisenchanter.registerClient(registration); // Disenchanters (#499)
+        DAJadeQuarry.registerClient(registration); // Crystal Quarry (#511)
         DAJadeLight.registerClient(registration); // crystal light shape (issue #67)
         DAJadeTrophy.registerClient(registration); // Trophy Pedestal item and owner (#127)
     }

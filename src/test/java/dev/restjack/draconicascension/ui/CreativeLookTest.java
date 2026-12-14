@@ -45,6 +45,7 @@ class CreativeLookTest {
             "creative_ward_crystal", "every Ward is the Ward rose, already the Creative pink",
             "creative_rift_void_crystal", "every Void crystal keeps the Void's violet",
             "creative_compact_generator", "no world glow by tier",
+            "creative_quarry_controller", "#511: the Creative pink is in its textures (tools/make_quarry.py); no world glow by tier",
             "creative_soul_spawner", "no world glow by tier",
             "creative_weave_io", "dye colours only",
             "creative_weave_relay", "dye colours only");

@@ -102,6 +102,11 @@ CodeChicken Lib `port.3`.
   outside (for energy; a huge blast breaks it), shots from inside stop at the edge unless "My shots pass" is on, and a
   planted dome keeps mobs in until it ends. A planted dome now lasts 30 seconds, with a countdown on the dome and your
   screen, then a short wait before the next (#509).
+- Crystal Quarry (off by default): a 3x3 multiblock (Quarry Controller in Drake to Chaotic plus Creative, eight
+  Quarry Casings, the Quarry Crystal on top) that mines a lane of chunks, one at a time, from the top down to a Y you
+  pick, into storage touching a casing. Power goes into any casing; it waits instead of dropping items when storage
+  is full, and waits at the world border, claims and other players' Ward Crystals. Keeps its chunks loaded while it
+  works (server setting) (#511).
 
 ### Changed
 

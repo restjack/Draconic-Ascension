@@ -145,6 +145,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.enchanter.EnchanterGameTests.tests()); // issue #422
             list.addAll(dev.restjack.draconicascension.repair.RepairGameTests.tests()); // issue #421
             list.addAll(dev.restjack.draconicascension.disenchanter.DisenchanterGameTests.tests()); // issue #499
+            list.addAll(dev.restjack.draconicascension.quarry.QuarryGameTests.tests()); // issue #511
             list.addAll(dev.restjack.draconicascension.celestial.client.PendantPartsGameTests.tests()); // issue #426
             list.addAll(dev.restjack.draconicascension.lance.LanceCreativeGameTests.tests()); // issue #428
             list.addAll(RecipeScriptGameTests.tests()); // issue #459

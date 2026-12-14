@@ -1,0 +1,69 @@
+package dev.restjack.draconicascension.quarry;
+
+import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
+import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.ShiftTooltip;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+
+import java.util.List;
+
+/**
+ * Quarry Controller (#511), one block entity type for the five tiers (Drake to Creative). The tier sets the speed, the
+ * lane width and the cost per block. {@code formed} lights the block while its multiblock stands.
+ */
+public class QuarryControllerBlock extends EntityBlockBCore {
+    public static final BooleanProperty FORMED = BooleanProperty.create("formed");
+    public final int tier;
+
+    public QuarryControllerBlock(Properties properties, int tier) {
+        super(properties);
+        this.tier = tier;
+        registerDefaultState(stateDefinition.any().setValue(FORMED, false));
+        setBlockEntity(() -> Quarries.TILE.get(), true);
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(FORMED);
+    }
+
+    @Override
+    public int getLightEmission(BlockState state, BlockGetter level, BlockPos pos) {
+        return state.getValue(FORMED) ? 9 : 0;
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, List<Component> tooltip) {
+        var tip = new ShiftTooltip();
+        QuarryMath.Tuning u = QuarryConfig.tuning();
+        String p = "tooltip.draconicascension.quarry.";
+        tip.add(Component.translatable(p + "controller").withStyle(ChatFormatting.GRAY));
+        CustomData d = stack.get(Quarries.DATA.get());
+        if (d != null) {
+            CompoundTag t = d.copyTag();
+            if (t.getBooleanOr("job", false))
+                tip.add(Component.translatable(p + "job", t.getIntOr("index", 0), t.getIntOr("total", 0)).withStyle(ChatFormatting.GOLD));
+            int held = t.getList("pending").map(l -> l.size()).orElse(0);
+            if (held > 0) tip.add(Component.translatable(p + "held", held).withStyle(ChatFormatting.GOLD));
+        }
+        tip.detail(Component.translatable(p + "tier." + QuarryMath.TIER_NAMES[tier]).withStyle(ChatFormatting.AQUA));
+        tip.detail(Component.translatable(p + "speed", NumberFormat.decimal(QuarryMath.speed(u, tier)), QuarryMath.width(u, tier),
+                QuarryMath.HEADS[tier]).withStyle(ChatFormatting.GRAY));
+        tip.detail((QuarryMath.creative(tier) ? Component.translatable(p + "cost.free")
+                : Component.translatable(p + "cost", NumberFormat.op(QuarryMath.cost(u, tier, 0)), NumberFormat.decimal(u.feePercent()[tier])))
+                .withStyle(ChatFormatting.GOLD));
+        tip.detail(Component.translatable("tooltip.draconicascension.quarry.build").withStyle(ChatFormatting.DARK_GRAY));
+        tip.into(tooltip::add);
+        super.appendHoverText(stack, tooltip);
+    }
+}

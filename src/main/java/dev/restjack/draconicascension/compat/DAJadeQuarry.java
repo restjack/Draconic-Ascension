@@ -1,0 +1,123 @@
+package dev.restjack.draconicascension.compat;
+
+import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.quarry.Quarries;
+import dev.restjack.draconicascension.quarry.QuarryControllerBlock;
+import dev.restjack.draconicascension.quarry.QuarryMath;
+import dev.restjack.draconicascension.quarry.QuarryPartBlock;
+import dev.restjack.draconicascension.quarry.QuarryTile;
+import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import snownee.jade.api.BlockAccessor;
+import snownee.jade.api.IBlockComponentProvider;
+import snownee.jade.api.IServerDataProvider;
+import snownee.jade.api.ITooltip;
+import snownee.jade.api.IWailaClientRegistration;
+import snownee.jade.api.IWailaCommonRegistration;
+import snownee.jade.api.JadeIds;
+import snownee.jade.api.config.IPluginConfig;
+
+/**
+ * Jade lines for the Crystal Quarry (#511): the controller's state in the screen's words, the job's chunk ("chunk 3 / 12")
+ * and the layer it mines, items held for want of room, and the stored energy (after Jade's own energy line, which it
+ * takes out). A casing or the crystal says whether it is part of a formed quarry.
+ */
+final class DAJadeQuarry {
+    private DAJadeQuarry() {}
+
+    static final Identifier UID = Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "crystal_quarry");
+    static final Identifier PART_UID = Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "crystal_quarry_part");
+    static final String KEY = "da_quarry";
+
+    static void register(IWailaCommonRegistration r) {
+        r.registerBlockDataProvider(Data.INSTANCE, QuarryTile.class);
+    }
+
+    static void registerClient(IWailaClientRegistration r) {
+        r.registerBlockComponent(Tip.INSTANCE, QuarryControllerBlock.class);
+        r.registerBlockComponent(Part.INSTANCE, QuarryPartBlock.class);
+    }
+
+    enum Data implements IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor accessor) {
+            if (!(accessor.getBlockEntity() instanceof QuarryTile t)) return;
+            CompoundTag c = new CompoundTag();
+            c.putInt("st", t.state.get());
+            if (t.jobOn.get()) {
+                c.putInt("i", Math.min(t.index.get() + 1, t.total.get()));
+                c.putInt("n", t.total.get());
+                c.putInt("y", t.layer.get());
+            }
+            c.putInt("held", t.held.get());
+            c.putLong("e", t.energy.getOPStored());
+            c.putLong("m", t.energy.getMaxOPStored());
+            c.putBoolean("free", QuarryMath.creative(t.tier()));
+            data.put(KEY, c);
+        }
+
+        @Override
+        public Identifier getUid() { return UID; }
+    }
+
+    enum Tip implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+            CompoundTag t = accessor.getServerData().getCompoundOrEmpty(KEY);
+            if (t.isEmpty()) return;
+            tooltip.remove(JadeIds.UNIVERSAL_ENERGY_STORAGE); // the stored line below says it
+            QuarryMath.State st = QuarryMath.State.of(t.getIntOr("st", 0));
+            ChatFormatting colour = switch (QuarryMath.colour(st)) {
+                case 0 -> ChatFormatting.GREEN;
+                case 1 -> ChatFormatting.GOLD;
+                default -> ChatFormatting.RED;
+            };
+            tooltip.add(Component.translatable("screen.draconicascension.quarry.state." + st.key()).withStyle(colour));
+            if (t.contains("n")) {
+                tooltip.add(Component.translatable("jade.draconicascension.quarry.chunk", t.getIntOr("i", 0), t.getIntOr("n", 0)).withStyle(ChatFormatting.AQUA));
+                if (t.getIntOr("y", 0) != 0)
+                    tooltip.add(Component.translatable("jade.draconicascension.quarry.layer", t.getIntOr("y", 0)).withStyle(ChatFormatting.GRAY));
+            }
+            int held = t.getIntOr("held", 0);
+            if (held > 0) tooltip.add(Component.translatable("jade.draconicascension.quarry.held", held).withStyle(ChatFormatting.GOLD));
+            if (!t.getBooleanOr("free", false)) tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)));
+        }
+
+        @Override
+        public Identifier getUid() { return UID; }
+
+        /** After Jade's own energy line (priority 1000), so it can be taken out. */
+        @Override
+        public int getDefaultPriority() {
+            return 10_000;
+        }
+    }
+
+    /** A casing or the crystal: part of a formed quarry or not (the controller's synced state, read client side). */
+    enum Part implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+            QuarryTile c = Quarries.controllerNear(accessor.getLevel(), accessor.getPosition());
+            boolean formed = c != null && c.isFormed();
+            tooltip.add(Component.translatable(formed ? "jade.draconicascension.quarry.part.formed" : "jade.draconicascension.quarry.part.loose")
+                    .withStyle(formed ? ChatFormatting.GREEN : ChatFormatting.GRAY));
+        }
+
+        @Override
+        public Identifier getUid() { return PART_UID; }
+
+        /** Late like the controller's tip (JadeWordsTest checks every tip in a file that takes out the energy bar). */
+        @Override
+        public int getDefaultPriority() {
+            return 10_000;
+        }
+    }
+}
