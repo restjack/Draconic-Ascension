@@ -44,6 +44,7 @@ public final class ChronoGameTests {
         list.add(new DAGameTests.Test("chrono_cap", DAGameTests.AIR_9x5x9, 200, ChronoGameTests::cap));
         list.add(new DAGameTests.Test("chrono_ward", DAGameTests.AIR_32x4x32, 200, ChronoGameTests::ward));
         list.add(new DAGameTests.Test("chrono_feature_off", DAGameTests.AIR_9x5x9, 200, ChronoGameTests::featureOff));
+        list.addAll(ChronoBurstGameTests.tests()); // #513
         return list;
     }
 

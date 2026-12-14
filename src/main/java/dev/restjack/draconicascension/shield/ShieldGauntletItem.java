@@ -150,6 +150,9 @@ public class ShieldGauntletItem extends Item implements IFusionDataTransfer, dev
         tips.detail(Component.translatable(k + "wear").withStyle(ChatFormatting.GRAY));
         tips.detail(Component.translatable(k + "charging").withStyle(ChatFormatting.DARK_GRAY));
         if (x.armorTopUp()) tips.detail(Component.translatable(k + "armor", x.armorReserve()).withStyle(ChatFormatting.DARK_GRAY));
+        // #513: the Chrono Burst Module
+        if (stack.has(dev.restjack.draconicascension.chrono.Chronos.BURST.get()))
+            tips.add(Component.translatable(k + "chrono", dev.restjack.draconicascension.chrono.ChronoBurstModuleItem.key()).withStyle(ChatFormatting.AQUA));
         if (tier < ShieldMath.CHAOTIC) tips.detail(Component.translatable(k + "upgrade").withStyle(ChatFormatting.DARK_GRAY));
         tips.into(tip);
     }
@@ -173,10 +176,12 @@ public class ShieldGauntletItem extends Item implements IFusionDataTransfer, dev
 
     // ------------------------------------------------------------------ fusion upgrade
 
-    /** The next tier keeps the charge (capped to the new tier's capacity when read). */
+    /** The next tier keeps the charge (capped to the new tier's capacity when read) and a Chrono Burst Module (#513). */
     @Override
     public void transferIngredientData(ItemStack result, IFusionInventory inv, HolderLookup.Provider provider) {
         Long op = inv.getCatalystStack().get(ShieldGauntlets.OP.get());
         if (op != null) result.set(ShieldGauntlets.OP.get(), op);
+        var burst = inv.getCatalystStack().get(dev.restjack.draconicascension.chrono.Chronos.BURST.get());
+        if (burst != null) result.set(dev.restjack.draconicascension.chrono.Chronos.BURST.get(), burst);
     }
 }

@@ -21,7 +21,7 @@ public final class ChronoConfig {
 
     private static final ModConfigSpec.Builder B = ConfigBuilders.SERVER;
     private static final ModConfigSpec.LongValue BASE;
-    private static final ModConfigSpec.IntValue CAP, CREATIVE_RADIUS;
+    private static final ModConfigSpec.IntValue CAP, CREATIVE_RADIUS, BURST_MULT, BURST_SECONDS, BURST_COOLDOWN;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> BLOCKED;
     private static final ModConfigSpec.IntValue[] RADIUS = new ModConfigSpec.IntValue[TIERS];
     private static final ModConfigSpec.LongValue[] BUFFER = new ModConfigSpec.LongValue[TIERS];
@@ -39,6 +39,13 @@ public final class ChronoConfig {
                         "reactors). Patterns: an id (\"minecraft:hopper\"), a tag (\"#c:chests\") or a whole mod (\"@somemod\").")
                 .defineListAllowEmpty("blocked", List.of(), () -> "", o -> o instanceof String);
         CREATIVE_RADIUS = B.comment("The Creative crystal's radius limit.").defineInRange("creativeRadius", d.creativeRadius(), 1, 16);
+        ChronoLogic.Burst db = ChronoLogic.Burst.DEFAULT;
+        B.comment("#513: the Chrono burst of a Shield Gauntlet with the Chrono Burst Module: it speeds up the machine the wearer",
+                "looks at for a short time. It pays base x 1.5 x its multiplier a tick from the gauntlet, like a crystal.").push("burst");
+        BURST_MULT = B.comment("The burst's speed. Never above maxMultiplier.").defineInRange("multiplier", db.multiplier(), 1, 256);
+        BURST_SECONDS = B.comment("How long a burst lasts, in seconds.").defineInRange("seconds", db.ticks() / 20, 1, 3600);
+        BURST_COOLDOWN = B.comment("The wait after a burst ends before the next one, in seconds.").defineInRange("cooldownSeconds", db.cooldown() / 20, 0, 86400);
+        B.pop();
         for (int t = 0; t < TIERS; t++) {
             B.push(TIER_NAMES[t]);
             RADIUS[t] = B.comment("Radius limit: the crystal covers a cube 2 x radius + 1 blocks wide.").defineInRange("radius", d.radius()[t], 1, 16);
@@ -49,6 +56,12 @@ public final class ChronoConfig {
     }
 
     private static volatile ChronoLogic.Tuning tuning = ChronoLogic.Tuning.DEFAULT;
+    private static volatile ChronoLogic.Burst burst = ChronoLogic.Burst.DEFAULT;
+
+    /** #513: the burst numbers (defaults until the file is loaded). */
+    public static ChronoLogic.Burst burst() {
+        return burst;
+    }
 
     /** The current numbers (defaults until the file is loaded). */
     public static ChronoLogic.Tuning tuning() {
@@ -62,12 +75,18 @@ public final class ChronoConfig {
     }
 
     static void onConfig(ModConfigEvent e) {
-        if (e.getConfig().getSpec() == ConfigFiles.SERVER && ConfigFiles.SERVER.isLoaded()) tuning = read();
+        if (e.getConfig().getSpec() == ConfigFiles.SERVER && ConfigFiles.SERVER.isLoaded()) {
+            tuning = read();
+            burst = new ChronoLogic.Burst(BURST_MULT.get(), BURST_SECONDS.get() * 20, BURST_COOLDOWN.get() * 20);
+        }
     }
 
     /** Leaving a world unloads the SERVER config: back to the defaults until the next world sends its numbers. */
     static void onUnload(ModConfigEvent.Unloading e) {
-        if (e.getConfig().getSpec() == ConfigFiles.SERVER) tuning = ChronoLogic.Tuning.DEFAULT;
+        if (e.getConfig().getSpec() == ConfigFiles.SERVER) {
+            tuning = ChronoLogic.Tuning.DEFAULT;
+            burst = ChronoLogic.Burst.DEFAULT;
+        }
     }
 
     private static ChronoLogic.Tuning read() {

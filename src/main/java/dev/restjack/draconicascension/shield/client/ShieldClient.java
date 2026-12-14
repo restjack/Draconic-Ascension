@@ -40,6 +40,9 @@ public final class ShieldClient {
     /** Step 3: plant the dome where you stand, or pick it up (Alt+P: P for plant; G with Ctrl would fire while sprinting). */
     public static final KeyMapping PLANT = new KeyMapping("key.draconicascension.shield_plant", KeyConflictContext.IN_GAME, KeyModifier.ALT,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_P, DAKeys.CATEGORY);
+    /** #513: the Chrono burst on the block you look at (Alt+R: R is free in vanilla; Alt+G is the settings screen). */
+    public static final KeyMapping CHRONO = new KeyMapping("key.draconicascension.chrono_burst", KeyConflictContext.IN_GAME, KeyModifier.ALT,
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, DAKeys.CATEGORY);
 
     public static void register(IEventBus modBus) {
         modBus.addListener((RegisterClientPayloadHandlersEvent e) -> {
@@ -50,10 +53,12 @@ public final class ShieldClient {
             e.register(PULSE);
             e.register(OPTIONS);
             e.register(PLANT);
+            e.register(CHRONO);
         });
         ShieldGauntletItem.pulseKey = PULSE::getTranslatedKeyMessage;
         ShieldGauntletItem.optionsKey = OPTIONS::getTranslatedKeyMessage;
         ShieldGauntletItem.plantKey = PLANT::getTranslatedKeyMessage;
+        dev.restjack.draconicascension.chrono.ChronoBurstModuleItem.burstKey = CHRONO::getTranslatedKeyMessage;
         ShieldGauntletItem.openHeld = () -> ShieldScreen.open(ShieldService.TARGET_MAIN_HAND);
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> keys());
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent.AfterTranslucentParticles e) -> ShieldDomes.render(e));
@@ -71,6 +76,7 @@ public final class ShieldClient {
             else if (online && mc.player.getMainHandItem().getItem() instanceof ShieldGauntletItem) ShieldScreen.open(ShieldService.TARGET_MAIN_HAND);
         }
         while (PLANT.consumeClick()) if (ready) send(ShieldNet.Key.PLANT);
+        while (CHRONO.consumeClick()) if (ready && dev.restjack.draconicascension.chrono.ChronoBurst.module(mc.player) != null) send(ShieldNet.Key.CHRONO);
     }
 
     private static void send(int action) {

@@ -9,7 +9,7 @@ import net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent;
 
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
-/** Client half of the Chrono Crystal (#512): its renderer, item model type and screen. */
+/** Client half of the Chrono Crystal (#512): its renderer, item model type and screen; #513: the burst HUD. */
 public final class ChronoClient {
     private ChronoClient() {}
 
@@ -18,5 +18,6 @@ public final class ChronoClient {
         modBus.addListener((RegisterSpecialModelRendererEvent e) ->
                 e.register(Identifier.fromNamespaceAndPath(MODID, "chrono_crystal"), ChronoItemRenderer.Unbaked.MAP_CODEC));
         modBus.addListener((RegisterMenuScreensEvent e) -> e.register(Chronos.MENU.get(), ChronoScreen.Screen::new));
+        ChronoBurstHud.register(modBus); // #513
     }
 }

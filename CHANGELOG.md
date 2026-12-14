@@ -128,6 +128,9 @@ CodeChicken Lib `port.3`.
   fill from anywhere; chat alerts when it stops (no power, storage full, blocked, a find, done), which the owner can
   mute; it stops at spawners, chests, geodes and structures until you press Continue; a beacon over the working chunk;
   and the same numbers in an overlay while holding the remote or a Shield Gauntlet, and in Jade (#511).
+- Chrono Burst Module for the Shield Gauntlet (#513, with the Chrono Crystal, off by default): fit it into a worn
+  gauntlet, then Alt+R speeds up the machine you look at, 4x for 10 seconds with a 30 second wait, paid from the
+  gauntlet's charge; the time left shows next to the hotbar.
 
 ### Changed
 

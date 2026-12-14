@@ -119,6 +119,8 @@ unless the "Who" column says otherwise.
 | `QuarryMarker` | #511 part 2: marking a quarry's box with the Laser Drill: linked, first corner, box set (the quarry's reply), refused, cancelled, link lost | Action bar | Done / Notice / Fail | `msg.draconicascension.quarry.mark.*`, the quarry's `msg.draconicascension.quarry.marked` / refusal |
 | `QuarryModuleItem` | #511 part 4b: sneak-using a Rift Output quarry module on a Rift Vault: linked to its channel, or refused (a channel the player may not use) | Action bar | Done / Fail | `msg.draconicascension.quarry.module.rift_link.*` |
 | `QuarryRemoteItem` | #511 part 5: the Quarry Remote: linked to a quarry, refused (not the owner's team), not linked; use in the air: the working chunk as a map waypoint in chat | Action bar / Chat | Done / Fail / Notice | `msg.draconicascension.quarry.remote.*` |
+| `ChronoBurst` | #513: the Chrono burst key: started, or refused (feature off, no module, running, cooldown, nothing aimed at, blocked, ward or claim, no machine, a faster crystal, another burst, too little charge); the burst ended (time up, switched off, gauntlet off, machine gone, out of charge) | Action bar | Done / Notice / Fail / Row (once per key press or end) | `msg.draconicascension.chrono_burst.*` |
+| `ChronoBurstModuleItem` | #513: the Chrono Burst Module fitted into a worn Shield Gauntlet, or refused (none worn, every worn one has one) | Action bar | Done / Fail | `msg.draconicascension.chrono_burst.fitted`, `.no_gauntlet`, `.already` |
 
 Not in this list: lines inside a screen (the status box at the bottom of DA screens), Jade lines ([JADE.md](JADE.md))
 and tooltips. Those are not chat.

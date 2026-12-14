@@ -56,6 +56,35 @@ public final class ChronoLogic {
         }
     }
 
+    /**
+     * #513: the Chrono burst of a Shield Gauntlet with the Chrono Burst Module ({@code [chronoCrystal]} burst numbers):
+     * the speed, how long a burst lasts and the wait after it ends, in ticks.
+     */
+    public record Burst(int multiplier, int ticks, int cooldown) {
+        public static final Burst DEFAULT = new Burst(4, 200, 600);
+    }
+
+    /** #513: the speed a burst runs at: the configured one, never above the server cap, at least 1. */
+    public static int burstMultiplier(Tuning t, Burst b) {
+        return Math.max(1, Math.min(b.multiplier(), Math.max(1, t.maxMultiplier())));
+    }
+
+    /**
+     * #513: the ticks until the next burst may start, at {@code now}, for a gauntlet whose next burst is allowed at
+     * {@code readyAt} (0: never used). Never below 0.
+     */
+    public static long burstWait(long now, long readyAt) {
+        return Math.max(0, readyAt - now);
+    }
+
+    /**
+     * #513: a burst and a crystal both reach a machine: the higher multiplier wins; on a tie the crystal keeps it (it
+     * was there first and stays). True when the burst wins.
+     */
+    public static boolean burstBeats(int burstMult, int crystalMult) {
+        return burstMult > crystalMult;
+    }
+
     /** The multiplier a crystal runs at: its tier's, never above the server cap; Creative: the cap itself. */
     public static int multiplier(Tuning t, int tier, boolean creative) {
         int cap = Math.max(1, t.maxMultiplier());

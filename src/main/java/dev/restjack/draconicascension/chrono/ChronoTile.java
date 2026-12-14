@@ -343,7 +343,7 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
             BlockState st = be.getBlockState();
             if (blocked(st) || !sl.shouldTickBlocksAt(p)) continue;
             BlockEntityTicker ticker = st.getTicker(sl, (BlockEntityType) be.getType());
-            if (ticker == null || taken(rivals, p, true)) continue;
+            if (ticker == null || taken(rivals, p, true) || ChronoBurst.beatsCrystal(sl, p, multiplier())) continue;
             machineList.add(new Machine(be, p, st.getBlock(), (BlockEntityTicker<BlockEntity>) ticker));
         }
     }
@@ -382,8 +382,13 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
 
     /** Never sped up: the block tag, the config list (ids, tags, mods), and every Chrono Crystal. */
     public boolean blocked(BlockState st) {
+        return blocked(st, tuning());
+    }
+
+    /** Never sped up under {@code t}: the block tag, its list (ids, tags, mods), and every Chrono Crystal (#513: the burst too). */
+    public static boolean blocked(BlockState st, Tuning t) {
         if (st.getBlock() instanceof ChronoCrystalBlock || st.is(BLOCKED_TAG)) return true;
-        List<String> list = tuning().blocked();
+        List<String> list = t.blocked();
         if (list.isEmpty()) return false;
         if (ChronoLogic.listedById(list, BuiltInRegistries.BLOCK.getKey(st.getBlock()).toString())) return true;
         for (String s : list) {
@@ -399,9 +404,16 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
      * or an ally, or another team's FTB Chunks claim. An unowned crystal counts as a stranger everywhere a ward stands.
      */
     private boolean chunkGuarded(ServerLevel sl, LevelChunk chunk) {
-        UUID o = owner.get();
-        int cx = chunk.getPos().x(), cz = chunk.getPos().z();
-        if (o != null && PedestalTravel.blocked(sl, new BlockPos(cx << 4, worldPosition.getY(), cz << 4), o, true, false)) return true;
+        return guarded(sl, chunk.getPos().x(), chunk.getPos().z(), worldPosition.getY(), owner.get());
+    }
+
+    /**
+     * Chunk {@code cx, cz} is someone else's ground for {@code o} (null: a stranger everywhere a ward stands): an active
+     * Ward Crystal whose owner is not {@code o}, their team or an ally, or another team's FTB Chunks claim. #513: the
+     * Chrono burst asks it for the wearer.
+     */
+    public static boolean guarded(ServerLevel sl, int cx, int cz, int y, @Nullable UUID o) {
+        if (o != null && PedestalTravel.blocked(sl, new BlockPos(cx << 4, y, cz << 4), o, true, false)) return true;
         for (WardCrystalTile w : WardIndex.at(sl, cx, cz)) {
             if (!w.active()) continue;
             if (o == null || !TeamAccess.who(sl.getServer(), w.owner(), o).friend()) return true;
