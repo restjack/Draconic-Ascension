@@ -81,7 +81,7 @@ public final class QuarryRestoreGameTests {
             for (int z = 0; z < 16; z++) {
                 h.assertBlockPresent(Blocks.STONE, s.inF(x, 1, z));
                 for (int y = 2; y <= 4; y++) {
-                    Block want = y == 3 && cave.test(x, z) ? Blocks.AIR : Blocks.DIRT;
+                    Block want = y == 2 && cave.test(x, z) ? Blocks.AIR : Blocks.DIRT;
                     h.assertBlockPresent(want, s.inF(x, y, z));
                 }
                 if (!s.inF(x, 5, z).equals(keep)) h.assertBlockPresent(Blocks.GRASS_BLOCK, s.inF(x, 5, z));
@@ -134,7 +134,8 @@ public final class QuarryRestoreGameTests {
 
     /**
      * The seed copy agrees with the ground kept before mining: the pass fills the seed's shape, so the copy's cave (x 0
-     * to 3 at y 3) stays open.
+     * to 3 at y 2) stays open. The cave is shut in (dirt over it, stone under it), so vanilla grass spread can't
+     * reach it: the result does not depend on random ticks or where the test lands.
      */
     static void seedShape(GameTestHelper h) {
         floor(h);
@@ -149,7 +150,7 @@ public final class QuarryRestoreGameTests {
                 int rx = x - fx, rz = z - fz, ry = y - y0;
                 if (ry > 5) return Blocks.AIR.defaultBlockState();
                 if (ry == 5) return Blocks.GRASS_BLOCK.defaultBlockState();
-                if (ry == 3 && rx >= 0 && rx < 4 && rz >= 0 && rz < 16) return Blocks.AIR.defaultBlockState(); // a cave
+                if (ry == 2 && rx >= 0 && rx < 4 && rz >= 0 && rz < 16) return Blocks.AIR.defaultBlockState(); // a cave
                 return Blocks.STONE.defaultBlockState();
             }
 
