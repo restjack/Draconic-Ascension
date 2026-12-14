@@ -92,7 +92,7 @@ if ! gradle_test "$blog"; then
   fi
 fi
 cat "$blog" >> "$log"
-counts="$(bash ./gradlew $gargs --quiet testCounts 2>>"$log" | grep -E 'tests:' | tail -1)"
+counts="$(bash ./gradlew $gargs testCounts 2>>"$log" | grep -E 'tests:' | tail -1)"
 echo "$counts" >> "$log"
 unit="$(sed -nE 's/.*Unit tests: ([0-9]+) run, ([0-9]+) failed.*/\1 \2/p' <<<"$counts")"
 game="$(sed -nE 's/.*GameTests: ([0-9]+) run, ([0-9]+) failed.*/\1 \2/p' <<<"$counts")"
