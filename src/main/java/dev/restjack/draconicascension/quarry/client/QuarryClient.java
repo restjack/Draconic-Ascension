@@ -12,7 +12,9 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
 /**
  * Client half of the Crystal Quarry (#511): the controller's screen (the blocks are plain models), the area preview
- * (part 2) and the frame animation (part 3, {@link QuarryFrameFx}).
+ * (part 2) and the frame animation (part 3, {@link QuarryFrameFx}). Part 5: the info packets
+ * ({@link dev.restjack.draconicascension.quarry.QuarryNet}): answers into the client's list, asks only when the server
+ * has the channel.
  */
 public final class QuarryClient {
     private QuarryClient() {}
@@ -23,7 +25,16 @@ public final class QuarryClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
             QuarryPreview.clear();
             QuarryFrameFx.clear();
+            dev.restjack.draconicascension.quarry.QuarryNet.forget();
         });
+        modBus.addListener((net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent e) ->
+                e.register(dev.restjack.draconicascension.quarry.QuarryNet.Info.TYPE, (payload, context) ->
+                        dev.restjack.draconicascension.quarry.QuarryNet.heard(payload)));
+        dev.restjack.draconicascension.quarry.QuarryNet.sender = ask -> {
+            var connection = net.minecraft.client.Minecraft.getInstance().getConnection();
+            if (connection == null || !connection.hasChannel(dev.restjack.draconicascension.quarry.QuarryNet.Ask.TYPE)) return;
+            net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(ask);
+        };
         QuarryTile.clientFx = QuarryFrameFx.INSTANCE;
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> QuarryFrameFx.clientTick());
     }

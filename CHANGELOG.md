@@ -122,6 +122,10 @@ CodeChicken Lib `port.3`.
   (skips chunks with no ores, with a map of the job on the Job page), Extra Head (a second and third head, each mining
   its own chunk), Auto-Smelt, Safe Edges, Clean Cut, Mob Guard, Lava to Power, Rift Output (to a Rift Vault channel)
   and Overclock (Chaotic only, off unless the server allows it); the Creative quarry has them all built in (#511).
+- Crystal Quarry part 5: a Quarry Remote that shows a linked quarry's state, job %, time left, power and storage
+  fill from anywhere; chat alerts when it stops (no power, storage full, blocked, a find, done), which the owner can
+  mute; it stops at spawners, chests, geodes and structures until you press Continue; a beacon over the working chunk;
+  and the same numbers in an overlay while holding the remote or a Shield Gauntlet, and in Jade (#511).
 
 ### Changed
 

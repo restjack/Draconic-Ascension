@@ -579,7 +579,9 @@ public final class QuarryMath {
     public enum State {
         IDLE("idle"), RUNNING("running"), STOPPED("stopped"), FINISHED("finished"), NOT_FORMED("not_formed"),
         FEATURE_OFF("feature_off"), NO_POWER("no_power"), OUTPUT_FULL("output_full"), PROTECTED("protected"),
-        BORDER("border"), OWNER_AWAY("owner_away"), LOADING("loading"), FORGOTTEN("forgotten");
+        BORDER("border"), OWNER_AWAY("owner_away"), LOADING("loading"), FORGOTTEN("forgotten"),
+        /** Part 5: stopped at a find (a spawner, a chest, a structure, a geode) until the owner presses Continue. */
+        FOUND("found");
 
         private final String key;
 
@@ -599,7 +601,7 @@ public final class QuarryMath {
         /** True while the job is paused and waits for something (not stopped, not done). */
         public boolean waiting() {
             return this == NO_POWER || this == OUTPUT_FULL || this == PROTECTED || this == BORDER || this == OWNER_AWAY
-                    || this == NOT_FORMED || this == FEATURE_OFF || this == FORGOTTEN;
+                    || this == NOT_FORMED || this == FEATURE_OFF || this == FORGOTTEN || this == FOUND;
         }
     }
 
@@ -607,7 +609,7 @@ public final class QuarryMath {
     public static int colour(State s) {
         return switch (s) {
             case RUNNING, LOADING, FINISHED -> 0;
-            case IDLE, STOPPED, OUTPUT_FULL, PROTECTED, BORDER, OWNER_AWAY, FORGOTTEN -> 1;
+            case IDLE, STOPPED, OUTPUT_FULL, PROTECTED, BORDER, OWNER_AWAY, FORGOTTEN, FOUND -> 1;
             default -> 2;
         };
     }
@@ -619,7 +621,7 @@ public final class QuarryMath {
     public static int loadedChunks(State s) {
         return switch (s) {
             case RUNNING, LOADING, PROTECTED, BORDER -> 2;
-            case NO_POWER, OUTPUT_FULL -> 1;
+            case NO_POWER, OUTPUT_FULL, FOUND -> 1;
             default -> 0;
         };
     }

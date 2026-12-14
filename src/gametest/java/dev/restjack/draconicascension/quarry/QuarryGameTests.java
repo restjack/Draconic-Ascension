@@ -430,7 +430,10 @@ public final class QuarryGameTests {
         h.succeed();
     }
 
-    /** Bedrock and a chest with an item in it are stepped over (left in place); the dirt beside them is mined. */
+    /**
+     * Bedrock and a chest with an item in it are stepped over (left in place); the dirt beside them is mined. Stop at
+     * finds is off here (part 5 stops at the chest otherwise: {@code QuarryInfoGameTests}).
+     */
     static void stepsOver(GameTestHelper h) {
         floor(h);
         Site s = site(h);
@@ -441,6 +444,7 @@ public final class QuarryGameTests {
         h.setBlock(s.inF(4, 1, 0), Blocks.DIRT);
         QuarryTile t = build(h, s, QuarryMath.CREATIVE, true);
         t.testTuning = fast(200);
+        ok(h, t.setInfo(null, QuarryTile.INFO_FINDS, false), "part 5: Stop at finds off, so the chest is stepped over as in part 1");
         BlockPos out = s.backCasing().above();
         h.setBlock(out, Blocks.CHEST);
         laneToF(h, t, s, 1);

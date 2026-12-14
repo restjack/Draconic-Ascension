@@ -41,7 +41,8 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * Crystal Quarry registration (#511 part 1): the shared Quarry Casing, the Quarry Crystal, the Quarry Controller in five
  * tiers (Drake to Creative), one block entity, one menu, the dropped controller's data component, and the chunk
  * ticket controller. Numbers in [crystalQuarry] of the server config; recipes behind the {@code crystalQuarry} feature
- * switch (off by default; off also stops placed quarries).
+ * switch (off by default; off also stops placed quarries). Part 5: the Quarry Remote, its link component and the info
+ * packets ({@link QuarryNet}).
  */
 public final class Quarries {
     private Quarries() {}
@@ -66,6 +67,14 @@ public final class Quarries {
     /** #511 part 4b: a Rift Output module's link to a Rift Vault channel ({id, name}). */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> MODULE_LINK = COMPONENTS.register("quarry_module_link",
             () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
+
+    /** #511 part 5: a Quarry Remote's link to a quarry ({dim, x, y, z}). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> REMOTE_LINK = COMPONENTS.register("quarry_remote",
+            () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
+
+    /** #511 part 5: the Quarry Remote ({@link QuarryRemoteItem}). */
+    public static final DeferredHolder<Item, QuarryRemoteItem> REMOTE = ITEMS.register("quarry_remote",
+            id -> new QuarryRemoteItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).stacksTo(1).rarity(Rarity.UNCOMMON)));
 
     /**
      * #511 part 4b: the quarry's own module items, {@code quarry_module_<key>}, one per quarry-only kind
@@ -166,8 +175,12 @@ public final class Quarries {
             CONTROLLER_ITEMS.forEach(item -> e.accept(item.get()));
         });
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) MODULE_ITEMS.values().forEach(m -> e.accept(m.get()));
+            if (e.getTabKey() != CreativeModeTabs.TOOLS_AND_UTILITIES) return;
+            MODULE_ITEMS.values().forEach(m -> e.accept(m.get()));
+            e.accept(REMOTE.get());
         });
+        modBus.addListener(QuarryNet::register); // part 5: the info packets
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> QuarryTile.clearBoard());
         QuarryTickets.registerEvents(NeoForge.EVENT_BUS);
     }
 

@@ -19,9 +19,10 @@ import java.util.List;
 
 /**
  * Quarry Controller (#511), one block entity type for the five tiers (Drake to Creative). The tier sets the speed, the
- * lane width and the cost per block. {@code formed} lights the block while its multiblock stands.
+ * lane width and the cost per block. {@code formed} lights the block while its multiblock stands. Part 5: the
+ * overlay ({@link QuarryOverlay}) while a Quarry Remote or a Shield Gauntlet is held.
  */
-public class QuarryControllerBlock extends EntityBlockBCore {
+public class QuarryControllerBlock extends EntityBlockBCore implements com.brandon3055.brandonscore.api.hud.IHudBlock {
     public static final BooleanProperty FORMED = BooleanProperty.create("formed");
     public final int tier;
 
@@ -65,5 +66,15 @@ public class QuarryControllerBlock extends EntityBlockBCore {
         tip.detail(Component.translatable("tooltip.draconicascension.quarry.build").withStyle(ChatFormatting.DARK_GRAY));
         tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
+    }
+
+    @Override
+    public boolean shouldDisplayHudText(net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.world.entity.player.Player player) {
+        return QuarryOverlay.holding(player);
+    }
+
+    @Override
+    public void generateHudText(net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.world.entity.player.Player player, List<Component> lines) {
+        QuarryOverlay.lines(level, pos, lines);
     }
 }

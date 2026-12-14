@@ -13,9 +13,10 @@ import java.util.List;
 /**
  * Crystal Quarry parts (#511): the Quarry Casing (eight round the controller; power and output go through them) and the
  * Quarry Crystal (on top of the controller). Plain blocks with no block entity: the controller checks its multiblock
- * every tick, and the casings hand energy to it through a block capability ({@link Quarries}).
+ * every tick, and the casings hand energy to it through a block capability ({@link Quarries}). Part 5: the overlay
+ * ({@link QuarryOverlay}) shows on the parts too.
  */
-public class QuarryPartBlock extends com.brandon3055.brandonscore.blocks.BlockBCore {
+public class QuarryPartBlock extends com.brandon3055.brandonscore.blocks.BlockBCore implements com.brandon3055.brandonscore.api.hud.IHudBlock {
     /** {@code casing} or {@code crystal}: the tooltip's words. */
     public final String part;
 
@@ -47,5 +48,15 @@ public class QuarryPartBlock extends com.brandon3055.brandonscore.blocks.BlockBC
         if (level.isClientSide()) return;
         QuarryTile t = Quarries.controllerNear(level, pos);
         if (t != null) t.checkFormed();
+    }
+
+    @Override
+    public boolean shouldDisplayHudText(Level level, BlockPos pos, net.minecraft.world.entity.player.Player player) {
+        return QuarryOverlay.holding(player) && Quarries.controllerNear(level, pos) != null;
+    }
+
+    @Override
+    public void generateHudText(Level level, BlockPos pos, net.minecraft.world.entity.player.Player player, List<Component> lines) {
+        QuarryOverlay.lines(level, pos, lines);
     }
 }
