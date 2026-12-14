@@ -23,7 +23,7 @@ public record FieldCrystalItemRenderer(FieldCrystalModel model, int tier) implem
 
     public record Unbaked(int tier) implements SpecialModelRenderer.Unbaked<ExtractedModel> {
         public static final MapCodec<Unbaked> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-                Codec.intRange(0, 3).fieldOf("tier").forGetter(Unbaked::tier)).apply(i, Unbaked::new));
+                Codec.intRange(0, 4).fieldOf("tier").forGetter(Unbaked::tier)).apply(i, Unbaked::new));
 
         @Override
         public MapCodec<Unbaked> type() {

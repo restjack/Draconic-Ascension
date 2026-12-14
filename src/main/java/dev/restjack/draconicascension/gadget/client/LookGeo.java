@@ -3,6 +3,7 @@ package dev.restjack.draconicascension.gadget.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.restjack.draconicascension.client.RoundTables;
+import dev.restjack.draconicascension.ui.CreativeLook;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -22,10 +23,10 @@ public final class LookGeo {
     public static final RenderType METAL = RenderTypes.entitySolid(WHITE);
     public static final int FULL_BRIGHT = 0xF000F0;
 
-    /** Per look index: 0 drake, 1 wyvern, 2 draconic, 3 chaotic. Main colour, light, dark. */
-    public static final int[] C = {0x28AAFF, 0x9448FF, 0xFF8A20, 0xE21C3A};
-    public static final int[] LITE = {0xAAE1FF, 0xD7B6FF, 0xFFD696, 0xFF8C96};
-    public static final int[] DARK = {0x001E3C, 0x260C4E, 0x4E1E00, 0x180208};
+    /** Per look index: 0 drake, 1 wyvern, 2 draconic, 3 chaotic, 4 creative (#503, {@link CreativeLook#LOOK}). Main colour, light, dark. */
+    public static final int[] C = {0x28AAFF, 0x9448FF, 0xFF8A20, 0xE21C3A, CreativeLook.RGB};
+    public static final int[] LITE = {0xAAE1FF, 0xD7B6FF, 0xFFD696, 0xFF8C96, CreativeLook.LITE};
+    public static final int[] DARK = {0x001E3C, 0x260C4E, 0x4E1E00, 0x180208, CreativeLook.DARK};
     public static final int SILVER = 0xBEBACD, RIFT = 0xFF5FAE;
 
     public static int mix(int a, int b, float t) {

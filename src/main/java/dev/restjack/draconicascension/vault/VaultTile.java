@@ -671,11 +671,11 @@ public class VaultTile extends TileBCore implements IInteractTile {
                 case EV_VIEWERS -> viewers = Math.max(0, param);
                 case EV_BURST -> {
                     burstAt = now;
-                    VaultEffects.burst(level, worldPosition, tier);
+                    VaultEffects.burst(level, worldPosition, VaultEffects.look(tier, creative()));
                 }
                 default -> {
                     remoteAt = now;
-                    VaultEffects.shimmer(level, worldPosition, tier);
+                    VaultEffects.shimmer(level, worldPosition, VaultEffects.look(tier, creative()));
                 }
             }
             lidToChunk(now); // #480: a lid that starts to move leaves the chunk mesh at once

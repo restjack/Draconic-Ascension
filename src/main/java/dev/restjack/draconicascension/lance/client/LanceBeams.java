@@ -15,7 +15,7 @@ import java.util.List;
 /**
  * Chaos Lance beams on the client (#374): each {@link LanceNet.Shot} becomes one Rift beam ({@link RiftBeamFX#free},
  * the same crossed quads, scrolling texture, glowing ends and additive blend as the Rift Crystal's beams) in the tier
- * colour (#428: white for the Creative lance). It flashes at full width and fades out over {@link #LIFE} ticks. A few
+ * colour (#503: the Creative pink for the Creative lance). It flashes at full width and fades out over {@link #LIFE} ticks. A few
  * beams at most at a time (one shot a second per player); all are dropped when the level changes.
  * <p>
  * #427: all the beams of a level are drawn as one DE effect ({@link RiftBeamBatch}), not one effect each: DE's
@@ -46,7 +46,7 @@ public final class LanceBeams {
         }
         if (batch == null || !batch.isAlive()) batch = RiftBeamBatch.create(level, anchor);
         Beam b = new Beam(batch.beam(), new Vector3(s.fx(), s.fy(), s.fz()), new Vector3(s.tx(), s.ty(), s.tz()),
-                LanceMath.beamRgb(s.tier()), new int[]{LIFE}); // the tier colour; #428 white for the Creative lance
+                LanceMath.beamRgb(s.tier()), new int[]{LIFE}); // the tier colour; the Creative pink for the Creative lance (#503)
         b.fx().aim(b.from(), b.to(), b.rgb(), WIDTH, 1F);
         BEAMS.add(b);
     }

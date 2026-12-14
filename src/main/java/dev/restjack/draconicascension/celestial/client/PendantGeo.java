@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.celestial.client;
 
+import dev.restjack.draconicascension.ui.CreativeLook;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -15,11 +16,14 @@ final class PendantGeo {
     /** Pendant height in pendant pixels (tip to the crystal's point). */
     static final float HEIGHT = 12.2F;
 
-    /** Colours by tier index (1 Wyvern, 2 Draconic, 3 Chaotic; 0 is unused but filled). ARGB. */
-    static final int[] METAL_RGB = {0xFFB4C4DC, 0xFFA898D8, 0xFFD8A850, 0xFF5A5A64};
-    static final int[] TRIM_RGB = {0xFF7FA8F0, 0xFF9C4DFF, 0xFFFF8A20, 0xFFE02030};
-    static final int[] CRYSTAL_RGB = {0xD8A0C8FF, 0xD8B060FF, 0xD8FF9A33, 0xD8FF3344};
-    static final int[] GLOW_RGB = {0xFFC8E0FF, 0xFFD8A8FF, 0xFFFFC870, 0xFFFF7080};
+    /**
+     * Colours by look index (1 Wyvern, 2 Draconic, 3 Chaotic; 0 is unused but filled; 4 Creative, #503: Chaotic's dark
+     * metal with the shared Creative pink trim, crystal and glow). ARGB.
+     */
+    static final int[] METAL_RGB = {0xFFB4C4DC, 0xFFA898D8, 0xFFD8A850, 0xFF5A5A64, 0xFF5A5A64};
+    static final int[] TRIM_RGB = {0xFF7FA8F0, 0xFF9C4DFF, 0xFFFF8A20, 0xFFE02030, 0xFF000000 | CreativeLook.RGB};
+    static final int[] CRYSTAL_RGB = {0xD8A0C8FF, 0xD8B060FF, 0xD8FF9A33, 0xD8FF3344, 0xD8000000 | CreativeLook.RGB};
+    static final int[] GLOW_RGB = {0xFFC8E0FF, 0xFFD8A8FF, 0xFFFFC870, 0xFFFF7080, 0xFF000000 | CreativeLook.LITE};
 
     /** Face kinds: plain metal, trim metal, crystal, glow window. */
     static final int K_METAL = 0, K_TRIM = 1, K_CRYSTAL = 2, K_GLOW = 3;

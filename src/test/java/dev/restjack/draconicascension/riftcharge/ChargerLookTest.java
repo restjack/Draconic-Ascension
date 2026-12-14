@@ -15,10 +15,11 @@ class ChargerLookTest {
     }
 
     @Test
-    void theCreativeChargerTakesTheChaoticLookNotWyvern() {
+    void theCreativeChargerTakesTheCreativeLookNotWyvern() {
         String id = "creative_rift_charger";
-        assertEquals(ChargeLogic.CHAOTIC, ChargeLogic.look(id), "Creative runs on Chaotic numbers, as the Creative Field Crystal");
+        assertEquals(dev.restjack.draconicascension.ui.CreativeLook.LOOK, ChargeLogic.look(id), "#503: the shared Creative pink");
         assertNotEquals(ChargeLogic.WYVERN, ChargeLogic.look(id));
+        assertNotEquals(ChargeLogic.CHAOTIC, ChargeLogic.look(id));
     }
 
     @Test

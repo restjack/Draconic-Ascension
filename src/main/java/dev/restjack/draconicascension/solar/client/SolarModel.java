@@ -11,6 +11,7 @@ import com.brandon3055.brandonscore.client.render.ExtractedModel;
 import com.brandon3055.draconicevolution.client.render.DEModelEmission;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.restjack.draconicascension.ui.CreativeLook;
 import dev.restjack.draconicascension.client.CachedGeo;
 import dev.restjack.draconicascension.client.CrystalCache;
 import dev.restjack.draconicascension.client.FarTint;
@@ -37,8 +38,9 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * the core glow ({@code StatusGlow}, drawn by the block renderer). Corner gems: one per link the tier has, lit when bound.
  */
 public final class SolarModel {
-    /** Shell / core colour per tier: Drake silver-blue, Wyvern purple, Draconic orange, Chaotic red. */
-    static final float[][] TIER = {{0.55F, 0.7F, 0.95F}, {0.55F, 0.15F, 0.95F}, {1.0F, 0.5F, 0.08F}, {0.9F, 0.06F, 0.12F}};
+    /** Shell / core colour per look: Drake silver-blue, Wyvern purple, Draconic orange, Chaotic red, Creative pink (#503). */
+    static final float[][] TIER = {{0.55F, 0.7F, 0.95F}, {0.55F, 0.15F, 0.95F}, {1.0F, 0.5F, 0.08F}, {0.9F, 0.06F, 0.12F},
+            {(CreativeLook.RGB >> 16 & 255) / 255F, (CreativeLook.RGB >> 8 & 255) / 255F, (CreativeLook.RGB & 255) / 255F}};
     /** CCL baseColour is RGBA, not ARGB. */
     static final int GEM_LIT = 0xC48CFFFF, GEM_DIM = 0x4A3560FF;
 
@@ -67,7 +69,7 @@ public final class SolarModel {
     }
 
     private static float[] tier(int tier) {
-        return TIER[Math.max(0, Math.min(3, tier))];
+        return TIER[Math.max(0, Math.min(TIER.length - 1, tier))];
     }
 
     /** The core this frame (crystal shader near, plain far; shader parameters taken here, so call during extraction). Place with {@link #coreMat}. */
@@ -133,7 +135,7 @@ public final class SolarModel {
     }
 
     /**
-     * @param tier     0..3
+     * @param tier     look: 0..3, or 4 Creative (#503)
      * @param aim      crystal tilt in degrees, positive = toward the east (morning)
      * @param ring     gimbal angle in radians (accumulated by the caller at a speed that follows frac)
      * @param links    corner gems the tier has; {@code bound} of them lit
@@ -144,7 +146,7 @@ public final class SolarModel {
         ccrs.reset();
         ccrs.brightness = 240;
         ccrs.overlay = OverlayTexture.NO_OVERLAY;
-        float[] c = TIER[Math.max(0, Math.min(3, tier))];
+        float[] c = TIER[Math.max(0, Math.min(TIER.length - 1, tier))];
 
         // Core: DA's crystal shader in the tier colour (#174).
         Matrix4 mat = crystalMatrix(aim, CORE, time / 300F);

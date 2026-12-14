@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.CreativeLook;
 import dev.restjack.draconicascension.ui.ScreenClock;
 import codechicken.lib.colour.Colour;
 import codechicken.lib.math.MathHelper;
@@ -71,13 +72,13 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
     private static final RenderType INNER = RenderTypes.entitySolid(id("textures/block/compact_core_inner.png"));
     private static final RenderType OUTER = RenderTypes.entityTranslucentEmissive(id("textures/block/compact_core_shell.png"));
     /** Shell tint (ARGB): pale cyan, or warm orange for Chaotic. */
-    private static final int SHELL = 0xFF8AE6FF, SHELL_CHAOTIC = 0xFFFFB866;
+    private static final int SHELL = 0xFF8AE6FF, SHELL_CHAOTIC = 0xFFFFB866, SHELL_CREATIVE = 0xFF000000 | CreativeLook.LITE;
     private static final int FULL_BRIGHT = 0xF000F0;
     private static CCModel model;
     private CachedGeo innerGeo, shellGeo;
     /**
      * #425: the rings of a steady core (empty or full, so their size never changes), built once per look, ring and
-     * radius ({@link CompactCoreLogic#ringKey}); at most 4 looks x 3 rings x 2 sizes. A core that is filling or draining keeps the
+     * radius ({@link CompactCoreLogic#ringKey}); at most 5 looks (#503: Creative) x 3 rings x 2 sizes. A core that is filling or draining keeps the
      * per-frame rings, so no new mesh is made each tick.
      */
     private final Map<Long, CachedGeo> ringGeo = new HashMap<>();
@@ -124,6 +125,8 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
 
     public static class State extends BlockEntityRenderState {
         int tier;
+        /** #503: the look index: the tier, or {@link CreativeLook#LOOK} on the Creative core (still Chaotic numbers). */
+        int look;
         float fill, time, radius;
         Matrix4f innerMat, shellMat;
         int innerColour, innerLight, shellColour;
@@ -144,6 +147,7 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
         long max = tile.energy.getMaxOPStored();
         s.fill = max <= 0 ? 0 : (float) Math.min(1, (double) tile.energy.getOPStored() / max);
         s.tier = tile.tier();
+        s.look = CreativeLook.look(tile.creative(), s.tier);
         s.time = ScreenClock.ticks(TimeKeeper.getClientTick()) + partialTicks;
         s.radius = 0.10F + 0.14F * s.fill;
         s.steady = CompactCoreLogic.steadyLook(s.fill);
@@ -163,7 +167,8 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
         // inner sphere: dim when empty, Draconic's pulsing brightness when it holds power
         int pulse = (int) Math.abs(Math.sin(s.time / 100F) * 100F);
         float lit = 0.25F + 0.75F * s.fill;
-        float[] inner = unpack(chaotic ? 0xFF8020 : 0x30C8FF);
+        boolean creative = s.look == CreativeLook.LOOK;
+        float[] inner = unpack(creative ? CreativeLook.RGB : chaotic ? 0xFF8020 : 0x30C8FF); // #503: the Creative pink
         int rgba = Colour.packRGBA(inner[0] * lit, inner[1] * lit, inner[2] * lit, 1F);
         s.innerColour = (rgba & 0xFF) << 24 | rgba >>> 8; // CCL's RRGGBBAA as the ARGB DEModelEmission wrote
         s.innerLight = 140 + pulse;
@@ -176,7 +181,7 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
         s.shell = shell;
         if (!shell) return;
         // swirl shell: DA's see-through swirl texture in the tier's shell colour, turning the other way
-        s.shellColour = chaotic ? SHELL_CHAOTIC : SHELL;
+        s.shellColour = creative ? SHELL_CREATIVE : chaotic ? SHELL_CHAOTIC : SHELL;
         Matrix4 mat = new Matrix4(new PoseStack());
         mat.translate(0.5, y, 0.5);
         double r = s.radius * 1.08;
@@ -217,7 +222,7 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
             shellGeo.submitTinted(pose, collector, s.shellColour, FULL_BRIGHT);
             pose.popPose();
         }
-        int look = s.tier, lite = LookGeo.LITE[look]; // the core's tier is the look index (0 Drake .. 3 Chaotic)
+        int look = s.look, lite = LookGeo.LITE[look]; // the look index (0 Drake .. 3 Chaotic, 4 Creative #503)
         float r = s.radius, t = s.time;
         pose.pushPose();
         pose.translate(0.5F, ORB_Y + (float) Math.sin(t * 0.075) * 0.02F, 0.5F);

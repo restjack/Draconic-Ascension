@@ -42,9 +42,9 @@ public final class LanceMath {
     // ------------------------------------------------------------------ #428: the Creative Chaos Lance
 
     /** #428: the Creative lance's look index in the shot packet (beam and spark colour); its numbers are its own. */
-    public static final int CREATIVE = 4;
-    /** #428: the Creative lance's beam, sparks and crystal: the Creative Laser Drill's cool white (LaserDrillLook). */
-    public static final int CREATIVE_RGB = 0xF4F7FF;
+    public static final int CREATIVE = dev.restjack.draconicascension.ui.CreativeLook.LOOK;
+    /** #428: the Creative lance's beam, sparks and crystal; #503: the shared Creative pink (was the drill's white). */
+    public static final int CREATIVE_RGB = dev.restjack.draconicascension.ui.CreativeLook.RGB;
 
     /**
      * #428: the Creative Chaos Lance's own config numbers ([chaosLance.creative]). It has no charge and no energy cost.
@@ -78,7 +78,7 @@ public final class LanceMath {
                 Math.max(0, Math.min(u.cooldown(), c.cooldown())));
     }
 
-    /** #428: the colour (0xRRGGBB) of a beam and its sparks by look index: a tier's colour, or the Creative white. */
+    /** #428: the colour (0xRRGGBB) of a beam and its sparks by look index: a tier's colour, or the Creative pink (#503). */
     public static int beamRgb(int look) {
         return look == CREATIVE ? CREATIVE_RGB : TierColours.rgb(look);
     }

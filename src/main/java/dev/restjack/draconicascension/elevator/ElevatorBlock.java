@@ -41,7 +41,7 @@ public class ElevatorBlock extends EntityBlockBCore {
     static final int FAIL_GAP = 20;
     /** Ticks between two tries the server answers for the same player (a flood of packets does one search each gap). */
     static final int TRY_GAP = 4;
-    /** The tier colours of the sparks (deco_hd.py TIERS); Creative cycles through all four. */
+    /** The tier colours of the sparks (deco_hd.py TIERS); Creative: the shared Creative pink (#503; it cycled through all four). */
     static final int[] COLOURS = {0x48B8FF, 0xA564FF, 0xFF9D3E, 0xE93851};
 
     /** 0 Drake to 3 Chaotic (Creative: 3, the Chaotic numbers). */
@@ -129,7 +129,7 @@ public class ElevatorBlock extends EntityBlockBCore {
         level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.4F, up ? 1.5F : 1.1F);
         for (int i = 0; i < 12; i++) {
             double a = Math.PI * 2 * i / 12;
-            int c = el.creative ? COLOURS[i % COLOURS.length] : COLOURS[el.tier];
+            int c = el.creative ? dev.restjack.draconicascension.ui.CreativeLook.RGB : COLOURS[el.tier]; // #503: Creative pink
             level.sendParticles(new DustParticleOptions(c, 1.0F), x + Math.cos(a) * 0.45, y, z + Math.sin(a) * 0.45, 1, 0, 0.02, 0, 0);
         }
         level.sendParticles(ParticleTypes.END_ROD, x, y + 0.6, z, 4, 0.15, 0.5, 0.15, up ? 0.02 : -0.02);

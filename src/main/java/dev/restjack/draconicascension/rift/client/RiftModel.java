@@ -58,8 +58,8 @@ public final class RiftModel {
         final Long2ObjectOpenHashMap<CachedGeo> tints = new Long2ObjectOpenHashMap<>();
     }
 
-    /** DE's own crystal colours per tier (CrystalFXBeam: drake cyan, wyvern violet, draconic orange, chaotic red), creative pink. */
-    public static final int[] TIER_COLOUR = {0x00CCFF, 0xCC1AFF, 0xFFB333, 0xFF1F1F, 0xFF6FB0};
+    /** DE's own crystal colours per tier (CrystalFXBeam: drake cyan, wyvern violet, draconic orange, chaotic red), then the shared Creative pink (#503). */
+    public static final int[] TIER_COLOUR = {0x00CCFF, 0xCC1AFF, 0xFFB333, 0xFF1F1F, dev.restjack.draconicascension.ui.CreativeLook.RGB};
     /** The Rift Void's own violet. */
     static final int VOID_COLOUR = 0x5A2A9A;
 
