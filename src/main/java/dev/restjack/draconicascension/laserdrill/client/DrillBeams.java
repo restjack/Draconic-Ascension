@@ -117,7 +117,7 @@ public final class DrillBeams {
             }
             h.stack = stack;
             h.tier = drill.tier;
-            h.rgb = drill.beamRgb(); // the tier's colour; #401 white on the Creative drill
+            h.rgb = drill.beamRgb(); // the tier's colour; the Creative pink on the Creative drill (#503)
             LaserModules.Fitted fitted = LaserModules.active(stack);
             h.range = LaserDrillMath.range(LaserDrillConfig.tuning(), drill.tier, LaserDrills.settings(stack).range(), fitted.rangeBonus());
             h.shears = fitted.shears(); // #423: the beam aims as the dig does (LaserDrillAim)

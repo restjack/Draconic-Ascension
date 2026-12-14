@@ -165,6 +165,10 @@ CodeChicken Lib `port.3`.
 - Mob Grinder and Repair Station: when the Control stops them, Jade (and the screen) now says the Control panel's words,
   "Waiting for redstone (needs a signal)" or "(needs no signal)", instead of "Stopped by its Control"; a Repair Station
   turned off in the server config now says so (#497).
+- Every Creative block now glows in one Creative colour, the Creative Rift Crystal's pink: the Rift Charger, Field
+  Crystal, Compact Energy Core, Solar Crystal, Dislocator Pedestal and its portal, Celestial Manipulator, Rift Vault
+  swirl, Mob Grinder area outline, Elevator and Launch Pad sparks, and the Laser Drill and Chaos Lance beams (were
+  white or Chaotic red). They still work on Chaotic numbers (#503).
 
 ### Fixed
 

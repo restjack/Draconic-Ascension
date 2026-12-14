@@ -83,7 +83,7 @@ import java.util.function.Supplier;
  * {@link LaserDrills#SETTINGS}), the mining action bar and the low-energy warning at 10%.
  * <p>
  * #401: the Creative Laser Drill is this item with {@link #everything}: Chaotic numbers, every module built in
- * ({@link LaserDrillBuiltIn}), no energy cost, its own white beam.
+ * ({@link LaserDrillBuiltIn}), no energy cost, the Creative pink beam (#503).
  */
 public class LaserDrillItem extends Item implements IModularEnergyItem {
     /** Property id of the size slider in the module grid's config screen: Draconic's own, so its lang applies. */
@@ -112,7 +112,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem {
         this.everything = everything;
     }
 
-    /** #401: the beam's and sparks' colour: the tier's, white on the Creative drill. */
+    /** #401: the beam's and sparks' colour: the tier's, the Creative pink on the Creative drill (#503). */
     public int beamRgb() {
         return everything ? LaserDrillLook.CREATIVE_RGB : dev.restjack.draconicascension.ui.TierColours.rgb(tier);
     }

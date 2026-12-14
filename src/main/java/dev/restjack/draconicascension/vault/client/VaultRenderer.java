@@ -50,6 +50,7 @@ public class VaultRenderer implements BlockEntityRenderer<VaultTile, VaultRender
             case LEFT -> 2;
         };
         l.tier = tile.tier();
+        l.creative = tile.creative();
         // the clock in long first, wrapped (run 2d, audit finding 11): a float of a big game time steps in whole ticks
         long now = tile.getLevel() == null ? 0 : ScreenClock.ticks(tile.getLevel().getGameTime());
         l.time = VaultLogic.lookTime(now, partialTicks);

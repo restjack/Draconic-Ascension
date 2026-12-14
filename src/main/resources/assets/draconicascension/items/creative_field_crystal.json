@@ -11,7 +11,7 @@
         "base": "draconicascension:block/creative_field_crystal",
         "model": {
           "type": "draconicascension:field_crystal",
-          "tier": 3
+          "tier": 4
         }
       }
     ]

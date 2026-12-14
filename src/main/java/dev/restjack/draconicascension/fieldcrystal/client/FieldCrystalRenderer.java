@@ -12,6 +12,7 @@ import dev.restjack.draconicascension.client.StatusGlowRenderer;
 import dev.restjack.draconicascension.fieldcrystal.FieldCrystalTile;
 import dev.restjack.draconicascension.fieldcrystal.FieldLogic;
 import dev.restjack.draconicascension.ui.BoxOutline;
+import dev.restjack.draconicascension.ui.CreativeLook;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -60,6 +61,11 @@ public class FieldCrystalRenderer implements BlockEntityRenderer<FieldCrystalTil
         return new State();
     }
 
+    /** The arcs' colour (0xRRGGBB): teal, or the Creative pink on the Creative Field Crystal (#503). */
+    static int arcRgb(int look) {
+        return look == CreativeLook.LOOK ? CreativeLook.RGB : 0x5FF3E6;
+    }
+
     @Override
     public void extractRenderState(FieldCrystalTile tile, State state, float partialTicks, Vec3 cameraPosition,
                                    ModelFeatureRenderer.CrumblingOverlay breakProgress) {
@@ -71,16 +77,17 @@ public class FieldCrystalRenderer implements BlockEntityRenderer<FieldCrystalTil
                 dz = (player == null ? 0 : player.getZ() - (pos.getZ() + 0.5));
         float far = dev.restjack.draconicascension.client.CrystalCache.far(dx * dx + dy * dy + dz * dz);
 
-        state.crystal = model.crystal(tile.getTier(), far);
+        int look = CreativeLook.look(tile.creative(), tile.getTier()); // #503: the Creative pink, still Chaotic numbers
+        state.crystal = model.crystal(look, far);
         state.crystalMat = FieldCrystalModel.crystalPose(time);
         state.ring = model.ring();
         state.ringMat = FieldCrystalModel.ringPose(time);
         StatusGlow.Glow glow = StatusGlow.field(tile.redstoneStopped(), tile.blocked() && !tile.redstoneStopped(), !tile.getLinks().isEmpty());
-        state.glow = StatusGlow.argb(glow, FieldCrystalModel.crystalRgb(tile.getTier()), time / 20F);
+        state.glow = StatusGlow.argb(glow, FieldCrystalModel.crystalRgb(look), time / 20F);
 
         // the shared outline (#109): only while "Show area" is on (#166)
         state.box = BoxOutline.shown(tile.showArea()) ? BoxOutline.local(FieldLogic.box(tile.radius(), tile.offset())) : null;
-        state.look = tile.getTier();
+        state.look = look;
         state.arcs = null;
         long[] targets = tile.targets();
         boolean near = RenderLod.within(dx * dx + dy * dy + dz * dz, RenderLod.ANIMATED);
@@ -129,9 +136,10 @@ public class FieldCrystalRenderer implements BlockEntityRenderer<FieldCrystalTil
         if (arcs != null) {
             int[] alpha = state.arcAlpha;
             int perTarget = arcs.length / alpha.length;
+            int arcRgb = arcRgb(state.look);
             collector.submitCustomGeometry(poseStack, RenderTypes.lines(), (pose, vc) -> {
                 for (int o = 0; o < arcs.length; o += 6) {
-                    int colour = alpha[o / perTarget] << 24 | 0x5FF3E6;
+                    int colour = alpha[o / perTarget] << 24 | arcRgb;
                     line(vc, pose, arcs[o], arcs[o + 1], arcs[o + 2], arcs[o + 3], arcs[o + 4], arcs[o + 5], colour, 1.5F);
                 }
             });

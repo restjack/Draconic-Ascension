@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.pedestal.client;
 
+import dev.restjack.draconicascension.ui.CreativeLook;
 import dev.restjack.draconicascension.ui.ScreenClock;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -101,7 +102,7 @@ public class PortalPaneRenderer implements BlockEntityRenderer<PedestalPortalTil
         s.dz = tile.dz();
         s.widthPx = Math.max(4, tile.widthPx());
         s.rows = tile.rows();
-        s.tier = Math.clamp(tile.tier(), 0, 3);
+        s.tier = Math.clamp(tile.tier(), 0, CreativeLook.LOOK); // the look: 0 Drake .. 3 Chaotic, 4 Creative (#503)
         long game = ScreenClock.ticks(tile.getLevel().getGameTime());
         s.time = game % 4800 + partialTicks; // kept small for float precision; 4800 is a whole number of every cycle
         float age = tile.born() > 0 ? game - tile.born() + partialTicks : Float.MAX_VALUE;

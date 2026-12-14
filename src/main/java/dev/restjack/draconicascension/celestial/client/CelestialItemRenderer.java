@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.celestial.client;
 
+import dev.restjack.draconicascension.ui.CreativeLook;
 import dev.restjack.draconicascension.ui.ScreenClock;
 import com.brandon3055.brandonscore.api.TimeKeeper;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -37,7 +38,7 @@ public record CelestialItemRenderer(int tier) implements SpecialModelRenderer<Fl
 
         @Override
         public SpecialModelRenderer<Float> bake(SpecialModelRenderer.BakingContext context) {
-            return new CelestialItemRenderer(Math.max(1, Math.min(3, tier)));
+            return new CelestialItemRenderer(Math.max(1, Math.min(CreativeLook.LOOK, tier))); // 4: Creative look (#503)
         }
     }
 

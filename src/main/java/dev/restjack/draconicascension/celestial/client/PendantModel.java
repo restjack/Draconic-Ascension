@@ -3,6 +3,7 @@ package dev.restjack.draconicascension.celestial.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import dev.restjack.draconicascension.ui.CreativeLook;
 import dev.restjack.draconicascension.client.CachedGeo;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -43,7 +44,7 @@ public final class PendantModel {
      * {@code light} the packed light for the metal (the crystal always glows).
      */
     public static void submit(PoseStack pose, SubmitNodeCollector collector, int tier, float angle, int light) {
-        int t = Math.max(0, Math.min(3, tier));
+        int t = Math.max(0, Math.min(CreativeLook.LOOK, tier)); // 4: the Creative look (#503)
         pose.pushPose();
         pose.translate(0.5F, TIP_Y / 16F, 0.5F);
         pose.mulPose(Axis.YP.rotationDegrees(angle));
@@ -65,7 +66,7 @@ public final class PendantModel {
      * the depth test draws the same in any order.
      */
     private static CachedGeo metal, trim;
-    private static final CachedGeo[] GLASS_GEO = new CachedGeo[4];
+    private static final CachedGeo[] GLASS_GEO = new CachedGeo[CreativeLook.LOOK + 1];
 
     /** The capture's writer: the corner as {@link PendantGeo#emit} gives it, with no overlay, as the old draw wrote it. */
     private static PendantGeo.Sink into(VertexConsumer vc) {

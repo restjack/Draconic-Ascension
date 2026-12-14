@@ -18,7 +18,7 @@
           "base": "draconicascension:block/celestial/creative_base",
           "model": {
             "type": "draconicascension:celestial_pendant",
-            "tier": 3
+            "tier": 4
           }
         }
       ]
