@@ -94,7 +94,10 @@ public class QuarryPartBlock extends com.brandon3055.brandonscore.blocks.BlockBC
         super.neighborChanged(state, level, pos, block, orientation, movedByPiston);
         if (level.isClientSide() || this instanceof QuarryCrystalBlock) return;
         QuarryTile t = Quarries.controllerOf(level, pos);
-        if (t != null) t.readSignal();
+        if (t != null) {
+            t.readSignal();
+            t.sidesChanged(); // #517: a storage beside it may have gone or changed
+        }
     }
 
     /** #515: a comparator on a casing reads its quarry's job, as on the controller. */

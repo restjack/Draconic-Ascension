@@ -96,7 +96,24 @@ Use a module on the controller to put it in; the Modules page shows them. Each t
 
 From the Laser Drill: Fortune, Silk Touch, Shears, Liquid Void, Muffler, Filter and Restore.
 
-- **Restore**: when the job is mined, the quarry fills the holes back to the land's first shape (from the world seed; where that can't be read, level ground up to where it was, with its top block such as grass on top). It uses the dirt and stone in the storage next to it and never makes blocks from nothing (Creative does). Short of blocks, it fills what it can and says how many spots were left open. Each block put back costs some power. It only fills air the job made, never blocks placed since, and not in a Tunnel.
+- **Restore**: the quarry fills the holes back to the land's first shape (from the world seed; where that can't be read, level ground up to where it was, with its top block such as grass on top). It never makes blocks from nothing (Creative does). Short of blocks, it fills what it can and says how many spots were left open. Each block put back costs some power. It only fills air the job made, never blocks placed since, and not in a Tunnel.
+
+### Restore tab
+
+- **Material**: Dirt and stone, or Original (the real blocks, as the Laser Drill; more power).
+- **Timing**: Each chunk (fills a chunk right after mining it) or After job (one pass at the end).
+- **Take from**: Mined, Mined + store, or Storage.
+- **Reserve**: stacks of each item it never takes from storage.
+- **Items**: a switch each. Dirt, stone and cobblestone are on at first.
+- It keeps the dirt and stone it mines in a buffer for Restore. Ores and the rest go to storage.
+- The estimate shows what the land needs and what it has to hand.
+
+### Sides tab
+
+- The quarry and the storage touching it, in 3D. Drag to turn.
+- Click a chest or tank to change it: Out (drops), In (feeds Restore), Both or Off.
+- At first a Rift Vault is Both and other storage is Out.
+- The settings stay on the controller when you break it.
 
 The quarry's own:
 

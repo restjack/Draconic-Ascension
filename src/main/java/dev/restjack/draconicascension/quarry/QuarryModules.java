@@ -315,9 +315,23 @@ public final class QuarryModules {
      */
     public record Costs(int[] fortune, int silk, int shears, int liquidVoid, int muffler, int filter, int restore, int speed, int efficiency,
                         int oreScanner, int extraHead, int autoSmelt, int safeEdges, int cleanCut, int mobGuard, int lavaPower, int riftOutput,
-                        int overclock) {
+                        int overclock, int restoreOriginal) {
         public static final Costs DEFAULT = new Costs(new int[]{0, 10, 20, 30}, 10, 5, 5, 0, 5, 10,
-                50, -20, 5, 10, 15, 5, 5, 5, 0, 10, 50);
+                50, -20, 5, 10, 15, 5, 5, 5, 0, 10, 50, dev.restjack.draconicascension.laserdrill.LaserRestore.ORIGINAL_PERCENT);
+
+        /** Part 4b's numbers; #517's Original restore at its default. */
+        public Costs(int[] fortune, int silk, int shears, int liquidVoid, int muffler, int filter, int restore, int speed, int efficiency,
+                     int oreScanner, int extraHead, int autoSmelt, int safeEdges, int cleanCut, int mobGuard, int lavaPower, int riftOutput,
+                     int overclock) {
+            this(fortune, silk, shears, liquidVoid, muffler, filter, restore, speed, efficiency, oreScanner, extraHead, autoSmelt, safeEdges, cleanCut,
+                    mobGuard, lavaPower, riftOutput, overclock, dev.restjack.draconicascension.laserdrill.LaserRestore.ORIGINAL_PERCENT);
+        }
+
+        /** #517: these numbers with the Original restore's percent (GameTests). */
+        public Costs withRestoreOriginal(int pct) {
+            return new Costs(fortune, silk, shears, liquidVoid, muffler, filter, restore, speed, efficiency, oreScanner, extraHead, autoSmelt, safeEdges,
+                    cleanCut, mobGuard, lavaPower, riftOutput, overclock, pct);
+        }
 
         /** Part 4a's numbers, the new kinds at their defaults. */
         public Costs(int[] fortune, int silk, int shears, int liquidVoid, int muffler, int filter, int restore) {

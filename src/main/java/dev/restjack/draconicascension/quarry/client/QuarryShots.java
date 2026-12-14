@@ -46,6 +46,9 @@ public final class QuarryShots {
         // part 4a: the Modules page
         list.add(new Shot("quarry_modules", QuarryShots::modules, s -> {}));
         list.add(new Shot("quarry_modules_creative", QuarryShots::modulesCreative, s -> {}));
+        // #517: the Restore and Sides tabs
+        list.add(new Shot("quarry_restore", QuarryShots::restore, s -> {}));
+        list.add(new Shot("quarry_sides", QuarryShots::sides, s -> {}));
         // part 5: stopped at a find, the info switches
         list.add(new Shot("quarry_found", QuarryShots::found, s -> {}));
         // #515: the Control panel open (With signal, no signal: paused by redstone), and the red Control tab it closes to
@@ -206,6 +209,63 @@ public final class QuarryShots {
         t.mods.set(m);
         ManagedBytes.set(t.state, State.IDLE.ordinal());
         return open(t, QuarryScreen.MODULES);
+    }
+
+    /** A Draconic one with the Restore module (shots of #517). */
+    private static QuarryTile restoreTile() {
+        QuarryTile t = tile(QuarryMath.DRACONIC);
+        net.minecraft.nbt.CompoundTag m = new net.minecraft.nbt.CompoundTag();
+        net.minecraft.nbt.ListTag items = new net.minecraft.nbt.ListTag();
+        items.add(net.minecraft.nbt.StringTag.valueOf("draconicascension:item_wyvern_laser_restore"));
+        m.put("items", items);
+        t.mods.set(m);
+        ManagedBytes.set(t.state, State.IDLE.ordinal());
+        t.energy.modifyEnergyStored(t.energy.getMaxOPStored() / 2);
+        return t;
+    }
+
+    /**
+     * #517, the Restore tab: Dirt and stone, chunk by chunk, mined and storage, a 2-stack reserve; dirt, stone,
+     * cobblestone and sand on. The estimate: 1,024 dirt to hand of 1,280, stone enough, 40 sand short; the buffer 2,310.
+     */
+    private static Screen restore() {
+        QuarryTile t = restoreTile();
+        t.restoreSet.set(QuarryTile.restoreTag(dev.restjack.draconicascension.quarry.QuarryRestoreSettings.DEFAULT.withReserve(2)
+                .withSwitch(dev.restjack.draconicascension.quarry.QuarryRestoreSettings.SAND, true)));
+        net.minecraft.nbt.CompoundTag d = new net.minecraft.nbt.CompoundTag();
+        d.putLongArray("need", new long[]{1_280, 3_840, 40, 0, 0, 0});
+        d.putLongArray("have", new long[]{1_024, 4_416, 0, 0, 0});
+        net.minecraft.nbt.CompoundTag buf = new net.minecraft.nbt.CompoundTag();
+        buf.putLong("minecraft:dirt", 830);
+        buf.putLong("minecraft:cobblestone", 1_480);
+        d.put("buf", buf);
+        d.putLong("bufn", 2_310);
+        d.putLong("cap", QuarryTile.BUFFER_PER_HEAD);
+        t.screenData.set(d);
+        return open(t, QuarryScreen.RESTORE);
+    }
+
+    /**
+     * #517, the Sides tab: a Rift Vault under a casing (Both), a barrel beside one (Out), a chest set to In and a Rift
+     * Tank set to Off. The export has no world: the blocks are drawn from their ids (a chest draws no model there).
+     */
+    private static Screen sides() {
+        QuarryTile t = restoreTile();
+        net.minecraft.nbt.CompoundTag d = new net.minecraft.nbt.CompoundTag();
+        net.minecraft.nbt.ListTag n = new net.minecraft.nbt.ListTag();
+        Object[][] ns = {{-1, -1, 1, "draconicascension:draconic_rift_vault", 1, 3}, {2, 0, 0, "minecraft:barrel", 1, 2},
+                {0, 0, -2, "minecraft:chest", 1, 1}, {1, 1, -1, "draconicascension:draconic_rift_tank", 2, 0}};
+        for (Object[] e : ns) {
+            net.minecraft.nbt.CompoundTag c = new net.minecraft.nbt.CompoundTag();
+            c.putInt("p", dev.restjack.draconicascension.quarry.QuarrySides.key((int) e[0], (int) e[1], (int) e[2]));
+            c.putString("b", (String) e[3]);
+            c.putByte("k", (byte) (int) e[4]);
+            c.putByte("m", (byte) (int) e[5]);
+            n.add(c);
+        }
+        d.put("n", n);
+        t.screenData.set(d);
+        return open(t, QuarryScreen.SIDES);
     }
 
     private static void set(QuarryTile t, QuarryMath.Spec s) {

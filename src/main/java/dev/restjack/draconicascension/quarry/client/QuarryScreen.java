@@ -16,6 +16,11 @@ import dev.restjack.draconicascension.quarry.QuarryMath;
 import dev.restjack.draconicascension.quarry.QuarryMath.Spec;
 import dev.restjack.draconicascension.quarry.QuarryMenu;
 import dev.restjack.draconicascension.quarry.QuarryModules;
+import dev.restjack.draconicascension.quarry.QuarryRestoreSettings;
+import dev.restjack.draconicascension.quarry.QuarrySides;
+import dev.restjack.draconicascension.quarry.Quarries;
+import dev.restjack.draconicascension.ui.MultiblockSides;
+import dev.restjack.draconicascension.ui.SideControl;
 import dev.restjack.draconicascension.quarry.QuarryTile;
 import dev.restjack.draconicascension.ui.DaContainerScreen;
 import dev.restjack.draconicascension.ui.FlatButton;
@@ -76,8 +81,10 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     static final String P = "screen.draconicascension.quarry.";
     private static final GuiToolkit TK = new GuiToolkit("screen.draconicascension.quarry");
     private static final int W = 240, X = 26, PILL_X = 64, CW = W - 6 - X, ROW = SidePanel.ROW, TAB_LINE = 0xFF3A8FB7;
-    static final String[] PAGES = {"setup", "job", "queue", "modules"};
-    public static final int SETUP = 0, JOB = 1, QUEUE = 2, MODULES = 3;
+    static final String[] PAGES = {"setup", "job", "queue", "modules", "restore", "sides"};
+    /** #517: Restore (the restore pass's settings) and Sides (the storage touching it, in 3D). */
+    public static final int SETUP = 0, JOB = 1, QUEUE = 2, MODULES = 3, RESTORE = 4, SIDES = 5;
+    private static final int TAB_GAP = 2;
     /** Part 4a: a module row's height on the Modules page, and the most rows (Chaotic's 8 slots). */
     private static final int MOD_ROW = 13, MOD_ROWS = 8;
     /** #516: the Setup page's last row holds three switches: Preview, Ores only and Drain (their x past {@link #X}). */
@@ -141,17 +148,21 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         // the page tabs
         for (int p = 0; p < PAGES.length; p++) {
             int pi = p;
-            GuiButton b = FlatButton.tab(root, () -> pageName(pi), () -> TAB_LINE).setToggleMode(() -> page == pi)
+            GuiButton b = FlatButton.tab(root, () -> pageName(pi, tabLayout().shortLabels()), () -> TAB_LINE).setToggleMode(() -> page == pi)
                     .setTooltip(() -> List.of(tr("page." + PAGES[pi]), tr("page." + PAGES[pi] + ".info").withStyle(ChatFormatting.GRAY)))
                     .onPress(() -> page = pi);
-            int tw = (CW + 2) / PAGES.length - 2;
-            place(b, root, X + p * (tw + 2), TAB_Y, tw, 15);
+            // #517: six tabs, each as wide as its label needs (TabWidths, #324)
+            b.constrain(LEFT, relative(root.get(LEFT), () -> (double) (X + tabLayout().x(pi, TAB_GAP)))).constrain(TOP, relative(root.get(TOP), TAB_Y))
+                    .constrain(WIDTH, com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint.dynamic(() -> (double) tabLayout().widths()[pi]))
+                    .constrain(HEIGHT, literal(15));
         }
 
         buildSetup(group(root, () -> page == SETUP));
         buildJob(group(root, () -> page == JOB));
         buildQueue(group(root, () -> page == QUEUE));
         buildModules(group(root, () -> page == MODULES));
+        buildRestore(group(root, () -> page == RESTORE)); // #517
+        buildSides(group(root, () -> page == SIDES));
 
         int bw = (CW - 12) / 4;
         // part 5: stopped at a find, Start becomes Continue (passes that find)
@@ -304,10 +315,257 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         return List.of(tr("module.filter.copy"), filterLine(), tr("module.filter.copy.info").withStyle(ChatFormatting.GRAY));
     }
 
-    private Component pageName(int p) {
-        if (p == QUEUE && !tile.queued().isEmpty()) return tr("page.queue.n", tile.queued().size());
+    private Component pageName(int p, boolean brief) {
+        if (p == QUEUE && !tile.queued().isEmpty() && !brief) return tr("page.queue.n", tile.queued().size());
+        if (brief && p == MODULES) return tr("page.modules.short");
         return tr("page." + PAGES[p]);
     }
+
+    /** #517: the tabs' widths from their labels in the font in use; the short labels ("Mods", no queue count) when the full ones don't fit. */
+    private dev.restjack.draconicascension.ui.TabWidths.Layout tabLayout() {
+        var f = UiFont.current();
+        int[] full = new int[PAGES.length], brief = new int[PAGES.length];
+        for (int k = 0; k < PAGES.length; k++) {
+            full[k] = f.width(pageName(k, false));
+            brief[k] = f.width(pageName(k, true));
+        }
+        return dev.restjack.draconicascension.ui.TabWidths.of(full, brief, CW, TAB_GAP);
+    }
+
+    // ------------------------------------------------------------------ #517: Restore and Sides
+
+    /** The Restore tab's short row height. */
+    private static final int R_ROW = 14, SW_COLS = 4, SW_W = (CW - (SW_COLS - 1) * 2) / SW_COLS, SW_H = 11;
+
+    private QuarryRestoreSettings rset() {
+        return tile.restoreSettings();
+    }
+
+    private void sendRestore(QuarryRestoreSettings s) {
+        tile.requestRestore(s);
+    }
+
+    /**
+     * The Restore tab: Material (Dirt and stone / Original), Timing (chunk by chunk / after the job), Take from (mined /
+     * mined and storage / storage), the reserve in stacks, a switch per item, then the estimate (what the pass needs and
+     * has, by kind) and the buffer.
+     */
+    private void buildRestore(GuiElement<?> g) {
+        int y = PAGE_Y;
+        label(g, X, y + 3, tr("restore.material"), this::materialTip);
+        List<Supplier<Component>> mats = new ArrayList<>();
+        for (String m : dev.restjack.draconicascension.laserdrill.LaserRestore.MATERIAL_KEYS) mats.add(() -> tr("restore.material." + m));
+        place(new SegmentStrip(g, mats, () -> rset().material(), k -> sendRestore(rset().withMaterial(k)), k -> materialTip()),
+                g, X + PILL_X, y + 1, CW - PILL_X, 12);
+        y += R_ROW;
+        label(g, X, y + 3, tr("restore.timing"), this::timingTip);
+        List<Supplier<Component>> times = new ArrayList<>();
+        for (String t : QuarryRestoreSettings.TIMING_KEYS) times.add(() -> tr("restore.timing." + t));
+        place(new SegmentStrip(g, times, () -> rset().timing(), k -> sendRestore(rset().withTiming(k)), k -> timingTip()),
+                g, X + PILL_X, y + 1, CW - PILL_X, 12);
+        y += R_ROW;
+        label(g, X, y + 3, tr("restore.source"), this::sourceTip);
+        List<Supplier<Component>> srcs = new ArrayList<>();
+        for (String s : QuarryRestoreSettings.SOURCE_KEYS) srcs.add(() -> tr("restore.source." + s));
+        place(new SegmentStrip(g, srcs, () -> rset().source(), k -> sendRestore(rset().withSource(k)), k -> sourceTip()),
+                g, X + PILL_X, y + 1, CW - PILL_X, 12);
+        y += R_ROW;
+        label(g, X, y + 3, tr("restore.reserve"), this::reserveTip);
+        place(FlatButton.create(g, () -> UiFont.pixel("-")).setTooltip(this::reserveTip).setDisabled(() -> rset().reserve() <= 0)
+                .onPress(() -> sendRestore(rset().withReserve(rset().reserve() - (shift() ? 8 : 1)))), g, X + PILL_X, y + 1, 13, 12);
+        place(text(g, () -> tr("restore.reserve.n", rset().reserve())).setTooltip(this::reserveTip), g, X + PILL_X + 17, y + 3, 70, 9);
+        place(FlatButton.create(g, () -> UiFont.pixel("+")).setTooltip(this::reserveTip).setDisabled(() -> rset().reserve() >= QuarryRestoreSettings.MAX_RESERVE)
+                .onPress(() -> sendRestore(rset().withReserve(rset().reserve() + (shift() ? 8 : 1)))), g, X + PILL_X + 90, y + 1, 13, 12);
+        y += R_ROW + 1;
+        for (int i = 0; i < QuarryRestoreSettings.SWITCHES.size(); i++) {
+            int si = i;
+            GuiButton b = FlatButton.create(g, () -> switchLabel(si)).setToggleMode(() -> rset().on(si)).setTooltip(() -> switchTip(si))
+                    .onPress(() -> sendRestore(rset().withSwitch(si, !rset().on(si))));
+            place(b, g, X + (i % SW_COLS) * (SW_W + 2), y + (i / SW_COLS) * (SW_H + 1), SW_W, SW_H);
+        }
+        y += 3 * (SW_H + 1) + 2;
+        place(text(g, () -> needLine(0)).setTooltip(this::needTip), g, X, y, CW, 9);
+        place(text(g, () -> needLine(1)).setTooltip(this::needTip), g, X, y + 10, CW, 9);
+        place(text(g, this::bufferLine).setTooltip(this::bufferTip), g, X, y + 20, CW, 9);
+    }
+
+    private static boolean shift() {
+        return net.minecraft.client.Minecraft.getInstance().hasShiftDown();
+    }
+
+    private Component switchLabel(int i) {
+        return tr("restore.item." + QuarryRestoreSettings.SWITCHES.get(i).key());
+    }
+
+    private List<Component> switchTip(int i) {
+        String k = QuarryRestoreSettings.SWITCHES.get(i).key();
+        return List.of(tr("restore.item." + k + ".full"), onOff(rset().on(i)), tr("restore.item." + k + ".info").withStyle(ChatFormatting.GRAY),
+                tr("restore.item.info").withStyle(ChatFormatting.DARK_GRAY));
+    }
+
+    private List<Component> restoreHead(List<Component> l) {
+        if (!tile.activeModules().restore()) l.add(tr("restore.no_module").withStyle(ChatFormatting.RED));
+        return l;
+    }
+
+    private List<Component> materialTip() {
+        int pct = tile.moduleCosts().restoreOriginal();
+        return restoreHead(new ArrayList<>(List.of(tr("restore.material"), tr("restore.material." + dev.restjack.draconicascension.laserdrill.LaserRestore.MATERIAL_KEYS[rset().material()]).withStyle(ChatFormatting.GOLD),
+                tr("restore.material.info").withStyle(ChatFormatting.GRAY), tr("restore.material.cost", pct).withStyle(ChatFormatting.GRAY))));
+    }
+
+    private List<Component> timingTip() {
+        return restoreHead(new ArrayList<>(List.of(tr("restore.timing"), tr("restore.timing." + QuarryRestoreSettings.TIMING_KEYS[rset().timing()]).withStyle(ChatFormatting.GOLD),
+                tr("restore.timing.info").withStyle(ChatFormatting.GRAY))));
+    }
+
+    private List<Component> sourceTip() {
+        return restoreHead(new ArrayList<>(List.of(tr("restore.source"), tr("restore.source." + QuarryRestoreSettings.SOURCE_KEYS[rset().source()]).withStyle(ChatFormatting.GOLD),
+                tr("restore.source.info").withStyle(ChatFormatting.GRAY))));
+    }
+
+    private List<Component> reserveTip() {
+        return List.of(tr("restore.reserve"), tr("restore.reserve.n", rset().reserve()).withStyle(ChatFormatting.GOLD),
+                tr("restore.reserve.info").withStyle(ChatFormatting.GRAY),
+                ScreenKit.hints(dev.restjack.draconicascension.ui.KeyHints.of().shiftClick(P + "restore.reserve.shift")).getFirst());
+    }
+
+    private long[] arr(String k, int n) {
+        long[] a = tile.screenData.get().getLongArray(k).orElse(new long[0]);
+        return a.length >= n ? a : java.util.Arrays.copyOf(a, n);
+    }
+
+    /** One kind's need and have: "Dirt 1,024 / 900" (red when short). */
+    private MutableComponent needPart(int g) {
+        long need = arr("need", QuarryRestoreSettings.NEEDS + 1)[g], have = arr("have", QuarryRestoreSettings.NEEDS)[g];
+        MutableComponent c = tr("restore.need." + QuarryRestoreSettings.NEED_KEYS[g], NumberFormat.full(need), NumberFormat.full(have));
+        return need > have ? c.withStyle(ChatFormatting.RED) : c;
+    }
+
+    /** The estimate: line 0 dirt and stone, line 1 sand, gravel and other. */
+    private Component needLine(int line) {
+        if (QuarryMath.creative(tile.tier())) return line == 0 ? tr("restore.need.free") : Component.empty();
+        MutableComponent c = Component.empty();
+        int[] gs = line == 0 ? new int[]{QuarryRestoreSettings.NEED_DIRT, QuarryRestoreSettings.NEED_STONE}
+                : new int[]{QuarryRestoreSettings.NEED_SAND, QuarryRestoreSettings.NEED_GRAVEL, QuarryRestoreSettings.NEED_OTHER};
+        for (int k = 0; k < gs.length; k++) {
+            if (k > 0) c.append("  ");
+            c.append(needPart(gs[k]));
+        }
+        return c;
+    }
+
+    private List<Component> needTip() {
+        List<Component> l = new ArrayList<>(List.of(tr("restore.need"), needLine(0), needLine(1), tr("restore.need.info").withStyle(ChatFormatting.GRAY)));
+        long unknown = arr("need", QuarryRestoreSettings.NEEDS + 1)[QuarryRestoreSettings.NEEDS];
+        if (unknown > 0) l.add(tr("restore.need.unknown", unknown).withStyle(ChatFormatting.GOLD));
+        return restoreHead(l);
+    }
+
+    private Component bufferLine() {
+        var d = tile.screenData.get();
+        return tr("restore.buffer", NumberFormat.full(d.getLongOr("bufn", 0L)), NumberFormat.full(d.getLongOr("cap", QuarryTile.BUFFER_PER_HEAD)));
+    }
+
+    private List<Component> bufferTip() {
+        List<Component> l = new ArrayList<>(List.of(tr("restore.buffer.title"), bufferLine(), tr("restore.buffer.info").withStyle(ChatFormatting.GRAY)));
+        var buf = tile.screenData.get().getCompound("buf").orElseGet(net.minecraft.nbt.CompoundTag::new);
+        for (String k : buf.keySet()) {
+            var id = net.minecraft.resources.Identifier.tryParse(k);
+            if (id == null) continue;
+            l.add(Component.literal(" ").append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(id).getName(new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(id))))
+                    .append(": " + NumberFormat.full(buf.getLongOr(k, 0L))).withStyle(ChatFormatting.AQUA));
+        }
+        return l;
+    }
+
+    /**
+     * The Sides tab: the multiblock and every inventory and tank touching it in 3D ({@link MultiblockSides}); a click sets
+     * a neighbour to the next mode. Beside it, the key (what each mode does) and the counts.
+     */
+    private void buildSides(GuiElement<?> g) {
+        int s = BUTTONS_Y - 3 - PAGE_Y;
+        sidesView = place(new MultiblockSides(g, this::ownBlocks, this::sideNeighbours, tile::requestSide, this::sideTip), g, X, PAGE_Y, s, s);
+        int kx = X + s + 4, kw = CW - s - 4;
+        place(text(g, () -> tr("sides.title")).setTooltip(this::sidesTip), g, kx, PAGE_Y + 1, kw, 9);
+        SideControl.Mode[] order = {SideControl.Mode.OUT, SideControl.Mode.IN, SideControl.Mode.BOTH, SideControl.Mode.OFF};
+        for (int k = 0; k < order.length; k++) {
+            SideControl.Mode m = order[k];
+            place(text(g, () -> Component.literal("■ ").withColor(m.colour & 0xFFFFFF).append(Component.translatable(m.key()).withStyle(ChatFormatting.RESET)))
+                    .setTooltip(() -> List.of(Component.translatable(m.key()), tr("sides.mode." + m.id).withStyle(ChatFormatting.GRAY))), g, kx, PAGE_Y + 14 + k * 11, kw, 9);
+        }
+        place(text(g, this::sidesCount).setTooltip(this::sidesTip), g, kx, PAGE_Y + 62, kw, 9);
+        place(FlatButton.create(g, () -> tr("sides.reset_view")).setTooltip(() -> List.of(tr("sides.reset_view"), tr("sides.reset_view.info").withStyle(ChatFormatting.GRAY)))
+                .onPress(() -> sidesView.resetView()), g, kx, PAGE_Y + 76, kw, 13);
+        place(text(g, () -> tr("sides.hint").withStyle(ChatFormatting.DARK_GRAY)), g, kx, PAGE_Y + 94, kw, 9);
+    }
+
+    private MultiblockSides sidesView;
+
+    private List<MultiblockSides.Block> ownBlocks() {
+        List<MultiblockSides.Block> l = new ArrayList<>();
+        Level lv = tile.getLevel();
+        net.minecraft.core.BlockPos c = tile.getBlockPos();
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++) {
+                net.minecraft.world.level.block.state.BlockState st = dx == 0 && dz == 0 ? tile.getBlockState()
+                        : lv != null && lv.isLoaded(c.offset(dx, 0, dz)) ? lv.getBlockState(c.offset(dx, 0, dz)) : Quarries.CASING.get().defaultBlockState();
+                if (!st.isAir()) l.add(new MultiblockSides.Block(st, null, dx, 0, dz));
+            }
+        net.minecraft.world.level.block.state.BlockState top = lv != null && lv.isLoaded(c.above()) ? lv.getBlockState(c.above()) : Quarries.CRYSTAL.get().defaultBlockState();
+        if (!top.isAir()) l.add(new MultiblockSides.Block(top, null, 0, 1, 0));
+        return l;
+    }
+
+    private List<MultiblockSides.Neighbour> sideNeighbours() {
+        List<MultiblockSides.Neighbour> l = new ArrayList<>();
+        Level lv = tile.getLevel();
+        for (var e : tile.screenData.get().getList("n").orElseGet(net.minecraft.nbt.ListTag::new)) {
+            if (!(e instanceof net.minecraft.nbt.CompoundTag n)) continue;
+            int key = n.getIntOr("p", 0), dx = QuarrySides.dx(key), dy = QuarrySides.dy(key), dz = QuarrySides.dz(key);
+            net.minecraft.core.BlockPos p = tile.getBlockPos().offset(dx, dy, dz);
+            net.minecraft.world.level.block.state.BlockState st;
+            net.minecraft.world.level.block.entity.BlockEntity be = null;
+            if (lv != null && lv.isLoaded(p) && !lv.getBlockState(p).isAir()) {
+                st = lv.getBlockState(p);
+                be = lv.getBlockEntity(p);
+            } else {
+                var id = net.minecraft.resources.Identifier.tryParse(n.getStringOr("b", ""));
+                st = (id == null ? net.minecraft.world.level.block.Blocks.CHEST : net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(id)).defaultBlockState();
+            }
+            int m = n.getByteOr("m", (byte) SideControl.Mode.OUT.ordinal());
+            l.add(new MultiblockSides.Neighbour(key, new MultiblockSides.Block(st, be, dx, dy, dz),
+                    SideControl.Mode.values()[Math.max(0, Math.min(SideControl.Mode.values().length - 1, m))]));
+        }
+        return l;
+    }
+
+    private List<Component> sideTip(MultiblockSides.Neighbour n) {
+        List<Component> l = new ArrayList<>();
+        l.add(n.block().state().getBlock().getName());
+        l.add(Component.translatable(n.mode().key()).withColor(n.mode().colour & 0xFFFFFF));
+        l.add(tr("sides.mode." + n.mode().id).withStyle(ChatFormatting.GRAY));
+        for (var e : tile.screenData.get().getList("n").orElseGet(net.minecraft.nbt.ListTag::new))
+            if (e instanceof net.minecraft.nbt.CompoundTag c && c.getIntOr("p", 0) == n.key() && (c.getByteOr("k", (byte) 0) & 2) != 0)
+                l.add(tr("sides.tank").withStyle(ChatFormatting.AQUA));
+        l.addAll(ScreenKit.hints(dev.restjack.draconicascension.ui.KeyHints.cycle()));
+        return l;
+    }
+
+    private Component sidesCount() {
+        int out = 0, in = 0;
+        for (var n : sideNeighbours()) {
+            if (n.mode().out()) out++;
+            if (n.mode().in()) in++;
+        }
+        return tr("sides.count", out, in);
+    }
+
+    private List<Component> sidesTip() {
+        return List.of(tr("sides.title"), tr("sides.info").withStyle(ChatFormatting.GRAY), tr("sides.defaults").withStyle(ChatFormatting.GRAY), sidesCount());
+    }
+
+
 
     // ------------------------------------------------------------------ Setup
 
