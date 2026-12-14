@@ -111,6 +111,9 @@ CodeChicken Lib `port.3`.
   also above the quarry to cut into a hill; presets Flatten mountain, Basement and Clear to sky), Tunnel mode (3x3 to
   9x9 at a set Y, laying a floor and torches from storage next to it), a see-through preview of the area with a chunk,
   energy and time estimate, a job queue, and a pause for quarries whose owner has been away for days (#511).
+- Crystal Quarry part 3: a crystal frame over the chunk being mined, with pylons that fill purple to orange, glowing
+  rails, a gantry and laser, a scan light, ore flashes, a fold-and-walk to the next chunk and a beacon on finish; client
+  setting "Quarry animation" Full / Light / Off (#511).
 
 ### Changed
 

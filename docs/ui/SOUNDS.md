@@ -78,6 +78,7 @@ why.
 | Disenchanter pull (#499) | `DisenchanterTile.pullNow` | `block.enchantment_table.use` | 1 / 0.8 | once per pull the server accepts (Pull or Auto); a refused pull plays nothing (the status line says why) |
 | Crystal Quarry formed / unformed (#511) | `QuarryTile.checkFormed` | `block.beacon.activate` / `block.beacon.deactivate` | 0.8 / 1.2 and 0.8 / 1 | once when the 3x3 multiblock forms (with end rod sparks) or a part is broken (with smoke) |
 | Crystal Quarry job done (#511) | `QuarryTile.finish` | `entity.player.levelup` | 0.6 / 1.4 | once when the job's last chunk is done |
+| Crystal Quarry frame folds / unfolds (#511 part 3) | `QuarryFrameFx` (client only, at the frame) | `block.piston.contract` / `block.piston.extend` | 0.3 / 0.7 (a fifth with a Muffler, part 4), Blocks volume | once each when the frame folds and unfolds to walk to the next chunk (client setting Full only) |
 | Shield Gauntlet stops a projectile (#500) | `ShieldService.stop` | `item.shield.block` + electric sparks where it stopped | 0.5 / 1.3 | once per projectile stopped |
 | Shield Gauntlet reflects a projectile (#500 step 2) | `ShieldService.reflect` | `entity.breeze.deflect` + electric sparks | 0.7 / 1.2 | once per projectile sent back |
 | Shield Gauntlet knockback pulse (#500 step 2) | `ShieldService.pulse` | `entity.wind_charge.wind_burst` + a small gust | 0.8 / 0.9 | once per pulse (key or on a hit; at most once per cooldown) |

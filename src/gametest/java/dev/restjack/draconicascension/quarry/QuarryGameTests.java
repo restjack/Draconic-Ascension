@@ -28,6 +28,8 @@ import java.util.UUID;
  * what it steps over, the job kept on the dropped controller, and the feature switch off. Part 2: a box's extents and
  * order, the presets, a box above the controller, a tunnel's floor and lights (and without blocks), depth in every mode,
  * the cap per queued job, the queue moving on, the forgotten-owner pause, and marking a box with the Laser Drill.
+ * Part 3: the frame animation's synced state (the piece, the fill only every {@link QuarryFrame#SYNC_GAP} ticks) and its
+ * events (an ore flash at most every {@link QuarryFrame#ORE_GAP} ticks, none for plain stone, one finish).
  * <p>
  * Every test uses the 32 x 32 box, which always holds one whole chunk (F): the quarry stands in the chunk next to it and
  * mines F, so it never touches blocks outside the box. Numbers for one test go on its own block
@@ -61,7 +63,10 @@ public final class QuarryGameTests {
                 new DAGameTests.Test("quarry_queue_cap_per_job", box, 40, QuarryGameTests::queueCapPerJob),
                 new DAGameTests.Test("quarry_queue_advances", box, 300, QuarryGameTests::queueAdvances),
                 new DAGameTests.Test("quarry_forgotten_owner", box, 300, QuarryGameTests::forgottenOwner),
-                new DAGameTests.Test("quarry_corner_marking", box, 60, QuarryGameTests::cornerMarking));
+                new DAGameTests.Test("quarry_corner_marking", box, 60, QuarryGameTests::cornerMarking),
+                // part 3
+                new DAGameTests.Test("quarry_frame_state", box, 300, QuarryGameTests::frameState),
+                new DAGameTests.Test("quarry_fx_events", box, 300, QuarryGameTests::fxEvents));
     }
 
     // ------------------------------------------------------------------ the site
@@ -889,6 +894,92 @@ public final class QuarryGameTests {
                     QuarryMarker.link(p, drill, ctrl);
                     h.assertValueEqual(QuarryMarker.link(p, drill, ctrl), QuarryMarker.Mark.CANCELLED, "the same controller again cancels");
                     h.assertTrue(!QuarryMarker.active(drill), "no link");
+                })
+                .thenSucceed();
+    }
+
+    // ------------------------------------------------------------------ part 3: the frame animation
+
+    /**
+     * F's cobblestone y 1 to 3 at 10 blocks a tick (77 ticks): the frame names F's piece while it runs; the fill (and the
+     * power flag) change at most once every {@link QuarryFrame#SYNC_GAP} ticks (without the limit the fill would step
+     * about 16 times) and never go back; Creative is never low on power. Finished: the piece stays (the client folds it
+     * home); cleared: the frame is empty.
+     */
+    static void frameState(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        fillF(h, s, 1, 3, Blocks.COBBLESTONE);
+        QuarryTile t = build(h, s, QuarryMath.CREATIVE, true);
+        t.testTuning = fast(200);
+        h.setBlock(s.backCasing().above(), Blocks.CHEST);
+        laneToF(h, t, s, 1);
+        BlockPos f0 = h.absolutePos(s.inF(0, 0, 0));
+        int[] last = {-1}, changes = {0}, ticks = {0};
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> ok(h, t.start(null), "Start"))
+                .thenWaitUntil(() -> {
+                    if (t.stateNow() != QuarryMath.State.FINISHED) {
+                        ticks[0]++;
+                        int[] piece = QuarryTile.framePiece(t.frame.get());
+                        h.assertTrue(piece != null, "a running job names its piece");
+                        h.assertTrue(piece[0] == f0.getX() && piece[1] == f0.getZ() && piece[2] == f0.getX() + 15 && piece[3] == f0.getZ() + 15,
+                                "the piece is F");
+                        int fill = t.fill.get();
+                        h.assertTrue(fill >= last[0], "the fill never goes back");
+                        if (fill != last[0] && last[0] >= 0) changes[0]++;
+                        last[0] = fill;
+                        h.assertTrue(!t.lowPower.get(), "Creative is never low on power");
+                    }
+                    h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "done");
+                })
+                .thenExecute(() -> {
+                    h.assertTrue(ticks[0] >= 40, "it took a while (" + ticks[0] + " ticks)");
+                    int most = ticks[0] / QuarryFrame.SYNC_GAP + 1;
+                    h.assertTrue(changes[0] >= 1 && changes[0] <= most, "the fill changed " + changes[0] + " times in " + ticks[0] + " ticks (at most " + most + ")");
+                    h.assertTrue(QuarryTile.framePiece(t.frame.get()) != null, "finished: the last piece stays for the fold home");
+                    ok(h, t.clear(null), "Clear");
+                    h.assertTrue(QuarryTile.framePiece(t.frame.get()) == null, "cleared: no frame");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Cobblestone at y 2 and 3, iron ore at y 1: no ore flash while it mines the stone; 256 ores give a flash at most
+     * every {@link QuarryFrame#ORE_GAP} ticks; the finish sends one event.
+     */
+    static void fxEvents(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        fillF(h, s, 2, 3, Blocks.COBBLESTONE);
+        fillF(h, s, 1, 1, Blocks.IRON_ORE);
+        QuarryTile t = build(h, s, QuarryMath.CREATIVE, true);
+        t.testTuning = fast(200);
+        h.setBlock(s.backCasing().above(), Blocks.CHEST);
+        laneToF(h, t, s, 1);
+        long[] first = {-1};
+        int[] ticks = {0};
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> ok(h, t.start(null), "Start"))
+                .thenWaitUntil(() -> {
+                    if (t.stateNow() != QuarryMath.State.FINISHED) {
+                        if (t.testOres == 0) h.assertValueEqual(t.testOreFx, 0, "no flash for stone");
+                        else {
+                            if (first[0] < 0) first[0] = h.getLevel().getGameTime();
+                            ticks[0]++;
+                        }
+                        h.assertValueEqual(t.testFinishFx, 0, "no finish while it runs");
+                    }
+                    h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "done");
+                })
+                .thenExecute(() -> {
+                    h.assertValueEqual(t.testOres, 256, "every ore mined");
+                    int most = ticks[0] / QuarryFrame.ORE_GAP + 1;
+                    h.assertTrue(t.testOreFx >= 1 && t.testOreFx <= most,
+                            t.testOreFx + " ore flashes in " + ticks[0] + " ticks (at most " + most + ")");
+                    h.assertValueEqual(t.testFinishFx, 1, "one finish event");
                 })
                 .thenSucceed();
     }

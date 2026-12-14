@@ -3,6 +3,7 @@ package dev.restjack.draconicascension;
 import dev.restjack.draconicascension.celestial.CelestialLook;
 import dev.restjack.draconicascension.drakegear.DrakeLook;
 import dev.restjack.draconicascension.laserdrill.LaserDrillMath;
+import dev.restjack.draconicascension.quarry.QuarryFrame;
 import dev.restjack.draconicascension.shield.ShieldMath;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -43,6 +44,9 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * <p>
  * "Own dome" and "Other players' domes" (#500 step 3): NORMAL (default), FAINT or HIDDEN for the Shield Gauntlet's dome
  * and its hit ripples ({@code ShieldDomes}). Only the look; the server does the shielding.
+ * <p>
+ * "Quarry animation" (#511 part 3): FULL (default), LIGHT or OFF for the Crystal Quarry's frame ({@link QuarryFrame}).
+ * Only the look; the quarry mines the same.
  */
 public final class LookConfig {
     private LookConfig() {}
@@ -79,6 +83,8 @@ public final class LookConfig {
     private static final ModConfigSpec.IntValue DRILL_QUIET;
     /** #500 step 3: how Shield Gauntlet domes look on this computer, your own and other players'. */
     private static final ModConfigSpec.EnumValue<ShieldMath.DomeLook> OWN_DOME, OTHER_DOMES;
+    /** #511 part 3: the Crystal Quarry's frame animation. */
+    private static final ModConfigSpec.EnumValue<QuarryFrame.Look> QUARRY_FRAME;
 
     static {
         B.comment("Celestial Manipulator: how it looks on this computer.", ConfigFiles.LIVE).push("celestialManipulator");
@@ -138,6 +144,12 @@ public final class LookConfig {
                 .defineEnum("ownDome", ShieldMath.DomeLook.NORMAL);
         OTHER_DOMES = B.comment("Other players' domes. NORMAL (default), FAINT or HIDDEN.").defineEnum("otherDomes", ShieldMath.DomeLook.NORMAL);
         B.pop();
+        B.comment("Crystal Quarry: how a working quarry looks on this computer. It mines the same whatever you pick.", ConfigFiles.LIVE)
+                .push("crystalQuarry");
+        QUARRY_FRAME = B.comment("FULL (default): pylons, rails, a gantry with the laser, a scan light and line, the fold and walk to the",
+                        "next chunk, ore flashes and the finish beacon. LIGHT: the frame and the laser only. OFF: the laser only.")
+                .defineEnum("frameAnimation", QuarryFrame.Look.DEFAULT);
+        B.pop();
     }
 
     /**
@@ -157,6 +169,15 @@ public final class LookConfig {
             return ConfigFiles.CLIENT.isLoaded() ? (own ? OWN_DOME : OTHER_DOMES).get() : ShieldMath.DomeLook.NORMAL;
         } catch (RuntimeException e) {
             return ShieldMath.DomeLook.NORMAL;
+        }
+    }
+
+    /** "Quarry animation" (#511 part 3); FULL while the file is not loaded. */
+    public static QuarryFrame.Look quarryFrame() {
+        try {
+            return ConfigFiles.CLIENT.isLoaded() ? QUARRY_FRAME.get() : QuarryFrame.Look.DEFAULT;
+        } catch (RuntimeException e) {
+            return QuarryFrame.Look.DEFAULT;
         }
     }
 
