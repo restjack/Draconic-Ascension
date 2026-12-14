@@ -56,6 +56,8 @@ These are the defaults; server owners can change them in the `[crystalQuarry]` s
 - **Box**: an exact box (width, length and height) on a side of the quarry, or marked with the Laser Drill. It may start above the quarry to cut into a hill.
 - **Tunnel**: a square tunnel 3 x 3 to 9 x 9 at a set Y, up to 1024 blocks long, with a floor and torches from the storage next to it.
 
+**Ores only** (a Setup switch, every mode): mines only the ores and puts their stone back, so the ground stays whole. It needs no module and costs no extra power.
+
 Press **Start**. Stop keeps the job; Clear drops it. **Queue** adds the setup to the queue (up to 6 jobs); the next one starts when a job finishes.
 
 A job may cover at most 144 chunks (12 x 12), counting the whole area; a box counts its area in whole chunks.
@@ -76,9 +78,11 @@ Use a module on the controller to put it in; the Modules page shows them. Each t
 
 From the Laser Drill: Fortune, Silk Touch, Shears, Liquid Void, Muffler, Filter and Restore.
 
+- **Restore**: when the job is mined, the quarry fills the holes back to the land's first shape (from the world seed; where that can't be read, level ground up to where it was, with its top block such as grass on top). It uses the dirt and stone in the storage next to it and never makes blocks from nothing (Creative does). Short of blocks, it fills what it can and says how many spots were left open. Each block put back costs some power. It only fills air the job made, never blocks placed since, and not in a Tunnel.
+
 The quarry's own:
 
-- **Speed** and **Efficiency** stack (up to 1 / 2 / 3 / 4 by tier). Speed: 50% more blocks a second each, 25% more power a block each. Efficiency: 20% less power a block each, 25% slower each.
+- **Speed** and **Efficiency** stack (up to 1 / 2 / 3 / 4 by tier). Speed: 50% more blocks a second each, 50% more power a block each. Efficiency: 20% less power a block each, 25% slower each.
 - **Ore Scanner** (Wyvern and up): skips a chunk with no ores.
 - **Extra Head** (Draconic and up): one more head that mines its own chunk at the same time.
 - **Auto-Smelt** (Wyvern and up): ores come out smelted.

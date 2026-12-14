@@ -208,6 +208,10 @@ CodeChicken Lib `port.3`.
   swirl, Mob Grinder area outline, Elevator and Launch Pad sparks, and the Laser Drill and Chaos Lance beams (were
   white or Chaotic red). They still work on Chaotic numbers (#503).
 - Crystal Quarry Overclock module: 2x speed now costs 3x the power a tick (+50% a block), not 3x a block (#511).
+- Crystal Quarry Speed module: +50% power a block each (was +25%), the same power rule as Overclock (#511).
+- Crystal Quarry Restore module: after the job it now fills the holes back to the land's first shape (the seed's, or
+  level ground with grass or the old top block), from the dirt and stone in the storage, paid per block put back. The
+  old "ores only, stone put back" is the new Ores only switch on the Setup page, free and with no module (#511).
 
 ### Fixed
 

@@ -34,7 +34,7 @@ import static dev.restjack.draconicascension.quarry.QuarryGameTests.site;
 /**
  * #511 part 4a: the Crystal Quarry's modules (the Laser Drill's module items). Slots per tier and what is refused (one of
  * each, Fortune with Silk Touch, slots full, Creative built in), each module's effect on what is mined (Fortune, Silk
- * Touch, Shears, Liquid Void into a Rift Tank, Filter, Restore), the Muffler's flag, the cost a block and the estimate,
+ * Touch, Shears, Liquid Void into a Rift Tank, Filter; Ores only, Restore's old job), the Muffler's flag, the cost a block and the estimate,
  * the Creative switches, and the upgrade keeping the job and modules (extra modules held, never lost). Numbers for a test
  * go on its own block ({@link QuarryTile#testTuning}, {@link QuarryTile#testCosts}), never in the shared config.
  */
@@ -50,7 +50,7 @@ public final class QuarryModuleGameTests {
                 new DAGameTests.Test("quarry_module_shears", box, 200, QuarryModuleGameTests::shears),
                 new DAGameTests.Test("quarry_module_liquid_void", box, 300, QuarryModuleGameTests::liquidVoid),
                 new DAGameTests.Test("quarry_module_filter", box, 200, QuarryModuleGameTests::filter),
-                new DAGameTests.Test("quarry_module_restore", box, 200, QuarryModuleGameTests::restore),
+                new DAGameTests.Test("quarry_ores_only", box, 200, QuarryModuleGameTests::oresOnly),
                 new DAGameTests.Test("quarry_module_muffler", box, 40, QuarryModuleGameTests::muffler),
                 new DAGameTests.Test("quarry_module_cost", box, 200, QuarryModuleGameTests::cost),
                 new DAGameTests.Test("quarry_module_creative_switches", box, 40, QuarryModuleGameTests::creativeSwitches),
@@ -226,8 +226,12 @@ public final class QuarryModuleGameTests {
         });
     }
 
-    /** Restore: only the ores are mined and their stone goes back (deepslate for a deepslate ore); the stone stays. */
-    static void restore(GameTestHelper h) {
+    /**
+     * Ores only (#511 follow-up; part 4a's Restore module did this): only the ores are mined and their stone goes back
+     * (deepslate for a deepslate ore); the stone stays. No module and no extra power. A save from before the follow-up
+     * with Restore on loads with Ores only on.
+     */
+    static void oresOnly(GameTestHelper h) {
         floor(h);
         Site s = site(h);
         for (int i = 0; i < 6; i++) h.setBlock(s.inF(i, 1, 0), Blocks.STONE);
@@ -235,7 +239,21 @@ public final class QuarryModuleGameTests {
         h.setBlock(s.inF(3, 1, 0), Blocks.DEEPSLATE_IRON_ORE);
         BlockPos chest = s.controller().offset(0, 0, 2);
         QuarryTile t = ready(h, s, QuarryMath.WYVERN, chest);
-        put(h, t, "item_wyvern_laser_restore");
+        ok(h, t.setInfo(null, QuarryTile.INFO_ORES, true), "Ores only on");
+        h.assertTrue(t.fitted().isEmpty() && t.modulePercent() == 0, "no module, no extra power");
+        // an old save (no restore_pass mark) with Restore on: Ores only comes on
+        BlockPos other = s.controller().offset(0, 2, 0);
+        h.setBlock(other, Quarries.CONTROLLERS.get(QuarryMath.WYVERN).get());
+        QuarryTile old = h.getBlockEntity(other, QuarryTile.class);
+        put(h, old, "item_wyvern_laser_restore");
+        CompoundTag saved = old.data(false);
+        saved.remove("restore_pass");
+        saved.remove("ores_only");
+        old.load(saved, false);
+        h.assertTrue(old.oresOnly.get(), "an old save with Restore on: Ores only");
+        old.load(old.data(false), false);
+        h.assertTrue(old.oresOnly.get(), "kept after a new save");
+        h.setBlock(other, Blocks.AIR);
         runToEnd(h, t, () -> {
             h.assertValueEqual(t.mined.get(), 2L, "only the two ores mined");
             h.assertBlockPresent(Blocks.STONE, s.inF(1, 1, 0));

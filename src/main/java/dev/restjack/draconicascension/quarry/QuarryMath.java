@@ -581,7 +581,9 @@ public final class QuarryMath {
         FEATURE_OFF("feature_off"), NO_POWER("no_power"), OUTPUT_FULL("output_full"), PROTECTED("protected"),
         BORDER("border"), OWNER_AWAY("owner_away"), LOADING("loading"), FORGOTTEN("forgotten"),
         /** Part 5: stopped at a find (a spawner, a chest, a structure, a geode) until the owner presses Continue. */
-        FOUND("found");
+        FOUND("found"),
+        /** #511 follow-up: the job is mined and the Restore module puts the land back ({@link QuarryRestore}). */
+        RESTORING("restoring");
 
         private final String key;
 
@@ -608,7 +610,7 @@ public final class QuarryMath {
     /** What the screen paints a state as: 0 working, 1 waiting, 2 stopped (the shared StatusState colours). */
     public static int colour(State s) {
         return switch (s) {
-            case RUNNING, LOADING, FINISHED -> 0;
+            case RUNNING, LOADING, FINISHED, RESTORING -> 0;
             case IDLE, STOPPED, OUTPUT_FULL, PROTECTED, BORDER, OWNER_AWAY, FORGOTTEN, FOUND -> 1;
             default -> 2;
         };
@@ -620,7 +622,7 @@ public final class QuarryMath {
      */
     public static int loadedChunks(State s) {
         return switch (s) {
-            case RUNNING, LOADING, PROTECTED, BORDER -> 2;
+            case RUNNING, LOADING, PROTECTED, BORDER, RESTORING -> 2;
             case NO_POWER, OUTPUT_FULL, FOUND -> 1;
             default -> 0;
         };

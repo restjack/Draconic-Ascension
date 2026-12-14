@@ -75,8 +75,9 @@ public final class QuarryConfig {
         COST_LIQUID_VOID = B.comment("Liquid Void (each lava or water block cleared also costs one block).").defineInRange("liquidVoid", c.liquidVoid(), 0, 1000);
         COST_MUFFLER = B.comment("Muffler.").defineInRange("muffler", c.muffler(), 0, 1000);
         COST_FILTER = B.comment("Filter.").defineInRange("filter", c.filter(), 0, 1000);
-        COST_RESTORE = B.comment("Restore (only ores are mined, their stone put back).").defineInRange("restore", c.restore(), 0, 1000);
-        COST_SPEED = B.comment("Speed, each one (they stack: 1 / 2 / 3 / 4 by tier).").defineInRange("speed", c.speed(), 0, 1000);
+        COST_RESTORE = B.comment("Restore: each block the restore pass puts back after the job costs this many percent of a block (not added",
+                "to the blocks mined). Ores only, on the Setup page, is free.").defineInRange("restore", c.restore(), 0, 1000);
+        COST_SPEED = B.comment("Speed, each one (they stack: 1 / 2 / 3 / 4 by tier). 50 follows the power rule, as Overclock.").defineInRange("speed", c.speed(), 0, 1000);
         COST_EFFICIENCY = B.comment("Efficiency, each one (they stack: 1 / 2 / 3 / 4 by tier). Below 0: it takes power off.",
                 "A block never costs less than 10% of its price.").defineInRange("efficiency", c.efficiency(), -90, 0);
         COST_ORE_SCANNER = B.comment("Ore Scanner (Wyvern and up).").defineInRange("oreScanner", c.oreScanner(), 0, 1000);

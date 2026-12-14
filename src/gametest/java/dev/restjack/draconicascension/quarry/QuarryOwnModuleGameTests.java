@@ -188,7 +188,7 @@ public final class QuarryOwnModuleGameTests {
                 .thenSucceed();
     }
 
-    /** Drake at 1 block a tick, one Speed: +50% (30 in 20 ticks), the cost a block +25% (5,100 to 6,375). */
+    /** Drake at 1 block a tick, one Speed: +50% (30 in 20 ticks), the cost a block +50% (5,100 to 7,650: the power rule, 1.5x). */
     static void speed(GameTestHelper h) {
         floor(h);
         Site s = site(h);
@@ -198,7 +198,7 @@ public final class QuarryOwnModuleGameTests {
         laneToF(h, t, s, 1);
         put(h, t, QuarryModules.Kind.SPEED);
         h.assertTrue(Math.abs(QuarryModules.speedFactor(t.effects(), t.activeModules()) - 1.5) < 1e-9, "one Speed: 1.5x");
-        rate(h, t, 28, 32, () -> h.assertValueEqual(t.costPerBlock(), 6_375L, "the cost a block +25%"));
+        rate(h, t, 28, 32, () -> h.assertValueEqual(t.costPerBlock(), 7_650L, "the cost a block 1.5x"));
     }
 
     /** Drake at 1 block a tick, one Efficiency: -25% (15 in 20 ticks), the cost a block -20% (5,100 to 4,080). */
