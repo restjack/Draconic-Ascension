@@ -80,7 +80,7 @@ public class QuarryControllerBlock extends EntityBlockBCore implements com.brand
         tip.detail(Component.translatable(p + "speed", NumberFormat.decimal(QuarryMath.speed(u, tier)), QuarryMath.width(u, tier),
                 QuarryMath.HEADS[tier]).withStyle(ChatFormatting.GRAY));
         tip.detail((QuarryMath.creative(tier) ? Component.translatable(p + "cost.free")
-                : Component.translatable(p + "cost", NumberFormat.op(QuarryMath.cost(u, tier, 0)), NumberFormat.decimal(u.feePercent()[tier])))
+                : Component.translatable(p + "cost", QuarryInfoText.op(QuarryMath.cost(u, tier, 0)), NumberFormat.decimal(u.feePercent()[tier])))
                 .withStyle(ChatFormatting.GOLD));
         tip.detail(Component.translatable("tooltip.draconicascension.quarry.build").withStyle(ChatFormatting.DARK_GRAY));
         tip.into(tooltip::add);

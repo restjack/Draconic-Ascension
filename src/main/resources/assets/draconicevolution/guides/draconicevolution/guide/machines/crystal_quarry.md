@@ -84,7 +84,7 @@ It waits (never skips) at the world border, spawn protection, claimed chunks and
 
 ## Power
 
-Each block costs the tier's energy plus the distance fee for each chunk between the controller's chunk and the chunk being mined. Power goes into any casing.
+Each block costs the tier's energy plus the distance fee for each chunk between the controller's chunk and the chunk being mined. Power goes into any casing. The quarry always shows its energy in OP.
 
 ## Chunk loading
 

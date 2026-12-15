@@ -229,6 +229,8 @@ CodeChicken Lib `port.3`.
   packed ice and lava turns to obsidian (sources) or cobblestone (flowing), then they are mined like blocks, for one
   block's power each. Liquid Void and Lava to Power still take the liquid first, and a new Drain only switch (with Liquid
   Void) just empties a lake or a lava pool (#516).
+- Crystal Quarry: its screen, tooltips, Jade and the Quarry Remote always write energy in OP, like its energy bar
+  (the status line said "0 RF stored") (#519).
 
 ### Fixed
 

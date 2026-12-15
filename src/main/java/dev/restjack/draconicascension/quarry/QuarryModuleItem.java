@@ -78,7 +78,7 @@ public class QuarryModuleItem extends Item {
         Object[] args = switch (kind) {
             case SPEED -> new Object[]{e.speedPercent()};
             case EFFICIENCY -> new Object[]{e.efficiencySlowPercent()};
-            case LAVA_POWER -> new Object[]{dev.restjack.draconicascension.ui.NumberFormat.op(e.lavaOP())};
+            case LAVA_POWER -> new Object[]{QuarryInfoText.op(e.lavaOP())};
             default -> new Object[0];
         };
         tips.add(Component.translatable(k + kind.key, args).withStyle(ChatFormatting.GRAY));

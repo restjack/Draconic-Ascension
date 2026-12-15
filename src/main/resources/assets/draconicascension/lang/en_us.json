@@ -8282,7 +8282,7 @@
   "screen.draconicascension.quarry.clear": "Clear",
   "screen.draconicascension.quarry.clear.info": "Drops the stopped or finished job so the setup can be changed. Held items stay.",
   "screen.draconicascension.quarry.hint": "Power and storage go on any casing.",
-  "screen.draconicascension.quarry.second.job": "Mining chunk %s, %s · %s {E} stored",
+  "screen.draconicascension.quarry.second.job": "Mining chunk %s, %s · %s stored",
   "screen.draconicascension.quarry.msg.job_set": "A job is set: Clear it first to change the setup.",
   "screen.draconicascension.quarry.msg.dir": "Direction: %s",
   "screen.draconicascension.quarry.msg.turn.on": "Turn at the end: on",
