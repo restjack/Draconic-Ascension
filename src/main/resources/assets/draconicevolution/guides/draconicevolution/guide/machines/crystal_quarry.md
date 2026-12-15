@@ -86,6 +86,8 @@ It waits (never skips) at the world border, spawn protection, claimed chunks and
 
 Each block costs the tier's energy plus the distance fee for each chunk between the controller's chunk and the chunk being mined. Power goes into any casing. The quarry always shows its energy in OP.
 
+The energy bar and the Job page show the draw now, in OP a tick. A Creative quarry needs no power: its bar is full and says Creative: free.
+
 ## Chunk loading
 
 The quarry keeps its own chunk and the chunk it mines loaded; a finished chunk lets go at once. Out of power, only its own chunk stays. A quarry whose owner has been offline for 7 days pauses and lets its chunks go until they log in. Server owners can also let quarries work only while their owner is online.

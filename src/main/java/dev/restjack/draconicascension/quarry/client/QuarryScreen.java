@@ -143,6 +143,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         side.info(info::isOpen, info::toggle);
 
         var energyBar = TK.createEnergyBar(root, tile.energy);
+        powerBar(energyBar.bar());
         energyBar.container().constrain(TOP, relative(root.get(TOP), 18)).constrain(LEFT, relative(root.get(LEFT), 6))
                 .constrain(BOTTOM, relative(root.get(TOP), STATUS_Y - 4)).constrain(WIDTH, literal(14));
 
@@ -190,6 +191,32 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         SidePanel.flatThemeRow(sb, 0, 13, this::show);
         info.stats(this::infoStats).guide("crystal_quarry")
                 .info(TK, root, 200, 0, this::infoLines, Palette.BG::text, this::show);
+    }
+
+    /**
+     * #519: the energy bar. Creative uses no power: a full bar that says "Creative: free". Other tiers: the store's own
+     * tooltip (capacity, stored, I/O with Shift) and the live draw in OP a tick.
+     */
+    private void powerBar(com.brandon3055.brandonscore.client.gui.modular.elements.GuiEnergyBar bar) {
+        if (QuarryMath.creative(tile.tier())) {
+            bar.setEnergy(() -> 1L).setCapacity(() -> 1L);
+            bar.setToolTipFormatter((e, c) -> List.of(tr("power.creative"), tr("power.creative.info").withStyle(ChatFormatting.GRAY)));
+            return;
+        }
+        var base = com.brandon3055.brandonscore.client.gui.modulargui.ShaderEnergyBar.opEnergyFormatter(tile.energy);
+        bar.setToolTipFormatter((e, c) -> {
+            List<Component> l = new ArrayList<>(base.apply(e, c));
+            l.add(tr("power.draw", QuarryInfoText.fullOpt(tile.drawNow())).withStyle(ChatFormatting.GOLD));
+            l.add(tr("power.draw.info").withStyle(ChatFormatting.GRAY));
+            return l;
+        });
+    }
+
+    /** #519: the Job page's power value: "5.1k OP a block, 3.1k OP/t now"; Creative: "Creative: free". */
+    private Component powerValue() {
+        if (QuarryMath.creative(tile.tier())) return tr("power.creative");
+        if (!tile.jobOn.get()) return Component.literal("-");
+        return tr("row.power.value", QuarryInfoText.op(tile.costNow.get()), QuarryInfoText.opt(tile.drawNow()));
     }
 
     // ------------------------------------------------------------------ Modules (part 4a)
@@ -1070,13 +1097,14 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
                         Math.min(tile.index.get() + 1, tile.total.get()), tile.total.get()) : none),
                 StatRows.row(tr("row.layer"), job && tile.layer.get() != 0 ? tr("row.layer.y", tile.layer.get()) : none),
                 StatRows.row(tr("row.mined"), Component.literal(NumberFormat.full(tile.mined.get()))),
-                StatRows.row(tr("row.cost"), QuarryMath.creative(tile.tier()) ? tr("free") : job ? Component.literal(QuarryInfoText.op(tile.costNow.get())) : none),
+                StatRows.row(tr("row.power"), powerValue()), // #519: the cost a block and the live draw
                 StatRows.row(tr("row.held"), Component.literal(NumberFormat.full(tile.held.get()))));
     }
 
     private List<Component> jobTip() {
         return List.of(tr("job"), tr("job.info").withStyle(ChatFormatting.GRAY),
-                tr("job.fee", NumberFormat.decimal(tuning().feePercent()[tile.tier()])).withStyle(ChatFormatting.GOLD));
+                tr("job.fee", NumberFormat.decimal(tuning().feePercent()[tile.tier()])).withStyle(ChatFormatting.GOLD),
+                tr("power.draw.info").withStyle(ChatFormatting.GRAY));
     }
 
     private List<Component> queueTip() {
@@ -1156,7 +1184,8 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         if (tile.jobOn.get()) {
             if (found()) return QuarryTile.foundLine(tile.found.get());
             if (tile.skipped.get()) return tr("second.skipped");
-            return tr("second.job", tile.chunkX.get(), tile.chunkZ.get(), QuarryInfoText.fullOp(tile.energy.getOPStored()));
+            return tr("second.job", tile.chunkX.get(), tile.chunkZ.get(), QuarryMath.creative(tile.tier()) ? tr("power.creative") // #519
+                    : tr("second.power", QuarryInfoText.fullOp(tile.energy.getOPStored()), QuarryInfoText.opt(tile.drawNow())));
         }
         return describe(spec());
     }

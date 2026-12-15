@@ -411,6 +411,21 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         return QuarryModules.withPercent(QuarryMath.cost(tuning(), tier, distance(part)), modulePercent());
     }
 
+    /**
+     * #519: the live draw, OP a tick: what left the energy store, averaged over the last second (the store's I/O tracker,
+     * synced to an open screen with the store). The energy bar's tooltip, the Job page and the status line show it.
+     */
+    public long drawNow() {
+        var io = energy.getIOInfo();
+        return io == null ? 0 : Math.max(0, io.currentOutput());
+    }
+
+    /** #519: the OP that came in a tick, averaged over the last second (as {@link #drawNow}). */
+    public long inputNow() {
+        var io = energy.getIOInfo();
+        return io == null ? 0 : Math.max(0, io.currentInput());
+    }
+
     // ------------------------------------------------------------------ part 4a: modules
 
     public QuarryModules.Costs moduleCosts() {

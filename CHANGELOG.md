@@ -274,6 +274,8 @@ CodeChicken Lib `port.3`.
   (or puts a module in), since the controller is boxed in; an unbuilt controller says what is missing (#511).
 - Crystal Quarry: the Setup estimate, the Job page and the chunk limit now all count the chunks a job touches, so a
   16 x 16 box off the chunk grid shows 4 chunks everywhere (#519).
+- Crystal Quarry: the energy bar and the Job page show the live draw in OP a tick, and a Creative quarry's bar is
+  full and says "Creative: free" instead of an empty 1,000 OP store (#519).
 
 ## [1.10.0] - 2026-12-08
 
