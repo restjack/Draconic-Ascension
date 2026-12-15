@@ -12,6 +12,7 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerSc
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.gadget.client.GadgetView;
+import dev.restjack.draconicascension.quarry.QuarryOp;
 import dev.restjack.draconicascension.quarry.QuarryMath;
 import dev.restjack.draconicascension.quarry.QuarryMath.Spec;
 import dev.restjack.draconicascension.quarry.QuarryMenu;
@@ -87,8 +88,11 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     private static final int TAB_GAP = 2;
     /** Part 4a: a module row's height on the Modules page, and the most rows (Chaotic's 8 slots). */
     private static final int MOD_ROW = 13, MOD_ROWS = 8;
-    /** #516: the Setup page's last row holds three switches: Preview, Ores only and Drain (their x past {@link #X}). */
-    private static final int ORES_X = 68, DRAIN_X = 148;
+    /**
+     * #516: the Setup page's last row holds the Preview switch, then (#519) one strip for what the job does: Dig, Ores
+     * (Ores only), Drain (Drain only) or Fill (Restore only), from this x past {@link #X}.
+     */
+    private static final int DO_X = 68;
     /** Part 4b: Creative's built-in modules, two columns of this many rows, this high. */
     private static final int CREATIVE_ROWS = 9, CREATIVE_ROW = 11;
     private static final int TAB_Y = 15, PAGE_Y = 34, PREVIEW_Y = PAGE_Y + 6 * ROW, EST_Y = PREVIEW_Y + ROW + 1,
@@ -142,6 +146,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         side.info(info::isOpen, info::toggle);
 
         var energyBar = TK.createEnergyBar(root, tile.energy);
+        powerBar(energyBar.bar());
         energyBar.container().constrain(TOP, relative(root.get(TOP), 18)).constrain(LEFT, relative(root.get(LEFT), 6))
                 .constrain(BOTTOM, relative(root.get(TOP), STATUS_Y - 4)).constrain(WIDTH, literal(14));
 
@@ -189,6 +194,32 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         SidePanel.flatThemeRow(sb, 0, 13, this::show);
         info.stats(this::infoStats).guide("crystal_quarry")
                 .info(TK, root, 200, 0, this::infoLines, Palette.BG::text, this::show);
+    }
+
+    /**
+     * #519: the energy bar. Creative uses no power: a full bar that says "Creative: free". Other tiers: the store's own
+     * tooltip (capacity, stored, I/O with Shift) and the live draw in OP a tick.
+     */
+    private void powerBar(com.brandon3055.brandonscore.client.gui.modular.elements.GuiEnergyBar bar) {
+        if (QuarryMath.creative(tile.tier())) {
+            bar.setEnergy(() -> 1L).setCapacity(() -> 1L);
+            bar.setToolTipFormatter((e, c) -> List.of(tr("power.creative"), tr("power.creative.info").withStyle(ChatFormatting.GRAY)));
+            return;
+        }
+        var base = com.brandon3055.brandonscore.client.gui.modulargui.ShaderEnergyBar.opEnergyFormatter(tile.energy);
+        bar.setToolTipFormatter((e, c) -> {
+            List<Component> l = new ArrayList<>(base.apply(e, c));
+            l.add(tr("power.draw", QuarryOp.fullOpt(tile.drawNow())).withStyle(ChatFormatting.GOLD));
+            l.add(tr("power.draw.info").withStyle(ChatFormatting.GRAY));
+            return l;
+        });
+    }
+
+    /** #519: the Job page's power value: "5.1k OP a block, 3.1k OP/t now"; Creative: "Creative: free". */
+    private Component powerValue() {
+        if (QuarryMath.creative(tile.tier())) return tr("power.creative");
+        if (!tile.jobOn.get()) return Component.literal("-");
+        return tr("row.power.value", QuarryOp.op(tile.costNow.get()), QuarryOp.opt(tile.drawNow()));
     }
 
     // ------------------------------------------------------------------ Modules (part 4a)
@@ -293,7 +324,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         if (QuarryMath.creative(tile.tier())) return tr("modules.total.free");
         int pct = tile.modulePercent();
         long base = QuarryMath.cost(tuning(), tile.tier(), 0);
-        return tr("modules.total", signed(pct), NumberFormat.op(QuarryModules.withPercent(base, pct)));
+        return tr("modules.total", signed(pct), QuarryOp.op(QuarryModules.withPercent(base, pct)));
     }
 
     /** A percent with its sign: "+35", "-20", "0". */
@@ -387,6 +418,16 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         place(text(g, () -> needLine(0)).setTooltip(this::needTip), g, X, y, CW, 9);
         place(text(g, () -> needLine(1)).setTooltip(this::needTip), g, X, y + 10, CW, 9);
         place(text(g, this::bufferLine).setTooltip(this::bufferTip), g, X, y + 20, CW, 9);
+        // #519: fill back the last finished job's area now (a Restore only job)
+        place(FlatButton.create(g, () -> tr("restore.now")).setDisabled(() -> !tile.hasLast.get() || tile.jobOn.get())
+                .setTooltip(this::restoreNowTip).onPress(tile::requestRestoreNow), g, X, y + 32, 90, 14);
+    }
+
+    private List<Component> restoreNowTip() {
+        List<Component> l = new ArrayList<>(List.of(tr("restore.now"), tr("restore.now.info").withStyle(ChatFormatting.GRAY)));
+        if (!tile.hasLast.get()) l.add(tr("restore.now.none").withStyle(ChatFormatting.RED));
+        else if (tile.jobOn.get()) l.add(tr("msg.job_set").withStyle(GadgetView.good(false)));
+        return restoreHead(l);
     }
 
     private static boolean shift() {
@@ -636,16 +677,13 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         // every mode: the preview and the estimate
         SidePanel.flatToggleRow(g, X, PREVIEW_Y, () -> QuarryPreview.on(tile.getBlockPos()), () -> show(tr(QuarryPreview.toggle(tile) ? "msg.preview.on"
                 : "msg.preview.off")), tr("preview"), this::previewTip);
-        // #511 follow-up: Ores only (was the Restore module's job), every mode, set while no job is set
-        SidePanel.flatToggleRow(g, X + ORES_X, PREVIEW_Y, () -> tile.oresOnly.get(), () -> {
-            if (locked()) return;
-            tile.requestInfo(QuarryTile.INFO_ORES, !tile.oresOnly.get());
-        }, tr("ores"), () -> lockedLine(new ArrayList<>(List.of(tr("ores"), onOff(tile.oresOnly.get()), tr("ores.info").withStyle(ChatFormatting.GRAY)))));
-        // #516: Drain only (needs Liquid Void), every mode, set while no job is set; the row is short ("Drain") to fit three switches
-        SidePanel.flatToggleRow(g, X + DRAIN_X, PREVIEW_Y, () -> tile.drainOnly.get(), () -> {
-            if (locked()) return;
-            tile.requestInfo(QuarryTile.INFO_DRAIN, !tile.drainOnly.get());
-        }, tr("drain"), () -> lockedLine(new ArrayList<>(List.of(tr("drain.name"), onOff(tile.drainOnly.get()), tr("drain.info").withStyle(ChatFormatting.GRAY)))));
+        // #511 follow-up Ores only, #516 Drain only, #519 Restore only: one at a time, set while no job is set
+        List<Supplier<Component>> does = List.of(() -> tr("do.dig"), () -> tr("do.ores"), () -> tr("drain"), () -> tr("do.fill"));
+        place(new SegmentStrip(g, does, this::doing, k -> {
+            if (locked() || k == doing()) return;
+            if (k == 0) tile.requestInfo(doing() == 1 ? QuarryTile.INFO_ORES : doing() == 2 ? QuarryTile.INFO_DRAIN : QuarryTile.INFO_RESTORE, false);
+            else tile.requestInfo(k == 1 ? QuarryTile.INFO_ORES : k == 2 ? QuarryTile.INFO_DRAIN : QuarryTile.INFO_RESTORE, true);
+        }, this::doTip), g, X + DO_X, PREVIEW_Y + 2, CW - DO_X, 12);
         place(text(g, this::estimateChunks).setTooltip(this::estimateTip), g, X, EST_Y, CW, 9);
         place(text(g, this::estimateWork).setTooltip(this::estimateTip), g, X, EST_Y + 10, CW, 9);
     }
@@ -854,7 +892,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         QuarryMath.Plan p = setupPlan();
         if (p == null) return Component.empty();
         QuarryMath.Estimate e = QuarryMath.estimate(p, tuning(), tile.tier(), tile.getBlockPos().getX(), py(), tile.getBlockPos().getZ());
-        Component op = QuarryMath.creative(tile.tier()) ? tr("free") : Component.literal(NumberFormat.op(QuarryModules.withPercent(e.op(), tile.modulePercent())));
+        Component op = QuarryMath.creative(tile.tier()) ? tr("free") : Component.literal(QuarryOp.op(QuarryModules.withPercent(e.op(), tile.modulePercent())));
         // part 4b: Speed, Efficiency and Overclock change the speed; each head mines its own piece at that speed
         QuarryModules.Active a = tile.activeModules();
         double faster = QuarryModules.speedFactor(tile.effects(), a) * Math.min(a.heads(), QuarryMath.HEADS[tile.tier()]);
@@ -973,6 +1011,22 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
 
     // ------------------------------------------------------------------ words
 
+    /** #519: what the job does: 0 dig, 1 Ores only, 2 Drain only, 3 Restore only. */
+    private int doing() {
+        return tile.restoreOnly.get() ? 3 : tile.drainOnly.get() ? 2 : tile.oresOnly.get() ? 1 : 0;
+    }
+
+    private List<Component> doTip(int k) {
+        List<Component> l = new ArrayList<>();
+        switch (k) {
+            case 1 -> l.addAll(List.of(tr("ores"), onOff(tile.oresOnly.get()), tr("ores.info").withStyle(ChatFormatting.GRAY)));
+            case 2 -> l.addAll(List.of(tr("drain.name"), onOff(tile.drainOnly.get()), tr("drain.info").withStyle(ChatFormatting.GRAY)));
+            case 3 -> l.addAll(List.of(tr("fill.name"), onOff(tile.restoreOnly.get()), tr("fill.info").withStyle(ChatFormatting.GRAY)));
+            default -> l.addAll(List.of(tr("do.dig.name"), tr("do.dig.info").withStyle(ChatFormatting.GRAY)));
+        }
+        return lockedLine(l);
+    }
+
     private List<Component> lockedLine(List<Component> l) {
         if (!editable()) l.add(tr("msg.job_set").withStyle(GadgetView.good(false)));
         return l;
@@ -1069,13 +1123,14 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
                         Math.min(tile.index.get() + 1, tile.total.get()), tile.total.get()) : none),
                 StatRows.row(tr("row.layer"), job && tile.layer.get() != 0 ? tr("row.layer.y", tile.layer.get()) : none),
                 StatRows.row(tr("row.mined"), Component.literal(NumberFormat.full(tile.mined.get()))),
-                StatRows.row(tr("row.cost"), QuarryMath.creative(tile.tier()) ? tr("free") : job ? Component.literal(NumberFormat.op(tile.costNow.get())) : none),
+                StatRows.row(tr("row.power"), powerValue()), // #519: the cost a block and the live draw
                 StatRows.row(tr("row.held"), Component.literal(NumberFormat.full(tile.held.get()))));
     }
 
     private List<Component> jobTip() {
         return List.of(tr("job"), tr("job.info").withStyle(ChatFormatting.GRAY),
-                tr("job.fee", NumberFormat.decimal(tuning().feePercent()[tile.tier()])).withStyle(ChatFormatting.GOLD));
+                tr("job.fee", NumberFormat.decimal(tuning().feePercent()[tile.tier()])).withStyle(ChatFormatting.GOLD),
+                tr("power.draw.info").withStyle(ChatFormatting.GRAY));
     }
 
     private List<Component> queueTip() {
@@ -1116,9 +1171,9 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
                 StatRows.row(tr("info.width"), tr("info.chunks", QuarryMath.width(u, t))),
                 StatRows.row(tr("info.box_side"), tr("info.box.value", QuarryMath.boxSide(u, t), QuarryMath.boxSide(u, t))),
                 StatRows.row(tr("info.heads"), tr("info.heads.value", QuarryMath.HEADS[t])),
-                StatRows.row(tr("info.cost"), QuarryMath.creative(t) ? tr("free") : Component.literal(NumberFormat.op(QuarryMath.cost(u, t, 0)))),
+                StatRows.row(tr("info.cost"), QuarryMath.creative(t) ? tr("free") : Component.literal(QuarryOp.op(QuarryMath.cost(u, t, 0)))),
                 StatRows.row(tr("info.fee"), tr("info.fee.value", NumberFormat.decimal(u.feePercent()[t]))),
-                StatRows.row(tr("info.store"), Component.literal(NumberFormat.op(QuarryMath.buffer(u, t)))),
+                StatRows.row(tr("info.store"), Component.literal(QuarryOp.op(QuarryMath.buffer(u, t)))),
                 StatRows.row(tr("info.cap"), tr("info.chunks", u.maxChunks())),
                 StatRows.row(tr("info.loading"), tr(u.chunkLoading() ? (u.onlyOwnerOnline() ? "info.loading.online" : "on") : "off")),
                 StatRows.row(tr("info.forgotten_after"), u.forgottenDays() > 0 ? tr("info.forgotten.value", u.forgottenDays()) : tr("off")));
@@ -1155,7 +1210,8 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         if (tile.jobOn.get()) {
             if (found()) return QuarryTile.foundLine(tile.found.get());
             if (tile.skipped.get()) return tr("second.skipped");
-            return tr("second.job", tile.chunkX.get(), tile.chunkZ.get(), NumberFormat.full(tile.energy.getOPStored()));
+            return tr("second.job", tile.chunkX.get(), tile.chunkZ.get(), QuarryMath.creative(tile.tier()) ? tr("power.creative") // #519
+                    : tr("second.power", QuarryOp.fullOp(tile.energy.getOPStored()), QuarryOp.opt(tile.drawNow())));
         }
         return describe(spec());
     }

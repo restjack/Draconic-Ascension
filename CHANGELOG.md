@@ -136,6 +136,9 @@ CodeChicken Lib `port.3`.
   stopped. A comparator on a casing or the controller reads the job: 0 no job, 1 to 14 while mining, 15 done (#515).
 - Crystal Quarry Restore and Sides tabs (#517): pick what Restore puts back, when (each chunk or after the job) and
   where it takes blocks from, and set each chest or tank next to the quarry to Out, In, Both or Off in a 3D view.
+- Crystal Quarry: Fill (Restore only) on the Setup page fills a Box or Lane back without mining it, and Restore now
+  on the Restore tab fills the last finished job back. The shape comes from the saved ground, else the seed, else level
+  ground; it fills only air and costs only the Restore cost (#519).
 
 ### Changed
 
@@ -229,6 +232,8 @@ CodeChicken Lib `port.3`.
   packed ice and lava turns to obsidian (sources) or cobblestone (flowing), then they are mined like blocks, for one
   block's power each. Liquid Void and Lava to Power still take the liquid first, and a new Drain only switch (with Liquid
   Void) just empties a lake or a lava pool (#516).
+- Crystal Quarry: its screen, tooltips, Jade and the Quarry Remote always write energy in OP, like its energy bar
+  (the status line said "0 RF stored") (#519).
 
 ### Fixed
 
@@ -270,6 +275,12 @@ CodeChicken Lib `port.3`.
   reset mining) each time the Rift network or a worn chestpiece charges them (#508).
 - Crystal Quarry: using any Quarry Casing or the Quarry Crystal of a built quarry now opens the controller's screen
   (or puts a module in), since the controller is boxed in; an unbuilt controller says what is missing (#511).
+- Crystal Quarry: the Setup estimate, the Job page and the chunk limit now all count the chunks a job touches, so a
+  16 x 16 box off the chunk grid shows 4 chunks everywhere (#519).
+- Crystal Quarry: the energy bar and the Job page show the live draw in OP a tick, and a Creative quarry's bar is
+  full and says "Creative: free" instead of an empty 1,000 OP store (#519).
+- Crystal Quarry: a box over a lake ends as an empty hole. Ice made inside the area is mined at the end, and only the
+  spots on the outer edge with water or lava still outside stay sealed (#519).
 
 ## [1.10.0] - 2026-12-08
 

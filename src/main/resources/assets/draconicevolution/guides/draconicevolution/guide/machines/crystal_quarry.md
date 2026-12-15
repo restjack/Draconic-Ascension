@@ -66,25 +66,31 @@ These are the defaults; server owners can change them in the `[crystalQuarry]` s
 - **Box**: an exact box (width, length and height) on a side of the quarry, or marked with the Laser Drill. It may start above the quarry to cut into a hill.
 - **Tunnel**: a square tunnel 3 x 3 to 9 x 9 at a set Y, up to 1024 blocks long, with a floor and torches from the storage next to it.
 
-**Ores only** (a Setup switch, every mode): mines only the ores and puts their stone back, so the ground stays whole. It needs no module and costs no extra power.
+The Setup page picks what the job does: **Dig** (mine it all), **Ores**, **Drain** or **Fill**.
 
-**Drain** (Drain only, a Setup switch, needs Liquid Void): only clears the water and lava in the area into a tank (or away) and mines nothing else, to empty a lake or a lava pool.
+**Ores only** (every mode): mines only the ores and puts their stone back, so the ground stays whole. It needs no module and costs no extra power.
+
+**Drain** (Drain only, needs Liquid Void): only clears the water and lava in the area into a tank (or away) and mines nothing else, to empty a lake or a lava pool.
+
+**Fill** (Restore only, Box or Lane, needs Restore): mines nothing and fills the area back. The shape comes from this quarry's saved ground, else the world seed, else level ground like the land around it. It fills only air below the old ground, never your builds, and costs only the Restore cost.
 
 ## Water and lava
 
 Liquids in the area never pour into the pit. Before the quarry mines a layer, the water in it and in the layer above freezes to packed ice, lava sources turn to obsidian and flowing lava to cobblestone. Then they are mined like other blocks: packed ice gives nothing without Silk Touch, obsidian gives obsidian. A waterlogged block is drained first. Each liquid made solid costs as much power as a block.
 
-Liquid outside the area is never touched. Where water or lava sits just outside the edge, the edge block is mined and its spot sealed with the liquid made solid; with **Safe Edges** the edge block stays instead. Liquid Void (to a tank) and Lava to Power (to energy) take the liquid first when they are fitted. Other fluids are stepped over.
+Liquid outside the area is never touched. Where water or lava sits just outside the edge, the edge block is mined and its spot sealed with the liquid made solid; with **Safe Edges** the edge block stays instead. While a chunk is mined, its sides facing parts of the area not yet mined are sealed the same way. At the end, each block it made solid that no liquid touches any more is mined, so only the outer edge with liquid still outside stays sealed. Liquid Void (to a tank) and Lava to Power (to energy) take the liquid first when they are fitted. Other fluids are stepped over.
 
 Press **Start**. Stop keeps the job; Clear drops it. **Queue** adds the setup to the queue (up to 6 jobs); the next one starts when a job finishes.
 
-A job may cover at most 144 chunks (12 x 12), counting the whole area; a box counts its area in whole chunks.
+A job may touch at most 144 chunks (12 x 12). The Setup estimate, the Job page and this limit all count the chunks the job touches: a box off the chunk grid touches more chunks than its area (a 16 x 16 box can touch 4).
 
 It waits (never skips) at the world border, spawn protection, claimed chunks and chunks under someone else's Ward Crystal.
 
 ## Power
 
-Each block costs the tier's energy plus the distance fee for each chunk between the controller's chunk and the chunk being mined. Power goes into any casing.
+Each block costs the tier's energy plus the distance fee for each chunk between the controller's chunk and the chunk being mined. Power goes into any casing. The quarry always shows its energy in OP.
+
+The energy bar and the Job page show the draw now, in OP a tick. A Creative quarry needs no power: its bar is full and says Creative: free.
 
 ## Chunk loading
 
@@ -107,6 +113,7 @@ From the Laser Drill: Fortune, Silk Touch, Shears, Liquid Void, Muffler, Filter 
 - **Items**: a switch each. Dirt, stone and cobblestone are on at first.
 - It keeps the dirt and stone it mines in a buffer for Restore. Ores and the rest go to storage.
 - The estimate shows what the land needs and what it has to hand.
+- **Restore now** fills the last finished job's area back, the same way as Fill.
 
 ### Sides tab
 

@@ -408,9 +408,10 @@ public final class QuarryMath {
     }
 
     /**
-     * A job's plan: its pieces in order. {@link #total} pieces; {@link #chunks} what counts against the cap (the Lane
-     * and the Tunnel: every chunk they touch; the Box: its area in whole chunks, a side rounded up, so the tier's
-     * largest box fits the cap wherever it sits).
+     * A job's plan: its pieces in order. {@link #total} pieces; {@link #chunks} what counts against the cap. #519: in
+     * every mode that is the chunks the job touches (one piece each), so the Setup estimate, the Job page's count and
+     * the cap all count the same thing. A box that crosses chunk lines touches more chunks than its area (a 16 x 16 box
+     * off the grid touches 4).
      */
     public interface Plan {
         int total();
@@ -479,9 +480,9 @@ public final class QuarryMath {
             return alongCount() * acrossCount();
         }
 
+        /** #519: the chunks it touches, as {@link #total} (was its area in whole chunks for a box). */
         public int chunks() {
-            if (!box) return total();
-            return ((maxX - minX + 1 + 15) / 16) * ((maxZ - minZ + 1 + 15) / 16);
+            return total();
         }
 
         public Part part(int i) {

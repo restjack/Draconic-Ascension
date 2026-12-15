@@ -38,7 +38,7 @@ public final class QuarryInfoText {
             out.add(Component.translatable(L + "job", r.percent()).withStyle(ChatFormatting.AQUA));
             out.add((r.secondsLeft() < 0 ? Component.translatable(L + "left.unknown")
                     : Component.translatable(L + "left", NumberFormat.duration(r.secondsLeft()))).withStyle(ChatFormatting.GRAY));
-            if (!free) out.add(Component.translatable(L + "power", NumberFormat.opt(r.opPerTick())).withStyle(ChatFormatting.GRAY));
+            if (!free) out.add(Component.translatable(L + "power", QuarryOp.opt(r.opPerTick())).withStyle(ChatFormatting.GRAY));
         }
         out.add((r.fill() < 0 ? Component.translatable(L + "storage.none")
                 : r.held() > 0 ? Component.translatable(L + "storage.held", r.fill(), NumberFormat.full(r.held()))
