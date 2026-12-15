@@ -218,6 +218,20 @@ public final class QuarryWorld {
         return null;
     }
 
+    /**
+     * #519: water or lava beside or above {@code pos} (not below): a plug the quarry made there still holds it back, so it
+     * stays; with none it is mined at the end of the job.
+     */
+    public static boolean fed(ServerLevel level, BlockPos pos) {
+        BlockPos.MutableBlockPos n = new BlockPos.MutableBlockPos();
+        for (Direction d : Direction.values()) {
+            if (d == Direction.DOWN) continue;
+            n.setWithOffset(pos, d);
+            if (level.isLoaded(n) && !level.getBlockState(n).getFluidState().isEmpty()) return true;
+        }
+        return false;
+    }
+
     /** #516: a block a liquid is made into (packed ice, obsidian, cobblestone): on the edge it is kept as the seal. */
     public static boolean sealBlock(BlockState state) {
         return state.is(Blocks.PACKED_ICE) || state.is(Blocks.OBSIDIAN) || state.is(Blocks.COBBLESTONE);

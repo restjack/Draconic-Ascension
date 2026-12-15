@@ -74,7 +74,7 @@ These are the defaults; server owners can change them in the `[crystalQuarry]` s
 
 Liquids in the area never pour into the pit. Before the quarry mines a layer, the water in it and in the layer above freezes to packed ice, lava sources turn to obsidian and flowing lava to cobblestone. Then they are mined like other blocks: packed ice gives nothing without Silk Touch, obsidian gives obsidian. A waterlogged block is drained first. Each liquid made solid costs as much power as a block.
 
-Liquid outside the area is never touched. Where water or lava sits just outside the edge, the edge block is mined and its spot sealed with the liquid made solid; with **Safe Edges** the edge block stays instead. Liquid Void (to a tank) and Lava to Power (to energy) take the liquid first when they are fitted. Other fluids are stepped over.
+Liquid outside the area is never touched. Where water or lava sits just outside the edge, the edge block is mined and its spot sealed with the liquid made solid; with **Safe Edges** the edge block stays instead. While a chunk is mined, its sides facing parts of the area not yet mined are sealed the same way. At the end, each block it made solid that no liquid touches any more is mined, so only the outer edge with liquid still outside stays sealed. Liquid Void (to a tank) and Lava to Power (to energy) take the liquid first when they are fitted. Other fluids are stepped over.
 
 Press **Start**. Stop keeps the job; Clear drops it. **Queue** adds the setup to the queue (up to 6 jobs); the next one starts when a job finishes.
 

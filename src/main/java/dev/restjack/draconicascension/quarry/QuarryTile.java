@@ -271,6 +271,11 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     private final java.util.Set<String> passed = new java.util.HashSet<>();
     /** #511 follow-up, the Restore module's pass: the ground kept before mining, the piece and layer being restored (-1 and unset: not started), blocks put back and spots left open. */
     private final QuarryRestore.Records records = new QuarryRestore.Records();
+    /**
+     * #519: where this job made a liquid solid (packed ice, obsidian, cobblestone) and it is still there: each one no
+     * liquid feeds any more is mined at the end ({@link #clearPlugs}), so only the edge seal stays.
+     */
+    private final it.unimi.dsi.fastutil.longs.LongOpenHashSet made = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
     private int restoreIndex = -1, restoreY = Integer.MIN_VALUE, restoreMissing;
     private long restorePlaced;
     /** The copy the piece being restored is filled from (the seed's or the plain shape), worked out once a piece. */
@@ -313,6 +318,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public int testScanned, testEdgeKept, testSmelted, testLava, testCleanCut, testTorches, testWardLinked, testRiftSent;
     /** GameTests only (#516): liquid blocks made solid (frozen, turned to obsidian or cobblestone), waterlogged blocks drained, edge spots sealed. */
     public int testSolid, testDrained, testSealed;
+    /** #519: plugs mined at the end, plugs kept as the edge seal (GameTests). */
+    public int testPlugsMined, testPlugsKept;
     /** GameTests only (part 5): the alerts sent, in order (null: not kept). Kept whether or not the owner is online. */
     public @Nullable List<QuarryInfo.Cause> testAlerts;
     /** GameTests only (#511 follow-up): where the seed copies come from (null: the level's own); pieces filled from the seed copy and from the plain shape. */
@@ -995,6 +1002,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         restorePlaced = 0;
         restoreMissing = 0;
         mined.set(0);
+        plugsMined = 0; // #519
         total.set(pl.total());
         index.set(0);
         jobOn.set(true);
@@ -1346,6 +1354,11 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         FakePlayer as = QuarryWorld.as(sl, owner.get(), owner.name());
         double speed = QuarryMath.speed(u, tier) * QuarryModules.speedFactor(effects(), m);
         if (allDone(pl)) {
+            long plugCost = QuarryMath.cost(u, tier, 0);
+            if (clearPlugs(sl, m, as, plugCost, null) != null) {
+                Arrays.fill(budgets, 0);
+                return State.NO_POWER;
+            }
             if (restoreWanted(m)) {
                 if (!records.isEmpty()) { // #511 follow-up: the restore pass (#517: what chunk by chunk left), then the end
                     State r = restorePass(sl, u, pl, as, speed);
@@ -1354,6 +1367,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 if (restoreMissing > 0) reply("restore.short", NumberFormat.full(restorePlaced), NumberFormat.full(restoreMissing));
                 else if (restorePlaced > 0) ok("restore.done", NumberFormat.full(restorePlaced));
             }
+            if (restorePlaced == 0 && restoreMissing == 0 && (plugsMined > 0 || !made.isEmpty()))
+                ok("plugs", NumberFormat.full(plugsMined), NumberFormat.full(made.size())); // #519: the rule, said once
             return finish(sl);
         }
         int percent = QuarryModules.percent(moduleCosts(), m);
@@ -1430,6 +1445,9 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         long cost = QuarryModules.withPercent(QuarryMath.cost(u, tier, distance(part)), percent);
         boolean edges = m.has(QuarryModules.Kind.SAFE_EDGES), lavaPower = m.has(QuarryModules.Kind.LAVA_POWER);
         int[] box = areaBox(pl); // #516: always, for the liquid seal at the edge (part 4b: Safe Edges)
+        // #519: the seal also goes against liquid in the area's pieces not mined yet, so none runs into this pit; those
+        // inner seals are mined at the end once nothing feeds them (clearPlugs)
+        int[] pieceBox = {part.x0(), box[1], part.z0(), part.x1(), box[4], part.z1()};
         boolean oresOnly = this.oresOnly.get(), drain = drainOnly.get();
         long solid = QuarryMath.solidifyCost(cost, effects().solidifyPercent());
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -1484,7 +1502,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             }
             // #516, no Safe Edges: a block on the edge with water or lava just outside is mined and its spot sealed with
             // that liquid made solid, so the liquid freezes where it would come in; one already sealed (frozen) stays
-            BlockState seal = step || edges || oresOnly ? null : QuarryWorld.sealFor(sl, pos, box);
+            BlockState seal = step || edges || oresOnly ? null : QuarryWorld.sealFor(sl, pos, pieceBox);
             if (seal != null && QuarryWorld.sealBlock(bs)) {
                 seal = null;
                 step = true;
@@ -1520,6 +1538,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             boolean ore = bs.is(Tags.Blocks.ORES);
             if (oresOnly) sl.setBlock(p, oreStone(bs), Block.UPDATE_ALL);
             else sl.removeBlock(p, false);
+            made.remove(p.asLong()); // #519
             if (cost > 0) energy.modifyEnergyStored(-cost);
             mined.set(mined.get() + 1);
             budgets[h] -= 20;
@@ -1540,6 +1559,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             if (seal != null && sl.getBlockState(p).isAir()) { // #516: the edge sealed
                 sl.setBlock(p, seal, Block.UPDATE_ALL);
                 if (solid > 0) energy.modifyEnergyStored(-solid);
+                made.add(p.asLong()); // #519
                 testSealed++;
             }
             boolean room = flush(sl);
@@ -1695,9 +1715,48 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         return a;
     }
 
+    /** #519: the plugs mined in this job (for the end message). */
+    private long plugsMined;
+
+    /**
+     * #519: mines each plug this job made ({@link #made}) that no water or lava feeds any more (beside or above it,
+     * {@link QuarryWorld#fed}): ice frozen inside the pit, or a seal whose liquid went away. A plug still holding back
+     * liquid stays: that is the edge seal. Each costs {@code cost} like a mined block; drops go to Output. Only the plugs
+     * in {@code only} when given. Returns NO_POWER when the store can't pay (the rest waits), else null.
+     */
+    private @Nullable State clearPlugs(ServerLevel sl, QuarryModules.Active m, FakePlayer as, long cost, @Nullable Part only) {
+        if (made.isEmpty()) return null;
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        var it = made.iterator();
+        while (it.hasNext()) {
+            long k = it.nextLong();
+            q.set(BlockPos.getX(k), BlockPos.getY(k), BlockPos.getZ(k));
+            if (only != null && (q.getX() >> 4 != only.cx() || q.getZ() >> 4 != only.cz())) continue;
+            if (!sl.isLoaded(q)) continue;
+            BlockState bs = sl.getBlockState(q);
+            if (!QuarryWorld.sealBlock(bs) || sl.getServer().isUnderSpawnProtection(sl, q, as) || QuarryWorld.cancelled(sl, q, bs, as)) {
+                it.remove(); // gone, or no longer ours to mine
+                continue;
+            }
+            if (QuarryWorld.fed(sl, q)) continue; // the edge seal
+            if (cost > 0 && energy.getOPStored() < cost) return State.NO_POWER;
+            BlockPos p = q.immutable();
+            for (ItemStack d : QuarryWorld.drops(sl, p, bs, as, QuarryWorld.tool(sl, m.fortune(), m.silk(), false))) dropped(m, d);
+            sl.removeBlock(p, false);
+            if (cost > 0) energy.modifyEnergyStored(-cost);
+            it.remove();
+            plugsMined++;
+            testPlugsMined++;
+        }
+        testPlugsKept = made.size();
+        setChanged();
+        return null;
+    }
+
     /** No restore pass: the kept ground and the pass's place go (the last pass's counts stay for the status until a new job). */
     private void endRestore() {
         records.clear();
+        made.clear(); // #519: the plugs of the job go with it
         restoreIndex = -1;
         restoreY = Integer.MIN_VALUE;
         restoreCopy = null;
@@ -1738,6 +1797,9 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      */
     private void pieceMined(ServerLevel sl, Part part, QuarryMath.Cursor c, int i, Plan pl, QuarryModules.Active m, int h) {
         if (chunkRestore(m) && records.has(i)) {
+            // #519: the piece's plugs go before it is filled back (what the store can't pay for stays in the ground)
+            clearPlugs(sl, m, QuarryWorld.as(sl, owner.get(), owner.name()), QuarryMath.cost(tuning(), tier, distance(part)), part);
+            made.removeIf(k -> part.cx() == BlockPos.getX(k) >> 4 && part.cz() == BlockPos.getZ(k) >> 4);
             c.index = i; // the cursor stepped on (Cursor.nextChunk): it stays on the piece, so its chunk stays held
             c.top = QuarryMath.Cursor.UNSET;
             headRestore[h] = i;
@@ -2454,13 +2516,16 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             case VOID -> clearLiquid(sl, p, bs);
             case DRAIN -> {
                 if (m.liquidVoid()) toTank(sl, bs.getFluidState());
-                sl.setBlock(p, QuarryWorld.solidOf(step, bs), Block.UPDATE_ALL);
+                BlockState to = QuarryWorld.solidOf(step, bs);
+                sl.setBlock(p, to, Block.UPDATE_ALL);
+                if (QuarryWorld.sealBlock(to)) made.add(p.asLong()); // #519
                 testDrained++;
             }
             default -> {
                 BlockState to = QuarryWorld.solidOf(step, bs);
                 if (to == null) return null;
                 sl.setBlock(p, to, Block.UPDATE_ALL);
+                if (QuarryWorld.sealBlock(to)) made.add(p.asLong()); // #519
                 testSolid++;
             }
         }
@@ -3152,6 +3217,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             if (!found.get().isEmpty()) t.put("found", found.get().copy()); // part 5
             if (!passed.isEmpty()) t.put("passed", strings(new ArrayList<>(passed)));
             if (!records.isEmpty()) t.put("restore", records.save()); // #511 follow-up
+            if (!made.isEmpty()) t.putLongArray("made", made.toLongArray()); // #519
+            if (plugsMined > 0) t.putLong("plugs", plugsMined);
             if (restoreIndex >= 0) t.putIntArray("restoring", new int[]{restoreIndex, restoreY, restoreMissing, (int) Math.min(Integer.MAX_VALUE, restorePlaced)});
             else if (restorePlaced > 0 || restoreMissing > 0) t.putIntArray("restoring", new int[]{-1, 0, restoreMissing, (int) Math.min(Integer.MAX_VALUE, restorePlaced)});
             int[] hr = new int[heads() * 2]; // #517: each head's piece it fills back, and its layer
@@ -3245,6 +3312,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             passed.addAll(strings(t, "passed"));
             if (!item) { // #511 follow-up: placed somewhere else, the kept ground is not where the job is any more
                 t.getCompound("restore").ifPresent(records::load);
+                for (long k : t.getLongArray("made").orElse(new long[0])) made.add(k); // #519
+                plugsMined = t.getLongOr("plugs", 0L);
                 int[] r = t.getIntArray("restoring").orElse(new int[0]);
                 if (r.length >= 4) {
                     restoreIndex = r[0];

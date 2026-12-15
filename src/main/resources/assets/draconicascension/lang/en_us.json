@@ -8743,6 +8743,7 @@
   "msg.draconicascension.quarry.info.drain.off": "Drain only: off",
   "msg.draconicascension.quarry.restore.done": "Land put back: %s blocks.",
   "msg.draconicascension.quarry.restore.short": "Land put back: %s blocks. %s spots left open: not enough of the items the Restore tab allows.",
+  "msg.draconicascension.quarry.plugs": "Ice and stone it made inside the hole, mined: %s. Kept as the seal (liquid still outside): %s.",
   "screen.draconicascension.quarry.continue": "Continue",
   "screen.draconicascension.quarry.continue.info": "Leaves this find alone and carries on. A spawner or a chest is stepped over and kept; a geode or a structure is mined.",
   "screen.draconicascension.quarry.alerts": "Alerts",

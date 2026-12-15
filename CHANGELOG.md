@@ -276,6 +276,8 @@ CodeChicken Lib `port.3`.
   16 x 16 box off the chunk grid shows 4 chunks everywhere (#519).
 - Crystal Quarry: the energy bar and the Job page show the live draw in OP a tick, and a Creative quarry's bar is
   full and says "Creative: free" instead of an empty 1,000 OP store (#519).
+- Crystal Quarry: a box over a lake ends as an empty hole. Ice made inside the area is mined at the end, and only the
+  spots on the outer edge with water or lava still outside stay sealed (#519).
 
 ## [1.10.0] - 2026-12-08
 

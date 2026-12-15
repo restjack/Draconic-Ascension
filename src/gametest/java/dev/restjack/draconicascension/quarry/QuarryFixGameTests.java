@@ -30,7 +30,9 @@ public final class QuarryFixGameTests {
         String box = DAGameTests.AIR_32x4x32;
         return List.of(
                 new DAGameTests.Test("quarry_fix_chunk_count", box, 100, QuarryFixGameTests::chunkCount),
-                new DAGameTests.Test("quarry_fix_power_meter", box, 300, QuarryFixGameTests::powerMeter));
+                new DAGameTests.Test("quarry_fix_power_meter", box, 300, QuarryFixGameTests::powerMeter),
+                new DAGameTests.Test("quarry_fix_storage_room", box, 400, QuarryFixGameTests::storageRoom),
+                new DAGameTests.Test("quarry_fix_lake_hole", box, 400, QuarryFixGameTests::lakeHole));
     }
 
     /**
@@ -103,6 +105,78 @@ public final class QuarryFixGameTests {
                     ok(h, t.stop(null), "Stop");
                 })
                 .thenWaitUntil(() -> h.assertValueEqual(t.drawNow(), 0L, "no draw once stopped"))
+                .thenSucceed();
+    }
+
+    /**
+     * Item 4: the owner saw "the storage is full" at Mined 5, Held 1, with one Out chest. The same setup here (a lake in
+     * a 16 x 16 box, one chest beside a casing, the real speed) must never wait for room and must end with every drop
+     * in the chest.
+     */
+    static void storageRoom(GameTestHelper h) {
+        Site s = site(h);
+        floor(h);
+        fillF(h, s, 1, 1, Blocks.SAND);
+        fillF(h, s, 2, 2, Blocks.DIRT);
+        for (int x = 3; x < 13; x++) for (int z = 3; z < 13; z++) h.setBlock(s.inF(x, 2, z), Blocks.WATER);
+        QuarryTile t = build(h, s, QuarryMath.CREATIVE, true);
+        t.testTuning = null;
+        Direction d = s.dir() == QuarryMath.EAST ? Direction.EAST : Direction.WEST;
+        BlockPos chest = s.controller().relative(d, 2);
+        h.setBlock(chest, Blocks.CHEST);
+        QuarryMath.Spec sp = t.setup().withMode(QuarryMath.BOX).onSide(s.dir()).resized(16, 2, 16);
+        ok(h, t.setup(null, sp.withBox(sp.side(), sp.bx(), 0, sp.bz(), 16, 2, 16)), "box");
+        boolean[] full = {false};
+        h.startSequence().thenIdle(2)
+                .thenExecute(() -> ok(h, t.start(null), "Start"))
+                .thenWaitUntil(() -> {
+                    full[0] |= t.stateNow() == QuarryMath.State.OUTPUT_FULL;
+                    h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "the job");
+                })
+                .thenExecute(() -> {
+                    h.assertFalse(full[0], "The quarry waited for room with an Out chest beside it");
+                    h.assertValueEqual(t.pending().size(), 0, "held stacks");
+                    h.assertTrue(t.mined.get() > 5, "More than 5 blocks mined");
+                    var inv = (net.minecraft.world.Container) h.getBlockEntity(chest, net.minecraft.world.level.block.entity.ChestBlockEntity.class);
+                    h.assertFalse(inv.isEmpty(), "The chest got the drops");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Item 2: a box over two chunks with a lake in it and one water source just outside its east edge. Water from the
+     * chunk not yet mined runs into the first pit and is frozen there; at the end every such plug is mined, so the box
+     * ends as an empty hole with only the one edge spot sealed.
+     */
+    static void lakeHole(GameTestHelper h) {
+        Site s = site(h);
+        floor(h);
+        int x0 = s.f().getX() >= 4 ? -4 : 12, x1 = x0 + 7, z0 = 0, z1 = 5; // crosses a chunk line, clear of the quarry
+        for (int x = x0 - 2; x <= x1 + 2; x++)
+            for (int z = z0; z <= z1 + 1; z++)
+                for (int y = 1; y <= 2; y++) h.setBlock(s.inF(x, y, z), Blocks.DIRT);
+        for (int x = x0 + 1; x < x1; x++) for (int z = z0 + 1; z < z1; z++) h.setBlock(s.inF(x, 2, z), Blocks.WATER);
+        BlockPos outside = s.inF(x1 + 1, 2, 2), seal = s.inF(x1, 2, 2);
+        h.setBlock(outside, Blocks.WATER);
+        QuarryTile t = quarry(h, s, QuarryMath.DRAKE, 400);
+        t.testEffects = QuarryModules.Effects.DEFAULT;
+        boxInF(h, t, s, x0, 1, z0, x1, 2, z1);
+        h.startSequence().thenIdle(2)
+                .thenExecute(() -> ok(h, t.start(null), "Start"))
+                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "done"))
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    h.assertTrue(QuarryLiquidGameTests.waterSource(h, outside), "the water outside is untouched");
+                    h.assertBlockPresent(Blocks.PACKED_ICE, seal);
+                    for (int x = x0; x <= x1; x++)
+                        for (int z = z0; z <= z1; z++)
+                            for (int y = 1; y <= 2; y++) {
+                                BlockPos p = s.inF(x, y, z);
+                                if (!p.equals(seal)) h.assertBlockPresent(Blocks.AIR, p);
+                            }
+                    h.assertValueEqual(t.testPlugsKept, 1, "plugs kept (the edge seal)");
+                    h.assertTrue(t.testPlugsMined > 0, "Ice frozen inside the pit was mined: " + t.testPlugsMined);
+                })
                 .thenSucceed();
     }
 }
