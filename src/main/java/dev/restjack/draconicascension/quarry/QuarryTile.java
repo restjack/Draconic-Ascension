@@ -128,11 +128,14 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public static final int PKT_REDSTONE = 14;
     /** #517: the Restore tab's settings (a {@link #restoreTag} tag); step a storage side (int key, int steps: 1 next, -1 back). */
     public static final int PKT_RESTORE_SET = 15, PKT_SIDE = 16;
+    /** #519: the Restore tab's Restore now (no data): fill back the last finished job's area. */
+    public static final int PKT_RESTORE_NOW = 17;
     /**
      * Part 5: the info switches: alerts muted, the beacon over the working chunk, stop at finds. #511 follow-up: the
-     * Setup page's Ores only ({@link #oresOnly}). #516: the Setup page's Drain only ({@link #drainOnly}).
+     * Setup page's Ores only ({@link #oresOnly}). #516: the Setup page's Drain only ({@link #drainOnly}). #519: the Setup
+     * page's Restore only ({@link #restoreOnly}).
      */
-    public static final int INFO_MUTE = 0, INFO_BEACON = 1, INFO_FINDS = 2, INFO_ORES = 3, INFO_DRAIN = 4;
+    public static final int INFO_MUTE = 0, INFO_BEACON = 1, INFO_FINDS = 2, INFO_ORES = 3, INFO_DRAIN = 4, INFO_RESTORE = 5;
     /** Part 3, server to client: an ore was mined (long: its position); the job finished (no data). */
     public static final int PKT_FX_ORE = 20, PKT_FX_FINISH = 21;
     /** Positions it looks at in one tick at most (air and stepped-over blocks), so a tall empty chunk is cheap. */
@@ -228,6 +231,13 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      * tank (or away) and mines nothing else, to empty a lake or a lava pool.
      */
     public final ManagedBool drainOnly = register(new ManagedBool("drain_only", false, DataFlags.SYNC_TILE));
+    /**
+     * #519: Restore only (the Setup page, needs the Restore module): the job mines nothing, it only fills the Box or Lane
+     * area back, from this quarry's saved ground, else the seed, else level ground ({@link #prepOnly}).
+     */
+    public final ManagedBool restoreOnly = register(new ManagedBool("restore_only", false, DataFlags.SYNC_TILE));
+    /** #519: a finished Box or Lane job to fill back with Restore now ({@link #lastSpec}). */
+    public final ManagedBool hasLast = register(new ManagedBool("has_last", false, DataFlags.SYNC_TILE));
     /** #517: the Restore tab's settings ({@link #restoreTag}); saved in writeExtraNBT and on the dropped controller. */
     public final ManagedNBT restoreSet = register(new ManagedNBT("restore_set", restoreTag(QuarryRestoreSettings.DEFAULT), DataFlags.SYNC_TILE));
     /**
@@ -276,6 +286,15 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      * liquid feeds any more is mined at the end ({@link #clearPlugs}), so only the edge seal stays.
      */
     private final it.unimi.dsi.fastutil.longs.LongOpenHashSet made = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+    /** #519: the ground the last finished Box or Lane job kept before mining, by its piece, and its area (Restore now). */
+    private final QuarryRestore.Records lastGround = new QuarryRestore.Records();
+    private @Nullable Spec lastSpec;
+    /** #519: this job is Restore only; the next piece {@link #prepOnly} gives a shape; level ground (y, top block). */
+    private boolean onlyJob;
+    private int onlyPrep, levelY;
+    private @Nullable String levelTop;
+    /** #519: Restore only pieces shaped from the saved ground, the seed, level ground (GameTests). */
+    public int testOnlySaved, testOnlySeed, testOnlyLevel;
     private int restoreIndex = -1, restoreY = Integer.MIN_VALUE, restoreMissing;
     private long restorePlaced;
     /** The copy the piece being restored is filled from (the seed's or the plain shape), worked out once a piece. */
@@ -369,6 +388,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         setServerSidePacketHandler(PKT_REDSTONE, (in, p) -> stepRedstone(p, in.readInt()));
         setServerSidePacketHandler(PKT_RESTORE_SET, (in, p) -> setRestore(p, restoreOf(in.readCompoundNBT())));
         setServerSidePacketHandler(PKT_SIDE, (in, p) -> stepSide(p, in.readInt(), in.readInt()));
+        setServerSidePacketHandler(PKT_RESTORE_NOW, (in, p) -> restoreNow(p));
         mods.set(modsDefault());
         setClientSidePacketHandler(PKT_FX_ORE, in -> clientFx.ore(this, BlockPos.of(in.readLong())));
         setClientSidePacketHandler(PKT_FX_FINISH, in -> clientFx.finish(this));
@@ -968,7 +988,52 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             setChanged();
             return ok("resumed");
         }
-        return begin(setup());
+        if (!restoreOnly.get()) return begin(setup());
+        String no = onlyRefusal(setup());
+        if (no != null) return reply(no);
+        String r = begin(setup());
+        if (r == null) startOnly();
+        return r;
+    }
+
+    /** #519: why a Restore only job can't start ({@code s}: its area), or null. */
+    private @Nullable String onlyRefusal(Spec s) {
+        if (!activeModules().restore()) return "restore_only.module";
+        if (s.mode() == QuarryMath.TUNNEL) return "restore_only.tunnel";
+        return null;
+    }
+
+    /** #519: the job just begun mines nothing: every piece counts as mined, and the restore pass does the work. */
+    private void startOnly() {
+        Plan pl = plan();
+        onlyJob = true;
+        onlyPrep = 0;
+        levelTop = null;
+        if (pl != null) {
+            cursor.index = pl.total();
+            nextPiece = pl.total();
+        }
+        setChanged();
+    }
+
+    /** #519 server: Restore now (the Restore tab): a Restore only job over the last finished job's area. */
+    public @Nullable String restoreNow(@Nullable ServerPlayer p) {
+        if (p != null && !mayEdit(p)) return reply("locked");
+        if (!formed.get()) return reply("not_formed");
+        if (!featureOn()) return reply("feature_off");
+        if (jobOn.get()) return reply("job_set");
+        if (lastSpec == null) return reply("restore_only.none");
+        String no = onlyRefusal(lastSpec);
+        if (no != null) return reply(no);
+        oresOnly.set(false); // a fill digs nothing: Ores only and Drain only go off
+        drainOnly.set(false);
+        String r = begin(lastSpec);
+        if (r == null) startOnly();
+        return r;
+    }
+
+    public void requestRestoreNow() {
+        sendPacketToServer(out -> {}, PKT_RESTORE_NOW);
     }
 
     /** Starts a job from a setup when it fits (the cap, the tier's box). Null when started, else the refusal's key. */
@@ -1003,6 +1068,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         restoreMissing = 0;
         mined.set(0);
         plugsMined = 0; // #519
+        onlyJob = false;
         total.set(pl.total());
         index.set(0);
         jobOn.set(true);
@@ -1108,6 +1174,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         cursor.top = QuarryMath.Cursor.UNSET;
         endHeads();
         endRestore();
+        onlyJob = false; // #519
         emptyBuffer(); // #517
         passed.clear();
         if (!found.get().isEmpty()) found.set(new CompoundTag());
@@ -1354,6 +1421,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         FakePlayer as = QuarryWorld.as(sl, owner.get(), owner.name());
         double speed = QuarryMath.speed(u, tier) * QuarryModules.speedFactor(effects(), m);
         if (allDone(pl)) {
+            if (onlyJob && restoreWanted(m)) { // #519: Restore only: each piece's shape first
+                State w = prepOnly(sl, pl);
+                if (w != null) return w;
+            }
             long plugCost = QuarryMath.cost(u, tier, 0);
             if (clearPlugs(sl, m, as, plugCost, null) != null) {
                 Arrays.fill(budgets, 0);
@@ -1435,7 +1506,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 return State.RUNNING;
             }
             // #511 follow-up: the ground before any of it is mined, for the restore pass (a piece given back keeps its first)
-            if (restoreWanted(m) && !records.has(i)) records.record(sl, part, i);
+            // #519: kept for every dig of a Box or Lane, so Restore now can fill it back later
+            if ((restoreWanted(m) || keepsGround()) && !records.has(i)) records.record(sl, part, i);
             setMapState(i, MAP_WORKING);
         }
         budgets[h] = Math.min(budgets[h] + speed, Math.max(20, speed + 20));
@@ -1668,6 +1740,11 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /** The Restore module is on and this job puts the land back: not with Ores only (nothing is dug out) or in a Tunnel. */
     private boolean restoreWanted(QuarryModules.Active m) {
         return m.restore() && !oresOnly.get() && !drainOnly.get() && job != null && job.mode() != QuarryMath.TUNNEL;
+    }
+
+    /** #519: a job that digs a Box or a Lane (not Ores only, Drain only, Restore only or a Tunnel): its ground is kept. */
+    private boolean keepsGround() {
+        return job != null && job.mode() != QuarryMath.TUNNEL && !oresOnly.get() && !drainOnly.get() && !onlyJob;
     }
 
     /** #517: the Restore tab's settings. */
@@ -1935,6 +2012,116 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             setChanged();
         }
         return y[0] > maxTop ? null : State.RESTORING;
+    }
+
+    /**
+     * #519 Restore only: gives each piece of the job the ground to fill up to, in this order: this quarry's saved ground
+     * (the last finished job's, by chunk), else the seed's copy when its #437 check agrees, else level ground (the usual
+     * height and top block just outside the area). The restore pass then fills them as after a job. Null when all are
+     * done; LOADING while a seed copy is made.
+     */
+    private @Nullable State prepOnly(ServerLevel sl, Plan pl) {
+        if (onlyPrep >= pl.total()) return null;
+        var src = testSource != null ? testSource : dev.restjack.draconicascension.laserdrill.SeedTerrain.of(sl);
+        int minY = sl.getMinY();
+        it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<int[]> saved = savedByChunk();
+        for (; onlyPrep < pl.total(); onlyPrep++) {
+            Part part = pl.part(onlyPrep);
+            int[] cols = new int[256], have = saved.get(chunkKey(part.cx(), part.cz()));
+            boolean any = false;
+            if (have != null)
+                for (int x = part.x0(); x <= part.x1(); x++)
+                    for (int z = part.z0(); z <= part.z1(); z++) {
+                        int c = have[QuarryRestore.index(x, z)];
+                        if (c == QuarryRestore.NONE) continue;
+                        cols[QuarryRestore.index(x, z)] = QuarryRestore.pack(QuarryRestore.y(c, minY), minY, records.paletteOf(lastGround.id(QuarryRestore.palette(c))));
+                        any = true;
+                    }
+            if (any) testOnlySaved++;
+            else if (src.supported() && !src.failed(part.cx(), part.cz())) {
+                var v = src.verdict(sl, part.cx(), part.cz());
+                var seed = v == null ? null : src.copy(part.cx(), part.cz());
+                if (seed == null && !src.failed(part.cx(), part.cz())) return State.LOADING;
+                if (seed != null && v == dev.restjack.draconicascension.laserdrill.LaserRestore.Verdict.OK) {
+                    for (int x = part.x0(); x <= part.x1(); x++)
+                        for (int z = part.z0(); z <= part.z1(); z++) {
+                            int top = seed.top(x, z);
+                            if (top == Integer.MIN_VALUE) continue;
+                            String id = BuiltInRegistries.BLOCK.getKey(seed.at(x, top, z).getBlock()).toString();
+                            cols[QuarryRestore.index(x, z)] = QuarryRestore.pack(top, minY, records.paletteOf(id));
+                            any = true;
+                        }
+                    if (any) testOnlySeed++;
+                }
+            }
+            if (!any) {
+                level(sl, pl);
+                int pal = records.paletteOf(levelTop);
+                for (int x = part.x0(); x <= part.x1(); x++)
+                    for (int z = part.z0(); z <= part.z1(); z++) cols[QuarryRestore.index(x, z)] = QuarryRestore.pack(levelY, minY, pal);
+                testOnlyLevel++;
+            }
+            records.put(onlyPrep, cols);
+            setChanged();
+        }
+        return null;
+    }
+
+    private static long chunkKey(int cx, int cz) {
+        return (long) cx << 32 | (cz & 0xFFFFFFFFL);
+    }
+
+    /** #519: the last finished job's saved ground by chunk (a chunk's columns, from each of its pieces). */
+    private it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<int[]> savedByChunk() {
+        var out = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<int[]>();
+        Plan last = lastSpec == null || lastGround.isEmpty() ? null : planOf(lastSpec);
+        if (last == null) return out;
+        for (int k = 0; k < last.total(); k++) {
+            int[] cols = lastGround.get(k);
+            if (cols == null) continue;
+            Part p = last.part(k);
+            int[] all = out.computeIfAbsent(chunkKey(p.cx(), p.cz()), c -> new int[256]);
+            for (int i = 0; i < 256; i++) if (cols[i] != QuarryRestore.NONE) all[i] = cols[i];
+        }
+        return out;
+    }
+
+    /**
+     * #519: level ground for Restore only, worked out once a job: the most common ground height on the ring of columns
+     * just outside the area, and the most common top block there; with none loaded, one below the controller and grass.
+     */
+    private void level(ServerLevel sl, Plan pl) {
+        if (levelTop != null) return;
+        int[] b = areaBox(pl);
+        Map<Integer, Integer> heights = new java.util.HashMap<>();
+        Map<String, Integer> tops = new java.util.HashMap<>();
+        List<int[]> ring = new ArrayList<>();
+        for (int x = b[0] - 1; x <= b[3] + 1; x++) {
+            ring.add(new int[]{x, b[2] - 1});
+            ring.add(new int[]{x, b[5] + 1});
+        }
+        for (int z = b[2]; z <= b[5]; z++) {
+            ring.add(new int[]{b[0] - 1, z});
+            ring.add(new int[]{b[3] + 1, z});
+        }
+        List<int[]> seen = new ArrayList<>();
+        for (int[] c : ring) {
+            if (!sl.isLoaded(new BlockPos(c[0], worldPosition.getY(), c[1])) || ownBlock(new BlockPos(c[0], worldPosition.getY(), c[1]))) continue;
+            int g = QuarryRestore.groundNow(sl, c[0], c[1]);
+            if (g == Integer.MIN_VALUE) continue;
+            heights.merge(g, 1, Integer::sum);
+            seen.add(new int[]{c[0], g, c[1]});
+        }
+        if (heights.isEmpty()) {
+            levelY = worldPosition.getY() - 1;
+            levelTop = "minecraft:grass_block";
+            return;
+        }
+        levelY = heights.entrySet().stream().max(Map.Entry.<Integer, Integer>comparingByValue().thenComparing(Map.Entry.comparingByKey())).get().getKey();
+        for (int[] c : seen)
+            if (c[1] == levelY) tops.merge(BuiltInRegistries.BLOCK.getKey(sl.getBlockState(new BlockPos(c[0], c[1], c[2])).getBlock()).toString(), 1, Integer::sum);
+        levelTop = tops.entrySet().stream().max(Map.Entry.<String, Integer>comparingByValue().thenComparing(Map.Entry.comparingByKey())).map(Map.Entry::getKey)
+                .orElse("minecraft:grass_block");
     }
 
     private void nextRestorePiece() {
@@ -2756,6 +2943,12 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
     /** The job ran to its end: it stops, lets its chunks go and tells the owner; the next queued job starts. */
     private State finish(ServerLevel sl) {
+        if (keepsGround()) { // #519: what Restore now fills back (pieces the Restore module already filled are not kept)
+            lastGround.load(records.save());
+            lastSpec = job;
+            hasLast.set(true);
+        }
+        onlyJob = false;
         endRestore();
         if (bufferTotal > 0) { // #517: what the pass did not use goes to Output
             emptyBuffer();
@@ -2881,13 +3074,28 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             case INFO_ORES -> { // #511 follow-up: a Setup switch, so only while no job is set
                 if (jobOn.get()) return reply("job_set");
                 oresOnly.set(on);
-                if (on) drainOnly.set(false);
+                if (on) {
+                    drainOnly.set(false);
+                    restoreOnly.set(false);
+                }
             }
             case INFO_DRAIN -> { // #516: a Setup switch too; needs Liquid Void fitted and on
                 if (jobOn.get()) return reply("job_set");
                 if (on && !activeModules().liquidVoid()) return reply("drain_needs_void");
                 drainOnly.set(on);
-                if (on) oresOnly.set(false);
+                if (on) {
+                    oresOnly.set(false);
+                    restoreOnly.set(false);
+                }
+            }
+            case INFO_RESTORE -> { // #519: a Setup switch too; needs the Restore module fitted and on
+                if (jobOn.get()) return reply("job_set");
+                if (on && !activeModules().restore()) return reply("restore_only.module");
+                restoreOnly.set(on);
+                if (on) {
+                    oresOnly.set(false);
+                    drainOnly.set(false);
+                }
             }
             case INFO_FINDS -> {
                 stopFinds.set(on);
@@ -2901,7 +3109,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             }
         }
         setChanged();
-        String k = which == INFO_MUTE ? "alerts" : which == INFO_BEACON ? "beacon" : which == INFO_ORES ? "ores" : which == INFO_DRAIN ? "drain" : "finds";
+        String k = which == INFO_MUTE ? "alerts" : which == INFO_BEACON ? "beacon" : which == INFO_ORES ? "ores" : which == INFO_DRAIN ? "drain"
+                : which == INFO_RESTORE ? "restore" : "finds";
         boolean shownOn = which == INFO_MUTE ? !on : on;
         return ok("info." + k + (shownOn ? ".on" : ".off"));
     }
@@ -3182,6 +3391,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (oresOnly.get()) t.putBoolean("ores_only", true); // #511 follow-up
         if (redstone.get() != 0) t.putInt("red", redstone.get()); // #515
         if (drainOnly.get()) t.putBoolean("drain_only", true); // #516
+        if (restoreOnly.get()) t.putBoolean("restore_only", true); // #519
         t.putBoolean("restore_pass", true); // #511 follow-up: Restore is the restore pass (older saves: see load)
         if (jobOn.get() && job != null) {
             t.putBoolean("job", true);
@@ -3219,6 +3429,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             if (!records.isEmpty()) t.put("restore", records.save()); // #511 follow-up
             if (!made.isEmpty()) t.putLongArray("made", made.toLongArray()); // #519
             if (plugsMined > 0) t.putLong("plugs", plugsMined);
+            if (onlyJob) t.putInt("only", onlyPrep); // #519: a Restore only job, the next piece to shape
             if (restoreIndex >= 0) t.putIntArray("restoring", new int[]{restoreIndex, restoreY, restoreMissing, (int) Math.min(Integer.MAX_VALUE, restorePlaced)});
             else if (restorePlaced > 0 || restoreMissing > 0) t.putIntArray("restoring", new int[]{-1, 0, restoreMissing, (int) Math.min(Integer.MAX_VALUE, restorePlaced)});
             int[] hr = new int[heads() * 2]; // #517: each head's piece it fills back, and its layer
@@ -3229,6 +3440,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 any |= headRestore[h] >= 0;
             }
             if (any) t.putIntArray("rheads", hr);
+        }
+        if (!item && lastSpec != null) { // #519: Restore now (kept in the world only: the ground is where the quarry stands)
+            t.put("last_spec", QuarrySpecs.save(lastSpec));
+            if (!lastGround.isEmpty()) t.put("last_ground", lastGround.save());
         }
         // #517: the Restore tab, the storage sides, the buffer
         t.put("rset", restoreSet.get().copy());
@@ -3268,6 +3483,14 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         oresOnly.set(t.getBooleanOr("ores_only", false));
         redstone.set((byte) RedstoneControl.STANDARD.load(t.getIntOr("red", 0))); // #515 (older saves: Always on)
         drainOnly.set(t.getBooleanOr("drain_only", false));
+        restoreOnly.set(t.getBooleanOr("restore_only", false)); // #519
+        onlyJob = t.getBooleanOr("job", false) && t.contains("only");
+        onlyPrep = item ? 0 : t.getIntOr("only", 0);
+        levelTop = null;
+        lastSpec = item ? null : t.getCompound("last_spec").map(QuarrySpecs::load).orElse(null);
+        lastGround.clear();
+        if (!item) t.getCompound("last_ground").ifPresent(lastGround::load);
+        hasLast.set(lastSpec != null);
         passed.clear();
         endRestore();
         if (t.getBooleanOr("job", false)) {
@@ -3379,6 +3602,19 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     }
 
     @Override
+    public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+        CompoundTag t = super.getUpdateTag(registries);
+        stripLastGround(t, 0); // #519: the screen never needs the saved ground; it can be large
+        return t;
+    }
+
+    private static void stripLastGround(CompoundTag t, int depth) {
+        if (t.contains("last_ground") && t.contains("rset")) t.remove("last_ground");
+        if (depth >= 3) return;
+        for (String k : List.copyOf(t.keySet())) t.getCompound(k).ifPresent(c -> stripLastGround(c, depth + 1));
+    }
+
+    @Override
     public void writeExtraNBT(CompoundTag tag) {
         super.writeExtraNBT(tag);
         CompoundTag t = data(false);
@@ -3414,7 +3650,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 || t.getIntOr("dir", 0) != QuarryMath.NORTH || t.getIntOr("length", DEFAULT_LENGTH) != DEFAULT_LENGTH || t.getBooleanOr("turn", false)
                 || t.getIntOr("floor", QuarryMath.FLOOR_BEDROCK) != QuarryMath.FLOOR_BEDROCK || t.contains("setup") || t.contains("queue") || t.contains("mods")
                 || t.contains("muted") || t.contains("beacon") || t.contains("no_finds") || t.contains("ores_only")
-                || t.contains("red") || t.contains("drain_only") || t.contains("sides") || t.contains("buffer")
+                || t.contains("red") || t.contains("drain_only") || t.contains("restore_only") || t.contains("sides") || t.contains("buffer")
                 || !t.getCompound("rset").map(r -> r.equals(restoreTag(QuarryRestoreSettings.DEFAULT))).orElse(true))
             components.set(Quarries.DATA.get(), CustomData.of(t));
     }

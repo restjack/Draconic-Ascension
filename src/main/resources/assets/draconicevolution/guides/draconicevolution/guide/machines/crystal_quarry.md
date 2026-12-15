@@ -66,9 +66,13 @@ These are the defaults; server owners can change them in the `[crystalQuarry]` s
 - **Box**: an exact box (width, length and height) on a side of the quarry, or marked with the Laser Drill. It may start above the quarry to cut into a hill.
 - **Tunnel**: a square tunnel 3 x 3 to 9 x 9 at a set Y, up to 1024 blocks long, with a floor and torches from the storage next to it.
 
-**Ores only** (a Setup switch, every mode): mines only the ores and puts their stone back, so the ground stays whole. It needs no module and costs no extra power.
+The Setup page picks what the job does: **Dig** (mine it all), **Ores**, **Drain** or **Fill**.
 
-**Drain** (Drain only, a Setup switch, needs Liquid Void): only clears the water and lava in the area into a tank (or away) and mines nothing else, to empty a lake or a lava pool.
+**Ores only** (every mode): mines only the ores and puts their stone back, so the ground stays whole. It needs no module and costs no extra power.
+
+**Drain** (Drain only, needs Liquid Void): only clears the water and lava in the area into a tank (or away) and mines nothing else, to empty a lake or a lava pool.
+
+**Fill** (Restore only, Box or Lane, needs Restore): mines nothing and fills the area back. The shape comes from this quarry's saved ground, else the world seed, else level ground like the land around it. It fills only air below the old ground, never your builds, and costs only the Restore cost.
 
 ## Water and lava
 
@@ -109,6 +113,7 @@ From the Laser Drill: Fortune, Silk Touch, Shears, Liquid Void, Muffler, Filter 
 - **Items**: a switch each. Dirt, stone and cobblestone are on at first.
 - It keeps the dirt and stone it mines in a buffer for Restore. Ores and the rest go to storage.
 - The estimate shows what the land needs and what it has to hand.
+- **Restore now** fills the last finished job's area back, the same way as Fill.
 
 ### Sides tab
 

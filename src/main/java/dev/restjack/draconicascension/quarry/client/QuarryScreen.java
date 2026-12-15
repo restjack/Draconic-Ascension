@@ -88,8 +88,11 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     private static final int TAB_GAP = 2;
     /** Part 4a: a module row's height on the Modules page, and the most rows (Chaotic's 8 slots). */
     private static final int MOD_ROW = 13, MOD_ROWS = 8;
-    /** #516: the Setup page's last row holds three switches: Preview, Ores only and Drain (their x past {@link #X}). */
-    private static final int ORES_X = 68, DRAIN_X = 148;
+    /**
+     * #516: the Setup page's last row holds the Preview switch, then (#519) one strip for what the job does: Dig, Ores
+     * (Ores only), Drain (Drain only) or Fill (Restore only), from this x past {@link #X}.
+     */
+    private static final int DO_X = 68;
     /** Part 4b: Creative's built-in modules, two columns of this many rows, this high. */
     private static final int CREATIVE_ROWS = 9, CREATIVE_ROW = 11;
     private static final int TAB_Y = 15, PAGE_Y = 34, PREVIEW_Y = PAGE_Y + 6 * ROW, EST_Y = PREVIEW_Y + ROW + 1,
@@ -415,6 +418,16 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         place(text(g, () -> needLine(0)).setTooltip(this::needTip), g, X, y, CW, 9);
         place(text(g, () -> needLine(1)).setTooltip(this::needTip), g, X, y + 10, CW, 9);
         place(text(g, this::bufferLine).setTooltip(this::bufferTip), g, X, y + 20, CW, 9);
+        // #519: fill back the last finished job's area now (a Restore only job)
+        place(FlatButton.create(g, () -> tr("restore.now")).setDisabled(() -> !tile.hasLast.get() || tile.jobOn.get())
+                .setTooltip(this::restoreNowTip).onPress(tile::requestRestoreNow), g, X, y + 32, 90, 14);
+    }
+
+    private List<Component> restoreNowTip() {
+        List<Component> l = new ArrayList<>(List.of(tr("restore.now"), tr("restore.now.info").withStyle(ChatFormatting.GRAY)));
+        if (!tile.hasLast.get()) l.add(tr("restore.now.none").withStyle(ChatFormatting.RED));
+        else if (tile.jobOn.get()) l.add(tr("msg.job_set").withStyle(GadgetView.good(false)));
+        return restoreHead(l);
     }
 
     private static boolean shift() {
@@ -664,16 +677,13 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         // every mode: the preview and the estimate
         SidePanel.flatToggleRow(g, X, PREVIEW_Y, () -> QuarryPreview.on(tile.getBlockPos()), () -> show(tr(QuarryPreview.toggle(tile) ? "msg.preview.on"
                 : "msg.preview.off")), tr("preview"), this::previewTip);
-        // #511 follow-up: Ores only (was the Restore module's job), every mode, set while no job is set
-        SidePanel.flatToggleRow(g, X + ORES_X, PREVIEW_Y, () -> tile.oresOnly.get(), () -> {
-            if (locked()) return;
-            tile.requestInfo(QuarryTile.INFO_ORES, !tile.oresOnly.get());
-        }, tr("ores"), () -> lockedLine(new ArrayList<>(List.of(tr("ores"), onOff(tile.oresOnly.get()), tr("ores.info").withStyle(ChatFormatting.GRAY)))));
-        // #516: Drain only (needs Liquid Void), every mode, set while no job is set; the row is short ("Drain") to fit three switches
-        SidePanel.flatToggleRow(g, X + DRAIN_X, PREVIEW_Y, () -> tile.drainOnly.get(), () -> {
-            if (locked()) return;
-            tile.requestInfo(QuarryTile.INFO_DRAIN, !tile.drainOnly.get());
-        }, tr("drain"), () -> lockedLine(new ArrayList<>(List.of(tr("drain.name"), onOff(tile.drainOnly.get()), tr("drain.info").withStyle(ChatFormatting.GRAY)))));
+        // #511 follow-up Ores only, #516 Drain only, #519 Restore only: one at a time, set while no job is set
+        List<Supplier<Component>> does = List.of(() -> tr("do.dig"), () -> tr("do.ores"), () -> tr("drain"), () -> tr("do.fill"));
+        place(new SegmentStrip(g, does, this::doing, k -> {
+            if (locked() || k == doing()) return;
+            if (k == 0) tile.requestInfo(doing() == 1 ? QuarryTile.INFO_ORES : doing() == 2 ? QuarryTile.INFO_DRAIN : QuarryTile.INFO_RESTORE, false);
+            else tile.requestInfo(k == 1 ? QuarryTile.INFO_ORES : k == 2 ? QuarryTile.INFO_DRAIN : QuarryTile.INFO_RESTORE, true);
+        }, this::doTip), g, X + DO_X, PREVIEW_Y + 2, CW - DO_X, 12);
         place(text(g, this::estimateChunks).setTooltip(this::estimateTip), g, X, EST_Y, CW, 9);
         place(text(g, this::estimateWork).setTooltip(this::estimateTip), g, X, EST_Y + 10, CW, 9);
     }
@@ -1000,6 +1010,22 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     }
 
     // ------------------------------------------------------------------ words
+
+    /** #519: what the job does: 0 dig, 1 Ores only, 2 Drain only, 3 Restore only. */
+    private int doing() {
+        return tile.restoreOnly.get() ? 3 : tile.drainOnly.get() ? 2 : tile.oresOnly.get() ? 1 : 0;
+    }
+
+    private List<Component> doTip(int k) {
+        List<Component> l = new ArrayList<>();
+        switch (k) {
+            case 1 -> l.addAll(List.of(tr("ores"), onOff(tile.oresOnly.get()), tr("ores.info").withStyle(ChatFormatting.GRAY)));
+            case 2 -> l.addAll(List.of(tr("drain.name"), onOff(tile.drainOnly.get()), tr("drain.info").withStyle(ChatFormatting.GRAY)));
+            case 3 -> l.addAll(List.of(tr("fill.name"), onOff(tile.restoreOnly.get()), tr("fill.info").withStyle(ChatFormatting.GRAY)));
+            default -> l.addAll(List.of(tr("do.dig.name"), tr("do.dig.info").withStyle(ChatFormatting.GRAY)));
+        }
+        return lockedLine(l);
+    }
 
     private List<Component> lockedLine(List<Component> l) {
         if (!editable()) l.add(tr("msg.job_set").withStyle(GadgetView.good(false)));

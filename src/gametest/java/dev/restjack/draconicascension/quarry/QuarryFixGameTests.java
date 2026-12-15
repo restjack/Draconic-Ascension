@@ -32,7 +32,11 @@ public final class QuarryFixGameTests {
                 new DAGameTests.Test("quarry_fix_chunk_count", box, 100, QuarryFixGameTests::chunkCount),
                 new DAGameTests.Test("quarry_fix_power_meter", box, 300, QuarryFixGameTests::powerMeter),
                 new DAGameTests.Test("quarry_fix_storage_room", box, 400, QuarryFixGameTests::storageRoom),
-                new DAGameTests.Test("quarry_fix_lake_hole", box, 400, QuarryFixGameTests::lakeHole));
+                new DAGameTests.Test("quarry_fix_lake_hole", box, 400, QuarryFixGameTests::lakeHole),
+                new DAGameTests.Test("quarry_fix_restore_saved", DAGameTests.AIR_32x6x32, 900, QuarryFixGameTests::restoreSaved),
+                new DAGameTests.Test("quarry_fix_restore_seed", DAGameTests.AIR_32x6x32, 400, QuarryFixGameTests::restoreSeed),
+                new DAGameTests.Test("quarry_fix_restore_level", DAGameTests.AIR_32x6x32, 400, QuarryFixGameTests::restoreLevel),
+                new DAGameTests.Test("quarry_fix_restore_cost", box, 400, QuarryFixGameTests::restoreCost));
     }
 
     /**
@@ -176,6 +180,198 @@ public final class QuarryFixGameTests {
                             }
                     h.assertValueEqual(t.testPlugsKept, 1, "plugs kept (the edge seal)");
                     h.assertTrue(t.testPlugsMined > 0, "Ice frozen inside the pit was mined: " + t.testPlugsMined);
+                })
+                .thenSucceed();
+    }
+
+    /** The chest touching the casings at {@code chest} set to Both, so the fill can take from it. */
+    static void both(GameTestHelper h, QuarryTile t, BlockPos chest) {
+        BlockPos a = h.absolutePos(chest), c = t.getBlockPos();
+        h.assertTrue(t.stepSide(null, QuarrySides.key(a.getX() - c.getX(), a.getY() - c.getY(), a.getZ() - c.getZ()), 1) == null, "chest set to Both");
+    }
+
+    /**
+     * Item 6, saved ground: a job mines F with the Restore module switched off; Restore now then fills it back from the
+     * ground the quarry saved (no seed here), with the dug items from the chest, mining nothing. A block a player put in
+     * the hole stays.
+     */
+    static void restoreSaved(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        QuarryRestoreGameTests.land(h, s);
+        BlockPos chest = s.controller().offset(0, 0, 2);
+        QuarryTile t = QuarryRestoreGameTests.ready(h, s, chest, QuarryRestore.NO_SEED);
+        BlockPos glass = s.inF(0, 5, 0);
+        ok(h, t.switchModule(null, QuarryModules.Kind.RESTORE, false), "Restore off");
+        h.startSequence().thenIdle(2)
+                .thenExecute(() -> ok(h, t.start(null), "Start"))
+                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "the dig"))
+                .thenExecute(() -> {
+                    h.assertValueEqual(t.mined.get(), 1_280L, "all mined");
+                    h.assertTrue(t.hasLast.get(), "Restore now is offered");
+                    h.setBlock(glass, Blocks.GLASS); // a player builds in the hole
+                    both(h, t, chest);
+                    ok(h, t.switchModule(null, QuarryModules.Kind.RESTORE, true), "Restore on");
+                    t.energy.modifyEnergyStored(t.energy.getMaxOPStored() - t.energy.getOPStored());
+                    ok(h, t.restoreNow(null), "Restore now");
+                })
+                .thenWaitUntil(() -> h.assertTrue(!t.jobOn.get() && t.stateNow() == QuarryMath.State.FINISHED, "the fill: " + t.stateNow()))
+                .thenExecute(() -> {
+                    QuarryRestoreGameTests.assertLand(h, s, glass, (x, z) -> false);
+                    h.assertBlockPresent(Blocks.GLASS, glass);
+                    h.assertValueEqual(t.mined.get(), 0L, "nothing mined by the fill");
+                    h.assertValueEqual(t.restored(), 1_279L, "all but under the glass");
+                    h.assertValueEqual(t.testOnlySaved, 1, "from the saved ground");
+                    h.assertValueEqual(t.testOnlySeed + t.testOnlyLevel, 0, "no other source");
+                })
+                .thenSucceed();
+    }
+
+    /** A Creative quarry with Restore on, Restore only set, the lane over F down to y 1, and {@code src} for the seed. */
+    static QuarryTile fillOnly(GameTestHelper h, Site s, dev.restjack.draconicascension.laserdrill.SeedTerrain.Source src) {
+        QuarryTile t = build(h, s, QuarryMath.CREATIVE, true);
+        t.testTuning = fast(400);
+        t.testSource = src;
+        QuarryGameTests.laneToF(h, t, s, 1);
+        ok(h, t.switchModule(null, QuarryModules.Kind.RESTORE, true), "Restore on");
+        ok(h, t.setInfo(null, QuarryTile.INFO_RESTORE, true), "Restore only");
+        return t;
+    }
+
+    /**
+     * Item 6, the seed: an empty F (dug by someone else, so nothing saved) is filled from the seed's copy when its
+     * check agrees: grass at y 5, dirt under it (the Restore tab's Dirt and stone), stone at y 1, the copy's cave at y
+     * 2 (x 0 to 3) left open.
+     */
+    static void restoreSeed(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        BlockPos f = h.absolutePos(s.inF(0, 0, 0));
+        int fx = f.getX(), fz = f.getZ(), y0 = f.getY();
+        var copy = new dev.restjack.draconicascension.laserdrill.SeedTerrain.Copy() {
+            @Override
+            public net.minecraft.world.level.block.state.BlockState at(int x, int y, int z) {
+                int rx = x - fx, rz = z - fz, ry = y - y0;
+                if (ry > 5) return Blocks.AIR.defaultBlockState();
+                if (ry == 5) return Blocks.GRASS_BLOCK.defaultBlockState();
+                if (ry == 2 && rx >= 0 && rx < 4 && rz >= 0 && rz < 16) return Blocks.AIR.defaultBlockState();
+                return Blocks.STONE.defaultBlockState();
+            }
+
+            @Override
+            public int top(int x, int z) {
+                return y0 + 5;
+            }
+        };
+        QuarryTile t = fillOnly(h, s, new dev.restjack.draconicascension.laserdrill.SeedTerrain.Source() {
+            @Override
+            public boolean supported() {
+                return true;
+            }
+
+            @Override
+            public dev.restjack.draconicascension.laserdrill.SeedTerrain.Copy copy(int cx, int cz) {
+                return copy;
+            }
+
+            @Override
+            public boolean failed(int cx, int cz) {
+                return false;
+            }
+
+            @Override
+            public dev.restjack.draconicascension.laserdrill.LaserRestore.Verdict verdict(net.minecraft.server.level.ServerLevel level, int cx, int cz) {
+                return dev.restjack.draconicascension.laserdrill.LaserRestore.Verdict.OK;
+            }
+        });
+        h.startSequence().thenIdle(2)
+                .thenExecute(() -> ok(h, t.start(null), "Start"))
+                .thenWaitUntil(() -> h.assertTrue(!t.jobOn.get() && t.stateNow() == QuarryMath.State.FINISHED, "the fill: " + t.stateNow()))
+                .thenExecute(() -> {
+                    for (int x = 0; x < 16; x++)
+                        for (int z = 0; z < 16; z++) {
+                            h.assertBlockPresent(Blocks.GRASS_BLOCK, s.inF(x, 5, z));
+                            h.assertBlockPresent(Blocks.STONE, s.inF(x, 1, z));
+                            for (int y = 2; y <= 4; y++) h.assertBlockPresent(y == 2 && x < 4 ? Blocks.AIR : Blocks.DIRT, s.inF(x, y, z));
+                        }
+                    h.assertValueEqual(t.testOnlySeed, 1, "from the seed");
+                    h.assertValueEqual(t.testOnlySaved + t.testOnlyLevel, 0, "no other source");
+                    h.assertValueEqual(t.mined.get(), 0L, "nothing mined");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Item 6, level ground: no saved ground and no seed, so F is filled level with the land round it: grass on top at
+     * y 3 like the land round it, dirt under it (the Restore tab's Dirt and stone). A block a player put in the hole stays.
+     */
+    static void restoreLevel(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        for (int x = -1; x <= 16; x++)
+            for (int z = -1; z <= 16; z++) {
+                if (x >= 0 && x < 16 && z >= 0 && z < 16) continue;
+                BlockPos p = s.inF(x, 1, z);
+                if (Math.abs(p.getX() - s.controller().getX()) <= 1 && Math.abs(p.getZ() - s.controller().getZ()) <= 1) continue;
+                h.setBlock(p, Blocks.STONE);
+                h.setBlock(s.inF(x, 2, z), Blocks.STONE);
+                h.setBlock(s.inF(x, 3, z), Blocks.GRASS_BLOCK);
+            }
+        BlockPos glass = s.inF(5, 2, 5);
+        h.setBlock(glass, Blocks.GLASS);
+        QuarryTile t = fillOnly(h, s, QuarryRestore.NO_SEED);
+        h.startSequence().thenIdle(2)
+                .thenExecute(() -> ok(h, t.start(null), "Start"))
+                .thenWaitUntil(() -> h.assertTrue(!t.jobOn.get() && t.stateNow() == QuarryMath.State.FINISHED, "the fill: " + t.stateNow()))
+                .thenExecute(() -> {
+                    for (int x = 0; x < 16; x++)
+                        for (int z = 0; z < 16; z++) {
+                            BlockPos p2 = s.inF(x, 2, z);
+                            h.assertBlockPresent(Blocks.DIRT, s.inF(x, 1, z));
+                            if (!p2.equals(glass)) h.assertBlockPresent(Blocks.DIRT, p2);
+                            h.assertBlockPresent(Blocks.GRASS_BLOCK, s.inF(x, 3, z));
+                            h.assertBlockPresent(Blocks.AIR, s.inF(x, 4, z));
+                        }
+                    h.assertBlockPresent(Blocks.GLASS, glass);
+                    h.assertValueEqual(t.testOnlyLevel, 1, "level ground");
+                    h.assertValueEqual(t.testOnlySaved + t.testOnlySeed, 0, "no other source");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Item 6, the cost: four dirt mined with Restore off, then Restore now with power for exactly four blocks put back
+     * (the Restore cost, 10% of a mined block) plus 5 OP: it puts all four back and leaves 5 OP, so nothing else is paid.
+     */
+    static void restoreCost(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        for (int i = 0; i < 4; i++) h.setBlock(s.inF(i, 1, 0), Blocks.DIRT);
+        BlockPos chest = s.controller().offset(0, 0, 2);
+        QuarryTile t = build(h, s, QuarryMath.DRAKE, true);
+        t.testTuning = fast(400);
+        t.testCosts = QuarryModules.Costs.DEFAULT;
+        t.testSource = QuarryRestore.NO_SEED;
+        h.setBlock(chest, Blocks.CHEST);
+        QuarryGameTests.laneToF(h, t, s, 1);
+        QuarryModuleGameTests.put(h, t, "item_wyvern_laser_restore");
+        ok(h, t.switchModule(null, QuarryModules.Kind.RESTORE, false), "Restore off");
+        long mine = QuarryMath.cost(t.testTuning, QuarryMath.DRAKE, 1), place = QuarryRestore.blockCost(mine, 10);
+        t.energy.modifyEnergyStored(t.energy.getMaxOPStored() - t.energy.getOPStored());
+        h.startSequence().thenIdle(2)
+                .thenExecute(() -> ok(h, t.start(null), "Start"))
+                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "the dig"))
+                .thenExecute(() -> {
+                    both(h, t, chest);
+                    ok(h, t.switchModule(null, QuarryModules.Kind.RESTORE, true), "Restore on");
+                    t.energy.modifyEnergyStored(4 * place + 5 - t.energy.getOPStored());
+                    ok(h, t.restoreNow(null), "Restore now");
+                })
+                .thenWaitUntil(() -> h.assertTrue(!t.jobOn.get() && t.stateNow() == QuarryMath.State.FINISHED, "the fill: " + t.stateNow()))
+                .thenExecute(() -> {
+                    h.assertValueEqual(t.restored(), 4L, "all four back");
+                    h.assertValueEqual(t.energy.getOPStored(), 5L, "only the Restore cost paid");
+                    for (int i = 0; i < 4; i++) h.assertBlockPresent(Blocks.DIRT, s.inF(i, 1, 0));
                 })
                 .thenSucceed();
     }

@@ -136,6 +136,9 @@ CodeChicken Lib `port.3`.
   stopped. A comparator on a casing or the controller reads the job: 0 no job, 1 to 14 while mining, 15 done (#515).
 - Crystal Quarry Restore and Sides tabs (#517): pick what Restore puts back, when (each chunk or after the job) and
   where it takes blocks from, and set each chest or tank next to the quarry to Out, In, Both or Off in a 3D view.
+- Crystal Quarry: Fill (Restore only) on the Setup page fills a Box or Lane back without mining it, and Restore now
+  on the Restore tab fills the last finished job back. The shape comes from the saved ground, else the seed, else level
+  ground; it fills only air and costs only the Restore cost (#519).
 
 ### Changed
 

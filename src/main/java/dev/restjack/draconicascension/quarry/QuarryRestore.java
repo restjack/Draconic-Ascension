@@ -128,6 +128,11 @@ public final class QuarryRestore {
             return palette.size() - 1;
         }
 
+        /** #519: the block id of a palette index (grass when unknown). */
+        public String id(int i) {
+            return i >= 0 && i < palette.size() ? palette.get(i) : palette.getFirst();
+        }
+
         /** The top block of a palette index (grass when unknown). */
         public BlockState block(int i) {
             String id = i >= 0 && i < palette.size() ? palette.get(i) : palette.getFirst();
