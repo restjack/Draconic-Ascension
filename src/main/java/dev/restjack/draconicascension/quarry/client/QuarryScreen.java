@@ -12,7 +12,7 @@ import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerSc
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.gadget.client.GadgetView;
-import dev.restjack.draconicascension.quarry.QuarryInfoText;
+import dev.restjack.draconicascension.quarry.QuarryOp;
 import dev.restjack.draconicascension.quarry.QuarryMath;
 import dev.restjack.draconicascension.quarry.QuarryMath.Spec;
 import dev.restjack.draconicascension.quarry.QuarryMenu;
@@ -209,7 +209,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         var base = com.brandon3055.brandonscore.client.gui.modulargui.ShaderEnergyBar.opEnergyFormatter(tile.energy);
         bar.setToolTipFormatter((e, c) -> {
             List<Component> l = new ArrayList<>(base.apply(e, c));
-            l.add(tr("power.draw", QuarryInfoText.fullOpt(tile.drawNow())).withStyle(ChatFormatting.GOLD));
+            l.add(tr("power.draw", QuarryOp.fullOpt(tile.drawNow())).withStyle(ChatFormatting.GOLD));
             l.add(tr("power.draw.info").withStyle(ChatFormatting.GRAY));
             return l;
         });
@@ -219,7 +219,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     private Component powerValue() {
         if (QuarryMath.creative(tile.tier())) return tr("power.creative");
         if (!tile.jobOn.get()) return Component.literal("-");
-        return tr("row.power.value", QuarryInfoText.op(tile.costNow.get()), QuarryInfoText.opt(tile.drawNow()));
+        return tr("row.power.value", QuarryOp.op(tile.costNow.get()), QuarryOp.opt(tile.drawNow()));
     }
 
     // ------------------------------------------------------------------ Modules (part 4a)
@@ -324,7 +324,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         if (QuarryMath.creative(tile.tier())) return tr("modules.total.free");
         int pct = tile.modulePercent();
         long base = QuarryMath.cost(tuning(), tile.tier(), 0);
-        return tr("modules.total", signed(pct), QuarryInfoText.op(QuarryModules.withPercent(base, pct)));
+        return tr("modules.total", signed(pct), QuarryOp.op(QuarryModules.withPercent(base, pct)));
     }
 
     /** A percent with its sign: "+35", "-20", "0". */
@@ -892,7 +892,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         QuarryMath.Plan p = setupPlan();
         if (p == null) return Component.empty();
         QuarryMath.Estimate e = QuarryMath.estimate(p, tuning(), tile.tier(), tile.getBlockPos().getX(), py(), tile.getBlockPos().getZ());
-        Component op = QuarryMath.creative(tile.tier()) ? tr("free") : Component.literal(QuarryInfoText.op(QuarryModules.withPercent(e.op(), tile.modulePercent())));
+        Component op = QuarryMath.creative(tile.tier()) ? tr("free") : Component.literal(QuarryOp.op(QuarryModules.withPercent(e.op(), tile.modulePercent())));
         // part 4b: Speed, Efficiency and Overclock change the speed; each head mines its own piece at that speed
         QuarryModules.Active a = tile.activeModules();
         double faster = QuarryModules.speedFactor(tile.effects(), a) * Math.min(a.heads(), QuarryMath.HEADS[tile.tier()]);
@@ -1171,9 +1171,9 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
                 StatRows.row(tr("info.width"), tr("info.chunks", QuarryMath.width(u, t))),
                 StatRows.row(tr("info.box_side"), tr("info.box.value", QuarryMath.boxSide(u, t), QuarryMath.boxSide(u, t))),
                 StatRows.row(tr("info.heads"), tr("info.heads.value", QuarryMath.HEADS[t])),
-                StatRows.row(tr("info.cost"), QuarryMath.creative(t) ? tr("free") : Component.literal(QuarryInfoText.op(QuarryMath.cost(u, t, 0)))),
+                StatRows.row(tr("info.cost"), QuarryMath.creative(t) ? tr("free") : Component.literal(QuarryOp.op(QuarryMath.cost(u, t, 0)))),
                 StatRows.row(tr("info.fee"), tr("info.fee.value", NumberFormat.decimal(u.feePercent()[t]))),
-                StatRows.row(tr("info.store"), Component.literal(QuarryInfoText.op(QuarryMath.buffer(u, t)))),
+                StatRows.row(tr("info.store"), Component.literal(QuarryOp.op(QuarryMath.buffer(u, t)))),
                 StatRows.row(tr("info.cap"), tr("info.chunks", u.maxChunks())),
                 StatRows.row(tr("info.loading"), tr(u.chunkLoading() ? (u.onlyOwnerOnline() ? "info.loading.online" : "on") : "off")),
                 StatRows.row(tr("info.forgotten_after"), u.forgottenDays() > 0 ? tr("info.forgotten.value", u.forgottenDays()) : tr("off")));
@@ -1211,7 +1211,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
             if (found()) return QuarryTile.foundLine(tile.found.get());
             if (tile.skipped.get()) return tr("second.skipped");
             return tr("second.job", tile.chunkX.get(), tile.chunkZ.get(), QuarryMath.creative(tile.tier()) ? tr("power.creative") // #519
-                    : tr("second.power", QuarryInfoText.fullOp(tile.energy.getOPStored()), QuarryInfoText.opt(tile.drawNow())));
+                    : tr("second.power", QuarryOp.fullOp(tile.energy.getOPStored()), QuarryOp.opt(tile.drawNow())));
         }
         return describe(spec());
     }

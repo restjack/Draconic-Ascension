@@ -121,10 +121,10 @@ class QuarryInfoTest {
         dev.restjack.draconicascension.ui.EnergyUnit before = dev.restjack.draconicascension.ui.NumberFormat.unit();
         try {
             dev.restjack.draconicascension.ui.NumberFormat.setUnit(dev.restjack.draconicascension.ui.EnergyUnit.RF);
-            assertEquals("1.2M OP", QuarryInfoText.op(1_200_000));
-            assertEquals("4.1k OP/t", QuarryInfoText.opt(4_100));
-            assertEquals("4,100 OP", QuarryInfoText.fullOp(4_100));
-            assertEquals("0 OP/t", QuarryInfoText.fullOpt(0));
+            assertEquals("1.2M OP", QuarryOp.op(1_200_000));
+            assertEquals("4.1k OP/t", QuarryOp.opt(4_100));
+            assertEquals("4,100 OP", QuarryOp.fullOp(4_100));
+            assertEquals("0 OP/t", QuarryOp.fullOpt(0));
         } finally {
             dev.restjack.draconicascension.ui.NumberFormat.setUnit(before);
         }

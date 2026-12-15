@@ -1,6 +1,5 @@
 package dev.restjack.draconicascension.quarry;
 
-import dev.restjack.draconicascension.ui.EnergyUnit;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -13,29 +12,6 @@ public final class QuarryInfoText {
     private QuarryInfoText() {}
 
     static final String L = "info.draconicascension.quarry.";
-
-    /**
-     * #519: the quarry's energy is always written in OP, like its OP bar, Draconic Evolution and the owner's word for it,
-     * whatever the client's RF / OP choice ({@link EnergyUnit}) says. Short amount: "1.2M OP".
-     */
-    public static String op(long v) {
-        return NumberFormat.shortNum(v) + " " + EnergyUnit.OP.amount();
-    }
-
-    /** #519: a short rate in OP: "4.1k OP/t". */
-    public static String opt(long v) {
-        return NumberFormat.shortNum(v) + " " + EnergyUnit.OP.rate();
-    }
-
-    /** #519: a full amount in OP for tooltips and the status line: "4,100 OP". */
-    public static String fullOp(long v) {
-        return NumberFormat.full(v) + " " + EnergyUnit.OP.amount();
-    }
-
-    /** #519: a full rate in OP: "4,100 OP/t". */
-    public static String fullOpt(long v) {
-        return NumberFormat.full(v) + " " + EnergyUnit.OP.rate();
-    }
 
     /** The state line in the screen's words and colour. */
     public static Component stateLine(QuarryInfo.Readout r) {
@@ -62,7 +38,7 @@ public final class QuarryInfoText {
             out.add(Component.translatable(L + "job", r.percent()).withStyle(ChatFormatting.AQUA));
             out.add((r.secondsLeft() < 0 ? Component.translatable(L + "left.unknown")
                     : Component.translatable(L + "left", NumberFormat.duration(r.secondsLeft()))).withStyle(ChatFormatting.GRAY));
-            if (!free) out.add(Component.translatable(L + "power", opt(r.opPerTick())).withStyle(ChatFormatting.GRAY));
+            if (!free) out.add(Component.translatable(L + "power", QuarryOp.opt(r.opPerTick())).withStyle(ChatFormatting.GRAY));
         }
         out.add((r.fill() < 0 ? Component.translatable(L + "storage.none")
                 : r.held() > 0 ? Component.translatable(L + "storage.held", r.fill(), NumberFormat.full(r.held()))
