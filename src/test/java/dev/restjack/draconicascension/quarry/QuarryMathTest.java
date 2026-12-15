@@ -117,14 +117,20 @@ class QuarryMathTest {
     void boxSidesAndForgottenDefaults() {
         assertArrayEquals(new int[]{32, 64, 128, 192, 192}, U.boxSide());
         assertEquals(7, U.forgottenDays());
-        // the tier's largest box fits the cap wherever it sits: its area in whole chunks
-        QuarryMath.Spec big = QuarryMath.Spec.DEFAULT.withMode(QuarryMath.BOX).withBox(QuarryMath.SIDE_MARKED, 5, -10, 5, 192, 10, 192);
+        // #519: the cap counts the chunks a box touches: the tier's largest box fits when it lines up with chunks
+        QuarryMath.Spec big = QuarryMath.Spec.DEFAULT.withMode(QuarryMath.BOX).withBox(QuarryMath.SIDE_MARKED, 0, -10, 0, 192, 10, 192);
         QuarryMath.Plan p = QuarryMath.plan(big, U, QuarryMath.CHAOTIC, 0, 64, 0, -64, 319);
         assertEquals(144, p.chunks());
-        assertEquals(169, p.total(), "it touches 13 x 13 chunks, one at a time");
+        assertEquals(144, p.total());
         assertNull(QuarryMath.refusal(big, p, U, QuarryMath.CHAOTIC));
         assertEquals("box_too_wide", QuarryMath.refusal(big, p, U, QuarryMath.DRACONIC));
         assertEquals("too_big", QuarryMath.refusal(big, p, U.withCap(100), QuarryMath.CHAOTIC));
+        // off the grid it touches 13 x 13 chunks: over the cap
+        QuarryMath.Spec off = big.withBox(QuarryMath.SIDE_MARKED, 5, -10, 5, 192, 10, 192);
+        QuarryMath.Plan o = QuarryMath.plan(off, U, QuarryMath.CHAOTIC, 0, 64, 0, -64, 319);
+        assertEquals(169, o.chunks(), "it touches 13 x 13 chunks");
+        assertEquals(169, o.total());
+        assertEquals("too_big", QuarryMath.refusal(off, o, U, QuarryMath.CHAOTIC));
     }
 
     @Test
@@ -148,6 +154,12 @@ class QuarryMathTest {
         QuarryMath.Plan p = plan(s);
         assertEquals(4, p.total());
         assertEquals(4, p.chunks());
+        // #519: a 16 x 16 box off the chunk grid touches 4 chunks, and that is what the estimate and the cap count
+        QuarryMath.Plan sq = plan(QuarryMath.Spec.DEFAULT.withMode(QuarryMath.BOX).withBox(QuarryMath.SIDE_MARKED, 3, -16, 5, 16, 16, 16));
+        assertEquals(4, sq.total());
+        assertEquals(4, sq.chunks(), "the same count as the job's pieces");
+        QuarryMath.Plan al = plan(QuarryMath.Spec.DEFAULT.withMode(QuarryMath.BOX).withBox(QuarryMath.SIDE_MARKED, 16, -16, 16, 16, 16, 16));
+        assertEquals(1, al.chunks(), "lined up with the grid: one chunk");
         QuarryMath.Part a = p.part(0), b = p.part(1), c = p.part(2);
         assertEquals(new QuarryMath.Part(0, 0, 2, 2, 15, 15, 63, 60), a);
         assertEquals(new QuarryMath.Part(1, 0, 16, 2, 21, 15, 63, 60), b);

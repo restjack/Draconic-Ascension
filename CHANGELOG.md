@@ -270,6 +270,8 @@ CodeChicken Lib `port.3`.
   reset mining) each time the Rift network or a worn chestpiece charges them (#508).
 - Crystal Quarry: using any Quarry Casing or the Quarry Crystal of a built quarry now opens the controller's screen
   (or puts a module in), since the controller is boxed in; an unbuilt controller says what is missing (#511).
+- Crystal Quarry: the Setup estimate, the Job page and the chunk limit now all count the chunks a job touches, so a
+  16 x 16 box off the chunk grid shows 4 chunks everywhere (#519).
 
 ## [1.10.0] - 2026-12-08
 

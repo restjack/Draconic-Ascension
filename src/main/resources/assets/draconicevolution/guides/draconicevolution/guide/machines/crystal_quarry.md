@@ -78,7 +78,7 @@ Liquid outside the area is never touched. Where water or lava sits just outside 
 
 Press **Start**. Stop keeps the job; Clear drops it. **Queue** adds the setup to the queue (up to 6 jobs); the next one starts when a job finishes.
 
-A job may cover at most 144 chunks (12 x 12), counting the whole area; a box counts its area in whole chunks.
+A job may touch at most 144 chunks (12 x 12). The Setup estimate, the Job page and this limit all count the chunks the job touches: a box off the chunk grid touches more chunks than its area (a 16 x 16 box can touch 4).
 
 It waits (never skips) at the world border, spawn protection, claimed chunks and chunks under someone else's Ward Crystal.
 
