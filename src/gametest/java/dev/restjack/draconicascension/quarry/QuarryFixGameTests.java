@@ -184,6 +184,15 @@ public final class QuarryFixGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * Dirt, or grass: a layer filled before the one above it may green over in a random tick while still open (grass under
+     * a block turns back to dirt only later).
+     */
+    static void soil(GameTestHelper h, BlockPos p) {
+        var b = h.getBlockState(p);
+        h.assertTrue(b.is(Blocks.DIRT) || b.is(Blocks.GRASS_BLOCK), "dirt at " + p + ": " + b);
+    }
+
     /** The chest touching the casings at {@code chest} set to Both, so the fill can take from it. */
     static void both(GameTestHelper h, QuarryTile t, BlockPos chest) {
         BlockPos a = h.absolutePos(chest), c = t.getBlockPos();
@@ -292,7 +301,10 @@ public final class QuarryFixGameTests {
                         for (int z = 0; z < 16; z++) {
                             h.assertBlockPresent(Blocks.GRASS_BLOCK, s.inF(x, 5, z));
                             h.assertBlockPresent(Blocks.STONE, s.inF(x, 1, z));
-                            for (int y = 2; y <= 4; y++) h.assertBlockPresent(y == 2 && x < 4 ? Blocks.AIR : Blocks.DIRT, s.inF(x, y, z));
+                            for (int y = 2; y <= 4; y++) {
+                                if (y == 2 && x < 4) h.assertBlockPresent(Blocks.AIR, s.inF(x, y, z));
+                                else soil(h, s.inF(x, y, z));
+                            }
                         }
                     h.assertValueEqual(t.testOnlySeed, 1, "from the seed");
                     h.assertValueEqual(t.testOnlySaved + t.testOnlyLevel, 0, "no other source");
@@ -327,8 +339,8 @@ public final class QuarryFixGameTests {
                     for (int x = 0; x < 16; x++)
                         for (int z = 0; z < 16; z++) {
                             BlockPos p2 = s.inF(x, 2, z);
-                            h.assertBlockPresent(Blocks.DIRT, s.inF(x, 1, z));
-                            if (!p2.equals(glass)) h.assertBlockPresent(Blocks.DIRT, p2);
+                            soil(h, s.inF(x, 1, z));
+                            if (!p2.equals(glass)) soil(h, p2);
                             h.assertBlockPresent(Blocks.GRASS_BLOCK, s.inF(x, 3, z));
                             h.assertBlockPresent(Blocks.AIR, s.inF(x, 4, z));
                         }
