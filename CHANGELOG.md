@@ -316,6 +316,8 @@ CodeChicken Lib `port.3`.
   full and says "Creative: free" instead of an empty 1,000 OP store (#519).
 - Crystal Quarry: a box over a lake ends as an empty hole. Ice made inside the area is mined at the end, and only the
   spots on the outer edge with water or lava still outside stay sealed (#519).
+- Crystal Quarry Sides 3D view (#531): the coloured side boxes no longer flicker or show only partly as the view
+  turns; blocks in front now hide them evenly from every angle.
 
 ## [1.10.0] - 2026-12-08
 
