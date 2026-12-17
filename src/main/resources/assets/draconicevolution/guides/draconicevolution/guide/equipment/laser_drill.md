@@ -128,7 +128,7 @@ Open the drill's module grid with the Draconic module key. It takes Draconic's o
 - **Junk Filter** voids the drops you list; **Ender Collection** sends drops to your ender chest. Other drops land at your feet.
 - **Energy Link** charges the drill from a linked Energy Core.
 
-And its own **Laser Drill modules**. Fortune, Silk Touch, Shears, Liquid Void, Muffler, Filter and Restore also fit a [Crystal Quarry](../machines/crystal_quarry.md) when Crystal Quarries are switched on (their tooltip then says "Fits a Laser Drill or a Crystal Quarry"); the rest fit only the drill:
+And its own **Laser Drill modules**. Fortune, Silk Touch, Shears, Liquid Void, Filter and Restore also fit a [Crystal Quarry](../machines/crystal_quarry.md) when Crystal Quarries are switched on (their tooltip then says "Fits a Laser Drill or a Crystal Quarry"); the rest fit only the drill:
 
 | Module | Tiers | What it does |
 |---|---|---|

@@ -16,6 +16,7 @@ import dev.restjack.draconicascension.quarry.QuarryOp;
 import dev.restjack.draconicascension.quarry.QuarryMath;
 import dev.restjack.draconicascension.quarry.QuarryMath.Spec;
 import dev.restjack.draconicascension.quarry.QuarryMenu;
+import dev.restjack.draconicascension.quarry.QuarryModuleGuide;
 import dev.restjack.draconicascension.quarry.QuarryModules;
 import dev.restjack.draconicascension.quarry.QuarryRestoreSettings;
 import dev.restjack.draconicascension.quarry.QuarrySides;
@@ -89,6 +90,8 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     private static final int TAB_GAP = 2;
     /** Part 4a: a module row's height on the Modules page, and the most rows (Chaotic's 8 slots). */
     private static final int MOD_ROW = 13, MOD_ROWS = 8;
+    /** #530: the Sound volume button's width (top right of the Modules page). */
+    private static final int VOL_W = 62;
     /**
      * #516: the Setup page's last row holds the Preview switch, then (#519) one strip for what the job does: Dig, Ores
      * (Ores only), Drain (Drain only) or Fill (Restore only), from this x past {@link #X}.
@@ -143,6 +146,14 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         // #515: the shared Control tab; the signal is the strongest on the controller or a casing (the server reads it)
         control = side.control(dev.restjack.draconicascension.ui.ControlPanel.create(dev.restjack.draconicascension.ui.RedstoneControl.STANDARD,
                 () -> tile.redstone.get(), this::stepRedstone, () -> tile.signal.get()).info(() -> List.of(tr("redstone.info"))));
+        // #530: All modules, the module guide (a block's own button, so before Settings and Info)
+        SidePanel guide = SidePanel.create("modules").flat(true);
+        side.toggle(() -> dev.restjack.draconicascension.ui.UiIcons.Client.material(dev.restjack.draconicascension.ui.UiIcons.GUIDE), guide::isOpen,
+                () -> List.of(tr("guide.button"), tr("guide.button.info").withStyle(ChatFormatting.GRAY)), () -> {
+                    if (!guide.isOpen() && settings.isOpen()) settings.toggle();
+                    if (!guide.isOpen() && info.isOpen()) info.toggle();
+                    guide.toggle();
+                });
         side.settings(settings::isOpen, settings::toggle);
         side.info(info::isOpen, info::toggle);
 
@@ -190,6 +201,8 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         place(SoftStatus.create(root, this::statusRow, this::secondLine).setTooltip(this::statusTip), root, 6, STATUS_Y, W - 12, 24);
 
         control.attach(this::show); // #515: after the screen's own parts, before the Settings and Info windows
+        // #530: the All modules window (under Settings and Info, which open over it)
+        QuarryModuleGuideWindow.build(guide.attach(TK, root, W - 8, H - 8, this::show), tile, W - 16);
         // last: the windows lie over everything
         int setW = 170;
         GuiElement<?> sb = settings.attach(TK, root, setW, SidePanel.TITLE + 13 + SidePanel.ROW + 4, this::show);
@@ -233,9 +246,12 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
      */
     private void buildModules(GuiElement<?> g) {
         SidePanel.flatHeading(g, X, PAGE_Y, CW, Component.empty());
-        place(text(g, this::modulesHeading).setTooltip(this::modulesTip), g, X, PAGE_Y + 2, CW, 9);
+        place(text(g, this::modulesHeading).setTooltip(this::modulesTip), g, X, PAGE_Y + 2, CW - VOL_W - 2, 9);
+        // #530: the Sound volume, in place of the Muffler module (it may move to a Settings tab later)
+        place(FlatButton.create(g, this::volumeLabel).setTooltip(this::volumeTip).onPress(() -> tile.requestVolume(shiftDown() ? -1 : 1)),
+                g, X + CW - VOL_W, PAGE_Y, VOL_W, 11);
         boolean creative = QuarryModules.builtIn(tile.tier());
-        int rows = creative ? QuarryModules.Kind.values().length : MOD_ROWS;
+        int rows = creative ? QuarryModules.Kind.used().size() : MOD_ROWS;
         for (int i = 0; i < rows; i++) {
             int ri = i;
             GuiElement<?> row = group(g, () -> ri < modRows());
@@ -250,8 +266,8 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
                 continue;
             }
             int y = PAGE_Y + 13 + i * MOD_ROW;
-            place(text(row, () -> modName(ri)).setTooltip(() -> modTip(ri)), row, X, y + 2, CW - 78, 9);
-            place(text(row, () -> modCost(ri)).setTooltip(() -> modTip(ri)), row, X + CW - 76, y + 2, 30, 9);
+            place(text(row, () -> modName(ri)).setTooltip(() -> modTip(ri)), row, X, y + 2, CW - 100, 9);
+            place(text(row, () -> modCost(ri)).setTooltip(() -> modTip(ri)), row, X + CW - 98, y + 2, 52, 9);
             place(FlatButton.create(filled, () -> onOff(modOn(ri))).setTooltip(() -> modTip(ri)).onPress(() -> {
                 QuarryModules.Fit f = modFit(ri);
                 if (f != null) tile.requestSwitchModule(f.kind(), !modOn(ri));
@@ -268,7 +284,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
 
     /** Rows shown: the tier's slots, or every built-in module on Creative. */
     private int modRows() {
-        return QuarryModules.builtIn(tile.tier()) ? QuarryModules.Kind.values().length : Math.min(MOD_ROWS, QuarryModules.slots(tile.tier()));
+        return QuarryModules.builtIn(tile.tier()) ? QuarryModules.Kind.used().size() : Math.min(MOD_ROWS, QuarryModules.slots(tile.tier()));
     }
 
     private QuarryModules.@org.jetbrains.annotations.Nullable Fit modFit(int i) {
@@ -294,11 +310,41 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         return kindName(f);
     }
 
+    /** #530 (#520 option 3): the row's live power, "+1.3k OP/t" at the speed it mines now; "-" while off or for Restore. */
     private Component modCost(int i) {
         QuarryModules.Fit f = modFit(i);
         if (f == null) return Component.empty();
         if (QuarryMath.creative(tile.tier())) return tr("free");
-        return tr("module.percent", signed(QuarryModules.percent(tile.moduleCosts(), f.kind(), f.kind() == QuarryModules.Kind.FORTUNE ? f.level() : 1)));
+        if (!modOn(i) || f.kind() == QuarryModules.Kind.RESTORE) return Component.literal("-").withStyle(ChatFormatting.DARK_GRAY);
+        return Component.literal(QuarryModuleGuide.signed(modOpt(f), QuarryOp::opt));
+    }
+
+    /** The row's OP a tick ({@link QuarryModuleGuide#rowOpt}): near the controller, at the speed and heads it has now. */
+    private long modOpt(QuarryModules.Fit f) {
+        int pct = QuarryModules.percent(tile.moduleCosts(), f.kind(), f.kind() == QuarryModules.Kind.FORTUNE ? f.level() : 1);
+        return QuarryModuleGuide.rowOpt(QuarryMath.cost(tuning(), tile.tier(), 0), pct, 1, speedNow(), tile.activeHeads());
+    }
+
+    /** Blocks a second a head mines with the active modules. */
+    private double speedNow() {
+        return QuarryMath.speed(tuning(), tile.tier()) * QuarryModules.speedFactor(tile.effects(), tile.activeModules());
+    }
+
+    /** #530: the Sound volume button's label, "Sound 100%". */
+    private Component volumeLabel() {
+        return tr("volume", tile.volume.get());
+    }
+
+    private List<Component> volumeTip() {
+        List<Component> l = new ArrayList<>(List.of(tr("volume.name"), tr("volume", tile.volume.get()).withStyle(ChatFormatting.WHITE),
+                tr("volume.info").withStyle(ChatFormatting.GRAY)));
+        l.addAll(dev.restjack.draconicascension.ui.KeyHints.of().click(P + "volume.quieter").shiftClick(P + "volume.louder")
+                .lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)));
+        return l;
+    }
+
+    private static boolean shiftDown() {
+        return net.minecraft.client.Minecraft.getInstance().hasShiftDown();
     }
 
     private List<Component> modTip(int i) {
@@ -308,9 +354,10 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         int pct = QuarryModules.percent(tile.moduleCosts(), f.kind(), f.kind() == QuarryModules.Kind.FORTUNE ? f.level() : 1);
         l.add((QuarryMath.creative(tile.tier()) ? tr("module.cost.free") : f.kind() == QuarryModules.Kind.RESTORE ? tr("module.cost.restore", pct)
                 : pct < 0 ? tr("module.cost.less", -pct) : tr("module.cost", pct)).withStyle(ChatFormatting.GOLD));
+        if (!QuarryMath.creative(tile.tier()) && f.kind() != QuarryModules.Kind.RESTORE) // #530: its power now
+            l.add((modOn(i) ? tr("module.opt", QuarryModuleGuide.signed(modOpt(f), QuarryOp::fullOpt)) : tr("module.opt.off")).withStyle(ChatFormatting.GOLD));
         if (f.kind() == QuarryModules.Kind.FORTUNE || f.kind() == QuarryModules.Kind.SILK) l.add(tr("module.clash").withStyle(ChatFormatting.GRAY));
         if (f.kind().stacks()) l.add(tr("module.stacks", QuarryModules.count(tile.fitted(), f.kind()), f.kind().stackLimit(tile.tier())).withStyle(ChatFormatting.GRAY));
-        if (f.kind() == QuarryModules.Kind.OVERCLOCK && !tile.effects().allowOverclock()) l.add(tr("module.overclock_off").withStyle(ChatFormatting.RED));
         if (f.kind() == QuarryModules.Kind.RIFT_OUTPUT) {
             var link = tile.riftLink();
             l.add((link == null ? tr("module.rift_output.none") : tr("module.rift_output.linked", link.getStringOr("name", ""))).withStyle(ChatFormatting.AQUA));
@@ -323,7 +370,15 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         return tr("modules.slots", tile.fitted().size(), QuarryModules.slots(tile.tier()));
     }
 
+    /** #530 (#520 option 3): "Power: 2.1k + 1.1k modules = 3.2k OP/t" near the controller, at the speed it mines now. */
     private Component modulesTotal() {
+        if (QuarryMath.creative(tile.tier())) return tr("modules.total.free");
+        long[] bt = QuarryModuleGuide.baseAndTotal(QuarryMath.cost(tuning(), tile.tier(), 0), tile.modulePercent(), speedNow(), tile.activeHeads());
+        return tr("modules.total.opt", QuarryOp.opt(bt[0]), QuarryModuleGuide.signed(bt[1] - bt[0], QuarryOp::opt), QuarryOp.opt(bt[1]));
+    }
+
+    /** The percent a block the modules add, and the cost of a block near the controller (the tooltip). */
+    private Component modulesPercent() {
         if (QuarryMath.creative(tile.tier())) return tr("modules.total.free");
         int pct = tile.modulePercent();
         long base = QuarryMath.cost(tuning(), tile.tier(), 0);
@@ -337,7 +392,8 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
 
     private List<Component> modulesTip() {
         return List.of(tr("page.modules"), tr("modules.info").withStyle(ChatFormatting.GRAY), modulesTotal().copy().withStyle(ChatFormatting.GOLD),
-                tr("modules.upgrade").withStyle(ChatFormatting.GRAY));
+                modulesPercent().copy().withStyle(ChatFormatting.GOLD), tr("modules.total.opt.info").withStyle(ChatFormatting.GRAY),
+                tr("modules.upgrade").withStyle(ChatFormatting.GRAY), tr("modules.guide").withStyle(ChatFormatting.GRAY));
     }
 
     private Component filterLine() {

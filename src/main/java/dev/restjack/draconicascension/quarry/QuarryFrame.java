@@ -240,10 +240,10 @@ public final class QuarryFrame {
 
     // ------------------------------------------------------------------ sound
 
-    /** The fold and walk sound's volume: quiet; a fifth of it with a Muffler (#511 part 4 sets {@code muffled}). */
-    public static final float WALK_VOLUME = 0.3F, MUFFLED = 0.2F;
+    /** The fold and walk sound's volume: quiet; #530: times the quarry's Sound volume ({@link QuarryVolume}). */
+    public static final float WALK_VOLUME = 0.3F;
 
-    public static float walkVolume(boolean muffled) {
-        return muffled ? WALK_VOLUME * MUFFLED : WALK_VOLUME;
+    public static float walkVolume(int volumePercent) {
+        return QuarryVolume.scale(WALK_VOLUME, volumePercent);
     }
 }

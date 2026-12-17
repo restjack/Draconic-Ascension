@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** #529: the fit line of a Laser Drill module, with the crystalQuarry switch on and off. */
 class LaserModuleFitTest {
     private static final List<String> QUARRY_KINDS = List.of(LaserModules.FORTUNE, LaserModules.SILK, LaserModules.SHEARS,
-            LaserModules.LIQUID_VOID, LaserModules.MUFFLER, LaserModules.FILTER, LaserModules.RESTORE);
+            LaserModules.LIQUID_VOID, LaserModules.FILTER, LaserModules.RESTORE);
 
     @Test
     void restoreSaysQuarryOnlyWhileSwitchOn() {
@@ -25,7 +25,7 @@ class LaserModuleFitTest {
     @Test
     void sameAsQuarryKinds() {
         for (QuarryModules.Kind k : QuarryModules.Kind.values()) {
-            if (k.own()) continue;
+            if (k.own() || k.retired()) continue;
             assertTrue(QUARRY_KINDS.contains(k.type), k.type);
         }
         for (String kind : QUARRY_KINDS) {
@@ -38,7 +38,8 @@ class LaserModuleFitTest {
     @Test
     void drillOnlyKindsNeverMentionQuarry() {
         for (String kind : List.of(LaserModules.RANGE, LaserModules.EFFICIENCY, LaserModules.MAGNET, LaserModules.SMELT, LaserModules.XP,
-                LaserModules.RIFT_LINK, LaserModules.LIGHT, LaserModules.FREEZE, LaserModules.FILL, LaserModules.PING, LaserModules.TANK_LINK)) {
+                LaserModules.RIFT_LINK, LaserModules.LIGHT, LaserModules.FREEZE, LaserModules.FILL, LaserModules.PING, LaserModules.TANK_LINK,
+                LaserModules.MUFFLER)) { // #530: the quarry has a Sound volume instead of the Muffler
             assertFalse(LaserModuleFit.quarryTakes(kind), kind);
             assertEquals(List.of(LaserModuleFit.DRILL_ONLY), LaserModuleFit.keys(kind, true), kind);
         }
@@ -46,7 +47,7 @@ class LaserModuleFitTest {
 
     @Test
     void quarryLinesOnlyWhereItDiffers() {
-        for (String kind : List.of(LaserModules.RESTORE, LaserModules.FILTER, LaserModules.MUFFLER, LaserModules.LIQUID_VOID))
+        for (String kind : List.of(LaserModules.RESTORE, LaserModules.FILTER, LaserModules.LIQUID_VOID))
             assertNotNull(LaserModuleFit.quarryKey(kind), kind);
         for (String kind : List.of(LaserModules.FORTUNE, LaserModules.SILK, LaserModules.SHEARS))
             assertEquals(List.of(LaserModuleFit.DRILL_OR_QUARRY), LaserModuleFit.keys(kind, true), kind);

@@ -178,26 +178,18 @@ public final class QuarryWorld {
     }
 
     /**
-     * Safe Edges: a block on the edge of the job's area ({@code box}: world minX, minY, minZ, maxX, maxY, maxZ) with water,
-     * lava or a falling block (sand, gravel) just outside it, which would pour or fall in once it is gone.
+     * #530 (the Safe Edges module, folded in): a block on the top layer of the job's area ({@code box}: world minX, minY,
+     * minZ, maxX, maxY, maxZ) with a falling block (sand, gravel) right above it, outside the area, which would fall into
+     * the pit once it is gone. Water and lava beside or above the edge are sealed instead ({@link #sealFor}).
      */
-    public static boolean holdsBack(ServerLevel level, BlockPos pos, int[] box) {
-        int x = pos.getX(), z = pos.getZ();
-        if (x != box[0] && x != box[3] && z != box[2] && z != box[5] && pos.getY() != box[4]) return false;
-        BlockPos.MutableBlockPos n = new BlockPos.MutableBlockPos();
-        for (Direction d : Direction.values()) {
-            if (d == Direction.DOWN) continue;
-            n.setWithOffset(pos, d);
-            boolean outside = n.getX() < box[0] || n.getX() > box[3] || n.getZ() < box[2] || n.getZ() > box[5] || n.getY() > box[4];
-            if (!outside || !level.isLoaded(n)) continue;
-            BlockState b = level.getBlockState(n);
-            if (!b.getFluidState().isEmpty() || b.getBlock() instanceof FallingBlock) return true;
-        }
-        return false;
+    public static boolean underFalling(ServerLevel level, BlockPos pos, int[] box) {
+        if (pos.getY() != box[4]) return false;
+        BlockPos up = pos.above();
+        return level.isLoaded(up) && level.getBlockState(up).getBlock() instanceof FallingBlock;
     }
 
     /**
-     * #516, without Safe Edges: what seals a block on the area's edge ({@code box} as for {@link #holdsBack}) once it is
+     * #516: what seals a block on the area's edge ({@code box} as for {@link #underFalling}) once it is
      * mined, when water or lava is just outside it (not below): packed ice for water, obsidian for a lava source,
      * cobblestone for flowing lava; null when no such liquid is outside. Liquid outside the area is never touched.
      */
