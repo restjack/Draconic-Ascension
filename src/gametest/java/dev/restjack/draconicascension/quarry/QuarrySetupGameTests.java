@@ -34,7 +34,8 @@ public final class QuarrySetupGameTests {
         return List.of(
                 new DAGameTests.Test("quarry_setup_turn_loads_as_box", box, 40, QuarrySetupGameTests::turnLoadsAsBox),
                 new DAGameTests.Test("quarry_setup_tunnel_marked", box, 40, QuarrySetupGameTests::tunnelMarked),
-                new DAGameTests.Test("quarry_setup_tunnel_start_after", box, 300, QuarrySetupGameTests::tunnelStartAfter));
+                new DAGameTests.Test("quarry_setup_tunnel_start_after", box, 300, QuarrySetupGameTests::tunnelStartAfter),
+                new DAGameTests.Test("quarry_setup_one_layout", box, 40, QuarrySetupGameTests::oneLayout));
     }
 
     /** The chunks of an old two-way lane (out {@code width} wide, one width over, back) from the controller's chunk. */
@@ -168,5 +169,45 @@ public final class QuarrySetupGameTests {
                     h.assertBlockPresent(Blocks.TORCH, QuarryGameTests.tunnelAt(s, 10, -1, 1));
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * #538: a Box on a side sits Start after blocks out, centred, and a corner sent from afar is put back on its side
+     * (the server works it out); a Tunnel always digs (Liquids only goes off when it starts, and needs no Liquid Void);
+     * the Setup page's stock line counts plain blocks and torches; Mark with nothing in hand is refused.
+     */
+    static void oneLayout(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        QuarryTile t = build(h, s, QuarryMath.CREATIVE, true);
+        t.testTuning = QuarryMath.Tuning.DEFAULT;
+        QuarryMath.Spec box = t.setup().withMode(QuarryMath.BOX).onSide(QuarryMath.NORTH);
+        ok(h, t.setup(null, box.withStart(5, false, 0, 0).withBox(QuarryMath.NORTH, 500, box.by(), 500, 10, box.bh(), 12)), "a box 5 out, a far corner sent");
+        QuarryMath.Spec b = t.setup();
+        h.assertValueEqual(b.bz(), -QuarryMath.GAP - 5 - 12 + 1, "its near side 5 past the casings");
+        h.assertValueEqual(b.bx(), -(10 - 1) / 2, "centred across");
+        ok(h, t.setup(null, b.withStart(99999, false, 0, 0)), "Start after too far");
+        h.assertValueEqual(t.after.get(), QuarryMath.boxSide(t.tuning(), t.tier()), "kept to the tier's range");
+        // a Tunnel always digs: Liquids only (no Liquid Void here) does not stop it, and goes off when it starts
+        h.assertValueEqual(t.setInfo(null, QuarryTile.INFO_DRAIN, true), "drain_needs_void", "Liquids only needs Liquid Void");
+        t.drainOnly.set(true);
+        ok(h, t.setup(null, t.setup().withMode(QuarryMath.TUNNEL).withLane(s.dir(), 4, QuarryMath.FLOOR_BEDROCK).withTunnel(3, 4, 0, false)
+                .withStart(0, false, 0, 0)), "tunnel");
+        ok(h, t.start(null), "a Tunnel starts");
+        h.assertTrue(!t.drainOnly.get(), "it digs");
+        ok(h, t.stop(null), "Stop");
+        ok(h, t.clear(null), "Clear");
+        // the stock line: plain blocks and torches in the storage
+        BlockPos chest = s.backCasing().above();
+        h.setBlock(chest, Blocks.CHEST);
+        Container c = h.getBlockEntity(chest, ChestBlockEntity.class);
+        c.setItem(0, new ItemStack(Items.COBBLESTONE, 20));
+        c.setItem(1, new ItemStack(Items.TORCH, 7));
+        c.setItem(2, new ItemStack(Items.SAND, 5)); // falls: not a floor block
+        long[] st = t.tunnelStock((net.minecraft.server.level.ServerLevel) t.getLevel());
+        h.assertValueEqual(st[0], 20L, "20 floor blocks");
+        h.assertValueEqual(st[1], 7L, "7 torches");
+        h.assertValueEqual(t.markWithDrill(null), "mark.no_drill", "Mark with no drill");
+        h.succeed();
     }
 }

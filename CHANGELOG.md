@@ -269,6 +269,11 @@ CodeChicken Lib `port.3`.
 - Crystal Quarry Tunnel (#537): Start after (- n +, Shift: 16) begins the tunnel further out along its way, and a
   linked Laser Drill can mark its start anywhere in range (start block, then a block along its way); the preview,
   estimate and chunk count follow it, and the floor and lights still go in. Old tunnels start just past the casings.
+- Crystal Quarry Setup (#538): one layout for every shape: Shape, Where (one name for direction and side, with Mark
+  to link the Laser Drill in hand, and the marked spot with an x to clear it), Start after (a Box too), Size, the
+  heights with how far above or below the quarry they are, Quick shape (Flatten, Basement, Clear sky) on its own row,
+  Mine (not for a Tunnel, which always digs), then Show area and the estimate. A Tunnel shows the floor blocks and
+  torches in storage.
 
 ### Fixed
 

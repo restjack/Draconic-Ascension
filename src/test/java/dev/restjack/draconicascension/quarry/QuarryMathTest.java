@@ -221,6 +221,19 @@ class QuarryMathTest {
         assertEquals(64 + 3, p.part(0).bottom());
     }
 
+    /** #538: a Box's Start after moves its near side out and keeps it centred; a tunnel's torches are counted. */
+    @Test
+    void boxStartAfterAndTunnelLights() {
+        assertArrayEquals(new int[]{-4, -2 - 5 - 12 + 1}, QuarryMath.placeBox(QuarryMath.NORTH, 10, 12, 5));
+        assertArrayEquals(QuarryMath.placeBox(QuarryMath.EAST, 10, 12), QuarryMath.placeBox(QuarryMath.EAST, 10, 12, 0));
+        assertArrayEquals(new int[]{2 + 7, -5}, QuarryMath.placeBox(QuarryMath.EAST, 10, 12, 7));
+        QuarryMath.Spec s = QuarryMath.Spec.DEFAULT.withMode(QuarryMath.BOX).withStart(5, false, 0, 0).onSide(QuarryMath.SOUTH);
+        assertEquals(2 + 5, s.bz(), "on its side, 5 out");
+        assertEquals(2 + 5, s.resized(4, s.bh(), 4).bz(), "resized: still 5 out");
+        QuarryMath.Spec t = QuarryMath.Spec.DEFAULT.withMode(QuarryMath.TUNNEL).withTunnel(3, 16, 0, true);
+        assertEquals(2, QuarryMath.lightsIn(t), "16 long: torches at 4 and 12 blocks in");
+    }
+
     /** #537: Start after moves the tunnel out along its way; a marked start puts it anywhere; the lights move with it. */
     @Test
     void tunnelStartAfterAndMarked() {

@@ -344,13 +344,13 @@ public final class QuarryMath {
         public Spec resized(int w, int h, int l) {
             int top = by + bh - 1;
             if (side == SIDE_MARKED) return withBox(side, bx, top - h + 1, bz, w, h, l);
-            int[] at = placeBox(side, w, l);
+            int[] at = placeBox(side, w, l, after);
             return withBox(side, at[0], top - h + 1, at[1], w, h, l);
         }
 
-        /** The box moved to this side of the controller (same size). */
+        /** The box moved to this side of the controller (same size), {@link #after} blocks out (#538). */
         public Spec onSide(int sd) {
-            int[] at = placeBox(sd, bw, bl);
+            int[] at = placeBox(sd, bw, bl, after);
             return withBox(sd, at[0], by, at[1], bw, bh, bl);
         }
 
@@ -375,11 +375,17 @@ public final class QuarryMath {
      * north-west corner, relative to the controller.
      */
     public static int[] placeBox(int side, int w, int l) {
+        return placeBox(side, w, l, 0);
+    }
+
+    /** #538: the same with the box's near edge {@code after} more blocks out (Start after; still centred across). */
+    public static int[] placeBox(int side, int w, int l, int after) {
+        int g = GAP + Math.max(0, after);
         return switch (Math.floorMod(side, 4)) {
-            case NORTH -> new int[]{-(w - 1) / 2, -GAP - l + 1};
-            case SOUTH -> new int[]{-(w - 1) / 2, GAP};
-            case EAST -> new int[]{GAP, -(l - 1) / 2};
-            default -> new int[]{-GAP - w + 1, -(l - 1) / 2};
+            case NORTH -> new int[]{-(w - 1) / 2, -g - l + 1};
+            case SOUTH -> new int[]{-(w - 1) / 2, g};
+            case EAST -> new int[]{g, -(l - 1) / 2};
+            default -> new int[]{-g - w + 1, -(l - 1) / 2};
         };
     }
 
@@ -395,7 +401,7 @@ public final class QuarryMath {
         int bottom = s.by();
         switch (preset) {
             case FLATTEN -> {
-                int[] at = placeBox(side, s.bw(), s.bl());
+                int[] at = placeBox(side, s.bw(), s.bl(), s.after());
                 int h = Math.max(1, maxY - py - bottom + 1);
                 return s.withBox(SIDE_MARKED, at[0], bottom, at[1], s.bw(), h, s.bl());
             }
@@ -542,7 +548,10 @@ public final class QuarryMath {
         return s.tmark() ? new int[]{s.tx(), s.tz(), 0} : new int[]{0, 0, GAP + s.after()};
     }
 
-    /** #537: the furthest a Tunnel may start from the controller (Start after, or a marked start), per tier: its box side. */
+    /**
+     * #537: the furthest a Tunnel may start from the controller (Start after, or a marked start), per tier: its box side.
+     * #538: a Box's Start after too.
+     */
     public static int tunnelRange(Tuning u, int tier) {
         return boxSide(u, tier);
     }
@@ -608,6 +617,13 @@ public final class QuarryMath {
         double speed = speed(u, tier);
         long secs = speed <= 0 ? 0 : (long) Math.ceil(blocks / speed);
         return new Estimate(blocks, Math.round(op), secs);
+    }
+
+    /** #538: the torches a tunnel puts up at most (one every {@link #LIGHT_EVERY} blocks along it, from the fourth). */
+    public static int lightsIn(Spec s) {
+        int n = 0, a0 = tunnelOrigin(s)[2];
+        for (int a = a0; a < a0 + s.tlength(); a++) if (lightAt(s, a)) n++;
+        return n;
     }
 
     /**

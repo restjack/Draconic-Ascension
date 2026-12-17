@@ -133,6 +133,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      * one starts the fill ({@link #fillArea}). 17 was #519's Restore now, which this replaced.
      */
     public static final int PKT_FILL = 18;
+    /** #538: the Setup page's Mark: links the Laser Drill in the player's hand to this quarry ({@link QuarryMarker#link}). */
+    public static final int PKT_MARK = 40;
     /**
      * Part 5: the info switches: alerts muted, the beacon over the working chunk, stop at finds. #516: the Setup page's
      * Drain only ({@link #drainOnly}, shown as Mine: Liquids only). (3 was Ores only, removed in #533; 5 was #519's
@@ -410,6 +412,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         setServerSidePacketHandler(PKT_RESTORE_SET, (in, p) -> setRestore(p, restoreOf(in.readCompoundNBT())));
         setServerSidePacketHandler(PKT_SIDE, (in, p) -> stepSide(p, in.readInt(), in.readInt()));
         setServerSidePacketHandler(PKT_FILL, (in, p) -> fillArea(p));
+        setServerSidePacketHandler(PKT_MARK, (in, p) -> markWithDrill(p));
         mods.set(modsDefault());
         setClientSidePacketHandler(PKT_FX_ORE, in -> clientFx.ore(this, BlockPos.of(in.readLong())));
         setClientSidePacketHandler(PKT_FX_FINISH, in -> clientFx.finish(this));
@@ -1000,7 +1003,9 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         s = s.withTunnel(s.tsize(), s.tlength(), Math.max(minRel + 1, Math.min(tyMax, s.ty())), s.lights());
         int range = QuarryMath.tunnelRange(u, tier); // #537: Start after up to the tier's range
         boolean marked = s.tmark() && Math.max(Math.abs(s.tx()), Math.abs(s.tz())) <= range; // a mark out of range is dropped
-        return s.withStart(Math.min(range, s.after()), marked, marked ? s.tx() : 0, marked ? s.tz() : 0);
+        s = s.withStart(Math.min(range, s.after()), marked, marked ? s.tx() : 0, marked ? s.tz() : 0);
+        // #538: a Box on a side sits Start after blocks out (worked out here, so a sent corner can't put it further)
+        return s.side() == QuarryMath.SIDE_MARKED ? s : s.onSide(s.side());
     }
 
     /** Server: Start a new job from the settings, or carry on with a stopped one. Null when started, else the refusal's key. */
@@ -1008,7 +1013,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (p != null && !mayEdit(p)) return reply("locked");
         if (!formed.get()) return reply("not_formed");
         if (!featureOn()) return reply("feature_off");
-        if (drainOnly.get() && !activeModules().liquidVoid()) return reply("drain_needs_void"); // #516
+        // #516; #538: a Tunnel always digs
+        if (drainOnly.get() && !activeModules().liquidVoid() && (jobOn.get() || setup().mode() != QuarryMath.TUNNEL)) return reply("drain_needs_void");
         if (jobOn.get()) {
             if (running.get()) return reply("running");
             running.set(true);
@@ -1166,6 +1172,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         String no = QuarryMath.refusal(s, pl, u, tier);
         if ("box_too_wide".equals(no)) return reply(no, QuarryMath.boxSide(u, tier));
         if (no != null) return reply(no, pl.chunks(), u.maxChunks());
+        if (s.mode() == QuarryMath.TUNNEL && drainOnly.get()) drainOnly.set(false); // #538: a Tunnel always digs
         job = s;
         plan = pl;
         originX = worldPosition.getX() >> 4;
@@ -1300,6 +1307,28 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (p != null) dev.restjack.draconicascension.ui.Feedback.chat(p, getBlockState().getBlock().getName(), dev.restjack.draconicascension.ui.Feedback.Kind.DONE,
                 "msg.draconicascension.quarry.tunnel_marked", a.getX(), o.getY() + ty.get(), a.getZ(), way);
         return ok("tunnel_marked", a.getX(), o.getY() + ty.get(), a.getZ(), way);
+    }
+
+    /**
+     * #538 server: the Setup page's Mark: the Laser Drill in the player's main or off hand is linked to this quarry for
+     * marking (pressed again: unlinked), as sneak + use on the controller does. Null when linked, else the refusal's key.
+     */
+    public @Nullable String markWithDrill(@Nullable ServerPlayer p) {
+        if (p == null) return reply("mark.no_drill");
+        if (!mayEdit(p)) return reply("locked");
+        if (jobOn.get()) return reply("job_set");
+        for (net.minecraft.world.InteractionHand hand : net.minecraft.world.InteractionHand.values()) {
+            ItemStack st = p.getItemInHand(hand);
+            if (!(st.getItem() instanceof dev.restjack.draconicascension.laserdrill.LaserDrillItem)) continue;
+            QuarryMarker.Mark m = QuarryMarker.link(p, st, worldPosition);
+            return m == QuarryMarker.Mark.CANCELLED ? reply("mark.cancelled")
+                    : ok(mode.get() == QuarryMath.TUNNEL ? "mark.linked.tunnel" : "mark.linked");
+        }
+        return reply("mark.no_drill");
+    }
+
+    public void requestMark() {
+        sendPacketToServer(out -> {}, PKT_MARK);
     }
 
     /** Server: Stop (the job is kept; Start carries on). */
@@ -2629,6 +2658,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         long[] need = restoreNeed(sl), have = restoreHave(sl);
         t.putLongArray("need", need);
         t.putLongArray("have", have);
+        if (mode.get() == QuarryMath.TUNNEL) t.putLongArray("tstock", tunnelStock(sl)); // #538: the Setup page's floor and lights line
         if (fillAsk != null && sl.getGameTime() - fillAsked <= QuarryFill.ASK_TICKS) { // #527: the cost the Restore press showed
             CompoundTag f = new CompoundTag();
             f.putLong("b", fillAsk.blocks());
@@ -2694,6 +2724,24 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      * What the pass has to hand, by group (dirt, stone): the held items and the storage in any mode but Off, as
      * {@link #takeOne} takes them.
      */
+    /** #538: plain floor blocks and torches in the storage a Tunnel takes them from (Off sides left out): {blocks, torches}. */
+    long[] tunnelStock(ServerLevel sl) {
+        long[] out = new long[2];
+        for (var o : outputs()) {
+            if (!sl.isLoaded(o.getKey()) || sideMode(sl, o.getKey()) == SideControl.Mode.OFF) continue;
+            ResourceHandler<ItemResource> h = sl.getCapability(Capabilities.Item.BLOCK, o.getKey(), o.getValue());
+            if (h == null) continue;
+            int size = Math.min(h.size(), FILL_SLOTS);
+            for (int i = 0; i < size; i++) {
+                ItemResource r = h.getResource(i);
+                if (r.isEmpty()) continue;
+                if (r.is(Items.TORCH)) out[1] += h.getAmountAsLong(i);
+                else if (floorItem(r)) out[0] += h.getAmountAsLong(i);
+            }
+        }
+        return out;
+    }
+
     long[] restoreHave(ServerLevel sl) {
         long[] out = new long[QuarryRestoreSettings.NEEDS];
         java.util.function.ObjLongConsumer<net.minecraft.world.item.Item> add = (item, n) -> {
