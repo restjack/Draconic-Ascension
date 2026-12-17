@@ -50,7 +50,7 @@ public final class QuarryModuleGameTests {
                 new DAGameTests.Test("quarry_module_shears", box, 200, QuarryModuleGameTests::shears),
                 new DAGameTests.Test("quarry_module_liquid_void", box, 300, QuarryModuleGameTests::liquidVoid),
                 new DAGameTests.Test("quarry_module_filter", box, 200, QuarryModuleGameTests::filter),
-                new DAGameTests.Test("quarry_ores_only", box, 200, QuarryModuleGameTests::oresOnly),
+                new DAGameTests.Test("quarry_ores_only_removed", box, 200, QuarryModuleGameTests::oresOnlyRemoved),
                 new DAGameTests.Test("quarry_sound_volume", box, 40, QuarryModuleGameTests::soundVolume),
                 new DAGameTests.Test("quarry_module_cost", box, 200, QuarryModuleGameTests::cost),
                 new DAGameTests.Test("quarry_module_creative_switches", box, 40, QuarryModuleGameTests::creativeSwitches),
@@ -227,41 +227,43 @@ public final class QuarryModuleGameTests {
     }
 
     /**
-     * Ores only (#511 follow-up; part 4a's Restore module did this): only the ores are mined and their stone goes back
-     * (deepslate for a deepslate ore); the stone stays. No module and no extra power. A save from before the follow-up
-     * with Restore on loads with Ores only on.
+     * #533: Ores only is gone. A save with it on loads as a plain dig (every block mined) with the chat note due once;
+     * a save from before the #511 follow-up with Restore on (which meant Ores only) does the same. The note is not saved
+     * again once it is sent.
      */
-    static void oresOnly(GameTestHelper h) {
+    static void oresOnlyRemoved(GameTestHelper h) {
         floor(h);
         Site s = site(h);
         for (int i = 0; i < 6; i++) h.setBlock(s.inF(i, 1, 0), Blocks.STONE);
         h.setBlock(s.inF(1, 1, 0), Blocks.IRON_ORE);
-        h.setBlock(s.inF(3, 1, 0), Blocks.DEEPSLATE_IRON_ORE);
         BlockPos chest = s.controller().offset(0, 0, 2);
         QuarryTile t = ready(h, s, QuarryMath.WYVERN, chest);
-        ok(h, t.setInfo(null, QuarryTile.INFO_ORES, true), "Ores only on");
-        h.assertTrue(t.fitted().isEmpty() && t.modulePercent() == 0, "no module, no extra power");
-        // an old save (no restore_pass mark) with Restore on: Ores only comes on
+        CompoundTag saved = t.data(false);
+        saved.putBoolean("ores_only", true);
+        t.load(saved, false);
+        h.assertTrue(t.oresNoteDue(), "an old save with Ores only: the note is due");
+        h.assertTrue(t.data(false).getBooleanOr("ores_note", false), "the note is kept until it is sent");
+        // an old save (no restore_pass mark) with Restore on: that was Ores only, so the note too
         BlockPos other = s.controller().offset(0, 2, 0);
         h.setBlock(other, Quarries.CONTROLLERS.get(QuarryMath.WYVERN).get());
         QuarryTile old = h.getBlockEntity(other, QuarryTile.class);
         put(h, old, "item_wyvern_laser_restore");
-        CompoundTag saved = old.data(false);
-        saved.remove("restore_pass");
-        saved.remove("ores_only");
-        old.load(saved, false);
-        h.assertTrue(old.oresOnly.get(), "an old save with Restore on: Ores only");
-        old.load(old.data(false), false);
-        h.assertTrue(old.oresOnly.get(), "kept after a new save");
+        CompoundTag before = old.data(false);
+        before.remove("restore_pass");
+        old.load(before, false);
+        h.assertTrue(old.oresNoteDue(), "an old save with Restore on: the note is due");
         h.setBlock(other, Blocks.AIR);
-        runToEnd(h, t, () -> {
-            h.assertValueEqual(t.mined.get(), 2L, "only the two ores mined");
-            h.assertBlockPresent(Blocks.STONE, s.inF(1, 1, 0));
-            h.assertBlockPresent(Blocks.DEEPSLATE, s.inF(3, 1, 0));
-            h.assertBlockPresent(Blocks.STONE, s.inF(0, 1, 0));
-            h.assertValueEqual(countIn(h, chest, Items.RAW_IRON), 2, "raw iron out");
-            h.assertValueEqual(countIn(h, chest, Items.COBBLESTONE), 0, "no stone mined");
-        });
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> ok(h, t.start(null), "Start"))
+                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "done"))
+                .thenWaitUntil(() -> h.assertTrue(!t.oresNoteDue(), "the note was sent (no owner here: dropped)"))
+                .thenExecute(() -> {
+            h.assertBlockPresent(Blocks.AIR, s.inF(0, 1, 0));
+            h.assertBlockPresent(Blocks.AIR, s.inF(1, 1, 0));
+            h.assertTrue(countIn(h, chest, Items.COBBLESTONE) >= 5, "the stone is mined too");
+            h.assertValueEqual(countIn(h, chest, Items.RAW_IRON), 1, "raw iron out");
+        }).thenSucceed();
     }
 
     /**

@@ -109,6 +109,19 @@ class QuarryJobLayoutTest {
         assertTrue(bad.isEmpty(), String.join("\n", bad));
     }
 
+    /** #534 with #538: Setup's Start and Add to queue sit under every shape's rows and estimate, inside the page. */
+    @Test
+    void setupButtonsUnderEveryShape() {
+        QuarryJobLayout l = layout();
+        for (int k = 0; k < QuarryJobLayout.SETUP_BUTTONS.length; k++) {
+            QuarryJobLayout.Rect b = l.setupButtons(k);
+            assertTrue(b.right() <= QuarryScreen.X + QuarryScreen.CW, b + " past the page");
+            for (int m = 0; m < dev.restjack.draconicascension.quarry.QuarryMath.MODES; m++)
+                assertTrue(b.y() >= QuarrySetupLayout.bottom(m, QuarryScreen.PAGE_Y) + 1, b + " on shape " + m + "'s estimate");
+        }
+        assertTrue(!l.setupButtons(0).overlaps(l.setupButtons(1)), "Start on Add to queue");
+    }
+
     /** #535: the Quarry settings window: the labels, the Alerts and Sound volume strips, the switch rows; the card's finds line. */
     @Test
     void settingsWindowWordsFit() {

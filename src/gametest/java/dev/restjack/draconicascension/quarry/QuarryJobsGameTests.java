@@ -32,16 +32,16 @@ public final class QuarryJobsGameTests {
         h.startSequence()
                 .thenIdle(2)
                 .thenExecute(() -> {
-                    ok(h, t.settings(null, QuarryMath.NORTH, 2, false, QuarryMath.FLOOR_BEDROCK), "lane north");
+                    ok(h, t.settings(null, QuarryMath.NORTH, 2, QuarryMath.FLOOR_BEDROCK), "lane north");
                     ok(h, t.queueAdd(null), "job 1");
-                    ok(h, t.settings(null, QuarryMath.SOUTH, 3, false, QuarryMath.FLOOR_BEDROCK), "lane south");
+                    ok(h, t.settings(null, QuarryMath.SOUTH, 3, QuarryMath.FLOOR_BEDROCK), "lane south");
                     ok(h, t.queueAdd(null), "job 2");
-                    ok(h, t.settings(null, QuarryMath.WEST, 1, false, QuarryMath.FLOOR_BEDROCK), "the draft: west");
+                    ok(h, t.settings(null, QuarryMath.WEST, 1, QuarryMath.FLOOR_BEDROCK), "the draft: west");
                     ok(h, t.queueEdit(null, 1), "job 2 onto Setup");
                     h.assertValueEqual(t.queueEdit.get(), 1, "editing job 2");
                     h.assertValueEqual(t.setup().dir(), QuarryMath.SOUTH, "Setup shows job 2");
                     h.assertValueEqual(t.start(null), "queue_edit.start", "no Start while a queued job is on Setup");
-                    ok(h, t.settings(null, QuarryMath.EAST, 4, false, QuarryMath.FLOOR_BEDROCK), "job 2 turned east");
+                    ok(h, t.settings(null, QuarryMath.EAST, 4, QuarryMath.FLOOR_BEDROCK), "job 2 turned east");
                     ok(h, t.queueAdd(null), "Save");
                     h.assertValueEqual(t.queued().size(), 2, "saved in its place, not added");
                     h.assertValueEqual(t.queued().get(1).dir(), QuarryMath.EAST, "job 2 is east now");
@@ -57,9 +57,9 @@ public final class QuarryJobsGameTests {
                     // with a job set: Setup is locked, except for the queued job being edited
                     ok(h, t.start(null), "the draft starts");
                     ok(h, t.stop(null), "and stops (the job stays set)");
-                    h.assertValueEqual(t.settings(null, QuarryMath.NORTH, 1, false, QuarryMath.FLOOR_BEDROCK), "job_set", "Setup locked");
+                    h.assertValueEqual(t.settings(null, QuarryMath.NORTH, 1, QuarryMath.FLOOR_BEDROCK), "job_set", "Setup locked");
                     ok(h, t.queueEdit(null, 0), "job 1 onto Setup while a job is set");
-                    ok(h, t.settings(null, QuarryMath.SOUTH, 2, false, QuarryMath.FLOOR_BEDROCK), "job 1 may change");
+                    ok(h, t.settings(null, QuarryMath.SOUTH, 2, QuarryMath.FLOOR_BEDROCK), "job 1 may change");
                     ok(h, t.queueAdd(null), "Save");
                     h.assertValueEqual(t.queued().get(0).dir(), QuarryMath.SOUTH, "job 1 is south now");
                     h.assertValueEqual(t.setup().dir(), QuarryMath.WEST, "Setup shows the set job again");
@@ -90,7 +90,7 @@ public final class QuarryJobsGameTests {
                 .thenExecute(() -> {
                     boxInF(h, t, s, 0, 1, 0, 3, 1, 3);
                     ok(h, t.queueAdd(null), "the box queued");
-                    ok(h, t.settings(null, QuarryMath.NORTH, 1, false, QuarryMath.FLOOR_BEDROCK), "Setup: something else");
+                    ok(h, t.settings(null, QuarryMath.NORTH, 1, QuarryMath.FLOOR_BEDROCK), "Setup: something else");
                     before[0] = t.energy.getOPStored();
                     ok(h, t.startQueued(null), "the Jobs tab's Start");
                     h.assertTrue(t.queued().isEmpty(), "the queued box started, not the setup");

@@ -22,7 +22,7 @@ protection, claimed chunks and chunks under someone else's Ward Crystal.
 
 The distance fee is added to a block's cost for each chunk between the controller's chunk and the chunk being mined.
 
-- **Modes:** Lane (a direction, a length in chunks, Turn to come back one lane width over, and a depth), Box (an exact
+- **Modes:** Lane (a direction, a length in chunks and a depth; Turn was removed in #532, old Turn lanes load as Boxes), Box (an exact
   box on a side of the quarry or marked with the Laser Drill, may start above it) and Tunnel (3 x 3 to 9 x 9 at a set
   Y, up to 1024 long, with a floor and torches from storage).
 - **Cap and queue:** one job covers at most 144 chunks (`maxChunks`, a box in whole chunks). The queue holds 6 jobs;
@@ -35,8 +35,8 @@ The distance fee is added to a block's cost for each chunk between the controlle
   (Wyvern and up), Extra Head, Lava to Power and Rift Output (Draconic and up), Safe Edges, Clean Cut, Mob Guard and
   Overclock (Chaotic only, `allowOverclock` off; 2x speed for 3x power a tick, +50% a block). Speed adds +50% a block each (the same power rule). Most add a share to the cost a block; Efficiency takes some off (`[crystalQuarry.moduleCost]`).
   Restore fills the holes back after the job (the seed's shape, or level ground with its top block), from the dirt and
-  stone in the storage; each block put back costs `moduleCost.restore` percent of a block. The old "ores only, stone put
-  back" is now the Setup page's **Ores only** switch (no module, no extra power).
+  stone in the storage; each block put back costs `moduleCost.restore` percent of a block. The old Ores only switch
+  was removed (#533): dig with Restore's Put land back As it digs to take the ores and keep the land.
 - **Water and lava** (#516, built in): before a layer is mined, the water and lava in it and in the layer above (inside
   the area only) are made solid: water to packed ice (no drop without Silk Touch), lava sources to obsidian, flowing
   lava to cobblestone; a waterlogged block is drained. Then they are mined as blocks, so nothing pours into the pit.

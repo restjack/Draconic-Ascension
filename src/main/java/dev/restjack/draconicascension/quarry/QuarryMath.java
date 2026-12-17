@@ -6,8 +6,8 @@ package dev.restjack.draconicascension.quarry;
  * <p>
  * A Lane job starts at the chunk next to the controller's chunk in the picked direction and walks away from it, one
  * chunk at a time, {@code length} steps long and {@code width} chunks wide (the tier's lane width; across the lane the
- * chunks are centred on the controller's chunk, the extra one of an even width on the right). With Turn on it then
- * shifts one lane width to the right and comes back. Each chunk is mined from its highest block down to the floor Y,
+ * chunks are centred on the controller's chunk, the extra one of an even width on the right). (#532: Turn at the end
+ * was removed; an old save with it loads as the Box it covered, {@link #turnBox}.) Each chunk is mined from its highest block down to the floor Y,
  * one layer at a time, row by row. The whole job's area (every chunk it will mine) must fit under the chunk cap.
  */
 public final class QuarryMath {
@@ -123,33 +123,49 @@ public final class QuarryMath {
 
     // ------------------------------------------------------------------ the lane
 
-    /** One Lane job: direction, width (chunks across), length (chunks along), turn at the end. */
-    public record Lane(int dir, int width, int length, boolean turn) {
+    /** One Lane job: direction, width (chunks across), length (chunks along). */
+    public record Lane(int dir, int width, int length) {
         public Lane {
             dir = Math.floorMod(dir, 4);
             width = Math.max(1, width);
             length = Math.max(1, length);
         }
 
-        public int passes() {
-            return turn ? 2 : 1;
-        }
-
         /** Every chunk the job mines. */
         public int total() {
-            return width * length * passes();
+            return width * length;
         }
 
         /** {x, z} chunk offset from the controller's chunk of the job's {@code i}th chunk (0 first). */
         public int[] offset(int i) {
-            int perPass = width * length;
-            int pass = Math.min(passes() - 1, Math.max(0, i) / perPass), r = Math.max(0, i) % perPass;
-            int step = r / width, across = r % width;
-            int along = pass == 0 ? step + 1 : length - step;
-            int side = across - (width - 1) / 2 + pass * width;
+            int r = Math.max(0, i) % (width * length);
+            int along = r / width + 1, side = r % width - (width - 1) / 2;
             int dx = dx(dir), dz = dz(dir), rx = -dz, rz = dx; // the right-hand side of the direction
             return new int[]{dx * along + rx * side, dz * along + rz * side};
         }
+    }
+
+    /**
+     * #532: the Box an old Lane with Turn at the end covered: that lane went {@code width} chunks wide out along its
+     * direction, moved one lane width to the right and came back, so it is a box of whole chunks 2 x {@code width}
+     * across and {@code length} along, placed by hand ({@link #SIDE_MARKED}), from the world's top down to the lane's
+     * floor. The controller is at (px, py, pz); {@code minY} / {@code maxY}: the world's.
+     */
+    public static Spec turnBox(Spec s, int width, int px, int py, int pz, int minY, int maxY) {
+        int w = Math.max(1, width), d = s.dir(), dx = dx(d), dz = dz(d), rx = -dz, rz = dx;
+        int s0 = -(w - 1) / 2, s1 = s0 + 2 * w - 1, ocx = px >> 4, ocz = pz >> 4;
+        int minCx = Integer.MAX_VALUE, minCz = Integer.MAX_VALUE, maxCx = Integer.MIN_VALUE, maxCz = Integer.MIN_VALUE;
+        for (int along : new int[]{1, s.length()})
+            for (int side : new int[]{s0, s1}) {
+                int cx = ocx + dx * along + rx * side, cz = ocz + dz * along + rz * side;
+                minCx = Math.min(minCx, cx);
+                minCz = Math.min(minCz, cz);
+                maxCx = Math.max(maxCx, cx);
+                maxCz = Math.max(maxCz, cz);
+            }
+        int bottom = floor(s.floor(), minY, maxY);
+        return s.withMode(BOX).withBox(SIDE_MARKED, (minCx << 4) - px, bottom - py, (minCz << 4) - pz, (maxCx - minCx + 1) * 16,
+                Math.max(1, maxY - bottom + 1), (maxCz - minCz + 1) * 16);
     }
 
     public static int dx(int dir) {
@@ -168,10 +184,9 @@ public final class QuarryMath {
         };
     }
 
-    /** The longest lane this tier may set with Turn on or off under the cap (0: not even one step fits). */
-    public static int maxLength(Tuning u, int tier, boolean turn) {
-        int per = width(u, tier) * (turn ? 2 : 1);
-        return Math.max(0, u.maxChunks()) / per;
+    /** The longest lane this tier may set under the cap (0: not even one step fits). */
+    public static int maxLength(Tuning u, int tier) {
+        return Math.max(0, u.maxChunks()) / width(u, tier);
     }
 
     /** True when the whole job's area fits under the cap. */
@@ -278,20 +293,22 @@ public final class QuarryMath {
     }
 
     /**
-     * One job's settings, as the screen sets them and the queue keeps them. Lane: direction, length, Turn, floor (an
+     * One job's settings, as the screen sets them and the queue keeps them. Lane: direction, length, floor (an
      * absolute Y or {@link #FLOOR_BEDROCK}). Box: its west-bottom-north corner relative to the controller and its size
      * (width x, height, length z) and the side it was placed on ({@link #SIDE_MARKED}: by hand). Tunnel: size (3 to 9
      * square), length in blocks, the floor Y relative to the controller, floor and lights on or off. The direction is
-     * the Lane's and the Tunnel's; the box keeps its own side.
+     * the Lane's and the Tunnel's; the box keeps its own side. #537: {@code after}, the blocks a Tunnel goes along its
+     * direction past the casings before it starts (0: just past them); {@code tmark}: the Tunnel's start was marked with
+     * the Laser Drill at ({@code tx}, {@code tz}) relative to the controller (then {@code after} is not used).
      */
-    public record Spec(int mode, int dir, int length, boolean turn, int floor,
+    public record Spec(int mode, int dir, int length, int floor,
                        int side, int bx, int by, int bz, int bw, int bh, int bl,
-                       int tsize, int tlength, int ty, boolean lights) {
+                       int tsize, int tlength, int ty, boolean lights, int after, boolean tmark, int tx, int tz) {
         public static final Spec DEFAULT = defaults();
 
         private static Spec defaults() {
             int[] at = placeBox(NORTH, 16, 16);
-            return new Spec(LANE, NORTH, 4, false, FLOOR_BEDROCK, NORTH, at[0], -15, at[1], 16, 16, 16, TUNNEL_MIN, 32, 0, true);
+            return new Spec(LANE, NORTH, 4, FLOOR_BEDROCK, NORTH, at[0], -15, at[1], 16, 16, 16, TUNNEL_MIN, 32, 0, true, 0, false, 0, 0);
         }
 
         public Spec {
@@ -304,19 +321,20 @@ public final class QuarryMath {
             bl = Math.max(1, bl);
             tsize = Math.max(TUNNEL_MIN, Math.min(TUNNEL_MAX, tsize));
             tlength = Math.max(1, Math.min(TUNNEL_LENGTH_MAX, tlength));
+            after = Math.max(0, after);
         }
 
         public Spec withMode(int m) {
-            return new Spec(m, dir, length, turn, floor, side, bx, by, bz, bw, bh, bl, tsize, tlength, ty, lights);
+            return new Spec(m, dir, length, floor, side, bx, by, bz, bw, bh, bl, tsize, tlength, ty, lights, after, tmark, tx, tz);
         }
 
-        public Spec withLane(int d, int len, boolean t, int fl) {
-            return new Spec(mode, d, len, t, fl, side, bx, by, bz, bw, bh, bl, tsize, tlength, ty, lights);
+        public Spec withLane(int d, int len, int fl) {
+            return new Spec(mode, d, len, fl, side, bx, by, bz, bw, bh, bl, tsize, tlength, ty, lights, after, tmark, tx, tz);
         }
 
         /** The box as it is (corner and size; {@code sd}: the side it sits on or {@link #SIDE_MARKED}). */
         public Spec withBox(int sd, int x, int y, int z, int w, int h, int l) {
-            return new Spec(mode, dir, length, turn, floor, sd, x, y, z, w, h, l, tsize, tlength, ty, lights);
+            return new Spec(mode, dir, length, floor, sd, x, y, z, w, h, l, tsize, tlength, ty, lights, after, tmark, tx, tz);
         }
 
         /**
@@ -326,18 +344,23 @@ public final class QuarryMath {
         public Spec resized(int w, int h, int l) {
             int top = by + bh - 1;
             if (side == SIDE_MARKED) return withBox(side, bx, top - h + 1, bz, w, h, l);
-            int[] at = placeBox(side, w, l);
+            int[] at = placeBox(side, w, l, after);
             return withBox(side, at[0], top - h + 1, at[1], w, h, l);
         }
 
-        /** The box moved to this side of the controller (same size). */
+        /** The box moved to this side of the controller (same size), {@link #after} blocks out (#538). */
         public Spec onSide(int sd) {
-            int[] at = placeBox(sd, bw, bl);
+            int[] at = placeBox(sd, bw, bl, after);
             return withBox(sd, at[0], by, at[1], bw, bh, bl);
         }
 
         public Spec withTunnel(int size, int len, int y, boolean l) {
-            return new Spec(mode, dir, length, turn, floor, side, bx, by, bz, bw, bh, bl, size, len, y, l);
+            return new Spec(mode, dir, length, floor, side, bx, by, bz, bw, bh, bl, size, len, y, l, after, tmark, tx, tz);
+        }
+
+        /** #537: where the Tunnel starts: {@code a} blocks past the casings, or (marked) at ({@code x}, {@code z}). */
+        public Spec withStart(int a, boolean marked, int x, int z) {
+            return new Spec(mode, dir, length, floor, side, bx, by, bz, bw, bh, bl, tsize, tlength, ty, lights, a, marked, x, z);
         }
 
         /** The box's top Y (relative to the controller). */
@@ -352,11 +375,17 @@ public final class QuarryMath {
      * north-west corner, relative to the controller.
      */
     public static int[] placeBox(int side, int w, int l) {
+        return placeBox(side, w, l, 0);
+    }
+
+    /** #538: the same with the box's near edge {@code after} more blocks out (Start after; still centred across). */
+    public static int[] placeBox(int side, int w, int l, int after) {
+        int g = GAP + Math.max(0, after);
         return switch (Math.floorMod(side, 4)) {
-            case NORTH -> new int[]{-(w - 1) / 2, -GAP - l + 1};
-            case SOUTH -> new int[]{-(w - 1) / 2, GAP};
-            case EAST -> new int[]{GAP, -(l - 1) / 2};
-            default -> new int[]{-GAP - w + 1, -(l - 1) / 2};
+            case NORTH -> new int[]{-(w - 1) / 2, -g - l + 1};
+            case SOUTH -> new int[]{-(w - 1) / 2, g};
+            case EAST -> new int[]{g, -(l - 1) / 2};
+            default -> new int[]{-g - w + 1, -(l - 1) / 2};
         };
     }
 
@@ -372,7 +401,7 @@ public final class QuarryMath {
         int bottom = s.by();
         switch (preset) {
             case FLATTEN -> {
-                int[] at = placeBox(side, s.bw(), s.bl());
+                int[] at = placeBox(side, s.bw(), s.bl(), s.after());
                 int h = Math.max(1, maxY - py - bottom + 1);
                 return s.withBox(SIDE_MARKED, at[0], bottom, at[1], s.bw(), h, s.bl());
             }
@@ -510,11 +539,29 @@ public final class QuarryMath {
         }
     }
 
+    /**
+     * #537: the point the tunnel's along / across count from, relative to the controller, and its first block along
+     * that count: {ox, oz, a0}. Past the casings: the controller, from {@link #GAP} + Start after; marked with the Laser
+     * Drill: the marked start block, from 0.
+     */
+    public static int[] tunnelOrigin(Spec s) {
+        return s.tmark() ? new int[]{s.tx(), s.tz(), 0} : new int[]{0, 0, GAP + s.after()};
+    }
+
+    /**
+     * #537: the furthest a Tunnel may start from the controller (Start after, or a marked start), per tier: its box side.
+     * #538: a Box's Start after too.
+     */
+    public static int tunnelRange(Tuning u, int tier) {
+        return boxSide(u, tier);
+    }
+
     /** The tunnel's blocks across and along for a spec, relative to the controller: {minX, minZ, maxX, maxZ}. */
     public static int[] tunnelRect(Spec s) {
         int d = s.dir(), dx = dx(d), dz = dz(d), rx = -dz, rz = dx;
-        int a0 = GAP, a1 = GAP + s.tlength() - 1, c0 = -(s.tsize() - 1) / 2, c1 = s.tsize() / 2;
-        int xa = dx * a0 + rx * c0, za = dz * a0 + rz * c0, xb = dx * a1 + rx * c1, zb = dz * a1 + rz * c1;
+        int[] o = tunnelOrigin(s);
+        int a0 = o[2], a1 = a0 + s.tlength() - 1, c0 = -(s.tsize() - 1) / 2, c1 = s.tsize() / 2;
+        int xa = o[0] + dx * a0 + rx * c0, za = o[1] + dz * a0 + rz * c0, xb = o[0] + dx * a1 + rx * c1, zb = o[1] + dz * a1 + rz * c1;
         return new int[]{Math.min(xa, xb), Math.min(za, zb), Math.max(xa, xb), Math.max(za, zb)};
     }
 
@@ -535,7 +582,7 @@ public final class QuarryMath {
                 return new AreaPlan(px + r[0], pz + r[1], px + r[2], pz + r[3], top, bottom, s.dir(), false);
             }
             default -> {
-                Lane lane = new Lane(s.dir(), width(u, tier), s.length(), s.turn());
+                Lane lane = new Lane(s.dir(), width(u, tier), s.length());
                 return new LanePlan(lane, px >> 4, pz >> 4, floor(s.floor(), minY, maxY), maxY);
             }
         }
@@ -572,9 +619,19 @@ public final class QuarryMath {
         return new Estimate(blocks, Math.round(op), secs);
     }
 
-    /** True for the tunnel's light spots: every {@link #LIGHT_EVERY} blocks along it from the fourth, on its left wall. */
+    /** #538: the torches a tunnel puts up at most (one every {@link #LIGHT_EVERY} blocks along it, from the fourth). */
+    public static int lightsIn(Spec s) {
+        int n = 0, a0 = tunnelOrigin(s)[2];
+        for (int a = a0; a < a0 + s.tlength(); a++) if (lightAt(s, a)) n++;
+        return n;
+    }
+
+    /**
+     * True for the tunnel's light spots: every {@link #LIGHT_EVERY} blocks along it from the fourth, on its left wall.
+     * {@code along} counts from {@link #tunnelOrigin} (#537).
+     */
     public static boolean lightAt(Spec s, int along) {
-        return Math.floorMod(along - GAP - LIGHT_EVERY / 2, LIGHT_EVERY) == 0;
+        return Math.floorMod(along - tunnelOrigin(s)[2] - LIGHT_EVERY / 2, LIGHT_EVERY) == 0;
     }
 
     /** Has the owner been away too long: away (not online) for at least {@code days} days ({@code days} 0: never). */

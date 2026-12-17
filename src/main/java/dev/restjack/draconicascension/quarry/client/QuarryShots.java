@@ -75,7 +75,6 @@ public final class QuarryShots {
         t.dir.set((byte) QuarryMath.EAST);
         t.length.set(8);
         t.floor.set(0);
-        t.turn.set(tier == QuarryMath.WYVERN);
         ManagedBytes.set(t.state, State.IDLE.ordinal());
         t.energy.modifyEnergyStored(t.energy.getMaxOPStored() / 3);
         return open(t);
@@ -88,7 +87,7 @@ public final class QuarryShots {
 
     private static QuarryTile runningTile(int tier, State st, int held) {
         QuarryTile t = tile(tier);
-        QuarryMath.Lane lane = new QuarryMath.Lane(QuarryMath.NORTH, QuarryMath.width(QuarryMath.Tuning.DEFAULT, tier), 6, false);
+        QuarryMath.Lane lane = new QuarryMath.Lane(QuarryMath.NORTH, QuarryMath.width(QuarryMath.Tuning.DEFAULT, tier), 6);
         t.length.set(6);
         t.jobOn.set(true);
         t.running.set(true);
@@ -153,7 +152,7 @@ public final class QuarryShots {
     /** Draconic, Tunnel mode: 5 x 5 going east, 96 long, its floor at Y 12, floor and lights on. */
     private static Screen tunnel() {
         QuarryTile t = tile(QuarryMath.DRACONIC);
-        set(t, QuarryMath.Spec.DEFAULT.withMode(QuarryMath.TUNNEL).withLane(QuarryMath.EAST, 4, false, QuarryMath.FLOOR_BEDROCK)
+        set(t, QuarryMath.Spec.DEFAULT.withMode(QuarryMath.TUNNEL).withLane(QuarryMath.EAST, 4, QuarryMath.FLOOR_BEDROCK)
                 .withTunnel(5, 96, 12 - POS.getY(), true));
         ManagedBytes.set(t.state, State.IDLE.ordinal());
         t.energy.modifyEnergyStored(t.energy.getMaxOPStored() / 4);
@@ -186,8 +185,8 @@ public final class QuarryShots {
         net.minecraft.nbt.ListTag jobs = new net.minecraft.nbt.ListTag();
         QuarryMath.Spec d = QuarryMath.Spec.DEFAULT;
         jobs.add(QuarrySpecs.save(d.withMode(QuarryMath.BOX).onSide(QuarryMath.SOUTH).resized(64, 40, 48)));
-        jobs.add(QuarrySpecs.save(d.withMode(QuarryMath.TUNNEL).withLane(QuarryMath.WEST, 4, false, QuarryMath.FLOOR_BEDROCK).withTunnel(3, 200, -40, true)));
-        jobs.add(QuarrySpecs.save(d.withLane(QuarryMath.NORTH, 6, true, 0)));
+        jobs.add(QuarrySpecs.save(d.withMode(QuarryMath.TUNNEL).withLane(QuarryMath.WEST, 4, QuarryMath.FLOOR_BEDROCK).withTunnel(3, 200, -40, true)));
+        jobs.add(QuarrySpecs.save(d.withLane(QuarryMath.NORTH, 6, 0)));
         q.put("jobs", jobs);
         t.queue.set(q);
         ManagedBytes.set(t.state, State.IDLE.ordinal());
@@ -219,7 +218,7 @@ public final class QuarryShots {
     /** #534, the Jobs tab: a Chaotic lane north, 4 x 3 chunks, chunk 5 of 12 at 38%, two jobs waiting. */
     private static Screen jobs() {
         QuarryTile t = runningTile(QuarryMath.CHAOTIC, State.RUNNING, 0);
-        QuarryMath.Spec lane = QuarryMath.Spec.DEFAULT.withLane(QuarryMath.NORTH, 4, false, QuarryMath.FLOOR_BEDROCK);
+        QuarryMath.Spec lane = QuarryMath.Spec.DEFAULT.withLane(QuarryMath.NORTH, 4, QuarryMath.FLOOR_BEDROCK);
         t.jobSpec.set(QuarrySpecs.save(lane));
         t.total.set(12);
         t.map.set(laneMap(4, true));
@@ -228,7 +227,7 @@ public final class QuarryShots {
         net.minecraft.nbt.CompoundTag q = new net.minecraft.nbt.CompoundTag();
         net.minecraft.nbt.ListTag jobs = new net.minecraft.nbt.ListTag();
         jobs.add(QuarrySpecs.save(QuarryMath.Spec.DEFAULT.withMode(QuarryMath.BOX).onSide(QuarryMath.SOUTH).resized(64, 40, 48)));
-        jobs.add(QuarrySpecs.save(QuarryMath.Spec.DEFAULT.withLane(QuarryMath.EAST, 6, true, 0)));
+        jobs.add(QuarrySpecs.save(QuarryMath.Spec.DEFAULT.withLane(QuarryMath.EAST, 6, 0)));
         q.put("jobs", jobs);
         t.queue.set(q);
         return open(t, QuarryScreen.JOB);
@@ -238,8 +237,7 @@ public final class QuarryShots {
     private static Screen done() {
         QuarryTile t = tile(QuarryMath.CHAOTIC);
         t.finished.set(true);
-        t.done.set(QuarryTile.doneTag(QuarrySpecs.save(QuarryMath.Spec.DEFAULT.withLane(QuarryMath.NORTH, 4, false,
-                QuarryMath.FLOOR_BEDROCK)), 12, 183_240, false, 20L * 60 * 26, 1_250_000_000L));
+        t.done.set(QuarryTile.doneTag(QuarrySpecs.save(QuarryMath.Spec.DEFAULT.withLane(QuarryMath.NORTH, 4, QuarryMath.FLOOR_BEDROCK)), 12, 183_240, false, 20L * 60 * 26, 1_250_000_000L));
         t.map.set(laneMap(12, false));
         ManagedBytes.set(t.state, State.FINISHED.ordinal());
         t.energy.modifyEnergyStored(t.energy.getMaxOPStored() / 2);
@@ -383,7 +381,6 @@ public final class QuarryShots {
         ManagedBytes.set(t.mode, s.mode());
         ManagedBytes.set(t.dir, s.dir());
         t.length.set(s.length());
-        t.turn.set(s.turn());
         t.floor.set(s.floor());
         ManagedBytes.set(t.side, s.side());
         t.bx.set(s.bx());
