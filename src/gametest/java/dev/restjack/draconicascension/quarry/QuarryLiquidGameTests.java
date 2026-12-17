@@ -45,8 +45,7 @@ public final class QuarryLiquidGameTests {
                 new DAGameTests.Test("quarry_liquid_priority", box, 200, QuarryLiquidGameTests::priority),
                 new DAGameTests.Test("quarry_liquid_cost", box, 200, QuarryLiquidGameTests::cost),
                 new DAGameTests.Test("quarry_liquid_silk", box, 200, QuarryLiquidGameTests::silk),
-                new DAGameTests.Test("quarry_liquid_drain_only", box, 200, QuarryLiquidGameTests::drainOnly),
-                new DAGameTests.Test("quarry_liquid_ores_only", box, 200, QuarryLiquidGameTests::oresOnly));
+                new DAGameTests.Test("quarry_liquid_drain_only", box, 200, QuarryLiquidGameTests::drainOnly));
     }
 
     /** A quarry of {@code tier} (fast, full of power, the default module costs and effects) with a chest, F dirt at y 1 to 2. */
@@ -198,7 +197,7 @@ public final class QuarryLiquidGameTests {
 
     /**
      * Drake, Drain only: refused without Liquid Void; with it, the water and lava in the box are cleared and not one block
-     * of dirt is mined. Ores only goes off when Drain only goes on.
+     * of dirt is mined.
      */
     static void drainOnly(GameTestHelper h) {
         Site s = site(h);
@@ -208,10 +207,9 @@ public final class QuarryLiquidGameTests {
         boxInF(h, t, s, 2, 1, 3, 9, 2, 7);
         h.assertValueEqual(t.setInfo(null, QuarryTile.INFO_DRAIN, true), "drain_needs_void", "needs Liquid Void");
         h.assertTrue(!t.drainOnly.get(), "still off");
-        ok(h, t.setInfo(null, QuarryTile.INFO_ORES, true), "Ores only on");
         QuarryModuleGameTests.put(h, t, "item_drake_laser_liquid_void");
         ok(h, t.setInfo(null, QuarryTile.INFO_DRAIN, true), "Drain only on");
-        h.assertTrue(t.drainOnly.get() && !t.oresOnly.get(), "Drain only on, Ores only off");
+        h.assertTrue(t.drainOnly.get(), "Drain only on");
         runToEnd(h, t, () -> {
             h.assertValueEqual(t.testVoided, 3, "three liquids cleared");
             h.assertValueEqual(t.mined.get(), 0L, "nothing mined");
@@ -222,20 +220,6 @@ public final class QuarryLiquidGameTests {
                     for (int y = 1; y <= 2; y++) if (h.getBlockState(s.inF(x, y, z)).is(Blocks.DIRT)) dirt++;
             h.assertValueEqual(dirt, 80 - 3, "the dirt stays");
             noFluid(h, s, 2, 3, 9, 7);
-        });
-    }
-
-    /** Drake, Ores only: no pit is dug, so the water stays as it is (nothing frozen, no ice left in the ground). */
-    static void oresOnly(GameTestHelper h) {
-        Site s = site(h);
-        QuarryTile t = dirtSite(h, s, QuarryMath.DRAKE);
-        h.setBlock(s.inF(4, 2, 5), Blocks.WATER);
-        boxInF(h, t, s, 2, 1, 3, 9, 2, 7);
-        ok(h, t.setInfo(null, QuarryTile.INFO_ORES, true), "Ores only on");
-        runToEnd(h, t, () -> {
-            h.assertTrue(waterSource(h, s.inF(4, 2, 5)), "the water stays");
-            h.assertValueEqual(t.testSolid, 0, "nothing frozen");
-            h.assertValueEqual(t.mined.get(), 0L, "no ores, nothing mined");
         });
     }
 }

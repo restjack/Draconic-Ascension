@@ -125,7 +125,7 @@ public final class QuarryGameTests {
     /** Lane settings for F: one chunk, down to relative y {@code floorRel}. */
     public static void laneToF(GameTestHelper h, QuarryTile t, Site s, int floorRel) {
         int floorY = h.absolutePos(new BlockPos(0, floorRel, 0)).getY();
-        h.assertTrue(t.settings(null, s.dir, 1, false, floorY) == null, "lane settings taken");
+        h.assertTrue(t.settings(null, s.dir, 1, floorY) == null, "lane settings taken");
     }
 
     static void ok(GameTestHelper h, String refused, String what) {
@@ -318,7 +318,7 @@ public final class QuarryGameTests {
     }
 
     /**
-     * The 144-chunk cap (here 4 on the block): the lane length is kept to 4 (2 with Turn); a lane set under a bigger
+     * The 144-chunk cap (here 4 on the block): the lane length is kept to 4; a lane set under a bigger
      * cap is refused at Start once the cap is smaller; the cap counts the whole width (3 wide: 1 along).
      */
     static void chunkCap(GameTestHelper h) {
@@ -329,15 +329,13 @@ public final class QuarryGameTests {
         h.startSequence()
                 .thenIdle(2)
                 .thenExecute(() -> {
-                    t.settings(null, s.dir, 9, false, QuarryMath.FLOOR_BEDROCK);
+                    t.settings(null, s.dir, 9, QuarryMath.FLOOR_BEDROCK);
                     h.assertValueEqual(t.length.get(), 4, "length kept to the cap");
-                    t.settings(null, s.dir, 9, true, QuarryMath.FLOOR_BEDROCK);
-                    h.assertValueEqual(t.length.get(), 2, "with Turn: half");
                     t.testTuning = fast(1).withCap(4).withWidth(3);
-                    t.settings(null, s.dir, 9, false, QuarryMath.FLOOR_BEDROCK);
+                    t.settings(null, s.dir, 9, QuarryMath.FLOOR_BEDROCK);
                     h.assertValueEqual(t.length.get(), 1, "3 wide: one along");
                     t.testTuning = fast(1).withCap(8);
-                    t.settings(null, s.dir, 8, false, QuarryMath.FLOOR_BEDROCK);
+                    t.settings(null, s.dir, 8, QuarryMath.FLOOR_BEDROCK);
                     t.testTuning = fast(1).withCap(4);
                     h.assertValueEqual(t.start(null), "too_big", "a lane over the cap is refused");
                     h.assertTrue(!t.jobOn.get(), "no job");
@@ -687,7 +685,7 @@ public final class QuarryGameTests {
         h.startSequence()
                 .thenIdle(2)
                 .thenExecute(() -> {
-                    ok(h, t.setup(null, QuarryMath.Spec.DEFAULT.withMode(QuarryMath.TUNNEL).withLane(s.dir(), 4, false, QuarryMath.FLOOR_BEDROCK)
+                    ok(h, t.setup(null, QuarryMath.Spec.DEFAULT.withMode(QuarryMath.TUNNEL).withLane(s.dir(), 4, QuarryMath.FLOOR_BEDROCK)
                             .withTunnel(3, 16, 0, true)), "tunnel setup");
                     ok(h, t.start(null), "Start");
                 })
@@ -722,7 +720,7 @@ public final class QuarryGameTests {
         h.startSequence()
                 .thenIdle(2)
                 .thenExecute(() -> {
-                    ok(h, t.setup(null, QuarryMath.Spec.DEFAULT.withMode(QuarryMath.TUNNEL).withLane(s.dir(), 4, false, QuarryMath.FLOOR_BEDROCK)
+                    ok(h, t.setup(null, QuarryMath.Spec.DEFAULT.withMode(QuarryMath.TUNNEL).withLane(s.dir(), 4, QuarryMath.FLOOR_BEDROCK)
                             .withTunnel(3, 16, 0, true)), "tunnel setup");
                     ok(h, t.start(null), "Start");
                 })
@@ -758,7 +756,7 @@ public final class QuarryGameTests {
                     ok(h, t.setup(null, t.setup().withTunnel(5, 10, 9999, true)), "a tunnel too high");
                     h.assertValueEqual(py + t.ty.get(), maxY - 4, "kept inside the world");
                     // a setup saves and loads whole (the dropped controller, the queue, the screen's packet)
-                    QuarryMath.Spec all = QuarryMath.Spec.DEFAULT.withMode(QuarryMath.TUNNEL).withLane(QuarryMath.WEST, 9, true, 12)
+                    QuarryMath.Spec all = QuarryMath.Spec.DEFAULT.withMode(QuarryMath.TUNNEL).withLane(QuarryMath.WEST, 9, 12)
                             .withBox(QuarryMath.SIDE_MARKED, 3, -7, 9, 25, 30, 40).withTunnel(7, 300, -20, false);
                     h.assertValueEqual(QuarrySpecs.load(QuarrySpecs.save(all)), all, "saved and loaded");
                     h.assertValueEqual(QuarrySpecs.load(new CompoundTag()), QuarryMath.Spec.DEFAULT, "nothing saved: the defaults");
@@ -777,9 +775,9 @@ public final class QuarryGameTests {
         h.startSequence()
                 .thenIdle(2)
                 .thenExecute(() -> {
-                    ok(h, t.settings(null, QuarryMath.NORTH, 4, false, QuarryMath.FLOOR_BEDROCK), "lane 4");
+                    ok(h, t.settings(null, QuarryMath.NORTH, 4, QuarryMath.FLOOR_BEDROCK), "lane 4");
                     ok(h, t.queueAdd(null), "the first lane queues");
-                    ok(h, t.settings(null, QuarryMath.SOUTH, 4, false, QuarryMath.FLOOR_BEDROCK), "lane 4 south");
+                    ok(h, t.settings(null, QuarryMath.SOUTH, 4, QuarryMath.FLOOR_BEDROCK), "lane 4 south");
                     ok(h, t.queueAdd(null), "the second queues too: each job has its own cap");
                     QuarryMath.Spec b = t.setup().withMode(QuarryMath.BOX).resized(32, 4, 32);
                     ok(h, t.setup(null, b.withBox(QuarryMath.SIDE_MARKED, 0, 0, 0, 32, 4, 40)), "a 32 x 40 box");
@@ -790,7 +788,7 @@ public final class QuarryGameTests {
                     ok(h, t.queueRemove(null, 0), "remove it");
                     h.assertValueEqual(t.queued().size(), 1, "one left");
                     h.assertValueEqual(t.queued().get(0).dir(), QuarryMath.NORTH, "north left");
-                    ok(h, t.setup(null, t.setup().withMode(QuarryMath.LANE).withLane(QuarryMath.EAST, 1, false, QuarryMath.FLOOR_BEDROCK)), "lane 1");
+                    ok(h, t.setup(null, t.setup().withMode(QuarryMath.LANE).withLane(QuarryMath.EAST, 1, QuarryMath.FLOOR_BEDROCK)), "lane 1");
                     for (int i = 1; i < QuarryMath.QUEUE_MAX; i++) ok(h, t.queueAdd(null), "queue " + i);
                     h.assertValueEqual(t.queueAdd(null), "queue_full", "six at most");
                 })

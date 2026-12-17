@@ -35,42 +35,61 @@ class QuarryMathTest {
 
     @Test
     void laneStartsNextToTheControllerAndGoesOut() {
-        QuarryMath.Lane north = new QuarryMath.Lane(QuarryMath.NORTH, 1, 3, false);
+        QuarryMath.Lane north = new QuarryMath.Lane(QuarryMath.NORTH, 1, 3);
         assertEquals(3, north.total());
         assertArrayEquals(new int[]{0, -1}, north.offset(0));
         assertArrayEquals(new int[]{0, -3}, north.offset(2));
-        QuarryMath.Lane east = new QuarryMath.Lane(QuarryMath.EAST, 1, 2, false);
+        QuarryMath.Lane east = new QuarryMath.Lane(QuarryMath.EAST, 1, 2);
         assertArrayEquals(new int[]{1, 0}, east.offset(0));
         assertArrayEquals(new int[]{2, 0}, east.offset(1));
     }
 
     @Test
-    void wideLaneIsCentredAndTurnComesBackOneWidthOver() {
-        QuarryMath.Lane l = new QuarryMath.Lane(QuarryMath.NORTH, 3, 2, true);
-        assertEquals(12, l.total());
+    void wideLaneIsCentred() {
+        QuarryMath.Lane l = new QuarryMath.Lane(QuarryMath.NORTH, 3, 2);
+        assertEquals(6, l.total());
         // the first row across: west, middle, east (centred on the controller's chunk)
         assertArrayEquals(new int[]{-1, -1}, l.offset(0));
         assertArrayEquals(new int[]{0, -1}, l.offset(1));
         assertArrayEquals(new int[]{1, -1}, l.offset(2));
-        // the way back: three chunks to the east, from the far end
-        assertArrayEquals(new int[]{2, -2}, l.offset(6));
-        assertArrayEquals(new int[]{4, -1}, l.offset(11));
+        assertArrayEquals(new int[]{1, -2}, l.offset(5));
         Set<String> seen = new HashSet<>();
         for (int i = 0; i < l.total(); i++) assertTrue(seen.add(l.offset(i)[0] + "," + l.offset(i)[1]), "each chunk once");
         // even width: the extra chunk on the right
-        QuarryMath.Lane two = new QuarryMath.Lane(QuarryMath.NORTH, 2, 1, false);
+        QuarryMath.Lane two = new QuarryMath.Lane(QuarryMath.NORTH, 2, 1);
         assertArrayEquals(new int[]{0, -1}, two.offset(0));
         assertArrayEquals(new int[]{1, -1}, two.offset(1));
     }
 
     @Test
     void capCountsTheWholeArea() {
-        assertEquals(144, QuarryMath.maxLength(U, QuarryMath.DRAKE, false));
-        assertEquals(72, QuarryMath.maxLength(U, QuarryMath.DRAKE, true));
-        assertEquals(48, QuarryMath.maxLength(U, QuarryMath.CHAOTIC, false));
-        assertEquals(24, QuarryMath.maxLength(U, QuarryMath.CREATIVE, true));
-        assertTrue(QuarryMath.fits(U, new QuarryMath.Lane(QuarryMath.NORTH, 3, 24, true)));
-        assertFalse(QuarryMath.fits(U, new QuarryMath.Lane(QuarryMath.NORTH, 3, 25, true)));
+        assertEquals(144, QuarryMath.maxLength(U, QuarryMath.DRAKE));
+        assertEquals(48, QuarryMath.maxLength(U, QuarryMath.CHAOTIC));
+        assertTrue(QuarryMath.fits(U, new QuarryMath.Lane(QuarryMath.NORTH, 3, 48)));
+        assertFalse(QuarryMath.fits(U, new QuarryMath.Lane(QuarryMath.NORTH, 3, 49)));
+    }
+
+    /**
+     * #532: an old Lane with Turn at the end (3 wide, 2 long, north: out over chunks x -1..1, back over x 2..4) loads as
+     * the Box of whole chunks it covered, placed by hand, from the world's top down to the lane's floor.
+     */
+    @Test
+    void turnLaneBecomesTheBoxItCovered() {
+        QuarryMath.Spec lane = QuarryMath.Spec.DEFAULT.withLane(QuarryMath.NORTH, 2, QuarryMath.FLOOR_BEDROCK);
+        QuarryMath.Spec b = QuarryMath.turnBox(lane, 3, 5, 70, 9, -64, 319);
+        assertEquals(QuarryMath.BOX, b.mode());
+        assertEquals(QuarryMath.SIDE_MARKED, b.side());
+        assertEquals(-16 - 5, b.bx());
+        assertEquals(-32 - 9, b.bz());
+        assertEquals(96, b.bw());
+        assertEquals(32, b.bl());
+        assertEquals(-64 - 70, b.by());
+        assertEquals(319 - 70, b.boxTop());
+        QuarryMath.Plan p = QuarryMath.plan(b, U, QuarryMath.CHAOTIC, 5, 70, 9, -64, 319);
+        assertEquals(12, p.chunks(), "the same 12 chunks as the lane out and back");
+        // east, 1 wide, 3 long, floor Y 10: chunks x 1..3, z 0..1
+        QuarryMath.Spec e = QuarryMath.turnBox(lane.withLane(QuarryMath.EAST, 3, 10), 1, 0, 64, 0, -64, 319);
+        assertArrayEquals(new int[]{16, 10 - 64, 0, 48, 319 - 10 + 1, 32}, new int[]{e.bx(), e.by(), e.bz(), e.bw(), e.bh(), e.bl()});
     }
 
     @Test
@@ -202,9 +221,36 @@ class QuarryMathTest {
         assertEquals(64 + 3, p.part(0).bottom());
     }
 
+    /** #538: a Box's Start after moves its near side out and keeps it centred; a tunnel's torches are counted. */
+    @Test
+    void boxStartAfterAndTunnelLights() {
+        assertArrayEquals(new int[]{-4, -2 - 5 - 12 + 1}, QuarryMath.placeBox(QuarryMath.NORTH, 10, 12, 5));
+        assertArrayEquals(QuarryMath.placeBox(QuarryMath.EAST, 10, 12), QuarryMath.placeBox(QuarryMath.EAST, 10, 12, 0));
+        assertArrayEquals(new int[]{2 + 7, -5}, QuarryMath.placeBox(QuarryMath.EAST, 10, 12, 7));
+        QuarryMath.Spec s = QuarryMath.Spec.DEFAULT.withMode(QuarryMath.BOX).withStart(5, false, 0, 0).onSide(QuarryMath.SOUTH);
+        assertEquals(2 + 5, s.bz(), "on its side, 5 out");
+        assertEquals(2 + 5, s.resized(4, s.bh(), 4).bz(), "resized: still 5 out");
+        QuarryMath.Spec t = QuarryMath.Spec.DEFAULT.withMode(QuarryMath.TUNNEL).withTunnel(3, 16, 0, true);
+        assertEquals(2, QuarryMath.lightsIn(t), "16 long: torches at 4 and 12 blocks in");
+    }
+
+    /** #537: Start after moves the tunnel out along its way; a marked start puts it anywhere; the lights move with it. */
+    @Test
+    void tunnelStartAfterAndMarked() {
+        QuarryMath.Spec t = QuarryMath.Spec.DEFAULT.withMode(QuarryMath.TUNNEL).withLane(QuarryMath.NORTH, 4, 0).withTunnel(3, 10, 20, true)
+                .withStart(24, false, 0, 0);
+        assertArrayEquals(new int[]{-1, -(2 + 24 + 9), 1, -(2 + 24)}, QuarryMath.tunnelRect(t), "24 out, north");
+        assertTrue(QuarryMath.lightAt(t, 2 + 24 + 4), "the first light 4 blocks into the tunnel");
+        assertFalse(QuarryMath.lightAt(t, 2 + 24 + 5));
+        QuarryMath.Spec m = t.withLane(QuarryMath.EAST, 4, 0).withStart(24, true, 30, -7);
+        assertArrayEquals(new int[]{30, -8, 39, -6}, QuarryMath.tunnelRect(m), "from the marked block, east; Start after not used");
+        assertTrue(QuarryMath.lightAt(m, 4));
+        assertEquals(QuarryMath.BOX_SIDE[QuarryMath.DRAKE], QuarryMath.tunnelRange(U, QuarryMath.DRAKE));
+    }
+
     @Test
     void tunnelShape() {
-        QuarryMath.Spec t = QuarryMath.Spec.DEFAULT.withMode(QuarryMath.TUNNEL).withLane(QuarryMath.EAST, 4, false, 0).withTunnel(5, 40, -10, true);
+        QuarryMath.Spec t = QuarryMath.Spec.DEFAULT.withMode(QuarryMath.TUNNEL).withLane(QuarryMath.EAST, 4, 0).withTunnel(5, 40, -10, true);
         assertArrayEquals(new int[]{2, -2, 41, 2}, QuarryMath.tunnelRect(t));
         QuarryMath.Plan p = plan(t);
         // x 2..41 crosses chunks 0, 1, 2; z -2..2 crosses chunks -1 and 0
@@ -214,7 +260,7 @@ class QuarryMathTest {
         assertEquals(2, p.part(5).cx());
         assertEquals(54, p.part(0).bottom());
         assertEquals(58, p.part(0).top(), "5 high");
-        QuarryMath.Spec west = t.withLane(QuarryMath.WEST, 4, false, 0).withTunnel(3, 10, 0, true);
+        QuarryMath.Spec west = t.withLane(QuarryMath.WEST, 4, 0).withTunnel(3, 10, 0, true);
         assertArrayEquals(new int[]{-11, -1, -2, 1}, QuarryMath.tunnelRect(west));
         assertEquals(QuarryMath.TUNNEL_MAX, t.withTunnel(20, 5, 0, true).tsize());
         assertEquals(QuarryMath.TUNNEL_MIN, t.withTunnel(1, 5, 0, true).tsize());

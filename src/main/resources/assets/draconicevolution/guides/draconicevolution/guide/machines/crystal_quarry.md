@@ -60,15 +60,13 @@ These are the defaults; server owners can change them in the `[crystalQuarry]` s
 
 ## Modes
 
-- **Lane**: pick a direction, how many chunks along it, Turn (come back one lane width over) and the depth.
-- **Box**: an exact box (width, length and height) on a side of the quarry, or marked with the Laser Drill. It may start above the quarry to cut into a hill.
-- **Tunnel**: a square tunnel 3 x 3 to 9 x 9 at a set Y, up to 1024 blocks long, with a floor and torches from the storage next to it.
+- **Lane**: pick a direction, how many chunks along it and the depth (**Max** goes straight to the bottom of the world). For a wider area, use a Box.
+- **Box**: an exact box (width and length, and Top Y and Depth to Y for its height) on a side of the quarry, centred on it and **Start after** blocks out, or marked with the Laser Drill (**Mark** on the Setup page links the drill in your hand). It may start above the quarry to cut into a hill. **Quick shape** fills the fields for you: Flatten, Basement (from the quarry's corner) or Clear sky.
+- **Tunnel**: a long passage for travel, 3 x 3 to 9 x 9 at a set Y, up to 1024 blocks long, with a floor and torches from the storage next to it. **Start after** begins it some blocks further out along its way, or mark its start anywhere in range with a linked Laser Drill (sneak + use on the start block, then on a block further along its way).
 
-The Setup page picks what the job does: **Dig** (mine it all), **Ores** or **Drain**.
+The Setup page's **Mine** row (Lane and Box; a Tunnel always digs) picks what the job takes: **Everything**, or **Liquids only** (needs Liquid Void): only the water and lava in the area go into a tank (or away) and nothing else is mined, to empty a lake or a lava pool.
 
-**Ores only** (every mode): mines only the ores and puts their stone back, so the ground stays whole. It needs no module and costs no extra power.
-
-**Drain** (Drain only, needs Liquid Void): only clears the water and lava in the area into a tank (or away) and mines nothing else, to empty a lake or a lava pool.
+To take the ores and keep the land whole, dig with the **Restore** module and Put land back set to As it digs (the Restore tab).
 
 ## Water and lava
 

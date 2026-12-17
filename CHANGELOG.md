@@ -257,6 +257,23 @@ CodeChicken Lib `port.3`.
 - Crystal Quarry Restore: Put land back and the Restore button need the Restore module; without it they are grey and
   say "Needs the Restore module". Old saves load: Restore that was on becomes As it digs when the module is fitted,
   else Off, and blocks in the old buffer go to the quarry's held items (#527).
+- Crystal Quarry Setup page (#533): Ores only is removed (an old job with it digs, and says so once in chat); a new
+  top row Mine: Everything or Liquids only (was Drain); Shape on its own row; Show area in world on its own line; the
+  estimate says what the chunk count is ("12 chunks: 4 long, 3 wide").
+- Crystal Quarry Box setup (#536): Size is width x length with - and + on each (Shift: 16), the height comes from
+  Top Y and Depth to Y and shows as "7 high"; the presets (Flatten, Basement, Clear sky) have a full-width row; the
+  area preview's corners are thin fixed posts that no longer seem to move as you walk round them.
+- Crystal Quarry Setup (#532): Depth to Y has a Max button (straight to the bottom of the world: -64 in the
+  Overworld, 0 in the Nether and End); Turn at the end is removed (a Box does the same at any width), and old jobs and
+  queue entries with Turn load as the Box covering the same chunks.
+- Crystal Quarry Tunnel (#537): Start after (- n +, Shift: 16) begins the tunnel further out along its way, and a
+  linked Laser Drill can mark its start anywhere in range (start block, then a block along its way); the preview,
+  estimate and chunk count follow it, and the floor and lights still go in. Old tunnels start just past the casings.
+- Crystal Quarry Setup (#538): one layout for every shape: Shape, Where (one name for direction and side, with Mark
+  to link the Laser Drill in hand, and the marked spot with an x to clear it), Start after (a Box too), Size, the
+  heights with how far above or below the quarry they are, Quick shape (Flatten, Basement, Clear sky) on its own row,
+  Mine (not for a Tunnel, which always digs), then Show area and the estimate. A Tunnel shows the floor blocks and
+  torches in storage.
 - Crystal Quarry modules trimmed (#530): Overclock (Speed does the same), Safe Edges (the edge is kept safe built in:
   a top-layer block under sand or gravel stays unless Clean Cut is on) and the Muffler (now a Sound volume button on the
   Modules page) no longer go in. One already in comes out into the storage when the world loads; a Muffler that was on
