@@ -3,7 +3,6 @@ package dev.restjack.draconicascension.quarry.client;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.restjack.draconicascension.ui.FontWidths;
-import dev.restjack.draconicascension.ui.InfoHeight;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -16,10 +15,9 @@ import java.util.function.ToIntFunction;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * #528: the Quarry screen's Job page ({@link QuarryJobLayout}, with the screen's own numbers): no part sits on another
- * (the #527 Restore button sat on the "Stop at finds" name), every part stays on the page, and the switch names and the
- * Restore / Confirm words fit their room in both fonts. The parts never move with the job's state, so this covers
- * running, stopped, finished, found and the rest.
+ * #534: the Quarry screen's Jobs tab ({@link QuarryJobLayout}, with the screen's own numbers; #528 started it for the Job
+ * page): no part sits on another, with the map and without it; the card's lines stay in the card; every part stays on the
+ * page; and the button words, the legend and the list's heading fit their room in both fonts.
  */
 class QuarryJobLayoutTest {
     private static final String P = "screen.draconicascension.quarry.";
@@ -41,43 +39,107 @@ class QuarryJobLayoutTest {
     }
 
     private static QuarryJobLayout layout() {
-        // the screen's constants (inlined: no client class is loaded) and StatRows.height(5)
-        return new QuarryJobLayout(QuarryScreen.X, QuarryScreen.CW, QuarryScreen.PAGE_Y, QuarryScreen.BUTTONS_Y, InfoHeight.stats(5));
+        // the screen's constants (inlined: no client class is loaded)
+        return new QuarryJobLayout(QuarryScreen.X, QuarryScreen.CW, QuarryScreen.PAGE_Y, QuarryScreen.BUTTONS_Y);
     }
 
     @Test
     void nothingOverlaps() {
         QuarryJobLayout l = layout();
         List<String> bad = new ArrayList<>();
-        List<QuarryJobLayout.Rect> all = l.all();
-        for (int i = 0; i < all.size(); i++)
-            for (int j = i + 1; j < all.size(); j++)
-                if (all.get(i).overlaps(all.get(j))) bad.add(all.get(i) + " on " + all.get(j));
+        for (boolean map : new boolean[]{true, false}) {
+            List<QuarryJobLayout.Rect> all = l.all(map);
+            for (int i = 0; i < all.size(); i++)
+                for (int j = i + 1; j < all.size(); j++)
+                    if (all.get(i).overlaps(all.get(j))) bad.add((map ? "map: " : "no map: ") + all.get(i) + " on " + all.get(j));
+        }
+        List<QuarryJobLayout.Rect> card = l.cardParts();
+        for (int i = 0; i < card.size(); i++) {
+            QuarryJobLayout.Rect r = card.get(i);
+            if (r.x() < l.card.x() || r.right() > l.card.right() || r.y() < l.card.y() || r.bottom() > l.card.bottom()) bad.add(r + " outside the card");
+            for (int j = i + 1; j < card.size(); j++) if (r.overlaps(card.get(j))) bad.add(r + " on " + card.get(j));
+        }
+        int[][] rows = {QuarryJobLayout.JOB_BUTTONS, QuarryJobLayout.SETUP_BUTTONS};
+        for (int[] row : rows)
+            for (int k = 0; k + 1 < row.length; k++) if (l.button(row, k).overlaps(l.button(row, k + 1))) bad.add("button " + k + " on the next");
         assertTrue(bad.isEmpty(), String.join("\n", bad));
-        assertFalse(l.fill.overlaps(l.findsName), "the Restore button is off the Stop at finds name");
     }
 
     @Test
     void everythingStaysOnThePage() {
         QuarryJobLayout l = layout();
-        for (QuarryJobLayout.Rect r : l.all()) {
-            assertTrue(r.x() >= l.x && r.right() <= l.x + l.w, r + " inside the page's width");
-            assertTrue(r.y() >= l.pageY && r.bottom() <= l.buttonsY - 2, r + " between the heading and the Start row");
-            assertTrue(r.w() > 0 && r.h() > 0, r + " has a size");
-        }
+        for (boolean map : new boolean[]{true, false})
+            for (QuarryJobLayout.Rect r : l.all(map)) {
+                assertTrue(r.x() >= l.x && r.right() <= l.x + l.w, r + " inside the page's width");
+                assertTrue(r.y() >= l.pageY && r.bottom() <= l.buttonsY - 2, r + " between the tabs and the button row");
+                assertTrue(r.w() > 0 && r.h() > 0, r + " has a size");
+            }
+        for (int[] row : new int[][]{QuarryJobLayout.JOB_BUTTONS, QuarryJobLayout.SETUP_BUTTONS})
+            assertTrue(l.button(row, row.length - 1).right() <= l.x + l.w, "the button row fits the page");
         assertTrue(l.mapBox.h() >= 40, "the map keeps room for its cells: " + l.mapBox.h());
+        assertTrue(l.row(0, true).text().w() >= 50, "a queued job keeps room for its words beside the map");
     }
 
     @Test
     void wordsFitInBothFonts() {
         QuarryJobLayout l = layout();
         List<String> bad = new ArrayList<>();
+        int[] jb = QuarryJobLayout.JOB_BUTTONS;
         for (var font : List.<ToIntFunction<String>>of(FontWidths::pixel, FontWidths::smooth)) {
-            fit(bad, font, lang("alerts"), l.alertsName.w(), "Alerts");
-            fit(bad, font, lang("beacon"), l.beaconName.w(), "Beacon");
-            fit(bad, font, lang("finds"), l.findsName.w(), "Stop at finds");
-            fit(bad, font, lang("fill"), l.fill.w() - BUTTON_PAD, "Restore button");
-            fit(bad, font, lang("fill.confirm"), l.fill.w() - BUTTON_PAD, "Restore button (Confirm)");
+            for (String k : new String[]{"start", "resume"}) fit(bad, font, lang(k), jb[0] - BUTTON_PAD, "Start button");
+            fit(bad, font, lang("stop"), jb[1] - BUTTON_PAD, "Stop button");
+            fit(bad, font, lang("clear"), jb[2] - BUTTON_PAD, "Cancel job button");
+            fit(bad, font, lang("fill"), jb[3] - BUTTON_PAD, "Restore button");
+            fit(bad, font, lang("fill.confirm"), jb[3] - BUTTON_PAD, "Restore button (Confirm)");
+            int[] sb = QuarryJobLayout.SETUP_BUTTONS;
+            for (String k : new String[]{"start", "resume"}) fit(bad, font, lang(k), sb[0] - BUTTON_PAD, "Setup's Start button");
+            fit(bad, font, lang("queue.add"), sb[1] - BUTTON_PAD, "Add to queue");
+            fit(bad, font, lang("queue.save").replace("%s", "6"), sb[1] - BUTTON_PAD, "Save #6");
+            fit(bad, font, lang("queue.n").replace("%s", "6"), l.queueHead(true).w(), "Up next heading");
+            fit(bad, font, "45 min", l.row(0, true).time().w(), "a queued job's time");
+            // the legend: a square, its space, the word and the space after it, for each entry
+            int legend = 0;
+            for (String k : new String[]{"done", "working", "waiting", "ores"})
+                legend += QuarryJobLayout.TEXT_H - 4 + 3 + font.applyAsInt(lang("map.key." + k)) + 8;
+            if (legend > l.legend.w()) bad.add("legend: " + legend + " px, room " + l.legend.w());
+            fit(bad, font, lang("card.progress").replace("%s%%", "100%").replace("%s", "23 h 59 min"), l.barText.w(), "progress words");
+            fit(bad, font, lang("card.progress.soon").replace("%s%%", "100%"), l.barText.w(), "progress words (soon)");
+            fit(bad, font, lang("card.progress.stopped").replace("%s%%", "100%"), l.barText.w(), "progress words (stopped)");
+        }
+        assertTrue(bad.isEmpty(), String.join("\n", bad));
+    }
+
+    /** #534 with #538: Setup's Start and Add to queue sit under every shape's rows and estimate, inside the page. */
+    @Test
+    void setupButtonsUnderEveryShape() {
+        QuarryJobLayout l = layout();
+        for (int k = 0; k < QuarryJobLayout.SETUP_BUTTONS.length; k++) {
+            QuarryJobLayout.Rect b = l.setupButtons(k);
+            assertTrue(b.right() <= QuarryScreen.X + QuarryScreen.CW, b + " past the page");
+            for (int m = 0; m < dev.restjack.draconicascension.quarry.QuarryMath.MODES; m++)
+                assertTrue(b.y() >= QuarrySetupLayout.bottom(m, QuarryScreen.PAGE_Y) + 1, b + " on shape " + m + "'s estimate");
+        }
+        assertTrue(!l.setupButtons(0).overlaps(l.setupButtons(1)), "Start on Add to queue");
+    }
+
+    /** #535: the Quarry settings window: the labels, the Alerts and Sound volume strips, the switch rows; the card's finds line. */
+    @Test
+    void settingsWindowWordsFit() {
+        List<String> bad = new ArrayList<>();
+        int strip = 2 * 3, sw = 20 + 4; // SegmentStrip.PAD each side of a word; a switch (FlatButton.SWITCH_W) and the space after it
+        for (var font : List.<ToIntFunction<String>>of(FontWidths::pixel, FontWidths::smooth)) {
+            fit(bad, font, lang("alerts"), QuarrySettingsLayout.LABEL_W - 2, "Alerts label");
+            fit(bad, font, lang("volume.label"), QuarrySettingsLayout.LABEL_W - 2, "Sound label");
+            int alerts = 0;
+            for (int k = 0; k < 3; k++) alerts += font.applyAsInt(lang("alerts." + k)) + strip;
+            if (alerts > QuarrySettingsLayout.STRIP_W) bad.add("Alerts strip: " + alerts + " px, room " + QuarrySettingsLayout.STRIP_W);
+            int vol = font.applyAsInt(lang("off")) + strip;
+            for (int v : new int[]{100, 50, 20}) vol += font.applyAsInt(lang("volume.step").replace("%s%%", v + "%")) + strip;
+            if (vol > QuarrySettingsLayout.STRIP_W) bad.add("Sound strip: " + vol + " px, room " + QuarrySettingsLayout.STRIP_W);
+            fit(bad, font, lang("beacon"), QuarrySettingsLayout.BODY_W - sw, "Beacon row");
+            fit(bad, font, lang("keep"), QuarrySettingsLayout.BODY_W - sw, "Keep structures and geodes row");
+            fit(bad, font, lang("card.finds").replaceFirst("%s", "12").replaceFirst("%s", "Spawner at -1234 -20 1234"), layout().lines[4].w(),
+                    "the card's finds line");
         }
         assertTrue(bad.isEmpty(), String.join("\n", bad));
     }

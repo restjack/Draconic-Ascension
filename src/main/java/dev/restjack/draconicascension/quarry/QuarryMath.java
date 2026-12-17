@@ -647,7 +647,10 @@ public final class QuarryMath {
         IDLE("idle"), RUNNING("running"), STOPPED("stopped"), FINISHED("finished"), NOT_FORMED("not_formed"),
         FEATURE_OFF("feature_off"), NO_POWER("no_power"), OUTPUT_FULL("output_full"), PROTECTED("protected"),
         BORDER("border"), OWNER_AWAY("owner_away"), LOADING("loading"), FORGOTTEN("forgotten"),
-        /** Part 5: stopped at a find (a spawner, a chest, a structure, a geode) until the owner presses Continue. */
+        /**
+         * Part 5: stopped at a find until the owner pressed Continue. #535: finds no longer pause the job, so nothing
+         * returns it; it stays so the state numbers saved (the Quarry Remote's last look) and sent keep their meaning.
+         */
         FOUND("found"),
         /** #511 follow-up: the job is mined and the Restore module puts the land back ({@link QuarryRestore}). */
         RESTORING("restoring"),

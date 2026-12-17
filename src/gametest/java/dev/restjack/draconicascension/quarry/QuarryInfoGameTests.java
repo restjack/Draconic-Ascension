@@ -28,9 +28,11 @@ import static dev.restjack.draconicascension.quarry.QuarryGameTests.site;
 
 /**
  * #511 part 5: the Crystal Quarry's info features on the server. Chat alerts for each cause (no power, storage full,
- * blocked, a find, finished), one per cause and at most once in the repeat time, none while muted; stop at finds (a
- * spawner, a chest, a geode) with Continue passing each, and Stop at finds off; the Quarry Remote's readout (live, a
- * stranger's, the last one seen); the overlay's packet (in range, out of range, through its codec).
+ * blocked, finished), one per cause and at most once in the repeat time; #535: Alerts Off (a new quarry's default) sends
+ * nothing and Problems only no finish; finds never pause the job and go on the Finds list; Keep structures and geodes
+ * (on by default) leaves a geode and a dungeon whole, and off mines them; a part 5 save paused at a find carries on; the
+ * Quarry Remote's readout (live, a stranger's, the last one seen); the overlay's packet (in range, out of range, through
+ * its codec).
  * <p>
  * Alerts use a short hold on their own block's tracker ({@link QuarryTile#alerts}) and are counted in
  * {@link QuarryTile#testAlerts} (the owner is no online player here). Numbers for one test go on its own block, never in
@@ -48,8 +50,12 @@ public final class QuarryInfoGameTests {
                 new DAGameTests.Test("quarry_alert_finished", box, 200, QuarryInfoGameTests::alertFinished),
                 new DAGameTests.Test("quarry_alert_rate_limit", box, 300, QuarryInfoGameTests::alertRateLimit),
                 new DAGameTests.Test("quarry_alert_muted", box, 300, QuarryInfoGameTests::alertMuted),
-                new DAGameTests.Test("quarry_stops_at_finds", box, 400, QuarryInfoGameTests::stopsAtFinds),
-                new DAGameTests.Test("quarry_finds_off", box, 300, QuarryInfoGameTests::findsOff),
+                new DAGameTests.Test("quarry_alert_problems_only", box, 300, QuarryInfoGameTests::alertProblemsOnly),
+                new DAGameTests.Test("quarry_settings_defaults", box, 60, QuarryInfoGameTests::settingsDefaults),
+                new DAGameTests.Test("quarry_finds_listed", box, 400, QuarryInfoGameTests::findsListed),
+                new DAGameTests.Test("quarry_keep_geode_dungeon", box, 400, QuarryInfoGameTests::keepOn),
+                new DAGameTests.Test("quarry_keep_off_mines", box, 400, QuarryInfoGameTests::keepOff),
+                new DAGameTests.Test("quarry_old_save_found_resumes", box, 300, QuarryInfoGameTests::oldSaveResumes),
                 new DAGameTests.Test("quarry_remote_readout", box, 200, QuarryInfoGameTests::remoteReadout),
                 new DAGameTests.Test("quarry_overlay_packet", box, 100, QuarryInfoGameTests::overlayPacket));
     }
@@ -59,6 +65,7 @@ public final class QuarryInfoGameTests {
         QuarryTile t = build(h, s, tier, true);
         t.alerts = new QuarryInfo.Tracker(2, repeat);
         t.testAlerts = new ArrayList<>();
+        ok(h, t.setAlerts(null, QuarryInfo.ALERTS_ALL), "#535: Alerts on (Problems + done); a new quarry has them off");
         return t;
     }
 
@@ -176,8 +183,17 @@ public final class QuarryInfoGameTests {
                 .thenSucceed();
     }
 
-    /** Muted (the screen's Alerts switch off): neither the no-power wait nor the finish sends anything. */
+    /** #535 Alerts Off: neither the no-power wait nor the finish sends anything. */
     static void alertMuted(GameTestHelper h) {
+        alertRun(h, QuarryInfo.ALERTS_OFF, 0);
+    }
+
+    /** #535 Problems only: the no-power wait alerts, the finish does not. */
+    static void alertProblemsOnly(GameTestHelper h) {
+        alertRun(h, QuarryInfo.ALERTS_PROBLEMS, 1);
+    }
+
+    private static void alertRun(GameTestHelper h, int mode, long power) {
         floor(h);
         Site s = site(h);
         for (int i = 0; i < 3; i++) h.setBlock(s.inF(i, 1, 0), Blocks.DIRT);
@@ -187,7 +203,7 @@ public final class QuarryInfoGameTests {
         t.energy.modifyEnergyStored(-t.energy.getOPStored());
         h.setBlock(s.backCasing().above(), Blocks.CHEST);
         laneToF(h, t, s, 1);
-        ok(h, t.setInfo(null, QuarryTile.INFO_MUTE, true), "mute");
+        ok(h, t.setAlerts(null, mode), "Alerts " + mode);
         h.startSequence()
                 .thenIdle(2)
                 .thenExecute(() -> ok(h, t.start(null), "Start"))
@@ -196,18 +212,40 @@ public final class QuarryInfoGameTests {
                 .thenExecute(() -> t.energy.modifyEnergyStored(10 * each))
                 .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "finishes"))
                 .thenIdle(5)
-                .thenExecute(() -> h.assertTrue(t.testAlerts.isEmpty(), "muted: no alerts, got " + t.testAlerts))
+                .thenExecute(() -> {
+                    h.assertValueEqual(count(t, QuarryInfo.Cause.POWER), power, "the no-power alert");
+                    h.assertValueEqual(count(t, QuarryInfo.Cause.FINISHED), 0L, "no finish alert");
+                })
                 .thenSucceed();
     }
 
-    // ------------------------------------------------------------------ stop at finds
+    // ------------------------------------------------------------------ #535: finds, Keep structures and geodes
+
+    /** A new quarry: Alerts off, Beacon off, Keep structures and geodes on; the same after a save and a load. */
+    static void settingsDefaults(GameTestHelper h) {
+        Site s = site(h);
+        QuarryTile t = build(h, s, QuarryMath.DRAKE, true);
+        h.assertValueEqual(t.alertMode.get(), QuarryInfo.ALERTS_OFF, "Alerts off");
+        h.assertTrue(!t.beacon.get(), "Beacon off");
+        h.assertTrue(t.keepFinds.get(), "Keep structures and geodes on");
+        t.load(t.data(false), false);
+        h.assertValueEqual(t.alertMode.get(), QuarryInfo.ALERTS_OFF, "Alerts still off after a load");
+        h.assertTrue(t.keepFinds.get(), "Keep still on after a load");
+        ok(h, t.setAlerts(null, QuarryInfo.ALERTS_PROBLEMS), "Problems only");
+        ok(h, t.setInfo(null, QuarryTile.INFO_KEEP, false), "Keep off");
+        t.load(t.data(false), false);
+        h.assertValueEqual(t.alertMode.get(), QuarryInfo.ALERTS_PROBLEMS, "Problems only kept");
+        h.assertTrue(!t.keepFinds.get(), "Keep off kept");
+        h.succeed();
+    }
 
     /**
-     * A spawner, a chest and an amethyst block in F: it stops at each in mining order (the job kept, nothing mined past
-     * it), says what and where, and alerts once each; Continue passes it. The spawner and the chest stay; the amethyst
-     * (a geode) is mined; the job finishes.
+     * A spawner, a chest, an amethyst block and dirt in F: no pause at any (never State FOUND); the spawner and the chest
+     * are stepped over, the amethyst kept (Keep on), the dirt mined; all three finds on the list in mining order, with
+     * where; Alerts on names a find in chat (at most one every few seconds). The list stays after the end, a new job
+     * empties it.
      */
-    static void stopsAtFinds(GameTestHelper h) {
+    static void findsListed(GameTestHelper h) {
         floor(h);
         Site s = site(h);
         h.setBlock(s.inF(2, 1, 0), Blocks.SPAWNER);
@@ -218,43 +256,105 @@ public final class QuarryInfoGameTests {
         t.testTuning = fast(200);
         h.setBlock(s.backCasing().above(), Blocks.CHEST);
         laneToF(h, t, s, 1);
-        h.assertTrue(t.stopFinds.get(), "Stop at finds is on by default");
-        BlockPos spawner = h.absolutePos(s.inF(2, 1, 0)), chest = h.absolutePos(s.inF(5, 1, 0)), geode = h.absolutePos(s.inF(8, 1, 0));
+        BlockPos spawner = h.absolutePos(s.inF(2, 1, 0)), chest = h.absolutePos(s.inF(5, 1, 0));
+        boolean[] paused = new boolean[1];
+        h.onEachTick(() -> paused[0] |= t.stateNow() == QuarryMath.State.FOUND);
         h.startSequence()
                 .thenIdle(2)
                 .thenExecute(() -> ok(h, t.start(null), "Start"))
-                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FOUND, "stops at the spawner"))
+                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "runs to the end"))
                 .thenExecute(() -> {
-                    h.assertValueEqual(t.found.get().getStringOr("kind", ""), "spawner", "what it found");
-                    h.assertValueEqual(t.found.get().getIntOr("x", 0), spawner.getX(), "where");
-                    h.assertValueEqual(QuarryInfo.Cause.of(t.stateNow()), QuarryInfo.Cause.FOUND, "a find is its own alert cause");
-                    ok(h, t.continueFind(null), "Continue");
-                })
-                .thenWaitUntil(() -> h.assertValueEqual(t.found.get().getStringOr("kind", ""), "chest", "stops at the chest"))
-                .thenExecute(() -> {
-                    h.assertValueEqual(t.found.get().getIntOr("x", 0), chest.getX(), "where");
-                    ok(h, t.continueFind(null), "Continue");
-                })
-                .thenWaitUntil(() -> h.assertValueEqual(t.found.get().getStringOr("kind", ""), "geode", "stops at the geode"))
-                .thenExecute(() -> {
-                    h.assertValueEqual(t.found.get().getIntOr("x", 0), geode.getX(), "where");
-                    h.assertBlockPresent(Blocks.DIRT, s.inF(10, 1, 0));
-                    ok(h, t.continueFind(null), "Continue");
-                    h.assertValueEqual(t.continueFind(null), "find_none", "nothing left to continue");
-                })
-                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "finishes"))
-                .thenExecute(() -> {
+                    h.assertTrue(!paused[0], "never paused at a find");
                     h.assertBlockPresent(Blocks.SPAWNER, s.inF(2, 1, 0));
                     h.assertBlockPresent(Blocks.CHEST, s.inF(5, 1, 0));
-                    h.assertBlockNotPresent(Blocks.AMETHYST_BLOCK, s.inF(8, 1, 0));
-                    h.assertBlockNotPresent(Blocks.DIRT, s.inF(10, 1, 0));
-                    h.assertValueEqual(count(t, QuarryInfo.Cause.FOUND), 3L, "one alert a find");
+                    h.assertBlockPresent(Blocks.AMETHYST_BLOCK, s.inF(8, 1, 0));
+                    h.assertValueEqual(t.mined.get(), 1L, "only the dirt mined");
+                    List<net.minecraft.nbt.CompoundTag> f = QuarryTile.findList(t.finds.get());
+                    h.assertValueEqual(f.size(), 3, "three finds listed");
+                    h.assertValueEqual(f.get(0).getStringOr("kind", ""), "spawner", "the spawner first");
+                    h.assertValueEqual(f.get(0).getIntOr("x", 0), spawner.getX(), "where");
+                    h.assertValueEqual(f.get(1).getStringOr("kind", ""), "chest", "then the chest");
+                    h.assertValueEqual(f.get(1).getIntOr("x", 0), chest.getX(), "where");
+                    h.assertValueEqual(f.get(2).getStringOr("kind", ""), "geode", "then the geode");
+                    h.assertTrue(t.testFinds >= 1, "Alerts on: a find named in chat");
+                    h.assertValueEqual(count(t, QuarryInfo.Cause.FINISHED), 1L, "the finish alert");
+                    t.load(t.data(false), false);
+                    h.assertValueEqual(QuarryTile.findList(t.finds.get()).size(), 3, "the list over a save");
+                    ok(h, t.clear(null), "Cancel job");
+                    h.assertTrue(t.finds.get().isEmpty(), "the list cleared");
                 })
                 .thenSucceed();
     }
 
-    /** Stop at finds off: it steps over the spawner as before; switched off while it waits at one, it carries on. */
-    static void findsOff(GameTestHelper h) {
+    /** A small geode (amethyst, calcite, smooth basalt) and a dungeon (a spawner, cobblestone, mossy cobblestone) in F, and the same blocks far from them. */
+    private static void geodeAndDungeon(GameTestHelper h, Site s) {
+        floor(h);
+        h.setBlock(s.inF(3, 1, 3), Blocks.SPAWNER);
+        h.setBlock(s.inF(3, 1, 6), Blocks.COBBLESTONE);
+        h.setBlock(s.inF(0, 1, 3), Blocks.MOSSY_COBBLESTONE);
+        h.setBlock(s.inF(10, 1, 3), Blocks.AMETHYST_BLOCK);
+        h.setBlock(s.inF(10, 1, 5), Blocks.CALCITE);
+        h.setBlock(s.inF(10, 1, 6), Blocks.SMOOTH_BASALT);
+        h.setBlock(s.inF(12, 1, 13), Blocks.COBBLESTONE); // far from both
+        h.setBlock(s.inF(15, 1, 14), Blocks.CALCITE);
+    }
+
+    private static QuarryTile keepRun(GameTestHelper h, Site s, boolean keep) {
+        QuarryTile t = build(h, s, QuarryMath.CREATIVE, true);
+        t.testTuning = fast(200);
+        h.setBlock(s.backCasing().above(), Blocks.CHEST);
+        laneToF(h, t, s, 1);
+        if (!keep) ok(h, t.setInfo(null, QuarryTile.INFO_KEEP, false), "Keep structures and geodes off");
+        return t;
+    }
+
+    /** Keep on (the default): the geode (amethyst and its shell) and the dungeon's walls stay; the far cobblestone and calcite are mined. */
+    static void keepOn(GameTestHelper h) {
+        Site s = site(h);
+        geodeAndDungeon(h, s);
+        QuarryTile t = keepRun(h, s, true);
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> ok(h, t.start(null), "Start"))
+                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "done"))
+                .thenExecute(() -> {
+                    h.assertBlockPresent(Blocks.SPAWNER, s.inF(3, 1, 3));
+                    h.assertBlockPresent(Blocks.COBBLESTONE, s.inF(3, 1, 6));
+                    h.assertBlockPresent(Blocks.MOSSY_COBBLESTONE, s.inF(0, 1, 3));
+                    h.assertBlockPresent(Blocks.AMETHYST_BLOCK, s.inF(10, 1, 3));
+                    h.assertBlockPresent(Blocks.CALCITE, s.inF(10, 1, 5));
+                    h.assertBlockPresent(Blocks.SMOOTH_BASALT, s.inF(10, 1, 6));
+                    h.assertBlockNotPresent(Blocks.COBBLESTONE, s.inF(12, 1, 13));
+                    h.assertBlockNotPresent(Blocks.CALCITE, s.inF(15, 1, 14));
+                    h.assertValueEqual(t.mined.get(), 2L, "only the far two mined");
+                })
+                .thenSucceed();
+    }
+
+    /** Keep off: the geode and the dungeon's walls are mined; the spawner stays (always stepped over). */
+    static void keepOff(GameTestHelper h) {
+        Site s = site(h);
+        geodeAndDungeon(h, s);
+        QuarryTile t = keepRun(h, s, false);
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> ok(h, t.start(null), "Start"))
+                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "done"))
+                .thenExecute(() -> {
+                    h.assertBlockPresent(Blocks.SPAWNER, s.inF(3, 1, 3));
+                    for (int[] p : new int[][]{{3, 6}, {0, 3}, {10, 3}, {10, 5}, {10, 6}, {12, 13}, {15, 14}})
+                        h.assertBlockPresent(Blocks.AIR, s.inF(p[0], 1, p[1]));
+                    h.assertValueEqual(t.mined.get(), 7L, "all seven mined");
+                    h.assertValueEqual(QuarryTile.findList(t.finds.get()).size(), 2, "the spawner and the geode still listed");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A part 5 save paused at a find (its "found" and "passed", "muted" on): loaded, the job just carries on to the end;
+     * Alerts are Off (it was muted). A part 5 save not muted keeps all its alerts (Problems + done).
+     */
+    static void oldSaveResumes(GameTestHelper h) {
         floor(h);
         Site s = site(h);
         h.setBlock(s.inF(2, 1, 0), Blocks.SPAWNER);
@@ -265,13 +365,30 @@ public final class QuarryInfoGameTests {
         laneToF(h, t, s, 1);
         h.startSequence()
                 .thenIdle(2)
-                .thenExecute(() -> ok(h, t.start(null), "Start"))
-                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FOUND, "stops at the spawner"))
-                .thenExecute(() -> ok(h, t.setInfo(null, QuarryTile.INFO_FINDS, false), "Stop at finds off"))
+                .thenExecute(() -> {
+                    ok(h, t.start(null), "Start");
+                    net.minecraft.nbt.CompoundTag old = t.data(false);
+                    old.remove("alerts");
+                    old.remove("finds");
+                    net.minecraft.nbt.CompoundTag found = new net.minecraft.nbt.CompoundTag();
+                    found.putString("kind", "spawner");
+                    found.putString("key", "b:0");
+                    found.putString("name", "block.minecraft.spawner");
+                    old.put("found", found);
+                    old.put("passed", new net.minecraft.nbt.ListTag());
+                    old.putBoolean("no_finds", true);
+                    net.minecraft.nbt.CompoundTag loud = old.copy();
+                    t.load(loud, false);
+                    h.assertValueEqual(t.alertMode.get(), QuarryInfo.ALERTS_ALL, "a part 5 save with alerts on keeps them");
+                    old.putBoolean("muted", true);
+                    t.load(old, false);
+                    h.assertValueEqual(t.alertMode.get(), QuarryInfo.ALERTS_OFF, "muted: Off");
+                    h.assertTrue(t.keepFinds.get(), "Keep on (Stop at finds off is dropped)");
+                    h.assertTrue(t.jobOn.get() && t.running.get(), "the job loaded, running");
+                })
                 .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "carries on to the end"))
                 .thenExecute(() -> {
                     h.assertBlockPresent(Blocks.SPAWNER, s.inF(2, 1, 0));
-                    h.assertTrue(t.found.get().isEmpty(), "nothing found any more");
                     h.assertValueEqual(t.mined.get(), 1L, "the dirt mined");
                 })
                 .thenSucceed();

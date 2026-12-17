@@ -109,10 +109,11 @@ import static dev.restjack.draconicascension.quarry.QuarryMath.State;
  * (at most one every {@value QuarryFrame#ORE_GAP} ticks) and the job finished. Nothing else is sent for the look.
  * <p>
  * Part 5, the info features ({@link QuarryInfo}): a {@link QuarryInfo.Readout} for the Quarry Remote, the overlay and
- * Jade ({@link #readout}); chat alerts to the owner when it stops (no power, storage full, blocked, a find, finished),
- * one per cause until it changes, muted with {@link #alertsMuted}; a beacon over the working chunk for the client
- * ({@link #beacon}); and stop at finds ({@link #stopFinds}, on by default): a spawner, a chest or other storage, a geode
- * or a structure in the chunk stops the job ({@link #found}) until the owner presses Continue, which passes that one.
+ * Jade ({@link #readout}); chat alerts to the owner when it stops (no power, storage full, blocked, waiting for blocks)
+ * and when the job is done, one per cause until it changes, as the owner picked ({@link #alertMode}, #535: Off by
+ * default); a beacon over the working chunk for the client ({@link #beacon}). #535: finds no longer stop the job.
+ * Spawners and storage are always stepped over, structures, geodes and dungeons are left whole while Keep structures and
+ * geodes is on ({@link #keepFinds}, the default), and each find goes on the job's Finds list ({@link #finds}).
  */
 public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile, ITilePlaceListener, Owned,
         dev.restjack.draconicascension.ScreenCapRate {
@@ -122,8 +123,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public static final int PKT_SETUP = 5, PKT_QUEUE_ADD = 6, PKT_QUEUE_REMOVE = 7, PKT_QUEUE_MOVE = 8;
     /** Part 4a: take module {@code i} out (int); switch a module kind on or off (string key, bool); copy the Laser Drill's filter in the main hand. */
     public static final int PKT_MOD_TAKE = 9, PKT_MOD_SWITCH = 10, PKT_FILTER_COPY = 11;
-    /** Part 5: Continue past the find it stopped at (no data); an info switch (byte {@link #INFO_ALERTS} ..., bool on). */
-    public static final int PKT_CONTINUE = 12, PKT_INFO = 13;
+    /** Part 5: an info switch (byte {@link #INFO_BEACON} ..., bool on). 12 was Continue past a find (#535 took the pause out). */
+    public static final int PKT_INFO = 13;
     /** #515: step the redstone Control (int steps: 1 next, -1 back, more for a pick in the Control panel). */
     public static final int PKT_REDSTONE = 14;
     /** #517: the Restore tab's settings (a {@link #restoreTag} tag); step a storage side (int key, int steps: 1 next, -1 back). */
@@ -133,14 +134,23 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      * one starts the fill ({@link #fillArea}). 17 was #519's Restore now, which this replaced.
      */
     public static final int PKT_FILL = 18;
+    /** #534: load queued job {@code i} (int) into Setup for editing, or stop editing it (the same {@code i} again). */
+    public static final int PKT_QUEUE_EDIT = 30;
+    /** #534: the Jobs tab's Start: with no job set and jobs waiting, the first queued job starts; else as {@link #PKT_START}. */
+    public static final int PKT_START_QUEUE = 31;
+    /** #535: the Alerts choice (byte: {@link QuarryInfo#ALERTS_OFF}, {@link QuarryInfo#ALERTS_PROBLEMS}, {@link QuarryInfo#ALERTS_ALL}). */
+    public static final int PKT_ALERTS = 32;
     /** #538: the Setup page's Mark: links the Laser Drill in the player's hand to this quarry ({@link QuarryMarker#link}). 40 is #530's Sound volume. */
     public static final int PKT_MARK = 41;
     /**
-     * Part 5: the info switches: alerts muted, the beacon over the working chunk, stop at finds. #516: the Setup page's
-     * Drain only ({@link #drainOnly}, shown as Mine: Liquids only). (3 was Ores only, removed in #533; 5 was #519's
-     * Restore only, the Setup page's Fill, which the #527 redesign replaced with the Restore button.)
+     * Part 5: the info switches: the beacon over the working chunk. #516: the Setup page's Drain only
+     * ({@link #drainOnly}, shown as Mine: Liquids only). #535: Keep structures and geodes ({@link #keepFinds}). (0 was
+     * alerts muted and 2 stop at finds, both gone with #535; 3 was Ores only, removed in #533; 5 was #519's Restore only,
+     * the Setup page's Fill, which the #527 redesign replaced with the Restore button.)
      */
-    public static final int INFO_MUTE = 0, INFO_BEACON = 1, INFO_FINDS = 2, INFO_DRAIN = 4;
+    public static final int INFO_BEACON = 1, INFO_DRAIN = 4, INFO_KEEP = 6;
+    /** #535: the most finds a job's list keeps (the rest are counted). */
+    public static final int FINDS_MAX = 32;
     /**
      * Part 3, server to client: an ore was mined (long: its position); the job finished (no data); #527 redesign: a block
      * was put back (long: its position; at most one every {@link QuarryFill#FX_GAP} ticks a head).
@@ -216,7 +226,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      */
     public final ManagedNBT map = register(new ManagedNBT("map", new CompoundTag(), DataFlags.SYNC_TILE));
     /** Map states of a piece. */
-    public static final byte MAP_WAITING = 0, MAP_WORKING = 1, MAP_DONE = 2, MAP_SKIPPED = 3;
+    public static final byte MAP_WAITING = QuarryJobCard.MAP_WAITING, MAP_WORKING = QuarryJobCard.MAP_WORKING, MAP_DONE = QuarryJobCard.MAP_DONE,
+            MAP_SKIPPED = QuarryJobCard.MAP_SKIPPED; // #534: one set, shared with the Jobs tab's card
     // part 4a: the modules ({@link QuarryModules}); saved in writeExtraNBT and on the dropped controller
     /** {items: [module item ids], off: [kind keys switched off], filter: the Filter's rules}. */
     public final ManagedNBT mods = register(new ManagedNBT("mods", new CompoundTag(), DataFlags.SYNC_TILE));
@@ -226,14 +237,17 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      */
     public final ManagedByte volume = register(new ManagedByte("volume", (byte) QuarryVolume.FULL, DataFlags.SYNC_TILE));
     // part 5: the info features; saved in writeExtraNBT and on the dropped controller
-    /** The owner muted the chat alerts. */
-    public final ManagedBool alertsMuted = register(new ManagedBool("alerts_muted", false, DataFlags.SYNC_TILE));
+    /** #535: Alerts, {@link QuarryInfo#ALERTS_OFF} (the default) .. {@link QuarryInfo#ALERTS_ALL}. */
+    public final ManagedByte alertMode = register(new ManagedByte("alert_mode", (byte) QuarryInfo.ALERTS_OFF, DataFlags.SYNC_TILE));
     /** A beacon over the working chunk (drawn by the client, {@code QuarryFrameFx}). */
     public final ManagedBool beacon = register(new ManagedBool("beacon", false, DataFlags.SYNC_TILE));
-    /** Stop at finds (spawners, storage, geodes, structures); on by default. */
-    public final ManagedBool stopFinds = register(new ManagedBool("stop_finds", true, DataFlags.SYNC_TILE));
-    /** The find it stopped at: {kind, key, name (a lang key, or "#" and a structure id), x, y, z}; empty when none. */
-    public final ManagedNBT found = register(new ManagedNBT("found", new CompoundTag(), DataFlags.SYNC_TILE));
+    /** #535: Keep structures and geodes (and dungeons): their blocks are left alone; on by default. */
+    public final ManagedBool keepFinds = register(new ManagedBool("keep_finds", true, DataFlags.SYNC_TILE));
+    /**
+     * #535: the job's Finds list: {l: [{kind, key, name (a lang key, or "#" and a structure id), x, y, z}], more: finds
+     * past {@link #FINDS_MAX}}; kept after the job ends, until the next job or Cancel job.
+     */
+    public final ManagedNBT finds = register(new ManagedNBT("finds", new CompoundTag(), DataFlags.SYNC_TILE));
     /**
      * #533: Ores only was removed (it took the ores and left the land whole for almost nothing). A save that had it on
      * loads as a plain dig, and the owner gets one chat line saying so ({@link #oresNote}) the next time they are online.
@@ -258,6 +272,19 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public final ManagedLong fillTotal = register(new ManagedLong("fill_total", 0L, DataFlags.SYNC_CONTAINER));
     /** #519: a finished Box or Lane job to fill back with Restore now ({@link #lastSpec}). */
     public final ManagedBool hasLast = register(new ManagedBool("has_last", false, DataFlags.SYNC_TILE));
+    // #534: the Jobs tab's card and queue editing
+    /** The set job's setup ({@link QuarrySpecs} tag), for the Jobs tab's job name; empty without a job. */
+    public final ManagedNBT jobSpec = register(new ManagedNBT("job_spec", new CompoundTag(), DataFlags.SYNC_TILE));
+    /** Ticks this job has worked (state painted as working), and the OP it has used; for time left and the summary. */
+    public final ManagedLong workTicks = register(new ManagedLong("work_ticks", 0L, DataFlags.SYNC_CONTAINER));
+    public final ManagedLong opUsed = register(new ManagedLong("op_used", 0L, DataFlags.SYNC_CONTAINER));
+    /**
+     * The finished job's summary ({@link #doneTag}): its setup, chunks, blocks mined (or filled), time and
+     * OP; kept until the next job starts or it is cleared. Empty when none.
+     */
+    public final ManagedNBT done = register(new ManagedNBT("done", new CompoundTag(), DataFlags.SYNC_TILE));
+    /** The queued job loaded into Setup for editing (Add to queue then saves it in its place); -1 when none. Not saved. */
+    public final ManagedInt queueEdit = register(new ManagedInt("queue_edit", -1, DataFlags.SYNC_TILE));
     /** #517: the Restore tab's settings ({@link #restoreTag}); saved in writeExtraNBT and on the dropped controller. */
     public final ManagedNBT restoreSet = register(new ManagedNBT("restore_set", restoreTag(QuarryRestoreSettings.DEFAULT), DataFlags.SYNC_TILE));
     /**
@@ -290,6 +317,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     private final java.util.ArrayDeque<Integer> redo = new java.util.ArrayDeque<>();
     /** Part 4b: the job's map: each piece's chunk, state ({@link #MAP_WAITING} ...) and ore count (-1: not scanned). Null without a job. */
     private int @Nullable [] mapCx, mapCz, mapOre;
+    /** #534: blocks mined in each piece (the map's tooltip); synced with the map, and every {@link #MINED_SYNC} ticks while it changes. */
+    private int @Nullable [] mapMined;
+    private boolean minedDirty;
+    static final int MINED_SYNC = 40;
     private byte @Nullable [] mapSt;
     private boolean mapDirty;
     private long[] ticketsNow = new long[0];
@@ -297,8 +328,15 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /** Part 3: the piece {@link #frame} shows, and when the frame state and the last ore flash were last sent (game time). */
     private @Nullable Part framePart;
     private long frameSent = Long.MIN_VALUE, oreSent = Long.MIN_VALUE;
-    /** Part 5: the finds the owner pressed Continue on, this job ({@link #findKey}). */
-    private final java.util.Set<String> passed = new java.util.HashSet<>();
+    /** #535: the keys of the finds on the list ({@link #findKey}), so each is listed once; rebuilt from {@link #finds}. */
+    private final java.util.Set<String> findKeys = new java.util.HashSet<>();
+    /** #535: the structure pieces each head's piece holds (Keep structures and geodes), for the piece in {@link #keepPiece}. */
+    private final java.util.Map<Integer, List<net.minecraft.world.level.levelgen.structure.BoundingBox>> keepBoxes = new java.util.HashMap<>();
+    private final int[] keepPiece = {-1, -1, -1, -1, -1, -1, -1, -1};
+    /** #535: the looks around for geodes and dungeons ({@link QuarryWorld#kept}), per 4 x 4 x 4 cell; cleared when big. */
+    private final Map<Long, Byte> keepCache = new java.util.HashMap<>();
+    /** #535: when a find was last named in chat (game time). */
+    private long findAlerted = Long.MIN_VALUE;
     /** #511 follow-up, the Restore module's pass: the ground kept before mining, the piece and layer being restored (-1 and unset: not started), blocks put back and spots left open. */
     private final QuarryRestore.Records records = new QuarryRestore.Records();
     /**
@@ -360,6 +398,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public int testPlugsMined, testPlugsKept;
     /** GameTests only (part 5): the alerts sent, in order (null: not kept). Kept whether or not the owner is online. */
     public @Nullable List<QuarryInfo.Cause> testAlerts;
+    /** GameTests only (#535): finds named in chat (counted while {@link #testAlerts} is kept). */
+    public int testFinds;
     /** GameTests only (#511 follow-up): where the seed copies come from (null: the level's own); pieces filled from the seed copy and from the plain shape. */
     public dev.restjack.draconicascension.laserdrill.SeedTerrain.@Nullable Source testSource;
     public int testRestoreSeed, testRestoreShape;
@@ -411,12 +451,14 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             if (k != null) switchModule(p, k, on);
         });
         setServerSidePacketHandler(PKT_FILTER_COPY, (in, p) -> copyFilter(p));
-        setServerSidePacketHandler(PKT_CONTINUE, (in, p) -> continueFind(p));
+        setServerSidePacketHandler(PKT_ALERTS, (in, p) -> setAlerts(p, in.readByte()));
         setServerSidePacketHandler(PKT_INFO, (in, p) -> setInfo(p, in.readByte(), in.readBoolean()));
         setServerSidePacketHandler(PKT_REDSTONE, (in, p) -> stepRedstone(p, in.readInt()));
         setServerSidePacketHandler(PKT_RESTORE_SET, (in, p) -> setRestore(p, restoreOf(in.readCompoundNBT())));
         setServerSidePacketHandler(PKT_SIDE, (in, p) -> stepSide(p, in.readInt(), in.readInt()));
         setServerSidePacketHandler(PKT_FILL, (in, p) -> fillArea(p));
+        setServerSidePacketHandler(PKT_QUEUE_EDIT, (in, p) -> queueEdit(p, in.readInt())); // #534
+        setServerSidePacketHandler(PKT_START_QUEUE, (in, p) -> startQueued(p));
         setServerSidePacketHandler(PKT_MARK, (in, p) -> markWithDrill(p));
         setServerSidePacketHandler(PKT_VOLUME, (in, p) -> stepVolume(p, in.readInt()));
         mods.set(modsDefault());
@@ -981,6 +1023,27 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         sendPacketToServer(out -> out.writeInt(i).writeInt(by), PKT_QUEUE_MOVE);
     }
 
+    public void requestStartQueued() {
+        sendPacketToServer(out -> {}, PKT_START_QUEUE);
+    }
+
+    /**
+     * #534 server: the Jobs tab's Start. No job set and jobs waiting: the first one that fits starts (one that no longer
+     * fits is dropped, as when a job ends). Else as {@link #start}. Null when started, else the refusal's key.
+     */
+    public @Nullable String startQueued(@Nullable ServerPlayer p) {
+        if (jobOn.get() || queued().isEmpty()) return start(p);
+        if (p != null && !mayEdit(p)) return reply("locked");
+        if (!formed.get()) return reply("not_formed");
+        if (!featureOn()) return reply("feature_off");
+        if (next()) return null;
+        return reply("queue_none");
+    }
+
+    public void requestQueueEdit(int i) {
+        sendPacketToServer(out -> out.writeInt(i), PKT_QUEUE_EDIT);
+    }
+
     /** May this player change it? The owner, their team or an op; claims an unowned block. */
     public boolean mayEdit(ServerPlayer player) {
         return owner.edit(player, this::setChanged);
@@ -997,7 +1060,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      */
     public @Nullable String setup(@Nullable ServerPlayer p, Spec s) {
         if (p != null && !mayEdit(p)) return reply("locked");
-        if (jobOn.get()) return reply("job_set");
+        if (jobOn.get() && queueEdit.get() < 0) return reply("job_set"); // #534: a queued job being edited may change
         apply(fit(s));
         setChanged();
         return null;
@@ -1039,6 +1102,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             setChanged();
             return ok("resumed");
         }
+        if (queueEdit.get() >= 0) return reply("queue_edit.start"); // #534: Setup holds a queued job being edited
         return begin(setup());
     }
 
@@ -1219,14 +1283,17 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         filled.set(0);
         fillTotal.set(0);
         doneSpec = null; // #527
+        jobSpec.set(QuarrySpecs.save(s)); // #534: the Jobs tab's card
+        workTicks.set(0);
+        opUsed.set(0);
+        if (!done.get().isEmpty()) done.set(new CompoundTag());
         total.set(pl.total());
         index.set(0);
         jobOn.set(true);
         running.set(true);
         finished.set(false);
         skipped.set(false);
-        passed.clear();
-        if (!found.get().isEmpty()) found.set(new CompoundTag());
+        clearFinds();
         Arrays.fill(budgets, 0);
         Arrays.fill(liquidDone, Long.MIN_VALUE);
         setChanged();
@@ -1247,9 +1314,60 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         String no = QuarryMath.refusal(s, pl, u, tier);
         if ("box_too_wide".equals(no)) return reply(no, QuarryMath.boxSide(u, tier));
         if (no != null) return reply(no, pl.chunks(), u.maxChunks());
+        int e = queueEdit.get();
+        if (e >= 0 && e < q.size()) { // #534: the edited job is saved in its place; Setup shows the set job again
+            q.set(e, s);
+            setQueue(q);
+            endQueueEdit();
+            return ok("queue_saved", e + 1);
+        }
         q.add(s);
         setQueue(q);
         return ok("queued", q.size());
+    }
+
+    /**
+     * #534 server: loads queued job {@code i} into Setup for editing (also while a job is set: Setup then changes only
+     * for it), so Add to queue saves it in its place; the same {@code i} again stops editing. Null when done, else the
+     * refusal's key.
+     */
+    public @Nullable String queueEdit(@Nullable ServerPlayer p, int i) {
+        if (p != null && !mayEdit(p)) return reply("locked");
+        List<Spec> q = queued();
+        if (i < 0 || i >= q.size()) return reply("queue_none");
+        if (queueEdit.get() == i) {
+            endQueueEdit();
+            return ok("queue_edit.off");
+        }
+        if (queueEdit.get() < 0) editFrom = setup();
+        queueEdit.set(i);
+        apply(fit(q.get(i)));
+        setChanged();
+        return ok("queue_edit.on", i + 1);
+    }
+
+    /** #534: the finished job's summary: its setup ({@link QuarrySpecs} tag), chunks, blocks mined or filled, ticks worked, OP used. */
+    public static CompoundTag doneTag(CompoundTag spec, int chunks, long blocks, boolean fill, long ticks, long op) {
+        CompoundTag t = new CompoundTag();
+        t.put("spec", spec.copy());
+        t.putInt("chunks", chunks);
+        t.putLong("blocks", blocks);
+        if (fill) t.putBoolean("fill", true);
+        t.putLong("ticks", ticks);
+        t.putLong("op", op);
+        return t;
+    }
+
+    /** The setup before a queued job was loaded for editing (put back when the edit ends while a job is set). */
+    private @Nullable Spec editFrom;
+
+    /** #534: stops editing a queued job; Setup shows what it showed before the edit again. */
+    private void endQueueEdit() {
+        if (queueEdit.get() < 0) return;
+        queueEdit.set(-1);
+        if (editFrom != null) apply(editFrom);
+        editFrom = null;
+        setChanged();
     }
 
     /** Server: takes job {@code i} (0 first) out of the queue. */
@@ -1257,6 +1375,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (p != null && !mayEdit(p)) return reply("locked");
         List<Spec> q = queued();
         if (i < 0 || i >= q.size()) return reply("queue_none");
+        endQueueEdit(); // #534
         q.remove(i);
         setQueue(q);
         return ok("unqueued", i + 1);
@@ -1268,6 +1387,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         List<Spec> q = queued();
         int to = i + Integer.signum(by);
         if (i < 0 || i >= q.size() || to < 0 || to >= q.size()) return reply("queue_none");
+        endQueueEdit(); // #534
         q.add(to, q.remove(i));
         setQueue(q);
         return ok("moved", i + 1, to + 1);
@@ -1275,6 +1395,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
     /** Starts the first queued job that fits (a job that no longer fits is dropped and said so). True when one started. */
     private boolean next() {
+        endQueueEdit(); // #534: the queue moves on
         List<Spec> q = queued();
         while (!q.isEmpty()) {
             Spec s = q.remove(0);
@@ -1373,8 +1494,9 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         onlyJob = false; // #519
         fillJob.set(false);
         doneSpec = null; // #527
-        passed.clear();
-        if (!found.get().isEmpty()) found.set(new CompoundTag());
+        if (!jobSpec.get().isEmpty()) jobSpec.set(new CompoundTag()); // #534
+        if (!done.get().isEmpty()) done.set(new CompoundTag());
+        clearFinds();
         index.set(0);
         total.set(0);
         frameOff();
@@ -1388,6 +1510,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         redo.clear();
         nextPiece = 0;
         mapCx = mapCz = mapOre = null;
+        mapMined = null;
         mapSt = null;
         savedMap = null;
         if (!map.get().isEmpty()) map.set(new CompoundTag());
@@ -1436,7 +1559,14 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (sidesDirty || sidesLegacy) checkSides(sl); // #517: after loading, and when a neighbour of a casing changes
         if (Math.floorMod(sl.getGameTime() + worldPosition.asLong(), SCREEN_TICKS) == 0 && !getAccessingPlayers().isEmpty())
             screenData.set(screenTag(sl)); // #517: only for an open screen
+        long before = energy.getOPStored();
+        boolean had = jobOn.get();
         State st = work(sl, u);
+        if (had) { // #534: the job's OP and the ticks it worked, for the Jobs tab
+            long used = before - energy.getOPStored();
+            if (used > 0 && jobOn.get()) opUsed.set(opUsed.get() + used);
+            if (jobOn.get() && QuarryMath.colour(st) == 0) workTicks.set(workTicks.get() + 1);
+        }
         dev.restjack.draconicascension.ManagedBytes.set(state, st.ordinal());
         look.tick(sl, worldPosition, formed.get(), st); // #514: the crystal's status (only on a change)
         if (Math.floorMod(sl.getGameTime() + worldPosition.asLong(), COMPARATOR_TICKS) == 0) comparatorTick(sl); // #515
@@ -1444,8 +1574,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (oresNote && sl.getGameTime() % 20 == 0) oresNote(sl);
         if (Math.floorMod(sl.getGameTime() + worldPosition.asLong(), BOARD_TICKS) == 0) toBoard(sl);
         index.set(pieceNow());
+        if (minedDirty && sl.getGameTime() % MINED_SYNC == 0) mapDirty = true; // #534: the blocks mined per chunk
         if (mapDirty) {
             mapDirty = false;
+            minedDirty = false;
             map.set(mapTag());
         }
         layer.set(cursor.started() ? cursor.y : 0);
@@ -1609,7 +1741,6 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         showChunk(pl); // #528: also while stopped or waiting, so a reloaded job names its chunk (it was 0, 0 until it mined)
         if (!running.get()) return State.STOPPED;
         if (!redstoneRuns()) return State.REDSTONE; // #515: paused, the job kept; the mined chunk lets go (tickets)
-        if (!found.get().isEmpty()) return State.FOUND; // part 5: waits for Continue
         boolean online = ownerOnline(sl);
         if (u.onlyOwnerOnline() && !online) {
             QuarryTickets.sleep(sl, worldPosition, owner.get());
@@ -1714,16 +1845,6 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         int bottom = part.bottom();
         if (!c.started()) {
             int top = top(sl, part);
-            if (stopFinds.get()) { // part 5: a structure in the chunk stops the job before it starts on it
-                String st = QuarryWorld.structureAt(sl, cx, cz);
-                if (st != null) {
-                    String key = findKey("structure", BlockPos.ZERO, cx, cz);
-                    if (!passed.contains(key)) {
-                        setFound("structure", key, "#" + st, new BlockPos((part.x0() + part.x1()) / 2, Math.max(top, part.bottom()), (part.z0() + part.z1()) / 2));
-                        return State.FOUND;
-                    }
-                }
-            }
             if (m.has(QuarryModules.Kind.ORE_SCANNER) && mapOres(i) < 0) { // part 4b: the pre-pass
                 int ores = QuarryWorld.ores(sl, part, top);
                 setMapOres(i, ores);
@@ -1754,7 +1875,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         // #519: the seal also goes against liquid in the area's pieces not mined yet, so none runs into this pit; those
         // inner seals are mined at the end once nothing feeds them (clearPlugs)
         int[] pieceBox = {part.x0(), box[1], part.z0(), part.x1(), box[4], part.z1()};
-        boolean drain = drainOnly.get();
+        boolean drain = drainOnly.get(), keep = keepFinds.get();
+        List<net.minecraft.world.level.levelgen.structure.BoundingBox> kept = keepBoxes(sl, h, i, part); // #535
         long solid = QuarryMath.solidifyCost(cost, effects().solidifyPercent());
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int scanned = 0; scanned < SCAN_PER_TICK && budgets[h] >= 20; scanned++) {
@@ -1789,17 +1911,12 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             }
             boolean lava = ls == QuarryMath.LiquidStep.POWER;
             boolean liquid = lava || ls == QuarryMath.LiquidStep.VOID;
-            if (!own && !liquid && stopFinds.get() && !besideSelf(pos)) { // part 5: a spawner, storage or a geode stops the job until Continue
+            if (!own && !liquid && !besideSelf(pos)) { // #535: a spawner, storage or a geode goes on the Finds list (part 5 stopped here)
                 String kind = QuarryWorld.findAt(sl, pos, bs);
-                if (kind != null) {
-                    String key = findKey(kind, pos, cx, cz);
-                    if (!passed.contains(key)) {
-                        setFound(kind, key, bs.getBlock().getDescriptionId(), pos.immutable());
-                        return State.FOUND;
-                    }
-                }
+                if (kind != null) addFind(sl, kind, findKey(kind, pos, cx, cz), bs.getBlock().getDescriptionId(), pos.immutable());
             }
-            boolean step = !liquid && (own || QuarryWorld.skipped(sl, pos, bs));
+            // #535: Keep structures and geodes leaves structure pieces, geodes and dungeon walls
+            boolean step = !liquid && (own || QuarryWorld.skipped(sl, pos, bs) || keep && QuarryWorld.kept(sl, pos, bs, kept, keepCache));
             // #530 (was the Safe Edges module): a block on the area's top layer with sand or gravel right above it stays,
             // so nothing falls into the pit; with Clean Cut on it is mined and stone goes back under the sand instead
             if (!step && !cleanCut && QuarryWorld.underFalling(sl, pos, box)) {
@@ -1846,6 +1963,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             made.remove(p.asLong()); // #519
             if (cost > 0) energy.modifyEnergyStored(-cost);
             mined.set(mined.get() + 1);
+            if (mapMined != null && i >= 0 && i < mapMined.length) { // #534
+                mapMined[i]++;
+                minedDirty = true;
+            }
             budgets[h] -= 20;
             if (testLog != null) testLog.add(p);
             if (ore) oreFx(sl, p);
@@ -2786,6 +2907,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         mapCx = new int[n];
         mapCz = new int[n];
         mapOre = new int[n];
+        mapMined = new int[n]; // #534
         mapSt = new byte[n];
         for (int i = 0; i < n; i++) {
             Part p = pl.part(i);
@@ -2820,6 +2942,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         t.putIntArray("cz", mapCz.clone());
         t.putByteArray("st", mapSt.clone());
         t.putIntArray("ore", mapOre.clone());
+        if (mapMined != null && mapMined.length == mapCx.length) t.putIntArray("mn", mapMined.clone()); // #534
         return t;
     }
 
@@ -2833,6 +2956,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             mapCz = cz;
             mapOre = ore;
             mapSt = st;
+            int[] mn = t.getIntArray("mn").orElse(new int[0]); // #534 (older saves: none counted)
+            mapMined = mn.length == n ? mn : new int[n];
             mapDirty = true;
             return;
         }
@@ -2844,9 +2969,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public static int[][] mapOf(CompoundTag t) {
         int[] cx = t.getIntArray("cx").orElse(new int[0]), cz = t.getIntArray("cz").orElse(new int[0]), ore = t.getIntArray("ore").orElse(new int[0]);
         byte[] st = t.getByteArray("st").orElse(new byte[0]);
+        int[] mn = t.getIntArray("mn").orElse(new int[0]);
         int n = Math.min(Math.min(cx.length, cz.length), Math.min(ore.length, st.length));
         int[][] out = new int[n][];
-        for (int i = 0; i < n; i++) out[i] = new int[]{cx[i], cz[i], st[i], ore[i]};
+        for (int i = 0; i < n; i++) out[i] = new int[]{cx[i], cz[i], st[i], ore[i], i < mn.length ? mn[i] : 0}; // #534: blocks mined
         return out;
     }
 
@@ -3191,6 +3317,9 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             hasLast.set(true);
         }
         doneSpec = job; // #527
+        if (job != null) done.set(doneTag(QuarrySpecs.save(job), total.get(), fillJob.get() ? filled.get() : mined.get(), fillJob.get(),
+                workTicks.get(), opUsed.get())); // #534: the Jobs tab's summary
+        if (!jobSpec.get().isEmpty()) jobSpec.set(new CompoundTag());
         onlyJob = false; // fillJob stays: the finished page still shows what the fill put down
         endRestore();
         jobOn.set(false);
@@ -3204,9 +3333,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         setChanged();
         UUID o = owner.get();
         ServerPlayer p = o == null ? null : sl.getServer().getPlayerList().getPlayer(o);
-        passed.clear();
-        if (!found.get().isEmpty()) found.set(new CompoundTag());
-        if (alerts.event(QuarryInfo.Cause.FINISHED, sl.getGameTime(), alertsMuted.get())) { // part 5: the finished alert (muted: none)
+        if (alerts.event(QuarryInfo.Cause.FINISHED, sl.getGameTime(), !QuarryInfo.doneAlerts(alertMode.get()))) { // part 5: the finished alert (#535: Problems + done only)
             if (testAlerts != null) testAlerts.add(QuarryInfo.Cause.FINISHED);
             if (p != null) Feedback.chat(p, getBlockState().getBlock().getName(), Feedback.Kind.DONE, "msg.draconicascension.quarry.finished",
                     total.get(), NumberFormat.full(mined.get()), worldPosition.getX(), worldPosition.getY(), worldPosition.getZ());
@@ -3214,7 +3341,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         sl.playSound(null, worldPosition, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, volume(0.6F), 1.4F);
         finishFx(sl);
         if (next()) {
-            if (p != null && !alertsMuted.get()) Feedback.chat(p, getBlockState().getBlock().getName(), Feedback.Kind.NOTICE, "msg.draconicascension.quarry.next_chat",
+            if (p != null && QuarryInfo.doneAlerts(alertMode.get())) Feedback.chat(p, getBlockState().getBlock().getName(), Feedback.Kind.NOTICE, "msg.draconicascension.quarry.next_chat",
                     worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), queued().size());
             return State.RUNNING;
         }
@@ -3257,83 +3384,141 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
     // ------------------------------------------------------------------ part 5: info features
 
-    /** The key of a find: a spawner or storage by its block, a geode or a structure by its chunk. */
+    /** The key of a find: a spawner or storage by its block, a geode by its chunk (a structure's: {@link #keepBoxes}). */
     static String findKey(String kind, BlockPos pos, int cx, int cz) {
         return switch (kind) {
-            case "geode", "structure" -> kind + ":" + ChunkPos.pack(cx, cz);
+            case "geode" -> kind + ":" + ChunkPos.pack(cx, cz);
             default -> "b:" + pos.asLong();
         };
     }
 
-    private void setFound(String kind, String key, String name, BlockPos at) {
+    /**
+     * #535: puts a find on the job's list once ({@code key}); past {@link #FINDS_MAX} it is only counted. With Alerts on,
+     * the owner hears of it in chat, at most once every {@link QuarryInfo#FIND_GAP} ticks.
+     */
+    private void addFind(ServerLevel sl, String kind, String key, String name, BlockPos at) {
+        if (!findKeys.add(key)) return;
+        CompoundTag all = finds.get().copy();
+        ListTag l = all.getListOrEmpty("l");
         CompoundTag t = new CompoundTag();
-        t.putString("kind", kind);
-        t.putString("key", key);
-        t.putString("name", name);
-        t.putInt("x", at.getX());
-        t.putInt("y", at.getY());
-        t.putInt("z", at.getZ());
-        found.set(t);
-        Arrays.fill(budgets, 0);
+        if (l.size() < FINDS_MAX) {
+            t.putString("kind", kind);
+            t.putString("key", key);
+            t.putString("name", name);
+            t.putInt("x", at.getX());
+            t.putInt("y", at.getY());
+            t.putInt("z", at.getZ());
+            l.add(t);
+            all.put("l", l);
+        } else all.putInt("more", all.getIntOr("more", 0) + 1);
+        finds.set(all);
         setChanged();
+        long now = sl.getGameTime();
+        if (!QuarryInfo.problems(alertMode.get()) || t.isEmpty()) return;
+        if (findAlerted != Long.MIN_VALUE && now >= findAlerted && now - findAlerted < QuarryInfo.FIND_GAP) return;
+        findAlerted = now;
+        if (testAlerts != null) testFinds++;
+        UUID o = owner.get();
+        if (o == null) return;
+        Component watched = Component.translatable(QuarryInfoText.L + "alert.at", worldPosition.getX(), worldPosition.getY(), worldPosition.getZ());
+        dev.restjack.draconicascension.ui.AlertSender.send(sl.getServer(), o, dev.restjack.draconicascension.ui.Alerts.Channel.CHAT.bit,
+                getBlockState().getBlock().getName(), watched, Component.translatable(QuarryInfoText.L + "alert.find", findLine(t)),
+                net.minecraft.ChatFormatting.GOLD);
     }
 
-    /** The find's name: a block's name, or a structure's id ("#" and the id in the tag). Client and server. */
-    public static Component foundName(CompoundTag f) {
+    /** #535: a new job (or Cancel job) starts an empty Finds list. */
+    private void clearFinds() {
+        findKeys.clear();
+        keepBoxes.clear();
+        Arrays.fill(keepPiece, -1);
+        keepCache.clear();
+        if (!finds.get().isEmpty()) finds.set(new CompoundTag());
+    }
+
+    /**
+     * #535: the structure pieces in head {@code h}'s piece {@code i}, found once a piece; each structure goes on the
+     * Finds list. With Keep structures and geodes off the list still gets them, and nothing is kept.
+     */
+    private List<net.minecraft.world.level.levelgen.structure.BoundingBox> keepBoxes(ServerLevel sl, int h, int i, Part part) {
+        int slot = Math.min(h, keepPiece.length - 1);
+        if (keepPiece[slot] == i) return keepBoxes.getOrDefault(slot, List.of());
+        keepPiece[slot] = i;
+        if (keepCache.size() > 4096) keepCache.clear();
+        List<net.minecraft.world.level.levelgen.structure.BoundingBox> boxes = new ArrayList<>();
+        for (QuarryWorld.Structure st : QuarryWorld.structures(sl, part.cx(), part.cz())) {
+            boolean inPiece = false;
+            for (var b : st.boxes())
+                if (b.maxX() >= part.x0() && b.minX() <= part.x1() && b.maxZ() >= part.z0() && b.minZ() <= part.z1()) {
+                    boxes.add(b);
+                    inPiece = true;
+                }
+            if (inPiece) addFind(sl, "structure", "structure:" + st.id() + ":" + st.at().asLong(), "#" + st.id(), st.at());
+        }
+        keepBoxes.put(slot, boxes);
+        return boxes;
+    }
+
+    /** The finds on the list (the client reads it from {@link #finds}). */
+    public static List<CompoundTag> findList(CompoundTag all) {
+        List<CompoundTag> out = new ArrayList<>();
+        for (var e : all.getListOrEmpty("l")) if (e instanceof CompoundTag c) out.add(c);
+        return out;
+    }
+
+    /** #535: finds past {@link #FINDS_MAX}, counted only. */
+    public static int findsMore(CompoundTag all) {
+        return all.getIntOr("more", 0);
+    }
+
+    /** The find's name: "Spawner", "Geode", a storage block's name, or a structure's id ("#" and the id in the tag), "Stronghold". Client and server. */
+    public static Component findName(CompoundTag f) {
+        String kind = f.getStringOr("kind", "");
+        if (kind.equals("geode") || kind.equals("spawner")) return Component.translatable(QuarryInfoText.L + "find." + kind); // "Geode", "Spawner"
         String n = f.getStringOr("name", "");
-        if (n.startsWith("#")) return Component.literal(n.substring(1).replace('_', ' '));
+        if (n.startsWith("#")) {
+            String id = n.substring(1).replace('_', ' ');
+            return Component.literal(id.isEmpty() ? id : Character.toUpperCase(id.charAt(0)) + id.substring(1));
+        }
         return Component.translatable(n);
     }
 
-    /** What it stopped at, in words: "a Spawner at 10 -20 33"; empty when none. */
-    public static Component foundLine(CompoundTag f) {
+    /** A find in words: "Spawner at 10 -20 33". */
+    public static Component findLine(CompoundTag f) {
         if (f.isEmpty()) return Component.empty();
-        return Component.translatable(QuarryInfoText.L + "found." + f.getStringOr("kind", "chest"), foundName(f),
-                f.getIntOr("x", 0), f.getIntOr("y", 0), f.getIntOr("z", 0));
+        return Component.translatable(QuarryInfoText.L + "find", findName(f), f.getIntOr("x", 0), f.getIntOr("y", 0), f.getIntOr("z", 0));
     }
 
-    /** Server: Continue past the find it stopped at; that one is passed for the rest of the job. */
-    public @Nullable String continueFind(@Nullable ServerPlayer p) {
-        if (p != null && !mayEdit(p)) return reply("locked");
-        CompoundTag f = found.get();
-        if (f.isEmpty()) return reply("find_none");
-        passed.add(f.getStringOr("key", ""));
-        found.set(new CompoundTag());
-        alerts.handled(QuarryInfo.Cause.FOUND); // the next find alerts, even when it is found at once
-        setChanged();
-        return ok("find_passed", foundName(f));
-    }
-
-    /** Server: an info switch: {@link #INFO_MUTE}, {@link #INFO_BEACON} or {@link #INFO_FINDS}. Stop at finds off passes the find it waits at. */
+    /** Server: an info switch: {@link #INFO_BEACON}, {@link #INFO_KEEP} (#535), or the Setup page's {@link #INFO_DRAIN}. */
     public @Nullable String setInfo(@Nullable ServerPlayer p, int which, boolean on) {
         if (p != null && !mayEdit(p)) return reply("locked");
         switch (which) {
-            case INFO_MUTE -> alertsMuted.set(on);
             case INFO_BEACON -> beacon.set(on);
+            case INFO_KEEP -> keepFinds.set(on); // #535: from the next block on
             case INFO_DRAIN -> { // #516: a Setup switch too; needs Liquid Void fitted and on
                 if (jobOn.get()) return reply("job_set");
                 if (on && !activeModules().liquidVoid()) return reply("drain_needs_void");
                 drainOnly.set(on);
             }
-            case INFO_FINDS -> {
-                stopFinds.set(on);
-                if (!on && !found.get().isEmpty()) {
-                    passed.add(found.get().getStringOr("key", ""));
-                    found.set(new CompoundTag());
-                }
-            }
             default -> {
-                return reply("find_none");
+                return reply("info_none");
             }
         }
         setChanged();
-        String k = which == INFO_MUTE ? "alerts" : which == INFO_BEACON ? "beacon" : which == INFO_DRAIN ? "drain" : "finds";
-        boolean shownOn = which == INFO_MUTE ? !on : on;
-        return ok("info." + k + (shownOn ? ".on" : ".off"));
+        String k = which == INFO_BEACON ? "beacon" : which == INFO_DRAIN ? "drain" : "keep";
+        return ok("info." + k + (on ? ".on" : ".off"));
     }
 
-    public void requestContinue() {
-        sendPacketToServer(out -> {}, PKT_CONTINUE);
+    /** Server: #535, the Alerts choice ({@link QuarryInfo#ALERTS_OFF} ..). */
+    public @Nullable String setAlerts(@Nullable ServerPlayer p, int mode) {
+        if (p != null && !mayEdit(p)) return reply("locked");
+        int m = QuarryInfo.alertMode(mode);
+        alertMode.set((byte) m);
+        setChanged();
+        return ok("alerts." + m);
+    }
+
+    public void requestAlerts(int mode) {
+        sendPacketToServer(out -> out.writeByte(mode), PKT_ALERTS);
     }
 
     public void requestInfo(int which, boolean on) {
@@ -3420,16 +3605,15 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
     /** Feeds the state to the alert tracker; sends the alert it gives (chat to the owner, when online). */
     private void alert(ServerLevel sl, State st) {
-        QuarryInfo.Cause c = alerts.feed(QuarryInfo.Cause.of(st), sl.getGameTime(), alertsMuted.get());
+        QuarryInfo.Cause c = alerts.feed(QuarryInfo.Cause.of(st), sl.getGameTime(), !QuarryInfo.problems(alertMode.get()));
         if (c == null) return;
         if (testAlerts != null) testAlerts.add(c);
         UUID o = owner.get();
         if (o == null) return;
-        Component what = c == QuarryInfo.Cause.FOUND ? Component.translatable(QuarryInfoText.L + "alert.found", foundLine(found.get()))
-                : Component.translatable(QuarryInfoText.L + "alert." + c.key);
+        Component what = Component.translatable(QuarryInfoText.L + "alert." + c.key);
         Component watched = Component.translatable(QuarryInfoText.L + "alert.at", worldPosition.getX(), worldPosition.getY(), worldPosition.getZ());
         dev.restjack.draconicascension.ui.AlertSender.send(sl.getServer(), o, dev.restjack.draconicascension.ui.Alerts.Channel.CHAT.bit,
-                getBlockState().getBlock().getName(), watched, what, c == QuarryInfo.Cause.FOUND ? net.minecraft.ChatFormatting.GOLD : net.minecraft.ChatFormatting.RED);
+                getBlockState().getBlock().getName(), watched, what, net.minecraft.ChatFormatting.RED);
     }
 
     /** #533: tells the owner (once, when online) that Ores only was removed and this quarry's job digs now. */
@@ -3487,9 +3671,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             left = 0;
         }
         long[] use = level instanceof ServerLevel sl ? storageUse(sl) : new long[]{0, 0};
-        CompoundTag f = found.get();
         return new QuarryInfo.Readout(st.ordinal(), pct, left, opt, QuarryInfo.fill(use[0], use[1]), held.get(), cx, cz,
-                f.getStringOr("kind", ""), f.getStringOr("name", ""), true, 0);
+                "", "", true, 0); // #535: nothing stops at a find now
     }
 
     /** Blocks a piece holds at most (a lane: from the controller's level down; the ground is not known before). */
@@ -3617,9 +3800,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (!queue.get().isEmpty()) t.put("queue", queue.get().copy());
         if (ownerSeen > 0) t.putLong("seen", ownerSeen);
         if (!mods.get().equals(modsDefault())) t.put("mods", mods.get().copy());
-        if (alertsMuted.get()) t.putBoolean("muted", true); // part 5
+        t.putByte("alerts", (byte) alertMode.get()); // #535 (part 5 saved "muted"; a save with neither is a new quarry, see load)
         if (beacon.get()) t.putBoolean("beacon", true);
-        if (!stopFinds.get()) t.putBoolean("no_finds", true);
+        if (!keepFinds.get()) t.putBoolean("no_keep", true); // #535
+        if (!item && !finds.get().isEmpty()) t.put("finds", finds.get().copy());
         if (oresNote) t.putBoolean("ores_note", true); // #533: Ores only removed, the note not sent yet
         if (redstone.get() != 0) t.putInt("red", redstone.get()); // #515
         if (volume.get() != QuarryVolume.FULL) t.putInt("vol", volume.get()); // #530
@@ -3643,6 +3827,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             t.putInt("fy", floorY);
             t.putInt("index", cursor.index);
             t.putInt("total", total.get());
+            if (workTicks.get() > 0) t.putLong("wticks", workTicks.get()); // #534
+            if (opUsed.get() > 0) t.putLong("opused", opUsed.get());
             if (skipped.get()) t.putBoolean("skipped", true);
             if (cursor.started()) {
                 t.putInt("top", cursor.top);
@@ -3659,8 +3845,6 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             if (!redo.isEmpty()) t.putIntArray("redo", redo.stream().mapToInt(Integer::intValue).toArray());
             CompoundTag mt = mapCx != null ? mapTag() : savedMap;
             if (mt != null && !mt.isEmpty()) t.put("map", mt);
-            if (!found.get().isEmpty()) t.put("found", found.get().copy()); // part 5
-            if (!passed.isEmpty()) t.put("passed", strings(new ArrayList<>(passed)));
             if (!records.isEmpty()) t.put("restore", records.save()); // #511 follow-up
             if (!made.isEmpty()) t.putLongArray("made", made.toLongArray()); // #519
             if (plugsMined > 0) t.putLong("plugs", plugsMined);
@@ -3677,6 +3861,11 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             if (any) t.putIntArray("rheads", hr);
         }
         if (!item && doneSpec != null && finished.get()) t.put("done_spec", QuarrySpecs.save(doneSpec)); // #527: the Job page's Restore
+        if (!item && !jobOn.get() && finished.get()) { // #534: the Jobs tab keeps the finished job's summary and map
+            if (!done.get().isEmpty()) t.put("done", done.get().copy());
+            CompoundTag mt = mapCx != null ? mapTag() : map.get();
+            if (!mt.isEmpty()) t.put("done_map", mt.copy());
+        }
         if (!item && lastSpec != null) { // #519: Restore now (kept in the world only: the ground is where the quarry stands)
             t.put("last_spec", QuarrySpecs.save(lastSpec));
             if (!lastGround.isEmpty()) t.put("last_ground", lastGround.save());
@@ -3728,9 +3917,18 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         plan = null;
         finished.set(t.getBooleanOr("finished", false));
         mined.set(Math.max(0, t.getLongOr("mined", 0L)));
-        alertsMuted.set(t.getBooleanOr("muted", false)); // part 5 (older saves: alerts on, no beacon, stop at finds)
+        // #535: Alerts (a part 5 save keeps what it had: muted is Off, else Problems + done; a new quarry is Off).
+        // A part 5 save's "no_finds" (Stop at finds off) and its "found" and "passed" (paused at a find) are dropped:
+        // the job just carries on
+        alertMode.set((byte) QuarryInfo.loadAlertMode(t.contains("alerts") ? t.getByteOr("alerts", (byte) 0) : -1, t.contains("finished"),
+                t.getBooleanOr("muted", false)));
         beacon.set(t.getBooleanOr("beacon", false));
-        stopFinds.set(!t.getBooleanOr("no_finds", false));
+        keepFinds.set(!t.getBooleanOr("no_keep", false));
+        finds.set(item ? new CompoundTag() : t.getCompound("finds").map(CompoundTag::copy).orElseGet(CompoundTag::new));
+        findKeys.clear();
+        for (CompoundTag fd : findList(finds.get())) findKeys.add(fd.getStringOr("key", ""));
+        keepBoxes.clear();
+        Arrays.fill(keepPiece, -1);
         oresNote = t.getBooleanOr("ores_only", false) || t.getBooleanOr("ores_note", false); // #533: Ores only digs now
         redstone.set((byte) RedstoneControl.STANDARD.load(t.getIntOr("red", 0))); // #515 (older saves: Always on)
         drainOnly.set(t.getBooleanOr("drain_only", false));
@@ -3745,7 +3943,6 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (!item) t.getCompound("last_ground").ifPresent(lastGround::load);
         hasLast.set(lastSpec != null);
         doneSpec = item ? null : t.getCompound("done_spec").map(this::loadSpec).orElse(null); // #527
-        passed.clear();
         endRestore();
         if (t.getBooleanOr("job", false)) {
             // part 1 saves have no jspec: a Lane job
@@ -3794,8 +3991,6 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             mapCx = mapCz = mapOre = null;
             mapSt = null;
             savedMap = t.getCompound("map").map(CompoundTag::copy).orElse(null);
-            found.set(t.getCompound("found").map(CompoundTag::copy).orElseGet(CompoundTag::new));
-            passed.addAll(strings(t, "passed"));
             if (jobTurned) { // #532: the Box goes from its first piece (its pieces are in another order than the lane's)
                 cursor.index = 0;
                 cursor.top = QuarryMath.Cursor.UNSET;
@@ -3828,6 +4023,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             running.set(t.getBooleanOr("running", false));
             total.set(lane != null ? lane.total() : Math.max(0, t.getIntOr("total", 0)));
             index.set(cursor.index);
+            jobSpec.set(QuarrySpecs.save(job)); // #534 (older saves too)
+            workTicks.set(Math.max(0, t.getLongOr("wticks", 0L)));
+            opUsed.set(Math.max(0, t.getLongOr("opused", 0L)));
+            done.set(new CompoundTag());
         } else {
             lane = null;
             job = null;
@@ -3836,7 +4035,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             total.set(0);
             index.set(0);
             endHeads();
-            found.set(new CompoundTag());
+            jobSpec.set(new CompoundTag()); // #534: a finished job's summary and map stay on the Jobs tab
+            boolean keep = !item && finished.get();
+            done.set(keep ? t.getCompound("done").map(CompoundTag::copy).orElseGet(CompoundTag::new) : new CompoundTag());
+            if (keep) t.getCompound("done_map").ifPresent(m -> map.set(m.copy()));
         }
         pending.clear();
         var ops = RegistryOps.create(NbtOps.INSTANCE, registries());
@@ -3930,7 +4132,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (t.getBooleanOr("job", false) || t.contains("pending") || t.contains("e") || t.getLongOr("mined", 0L) > 0
                 || t.getIntOr("dir", 0) != QuarryMath.NORTH || t.getIntOr("length", DEFAULT_LENGTH) != DEFAULT_LENGTH || t.getBooleanOr("turn", false)
                 || t.getIntOr("floor", QuarryMath.FLOOR_BEDROCK) != QuarryMath.FLOOR_BEDROCK || t.contains("setup") || t.contains("queue") || t.contains("mods")
-                || t.contains("muted") || t.contains("beacon") || t.contains("no_finds") || t.contains("ores_note")
+                || t.getByteOr("alerts", (byte) 0) != QuarryInfo.ALERTS_OFF || t.contains("beacon") || t.contains("no_keep") || t.contains("ores_note")
                 || t.contains("red") || t.contains("vol") || t.contains("drain_only") || t.contains("fill_job") || t.contains("sides")
                 || !t.getCompound("rset").map(r -> r.equals(restoreTag(QuarryRestoreSettings.DEFAULT))).orElse(true))
             components.set(Quarries.DATA.get(), CustomData.of(t));

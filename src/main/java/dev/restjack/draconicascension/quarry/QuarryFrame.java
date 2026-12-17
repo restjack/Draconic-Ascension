@@ -109,6 +109,23 @@ public final class QuarryFrame {
     /** Pylon crystal colours: empty (DA purple) and full (orange); finish green. */
     public static final int PURPLE = 0x9A4DFF, ORANGE = 0xFF8A1A, GREEN = 0x4DFF6A, LASER = 0xFF5A2A, SCAN = 0x9AF0FF;
 
+    /** #535: the Beacon's red, for a problem. */
+    public static final int RED = 0xFF3A3A;
+
+    /**
+     * #535: the Beacon's colour in state {@code s}, #521's status colours: violet while it works, amber while it waits
+     * (low power, no power, waiting for blocks, stopped, a redstone pause), red for a problem (blocked, storage full),
+     * green when the job is done.
+     */
+    public static int beaconRgb(QuarryMath.State s, boolean lowPower) {
+        return switch (s) {
+            case FINISHED -> GREEN;
+            case OUTPUT_FULL, PROTECTED, BORDER, FEATURE_OFF, NOT_FORMED -> RED;
+            case RUNNING, LOADING, RESTORING -> lowPower ? ORANGE : PURPLE;
+            default -> ORANGE;
+        };
+    }
+
     /** The pylon crystals' colour at fill step {@code step} (0 purple .. {@link #FILL_STEPS} orange). */
     public static int fillRgb(int step) {
         return mix(PURPLE, ORANGE, Math.max(0, Math.min(FILL_STEPS, step)) / (float) FILL_STEPS);

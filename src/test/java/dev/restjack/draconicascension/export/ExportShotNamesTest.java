@@ -58,7 +58,7 @@ class ExportShotNamesTest {
             "quarry_idle", "quarry_running", "quarry_output_full", "quarry_not_formed", "quarry_creative", // #511: the Quarry Controller
             "quarry_box", "quarry_box_flatten", "quarry_tunnel", "quarry_tunnel_short", "quarry_queue", "quarry_forgotten", // #511 part 2
             "quarry_modules", "quarry_modules_creative", // #511 part 4a
-            "quarry_found", // #511 part 5
+            "quarry_finds", "quarry_options", // #511 part 5; #535: the Finds list and the Quarry settings window
             "quarry_control", "quarry_redstone", // #515: the Control panel and the red Control tab
             "quarry_restore", "quarry_sides", // #517: the Restore and Sides tabs
             "quarry_restore_no_module", "quarry_filling", // #527 redesign: the Restore tab without the module, the Job page filling

@@ -293,7 +293,8 @@ The Quarry Controller (#511 parts 1 and 2, prefix `quarry`), default config numb
 | `quarry_forgotten` | A Wyvern job paused because its owner has been away too long: "Paused (owner away too long)" |
 | `quarry_modules` | #511 part 4a: the Draconic one's Modules page: 4 of 6 slots used (Fortune II, Shears, Filter switched off, Muffler), each with its cost, On / Off and Take out; the Filter's 5 boxes with Copy from drill; what the modules add a block |
 | `quarry_modules_creative` | The Creative one's Modules page: every module built in, Silk Touch, Liquid Void and Muffler on, the rest off, all free |
-| `quarry_found` | #511 part 5: the Draconic job stopped at a spawner on the Job page: the Start button says Continue, the second line names the find; Alerts off, Beacon on, Stop at finds on |
+| `quarry_finds` | #535 (was `quarry_found`, the part 5 pause): the Draconic job running on the Jobs tab with three finds (a spawner, a chest, a stronghold); the card's last line names the newest, its tooltip lists them all |
+| `quarry_options` | #535: the same with the Quarry settings side window open: Alerts (Problems only), Beacon on, Keep structures and geodes on, Sound volume 100% |
 | `quarry_control` | #515: the Draconic job on the Job page with the Control panel open beside the side column: the four mode rows (With signal picked), "Waiting for redstone" / "Needs a signal", the signal row at 0 |
 | `quarry_redstone` | #515: the panel closed: the Control tab red (the With signal icon), the status box "Paused by redstone" |
 | `quarry_restore` | #527 redesign: the Draconic one's Restore tab: Put land back As it digs, Fill with Like before, where the blocks come from, needs and has (dirt 280 / 105, short 175 that stone fills in; stone 7,898 / 424,552, enough) and the Restore button; no Start / Stop row |

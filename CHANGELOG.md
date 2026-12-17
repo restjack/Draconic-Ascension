@@ -275,10 +275,22 @@ CodeChicken Lib `port.3`.
   Mine (not for a Tunnel, which always digs), then Show area and the estimate. A Tunnel shows the floor blocks and
   torches in storage.
 - Crystal Quarry modules trimmed (#530): Overclock (Speed does the same), Safe Edges (the edge is kept safe built in:
-  a top-layer block under sand or gravel stays unless Clean Cut is on) and the Muffler (now a Sound volume button on the
-  Modules page) no longer go in. One already in comes out into the storage when the world loads; a Muffler that was on
+  a top-layer block under sand or gravel stays unless Clean Cut is on) and the Muffler (now a Sound volume setting, in
+  Quarry settings since #535) no longer go in. One already in comes out into the storage when the world loads; a Muffler that was on
   sets the Sound volume to 20%. A new "All modules" side button lists every module, what it does, its power, how many fit
   and whether it is in; the Modules page shows each module's power in OP/t and a base + modules = total line.
+- Crystal Quarry: Job and Queue are one **Jobs** tab (#534): a card for the job now (name, progress bar with the
+  percent and time left, chunk, power, warnings only when they apply), a summary when a job ends (chunks, blocks, time,
+  OP), the queue as **Up next** with a time for each job and a total, and a map with a legend, north arrow and the
+  controller's chunk marked. Click a queued job to edit it on Setup and Save it back. Start on the Jobs tab runs the
+  first job waiting; Clear is now Cancel job; Queue is now Add to queue, on Setup only; Restore, Modules and Sides have
+  no button row.
+- Crystal Quarry: a new **Quarry settings** side button (#535) holds Alerts, Beacon, Keep structures and geodes and the
+  Sound volume (moved from the Modules page). Alerts is Off (new quarries), Problems only or Problems + done; waiting for
+  blocks is now a problem too. The Beacon is off by default and shows violet while it works, amber while it waits, red
+  for a problem and green when done. The quarry no longer stops at finds (Stop at finds and Continue are gone):
+  spawners and storage are always left, and Keep structures and geodes (on by default) leaves structure pieces, geodes
+  and dungeon walls whole. Each find goes on the job's Finds list on the Jobs tab. A save paused at a find carries on.
 
 ### Fixed
 

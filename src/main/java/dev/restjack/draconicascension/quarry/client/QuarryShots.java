@@ -42,6 +42,9 @@ public final class QuarryShots {
         list.add(new Shot("quarry_tunnel", QuarryShots::tunnel, s -> {}));
         list.add(new Shot("quarry_tunnel_short", () -> runningTunnel(State.RUNNING, true), s -> {}));
         list.add(new Shot("quarry_queue", QuarryShots::queue, s -> {}));
+        // #534: the Jobs tab running with a map and jobs waiting, and a finished job's summary
+        list.add(new Shot("quarry_jobs", QuarryShots::jobs, s -> {}));
+        list.add(new Shot("quarry_done", QuarryShots::done, s -> {}));
         list.add(new Shot("quarry_forgotten", () -> running(QuarryMath.WYVERN, State.FORGOTTEN, 0), s -> {}));
         // part 4a: the Modules page
         list.add(new Shot("quarry_modules", QuarryShots::modules, s -> {}));
@@ -54,8 +57,10 @@ public final class QuarryShots {
         list.add(new Shot("quarry_restore_no_module", QuarryShots::restoreNoModule, s -> {}));
         list.add(new Shot("quarry_filling", QuarryShots::filling, s -> {}));
         list.add(new Shot("quarry_sides", QuarryShots::sides, s -> {}));
-        // part 5: stopped at a find, the info switches
-        list.add(new Shot("quarry_found", QuarryShots::found, s -> {}));
+        // #535: the Jobs tab's card with finds (no pause at a find now)
+        list.add(new Shot("quarry_finds", QuarryShots::finds, s -> {}));
+        // #535: the Quarry settings side window (Alerts, Beacon, Keep structures and geodes, Sound volume)
+        list.add(new Shot("quarry_options", SidePanel.exportOpen("quarry_settings", QuarryShots::finds), s -> {}));
         // #515: the Control panel open (With signal, no signal: paused by redstone), and the red Control tab it closes to
         list.add(new Shot("quarry_control", dev.restjack.draconicascension.ui.ControlPanel.exportOpen(QuarryShots::redstone), s -> {}));
         list.add(new Shot("quarry_redstone", QuarryShots::redstone, s -> {}));
@@ -106,20 +111,30 @@ public final class QuarryShots {
         return open(t);
     }
 
-    /** #511 part 5: the Draconic job stopped at a spawner (Continue on the Start button), Alerts muted, Beacon on. */
-    private static Screen found() {
-        QuarryTile t = runningTile(QuarryMath.DRACONIC, State.FOUND, 0);
-        net.minecraft.nbt.CompoundTag f = new net.minecraft.nbt.CompoundTag();
-        f.putString("kind", "spawner");
-        f.putString("key", "b:0");
-        f.putString("name", "block.minecraft.spawner");
-        f.putInt("x", -219);
-        f.putInt("y", 31);
-        f.putInt("z", 342);
-        t.found.set(f);
-        t.alertsMuted.set(true);
+    /** #535: the Draconic job with three finds on its list (a spawner, storage, a structure), Beacon on, Alerts on problems. */
+    private static Screen finds() {
+        QuarryTile t = runningTile(QuarryMath.DRACONIC, State.RUNNING, 0);
+        net.minecraft.nbt.CompoundTag all = new net.minecraft.nbt.CompoundTag();
+        net.minecraft.nbt.ListTag l = new net.minecraft.nbt.ListTag();
+        l.add(find("spawner", "block.minecraft.spawner", 10, -20, 33));
+        l.add(find("chest", "block.minecraft.chest", 12, -20, 35));
+        l.add(find("structure", "#stronghold", 24, -30, 40));
+        all.put("l", l);
+        t.finds.set(all);
+        t.alertMode.set((byte) dev.restjack.draconicascension.quarry.QuarryInfo.ALERTS_PROBLEMS);
         t.beacon.set(true);
         return open(t);
+    }
+
+    private static net.minecraft.nbt.CompoundTag find(String kind, String name, int x, int y, int z) {
+        net.minecraft.nbt.CompoundTag f = new net.minecraft.nbt.CompoundTag();
+        f.putString("kind", kind);
+        f.putString("key", kind + x);
+        f.putString("name", name);
+        f.putInt("x", x);
+        f.putInt("y", y);
+        f.putInt("z", z);
+        return f;
     }
 
     /** Wyvern, Box mode: 25 x 25 x 25 on the east side, its top level with the controller ({@code flatten}: the Flatten mountain preset to Y 60). */
@@ -163,7 +178,7 @@ public final class QuarryShots {
         return open(t, QuarryScreen.JOB);
     }
 
-    /** Chaotic, the Queue page: a box, a tunnel and a lane waiting. */
+    /** Chaotic, the Jobs tab with no job (#534: was the Queue page): a box, a tunnel and a lane waiting. */
     private static Screen queue() {
         QuarryTile t = tile(QuarryMath.CHAOTIC);
         net.minecraft.nbt.CompoundTag q = new net.minecraft.nbt.CompoundTag();
@@ -176,7 +191,57 @@ public final class QuarryShots {
         t.queue.set(q);
         ManagedBytes.set(t.state, State.IDLE.ordinal());
         t.energy.modifyEnergyStored(t.energy.getMaxOPStored() / 3);
-        return open(t, QuarryScreen.QUEUE);
+        return open(t, QuarryScreen.JOB);
+    }
+
+    /** A 4 x 3 lane map from chunk -14, 18 north: {@code done} chunks done, the next one being mined. */
+    private static net.minecraft.nbt.CompoundTag laneMap(int done, boolean working) {
+        int n = 12;
+        int[] cx = new int[n], cz = new int[n], ore = new int[n], mn = new int[n];
+        byte[] st = new byte[n];
+        for (int i = 0; i < n; i++) {
+            cx[i] = -15 + i % 3;
+            cz[i] = 23 - i / 3;
+            ore[i] = -1;
+            st[i] = i < done ? QuarryTile.MAP_DONE : i == done && working ? QuarryTile.MAP_WORKING : QuarryTile.MAP_WAITING;
+            mn[i] = i < done ? 15_270 : i == done && working ? 6_118 : 0;
+        }
+        net.minecraft.nbt.CompoundTag m = new net.minecraft.nbt.CompoundTag();
+        m.putIntArray("cx", cx);
+        m.putIntArray("cz", cz);
+        m.putByteArray("st", st);
+        m.putIntArray("ore", ore);
+        m.putIntArray("mn", mn);
+        return m;
+    }
+
+    /** #534, the Jobs tab: a Chaotic lane north, 4 x 3 chunks, chunk 5 of 12 at 38%, two jobs waiting. */
+    private static Screen jobs() {
+        QuarryTile t = runningTile(QuarryMath.CHAOTIC, State.RUNNING, 0);
+        QuarryMath.Spec lane = QuarryMath.Spec.DEFAULT.withLane(QuarryMath.NORTH, 4, QuarryMath.FLOOR_BEDROCK);
+        t.jobSpec.set(QuarrySpecs.save(lane));
+        t.total.set(12);
+        t.map.set(laneMap(4, true));
+        ManagedBytes.set(t.fill, 8);
+        t.workTicks.set(20 * 60 * 9);
+        net.minecraft.nbt.CompoundTag q = new net.minecraft.nbt.CompoundTag();
+        net.minecraft.nbt.ListTag jobs = new net.minecraft.nbt.ListTag();
+        jobs.add(QuarrySpecs.save(QuarryMath.Spec.DEFAULT.withMode(QuarryMath.BOX).onSide(QuarryMath.SOUTH).resized(64, 40, 48)));
+        jobs.add(QuarrySpecs.save(QuarryMath.Spec.DEFAULT.withLane(QuarryMath.EAST, 6, 0)));
+        q.put("jobs", jobs);
+        t.queue.set(q);
+        return open(t, QuarryScreen.JOB);
+    }
+
+    /** #534: the Jobs tab after that lane finished: the summary and the map all done, nothing waiting. */
+    private static Screen done() {
+        QuarryTile t = tile(QuarryMath.CHAOTIC);
+        t.finished.set(true);
+        t.done.set(QuarryTile.doneTag(QuarrySpecs.save(QuarryMath.Spec.DEFAULT.withLane(QuarryMath.NORTH, 4, QuarryMath.FLOOR_BEDROCK)), 12, 183_240, false, 20L * 60 * 26, 1_250_000_000L));
+        t.map.set(laneMap(12, false));
+        ManagedBytes.set(t.state, State.FINISHED.ordinal());
+        t.energy.modifyEnergyStored(t.energy.getMaxOPStored() / 2);
+        return open(t, QuarryScreen.JOB);
     }
 
     /** Draconic, the Modules page: Fortune II, Shears, Filter (5 boxes copied, switched off) and a Speed in 4 of its 6 slots; #530: Sound 50%. */

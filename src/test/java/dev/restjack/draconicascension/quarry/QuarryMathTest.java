@@ -309,7 +309,7 @@ class QuarryMathTest {
         assertEquals(QuarryMath.GLOW_IDLE, QuarryMath.glow(QuarryMath.State.STOPPED));
         assertEquals(QuarryMath.GLOW_IDLE, QuarryMath.glow(QuarryMath.State.FEATURE_OFF));
         for (QuarryMath.State st : new QuarryMath.State[]{QuarryMath.State.NO_POWER, QuarryMath.State.OUTPUT_FULL, QuarryMath.State.PROTECTED,
-                QuarryMath.State.BORDER, QuarryMath.State.OWNER_AWAY, QuarryMath.State.FORGOTTEN, QuarryMath.State.FOUND})
+                QuarryMath.State.BORDER, QuarryMath.State.OWNER_AWAY, QuarryMath.State.FORGOTTEN, QuarryMath.State.NO_BLOCKS})
             assertEquals(QuarryMath.GLOW_WAITING, QuarryMath.glow(st), st.key());
     }
 
