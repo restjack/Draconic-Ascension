@@ -66,11 +66,9 @@ These are the defaults; server owners can change them in the `[crystalQuarry]` s
 - **Box**: an exact box (width, length and height) on a side of the quarry, or marked with the Laser Drill. It may start above the quarry to cut into a hill.
 - **Tunnel**: a square tunnel 3 x 3 to 9 x 9 at a set Y, up to 1024 blocks long, with a floor and torches from the storage next to it.
 
-The Setup page picks what the job does: **Dig** (mine it all), **Ores** or **Drain**.
+The Setup page's top row, **Mine**, picks what the job takes: **Everything**, or **Liquids only** (needs Liquid Void): only the water and lava in the area go into a tank (or away) and nothing else is mined, to empty a lake or a lava pool.
 
-**Ores only** (every mode): mines only the ores and puts their stone back, so the ground stays whole. It needs no module and costs no extra power.
-
-**Drain** (Drain only, needs Liquid Void): only clears the water and lava in the area into a tank (or away) and mines nothing else, to empty a lake or a lava pool.
+To take the ores and keep the land whole, dig with the **Restore** module and Put land back set to As it digs (the Restore tab).
 
 ## Water and lava
 

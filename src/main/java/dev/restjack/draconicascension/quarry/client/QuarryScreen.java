@@ -89,11 +89,8 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     private static final int TAB_GAP = 2;
     /** Part 4a: a module row's height on the Modules page, and the most rows (Chaotic's 8 slots). */
     private static final int MOD_ROW = 13, MOD_ROWS = 8;
-    /**
-     * #516: the Setup page's last row holds the Preview switch, then (#519) one strip for what the job does: Dig, Ores
-     * (Ores only), Drain (Drain only) or Fill (Restore only), from this x past {@link #X}.
-     */
-    private static final int DO_X = 68;
+    /** #533: the Setup page's row pitch (its rows sit closer than {@link #ROW}, so Mine, Shape and five rows fit). */
+    static final int S_ROW = 15;
     /** Part 4b: Creative's built-in modules, two columns of this many rows, this high. */
     private static final int CREATIVE_ROWS = 9, CREATIVE_ROW = 11;
     static final int TAB_Y = 15, PAGE_Y = 34, PREVIEW_Y = PAGE_Y + 6 * ROW, EST_Y = PREVIEW_Y + ROW + 1,
@@ -554,95 +551,102 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
 
     // ------------------------------------------------------------------ Setup
 
+    /** #533: the top of Setup row {@code r} (0: Mine, 1: Shape, then the shape's rows, 7: Show area). */
+    static int sy(int r) {
+        return PAGE_Y + r * S_ROW;
+    }
+
+    /**
+     * #533: Mine (Everything / Liquids only) and Shape on top, then the shape's rows, Show area on its own line and the
+     * estimate. Every row is {@link #S_ROW} high; a row's controls sit 1 px under its top.
+     */
     private void buildSetup(GuiElement<?> g) {
-        int y = PAGE_Y;
-        label(g, X, y + 4, tr("mode"), this::modeTip);
+        // #533: what it mines, on its own row (was Dig / Ores / Drain beside Preview); Liquids only is #516's Drain only
+        label(g, X, sy(0) + 3, tr("mine"), () -> mineTip(doing()));
+        List<Supplier<Component>> does = List.of(() -> tr("mine.all"), () -> tr("mine.liquids"));
+        place(new SegmentStrip(g, does, this::doing, k -> {
+            if (locked() || k == doing()) return;
+            tile.requestInfo(QuarryTile.INFO_DRAIN, k == 1);
+        }, this::mineTip).usable(k -> editable()), g, X + PILL_X, sy(0) + 1, 120, 13);
+        label(g, X, sy(1) + 3, tr("mode"), this::modeTip);
         List<Supplier<Component>> modes = new ArrayList<>();
         for (String m : QuarryMath.MODE_NAMES) modes.add(() -> tr("mode." + m));
-        place(new SegmentStrip(g, modes, () -> tile.mode.get(), this::pickMode, k -> modeTip()).usable(k -> editable()), g, X + PILL_X, y + 2, 120, 13);
+        place(new SegmentStrip(g, modes, () -> tile.mode.get(), this::pickMode, k -> modeTip()).usable(k -> editable()), g, X + PILL_X, sy(1) + 1, 120, 13);
 
         // Lane
         GuiElement<?> lane = group(g, () -> mode() == QuarryMath.LANE);
-        y = PAGE_Y + ROW;
-        dirRow(lane, y);
-        numberRow(lane, y + ROW, tr("length"), this::lengthSpec, () -> tile.length.get(), t -> typed(t, v -> setLength((int) v)),
+        dirRow(lane, sy(2));
+        numberRow(lane, sy(3), tr("length"), this::lengthSpec, () -> tile.length.get(), t -> typed(t, v -> setLength((int) v)),
                 d -> setLength((int) lengthSpec().next(tile.length.get(), d, NumberBox.shift(), NumberBox.ctrl())),
                 () -> tr("length.of", maxLength()), this::lengthTip);
-        numberRow(lane, y + 2 * ROW, tr("floor"), this::floorSpec, this::floorShown, t -> typed(t, this::setFloor),
+        numberRow(lane, sy(4), tr("floor"), this::floorSpec, this::floorShown, t -> typed(t, this::setFloor),
                 d -> setFloor(floorSpec().next(floorShown(), d, NumberBox.shift(), NumberBox.ctrl())),
                 () -> tile.floor.get() == QuarryMath.FLOOR_BEDROCK ? tr("floor.bedrock") : tr("floor.y"), this::floorTip);
-        SidePanel.flatToggleRow(lane, X, y + 3 * ROW, () -> tile.turn.get(), this::toggleTurn, tr("turn"), this::turnTip);
+        SidePanel.flatToggleRow(lane, X, sy(5) - 2, () -> tile.turn.get(), this::toggleTurn, tr("turn"), this::turnTip);
 
         // Box
         GuiElement<?> box = group(g, () -> mode() == QuarryMath.BOX);
-        label(box, X, y + 4, tr("side"), this::sideTip);
+        label(box, X, sy(2) + 3, tr("side"), this::sideTip);
         List<Supplier<Component>> dirs = new ArrayList<>();
         for (String d : QuarryMath.DIR_NAMES) dirs.add(() -> tr("dir." + d + ".short"));
-        place(new SegmentStrip(box, dirs, () -> tile.side.get(), this::pickSide, k -> sideTip()).usable(k -> editable()), box, X + PILL_X, y + 2, 96, 13);
-        sizeRow(box, y + ROW);
-        numberRow(box, y + 2 * ROW, tr("top"), () -> NumberInput.numbers(minY(), maxY()), () -> py() + tile.by.get() + tile.bh.get() - 1,
+        place(new SegmentStrip(box, dirs, () -> tile.side.get(), this::pickSide, k -> sideTip()).usable(k -> editable()), box, X + PILL_X, sy(2) + 1, 96, 13);
+        sizeRow(box, sy(3));
+        numberRow(box, sy(4), tr("top"), () -> NumberInput.numbers(minY(), maxY()), () -> py() + tile.by.get() + tile.bh.get() - 1,
                 t -> typed(t, this::setTop), d -> setTop(NumberInput.numbers(minY(), maxY()).next(py() + spec().boxTop(), d, NumberBox.shift(), NumberBox.ctrl())),
                 () -> tr("floor.y"), this::topTip);
-        numberRow(box, y + 3 * ROW, tr("floor"), () -> NumberInput.numbers(minY(), py() + spec().boxTop()), () -> py() + tile.by.get(),
+        numberRow(box, sy(5), tr("floor"), () -> NumberInput.numbers(minY(), py() + spec().boxTop()), () -> py() + tile.by.get(),
                 t -> typed(t, this::setBottom), d -> setBottom(NumberInput.numbers(minY(), py() + spec().boxTop()).next(py() + tile.by.get(), d,
                         NumberBox.shift(), NumberBox.ctrl())), () -> tr("floor.y"), this::bottomTip);
-        label(box, X, y + 4 * ROW + 4, tr("preset"), this::presetTip);
+        label(box, X, sy(6) + 3, tr("preset"), this::presetTip);
         int pw = (CW - PILL_X - 8) / 3;
         for (int k = 0; k < QuarryMath.PRESET_NAMES.length; k++) {
             int pk = k;
             String n = QuarryMath.PRESET_NAMES[k];
             place(FlatButton.create(box, () -> tr("preset." + n)).setDisabled(() -> !editable())
                     .setTooltip(() -> lockedLine(new ArrayList<>(List.of(tr("preset." + n), tr("preset." + n + ".info").withStyle(ChatFormatting.GRAY)))))
-                    .onPress(() -> preset(pk)), box, X + PILL_X + k * (pw + 4), y + 4 * ROW + 2, pw, 14);
+                    .onPress(() -> preset(pk)), box, X + PILL_X + k * (pw + 4), sy(6), pw, 14);
         }
 
         // Tunnel
         GuiElement<?> tunnel = group(g, () -> mode() == QuarryMath.TUNNEL);
-        dirRow(tunnel, y);
-        numberRow(tunnel, y + ROW, tr("tsize"), () -> NumberInput.items(QuarryMath.TUNNEL_MIN, QuarryMath.TUNNEL_MAX), () -> tile.tsize.get(),
+        dirRow(tunnel, sy(2));
+        numberRow(tunnel, sy(3), tr("tsize"), () -> NumberInput.items(QuarryMath.TUNNEL_MIN, QuarryMath.TUNNEL_MAX), () -> tile.tsize.get(),
                 t -> typed(t, v -> setTunnel((int) v, tile.tlength.get(), tile.ty.get(), tile.lights.get())),
                 d -> setTunnel((int) NumberInput.items(QuarryMath.TUNNEL_MIN, QuarryMath.TUNNEL_MAX).next(tile.tsize.get(), d, false, false),
                         tile.tlength.get(), tile.ty.get(), tile.lights.get()),
                 () -> tr("tsize.of", tile.tsize.get(), tile.tsize.get()), this::tsizeTip);
-        numberRow(tunnel, y + 2 * ROW, tr("tlength"), () -> NumberInput.items(1, QuarryMath.TUNNEL_LENGTH_MAX), () -> tile.tlength.get(),
+        numberRow(tunnel, sy(4), tr("tlength"), () -> NumberInput.items(1, QuarryMath.TUNNEL_LENGTH_MAX), () -> tile.tlength.get(),
                 t -> typed(t, v -> setTunnel(tile.tsize.get(), (int) v, tile.ty.get(), tile.lights.get())),
                 d -> setTunnel(tile.tsize.get(), (int) NumberInput.items(1, QuarryMath.TUNNEL_LENGTH_MAX).next(tile.tlength.get(), d, NumberBox.shift(),
                         NumberBox.ctrl()), tile.ty.get(), tile.lights.get()), () -> tr("tlength.of"), this::tlengthTip);
-        numberRow(tunnel, y + 3 * ROW, tr("ty"), () -> NumberInput.numbers(minY() + 1, maxY()), () -> py() + tile.ty.get(),
+        numberRow(tunnel, sy(5), tr("ty"), () -> NumberInput.numbers(minY() + 1, maxY()), () -> py() + tile.ty.get(),
                 t -> typed(t, v -> setTunnel(tile.tsize.get(), tile.tlength.get(), (int) v - py(), tile.lights.get())),
                 d -> setTunnel(tile.tsize.get(), tile.tlength.get(), (int) NumberInput.numbers(minY() + 1, maxY()).next(py() + tile.ty.get(), d,
                         NumberBox.shift(), NumberBox.ctrl()) - py(), tile.lights.get()), () -> tr("floor.y"), this::tyTip);
-        SidePanel.flatToggleRow(tunnel, X, y + 4 * ROW, () -> tile.lights.get(),
+        SidePanel.flatToggleRow(tunnel, X, sy(6) - 2, () -> tile.lights.get(),
                 () -> {
                     if (locked()) return;
                     setTunnel(tile.tsize.get(), tile.tlength.get(), tile.ty.get(), !tile.lights.get());
                 }, tr("lights"), this::lightsTip);
 
-        // every mode: the preview and the estimate
-        SidePanel.flatToggleRow(g, X, PREVIEW_Y, () -> QuarryPreview.on(tile.getBlockPos()), () -> show(tr(QuarryPreview.toggle(tile) ? "msg.preview.on"
+        // every shape: Show area in world on its own line (#533), then the estimate
+        SidePanel.flatToggleRow(g, X, sy(7) - 2, () -> QuarryPreview.on(tile.getBlockPos()), () -> show(tr(QuarryPreview.toggle(tile) ? "msg.preview.on"
                 : "msg.preview.off")), tr("preview"), this::previewTip);
-        // #511 follow-up Ores only, #516 Drain only: one at a time, set while no job is set (#527 redesign: Fill went to
-        // the Restore button on the Job page and the Restore tab)
-        List<Supplier<Component>> does = List.of(() -> tr("do.dig"), () -> tr("do.ores"), () -> tr("drain"));
-        place(new SegmentStrip(g, does, this::doing, k -> {
-            if (locked() || k == doing()) return;
-            if (k == 0) tile.requestInfo(doing() == 1 ? QuarryTile.INFO_ORES : QuarryTile.INFO_DRAIN, false);
-            else tile.requestInfo(k == 1 ? QuarryTile.INFO_ORES : QuarryTile.INFO_DRAIN, true);
-        }, this::doTip), g, X + DO_X, PREVIEW_Y + 2, CW - DO_X, 12);
-        place(text(g, this::estimateChunks).setTooltip(this::estimateTip), g, X, EST_Y, CW, 9);
-        place(text(g, this::estimateWork).setTooltip(this::estimateTip), g, X, EST_Y + 10, CW, 9);
+        int ey = sy(8) + 2;
+        place(text(g, this::estimateChunks).setTooltip(this::estimateTip), g, X, ey, CW, 9);
+        place(text(g, this::estimateWork).setTooltip(this::estimateTip), g, X, ey + 10, CW, 9);
     }
 
     private void dirRow(GuiElement<?> g, int y) {
-        label(g, X, y + 4, tr("dir"), this::dirTip);
+        label(g, X, y + 3, tr("dir"), this::dirTip);
         List<Supplier<Component>> dirs = new ArrayList<>();
         for (String d : QuarryMath.DIR_NAMES) dirs.add(() -> tr("dir." + d + ".short"));
-        place(new SegmentStrip(g, dirs, () -> tile.dir.get(), this::pickDir, k -> dirTip()).usable(k -> editable()), g, X + PILL_X, y + 2, 96, 13);
+        place(new SegmentStrip(g, dirs, () -> tile.dir.get(), this::pickDir, k -> dirTip()).usable(k -> editable()), g, X + PILL_X, y + 1, 96, 13);
     }
 
     /** The box's size: width x length x height, three type boxes. */
     private void sizeRow(GuiElement<?> g, int y) {
-        label(g, X, y + 4, tr("size"), this::sizeTip);
+        label(g, X, y + 3, tr("size"), this::sizeTip);
         int bx = X + PILL_X;
         for (int k = 0; k < 3; k++) {
             int ki = k;
@@ -650,9 +654,9 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
             LongSupplier now = () -> ki == 0 ? tile.bw.get() : ki == 1 ? tile.bl.get() : tile.bh.get();
             var tf = NumberBox.create(TK, g, spec, now, Long::toString, t -> typed(t, v -> setSize(ki, (int) v)));
             FlatButton.flatten(tf);
-            place(tf.container(), g, bx + k * 42, y + 3, 32, 12);
+            place(tf.container(), g, bx + k * 42, y + 1, 32, 12);
             tf.container().setTooltip(this::sizeTip);
-            if (k < 2) place(text(g, () -> Component.literal("x")), g, bx + k * 42 + 35, y + 5, 6, 9);
+            if (k < 2) place(text(g, () -> Component.literal("x")), g, bx + k * 42 + 35, y + 3, 6, 9);
         }
     }
 
@@ -829,7 +833,10 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         if (p == null) return Component.empty();
         String no = QuarryMath.refusal(spec(), p, tuning(), tile.tier());
         if ("box_too_wide".equals(no)) return tr("est.too_wide", boxMax()).withStyle(ChatFormatting.RED);
-        MutableComponent c = tr("est.chunks", p.chunks(), tuning().maxChunks());
+        // #533: what the count is (a 4-chunk lane 3 wide is 12 chunks), against the limit
+        MutableComponent c = mode() == QuarryMath.LANE
+                ? tr("est.chunks.lane", p.chunks(), tile.length.get(), QuarryMath.width(tuning(), tile.tier()), tuning().maxChunks())
+                : tr("est.chunks", p.chunks(), tuning().maxChunks());
         return no != null ? c.withStyle(ChatFormatting.RED) : c;
     }
 
@@ -848,7 +855,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     private List<Component> estimateTip() {
         return List.of(tr("est"), estimateChunks(), estimateWork(), tr("est.info").withStyle(ChatFormatting.GRAY),
                 tr("est.modules", tile.modulePercent()).withStyle(ChatFormatting.GOLD),
-                tr("est.cap", tuning().maxChunks()).withStyle(ChatFormatting.GRAY));
+                tr("est.cap", tuning().maxChunks()).withStyle(ChatFormatting.GRAY), tr("est.loaded").withStyle(ChatFormatting.GRAY));
     }
 
     // ------------------------------------------------------------------ Job and Queue
@@ -986,18 +993,15 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
 
     // ------------------------------------------------------------------ words
 
-    /** #519: what the job does: 0 dig, 1 Ores only, 2 Drain only. */
+    /** #533: what the job mines: 0 Everything, 1 Liquids only (#516's Drain only). */
     private int doing() {
-        return tile.drainOnly.get() ? 2 : tile.oresOnly.get() ? 1 : 0;
+        return tile.drainOnly.get() ? 1 : 0;
     }
 
-    private List<Component> doTip(int k) {
-        List<Component> l = new ArrayList<>();
-        switch (k) {
-            case 1 -> l.addAll(List.of(tr("ores"), onOff(tile.oresOnly.get()), tr("ores.info").withStyle(ChatFormatting.GRAY)));
-            case 2 -> l.addAll(List.of(tr("drain.name"), onOff(tile.drainOnly.get()), tr("drain.info").withStyle(ChatFormatting.GRAY)));
-            default -> l.addAll(List.of(tr("do.dig.name"), tr("do.dig.info").withStyle(ChatFormatting.GRAY)));
-        }
+    private List<Component> mineTip(int k) {
+        List<Component> l = new ArrayList<>(List.of(tr("mine"), tr(k == 1 ? "mine.liquids" : "mine.all").withStyle(GadgetView.value()),
+                tr(k == 1 ? "mine.liquids.info" : "mine.all.info").withStyle(ChatFormatting.GRAY)));
+        if (k == 1 && !tile.activeModules().liquidVoid()) l.add(tr("mine.liquids.void").withStyle(ChatFormatting.RED));
         return lockedLine(l);
     }
 
@@ -1226,18 +1230,18 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
 
     private void numberRow(GuiElement<?> g, int y, Component name, Supplier<NumberInput> spec, LongSupplier current,
                            Consumer<NumberInput.Typed> typed, Step step, Supplier<Component> after, Supplier<List<Component>> tip) {
-        label(g, X, y + 4, name, tip);
+        label(g, X, y + 3, name, tip);
         place(FlatButton.create(g, () -> UiFont.pixel("-")).setTooltip(tip).setDisabled(() -> !editable()).onPress(() -> {
             if (!locked()) step.step(-1);
-        }), g, X + PILL_X, y + 3, 13, 12);
+        }), g, X + PILL_X, y + 1, 13, 12);
         var tf = NumberBox.create(TK, g, spec, current, Long::toString, typed);
         FlatButton.flatten(tf);
-        place(tf.container(), g, X + PILL_X + 15, y + 3, 30, 12);
+        place(tf.container(), g, X + PILL_X + 15, y + 1, 30, 12);
         tf.container().setTooltip(tip);
         place(FlatButton.create(g, () -> UiFont.pixel("+")).setTooltip(tip).setDisabled(() -> !editable()).onPress(() -> {
             if (!locked()) step.step(1);
-        }), g, X + PILL_X + 47, y + 3, 13, 12);
-        place(text(g, after).setTooltip(tip), g, X + PILL_X + 64, y + 5, CW - PILL_X - 64, 9);
+        }), g, X + PILL_X + 47, y + 1, 13, 12);
+        place(text(g, after).setTooltip(tip), g, X + PILL_X + 64, y + 3, CW - PILL_X - 64, 9);
     }
 
     private static GuiText text(GuiElement<?> g, Supplier<Component> t) {

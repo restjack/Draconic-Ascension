@@ -257,6 +257,9 @@ CodeChicken Lib `port.3`.
 - Crystal Quarry Restore: Put land back and the Restore button need the Restore module; without it they are grey and
   say "Needs the Restore module". Old saves load: Restore that was on becomes As it digs when the module is fitted,
   else Off, and blocks in the old buffer go to the quarry's held items (#527).
+- Crystal Quarry Setup page (#533): Ores only is removed (an old job with it digs, and says so once in chat); a new
+  top row Mine: Everything or Liquids only (was Drain); Shape on its own row; Show area in world on its own line; the
+  estimate says what the chunk count is ("12 chunks: 4 long, 3 wide").
 
 ### Fixed
 
