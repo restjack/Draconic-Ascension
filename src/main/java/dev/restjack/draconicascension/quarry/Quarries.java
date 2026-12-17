@@ -177,7 +177,9 @@ public final class Quarries {
         });
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() != CreativeModeTabs.TOOLS_AND_UTILITIES) return;
-            MODULE_ITEMS.values().forEach(m -> e.accept(m.get()));
+            MODULE_ITEMS.forEach((k, m) -> {
+                if (!k.retired()) e.accept(m.get()); // #530: the retired ones stay registered for old worlds, not in the tab
+            });
             e.accept(REMOTE.get());
         });
         modBus.addListener(QuarryNet::register); // part 5: the info packets

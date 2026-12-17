@@ -15,8 +15,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SlabBlock;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 
@@ -38,10 +36,10 @@ import static dev.restjack.draconicascension.quarry.QuarryModuleGameTests.module
 import static dev.restjack.draconicascension.quarry.QuarryModuleGameTests.runToEnd;
 
 /**
- * #511 part 4b: the Crystal Quarry's own modules. Tier gates and stack limits, Overclock off by default, Speed /
- * Efficiency / Overclock on the rate and the cost a block, the Ore Scanner's skip and map, Extra Heads (a piece each, its
- * own fee and chunk, the tickets), Auto-Smelt, Safe Edges, Clean Cut, Mob Guard (torches, or a friendly ward), Lava to
- * Power and Rift Output. Numbers for a test go on its own block ({@link QuarryTile#testTuning},
+ * #511 part 4b: the Crystal Quarry's own modules. Tier gates and stack limits, Speed / Efficiency on the rate and the
+ * cost a block, the Ore Scanner's skip and map, Extra Heads (a piece each, its own fee and chunk, the tickets),
+ * Auto-Smelt, the top under sand kept (#530, was Safe Edges), Clean Cut, Mob Guard (torches, or a friendly ward), Lava to
+ * Power and Rift Output; #530: the retired Overclock and Safe Edges never go in and come out of an old save. Numbers for a test go on its own block ({@link QuarryTile#testTuning},
  * {@link QuarryTile#testEffects}), never in the shared config.
  */
 public final class QuarryOwnModuleGameTests {
@@ -53,12 +51,12 @@ public final class QuarryOwnModuleGameTests {
                 new DAGameTests.Test("quarry_own_module_gates", box, 40, QuarryOwnModuleGameTests::gates),
                 new DAGameTests.Test("quarry_own_module_speed", box, 200, QuarryOwnModuleGameTests::speed),
                 new DAGameTests.Test("quarry_own_module_efficiency", box, 200, QuarryOwnModuleGameTests::efficiency),
-                new DAGameTests.Test("quarry_own_module_overclock", box, 200, QuarryOwnModuleGameTests::overclock),
+                new DAGameTests.Test("quarry_own_module_retired", box, 40, QuarryOwnModuleGameTests::retired),
                 new DAGameTests.Test("quarry_own_module_ore_scanner", box, 200, QuarryOwnModuleGameTests::oreScanner),
                 new DAGameTests.Test("quarry_own_module_head_fee", box, 200, QuarryOwnModuleGameTests::headFee),
                 new DAGameTests.Test("quarry_own_module_head_tickets", box, 400, QuarryOwnModuleGameTests::headTickets),
                 new DAGameTests.Test("quarry_own_module_auto_smelt", box, 200, QuarryOwnModuleGameTests::autoSmelt),
-                new DAGameTests.Test("quarry_own_module_safe_edges", box, 200, QuarryOwnModuleGameTests::safeEdges),
+                new DAGameTests.Test("quarry_top_under_sand_kept", box, 200, QuarryOwnModuleGameTests::topUnderSand),
                 new DAGameTests.Test("quarry_own_module_clean_cut", box, 200, QuarryOwnModuleGameTests::cleanCut),
                 new DAGameTests.Test("quarry_own_module_mob_guard", box, 200, QuarryOwnModuleGameTests::mobGuard),
                 new DAGameTests.Test("quarry_own_module_mob_guard_ward", box, 200, QuarryOwnModuleGameTests::mobGuardWard),
@@ -86,7 +84,7 @@ public final class QuarryOwnModuleGameTests {
         QuarryTile t = build(h, s, tier, true);
         t.testTuning = fast(speed);
         // the module costs this file's numbers are worked out from, not the run folder's server config: a config file
-        // written before a default changed keeps its old value (Overclock 200 before 50) and would fail the cost checks
+        // written before a default changed keeps its old value and would fail the cost checks
         t.testCosts = QuarryModules.Costs.DEFAULT;
         t.energy.modifyEnergyStored(t.energy.getMaxOPStored() - t.energy.getOPStored());
         h.setBlock(s.backCasing().above(), Blocks.CHEST);
@@ -101,57 +99,49 @@ public final class QuarryOwnModuleGameTests {
 
     /**
      * Drake refuses the Wyvern+, Draconic+ and Chaotic-only modules (module.tier); Speed stacks 1 / 2 / 3 / 4 by tier, then
-     * module.stack_full; Extra Head 1 at Draconic, 2 at Chaotic; a Chaotic with 4 Speed and 4 Efficiency is full. Overclock
-     * is off by default (module.overclock_off) and goes in once this block allows it. Creative's built-in stacks count at
-     * the most, and its Overclock does nothing while not allowed.
+     * module.stack_full; Extra Head 1 at Draconic, 2 at Chaotic; a Chaotic with 4 Speed and 4 Efficiency is full.
+     * Creative's built-in stacks count at the most.
      */
     static void gates(GameTestHelper h) {
         floor(h);
         Site s = site(h);
-        h.assertTrue(!QuarryModules.Effects.DEFAULT.allowOverclock(), "Overclock off by default");
-        h.assertTrue(!QuarryConfig.moduleEffects().allowOverclock(), "Overclock off in the test server's config");
         QuarryTile d = build(h, s, QuarryMath.DRAKE, true);
         for (QuarryModules.Kind k : List.of(QuarryModules.Kind.ORE_SCANNER, QuarryModules.Kind.AUTO_SMELT, QuarryModules.Kind.EXTRA_HEAD,
-                QuarryModules.Kind.LAVA_POWER, QuarryModules.Kind.RIFT_OUTPUT, QuarryModules.Kind.OVERCLOCK))
+                QuarryModules.Kind.LAVA_POWER, QuarryModules.Kind.RIFT_OUTPUT))
             h.assertValueEqual(refused(h, d, k), "module.tier", "Drake refuses " + k.key);
         put(h, d, QuarryModules.Kind.SPEED);
         h.assertValueEqual(refused(h, d, QuarryModules.Kind.SPEED), "module.stack_full", "Drake: one Speed");
         put(h, d, QuarryModules.Kind.MOB_GUARD);
-        h.assertValueEqual(refused(h, d, QuarryModules.Kind.SAFE_EDGES), "module.slots_full", "Drake: two slots");
+        h.assertValueEqual(refused(h, d, QuarryModules.Kind.CLEAN_CUT), "module.slots_full", "Drake: two slots");
         int[] want = {1, 2, 3, 4};
         int[] tiers = {QuarryMath.DRAKE, QuarryMath.WYVERN, QuarryMath.DRACONIC, QuarryMath.CHAOTIC};
         for (int i = 0; i < tiers.length; i++) {
             h.assertValueEqual(QuarryModules.Kind.SPEED.stackLimit(tiers[i]), want[i], "Speed stack at tier " + tiers[i]);
             h.assertValueEqual(QuarryModules.Kind.EFFICIENCY.stackLimit(tiers[i]), want[i], "Efficiency stack at tier " + tiers[i]);
         }
-        // a Chaotic one: four Speed, four Efficiency, then full; Overclock off until this block allows it
+        // a Chaotic one: four Speed, four Efficiency, then full
         h.setBlock(s.controller(), Quarries.CONTROLLERS.get(QuarryMath.CHAOTIC).get());
         QuarryTile c = h.getBlockEntity(s.controller(), QuarryTile.class);
         c.testFeature = true;
         c.testEffects = QuarryModules.Effects.DEFAULT;
-        h.assertValueEqual(refused(h, c, QuarryModules.Kind.OVERCLOCK), "module.overclock_off", "Overclock off by default");
-        c.testEffects = QuarryModules.Effects.DEFAULT.withOverclock(true);
-        put(h, c, QuarryModules.Kind.OVERCLOCK);
         put(h, c, QuarryModules.Kind.EXTRA_HEAD);
         put(h, c, QuarryModules.Kind.EXTRA_HEAD);
         h.assertValueEqual(refused(h, c, QuarryModules.Kind.EXTRA_HEAD), "module.stack_full", "Chaotic: two Extra Heads");
-        ok(h, c.takeModule(null, 0), "Overclock out");
         ok(h, c.takeModule(null, 0), "Extra Head out");
         ok(h, c.takeModule(null, 0), "Extra Head out");
         for (int i = 0; i < 4; i++) put(h, c, QuarryModules.Kind.SPEED);
         h.assertValueEqual(refused(h, c, QuarryModules.Kind.SPEED), "module.stack_full", "Chaotic: four Speed");
         for (int i = 0; i < 4; i++) put(h, c, QuarryModules.Kind.EFFICIENCY);
-        h.assertValueEqual(refused(h, c, QuarryModules.Kind.SAFE_EDGES), "module.slots_full", "Chaotic: eight slots full");
+        h.assertValueEqual(refused(h, c, QuarryModules.Kind.CLEAN_CUT), "module.slots_full", "Chaotic: eight slots full");
         h.assertValueEqual(c.activeModules().count(QuarryModules.Kind.SPEED), 4, "four Speed at work");
         // Draconic: one Extra Head (two heads)
         h.setBlock(s.controller(), Quarries.CONTROLLERS.get(QuarryMath.DRACONIC).get());
         QuarryTile dr = h.getBlockEntity(s.controller(), QuarryTile.class);
         dr.testFeature = true;
-        h.assertValueEqual(refused(h, dr, QuarryModules.Kind.OVERCLOCK), "module.tier", "Draconic refuses Overclock");
         put(h, dr, QuarryModules.Kind.EXTRA_HEAD);
         h.assertValueEqual(refused(h, dr, QuarryModules.Kind.EXTRA_HEAD), "module.stack_full", "Draconic: one Extra Head");
         h.assertValueEqual(dr.activeHeads(), 2, "Draconic: two heads");
-        // Creative: stacks at the most once switched on; Overclock not while it is off in config
+        // Creative: stacks at the most once switched on
         h.setBlock(s.controller(), Quarries.CONTROLLERS.get(QuarryMath.CREATIVE).get());
         QuarryTile cr = h.getBlockEntity(s.controller(), QuarryTile.class);
         cr.testFeature = true;
@@ -159,12 +149,9 @@ public final class QuarryOwnModuleGameTests {
         h.assertTrue(!cr.activeModules().has(QuarryModules.Kind.SPEED), "Creative: off at first");
         ok(h, cr.switchModule(null, QuarryModules.Kind.SPEED, true), "Creative Speed on");
         ok(h, cr.switchModule(null, QuarryModules.Kind.EXTRA_HEAD, true), "Creative Extra Head on");
-        ok(h, cr.switchModule(null, QuarryModules.Kind.OVERCLOCK, true), "Creative Overclock on");
+        h.assertValueEqual(cr.switchModule(null, QuarryModules.Kind.OVERCLOCK, true), "module.none", "Creative has no Overclock (#530)");
         h.assertValueEqual(cr.activeModules().count(QuarryModules.Kind.SPEED), 4, "Creative Speed stacks four");
         h.assertValueEqual(cr.activeHeads(), 3, "Creative: three heads");
-        h.assertTrue(!cr.activeModules().has(QuarryModules.Kind.OVERCLOCK), "Creative Overclock does nothing while not allowed");
-        cr.testEffects = QuarryModules.Effects.DEFAULT.withOverclock(true);
-        h.assertTrue(cr.activeModules().has(QuarryModules.Kind.OVERCLOCK), "allowed: Creative Overclock works");
         h.succeed();
     }
 
@@ -213,22 +200,44 @@ public final class QuarryOwnModuleGameTests {
         rate(h, t, 13, 17, () -> h.assertValueEqual(t.costPerBlock(), 4_080L, "the cost a block -20%"));
     }
 
-    /** Chaotic at half a block a tick, Overclock allowed on this block: twice as fast (20 in 20 ticks),
-     * 1.5x the cost a block, so 3x the power a tick (a block a tick, not half). */
-    static void overclock(GameTestHelper h) {
+    /**
+     * #530: Overclock, Safe Edges and the Laser Muffler never go in (module.retired.*, the item is not used up). An old
+     * save of a Chaotic one with Overclock, Safe Edges, a Muffler (on) and a Speed: it loads with the Speed in its slot,
+     * the three retired ones held (then into the chest, never lost), and the Sound volume at the Muffler's 20%.
+     */
+    static void retired(GameTestHelper h) {
         floor(h);
         Site s = site(h);
-        fillF(h, s, 1, 3, Blocks.COBBLESTONE);
-        QuarryTile t = quarry(h, s, QuarryMath.CHAOTIC, 10);
-        t.testEffects = QuarryModules.Effects.DEFAULT.withOverclock(true);
-        laneToF(h, t, s, 1);
-        put(h, t, QuarryModules.Kind.OVERCLOCK);
-        long each = QuarryMath.cost(t.testTuning, QuarryMath.CHAOTIC, 1);
-        rate(h, t, 18, 22, () -> {
-            h.assertValueEqual(t.costPerBlock(), QuarryModules.withPercent(each, 50), "the cost a block x1.5");
-            // a block a tick with Overclock, half a block a tick without: 2 x 1.5 = 3x a tick
-            h.assertTrue(Math.abs(t.costPerBlock() * 2 - each * 3) <= 1, "the power a tick x3");
-        });
+        QuarryTile c = quarry(h, s, QuarryMath.CHAOTIC, 20);
+        h.assertValueEqual(refused(h, c, QuarryModules.Kind.OVERCLOCK), "module.retired.overclock", "Overclock refused");
+        h.assertValueEqual(refused(h, c, QuarryModules.Kind.SAFE_EDGES), "module.retired.safe_edges", "Safe Edges refused");
+        ItemStack muffler = module(h, "item_drake_laser_muffler");
+        h.assertValueEqual(c.insertModule(null, muffler), "module.retired.muffler", "the Muffler refused");
+        h.assertTrue(muffler.getCount() == 1, "not used up");
+        h.assertTrue(c.fitted().isEmpty(), "nothing went in");
+
+        net.minecraft.nbt.CompoundTag old = c.data(false);
+        net.minecraft.nbt.CompoundTag mods = new net.minecraft.nbt.CompoundTag();
+        net.minecraft.nbt.ListTag items = new net.minecraft.nbt.ListTag();
+        for (String id : new String[]{"quarry_module_overclock", "quarry_module_speed", "quarry_module_safe_edges", "item_drake_laser_muffler"})
+            items.add(net.minecraft.nbt.StringTag.valueOf("draconicascension:" + id));
+        mods.put("items", items);
+        old.put("mods", mods);
+        old.remove("vol");
+        c.load(old, false);
+        h.assertValueEqual(c.fitted().size(), 1, "only the Speed stays in");
+        h.assertTrue(c.fitted().getFirst().kind() == QuarryModules.Kind.SPEED, "the Speed");
+        h.assertValueEqual(c.held.get(), 3, "the three retired ones held, never lost");
+        h.assertValueEqual((int) c.volume.get(), QuarryVolume.MUFFLED, "a Muffler on: the Sound volume at 20%");
+        h.assertTrue(c.activeModules().on().equals(java.util.Set.of(QuarryModules.Kind.SPEED)), "only the Speed at work");
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertValueEqual(c.held.get(), 0, "they go to the chest"))
+                .thenExecute(() -> {
+                    h.assertValueEqual(countIn(h, chest(s), Quarries.MODULE_ITEMS.get(QuarryModules.Kind.OVERCLOCK).get()), 1, "Overclock in the chest");
+                    h.assertValueEqual(countIn(h, chest(s), Quarries.MODULE_ITEMS.get(QuarryModules.Kind.SAFE_EDGES).get()), 1, "Safe Edges in the chest");
+                    h.assertValueEqual(countIn(h, chest(s), module(h, "item_drake_laser_muffler").getItem()), 1, "the Muffler in the chest");
+                })
+                .thenSucceed();
     }
 
     // ------------------------------------------------------------------ Ore Scanner
@@ -364,25 +373,27 @@ public final class QuarryOwnModuleGameTests {
     }
 
     /**
-     * Drake, Safe Edges, F's lane: sand and a waterlogged slab just south of F's edge; the two edge blocks next to them
-     * stay as a wall, the one between them is mined.
+     * #530 (Safe Edges folded in): a box one block high, sand over two of its four blocks and nothing over the others; with
+     * no module the two under the sand stay (nothing falls in), the other two are mined. Sand beside the edge (it can't
+     * fall in) changes nothing.
      */
-    static void safeEdges(GameTestHelper h) {
+    static void topUnderSand(GameTestHelper h) {
         floor(h);
         Site s = site(h);
-        for (int x = 5; x <= 9; x++) h.setBlock(s.inF(x, 1, 15), Blocks.DIRT);
-        h.setBlock(s.inF(5, 1, 16), Blocks.SAND);
-        h.setBlock(s.inF(9, 1, 16), Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.WATERLOGGED, true)
-                .setValue(BlockStateProperties.SLAB_TYPE, net.minecraft.world.level.block.state.properties.SlabType.BOTTOM));
+        for (int x = 0; x < 4; x++) h.setBlock(s.inF(x, 1, 0), Blocks.COBBLESTONE);
+        h.setBlock(s.inF(0, 2, 0), Blocks.SAND);
+        h.setBlock(s.inF(3, 2, 0), Blocks.GRAVEL);
+        h.setBlock(s.inF(1, 1, 1), Blocks.SAND);
         QuarryTile t = quarry(h, s, QuarryMath.DRAKE, 400);
-        laneToF(h, t, s, 1);
-        put(h, t, QuarryModules.Kind.SAFE_EDGES);
+        boxInF(h, t, s, 0, 1, 0, 3, 1, 0);
         runToEnd(h, t, () -> {
-            h.assertBlockPresent(Blocks.DIRT, s.inF(5, 1, 15));
-            h.assertBlockPresent(Blocks.DIRT, s.inF(9, 1, 15));
-            for (int x = 6; x <= 8; x++) h.assertBlockPresent(Blocks.AIR, s.inF(x, 1, 15));
-            h.assertValueEqual(t.testEdgeKept, 2, "two edge blocks kept");
-            h.assertValueEqual(t.mined.get(), 3L, "three mined");
+            h.assertBlockPresent(Blocks.COBBLESTONE, s.inF(0, 1, 0));
+            h.assertBlockPresent(Blocks.COBBLESTONE, s.inF(3, 1, 0));
+            h.assertBlockPresent(Blocks.SAND, s.inF(0, 2, 0));
+            h.assertBlockPresent(Blocks.GRAVEL, s.inF(3, 2, 0));
+            for (int x = 1; x <= 2; x++) h.assertBlockPresent(Blocks.AIR, s.inF(x, 1, 0));
+            h.assertValueEqual(t.testEdgeKept, 2, "two kept under the sand and gravel");
+            h.assertValueEqual(t.mined.get(), 2L, "two mined");
         });
     }
 

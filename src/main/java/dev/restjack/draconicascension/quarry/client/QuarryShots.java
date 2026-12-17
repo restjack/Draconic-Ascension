@@ -46,6 +46,8 @@ public final class QuarryShots {
         // part 4a: the Modules page
         list.add(new Shot("quarry_modules", QuarryShots::modules, s -> {}));
         list.add(new Shot("quarry_modules_creative", QuarryShots::modulesCreative, s -> {}));
+        // #530: the All modules window over the Modules page (Draconic: Extra Head fits, Overclock gone)
+        list.add(new Shot("quarry_modules_guide", SidePanel.exportOpen("modules", QuarryShots::modules), s -> {}));
         // #517: the Restore and Sides tabs
         list.add(new Shot("quarry_restore", QuarryShots::restore, s -> {}));
         // #527 redesign: the Restore tab without the module (greyed), and the Job page while Restore fills
@@ -178,12 +180,12 @@ public final class QuarryShots {
         return open(t, QuarryScreen.QUEUE);
     }
 
-    /** Draconic, the Modules page: Fortune II, Shears, Filter (5 boxes copied, switched off) and a Muffler in 4 of its 6 slots. */
+    /** Draconic, the Modules page: Fortune II, Shears, Filter (5 boxes copied, switched off) and a Speed in 4 of its 6 slots; #530: Sound 50%. */
     private static Screen modules() {
         QuarryTile t = tile(QuarryMath.DRACONIC);
         net.minecraft.nbt.CompoundTag m = new net.minecraft.nbt.CompoundTag();
         net.minecraft.nbt.ListTag items = new net.minecraft.nbt.ListTag();
-        for (String id : new String[]{"item_draconic_laser_fortune", "item_drake_laser_shears", "item_drake_laser_filter", "item_drake_laser_muffler"})
+        for (String id : new String[]{"item_draconic_laser_fortune", "item_drake_laser_shears", "item_drake_laser_filter", "quarry_module_speed"})
             items.add(net.minecraft.nbt.StringTag.valueOf("draconicascension:" + id));
         m.put("items", items);
         net.minecraft.nbt.ListTag off = new net.minecraft.nbt.ListTag();
@@ -197,12 +199,13 @@ public final class QuarryShots {
                 new dev.restjack.draconicascension.laserdrill.LaserFilter.Filter(true, dev.restjack.draconicascension.laserdrill.LaserFilter.CHEST, rules))
                 .result().ifPresent(f -> m.put("filter", f));
         t.mods.set(m);
+        ManagedBytes.set(t.volume, 50);
         ManagedBytes.set(t.state, State.IDLE.ordinal());
         t.energy.modifyEnergyStored(t.energy.getMaxOPStored() / 2);
         return open(t, QuarryScreen.MODULES);
     }
 
-    /** Creative, the Modules page: every module built in, Silk Touch, Liquid Void and Muffler switched on, the rest off. */
+    /** Creative, the Modules page: every module built in, Fortune, Shears, Filter and Restore switched off, the rest on. */
     private static Screen modulesCreative() {
         QuarryTile t = tile(QuarryMath.CREATIVE);
         net.minecraft.nbt.CompoundTag m = new net.minecraft.nbt.CompoundTag();

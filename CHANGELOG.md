@@ -257,6 +257,11 @@ CodeChicken Lib `port.3`.
 - Crystal Quarry Restore: Put land back and the Restore button need the Restore module; without it they are grey and
   say "Needs the Restore module". Old saves load: Restore that was on becomes As it digs when the module is fitted,
   else Off, and blocks in the old buffer go to the quarry's held items (#527).
+- Crystal Quarry modules trimmed (#530): Overclock (Speed does the same), Safe Edges (the edge is kept safe built in:
+  a top-layer block under sand or gravel stays unless Clean Cut is on) and the Muffler (now a Sound volume button on the
+  Modules page) no longer go in. One already in comes out into the storage when the world loads; a Muffler that was on
+  sets the Sound volume to 20%. A new "All modules" side button lists every module, what it does, its power, how many fit
+  and whether it is in; the Modules page shows each module's power in OP/t and a base + modules = total line.
 
 ### Fixed
 
