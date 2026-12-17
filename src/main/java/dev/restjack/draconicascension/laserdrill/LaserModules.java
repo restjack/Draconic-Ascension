@@ -383,7 +383,9 @@ public final class LaserModules {
         public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> output, TooltipFlag flag) {
             var tips = new dev.restjack.draconicascension.ui.ShiftTooltip();
             tips.add(Component.translatable(tip(kind)).withStyle(ChatFormatting.GRAY));
-            tips.detail(Component.translatable("tooltip.draconicascension.laser_module").withStyle(ChatFormatting.DARK_GRAY));
+            // #529: "or a Crystal Quarry" (and what it does there) only while the crystalQuarry switch is on
+            for (String key : LaserModuleFit.keys(kind, dev.restjack.draconicascension.quarry.QuarryConfig.featureOn()))
+                tips.detail(Component.translatable(key).withStyle(ChatFormatting.DARK_GRAY));
             tips.into(output);
             super.appendHoverText(stack, context, display, output, flag);
         }
