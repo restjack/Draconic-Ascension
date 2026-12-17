@@ -42,7 +42,6 @@ public final class QuarryLiquidGameTests {
                 new DAGameTests.Test("quarry_liquid_lake", box, 200, QuarryLiquidGameTests::lake),
                 new DAGameTests.Test("quarry_liquid_lava", box, 200, QuarryLiquidGameTests::lava),
                 new DAGameTests.Test("quarry_liquid_outside", box, 200, QuarryLiquidGameTests::outside),
-                new DAGameTests.Test("quarry_liquid_safe_edges", box, 200, QuarryLiquidGameTests::safeEdges),
                 new DAGameTests.Test("quarry_liquid_priority", box, 200, QuarryLiquidGameTests::priority),
                 new DAGameTests.Test("quarry_liquid_cost", box, 200, QuarryLiquidGameTests::cost),
                 new DAGameTests.Test("quarry_liquid_silk", box, 200, QuarryLiquidGameTests::silk),
@@ -151,24 +150,6 @@ public final class QuarryLiquidGameTests {
                     noFluid(h, s, 2, 3, 9, 7);
                 })
                 .thenSucceed();
-    }
-
-    /** Drake, Safe Edges: water on the box's edge, with more water just outside, is frozen and kept as the wall. */
-    static void safeEdges(GameTestHelper h) {
-        Site s = site(h);
-        QuarryTile t = dirtSite(h, s, QuarryMath.DRAKE);
-        h.setBlock(s.inF(9, 2, 5), Blocks.WATER);
-        h.setBlock(s.inF(10, 2, 5), Blocks.WATER);
-        boxInF(h, t, s, 2, 1, 3, 9, 2, 7);
-        put(h, t, QuarryModules.Kind.SAFE_EDGES);
-        runToEnd(h, t, () -> {
-            h.assertBlockPresent(Blocks.PACKED_ICE, s.inF(9, 2, 5));
-            h.assertTrue(waterSource(h, s.inF(10, 2, 5)), "the water outside is untouched");
-            h.assertValueEqual(t.testSolid, 1, "one frozen");
-            h.assertTrue(t.testEdgeKept >= 1, "kept as the wall");
-            h.assertValueEqual(t.testSealed, 0, "Safe Edges keeps, it doesn't seal");
-            noFluid(h, s, 2, 3, 9, 7);
-        });
     }
 
     /** Draconic with Lava to Power and Liquid Void: lava sources go to power, water is cleared; nothing is made solid. */

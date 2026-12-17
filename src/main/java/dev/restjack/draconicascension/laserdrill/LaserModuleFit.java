@@ -7,8 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * #529: what a Laser Drill module's tooltip and JEI page say about where it fits. The seven kinds a Crystal Quarry also
- * takes ({@link QuarryModules.Kind}, not its own) say "Fits a Laser Drill or a Crystal Quarry" while the
+ * #529: what a Laser Drill module's tooltip and JEI page say about where it fits. The six kinds a Crystal Quarry also
+ * takes (#530: the Muffler no longer) ({@link QuarryModules.Kind}, not its own) say "Fits a Laser Drill or a Crystal Quarry" while the
  * {@code crystalQuarry} feature switch is on, plus one line where the module works differently in a quarry; with the
  * switch off (and for every other kind) "Fits a Laser Drill only". No Minecraft types, so a unit test can check it.
  */
@@ -21,7 +21,7 @@ public final class LaserModuleFit {
     /** True when a Crystal Quarry takes modules of this Laser Drill kind ({@code laser_restore} and so on). */
     public static boolean quarryTakes(String kind) {
         QuarryModules.Kind k = QuarryModules.Kind.ofType(kind);
-        return k != null && !k.own();
+        return k != null && !k.own() && !k.retired(); // #530: not the Muffler (the quarry has a Sound volume)
     }
 
     /** The fit line's lang key; {@code quarryOn}: the crystalQuarry feature switch. */
@@ -34,7 +34,6 @@ public final class LaserModuleFit {
         return switch (kind) {
             case LaserModules.RESTORE -> "tooltip.draconicascension.laser_restore_quarry";
             case LaserModules.FILTER -> "tooltip.draconicascension.laser_filter_quarry";
-            case LaserModules.MUFFLER -> "tooltip.draconicascension.laser_muffler_quarry";
             case LaserModules.LIQUID_VOID -> "tooltip.draconicascension.laser_liquid_void_quarry";
             default -> null;
         };

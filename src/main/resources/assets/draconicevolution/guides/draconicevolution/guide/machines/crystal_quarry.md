@@ -17,12 +17,10 @@ item_ids:
   - draconicascension:quarry_module_ore_scanner
   - draconicascension:quarry_module_extra_head
   - draconicascension:quarry_module_auto_smelt
-  - draconicascension:quarry_module_safe_edges
   - draconicascension:quarry_module_clean_cut
   - draconicascension:quarry_module_mob_guard
   - draconicascension:quarry_module_lava_power
   - draconicascension:quarry_module_rift_output
-  - draconicascension:quarry_module_overclock
   - draconicascension:quarry_remote
 ---
 
@@ -94,12 +92,13 @@ The quarry keeps its own chunk and the chunk it mines loaded; a finished chunk l
 
 ## Modules
 
-Use a module on the controller to put it in; the Modules page shows them. Each tooltip names the lowest tier it fits and its power cost.
+Use a module on the controller to put it in; the Modules page shows them, each with the power it adds now in OP/t and a total line (the quarry alone, what the modules add, the total). Each tooltip names the lowest tier it fits and its power cost. The **All modules** side button lists every module the quarry takes: what it does, its power, how many fit at this tier, and whether it is in (on or off), fits, or needs a higher tier. Click a row to see its recipe in JEI.
 
-From the Laser Drill: Fortune, Silk Touch, Shears, Liquid Void, Muffler, Filter and Restore (their tooltip says "Fits a Laser Drill or a Crystal Quarry"). Fortune, Silk Touch and Shears work as in the drill. The others differ:
+Built in, no module needed: the edge seal (water and lava at the edge freeze into a wall, and a block on the top layer with sand or gravel right above it stays, so nothing falls in), and the **Sound volume** (the button at the top right of the Modules page: 100%, 50%, 20% or off, for the frame and the quarry's own sounds).
+
+From the Laser Drill: Fortune, Silk Touch, Shears, Liquid Void, Filter and Restore (their tooltip says "Fits a Laser Drill or a Crystal Quarry"). Fortune, Silk Touch and Shears work as in the drill. The others differ:
 
 - **Liquid Void**: water and lava in the area are cleared before mining; a source goes into a tank touching the quarry when one has room. Drain only needs it.
-- **Muffler**: the frame and the quarry play their sounds at a fifth.
 - **Filter**: drops set to Void are destroyed, the rest go to storage. Copy the boxes from a drill on the Modules page.
 
 - **Restore**: it puts the land back. The Restore tab's Put land back and the Restore button need it; without it they are greyed and say "Needs the Restore module". It never makes blocks from nothing (Creative does). Each block put back costs some power. It only fills air, never blocks placed since, and not in a Tunnel.
@@ -126,12 +125,12 @@ The quarry's own:
 - **Ore Scanner** (Wyvern and up): skips a chunk with no ores.
 - **Extra Head** (Draconic and up): one more head that mines its own chunk at the same time.
 - **Auto-Smelt** (Wyvern and up): ores come out smelted.
-- **Safe Edges**: leaves a wall where the edge holds back water, lava, sand or gravel (water and lava on the edge itself freeze into that wall).
-- **Clean Cut**: puts stone back where sand or gravel would fall in.
-- **Mob Guard**: torches on the floor of each finished chunk.
+- **Clean Cut**: mines the block under sand or gravel too and puts stone back, so nothing falls in (without it that block stays).
+- **Mob Guard**: torches on the floor of each finished chunk. It only matters with Put land back Off: As it digs fills the floor back.
 - **Lava to Power** (Draconic and up): lava in the area becomes energy.
 - **Rift Output** (Draconic and up): drops go straight to a Rift Vault channel.
-- **Overclock** (Chaotic only): twice the speed for three times the power a tick (+50% a block), only if the server allows it (off by default).
+
+Safe Edges, Overclock and the Muffler no longer go in a quarry: the edge seal and the Sound volume are built in, and Speed does what Overclock did. One that was in a quarry comes out into its storage when the world loads.
 
 ## Info features
 

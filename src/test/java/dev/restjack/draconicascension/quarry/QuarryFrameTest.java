@@ -136,9 +136,10 @@ class QuarryFrameTest {
     }
 
     @Test
-    void mufflerHookTurnsTheSoundDown() {
-        assertTrue(QuarryFrame.walkVolume(false) <= 0.5F, "quiet");
-        assertTrue(QuarryFrame.walkVolume(true) < QuarryFrame.walkVolume(false));
+    void soundVolumeTurnsTheSoundDown() {
+        assertTrue(QuarryFrame.walkVolume(QuarryVolume.FULL) <= 0.5F, "quiet");
+        assertTrue(QuarryFrame.walkVolume(QuarryVolume.MUFFLED) < QuarryFrame.walkVolume(QuarryVolume.FULL));
+        assertEquals(0F, QuarryFrame.walkVolume(0));
     }
 
     @Test

@@ -28,11 +28,10 @@ public final class QuarryConfig {
     private static final ModConfigSpec.IntValue[] WIDTH = new ModConfigSpec.IntValue[TIERS], BOX = new ModConfigSpec.IntValue[TIERS];
     /** Part 4a: [crystalQuarry.moduleCost], percent of a block's cost each active module adds. */
     private static final ModConfigSpec.IntValue[] COST_FORTUNE = new ModConfigSpec.IntValue[QuarryModules.MAX_FORTUNE + 1];
-    private static final ModConfigSpec.IntValue COST_SILK, COST_SHEARS, COST_LIQUID_VOID, COST_MUFFLER, COST_FILTER, COST_RESTORE, COST_RESTORE_ORIGINAL;
+    private static final ModConfigSpec.IntValue COST_SILK, COST_SHEARS, COST_LIQUID_VOID, COST_FILTER, COST_RESTORE, COST_RESTORE_ORIGINAL;
     /** Part 4b: the quarry's own modules' costs, and [crystalQuarry.moduleEffect]. */
-    private static final ModConfigSpec.IntValue COST_SPEED, COST_EFFICIENCY, COST_ORE_SCANNER, COST_EXTRA_HEAD, COST_AUTO_SMELT, COST_SAFE_EDGES,
-            COST_CLEAN_CUT, COST_MOB_GUARD, COST_LAVA_POWER, COST_RIFT_OUTPUT, COST_OVERCLOCK, SPEED_PERCENT, EFFICIENCY_SLOW;
-    private static final ModConfigSpec.BooleanValue ALLOW_OVERCLOCK;
+    private static final ModConfigSpec.IntValue COST_SPEED, COST_EFFICIENCY, COST_ORE_SCANNER, COST_EXTRA_HEAD, COST_AUTO_SMELT,
+            COST_CLEAN_CUT, COST_MOB_GUARD, COST_LAVA_POWER, COST_RIFT_OUTPUT, SPEED_PERCENT, EFFICIENCY_SLOW;
     private static final ModConfigSpec.LongValue LAVA_OP;
 
     static {
@@ -78,34 +77,29 @@ public final class QuarryConfig {
         COST_SILK = B.comment("Silk Touch.").defineInRange("silkTouch", c.silk(), 0, 1000);
         COST_SHEARS = B.comment("Shears.").defineInRange("shears", c.shears(), 0, 1000);
         COST_LIQUID_VOID = B.comment("Liquid Void (each lava or water block cleared also costs one block).").defineInRange("liquidVoid", c.liquidVoid(), 0, 1000);
-        COST_MUFFLER = B.comment("Muffler.").defineInRange("muffler", c.muffler(), 0, 1000);
         COST_FILTER = B.comment("Filter.").defineInRange("filter", c.filter(), 0, 1000);
         COST_RESTORE = B.comment("Restore: each block the restore pass puts back after the job costs this many percent of a block (not added",
                 "to the blocks mined).").defineInRange("restore", c.restore(), 0, 1000);
         COST_RESTORE_ORIGINAL = B.comment("Restore with Original material (the Restore tab, #517): each block put back costs this many percent of",
                 "what Dirt and stone costs (100 to 1000).").defineInRange("restoreOriginal", c.restoreOriginal(), 100,
                 dev.restjack.draconicascension.laserdrill.LaserRestore.MAX_ORIGINAL_PERCENT);
-        COST_SPEED = B.comment("Speed, each one (they stack: 1 / 2 / 3 / 4 by tier). 50 follows the power rule, as Overclock.").defineInRange("speed", c.speed(), 0, 1000);
+        COST_SPEED = B.comment("Speed, each one (they stack: 1 / 2 / 3 / 4 by tier). 50 follows the power rule (each 2x speed costs 3x the power).").defineInRange("speed", c.speed(), 0, 1000);
         COST_EFFICIENCY = B.comment("Efficiency, each one (they stack: 1 / 2 / 3 / 4 by tier). Below 0: it takes power off.",
                 "A block never costs less than 10% of its price.").defineInRange("efficiency", c.efficiency(), -90, 0);
         COST_ORE_SCANNER = B.comment("Ore Scanner (Wyvern and up).").defineInRange("oreScanner", c.oreScanner(), 0, 1000);
         COST_EXTRA_HEAD = B.comment("Extra Head, each one (Draconic and up; each head's blocks also pay their own distance fee).")
                 .defineInRange("extraHead", c.extraHead(), 0, 1000);
         COST_AUTO_SMELT = B.comment("Auto-Smelt (Wyvern and up).").defineInRange("autoSmelt", c.autoSmelt(), 0, 1000);
-        COST_SAFE_EDGES = B.comment("Safe Edges.").defineInRange("safeEdges", c.safeEdges(), 0, 1000);
         COST_CLEAN_CUT = B.comment("Clean Cut.").defineInRange("cleanCut", c.cleanCut(), 0, 1000);
         COST_MOB_GUARD = B.comment("Mob Guard.").defineInRange("mobGuard", c.mobGuard(), 0, 1000);
         COST_LAVA_POWER = B.comment("Lava to Power (Draconic and up).").defineInRange("lavaToPower", c.lavaPower(), 0, 1000);
         COST_RIFT_OUTPUT = B.comment("Rift Output (Draconic and up).").defineInRange("riftOutput", c.riftOutput(), 0, 1000);
-        COST_OVERCLOCK = B.comment("Overclock (Chaotic only; 50 is 1.5x a block, so its 2x speed costs 3x the power a tick).").defineInRange("overclock", c.overclock(), 0, 1000);
         B.pop();
         QuarryModules.Effects fx = QuarryModules.Effects.DEFAULT;
         B.comment("What the quarry's own modules do (part 4b).").push("moduleEffect");
         SPEED_PERCENT = B.comment("Each Speed module adds this many percent of the tier's blocks a second.").defineInRange("speedPercent", fx.speedPercent(), 0, 1000);
         EFFICIENCY_SLOW = B.comment("Each Efficiency module makes the quarry this many percent slower (one after another).")
                 .defineInRange("efficiencySlowPercent", fx.efficiencySlowPercent(), 0, 90);
-        ALLOW_OVERCLOCK = B.comment("Allow the Overclock module (Chaotic only): 2x speed for 3x power a tick. Off: it can't go in, and one",
-                "already in does nothing.").define("allowOverclock", fx.allowOverclock());
         LAVA_OP = B.comment("Lava to Power: OP for each lava source the quarry pumps away (what its store has room for).")
                 .defineInRange("lavaOP", fx.lavaOP(), 0L, 100_000_000L);
         B.pop();
@@ -144,11 +138,11 @@ public final class QuarryConfig {
             tuning = read();
             int[] f = new int[QuarryModules.MAX_FORTUNE + 1];
             for (int l = 1; l <= QuarryModules.MAX_FORTUNE; l++) f[l] = COST_FORTUNE[l].get();
-            moduleCosts = new QuarryModules.Costs(f, COST_SILK.get(), COST_SHEARS.get(), COST_LIQUID_VOID.get(), COST_MUFFLER.get(), COST_FILTER.get(),
+            moduleCosts = new QuarryModules.Costs(f, COST_SILK.get(), COST_SHEARS.get(), COST_LIQUID_VOID.get(), COST_FILTER.get(),
                     COST_RESTORE.get(), COST_SPEED.get(), COST_EFFICIENCY.get(), COST_ORE_SCANNER.get(), COST_EXTRA_HEAD.get(), COST_AUTO_SMELT.get(),
-                    COST_SAFE_EDGES.get(), COST_CLEAN_CUT.get(), COST_MOB_GUARD.get(), COST_LAVA_POWER.get(), COST_RIFT_OUTPUT.get(), COST_OVERCLOCK.get(),
+                    COST_CLEAN_CUT.get(), COST_MOB_GUARD.get(), COST_LAVA_POWER.get(), COST_RIFT_OUTPUT.get(),
                     COST_RESTORE_ORIGINAL.get());
-            moduleEffects = new QuarryModules.Effects(SPEED_PERCENT.get(), EFFICIENCY_SLOW.get(), ALLOW_OVERCLOCK.get(), LAVA_OP.get(),
+            moduleEffects = new QuarryModules.Effects(SPEED_PERCENT.get(), EFFICIENCY_SLOW.get(), LAVA_OP.get(),
                     SOLIDIFY.get());
         }
     }

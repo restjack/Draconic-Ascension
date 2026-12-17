@@ -133,8 +133,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      * one starts the fill ({@link #fillArea}). 17 was #519's Restore now, which this replaced.
      */
     public static final int PKT_FILL = 18;
-    /** #538: the Setup page's Mark: links the Laser Drill in the player's hand to this quarry ({@link QuarryMarker#link}). */
-    public static final int PKT_MARK = 40;
+    /** #538: the Setup page's Mark: links the Laser Drill in the player's hand to this quarry ({@link QuarryMarker#link}). 40 is #530's Sound volume. */
+    public static final int PKT_MARK = 41;
     /**
      * Part 5: the info switches: alerts muted, the beacon over the working chunk, stop at finds. #516: the Setup page's
      * Drain only ({@link #drainOnly}, shown as Mine: Liquids only). (3 was Ores only, removed in #533; 5 was #519's
@@ -146,6 +146,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      * was put back (long: its position; at most one every {@link QuarryFill#FX_GAP} ticks a head).
      */
     public static final int PKT_FX_ORE = 20, PKT_FX_FINISH = 21, PKT_FX_PLACE = 22;
+    /** #530: step the Sound volume (int steps: 1 quieter, -1 louder; {@link QuarryVolume}). */
+    public static final int PKT_VOLUME = 40;
     /** Positions it looks at in one tick at most (air and stepped-over blocks), so a tall empty chunk is cheap. */
     static final int SCAN_PER_TICK = 1024;
     /** Lane length a new controller starts with. */
@@ -218,8 +220,11 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     // part 4a: the modules ({@link QuarryModules}); saved in writeExtraNBT and on the dropped controller
     /** {items: [module item ids], off: [kind keys switched off], filter: the Filter's rules}. */
     public final ManagedNBT mods = register(new ManagedNBT("mods", new CompoundTag(), DataFlags.SYNC_TILE));
-    /** A Muffler is in and on: the frame's sounds and the quarry's own sounds play quieter. */
-    public final ManagedBool muffled = register(new ManagedBool("muffled", false, DataFlags.SYNC_TILE));
+    /**
+     * #530: the Sound volume in percent ({@link QuarryVolume#STEPS}): the frame's sounds and the quarry's own sounds. It
+     * took the place of the Muffler module (an old save with a Muffler on loads at {@link QuarryVolume#MUFFLED}).
+     */
+    public final ManagedByte volume = register(new ManagedByte("volume", (byte) QuarryVolume.FULL, DataFlags.SYNC_TILE));
     // part 5: the info features; saved in writeExtraNBT and on the dropped controller
     /** The owner muted the chat alerts. */
     public final ManagedBool alertsMuted = register(new ManagedBool("alerts_muted", false, DataFlags.SYNC_TILE));
@@ -413,6 +418,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         setServerSidePacketHandler(PKT_SIDE, (in, p) -> stepSide(p, in.readInt(), in.readInt()));
         setServerSidePacketHandler(PKT_FILL, (in, p) -> fillArea(p));
         setServerSidePacketHandler(PKT_MARK, (in, p) -> markWithDrill(p));
+        setServerSidePacketHandler(PKT_VOLUME, (in, p) -> stepVolume(p, in.readInt()));
         mods.set(modsDefault());
         setClientSidePacketHandler(PKT_FX_ORE, in -> clientFx.ore(this, BlockPos.of(in.readLong())));
         setClientSidePacketHandler(PKT_FX_FINISH, in -> clientFx.finish(this));
@@ -606,18 +612,15 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /** What it uses now. */
     public QuarryModules.Active activeModules() {
         readMods();
-        boolean oc = effects().allowOverclock();
-        if (activeCache == null || activeFrom != modsFrom || activeOc != oc) { // worked out once per change (asked for every block)
-            activeCache = QuarryModules.active(modFits, modOff, tier, oc);
+        if (activeCache == null || activeFrom != modsFrom) { // worked out once per change (asked for every block)
+            activeCache = QuarryModules.active(modFits, modOff, tier);
             activeFrom = modsFrom;
-            activeOc = oc;
         }
         return activeCache;
     }
 
     private QuarryModules.@Nullable Active activeCache;
     private @Nullable CompoundTag activeFrom;
-    private boolean activeOc;
 
     /** Percent the active modules add to a block's cost. */
     public int modulePercent() {
@@ -636,7 +639,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             writeMods(moduleItems(), modulesOff(), filterRules(), link);
             return ok("module.rift_linked", link.getStringOr("name", ""));
         }
-        String no = QuarryModules.refusal(fitted(), f.kind(), tier, effects().allowOverclock());
+        String no = QuarryModules.refusal(fitted(), f.kind(), tier);
+        if ("retired".equals(no)) return reply("module.retired." + f.kind().key, stack.getHoverName()); // #530
         if ("tier".equals(no)) return reply("module.tier", stack.getHoverName(),
                 Component.translatable("tooltip.draconicascension.quarry.tier." + QuarryMath.TIER_NAMES[f.kind().minTier]));
         if ("stack_full".equals(no)) return reply("module.stack_full", stack.getHoverName(), f.kind().stackLimit(tier));
@@ -691,7 +695,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
     /**
      * A loaded controller holds modules its tier can't (more than its slots, below a kind's tier, over a stack limit; a
-     * Creative one: any): those go to the held items, never lost.
+     * Creative one: any; #530: a retired kind): those go to the held items, never lost.
      */
     private void overflowModules() {
         List<ItemStack> items = new ArrayList<>(moduleItems());
@@ -863,9 +867,22 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         }
     }
 
-    /** Part 4a: a sound's volume, a fifth with a Muffler on ({@link QuarryFrame#MUFFLED}). */
-    float volume(float v) {
-        return muffled.get() ? v * QuarryFrame.MUFFLED : v;
+    /** #530: a sound's volume at the Sound volume setting ({@link #volume}). */
+    public float volume(float v) {
+        return QuarryVolume.scale(v, volume.get());
+    }
+
+    /** Server: #530, steps the Sound volume ({@code steps} 1: quieter, -1: louder, wrapping round). */
+    public @Nullable String stepVolume(@Nullable ServerPlayer p, int steps) {
+        if (p != null && !mayEdit(p)) return reply("locked");
+        int v = QuarryVolume.step(volume.get(), steps);
+        dev.restjack.draconicascension.ManagedBytes.set(volume, v);
+        setChanged();
+        return ok("volume", v);
+    }
+
+    public void requestVolume(int steps) {
+        sendPacketToServer(out -> out.writeInt(steps), PKT_VOLUME);
     }
 
     /** One of the multiblock's own blocks (the 3x3 base and the crystal): never mined. */
@@ -1413,8 +1430,6 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (energy.getMaxOPStored() != cap) energy.setCapacity(Math.max(cap, energy.getOPStored()));
         long in = QuarryMath.input(u, tier);
         if (energy.maxReceive() != in) energy.setMaxReceive(in);
-        boolean muff = activeModules().muffler();
-        if (muff != muffled.get()) muffled.set(muff);
         checkFormed();
         if (sl.getGameTime() % 40 == Math.floorMod(worldPosition.asLong(), 40)) outputs = null; // a new chest next to it
         if (!signalRead) readSignal(); // #515: after loading; then only when a neighbour changes
@@ -1734,8 +1749,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         BlockPos at = new BlockPos(cx << 4, 0, cz << 4);
         if (QuarryWorld.chunkGuarded(sl, at, owner.get())) return State.PROTECTED;
         long cost = QuarryModules.withPercent(QuarryMath.cost(u, tier, distance(part)), percent);
-        boolean edges = m.has(QuarryModules.Kind.SAFE_EDGES), lavaPower = m.has(QuarryModules.Kind.LAVA_POWER);
-        int[] box = areaBox(pl); // #516: always, for the liquid seal at the edge (part 4b: Safe Edges)
+        boolean lavaPower = m.has(QuarryModules.Kind.LAVA_POWER), cleanCut = m.has(QuarryModules.Kind.CLEAN_CUT);
+        int[] box = areaBox(pl); // #516: always, for the liquid seal at the edge (#530: and the top under sand or gravel)
         // #519: the seal also goes against liquid in the area's pieces not mined yet, so none runs into this pit; those
         // inner seals are mined at the end once nothing feeds them (clearPlugs)
         int[] pieceBox = {part.x0(), box[1], part.z0(), part.x1(), box[4], part.z1()};
@@ -1745,7 +1760,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         for (int scanned = 0; scanned < SCAN_PER_TICK && budgets[h] >= 20; scanned++) {
             long layer = layerKey(i, c.y);
             if (liquidDone[h] != layer) { // #516: the layer's liquid pass first
-                State w = liquidPass(sl, part, c.y, h, m, box, edges, cost, solid, as);
+                State w = liquidPass(sl, part, c.y, h, m, box, cost, solid, as);
                 if (w != null) return w;
                 liquidDone[h] = layer;
                 if (budgets[h] < 20) return State.RUNNING;
@@ -1762,7 +1777,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             BlockState bs = sl.getBlockState(pos);
             boolean own = ownBlock(pos);
             // #516: liquid that came in after the pass (from outside the area) is handled where the head meets it
-            QuarryMath.LiquidStep ls = own ? QuarryMath.LiquidStep.NONE : liquidStep(sl, pos, bs, m, box, edges);
+            QuarryMath.LiquidStep ls = own ? QuarryMath.LiquidStep.NONE : liquidStep(sl, pos, bs, m, box);
             if (ls.solid()) {
                 if (sl.getServer().isUnderSpawnProtection(sl, pos, as)) return State.PROTECTED;
                 State w = solidify(sl, pos.immutable(), bs, ls, m, cost, solid);
@@ -1785,14 +1800,15 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 }
             }
             boolean step = !liquid && (own || QuarryWorld.skipped(sl, pos, bs));
-            // part 4b Safe Edges: a block on the area's edge holding back a liquid or a falling block stays as a wall
-            if (!step && edges && QuarryWorld.holdsBack(sl, pos, box)) {
+            // #530 (was the Safe Edges module): a block on the area's top layer with sand or gravel right above it stays,
+            // so nothing falls into the pit; with Clean Cut on it is mined and stone goes back under the sand instead
+            if (!step && !cleanCut && QuarryWorld.underFalling(sl, pos, box)) {
                 step = true;
                 testEdgeKept++;
             }
-            // #516, no Safe Edges: a block on the edge with water or lava just outside is mined and its spot sealed with
-            // that liquid made solid, so the liquid freezes where it would come in; one already sealed (frozen) stays
-            BlockState seal = step || edges ? null : QuarryWorld.sealFor(sl, pos, pieceBox);
+            // #516: a block on the edge with water or lava just outside is mined and its spot sealed with that liquid
+            // made solid, so the liquid freezes where it would come in; one already sealed (frozen) stays
+            BlockState seal = step ? null : QuarryWorld.sealFor(sl, pos, pieceBox);
             if (seal != null && QuarryWorld.sealBlock(bs)) {
                 seal = null;
                 step = true;
@@ -1844,7 +1860,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 }
                 dropped(m, d); // to Output (#527: the fill takes its dirt and stone back from there)
             }
-            if (m.has(QuarryModules.Kind.CLEAN_CUT)) cleanCut(sl, p); // part 4b Clean Cut
+            if (cleanCut) cleanCut(sl, p); // part 4b Clean Cut
             if (seal != null && sl.getBlockState(p).isAir()) { // #516: the edge sealed
                 sl.setBlock(p, seal, Block.UPDATE_ALL);
                 if (solid > 0) energy.modifyEnergyStored(-solid);
@@ -2872,12 +2888,12 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
     /**
      * #516: what happens to the liquid at {@code pos} ({@link QuarryMath#liquidStep}). On the area's edge with liquid just
-     * outside (with Safe Edges: anything it holds back) it is always made solid and kept as the wall.
+     * outside it is always made solid and kept as the wall.
      */
-    private QuarryMath.LiquidStep liquidStep(ServerLevel sl, BlockPos pos, BlockState bs, QuarryModules.Active m, int[] box, boolean edges) {
+    private QuarryMath.LiquidStep liquidStep(ServerLevel sl, BlockPos pos, BlockState bs, QuarryModules.Active m, int[] box) {
         QuarryMath.Liquid l = QuarryWorld.liquid(bs);
         if (l == QuarryMath.Liquid.NONE || l == QuarryMath.Liquid.OTHER) return QuarryMath.LiquidStep.NONE;
-        boolean wall = edges ? QuarryWorld.holdsBack(sl, pos, box) : QuarryWorld.sealFor(sl, pos, box) != null;
+        boolean wall = QuarryWorld.sealFor(sl, pos, box) != null;
         return QuarryMath.liquidStep(l, m.has(QuarryModules.Kind.LAVA_POWER), m.liquidVoid(), wall);
     }
 
@@ -2889,7 +2905,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      * the pass is done, RUNNING when the head's time ran out (it goes on next tick; what is done stays done), or the
      * state it waits in. Sections with no fluid at all are passed over at once.
      */
-    private @Nullable State liquidPass(ServerLevel sl, Part part, int y, int h, QuarryModules.Active m, int[] box, boolean edges, long cost,
+    private @Nullable State liquidPass(ServerLevel sl, Part part, int y, int h, QuarryModules.Active m, int[] box, long cost,
                                        long solid, FakePlayer as) {
         LevelChunk ch = sl.getChunk(part.cx(), part.cz());
         BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
@@ -2905,7 +2921,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                     if (bs.getFluidState().isEmpty()) continue;
                     q.set(x, ly, z);
                     if (ownBlock(q)) continue;
-                    QuarryMath.LiquidStep step = liquidStep(sl, q, bs, m, box, edges);
+                    QuarryMath.LiquidStep step = liquidStep(sl, q, bs, m, box);
                     if (step == QuarryMath.LiquidStep.NONE) continue;
                     if (budgets[h] < 20) return State.RUNNING;
                     if (sl.getServer().isUnderSpawnProtection(sl, q, as)) continue; // the head waits there when it gets to it
@@ -3606,6 +3622,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (!stopFinds.get()) t.putBoolean("no_finds", true);
         if (oresNote) t.putBoolean("ores_note", true); // #533: Ores only removed, the note not sent yet
         if (redstone.get() != 0) t.putInt("red", redstone.get()); // #515
+        if (volume.get() != QuarryVolume.FULL) t.putInt("vol", volume.get()); // #530
         if (drainOnly.get()) t.putBoolean("drain_only", true); // #516
         t.putBoolean("restore_pass", true); // #511 follow-up: Restore is the restore pass (older saves: see load)
         if (fillJob.get()) { // #527 redesign: the Job page's fill progress
@@ -3830,6 +3847,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         }
         held.set(pending.stream().mapToInt(ItemStack::getCount).sum());
         mods.set(t.getCompound("mods").map(CompoundTag::copy).orElseGet(this::modsDefault));
+        // #530: the Sound volume; a save from before it with a Muffler in and on plays at the Muffler's fifth
+        boolean oldMuffler = QuarryModules.present(fitted(), tier).stream().anyMatch(f -> f.kind() == QuarryModules.Kind.MUFFLER)
+                && !modulesOff().contains(QuarryModules.Kind.MUFFLER);
+        volume.set((byte) QuarryVolume.load(t.getIntOr("vol", oldMuffler ? QuarryVolume.MUFFLED : QuarryVolume.FULL)));
         overflowModules(); // an upgraded or changed controller: modules beyond its slots are held, never lost
         // #511 follow-up: a save from before the restore pass with Restore on had Ores only; #533: that digs now too
         if (!t.getBooleanOr("restore_pass", false) && activeModules().restore()) oresNote = true;
@@ -3910,7 +3931,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 || t.getIntOr("dir", 0) != QuarryMath.NORTH || t.getIntOr("length", DEFAULT_LENGTH) != DEFAULT_LENGTH || t.getBooleanOr("turn", false)
                 || t.getIntOr("floor", QuarryMath.FLOOR_BEDROCK) != QuarryMath.FLOOR_BEDROCK || t.contains("setup") || t.contains("queue") || t.contains("mods")
                 || t.contains("muted") || t.contains("beacon") || t.contains("no_finds") || t.contains("ores_note")
-                || t.contains("red") || t.contains("drain_only") || t.contains("fill_job") || t.contains("sides")
+                || t.contains("red") || t.contains("vol") || t.contains("drain_only") || t.contains("fill_job") || t.contains("sides")
                 || !t.getCompound("rset").map(r -> r.equals(restoreTag(QuarryRestoreSettings.DEFAULT))).orElse(true))
             components.set(Quarries.DATA.get(), CustomData.of(t));
     }

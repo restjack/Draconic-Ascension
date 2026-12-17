@@ -29,13 +29,14 @@ import java.util.Set;
  *   <li>Extra Head (Draconic+, 1 / 2): one more head each, mining its own piece in its own loaded chunk, with its own
  *       distance fee; Draconic up to 2 heads, Chaotic 3.</li>
  *   <li>Auto-Smelt (Wyvern+): an ore's drops come out smelted (the furnace recipes).</li>
- *   <li>Safe Edges (all): blocks on the area's edge that hold back water, lava, sand or gravel stay as a wall.</li>
  *   <li>Clean Cut (all): stone (cobblestone or stone from what it mined or the storage) goes back under sand or gravel.</li>
  *   <li>Mob Guard (all): torches on a finished piece's floor, unless a friendly Ward Crystal over it keeps mobs away.</li>
  *   <li>Lava to Power (Draconic+): lava sources are pumped for {@code lavaOP} OP each.</li>
  *   <li>Rift Output (Draconic+): drops go to the Rift Vault channel the module was linked to.</li>
- *   <li>Overclock (Chaotic only): 2x speed for 3x power a tick (+50% a block), only with the server's {@code allowOverclock} (off).</li>
  * </ul>
+ * #530 trimmed the list: Overclock (Speed does the same), Safe Edges (the edge seal is built in) and the Muffler (the
+ * Modules page's Sound volume) are {@link Kind#retired}. Their kinds and items stay, so a world that has them loads: a
+ * fitted one goes to the held items (then the storage), never lost, and none goes in again.
  */
 public final class QuarryModules {
     private QuarryModules() {}
@@ -84,15 +85,30 @@ public final class QuarryModules {
             this.stacks = stacks;
         }
 
+        /**
+         * #530: a kind the quarry no longer takes: Overclock (Speed does the same), Safe Edges (the edge seal is built
+         * in) and the Muffler (the Modules page's Sound volume). Kept so old saves and items still load.
+         */
+        public boolean retired() {
+            return this == OVERCLOCK || this == SAFE_EDGES || this == MUFFLER;
+        }
+
+        /** #530: the kinds the quarry takes now, in kind order. */
+        public static List<Kind> used() {
+            List<Kind> out = new ArrayList<>();
+            for (Kind k : values()) if (!k.retired()) out.add(k);
+            return List.copyOf(out);
+        }
+
         /** A quarry-only kind (its own item), not one of the Laser Drill's. */
         public boolean own() {
             return type.startsWith("quarry_");
         }
 
-        /** How many of it a tier takes (0: none, below its tier). */
+        /** How many of it a tier takes (0: none, below its tier, or retired). */
         public int stackLimit(int tier) {
             int t = QuarryMath.t(tier);
-            if (t < minTier) return 0;
+            if (t < minTier || retired()) return 0;
             return stacks == null ? 1 : stacks[t];
         }
 
@@ -133,26 +149,21 @@ public final class QuarryModules {
     }
 
     /**
-     * Why a module of {@code kind} can't go in now, or null when it can: {@code built_in} (Creative), {@code tier} (below
-     * the kind's lowest tier), {@code overclock_off} (Overclock while the server doesn't allow it), {@code has} (one of
-     * each kind), {@code stack_full} (Speed, Efficiency, Extra Head: the tier's stack limit), {@code clash} (Fortune with
-     * Silk Touch), {@code slots_full}.
+     * Why a module of {@code kind} can't go in now, or null when it can: {@code retired} (#530, a kind the quarry no
+     * longer takes), {@code built_in} (Creative), {@code tier} (below the kind's lowest tier), {@code has} (one of each
+     * kind), {@code stack_full} (Speed, Efficiency, Extra Head: the tier's stack limit), {@code clash} (Fortune with Silk
+     * Touch), {@code slots_full}.
      */
-    public static String refusal(List<Fit> fitted, Kind kind, int tier, boolean overclockAllowed) {
+    public static String refusal(List<Fit> fitted, Kind kind, int tier) {
+        if (kind.retired()) return "retired";
         if (builtIn(tier)) return "built_in";
         if (kind.stackLimit(tier) <= 0) return "tier";
-        if (kind == Kind.OVERCLOCK && !overclockAllowed) return "overclock_off";
         int n = count(fitted, kind);
         if (n > 0 && !kind.stacks()) return "has";
         if (n >= kind.stackLimit(tier)) return "stack_full";
         for (Fit f : fitted) if (clash(f.kind(), kind)) return "clash";
         if (fitted.size() >= slots(tier)) return "slots_full";
         return null;
-    }
-
-    /** {@link #refusal(List, Kind, int, boolean)} with Overclock allowed (the plain rules). */
-    public static String refusal(List<Fit> fitted, Kind kind, int tier) {
-        return refusal(fitted, kind, tier, true);
     }
 
     /** How many of {@code kind} are fitted. */
@@ -164,14 +175,13 @@ public final class QuarryModules {
 
     /**
      * Part 4b: which of a loaded controller's modules it keeps (true) in slot order: those its tier takes (slots, the
-     * kind's lowest tier, stack limits); the rest go to the held items, never lost. Overclock is kept while the server
-     * doesn't allow it (it only does nothing then).
+     * kind's lowest tier, stack limits); the rest go to the held items, never lost. #530: so does a retired kind.
      */
     public static boolean[] keep(List<Fit> fits, int tier) {
         boolean[] keep = new boolean[fits.size()];
         List<Fit> kept = new ArrayList<>();
         for (int i = 0; i < fits.size(); i++) {
-            keep[i] = refusal(kept, fits.get(i).kind(), tier, true) == null;
+            keep[i] = refusal(kept, fits.get(i).kind(), tier) == null;
             if (keep[i]) kept.add(fits.get(i));
         }
         return keep;
@@ -188,13 +198,13 @@ public final class QuarryModules {
     }
 
     /**
-     * The kinds a quarry has: the fitted ones, or every kind on Creative (Fortune III; Speed, Efficiency and Extra Head
-     * as a full stack, its count in the level).
+     * The kinds a quarry has: the fitted ones, or every kind it takes on Creative (Fortune III; Speed, Efficiency and
+     * Extra Head as a full stack, its count in the level).
      */
     public static List<Fit> present(List<Fit> fitted, int tier) {
         if (!builtIn(tier)) return fitted;
         List<Fit> all = new ArrayList<>();
-        for (Kind k : Kind.values()) all.add(new Fit(k, k == Kind.FORTUNE ? MAX_FORTUNE : k.stacks() ? k.stackLimit(tier) : 1));
+        for (Kind k : Kind.used()) all.add(new Fit(k, k == Kind.FORTUNE ? MAX_FORTUNE : k.stacks() ? k.stackLimit(tier) : 1));
         return all;
     }
 
@@ -213,17 +223,17 @@ public final class QuarryModules {
     }
 
     /**
-     * What the quarry really uses: what it has, less what is switched off. Overclock only while the server allows it.
-     * Stacking kinds count each fitted item (Creative: the level of its built-in one).
+     * What the quarry really uses: what it has, less what is switched off and less a retired kind (#530; one in an old
+     * save until it goes to the held items). Stacking kinds count each fitted item (Creative: the level of its built-in one).
      */
-    public static Active active(List<Fit> fitted, Collection<Kind> off, int tier, boolean overclockAllowed) {
+    public static Active active(List<Fit> fitted, Collection<Kind> off, int tier) {
         int fortune = 0;
         Set<Kind> on = EnumSet.noneOf(Kind.class);
         int[] count = new int[Kind.values().length];
         boolean creative = builtIn(tier);
         for (Fit f : present(fitted, tier)) {
             if (off.contains(f.kind())) continue;
-            if (f.kind() == Kind.OVERCLOCK && !overclockAllowed) continue;
+            if (f.kind().retired()) continue;
             on.add(f.kind());
             count[f.kind().ordinal()] += f.kind().stacks() && creative ? f.level() : 1;
             if (f.kind() == Kind.FORTUNE) fortune = Math.max(fortune, Math.min(MAX_FORTUNE, f.level()));
@@ -234,11 +244,6 @@ public final class QuarryModules {
         }
         for (Kind k : Kind.values()) count[k.ordinal()] = Math.min(count[k.ordinal()], Math.max(1, k.stackLimit(QuarryMath.CREATIVE)));
         return new Active(fortune, on, count);
-    }
-
-    /** {@link #active(List, Collection, int, boolean)} with Overclock allowed. */
-    public static Active active(List<Fit> fitted, Collection<Kind> off, int tier) {
-        return active(fitted, off, tier, true);
     }
 
     /** The active modules: Fortune's level (0 none), the kinds on and how many of each (by kind ordinal). */
@@ -276,10 +281,6 @@ public final class QuarryModules {
             return has(Kind.LIQUID_VOID);
         }
 
-        public boolean muffler() {
-            return has(Kind.MUFFLER);
-        }
-
         public boolean filter() {
             return has(Kind.FILTER);
         }
@@ -309,34 +310,33 @@ public final class QuarryModules {
     /**
      * Server config {@code [crystalQuarry.moduleCost]}: percent of a block's cost (with the distance fee) each active
      * module adds. Fortune by level (index 1 to 3). Part 4b: each Speed and each Efficiency counts (Efficiency takes off,
-     * so it is below 0), each Extra Head's own blocks pay their own distance fee besides; Overclock 50 is
-     * 1.5x a block, so its 2x speed costs 3x the power a tick (the owner's rule: each 2x speed costs 3x the power), and
-     * Speed 50 follows the same rule (+50% a block each, #511 follow-up).
+     * so it is below 0), each Extra Head's own blocks pay their own distance fee besides; Speed 50 is 1.5x a block (the
+     * owner's rule: each 2x speed costs 3x the power; #511 follow-up). #530: the retired kinds (Muffler, Safe Edges,
+     * Overclock) have no cost any more.
      */
-    public record Costs(int[] fortune, int silk, int shears, int liquidVoid, int muffler, int filter, int restore, int speed, int efficiency,
-                        int oreScanner, int extraHead, int autoSmelt, int safeEdges, int cleanCut, int mobGuard, int lavaPower, int riftOutput,
-                        int overclock, int restoreOriginal) {
-        public static final Costs DEFAULT = new Costs(new int[]{0, 10, 20, 30}, 10, 5, 5, 0, 5, 10,
-                50, -20, 5, 10, 15, 5, 5, 5, 0, 10, 50, dev.restjack.draconicascension.laserdrill.LaserRestore.ORIGINAL_PERCENT);
+    public record Costs(int[] fortune, int silk, int shears, int liquidVoid, int filter, int restore, int speed, int efficiency,
+                        int oreScanner, int extraHead, int autoSmelt, int cleanCut, int mobGuard, int lavaPower, int riftOutput,
+                        int restoreOriginal) {
+        public static final Costs DEFAULT = new Costs(new int[]{0, 10, 20, 30}, 10, 5, 5, 5, 10,
+                50, -20, 5, 10, 15, 5, 5, 0, 10, dev.restjack.draconicascension.laserdrill.LaserRestore.ORIGINAL_PERCENT);
 
         /** Part 4b's numbers; #517's Original restore at its default. */
-        public Costs(int[] fortune, int silk, int shears, int liquidVoid, int muffler, int filter, int restore, int speed, int efficiency,
-                     int oreScanner, int extraHead, int autoSmelt, int safeEdges, int cleanCut, int mobGuard, int lavaPower, int riftOutput,
-                     int overclock) {
-            this(fortune, silk, shears, liquidVoid, muffler, filter, restore, speed, efficiency, oreScanner, extraHead, autoSmelt, safeEdges, cleanCut,
-                    mobGuard, lavaPower, riftOutput, overclock, dev.restjack.draconicascension.laserdrill.LaserRestore.ORIGINAL_PERCENT);
+        public Costs(int[] fortune, int silk, int shears, int liquidVoid, int filter, int restore, int speed, int efficiency,
+                     int oreScanner, int extraHead, int autoSmelt, int cleanCut, int mobGuard, int lavaPower, int riftOutput) {
+            this(fortune, silk, shears, liquidVoid, filter, restore, speed, efficiency, oreScanner, extraHead, autoSmelt, cleanCut,
+                    mobGuard, lavaPower, riftOutput, dev.restjack.draconicascension.laserdrill.LaserRestore.ORIGINAL_PERCENT);
         }
 
         /** #517: these numbers with the Original restore's percent (GameTests). */
         public Costs withRestoreOriginal(int pct) {
-            return new Costs(fortune, silk, shears, liquidVoid, muffler, filter, restore, speed, efficiency, oreScanner, extraHead, autoSmelt, safeEdges,
-                    cleanCut, mobGuard, lavaPower, riftOutput, overclock, pct);
+            return new Costs(fortune, silk, shears, liquidVoid, filter, restore, speed, efficiency, oreScanner, extraHead, autoSmelt,
+                    cleanCut, mobGuard, lavaPower, riftOutput, pct);
         }
 
         /** Part 4a's numbers, the new kinds at their defaults. */
-        public Costs(int[] fortune, int silk, int shears, int liquidVoid, int muffler, int filter, int restore) {
-            this(fortune, silk, shears, liquidVoid, muffler, filter, restore, DEFAULT.speed, DEFAULT.efficiency, DEFAULT.oreScanner, DEFAULT.extraHead,
-                    DEFAULT.autoSmelt, DEFAULT.safeEdges, DEFAULT.cleanCut, DEFAULT.mobGuard, DEFAULT.lavaPower, DEFAULT.riftOutput, DEFAULT.overclock);
+        public Costs(int[] fortune, int silk, int shears, int liquidVoid, int filter, int restore) {
+            this(fortune, silk, shears, liquidVoid, filter, restore, DEFAULT.speed, DEFAULT.efficiency, DEFAULT.oreScanner, DEFAULT.extraHead,
+                    DEFAULT.autoSmelt, DEFAULT.cleanCut, DEFAULT.mobGuard, DEFAULT.lavaPower, DEFAULT.riftOutput);
         }
     }
 
@@ -350,7 +350,6 @@ public final class QuarryModules {
             case SILK -> c.silk();
             case SHEARS -> c.shears();
             case LIQUID_VOID -> c.liquidVoid();
-            case MUFFLER -> c.muffler();
             case FILTER -> c.filter();
             case RESTORE -> c.restore();
             case SPEED -> c.speed();
@@ -358,12 +357,11 @@ public final class QuarryModules {
             case ORE_SCANNER -> c.oreScanner();
             case EXTRA_HEAD -> c.extraHead();
             case AUTO_SMELT -> c.autoSmelt();
-            case SAFE_EDGES -> c.safeEdges();
             case CLEAN_CUT -> c.cleanCut();
             case MOB_GUARD -> c.mobGuard();
             case LAVA_POWER -> c.lavaPower();
             case RIFT_OUTPUT -> c.riftOutput();
-            case OVERCLOCK -> c.overclock();
+            case MUFFLER, SAFE_EDGES, OVERCLOCK -> 0; // #530: retired
         };
     }
 
@@ -393,37 +391,28 @@ public final class QuarryModules {
 
     /**
      * Server config {@code [crystalQuarry.moduleEffect]}: each Speed adds {@code speedPercent} of the tier's speed; each
-     * Efficiency takes {@code efficiencySlowPercent} off it (one after another); Overclock (only with
-     * {@code allowOverclock}) doubles it; Lava to Power gives {@code lavaOP} OP for each lava source it pumps. #516 (no
+     * Efficiency takes {@code efficiencySlowPercent} off it (one after another); Lava to Power gives {@code lavaOP} OP for each lava source it pumps. #516 (no
      * module, {@code [crystalQuarry] liquidSolidifyPercent}): each liquid block made solid before mining costs
      * {@code solidifyPercent} of a block.
      */
-    public record Effects(int speedPercent, int efficiencySlowPercent, boolean allowOverclock, long lavaOP, int solidifyPercent) {
-        public static final Effects DEFAULT = new Effects(50, 25, false, 20_000L, QuarryMath.SOLIDIFY_PERCENT);
+    public record Effects(int speedPercent, int efficiencySlowPercent, long lavaOP, int solidifyPercent) {
+        public static final Effects DEFAULT = new Effects(50, 25, 20_000L, QuarryMath.SOLIDIFY_PERCENT);
 
         /** Part 4b's numbers, the #516 cost at its default. */
-        public Effects(int speedPercent, int efficiencySlowPercent, boolean allowOverclock, long lavaOP) {
-            this(speedPercent, efficiencySlowPercent, allowOverclock, lavaOP, QuarryMath.SOLIDIFY_PERCENT);
-        }
-
-        public Effects withOverclock(boolean on) {
-            return new Effects(speedPercent, efficiencySlowPercent, on, lavaOP, solidifyPercent);
+        public Effects(int speedPercent, int efficiencySlowPercent, long lavaOP) {
+            this(speedPercent, efficiencySlowPercent, lavaOP, QuarryMath.SOLIDIFY_PERCENT);
         }
 
         /** #516: the same numbers with another cost for making a liquid solid (GameTests). */
         public Effects withSolidify(int percent) {
-            return new Effects(speedPercent, efficiencySlowPercent, allowOverclock, lavaOP, percent);
+            return new Effects(speedPercent, efficiencySlowPercent, lavaOP, percent);
         }
     }
-
-    /** Overclock: this many times the speed. */
-    public static final double OVERCLOCK_SPEED = 2.0;
 
     /** How many times the tier's speed the active modules give a head (1 with none). */
     public static double speedFactor(Effects e, Active a) {
         double f = 1 + Math.max(0, e.speedPercent()) / 100.0 * a.count(Kind.SPEED);
         f *= Math.pow(1 - Math.max(0, Math.min(90, e.efficiencySlowPercent())) / 100.0, a.count(Kind.EFFICIENCY));
-        if (a.has(Kind.OVERCLOCK)) f *= OVERCLOCK_SPEED;
         return f;
     }
 

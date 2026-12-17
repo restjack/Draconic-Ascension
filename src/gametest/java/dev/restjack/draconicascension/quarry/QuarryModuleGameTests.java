@@ -51,7 +51,7 @@ public final class QuarryModuleGameTests {
                 new DAGameTests.Test("quarry_module_liquid_void", box, 300, QuarryModuleGameTests::liquidVoid),
                 new DAGameTests.Test("quarry_module_filter", box, 200, QuarryModuleGameTests::filter),
                 new DAGameTests.Test("quarry_ores_only_removed", box, 200, QuarryModuleGameTests::oresOnlyRemoved),
-                new DAGameTests.Test("quarry_module_muffler", box, 40, QuarryModuleGameTests::muffler),
+                new DAGameTests.Test("quarry_sound_volume", box, 40, QuarryModuleGameTests::soundVolume),
                 new DAGameTests.Test("quarry_module_cost", box, 200, QuarryModuleGameTests::cost),
                 new DAGameTests.Test("quarry_module_creative_switches", box, 40, QuarryModuleGameTests::creativeSwitches),
                 new DAGameTests.Test("quarry_module_upgrade_keeps", box, 100, QuarryModuleGameTests::upgradeKeeps));
@@ -108,7 +108,7 @@ public final class QuarryModuleGameTests {
         h.assertValueEqual(t.insertModule(null, module(h, "item_draconic_laser_fortune")), "module.has", "one Fortune only");
         h.assertValueEqual(t.insertModule(null, module(h, "item_drake_laser_silk")), "module.clash", "Silk Touch refused next to Fortune");
         put(h, t, "item_drake_laser_shears");
-        ItemStack third = module(h, "item_drake_laser_muffler");
+        ItemStack third = module(h, "item_drake_laser_filter");
         h.assertValueEqual(t.insertModule(null, third), "module.slots_full", "Drake: two slots");
         h.assertTrue(third.getCount() == 1, "a refused module is not used up");
         h.assertValueEqual(t.insertModule(null, new ItemStack(Items.DIAMOND)), "module.not_module", "a diamond is no module");
@@ -121,9 +121,9 @@ public final class QuarryModuleGameTests {
         BlockPos other = s.controller().offset(0, 2, 0);
         h.setBlock(other, Quarries.CONTROLLERS.get(QuarryMath.WYVERN).get());
         QuarryTile w = h.getBlockEntity(other, QuarryTile.class);
-        for (String m : new String[]{"item_drake_laser_shears", "item_drake_laser_muffler", "item_drake_laser_filter", "item_wyvern_laser_restore"})
+        for (String m : new String[]{"item_drake_laser_shears", "item_drake_laser_liquid_void", "item_drake_laser_filter", "item_wyvern_laser_restore"})
             put(h, w, m);
-        h.assertValueEqual(w.insertModule(null, module(h, "item_drake_laser_liquid_void")), "module.slots_full", "Wyvern: four slots");
+        h.assertValueEqual(w.insertModule(null, module(h, "item_drake_laser_silk")), "module.slots_full", "Wyvern: four slots");
         h.setBlock(other.east(), Quarries.CONTROLLERS.get(QuarryMath.CREATIVE).get());
         QuarryTile c = h.getBlockEntity(other.east(), QuarryTile.class);
         h.assertValueEqual(c.insertModule(null, module(h, "item_drake_laser_shears")), "module.built_in", "Creative: built in");
@@ -266,21 +266,29 @@ public final class QuarryModuleGameTests {
         }).thenSucceed();
     }
 
-    /** Muffler: the synced flag goes on (the frame and the quarry's own sounds at a fifth) and off with its switch. */
-    static void muffler(GameTestHelper h) {
+    /**
+     * #530: the Sound volume (in place of the Muffler module): full at first, each step quieter (50, 20, off, back to
+     * full), the quarry's sounds at that share; kept in a save and on the dropped controller's data.
+     */
+    static void soundVolume(GameTestHelper h) {
         floor(h);
         Site s = site(h);
         QuarryTile t = build(h, s, QuarryMath.DRAKE, true);
-        put(h, t, "item_drake_laser_muffler");
-        h.startSequence()
-                .thenWaitUntil(() -> h.assertTrue(t.muffled.get(), "muffled"))
-                .thenExecute(() -> {
-                    h.assertTrue(Math.abs(t.volume(1F) - QuarryFrame.MUFFLED) < 1e-6, "its sounds at a fifth");
-                    ok(h, t.switchModule(null, QuarryModules.Kind.MUFFLER, false), "Muffler off");
-                })
-                .thenWaitUntil(() -> h.assertTrue(!t.muffled.get(), "switched off: not muffled"))
-                .thenExecute(() -> h.assertTrue(t.volume(1F) == 1F, "full volume"))
-                .thenSucceed();
+        h.assertValueEqual((int) t.volume.get(), QuarryVolume.FULL, "full at first");
+        h.assertTrue(t.volume(1F) == 1F, "full volume");
+        ok(h, t.stepVolume(null, 1), "quieter");
+        h.assertValueEqual((int) t.volume.get(), 50, "50%");
+        ok(h, t.stepVolume(null, 1), "quieter");
+        h.assertTrue(Math.abs(t.volume(1F) - 0.2F) < 1e-6, "its sounds at a fifth (the old Muffler)");
+        CompoundTag saved = t.data(true);
+        ok(h, t.stepVolume(null, 1), "off");
+        h.assertTrue(t.volume(1F) == 0F, "off: silent");
+        ok(h, t.stepVolume(null, -1), "louder");
+        h.assertValueEqual((int) t.volume.get(), QuarryVolume.MUFFLED, "back to 20%");
+        ok(h, t.stepVolume(null, 1), "off");
+        t.load(saved.copy(), true);
+        h.assertValueEqual((int) t.volume.get(), QuarryVolume.MUFFLED, "loaded from the controller's data");
+        h.succeed();
     }
 
     // ------------------------------------------------------------------ cost
@@ -332,7 +340,7 @@ public final class QuarryModuleGameTests {
         Site s = site(h);
         QuarryTile t = build(h, s, QuarryMath.CREATIVE, true);
         h.assertTrue(t.fitted().isEmpty(), "nothing fitted");
-        h.assertValueEqual(QuarryModules.present(t.fitted(), t.tier()).size(), QuarryModules.Kind.values().length, "every kind built in");
+        h.assertValueEqual(QuarryModules.present(t.fitted(), t.tier()).size(), QuarryModules.Kind.used().size(), "every kind in use built in");
         h.assertTrue(t.activeModules().on().isEmpty(), "all off on a new one");
         ok(h, t.switchModule(null, QuarryModules.Kind.FORTUNE, true), "Fortune on");
         h.assertValueEqual(t.activeModules().fortune(), QuarryModules.MAX_FORTUNE, "Fortune III");
@@ -340,10 +348,11 @@ public final class QuarryModuleGameTests {
         h.assertTrue(t.activeModules().silk() && t.activeModules().fortune() == 0, "Silk Touch on turns Fortune off");
         ok(h, t.switchModule(null, QuarryModules.Kind.FORTUNE, true), "Fortune on again");
         h.assertTrue(!t.activeModules().silk() && t.activeModules().fortune() == 3, "Fortune on turns Silk Touch off");
-        for (QuarryModules.Kind k : new QuarryModules.Kind[]{QuarryModules.Kind.SHEARS, QuarryModules.Kind.LIQUID_VOID, QuarryModules.Kind.MUFFLER,
+        for (QuarryModules.Kind k : new QuarryModules.Kind[]{QuarryModules.Kind.SHEARS, QuarryModules.Kind.LIQUID_VOID,
                 QuarryModules.Kind.FILTER, QuarryModules.Kind.RESTORE})
             ok(h, t.switchModule(null, k, true), k.key + " on");
-        h.assertValueEqual(t.activeModules().on().size(), 6, "six on (Fortune or Silk Touch, never both)");
+        h.assertValueEqual(t.switchModule(null, QuarryModules.Kind.MUFFLER, true), "module.none", "no Muffler any more (#530)");
+        h.assertValueEqual(t.activeModules().on().size(), 5, "five on (Fortune or Silk Touch, never both)");
         ok(h, t.switchModule(null, QuarryModules.Kind.RESTORE, false), "Restore off");
         h.assertTrue(!t.activeModules().restore(), "Restore off");
         h.assertValueEqual(QuarryModules.withPercent(QuarryMath.cost(QuarryMath.Tuning.DEFAULT, QuarryMath.CREATIVE, 3), t.modulePercent()), 0L, "still free");
@@ -365,8 +374,8 @@ public final class QuarryModuleGameTests {
         t.testTuning = fast(0.05);
         laneToF(h, t, s, 1);
         put(h, t, "item_wyvern_laser_fortune");
-        put(h, t, "item_drake_laser_muffler");
-        ok(h, t.switchModule(null, QuarryModules.Kind.MUFFLER, false), "Muffler off");
+        put(h, t, "item_drake_laser_liquid_void");
+        ok(h, t.switchModule(null, QuarryModules.Kind.LIQUID_VOID, false), "Liquid Void off");
         ServerLevel level = h.getLevel();
         BlockPos abs = h.absolutePos(s.controller());
         h.startSequence()
@@ -387,7 +396,7 @@ public final class QuarryModuleGameTests {
                     h.assertValueEqual(up.tier(), QuarryMath.WYVERN, "tier");
                     h.assertTrue(up.jobOn.get(), "the job is kept");
                     h.assertValueEqual(up.fitted().size(), 2, "both modules kept");
-                    h.assertTrue(up.modulesOff().contains(QuarryModules.Kind.MUFFLER), "the switches kept");
+                    h.assertTrue(up.modulesOff().contains(QuarryModules.Kind.LIQUID_VOID), "the switches kept");
                     h.assertValueEqual(up.held.get(), 0, "nothing held");
 
                     // four modules on a Drake controller: two kept, two held
