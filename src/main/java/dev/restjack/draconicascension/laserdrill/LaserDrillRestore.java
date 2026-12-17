@@ -484,6 +484,14 @@ public final class LaserDrillRestore {
         /** An item taken for a block that could not go down. */
         void giveBack(Item item);
 
+        /**
+         * #527 (the Crystal Quarry): the block {@code item} goes down as when it is none of the spot's own ways (the
+         * filler gave another item in its place); {@code wanted} is the spot's first way's block. Null: that block.
+         */
+        default @Nullable BlockState standIn(Item item, BlockState wanted) {
+            return null;
+        }
+
         /** #476: the Rift Vault channel the last item taken came from; null: not a Vault. */
         default @Nullable String lastVault() {
             return null;
@@ -811,7 +819,7 @@ public final class LaserDrillRestore {
                     }
                     mined++;
                 }
-                BlockState state = stateFor(options, item);
+                BlockState state = stateFor(options, item, filler);
                 if (state.getBlock() instanceof FallingBlock && fallsFrom(level, pos)
                         || !level.isUnobstructed(state, pos, CollisionContext.empty())) {
                     filler.giveBack(item);
@@ -1234,9 +1242,11 @@ public final class LaserDrillRestore {
         return out;
     }
 
-    private static BlockState stateFor(List<Option> options, Item item) {
+    /** The block {@code item} puts down; #527: an item that is none of the ways goes down as the filler's stand-in, if it names one. */
+    private static BlockState stateFor(List<Option> options, Item item, Filler filler) {
         for (Option o : options) if (o.item() == item) return o.state();
-        return options.getFirst().state();
+        BlockState in = filler.standIn(item, options.getFirst().state());
+        return in != null ? in : options.getFirst().state();
     }
 
     private static Block block(String id) {

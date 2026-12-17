@@ -27,10 +27,11 @@ import static dev.restjack.draconicascension.quarry.QuarryGameTests.site;
 import static dev.restjack.draconicascension.quarry.QuarryModuleGameTests.put;
 
 /**
- * #511 follow-up: the Restore module's restore pass ({@link QuarryRestore}). Each test mines chunk F of land (stone at
- * y 1, dirt 2 to 4, grass at 5), then the pass fills it back from the chest: the plain shape where the seed can't be
- * asked, the seed copy's shape (its cave stays open) where it agrees, a partial fill when short of stone, and the cost of
- * each block put back. Numbers for a test go on its own block, never in the shared config.
+ * #511 follow-up: the Restore module's restore pass ({@link QuarryRestore}), #527 redesign: with Put land back As it
+ * digs. Each test mines chunk F of land (stone at y 1, dirt 2 to 4, grass at 5), then the pass fills it back from the
+ * chest: the plain shape where the seed can't be asked, the seed copy's shape (its cave stays open) where it agrees,
+ * dirt only (it fills with dirt, waits for blocks, carries on), and the cost of each block put back. Numbers for a test
+ * go on its own block, never in the shared config.
  */
 public final class QuarryRestoreGameTests {
     private QuarryRestoreGameTests() {}
@@ -40,7 +41,7 @@ public final class QuarryRestoreGameTests {
         return List.of(
                 new DAGameTests.Test("quarry_restore_refills", box, 600, QuarryRestoreGameTests::refills),
                 new DAGameTests.Test("quarry_restore_seed_shape", box, 600, QuarryRestoreGameTests::seedShape),
-                new DAGameTests.Test("quarry_restore_short", box, 600, QuarryRestoreGameTests::shortOfStone),
+                new DAGameTests.Test("quarry_restore_dirt_only", box, 900, QuarryRestoreGameTests::dirtOnly),
                 new DAGameTests.Test("quarry_restore_cost", DAGameTests.AIR_32x4x32, 300, QuarryRestoreGameTests::cost));
     }
 
@@ -73,6 +74,7 @@ public final class QuarryRestoreGameTests {
         h.setBlock(chest, Blocks.CHEST);
         laneToF(h, t, s, 1);
         put(h, t, "item_wyvern_laser_restore");
+        QuarryRestoreTabGameTests.asItDigs(t);
         return t;
     }
 
@@ -90,7 +92,8 @@ public final class QuarryRestoreGameTests {
 
     /**
      * No seed (another generator, say): the mined chunk is filled back as the plain shape of the ground kept before
-     * mining: grass on top, three dirt, stone. A block placed in the hole while the pass runs stays (only air is filled).
+     * mining: grass on top, three dirt, stone (from the cobblestone it dug: cobble places stone). A block placed in the
+     * hole while the pass runs stays (only air is filled). The blocks put back show the head's beam and their sound.
      */
     static void refills(GameTestHelper h) {
         floor(h);
@@ -128,6 +131,8 @@ public final class QuarryRestoreGameTests {
                     h.assertValueEqual(countIn(h, chest, Items.DIRT), 1, "the dirt the glass saved");
                     h.assertValueEqual(countIn(h, chest, Items.COBBLESTONE), 0, "the stone went back");
                     h.assertTrue(key(t).endsWith("restore.done"), "status: " + key(t));
+                    h.assertTrue(t.testFillFx > 0, "the beam and sound went with the blocks");
+                    h.assertTrue(t.testFillFx <= 1 + 1_279 / QuarryFill.FX_GAP, "at a capped rate: " + t.testFillFx);
                 })
                 .thenSucceed();
     }
@@ -194,10 +199,11 @@ public final class QuarryRestoreGameTests {
     }
 
     /**
-     * Short of stone (the Filter voids the cobblestone): the pass fills what it can, leaves the stone layer open, ends
-     * the job and says how many spots were left. Nothing is made from nothing.
+     * Dirt only (the Filter voids the cobblestone): the 1,024 dirt it dug fill from the bottom up, the stone layer too
+     * (with dirt), and the grass layer waits for blocks ("Waiting for blocks", the job kept). With 256 dirt more in the
+     * chest it carries on and the top comes back as grass. Nothing is made from nothing.
      */
-    static void shortOfStone(GameTestHelper h) {
+    static void dirtOnly(GameTestHelper h) {
         floor(h);
         Site s = site(h);
         land(h, s);
@@ -209,17 +215,25 @@ public final class QuarryRestoreGameTests {
         h.startSequence()
                 .thenIdle(2)
                 .thenExecute(() -> ok(h, t.start(null), "Start"))
-                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "done"))
+                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.NO_BLOCKS, "waits for blocks"))
                 .thenExecute(() -> {
                     for (int x = 0; x < 16; x++)
                         for (int z = 0; z < 16; z++) {
-                            h.assertBlockPresent(Blocks.AIR, s.inF(x, 1, z));
-                            h.assertBlockPresent(Blocks.DIRT, s.inF(x, 2, z));
-                            h.assertBlockPresent(Blocks.GRASS_BLOCK, s.inF(x, 5, z));
+                            h.assertBlockPresent(Blocks.DIRT, s.inF(x, 1, z)); // only dirt fed: the stone layer is dirt
+                            h.assertBlockPresent(Blocks.DIRT, s.inF(x, 4, z));
+                            h.assertBlockPresent(Blocks.AIR, s.inF(x, 5, z));
                         }
-                    h.assertValueEqual(t.restoreMissing(), 256, "the stone layer left open");
-                    h.assertValueEqual(t.restored(), 1_024L, "the dirt and grass put back");
-                    h.assertTrue(key(t).endsWith("restore.short"), "status: " + key(t));
+                    h.assertValueEqual(t.restored(), 1_024L, "the dirt it had put back");
+                    h.assertValueEqual(t.restoreMissing(), 256, "the grass layer waits");
+                    h.assertTrue(t.jobOn.get(), "the job is kept");
+                    var c = h.getBlockEntity(chest, net.minecraft.world.level.block.entity.ChestBlockEntity.class);
+                    for (int i = 0; i < 4; i++) c.setItem(i, new net.minecraft.world.item.ItemStack(Items.DIRT, 64));
+                })
+                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "done once more arrived"))
+                .thenExecute(() -> {
+                    for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) h.assertBlockPresent(Blocks.GRASS_BLOCK, s.inF(x, 5, z));
+                    h.assertValueEqual(t.restored(), 1_280L, "all back");
+                    h.assertValueEqual(countIn(h, chest, Items.DIRT), 0, "every dirt used");
                 })
                 .thenSucceed();
     }
@@ -240,6 +254,7 @@ public final class QuarryRestoreGameTests {
         h.setBlock(chest, Blocks.CHEST);
         laneToF(h, t, s, 1);
         put(h, t, "item_wyvern_laser_restore");
+        QuarryRestoreTabGameTests.asItDigs(t);
         h.assertValueEqual(t.modulePercent(), 0, "Restore adds nothing to a mined block");
         long mine = QuarryMath.cost(t.testTuning, QuarryMath.DRAKE, 1), place = QuarryRestore.blockCost(mine, 10);
         h.assertValueEqual(place, 510L, "10% of 5,100 OP");

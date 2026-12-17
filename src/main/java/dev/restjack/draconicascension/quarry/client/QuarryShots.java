@@ -48,6 +48,9 @@ public final class QuarryShots {
         list.add(new Shot("quarry_modules_creative", QuarryShots::modulesCreative, s -> {}));
         // #517: the Restore and Sides tabs
         list.add(new Shot("quarry_restore", QuarryShots::restore, s -> {}));
+        // #527 redesign: the Restore tab without the module (greyed), and the Job page while Restore fills
+        list.add(new Shot("quarry_restore_no_module", QuarryShots::restoreNoModule, s -> {}));
+        list.add(new Shot("quarry_filling", QuarryShots::filling, s -> {}));
         list.add(new Shot("quarry_sides", QuarryShots::sides, s -> {}));
         // part 5: stopped at a find, the info switches
         list.add(new Shot("quarry_found", QuarryShots::found, s -> {}));
@@ -225,24 +228,63 @@ public final class QuarryShots {
     }
 
     /**
-     * #517, the Restore tab: Dirt and stone, chunk by chunk, mined and storage, a 2-stack reserve; dirt, stone,
-     * cobblestone and sand on. The estimate: 1,024 dirt to hand of 1,280, stone enough, 40 sand short; the buffer 2,310.
+     * #527 redesign, the Restore tab: Put land back As it digs, Fill with Like before; needs and has: dirt 280 needed,
+     * 105 to hand (short, stone fills in), stone 7,898 needed, 424,552 to hand.
      */
     private static Screen restore() {
         QuarryTile t = restoreTile();
-        t.restoreSet.set(QuarryTile.restoreTag(dev.restjack.draconicascension.quarry.QuarryRestoreSettings.DEFAULT.withReserve(2)
-                .withSwitch(dev.restjack.draconicascension.quarry.QuarryRestoreSettings.SAND, true)));
-        net.minecraft.nbt.CompoundTag d = new net.minecraft.nbt.CompoundTag();
-        d.putLongArray("need", new long[]{1_280, 3_840, 40, 0, 0, 0});
-        d.putLongArray("have", new long[]{1_024, 4_416, 0, 0, 0});
-        net.minecraft.nbt.CompoundTag buf = new net.minecraft.nbt.CompoundTag();
-        buf.putLong("minecraft:dirt", 830);
-        buf.putLong("minecraft:cobblestone", 1_480);
-        d.put("buf", buf);
-        d.putLong("bufn", 2_310);
-        d.putLong("cap", QuarryTile.BUFFER_PER_HEAD);
-        t.screenData.set(d);
+        t.restoreSet.set(QuarryTile.restoreTag(dev.restjack.draconicascension.quarry.QuarryRestoreSettings.DEFAULT
+                .withPutBack(dev.restjack.draconicascension.quarry.QuarryRestoreSettings.PUT_AS_DIGS)));
+        restoreNumbers(t);
         return open(t, QuarryScreen.RESTORE);
+    }
+
+    private static void restoreNumbers(QuarryTile t) {
+        net.minecraft.nbt.CompoundTag d = new net.minecraft.nbt.CompoundTag();
+        d.putLongArray("need", new long[]{280, 7_898, 0});
+        d.putLongArray("have", new long[]{105, 424_552});
+        t.screenData.set(d);
+    }
+
+    /** #527 redesign: the same tab on a Draconic one without the Restore module: both switches and Restore greyed. */
+    private static Screen restoreNoModule() {
+        QuarryTile t = tile(QuarryMath.DRACONIC);
+        ManagedBytes.set(t.state, State.IDLE.ordinal());
+        restoreNumbers(t);
+        return open(t, QuarryScreen.RESTORE);
+    }
+
+    /**
+     * #527 redesign: the Job page while Restore fills a 12-chunk area: chunk 4 of 12, filled 3,200 of 8,100 blocks
+     * (39%), the map with three chunks filled and one at work.
+     */
+    private static Screen filling() {
+        QuarryTile t = restoreTile();
+        t.jobOn.set(true);
+        t.running.set(true);
+        t.fillJob.set(true);
+        t.filled.set(3_200);
+        t.fillTotal.set(8_100);
+        t.total.set(12);
+        t.chunkX.set(-14);
+        t.chunkZ.set(21);
+        t.costNow.set(QuarryMath.cost(QuarryMath.Tuning.DEFAULT, QuarryMath.DRACONIC, 1));
+        int[] cx = new int[12], cz = new int[12], ore = new int[12];
+        byte[] st = new byte[12];
+        for (int i = 0; i < 12; i++) {
+            cx[i] = -14 + i % 4;
+            cz[i] = 21 + i / 4;
+            ore[i] = -1;
+            st[i] = i < 3 ? QuarryTile.MAP_DONE : i == 3 ? QuarryTile.MAP_WORKING : QuarryTile.MAP_WAITING;
+        }
+        net.minecraft.nbt.CompoundTag m = new net.minecraft.nbt.CompoundTag();
+        m.putIntArray("cx", cx);
+        m.putIntArray("cz", cz);
+        m.putByteArray("st", st);
+        m.putIntArray("ore", ore);
+        t.map.set(m);
+        ManagedBytes.set(t.state, State.RESTORING.ordinal());
+        return open(t, QuarryScreen.JOB);
     }
 
     /**

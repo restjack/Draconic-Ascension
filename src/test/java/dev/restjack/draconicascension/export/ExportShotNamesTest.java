@@ -61,6 +61,7 @@ class ExportShotNamesTest {
             "quarry_found", // #511 part 5
             "quarry_control", "quarry_redstone", // #515: the Control panel and the red Control tab
             "quarry_restore", "quarry_sides", // #517: the Restore and Sides tabs
+            "quarry_restore_no_module", "quarry_filling", // #527 redesign: the Restore tab without the module, the Job page filling
             "chrono_running", "chrono_no_power", "chrono_idle", "chrono_creative", "chrono_settings", "chrono_info"); // #512: the Chrono Crystal
     /** #409: the export's Draconic Evolution shots: only DeShots makes de_ shots, so {@code --only de_} takes them alone. */
     private static final String DE_SHOTS = "dev.restjack.draconicascension.export.client.DeShots";

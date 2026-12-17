@@ -595,7 +595,9 @@ public final class QuarryMath {
         /** #511 follow-up: the job is mined and the Restore module puts the land back ({@link QuarryRestore}). */
         RESTORING("restoring"),
         /** #515: the redstone Control stops it (With signal / Without signal / Always off); the job is kept. */
-        REDSTONE("redstone");
+        REDSTONE("redstone"),
+        /** #527 redesign: Put land back or Restore is out of dirt and stone; it carries on when more arrive in the storage. */
+        NO_BLOCKS("no_blocks");
 
         private final String key;
 
@@ -615,7 +617,7 @@ public final class QuarryMath {
         /** True while the job is paused and waits for something (not stopped, not done). */
         public boolean waiting() {
             return this == NO_POWER || this == OUTPUT_FULL || this == PROTECTED || this == BORDER || this == OWNER_AWAY
-                    || this == NOT_FORMED || this == FEATURE_OFF || this == FORGOTTEN || this == FOUND || this == REDSTONE;
+                    || this == NOT_FORMED || this == FEATURE_OFF || this == FORGOTTEN || this == FOUND || this == REDSTONE || this == NO_BLOCKS;
         }
     }
 
@@ -623,7 +625,7 @@ public final class QuarryMath {
     public static int colour(State s) {
         return switch (s) {
             case RUNNING, LOADING, FINISHED, RESTORING -> 0;
-            case IDLE, STOPPED, OUTPUT_FULL, PROTECTED, BORDER, OWNER_AWAY, FORGOTTEN, FOUND, REDSTONE -> 1;
+            case IDLE, STOPPED, OUTPUT_FULL, PROTECTED, BORDER, OWNER_AWAY, FORGOTTEN, FOUND, REDSTONE, NO_BLOCKS -> 1;
             default -> 2;
         };
     }
@@ -661,7 +663,7 @@ public final class QuarryMath {
     public static int loadedChunks(State s) {
         return switch (s) {
             case RUNNING, LOADING, PROTECTED, BORDER, RESTORING -> 2;
-            case NO_POWER, OUTPUT_FULL, FOUND, REDSTONE -> 1; // #515: a redstone pause lets the mined chunk go
+            case NO_POWER, OUTPUT_FULL, FOUND, REDSTONE, NO_BLOCKS -> 1; // #515: a redstone pause lets the mined chunk go
             default -> 0;
         };
     }

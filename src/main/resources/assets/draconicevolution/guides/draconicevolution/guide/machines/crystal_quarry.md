@@ -66,13 +66,11 @@ These are the defaults; server owners can change them in the `[crystalQuarry]` s
 - **Box**: an exact box (width, length and height) on a side of the quarry, or marked with the Laser Drill. It may start above the quarry to cut into a hill.
 - **Tunnel**: a square tunnel 3 x 3 to 9 x 9 at a set Y, up to 1024 blocks long, with a floor and torches from the storage next to it.
 
-The Setup page picks what the job does: **Dig** (mine it all), **Ores**, **Drain** or **Fill**.
+The Setup page picks what the job does: **Dig** (mine it all), **Ores** or **Drain**.
 
 **Ores only** (every mode): mines only the ores and puts their stone back, so the ground stays whole. It needs no module and costs no extra power.
 
 **Drain** (Drain only, needs Liquid Void): only clears the water and lava in the area into a tank (or away) and mines nothing else, to empty a lake or a lava pool.
-
-**Fill** (Restore only, Box or Lane, needs Restore): mines nothing and fills the area back. The shape comes from this quarry's saved ground, else the world seed, else level ground like the land around it. It fills only air below the old ground, never your builds, and costs only the Restore cost.
 
 ## Water and lava
 
@@ -106,23 +104,21 @@ From the Laser Drill: Fortune, Silk Touch, Shears, Liquid Void, Muffler, Filter 
 - **Muffler**: the frame and the quarry play their sounds at a fifth.
 - **Filter**: drops set to Void are destroyed, the rest go to storage. Copy the boxes from a drill on the Modules page.
 
-- **Restore**: it powers Restore, Fill (Restore only) and the Job page's Restore, with blocks from what the quarry mines and its storage. The quarry fills the holes back to the land's first shape (from the world seed; where that can't be read, level ground up to where it was, with its top block such as grass on top). It never makes blocks from nothing (Creative does). Short of blocks, it fills what it can and says how many spots were left open. Each block put back costs some power. It only fills air the job made, never blocks placed since, and not in a Tunnel.
+- **Restore**: it puts the land back. The Restore tab's Put land back and the Restore button need it; without it they are greyed and say "Needs the Restore module". It never makes blocks from nothing (Creative does). Each block put back costs some power. It only fills air, never blocks placed since, and not in a Tunnel.
 
 ### Restore tab
 
-- **Material**: Dirt and stone, or Original (the real blocks, as the Laser Drill; more power).
-- **Timing**: Each chunk (fills a chunk right after mining it) or After job (one pass at the end).
-- **Take from**: Mined, Mined + store, or Storage.
-- **Reserve**: stacks of each item it never takes from storage.
-- **Items**: a switch each. Dirt, stone and cobblestone are on at first.
-- It keeps the dirt and stone it mines in a buffer for Restore. Ores and the rest go to storage.
-- The estimate shows what the land needs and what it has to hand.
-- **Restore now** fills the last finished job's area back, the same way as Fill.
+- **Put land back**: Off (at first) or As it digs: once a chunk is mined, the quarry fills it back before it moves on to the next.
+- **Fill with**: Like before (the land's own shape: its saved ground, else the world seed, else level ground like the land around it; caves stay open, ores come back as stone) or Dirt and stone (every gap up to the old ground made solid, grass on top).
+- The blocks come from the storage, where the mined blocks go anyway (any side but Off). Only dirt there: it fills with dirt. Only stone: stone. Both: dirt on top and stone below; when one runs out, the other is used. Cobblestone counts as stone and goes down as real stone (cobbled deepslate as deepslate).
+- Out of blocks, it waits ("Waiting for blocks") and carries on when more arrive.
+- The needs and has lines show what the land needs back and the dirt and stone to hand.
+- **Restore** fills an area back and mines nothing: the stopped or finished job's area, or the Setup area. It works on land dug by hand too. The first press shows the cost, a second press starts it. It fills chunk by chunk, a block at a time, at the speed the quarry digs (Speed modules and Extra Heads count), with the head's beam on each block. The Job page shows "Filled" and how many blocks are left. The same button is on the Job page.
 
 ### Sides tab
 
 - The quarry and the storage touching it, in 3D. Drag to turn.
-- Click a chest or tank to change it: Out (drops), In (feeds Restore), Both or Off.
+- Click a chest or tank to change it: Out (drops), In, Both or Off. Restore takes its dirt and stone from any of them but Off.
 - At first a Rift Vault is Both and other storage is Out.
 - The settings stay on the controller when you break it.
 
