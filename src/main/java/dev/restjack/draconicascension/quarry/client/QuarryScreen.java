@@ -81,7 +81,8 @@ import static dev.restjack.draconicascension.quarry.QuarryMath.State;
 public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     static final String P = "screen.draconicascension.quarry.";
     private static final GuiToolkit TK = new GuiToolkit("screen.draconicascension.quarry");
-    private static final int W = 240, X = 26, PILL_X = 64, CW = W - 6 - X, ROW = SidePanel.ROW, TAB_LINE = 0xFF3A8FB7;
+    /** Package-private for {@code QuarryJobLayoutTest} (constants: reading them loads no client class). */
+    static final int W = 240, X = 26, PILL_X = 64, CW = W - 6 - X, ROW = SidePanel.ROW, TAB_LINE = 0xFF3A8FB7;
     static final String[] PAGES = {"setup", "job", "queue", "modules", "restore", "sides"};
     /** #517: Restore (the restore pass's settings) and Sides (the storage touching it, in 3D). */
     public static final int SETUP = 0, JOB = 1, QUEUE = 2, MODULES = 3, RESTORE = 4, SIDES = 5;
@@ -95,7 +96,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     private static final int DO_X = 68;
     /** Part 4b: Creative's built-in modules, two columns of this many rows, this high. */
     private static final int CREATIVE_ROWS = 9, CREATIVE_ROW = 11;
-    private static final int TAB_Y = 15, PAGE_Y = 34, PREVIEW_Y = PAGE_Y + 6 * ROW, EST_Y = PREVIEW_Y + ROW + 1,
+    static final int TAB_Y = 15, PAGE_Y = 34, PREVIEW_Y = PAGE_Y + 6 * ROW, EST_Y = PREVIEW_Y + ROW + 1,
             BUTTONS_Y = EST_Y + 22, STATUS_Y = BUTTONS_Y + 20, H = STATUS_Y + 30;
     private static final long REPLY_MS = 3000;
 
@@ -919,26 +920,35 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     // ------------------------------------------------------------------ Job and Queue
 
     private void buildJob(GuiElement<?> g) {
+        QuarryJobLayout l = jobLayout(); // #528: worked out (and tested) in plain numbers
         SidePanel.flatHeading(g, X, PAGE_Y, CW, tr("job"));
-        place(StatRows.create(g, this::jobRows).setTooltip(this::jobTip), g, X, PAGE_Y + 13, CW, StatRows.height(5));
-        place(text(g, this::queueLine), g, X, PAGE_Y + 15 + StatRows.height(5), CW, 9);
+        at(StatRows.create(g, this::jobRows).setTooltip(this::jobTip), g, l.stats);
+        at(text(g, this::queueLine), g, l.queue);
         // part 4b: the job's map (lane or area, a cell a chunk) and what the heads and the Ore Scanner found
-        int my = PAGE_Y + 15 + StatRows.height(5) + 12, mh = BUTTONS_Y - 3 - my, mw = 100;
-        place(new QuarryJobMap(g, () -> tile, this::mapCellTip).setTooltip(this::mapTip), g, X + CW - mw, my, mw, mh);
-        place(text(g, this::headsLine).setTooltip(this::mapTip), g, X, my + 2, CW - mw - 4, 9);
-        place(text(g, this::mapLine).setTooltip(this::mapTip), g, X, my + 13, CW - mw - 4, 9);
-        place(text(g, this::oresLine).setTooltip(this::mapTip), g, X, my + 24, CW - mw - 4, 9);
-        // part 5: the info switches: chat alerts, the beacon over the working chunk, stop at finds
-        int iy = BUTTONS_Y - 33, half = (CW - mw - 4) / 2;
-        SidePanel.flatToggleRow(g, X, iy, () -> !tile.alertsMuted.get(), () -> tile.requestInfo(QuarryTile.INFO_MUTE, !tile.alertsMuted.get()),
+        at(new QuarryJobMap(g, () -> tile, this::mapCellTip).setTooltip(this::mapTip), g, l.mapBox);
+        at(text(g, this::headsLine).setTooltip(this::mapTip), g, l.heads);
+        at(text(g, this::mapLine).setTooltip(this::mapTip), g, l.map);
+        at(text(g, this::oresLine).setTooltip(this::mapTip), g, l.ores);
+        // part 5: the info switches: chat alerts, the beacon over the working chunk, stop at finds (#528: on its own row)
+        SidePanel.flatToggleRow(g, l.alerts.x(), l.alerts.y() - 3, () -> !tile.alertsMuted.get(), () -> tile.requestInfo(QuarryTile.INFO_MUTE, !tile.alertsMuted.get()),
                 tr("alerts"), () -> infoTip("alerts", !tile.alertsMuted.get()));
-        SidePanel.flatToggleRow(g, X + half, iy, () -> tile.beacon.get(), () -> tile.requestInfo(QuarryTile.INFO_BEACON, !tile.beacon.get()),
+        SidePanel.flatToggleRow(g, l.beacon.x(), l.beacon.y() - 3, () -> tile.beacon.get(), () -> tile.requestInfo(QuarryTile.INFO_BEACON, !tile.beacon.get()),
                 tr("beacon"), () -> infoTip("beacon", tile.beacon.get()));
-        SidePanel.flatToggleRow(g, X, iy + 15, () -> tile.stopFinds.get(), () -> tile.requestInfo(QuarryTile.INFO_FINDS, !tile.stopFinds.get()),
+        SidePanel.flatToggleRow(g, l.finds.x(), l.finds.y() - 3, () -> tile.stopFinds.get(), () -> tile.requestInfo(QuarryTile.INFO_FINDS, !tile.stopFinds.get()),
                 tr("finds"), () -> infoTip("finds", tile.stopFinds.get()));
-        // #527: Restore, a fill-only pass over the job's area (or the Setup area); the first press shows the cost
-        place(FlatButton.create(g, () -> tr(tile.fillAskShown() != null ? "fill.confirm" : "fill")).setTooltip(this::fillTip)
-                .setDisabled(() -> tile.running.get()).onPress(tile::requestFill), g, X + half, iy + 16, half, 13);
+        // #527: Restore, a fill-only pass over the job's area (or the Setup area); the first press shows the cost.
+        // #528: under the map, on a row of its own (it sat on the Stop at finds name)
+        at(FlatButton.create(g, () -> tr(tile.fillAskShown() != null ? "fill.confirm" : "fill")).setTooltip(this::fillTip)
+                .setDisabled(() -> tile.running.get()).onPress(tile::requestFill), g, l.fill);
+    }
+
+    /** #528: the Job page's parts, from this screen's numbers. */
+    static QuarryJobLayout jobLayout() {
+        return new QuarryJobLayout(X, CW, PAGE_Y, BUTTONS_Y, StatRows.height(5));
+    }
+
+    private static <E extends GuiElement<?>> E at(E e, GuiElement<?> parent, QuarryJobLayout.Rect r) {
+        return place(e, parent, r.x(), r.y(), r.w(), r.h());
     }
 
     /** #527: the Job page's Restore: what it fills, with what, and the cost the first press showed. */

@@ -140,4 +140,47 @@ class QuarryFrameTest {
         assertTrue(QuarryFrame.walkVolume(false) <= 0.5F, "quiet");
         assertTrue(QuarryFrame.walkVolume(true) < QuarryFrame.walkVolume(false));
     }
+
+    @Test
+    void groundIsReadOnTheRingOutsideThePiece() {
+        // #528: a piece x 0..15, z 32..47: its corners in the frame's order, its middle, then 8 spots just outside it
+        int[][] at = QuarryFrame.groundSpots(0, 32, 15, 47);
+        assertEquals(13, at.length);
+        assertArrayEquals(new int[]{0, 32}, at[0]);
+        assertArrayEquals(new int[]{15, 32}, at[1]);
+        assertArrayEquals(new int[]{15, 47}, at[2]);
+        assertArrayEquals(new int[]{0, 47}, at[3]);
+        assertArrayEquals(new int[]{7, 39}, at[4]);
+        for (int i = 5; i < at.length; i++) {
+            boolean outside = at[i][0] < 0 || at[i][0] > 15 || at[i][1] < 32 || at[i][1] > 47;
+            boolean touches = at[i][0] >= -1 && at[i][0] <= 16 && at[i][1] >= 31 && at[i][1] <= 48;
+            assertTrue(outside && touches, "spot " + i + " is on the ring just outside");
+        }
+    }
+
+    @Test
+    void railsStayAtTheLandAfterThePitIsDug() {
+        // #528: resumed after digging, the inside reads the pit floor (y 10) but the ring reads the land (y 70)
+        int highest = Math.max(10, 70);
+        assertEquals(73, QuarryFrame.railY(highest, 200), 1e-9, "3 over the land, not over the pit");
+        assertEquals(53, QuarryFrame.railY(highest, 49), 1e-9, "never over the piece's top + 1");
+    }
+
+    @Test
+    void feetFollowTheLayerDown() {
+        // #525: rails at y 73, corner ground at y 70, piece bottom at y -60
+        double rails = 73;
+        assertEquals(69, QuarryFrame.foot(70, QuarryFrame.NO_LAYER, -60, rails), 1e-9, "not started: on the ground (4 under the rails)");
+        assertEquals(69, QuarryFrame.foot(70, 72, -60, rails), 1e-9, "first layer: still 4 under the rails");
+        assertEquals(40, QuarryFrame.foot(70, 40, -60, rails), 1e-9, "down to the layer being mined");
+        assertEquals(12, QuarryFrame.foot(70, 12, -60, rails), 1e-9, "and further down as it goes");
+        assertEquals(30, QuarryFrame.foot(30, 40, -60, rails), 1e-9, "a corner in a dip: its lower ground");
+        assertEquals(-60, QuarryFrame.foot(70, -64, -60, rails), 1e-9, "never under the piece's bottom");
+        double last = Double.MAX_VALUE;
+        for (int y = 72; y >= -60; y--) {
+            double f = QuarryFrame.foot(70, y, -60, rails);
+            assertTrue(f <= last, "the foot never goes back up");
+            last = f;
+        }
+    }
 }

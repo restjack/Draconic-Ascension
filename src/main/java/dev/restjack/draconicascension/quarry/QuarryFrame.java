@@ -49,6 +49,38 @@ public final class QuarryFrame {
         return last == Long.MIN_VALUE || now - last >= gap || now < last;
     }
 
+    // ------------------------------------------------------------------ #528 / #525: the client frame's height and feet
+
+    /** The frame tag's layer when the piece has not started (no layer mined yet). */
+    public static final int NO_LAYER = Integer.MIN_VALUE;
+
+    /**
+     * #528: where the client reads the ground (the heightmap) for the frame of piece {@code x0..x1}, {@code z0..z1}: its
+     * four corners (in the frame's order: north-west, north-east, south-east, south-west), its middle, then eight spots
+     * on the ring just outside it (corners and side middles). Inside, the ground is the pit floor once the piece is dug
+     * (a resumed job, a reloaded world); the ring stays at the land's height, so the rails stand at the top.
+     */
+    public static int[][] groundSpots(int x0, int z0, int x1, int z1) {
+        int mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+        return new int[][]{{x0, z0}, {x1, z0}, {x1, z1}, {x0, z1}, {mx, mz},
+                {x0 - 1, z0 - 1}, {mx, z0 - 1}, {x1 + 1, z0 - 1}, {x1 + 1, mz}, {x1 + 1, z1 + 1}, {mx, z1 + 1}, {x0 - 1, z1 + 1}, {x0 - 1, mz}};
+    }
+
+    /** The rail height: 3 blocks over the highest ground found ({@code highest}), the ground taken no higher than the piece's top + 1. */
+    public static double railY(int highest, int pieceTop) {
+        return Math.min(highest, pieceTop + 1) + 3;
+    }
+
+    /**
+     * #525: a pylon's foot: down to the layer being mined ({@code layer}; {@link #NO_LAYER}: not started) or the ground
+     * at its corner ({@code ground}), the lower of the two; at least 4 blocks under the rails, never under the piece's
+     * bottom.
+     */
+    public static double foot(int ground, int layer, int bottom, double railY) {
+        int low = layer == NO_LAYER ? ground : Math.min(ground, layer);
+        return Math.max(bottom, Math.min(low, railY - 4));
+    }
+
     /**
      * How far a piece is, 0 to {@link #FILL_STEPS}: the layers done from {@code top} down to {@code bottom}, the layer at
      * {@code y} counted by its cells done ({@code cell} of {@code cells}). Not started ({@code top} below {@code bottom}): 0.

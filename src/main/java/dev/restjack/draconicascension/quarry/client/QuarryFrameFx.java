@@ -129,6 +129,33 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
         return t.muffled.get();
     }
 
+    // ------------------------------------------------------------------ #528 / #525: rail height and feet
+
+    /**
+     * Reads the ground for piece {@code p} once (13 heightmap reads, {@link QuarryFrame#groundSpots}): each corner's into
+     * {@code ground}, and returns the rail height from the highest ground inside or on the ring just outside it (#528:
+     * a dug piece's inside is the pit floor; the ring keeps the land's height). Spots in chunks not loaded here are
+     * skipped; NaN while the piece's own chunk is not loaded.
+     */
+    static double measureGround(ClientLevel level, int[] p, int[] ground) {
+        if (!level.hasChunk(p[0] >> 4, p[1] >> 4)) return Double.NaN;
+        int[][] at = QuarryFrame.groundSpots(p[0], p[1], p[2], p[3]);
+        int top = Integer.MIN_VALUE;
+        for (int i = 0; i < at.length; i++) {
+            boolean loaded = level.hasChunk(at[i][0] >> 4, at[i][1] >> 4);
+            int g = loaded ? level.getHeight(Heightmap.Types.WORLD_SURFACE, at[i][0], at[i][1]) : Integer.MIN_VALUE;
+            if (i < 4) ground[i] = loaded ? g : p[5];
+            if (loaded) top = Math.max(top, g);
+        }
+        return QuarryFrame.railY(top, p[4]);
+    }
+
+    /** #525: the pylons' feet from the corners' ground and the layer being mined (no world read). */
+    static void feet(double[] foot, int[] ground, int layer, int @Nullable [] p, double frameY) {
+        if (p == null) return;
+        for (int i = 0; i < 4; i++) foot[i] = QuarryFrame.foot(ground[i], layer, p[5], frameY);
+    }
+
     // ------------------------------------------------------------------ one beam
 
     /** A beam kept from tick to tick (a new one when its old one faded). */
@@ -155,9 +182,15 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
         /** The piece shown ({@link QuarryTile#framePiece}) and the tag it came from. */
         int @Nullable [] piece;
         private Object pieceFrom;
-        /** The frame's rail height and each pylon's foot, found once a piece (from the heightmap here). */
+        /**
+         * The frame's rail height and each pylon's foot. The rail height and the corners' ground are read once a piece
+         * (from the heightmap here, #528: with the ring outside the piece); the feet are worked out again (no world
+         * read) when the layer being mined changes (#525: they follow the pit down).
+         */
         double frameY;
         private final double[] foot = new double[4];
+        private final int[] ground = new int[4];
+        private int layer = QuarryFrame.NO_LAYER;
         private boolean measured;
         /** A move: from this point (x, y, z: the last piece's middle, or the controller) since {@code moveStart}. */
         private double @Nullable [] moveFrom;
@@ -267,6 +300,11 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
                 boolean first = pieceFrom == null; // just came into view: no move, it stands where it is
                 pieceFrom = tag;
                 int[] next = QuarryTile.framePiece(tag);
+                int ly = QuarryTile.frameLayer(tag);
+                if (ly != layer) { // #525: the main head went down a layer: the feet follow
+                    layer = ly;
+                    if (measured) feet(foot, ground, layer, piece, frameY);
+                }
                 adoptHeads(QuarryTile.frameHeads(tag));
                 if (!first && next != null && java.util.Arrays.equals(next, piece)) return; // part 4b: only an Extra Head's piece or fill changed
                 int[] old = piece;
@@ -302,25 +340,19 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
                 for (HeadFx h : heads)
                     if (h.p[0] == p[0] && h.p[1] == p[1] && h.p[2] == p[2] && h.p[3] == p[3] && h.p[4] == p[4] && h.p[5] == p[5]) keep = h;
                 if (keep == null) keep = new HeadFx(p);
-                keep.p = p;
+                else keep.update(p);
                 out.add(keep);
             }
             heads.clear();
             heads.addAll(out);
         }
 
-        /** The rail height (a few blocks over the highest ground at the corners and middle) and the pylons' feet. */
+        /** The rail height and the pylons' feet ({@link #measureGround}). */
         private void measure(ClientLevel level, int[] p) {
-            if (!level.hasChunk(p[0] >> 4, p[1] >> 4)) return;
-            int[][] at = {{p[0], p[1]}, {p[2], p[1]}, {p[2], p[3]}, {p[0], p[3]}};
-            int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, (p[0] + p[2]) / 2, (p[1] + p[3]) / 2);
-            int[] ground = new int[4];
-            for (int i = 0; i < 4; i++) {
-                ground[i] = level.getHeight(Heightmap.Types.WORLD_SURFACE, at[i][0], at[i][1]);
-                top = Math.max(top, ground[i]);
-            }
-            frameY = Math.min(top, p[4] + 1) + 3;
-            for (int i = 0; i < 4; i++) foot[i] = Math.max(p[5], Math.min(ground[i], frameY - 4));
+            double y = measureGround(level, p, ground);
+            if (Double.isNaN(y)) return;
+            frameY = y;
+            feet(foot, ground, layer, p, frameY);
             measured = true;
         }
 
@@ -424,6 +456,7 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
         int[] p;
         double frameY;
         private final double[] foot = new double[4];
+        private final int[] ground = new int[4];
         private boolean measured;
         private final Slot[] pylons = Fx.slots(4), crystals = Fx.slots(4), rails = Fx.slots(4);
         private final Slot laser = new Slot();
@@ -432,19 +465,25 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
             this.p = p;
         }
 
-        /** The rail height and the feet, found once (from the heightmap here); false while its chunk is not loaded. */
+        /** #525: the layer this head mines ({@code p[7]}; older tags have none). */
+        private int layer() {
+            return p.length > 7 ? p[7] : QuarryFrame.NO_LAYER;
+        }
+
+        /** A new tag for the same piece: the feet follow the layer (no world read). */
+        void update(int[] next) {
+            int old = layer();
+            p = next;
+            if (measured && layer() != old) feet(foot, ground, layer(), p, frameY);
+        }
+
+        /** The rail height and the feet, read once (from the heightmap here, #528: with the ring outside); false while its chunk is not loaded. */
         boolean measure(ClientLevel level) {
             if (measured) return true;
-            if (!level.hasChunk(p[0] >> 4, p[1] >> 4)) return false;
-            int[][] at = {{p[0], p[1]}, {p[2], p[1]}, {p[2], p[3]}, {p[0], p[3]}};
-            int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, (p[0] + p[2]) / 2, (p[1] + p[3]) / 2);
-            int[] ground = new int[4];
-            for (int i = 0; i < 4; i++) {
-                ground[i] = level.getHeight(Heightmap.Types.WORLD_SURFACE, at[i][0], at[i][1]);
-                top = Math.max(top, ground[i]);
-            }
-            frameY = Math.min(top, p[4] + 1) + 3;
-            for (int i = 0; i < 4; i++) foot[i] = Math.max(p[5], Math.min(ground[i], frameY - 4));
+            double y = measureGround(level, p, ground);
+            if (Double.isNaN(y)) return false;
+            frameY = y;
+            feet(foot, ground, layer(), p, frameY);
             measured = true;
             return true;
         }
