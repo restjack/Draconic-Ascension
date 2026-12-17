@@ -13,19 +13,34 @@ class QuarryInfoTest {
         assertEquals(Cause.FULL, Cause.of(QuarryMath.State.OUTPUT_FULL));
         for (QuarryMath.State s : new QuarryMath.State[]{QuarryMath.State.PROTECTED, QuarryMath.State.BORDER, QuarryMath.State.FEATURE_OFF})
             assertEquals(Cause.BLOCKED, Cause.of(s), s.name());
-        assertEquals(Cause.FOUND, Cause.of(QuarryMath.State.FOUND));
+        assertEquals(Cause.BLOCKS, Cause.of(QuarryMath.State.NO_BLOCKS), "#535: waiting for blocks is a problem");
         for (QuarryMath.State s : new QuarryMath.State[]{QuarryMath.State.RUNNING, QuarryMath.State.STOPPED, QuarryMath.State.IDLE,
-                QuarryMath.State.OWNER_AWAY, QuarryMath.State.FORGOTTEN, QuarryMath.State.LOADING, QuarryMath.State.FINISHED})
+                QuarryMath.State.OWNER_AWAY, QuarryMath.State.FORGOTTEN, QuarryMath.State.LOADING, QuarryMath.State.FINISHED, QuarryMath.State.FOUND})
             assertNull(Cause.of(s), s.name() + " is no stop worth an alert (finish is an event of its own)");
     }
 
+    /** #535: the retired find pause keeps its number, so the states after it keep theirs (saved remote looks, synced state). */
     @Test
-    void foundStateWaitsAndKeepsOnlyItsOwnChunk() {
-        assertTrue(QuarryMath.State.FOUND.waiting());
-        assertEquals(1, QuarryMath.colour(QuarryMath.State.FOUND), "painted as waiting");
-        assertEquals(1, QuarryMath.loadedChunks(QuarryMath.State.FOUND), "only its own chunk while it waits");
-        assertEquals(QuarryMath.State.FOUND, QuarryMath.State.of(QuarryMath.State.FOUND.ordinal()));
-        assertEquals("found", QuarryMath.State.FOUND.key());
+    void retiredFoundKeepsTheStateNumbers() {
+        assertEquals(13, QuarryMath.State.FOUND.ordinal());
+        assertEquals(14, QuarryMath.State.RESTORING.ordinal());
+        assertEquals(16, QuarryMath.State.NO_BLOCKS.ordinal());
+    }
+
+    /** #535: Alerts, a 3-way choice: Off (a new quarry), Problems only, Problems + done; a part 5 save keeps what it had. */
+    @Test
+    void alertModes() {
+        assertFalse(QuarryInfo.problems(QuarryInfo.ALERTS_OFF));
+        assertFalse(QuarryInfo.doneAlerts(QuarryInfo.ALERTS_OFF));
+        assertTrue(QuarryInfo.problems(QuarryInfo.ALERTS_PROBLEMS));
+        assertFalse(QuarryInfo.doneAlerts(QuarryInfo.ALERTS_PROBLEMS));
+        assertTrue(QuarryInfo.problems(QuarryInfo.ALERTS_ALL));
+        assertTrue(QuarryInfo.doneAlerts(QuarryInfo.ALERTS_ALL));
+        assertEquals(QuarryInfo.ALERTS_OFF, QuarryInfo.alertMode(7), "anything else is Off");
+        assertEquals(QuarryInfo.ALERTS_OFF, QuarryInfo.loadAlertMode(-1, false, false), "a new quarry: Off");
+        assertEquals(QuarryInfo.ALERTS_ALL, QuarryInfo.loadAlertMode(-1, true, false), "a part 5 save with alerts on keeps them all");
+        assertEquals(QuarryInfo.ALERTS_OFF, QuarryInfo.loadAlertMode(-1, true, true), "a part 5 save, muted: Off");
+        assertEquals(QuarryInfo.ALERTS_PROBLEMS, QuarryInfo.loadAlertMode(QuarryInfo.ALERTS_PROBLEMS, true, false), "its own choice");
     }
 
     @Test
@@ -66,12 +81,7 @@ class QuarryInfoTest {
         assertEquals(Cause.FULL, t.feed(Cause.FULL, 2, false), "another cause: its own alert");
         assertNull(t.feed(Cause.POWER, 3, false), "power again within the repeat time");
         assertNull(t.feed(null, 4, false));
-        assertEquals(Cause.FOUND, t.feed(Cause.FOUND, 5, false), "a find alerts at once");
-        assertNull(t.feed(null, 6, false));
-        assertEquals(Cause.FOUND, t.feed(Cause.FOUND, 7, false), "each find alerts (no repeat gap for events)");
-        assertNull(t.feed(Cause.FOUND, 8, false), "the same find: once");
-        t.handled(Cause.FOUND);
-        assertEquals(Cause.FOUND, t.feed(Cause.FOUND, 9, false), "Continue, then the next find at once: alerts");
+        assertEquals(Cause.BLOCKS, t.feed(Cause.BLOCKS, 5, false), "#535: out of blocks, its own alert");
     }
 
     @Test
@@ -104,7 +114,7 @@ class QuarryInfoTest {
 
     @Test
     void readoutLimitedAndAged() {
-        QuarryInfo.Readout r = new QuarryInfo.Readout(QuarryMath.State.FOUND.ordinal(), 41, 3_600, 640, 75, 12, -14, 21, "spawner",
+        QuarryInfo.Readout r = new QuarryInfo.Readout(QuarryMath.State.NO_POWER.ordinal(), 41, 3_600, 640, 75, 12, -14, 21, "spawner",
                 "block.minecraft.spawner", true, 0);
         QuarryInfo.Readout lim = r.limited();
         assertFalse(lim.full());

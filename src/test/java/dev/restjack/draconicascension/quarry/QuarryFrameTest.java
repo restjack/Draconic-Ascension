@@ -10,6 +10,18 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** #511 part 3: the frame animation's maths ({@link QuarryFrame}) and the client setting's default. */
 class QuarryFrameTest {
+    /** #535: the Beacon in #521's status colours: violet works, amber waits, red for a problem, green done. */
+    @Test
+    void beaconColours() {
+        assertEquals(QuarryFrame.PURPLE, QuarryFrame.beaconRgb(QuarryMath.State.RUNNING, false));
+        assertEquals(QuarryFrame.ORANGE, QuarryFrame.beaconRgb(QuarryMath.State.RUNNING, true), "low power: amber");
+        for (QuarryMath.State s : new QuarryMath.State[]{QuarryMath.State.NO_POWER, QuarryMath.State.NO_BLOCKS, QuarryMath.State.STOPPED, QuarryMath.State.REDSTONE})
+            assertEquals(QuarryFrame.ORANGE, QuarryFrame.beaconRgb(s, false), s.key());
+        for (QuarryMath.State s : new QuarryMath.State[]{QuarryMath.State.OUTPUT_FULL, QuarryMath.State.PROTECTED, QuarryMath.State.BORDER})
+            assertEquals(QuarryFrame.RED, QuarryFrame.beaconRgb(s, false), s.key());
+        assertEquals(QuarryFrame.GREEN, QuarryFrame.beaconRgb(QuarryMath.State.FINISHED, false));
+    }
+
     @Test
     void settingDefaultsToFull() throws IOException {
         assertEquals(QuarryFrame.Look.FULL, QuarryFrame.Look.DEFAULT);

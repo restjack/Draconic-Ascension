@@ -13,6 +13,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.neoforged.neoforge.common.Tags;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
@@ -49,8 +53,9 @@ import java.util.UUID;
  *       (inside the area only) are made solid, so nothing pours into the pit: water to packed ice, a lava source to
  *       obsidian, flowing lava to cobblestone; a waterlogged block is drained. Then they are mined as blocks. Lava to
  *       Power and Liquid Void take the liquid instead when fitted ({@link QuarryMath#liquidStep}).</li>
- *   <li><b>Stops at</b> (part 5, Stop at finds on): spawners, storage, geodes and structures ({@link #findAt},
- *       {@link #structureAt}) until the owner presses Continue.</li>
+ *   <li><b>Keeps</b> (#535, Keep structures and geodes on, the default): the pieces of structures, geodes (amethyst
+ *       and their shell) and dungeons' walls ({@link #kept}). Spawners, storage, geodes and structures are listed on
+ *       the Jobs tab ({@link #findAt}, {@link #structures}); nothing stops the job (part 5 did, until Continue).</li>
  * </ul>
  */
 public final class QuarryWorld {
@@ -242,12 +247,13 @@ public final class QuarryWorld {
         return false;
     }
 
-    // ------------------------------------------------------------------ part 5: stop at finds
+    // ------------------------------------------------------------------ part 5 / #535: finds
 
     /**
-     * A find the quarry stops at (when Stop at finds is on): "spawner" (a monster or trial spawner), "geode" (an amethyst
-     * block or budding amethyst) or "chest" (any block entity that holds items: chests, barrels, hoppers, furnaces); null
-     * otherwise. Spawners and storage are stepped over after Continue, as before; a geode is mined.
+     * #535: a find for the Jobs tab's Finds list: "spawner" (a monster or trial spawner), "geode" (an amethyst block or
+     * budding amethyst) or "chest" (any block entity that holds items: chests, barrels, hoppers, furnaces); null
+     * otherwise. Spawners and storage are always stepped over ({@link #skipped}); a geode is kept or mined by the Keep
+     * structures and geodes switch ({@link #kept}). (Part 5 stopped the job at these until Continue.)
      */
     public static @Nullable String findAt(ServerLevel level, BlockPos pos, BlockState state) {
         if (state.is(Blocks.SPAWNER) || state.is(Blocks.TRIAL_SPAWNER)) return "spawner";
@@ -256,21 +262,94 @@ public final class QuarryWorld {
         return null;
     }
 
+    /** #535: a structure with pieces in a chunk: its id path ("stronghold"), its middle, and its pieces' boxes there. */
+    public record Structure(String id, BlockPos at, List<BoundingBox> boxes) {}
+
     /**
-     * A structure with a piece in this chunk (its id path, "village_plains"), or null. Mineshafts are left out: they run
-     * under most of the world and would stop a quarry in nearly every chunk.
+     * #535: the structures with a piece in this chunk, each with the boxes of its pieces that reach into the chunk.
+     * Mineshafts are left out: they run under most of the world, so keeping them would leave tunnels hanging in nearly
+     * every chunk.
      */
-    public static @Nullable String structureAt(ServerLevel level, int cx, int cz) {
-        LevelChunk c = level.getChunk(cx, cz);
+    public static List<Structure> structures(ServerLevel level, int cx, int cz) {
         var reg = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
-        for (var e : c.getAllReferences().entrySet()) {
-            if (e.getValue() == null || e.getValue().isEmpty()) continue;
-            net.minecraft.world.level.levelgen.structure.Structure s = e.getKey();
-            if (s.type() == net.minecraft.world.level.levelgen.structure.StructureType.MINESHAFT) continue;
-            var id = reg.getKey(s);
-            return id == null ? "structure" : id.getPath();
+        BoundingBox chunk = new BoundingBox(cx << 4, level.getMinY(), cz << 4, (cx << 4) + 15, level.getMaxY(), (cz << 4) + 15);
+        List<Structure> out = new java.util.ArrayList<>();
+        for (StructureStart st : level.structureManager().startsForStructure(new ChunkPos(cx, cz),
+                s -> s.type() != net.minecraft.world.level.levelgen.structure.StructureType.MINESHAFT)) {
+            if (!st.isValid()) continue;
+            List<BoundingBox> boxes = new java.util.ArrayList<>();
+            for (StructurePiece p : st.getPieces()) if (p.getBoundingBox().intersects(chunk)) boxes.add(p.getBoundingBox());
+            if (boxes.isEmpty()) continue;
+            var id = reg.getKey(st.getStructure());
+            BoundingBox b = st.getBoundingBox();
+            out.add(new Structure(id == null ? "structure" : id.getPath(), new BlockPos((b.minX() + b.maxX()) / 2, (b.minY() + b.maxY()) / 2,
+                    (b.minZ() + b.maxZ()) / 2), boxes));
         }
-        return null;
+        return out;
+    }
+
+    /** #535: a geode's inside: amethyst blocks, budding amethyst, buds and clusters. */
+    public static boolean amethyst(BlockState s) {
+        return s.is(Blocks.AMETHYST_BLOCK) || s.is(Blocks.BUDDING_AMETHYST) || s.is(Blocks.SMALL_AMETHYST_BUD) || s.is(Blocks.MEDIUM_AMETHYST_BUD)
+                || s.is(Blocks.LARGE_AMETHYST_BUD) || s.is(Blocks.AMETHYST_CLUSTER);
+    }
+
+    /** #535: how far (blocks) a geode's shell (calcite, smooth basalt) may lie from its amethyst. */
+    static final int GEODE_REACH = 4;
+    /** #535: how far a dungeon's walls may lie from its spawner: sideways, and below and above it. */
+    static final int DUNGEON_SIDE = 5, DUNGEON_BELOW = 1, DUNGEON_ABOVE = 4;
+
+    /**
+     * #535 Keep structures and geodes: true for a block to leave alone: inside one of the chunk's structure pieces
+     * ({@code boxes}, from {@link #structures}), a geode's amethyst, its shell (calcite or smooth basalt) within
+     * {@link #GEODE_REACH} of amethyst, or a dungeon's cobblestone or mossy cobblestone around its spawner. The looks
+     * around are kept per 4 x 4 x 4 cell in {@code cache} (cleared by the caller now and then), and a look first asks the
+     * sections' palettes, so a chunk with no geode or dungeon costs next to nothing.
+     */
+    public static boolean kept(ServerLevel level, BlockPos pos, BlockState s, List<BoundingBox> boxes, java.util.Map<Long, Byte> cache) {
+        for (BoundingBox b : boxes) if (b.isInside(pos)) return true;
+        if (amethyst(s)) return true;
+        if (s.is(Blocks.CALCITE) || s.is(Blocks.SMOOTH_BASALT)) return near(level, pos, cache, 0);
+        if (s.is(Blocks.COBBLESTONE) || s.is(Blocks.MOSSY_COBBLESTONE)) return near(level, pos, cache, 1);
+        return false;
+    }
+
+    /** Is there amethyst ({@code what} 0) or a spawner (1) close enough to the cell holding {@code pos}. */
+    private static boolean near(ServerLevel level, BlockPos pos, java.util.Map<Long, Byte> cache, int what) {
+        int x0 = pos.getX() & ~3, y0 = pos.getY() & ~3, z0 = pos.getZ() & ~3;
+        long key = BlockPos.asLong(x0 >> 2, y0 >> 2, z0 >> 2);
+        int seen = 1 << (2 * what), yes = 2 << (2 * what);
+        byte c = cache.getOrDefault(key, (byte) 0);
+        if ((c & seen) != 0) return (c & yes) != 0;
+        boolean found = what == 0
+                ? anyIn(level, x0 - GEODE_REACH, y0 - GEODE_REACH, z0 - GEODE_REACH, x0 + 3 + GEODE_REACH, y0 + 3 + GEODE_REACH, z0 + 3 + GEODE_REACH, QuarryWorld::amethyst)
+                : anyIn(level, x0 - DUNGEON_SIDE, y0 - DUNGEON_ABOVE, z0 - DUNGEON_SIDE, x0 + 3 + DUNGEON_SIDE, y0 + 3 + DUNGEON_BELOW, z0 + 3 + DUNGEON_SIDE,
+                        b -> b.is(Blocks.SPAWNER));
+        cache.put(key, (byte) (c | seen | (found ? yes : 0)));
+        return found;
+    }
+
+    /** Any block matching {@code p} in the box (loaded chunks only); sections whose palette has none are passed over. */
+    private static boolean anyIn(ServerLevel level, int x0, int y0, int z0, int x1, int y1, int z1, java.util.function.Predicate<BlockState> p) {
+        y0 = Math.max(y0, level.getMinY());
+        y1 = Math.min(y1, level.getMaxY());
+        for (int sx = x0 >> 4; sx <= x1 >> 4; sx++)
+            for (int sz = z0 >> 4; sz <= z1 >> 4; sz++) {
+                if (!level.hasChunk(sx, sz)) continue;
+                LevelChunkSection[] sections = level.getChunk(sx, sz).getSections();
+                for (int sy = y0 >> 4; sy <= y1 >> 4; sy++) {
+                    int si = level.getSectionIndexFromSectionY(sy);
+                    if (si < 0 || si >= sections.length) continue;
+                    LevelChunkSection sec = sections[si];
+                    if (sec == null || sec.hasOnlyAir() || !sec.maybeHas(p)) continue;
+                    int bx = sx << 4, by = sy << 4, bz = sz << 4;
+                    for (int y = Math.max(y0, by); y <= Math.min(y1, by + 15); y++)
+                        for (int x = Math.max(x0, bx); x <= Math.min(x1, bx + 15); x++)
+                            for (int z = Math.max(z0, bz); z <= Math.min(z1, bz + 15); z++)
+                                if (p.test(sec.getBlockState(x & 15, y & 15, z & 15))) return true;
+                }
+            }
+        return false;
     }
 
     private static final UUID NOBODY = UUID.fromString("3d9a8c3e-5b1f-4f61-9a2c-511000000000");

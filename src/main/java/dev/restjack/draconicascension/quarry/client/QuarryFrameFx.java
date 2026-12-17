@@ -259,13 +259,16 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
                 }
             }
             int[] p = piece;
-            // part 5: the waypoint beacon over the working chunk, whatever the animation setting (the owner switched it on)
-            if (p != null && t.jobOn.get() && t.beacon.get()) {
-                double mx = (p[0] + p[2] + 1) / 2.0, mz = (p[1] + p[3] + 1) / 2.0, y = measured ? frameY : c.getY() + 2;
+            // part 5: the waypoint beacon over the working chunk, whatever the animation setting (the owner switched it on);
+            // #535: in #521's status colours, and green over the controller once the job is done
+            boolean beaconDone = t.beacon.get() && !t.jobOn.get() && t.finished.get();
+            if (t.beacon.get() && (p != null && t.jobOn.get() || beaconDone)) {
+                double mx = beaconDone ? c.getX() + 0.5 : (p[0] + p[2] + 1) / 2.0, mz = beaconDone ? c.getZ() + 0.5 : (p[1] + p[3] + 1) / 2.0;
+                double y = !beaconDone && measured ? frameY : c.getY() + 2;
                 if (cam.distanceToSqr(mx, y, mz) < WAYPOINT_FAR * WAYPOINT_FAR) {
                     if (b == null) b = batch(level);
                     if (b == null) return;
-                    waypoint.feed(b, mx, y, mz, mx, y + WAYPOINT_HEIGHT, mz, t.stateNow().waiting() ? QuarryFrame.ORANGE : QuarryFrame.SCAN, 0.3F, 1F);
+                    waypoint.feed(b, mx, y, mz, mx, y + WAYPOINT_HEIGHT, mz, QuarryFrame.beaconRgb(t.stateNow(), low), 0.3F, 1F);
                 }
             }
             if (p != null && t.jobOn.get() && !finishing && measured) {

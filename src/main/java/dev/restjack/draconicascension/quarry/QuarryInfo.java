@@ -13,9 +13,11 @@ import java.util.Map;
  *       while it works, and how full the storage touching its casings is. The server works it out
  *       ({@code QuarryTile.readout}) and sends it as a small tag ({@link Readout#save}).</li>
  *   <li>{@link Cause} and {@link Tracker}: the chat alerts to the owner when it stops (no power, storage full, blocked,
- *       stopped at a find, finished): one alert per cause until the cause changes, a cause must last {@link #HOLD_TICKS}
+ *       waiting for blocks, finished): one alert per cause until the cause changes, a cause must last {@link #HOLD_TICKS}
  *       first (so a quarry that runs and waits by turns on a thin power line does not ring), the same cause at most once
- *       every {@link #REPEAT_TICKS}, nothing on the first check after a load, and nothing while the owner muted it.</li>
+ *       every {@link #REPEAT_TICKS}, nothing on the first check after a load. #535: Alerts is a 3-way choice
+ *       ({@link #ALERTS_OFF}, the default, {@link #ALERTS_PROBLEMS}, {@link #ALERTS_ALL}); a find is named in chat only
+ *       while Alerts is on, at most one every {@link #FIND_GAP} ticks.</li>
  * </ul>
  * The words for these are in {@link QuarryInfoText} (game classes, so this class stays plain for the unit tests).
  */
@@ -31,11 +33,44 @@ public final class QuarryInfo {
     /** The overlay answers only within this distance (blocks) of the controller. */
     public static final double OVERLAY_RANGE = 32;
 
+    /** #535: Alerts: off (the default for a new quarry), problems only, problems and the job done. */
+    public static final int ALERTS_OFF = 0, ALERTS_PROBLEMS = 1, ALERTS_ALL = 2;
+    /** #535: a find is named in chat at most once in this many ticks (the rest are on the Jobs tab's Finds list). */
+    public static final int FIND_GAP = 100;
+
+    /** #535: a saved or sent Alerts choice made safe (anything else is Off). */
+    public static int alertMode(int m) {
+        return m == ALERTS_PROBLEMS || m == ALERTS_ALL ? m : ALERTS_OFF;
+    }
+
+    /** #535: the problem alerts (no power, storage full, blocked, waiting for blocks) are sent. */
+    public static boolean problems(int mode) {
+        return alertMode(mode) != ALERTS_OFF;
+    }
+
+    /** #535: the job-done alerts (and the next job starting) are sent. */
+    public static boolean doneAlerts(int mode) {
+        return alertMode(mode) == ALERTS_ALL;
+    }
+
+    /**
+     * #535: the Alerts choice a save holds: its own ({@code alerts}, -1 when the save has none); a save from before
+     * #535 ({@code old}: it holds the job data every save writes) kept the alerts it had (muted: Off; else all of them);
+     * anything else is a new quarry: Off.
+     */
+    public static int loadAlertMode(int alerts, boolean old, boolean muted) {
+        if (alerts >= 0) return alertMode(alerts);
+        if (old) return muted ? ALERTS_OFF : ALERTS_ALL;
+        return ALERTS_OFF;
+    }
+
     // ------------------------------------------------------------------ alerts
 
     /** Why the quarry stopped, for an alert. */
     public enum Cause {
-        POWER("no_power", false), FULL("full", false), BLOCKED("blocked", false), FOUND("found", true), FINISHED("finished", true);
+        POWER("no_power", false), FULL("full", false), BLOCKED("blocked", false), FINISHED("finished", true),
+        /** #535: out of dirt and stone for Put land back or Restore. */
+        BLOCKS("no_blocks", false);
 
         public final String key;
         /** Alerts at once (no hold) and every time (no repeat gap): an event, not a state that may flicker. */
@@ -52,7 +87,7 @@ public final class QuarryInfo {
                 case NO_POWER -> POWER;
                 case OUTPUT_FULL -> FULL;
                 case PROTECTED, BORDER, FEATURE_OFF -> BLOCKED;
-                case FOUND -> FOUND;
+                case NO_BLOCKS -> BLOCKS;
                 default -> null;
             };
         }
@@ -103,11 +138,6 @@ public final class QuarryInfo {
             alerted = cause;
             last.put(cause, tick);
             return muted ? null : cause;
-        }
-
-        /** The owner dealt with it (Continue past a find): the next time this cause comes, it alerts again. */
-        public void handled(Cause cause) {
-            if (alerted == cause) alerted = null;
         }
 
         /** An event that is no state (the job finished): alerts unless muted. */

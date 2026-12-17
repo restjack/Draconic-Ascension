@@ -104,7 +104,7 @@ The quarry keeps its own chunk and the chunk it mines loaded; a finished chunk l
 
 Use a module on the controller to put it in; the Modules page shows them, each with the power it adds now in OP/t and a total line (the quarry alone, what the modules add, the total). Each tooltip names the lowest tier it fits and its power cost. The **All modules** side button lists every module the quarry takes: what it does, its power, how many fit at this tier, and whether it is in (on or off), fits, or needs a higher tier. Click a row to see its recipe in JEI.
 
-Built in, no module needed: the edge seal (water and lava at the edge freeze into a wall, and a block on the top layer with sand or gravel right above it stays, so nothing falls in), and the **Sound volume** (the button at the top right of the Modules page: 100%, 50%, 20% or off, for the frame and the quarry's own sounds).
+Built in, no module needed: the edge seal (water and lava at the edge freeze into a wall, and a block on the top layer with sand or gravel right above it stays, so nothing falls in), and the **Sound volume** (in **Quarry settings**, the bell button at the side: 100%, 50%, 20% or off, for the frame and the quarry's own sounds).
 
 From the Laser Drill: Fortune, Silk Touch, Shears, Liquid Void, Filter and Restore (their tooltip says "Fits a Laser Drill or a Crystal Quarry"). Fortune, Silk Touch and Shears work as in the drill. The others differ:
 
@@ -148,9 +148,14 @@ These are built in: no module and no power.
 
 - **Quarry Remote**: sneak and use it on the quarry to link it. While you hold it, it shows the state, job %, time left, power a tick and how full the storage is, from any distance. Use it in the air for a map waypoint of the chunk being mined in chat. A quarry whose chunk is not loaded shows its last reading and how old it is.
 - **Overlay**: hold a Quarry Remote or a Shield Gauntlet and look at the quarry (within 32 blocks) to see the same lines. Jade shows them too.
-- **Alerts**: the owner gets a chat message when it stops for no power, full storage, a blocked chunk or a find, and when the job is done. A stop must last 5 seconds first, and the same one comes at most once every 5 minutes. **Alerts** in the Settings window (the gear) turns them off.
-- **Stop at finds** (on by default, Settings window): it stops at a spawner, a chest, a geode or a structure (not mineshafts) so you can look first. **Continue** goes on past that one find; spawners and chests are still left in place.
-- **Beacon** (Settings window): a beam over the chunk being mined, only on your screen.
+**Quarry settings** (the bell button in the side column, beside the gear and the info button) holds:
+
+- **Alerts**: Off (the default), Problems only, or Problems + done. Problems are no power, full storage, a blocked chunk and waiting for blocks; each sends the owner a chat message. A stop must last 5 seconds first, and the same one comes at most once every 5 minutes. Problems + done also says when a job is done and the next one starts. With Alerts on, a find is named in chat too.
+- **Beacon** (off by default): a beam over the chunk being mined, only on your screen. Violet while it works, amber while it waits (low power, waiting for blocks), red for a problem (blocked, storage full), green over the quarry when the job is done.
+- **Keep structures and geodes** (on by default): the pieces of structures (not mineshafts), geodes (the amethyst and the shell around it) and dungeon walls are left where they are. Off, those blocks are mined.
+- **Sound volume**: 100%, 50%, 20% or off.
+
+The quarry never stops at a find. Spawners, chests and other storage are always left in place. Each spawner, storage block, geode and structure goes on the job's **Finds** list: the newest shows on the Jobs tab's card, and pointing at the card lists them all.
 
 Only the owner, their team and ops see the details; others see only the state.
 

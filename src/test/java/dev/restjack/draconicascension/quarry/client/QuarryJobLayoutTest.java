@@ -86,7 +86,7 @@ class QuarryJobLayoutTest {
         List<String> bad = new ArrayList<>();
         int[] jb = QuarryJobLayout.JOB_BUTTONS;
         for (var font : List.<ToIntFunction<String>>of(FontWidths::pixel, FontWidths::smooth)) {
-            for (String k : new String[]{"start", "resume", "continue"}) fit(bad, font, lang(k), jb[0] - BUTTON_PAD, "Start button");
+            for (String k : new String[]{"start", "resume"}) fit(bad, font, lang(k), jb[0] - BUTTON_PAD, "Start button");
             fit(bad, font, lang("stop"), jb[1] - BUTTON_PAD, "Stop button");
             fit(bad, font, lang("clear"), jb[2] - BUTTON_PAD, "Cancel job button");
             fit(bad, font, lang("fill"), jb[3] - BUTTON_PAD, "Restore button");
@@ -105,6 +105,28 @@ class QuarryJobLayoutTest {
             fit(bad, font, lang("card.progress").replace("%s%%", "100%").replace("%s", "23 h 59 min"), l.barText.w(), "progress words");
             fit(bad, font, lang("card.progress.soon").replace("%s%%", "100%"), l.barText.w(), "progress words (soon)");
             fit(bad, font, lang("card.progress.stopped").replace("%s%%", "100%"), l.barText.w(), "progress words (stopped)");
+        }
+        assertTrue(bad.isEmpty(), String.join("\n", bad));
+    }
+
+    /** #535: the Quarry settings window: the labels, the Alerts and Sound volume strips, the switch rows; the card's finds line. */
+    @Test
+    void settingsWindowWordsFit() {
+        List<String> bad = new ArrayList<>();
+        int strip = 2 * 3, sw = 20 + 4; // SegmentStrip.PAD each side of a word; a switch (FlatButton.SWITCH_W) and the space after it
+        for (var font : List.<ToIntFunction<String>>of(FontWidths::pixel, FontWidths::smooth)) {
+            fit(bad, font, lang("alerts"), QuarrySettingsLayout.LABEL_W - 2, "Alerts label");
+            fit(bad, font, lang("volume.label"), QuarrySettingsLayout.LABEL_W - 2, "Sound label");
+            int alerts = 0;
+            for (int k = 0; k < 3; k++) alerts += font.applyAsInt(lang("alerts." + k)) + strip;
+            if (alerts > QuarrySettingsLayout.STRIP_W) bad.add("Alerts strip: " + alerts + " px, room " + QuarrySettingsLayout.STRIP_W);
+            int vol = font.applyAsInt(lang("off")) + strip;
+            for (int v : new int[]{100, 50, 20}) vol += font.applyAsInt(lang("volume.step").replace("%s%%", v + "%")) + strip;
+            if (vol > QuarrySettingsLayout.STRIP_W) bad.add("Sound strip: " + vol + " px, room " + QuarrySettingsLayout.STRIP_W);
+            fit(bad, font, lang("beacon"), QuarrySettingsLayout.BODY_W - sw, "Beacon row");
+            fit(bad, font, lang("keep"), QuarrySettingsLayout.BODY_W - sw, "Keep structures and geodes row");
+            fit(bad, font, lang("card.finds").replaceFirst("%s", "12").replaceFirst("%s", "Spawner at -1234 -20 1234"), layout().lines[4].w(),
+                    "the card's finds line");
         }
         assertTrue(bad.isEmpty(), String.join("\n", bad));
     }

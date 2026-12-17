@@ -57,8 +57,10 @@ public final class QuarryShots {
         list.add(new Shot("quarry_restore_no_module", QuarryShots::restoreNoModule, s -> {}));
         list.add(new Shot("quarry_filling", QuarryShots::filling, s -> {}));
         list.add(new Shot("quarry_sides", QuarryShots::sides, s -> {}));
-        // part 5: stopped at a find, the info switches
-        list.add(new Shot("quarry_found", QuarryShots::found, s -> {}));
+        // #535: the Jobs tab's card with finds (no pause at a find now)
+        list.add(new Shot("quarry_finds", QuarryShots::finds, s -> {}));
+        // #535: the Quarry settings side window (Alerts, Beacon, Keep structures and geodes, Sound volume)
+        list.add(new Shot("quarry_options", SidePanel.exportOpen("quarry_settings", QuarryShots::finds), s -> {}));
         // #515: the Control panel open (With signal, no signal: paused by redstone), and the red Control tab it closes to
         list.add(new Shot("quarry_control", dev.restjack.draconicascension.ui.ControlPanel.exportOpen(QuarryShots::redstone), s -> {}));
         list.add(new Shot("quarry_redstone", QuarryShots::redstone, s -> {}));
@@ -110,20 +112,30 @@ public final class QuarryShots {
         return open(t);
     }
 
-    /** #511 part 5: the Draconic job stopped at a spawner (Continue on the Start button), Alerts muted, Beacon on. */
-    private static Screen found() {
-        QuarryTile t = runningTile(QuarryMath.DRACONIC, State.FOUND, 0);
-        net.minecraft.nbt.CompoundTag f = new net.minecraft.nbt.CompoundTag();
-        f.putString("kind", "spawner");
-        f.putString("key", "b:0");
-        f.putString("name", "block.minecraft.spawner");
-        f.putInt("x", -219);
-        f.putInt("y", 31);
-        f.putInt("z", 342);
-        t.found.set(f);
-        t.alertsMuted.set(true);
+    /** #535: the Draconic job with three finds on its list (a spawner, storage, a structure), Beacon on, Alerts on problems. */
+    private static Screen finds() {
+        QuarryTile t = runningTile(QuarryMath.DRACONIC, State.RUNNING, 0);
+        net.minecraft.nbt.CompoundTag all = new net.minecraft.nbt.CompoundTag();
+        net.minecraft.nbt.ListTag l = new net.minecraft.nbt.ListTag();
+        l.add(find("spawner", "block.minecraft.spawner", 10, -20, 33));
+        l.add(find("chest", "block.minecraft.chest", 12, -20, 35));
+        l.add(find("structure", "#stronghold", 24, -30, 40));
+        all.put("l", l);
+        t.finds.set(all);
+        t.alertMode.set((byte) dev.restjack.draconicascension.quarry.QuarryInfo.ALERTS_PROBLEMS);
         t.beacon.set(true);
         return open(t);
+    }
+
+    private static net.minecraft.nbt.CompoundTag find(String kind, String name, int x, int y, int z) {
+        net.minecraft.nbt.CompoundTag f = new net.minecraft.nbt.CompoundTag();
+        f.putString("kind", kind);
+        f.putString("key", kind + x);
+        f.putString("name", name);
+        f.putInt("x", x);
+        f.putInt("y", y);
+        f.putInt("z", z);
+        return f;
     }
 
     /** Wyvern, Box mode: 25 x 25 x 25 on the east side, its top level with the controller ({@code flatten}: the Flatten mountain preset to Y 60). */
