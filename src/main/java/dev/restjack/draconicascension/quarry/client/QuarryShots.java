@@ -42,6 +42,9 @@ public final class QuarryShots {
         list.add(new Shot("quarry_tunnel", QuarryShots::tunnel, s -> {}));
         list.add(new Shot("quarry_tunnel_short", () -> runningTunnel(State.RUNNING, true), s -> {}));
         list.add(new Shot("quarry_queue", QuarryShots::queue, s -> {}));
+        // #534: the Jobs tab running with a map and jobs waiting, and a finished job's summary
+        list.add(new Shot("quarry_jobs", QuarryShots::jobs, s -> {}));
+        list.add(new Shot("quarry_done", QuarryShots::done, s -> {}));
         list.add(new Shot("quarry_forgotten", () -> running(QuarryMath.WYVERN, State.FORGOTTEN, 0), s -> {}));
         // part 4a: the Modules page
         list.add(new Shot("quarry_modules", QuarryShots::modules, s -> {}));
@@ -162,7 +165,7 @@ public final class QuarryShots {
         return open(t, QuarryScreen.JOB);
     }
 
-    /** Chaotic, the Queue page: a box, a tunnel and a lane waiting. */
+    /** Chaotic, the Jobs tab with no job (#534: was the Queue page): a box, a tunnel and a lane waiting. */
     private static Screen queue() {
         QuarryTile t = tile(QuarryMath.CHAOTIC);
         net.minecraft.nbt.CompoundTag q = new net.minecraft.nbt.CompoundTag();
@@ -175,7 +178,58 @@ public final class QuarryShots {
         t.queue.set(q);
         ManagedBytes.set(t.state, State.IDLE.ordinal());
         t.energy.modifyEnergyStored(t.energy.getMaxOPStored() / 3);
-        return open(t, QuarryScreen.QUEUE);
+        return open(t, QuarryScreen.JOB);
+    }
+
+    /** A 4 x 3 lane map from chunk -14, 18 north: {@code done} chunks done, the next one being mined. */
+    private static net.minecraft.nbt.CompoundTag laneMap(int done, boolean working) {
+        int n = 12;
+        int[] cx = new int[n], cz = new int[n], ore = new int[n], mn = new int[n];
+        byte[] st = new byte[n];
+        for (int i = 0; i < n; i++) {
+            cx[i] = -15 + i % 3;
+            cz[i] = 23 - i / 3;
+            ore[i] = -1;
+            st[i] = i < done ? QuarryTile.MAP_DONE : i == done && working ? QuarryTile.MAP_WORKING : QuarryTile.MAP_WAITING;
+            mn[i] = i < done ? 15_270 : i == done && working ? 6_118 : 0;
+        }
+        net.minecraft.nbt.CompoundTag m = new net.minecraft.nbt.CompoundTag();
+        m.putIntArray("cx", cx);
+        m.putIntArray("cz", cz);
+        m.putByteArray("st", st);
+        m.putIntArray("ore", ore);
+        m.putIntArray("mn", mn);
+        return m;
+    }
+
+    /** #534, the Jobs tab: a Chaotic lane north, 4 x 3 chunks, chunk 5 of 12 at 38%, two jobs waiting. */
+    private static Screen jobs() {
+        QuarryTile t = runningTile(QuarryMath.CHAOTIC, State.RUNNING, 0);
+        QuarryMath.Spec lane = QuarryMath.Spec.DEFAULT.withLane(QuarryMath.NORTH, 4, false, QuarryMath.FLOOR_BEDROCK);
+        t.jobSpec.set(QuarrySpecs.save(lane));
+        t.total.set(12);
+        t.map.set(laneMap(4, true));
+        ManagedBytes.set(t.fill, 8);
+        t.workTicks.set(20 * 60 * 9);
+        net.minecraft.nbt.CompoundTag q = new net.minecraft.nbt.CompoundTag();
+        net.minecraft.nbt.ListTag jobs = new net.minecraft.nbt.ListTag();
+        jobs.add(QuarrySpecs.save(QuarryMath.Spec.DEFAULT.withMode(QuarryMath.BOX).onSide(QuarryMath.SOUTH).resized(64, 40, 48)));
+        jobs.add(QuarrySpecs.save(QuarryMath.Spec.DEFAULT.withLane(QuarryMath.EAST, 6, true, 0)));
+        q.put("jobs", jobs);
+        t.queue.set(q);
+        return open(t, QuarryScreen.JOB);
+    }
+
+    /** #534: the Jobs tab after that lane finished: the summary and the map all done, nothing waiting. */
+    private static Screen done() {
+        QuarryTile t = tile(QuarryMath.CHAOTIC);
+        t.finished.set(true);
+        t.done.set(QuarryTile.doneTag(QuarrySpecs.save(QuarryMath.Spec.DEFAULT.withLane(QuarryMath.NORTH, 4, false,
+                QuarryMath.FLOOR_BEDROCK)), 12, 183_240, false, 20L * 60 * 26, 1_250_000_000L));
+        t.map.set(laneMap(12, false));
+        ManagedBytes.set(t.state, State.FINISHED.ordinal());
+        t.energy.modifyEnergyStored(t.energy.getMaxOPStored() / 2);
+        return open(t, QuarryScreen.JOB);
     }
 
     /** Draconic, the Modules page: Fortune II, Shears, Filter (5 boxes copied, switched off) and a Muffler in 4 of its 6 slots. */

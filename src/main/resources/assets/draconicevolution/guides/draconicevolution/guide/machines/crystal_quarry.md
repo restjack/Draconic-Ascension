@@ -78,9 +78,17 @@ Liquids in the area never pour into the pit. Before the quarry mines a layer, th
 
 Liquid outside the area is never touched. Where water or lava sits just outside the edge, the edge block is mined and its spot sealed with the liquid made solid; with **Safe Edges** the edge block stays instead. While a chunk is mined, its sides facing parts of the area not yet mined are sealed the same way. At the end, each block it made solid that no liquid touches any more is mined, so only the outer edge with liquid still outside stays sealed. Liquid Void (to a tank) and Lava to Power (to energy) take the liquid first when they are fitted. Other fluids are stepped over.
 
-Press **Start**. Stop keeps the job; Clear drops it. **Queue** adds the setup to the queue (up to 6 jobs); the next one starts when a job finishes.
+Press **Start** on Setup. **Add to queue** adds the setup to the queue (up to 6 jobs); the next one starts when a job finishes.
 
-A job may touch at most 144 chunks (12 x 12). The Setup estimate, the Job page and this limit all count the chunks the job touches: a box off the chunk grid touches more chunks than its area (a 16 x 16 box can touch 4).
+## Jobs tab
+
+The **Jobs** tab shows the job now: its name ("Lane north, 4 x 3 chunks"), a progress bar with the percent and the time left at the pace so far, the chunk and layer, the power, and a warning only when one applies (storage full, low power, waiting for blocks). When a job ends it shows a summary (chunks, blocks mined, the time it took and the OP it used) until the next job starts. With no job it says what waits.
+
+Under it, **Up next** lists the queued jobs with their time (point at one for its blocks and OP), up, down and remove, and the total. Click a job to load it into Setup and change it; **Save** there puts it back in its place (also while a job runs). The map shows each chunk from above, north up: green done, violet being mined, grey waiting, gold ores found (with the Ore Scanner), and a white ring on the controller's chunk. Point at a chunk for its blocks mined and ores. A one-chunk job has no map.
+
+The buttons: **Start** (Resume a stopped job; with no job it starts the first job waiting), **Stop** (the job is kept), **Cancel job** (drops a stopped or finished job) and **Restore**.
+
+A job may touch at most 144 chunks (12 x 12). The Setup estimate, the Jobs tab and this limit all count the chunks the job touches: a box off the chunk grid touches more chunks than its area (a 16 x 16 box can touch 4).
 
 It waits (never skips) at the world border, spawn protection, claimed chunks and chunks under someone else's Ward Crystal.
 
@@ -88,7 +96,7 @@ It waits (never skips) at the world border, spawn protection, claimed chunks and
 
 Each block costs the tier's energy plus the distance fee for each chunk between the controller's chunk and the chunk being mined. Power goes into any casing. The quarry always shows its energy in OP.
 
-The energy bar and the Job page show the draw now, in OP a tick. A Creative quarry needs no power: its bar is full and says Creative: free.
+The energy bar and the Jobs tab show the draw now, in OP a tick. A Creative quarry needs no power: its bar is full and says Creative: free.
 
 ## Chunk loading
 
@@ -113,7 +121,7 @@ From the Laser Drill: Fortune, Silk Touch, Shears, Liquid Void, Muffler, Filter 
 - The blocks come from the storage, where the mined blocks go anyway (any side but Off). Only dirt there: it fills with dirt. Only stone: stone. Both: dirt on top and stone below; when one runs out, the other is used. Cobblestone counts as stone and goes down as real stone (cobbled deepslate as deepslate).
 - Out of blocks, it waits ("Waiting for blocks") and carries on when more arrive.
 - The needs and has lines show what the land needs back and the dirt and stone to hand.
-- **Restore** fills an area back and mines nothing: the stopped or finished job's area, or the Setup area. It works on land dug by hand too. The first press shows the cost, a second press starts it. It fills chunk by chunk, a block at a time, at the speed the quarry digs (Speed modules and Extra Heads count), with the head's beam on each block. The Job page shows "Filled" and how many blocks are left. The same button is on the Job page.
+- **Restore** fills an area back and mines nothing: the stopped or finished job's area, or the Setup area. It works on land dug by hand too. The first press shows the cost, a second press starts it. It fills chunk by chunk, a block at a time, at the speed the quarry digs (Speed modules and Extra Heads count), with the head's beam on each block. The Jobs tab shows how many blocks are filled. The same button is on the Jobs tab.
 
 ### Sides tab
 
@@ -141,9 +149,9 @@ These are built in: no module and no power.
 
 - **Quarry Remote**: sneak and use it on the quarry to link it. While you hold it, it shows the state, job %, time left, power a tick and how full the storage is, from any distance. Use it in the air for a map waypoint of the chunk being mined in chat. A quarry whose chunk is not loaded shows its last reading and how old it is.
 - **Overlay**: hold a Quarry Remote or a Shield Gauntlet and look at the quarry (within 32 blocks) to see the same lines. Jade shows them too.
-- **Alerts**: the owner gets a chat message when it stops for no power, full storage, a blocked chunk or a find, and when the job is done. A stop must last 5 seconds first, and the same one comes at most once every 5 minutes. **Alerts** on the Job page turns them off.
-- **Stop at finds** (on by default, Job page): it stops at a spawner, a chest, a geode or a structure (not mineshafts) so you can look first. **Continue** goes on past that one find; spawners and chests are still left in place.
-- **Beacon** (Job page): a beam over the chunk being mined, only on your screen.
+- **Alerts**: the owner gets a chat message when it stops for no power, full storage, a blocked chunk or a find, and when the job is done. A stop must last 5 seconds first, and the same one comes at most once every 5 minutes. **Alerts** in the Settings window (the gear) turns them off.
+- **Stop at finds** (on by default, Settings window): it stops at a spawner, a chest, a geode or a structure (not mineshafts) so you can look first. **Continue** goes on past that one find; spawners and chests are still left in place.
+- **Beacon** (Settings window): a beam over the chunk being mined, only on your screen.
 
 Only the owner, their team and ops see the details; others see only the state.
 

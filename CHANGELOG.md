@@ -258,6 +258,13 @@ CodeChicken Lib `port.3`.
   say "Needs the Restore module". Old saves load: Restore that was on becomes As it digs when the module is fitted,
   else Off, and blocks in the old buffer go to the quarry's held items (#527).
 
+- Crystal Quarry: Job and Queue are one **Jobs** tab (#534): a card for the job now (name, progress bar with the
+  percent and time left, chunk, power, warnings only when they apply), a summary when a job ends (chunks, blocks, time,
+  OP), the queue as **Up next** with a time for each job and a total, and a map with a legend, north arrow and the
+  controller's chunk marked. Click a queued job to edit it on Setup and Save it back. Start on the Jobs tab runs the
+  first job waiting; Clear is now Cancel job; Queue is now Add to queue, on Setup only; Restore, Modules and Sides have
+  no button row. Alerts, Beacon and Stop at finds moved to the Settings window.
+
 ### Fixed
 
 - Crystal Quarry: the Job page's Restore button no longer covers the "Stop at finds" switch; it has its own row under
