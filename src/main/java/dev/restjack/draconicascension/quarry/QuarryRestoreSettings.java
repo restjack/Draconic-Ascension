@@ -13,15 +13,20 @@ import java.util.List;
  *   <li>{@link #source}: what it mined only (the held items and its buffer), mined and storage, or storage only.</li>
  *   <li>{@link #reserve}: stacks of each item never taken from storage.</li>
  *   <li>{@link #timing}: chunk by chunk (each piece filled right after it is mined) or after the job (one pass at the end).</li>
+ *   <li>#527 {@link #fill}: what a fill-only job (the Job page's Restore, Restore now, the Setup page's Fill) puts back:
+ *       Original (the land's own shape, as #519) or Picked blocks (every gap up to the ground, with the picked items).</li>
  * </ul>
  */
-public record QuarryRestoreSettings(int material, int switches, int source, int reserve, int timing) {
+public record QuarryRestoreSettings(int material, int switches, int source, int reserve, int timing, int fill) {
     /** Where the pass takes its blocks from. */
     public static final int MINED = 0, MINED_STORAGE = 1, STORAGE = 2, SOURCES = 3;
     public static final String[] SOURCE_KEYS = {"mined", "mined_storage", "storage"};
     /** When the pass runs. */
     public static final int CHUNK = 0, AFTER = 1, TIMINGS = 2;
     public static final String[] TIMING_KEYS = {"chunk", "after"};
+    /** #527: what a fill-only job puts back: the land's own shape, or the picked blocks in every gap. */
+    public static final int FILL_ORIGINAL = 0, FILL_PICKED = 1, FILLS = 2;
+    public static final String[] FILL_KEYS = {"original", "picked"};
     /** The most stacks the reserve can keep back. */
     public static final int MAX_RESERVE = 64;
 
@@ -62,6 +67,32 @@ public record QuarryRestoreSettings(int material, int switches, int source, int 
         source = source < 0 || source >= SOURCES ? MINED_STORAGE : source;
         reserve = Math.max(0, Math.min(MAX_RESERVE, reserve));
         timing = timing < 0 || timing >= TIMINGS ? CHUNK : timing;
+        fill = fill < 0 || fill >= FILLS ? FILL_ORIGINAL : fill;
+    }
+
+    /** Before #527: Original fill. */
+    public QuarryRestoreSettings(int material, int switches, int source, int reserve, int timing) {
+        this(material, switches, source, reserve, timing, FILL_ORIGINAL);
+    }
+
+    /** #527: a fill-only job fills every gap with the picked blocks. */
+    public boolean picked() {
+        return fill == FILL_PICKED;
+    }
+
+    /**
+     * #527, Picked blocks: the top block of every filled column, from the picked items: grass (dirt, with dirt under it)
+     * when Dirt is on, else sand, else gravel, else stone. Below it the fill puts stone (any picked stone).
+     */
+    public String pickedTop() {
+        if (on(DIRT)) return MC + "grass_block";
+        if (on(SAND)) return MC + "sand";
+        if (on(GRAVEL)) return MC + "gravel";
+        return MC + "stone";
+    }
+
+    public QuarryRestoreSettings withFill(int f) {
+        return new QuarryRestoreSettings(material, switches, source, reserve, timing, f);
     }
 
     public boolean original() {
@@ -73,23 +104,23 @@ public record QuarryRestoreSettings(int material, int switches, int source, int 
     }
 
     public QuarryRestoreSettings withMaterial(int m) {
-        return new QuarryRestoreSettings(m, switches, source, reserve, timing);
+        return new QuarryRestoreSettings(m, switches, source, reserve, timing, fill);
     }
 
     public QuarryRestoreSettings withSwitch(int sw, boolean on) {
-        return new QuarryRestoreSettings(material, on ? switches | 1 << sw : switches & ~(1 << sw), source, reserve, timing);
+        return new QuarryRestoreSettings(material, on ? switches | 1 << sw : switches & ~(1 << sw), source, reserve, timing, fill);
     }
 
     public QuarryRestoreSettings withSource(int s) {
-        return new QuarryRestoreSettings(material, switches, s, reserve, timing);
+        return new QuarryRestoreSettings(material, switches, s, reserve, timing, fill);
     }
 
     public QuarryRestoreSettings withReserve(int r) {
-        return new QuarryRestoreSettings(material, switches, source, r, timing);
+        return new QuarryRestoreSettings(material, switches, source, r, timing, fill);
     }
 
     public QuarryRestoreSettings withTiming(int t) {
-        return new QuarryRestoreSettings(material, switches, source, reserve, t);
+        return new QuarryRestoreSettings(material, switches, source, reserve, t, fill);
     }
 
     /** Takes from what it mined (the held items and the buffer). */
