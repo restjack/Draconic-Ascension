@@ -263,6 +263,9 @@ CodeChicken Lib `port.3`.
 - Crystal Quarry Box setup (#536): Size is width x length with - and + on each (Shift: 16), the height comes from
   Top Y and Depth to Y and shows as "7 high"; the presets (Flatten, Basement, Clear sky) have a full-width row; the
   area preview's corners are thin fixed posts that no longer seem to move as you walk round them.
+- Crystal Quarry Setup (#532): Depth to Y has a Max button (straight to the bottom of the world: -64 in the
+  Overworld, 0 in the Nether and End); Turn at the end is removed (a Box does the same at any width), and old jobs and
+  queue entries with Turn load as the Box covering the same chunks.
 
 ### Fixed
 

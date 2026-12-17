@@ -22,7 +22,7 @@ protection, claimed chunks and chunks under someone else's Ward Crystal.
 
 The distance fee is added to a block's cost for each chunk between the controller's chunk and the chunk being mined.
 
-- **Modes:** Lane (a direction, a length in chunks, Turn to come back one lane width over, and a depth), Box (an exact
+- **Modes:** Lane (a direction, a length in chunks and a depth; Turn was removed in #532, old Turn lanes load as Boxes), Box (an exact
   box on a side of the quarry or marked with the Laser Drill, may start above it) and Tunnel (3 x 3 to 9 x 9 at a set
   Y, up to 1024 long, with a floor and torches from storage).
 - **Cap and queue:** one job covers at most 144 chunks (`maxChunks`, a box in whole chunks). The queue holds 6 jobs;

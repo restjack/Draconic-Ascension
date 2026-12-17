@@ -62,7 +62,7 @@ These are the defaults; server owners can change them in the `[crystalQuarry]` s
 
 ## Modes
 
-- **Lane**: pick a direction, how many chunks along it, Turn (come back one lane width over) and the depth.
+- **Lane**: pick a direction, how many chunks along it and the depth (**Max** goes straight to the bottom of the world). For a wider area, use a Box.
 - **Box**: an exact box (width, length and height) on a side of the quarry, or marked with the Laser Drill. It may start above the quarry to cut into a hill.
 - **Tunnel**: a square tunnel 3 x 3 to 9 x 9 at a set Y, up to 1024 blocks long, with a floor and torches from the storage next to it.
 

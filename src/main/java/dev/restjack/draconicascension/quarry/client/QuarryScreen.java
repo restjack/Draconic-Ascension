@@ -581,8 +581,8 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
                 () -> tr("length.of", maxLength()), this::lengthTip);
         numberRow(lane, sy(4), tr("floor"), this::floorSpec, this::floorShown, t -> typed(t, this::setFloor),
                 d -> setFloor(floorSpec().next(floorShown(), d, NumberBox.shift(), NumberBox.ctrl())),
-                () -> tile.floor.get() == QuarryMath.FLOOR_BEDROCK ? tr("floor.bedrock") : tr("floor.y"), this::floorTip);
-        SidePanel.flatToggleRow(lane, X, sy(5) - 2, () -> tile.turn.get(), this::toggleTurn, tr("turn"), this::turnTip);
+                () -> tile.floor.get() == QuarryMath.FLOOR_BEDROCK ? tr("floor.bedrock") : tr("floor.y"), this::floorTip, MAX_W + 2);
+        maxButton(lane, sy(4), () -> setFloor(minY()), this::floorTip); // #532: straight to the world's bottom
 
         // Box
         GuiElement<?> box = group(g, () -> mode() == QuarryMath.BOX);
@@ -596,7 +596,8 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
                 () -> tr("floor.y"), this::topTip);
         numberRow(box, sy(5), tr("floor"), () -> NumberInput.numbers(minY(), py() + spec().boxTop()), () -> py() + tile.by.get(),
                 t -> typed(t, this::setBottom), d -> setBottom(NumberInput.numbers(minY(), py() + spec().boxTop()).next(py() + tile.by.get(), d,
-                        NumberBox.shift(), NumberBox.ctrl())), () -> tr("height.of", tile.bh.get()), this::bottomTip);
+                        NumberBox.shift(), NumberBox.ctrl())), () -> tr("height.of", tile.bh.get()), this::bottomTip, MAX_W + 2);
+        maxButton(box, sy(5), () -> setBottom(minY()), this::bottomTip); // #532
         // #536: the presets on a full-width row of their own, so every name reads in full
         int pw = (CW - 8) / 3;
         for (int k = 0; k < QuarryMath.PRESET_NAMES.length; k++) {
@@ -677,7 +678,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     }
 
     private int maxLength() {
-        return Math.max(1, QuarryMath.maxLength(tuning(), tile.tier(), tile.turn.get()));
+        return Math.max(1, QuarryMath.maxLength(tuning(), tile.tier()));
     }
 
     private int boxMax() {
@@ -730,7 +731,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     private void pickDir(int k) {
         if (locked() || k == tile.dir.get()) return;
         Spec s = spec();
-        send(s.withLane(k, s.length(), s.turn(), s.floor()));
+        send(s.withLane(k, s.length(), s.floor()));
         show(tr("msg.dir", tr("dir." + QuarryMath.DIR_NAMES[k])));
     }
 
@@ -738,15 +739,6 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         if (locked() || k == tile.side.get()) return;
         send(spec().onSide(k));
         show(tr("msg.side", tr("dir." + QuarryMath.DIR_NAMES[k])));
-    }
-
-    private void toggleTurn() {
-        if (locked()) return;
-        Spec s = spec();
-        boolean t = !s.turn();
-        int max = Math.max(1, QuarryMath.maxLength(tuning(), tile.tier(), t));
-        send(s.withLane(s.dir(), Math.min(s.length(), max), t, s.floor()));
-        show(tr(t ? "msg.turn.on" : "msg.turn.off"));
     }
 
     private NumberInput lengthSpec() {
@@ -761,12 +753,12 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
             return;
         }
         Spec s = spec();
-        send(s.withLane(s.dir(), after, s.turn(), s.floor()));
+        send(s.withLane(s.dir(), after, s.floor()));
         show(tr("msg.length", after, laneChunks(after)));
     }
 
     private int laneChunks(int length) {
-        return new QuarryMath.Lane(tile.dir.get(), QuarryMath.width(tuning(), tile.tier()), length, tile.turn.get()).total();
+        return new QuarryMath.Lane(tile.dir.get(), QuarryMath.width(tuning(), tile.tier()), length).total();
     }
 
     private NumberInput floorSpec() {
@@ -781,7 +773,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         if (locked() || after == floorShown()) return;
         int f = after <= minY() ? QuarryMath.FLOOR_BEDROCK : (int) after;
         Spec s = spec();
-        send(s.withLane(s.dir(), s.length(), s.turn(), f));
+        send(s.withLane(s.dir(), s.length(), f));
         show(f == QuarryMath.FLOOR_BEDROCK ? tr("msg.floor.bedrock") : tr("msg.floor", f));
     }
 
@@ -1093,10 +1085,6 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         return withHints(l, floorSpec());
     }
 
-    private List<Component> turnTip() {
-        return lockedLine(new ArrayList<>(List.of(tr("turn"), onOff(tile.turn.get()), tr("turn.info").withStyle(ChatFormatting.GRAY))));
-    }
-
     private List<StatRows.Row> jobRows() {
         Component none = Component.literal("-");
         boolean job = tile.jobOn.get();
@@ -1234,9 +1222,30 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
 
     private void numberRow(GuiElement<?> g, int y, Component name, Supplier<NumberInput> spec, LongSupplier current,
                            Consumer<NumberInput.Typed> typed, Step step, Supplier<Component> after, Supplier<List<Component>> tip) {
+        numberRow(g, y, name, spec, current, typed, step, after, tip, 0);
+    }
+
+    /** A Setup number row; its text after the stepper starts {@code gap} px further right (room for a Max button). */
+    private void numberRow(GuiElement<?> g, int y, Component name, Supplier<NumberInput> spec, LongSupplier current,
+                           Consumer<NumberInput.Typed> typed, Step step, Supplier<Component> after, Supplier<List<Component>> tip, int gap) {
         label(g, X, y + 3, name, tip);
         stepper(g, X + PILL_X, y, spec, current, typed, step, tip);
-        place(text(g, after).setTooltip(tip), g, X + PILL_X + STEP_W + 4, y + 3, CW - PILL_X - STEP_W - 4, 9);
+        int tx = X + PILL_X + STEP_W + 4 + gap;
+        place(text(g, after).setTooltip(tip), g, tx, y + 3, X + CW - tx, 9);
+    }
+
+    /** #532: the Max button's width; it sits after a depth row's stepper and pushes the row's text right. */
+    static final int MAX_W = 26;
+
+    /** #532: a Depth to Y row's Max: straight to the world's lowest Y ({@code toBottom}). */
+    private void maxButton(GuiElement<?> g, int y, Runnable toBottom, Supplier<List<Component>> tip) {
+        place(FlatButton.create(g, () -> tr("floor.max")).setTooltip(() -> {
+            List<Component> l = new ArrayList<>(List.of(tr("floor.max"), tr("floor.max.info", minY()).withStyle(ChatFormatting.GRAY)));
+            l.addAll(tip.get());
+            return l;
+        }).setDisabled(() -> !editable()).onPress(() -> {
+            if (!locked()) toBottom.run();
+        }), g, X + PILL_X + STEP_W + 2, y + 1, MAX_W, 12);
     }
 
     /** A Setup stepper's width: - (13), the typed box (30) and + (13), 2 px apart. */

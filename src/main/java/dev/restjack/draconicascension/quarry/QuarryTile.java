@@ -158,7 +158,6 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public final ManagedByte state = register(new ManagedByte("state", (byte) 0, DataFlags.SYNC_TILE));
     public final ManagedByte dir = register(new ManagedByte("dir", (byte) QuarryMath.NORTH, DataFlags.SYNC_TILE));
     public final ManagedInt length = register(new ManagedInt("length", DEFAULT_LENGTH, DataFlags.SYNC_TILE));
-    public final ManagedBool turn = register(new ManagedBool("turn", false, DataFlags.SYNC_TILE));
     public final ManagedInt floor = register(new ManagedInt("floor", QuarryMath.FLOOR_BEDROCK, DataFlags.SYNC_TILE));
     /** A job is set (running or stopped). */
     public final ManagedBool jobOn = register(new ManagedBool("job", false, DataFlags.SYNC_TILE));
@@ -384,7 +383,11 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         setServerSidePacketHandler(PKT_START, (in, p) -> start(p));
         setServerSidePacketHandler(PKT_STOP, (in, p) -> stop(p));
         setServerSidePacketHandler(PKT_CLEAR, (in, p) -> clear(p));
-        setServerSidePacketHandler(PKT_SETTINGS, (in, p) -> settings(p, in.readByte(), in.readInt(), in.readBoolean(), in.readInt()));
+        setServerSidePacketHandler(PKT_SETTINGS, (in, p) -> { // #532: the old Turn flag is still sent, and ignored
+            int d = in.readByte(), len = in.readInt();
+            in.readBoolean();
+            settings(p, d, len, in.readInt());
+        });
         setServerSidePacketHandler(PKT_SETUP, (in, p) -> setup(p, QuarrySpecs.load(in.readCompoundNBT())));
         setServerSidePacketHandler(PKT_QUEUE_ADD, (in, p) -> queueAdd(p));
         setServerSidePacketHandler(PKT_QUEUE_REMOVE, (in, p) -> queueRemove(p, in.readInt()));
@@ -436,7 +439,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
     /** The lane the settings make now (the tier's width). */
     public QuarryMath.Lane settingsLane() {
-        return new QuarryMath.Lane(dir.get(), QuarryMath.width(tuning(), tier), length.get(), turn.get());
+        return new QuarryMath.Lane(dir.get(), QuarryMath.width(tuning(), tier), length.get());
     }
 
     /** The running job's lane, or null. */
@@ -720,7 +723,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
     /** The setup the screen shows: Lane, Box and Tunnel settings and the mode picked. */
     public Spec setup() {
-        return new Spec(mode.get(), dir.get(), length.get(), turn.get(), floor.get(), side.get(), bx.get(), by.get(), bz.get(),
+        return new Spec(mode.get(), dir.get(), length.get(), floor.get(), side.get(), bx.get(), by.get(), bz.get(),
                 bw.get(), bh.get(), bl.get(), tsize.get(), tlength.get(), ty.get(), lights.get());
     }
 
@@ -728,7 +731,6 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         mode.set((byte) s.mode());
         dir.set((byte) s.dir());
         length.set(s.length());
-        turn.set(s.turn());
         floor.set(s.floor());
         side.set((byte) s.side());
         bx.set(s.bx());
@@ -930,8 +932,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         sendPacketToServer(out -> {}, PKT_CLEAR);
     }
 
-    public void requestSettings(int d, int len, boolean t, int fl) {
-        sendPacketToServer(out -> out.writeByte(d).writeInt(len).writeBoolean(t).writeInt(fl), PKT_SETTINGS);
+    public void requestSettings(int d, int len, int fl) {
+        sendPacketToServer(out -> out.writeByte(d).writeInt(len).writeBoolean(false).writeInt(fl), PKT_SETTINGS);
     }
 
     public void requestSetup(Spec s) {
@@ -956,8 +958,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     }
 
     /** Server: the lane settings. Only while no job is set. Null when set, else the refusal's key. */
-    public @Nullable String settings(@Nullable ServerPlayer p, int d, int len, boolean t, int fl) {
-        return setup(p, setup().withLane(d, len, t, fl));
+    public @Nullable String settings(@Nullable ServerPlayer p, int d, int len, int fl) {
+        return setup(p, setup().withLane(d, len, fl));
     }
 
     /**
@@ -975,10 +977,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /** A setup cut to the tier and the world. */
     Spec fit(Spec s) {
         QuarryMath.Tuning u = tuning();
-        int max = Math.max(1, QuarryMath.maxLength(u, tier, s.turn()));
+        int max = Math.max(1, QuarryMath.maxLength(u, tier));
         int fl = level == null || s.floor() == QuarryMath.FLOOR_BEDROCK || s.floor() <= level.getMinY() ? QuarryMath.FLOOR_BEDROCK
                 : Math.min(level.getMaxY(), s.floor());
-        s = s.withLane(s.dir(), Math.min(max, s.length()), s.turn(), fl);
+        s = s.withLane(s.dir(), Math.min(max, s.length()), fl);
         int side = QuarryMath.boxSide(u, tier), py = worldPosition.getY();
         int minRel = level == null ? -4096 : level.getMinY() - py, maxRel = level == null ? 4096 : level.getMaxY() - py;
         int w = Math.min(side, s.bw()), l = Math.min(side, s.bl());
@@ -3506,7 +3508,6 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         CompoundTag t = new CompoundTag();
         t.putInt("dir", dir.get());
         t.putInt("length", length.get());
-        t.putBoolean("turn", turn.get());
         t.putInt("floor", floor.get());
         t.putBoolean("finished", finished.get());
         t.putLong("mined", mined.get());
@@ -3534,7 +3535,6 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 t.putInt("jdir", lane.dir());
                 t.putInt("jwidth", lane.width());
                 t.putInt("jlength", lane.length());
-                t.putBoolean("jturn", lane.turn());
             }
             t.putInt("ox", originX);
             t.putInt("oz", originZ);
@@ -3597,11 +3597,31 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         return t;
     }
 
+    /**
+     * #532: an old Lane with Turn at the end ({@code turned}) as the Box it covered ({@link QuarryMath#turnBox}), from
+     * this quarry's place and tier; any other setup as it is.
+     */
+    Spec unturn(Spec s, boolean turned) {
+        if (!turned || s.mode() != QuarryMath.LANE) return s;
+        int minY = level == null ? -64 : level.getMinY(), maxY = level == null ? 319 : level.getMaxY();
+        return QuarryMath.turnBox(s, QuarryMath.width(tuning(), tier), worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), minY, maxY);
+    }
+
+    /** #532: a saved setup, an old Turn lane as its Box. */
+    private Spec loadSpec(CompoundTag t) {
+        return unturn(QuarrySpecs.load(t), QuarrySpecs.turned(t));
+    }
+
     void load(CompoundTag t, boolean item) {
         Spec set = t.getCompound("setup").map(QuarrySpecs::load).orElse(Spec.DEFAULT);
-        apply(set.withLane(t.getIntOr("dir", QuarryMath.NORTH), Math.max(1, t.getIntOr("length", DEFAULT_LENGTH)), t.getBooleanOr("turn", false),
-                t.getIntOr("floor", QuarryMath.FLOOR_BEDROCK)));
-        queue.set(t.getCompound("queue").map(CompoundTag::copy).orElseGet(CompoundTag::new));
+        boolean turned = t.getBooleanOr("turn", false) || t.getCompound("setup").map(QuarrySpecs::turned).orElse(false);
+        apply(unturn(set.withLane(t.getIntOr("dir", QuarryMath.NORTH), Math.max(1, t.getIntOr("length", DEFAULT_LENGTH)),
+                t.getIntOr("floor", QuarryMath.FLOOR_BEDROCK)), turned));
+        CompoundTag q = t.getCompound("queue").map(CompoundTag::copy).orElseGet(CompoundTag::new);
+        ListTag jobs = new ListTag(); // #532: queued Turn lanes as their Boxes
+        for (Tag e : q.getList("jobs").orElseGet(ListTag::new)) if (e instanceof CompoundTag c) jobs.add(QuarrySpecs.turned(c) ? QuarrySpecs.save(loadSpec(c)) : c);
+        if (q.contains("jobs")) q.put("jobs", jobs);
+        queue.set(q);
         ownerSeen = t.getLongOr("seen", 0L);
         plan = null;
         finished.set(t.getBooleanOr("finished", false));
@@ -3618,19 +3638,28 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         fillTotal.set(Math.max(0, t.getLongOr("fill_total", 0L)));
         onlyPrep = item ? 0 : t.getIntOr("only", 0);
         levelTop = null;
-        lastSpec = item ? null : t.getCompound("last_spec").map(QuarrySpecs::load).orElse(null);
+        lastSpec = item ? null : t.getCompound("last_spec").map(this::loadSpec).orElse(null);
         lastGround.clear();
         if (!item) t.getCompound("last_ground").ifPresent(lastGround::load);
         hasLast.set(lastSpec != null);
-        doneSpec = item ? null : t.getCompound("done_spec").map(QuarrySpecs::load).orElse(null); // #527
+        doneSpec = item ? null : t.getCompound("done_spec").map(this::loadSpec).orElse(null); // #527
         passed.clear();
         endRestore();
         if (t.getBooleanOr("job", false)) {
             // part 1 saves have no jspec: a Lane job
             job = t.getCompound("jspec").map(QuarrySpecs::load).orElseGet(() -> Spec.DEFAULT.withLane(t.getIntOr("jdir", 0), t.getIntOr("jlength", 1),
-                    t.getBooleanOr("jturn", false), QuarryMath.FLOOR_BEDROCK));
+                    QuarryMath.FLOOR_BEDROCK));
+            // #532: a job saved as a Lane with Turn goes on as the Box it covers, from its first piece (the chunks
+            // already mined are air now, so going over them again is quick and free); its map and kept ground start over
+            boolean jobTurned = job.mode() == QuarryMath.LANE && (t.getBooleanOr("jturn", false) || t.getCompound("jspec").map(QuarrySpecs::turned).orElse(false));
+            if (jobTurned) {
+                int w = Math.max(1, t.getIntOr("jwidth", QuarryMath.width(tuning(), tier)));
+                int minY = level == null ? -64 : level.getMinY(), maxY = level == null ? 319 : level.getMaxY();
+                job = QuarryMath.turnBox(job.withLane(t.getIntOr("jdir", job.dir()), t.getIntOr("jlength", job.length()), job.floor()), w,
+                        worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), minY, maxY);
+            }
             lane = job.mode() == QuarryMath.LANE
-                    ? new QuarryMath.Lane(t.getIntOr("jdir", 0), t.getIntOr("jwidth", 1), t.getIntOr("jlength", 1), t.getBooleanOr("jturn", false))
+                    ? new QuarryMath.Lane(t.getIntOr("jdir", 0), t.getIntOr("jwidth", 1), t.getIntOr("jlength", 1))
                     : null;
             jobMode.set((byte) job.mode());
             skipped.set(t.getBooleanOr("skipped", false));
@@ -3665,7 +3694,17 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             savedMap = t.getCompound("map").map(CompoundTag::copy).orElse(null);
             found.set(t.getCompound("found").map(CompoundTag::copy).orElseGet(CompoundTag::new));
             passed.addAll(strings(t, "passed"));
-            if (!item) { // #511 follow-up: placed somewhere else, the kept ground is not where the job is any more
+            if (jobTurned) { // #532: the Box goes from its first piece (its pieces are in another order than the lane's)
+                cursor.index = 0;
+                cursor.top = QuarryMath.Cursor.UNSET;
+                cursor.y = 0;
+                cursor.cell = 0;
+                nextPiece = 1;
+                extraHeads.clear();
+                redo.clear();
+                savedMap = null;
+            }
+            if (!item && !jobTurned) { // #511 follow-up: placed somewhere else, the kept ground is not where the job is any more
                 t.getCompound("restore").ifPresent(records::load);
                 for (long k : t.getLongArray("made").orElse(new long[0])) made.add(k); // #519
                 plugsMined = t.getLongOr("plugs", 0L);

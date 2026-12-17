@@ -158,6 +158,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.quarry.QuarryFixGameTests.tests()); // issue #519: fixes from the in-game test, Restore only
             list.addAll(dev.restjack.draconicascension.quarry.QuarryFillGameTests.tests()); // issue #527: Restore on the Job page
             list.addAll(dev.restjack.draconicascension.quarry.QuarryResumeGameTests.tests()); // issue #528 / #525: a reloaded job's chunk, the frame's layer
+            list.addAll(dev.restjack.draconicascension.quarry.QuarrySetupGameTests.tests()); // issues #532-#538: the Setup page
             list.addAll(dev.restjack.draconicascension.chrono.ChronoGameTests.tests()); // issue #512
             list.addAll(dev.restjack.draconicascension.celestial.client.PendantPartsGameTests.tests()); // issue #426
             list.addAll(dev.restjack.draconicascension.lance.LanceCreativeGameTests.tests()); // issue #428
