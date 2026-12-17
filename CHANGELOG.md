@@ -260,6 +260,9 @@ CodeChicken Lib `port.3`.
 - Crystal Quarry Setup page (#533): Ores only is removed (an old job with it digs, and says so once in chat); a new
   top row Mine: Everything or Liquids only (was Drain); Shape on its own row; Show area in world on its own line; the
   estimate says what the chunk count is ("12 chunks: 4 long, 3 wide").
+- Crystal Quarry Box setup (#536): Size is width x length with - and + on each (Shift: 16), the height comes from
+  Top Y and Depth to Y and shows as "7 high"; the presets (Flatten, Basement, Clear sky) have a full-width row; the
+  area preview's corners are thin fixed posts that no longer seem to move as you walk round them.
 
 ### Fixed
 

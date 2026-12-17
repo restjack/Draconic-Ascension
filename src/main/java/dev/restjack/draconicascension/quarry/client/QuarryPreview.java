@@ -2,7 +2,6 @@ package dev.restjack.draconicascension.quarry.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import dev.restjack.draconicascension.gadget.client.LookGeo;
 import dev.restjack.draconicascension.quarry.QuarryMath;
 import dev.restjack.draconicascension.quarry.QuarryTile;
 import dev.restjack.draconicascension.ui.BoxOutline;
@@ -24,12 +23,18 @@ import org.jetbrains.annotations.Nullable;
  * the ground. One quarry at a time; it stays after the screen closes, and goes when toggled off, when the controller is
  * gone, in another dimension, more than {@value #FAR} blocks away, or on logout. Client only, nothing sent.
  * <p>
- * Cost: one box a frame (12 lines and 6 faces) while on; nothing while off.
+ * #536: the four corner edges are drawn as thin solid columns in the world ({@value #POST} of a block across, centred on
+ * the area's real corner), not as lines: a line is turned to face the camera, so a thick one seemed to move and change
+ * width when walked round. The other eight edges stay lines.
+ * <p>
+ * Cost: one box a frame (8 lines, 6 faces and 4 thin columns) while on; nothing while off.
  */
 public final class QuarryPreview {
     private QuarryPreview() {}
 
     static final int FAR = 512, TOO_BIG = 0xFFFF3030, FACE_ALPHA = 0x24;
+    /** #536: a corner post's width in blocks. */
+    static final double POST = 0.08;
     private static @Nullable BlockPos at;
     private static @Nullable ResourceKey<Level> dim;
 
@@ -79,9 +84,19 @@ public final class QuarryPreview {
         MultiBufferSource.BufferSource source = mc.renderBuffers().bufferSource();
         VertexConsumer faces = source.getBuffer(RenderTypes.debugQuads());
         faces(faces, pose.last(), box, FACE_ALPHA << 24 | (argb & 0xFFFFFF));
+        double r = POST / 2;
+        for (double x : new double[]{box.minX, box.maxX})
+            for (double z : new double[]{box.minZ, box.maxZ}) // #536: fixed thin posts on the real corners
+                faces(faces, pose.last(), new AABB(x - r, box.minY, z - r, x + r, box.maxY, z + r), argb);
         source.endBatch(RenderTypes.debugQuads());
         VertexConsumer lines = source.getBuffer(RenderTypes.lines());
-        LookGeo.lineBox(lines, pose.last(), box, argb, BoxOutline.WIDTH);
+        float x0 = (float) box.minX, y0 = (float) box.minY, z0 = (float) box.minZ, x1 = (float) box.maxX, y1 = (float) box.maxY, z1 = (float) box.maxZ;
+        for (float y : new float[]{y0, y1}) { // the eight level edges; the corners are the posts
+            dev.restjack.draconicascension.client.LineGeo.line(lines, pose.last(), x0, y, z0, x1, y, z0, argb, BoxOutline.WIDTH);
+            dev.restjack.draconicascension.client.LineGeo.line(lines, pose.last(), x0, y, z1, x1, y, z1, argb, BoxOutline.WIDTH);
+            dev.restjack.draconicascension.client.LineGeo.line(lines, pose.last(), x0, y, z0, x0, y, z1, argb, BoxOutline.WIDTH);
+            dev.restjack.draconicascension.client.LineGeo.line(lines, pose.last(), x1, y, z0, x1, y, z1, argb, BoxOutline.WIDTH);
+        }
         source.endBatch(RenderTypes.lines());
     }
 

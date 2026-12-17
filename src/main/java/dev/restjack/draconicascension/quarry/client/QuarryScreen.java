@@ -596,15 +596,16 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
                 () -> tr("floor.y"), this::topTip);
         numberRow(box, sy(5), tr("floor"), () -> NumberInput.numbers(minY(), py() + spec().boxTop()), () -> py() + tile.by.get(),
                 t -> typed(t, this::setBottom), d -> setBottom(NumberInput.numbers(minY(), py() + spec().boxTop()).next(py() + tile.by.get(), d,
-                        NumberBox.shift(), NumberBox.ctrl())), () -> tr("floor.y"), this::bottomTip);
-        label(box, X, sy(6) + 3, tr("preset"), this::presetTip);
-        int pw = (CW - PILL_X - 8) / 3;
+                        NumberBox.shift(), NumberBox.ctrl())), () -> tr("height.of", tile.bh.get()), this::bottomTip);
+        // #536: the presets on a full-width row of their own, so every name reads in full
+        int pw = (CW - 8) / 3;
         for (int k = 0; k < QuarryMath.PRESET_NAMES.length; k++) {
             int pk = k;
             String n = QuarryMath.PRESET_NAMES[k];
             place(FlatButton.create(box, () -> tr("preset." + n)).setDisabled(() -> !editable())
-                    .setTooltip(() -> lockedLine(new ArrayList<>(List.of(tr("preset." + n), tr("preset." + n + ".info").withStyle(ChatFormatting.GRAY)))))
-                    .onPress(() -> preset(pk)), box, X + PILL_X + k * (pw + 4), sy(6), pw, 14);
+                    .setTooltip(() -> lockedLine(new ArrayList<>(List.of(tr("preset." + n), tr("preset." + n + ".info").withStyle(ChatFormatting.GRAY),
+                            tr("preset.info").withStyle(ChatFormatting.DARK_GRAY)))))
+                    .onPress(() -> preset(pk)), box, X + k * (pw + 4), sy(6), k == 2 ? CW - 2 * (pw + 4) : pw, 14);
         }
 
         // Tunnel
@@ -644,20 +645,19 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         place(new SegmentStrip(g, dirs, () -> tile.dir.get(), this::pickDir, k -> dirTip()).usable(k -> editable()), g, X + PILL_X, y + 1, 96, 13);
     }
 
-    /** The box's size: width x length x height, three type boxes. */
+    /**
+     * #536: the box's size, width x length, each with - and + (Shift: 16, a chunk) and still typeable, clamped to the
+     * tier's largest side. The height comes from Top Y and Depth to Y.
+     */
     private void sizeRow(GuiElement<?> g, int y) {
         label(g, X, y + 3, tr("size"), this::sizeTip);
-        int bx = X + PILL_X;
-        for (int k = 0; k < 3; k++) {
+        for (int k = 0; k < 2; k++) {
             int ki = k;
-            Supplier<NumberInput> spec = () -> ki == 2 ? NumberInput.items(1, maxY() - minY() + 1) : NumberInput.items(1, boxMax());
-            LongSupplier now = () -> ki == 0 ? tile.bw.get() : ki == 1 ? tile.bl.get() : tile.bh.get();
-            var tf = NumberBox.create(TK, g, spec, now, Long::toString, t -> typed(t, v -> setSize(ki, (int) v)));
-            FlatButton.flatten(tf);
-            place(tf.container(), g, bx + k * 42, y + 1, 32, 12);
-            tf.container().setTooltip(this::sizeTip);
-            if (k < 2) place(text(g, () -> Component.literal("x")), g, bx + k * 42 + 35, y + 3, 6, 9);
+            LongSupplier now = () -> ki == 0 ? tile.bw.get() : tile.bl.get();
+            stepper(g, X + PILL_X + k * (STEP_W + 8), y, () -> NumberInput.items(1, boxMax()), now, t -> typed(t, v -> setSize(ki, (int) v)),
+                    d -> setSize(ki, (int) NumberInput.items(1, boxMax()).next(now.getAsLong(), d, NumberBox.shift(), NumberBox.ctrl())), this::sizeTip);
         }
+        place(text(g, () -> Component.literal("x")).setTooltip(this::sizeTip), g, X + PILL_X + STEP_W + 2, y + 3, 6, 9);
     }
 
     private int mode() {
@@ -785,13 +785,17 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         show(f == QuarryMath.FLOOR_BEDROCK ? tr("msg.floor.bedrock") : tr("msg.floor", f));
     }
 
+    /** #536: width ({@code which} 0) or length (1); the height stays (Top Y and Depth to Y set it). */
     private void setSize(int which, int v) {
+        if (locked()) return;
         Spec s = spec();
-        int w = which == 0 ? v : s.bw(), l = which == 1 ? v : s.bl(), h = which == 2 ? v : s.bh();
-        w = Math.min(w, boxMax());
-        l = Math.min(l, boxMax());
-        send(s.resized(w, h, l));
-        show(tr("msg.size", w, l, h));
+        int w = Math.max(1, Math.min(which == 0 ? v : s.bw(), boxMax())), l = Math.max(1, Math.min(which == 1 ? v : s.bl(), boxMax()));
+        if (w == s.bw() && l == s.bl()) {
+            show(tr(v > boxMax() ? "msg.size_max" : "msg.size_same", boxMax()));
+            return;
+        }
+        send(s.resized(w, s.bh(), l));
+        show(tr("msg.size", w, l));
     }
 
     private void setTop(long top) {
@@ -1032,8 +1036,8 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     }
 
     private List<Component> sizeTip() {
-        return withHints(new ArrayList<>(List.of(tr("size"), tr("size.now", tile.bw.get(), tile.bl.get(), tile.bh.get()).withStyle(GadgetView.value()),
-                tr("size.info", boxMax()).withStyle(ChatFormatting.GRAY))), NumberInput.items(1, boxMax()));
+        return withHints(new ArrayList<>(List.of(tr("size"), tr("size.now", tile.bw.get(), tile.bl.get()).withStyle(GadgetView.value()),
+                tr("size.info", boxMax()).withStyle(ChatFormatting.GRAY), tr("height.of", tile.bh.get()).withStyle(ChatFormatting.GRAY))), NumberInput.items(1, boxMax()));
     }
 
     private List<Component> topTip() {
@@ -1231,17 +1235,26 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     private void numberRow(GuiElement<?> g, int y, Component name, Supplier<NumberInput> spec, LongSupplier current,
                            Consumer<NumberInput.Typed> typed, Step step, Supplier<Component> after, Supplier<List<Component>> tip) {
         label(g, X, y + 3, name, tip);
+        stepper(g, X + PILL_X, y, spec, current, typed, step, tip);
+        place(text(g, after).setTooltip(tip), g, X + PILL_X + STEP_W + 4, y + 3, CW - PILL_X - STEP_W - 4, 9);
+    }
+
+    /** A Setup stepper's width: - (13), the typed box (30) and + (13), 2 px apart. */
+    static final int STEP_W = 60;
+
+    /** #536: - , a typed box and + at {@code x} on Setup row {@code y}; the steps come from {@code spec} (Shift, Ctrl). */
+    private void stepper(GuiElement<?> g, int x, int y, Supplier<NumberInput> spec, LongSupplier current, Consumer<NumberInput.Typed> typed,
+                         Step step, Supplier<List<Component>> tip) {
         place(FlatButton.create(g, () -> UiFont.pixel("-")).setTooltip(tip).setDisabled(() -> !editable()).onPress(() -> {
             if (!locked()) step.step(-1);
-        }), g, X + PILL_X, y + 1, 13, 12);
+        }), g, x, y + 1, 13, 12);
         var tf = NumberBox.create(TK, g, spec, current, Long::toString, typed);
         FlatButton.flatten(tf);
-        place(tf.container(), g, X + PILL_X + 15, y + 1, 30, 12);
+        place(tf.container(), g, x + 15, y + 1, 30, 12);
         tf.container().setTooltip(tip);
         place(FlatButton.create(g, () -> UiFont.pixel("+")).setTooltip(tip).setDisabled(() -> !editable()).onPress(() -> {
             if (!locked()) step.step(1);
-        }), g, X + PILL_X + 47, y + 1, 13, 12);
-        place(text(g, after).setTooltip(tip), g, X + PILL_X + 64, y + 3, CW - PILL_X - 64, 9);
+        }), g, x + 47, y + 1, 13, 12);
     }
 
     private static GuiText text(GuiElement<?> g, Supplier<Component> t) {
