@@ -20,9 +20,10 @@ import java.util.function.Consumer;
 
 /**
  * #511 part 4b: a Crystal Quarry module that only fits the quarry (Speed, Efficiency, Ore Scanner, Extra Head, Auto-Smelt,
- * Safe Edges, Clean Cut, Mob Guard, Lava to Power, Rift Output, Overclock; {@link QuarryModules.Kind}). It goes in by
- * using it on a Quarry Controller. The tooltip shows what it does, the lowest quarry tier, how many stack and its power
- * cost (the server's numbers).
+ * Clean Cut, Mob Guard, Lava to Power, Rift Output; {@link QuarryModules.Kind}). It goes in by using it on a Quarry
+ * Controller. The tooltip shows what it does, the lowest quarry tier, how many stack and its power cost (the server's
+ * numbers). #530: Safe Edges and Overclock are retired ({@link QuarryModules.Kind#retired}): the items stay so old
+ * worlds keep them, with no recipe, and their tooltip says why they are no longer used.
  * <p>
  * Rift Output: sneak and use it on a Rift Vault to link it to the vault's channel (only a channel the player may use);
  * the quarry keeps the link while the module is in, and a linked one used on a quarry that already has Rift Output (or on
@@ -74,21 +75,20 @@ public class QuarryModuleItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext ctx, TooltipDisplay display, Consumer<Component> tip, TooltipFlag flag) {
         var tips = new dev.restjack.draconicascension.ui.ShiftTooltip();
         String k = "tooltip.draconicascension.quarry_module.";
+        if (kind.retired()) { // #530
+            tips.add(Component.translatable(k + "retired." + kind.key).withStyle(ChatFormatting.RED));
+            tips.detail(Component.translatable(k + "retired").withStyle(ChatFormatting.GRAY));
+            tips.into(tip);
+            return;
+        }
         QuarryModules.Effects e = QuarryConfig.moduleEffects();
-        Object[] args = switch (kind) {
-            case SPEED -> new Object[]{e.speedPercent()};
-            case EFFICIENCY -> new Object[]{e.efficiencySlowPercent()};
-            case LAVA_POWER -> new Object[]{QuarryOp.op(e.lavaOP())};
-            default -> new Object[0];
-        };
-        tips.add(Component.translatable(k + kind.key, args).withStyle(ChatFormatting.GRAY));
+        tips.add(Component.translatable(k + kind.key, QuarryModuleGuide.tooltipArgs(kind, e)).withStyle(ChatFormatting.GRAY));
         Component tierName = Component.translatable("tooltip.draconicascension.quarry.tier." + QuarryMath.TIER_NAMES[kind.minTier]);
-        tips.add(Component.translatable(kind == QuarryModules.Kind.OVERCLOCK ? k + "tier.only" : k + "tier", tierName).withStyle(ChatFormatting.DARK_GRAY));
+        tips.add(Component.translatable(k + "tier", tierName).withStyle(ChatFormatting.DARK_GRAY));
         if (kind.stacks()) tips.detail(Component.translatable(k + "stacks", kind.stackLimit(QuarryMath.DRAKE), kind.stackLimit(QuarryMath.WYVERN),
                 kind.stackLimit(QuarryMath.DRACONIC), kind.stackLimit(QuarryMath.CHAOTIC)).withStyle(ChatFormatting.DARK_GRAY));
         int pct = QuarryModules.percent(QuarryConfig.moduleCosts(), kind, 1);
         tips.detail(Component.translatable(pct < 0 ? k + "cost.less" : k + "cost", Math.abs(pct)).withStyle(ChatFormatting.GOLD));
-        if (kind == QuarryModules.Kind.OVERCLOCK && !e.allowOverclock()) tips.add(Component.translatable(k + "overclock.off").withStyle(ChatFormatting.RED));
         if (kind == QuarryModules.Kind.RIFT_OUTPUT) {
             CompoundTag l = link(stack);
             tips.add((l == null ? Component.translatable(k + "rift_output.none") : Component.translatable(k + "rift_output.linked", l.getStringOr("name", "")))

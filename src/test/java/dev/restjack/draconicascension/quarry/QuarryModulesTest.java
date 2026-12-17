@@ -32,8 +32,8 @@ class QuarryModulesTest {
         assertEquals("has", QuarryModules.refusal(one, Kind.FORTUNE, QuarryMath.CHAOTIC));
         assertEquals("clash", QuarryModules.refusal(one, Kind.SILK, QuarryMath.CHAOTIC));
         assertEquals("clash", QuarryModules.refusal(List.of(new Fit(Kind.SILK, 1)), Kind.FORTUNE, QuarryMath.CHAOTIC));
-        assertEquals("slots_full", QuarryModules.refusal(List.of(new Fit(Kind.FORTUNE, 1), new Fit(Kind.SHEARS, 1)), Kind.MUFFLER, QuarryMath.DRAKE));
-        assertEquals("built_in", QuarryModules.refusal(List.of(), Kind.MUFFLER, QuarryMath.CREATIVE));
+        assertEquals("slots_full", QuarryModules.refusal(List.of(new Fit(Kind.FORTUNE, 1), new Fit(Kind.SHEARS, 1)), Kind.FILTER, QuarryMath.DRAKE));
+        assertEquals("built_in", QuarryModules.refusal(List.of(), Kind.FILTER, QuarryMath.CREATIVE));
     }
 
     @Test
@@ -45,12 +45,12 @@ class QuarryModulesTest {
 
     @Test
     void activeLeavesOutSwitchedOff() {
-        List<Fit> f = List.of(new Fit(Kind.FORTUNE, 2), new Fit(Kind.SHEARS, 1), new Fit(Kind.MUFFLER, 1));
+        List<Fit> f = List.of(new Fit(Kind.FORTUNE, 2), new Fit(Kind.SHEARS, 1), new Fit(Kind.FILTER, 1));
         QuarryModules.Active a = QuarryModules.active(f, Set.of(Kind.SHEARS), QuarryMath.DRACONIC);
         assertEquals(2, a.fortune());
         assertFalse(a.shears());
-        assertTrue(a.muffler());
-        assertEquals(20, QuarryModules.percent(C, a)); // Fortune II, Muffler free
+        assertTrue(a.filter());
+        assertEquals(25, QuarryModules.percent(C, a)); // Fortune II +20, Filter +5
     }
 
     @Test
@@ -95,9 +95,6 @@ class QuarryModulesTest {
         assertEquals("tier", QuarryModules.refusal(List.of(), Kind.ORE_SCANNER, QuarryMath.DRAKE));
         assertNull(QuarryModules.refusal(List.of(), Kind.ORE_SCANNER, QuarryMath.WYVERN));
         assertEquals("tier", QuarryModules.refusal(List.of(), Kind.EXTRA_HEAD, QuarryMath.WYVERN));
-        assertEquals("tier", QuarryModules.refusal(List.of(), Kind.OVERCLOCK, QuarryMath.DRACONIC));
-        assertEquals("overclock_off", QuarryModules.refusal(List.of(), Kind.OVERCLOCK, QuarryMath.CHAOTIC, false));
-        assertNull(QuarryModules.refusal(List.of(), Kind.OVERCLOCK, QuarryMath.CHAOTIC, true));
         int[] limits = {1, 2, 3, 4};
         int[] tiers = {QuarryMath.DRAKE, QuarryMath.WYVERN, QuarryMath.DRACONIC, QuarryMath.CHAOTIC};
         for (int i = 0; i < tiers.length; i++) {
@@ -132,7 +129,7 @@ class QuarryModulesTest {
         assertEquals(-40, QuarryModules.percent(C, eff));
         assertEquals(4_080, QuarryModules.withPercent(5_100, -20));
         assertEquals(510, QuarryModules.withPercent(5_100, -500)); // never below -90%
-        QuarryModules.Active creative = QuarryModules.active(List.of(), Set.of(), QuarryMath.CREATIVE, false);
+        QuarryModules.Active creative = QuarryModules.active(List.of(), Set.of(), QuarryMath.CREATIVE);
         assertEquals(4, creative.count(Kind.SPEED));
         assertEquals(3, creative.heads());
         assertFalse(creative.has(Kind.OVERCLOCK));
@@ -141,18 +138,54 @@ class QuarryModulesTest {
     @Test
     void speedFactor() {
         QuarryModules.Effects e = QuarryModules.Effects.DEFAULT;
-        assertFalse(e.allowOverclock());
         assertEquals(1.0, QuarryModules.speedFactor(e, QuarryModules.Active.NONE), 1e-9);
         QuarryModules.Active two = QuarryModules.active(List.of(new Fit(Kind.SPEED, 1), new Fit(Kind.SPEED, 1)), Set.of(), QuarryMath.WYVERN);
         assertEquals(2.0, QuarryModules.speedFactor(e, two), 1e-9);
         QuarryModules.Active slow = QuarryModules.active(List.of(new Fit(Kind.EFFICIENCY, 1), new Fit(Kind.EFFICIENCY, 1)), Set.of(), QuarryMath.WYVERN);
         assertEquals(0.75 * 0.75, QuarryModules.speedFactor(e, slow), 1e-9);
-        List<Fit> oc = List.of(new Fit(Kind.OVERCLOCK, 1));
-        assertFalse(QuarryModules.active(oc, Set.of(), QuarryMath.CHAOTIC, false).has(Kind.OVERCLOCK));
-        QuarryModules.Active on = QuarryModules.active(oc, Set.of(), QuarryMath.CHAOTIC, true);
-        assertEquals(2.0, QuarryModules.speedFactor(e.withOverclock(true), on), 1e-9);
-        assertEquals(50, QuarryModules.percent(C, on));
-        // 1.5x a block at 2x speed: 3x the power a tick
+        // 1.5x a block at 2x speed (two Speed modules): 3x the power a tick
         assertEquals(3_000, QuarryModules.withPercent(2_000, 50));
+    }
+
+    // ------------------------------------------------------------------ #530
+
+    @Test
+    void retiredKindsNeverGoInAndDoNothing() {
+        Set<Kind> retired = EnumSet.of(Kind.OVERCLOCK, Kind.SAFE_EDGES, Kind.MUFFLER);
+        for (Kind k : Kind.values()) assertEquals(retired.contains(k), k.retired(), k.key);
+        assertEquals(Kind.values().length - 3, Kind.used().size());
+        for (Kind k : retired) {
+            assertFalse(Kind.used().contains(k));
+            for (int t = QuarryMath.DRAKE; t <= QuarryMath.CREATIVE; t++) {
+                assertEquals("retired", QuarryModules.refusal(List.of(), k, t), k.key);
+                assertEquals(0, k.stackLimit(t), k.key);
+            }
+            assertEquals(0, QuarryModules.percent(C, k, 1));
+        }
+        // an old save with them fitted: they are not kept (they go to the held items) and do nothing meanwhile
+        List<Fit> old = List.of(new Fit(Kind.OVERCLOCK, 1), new Fit(Kind.SPEED, 1), new Fit(Kind.SAFE_EDGES, 1), new Fit(Kind.MUFFLER, 1));
+        assertArrayEquals(new boolean[]{false, true, false, false}, QuarryModules.keep(old, QuarryMath.CHAOTIC));
+        QuarryModules.Active a = QuarryModules.active(old, Set.of(), QuarryMath.CHAOTIC);
+        assertEquals(Set.of(Kind.SPEED), a.on());
+        assertEquals(50, QuarryModules.percent(C, a));
+        assertEquals(1.5, QuarryModules.speedFactor(QuarryModules.Effects.DEFAULT, a), 1e-9);
+        // Creative lists only the kinds in use
+        assertEquals(Kind.used().size(), QuarryModules.present(List.of(), QuarryMath.CREATIVE).size());
+        QuarryModules.Active creative = QuarryModules.active(List.of(), Set.of(), QuarryMath.CREATIVE);
+        for (Kind k : retired) assertFalse(creative.has(k));
+    }
+
+    @Test
+    void soundVolumeSteps() {
+        assertEquals(QuarryVolume.FULL, QuarryVolume.load(100));
+        assertEquals(50, QuarryVolume.load(40));
+        assertEquals(QuarryVolume.MUFFLED, QuarryVolume.load(20));
+        assertEquals(0, QuarryVolume.load(-5));
+        assertEquals(QuarryVolume.FULL, QuarryVolume.load(300));
+        assertEquals(50, QuarryVolume.step(100, 1));
+        assertEquals(0, QuarryVolume.step(100, -1));
+        assertEquals(100, QuarryVolume.step(0, 1));
+        assertEquals(0.2F, QuarryVolume.scale(1F, QuarryVolume.MUFFLED), 1e-6);
+        assertEquals(0F, QuarryVolume.scale(1F, 0), 1e-6);
     }
 }

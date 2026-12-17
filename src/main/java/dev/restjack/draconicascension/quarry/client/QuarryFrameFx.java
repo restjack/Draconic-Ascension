@@ -38,7 +38,7 @@ import java.util.Map;
  * waits), seen up to {@value #WAYPOINT_FAR} blocks, whatever the animation setting.
  * <p>
  * Sound: a quiet piston sound when the frame folds and unfolds, as a block sound (it follows the client's Blocks
- * volume); quieter with a Muffler ({@link #muffled}, part 4a).
+ * volume); at the quarry's Sound volume (#530, {@link #volume}).
  */
 public final class QuarryFrameFx implements QuarryTile.FxHook {
     public static final QuarryFrameFx INSTANCE = new QuarryFrameFx();
@@ -136,9 +136,9 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
         return batch;
     }
 
-    /** Part 4a: a Muffler in the quarry and on (synced): the fold and walk sounds play at a fifth. */
-    static boolean muffled(QuarryTile t) {
-        return t.muffled.get();
+    /** #530: the quarry's Sound volume in percent (synced): the fold and walk sounds play at it. */
+    static int volume(QuarryTile t) {
+        return t.volume.get();
     }
 
     // ------------------------------------------------------------------ #528 / #525: rail height and feet
@@ -404,7 +404,7 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
         }
 
         private static void play(QuarryTile t, ClientLevel level, double x, double y, double z, SoundEvent s) {
-            level.playLocalSound(x, y, z, s, SoundSource.BLOCKS, QuarryFrame.walkVolume(muffled(t)), 0.7F, false);
+            level.playLocalSound(x, y, z, s, SoundSource.BLOCKS, QuarryFrame.walkVolume(volume(t)), 0.7F, false);
         }
 
         /**

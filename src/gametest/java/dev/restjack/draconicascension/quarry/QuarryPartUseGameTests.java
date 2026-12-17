@@ -130,7 +130,7 @@ public final class QuarryPartUseGameTests {
                     h.assertTrue(mod.isEmpty(), "the module item was used up");
                     h.assertValueEqual(t.fitted().size(), 1, "one module fitted in the controller");
                     h.assertTrue(!(p.containerMenu instanceof QuarryMenu), "a module goes in, no screen");
-                    ItemStack other = QuarryModuleGameTests.module(h, "item_drake_laser_muffler");
+                    ItemStack other = QuarryModuleGameTests.module(h, "item_drake_laser_filter");
                     stranger.setItemInHand(InteractionHand.MAIN_HAND, other);
                     use(h, stranger, c.west());
                     h.assertValueEqual(other.getCount(), 1, "a stranger's module is refused");

@@ -10,6 +10,7 @@ import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.block.BlockModelRenderState;
 import net.minecraft.client.renderer.block.model.BlockDisplayContext;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
@@ -48,11 +49,24 @@ public final class SidesSceneRender {
     public record Part(BlockState state, @Nullable BlockEntity tile, double x, double y, double z) {}
 
     /**
+     * #531: a see-through box over a block, drawn in the same 3D pass after every block: {@code quads} (x, y, z of four
+     * corners per quad, block lengths as {@link Part}), filled in {@code fill} (ARGB) and edged in {@code line} (ARGB, 0:
+     * no edge). Drawn far first, depth tested but not written, no culling, so a nearer block hides it and it never
+     * flickers against the block's own faces (the caller puts the quads a little outside the block).
+     */
+    public record Overlay(float[] quads, int fill, int line) {}
+
+    /**
      * A picture: the screen area, the parts, the camera ({@code model}: block lengths to GUI pixels from the area's
-     * centre, y down, depth toward the viewer), and the blit's alpha (1 = solid).
+     * centre, y down, depth toward the viewer), the blit's alpha (1 = solid), and #531 the see-through boxes drawn over
+     * the parts, far first.
      */
     public record State(int x0, int y0, int x1, int y1, List<Part> parts, Matrix4f model, float alpha,
-                        Matrix3x2f pose, @Nullable ScreenRectangle scissorArea) implements PictureInPictureRenderState {
+                        Matrix3x2f pose, @Nullable ScreenRectangle scissorArea, List<Overlay> overlays) implements PictureInPictureRenderState {
+        public State(int x0, int y0, int x1, int y1, List<Part> parts, Matrix4f model, float alpha, Matrix3x2f pose, @Nullable ScreenRectangle scissorArea) {
+            this(x0, y0, x1, y1, parts, model, alpha, pose, scissorArea, List.of());
+        }
+
         @Override
         public float scale() {
             return 1;
@@ -135,6 +149,31 @@ public final class SidesSceneRender {
                 pose.popPose();
             }
             features.renderAllFeatures();
+            overlays(state, pose);
+        }
+
+        /** #531: the see-through boxes after the blocks: fills one batch each (far first), then their edges. */
+        private void overlays(State state, PoseStack pose) {
+            if (state.overlays().isEmpty()) return;
+            PoseStack.Pose last = pose.last();
+            for (Overlay o : state.overlays()) {
+                com.mojang.blaze3d.vertex.VertexConsumer vc = bufferSource.getBuffer(RenderTypes.debugQuads());
+                float[] q = o.quads();
+                for (int i = 0; i + 2 < q.length; i += 3) vc.addVertex(last, q[i], q[i + 1], q[i + 2]).setColor(o.fill());
+                bufferSource.endBatch(RenderTypes.debugQuads());
+            }
+            float width = (float) Math.max(1, Minecraft.getInstance().getWindow().getGuiScale());
+            com.mojang.blaze3d.vertex.VertexConsumer lines = bufferSource.getBuffer(RenderTypes.lines());
+            for (Overlay o : state.overlays()) {
+                if (o.line() == 0) continue;
+                float[] q = o.quads();
+                for (int i = 0; i + 11 < q.length; i += 12)
+                    for (int k = 0; k < 4; k++) {
+                        int a = i + 3 * k, b = i + 3 * ((k + 1) % 4);
+                        dev.restjack.draconicascension.client.LineGeo.line(lines, last, q[a], q[a + 1], q[a + 2], q[b], q[b + 1], q[b + 2], o.line(), width);
+                    }
+            }
+            bufferSource.endBatch(RenderTypes.lines());
         }
 
         @Override
