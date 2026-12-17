@@ -139,6 +139,9 @@ CodeChicken Lib `port.3`.
 - Crystal Quarry: Fill (Restore only) on the Setup page fills a Box or Lane back without mining it, and Restore now
   on the Restore tab fills the last finished job back. The shape comes from the saved ground, else the seed, else level
   ground; it fills only air and costs only the Restore cost (#519).
+- Crystal Quarry: a Restore button on the Job page fills the job's area (or the Setup area) back without mining, also
+  where it was dug by hand. The first press shows the blocks, power and missing items, a second press starts it; it
+  stops and resumes like a job. The Restore tab picks Original (the land's shape) or Picked blocks (#527).
 
 ### Changed
 

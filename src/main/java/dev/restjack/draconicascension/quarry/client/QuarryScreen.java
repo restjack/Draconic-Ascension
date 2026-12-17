@@ -421,6 +421,16 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         // #519: fill back the last finished job's area now (a Restore only job)
         place(FlatButton.create(g, () -> tr("restore.now")).setDisabled(() -> !tile.hasLast.get() || tile.jobOn.get())
                 .setTooltip(this::restoreNowTip).onPress(tile::requestRestoreNow), g, X, y + 32, 90, 14);
+        // #527: what a fill-only job puts back: Original (the land's shape) or Picked blocks
+        List<Supplier<Component>> fills = new ArrayList<>();
+        for (String f : QuarryRestoreSettings.FILL_KEYS) fills.add(() -> tr("restore.fill." + f));
+        place(new SegmentStrip(g, fills, () -> rset().fill(), k -> sendRestore(rset().withFill(k)), k -> fillModeTip()),
+                g, X + 94, y + 33, CW - 94, 12);
+    }
+
+    private List<Component> fillModeTip() {
+        return restoreHead(new ArrayList<>(List.of(tr("restore.fill"), tr("restore.fill." + QuarryRestoreSettings.FILL_KEYS[rset().fill()] + ".full").withStyle(ChatFormatting.GOLD),
+                tr("restore.fill.info").withStyle(ChatFormatting.GRAY))));
     }
 
     private List<Component> restoreNowTip() {
@@ -926,6 +936,27 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
                 tr("beacon"), () -> infoTip("beacon", tile.beacon.get()));
         SidePanel.flatToggleRow(g, X, iy + 15, () -> tile.stopFinds.get(), () -> tile.requestInfo(QuarryTile.INFO_FINDS, !tile.stopFinds.get()),
                 tr("finds"), () -> infoTip("finds", tile.stopFinds.get()));
+        // #527: Restore, a fill-only pass over the job's area (or the Setup area); the first press shows the cost
+        place(FlatButton.create(g, () -> tr(tile.fillAskShown() != null ? "fill.confirm" : "fill")).setTooltip(this::fillTip)
+                .setDisabled(() -> tile.running.get()).onPress(tile::requestFill), g, X + half, iy + 16, half, 13);
+    }
+
+    /** #527: the Job page's Restore: what it fills, with what, and the cost the first press showed. */
+    private List<Component> fillTip() {
+        List<Component> l = new ArrayList<>(List.of(tr("fill"), tr("fill.info").withStyle(ChatFormatting.GRAY)));
+        l.add(tr("fill.with", tr("restore.fill." + QuarryRestoreSettings.FILL_KEYS[rset().fill()] + ".full")).withStyle(ChatFormatting.GOLD));
+        l.add(tr("fill.with.info").withStyle(ChatFormatting.GRAY));
+        if (tile.running.get()) l.add(Component.translatable("msg.draconicascension.quarry.fill.stop_first").withStyle(ChatFormatting.RED));
+        else if (tile.jobOn.get()) l.add(tr("fill.job").withStyle(ChatFormatting.GRAY));
+        long[] a = tile.fillAskShown();
+        if (a != null) {
+            l.add(tr("fill.ask").withStyle(ChatFormatting.GOLD));
+            l.add(tr("fill.blocks", NumberFormat.full(a[0])));
+            l.add(tr("fill.power", QuarryMath.creative(tile.tier()) ? tr("power.creative") : Component.literal(QuarryOp.fullOp(a[1]))));
+            if (a[2] > 0) l.add(tr("fill.missing", NumberFormat.full(a[2])).withStyle(ChatFormatting.RED));
+            if (a[3] > 0) l.add(tr("fill.unloaded", a[3]).withStyle(ChatFormatting.GRAY));
+        } else if (!tile.running.get()) l.add(tr("fill.first").withStyle(ChatFormatting.DARK_GRAY));
+        return restoreHead(l);
     }
 
     private List<Component> infoTip(String k, boolean on) {
