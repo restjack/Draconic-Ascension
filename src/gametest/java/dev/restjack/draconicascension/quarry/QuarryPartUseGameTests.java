@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.quarry;
 
+import com.brandon3055.brandonscore.capability.CapabilityOP;
 import com.mojang.authlib.GameProfile;
 import dev.restjack.draconicascension.DAGameTests;
 import net.minecraft.core.BlockPos;
@@ -15,6 +16,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import org.jetbrains.annotations.Nullable;
 
@@ -41,7 +43,8 @@ public final class QuarryPartUseGameTests {
         return List.of(
                 new DAGameTests.Test("quarry_part_opens_screen", box, 60, QuarryPartUseGameTests::opensScreen),
                 new DAGameTests.Test("quarry_part_takes_module", box, 60, QuarryPartUseGameTests::takesModule),
-                new DAGameTests.Test("quarry_part_unformed_does_nothing", box, 60, QuarryPartUseGameTests::unformed));
+                new DAGameTests.Test("quarry_part_unformed_does_nothing", box, 60, QuarryPartUseGameTests::unformed),
+                new DAGameTests.Test("quarry_crystal_takes_power", box, 60, QuarryPartUseGameTests::crystalPower));
     }
 
     /** A fake player whose opened menu is kept (NeoForge's fake player opens none), like a real player's. */
@@ -178,6 +181,43 @@ public final class QuarryPartUseGameTests {
                             && tc.getArgs()[1] instanceof net.minecraft.network.chat.Component m
                             && m.getContents() instanceof TranslatableContents mc && mc.getKey().endsWith(".missing"),
                             "the build hint: 3 of 8 casings, crystal missing (" + t.status.get() + ")");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * #524: power into the Quarry Crystal of a formed quarry goes to the controller under it (OP and Energy, like a
+     * casing); the crystal on an unformed controller takes none.
+     */
+    static void crystalPower(GameTestHelper h) {
+        Site s = site(h);
+        QuarryTile t = build(h, s, QuarryMath.DRAKE, true);
+        t.energy.modifyEnergyStored(-t.energy.getOPStored());
+        // an unformed one beside it: a controller with only the crystal on top, no casings
+        BlockPos ctrl = s.controller().offset(0, 0, 4);
+        h.setBlock(ctrl, Quarries.CONTROLLERS.get(QuarryMath.DRAKE).get());
+        h.setBlock(ctrl.above(), Quarries.CRYSTAL.get());
+        QuarryTile lone = h.getBlockEntity(ctrl, QuarryTile.class);
+        lone.testFeature = true;
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(t.isFormed(), "formed"))
+                .thenExecute(() -> {
+                    BlockPos crystal = h.absolutePos(s.controller()).above();
+                    h.assertValueEqual(t.energy.getOPStored(), 0L, "empty");
+                    var op = h.getLevel().getCapability(CapabilityOP.OP, crystal, Direction.UP);
+                    h.assertTrue(op != null, "power goes in through the crystal");
+                    h.assertTrue(h.getLevel().getCapability(Capabilities.Energy.BLOCK, crystal, Direction.UP) != null,
+                            "the crystal takes Energy too");
+                    long in = op.receiveOP(1_000, false);
+                    h.assertValueEqual(in, 1_000L, "it took the power");
+                    h.assertValueEqual(t.energy.getOPStored(), 1_000L, "the controller under it holds it");
+                    BlockPos loneCrystal = h.absolutePos(ctrl).above();
+                    h.assertTrue(!lone.isFormed(), "the other one is not formed");
+                    h.assertTrue(h.getLevel().getCapability(CapabilityOP.OP, loneCrystal, Direction.UP) == null,
+                            "an unformed crystal takes no OP");
+                    h.assertTrue(h.getLevel().getCapability(Capabilities.Energy.BLOCK, loneCrystal, Direction.UP) == null,
+                            "an unformed crystal takes no Energy");
+                    h.assertValueEqual(lone.energy.getOPStored(), 0L, "the unformed controller got nothing");
                 })
                 .thenSucceed();
     }
