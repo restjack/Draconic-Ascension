@@ -1419,6 +1419,11 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (part == null) part = others.isEmpty() ? null : others.getFirst();
         if (part == null) return;
         boolean due = QuarryFrame.due(now, frameSent, QuarryFrame.SYNC_GAP);
+        // #525: the layer each head mines now, so the client's pylons follow the pit down (sent when due, like the fill)
+        int[] layers = new int[others.size() + 1];
+        layers[0] = cursor.index < pl.total() ? (cursor.started() ? cursor.y : QuarryFrame.NO_LAYER) : frameLayers.length > 0 ? frameLayers[0] : QuarryFrame.NO_LAYER;
+        int lk = 1;
+        for (QuarryMath.Cursor c : extraHeads) if (c.index < pl.total()) layers[lk++] = c.started() ? c.y : QuarryFrame.NO_LAYER;
         int[] fills = new int[others.size()];
         if (due || !others.equals(frameOthers)) {
             int k = 0;
@@ -1428,11 +1433,12 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 fills[k++] = c.started() ? QuarryFrame.fillStep(c.top, o.bottom(), c.y, c.cell, o.cells()) : 0;
             }
         }
-        if (!part.equals(framePart) || !others.equals(frameOthers) || due && !Arrays.equals(fills, frameFills)) {
+        if (!part.equals(framePart) || !others.equals(frameOthers) || due && (!Arrays.equals(fills, frameFills) || !Arrays.equals(layers, frameLayers))) {
             boolean newMain = !part.equals(framePart);
             framePart = part;
             frameOthers = others;
             frameFills = fills;
+            frameLayers = layers;
             CompoundTag t = new CompoundTag();
             t.putInt("x0", part.x0());
             t.putInt("z0", part.z0());
@@ -1441,11 +1447,12 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             t.putInt("top", part.top());
             t.putInt("bottom", part.bottom());
             t.putInt("i", cursor.index);
+            if (layers[0] != QuarryFrame.NO_LAYER) t.putInt("ly", layers[0]); // #525
             if (!others.isEmpty()) {
                 ListTag hs = new ListTag();
                 for (int k = 0; k < others.size(); k++) {
                     Part o = others.get(k);
-                    hs.add(new net.minecraft.nbt.IntArrayTag(new int[]{o.x0(), o.z0(), o.x1(), o.z1(), o.top(), o.bottom(), fills[k]}));
+                    hs.add(new net.minecraft.nbt.IntArrayTag(new int[]{o.x0(), o.z0(), o.x1(), o.z1(), o.top(), o.bottom(), fills[k], layers[k + 1]}));
                 }
                 t.put("heads", hs);
             }
@@ -1470,22 +1477,33 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /** Part 4b: the Extra Heads' pieces and fill steps the frame shows now. */
     private List<Part> frameOthers = List.of();
     private int[] frameFills = new int[0];
+    /** #525: the layers the frame shows now: the main head's, then each Extra Head's ({@link QuarryFrame#NO_LAYER}: not started). */
+    private int[] frameLayers = new int[0];
 
     private void frameOff() {
         framePart = null;
         frameOthers = List.of();
         frameFills = new int[0];
+        frameLayers = new int[0];
         if (!frame.get().isEmpty()) frame.set(new CompoundTag());
         dev.restjack.draconicascension.ManagedBytes.set(fill, 0);
         if (lowPower.get()) lowPower.set(false);
     }
 
-    /** Part 4b: the Extra Heads' pieces the client's frames show: each {x0, z0, x1, z1, top, bottom, fill}. */
+    /**
+     * Part 4b: the Extra Heads' pieces the client's frames show: each {x0, z0, x1, z1, top, bottom, fill}, then (#525)
+     * the layer it mines ({@link QuarryFrame#NO_LAYER}: not started; missing in a tag from before).
+     */
     public static List<int[]> frameHeads(CompoundTag t) {
         List<int[]> out = new ArrayList<>();
         for (Tag e : t.getList("heads").orElseGet(ListTag::new))
             if (e instanceof net.minecraft.nbt.IntArrayTag a && a.getAsIntArray().length >= 7) out.add(a.getAsIntArray());
         return out;
+    }
+
+    /** #525: the layer the main head mines now, from the frame tag; {@link QuarryFrame#NO_LAYER} when not started (or no tag). */
+    public static int frameLayer(CompoundTag t) {
+        return t.getIntOr("ly", QuarryFrame.NO_LAYER);
     }
 
     /** The piece the client's frame shows: {x0, z0, x1, z1, top, bottom, i}, or null without one. */
@@ -1531,6 +1549,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (!featureOn()) return State.FEATURE_OFF;
         Plan pl = plan();
         if (!jobOn.get() || pl == null) return finished.get() ? State.FINISHED : State.IDLE;
+        showChunk(pl); // #528: also while stopped or waiting, so a reloaded job names its chunk (it was 0, 0 until it mined)
         if (!running.get()) return State.STOPPED;
         if (!redstoneRuns()) return State.REDSTONE; // #515: paused, the job kept; the mined chunk lets go (tickets)
         if (!found.get().isEmpty()) return State.FOUND; // part 5: waits for Continue
@@ -1598,6 +1617,26 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             if (out == null || s == State.RUNNING || s == State.LOADING && out != State.RUNNING) out = s;
         }
         return out == null ? State.RUNNING : out;
+    }
+
+    /**
+     * #528: the chunk the Job page and the status line name: the first head's piece that is not done. Not saved: worked
+     * out again from the job after loading; after the job, the restore pass's piece ({@link #fillStep} names it while it works).
+     */
+    private void showChunk(Plan pl) {
+        for (int h = 0; h < heads(); h++) {
+            QuarryMath.Cursor c = head(h);
+            if (c.index < 0 || c.index >= pl.total()) continue;
+            Part p = pl.part(c.index);
+            if (chunkX.get() != p.cx()) chunkX.set(p.cx());
+            if (chunkZ.get() != p.cz()) chunkZ.set(p.cz());
+            return;
+        }
+        if (restoreIndex >= 0 && restoreIndex < pl.total()) { // the restore pass after the job
+            Part p = pl.part(restoreIndex);
+            if (chunkX.get() != p.cx()) chunkX.set(p.cx());
+            if (chunkZ.get() != p.cz()) chunkZ.set(p.cz());
+        }
     }
 
     /**

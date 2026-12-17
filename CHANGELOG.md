@@ -240,6 +240,11 @@ CodeChicken Lib `port.3`.
 
 ### Fixed
 
+- Crystal Quarry: the Job page's Restore button no longer covers the "Stop at finds" switch; it has its own row under
+  the map (#528).
+- Crystal Quarry: after a world reload, a resumed job's frame stands at the land's height round the area again, not
+  small down in the pit (#528), and its corner beams reach down to the layer being mined and follow it (#525).
+- Crystal Quarry: after a world reload, a stopped job names its real chunk again instead of "chunk 0, 0" (#528).
 - Crystal Quarry: power piped into the Quarry Crystal on top of a formed quarry now reaches the controller,
   like power into a casing (#524).
 - Rift Crystals no longer all run their once-a-second work on the same tick (#426).
