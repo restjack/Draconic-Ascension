@@ -200,9 +200,9 @@ public final class QuarryFixGameTests {
     }
 
     /**
-     * Item 6, saved ground: a job mines F with the Restore module switched off; Restore now then fills it back from the
-     * ground the quarry saved (no seed here), with the dug items from the chest, mining nothing. A block a player put in
-     * the hole stays.
+     * Item 6, saved ground: a job mines F with the Restore module switched off; the Restore button (#527 redesign: it
+     * was Restore now) then fills it back from the ground the quarry saved (no seed here), with the dug items from the
+     * chest, mining nothing. A block a player put in the hole stays.
      */
     static void restoreSaved(GameTestHelper h) {
         floor(h);
@@ -222,7 +222,7 @@ public final class QuarryFixGameTests {
                     both(h, t, chest);
                     ok(h, t.switchModule(null, QuarryModules.Kind.RESTORE, true), "Restore on");
                     t.energy.modifyEnergyStored(t.energy.getMaxOPStored() - t.energy.getOPStored());
-                    ok(h, t.restoreNow(null), "Restore now");
+                    press(h, t);
                 })
                 .thenWaitUntil(() -> h.assertTrue(!t.jobOn.get() && t.stateNow() == QuarryMath.State.FINISHED, "the fill: " + t.stateNow()))
                 .thenExecute(() -> {
@@ -236,15 +236,21 @@ public final class QuarryFixGameTests {
                 .thenSucceed();
     }
 
-    /** A Creative quarry with Restore on, Restore only set, the lane over F down to y 1, and {@code src} for the seed. */
+    /** A Creative quarry with Restore on and the lane over F down to y 1 as its Setup area, and {@code src} for the seed. */
     static QuarryTile fillOnly(GameTestHelper h, Site s, dev.restjack.draconicascension.laserdrill.SeedTerrain.Source src) {
         QuarryTile t = build(h, s, QuarryMath.CREATIVE, true);
         t.testTuning = fast(400);
         t.testSource = src;
         QuarryGameTests.laneToF(h, t, s, 1);
         ok(h, t.switchModule(null, QuarryModules.Kind.RESTORE, true), "Restore on");
-        ok(h, t.setInfo(null, QuarryTile.INFO_RESTORE, true), "Restore only");
         return t;
+    }
+
+    /** #527 redesign: the Restore button pressed twice (the cost, then the start); the fill runs as a job. */
+    static void press(GameTestHelper h, QuarryTile t) {
+        h.assertValueEqual(t.fillArea(null), "fill.ask", "the first press shows the cost");
+        ok(h, t.fillArea(null), "the second press starts it");
+        h.assertTrue(t.jobOn.get() && t.running.get(), "the fill runs");
     }
 
     /**
@@ -294,7 +300,7 @@ public final class QuarryFixGameTests {
             }
         });
         h.startSequence().thenIdle(2)
-                .thenExecute(() -> ok(h, t.start(null), "Start"))
+                .thenExecute(() -> press(h, t))
                 .thenWaitUntil(() -> h.assertTrue(!t.jobOn.get() && t.stateNow() == QuarryMath.State.FINISHED, "the fill: " + t.stateNow()))
                 .thenExecute(() -> {
                     for (int x = 0; x < 16; x++)
@@ -333,7 +339,7 @@ public final class QuarryFixGameTests {
         h.setBlock(glass, Blocks.GLASS);
         QuarryTile t = fillOnly(h, s, QuarryRestore.NO_SEED);
         h.startSequence().thenIdle(2)
-                .thenExecute(() -> ok(h, t.start(null), "Start"))
+                .thenExecute(() -> press(h, t))
                 .thenWaitUntil(() -> h.assertTrue(!t.jobOn.get() && t.stateNow() == QuarryMath.State.FINISHED, "the fill: " + t.stateNow()))
                 .thenExecute(() -> {
                     for (int x = 0; x < 16; x++)
@@ -352,7 +358,7 @@ public final class QuarryFixGameTests {
     }
 
     /**
-     * Item 6, the cost: four dirt mined with Restore off, then Restore now with power for exactly four blocks put back
+     * Item 6, the cost: four dirt mined with Restore off, then the Restore button with power for exactly four blocks put back
      * (the Restore cost, 10% of a mined block) plus 5 OP: it puts all four back and leaves 5 OP, so nothing else is paid.
      */
     static void restoreCost(GameTestHelper h) {
@@ -377,7 +383,7 @@ public final class QuarryFixGameTests {
                     both(h, t, chest);
                     ok(h, t.switchModule(null, QuarryModules.Kind.RESTORE, true), "Restore on");
                     t.energy.modifyEnergyStored(4 * place + 5 - t.energy.getOPStored());
-                    ok(h, t.restoreNow(null), "Restore now");
+                    press(h, t);
                 })
                 .thenWaitUntil(() -> h.assertTrue(!t.jobOn.get() && t.stateNow() == QuarryMath.State.FINISHED, "the fill: " + t.stateNow()))
                 .thenExecute(() -> {

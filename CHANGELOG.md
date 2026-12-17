@@ -141,7 +141,7 @@ CodeChicken Lib `port.3`.
   ground; it fills only air and costs only the Restore cost (#519).
 - Crystal Quarry: a Restore button on the Job page fills the job's area (or the Setup area) back without mining, also
   where it was dug by hand. The first press shows the blocks, power and missing items, a second press starts it; it
-  stops and resumes like a job. The Restore tab picks Original (the land's shape) or Picked blocks (#527).
+  stops and resumes like a job (#527).
 
 ### Changed
 
@@ -240,6 +240,23 @@ CodeChicken Lib `port.3`.
   Void) just empties a lake or a lava pool (#516).
 - Crystal Quarry: its screen, tooltips, Jade and the Quarry Remote always write energy in OP, like its energy bar
   (the status line said "0 RF stored") (#519).
+
+- Crystal Quarry Restore tab redesign (#527): two choices only. Put land back is Off (the default) or As it digs (each
+  chunk is filled before the quarry moves on). Fill with is Like before (the saved ground, else the seed, else level
+  ground) or Dirt and stone (every gap made solid, grass on top). Timing, Take from, Reserve, the buffer, the block
+  switches and the second on/off switch are gone.
+- Crystal Quarry Restore: the blocks always come from the storage. Dirt alone fills with dirt, stone alone fills with
+  stone, both put dirt on top; cobblestone counts as stone and places stone (#527).
+- Crystal Quarry Restore: the Restore tab shows what the land needs and what the storage has ("Dirt: needs ..., has
+  ...") and has its own Restore button; Fill is gone from the Setup page and the tab no longer has a Start/Stop row
+  (#527).
+- Crystal Quarry Restore: filling goes chunk by chunk at the quarry's digging speed (Speed modules and extra heads
+  count), with a beam and a place sound. The Job page shows the progress ("Filled 3,200 / 8,100 blocks (40%)") (#527).
+- Crystal Quarry Restore: out of blocks, the quarry shows "Waiting for blocks" in amber and carries on when more come
+  in (#527).
+- Crystal Quarry Restore: Put land back and the Restore button need the Restore module; without it they are grey and
+  say "Needs the Restore module". Old saves load: Restore that was on becomes As it digs when the module is fitted,
+  else Off, and blocks in the old buffer go to the quarry's held items (#527).
 
 ### Fixed
 

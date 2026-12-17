@@ -49,6 +49,8 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
     static final double FAR = 160;
     /** Ore flash: the glow and the beam home last this many ticks; at most {@value #ORES} at a time per quarry. */
     static final int ORE_LIFE = 24, ORES = 6;
+    /** #527 redesign: a put-back block's beam lasts this many ticks, and starts this high over the block without a frame. */
+    static final int PLACE_LIFE = 8, PLACE_HIGH = 6;
     static final int ORE_RGB = 0xFFD54A, BEACON_HEIGHT = 96;
     /** Part 5: the waypoint beacon over the working chunk (the screen's Beacon switch): its height and how far it shows. */
     static final int WAYPOINT_HEIGHT = 160;
@@ -77,6 +79,16 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
         if (fx.ores.size() >= ORES) fx.ores.remove(0);
         long now = t.getLevel() == null ? 0 : ScreenClock.ticks(t.getLevel().getGameTime());
         fx.ores.add(new Ore(at.immutable(), now, new Slot(), new Slot()));
+    }
+
+    /** #527 redesign: a block put back: the head's beam on it for {@value #PLACE_LIFE} ticks (at most {@value #ORES} at a time). */
+    @Override
+    public void place(QuarryTile t, BlockPos at) {
+        if (!LookConfig.quarryFrame().extras()) return;
+        Fx fx = ALL.computeIfAbsent(t.getBlockPos().immutable(), p -> new Fx());
+        if (fx.places.size() >= ORES) fx.places.remove(0);
+        long now = t.getLevel() == null ? 0 : ScreenClock.ticks(t.getLevel().getGameTime());
+        fx.places.add(new Place(at.immutable(), now, new Slot()));
     }
 
     @Override
@@ -175,6 +187,9 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
 
     private record Ore(BlockPos at, long start, Slot glow, Slot home) {}
 
+    /** #527 redesign: a block put back, and its beam. */
+    private record Place(BlockPos at, long start, Slot beam) {}
+
     // ------------------------------------------------------------------ one quarry
 
     static final class Fx {
@@ -201,6 +216,7 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
         int @Nullable [] finishPiece;
         double finishY;
         final List<Ore> ores = new ArrayList<>();
+        final List<Place> places = new ArrayList<>();
 
         /** Part 4b: a frame for each Extra Head's piece. */
         final List<HeadFx> heads = new ArrayList<>();
@@ -290,6 +306,27 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
             if (!ores.isEmpty()) {
                 if (b == null) b = batch(level);
                 if (b != null) ores(b, c, now);
+            }
+            if (!places.isEmpty()) {
+                if (b == null) b = batch(level);
+                if (b != null) places(b, now);
+            }
+        }
+
+        /** #527 redesign: each block put back gets the head's beam from above (the frame's height, if known) down onto it. */
+        private void places(RiftBeamBatch<BeamAnchor> b, long now) {
+            Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().position();
+            for (Iterator<Place> it = places.iterator(); it.hasNext(); ) {
+                Place o = it.next();
+                long age = now - o.start();
+                if (age < 0 || age >= PLACE_LIFE) {
+                    it.remove();
+                    continue;
+                }
+                if (cam.distanceToSqr(o.at().getCenter()) > FAR * FAR) continue;
+                double x = o.at().getX() + 0.5, y = o.at().getY() + 1.0, z = o.at().getZ() + 0.5;
+                double top = measured && frameY > y ? frameY - 0.15 : y + PLACE_HIGH;
+                o.beam().feed(b, x, top, z, x, y, z, QuarryFrame.LASER, 0.05F, 1F - age / (float) PLACE_LIFE);
             }
         }
 

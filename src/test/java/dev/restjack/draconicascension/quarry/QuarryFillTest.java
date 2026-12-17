@@ -2,12 +2,15 @@ package dev.restjack.draconicascension.quarry;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** #527: the Job page's Restore: which area, the fill choice, the second press, and the cost sums. */
+/** #527: the Restore button: which area, the second press, the cost sums; the redesign's feed rule and speed hook. */
 class QuarryFillTest {
     @Test
     void area() {
@@ -18,20 +21,35 @@ class QuarryFillTest {
         assertEquals(QuarryFill.Area.SETUP, QuarryFill.area(false, false, false, false));
     }
 
+    /** #527 redesign: the blocks come from what is fed: dirt only gives dirt, stone only stone, both dirt on top. */
     @Test
-    void fillChoice() {
-        var d = QuarryRestoreSettings.DEFAULT;
-        assertEquals(QuarryRestoreSettings.FILL_ORIGINAL, d.fill());
-        assertFalse(d.picked());
-        var p = d.withFill(QuarryRestoreSettings.FILL_PICKED);
-        assertTrue(p.picked());
-        assertTrue(p.withMaterial(1).withReserve(3).withTiming(1).withSource(0).withSwitch(QuarryRestoreSettings.TUFF, true).picked(), "kept by every step");
-        assertEquals(QuarryRestoreSettings.FILL_ORIGINAL, new QuarryRestoreSettings(0, 0, 0, 0, 0, 9).fill());
-        assertEquals("minecraft:grass_block", d.pickedTop());
-        var noDirt = d.withSwitch(QuarryRestoreSettings.DIRT, false);
-        assertEquals("minecraft:stone", noDirt.pickedTop());
-        assertEquals("minecraft:sand", noDirt.withSwitch(QuarryRestoreSettings.SAND, true).pickedTop());
-        assertEquals("minecraft:gravel", noDirt.withSwitch(QuarryRestoreSettings.GRAVEL, true).pickedTop());
+    void feedOrder() {
+        // a grass or dirt spot: its own items, then stone (cobblestone and cobbled deepslate count as stone)
+        assertEquals(List.of("minecraft:dirt", "minecraft:grass_block", "minecraft:stone", "minecraft:cobblestone", "minecraft:deepslate",
+                "minecraft:cobbled_deepslate"), QuarryFill.order(List.of("minecraft:dirt", "minecraft:grass_block")));
+        // a stone spot: stone, cobblestone, then deepslate, then dirt
+        assertEquals(List.of("minecraft:stone", "minecraft:cobblestone", "minecraft:deepslate", "minecraft:cobbled_deepslate", "minecraft:dirt",
+                "minecraft:grass_block"), QuarryFill.order(List.of("minecraft:stone", "minecraft:cobblestone")));
+        // a sand top: sand if fed, else dirt, else stone
+        assertEquals(List.of("minecraft:sand", "minecraft:dirt", "minecraft:grass_block", "minecraft:stone", "minecraft:cobblestone",
+                "minecraft:deepslate", "minecraft:cobbled_deepslate"), QuarryFill.order(List.of("minecraft:sand")));
+    }
+
+    @Test
+    void standIns() {
+        assertEquals("minecraft:grass_block", QuarryFill.standIn("minecraft:dirt", "minecraft:grass_block"), "dirt on top is grass");
+        assertEquals("minecraft:dirt", QuarryFill.standIn("minecraft:dirt", "minecraft:stone"), "dirt only: a stone spot gets dirt");
+        assertEquals("minecraft:dirt", QuarryFill.standIn("minecraft:grass_block", "minecraft:sand"));
+        assertEquals("minecraft:stone", QuarryFill.standIn("minecraft:cobblestone", "minecraft:grass_block"), "stone only: the top is stone");
+        assertEquals("minecraft:stone", QuarryFill.standIn("minecraft:stone", "minecraft:dirt"));
+        assertEquals("minecraft:deepslate", QuarryFill.standIn("minecraft:cobbled_deepslate", "minecraft:stone"), "cobbled deepslate is real deepslate");
+        assertNull(QuarryFill.standIn("minecraft:sand", "minecraft:sand"));
+    }
+
+    @Test
+    void speedHook() {
+        assertEquals(40.0, QuarryFill.speed(20, 2), "two heads fill at twice the speed");
+        assertEquals(20.0, QuarryFill.speed(20, 0), "at least one head");
     }
 
     @Test
@@ -51,8 +69,11 @@ class QuarryFillTest {
         assertEquals(3, need[QuarryRestoreSettings.NEED_DIRT]); // 10, 9, 7 (8 taken)
         assertEquals(3, need[QuarryRestoreSettings.NEED_STONE]); // 6, 5, 4
         assertEquals(0, QuarryFill.column(new long[QuarryRestoreSettings.NEEDS], "minecraft:stone", 3, 4, 100, y -> true), "ground under the area");
-        long[] have = {1, 5, 0, 0, 0};
-        assertEquals(2, QuarryFill.missing(need, have), "dirt short by 2, stone covered");
-        assertArrayEquals(new long[]{3, 3, 0, 0, 0}, need);
+        long[] have = {1, 5};
+        assertEquals(0, QuarryFill.missing(need, have), "dirt short by 2, the spare stone fills in");
+        assertEquals(2, QuarryFill.shortOf(need, have, QuarryRestoreSettings.NEED_DIRT));
+        assertEquals(0, QuarryFill.shortOf(need, have, QuarryRestoreSettings.NEED_STONE));
+        assertEquals(1, QuarryFill.missing(need, new long[]{1, 4}), "one short in all");
+        assertArrayEquals(new long[]{3, 3}, need);
     }
 }

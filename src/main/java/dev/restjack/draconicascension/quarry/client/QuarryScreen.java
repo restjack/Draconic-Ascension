@@ -171,20 +171,22 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         buildSides(group(root, () -> page == SIDES));
 
         int bw = (CW - 12) / 4;
+        // #527 redesign: the Restore tab has no Start / Stop row (its Restore button is the one action there)
+        GuiElement<?> row = group(root, () -> page != RESTORE);
         // part 5: stopped at a find, Start becomes Continue (passes that find)
-        place(FlatButton.create(root, () -> tr(found() ? "continue" : tile.jobOn.get() && !tile.running.get() ? "resume" : "start"))
+        place(FlatButton.create(row, () -> tr(found() ? "continue" : tile.jobOn.get() && !tile.running.get() ? "resume" : "start"))
                 .setTooltip(this::startTip).setDisabled(() -> tile.running.get() && !found()).onPress(() -> {
                     if (found()) tile.requestContinue();
                     else tile.requestStart();
-                }), root, X, BUTTONS_Y, bw, 16);
-        place(FlatButton.create(root, () -> tr("stop")).setTooltip(() -> List.of(tr("stop"), tr("stop.info").withStyle(ChatFormatting.GRAY)))
-                .setDisabled(() -> !tile.running.get()).onPress(tile::requestStop), root, X + bw + 4, BUTTONS_Y, bw, 16);
-        place(FlatButton.create(root, () -> tr("clear")).setTooltip(() -> List.of(tr("clear"), tr("clear.info").withStyle(ChatFormatting.GRAY)))
+                }), row, X, BUTTONS_Y, bw, 16);
+        place(FlatButton.create(row, () -> tr("stop")).setTooltip(() -> List.of(tr("stop"), tr("stop.info").withStyle(ChatFormatting.GRAY)))
+                .setDisabled(() -> !tile.running.get()).onPress(tile::requestStop), row, X + bw + 4, BUTTONS_Y, bw, 16);
+        place(FlatButton.create(row, () -> tr("clear")).setTooltip(() -> List.of(tr("clear"), tr("clear.info").withStyle(ChatFormatting.GRAY)))
                 .setDisabled(() -> tile.running.get() || !tile.jobOn.get() && !tile.finished.get()).onPress(tile::requestClear),
-                root, X + 2 * (bw + 4), BUTTONS_Y, bw, 16);
-        place(FlatButton.create(root, () -> tr("queue.add")).setTooltip(this::queueAddTip)
+                row, X + 2 * (bw + 4), BUTTONS_Y, bw, 16);
+        place(FlatButton.create(row, () -> tr("queue.add")).setTooltip(this::queueAddTip)
                 .setDisabled(() -> tile.queued().size() >= QuarryMath.QUEUE_MAX).onPress(tile::requestQueueAdd),
-                root, X + 3 * (bw + 4), BUTTONS_Y, CW - 3 * (bw + 4), 16);
+                row, X + 3 * (bw + 4), BUTTONS_Y, CW - 3 * (bw + 4), 16);
         place(SoftStatus.create(root, this::statusRow, this::secondLine).setTooltip(this::statusTip), root, 6, STATUS_Y, W - 12, 24);
 
         control.attach(this::show); // #515: after the screen's own parts, before the Settings and Info windows
@@ -366,8 +368,8 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
 
     // ------------------------------------------------------------------ #517: Restore and Sides
 
-    /** The Restore tab's short row height. */
-    private static final int R_ROW = 14, SW_COLS = 4, SW_W = (CW - (SW_COLS - 1) * 2) / SW_COLS, SW_H = 11;
+    /** The Restore tab's row height, and where its switches start past {@link #X} (its names are longer than Setup's). */
+    private static final int R_ROW = 16, R_X = 74;
 
     private QuarryRestoreSettings rset() {
         return tile.restoreSettings();
@@ -377,109 +379,61 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         tile.requestRestore(s);
     }
 
+    /** #527 redesign: the Restore module is fitted and on (Put land back and the Restore button need it). */
+    private boolean restoreFitted() {
+        return tile.activeModules().restore();
+    }
+
     /**
-     * The Restore tab: Material (Dirt and stone / Original), Timing (chunk by chunk / after the job), Take from (mined /
-     * mined and storage / storage), the reserve in stacks, a switch per item, then the estimate (what the pass needs and
-     * has, by kind) and the buffer.
+     * The Restore tab (#527 redesign, owner decision 2026-12-17): Put land back (Off / As it digs) and Fill with (Like
+     * before / Dirt and stone), where the blocks come from, what the land needs and has, and the Restore button. Without
+     * the Restore module the switches and the button are greyed and say so.
      */
     private void buildRestore(GuiElement<?> g) {
         int y = PAGE_Y;
-        label(g, X, y + 3, tr("restore.material"), this::materialTip);
-        List<Supplier<Component>> mats = new ArrayList<>();
-        for (String m : dev.restjack.draconicascension.laserdrill.LaserRestore.MATERIAL_KEYS) mats.add(() -> tr("restore.material." + m));
-        place(new SegmentStrip(g, mats, () -> rset().material(), k -> sendRestore(rset().withMaterial(k)), k -> materialTip()),
-                g, X + PILL_X, y + 1, CW - PILL_X, 12);
+        SidePanel.flatHeading(g, X, y, CW, tr("page.restore"));
+        y += 14;
+        label(g, X, y + 3, tr("restore.put"), this::putTip);
+        List<Supplier<Component>> puts = new ArrayList<>();
+        for (String k : QuarryRestoreSettings.PUT_KEYS) puts.add(() -> tr("restore.put." + k));
+        place(new SegmentStrip(g, puts, () -> rset().putBack(), k -> {
+            if (restoreFitted()) sendRestore(rset().withPutBack(k));
+        }, k -> putTip()).usable(k -> restoreFitted()), g, X + R_X, y + 1, CW - R_X, 12);
         y += R_ROW;
-        label(g, X, y + 3, tr("restore.timing"), this::timingTip);
-        List<Supplier<Component>> times = new ArrayList<>();
-        for (String t : QuarryRestoreSettings.TIMING_KEYS) times.add(() -> tr("restore.timing." + t));
-        place(new SegmentStrip(g, times, () -> rset().timing(), k -> sendRestore(rset().withTiming(k)), k -> timingTip()),
-                g, X + PILL_X, y + 1, CW - PILL_X, 12);
-        y += R_ROW;
-        label(g, X, y + 3, tr("restore.source"), this::sourceTip);
-        List<Supplier<Component>> srcs = new ArrayList<>();
-        for (String s : QuarryRestoreSettings.SOURCE_KEYS) srcs.add(() -> tr("restore.source." + s));
-        place(new SegmentStrip(g, srcs, () -> rset().source(), k -> sendRestore(rset().withSource(k)), k -> sourceTip()),
-                g, X + PILL_X, y + 1, CW - PILL_X, 12);
-        y += R_ROW;
-        label(g, X, y + 3, tr("restore.reserve"), this::reserveTip);
-        place(FlatButton.create(g, () -> UiFont.pixel("-")).setTooltip(this::reserveTip).setDisabled(() -> rset().reserve() <= 0)
-                .onPress(() -> sendRestore(rset().withReserve(rset().reserve() - (shift() ? 8 : 1)))), g, X + PILL_X, y + 1, 13, 12);
-        place(text(g, () -> tr("restore.reserve.n", rset().reserve())).setTooltip(this::reserveTip), g, X + PILL_X + 17, y + 3, 70, 9);
-        place(FlatButton.create(g, () -> UiFont.pixel("+")).setTooltip(this::reserveTip).setDisabled(() -> rset().reserve() >= QuarryRestoreSettings.MAX_RESERVE)
-                .onPress(() -> sendRestore(rset().withReserve(rset().reserve() + (shift() ? 8 : 1)))), g, X + PILL_X + 90, y + 1, 13, 12);
-        y += R_ROW + 1;
-        for (int i = 0; i < QuarryRestoreSettings.SWITCHES.size(); i++) {
-            int si = i;
-            GuiButton b = FlatButton.create(g, () -> switchLabel(si)).setToggleMode(() -> rset().on(si)).setTooltip(() -> switchTip(si))
-                    .onPress(() -> sendRestore(rset().withSwitch(si, !rset().on(si))));
-            place(b, g, X + (i % SW_COLS) * (SW_W + 2), y + (i / SW_COLS) * (SW_H + 1), SW_W, SW_H);
-        }
-        y += 3 * (SW_H + 1) + 2;
-        place(text(g, () -> needLine(0)).setTooltip(this::needTip), g, X, y, CW, 9);
-        place(text(g, () -> needLine(1)).setTooltip(this::needTip), g, X, y + 10, CW, 9);
-        place(text(g, this::bufferLine).setTooltip(this::bufferTip), g, X, y + 20, CW, 9);
-        // #519: fill back the last finished job's area now (a Restore only job)
-        place(FlatButton.create(g, () -> tr("restore.now")).setDisabled(() -> !tile.hasLast.get() || tile.jobOn.get())
-                .setTooltip(this::restoreNowTip).onPress(tile::requestRestoreNow), g, X, y + 32, 90, 14);
-        // #527: what a fill-only job puts back: Original (the land's shape) or Picked blocks
-        List<Supplier<Component>> fills = new ArrayList<>();
-        for (String f : QuarryRestoreSettings.FILL_KEYS) fills.add(() -> tr("restore.fill." + f));
-        place(new SegmentStrip(g, fills, () -> rset().fill(), k -> sendRestore(rset().withFill(k)), k -> fillModeTip()),
-                g, X + 94, y + 33, CW - 94, 12);
+        label(g, X, y + 3, tr("restore.with"), this::withTip);
+        List<Supplier<Component>> withs = new ArrayList<>();
+        for (String k : QuarryRestoreSettings.FILL_KEYS) withs.add(() -> tr("restore.with." + k));
+        place(new SegmentStrip(g, withs, () -> rset().fillWith(), k -> {
+            if (restoreFitted()) sendRestore(rset().withFillWith(k));
+        }, k -> withTip()).usable(k -> restoreFitted()), g, X + R_X, y + 1, CW - R_X, 12);
+        y += R_ROW + 2;
+        place(text(g, this::restoreFrom).setTooltip(this::needTip), g, X, y, CW, 9);
+        place(text(g, () -> needLine(QuarryRestoreSettings.NEED_DIRT)).setTooltip(this::needTip), g, X, y + 12, CW, 9);
+        place(text(g, () -> needLine(QuarryRestoreSettings.NEED_STONE)).setTooltip(this::needTip), g, X, y + 22, CW, 9);
+        // the one Restore action, as on the Job page (#527 redesign: it was Restore now here, and Fill on Setup)
+        place(FlatButton.create(g, () -> tr(tile.fillAskShown() != null ? "fill.confirm" : "fill")).setTooltip(this::fillTip)
+                .setDisabled(() -> tile.running.get() || !restoreFitted()).onPress(tile::requestFill), g, X, y + 36, 90, 14);
     }
 
-    private List<Component> fillModeTip() {
-        return restoreHead(new ArrayList<>(List.of(tr("restore.fill"), tr("restore.fill." + QuarryRestoreSettings.FILL_KEYS[rset().fill()] + ".full").withStyle(ChatFormatting.GOLD),
-                tr("restore.fill.info").withStyle(ChatFormatting.GRAY))));
+    /** The line over the needs: where the blocks come from, or (red) that the module is missing. */
+    private Component restoreFrom() {
+        if (!restoreFitted()) return tr("restore.no_module").withStyle(ChatFormatting.RED);
+        return tr("restore.from").withStyle(ChatFormatting.GRAY);
     }
 
-    private List<Component> restoreNowTip() {
-        List<Component> l = new ArrayList<>(List.of(tr("restore.now"), tr("restore.now.info").withStyle(ChatFormatting.GRAY)));
-        if (!tile.hasLast.get()) l.add(tr("restore.now.none").withStyle(ChatFormatting.RED));
-        else if (tile.jobOn.get()) l.add(tr("msg.job_set").withStyle(GadgetView.good(false)));
-        return restoreHead(l);
+    private List<Component> putTip() {
+        return restoreHead(new ArrayList<>(List.of(tr("restore.put"), tr("restore.put." + QuarryRestoreSettings.PUT_KEYS[rset().putBack()]).withStyle(ChatFormatting.GOLD),
+                tr("restore.put.info").withStyle(ChatFormatting.GRAY))));
     }
 
-    private static boolean shift() {
-        return net.minecraft.client.Minecraft.getInstance().hasShiftDown();
-    }
-
-    private Component switchLabel(int i) {
-        return tr("restore.item." + QuarryRestoreSettings.SWITCHES.get(i).key());
-    }
-
-    private List<Component> switchTip(int i) {
-        String k = QuarryRestoreSettings.SWITCHES.get(i).key();
-        return List.of(tr("restore.item." + k + ".full"), onOff(rset().on(i)), tr("restore.item." + k + ".info").withStyle(ChatFormatting.GRAY),
-                tr("restore.item.info").withStyle(ChatFormatting.DARK_GRAY));
+    private List<Component> withTip() {
+        return restoreHead(new ArrayList<>(List.of(tr("restore.with"), tr("restore.with." + QuarryRestoreSettings.FILL_KEYS[rset().fillWith()]).withStyle(ChatFormatting.GOLD),
+                tr("restore.with.info").withStyle(ChatFormatting.GRAY))));
     }
 
     private List<Component> restoreHead(List<Component> l) {
-        if (!tile.activeModules().restore()) l.add(tr("restore.no_module").withStyle(ChatFormatting.RED));
+        if (!restoreFitted()) l.add(tr("restore.no_module").withStyle(ChatFormatting.RED));
         return l;
-    }
-
-    private List<Component> materialTip() {
-        int pct = tile.moduleCosts().restoreOriginal();
-        return restoreHead(new ArrayList<>(List.of(tr("restore.material"), tr("restore.material." + dev.restjack.draconicascension.laserdrill.LaserRestore.MATERIAL_KEYS[rset().material()]).withStyle(ChatFormatting.GOLD),
-                tr("restore.material.info").withStyle(ChatFormatting.GRAY), tr("restore.material.cost", pct).withStyle(ChatFormatting.GRAY))));
-    }
-
-    private List<Component> timingTip() {
-        return restoreHead(new ArrayList<>(List.of(tr("restore.timing"), tr("restore.timing." + QuarryRestoreSettings.TIMING_KEYS[rset().timing()]).withStyle(ChatFormatting.GOLD),
-                tr("restore.timing.info").withStyle(ChatFormatting.GRAY))));
-    }
-
-    private List<Component> sourceTip() {
-        return restoreHead(new ArrayList<>(List.of(tr("restore.source"), tr("restore.source." + QuarryRestoreSettings.SOURCE_KEYS[rset().source()]).withStyle(ChatFormatting.GOLD),
-                tr("restore.source.info").withStyle(ChatFormatting.GRAY))));
-    }
-
-    private List<Component> reserveTip() {
-        return List.of(tr("restore.reserve"), tr("restore.reserve.n", rset().reserve()).withStyle(ChatFormatting.GOLD),
-                tr("restore.reserve.info").withStyle(ChatFormatting.GRAY),
-                ScreenKit.hints(dev.restjack.draconicascension.ui.KeyHints.of().shiftClick(P + "restore.reserve.shift")).getFirst());
     }
 
     private long[] arr(String k, int n) {
@@ -487,48 +441,27 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         return a.length >= n ? a : java.util.Arrays.copyOf(a, n);
     }
 
-    /** One kind's need and have: "Dirt 1,024 / 900" (red when short). */
-    private MutableComponent needPart(int g) {
-        long need = arr("need", QuarryRestoreSettings.NEEDS + 1)[g], have = arr("have", QuarryRestoreSettings.NEEDS)[g];
-        MutableComponent c = tr("restore.need." + QuarryRestoreSettings.NEED_KEYS[g], NumberFormat.full(need), NumberFormat.full(have));
-        return need > have ? c.withStyle(ChatFormatting.RED) : c;
-    }
-
-    /** The estimate: line 0 dirt and stone, line 1 sand, gravel and other. */
-    private Component needLine(int line) {
-        if (QuarryMath.creative(tile.tier())) return line == 0 ? tr("restore.need.free") : Component.empty();
-        MutableComponent c = Component.empty();
-        int[] gs = line == 0 ? new int[]{QuarryRestoreSettings.NEED_DIRT, QuarryRestoreSettings.NEED_STONE}
-                : new int[]{QuarryRestoreSettings.NEED_SAND, QuarryRestoreSettings.NEED_GRAVEL, QuarryRestoreSettings.NEED_OTHER};
-        for (int k = 0; k < gs.length; k++) {
-            if (k > 0) c.append("  ");
-            c.append(needPart(gs[k]));
-        }
-        return c;
+    /**
+     * One kind's needs and has, in plain words: "Stone: needs 7,898, has 424,552, enough", "Dirt: needs 280, has 105,
+     * short 175" (red when the other kind can't fill in either, gold when it can).
+     */
+    private Component needLine(int g) {
+        if (QuarryMath.creative(tile.tier())) return g == QuarryRestoreSettings.NEED_DIRT ? tr("restore.need.free") : Component.empty();
+        long[] need = arr("need", QuarryRestoreSettings.NEEDS + 1), have = arr("have", QuarryRestoreSettings.NEEDS);
+        MutableComponent c = tr("restore.need." + QuarryRestoreSettings.NEED_KEYS[g], NumberFormat.full(need[g]), NumberFormat.full(have[g]));
+        long gap = dev.restjack.draconicascension.quarry.QuarryFill.shortOf(need, have, g);
+        if (gap <= 0) return c.append(tr("restore.need.enough"));
+        boolean covered = dev.restjack.draconicascension.quarry.QuarryFill.missing(need, have) <= 0;
+        return c.append(tr(covered ? "restore.need.covered." + QuarryRestoreSettings.NEED_KEYS[g] : "restore.need.short", NumberFormat.full(gap))
+                .withStyle(covered ? ChatFormatting.GOLD : ChatFormatting.RED));
     }
 
     private List<Component> needTip() {
-        List<Component> l = new ArrayList<>(List.of(tr("restore.need"), needLine(0), needLine(1), tr("restore.need.info").withStyle(ChatFormatting.GRAY)));
+        List<Component> l = new ArrayList<>(List.of(tr("restore.need"), needLine(QuarryRestoreSettings.NEED_DIRT), needLine(QuarryRestoreSettings.NEED_STONE),
+                tr("restore.need.info").withStyle(ChatFormatting.GRAY)));
         long unknown = arr("need", QuarryRestoreSettings.NEEDS + 1)[QuarryRestoreSettings.NEEDS];
         if (unknown > 0) l.add(tr("restore.need.unknown", unknown).withStyle(ChatFormatting.GOLD));
         return restoreHead(l);
-    }
-
-    private Component bufferLine() {
-        var d = tile.screenData.get();
-        return tr("restore.buffer", NumberFormat.full(d.getLongOr("bufn", 0L)), NumberFormat.full(d.getLongOr("cap", QuarryTile.BUFFER_PER_HEAD)));
-    }
-
-    private List<Component> bufferTip() {
-        List<Component> l = new ArrayList<>(List.of(tr("restore.buffer.title"), bufferLine(), tr("restore.buffer.info").withStyle(ChatFormatting.GRAY)));
-        var buf = tile.screenData.get().getCompound("buf").orElseGet(net.minecraft.nbt.CompoundTag::new);
-        for (String k : buf.keySet()) {
-            var id = net.minecraft.resources.Identifier.tryParse(k);
-            if (id == null) continue;
-            l.add(Component.literal(" ").append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(id).getName(new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(id))))
-                    .append(": " + NumberFormat.full(buf.getLongOr(k, 0L))).withStyle(ChatFormatting.AQUA));
-        }
-        return l;
     }
 
     /**
@@ -688,12 +621,13 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         // every mode: the preview and the estimate
         SidePanel.flatToggleRow(g, X, PREVIEW_Y, () -> QuarryPreview.on(tile.getBlockPos()), () -> show(tr(QuarryPreview.toggle(tile) ? "msg.preview.on"
                 : "msg.preview.off")), tr("preview"), this::previewTip);
-        // #511 follow-up Ores only, #516 Drain only, #519 Restore only: one at a time, set while no job is set
-        List<Supplier<Component>> does = List.of(() -> tr("do.dig"), () -> tr("do.ores"), () -> tr("drain"), () -> tr("do.fill"));
+        // #511 follow-up Ores only, #516 Drain only: one at a time, set while no job is set (#527 redesign: Fill went to
+        // the Restore button on the Job page and the Restore tab)
+        List<Supplier<Component>> does = List.of(() -> tr("do.dig"), () -> tr("do.ores"), () -> tr("drain"));
         place(new SegmentStrip(g, does, this::doing, k -> {
             if (locked() || k == doing()) return;
-            if (k == 0) tile.requestInfo(doing() == 1 ? QuarryTile.INFO_ORES : doing() == 2 ? QuarryTile.INFO_DRAIN : QuarryTile.INFO_RESTORE, false);
-            else tile.requestInfo(k == 1 ? QuarryTile.INFO_ORES : k == 2 ? QuarryTile.INFO_DRAIN : QuarryTile.INFO_RESTORE, true);
+            if (k == 0) tile.requestInfo(doing() == 1 ? QuarryTile.INFO_ORES : QuarryTile.INFO_DRAIN, false);
+            else tile.requestInfo(k == 1 ? QuarryTile.INFO_ORES : QuarryTile.INFO_DRAIN, true);
         }, this::doTip), g, X + DO_X, PREVIEW_Y + 2, CW - DO_X, 12);
         place(text(g, this::estimateChunks).setTooltip(this::estimateTip), g, X, EST_Y, CW, 9);
         place(text(g, this::estimateWork).setTooltip(this::estimateTip), g, X, EST_Y + 10, CW, 9);
@@ -939,7 +873,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         // #527: Restore, a fill-only pass over the job's area (or the Setup area); the first press shows the cost.
         // #528: under the map, on a row of its own (it sat on the Stop at finds name)
         at(FlatButton.create(g, () -> tr(tile.fillAskShown() != null ? "fill.confirm" : "fill")).setTooltip(this::fillTip)
-                .setDisabled(() -> tile.running.get()).onPress(tile::requestFill), g, l.fill);
+                .setDisabled(() -> tile.running.get() || !restoreFitted()).onPress(tile::requestFill), g, l.fill);
     }
 
     /** #528: the Job page's parts, from this screen's numbers. */
@@ -954,7 +888,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     /** #527: the Job page's Restore: what it fills, with what, and the cost the first press showed. */
     private List<Component> fillTip() {
         List<Component> l = new ArrayList<>(List.of(tr("fill"), tr("fill.info").withStyle(ChatFormatting.GRAY)));
-        l.add(tr("fill.with", tr("restore.fill." + QuarryRestoreSettings.FILL_KEYS[rset().fill()] + ".full")).withStyle(ChatFormatting.GOLD));
+        l.add(tr("fill.with", tr("restore.with." + QuarryRestoreSettings.FILL_KEYS[rset().fillWith()])).withStyle(ChatFormatting.GOLD));
         l.add(tr("fill.with.info").withStyle(ChatFormatting.GRAY));
         if (tile.running.get()) l.add(Component.translatable("msg.draconicascension.quarry.fill.stop_first").withStyle(ChatFormatting.RED));
         else if (tile.jobOn.get()) l.add(tr("fill.job").withStyle(ChatFormatting.GRAY));
@@ -982,7 +916,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         if (m.length == 0) return tr("map.none").withStyle(ChatFormatting.DARK_GRAY);
         int done = 0;
         for (int[] p : m) if (p[2] == QuarryTile.MAP_DONE || p[2] == QuarryTile.MAP_SKIPPED) done++;
-        return tr("map.done", done, m.length);
+        return tr(tile.fillJob.get() ? "map.filled" : "map.done", done, m.length); // #527 redesign: a fill counts chunks filled
     }
 
     private Component oresLine() {
@@ -1052,9 +986,9 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
 
     // ------------------------------------------------------------------ words
 
-    /** #519: what the job does: 0 dig, 1 Ores only, 2 Drain only, 3 Restore only. */
+    /** #519: what the job does: 0 dig, 1 Ores only, 2 Drain only. */
     private int doing() {
-        return tile.restoreOnly.get() ? 3 : tile.drainOnly.get() ? 2 : tile.oresOnly.get() ? 1 : 0;
+        return tile.drainOnly.get() ? 2 : tile.oresOnly.get() ? 1 : 0;
     }
 
     private List<Component> doTip(int k) {
@@ -1062,7 +996,6 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         switch (k) {
             case 1 -> l.addAll(List.of(tr("ores"), onOff(tile.oresOnly.get()), tr("ores.info").withStyle(ChatFormatting.GRAY)));
             case 2 -> l.addAll(List.of(tr("drain.name"), onOff(tile.drainOnly.get()), tr("drain.info").withStyle(ChatFormatting.GRAY)));
-            case 3 -> l.addAll(List.of(tr("fill.name"), onOff(tile.restoreOnly.get()), tr("fill.info").withStyle(ChatFormatting.GRAY)));
             default -> l.addAll(List.of(tr("do.dig.name"), tr("do.dig.info").withStyle(ChatFormatting.GRAY)));
         }
         return lockedLine(l);
@@ -1159,6 +1092,19 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     private List<StatRows.Row> jobRows() {
         Component none = Component.literal("-");
         boolean job = tile.jobOn.get();
+        if (tile.fillJob.get()) { // #527 redesign: a fill shows what it put down, not what it mined
+            int[][] m = QuarryTile.mapOf(tile.map.get());
+            int done = 0;
+            for (int[] p : m) if (p[2] == QuarryTile.MAP_DONE) done++;
+            long n = tile.filled.get(), all = tile.fillTotal.get();
+            return List.of(
+                    StatRows.row(tr("row.chunk"), m.length == 0 ? none : tr("row.chunk.fill", Math.min(done + (job ? 1 : 0), m.length), m.length)),
+                    StatRows.row(tr("row.filled"), all > 0 ? tr("row.filled.of", NumberFormat.full(n), NumberFormat.full(all), Math.min(100, n * 100 / all))
+                            : tr("row.filled.n", NumberFormat.full(n))),
+                    StatRows.row(tr("row.left"), all > 0 ? Component.literal(NumberFormat.full(Math.max(0, all - n))) : none),
+                    StatRows.row(tr("row.power"), powerValue()),
+                    StatRows.row(tr("row.held"), Component.literal(NumberFormat.full(tile.held.get()))));
+        }
         return List.of(
                 StatRows.row(tr("row.chunk"), job ? tr("row.chunk.mode", tr("mode." + QuarryMath.MODE_NAMES[Math.floorMod(tile.jobMode.get(), QuarryMath.MODES)]),
                         Math.min(tile.index.get() + 1, tile.total.get()), tile.total.get()) : none),

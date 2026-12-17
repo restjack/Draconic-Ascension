@@ -4,6 +4,8 @@ import dev.restjack.draconicascension.laserdrill.SeedTerrain;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.IntPredicate;
 
 /**
@@ -14,9 +16,14 @@ import java.util.function.IntPredicate;
  * that do not need the tile:
  * <ul>
  *   <li>{@link #area}: which area a press fills (the stopped job's, the finished job's, or the Setup's).</li>
- *   <li>{@link Picked}: the shape for Picked blocks: solid up to the ground, the picked top block on top.</li>
+ *   <li>{@link Picked}: the shape for Fill with Dirt and stone: solid up to the ground, grass on top.</li>
  *   <li>{@link Estimate} and {@link #column}: the cost shown before it starts (blocks, OP, items missing).</li>
  *   <li>{@link #ASK_TICKS}: the first press shows the cost, a second press within this time starts it.</li>
+ *   <li>#527 redesign: {@link #order} and {@link #standIn}, the blocks come from what is fed: dirt only gives dirt,
+ *       stone only gives stone, both give dirt on top and stone below; when one runs out the other is used.
+ *       Cobblestone and cobbled deepslate count as stone and go down as real stone and deepslate.</li>
+ *   <li>{@link #speed}: the fill goes at the speed the quarry digs (Speed modules and Extra Heads count). The hook for
+ *       #526 (heads per section): today all heads' speed goes to the one piece being filled.</li>
  * </ul>
  */
 public final class QuarryFill {
@@ -56,12 +63,67 @@ public final class QuarryFill {
      */
     public record Estimate(long blocks, long op, long missing, int unloaded) {}
 
-    /** Items short: each group's need past what it has (a group it has more of does not cover another). */
+    /**
+     * Items short: the need past what it has, all groups together (#527 redesign: one kind fills in for the other when
+     * it runs out, so dirt to spare covers a stone spot and the other way round).
+     */
     public static long missing(long[] need, long[] have) {
-        long m = 0;
-        for (int i = 0; i < need.length && i < QuarryRestoreSettings.NEEDS; i++) m += Math.max(0, need[i] - (i < have.length ? have[i] : 0));
-        return m;
+        long n = 0, h = 0;
+        for (int i = 0; i < QuarryRestoreSettings.NEEDS; i++) {
+            n += i < need.length ? need[i] : 0;
+            h += i < have.length ? have[i] : 0;
+        }
+        return Math.max(0, n - h);
     }
+
+    /** One group's need past what it has of that group (the "short" on the Restore tab), 0 when it has enough. */
+    public static long shortOf(long[] need, long[] have, int group) {
+        return Math.max(0, (group < need.length ? need[group] : 0) - (group < have.length ? have[group] : 0));
+    }
+
+    /**
+     * #527 redesign: the items a spot may take, in this order: the ones it asks for (its own ways, best first), then the
+     * rest of its kind, then the other kind. A stone spot asks for stone or cobblestone; any other spot (grass, dirt, a
+     * biome surface block such as sand) is a dirt kind of spot.
+     */
+    public static List<String> order(List<String> asked) {
+        boolean stone = false;
+        for (String id : asked) stone |= QuarryRestoreSettings.STONE_ITEMS.contains(id);
+        List<String> out = new ArrayList<>(asked);
+        List<String> first = stone ? QuarryRestoreSettings.STONE_ITEMS : QuarryRestoreSettings.DIRT_ITEMS,
+                then = stone ? QuarryRestoreSettings.DIRT_ITEMS : QuarryRestoreSettings.STONE_ITEMS;
+        for (String id : first) if (!out.contains(id)) out.add(id);
+        for (String id : then) if (!out.contains(id)) out.add(id);
+        return out;
+    }
+
+    /**
+     * #527 redesign: the block an item put in for another (one of {@link #order}'s extras) goes down as, for a spot that
+     * wanted {@code wanted}: dirt (or a grass block) is grass where grass was wanted, else dirt; stone and cobblestone are
+     * stone; deepslate and cobbled deepslate are deepslate. Null for any other item (the spot's own block).
+     */
+    public static @org.jetbrains.annotations.Nullable String standIn(String item, String wanted) {
+        String mc = "minecraft:";
+        if (QuarryRestoreSettings.DIRT_ITEMS.contains(item)) return wanted.equals(mc + "grass_block") ? mc + "grass_block" : mc + "dirt";
+        if (item.equals(mc + "stone") || item.equals(mc + "cobblestone")) return mc + "stone";
+        if (item.equals(mc + "deepslate") || item.equals(mc + "cobbled_deepslate")) return mc + "deepslate";
+        return null;
+    }
+
+    /**
+     * #527 redesign: the fill's speed (a budget a tick, as a head's mining speed): the speed one head digs at ({@code
+     * perHead}, Speed modules counted) times the heads at work. #526 will split the area into sections, one a head; then
+     * each head fills its own section at {@code perHead}.
+     */
+    public static double speed(double perHead, int heads) {
+        return perHead * Math.max(1, heads);
+    }
+
+    /**
+     * #527 redesign: the beam and the place sound go at most once every this many ticks a head: a sound tied to fast
+     * work plays at most once per {@code UiSounds.MACHINE_GAP_TICKS} (the style guide's half a second).
+     */
+    public static final int FX_GAP = 10;
 
     /**
      * One column's open spots under its ground {@code g} (top block {@code topId}), from {@code bottom} to
@@ -79,8 +141,8 @@ public final class QuarryFill {
     }
 
     /**
-     * Picked blocks: the piece's kept ground ({@link QuarryRestore#pack}ed columns) made solid: {@code top} at the ground,
-     * stone under it, air above. Under Dirt and stone a grass top gets dirt under it; any other top gets stone.
+     * Fill with Dirt and stone: the piece's kept ground ({@link QuarryRestore#pack}ed columns) made solid: {@code top}
+     * (grass) at the ground, stone under it, air above. The fill's rule puts three dirt under a grass top, stone below.
      */
     public record Picked(int[] cols, int minY, BlockState top) implements SeedTerrain.Copy {
         @Override

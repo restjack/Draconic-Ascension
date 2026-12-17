@@ -18,9 +18,10 @@ import static dev.restjack.draconicascension.quarry.QuarryGameTests.ok;
 import static dev.restjack.draconicascension.quarry.QuarryGameTests.site;
 
 /**
- * #527: the Job page's Restore ({@link QuarryTile#fillArea}): a fill-only pass over the Setup area (no job here), on
- * land dug by hand, so nothing was saved and the seed can't be asked: the ground comes from the land round the area.
- * The first press shows the cost, the second starts it. Numbers go on the test's own block, never the shared config.
+ * #527: the Restore button ({@link QuarryTile#fillArea}; the redesign made Restore now and the Setup page's Fill this
+ * one action): a fill-only pass over the Setup area (no job here), on land dug by hand, so nothing was saved and the
+ * seed can't be asked: the ground comes from the land round the area. The first press shows the cost, the second
+ * starts it. Numbers go on the test's own block, never the shared config.
  */
 public final class QuarryFillGameTests {
     private QuarryFillGameTests() {}
@@ -29,7 +30,7 @@ public final class QuarryFillGameTests {
         String box = DAGameTests.AIR_32x6x32;
         return List.of(
                 new DAGameTests.Test("quarry_fill_hand_dug", box, 400, QuarryFillGameTests::handDug),
-                new DAGameTests.Test("quarry_fill_picked", box, 400, QuarryFillGameTests::picked),
+                new DAGameTests.Test("quarry_fill_dirt_stone", box, 400, QuarryFillGameTests::dirtAndStone),
                 new DAGameTests.Test("quarry_fill_keeps_placed", box, 400, QuarryFillGameTests::keepsPlaced),
                 new DAGameTests.Test("quarry_fill_stop_resume", box, 1500, QuarryFillGameTests::stopResume));
     }
@@ -100,7 +101,7 @@ public final class QuarryFillGameTests {
         QuarryTile t = ready(h, s, QuarryMath.CREATIVE, 400);
         h.startSequence().thenIdle(2)
                 .thenExecute(() -> {
-                    h.assertTrue(!t.restoreSettings().picked(), "Original by default");
+                    h.assertTrue(!t.restoreSettings().solid(), "Like before by default");
                     press(h, t, HOLE);
                 })
                 .thenWaitUntil(() -> h.assertTrue(!t.jobOn.get() && t.stateNow() == QuarryMath.State.FINISHED, "the fill: " + t.stateNow()))
@@ -109,16 +110,20 @@ public final class QuarryFillGameTests {
                     h.assertValueEqual(t.restored(), (long) HOLE, "only the hole filled");
                     h.assertValueEqual(t.mined.get(), 0L, "nothing mined");
                     h.assertValueEqual(t.testOnlyLevel, 1, "level ground from the land round it (nothing saved, no seed)");
-                    h.assertValueEqual(t.testFillPicked, 0, "not Picked blocks");
+                    h.assertValueEqual(t.testFillSolid, 0, "not Dirt and stone");
+                    h.assertTrue(t.fillJob.get(), "the Job page shows the fill");
+                    h.assertValueEqual(t.filled.get(), (long) HOLE, "Filled: all of it");
+                    h.assertValueEqual(t.fillTotal.get(), (long) HOLE, "of the cost's count");
                 })
                 .thenSucceed();
     }
 
     /**
-     * (2) Picked blocks with Dirt off and storage only: the cost first says all 48 are missing; with 32 stone and 16
-     * cobblestone in the chest (set to Both) the hole fills with stone from it, grass and dirt elsewhere untouched.
+     * (2) Fill with Dirt and stone, and only stone fed: the cost first says all 48 are missing; with 32 stone and 16
+     * cobblestone in the chest the hole fills with stone from it (the grass and dirt spots too: only stone gives only
+     * stone; cobble places stone), grass and dirt elsewhere untouched.
      */
-    static void picked(GameTestHelper h) {
+    static void dirtAndStone(GameTestHelper h) {
         Site s = site(h);
         land(h, s);
         BlockPos chest = s.controller().offset(0, 0, 2);
@@ -133,8 +138,7 @@ public final class QuarryFillGameTests {
         h.startSequence().thenIdle(2)
                 .thenExecute(() -> {
                     QuarryFixGameTests.both(h, t, chest);
-                    ok(h, t.setRestore(null, t.restoreSettings().withFill(QuarryRestoreSettings.FILL_PICKED)
-                            .withSwitch(QuarryRestoreSettings.DIRT, false).withSource(QuarryRestoreSettings.STORAGE)), "Picked blocks, no dirt, storage");
+                    ok(h, t.setRestore(null, t.restoreSettings().withFillWith(QuarryRestoreSettings.FILL_DIRT_STONE)), "Fill with Dirt and stone");
                     h.assertValueEqual(t.fillArea(null), "fill.ask", "the cost first");
                     h.assertValueEqual(t.fillAskNow().blocks(), (long) HOLE, "48 to place");
                     h.assertValueEqual(t.fillAskNow().missing(), (long) HOLE, "none in storage yet");
@@ -153,7 +157,7 @@ public final class QuarryFillGameTests {
                         }
                     h.assertValueEqual(t.restored(), (long) HOLE, "all 48 put down");
                     h.assertValueEqual(t.restoreMissing(), 0, "none missing");
-                    h.assertValueEqual(t.testFillPicked, 1, "the piece filled with Picked blocks");
+                    h.assertValueEqual(t.testFillSolid, 1, "the piece filled solid (Dirt and stone)");
                     h.assertTrue(h.getBlockEntity(chest, ChestBlockEntity.class).isEmpty(), "the chest's stone used");
                 })
                 .thenSucceed();
