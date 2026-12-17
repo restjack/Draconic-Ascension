@@ -111,7 +111,15 @@ public class DAJei implements IModPlugin {
             Identifier id = BuiltInRegistries.ITEM.getKey(item);
             if (!id.getNamespace().equals(DraconicAscension.MODID)) continue;
             String family = JeiInfo.family(id.getPath());
-            if (family != null) registration.addIngredientInfo(item, Component.translatable(JeiInfo.KEY + family));
+            if (family == null) continue;
+            // #529: a Laser Drill module the Crystal Quarry also takes says so (and what it does there) while the switch is on
+            if (dev.restjack.draconicascension.laserdrill.LaserModuleFit.quarryTakes(family)
+                    && dev.restjack.draconicascension.quarry.QuarryConfig.featureOn()) {
+                var lines = new java.util.ArrayList<Component>();
+                lines.add(Component.translatable(JeiInfo.KEY + family));
+                for (String k : dev.restjack.draconicascension.laserdrill.LaserModuleFit.keys(family, true)) lines.add(Component.translatable(k));
+                registration.addIngredientInfo(item, lines.toArray(Component[]::new));
+            } else registration.addIngredientInfo(item, Component.translatable(JeiInfo.KEY + family));
         }
     }
 }

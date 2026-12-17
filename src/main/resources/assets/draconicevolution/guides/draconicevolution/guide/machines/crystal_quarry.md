@@ -100,9 +100,13 @@ The quarry keeps its own chunk and the chunk it mines loaded; a finished chunk l
 
 Use a module on the controller to put it in; the Modules page shows them. Each tooltip names the lowest tier it fits and its power cost.
 
-From the Laser Drill: Fortune, Silk Touch, Shears, Liquid Void, Muffler, Filter and Restore.
+From the Laser Drill: Fortune, Silk Touch, Shears, Liquid Void, Muffler, Filter and Restore (their tooltip says "Fits a Laser Drill or a Crystal Quarry"). Fortune, Silk Touch and Shears work as in the drill. The others differ:
 
-- **Restore**: the quarry fills the holes back to the land's first shape (from the world seed; where that can't be read, level ground up to where it was, with its top block such as grass on top). It never makes blocks from nothing (Creative does). Short of blocks, it fills what it can and says how many spots were left open. Each block put back costs some power. It only fills air the job made, never blocks placed since, and not in a Tunnel.
+- **Liquid Void**: water and lava in the area are cleared before mining; a source goes into a tank touching the quarry when one has room. Drain only needs it.
+- **Muffler**: the frame and the quarry play their sounds at a fifth.
+- **Filter**: drops set to Void are destroyed, the rest go to storage. Copy the boxes from a drill on the Modules page.
+
+- **Restore**: it powers Restore, Fill (Restore only) and the Job page's Restore, with blocks from what the quarry mines and its storage. The quarry fills the holes back to the land's first shape (from the world seed; where that can't be read, level ground up to where it was, with its top block such as grass on top). It never makes blocks from nothing (Creative does). Short of blocks, it fills what it can and says how many spots were left open. Each block put back costs some power. It only fills air the job made, never blocks placed since, and not in a Tunnel.
 
 ### Restore tab
 

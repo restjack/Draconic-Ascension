@@ -145,6 +145,9 @@ CodeChicken Lib `port.3`.
 
 ### Changed
 
+- Laser Drill modules the Crystal Quarry also takes (Fortune, Silk Touch, Shears, Liquid Void, Muffler, Filter, Restore)
+  say "Fits a Laser Drill or a Crystal Quarry" while Crystal Quarries are on, with a line on what Liquid Void, Muffler,
+  Filter and Restore do in a quarry; the JEI pages and both guide pages match (#529).
 - Flat look for every Rift, crystal, power, machine and portal screen (#196, #210-#214), with stats cards, info pages
   and shared controls (#229-#281).
 - Much lower render cost: batched crystal draws (#260), steel parts and Compact Cores drawn on the GPU (#359, #425),
