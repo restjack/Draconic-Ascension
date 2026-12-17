@@ -197,6 +197,15 @@ public final class Quarries {
             QuarryTile t = controllerOf(level, pos);
             return t == null ? null : t.energy;
         }, CASING.get());
+        // #524: and power into the Quarry Crystal goes to the formed controller under it
+        event.registerBlock(CapabilityOP.OP, (level, pos, state, be, side) -> {
+            QuarryTile t = formedOf(level, pos);
+            return t == null ? null : t.energy;
+        }, CRYSTAL.get());
+        event.registerBlock(Capabilities.Energy.BLOCK, (level, pos, state, be, side) -> {
+            QuarryTile t = formedOf(level, pos);
+            return t == null ? null : t.energy;
+        }, CRYSTAL.get());
     }
 
     /** The formed quarry a casing belongs to: a controller among the eight blocks round it whose ring holds this casing. */
