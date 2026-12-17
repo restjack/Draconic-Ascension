@@ -221,6 +221,20 @@ class QuarryMathTest {
         assertEquals(64 + 3, p.part(0).bottom());
     }
 
+    /** #537: Start after moves the tunnel out along its way; a marked start puts it anywhere; the lights move with it. */
+    @Test
+    void tunnelStartAfterAndMarked() {
+        QuarryMath.Spec t = QuarryMath.Spec.DEFAULT.withMode(QuarryMath.TUNNEL).withLane(QuarryMath.NORTH, 4, 0).withTunnel(3, 10, 20, true)
+                .withStart(24, false, 0, 0);
+        assertArrayEquals(new int[]{-1, -(2 + 24 + 9), 1, -(2 + 24)}, QuarryMath.tunnelRect(t), "24 out, north");
+        assertTrue(QuarryMath.lightAt(t, 2 + 24 + 4), "the first light 4 blocks into the tunnel");
+        assertFalse(QuarryMath.lightAt(t, 2 + 24 + 5));
+        QuarryMath.Spec m = t.withLane(QuarryMath.EAST, 4, 0).withStart(24, true, 30, -7);
+        assertArrayEquals(new int[]{30, -8, 39, -6}, QuarryMath.tunnelRect(m), "from the marked block, east; Start after not used");
+        assertTrue(QuarryMath.lightAt(m, 4));
+        assertEquals(QuarryMath.BOX_SIDE[QuarryMath.DRAKE], QuarryMath.tunnelRange(U, QuarryMath.DRAKE));
+    }
+
     @Test
     void tunnelShape() {
         QuarryMath.Spec t = QuarryMath.Spec.DEFAULT.withMode(QuarryMath.TUNNEL).withLane(QuarryMath.EAST, 4, 0).withTunnel(5, 40, -10, true);

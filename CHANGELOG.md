@@ -266,6 +266,9 @@ CodeChicken Lib `port.3`.
 - Crystal Quarry Setup (#532): Depth to Y has a Max button (straight to the bottom of the world: -64 in the
   Overworld, 0 in the Nether and End); Turn at the end is removed (a Box does the same at any width), and old jobs and
   queue entries with Turn load as the Box covering the same chunks.
+- Crystal Quarry Tunnel (#537): Start after (- n +, Shift: 16) begins the tunnel further out along its way, and a
+  linked Laser Drill can mark its start anywhere in range (start block, then a block along its way); the preview,
+  estimate and chunk count follow it, and the floor and lights still go in. Old tunnels start just past the casings.
 
 ### Fixed
 

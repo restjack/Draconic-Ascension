@@ -612,15 +612,26 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         // Tunnel
         GuiElement<?> tunnel = group(g, () -> mode() == QuarryMath.TUNNEL);
         dirRow(tunnel, sy(2));
-        numberRow(tunnel, sy(3), tr("tsize"), () -> NumberInput.items(QuarryMath.TUNNEL_MIN, QuarryMath.TUNNEL_MAX), () -> tile.tsize.get(),
+        // #537: Start after (blocks past the casings), or the start marked with the Laser Drill and an x to clear it
+        GuiElement<?> after = group(tunnel, () -> !tile.tmark.get());
+        numberRow(after, sy(3), tr("after"), this::afterSpec, () -> tile.after.get(), t -> typed(t, v -> setAfter((int) v)),
+                d -> setAfter(afterSpec().next(tile.after.get(), d, NumberBox.shift(), NumberBox.ctrl())), () -> tr("after.of", tunnelRange()), this::afterTip);
+        GuiElement<?> marked = group(tunnel, () -> tile.tmark.get());
+        label(marked, X, sy(3) + 3, tr("after"), this::markedTip);
+        place(text(marked, this::markedLine).setTooltip(this::markedTip), marked, X + PILL_X, sy(3) + 3, CW - PILL_X - 16, 9);
+        place(FlatButton.create(marked, () -> UiFont.pixel("x")).setTooltip(this::markedTip).setDisabled(() -> !editable()).onPress(this::clearMark),
+                marked, X + CW - 13, sy(3) + 1, 13, 12);
+        // #537: size across and high x length, on one row
+        label(tunnel, X, sy(4) + 3, tr("tsize"), this::tsizeTip);
+        stepper(tunnel, X + PILL_X, sy(4), () -> NumberInput.items(QuarryMath.TUNNEL_MIN, QuarryMath.TUNNEL_MAX), () -> tile.tsize.get(),
                 t -> typed(t, v -> setTunnel((int) v, tile.tlength.get(), tile.ty.get(), tile.lights.get())),
                 d -> setTunnel((int) NumberInput.items(QuarryMath.TUNNEL_MIN, QuarryMath.TUNNEL_MAX).next(tile.tsize.get(), d, false, false),
-                        tile.tlength.get(), tile.ty.get(), tile.lights.get()),
-                () -> tr("tsize.of", tile.tsize.get(), tile.tsize.get()), this::tsizeTip);
-        numberRow(tunnel, sy(4), tr("tlength"), () -> NumberInput.items(1, QuarryMath.TUNNEL_LENGTH_MAX), () -> tile.tlength.get(),
+                        tile.tlength.get(), tile.ty.get(), tile.lights.get()), this::tsizeTip);
+        place(text(tunnel, () -> Component.literal("x")).setTooltip(this::tsizeTip), tunnel, X + PILL_X + STEP_W + 2, sy(4) + 3, 6, 9);
+        stepper(tunnel, X + PILL_X + STEP_W + 8, sy(4), () -> NumberInput.items(1, QuarryMath.TUNNEL_LENGTH_MAX), () -> tile.tlength.get(),
                 t -> typed(t, v -> setTunnel(tile.tsize.get(), (int) v, tile.ty.get(), tile.lights.get())),
                 d -> setTunnel(tile.tsize.get(), (int) NumberInput.items(1, QuarryMath.TUNNEL_LENGTH_MAX).next(tile.tlength.get(), d, NumberBox.shift(),
-                        NumberBox.ctrl()), tile.ty.get(), tile.lights.get()), () -> tr("tlength.of"), this::tlengthTip);
+                        NumberBox.ctrl()), tile.ty.get(), tile.lights.get()), this::tlengthTip);
         numberRow(tunnel, sy(5), tr("ty"), () -> NumberInput.numbers(minY() + 1, maxY()), () -> py() + tile.ty.get(),
                 t -> typed(t, v -> setTunnel(tile.tsize.get(), tile.tlength.get(), (int) v - py(), tile.lights.get())),
                 d -> setTunnel(tile.tsize.get(), tile.tlength.get(), (int) NumberInput.numbers(minY() + 1, maxY()).next(py() + tile.ty.get(), d,
@@ -810,6 +821,51 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         if (locked()) return;
         send(QuarryMath.preset(spec(), k, py(), maxY()));
         show(tr("msg.preset", tr("preset." + QuarryMath.PRESET_NAMES[k])));
+    }
+
+    /** #537: the furthest a tunnel may start from the quarry on this tier. */
+    private int tunnelRange() {
+        return QuarryMath.tunnelRange(tuning(), tile.tier());
+    }
+
+    private NumberInput afterSpec() {
+        return NumberInput.items(0, tunnelRange());
+    }
+
+    /** #537: Start after, in blocks past the casings. */
+    private void setAfter(long v) {
+        if (locked()) return;
+        int a = (int) Math.max(0, Math.min(tunnelRange(), v));
+        if (a == tile.after.get()) {
+            show(a >= tunnelRange() ? tr("msg.after_max", tunnelRange()) : tr("msg.size_same"));
+            return;
+        }
+        Spec s = spec();
+        send(s.withStart(a, false, 0, 0));
+        show(tr("msg.after", a));
+    }
+
+    /** #537: back to Start after (the Laser Drill's mark cleared). */
+    private void clearMark() {
+        if (locked()) return;
+        Spec s = spec();
+        send(s.withStart(s.after(), false, 0, 0));
+        show(tr("msg.mark_cleared"));
+    }
+
+    private Component markedLine() {
+        return tr("tmark.at", tile.getBlockPos().getX() + tile.tx.get(), py() + tile.ty.get(), tile.getBlockPos().getZ() + tile.tz.get(),
+                tr("dir." + QuarryMath.DIR_NAMES[tile.dir.get()]));
+    }
+
+    private List<Component> markedTip() {
+        return lockedLine(new ArrayList<>(List.of(tr("tmark"), markedLine().copy().withStyle(GadgetView.value()), tr("tmark.info").withStyle(ChatFormatting.GRAY),
+                tr("tmark.clear").withStyle(ChatFormatting.GRAY))));
+    }
+
+    private List<Component> afterTip() {
+        return withHints(new ArrayList<>(List.of(tr("after"), tr("after.now", tile.after.get()).withStyle(GadgetView.value()),
+                tr("after.info", tunnelRange()).withStyle(ChatFormatting.GRAY), tr("tmark.how").withStyle(ChatFormatting.GRAY))), afterSpec());
     }
 
     private void setTunnel(int size, int len, int y, boolean lights) {
@@ -1047,7 +1103,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     }
 
     private List<Component> tsizeTip() {
-        return withHints(new ArrayList<>(List.of(tr("tsize"), tr("tsize.of", tile.tsize.get(), tile.tsize.get()).withStyle(GadgetView.value()),
+        return withHints(new ArrayList<>(List.of(tr("tsize"), tr("tsize.now", tile.tsize.get(), tile.tsize.get(), tile.tlength.get()).withStyle(GadgetView.value()),
                 tr("tsize.info").withStyle(ChatFormatting.GRAY))), NumberInput.items(QuarryMath.TUNNEL_MIN, QuarryMath.TUNNEL_MAX));
     }
 

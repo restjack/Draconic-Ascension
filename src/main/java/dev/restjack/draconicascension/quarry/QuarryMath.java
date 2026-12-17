@@ -297,16 +297,18 @@ public final class QuarryMath {
      * absolute Y or {@link #FLOOR_BEDROCK}). Box: its west-bottom-north corner relative to the controller and its size
      * (width x, height, length z) and the side it was placed on ({@link #SIDE_MARKED}: by hand). Tunnel: size (3 to 9
      * square), length in blocks, the floor Y relative to the controller, floor and lights on or off. The direction is
-     * the Lane's and the Tunnel's; the box keeps its own side.
+     * the Lane's and the Tunnel's; the box keeps its own side. #537: {@code after}, the blocks a Tunnel goes along its
+     * direction past the casings before it starts (0: just past them); {@code tmark}: the Tunnel's start was marked with
+     * the Laser Drill at ({@code tx}, {@code tz}) relative to the controller (then {@code after} is not used).
      */
     public record Spec(int mode, int dir, int length, int floor,
                        int side, int bx, int by, int bz, int bw, int bh, int bl,
-                       int tsize, int tlength, int ty, boolean lights) {
+                       int tsize, int tlength, int ty, boolean lights, int after, boolean tmark, int tx, int tz) {
         public static final Spec DEFAULT = defaults();
 
         private static Spec defaults() {
             int[] at = placeBox(NORTH, 16, 16);
-            return new Spec(LANE, NORTH, 4, FLOOR_BEDROCK, NORTH, at[0], -15, at[1], 16, 16, 16, TUNNEL_MIN, 32, 0, true);
+            return new Spec(LANE, NORTH, 4, FLOOR_BEDROCK, NORTH, at[0], -15, at[1], 16, 16, 16, TUNNEL_MIN, 32, 0, true, 0, false, 0, 0);
         }
 
         public Spec {
@@ -319,19 +321,20 @@ public final class QuarryMath {
             bl = Math.max(1, bl);
             tsize = Math.max(TUNNEL_MIN, Math.min(TUNNEL_MAX, tsize));
             tlength = Math.max(1, Math.min(TUNNEL_LENGTH_MAX, tlength));
+            after = Math.max(0, after);
         }
 
         public Spec withMode(int m) {
-            return new Spec(m, dir, length, floor, side, bx, by, bz, bw, bh, bl, tsize, tlength, ty, lights);
+            return new Spec(m, dir, length, floor, side, bx, by, bz, bw, bh, bl, tsize, tlength, ty, lights, after, tmark, tx, tz);
         }
 
         public Spec withLane(int d, int len, int fl) {
-            return new Spec(mode, d, len, fl, side, bx, by, bz, bw, bh, bl, tsize, tlength, ty, lights);
+            return new Spec(mode, d, len, fl, side, bx, by, bz, bw, bh, bl, tsize, tlength, ty, lights, after, tmark, tx, tz);
         }
 
         /** The box as it is (corner and size; {@code sd}: the side it sits on or {@link #SIDE_MARKED}). */
         public Spec withBox(int sd, int x, int y, int z, int w, int h, int l) {
-            return new Spec(mode, dir, length, floor, sd, x, y, z, w, h, l, tsize, tlength, ty, lights);
+            return new Spec(mode, dir, length, floor, sd, x, y, z, w, h, l, tsize, tlength, ty, lights, after, tmark, tx, tz);
         }
 
         /**
@@ -352,7 +355,12 @@ public final class QuarryMath {
         }
 
         public Spec withTunnel(int size, int len, int y, boolean l) {
-            return new Spec(mode, dir, length, floor, side, bx, by, bz, bw, bh, bl, size, len, y, l);
+            return new Spec(mode, dir, length, floor, side, bx, by, bz, bw, bh, bl, size, len, y, l, after, tmark, tx, tz);
+        }
+
+        /** #537: where the Tunnel starts: {@code a} blocks past the casings, or (marked) at ({@code x}, {@code z}). */
+        public Spec withStart(int a, boolean marked, int x, int z) {
+            return new Spec(mode, dir, length, floor, side, bx, by, bz, bw, bh, bl, tsize, tlength, ty, lights, a, marked, x, z);
         }
 
         /** The box's top Y (relative to the controller). */
@@ -525,11 +533,26 @@ public final class QuarryMath {
         }
     }
 
+    /**
+     * #537: the point the tunnel's along / across count from, relative to the controller, and its first block along
+     * that count: {ox, oz, a0}. Past the casings: the controller, from {@link #GAP} + Start after; marked with the Laser
+     * Drill: the marked start block, from 0.
+     */
+    public static int[] tunnelOrigin(Spec s) {
+        return s.tmark() ? new int[]{s.tx(), s.tz(), 0} : new int[]{0, 0, GAP + s.after()};
+    }
+
+    /** #537: the furthest a Tunnel may start from the controller (Start after, or a marked start), per tier: its box side. */
+    public static int tunnelRange(Tuning u, int tier) {
+        return boxSide(u, tier);
+    }
+
     /** The tunnel's blocks across and along for a spec, relative to the controller: {minX, minZ, maxX, maxZ}. */
     public static int[] tunnelRect(Spec s) {
         int d = s.dir(), dx = dx(d), dz = dz(d), rx = -dz, rz = dx;
-        int a0 = GAP, a1 = GAP + s.tlength() - 1, c0 = -(s.tsize() - 1) / 2, c1 = s.tsize() / 2;
-        int xa = dx * a0 + rx * c0, za = dz * a0 + rz * c0, xb = dx * a1 + rx * c1, zb = dz * a1 + rz * c1;
+        int[] o = tunnelOrigin(s);
+        int a0 = o[2], a1 = a0 + s.tlength() - 1, c0 = -(s.tsize() - 1) / 2, c1 = s.tsize() / 2;
+        int xa = o[0] + dx * a0 + rx * c0, za = o[1] + dz * a0 + rz * c0, xb = o[0] + dx * a1 + rx * c1, zb = o[1] + dz * a1 + rz * c1;
         return new int[]{Math.min(xa, xb), Math.min(za, zb), Math.max(xa, xb), Math.max(za, zb)};
     }
 
@@ -587,9 +610,12 @@ public final class QuarryMath {
         return new Estimate(blocks, Math.round(op), secs);
     }
 
-    /** True for the tunnel's light spots: every {@link #LIGHT_EVERY} blocks along it from the fourth, on its left wall. */
+    /**
+     * True for the tunnel's light spots: every {@link #LIGHT_EVERY} blocks along it from the fourth, on its left wall.
+     * {@code along} counts from {@link #tunnelOrigin} (#537).
+     */
     public static boolean lightAt(Spec s, int along) {
-        return Math.floorMod(along - GAP - LIGHT_EVERY / 2, LIGHT_EVERY) == 0;
+        return Math.floorMod(along - tunnelOrigin(s)[2] - LIGHT_EVERY / 2, LIGHT_EVERY) == 0;
     }
 
     /** Has the owner been away too long: away (not online) for at least {@code days} days ({@code days} 0: never). */

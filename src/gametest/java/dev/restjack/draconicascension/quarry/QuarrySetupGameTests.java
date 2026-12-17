@@ -1,7 +1,14 @@
 package dev.restjack.draconicascension.quarry;
 
 import dev.restjack.draconicascension.DAGameTests;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 
@@ -12,6 +19,7 @@ import java.util.Set;
 import static dev.restjack.draconicascension.quarry.QuarryGameTests.Site;
 import static dev.restjack.draconicascension.quarry.QuarryGameTests.build;
 import static dev.restjack.draconicascension.quarry.QuarryGameTests.floor;
+import static dev.restjack.draconicascension.quarry.QuarryGameTests.ok;
 import static dev.restjack.draconicascension.quarry.QuarryGameTests.site;
 
 /**
@@ -24,7 +32,9 @@ public final class QuarrySetupGameTests {
     public static List<DAGameTests.Test> tests() {
         String box = DAGameTests.AIR_32x4x32;
         return List.of(
-                new DAGameTests.Test("quarry_setup_turn_loads_as_box", box, 40, QuarrySetupGameTests::turnLoadsAsBox));
+                new DAGameTests.Test("quarry_setup_turn_loads_as_box", box, 40, QuarrySetupGameTests::turnLoadsAsBox),
+                new DAGameTests.Test("quarry_setup_tunnel_marked", box, 40, QuarrySetupGameTests::tunnelMarked),
+                new DAGameTests.Test("quarry_setup_tunnel_start_after", box, 300, QuarrySetupGameTests::tunnelStartAfter));
     }
 
     /** The chunks of an old two-way lane (out {@code width} wide, one width over, back) from the controller's chunk. */
@@ -89,5 +99,74 @@ public final class QuarrySetupGameTests {
         h.assertValueEqual(planChunks(t.plan()), want, "the job covers the same chunks");
         h.assertValueEqual(t.index.get(), 0, "from its first piece");
         h.succeed();
+    }
+
+    /**
+     * #537: a Tunnel's start marked with the Laser Drill: a start off to the side, the way from the second block's
+     * strongest level axis, Y from the start block; out of range and no way are refused; the mark and Start after save
+     * and load (old saves: Start after 0).
+     */
+    static void tunnelMarked(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        QuarryTile t = build(h, s, QuarryMath.DRAKE, true);
+        t.testTuning = QuarryMath.Tuning.DEFAULT;
+        ok(h, t.setup(null, t.setup().withMode(QuarryMath.TUNNEL).withTunnel(3, 10, 0, true)), "tunnel");
+        BlockPos c = t.getBlockPos(), a = c.offset(4, 3, -6);
+        ok(h, t.markTunnel(null, a, a.offset(9, 0, 2)), "marked, going east");
+        QuarryMath.Spec m = t.setup();
+        h.assertTrue(m.tmark() && m.tx() == 4 && m.tz() == -6 && m.ty() == 3, "the start and its Y");
+        h.assertValueEqual(m.dir(), QuarryMath.EAST, "east: the strongest axis");
+        int[] b = t.planOf(m).bounds();
+        h.assertValueEqual(b[0], c.getX() + 4, "starts at the marked block");
+        h.assertValueEqual(b[2], c.getZ() - 7, "centred across it");
+        h.assertValueEqual(b[3], c.getX() + 13, "10 long");
+        h.assertValueEqual(b[1], c.getY() + 3, "the floor at the start block");
+        h.assertValueEqual(t.markTunnel(null, a, a.above()), "tunnel_way", "no way: refused");
+        h.assertValueEqual(t.markTunnel(null, c.offset(QuarryMath.BOX_SIDE[QuarryMath.DRAKE] + 1, 0, 0), c), "tunnel_far", "too far: refused");
+        h.assertTrue(t.setup().equals(m), "a refusal changes nothing");
+        h.assertValueEqual(QuarrySpecs.load(QuarrySpecs.save(m)), m, "the mark saves and loads");
+        QuarryMath.Spec after = m.withStart(24, false, 0, 0);
+        h.assertValueEqual(QuarrySpecs.load(QuarrySpecs.save(after)), after, "Start after saves and loads");
+        h.assertValueEqual(QuarrySpecs.load(new CompoundTag()).after(), 0, "old saves: just past the casings");
+        ok(h, t.setup(null, after.withStart(9999, false, 0, 0)), "Start after too far");
+        h.assertValueEqual(t.after.get(), QuarryMath.BOX_SIDE[QuarryMath.DRAKE], "kept to the tier's range");
+        h.succeed();
+    }
+
+    /** #537: Start after 4: the tunnel begins 4 blocks further out; the blocks before it stay; floor and lights still go in. */
+    static void tunnelStartAfter(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        QuarryGameTests.fillF(h, s, 1, 3, Blocks.DIRT);
+        BlockPos hole = QuarryGameTests.tunnelAt(s, 8, 0, 0);
+        h.setBlock(hole, Blocks.AIR);
+        QuarryTile t = build(h, s, QuarryMath.CREATIVE, true);
+        t.testTuning = QuarryGameTests.fast(4000);
+        BlockPos chest = s.backCasing().above();
+        h.setBlock(chest, Blocks.CHEST);
+        Container c = h.getBlockEntity(chest, ChestBlockEntity.class);
+        c.setItem(0, new ItemStack(Items.COBBLESTONE, 16));
+        c.setItem(1, new ItemStack(Items.TORCH, 8));
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    ok(h, t.setup(null, QuarryMath.Spec.DEFAULT.withMode(QuarryMath.TUNNEL).withLane(s.dir(), 4, QuarryMath.FLOOR_BEDROCK)
+                            .withTunnel(3, 8, 0, true).withStart(4, false, 0, 0)), "tunnel, Start after 4");
+                    ok(h, t.start(null), "Start");
+                })
+                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "done"))
+                .thenExecute(() -> {
+                    h.assertValueEqual(t.mined.get(), 3L * 3 * 8, "3 x 3 x 8");
+                    for (int a = 2; a < 6; a++) h.assertBlockPresent(Blocks.DIRT, QuarryGameTests.tunnelAt(s, a, 0, 1));
+                    for (int a = 6; a < 14; a++) {
+                        BlockState b = h.getBlockState(QuarryGameTests.tunnelAt(s, a, 0, 1));
+                        h.assertTrue(b.isAir(), "open at " + a);
+                    }
+                    h.assertBlockPresent(Blocks.DIRT, QuarryGameTests.tunnelAt(s, 14, 0, 1));
+                    h.assertTrue(h.getBlockState(hole).isSolid(), "the hole in the floor is filled");
+                    h.assertBlockPresent(Blocks.TORCH, QuarryGameTests.tunnelAt(s, 10, -1, 1));
+                })
+                .thenSucceed();
     }
 }

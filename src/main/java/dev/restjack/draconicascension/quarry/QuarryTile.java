@@ -189,6 +189,11 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public final ManagedInt tlength = register(new ManagedInt("tlength", Spec.DEFAULT.tlength(), DataFlags.SYNC_TILE));
     public final ManagedInt ty = register(new ManagedInt("ty", Spec.DEFAULT.ty(), DataFlags.SYNC_TILE));
     public final ManagedBool lights = register(new ManagedBool("lights", Spec.DEFAULT.lights(), DataFlags.SYNC_TILE));
+    /** #537: the Tunnel's Start after (blocks past the casings), and its start marked with the Laser Drill (relative x, z). */
+    public final ManagedInt after = register(new ManagedInt("after", 0, DataFlags.SYNC_TILE));
+    public final ManagedBool tmark = register(new ManagedBool("tmark", false, DataFlags.SYNC_TILE));
+    public final ManagedInt tx = register(new ManagedInt("tmark_x", 0, DataFlags.SYNC_TILE));
+    public final ManagedInt tz = register(new ManagedInt("tmark_z", 0, DataFlags.SYNC_TILE));
     public final ManagedByte jobMode = register(new ManagedByte("job_mode", (byte) QuarryMath.LANE, DataFlags.SYNC_TILE));
     /** The queue: {@code jobs}, a list of {@link Spec} tags, first to start first. */
     public final ManagedNBT queue = register(new ManagedNBT("queue", new CompoundTag(), DataFlags.SYNC_TILE));
@@ -724,7 +729,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /** The setup the screen shows: Lane, Box and Tunnel settings and the mode picked. */
     public Spec setup() {
         return new Spec(mode.get(), dir.get(), length.get(), floor.get(), side.get(), bx.get(), by.get(), bz.get(),
-                bw.get(), bh.get(), bl.get(), tsize.get(), tlength.get(), ty.get(), lights.get());
+                bw.get(), bh.get(), bl.get(), tsize.get(), tlength.get(), ty.get(), lights.get(), after.get(), tmark.get(), tx.get(), tz.get());
     }
 
     private void apply(Spec s) {
@@ -743,6 +748,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         tlength.set(s.tlength());
         ty.set(s.ty());
         lights.set(s.lights());
+        after.set(s.after()); // #537
+        tmark.set(s.tmark());
+        tx.set(s.tx());
+        tz.set(s.tz());
     }
 
     /** The plan a setup makes here (null without a level). */
@@ -988,7 +997,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (w != s.bw() || l != s.bl()) s = s.resized(w, s.bh(), l);
         s = s.withBox(s.side(), s.bx(), bottom, s.bz(), w, top - bottom + 1, l);
         int tyMax = maxRel - s.tsize() + 1;
-        return s.withTunnel(s.tsize(), s.tlength(), Math.max(minRel + 1, Math.min(tyMax, s.ty())), s.lights());
+        s = s.withTunnel(s.tsize(), s.tlength(), Math.max(minRel + 1, Math.min(tyMax, s.ty())), s.lights());
+        int range = QuarryMath.tunnelRange(u, tier); // #537: Start after up to the tier's range
+        boolean marked = s.tmark() && Math.max(Math.abs(s.tx()), Math.abs(s.tz())) <= range; // a mark out of range is dropped
+        return s.withStart(Math.min(range, s.after()), marked, marked ? s.tx() : 0, marked ? s.tz() : 0);
     }
 
     /** Server: Start a new job from the settings, or carry on with a stopped one. Null when started, else the refusal's key. */
@@ -1264,6 +1276,30 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         apply(fit(s));
         setChanged();
         return ok("marked", w, l, h);
+    }
+
+    /**
+     * #537 server: a Tunnel's start marked with the Laser Drill: {@code a} the start block, {@code b} a second block whose
+     * strongest level axis from {@code a} sets the way. The start may be anywhere within the tier's range
+     * ({@link QuarryMath#tunnelRange}); its Y is the tunnel's floor. Null when set, else the refusal's key.
+     */
+    public @Nullable String markTunnel(@Nullable ServerPlayer p, BlockPos a, BlockPos b) {
+        if (p != null && !mayEdit(p)) return reply("locked");
+        if (jobOn.get()) return reply("job_set");
+        int ddx = b.getX() - a.getX(), ddz = b.getZ() - a.getZ();
+        if (ddx == 0 && ddz == 0) return reply("tunnel_way");
+        int d = Math.abs(ddx) >= Math.abs(ddz) ? (ddx > 0 ? QuarryMath.EAST : QuarryMath.WEST) : (ddz > 0 ? QuarryMath.SOUTH : QuarryMath.NORTH);
+        BlockPos o = worldPosition;
+        int x = a.getX() - o.getX(), z = a.getZ() - o.getZ(), range = QuarryMath.tunnelRange(tuning(), tier);
+        if (Math.max(Math.abs(x), Math.abs(z)) > range) return reply("tunnel_far", range);
+        Spec s = setup();
+        apply(fit(s.withMode(QuarryMath.TUNNEL).withLane(d, s.length(), s.floor()).withTunnel(s.tsize(), s.tlength(), a.getY() - o.getY(), s.lights())
+                .withStart(s.after(), true, x, z)));
+        setChanged();
+        Component way = Component.translatable("screen.draconicascension.quarry.dir." + QuarryMath.DIR_NAMES[d]);
+        if (p != null) dev.restjack.draconicascension.ui.Feedback.chat(p, getBlockState().getBlock().getName(), dev.restjack.draconicascension.ui.Feedback.Kind.DONE,
+                "msg.draconicascension.quarry.tunnel_marked", a.getX(), o.getY() + ty.get(), a.getZ(), way);
+        return ok("tunnel_marked", a.getX(), o.getY() + ty.get(), a.getZ(), way);
     }
 
     /** Server: Stop (the job is kept; Start carries on). */
@@ -3025,7 +3061,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (s == null || s.mode() != QuarryMath.TUNNEL || !s.lights()) return;
         FakePlayer as = QuarryWorld.as(sl, owner.get(), owner.name());
         int d = s.dir(), dx = QuarryMath.dx(d), dz = QuarryMath.dz(d), rx = -dz, rz = dx, wall = -(s.tsize() - 1) / 2;
-        int px = worldPosition.getX(), pz = worldPosition.getZ();
+        int[] o = QuarryMath.tunnelOrigin(s); // #537: along and across count from where the tunnel starts
+        int px = worldPosition.getX() + o[0], pz = worldPosition.getZ() + o[1];
         boolean short_ = false;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int x = part.x0(); x <= part.x1(); x++)
