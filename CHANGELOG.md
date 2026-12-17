@@ -240,6 +240,8 @@ CodeChicken Lib `port.3`.
 
 ### Fixed
 
+- Crystal Quarry: power piped into the Quarry Crystal on top of a formed quarry now reaches the controller,
+  like power into a casing (#524).
 - Rift Crystals no longer all run their once-a-second work on the same tick (#426).
 - Many smaller fixes from the UI review and the perf pass (#209, #219, #234, #238, #271, #280, #383, #386, #409).
 - The Sides window (Repair Station and other machines) now stays fully on screen on small screens, and its picture
