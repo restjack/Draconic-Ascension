@@ -301,9 +301,17 @@ public final class QuarryMath {
 
     // ------------------------------------------------------------------ part 2: modes, box, tunnel, the plan of a job
 
-    public static final int LANE = 0, BOX = 1, TUNNEL = 2, MODES = 3;
-    public static final String[] MODE_NAMES = {"lane", "box", "tunnel"};
-    /** Box presets: flatten mountain (sky down to the Y, on the picked side), basement (down from the multiblock's corner), clear to sky (all round). */
+    /**
+     * #586: {@link #FLAT}, the Flatten shape: a Box's area (Where, Mark, Start after, Size) levelled at one Y: everything
+     * above it is mined and every column below it filled up to it ({@link QuarryFlatten}). Its Y is the box's
+     * {@code by} (relative to the controller); its {@code bh} is kept only for going back to Box.
+     */
+    public static final int LANE = 0, BOX = 1, TUNNEL = 2, FLAT = 3, MODES = 4;
+    public static final String[] MODE_NAMES = {"lane", "box", "tunnel", "flatten"};
+    /**
+     * Box presets: flatten mountain (#586: a shortcut to the Flatten shape, {@link #FLAT}), basement (down from the
+     * multiblock's corner), clear to sky (all round).
+     */
     public static final int FLATTEN = 0, BASEMENT = 1, CLEAR_SKY = 2;
     public static final String[] PRESET_NAMES = {"flatten", "basement", "sky"};
     public static final int TUNNEL_MIN = 3, TUNNEL_MAX = 9, TUNNEL_LENGTH_MAX = 1024;
@@ -408,6 +416,11 @@ public final class QuarryMath {
         public int boxTop() {
             return by + bh - 1;
         }
+
+        /** #586: a Box's area kind (a Box or a Flatten): Where, Mark, Start after and Size work the same. */
+        public boolean boxArea() {
+            return mode == BOX || mode == FLAT;
+        }
     }
 
     /**
@@ -431,8 +444,9 @@ public final class QuarryMath {
     }
 
     /**
-     * A preset applied to a box spec. Flatten: the same box on its side (north when placed by hand) from the
-     * sky down to its bottom Y. Clear sky: centred on the controller (round the multiblock, which is never mined),
+     * A preset applied to a box spec. Flatten (#586): a shortcut to the Flatten shape with the same footprint (on its
+     * side, or where it was marked), level at one under the box's depth Y (what the old preset left: everything from
+     * the sky down to the depth Y mined); its height is kept for going back to Box. Clear sky: centred on the controller (round the multiblock, which is never mined),
      * from the sky down to its bottom Y. Basement: from just under the controller down, its height kept, one corner
      * touching the multiblock's corner on the picked side (the box runs to the right of that side). {@code py}: the
      * controller's Y; {@code maxY}: the world's highest Y.
@@ -442,9 +456,7 @@ public final class QuarryMath {
         int bottom = s.by();
         switch (preset) {
             case FLATTEN -> {
-                int[] at = placeBox(side, s.bw(), s.bl(), s.after());
-                int h = Math.max(1, maxY - py - bottom + 1);
-                return s.withBox(SIDE_MARKED, at[0], bottom, at[1], s.bw(), h, s.bl());
+                return s.withMode(FLAT).withBox(s.side(), s.bx(), bottom - 1, s.bz(), s.bw(), s.bh(), s.bl());
             }
             case CLEAR_SKY -> {
                 int h = Math.max(1, maxY - py - bottom + 1);
@@ -658,6 +670,11 @@ public final class QuarryMath {
                 return new AreaPlan(px + s.bx(), pz + s.bz(), px + s.bx() + s.bw() - 1, pz + s.bz() + s.bl() - 1, top, bottom,
                         s.side() == SIDE_MARKED ? SOUTH : s.side(), true);
             }
+            case FLAT -> { // #586: from the sky down to just above the level; the fill goes up to it (QuarryFlatten)
+                int level = flatY(s, py, minY, maxY);
+                return new AreaPlan(px + s.bx(), pz + s.bz(), px + s.bx() + s.bw() - 1, pz + s.bz() + s.bl() - 1, maxY, level + 1,
+                        s.side() == SIDE_MARKED ? SOUTH : s.side(), true);
+            }
             case TUNNEL -> {
                 int[] r = tunnelRect(s);
                 int bottom = Math.max(minY, Math.min(maxY, py + s.ty())), top = Math.min(maxY, bottom + s.tsize() - 1);
@@ -670,13 +687,18 @@ public final class QuarryMath {
         }
     }
 
+    /** #586: a Flatten's level Y for a controller at {@code py}, held to the world (at most one under its top). */
+    public static int flatY(Spec s, int py, int minY, int maxY) {
+        return (int) Math.max(minY, Math.min(maxY - 1L, (long) py + s.by()));
+    }
+
     /**
      * Why a spec can't run (a refusal's key) or null: over the cap, a box wider than the tier allows, or (#540) a box
      * further from the controller than {@link #boxRange}.
      */
     public static @org.jetbrains.annotations.Nullable String refusal(Spec s, Plan p, Tuning u, int tier) {
-        if (s.mode() == BOX && (s.bw() > boxSide(u, tier) || s.bl() > boxSide(u, tier))) return "box_too_wide";
-        if (s.mode() == BOX && boxDistance(s) > boxRange(u, tier)) return "box_far";
+        if (s.boxArea() && (s.bw() > boxSide(u, tier) || s.bl() > boxSide(u, tier))) return "box_too_wide";
+        if (s.boxArea() && boxDistance(s) > boxRange(u, tier)) return "box_far";
         if (p.chunks() > Math.max(0, u.maxChunks())) return "too_big";
         return null;
     }

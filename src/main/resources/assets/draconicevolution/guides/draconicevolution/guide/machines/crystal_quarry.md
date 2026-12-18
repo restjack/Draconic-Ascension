@@ -27,7 +27,7 @@ item_ids:
 
 # Quarry Controller
 
-The **Quarry Controller** is the heart of a **Crystal Quarry**. A Crystal Quarry mines a lane of chunks, an exact box or a tunnel, one chunk at a time from the top down, and puts what it mines into storage next to it. It can put the land back as it digs.
+The **Quarry Controller** is the heart of a **Crystal Quarry**. A Crystal Quarry mines a lane of chunks, an exact box or a tunnel, or flattens a build site, one chunk at a time from the top down, and puts what it mines into storage next to it. It can put the land back as it digs.
 
 ## How to build
 
@@ -64,14 +64,15 @@ Blocks a second is for one head; the quarry starts with one head, and each Extra
 **Shape** picks the kind of job. Each shape shows only its own rows.
 
 - **Lane**: **Where** is the direction; **Length** is how many chunks along it (the lane is as wide as the tier's lane width). For a wider area, use a Box.
-- **Box**: an exact box. **Where** is a side of the quarry (the box is centred on it, **Start after** blocks out from the casings) or a box marked with the Laser Drill. **Size** is width x length, with - and + (Shift for steps of 16, up to the tier's box side). **Top Y** may be above the quarry to cut into a hill. **Quick shape** fills the rows for you: Flatten, Basement or Clear sky.
+- **Box**: an exact box. **Where** is a side of the quarry (the box is centred on it, **Start after** blocks out from the casings) or a box marked with the Laser Drill. **Size** is width x length, with - and + (Shift for steps of 16, up to the tier's box side). **Top Y** may be above the quarry to cut into a hill. **Quick shape** fills the rows for you: Basement or Clear sky; Flatten switches to the Flatten shape with the same area.
 - **Tunnel**: a long passage for travel, 3 x 3 to 9 x 9 at a set Y (**Floor at Y**), up to 1024 blocks long, with a floor and torches from the storage next to it (the row shows what it needs and what is in stock). **Start after** begins it some blocks further out along its way.
+- **Flatten**: a flat build site. The area is set as a Box's (**Where**, **Mark**, **Start after**, **Size**) and **Level at Y** is its height. Everything above the level is mined; then each column below it is filled up to it, from its own ground up (caves under the ground stay open), before the quarry moves to the next chunk. The fill is built in (no Restore module): dirt and stone from the held items and the storage, with the biome's surface on top (grass, or sand where the land was sand; snow on it in a cold biome). Out of blocks, it waits ("Waiting for blocks") and carries on when more arrive. A hole more than 32 blocks deep is left open, and the end message says how many columns were. The level can't be above the highest ground in the area. The edges are left as they are: a cliff where the land is higher, a wall of fill where it is lower. With **Keep structures and geodes** on, a kept part above the level stays and goes on the Finds list.
 
 **Mark** (Box and Tunnel) links the Laser Drill in either hand to the quarry. Then sneak + use the drill on two opposite corners of the box, or on the tunnel's start block and on a block further along its way. A marked tunnel start must be in the tunnel's direction and within reach, or the quarry says why not.
 
 **Depth to Y** sets how deep it digs; **Max** sets the deepest Y the quarry can reach. Bedrock is never mined.
 
-**Mine** (Lane and Box; a Tunnel always digs): **Everything**, or **Drain only**: removes water and lava without mining, to empty a lake or a lava pool. Needs Liquid Void. Sources go to the Rift Output's Rift Tank, else into a tank touching a casing (side Out or Both), else they are voided.
+**Mine** (Lane and Box; a Tunnel and a Flatten always dig): **Everything**, or **Drain only**: removes water and lava without mining, to empty a lake or a lava pool. Needs Liquid Void. Sources go to the Rift Output's Rift Tank, else into a tank touching a casing (side Out or Both), else they are voided.
 
 **Show area in world** draws the job's area as an outline, with fainter lines on every chunk border inside it. The **Estimate** above Start gives the chunks, blocks, energy and time. A job may touch at most 144 chunks (12 x 12); a box off the chunk grid touches more chunks than its area (a 16 x 16 box can touch 4).
 

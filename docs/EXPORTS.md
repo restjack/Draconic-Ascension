@@ -286,7 +286,7 @@ The Quarry Controller (#511 parts 1 and 2, prefix `quarry`), default config numb
 | `quarry_creative` | The Creative one running: the cost row says Free |
 | `quarry_settings`, `quarry_info` | The Wyvern one's Settings (the look) and Info windows (what it does, the tier's speed, lane width, heads, cost, fee, store, the chunk cap, chunk loading) |
 | `quarry_box` | #511 part 2: the Wyvern one's Setup page in Box mode: 25 x 25 x 25 on the east side, top level with the controller; the estimate (chunks of 144, blocks, energy, time) |
-| `quarry_box_flatten` | The same box after the Flatten mountain preset down to Y 60: placed by hand (no side picked), its top at the top of the world |
+| `quarry_box_flatten` | The same box after Quick shape Flatten down to Y 60: the Flatten shape (#586), its area placed on the east side, Level at Y 59 |
 | `quarry_tunnel` | The Draconic one's Setup page in Tunnel mode: 5 x 5 going East, 96 long, its floor at Y 12, floor and lights on |
 | `quarry_tunnel_short` | That tunnel running (Job page, chunk 3 / 7): the second line says the floor and lights are skipped for want of blocks |
 | `quarry_queue` | The Chaotic one's Queue page with three jobs waiting (a box, a tunnel, a lane), each with up, down and remove |

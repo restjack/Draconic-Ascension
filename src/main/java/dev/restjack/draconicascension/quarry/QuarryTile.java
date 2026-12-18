@@ -402,6 +402,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public int testOnlySaved, testOnlySeed, testOnlyLevel;
     private int restoreIndex = -1, restoreY = Integer.MIN_VALUE, restoreMissing;
     private long restorePlaced;
+    /** #586: a Flatten job's columns left open as deeper than the cap ({@link QuarryFlatten#CAP}), for the end message. */
+    private long flatDeep;
+    /** GameTests only (#586): the Flatten fill cap on this block (-1: {@link QuarryFlatten#CAP}). */
+    public int testFlatCap = -1;
     /** The copy the piece being restored is filled from (the seed's or the plain shape), worked out once a piece. */
     private dev.restjack.draconicascension.laserdrill.SeedTerrain.@Nullable Copy restoreCopy;
     private int restoreCopyPiece = -1;
@@ -1364,6 +1368,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         int top = Math.max(minRel, Math.min(maxRel, s.boxTop())), bottom = Math.max(minRel, Math.min(top, s.by()));
         if (w != s.bw() || l != s.bl()) s = s.resized(w, s.bh(), l);
         s = s.withBox(s.side(), s.bx(), bottom, s.bz(), w, top - bottom + 1, l);
+        if (s.mode() == QuarryMath.FLAT && s.by() > maxRel - 1) s = s.withBox(s.side(), s.bx(), maxRel - 1, s.bz(), w, s.bh(), l); // #586: under the world's top
         int tyMax = maxRel - s.tsize() + 1;
         s = s.withTunnel(s.tsize(), s.tlength(), Math.max(minRel + 1, Math.min(tyMax, s.ty())), s.lights());
         int range = QuarryMath.tunnelRange(u, tier); // #537: Start after up to the tier's range
@@ -1395,6 +1400,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     private @Nullable String onlyRefusal(Spec s) {
         if (!activeModules().restore()) return "restore_only.module";
         if (s.mode() == QuarryMath.TUNNEL) return "restore_only.tunnel";
+        if (s.mode() == QuarryMath.FLAT) return "restore_only.flatten"; // #586: a Flatten fills as it goes
         return null;
     }
 
@@ -1560,6 +1566,30 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         return job != null && job.drain();
     }
 
+    /** #586: the set job is a Flatten ({@link QuarryMath#FLAT}). */
+    private boolean flatJob() {
+        return job != null && job.mode() == QuarryMath.FLAT;
+    }
+
+    /**
+     * #586: the highest ground in a plan's area (the Restore's ground scan, so trees and plants on it do not count), in
+     * the loaded chunks only; {@link Integer#MIN_VALUE} when none is loaded. A column whose highest block is not above the
+     * best found so far is not scanned.
+     */
+    private int highestGround(ServerLevel sl, Plan pl) {
+        int best = Integer.MIN_VALUE;
+        for (int i = 0; i < pl.total(); i++) {
+            Part part = pl.part(i);
+            if (!sl.hasChunk(part.cx(), part.cz())) continue;
+            for (int x = part.x0(); x <= part.x1(); x++)
+                for (int z = part.z0(); z <= part.z1(); z++) {
+                    if (sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z) - 1 <= best) continue;
+                    best = Math.max(best, QuarryRestore.groundNow(sl, x, z));
+                }
+        }
+        return best;
+    }
+
     /** Starts a job from a setup when it fits (the cap, the tier's box). Null when started, else the refusal's key. */
     private @Nullable String begin(Spec s) {
         Plan pl = planOf(s);
@@ -1567,7 +1597,11 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         QuarryMath.Tuning u = tuning();
         String no = QuarryMath.refusal(s, pl, u, tier);
         if (no != null) return refused(no, pl, u);
-        if (s.mode() == QuarryMath.TUNNEL && s.drain()) s = s.withDrain(false); // #538: a Tunnel always digs
+        if ((s.mode() == QuarryMath.TUNNEL || s.mode() == QuarryMath.FLAT) && s.drain()) s = s.withDrain(false); // #538: a Tunnel always digs (#586: a Flatten too)
+        if (s.mode() == QuarryMath.FLAT && level instanceof ServerLevel fl) { // #586: no level above the land
+            int lv = QuarryMath.flatY(s, worldPosition.getY(), fl.getMinY(), fl.getMaxY()), high = highestGround(fl, pl);
+            if (high != Integer.MIN_VALUE && lv > high) return reply("flatten.above", lv, high);
+        }
         // #540: Drain only is the job's own; a queued one is checked when it starts too
         if (s.drain() && !activeModules().liquidVoid()) return reply("drain_needs_void");
         job = s;
@@ -1598,6 +1632,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         trashed.set(0); // #580
         clearReport(); // #582
         plugsMined = 0; // #519
+        flatDeep = 0; // #586
         swept = 0; // #570
         onlyJob = false;
         fillJob.set(false); // #527 redesign: startOnly sets it for a fill
@@ -1739,6 +1774,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         BlockPos o = worldPosition;
         Spec s = setup().withMode(QuarryMath.BOX).withBox(QuarryMath.SIDE_MARKED, Math.min(a.getX(), b.getX()) - o.getX(),
                 Math.min(a.getY(), b.getY()) - o.getY(), Math.min(a.getZ(), b.getZ()) - o.getZ(), w, h, l);
+        if (mode.get() == QuarryMath.FLAT) // #586: a Flatten keeps its shape and level; the marks give the area
+            s = s.withMode(QuarryMath.FLAT).withBox(QuarryMath.SIDE_MARKED, s.bx(), by.get(), s.bz(), w, bh.get(), l);
         int range = QuarryMath.boxRange(tuning(), tier); // #540: a box far away would load and mine chunks out there
         if (QuarryMath.boxDistance(s) > range) return reply("box_far", range);
         apply(fit(s));
@@ -2188,9 +2225,12 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                     State r = restorePass(sl, u, pl, as, QuarryFill.speed(speed, Math.min(m.heads(), QuarryMath.HEADS[QuarryMath.t(tier)])));
                     if (r != null) return r;
                 }
-                if (restorePlaced > 0) ok("restore.done", NumberFormat.full(restorePlaced));
+                if (flatJob()) ok(flatDeep > 0 ? "flatten.done.deep" : "flatten.done", NumberFormat.full(mined.get()), NumberFormat.full(restorePlaced),
+                        NumberFormat.full(flatDeep), flatCap()); // #586
+                else if (restorePlaced > 0) ok("restore.done", NumberFormat.full(restorePlaced));
             }
-            if (restorePlaced == 0 && (plugsMined > 0 || !made.isEmpty()))
+            if (flatJob()) {} // #586: its own end message above
+            else if (restorePlaced == 0 && (plugsMined > 0 || !made.isEmpty()))
                 ok("plugs", NumberFormat.full(plugsMined), NumberFormat.full(made.size())); // #519: the rule, said once
             else if (restorePlaced == 0 && swept > 0) ok("swept", NumberFormat.full(swept)); // #570
             return finish(sl);
@@ -2263,7 +2303,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (!c.started()) {
             int top = top(sl, strip);
             // part 4b: the pre-pass; #540: not in a Tunnel, whose pieces must all be dug for its floor and lights
-            if (m.has(QuarryModules.Kind.ORE_SCANNER) && mapOres(i) < 0 && jobMode.get() != QuarryMath.TUNNEL) {
+            // #586: nor in a Flatten, whose pieces are all filled
+            if (m.has(QuarryModules.Kind.ORE_SCANNER) && mapOres(i) < 0 && jobMode.get() != QuarryMath.TUNNEL && jobMode.get() != QuarryMath.FLAT) {
                 int ores = QuarryWorld.ores(sl, part, top(sl, part));
                 setMapOres(i, ores);
                 testScanned++;
@@ -2280,6 +2321,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                     return State.RUNNING;
                 }
             }
+            if (flatJob() && !records.has(i)) recordLevel(sl, part, i); // #586: kept even when nothing is above the level
             if (!c.begin(top, bottom)) { // nothing above the floor: on to the next chunk
                 pieceMined(sl, part, c, i, pl, m, h);
                 return State.RUNNING;
@@ -2342,7 +2384,11 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 if (kind != null) addFind(sl, kind, findKey(kind, pos, cx, cz), bs.getBlock().getDescriptionId(), pos.immutable());
             }
             // #535: Keep structures and geodes leaves structure pieces, geodes and dungeon walls
-            boolean step = !liquid && (own || QuarryWorld.skipped(sl, pos, bs) || keep && QuarryWorld.kept(sl, pos, bs, kept, keepCache));
+            boolean skip = !liquid && (own || QuarryWorld.skipped(sl, pos, bs));
+            boolean keptPart = !liquid && !skip && keep && QuarryWorld.kept(sl, pos, bs, kept, keepCache);
+            boolean step = skip || keptPart;
+            if (keptPart && flatJob()) // #586: a kept part sticks up out of the flat site: on the Finds list (once a chunk)
+                addFind(sl, "above", "above:" + ChunkPos.pack(cx, cz), bs.getBlock().getDescriptionId(), pos.immutable());
             // #530 (was the Safe Edges module): a block on the area's top layer with sand or gravel right above it stays,
             // so nothing falls into the pit; with Clean Cut on it is mined and stone goes back under the sand instead
             if (!step && !cleanCut && QuarryWorld.underFalling(sl, pos, box)) {
@@ -2571,6 +2617,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      * As it digs (#527 redesign); not with Drain only (nothing is dug out) or in a Tunnel.
      */
     private boolean restoreWanted(QuarryModules.Active m) {
+        if (flatJob()) return !onlyJob && !jobDrain(); // #586: a Flatten's fill is built in (no Restore module)
         return m.restore() && (onlyJob || restoreSettings().asItDigs()) && !jobDrain() && job != null
                 && job.mode() != QuarryMath.TUNNEL;
     }
@@ -2584,7 +2631,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
     /** #519: a job that digs a Box or a Lane (not Drain only, Restore only or a Tunnel): its ground is kept. */
     private boolean keepsGround() {
-        return job != null && job.mode() != QuarryMath.TUNNEL && !jobDrain() && !onlyJob;
+        return job != null && job.mode() != QuarryMath.TUNNEL && job.mode() != QuarryMath.FLAT && !jobDrain() && !onlyJob; // #586: a Flatten keeps its level, not the ground
     }
 
     /** #517: the Restore tab's settings. */
@@ -2919,9 +2966,14 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         for (int x = part.x0(); x <= part.x1(); x++)
             for (int z = part.z0(); z <= part.z1(); z++) maxTop = Math.max(maxTop, QuarryRestore.y(cols[QuarryRestore.index(x, z)], minY));
         maxTop = Math.min(maxTop, part.top());
+        dev.restjack.draconicascension.laserdrill.SeedTerrain.Copy copy = null;
+        if (y[0] == Integer.MIN_VALUE && flatJob()) { // #586: a Flatten's piece lies under the dig: from the lowest floor up
+            copy = restoreCopy(sl, part, piece, cols, h);
+            y[0] = copy instanceof QuarryFlatten.Level lv ? lv.lowest() + 1 : part.bottom();
+        }
         if (y[0] == Integer.MIN_VALUE) y[0] = part.bottom();
         if (y[0] > maxTop) return null;
-        dev.restjack.draconicascension.laserdrill.SeedTerrain.Copy copy = restoreCopy(sl, part, piece, cols, h);
+        if (copy == null) copy = restoreCopy(sl, part, piece, cols, h);
         if (copy == null) return State.LOADING; // the seed copy is being made
         budgets[b] = Math.min(budgets[b] + speed, Math.max(20, speed + 20));
         if (budgets[b] < 20) return State.RESTORING;
@@ -3213,6 +3265,57 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         restoreCopyPiece = -1;
     }
 
+    /** #586: the Flatten fill cap on this block. */
+    private int flatCap() {
+        return testFlatCap >= 0 ? testFlatCap : QuarryFlatten.CAP;
+    }
+
+    /**
+     * #586: a Flatten piece's kept columns, before any of it is mined: every column at the level, with the top it gets
+     * ({@link QuarryFlatten#top}, from its top now). No water is kept (none goes back over a flat site).
+     */
+    private void recordLevel(ServerLevel sl, Part part, int i) {
+        records.record(sl, part, i);
+        int[] was = records.get(i), cols = new int[256];
+        int minY = sl.getMinY(), lv = QuarryMath.flatY(job, worldPosition.getY(), minY, sl.getMaxY());
+        for (int x = part.x0(); x <= part.x1(); x++)
+            for (int z = part.z0(); z <= part.z1(); z++) {
+                int k = QuarryRestore.index(x, z), c = was == null ? QuarryRestore.NONE : was[k];
+                String top = QuarryFlatten.top(c == QuarryRestore.NONE ? "minecraft:grass_block" : records.id(QuarryRestore.palette(c)));
+                cols[k] = QuarryRestore.pack(lv, minY, records.paletteOf(top));
+            }
+        records.remove(i);
+        records.put(i, cols);
+        setChanged();
+    }
+
+    /**
+     * #586: what a Flatten piece is filled to ({@link QuarryFlatten.Level}): each column's floor read now (the dig is
+     * done above the level, nothing under it has changed), the kept top on it; the columns deeper than the cap are
+     * counted ({@link #flatDeep}).
+     */
+    private QuarryFlatten.Level flatLevel(ServerLevel sl, Part part, int[] cols) {
+        int minY = sl.getMinY(), lv = QuarryMath.flatY(job, worldPosition.getY(), minY, sl.getMaxY()), cap = flatCap();
+        int[] floors = new int[256];
+        Arrays.fill(floors, lv);
+        BlockState[] tops = new BlockState[256];
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        for (int x = part.x0(); x <= part.x1(); x++)
+            for (int z = part.z0(); z <= part.z1(); z++) {
+                int k = QuarryRestore.index(x, z), fx = x, fz = z;
+                floors[k] = QuarryFlatten.floor(lv, cap, y -> y < minY || !sl.getBlockState(q.set(fx, y, fz)).isAir());
+                tops[k] = records.block(QuarryRestore.palette(cols[k]));
+            }
+        QuarryFlatten.Level l = QuarryFlatten.Level.of(lv, floors, tops);
+        flatDeep += l.deep(256);
+        testFlatDeep = flatDeep;
+        setChanged();
+        return l;
+    }
+
+    /** GameTests only (#586): the columns a Flatten left as too deep. */
+    public long testFlatDeep;
+
     /**
      * What a piece is filled from: the seed's copy of its chunk when its top agrees with the ground kept before mining
      * ({@link QuarryRestore#verdict}); otherwise (the seed can't be asked, the copy failed, or they don't agree) the plain
@@ -3224,7 +3327,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         var src = testSource != null ? testSource : dev.restjack.draconicascension.laserdrill.SeedTerrain.of(sl);
         int minY = sl.getMinY();
         dev.restjack.draconicascension.laserdrill.SeedTerrain.Copy shape = new QuarryRestore.Shape(cols, records, minY), use = shape;
-        if (restoreSettings().solid()) { // #527 Fill with Dirt and stone: every gap up to the ground, grass on top (no seed)
+        if (flatJob()) use = flatLevel(sl, part, cols); // #586: up to the level from each column's floor
+        else if (restoreSettings().solid()) { // #527 Fill with Dirt and stone: every gap up to the ground, grass on top (no seed)
             use = new QuarryFill.Picked(cols, minY, Blocks.GRASS_BLOCK.defaultBlockState());
             testFillSolid++;
         } else if (src.supported() && !src.failed(part.cx(), part.cz())) {
@@ -3243,7 +3347,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             }
         }
         if (use == shape) testRestoreShape++;
-        else if (!(use instanceof QuarryFill.Picked)) testRestoreSeed++;
+        else if (!(use instanceof QuarryFill.Picked) && !(use instanceof QuarryFlatten.Level)) testRestoreSeed++;
         if (h < 0) {
             restoreCopy = use;
             restoreCopyPiece = piece;
@@ -4400,6 +4504,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         String kind = f.getStringOr("kind", "");
         if (kind.equals("geode") || kind.equals("spawner")) return Component.translatable(QuarryInfoText.L + "find." + kind); // "Geode", "Spawner"
         String n = f.getStringOr("name", "");
+        if (kind.equals("above")) return Component.translatable(QuarryInfoText.L + "find.above", Component.translatable(n)); // #586: "Stone Bricks above the level"
         if (n.startsWith("#")) {
             String id = n.substring(1).replace('_', ' ');
             return Component.literal(id.isEmpty() ? id : Character.toUpperCase(id.charAt(0)) + id.substring(1));
@@ -4860,6 +4965,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             if (!item && !records.isEmpty()) t.put("restore", records.save());
             if (!item && !made.isEmpty()) t.putLongArray("made", made.toLongArray()); // #519
             if (!item && plugsMined > 0) t.putLong("plugs", plugsMined);
+            if (!item && flatDeep > 0) t.putLong("fdeep", flatDeep); // #586
             if (!item && swept > 0) t.putLong("swept", swept); // #570
             if (onlyJob) t.putInt("only", onlyPrep); // #519: a Restore only job, the next piece to shape
             if (!item && restoreIndex >= 0) t.putIntArray("restoring", new int[]{restoreIndex, restoreY, restoreMissing, (int) Math.min(Integer.MAX_VALUE, restorePlaced)});
@@ -5049,6 +5155,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 t.getCompound("restore").ifPresent(records::load);
                 for (long k : t.getLongArray("made").orElse(new long[0])) made.add(k); // #519
                 plugsMined = t.getLongOr("plugs", 0L);
+                flatDeep = t.getLongOr("fdeep", 0L); // #586
                 swept = t.getLongOr("swept", 0L); // #570
                 int[] r = t.getIntArray("restoring").orElse(new int[0]);
                 if (r.length >= 4) {
