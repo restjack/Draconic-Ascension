@@ -74,6 +74,14 @@ public final class ScreenExport {
         }
     }
 
+    /**
+     * #582: a screen that draws a tooltip of its own for the export (the mouse is off the screen there) says where it
+     * drew it, in GUI pixels, or null for none; {@link #cropPixels} grows the picture to hold it, as for an open window.
+     */
+    public interface DrawsTooltip {
+        ExportCrop.Box tooltipBox();
+    }
+
     private static final String[] SOURCES = {
             "dev.restjack.draconicascension.rift.client.RiftShots",
             "dev.restjack.draconicascension.gadget.client.GadgetShots",
@@ -484,6 +492,7 @@ public final class ScreenExport {
         List<ExportCrop.Box> shown = new ArrayList<>(), windows = new ArrayList<>();
         for (GuiElement<?> c : root.getChildren()) if (c.isEnabled()) shown.add(box(c));
         openWindows(root, windows);
+        if (s instanceof DrawsTooltip d && d.tooltipBox() != null) windows.add(d.tooltipBox()); // #582
         ExportCrop.Box window = ExportCrop.window(box(root), shown, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
         return ExportCrop.pixels(ExportCrop.area(window, shown, windows), MARGIN, scale, Integer.MAX_VALUE, Integer.MAX_VALUE);
     }
