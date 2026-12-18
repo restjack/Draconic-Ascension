@@ -340,6 +340,8 @@ CodeChicken Lib `port.3`.
 
 ### Fixed
 
+- Crystal Quarry: with Extra Heads, a head that gets a layer ahead waits for the others, so the heads go down
+  together and the pit floor stays even (#557).
 - Crystal Quarry: a Draconic Evolution Energy I/O Crystal set to Output on the Quarry Crystal or a casing now fills
   the quarry to the top; it gave nothing before, because the parts had no block entity (#562).
 - Crystal Quarry fixes from a code review (#540): an idle or stopped quarry lets go of its own chunk after a server

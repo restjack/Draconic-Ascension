@@ -31,7 +31,8 @@ public final class QuarryHeadsGameTests {
         return List.of(
                 new DAGameTests.Test("quarry_heads_setting_clamp", box, 40, QuarryHeadsGameTests::clamp),
                 new DAGameTests.Test("quarry_heads_setting_save", box, 40, QuarryHeadsGameTests::save),
-                new DAGameTests.Test("quarry_heads_setting_mining", box, 400, QuarryHeadsGameTests::mining));
+                new DAGameTests.Test("quarry_heads_setting_mining", box, 400, QuarryHeadsGameTests::mining),
+                new DAGameTests.Test("quarry_heads_go_down_together", box, 600, QuarryHeadsGameTests::downTogether)); // #557
     }
 
     private static QuarryTile chaotic(GameTestHelper h, Site s) {
@@ -143,6 +144,46 @@ public final class QuarryHeadsGameTests {
                     for (int x = 0; x < 4; x++)
                         for (int y = 1; y <= 2; y++)
                             for (int z = 0; z < 2; z++) h.assertBlockPresent(Blocks.AIR, s.inF(x, y, z));
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * #557: two heads share F; the first head's strip (north half) has a layer more on top. The second head waits until
+     * the first has mined down to its layer, and then each layer is mined across the whole piece before the next one
+     * down: the blocks come out top layer first, so the pit floor stays even. Both heads still mine (each its own strip).
+     */
+    static void downTogether(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        for (int x = 0; x < 16; x++)
+            for (int z = 0; z < 16; z++) {
+                for (int y = 1; y <= 2; y++) h.setBlock(s.inF(x, y, z), Blocks.COBBLESTONE);
+                if (z < 8 && x < 4) h.setBlock(s.inF(x, 3, z), Blocks.COBBLESTONE);
+            }
+        QuarryTile t = quarry(h, s, QuarryMath.DRACONIC, 60);
+        put(h, t, QuarryModules.Kind.EXTRA_HEAD);
+        boxInF(h, t, s, 0, 1, 0, 15, 3, 15);
+        t.testLog = new ArrayList<>();
+        int z0 = h.absolutePos(s.inF(0, 0, 0)).getZ();
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> ok(h, t.start(null), "Start"))
+                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "done"))
+                .thenExecute(() -> {
+                    List<net.minecraft.core.BlockPos> log = t.testLog;
+                    h.assertValueEqual(log.size(), 16 * 16 * 2 + 32, "every block mined once");
+                    boolean north = false, south = false;
+                    for (int k = 1; k < log.size(); k++) {
+                        h.assertTrue(log.get(k).getY() <= log.get(k - 1).getY(), "a layer down only once the layer above is mined: block " + k
+                                + " at y " + log.get(k).getY() + " after y " + log.get(k - 1).getY());
+                    }
+                    for (var p : log) {
+                        int z = p.getZ() - z0;
+                        north |= z < 8 && p.getY() == log.getLast().getY();
+                        south |= z >= 8 && p.getY() == log.getLast().getY();
+                    }
+                    h.assertTrue(north && south, "both strips mined on the bottom layer");
                 })
                 .thenSucceed();
     }

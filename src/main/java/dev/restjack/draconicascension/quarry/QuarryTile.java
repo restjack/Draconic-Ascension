@@ -2099,6 +2099,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         long solid = QuarryMath.solidifyCost(cost, effects().solidifyPercent());
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int scanned = 0; scanned < SCAN_PER_TICK && budgets[h] >= 20; scanned++) {
+            if (behind(h, c)) return State.RUNNING; // #557: waits for a head still on a higher layer of the piece
             long layer = layerKey(i, c.y);
             if (liquidDone[h] != layer) { // #516: the layer's liquid pass first
                 State w = liquidPass(sl, strip, c.y, h, m, box, cost, solid, as);
@@ -2252,6 +2253,21 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /** #520: head {@code h}'s strip of piece {@code part} (the whole piece with one head); null when it has none. */
     private @Nullable Part headPart(Part part, int h) {
         return extraHeads.isEmpty() ? h == 0 ? part : null : QuarryMath.strip(part, h, heads());
+    }
+
+    /**
+     * #557: head {@code h} (cursor {@code c}) is a layer ahead of another head of the shared piece: it waits until that
+     * one has mined down to its layer, so the heads go down together and the pit floor stays even (a head whose strip
+     * starts lower waits for the others to come down to it). A head whose strip is done, or not started, holds no one up.
+     */
+    private boolean behind(int h, QuarryMath.Cursor c) {
+        if (extraHeads.isEmpty()) return false;
+        for (int g = 0; g < heads(); g++) {
+            if (g == h || (stripDone & 1 << g) != 0) continue;
+            QuarryMath.Cursor o = head(g);
+            if (o.index == c.index && o.started() && o.y > c.y) return true;
+        }
+        return false;
     }
 
     /** #520: every head on the built-in head's piece, each to find its strip's top again; no strip done. */
