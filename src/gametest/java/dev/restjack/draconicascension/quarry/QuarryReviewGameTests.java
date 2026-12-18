@@ -379,7 +379,7 @@ public final class QuarryReviewGameTests {
                     h.assertTrue(t.data(false).contains("restore"), "the world's save keeps the ground");
                     CompoundTag item = t.data(true);
                     h.assertTrue(item.getBooleanOr("job", false), "the item keeps the job");
-                    for (String k : new String[]{"restore", "made", "restoring", "rheads", "plugs"})
+                    for (String k : new String[]{"restore", "made", "restoring", "rheads", "rpass", "plugs"})
                         h.assertTrue(!item.contains(k), "the item has no " + k);
                     ok(h, t.clear(null), "Clear");
                 })

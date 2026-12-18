@@ -415,7 +415,13 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     private dev.restjack.draconicascension.laserdrill.LaserRestore.@Nullable Verdict ringSeed;
     /** #519: Restore only pieces shaped from the saved ground, the seed, level ground (GameTests). */
     public int testOnlySaved, testOnlySeed, testOnlyLevel;
-    private int restoreIndex = -1, restoreY = Integer.MIN_VALUE, restoreMissing;
+    /** The restore pass after the job: -1 not started, else the lowest piece whose ground is still kept (#593). */
+    private int restoreIndex = -1, restoreMissing;
+    /**
+     * #593: the restore pass after the job, per head: the piece it fills (-1: none) and the layer it is at. Each head
+     * fills its own piece at its own speed (and holds that piece's chunk ticket) until it is filled.
+     */
+    private final int[] passPiece = newHeadRestore(), passY = newPassY();
     private long restorePlaced;
     /** #586: a Flatten job's columns left open as deeper than the cap ({@link QuarryFlatten#CAP}), for the end message. */
     private long flatDeep;
@@ -2272,8 +2278,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             }
             if (restoreWanted(m)) {
                 if (!records.isEmpty()) { // #511 follow-up: the restore pass (#517: what As it digs left), then the end
-                    // #527 redesign: at the speed the quarry digs, every head's share on the one piece (QuarryFill#speed)
-                    State r = restorePass(sl, u, pl, as, QuarryFill.speed(speed, Math.min(m.heads(), QuarryMath.HEADS[QuarryMath.t(tier)])));
+                    // #593: each head fills its own piece at its own speed, so the total is the speed the quarry digs
+                    State r = restorePass(sl, u, pl, as, speed);
                     if (r != null) return r;
                 }
                 if (flatJob()) ok(flatDeep > 0 ? "flatten.done.deep" : "flatten.done", NumberFormat.full(mined.get()), NumberFormat.full(restorePlaced),
@@ -2320,10 +2326,14 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             if (chunkZ.get() != p.cz()) chunkZ.set(p.cz());
             return;
         }
-        if (restoreIndex >= 0 && restoreIndex < pl.total()) { // the restore pass after the job
-            Part p = pl.part(restoreIndex);
+        if (restoreIndex < 0) return;
+        for (int h = 0; h < heads(); h++) { // the restore pass after the job: the first head's piece (#593)
+            int i = passPiece[h];
+            if (i < 0 || i >= pl.total()) continue;
+            Part p = pl.part(i);
             if (chunkX.get() != p.cx()) chunkX.set(p.cx());
             if (chunkZ.get() != p.cz()) chunkZ.set(p.cz());
+            return;
         }
     }
 
@@ -2734,6 +2744,12 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         return a;
     }
 
+    private static int[] newPassY() {
+        int[] a = new int[QuarryMath.HEADS[QuarryMath.CREATIVE]];
+        Arrays.fill(a, Integer.MIN_VALUE);
+        return a;
+    }
+
     private static int[] newHeadRestore() {
         int[] a = new int[QuarryMath.HEADS[QuarryMath.CREATIVE]];
         Arrays.fill(a, -1);
@@ -2887,7 +2903,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         records.clear();
         made.clear(); // #519: the plugs of the job go with it
         restoreIndex = -1;
-        restoreY = Integer.MIN_VALUE;
+        Arrays.fill(passPiece, -1);
+        Arrays.fill(passY, Integer.MIN_VALUE);
         restoreCopy = null;
         restoreCopyPiece = -1;
         Arrays.fill(headRestore, -1);
@@ -2973,28 +2990,84 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
     /**
      * The restore pass after the job: the pieces whose ground is still kept (all of them after the job; chunk by chunk,
-     * only a piece a removed Extra Head left), piece by piece, with the built-in head's budget. Null when the pass is done.
+     * only a piece a removed Extra Head left). #593: each head at work takes its own piece (the lowest one no other head
+     * has) and fills it at its own speed with its own budget, so all of them show their swarm and the total is the speed
+     * the quarry digs; a head with no piece left waits for the others. A head keeps its piece (and the piece's chunk
+     * ticket) until it is filled; a head taken away gives its piece back (only air is filled, so it carries on from the
+     * bottom). Out of power: the whole quarry waits; out of blocks, a chunk not loaded or protected: that head waits, the
+     * others go on. Null when the pass is done.
      */
-    private @Nullable State restorePass(ServerLevel sl, QuarryMath.Tuning u, Plan pl, FakePlayer as, double speed) {
+    private @Nullable State restorePass(ServerLevel sl, QuarryMath.Tuning u, Plan pl, FakePlayer as, double perHead) {
         if (restoreIndex < 0) {
             restoreIndex = 0;
-            restoreY = Integer.MIN_VALUE;
+            Arrays.fill(passPiece, -1);
+            Arrays.fill(passY, Integer.MIN_VALUE);
             Arrays.fill(budgets, 0);
             setChanged();
         }
         while (restoreIndex < pl.total() && !records.has(restoreIndex)) restoreIndex++;
-        if (restoreIndex >= pl.total()) return null;
-        Part part = pl.part(restoreIndex);
-        if (onlyJob) setMapState(restoreIndex, MAP_WORKING); // #527: the map shows the fill
-        int[] y = {restoreY};
-        State s = fillStep(sl, u, as, speed, part, restoreIndex, records.get(restoreIndex), -1, y);
-        restoreY = y[0];
-        if (s != null) return s;
-        putWater(sl, part, restoreIndex, records.get(restoreIndex)); // #577
-        records.remove(restoreIndex);
-        if (onlyJob) setMapState(restoreIndex, MAP_DONE);
-        nextRestorePiece();
-        return State.RESTORING;
+        int n = Math.min(heads(), passPiece.length);
+        for (int h = n; h < passPiece.length; h++) passGive(h); // #554: heads taken away give their piece back
+        State out = null;
+        long missing = 0;
+        for (int h = 0; h < n; h++) {
+            if (passPiece[h] >= pl.total() || passPiece[h] >= 0 && !records.has(passPiece[h])) passGive(h);
+            if (passPiece[h] < 0 && !passTake(pl, h)) continue; // nothing left for this head: it waits for the others
+            int i = passPiece[h];
+            Part part = pl.part(i);
+            if (onlyJob) setMapState(i, MAP_WORKING); // #527: the map shows the fill
+            int[] y = {passY[h]};
+            State s = fillStep(sl, u, as, perHead, part, i, records.get(i), h, y);
+            passY[h] = y[0];
+            if (s == State.NO_POWER) return s; // the whole quarry waits
+            if (s == State.NO_BLOCKS) missing += restoreMissing;
+            if (s == null) { // the piece is filled
+                putWater(sl, part, i, records.get(i)); // #577
+                records.remove(i);
+                if (onlyJob) setMapState(i, MAP_DONE);
+                testPiecesRestored[h]++;
+                passGive(h);
+                s = State.RESTORING;
+            }
+            if (out == null || s == State.RESTORING) out = s;
+        }
+        restoreMissing = (int) Math.min(Integer.MAX_VALUE, missing); // #593: the spots all heads wait on
+        while (restoreIndex < pl.total() && !records.has(restoreIndex)) restoreIndex++;
+        if (out == null && restoreIndex >= pl.total()) return null;
+        return out == null ? State.RESTORING : out;
+    }
+
+    /** #593: head {@code h} takes the lowest piece whose ground is still kept that no other head fills; false: none left. */
+    private boolean passTake(Plan pl, int h) {
+        for (int i = Math.max(0, restoreIndex); i < pl.total(); i++) {
+            if (!records.has(i)) continue;
+            boolean taken = false;
+            for (int k = 0; k < passPiece.length && !taken; k++) taken = k != h && passPiece[k] == i;
+            if (taken) continue;
+            passPiece[h] = i;
+            passY[h] = Integer.MIN_VALUE;
+            headCopy[h] = null;
+            headCopyPiece[h] = -1;
+            budgets[h] = 0;
+            setChanged();
+            return true;
+        }
+        return false;
+    }
+
+    /** #593: head {@code h} has no piece in the pass now (filled, or given back). */
+    private void passGive(int h) {
+        if (passPiece[h] < 0) return;
+        passPiece[h] = -1;
+        passY[h] = Integer.MIN_VALUE;
+        headCopy[h] = null;
+        headCopyPiece[h] = -1;
+        setChanged();
+    }
+
+    /** #593: the piece each head fills in the restore pass after the job (-1: none), for the heads at work (GameTests). */
+    public int[] passPieces() {
+        return Arrays.copyOf(passPiece, Math.min(heads(), passPiece.length));
     }
 
     /**
@@ -3009,8 +3082,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      */
     private @Nullable State fillStep(ServerLevel sl, QuarryMath.Tuning u, FakePlayer as, double speed, Part part, int piece, int[] cols, int h, int[] y) {
         int b = Math.max(0, h);
-        chunkX.set(part.cx());
-        chunkZ.set(part.cz());
+        if (h <= 0) { // #593: the Jobs tab names the first head's piece (showChunk, the pass's heads)
+            chunkX.set(part.cx());
+            chunkZ.set(part.cz());
+        }
         if (!sl.hasChunk(part.cx(), part.cz())) return State.LOADING;
         if (QuarryWorld.chunkGuarded(sl, new BlockPos(part.cx() << 4, 0, part.cz() << 4), owner.get())) return State.PROTECTED;
         int minY = sl.getMinY(), maxTop = Integer.MIN_VALUE;
@@ -3369,13 +3444,6 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             if (c[1] == levelY) tops.merge(BuiltInRegistries.BLOCK.getKey(sl.getBlockState(new BlockPos(c[0], c[1], c[2])).getBlock()).toString(), 1, Integer::sum);
         levelTop = tops.entrySet().stream().max(Map.Entry.<String, Integer>comparingByValue().thenComparing(Map.Entry.comparingByKey())).map(Map.Entry::getKey)
                 .orElse("minecraft:grass_block");
-    }
-
-    private void nextRestorePiece() {
-        restoreIndex++;
-        restoreY = Integer.MIN_VALUE;
-        restoreCopy = null;
-        restoreCopyPiece = -1;
     }
 
     /** #586: the Flatten fill cap on this block. */
@@ -4550,7 +4618,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             w[k++] = own;
             for (int h = 0; h < heads(); h++) {
                 QuarryMath.Cursor c = head(h);
-                int i = c.index < pl.total() ? c.index : h == 0 && restoreIndex >= 0 ? restoreIndex : pl.total(); // #511 follow-up: the restore pass
+                int i = c.index < pl.total() ? c.index : restoreIndex >= 0 && passPiece[h] >= 0 ? passPiece[h] : pl.total(); // #593: the restore pass, each head's piece
                 if (i >= pl.total()) continue;
                 Part part = pl.part(i);
                 long mine = ChunkPos.pack(part.cx(), part.cz());
@@ -5181,7 +5249,15 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             if (!item && swept > 0) t.putLong("swept", swept); // #570
             if (onlyJob) t.putInt("only", onlyPrep); // #519: a Restore only job, the next piece to shape
             if (onlyJob && !item && onlyPrep > 0) t.putIntArray("only_from", onlyFrom); // #594: for the log line
-            if (!item && restoreIndex >= 0) t.putIntArray("restoring", new int[]{restoreIndex, restoreY, restoreMissing, (int) Math.min(Integer.MAX_VALUE, restorePlaced)});
+            if (!item && restoreIndex >= 0) {
+                t.putIntArray("restoring", new int[]{restoreIndex, Integer.MIN_VALUE, restoreMissing, (int) Math.min(Integer.MAX_VALUE, restorePlaced)});
+                int[] rp = new int[passPiece.length * 2]; // #593: each head's piece in the pass, and its layer
+                for (int h = 0; h < passPiece.length; h++) {
+                    rp[2 * h] = passPiece[h];
+                    rp[2 * h + 1] = passY[h];
+                }
+                t.putIntArray("rpass", rp);
+            }
             else if (!item && (restorePlaced > 0 || restoreMissing > 0)) t.putIntArray("restoring", new int[]{-1, 0, restoreMissing, (int) Math.min(Integer.MAX_VALUE, restorePlaced)});
             int[] hr = new int[heads() * 2]; // #517: each head's piece it fills back, and its layer
             boolean any = false;
@@ -5381,11 +5457,22 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 flatDeep = t.getLongOr("fdeep", 0L); // #586
                 swept = t.getLongOr("swept", 0L); // #570
                 int[] r = t.getIntArray("restoring").orElse(new int[0]);
+                Arrays.fill(passPiece, -1);
+                Arrays.fill(passY, Integer.MIN_VALUE);
                 if (r.length >= 4) {
                     restoreIndex = r[0];
-                    restoreY = r[1];
                     restoreMissing = r[2];
                     restorePlaced = r[3];
+                }
+                int[] rp = t.getIntArray("rpass").orElse(null); // #593
+                if (rp != null) {
+                    for (int k = 0; k + 1 < rp.length && k / 2 < passPiece.length; k += 2) {
+                        passPiece[k / 2] = rp[k];
+                        passY[k / 2] = rp[k + 1];
+                    }
+                } else if (restoreIndex >= 0) { // a save from before #593: the built-in head was on restoreIndex, at r[1]
+                    passPiece[0] = restoreIndex;
+                    passY[0] = r[1];
                 }
                 filled.set(restorePlaced); // #527 redesign
                 int[] hr = t.getIntArray("rheads").orElse(new int[0]); // #517

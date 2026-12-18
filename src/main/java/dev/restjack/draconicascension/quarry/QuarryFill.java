@@ -22,8 +22,9 @@ import java.util.function.IntPredicate;
  *   <li>#527 redesign: {@link #order} and {@link #standIn}, the blocks come from what is fed: dirt only gives dirt,
  *       stone only gives stone, both give dirt on top and stone below; when one runs out the other is used.
  *       Cobblestone and cobbled deepslate count as stone and go down as real stone and deepslate.</li>
- *   <li>{@link #speed}: the fill goes at the speed the quarry digs (Speed modules and Extra Heads count). The hook for
- *       #526 (heads per section): today all heads' speed goes to the one piece being filled.</li>
+ *   <li>{@link #speed}: the fill goes at the speed the quarry digs (Speed modules and Extra Heads count). #593: in a
+ *       Restore only job and the pass after a dig, each head fills its own piece at one head's speed; As it digs, the
+ *       heads share the piece they mined, and the built-in head fills it at all their speed.</li>
  * </ul>
  */
 public final class QuarryFill {
@@ -145,8 +146,8 @@ public final class QuarryFill {
 
     /**
      * #527 redesign: the fill's speed (a budget a tick, as a head's mining speed): the speed one head digs at ({@code
-     * perHead}, Speed modules counted) times the heads at work. #526 will split the area into sections, one a head; then
-     * each head fills its own section at {@code perHead}.
+     * perHead}, Speed modules counted) times the heads at work. #593: the total of the restore pass, where each head
+     * fills its own piece at {@code perHead}; As it digs, the built-in head fills the piece the heads shared at this speed.
      */
     public static double speed(double perHead, int heads) {
         return perHead * Math.max(1, heads);
