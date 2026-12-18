@@ -118,4 +118,48 @@ class ChronoLogicTest {
         assertFalse(listedById(l, "minecraft:logs"), "tags are checked against the block, not the id");
         assertFalse(listedById(l, "torcherinox:thing"));
     }
+
+    /** #559: a row's speed: the top speed by default, Off, or its own, never above the crystal's (so the cap). */
+    @Test
+    void rowSpeeds() {
+        assertEquals(16, speed(SPEED_TOP, 16));
+        assertEquals(1, speed(SPEED_OFF, 16));
+        assertEquals(4, speed(4, 16));
+        assertEquals(4, speed(16, 4), "never above the crystal's speed");
+        assertEquals(SPEED_TOP, setting(16, 16), "the top speed is saved as the default");
+        assertEquals(SPEED_OFF, setting(1, 16));
+        assertEquals(8, setting(8, 16));
+        assertArrayEquals(new int[]{1, 2, 4, 8, 16}, speedSteps(16));
+        assertArrayEquals(new int[]{1, 2, 4, 8, 12}, speedSteps(12), "a cap that is not a power of two is the last step");
+        assertArrayEquals(new int[]{1}, speedSteps(1));
+        assertEquals(SPEED_OFF, stepSpeed(SPEED_TOP, 16, 1), "faster from the top wraps to Off");
+        assertEquals(2, stepSpeed(SPEED_OFF, 16, 1));
+        assertEquals(8, stepSpeed(SPEED_TOP, 16, -1));
+        assertEquals(SPEED_TOP, stepSpeed(SPEED_OFF, 16, -1));
+    }
+
+    /** #559: All / Allow / Deny. */
+    @Test
+    void listModes() {
+        assertTrue(allowed(LIST_ALL, false));
+        assertTrue(allowed(LIST_ALLOW, true));
+        assertFalse(allowed(LIST_ALLOW, false));
+        assertFalse(allowed(LIST_DENY, true));
+        assertTrue(allowed(LIST_DENY, false));
+        assertEquals(LIST_DENY, listMode(9));
+    }
+
+    /** #559: the cube from a radius and an offset per axis, and when two crystals' cubes meet. */
+    @Test
+    void movedCube() {
+        int[] b = box(new int[]{1, 0, 2}, new int[]{3, 0, -1});
+        assertArrayEquals(new int[]{2, 0, -3, 4, 0, 1}, b);
+        assertTrue(inBox(b, 4, 0, 1));
+        assertFalse(inBox(b, 1, 0, 0));
+        assertFalse(inBox(b, 3, 1, 0));
+        int[] one = box(new int[]{1, 1, 1}, new int[]{0, 0, 0});
+        assertTrue(boxesMeet(one, 0, 0, 0, one, 2, 0, 0), "touching cubes share a block");
+        assertFalse(boxesMeet(one, 0, 0, 0, one, 3, 0, 0));
+        assertEquals(radiusMax(Tuning.DEFAULT, 2, false), offsetMax(Tuning.DEFAULT, 2, false), "the cube moves by up to the radius limit");
+    }
 }

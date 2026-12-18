@@ -306,7 +306,7 @@ The Chrono Crystal (#512, prefix `chrono`), default config numbers (base 8 OP a 
 
 | Name | What |
 |---|---|
-| `chrono_running` | A Chaotic one speeding up 12 machines and 40 growing blocks at 16x: the cost row (52 x 192 OP a tick), "Speeding up 52 blocks at 16x" |
+| `chrono_running` | A Chaotic one speeding up 12 machines and 40 growing blocks at 16x: the cost (52 x 192 OP a tick) in the stats box, "Speeding up 52 blocks at 16x"; #559: the cube's Rad / Off rows and the list (furnaces, a smoker at 2x, a blast furnace Off, the wheat row, "(+6)") |
 | `chrono_no_power` | A Wyvern one with an empty store and 6 machines in range: "Waiting (needs ... OP a tick)", the amber state |
 | `chrono_idle` | A Drake one with nothing in range: "Idle (nothing in range to speed up)" |
 | `chrono_creative` | The Creative one running: the cost rows say Free, the power line "Needs no power" |

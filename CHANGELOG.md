@@ -15,6 +15,9 @@ CodeChicken Lib `port.3`.
 
 ### Added
 
+- Chrono Crystal (#559): the screen is laid out like the Field Crystal's: Rad and Off per axis move and shape the cube
+  (Show range draws it in the world), and a list of the machines and growing blocks in range with All / Allow / Deny,
+  a tick box and a speed per row (Off up to the tier's speed) with that row's power a tick.
 - Guide: the Creative blocks are on their block's page, a Cards page lists every card, and a test checks that
   every DA block and item is on a guide page (#551).
 - Chrono Crystal in four tiers and a Creative one (#512): speeds up machines and growing crops in a

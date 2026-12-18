@@ -213,8 +213,9 @@ public final class ChronoBurst {
         int best = 0;
         for (ChronoTile t : ChronoIndex.in(level)) {
             if (!t.claims() || !ChronoLogic.machines(t.modeNow())) continue;
-            BlockPos o = t.getBlockPos();
-            if (ChronoLogic.inRange(t.radiusNow(), pos.getX() - o.getX(), pos.getY() - o.getY(), pos.getZ() - o.getZ())) best = Math.max(best, t.multiplier());
+            // #559: the crystal's cube and the speed it gives this machine (its row's speed, the list)
+            int sp = t.speedFor(pos, level.getBlockState(pos).getBlock(), true);
+            if (sp > 1) best = Math.max(best, sp);
         }
         return best;
     }

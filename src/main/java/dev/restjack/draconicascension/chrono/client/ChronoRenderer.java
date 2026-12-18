@@ -24,7 +24,7 @@ import org.joml.Matrix4f;
 
 /**
  * Chrono Crystal renderer (#512): the tier-coloured socket crystal (Creative pink, #503), the steel dial and its hand,
- * and the core glow for the state (#97): steady while it speeds something up, amber while short of power, none
+ * the cube's outline while Show range is on (#559), and the core glow for the state (#97): steady while it speeds something up, amber while short of power, none
  * otherwise. The hand turns once in {@value #TURN_TICKS} ticks times the multiplier while running, slowly when idle.
  */
 public class ChronoRenderer implements BlockEntityRenderer<ChronoTile, ChronoRenderer.State> {
@@ -38,7 +38,9 @@ public class ChronoRenderer implements BlockEntityRenderer<ChronoTile, ChronoRen
         CrystalLook crystal;
         ExtractedModel dial, hand;
         Matrix4f crystalMat, dialMat, handMat;
-        int glow;
+        int glow, look;
+        /** #559: the cube's outline while Show range is on, or null. */
+        AABB box;
     }
 
     @Override
@@ -72,6 +74,8 @@ public class ChronoRenderer implements BlockEntityRenderer<ChronoTile, ChronoRen
         s.hand = model.hand();
         s.handMat = ChronoModel.handPose(tile.clientHandTurns);
         s.glow = StatusGlow.argb(glow(tile.state()), ChronoModel.glowRgb(look), time / 20F);
+        s.look = look;
+        s.box = dev.restjack.draconicascension.ui.BoxOutline.shown(tile.showRange.get()) ? dev.restjack.draconicascension.ui.BoxOutline.local(tile.box()) : null;
     }
 
     @Override
@@ -80,10 +84,12 @@ public class ChronoRenderer implements BlockEntityRenderer<ChronoTile, ChronoRen
         CachedGeo.submit(pose, collector, s.dial, s.dialMat);
         CachedGeo.submit(pose, collector, s.hand, s.handMat);
         StatusGlowRenderer.submit(pose, collector, camera, 0.5F, (float) ChronoModel.CRYSTAL_Y, 0.5F, 0.14F, 0.1F, s.glow);
+        if (s.box != null) dev.restjack.draconicascension.ui.BoxOutline.submit(pose, collector, s.box, s.look);
     }
 
     @Override
     public AABB getRenderBoundingBox(ChronoTile tile) {
-        return new AABB(tile.getBlockPos()).inflate(0.5);
+        AABB own = new AABB(tile.getBlockPos()).inflate(0.5);
+        return tile.showRange.get() ? own.minmax(dev.restjack.draconicascension.ui.BoxOutline.world(tile.getBlockPos(), tile.box())) : own;
     }
 }

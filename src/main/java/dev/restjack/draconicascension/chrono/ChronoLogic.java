@@ -210,6 +210,85 @@ public final class ChronoLogic {
         };
     }
 
+    // ------------------------------------------------------------------ #559: the box, the list and the speed per row
+
+    /** #559: the list mode (saved int), as the Field Crystal's: every block, only the ticked ones, all but the ticked ones. */
+    public static final int LIST_ALL = 0, LIST_ALLOW = 1, LIST_DENY = 2;
+    /** #559: a row's speed setting: 0 = the crystal's top speed (the default), 1 = Off, 2 and up = that speed (capped). */
+    public static final int SPEED_TOP = 0, SPEED_OFF = 1;
+
+    public static int listMode(int saved) {
+        return Math.clamp(saved, LIST_ALL, LIST_DENY);
+    }
+
+    /** #559: does a block with this tick get sped up under {@code listMode}? */
+    public static boolean allowed(int listMode, boolean ticked) {
+        return switch (listMode(listMode)) {
+            case LIST_ALLOW -> ticked;
+            case LIST_DENY -> !ticked;
+            default -> true;
+        };
+    }
+
+    /**
+     * #559: the speed a row runs at for its setting, never above {@code max} (the crystal's multiplier, itself under the
+     * server cap). 1 = not sped up.
+     */
+    public static int speed(int setting, int max) {
+        int m = Math.max(1, max);
+        if (setting == SPEED_TOP) return m;
+        if (setting <= SPEED_OFF) return 1;
+        return Math.min(setting, m);
+    }
+
+    /** #559: the setting to save for a picked speed: Off, a lower speed, or the top speed (saved as the default). */
+    public static int setting(int picked, int max) {
+        int m = Math.max(1, max);
+        if (picked <= SPEED_OFF) return SPEED_OFF;
+        return picked >= m ? SPEED_TOP : picked;
+    }
+
+    /** #559: the speeds a row can pick, slowest first: 1 (Off), 2, 4, 8 ... and the top speed itself (a cap of 12: ... 8, 12). */
+    public static int[] speedSteps(int max) {
+        int m = Math.max(1, max);
+        List<Integer> l = new java.util.ArrayList<>();
+        l.add(1);
+        for (int v = 2; v < m; v *= 2) l.add(v);
+        if (m > 1) l.add(m);
+        return l.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    /** #559: the next speed setting from {@code setting} ({@code dir} 1 faster, -1 slower), wrapping round. */
+    public static int stepSpeed(int setting, int max, int dir) {
+        int[] steps = speedSteps(max);
+        int now = speed(setting, max), i = 0;
+        for (int k = 0; k < steps.length; k++) if (steps[k] == now) i = k;
+        int next = steps[Math.floorMod(i + (dir < 0 ? -1 : 1), steps.length)];
+        return setting(next, max);
+    }
+
+    /** #559: how far the cube may be moved off the crystal on each axis: the tier's radius limit. */
+    public static int offsetMax(Tuning t, int tier, boolean creative) {
+        return radiusMax(t, tier, creative);
+    }
+
+    /** #559: the cube relative to the crystal, {minX, minY, minZ, maxX, maxY, maxZ}, from a radius and an offset per axis. */
+    public static int[] box(int[] radius, int[] offset) {
+        return new int[]{offset[0] - radius[0], offset[1] - radius[1], offset[2] - radius[2],
+                offset[0] + radius[0], offset[1] + radius[1], offset[2] + radius[2]};
+    }
+
+    /** #559: is {@code (dx, dy, dz)} from the crystal inside its cube {@code box} (from {@link #box})? */
+    public static boolean inBox(int[] box, int dx, int dy, int dz) {
+        return dx >= box[0] && dx <= box[3] && dy >= box[1] && dy <= box[4] && dz >= box[2] && dz <= box[5];
+    }
+
+    /** #559: do the cubes of two crystals ({@code a} at {@code (ax, ay, az)}, {@code b} at {@code (bx, by, bz)}) meet? */
+    public static boolean boxesMeet(int[] a, int ax, int ay, int az, int[] b, int bx, int by, int bz) {
+        return ax + a[0] <= bx + b[3] && bx + b[0] <= ax + a[3] && ay + a[1] <= by + b[4] && by + b[1] <= ay + a[4]
+                && az + a[2] <= bz + b[5] && bz + b[2] <= az + a[5];
+    }
+
     /** Comparator: 15 while it speeds something up, else 0. */
     public static int comparator(int state) {
         return state == RUNNING ? 15 : 0;

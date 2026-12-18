@@ -29,14 +29,16 @@ The base is 8 OP by default, so a Drake crystal speeding up one furnace uses 24 
 ## Using it
 
 1. Place it, and feed it energy from a cable or a crystal binder.
-2. Pick the **Radius** (1 up to the tier's limit) and what it **Speeds up**: Machines, Growth or Both.
-3. Switch it **On**. The stats card shows how many blocks it speeds up and what a tick costs.
+2. Set the cube with the **Rad** and **Off** rows (X, Y and Z): the radius goes up to the tier's limit, and the cube can be moved off the crystal by up to that limit too. The eye in the side column (or **Show range** in Settings) draws the cube in the world.
+3. Pick what it **Speeds up**: Machines, Growth or Both.
+4. The list shows each machine in the cube and one row for each kind of growing block. Tick rows and pick **All**, **Allow** or **Deny**, and give each row its own speed (Off, 2x, 4x ... up to the tier's speed): a slower row costs less. Each row shows its power a tick.
+5. Switch it **On**. The stats box shows how many blocks it speeds up and what a tick costs in all.
 
 Short of energy, it waits and speeds nothing up. The **Control** tab sets how redstone runs it.
 
 ## Rules
 
-- Crystals do not stack. Where two cubes overlap, the fastest running crystal speeds the block up; with the same speed, just one of them does.
+- Crystals do not stack. Where two cubes overlap, the crystal that runs the block fastest speeds it up; with the same speed, just one of them does. A crystal that leaves a block out (Off, or not on its list) leaves it to the next one.
 - A crystal with no power, switched off or stopped by redstone leaves its blocks to the next crystal in range. One that ran out of power starts again once it holds a second's worth.
 - Spawners, reactors, energy cores and other speed-up blocks are never sped up (the block tag `draconicascension:chrono_blocked`, plus the server's own list).
 - Another player's Ward Crystal or claim keeps it out of those chunks.
