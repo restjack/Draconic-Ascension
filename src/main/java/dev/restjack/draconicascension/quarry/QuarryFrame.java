@@ -12,6 +12,9 @@ package dev.restjack.draconicascension.quarry;
  * the piece's progress ({@link #fillRgb}); the scan slows on low power ({@link #scanSpeed}). A found ore glows briefly
  * and a small beam carries the item home. On finish the frame lights green, folds into the controller and a beacon
  * shows for {@value #BEACON_TICKS} ticks.
+ * <p>
+ * #521: the client now draws the "Swarm" look ({@link QuarrySwarm}) in place of the frame; the server sends the same
+ * state, and this class keeps the shared numbers (colours, sync gaps, the finish beacon's ticks).
  */
 public final class QuarryFrame {
     private QuarryFrame() {}

@@ -294,6 +294,11 @@ CodeChicken Lib `port.3`.
 - Crystal Quarry: Extra Heads now work in the same chunk as the built-in head, each mining its own strip of it, and go
   on to the next chunk together. Only the controller's chunk and the one being mined are loaded. A job saved with heads
   on different chunks carries on: the extra heads hand their chunks back and join the built-in head (#520).
+- Crystal Quarry: the frame of pylons, rails and gantry is replaced by the "Swarm" look (#521): a big crystal floats over
+  the controller, turning and pulsing, and sends out a cluster of three shards for each mining head. Their beams meet on
+  the block being mined, sparks drift home (gold after an ore) and small markers show the chunk's corners. Purple while
+  mining, amber on low power, green when done: the shards fly home and a beam goes up. Quarry animation Light drops the
+  sparks; Off shows each head's beam only.
 
 ### Fixed
 

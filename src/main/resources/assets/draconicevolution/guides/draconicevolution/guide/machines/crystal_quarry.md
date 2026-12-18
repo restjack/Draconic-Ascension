@@ -159,4 +159,4 @@ Only the owner, their team and ops see the details; others see only the state.
 
 ## Animation
 
-The client setting **Quarry animation** (`frameAnimation` in `config/draconicascension-client.toml`): Full (default) shows the frame, gantry, scan and ore flashes; Light shows the frame and the laser; Off shows the laser only. It mines the same whatever you pick.
+The client setting **Quarry animation** (`frameAnimation` in `config/draconicascension-client.toml`): Full (default) shows a big crystal over the controller that sends out a cluster of shards for each mining head, with their beams on the block being mined, sparks drifting home and ore flashes; Light shows the same without sparks; Off shows each head's beam only. It mines the same whatever you pick.
