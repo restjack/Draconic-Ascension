@@ -118,6 +118,7 @@ public final class DAGameTests {
             list.addAll(ConfigMoveGameTests.tests()); // issue #134
             list.addAll(ConfigRestartGameTests.tests()); // issue #77
             list.addAll(ConfigFollowUpGameTests.tests()); // issue #165
+            list.addAll(FeatureMigrationGameTests.tests()); // 14 features on once in old config files
             list.addAll(dev.restjack.draconicascension.ui.UiSoundsGameTests.tests()); // issue #140
             list.addAll(dev.restjack.draconicascension.ui.LiveItemIconGameTests.tests()); // issue #382 (job 382d)
             list.addAll(CommandGameTests.tests()); // issue #132

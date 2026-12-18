@@ -118,6 +118,12 @@ public final class Config {
         B.pop();
     }
 
+    /** Top-level: which one-time updates this file has had ({@link FeatureMigration}); 0 in a file from before 1.11.0. */
+    public static final ModConfigSpec.IntValue CONFIG_VERSION = B.comment(
+                    "Draconic Ascension's own record of the one-time updates this file has had. Leave it as it is.",
+                    "1 (1.11.0): the 14 features that were off by default were switched on once; a switch turned off since stays off.")
+            .defineInRange("configVersion", 0, 0, 1000); // FeatureMigration.VERSION_KEY
+
     /** Draconium ore in other mods' crushers: features.crusherOreRecipes (at the top level of the file before #165). */
     public static final ModConfigSpec.BooleanValue CRUSHER_ORE_RECIPES = FEATURE_VALUES.get(Features.CRUSHER_ORE_RECIPES);
 

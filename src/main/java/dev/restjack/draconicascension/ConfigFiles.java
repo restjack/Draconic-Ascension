@@ -126,6 +126,7 @@ public final class ConfigFiles {
      * their values straight away.
      */
     private static void onLoading(ModConfigEvent.Loading e) {
+        if (e.getConfig().getSpec() == COMMON) migrateCommon(e.getConfig());
         if (e.getConfig().getSpec() != SERVER) return;
         serverConfig = e.getConfig();
         var server = ServerLifecycleHooks.getCurrentServer();
@@ -147,6 +148,41 @@ public final class ConfigFiles {
         } catch (IOException | RuntimeException ex) {
             DraconicAscension.LOG.error("Config: could not move the world's old config files in {}; they stay as they are", worldDir, ex);
         }
+    }
+
+    /**
+     * The common file's one-time updates ({@link FeatureMigration}): a file from before 1.11.0 gets the 14 features that
+     * were off by default switched on, and its new version saved, so this runs once. The common file loads right after
+     * the mods are built, long before recipes load, and this listener runs before the features' own, so recipes and
+     * features see the new values on this first start; no /reload or restart is needed.
+     */
+    private static void migrateCommon(ModConfig mc) {
+        var loaded = mc.getLoadedConfig();
+        if (loaded == null) return;
+        try {
+            FeatureMigration.Result r = migrateFile(loaded.config());
+            if (r == null) return;
+            COMMON.afterReload(); // drop the values read before the update
+            loaded.save();
+            if (!r.switchedOn().isEmpty()) DraconicAscension.LOG.info(FeatureMigration.logLine(r));
+        } catch (RuntimeException ex) {
+            DraconicAscension.LOG.error("Config: could not update {} to config version {}; it stays as it is", mc.getFileName(), FeatureMigration.CURRENT, ex);
+        }
+    }
+
+    /**
+     * Runs {@link FeatureMigration#migrate} on a loaded common file and writes the switched values and the new version
+     * into it. Null when the file was already current (nothing written, nothing to save).
+     */
+    public static FeatureMigration.Result migrateFile(CommentedConfig file) {
+        int version = FeatureMigration.version(file.get(List.of(FeatureMigration.VERSION_KEY)));
+        if (version >= FeatureMigration.CURRENT) return null;
+        Map<String, Object> features = new java.util.LinkedHashMap<>();
+        for (String key : FeatureMigration.ON_IN_V1) features.put(key, file.get(List.of("features", key)));
+        FeatureMigration.Result r = FeatureMigration.migrate(version, features);
+        for (String key : r.switchedOn()) file.set(List.of("features", key), Boolean.TRUE);
+        file.set(List.of(FeatureMigration.VERSION_KEY), r.version());
+        return r;
     }
 
     /** The server file's ModConfig, kept from its last Loading event (#165). */
