@@ -42,6 +42,9 @@ public final class ConfigMoveGameTests {
         };
     }
 
+    /** Old keys removed from the config on purpose (#542: riftVault.showViewers was never used): the new file drops them. */
+    private static final java.util.Set<List<String>> DROPPED = java.util.Set.of(List.of("riftVault", "showViewers"));
+
     /** Every old file (plus the old common file) and some changed values; moved twice. */
     static void keepsEveryValue(GameTestHelper helper) {
         Path dir = temp();
@@ -66,6 +69,7 @@ public final class ConfigMoveGameTests {
                 helper.assertTrue(!old.isEmpty(), "fixture " + f.name() + " is empty");
                 for (var e : old.entrySet()) {
                     List<String> p = ConfigMove.renamed(f.target(), f.newPath(e.getKey()));
+                    if (DROPPED.contains(p)) { count++; continue; } // a key removed since, on purpose
                     if (!(spec(f.target()).getSpec().get(p) instanceof ModConfigSpec.ValueSpec vs) || !vs.test(e.getValue()))
                         problems.add(f.name() + " " + e.getKey() + " -> " + f.target() + " " + p);
                     count++;

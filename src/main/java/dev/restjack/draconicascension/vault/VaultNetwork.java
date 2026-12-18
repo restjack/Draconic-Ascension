@@ -9,12 +9,9 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -266,18 +263,6 @@ public final class VaultNetwork {
         return level.dimension().identifier() + "|" + pos.getX() + "|" + pos.getY() + "|" + pos.getZ();
     }
 
-    /** "dimension|x|y|z" back to a level and position, or null. */
-    public static Object[] parseMember(MinecraftServer s, String member) {
-        String[] p = member.split("\\|");
-        if (p.length != 4) return null;
-        try {
-            ServerLevel level = s.getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.parse(p[0])));
-            return level == null ? null : new Object[]{level, new BlockPos(Integer.parseInt(p[1]), Integer.parseInt(p[2]), Integer.parseInt(p[3]))};
-        } catch (RuntimeException e) {
-            return null;
-        }
-    }
-
     /** The channel for a key (its tier included, run 2g), made (empty) when there is none yet. */
     static VaultData.Channel obtain(MinecraftServer s, VaultKey key) {
         VaultData data = index(s);
@@ -348,11 +333,6 @@ public final class VaultNetwork {
         VaultData.Channel ch = index == null ? null : index.channel(id);
         VaultStorage st = STORAGES.get(id);
         if (ch != null && st != null) fitSize(ch, st);
-    }
-
-    public static int loadedVaults(UUID id) {
-        Set<VaultTile> set = LOADED.get(id);
-        return set == null ? 0 : set.size();
     }
 
     // ------------------------------------------------------------------ viewers (run 2b)
@@ -904,9 +884,5 @@ public final class VaultNetwork {
         Set<VaultTile> tiles = LOADED.get(ch.id);
         if (tiles != null) for (VaultTile t : List.copyOf(tiles)) t.followChannel(ch);
         return true;
-    }
-
-    static void logBroken(UUID id) {
-        DraconicAscension.LOG.error("Rift Vault channel {} is locked: its file could not be read", id);
     }
 }

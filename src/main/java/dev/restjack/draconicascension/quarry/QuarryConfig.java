@@ -28,7 +28,7 @@ public final class QuarryConfig {
     private static final ModConfigSpec.IntValue[] WIDTH = new ModConfigSpec.IntValue[TIERS], BOX = new ModConfigSpec.IntValue[TIERS];
     /** Part 4a: [crystalQuarry.moduleCost], percent of a block's cost each active module adds. */
     private static final ModConfigSpec.IntValue[] COST_FORTUNE = new ModConfigSpec.IntValue[QuarryModules.MAX_FORTUNE + 1];
-    private static final ModConfigSpec.IntValue COST_SILK, COST_SHEARS, COST_LIQUID_VOID, COST_FILTER, COST_RESTORE, COST_RESTORE_ORIGINAL;
+    private static final ModConfigSpec.IntValue COST_SILK, COST_SHEARS, COST_LIQUID_VOID, COST_FILTER, COST_RESTORE;
     /** Part 4b: the quarry's own modules' costs, and [crystalQuarry.moduleEffect]. */
     private static final ModConfigSpec.IntValue COST_SPEED, COST_EFFICIENCY, COST_ORE_SCANNER, COST_EXTRA_HEAD, COST_AUTO_SMELT,
             COST_CLEAN_CUT, COST_MOB_GUARD, COST_LAVA_POWER, COST_RIFT_OUTPUT, SPEED_PERCENT, EFFICIENCY_SLOW;
@@ -45,8 +45,8 @@ public final class QuarryConfig {
                 .define("chunkLoading", d.chunkLoading());
         OWNER_ONLINE = B.comment("Only while the owner is online: a quarry whose owner is offline pauses and lets its chunks go;",
                 "it starts again when the owner logs in.").define("onlyWhileOwnerOnline", d.onlyOwnerOnline());
-        MAX_CHUNKS = B.comment("Most chunks one job may cover, counting the whole job's area (every chunk of the lane, and the way",
-                "back with Turn; a box counts its area in whole chunks, a side rounded up). 144 is 12 x 12 chunks. Each queued job has",
+        MAX_CHUNKS = B.comment("Most chunks one job may cover, counting the whole job's area (every chunk of a lane or a",
+                "tunnel; a box counts its area in whole chunks, a side rounded up). 144 is 12 x 12 chunks. Each queued job has",
                 "its own cap. Creative quarries follow it too.").defineInRange("maxChunks", d.maxChunks(), 1, 4096);
         FORGOTTEN = B.comment("Forgotten quarry check: a quarry whose owner has been offline this many days pauses and lets all its",
                 "chunks go (its own too); it carries on when the owner logs in. 0: never.").defineInRange("forgottenAfterDays", d.forgottenDays(), 0, 3650);
@@ -80,9 +80,6 @@ public final class QuarryConfig {
         COST_FILTER = B.comment("Filter.").defineInRange("filter", c.filter(), 0, 1000);
         COST_RESTORE = B.comment("Restore: each block the restore pass puts back after the job costs this many percent of a block (not added",
                 "to the blocks mined).").defineInRange("restore", c.restore(), 0, 1000);
-        COST_RESTORE_ORIGINAL = B.comment("Restore with Original material (the Restore tab, #517): each block put back costs this many percent of",
-                "what Dirt and stone costs (100 to 1000).").defineInRange("restoreOriginal", c.restoreOriginal(), 100,
-                dev.restjack.draconicascension.laserdrill.LaserRestore.MAX_ORIGINAL_PERCENT);
         COST_SPEED = B.comment("Speed, each one (they stack: 1 / 2 / 3 / 4 by tier). 50 follows the power rule (each 2x speed costs 3x the power).").defineInRange("speed", c.speed(), 0, 1000);
         COST_EFFICIENCY = B.comment("Efficiency, each one (they stack: 1 / 2 / 3 / 4 by tier). Below 0: it takes power off.",
                 "A block never costs less than 10% of its price.").defineInRange("efficiency", c.efficiency(), -90, 0);
@@ -140,8 +137,7 @@ public final class QuarryConfig {
             for (int l = 1; l <= QuarryModules.MAX_FORTUNE; l++) f[l] = COST_FORTUNE[l].get();
             moduleCosts = new QuarryModules.Costs(f, COST_SILK.get(), COST_SHEARS.get(), COST_LIQUID_VOID.get(), COST_FILTER.get(),
                     COST_RESTORE.get(), COST_SPEED.get(), COST_EFFICIENCY.get(), COST_ORE_SCANNER.get(), COST_EXTRA_HEAD.get(), COST_AUTO_SMELT.get(),
-                    COST_CLEAN_CUT.get(), COST_MOB_GUARD.get(), COST_LAVA_POWER.get(), COST_RIFT_OUTPUT.get(),
-                    COST_RESTORE_ORIGINAL.get());
+                    COST_CLEAN_CUT.get(), COST_MOB_GUARD.get(), COST_LAVA_POWER.get(), COST_RIFT_OUTPUT.get());
             moduleEffects = new QuarryModules.Effects(SPEED_PERCENT.get(), EFFICIENCY_SLOW.get(), LAVA_OP.get(),
                     SOLIDIFY.get());
         }

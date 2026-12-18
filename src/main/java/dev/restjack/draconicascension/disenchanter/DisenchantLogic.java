@@ -35,6 +35,22 @@ public final class DisenchantLogic {
     /** The target that pulls every enchantment it may. Any other target is one enchantment id. */
     public static final String ALL = "";
 
+    /** #541: the longest target id a player or computer may set (the same cap as the computer path). */
+    public static final int TARGET_MAX = 128;
+
+    /**
+     * #541: a target as sent by a player or a computer, cleaned: trimmed and lower case; null or blank is {@link #ALL}.
+     * Null when it is too long or not shaped like an id ({@code namespace:path}).
+     */
+    public static String cleanTarget(String id) {
+        if (id == null) return ALL;
+        if (id.length() > TARGET_MAX * 4) return null; // don't even trim a huge string
+        String t = id.trim().toLowerCase(Locale.ROOT);
+        if (t.isEmpty()) return ALL;
+        if (t.length() > TARGET_MAX || !t.matches("[a-z0-9_.-]+:[a-z0-9_./-]+")) return null;
+        return t;
+    }
+
     // ------------------------------------------------------------------ modes (#499 step 2)
 
     /**

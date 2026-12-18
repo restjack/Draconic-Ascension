@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * #511 part 4b: the Job page's map of the job, one cell per chunk the job mines (lane or area as seen from above, north
+ * #511 part 4b: the Jobs tab's map of the job, one cell per chunk the job mines (lane or area as seen from above, north
  * up): waiting (dim), being mined (purple), done (green), skipped for want of ores (dark). With the Ore Scanner a scanned
  * chunk with ores shows a gold dot, and the tooltip names the chunk under the mouse with its state and ore count. Cells are
  * as big as the card allows (6 px at most, 1 at least). Client only.

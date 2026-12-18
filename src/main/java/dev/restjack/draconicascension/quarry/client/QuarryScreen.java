@@ -70,10 +70,10 @@ import static dev.restjack.draconicascension.quarry.QuarryMath.State;
  * (the state, or the reply to a button).
  * <ul>
  *   <li><b>Setup</b> (part 2): the mode pill (Lane / Box / Tunnel) and its rows. Lane: direction, "stop after" chunks,
- *       depth to Y, Turn. Box: the side it sits on, its size (width x length x height, typed), top Y, depth (its bottom
- *       Y) and the presets (Flatten mountain, Basement, Clear to sky). Tunnel: direction, size (3 to 9), length in
- *       blocks, its floor Y, floor and lights. Then the Preview toggle (the see-through outline in the world,
- *       {@link QuarryPreview}), Ores only (#511 follow-up: only ores mined, their stone put back) and the estimate:
+ *       depth to Y. Box: the side it sits on, its size (width x length x height, typed), top Y, depth (its bottom
+ *       Y) and the presets (Flatten, Basement, Clear sky). Tunnel: direction, size (3 to 9), length in
+ *       blocks, its floor Y, floor and lights. Then the Show area in world toggle (the see-through outline,
+ *       {@link QuarryPreview}), Mine (Everything or Liquids only, #516) and the estimate:
  *       chunks against the cap, blocks, energy and time.</li>
  *   <li><b>Jobs</b> (#534, Job and Queue in one): a card by state (running: name, progress and time left, chunk,
  *       power, warnings; done: the summary; idle: what waits), the Up next list (estimates, up / down / remove, a click
@@ -224,7 +224,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         });
     }
 
-    /** #519: the Job page's power value: "5.1k OP a block, 3.1k OP/t now"; Creative: "Creative: free". */
+    /** #519: the Jobs tab's power value: "5.1k OP a block, 3.1k OP/t now"; Creative: "Creative: free". */
     private Component powerValue() {
         if (QuarryMath.creative(tile.tier())) return tr("power.creative");
         if (!tile.jobOn.get()) return Component.literal("-");
@@ -480,7 +480,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         place(text(g, this::restoreFrom).setTooltip(this::needTip), g, X, y, CW, 9);
         place(text(g, () -> needLine(QuarryRestoreSettings.NEED_DIRT)).setTooltip(this::needTip), g, X, y + 12, CW, 9);
         place(text(g, () -> needLine(QuarryRestoreSettings.NEED_STONE)).setTooltip(this::needTip), g, X, y + 22, CW, 9);
-        // the one Restore action, as on the Job page (#527 redesign: it was Restore now here, and Fill on Setup)
+        // the one Restore action, as on the Jobs tab (#527 redesign: it was Restore now here, and Fill on Setup)
         place(FlatButton.create(g, () -> tr(tile.fillAskShown() != null ? "fill.confirm" : "fill")).setTooltip(this::fillTip)
                 .setDisabled(() -> tile.running.get() || !restoreFitted()).onPress(tile::requestFill), g, X, y + 36, 90, 14);
     }
@@ -1030,7 +1030,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         if (p == null) return Component.empty();
         QuarryMath.Estimate e = QuarryMath.estimate(p, tuning(), tile.tier(), tile.getBlockPos().getX(), py(), tile.getBlockPos().getZ());
         Component op = QuarryMath.creative(tile.tier()) ? tr("free") : Component.literal(QuarryOp.op(QuarryModules.withPercent(e.op(), tile.modulePercent())));
-        // part 4b: Speed, Efficiency and Overclock change the speed; each head mines its own piece at that speed
+        // part 4b: Speed and Efficiency change the speed; each head mines its own piece at that speed
         QuarryModules.Active a = tile.activeModules();
         double faster = QuarryModules.speedFactor(tile.effects(), a) * Math.min(a.heads(), QuarryMath.HEADS[tile.tier()]);
         long secs = faster <= 0 ? e.seconds() : (long) Math.ceil(e.seconds() / faster);
@@ -1370,7 +1370,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         return new QuarryMath.Estimate(e.blocks(), QuarryModules.withPercent(e.op(), tile.modulePercent()), fasterSeconds(e.seconds()));
     }
 
-    /** Part 4b: Speed, Efficiency and Overclock change the speed; each head mines its own piece at that speed. */
+    /** Part 4b: Speed and Efficiency change the speed; each head mines its own piece at that speed. */
     private long fasterSeconds(long secs) {
         QuarryModules.Active a = tile.activeModules();
         double faster = QuarryModules.speedFactor(tile.effects(), a) * Math.min(a.heads(), QuarryMath.HEADS[tile.tier()]);
@@ -1411,7 +1411,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         return tr("queue.total", NumberFormat.duration(secs), opOf(op)).withStyle(ChatFormatting.GRAY);
     }
 
-    /** #527: the Job page's Restore: what it fills, with what, and the cost the first press showed. */
+    /** #527: the Jobs tab's Restore: what it fills, with what, and the cost the first press showed. */
     private List<Component> fillTip() {
         List<Component> l = new ArrayList<>(List.of(tr("fill"), tr("fill.info").withStyle(ChatFormatting.GRAY)));
         l.add(tr("fill.with", tr("restore.with." + QuarryRestoreSettings.FILL_KEYS[rset().fillWith()])).withStyle(ChatFormatting.GOLD));

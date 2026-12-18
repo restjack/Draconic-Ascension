@@ -65,6 +65,8 @@ public final class DecoCrystalNet {
         if (p.value() < 0 || p.value() >= prop.getPossibleValues().size()) return false;
         if (p.hand() < 0) {
             if (!player.isWithinBlockInteractionRange(p.pos(), 1.0)) return false;
+            // #541: not in someone else's claim or spawn protection, and not in adventure mode
+            if (!player.mayBuild() || !player.level().mayInteract(player, p.pos())) return false;
             return set(player.level(), p.pos(), p.what(), p.value());
         }
         if (p.hand() > 1) return false;

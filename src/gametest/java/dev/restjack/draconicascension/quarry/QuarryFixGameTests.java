@@ -41,7 +41,7 @@ public final class QuarryFixGameTests {
 
     /**
      * Item 3: a 16 x 16 x 16 box off the chunk grid touches 4 chunks. The Setup estimate, the cap and the job's count
-     * agree on 4 (it was "1 of 144" on Setup and "4/4" on the Job page); with a cap of 3 it is refused, saying 4.
+     * agree on 4 (it was "1 of 144" on Setup and "4/4" on the Jobs tab); with a cap of 3 it is refused, saying 4.
      */
     static void chunkCount(GameTestHelper h) {
         Site s = site(h);
@@ -61,7 +61,7 @@ public final class QuarryFixGameTests {
                     h.assertValueEqual(t.start(null), "too_big", "over a cap of 3");
                     t.testTuning = fast(1);
                     ok(h, t.start(null), "Start");
-                    h.assertValueEqual(t.total.get(), 4, "the Job page's count: 4");
+                    h.assertValueEqual(t.total.get(), 4, "the Jobs tab's count: 4");
                     ok(h, t.stop(null), "Stop");
                     ok(h, t.clear(null), "Clear");
                 })

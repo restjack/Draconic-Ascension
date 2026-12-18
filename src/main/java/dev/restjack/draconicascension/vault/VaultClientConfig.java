@@ -25,7 +25,7 @@ public final class VaultClientConfig {
     private VaultClientConfig() {}
 
     private static final ModConfigSpec.Builder B = ConfigBuilders.CLIENT;
-    private static final ModConfigSpec.BooleanValue CRAFT, MEMORY, NAME_IN_TITLE, VIEWERS, STATUS_LINE, POPUPS;
+    private static final ModConfigSpec.BooleanValue CRAFT, MEMORY, NAME_IN_TITLE, STATUS_LINE, POPUPS;
     private static final ModConfigSpec.ConfigValue<String> SORT;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> RECENT;
     private static final ModConfigSpec.LongValue LOCKED;
@@ -40,8 +40,6 @@ public final class VaultClientConfig {
                 .translation("config.draconicascension.rift_vault.memory").define("slotMemory", false);
         NAME_IN_TITLE = B.comment("Show the channel's name as the title (the tier goes under it).")
                 .translation("config.draconicascension.rift_vault.name_in_title").define("nameInTitle", true);
-        VIEWERS = B.comment("Not used now: the vault screen no longer shows who else has the channel open. Kept so old files load.")
-                .translation("config.draconicascension.rift_vault.viewers").define("showViewers", true);
         STATUS_LINE = B.comment("Moved to [screens] messages (one choice for every DA screen, #130). A value set here is moved there once, then reset.")
                 .translation("config.draconicascension.rift_vault.status_line").define("statusLine", false);
         POPUPS = B.comment("Moved to [screens] messages (one choice for every DA screen, #130). A value set here is moved there once, then reset.")
@@ -96,14 +94,6 @@ public final class VaultClientConfig {
 
     public static void setNameInTitle(boolean on) {
         set(NAME_IN_TITLE, on);
-    }
-
-    public static boolean viewers() {
-        return get(VIEWERS, true);
-    }
-
-    public static void setViewers(boolean on) {
-        set(VIEWERS, on);
     }
 
     /** The status line shows (the DA-wide choice, #130). */

@@ -53,7 +53,7 @@ public final class QuarryShots {
         list.add(new Shot("quarry_modules_guide", SidePanel.exportOpen("modules", QuarryShots::modules), s -> {}));
         // #517: the Restore and Sides tabs
         list.add(new Shot("quarry_restore", QuarryShots::restore, s -> {}));
-        // #527 redesign: the Restore tab without the module (greyed), and the Job page while Restore fills
+        // #527 redesign: the Restore tab without the module (greyed), and the Jobs tab while Restore fills
         list.add(new Shot("quarry_restore_no_module", QuarryShots::restoreNoModule, s -> {}));
         list.add(new Shot("quarry_filling", QuarryShots::filling, s -> {}));
         list.add(new Shot("quarry_sides", QuarryShots::sides, s -> {}));
@@ -322,7 +322,7 @@ public final class QuarryShots {
     }
 
     /**
-     * #527 redesign: the Job page while Restore fills a 12-chunk area: chunk 4 of 12, filled 3,200 of 8,100 blocks
+     * #527 redesign: the Jobs tab while Restore fills a 12-chunk area: chunk 4 of 12, filled 3,200 of 8,100 blocks
      * (39%), the map with three chunks filled and one at work.
      */
     private static Screen filling() {

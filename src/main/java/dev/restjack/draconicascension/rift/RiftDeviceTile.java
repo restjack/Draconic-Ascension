@@ -272,12 +272,6 @@ public class RiftDeviceTile extends TileBCore implements RiftNode, com.brandon30
 
     public void setRedstone(int v) { redstone = RedstoneControl.STANDARD.load(v); changed(); }
     public void setCmpMode(int v) { cmpMode = Math.floorMod(v, 3); changed(); }
-    public void setLowPct(int v) { lowPct = RiftLogic.clamp(v, 0, 100); changed(); }
-    public void setSound(boolean v) { sound = v; changed(); }
-    public void setRsOut(boolean v) { rsOut = v; changed(); level.updateNeighborsAt(worldPosition, getBlockState().getBlock()); }
-    public void setOnOffline(boolean v) { onOffline = v; changed(); }
-    public void setOnSource(boolean v) { onSource = v; changed(); }
-    public void setFlowBelow(long v) { flowBelow = Math.max(0, v); changed(); }
 
     // ------------------------------------------------------------------ settings + energy travel with the item
 

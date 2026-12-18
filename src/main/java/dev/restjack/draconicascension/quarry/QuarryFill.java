@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.function.IntPredicate;
 
 /**
- * #527: the Job page's Restore, a fill-only pass over the job's area (or the Setup area), kept apart from the mining
+ * #527: the Jobs tab's Restore, a fill-only pass over the job's area (or the Setup area), kept apart from the mining
  * loop. It is the #519 Restore only job ({@link QuarryTile#fillArea}): each piece's ground comes from this quarry's saved
  * ground, else the seed copy when its check agrees, else level ground from the ring just outside the area; the restore
  * pass then fills only air under that ground, so blocks a player placed are never replaced. This class holds the parts
@@ -42,7 +42,7 @@ public final class QuarryFill {
         RESUME,
         /** A stopped job: its area is filled instead (its saved ground is used). */
         JOB,
-        /** The job just finished (still on the Job page): its area. */
+        /** The job just finished (still on the Jobs tab): its area. */
         DONE,
         /** No job: the area set on the Setup page. */
         SETUP

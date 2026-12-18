@@ -215,11 +215,6 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         }
     }
 
-    /** #189: the threads. */
-    List<WeaveThread> threadList() {
-        return threads;
-    }
-
     /** #189: row {@code row}'s two directions of {@code type}: a side (0..5) or a thread (6 and up). */
     private Slot[] dirs(int row, int type) {
         return row < 6 ? parts[type][row] : threads.get(row - 6).parts[type];
@@ -2379,10 +2374,6 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     public boolean cardHeld(int i) {
         if (i < 6) return parts[WeaveSides.REDSTONE][i][WeaveSides.OUT].st.held;
         return slot(i).st.held;
-    }
-
-    public boolean cardBroken(int i) {
-        return slot(i).broken;
     }
 
     /** The status line, as the screen shows it (#138: Jade's first line); {@link WeaveLogic#status}. */

@@ -161,10 +161,11 @@ public final class Migrations {
 
     /**
      * True for an old id that is only kept so old saves load (a moved block and its item, a merged block's item): no creative tab, no recipe,
-     * no JEI entry or Information page.
+     * no JEI entry or Information page. #542: so is a retired quarry module's item
+     * ({@link dev.restjack.draconicascension.quarry.QuarryModules#retiredItem}).
      */
     public static boolean hidden(String path) {
-        return BLOCKS.containsKey(path) || MERGES.containsKey(path);
+        return BLOCKS.containsKey(path) || MERGES.containsKey(path) || dev.restjack.draconicascension.quarry.QuarryModules.retiredItem(path);
     }
 
     /** Every block move, read-only (old path -> new form). */

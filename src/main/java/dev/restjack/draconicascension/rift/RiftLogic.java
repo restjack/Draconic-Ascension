@@ -651,25 +651,6 @@ public final class RiftLogic {
         return in;
     }
 
-    /** Split {@code amount} over {@code have} evenly (water fill), never more than each has. */
-    public static long[] evenSplit(long[] have, long amount) {
-        long[] out = new long[have.length];
-        long need = amount;
-        for (int round = 0; round < 8 && need > 0; round++) {
-            int open = 0;
-            for (int i = 0; i < have.length; i++) if (have[i] - out[i] > 0) open++;
-            if (open == 0) break;
-            long share = Math.max(1, need / open);
-            for (int i = 0; i < have.length && need > 0; i++) {
-                long g = Math.min(Math.min(share, need), have[i] - out[i]);
-                if (g <= 0) continue;
-                out[i] += g;
-                need -= g;
-            }
-        }
-        return out;
-    }
-
     /**
      * A receiver took less than planned (#25 "if a transfer fails partway, the power goes back to the source"). For each
      * move, the part not delivered goes back where it came from (a source, or the store it was drawn from) with its share

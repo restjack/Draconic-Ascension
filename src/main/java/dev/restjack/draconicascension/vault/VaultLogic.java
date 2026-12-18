@@ -27,8 +27,8 @@ public final class VaultLogic {
     public static final long DEFAULT_CHANNEL_BYTES = 1 << 20, DEFAULT_ITEM_BYTES = 64 << 10;
     /** Columns in the screen's grid; slot counts are whole rows of it. */
     public static final int COLUMNS = 15;
-    /** Item boxes and tag/mod chips on a vault's filter (run 2f; was the 18-item insert whitelist). */
-    public static final int FILTER_ITEMS = VaultFilter.ITEMS, FILTER_CHIPS = VaultFilter.CHIPS;
+    /** Tag/mod chips on a vault's filter (run 2f; was the 18-item insert whitelist). */
+    public static final int FILTER_CHIPS = VaultFilter.CHIPS;
     /**
      * Most slots a channel file may have (run 2d, audit finding 9). The config allows 600; a saved slot index at or above
      * this is a corrupt entry, never a reason to grow the channel (a huge index would run the server out of memory).

@@ -44,11 +44,10 @@ public final class LaserDrillDrops {
     private LaserDrillDrops() {}
 
     /**
-     * What happened to one tick's drops: the link's status (null = no link used), items left on the floor, part 3b
-     * the Tank Link's status for the XP (null = not used) and the XP that went into the tank, and part 4 the items the
-     * Filter voided.
+     * What happened to one tick's drops: the link's status (null = no link used), part 3b the Tank Link's status for
+     * the XP (null = not used), and part 4 the items the Filter voided.
      */
-    public record Routed(@Nullable LaserDrillLink.Status link, int onFloor, @Nullable LaserDrillTank.Status tank, int xpToTank, int filtered) {}
+    public record Routed(@Nullable LaserDrillLink.Status link, @Nullable LaserDrillTank.Status tank, int filtered) {}
 
     /**
      * Routes one tick's drops. {@code xp}: the XP the XP module took from the broken blocks this tick. #400: {@code f} is
@@ -104,12 +103,10 @@ public final class LaserDrillDrops {
             items = rest;
         }
 
-        int floor = 0;
         for (ItemStack s : items) {
             ItemEntity item = new ItemEntity(level, p.getX(), p.getY(), p.getZ(), s);
             item.setPickUpDelay(0);
             level.addFreshEntity(item);
-            floor += s.getCount();
         }
 
         LaserDrillTank.Status tankStatus = null;
@@ -128,7 +125,7 @@ public final class LaserDrillDrops {
         } else if (smeltXp > 0) {
             ExperienceOrb.award(level, p.position(), smeltXp);
         }
-        return new Routed(linkStatus, floor, tankStatus, toTank, filtered);
+        return new Routed(linkStatus, tankStatus, filtered);
     }
 
     /** Smelts every stack that has a furnace recipe, in place (split into full stacks). Returns the furnace XP for them. */
