@@ -192,6 +192,7 @@ public final class QuarryCommand {
         return switch (s.mode()) {
             case QuarryMath.BOX -> Component.translatable(K + "area.box", s.bw(), s.bh(), s.bl(), chunks);
             case QuarryMath.TUNNEL -> Component.translatable(K + "area.tunnel", s.tsize(), s.tlength(), chunks);
+            case QuarryMath.FLAT -> Component.translatable(K + "area.flatten", s.bw(), s.bl(), chunks); // #586
             default -> Component.translatable(K + "area.lane", s.length(), chunks);
         };
     }

@@ -15,6 +15,11 @@ CodeChicken Lib `port.3`.
 
 ### Added
 
+- Crystal Quarry **Flatten** shape (#586): a flat build site at one Y. It mines everything above the level and fills
+  each column below it from its own ground up (caves stay open), with dirt and stone from storage and the biome's surface
+  on top. Built in (no Restore module). Waits when out of blocks; holes deeper than 32 are left open and reported; the
+  level can't be above the land; kept structure parts above it go on the Finds list. Box's Quick shape Flatten now
+  switches to it.
 - Crystal Quarry ore report (#582): the Jobs card's tooltip lists the ores mined by type (most first) and the totals
   (blocks mined, Filter voids, liquids cleared); a Job reports window keeps the last 5 finished jobs, and the job's
   end in chat names its ores (Alerts on Problems + done).

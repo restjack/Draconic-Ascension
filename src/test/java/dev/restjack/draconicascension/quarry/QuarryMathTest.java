@@ -245,9 +245,16 @@ class QuarryMathTest {
         // the depth Y: 10 below the quarry
         s = s.withBox(s.side(), s.bx(), -10, s.bz(), s.bw(), s.boxTop() + 11, s.bl());
         QuarryMath.Spec flat = QuarryMath.preset(s, QuarryMath.FLATTEN, 64, 319);
-        assertEquals(-10, flat.by(), "down to the depth Y");
-        assertEquals(319 - 64, flat.boxTop(), "from the sky");
-        assertEquals(QuarryMath.placeBox(QuarryMath.EAST, 10, 12)[0], flat.bx(), "on its side");
+        // #586: a shortcut to the Flatten shape, the same footprint, level just under the depth Y
+        assertEquals(QuarryMath.FLAT, flat.mode(), "the Flatten shape");
+        assertEquals(-11, flat.by(), "level one under the depth Y");
+        assertEquals(s.bh(), flat.bh(), "the box's height kept for going back");
+        assertEquals(QuarryMath.EAST, flat.side(), "on its side");
+        assertEquals(s.bx(), flat.bx());
+        assertEquals(s.bz(), flat.bz());
+        QuarryMath.Plan fp = QuarryMath.plan(flat, QuarryMath.Tuning.DEFAULT, QuarryMath.WYVERN, 0, 64, 0, -64, 319);
+        assertEquals(319, fp.bounds()[4], "mined from the sky");
+        assertEquals(64 - 11 + 1, fp.bounds()[1], "down to just above the level");
         QuarryMath.Spec sky = QuarryMath.preset(s, QuarryMath.CLEAR_SKY, 64, 319);
         assertEquals(-4, sky.bx(), "centred on the quarry");
         assertEquals(-5, sky.bz());

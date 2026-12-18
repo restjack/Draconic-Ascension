@@ -53,6 +53,8 @@ class QuarrySetupLayoutTest {
         }
         assertEquals(-1, QuarrySetupLayout.y(QuarryMath.TUNNEL, QuarrySetupLayout.Row.MINE, QuarryScreen.PAGE_Y), "a Tunnel always digs");
         assertTrue(QuarrySetupLayout.y(QuarryMath.BOX, QuarrySetupLayout.Row.QUICK, QuarryScreen.PAGE_Y) > 0, "a Box has Quick shape");
+        assertEquals(-1, QuarrySetupLayout.y(QuarryMath.FLAT, QuarrySetupLayout.Row.MINE, QuarryScreen.PAGE_Y), "a Flatten always digs and fills (#586)");
+        assertTrue(QuarrySetupLayout.y(QuarryMath.FLAT, QuarrySetupLayout.Row.LEVEL, QuarryScreen.PAGE_Y) > 0, "a Flatten has Level at Y");
     }
 
     @Test
@@ -60,10 +62,18 @@ class QuarrySetupLayoutTest {
         List<String> bad = new ArrayList<>();
         int label = QuarryScreen.PILL_X - 4, quick = (QuarryScreen.CW - 8) / 3 - BUTTON_PAD, mark = QuarryScreen.CW - QuarryScreen.PILL_X - 100 - BUTTON_PAD;
         for (var font : List.<ToIntFunction<String>>of(FontWidths::pixel, FontWidths::smooth)) {
-            for (String k : new String[]{"mode", "where", "after", "length", "size", "tsize", "top", "floor", "ty", "mine"})
+            for (String k : new String[]{"mode", "where", "after", "length", "size", "tsize", "top", "floor", "ty", "mine", "level"})
                 fit(bad, font, lang(k), label, "row name " + k);
             for (String n : QuarryMath.PRESET_NAMES) fit(bad, font, lang("preset." + n), quick, "Quick shape " + n);
             fit(bad, font, lang("mark"), mark, "Mark");
+            // #586: four shapes in the Shape strip (each part as wide as its word and a pad each side)
+            StringBuilder shapes = new StringBuilder();
+            int strip = 0;
+            for (String n : QuarryMath.MODE_NAMES) {
+                strip += font.applyAsInt(lang("mode." + n)) + 2 * 3; // SegmentStrip.PAD a side
+                shapes.append(lang("mode." + n)).append(' ');
+            }
+            if (strip > QuarryScreen.SHAPE_W) bad.add("Shape strip: \"" + shapes.toString().trim() + "\" is " + strip + " px, room " + QuarryScreen.SHAPE_W);
             fit(bad, font, lang("floor.max"), QuarryScreen.MAX_W - BUTTON_PAD, "Max");
         }
         assertTrue(bad.isEmpty(), String.join("\n", bad));

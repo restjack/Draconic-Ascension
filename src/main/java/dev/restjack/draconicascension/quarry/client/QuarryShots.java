@@ -169,7 +169,7 @@ public final class QuarryShots {
         return f;
     }
 
-    /** Wyvern, Box mode: 25 x 25 x 25 on the east side, its top level with the controller ({@code flatten}: the Flatten mountain preset to Y 60). */
+    /** Wyvern, Box mode: 25 x 25 x 25 on the east side, its top level with the controller ({@code flatten}: Quick shape Flatten to Y 60, #586: the Flatten shape, level at Y 59). */
     private static Screen box(boolean flatten) {
         QuarryTile t = tile(QuarryMath.WYVERN);
         QuarryMath.Spec s = QuarryMath.Spec.DEFAULT.withMode(QuarryMath.BOX).onSide(QuarryMath.EAST).resized(25, 25, 25);

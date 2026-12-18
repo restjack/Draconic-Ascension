@@ -14,6 +14,7 @@ import java.util.List;
  *   <li>Lane: Length, Depth to Y (Max), Mine.</li>
  *   <li>Box: Start after, Size (w x l), Top Y, Depth to Y (Max), Quick shape, Mine.</li>
  *   <li>Tunnel: Start after, Size (across and high x long), Floor at Y, Floor and lights (a Tunnel always digs).</li>
+ *   <li>#586 Flatten: Start after, Size (w x l), Level at Y (a Flatten always digs and fills; no Mine row).</li>
  * </ul>
  */
 public final class QuarrySetupLayout {
@@ -25,13 +26,14 @@ public final class QuarrySetupLayout {
     public static final int EST_LINE = 10, EST_GAP = 2;
 
     /** The Setup page's rows. */
-    public enum Row { SHAPE, WHERE, AFTER, LENGTH, SIZE, TOP, DEPTH, FLOOR_Y, LIGHTS, QUICK, MINE, SHOW }
+    public enum Row { SHAPE, WHERE, AFTER, LENGTH, SIZE, TOP, DEPTH, FLOOR_Y, LIGHTS, QUICK, MINE, SHOW, LEVEL }
 
     /** A shape's rows, top to bottom. */
     public static List<Row> rows(int mode) {
         return switch (mode) {
             case QuarryMath.BOX -> List.of(Row.SHAPE, Row.WHERE, Row.AFTER, Row.SIZE, Row.TOP, Row.DEPTH, Row.QUICK, Row.MINE, Row.SHOW);
             case QuarryMath.TUNNEL -> List.of(Row.SHAPE, Row.WHERE, Row.AFTER, Row.SIZE, Row.FLOOR_Y, Row.LIGHTS, Row.SHOW);
+            case QuarryMath.FLAT -> List.of(Row.SHAPE, Row.WHERE, Row.AFTER, Row.SIZE, Row.LEVEL, Row.SHOW); // #586
             default -> List.of(Row.SHAPE, Row.WHERE, Row.LENGTH, Row.DEPTH, Row.MINE, Row.SHOW);
         };
     }
