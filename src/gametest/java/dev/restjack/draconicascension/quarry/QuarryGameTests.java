@@ -584,7 +584,7 @@ public final class QuarryGameTests {
 
     /**
      * Presets on an 8 x 3 x 8 box on F's side with its depth at the controller's level: Flatten mines from the sky down
-     * to that Y on the side (8 x 8 x 3 of dirt, the rest stays); Clear to sky is centred on the controller up to the
+     * to that Y on the side (8 x 8 x 3 of dirt, the rest stays); Clear sky is centred on the controller up to the
      * sky; Basement runs down from just under the controller from its corner.
      */
     static void boxPresets(GameTestHelper h) {
@@ -602,7 +602,7 @@ public final class QuarryGameTests {
         h.startSequence()
                 .thenIdle(2)
                 .thenExecute(() -> {
-                    ok(h, t.setup(null, QuarryMath.preset(b0, QuarryMath.CLEAR_SKY, py, maxY)), "Clear to sky");
+                    ok(h, t.setup(null, QuarryMath.preset(b0, QuarryMath.CLEAR_SKY, py, maxY)), "Clear sky");
                     int[] sky = t.planOf(t.setup()).bounds();
                     BlockPos c = h.absolutePos(s.controller);
                     h.assertValueEqual(sky[0], c.getX() - 3, "sky: centred (west edge)");

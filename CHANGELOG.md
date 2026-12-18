@@ -165,6 +165,8 @@ CodeChicken Lib `port.3`.
 - Crystal Quarry: old wording fixed in tooltips, messages and the JEI page: the Ore Scanner's map is on the Jobs tab,
   "Mine: Liquids only" in place of "Drain only", Cancel job in place of "Clear it", the box presets by their button
   names, and the JEI page says a quarry mines a lane, a box or a tunnel (#542).
+- Crystal Quarry: a retired Laser Muffler now points to the Sound volume in Quarry settings (it named the Modules
+  page), and the Liquid Void tooltip reads "Needed for Mine: Liquids only" (#553).
 - The 14 features that were off by default are now on: Crystal Weave, Soul Spawners, Rift Nexus, Launch Pads,
   Elevator Crystals, Chaos Lances, Laser Drills and the Restore module, Enchanters, Repair Stations, Disenchanters,
   Shield Gauntlets, Crystal Quarries and Chrono Crystals (the owner's decision). Servers can still switch any of them

@@ -17,7 +17,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * #511 part 2: the Crystal Quarry's preview in the world. The Preview toggle on the controller's screen shows the area its
+ * #511 part 2: the Crystal Quarry's preview in the world. Show area in world on the controller's screen shows the area its
  * setup would mine (the plan's outline, {@link QuarryMath.Plan#bounds}): lines in the tier's colour ({@link BoxOutline}),
  * red when the setup is refused (over the cap or the tier's box), and faint see-through faces so the box reads through
  * the ground. One quarry at a time; it stays after the screen closes, and goes when toggled off, when the controller is
