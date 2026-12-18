@@ -313,6 +313,15 @@ CodeChicken Lib `port.3`.
 
 ### Fixed
 
+- Crystal Quarry fixes from a code review (#540): an idle or stopped quarry lets go of its own chunk after a server
+  restart; cables placed before the quarry was built get power in once it forms; an old Turn lane too wide for the
+  tier loads as a plain Lane (it was refused or dropped from the queue); held enchanted books and other items with
+  data-pack parts survive a reload (also a Soul Spawner's card slots); a box may start at most its tier's tunnel range
+  from the quarry; Mine: Liquids only belongs to each job, so it no longer carries over to queued jobs; Save #n works
+  with a full queue; Mark and Liquids only work while editing a queued job during a running one; an old Creative
+  quarry with its Muffler on loads muffled; a Rift Output moved to the held items keeps its channel; the Ore Scanner no
+  longer skips Tunnel pieces; the dropped controller no longer carries the kept ground; another player's refused press
+  no longer shows on everyone's status line.
 - Crystal Quarry: mined blocks now break with their own sound (stone like stone, dirt like dirt) and break particles,
   at most twice a second a head and at the quarry's Sound volume, and each head's beam ends on the block it is mining
   (#526).

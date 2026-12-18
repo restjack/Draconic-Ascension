@@ -12,6 +12,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** #527: the Restore button: which area, the second press, the cost sums; the redesign's feed rule and speed hook. */
 class QuarryFillTest {
+    /** #540: one cost look every ESTIMATE_GAP ticks at most, whatever presses and Fill with changes come between. */
+    @Test
+    void estimateRateLimit() {
+        assertFalse(QuarryFill.tooSoon(Long.MIN_VALUE, 0), "the first look");
+        assertTrue(QuarryFill.tooSoon(100, 100));
+        assertTrue(QuarryFill.tooSoon(100, 100 + QuarryFill.ESTIMATE_GAP - 1));
+        assertFalse(QuarryFill.tooSoon(100, 100 + QuarryFill.ESTIMATE_GAP));
+        assertFalse(QuarryFill.tooSoon(100, 50), "time went back (a world loaded): not held");
+    }
+
     @Test
     void area() {
         assertEquals(QuarryFill.Area.RUNNING, QuarryFill.area(true, true, false, false));

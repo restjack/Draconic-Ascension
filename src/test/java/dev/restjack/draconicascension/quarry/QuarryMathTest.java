@@ -92,6 +92,53 @@ class QuarryMathTest {
         assertArrayEquals(new int[]{16, 10 - 64, 0, 48, 319 - 10 + 1, 32}, new int[]{e.bx(), e.by(), e.bz(), e.bw(), e.bh(), e.bl()});
     }
 
+    /**
+     * #540: a Turn lane whose Box would be wider than the tier allows (Drake: 1 wide, 4 long, so 32 x 64 against a 32
+     * side) stays the plain Lane rather than load as a Box every Start refuses; one that fits becomes its Box.
+     */
+    @Test
+    void turnLaneTooWideStaysALane() {
+        QuarryMath.Spec lane = QuarryMath.Spec.DEFAULT.withLane(QuarryMath.NORTH, 4, QuarryMath.FLOOR_BEDROCK);
+        int side = QuarryMath.boxSide(U, QuarryMath.DRAKE);
+        QuarryMath.Spec kept = QuarryMath.unturn(lane, 1, side, 5, 70, 9, -64, 319);
+        assertEquals(QuarryMath.LANE, kept.mode(), "too wide: still a Lane");
+        assertEquals(lane, kept);
+        QuarryMath.Spec one = QuarryMath.unturn(lane.withLane(QuarryMath.NORTH, 1, QuarryMath.FLOOR_BEDROCK), 1, side, 5, 70, 9, -64, 319);
+        assertEquals(QuarryMath.BOX, one.mode(), "1 long: 32 x 16, it fits");
+        assertNull(QuarryMath.refusal(one, QuarryMath.plan(one, U, QuarryMath.DRAKE, 5, 70, 9, -64, 319), U, QuarryMath.DRAKE));
+    }
+
+    /** #540: a box far from the controller is refused (box_far); a corner sent far out never overflows a sum. */
+    @Test
+    void boxDistanceIsCapped() {
+        int range = QuarryMath.boxRange(U, QuarryMath.DRAKE);
+        assertEquals(QuarryMath.boxSide(U, QuarryMath.DRAKE) + QuarryMath.GAP, range);
+        QuarryMath.Spec near = QuarryMath.Spec.DEFAULT.withMode(QuarryMath.BOX).withBox(QuarryMath.SIDE_MARKED, range, -5, -3, 16, 6, 16);
+        assertEquals(range, QuarryMath.boxDistance(near));
+        assertNull(QuarryMath.refusal(near, QuarryMath.plan(near, U, QuarryMath.DRAKE, 0, 64, 0, -64, 319), U, QuarryMath.DRAKE));
+        QuarryMath.Spec far = near.withBox(QuarryMath.SIDE_MARKED, -range - 16, -5, 0, 16, 6, 16);
+        assertEquals(range + 1, QuarryMath.boxDistance(far), "west of it: from its east edge");
+        assertEquals("box_far", QuarryMath.refusal(far, QuarryMath.plan(far, U, QuarryMath.DRAKE, 0, 64, 0, -64, 319), U, QuarryMath.DRAKE));
+        QuarryMath.Spec over = near.withBox(QuarryMath.SIDE_MARKED, -8, -5, -8, 16, 6, 16);
+        assertEquals(0, QuarryMath.boxDistance(over), "round the controller");
+        QuarryMath.Spec huge = near.withBox(QuarryMath.SIDE_MARKED, Integer.MAX_VALUE - 3, -5, Integer.MIN_VALUE + 2, 16, 6, Integer.MAX_VALUE);
+        assertEquals(QuarryMath.BOX_LIMIT, huge.bx());
+        assertEquals(-QuarryMath.BOX_LIMIT, huge.bz());
+        assertEquals(QuarryMath.BOX_LIMIT, huge.bl());
+        QuarryMath.Spec farOnly = huge.withBox(QuarryMath.SIDE_MARKED, huge.bx(), -5, huge.bz(), 16, 6, 16);
+        assertEquals("box_far", QuarryMath.refusal(farOnly, QuarryMath.plan(farOnly, U, QuarryMath.DRAKE, 29_999_000, 64, 29_999_000, -64, 319), U, QuarryMath.DRAKE));
+    }
+
+    /** #540: Drain only belongs to the job: a copy with it keeps everything else; Lane, Box and Tunnel changes keep it. */
+    @Test
+    void drainGoesWithTheSpec() {
+        QuarryMath.Spec d = QuarryMath.Spec.DEFAULT.withDrain(true);
+        assertTrue(d.drain());
+        assertFalse(QuarryMath.Spec.DEFAULT.drain());
+        assertEquals(QuarryMath.Spec.DEFAULT, d.withDrain(false));
+        assertTrue(d.withMode(QuarryMath.BOX).withLane(QuarryMath.EAST, 3, 10).resized(8, 8, 8).onSide(QuarryMath.SOUTH).drain());
+    }
+
     @Test
     void cursorGoesTopDownLayerByLayer() {
         QuarryMath.Cursor c = new QuarryMath.Cursor();

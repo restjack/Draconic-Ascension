@@ -168,6 +168,15 @@ public final class QuarryMath {
                 Math.max(1, maxY - bottom + 1), (maxCz - minCz + 1) * 16);
     }
 
+    /**
+     * #540: an old Turn lane as the Box it covered ({@link #turnBox}) when that Box fits the tier ({@code boxSide}); one
+     * too wide stays the plain Lane it was (Turn dropped), so it is never refused or dropped from the queue.
+     */
+    public static Spec unturn(Spec s, int width, int boxSide, int px, int py, int pz, int minY, int maxY) {
+        Spec b = turnBox(s, width, px, py, pz, minY, maxY);
+        return b.bw() > boxSide || b.bl() > boxSide ? s : b;
+    }
+
     public static int dx(int dir) {
         return switch (Math.floorMod(dir, 4)) {
             case EAST -> 1;
@@ -284,6 +293,8 @@ public final class QuarryMath {
     public static final int LIGHT_EVERY = 8;
     /** Jobs waiting in the queue at most. */
     public static final int QUEUE_MAX = 6;
+    /** #540: the most a box's corner (relative) and size may be, so sums with a world position never overflow. */
+    public static final int BOX_LIMIT = 1 << 24;
     /** The distance from the controller to a box or tunnel's near edge: just past the casings. */
     public static final int GAP = 2;
 
@@ -299,16 +310,18 @@ public final class QuarryMath {
      * square), length in blocks, the floor Y relative to the controller, floor and lights on or off. The direction is
      * the Lane's and the Tunnel's; the box keeps its own side. #537: {@code after}, the blocks a Tunnel goes along its
      * direction past the casings before it starts (0: just past them); {@code tmark}: the Tunnel's start was marked with
-     * the Laser Drill at ({@code tx}, {@code tz}) relative to the controller (then {@code after} is not used).
+     * the Laser Drill at ({@code tx}, {@code tz}) relative to the controller (then {@code after} is not used). #540:
+     * {@code drain}, Drain only (Mine: Liquids only) belongs to the job, so a queued job keeps its own; the box's corner
+     * and size are held to {@link #BOX_LIMIT} so no sum with them overflows (a far box is refused, {@link #refusal}).
      */
     public record Spec(int mode, int dir, int length, int floor,
                        int side, int bx, int by, int bz, int bw, int bh, int bl,
-                       int tsize, int tlength, int ty, boolean lights, int after, boolean tmark, int tx, int tz) {
+                       int tsize, int tlength, int ty, boolean lights, int after, boolean tmark, int tx, int tz, boolean drain) {
         public static final Spec DEFAULT = defaults();
 
         private static Spec defaults() {
             int[] at = placeBox(NORTH, 16, 16);
-            return new Spec(LANE, NORTH, 4, FLOOR_BEDROCK, NORTH, at[0], -15, at[1], 16, 16, 16, TUNNEL_MIN, 32, 0, true, 0, false, 0, 0);
+            return new Spec(LANE, NORTH, 4, FLOOR_BEDROCK, NORTH, at[0], -15, at[1], 16, 16, 16, TUNNEL_MIN, 32, 0, true, 0, false, 0, 0, false);
         }
 
         public Spec {
@@ -316,25 +329,28 @@ public final class QuarryMath {
             dir = Math.floorMod(dir, 4);
             length = Math.max(1, length);
             side = side < 0 ? SIDE_MARKED : Math.floorMod(side, 4);
-            bw = Math.max(1, bw);
-            bh = Math.max(1, bh);
-            bl = Math.max(1, bl);
+            bx = Math.max(-BOX_LIMIT, Math.min(BOX_LIMIT, bx));
+            by = Math.max(-BOX_LIMIT, Math.min(BOX_LIMIT, by));
+            bz = Math.max(-BOX_LIMIT, Math.min(BOX_LIMIT, bz));
+            bw = Math.max(1, Math.min(BOX_LIMIT, bw));
+            bh = Math.max(1, Math.min(BOX_LIMIT, bh));
+            bl = Math.max(1, Math.min(BOX_LIMIT, bl));
             tsize = Math.max(TUNNEL_MIN, Math.min(TUNNEL_MAX, tsize));
             tlength = Math.max(1, Math.min(TUNNEL_LENGTH_MAX, tlength));
             after = Math.max(0, after);
         }
 
         public Spec withMode(int m) {
-            return new Spec(m, dir, length, floor, side, bx, by, bz, bw, bh, bl, tsize, tlength, ty, lights, after, tmark, tx, tz);
+            return new Spec(m, dir, length, floor, side, bx, by, bz, bw, bh, bl, tsize, tlength, ty, lights, after, tmark, tx, tz, drain);
         }
 
         public Spec withLane(int d, int len, int fl) {
-            return new Spec(mode, d, len, fl, side, bx, by, bz, bw, bh, bl, tsize, tlength, ty, lights, after, tmark, tx, tz);
+            return new Spec(mode, d, len, fl, side, bx, by, bz, bw, bh, bl, tsize, tlength, ty, lights, after, tmark, tx, tz, drain);
         }
 
         /** The box as it is (corner and size; {@code sd}: the side it sits on or {@link #SIDE_MARKED}). */
         public Spec withBox(int sd, int x, int y, int z, int w, int h, int l) {
-            return new Spec(mode, dir, length, floor, sd, x, y, z, w, h, l, tsize, tlength, ty, lights, after, tmark, tx, tz);
+            return new Spec(mode, dir, length, floor, sd, x, y, z, w, h, l, tsize, tlength, ty, lights, after, tmark, tx, tz, drain);
         }
 
         /**
@@ -355,12 +371,17 @@ public final class QuarryMath {
         }
 
         public Spec withTunnel(int size, int len, int y, boolean l) {
-            return new Spec(mode, dir, length, floor, side, bx, by, bz, bw, bh, bl, size, len, y, l, after, tmark, tx, tz);
+            return new Spec(mode, dir, length, floor, side, bx, by, bz, bw, bh, bl, size, len, y, l, after, tmark, tx, tz, drain);
         }
 
         /** #537: where the Tunnel starts: {@code a} blocks past the casings, or (marked) at ({@code x}, {@code z}). */
         public Spec withStart(int a, boolean marked, int x, int z) {
-            return new Spec(mode, dir, length, floor, side, bx, by, bz, bw, bh, bl, tsize, tlength, ty, lights, a, marked, x, z);
+            return new Spec(mode, dir, length, floor, side, bx, by, bz, bw, bh, bl, tsize, tlength, ty, lights, a, marked, x, z, drain);
+        }
+
+        /** #540: Drain only (shown as Mine: Liquids only) for this job; a Tunnel always digs, so it never has it. */
+        public Spec withDrain(boolean d) {
+            return new Spec(mode, dir, length, floor, side, bx, by, bz, bw, bh, bl, tsize, tlength, ty, lights, after, tmark, tx, tz, d);
         }
 
         /** The box's top Y (relative to the controller). */
@@ -582,6 +603,21 @@ public final class QuarryMath {
         return boxSide(u, tier);
     }
 
+    /**
+     * #540: how far a box may be from the controller: its nearest block at most the tunnel's range past the casings'
+     * {@link #GAP} (a box on a side with Start after at its top sits right there).
+     */
+    public static int boxRange(Tuning u, int tier) {
+        return tunnelRange(u, tier) + GAP;
+    }
+
+    /** #540: blocks from the controller to the box's nearest block, along x or z, whichever is more (0: over it). */
+    public static int boxDistance(Spec s) {
+        long x1 = (long) s.bx() + s.bw() - 1, z1 = (long) s.bz() + s.bl() - 1;
+        long dx = s.bx() > 0 ? s.bx() : x1 < 0 ? -x1 : 0, dz = s.bz() > 0 ? s.bz() : z1 < 0 ? -z1 : 0;
+        return (int) Math.min(Integer.MAX_VALUE, Math.max(dx, dz));
+    }
+
     /** The tunnel's blocks across and along for a spec, relative to the controller: {minX, minZ, maxX, maxZ}. */
     public static int[] tunnelRect(Spec s) {
         int d = s.dir(), dx = dx(d), dz = dz(d), rx = -dz, rz = dx;
@@ -614,9 +650,13 @@ public final class QuarryMath {
         }
     }
 
-    /** Why a spec can't run (a refusal's key) or null: over the cap, or a box wider than the tier allows. */
+    /**
+     * Why a spec can't run (a refusal's key) or null: over the cap, a box wider than the tier allows, or (#540) a box
+     * further from the controller than {@link #boxRange}.
+     */
     public static @org.jetbrains.annotations.Nullable String refusal(Spec s, Plan p, Tuning u, int tier) {
         if (s.mode() == BOX && (s.bw() > boxSide(u, tier) || s.bl() > boxSide(u, tier))) return "box_too_wide";
+        if (s.mode() == BOX && boxDistance(s) > boxRange(u, tier)) return "box_far";
         if (p.chunks() > Math.max(0, u.maxChunks())) return "too_big";
         return null;
     }
