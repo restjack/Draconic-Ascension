@@ -31,7 +31,7 @@ public final class QuarryConfig {
     private static final ModConfigSpec.IntValue COST_SILK, COST_SHEARS, COST_LIQUID_VOID, COST_FILTER, COST_RESTORE;
     /** Part 4b: the quarry's own modules' costs, and [crystalQuarry.moduleEffect]. */
     private static final ModConfigSpec.IntValue COST_SPEED, COST_EFFICIENCY, COST_ORE_SCANNER, COST_EXTRA_HEAD, COST_AUTO_SMELT,
-            COST_CLEAN_CUT, COST_MOB_GUARD, COST_LAVA_POWER, COST_RIFT_OUTPUT, SPEED_PERCENT, EFFICIENCY_SLOW;
+            COST_CLEAN_CUT, COST_MOB_GUARD, COST_LAVA_POWER, COST_RIFT_OUTPUT, SPEED_PERCENT, EFFICIENCY_SLOW, EXTRA_HEAD_PERCENT, VERSION;
     private static final ModConfigSpec.LongValue LAVA_OP;
 
     static {
@@ -57,7 +57,8 @@ public final class QuarryConfig {
                 .defineInRange("liquidSolidifyPercent", QuarryMath.SOLIDIFY_PERCENT, 0, 1000);
         for (int t = 0; t < TIERS; t++) {
             B.push(TIER_NAMES[t]);
-            SPEED[t] = B.comment("Blocks mined per second.").defineInRange("blocksPerSecond", d.speed()[t], 0.05, 4096.0);
+            SPEED[t] = B.comment("Blocks mined per second with one head (each Extra Head adds moduleEffect.extraHeadPercent of it).")
+                    .defineInRange("blocksPerSecond", d.speed()[t], 0.05, 4096.0);
             COST[t] = B.comment("OP per block mined, before the distance fee. Creative: free whatever this says.")
                     .defineInRange("opPerBlock", d.opPerBlock()[t], 0L, 1_000_000_000L);
             FEE[t] = B.comment("Distance fee: percent of the cost added for each chunk between the controller's chunk and the",
@@ -95,12 +96,26 @@ public final class QuarryConfig {
         QuarryModules.Effects fx = QuarryModules.Effects.DEFAULT;
         B.comment("What the quarry's own modules do (part 4b).").push("moduleEffect");
         SPEED_PERCENT = B.comment("Each Speed module adds this many percent of the tier's blocks a second.").defineInRange("speedPercent", fx.speedPercent(), 0, 1000);
+        EXTRA_HEAD_PERCENT = B.comment("Each head past the first (Extra Head modules) adds this many percent of the tier's blocks a second;",
+                "the heads share the quarry's speed (50: two heads mine 1.5x, three 2x). 100: each head as fast as one alone.",
+                "Like every number here it applies when the file is saved or reloaded, no restart needed.")
+                .defineInRange("extraHeadPercent", QuarryMath.EXTRA_HEAD_PERCENT, 0, 1000);
         EFFICIENCY_SLOW = B.comment("Each Efficiency module makes the quarry this many percent slower (one after another).")
                 .defineInRange("efficiencySlowPercent", fx.efficiencySlowPercent(), 0, 90);
         LAVA_OP = B.comment("Lava to Power: OP for each lava source the quarry pumps away (what its store has room for).")
                 .defineInRange("lavaOP", fx.lavaOP(), 0L, 100_000_000L);
         B.pop();
+        VERSION = B.comment("Draconic Ascension's own record of the one-time updates this section has had. Leave it as it is.",
+                "1 (#572): blocksPerSecond still at the old defaults (2 / 4 / 16 / 64 / 128) moved to the new ones (1 / 2 / 6 / 16 / 48) once.")
+                .defineInRange(QuarrySpeedMigration.VERSION_KEY, 0, 0, 1000);
         B.pop();
+    }
+
+    private static volatile int extraHeadPercent = QuarryMath.EXTRA_HEAD_PERCENT;
+
+    /** #572: each head past the first adds this many percent of one head's speed (the default until the file is loaded). */
+    public static int extraHeadPercent() {
+        return extraHeadPercent;
     }
 
     private static volatile QuarryModules.Costs moduleCosts = QuarryModules.Costs.DEFAULT;
@@ -140,6 +155,7 @@ public final class QuarryConfig {
                     COST_CLEAN_CUT.get(), COST_MOB_GUARD.get(), COST_LAVA_POWER.get(), COST_RIFT_OUTPUT.get());
             moduleEffects = new QuarryModules.Effects(SPEED_PERCENT.get(), EFFICIENCY_SLOW.get(), LAVA_OP.get(),
                     SOLIDIFY.get());
+            extraHeadPercent = EXTRA_HEAD_PERCENT.get(); // #572
         }
     }
 
@@ -149,6 +165,7 @@ public final class QuarryConfig {
             tuning = QuarryMath.Tuning.DEFAULT;
             moduleCosts = QuarryModules.Costs.DEFAULT;
             moduleEffects = QuarryModules.Effects.DEFAULT;
+            extraHeadPercent = QuarryMath.EXTRA_HEAD_PERCENT;
         }
     }
 

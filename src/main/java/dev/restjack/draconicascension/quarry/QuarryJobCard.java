@@ -54,6 +54,20 @@ public final class QuarryJobCard {
         return (long) Math.ceil(ticks / 20.0 * (1 - progress) / progress);
     }
 
+    /**
+     * #573: a running job that waits now (no power, storage full, out of dirt and stone, blocked, a redstone pause...):
+     * the card says "waiting" instead of a time left.
+     */
+    public static boolean waiting(QuarryMath.State s) {
+        return s != QuarryMath.State.RUNNING && s != QuarryMath.State.RESTORING && s != QuarryMath.State.LOADING
+                && s != QuarryMath.State.FINISHED && s != QuarryMath.State.IDLE;
+    }
+
+    /** #573: the job puts land back now (or waits for dirt and stone to do so): the status line says Restoring. */
+    public static boolean restoring(QuarryMath.State s) {
+        return s == QuarryMath.State.RESTORING || s == QuarryMath.State.NO_BLOCKS;
+    }
+
     private static double clamp(double d) {
         return Double.isNaN(d) ? 0 : Math.max(0, Math.min(1, d));
     }

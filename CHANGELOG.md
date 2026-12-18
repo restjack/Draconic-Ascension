@@ -182,6 +182,9 @@ CodeChicken Lib `port.3`.
 - Chrono Crystal: the Drake crystal now takes a Dragon Heart (in place of the sugar), so it comes after the Ender
   Dragon (#561). The Draconic one now needs 2 Awakened Cores, a Draconic Energy Core and 2 Awakened Draconium Ingots
   (128M OP), the Chaotic one 2 Chaotic Cores, a Chaotic Energy Core and a Chaos Shard (1,000M OP) (#567).
+- Crystal Quarry is slower: 1 / 2 / 6 / 16 / 48 blocks a second by tier (was 2 / 4 / 16 / 64 / 128), and each
+  Extra Head adds half a head's speed instead of a whole one (new `extraHeadPercent`, 50). An old server file still
+  at the old speeds gets the new ones once; speeds you had changed stay (#572).
 - The jar (#552): a new Mods list description of the mod as it is now, DA's licence in `META-INF/LICENSE.md`, the
   mod name and version in the jar manifest (shown in crash reports), and a smaller jar: the old inverted lights and
   lamps, which become the plain block when their chunk loads, have one look each instead of every state.
@@ -358,6 +361,18 @@ CodeChicken Lib `port.3`.
 
 ### Fixed
 
+- Crystal Quarry Restore: when it waits for dirt and stone it says why: a storage that holds some but whose side
+  only takes items in (a new Team or Personal Rift Vault) is named with that side; it also takes from the Rift
+  Output's vault; the status line says Restoring chunk, and the Jobs card says waiting instead of a time (#573).
+- Crystal Quarry: Keep structures and geodes mines fossils, like mineshafts, so none is left floating in the pit (#571).
+- Crystal Quarry: when a chunk is done it is swept once: sand or gravel that fell into the pit and stray blocks
+  are mined (not what Keep structures, the edge seals or the sand rule keep); the end message gives the count (#570).
+- Crystal Quarry: the running frame is a full outline round the chunk being mined, level on uneven ground, with
+  a beam down each corner to the layer being dug, in place of the four corner brackets (#556).
+- Crystal Quarry: with Extra Heads, a head that gets a layer ahead waits for the others, so the heads go down
+  together and the pit floor stays even (#557).
+- Crystal Quarry: a Draconic Evolution Energy I/O Crystal set to Output on the Quarry Crystal or a casing now fills
+  the quarry to the top; it gave nothing before, because the parts had no block entity (#562).
 - Crystal Quarry fixes from a code review (#540): an idle or stopped quarry lets go of its own chunk after a server
   restart; cables placed before the quarry was built get power in once it forms; an old Turn lane too wide for the
   tier loads as a plain Lane (it was refused or dropped from the queue); held enchanted books and other items with

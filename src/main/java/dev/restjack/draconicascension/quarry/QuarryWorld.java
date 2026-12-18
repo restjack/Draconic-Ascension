@@ -262,20 +262,30 @@ public final class QuarryWorld {
         return null;
     }
 
+    /**
+     * #571: a structure Keep structures does not keep: a mineshaft (by its type, or a mod's mineshaft by its id) or a
+     * fossil (any structure whose id names one; the game's own fossils are features, not structures, and are mined as
+     * plain blocks). Real buildings (strongholds, dungeons, ancient cities and the like) stay kept.
+     */
+    public static boolean minedAnyway(boolean mineshaft, String id) {
+        String path = id.substring(id.indexOf(':') + 1).toLowerCase(java.util.Locale.ROOT);
+        return mineshaft || path.contains("mineshaft") || path.contains("fossil");
+    }
+
     /** #535: a structure with pieces in a chunk: its id path ("stronghold"), its middle, and its pieces' boxes there. */
     public record Structure(String id, BlockPos at, List<BoundingBox> boxes) {}
 
     /**
      * #535: the structures with a piece in this chunk, each with the boxes of its pieces that reach into the chunk.
      * Mineshafts are left out: they run under most of the world, so keeping them would leave tunnels hanging in nearly
-     * every chunk.
+     * every chunk. #571: fossils too ({@link #minedAnyway}): left alone they float in the empty pit.
      */
     public static List<Structure> structures(ServerLevel level, int cx, int cz) {
         var reg = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
         BoundingBox chunk = new BoundingBox(cx << 4, level.getMinY(), cz << 4, (cx << 4) + 15, level.getMaxY(), (cz << 4) + 15);
         List<Structure> out = new java.util.ArrayList<>();
         for (StructureStart st : level.structureManager().startsForStructure(new ChunkPos(cx, cz),
-                s -> s.type() != net.minecraft.world.level.levelgen.structure.StructureType.MINESHAFT)) {
+                s -> !minedAnyway(s.type() == net.minecraft.world.level.levelgen.structure.StructureType.MINESHAFT, String.valueOf(reg.getKey(s))))) {
             if (!st.isValid()) continue;
             List<BoundingBox> boxes = new java.util.ArrayList<>();
             for (StructurePiece p : st.getPieces()) if (p.getBoundingBox().intersects(chunk)) boxes.add(p.getBoundingBox());

@@ -15,7 +15,7 @@ class QuarryMathTest {
 
     @Test
     void tierNumbersAsDecided() {
-        assertArrayEquals(new double[]{2, 4, 16, 64, 128}, U.speed());
+        assertArrayEquals(new double[]{1, 2, 6, 16, 48}, U.speed()); // #572
         assertArrayEquals(new long[]{5_000, 4_000, 3_200, 2_500, 0}, U.opPerBlock());
         assertArrayEquals(new int[]{1, 1, 2, 3, 3}, U.laneWidth());
         assertArrayEquals(new int[]{1, 1, 2, 3, 3}, QuarryMath.HEADS);
@@ -336,7 +336,7 @@ class QuarryMathTest {
         QuarryMath.Estimate e = QuarryMath.estimate(plan(s), U, QuarryMath.DRAKE, 0, 64, 0);
         assertEquals(400, e.blocks());
         assertEquals(400L * 5_000, e.op(), "all in the controller's chunk: no fee");
-        assertEquals(200, e.seconds(), "2 blocks a second");
+        assertEquals(400, e.seconds(), "1 block a second (#572)");
         long day = 86_400_000L;
         assertFalse(QuarryMath.forgotten(10 * day, 4 * day, 7));
         assertTrue(QuarryMath.forgotten(11 * day, 4 * day, 7));

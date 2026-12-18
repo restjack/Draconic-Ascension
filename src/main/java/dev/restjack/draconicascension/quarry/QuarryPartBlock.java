@@ -19,8 +19,8 @@ import java.util.List;
 
 /**
  * Crystal Quarry parts (#511): the Quarry Casing (eight round the controller; power and output go through them) and the
- * Quarry Crystal (on top of the controller). Plain blocks with no block entity: the controller checks its multiblock
- * every tick, and the casings hand energy to it through a block capability ({@link Quarries}). Part 5: the overlay
+ * Quarry Crystal (on top of the controller). The controller checks its multiblock every tick, and the parts hand energy
+ * to it through a block capability ({@link Quarries}); their block entity is empty (#562, {@link QuarryPartTile}). Part 5: the overlay
  * ({@link QuarryOverlay}) shows on the parts too. Using a casing or the crystal of a formed quarry acts as using its
  * controller (the controller is boxed in once built): the screen opens, a module item goes in ({@link Quarries#formedOf}).
  * <p>
@@ -28,7 +28,8 @@ import java.util.List;
  * casing's stripes glow (an emissive layer in the model) and join into one ring round the base. The crystal adds its
  * status ({@link QuarryCrystalBlock}).
  */
-public class QuarryPartBlock extends com.brandon3055.brandonscore.blocks.BlockBCore implements com.brandon3055.brandonscore.api.hud.IHudBlock {
+public class QuarryPartBlock extends com.brandon3055.brandonscore.blocks.BlockBCore implements com.brandon3055.brandonscore.api.hud.IHudBlock,
+        net.minecraft.world.level.block.EntityBlock {
     /** {@code casing} or {@code crystal}: the tooltip's words. */
     public final String part;
 
@@ -39,6 +40,12 @@ public class QuarryPartBlock extends com.brandon3055.brandonscore.blocks.BlockBC
         super(properties);
         this.part = part;
         registerDefaultState(stateDefinition.any().setValue(FORMED, false));
+    }
+
+    /** #562: an empty block entity, so a DE I/O crystal set to Output gives power to the part ({@link QuarryPartTile}). */
+    @Override
+    public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new QuarryPartTile(pos, state);
     }
 
     @Override
