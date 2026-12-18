@@ -424,6 +424,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public int testVoided, testTanked, testFiltered;
     /** GameTests only (#576): liquid sources sent to the Rift Output's Rift Tank channel. */
     public int testRiftTanked;
+    /** GameTests only (#588): loose items picked up from the pieces worked on. */
+    public int testPickedUp;
     /** GameTests only (#589): the last seed check against the ring round the area. */
     public dev.restjack.draconicascension.laserdrill.LaserRestore.@Nullable Verdict testRingSeed;
     /** GameTests only (#577): water sources put back by Restore, and of them edge seals turned back into water. */
@@ -2063,6 +2065,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             else if (restorePlaced == 0 && swept > 0) ok("swept", NumberFormat.full(swept)); // #570
             return finish(sl);
         }
+        if (!onlyJob && pending.isEmpty() && Math.floorMod(sl.getGameTime() + worldPosition.asLong(), QuarryMath.PICKUP_TICKS) == 0)
+            pickUp(sl, pl, m); // #588
         int percent = QuarryModules.percent(moduleCosts(), m);
         State out = null;
         boolean shown = false;
@@ -2612,6 +2616,36 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         testPlugsKept = made.size();
         setChanged();
         return null;
+    }
+
+    /**
+     * #588 (built in, the owner's pick): the loose items lying in each piece a head works on, inside the frame from the
+     * piece's top down, go to Output like mined drops (the Filter's Void rules apply), about once a second. An item
+     * still under its pickup delay, or only just dropped ({@link QuarryMath#pickable}), is left, so a player can still
+     * throw things in on purpose.
+     */
+    private void pickUp(ServerLevel sl, Plan pl, QuarryModules.Active m) {
+        var rules = m.filter() ? filterRules() : null;
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        for (int h = 0; h < heads(); h++) {
+            int i = head(h).index;
+            if (i < 0 || i >= pl.total() || !seen.add(i)) continue;
+            Part part = pl.part(i);
+            if (!sl.hasChunk(part.cx(), part.cz())) continue;
+            var box = new net.minecraft.world.phys.AABB(part.x0(), Math.max(part.bottom(), sl.getMinY()), part.z0(),
+                    part.x1() + 1, Math.min(part.top(), sl.getMaxY()) + 2, part.z1() + 1);
+            for (var e : sl.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box,
+                    it -> it.isAlive() && QuarryMath.pickable(it.hasPickUpDelay(), it.getAge()))) {
+                ItemStack d = e.getItem().copy();
+                e.discard();
+                if (d.isEmpty()) continue;
+                testPickedUp += d.getCount();
+                if (rules != null && dev.restjack.draconicascension.laserdrill.LaserFilters.decide(rules, Math.min(tier, QuarryMath.CHAOTIC), d)
+                        == dev.restjack.draconicascension.laserdrill.LaserFilter.VOID) continue;
+                dropped(m, d);
+            }
+        }
+        if (!pending.isEmpty()) flush(sl);
     }
 
     /** No restore pass: the kept ground and the pass's place go (the last pass's counts stay for the status until a new job). */

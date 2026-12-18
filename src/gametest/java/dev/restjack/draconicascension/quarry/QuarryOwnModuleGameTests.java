@@ -64,7 +64,8 @@ public final class QuarryOwnModuleGameTests {
                 new DAGameTests.Test("quarry_own_module_mob_guard_ward", box, 200, QuarryOwnModuleGameTests::mobGuardWard),
                 new DAGameTests.Test("quarry_own_module_lava_power", box, 200, QuarryOwnModuleGameTests::lavaPower),
                 new DAGameTests.Test("quarry_own_module_rift_output", box, 200, QuarryOwnModuleGameTests::riftOutput),
-                new DAGameTests.Test("quarry_own_module_rift_output_tank", box, 200, QuarryOwnModuleGameTests::riftOutputTank));
+                new DAGameTests.Test("quarry_own_module_rift_output_tank", box, 200, QuarryOwnModuleGameTests::riftOutputTank),
+                new DAGameTests.Test("quarry_pick_up_items", box, 400, QuarryOwnModuleGameTests::pickUpItems));
     }
 
     static String id(QuarryModules.Kind k) {
@@ -676,6 +677,39 @@ public final class QuarryOwnModuleGameTests {
                     h.assertValueEqual(t.mined.get(), 0L, "nothing mined");
                     h.assertTrue(rift.channel().store.drain(water, Long.MAX_VALUE, true) == 3000, "3,000 mB in the linked channel");
                     h.assertTrue(near.channel().store.drain(water, Long.MAX_VALUE, true) == 0, "the touching tank stays empty");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * #588: two diamonds lying in the piece being mined go to the chest (built in, no module) about once a second; an
+     * item still under its pickup delay (just thrown by a player) stays where it is.
+     */
+    static void pickUpItems(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        fillF(h, s, 1, 1, Blocks.DIRT);
+        QuarryTile t = quarry(h, s, QuarryMath.DRAKE, 0.5);
+        boxInF(h, t, s, 2, 1, 2, 5, 1, 5);
+        var lvl = h.getLevel();
+        BlockPos a = h.absolutePos(s.inF(3, 2, 3)), b = h.absolutePos(s.inF(4, 2, 4));
+        var loose = new net.minecraft.world.entity.item.ItemEntity(lvl, a.getX() + 0.5, a.getY() + 0.1, a.getZ() + 0.5, new ItemStack(Items.DIAMOND, 2));
+        var thrown = new net.minecraft.world.entity.item.ItemEntity(lvl, b.getX() + 0.5, b.getY() + 0.1, b.getZ() + 0.5, new ItemStack(Items.EMERALD));
+        loose.setDeltaMovement(0, 0, 0);
+        thrown.setDeltaMovement(0, 0, 0);
+        thrown.setPickUpDelay(6000);
+        lvl.addFreshEntity(loose);
+        lvl.addFreshEntity(thrown);
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> ok(h, t.start(null), "Start"))
+                .thenWaitUntil(() -> h.assertValueEqual(t.testPickedUp, 2, "the two diamonds picked up"))
+                .thenExecute(() -> {
+                    h.assertTrue(!loose.isAlive(), "the diamonds are gone from the pit");
+                    h.assertValueEqual(countIn(h, chest(s), Items.DIAMOND), 2, "two diamonds in the chest");
+                    h.assertTrue(thrown.isAlive(), "the thrown emerald stays");
+                    ok(h, t.stop(null), "Stop");
+                    thrown.discard();
                 })
                 .thenSucceed();
     }

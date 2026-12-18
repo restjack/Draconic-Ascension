@@ -15,6 +15,8 @@ CodeChicken Lib `port.3`.
 
 ### Added
 
+- Crystal Quarry picks up loose items lying in the chunk it works on (#588), about once a second, into Output like
+  mined drops (the Filter's Void rules apply). Built in. Items just thrown by a player, or only just dropped, are left.
 - Crystal Quarry Restore puts water back (#577): where the land had water when its chunk was mined, water sources go
   back over the filled ground (free), and the edge ice against the water outside becomes water again. Lava stays out.
 - Chrono Crystal (#559): the screen is laid out like the Field Crystal's: Rad and Off per axis move and shape the cube

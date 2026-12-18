@@ -854,4 +854,15 @@ public final class QuarryMath {
         if (cost <= 0 || percent <= 0) return 0;
         return cost > Long.MAX_VALUE / percent ? Long.MAX_VALUE / 100 : cost * percent / 100;
     }
+
+    /** #588: how often (ticks) a working quarry picks up loose items, and how old (ticks) an item must be first. */
+    public static final int PICKUP_TICKS = 20, PICKUP_AGE = 60;
+
+    /**
+     * #588: may the quarry pick up a loose item: not while its pickup delay runs (just thrown by a player), and only once
+     * it has lain {@link #PICKUP_AGE} ticks (so a player sees what they dropped before it goes).
+     */
+    public static boolean pickable(boolean pickupDelay, int age) {
+        return !pickupDelay && age >= PICKUP_AGE;
+    }
 }

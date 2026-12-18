@@ -94,7 +94,7 @@ Liquids in the area never pour into the pit. Before the quarry mines a layer, th
 
 With **Liquid Void** fitted, water and lava are taken away instead, a source into a tank touching the quarry when one has room. With **Lava to Power**, lava sources become energy first. Other fluids are stepped over.
 
-Liquid outside the area is never touched. Where water or lava sits just outside the edge, the edge block is mined and its spot sealed with the liquid made solid. While a chunk is mined, its sides facing parts of the area not yet mined are sealed the same way. At the end, each block it made solid that no liquid touches any more is mined, so only the outer edge with liquid still outside stays sealed.
+Loose items lying in the chunk being mined (inside the frame) are picked up about once a second and go to Output with the drops; an item a player has just thrown stays a few seconds. Liquid outside the area is never touched. Where water or lava sits just outside the edge, the edge block is mined and its spot sealed with the liquid made solid. While a chunk is mined, its sides facing parts of the area not yet mined are sealed the same way. At the end, each block it made solid that no liquid touches any more is mined, so only the outer edge with liquid still outside stays sealed.
 
 A block on the top layer with sand or gravel right above it stays, so nothing falls in (Clean Cut mines it and puts stone back). When a chunk is done the quarry looks over it once more and mines what fell in or was left (sand that slid in, a stray block), but not what it keeps on purpose; the end message says how many.
 
