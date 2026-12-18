@@ -89,7 +89,11 @@ public final class CommandHelp {
             op("/da ward list [<player>]", "da.ward.list"),
             op("/da ward show <dimension> <pos>", "da.ward.show"),
             op("/da ward off <dimension> <pos>", "da.ward.off"),
-            op("/da ward on <dimension> <pos>", "da.ward.on"));
+            op("/da ward on <dimension> <pos>", "da.ward.on"),
+            // Celestial Manipulators (admins, #548)
+            op("/da celestial", "da.celestial"),
+            op("/da celestial clear", "da.celestial.clear.all"),
+            op("/da celestial clear <dimension> <pos>", "da.celestial.clear"));
 
     /** The rows help shows for a typed start ("/rift", "/rift party", "/rift set <channel>"), in table order. */
     public static List<Entry> under(String prefix, boolean isOp) {

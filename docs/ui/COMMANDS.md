@@ -110,3 +110,15 @@ trusted players: `show` says who may change it (the owner, or the owner's team).
 | `/da ward show <dimension> <pos>` | yes | one Ward: area corners, who may change it, state, power and settings | |
 | `/da ward off <dimension> <pos>` | yes | switch the Ward off (it stays placed) | |
 | `/da ward on <dimension> <pos>` | yes | switch it back on | |
+
+## Celestial Manipulators (#548)
+
+A Celestial Manipulator can lock the weather and change how fast the day runs for the whole server, and only one
+block holds each at a time. The list shows loaded blocks (a block holds neither while its chunk is not loaded) and
+any claim left from a crash. A clear is shown to the other ops and written on the celestial audit log line.
+
+| Command | Op | What it does | Old forms that still work |
+|---|---|---|---|
+| `/da celestial` | yes | every Celestial Manipulator set to lock the weather or change time speed: owner, dimension, position, weather lock, time speed; click a row to clear it | |
+| `/da celestial clear` | yes | clear the weather lock and set time speed back to normal on all of them | |
+| `/da celestial clear <dimension> <pos>` | yes | the same for one block | |

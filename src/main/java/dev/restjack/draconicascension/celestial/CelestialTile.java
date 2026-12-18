@@ -327,9 +327,58 @@ public class CelestialTile extends TileBCore implements MenuProvider, IInteractT
         d.changed();
     }
 
+    /**
+     * #548: loaded blocks on a server (not the client's copies), so {@code /da celestial} finds the ones set to lock
+     * the weather or change time speed. Server thread only; weak, so a block that is gone never stays here.
+     */
+    private static final java.util.Set<CelestialTile> LOADED = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+    /** #548: every loaded block on the server, in no order. */
+    public static java.util.List<CelestialTile> loaded() {
+        java.util.List<CelestialTile> out = new java.util.ArrayList<>();
+        for (CelestialTile t : LOADED) if (!t.isRemoved() && t.level instanceof ServerLevel) out.add(t);
+        return out;
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level instanceof ServerLevel) LOADED.add(this);
+    }
+
+    /** #548: the key this block holds the weather lock or time speed under in {@link CelestialData}. */
+    public String holderKey() {
+        return key();
+    }
+
+    /**
+     * #548 {@code /da celestial clear}: weather lock off and time speed back to normal, and the shared claims let go
+     * (the day speed goes back to 1x when it is still the one DA set). Logged on the celestial audit line. False when
+     * nothing was set.
+     */
+    public boolean adminClear(String by) {
+        boolean set = lockIndex() != LOCK_OFF || speedIndex() != NORMAL_RATE;
+        lock.set((byte) LOCK_OFF);
+        speed.set((byte) NORMAL_RATE);
+        if (level instanceof ServerLevel sl) {
+            CelestialData d = CelestialData.get(sl.getServer());
+            set |= key().equals(d.lockHolder) || key().equals(d.speedHolder);
+            releaseLock(d);
+            if (hasSpeed(tier)) releaseSpeed(sl, d);
+            dev.restjack.draconicascension.ManagedBytes.set(lockState, (byte) ST_OFF);
+            dev.restjack.draconicascension.ManagedBytes.set(speedState, (byte) ST_OFF);
+            if (set) dev.restjack.draconicascension.AuditLog.line(dev.restjack.draconicascension.AuditLog.Area.CELESTIAL,
+                    "Celestial Manipulator ({}) at {} in {}: weather lock and time speed cleared by {} (/da celestial clear)",
+                    TIER_NAMES[tier], worldPosition.toShortString(), sl.dimension().identifier(), by);
+        }
+        setChanged();
+        return set;
+    }
+
     /** Broken or unloaded: let go of the weather lock and time speed. */
     @Override
     public void setRemoved() {
+        LOADED.remove(this); // #548
         if (level instanceof ServerLevel sl && sl.getServer() != null && sl.getServer().overworld() != null) {
             try {
                 CelestialData d = CelestialData.get(sl.getServer());

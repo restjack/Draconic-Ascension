@@ -171,6 +171,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.compat.ComputerGameTests.tests()); // issue #460
             list.addAll(SteadyInHandGameTests.tests()); // issue #508
             list.addAll(WardCommandGameTests.tests()); // issue #547: /da ward
+            list.addAll(CelestialCommandGameTests.tests()); // issue #548: /da celestial
             all = List.copyOf(list);
         }
         return all;
