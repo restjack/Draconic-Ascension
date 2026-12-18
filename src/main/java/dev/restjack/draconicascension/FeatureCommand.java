@@ -41,6 +41,7 @@ public final class FeatureCommand {
                 .then(ExportCommand.node()) // #451: /da export [all [<pos>]|confirm], Vault items into vanilla containers
                 .then(WardCommand.node()) // #547: /da ward list|show|off|on
                 .then(CelestialCommand.node()) // #548: /da celestial [clear [<dimension> <pos>]]
+                .then(RetrogenCommand.node()) // #549: /da retrogen [show]
                 .then(Commands.literal("feature").executes(FeatureCommand::list)
                         .then(Commands.argument("key", StringArgumentType.word())
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(Features.ALL.stream().map(Features.Feature::key), b))

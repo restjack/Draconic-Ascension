@@ -172,6 +172,7 @@ public final class DAGameTests {
             list.addAll(SteadyInHandGameTests.tests()); // issue #508
             list.addAll(WardCommandGameTests.tests()); // issue #547: /da ward
             list.addAll(CelestialCommandGameTests.tests()); // issue #548: /da celestial
+            list.addAll(RetrogenCommandGameTests.tests()); // issue #549: /da retrogen
             all = List.copyOf(list);
         }
         return all;

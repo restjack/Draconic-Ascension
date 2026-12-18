@@ -43,6 +43,8 @@ CodeChicken Lib `port.3`.
   and switch a Ward off or back on without breaking it (#547).
 - `/da celestial` (ops): see which Celestial Manipulators lock the weather or change time speed, and clear one or
   all of them (#548).
+- `/da retrogen` (ops): whether retrogen is working, how many chunks are done and waiting, and the last chunk's
+  dimension; `/da retrogen show` adds its place (#549).
 - The Draconic Ascension advancement tab grows from 10 to 39 advancements that walk you up the tiers: Rift, Vault,
   portal, Weave, every machine family, Drake and Chaotic gear; a feature that is switched off shows none (#444).
 - ComputerCraft: computers can read Repair Stations, Enchanters, Compact Generators, Mob Grinders, Solar Crystals,

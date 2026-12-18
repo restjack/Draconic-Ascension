@@ -122,3 +122,13 @@ any claim left from a crash. A clear is shown to the other ops and written on th
 | `/da celestial` | yes | every Celestial Manipulator set to lock the weather or change time speed: owner, dimension, position, weather lock, time speed; click a row to clear it | |
 | `/da celestial clear` | yes | clear the weather lock and set time speed back to normal on all of them | |
 | `/da celestial clear <dimension> <pos>` | yes | the same for one block | |
+
+## Retrogen (#549)
+
+Retrogen puts Draconium ore into chunks made before Draconic Evolution was added. It has no switch: it works when
+Draconic Evolution's ore features are there.
+
+| Command | Op | What it does | Old forms that still work |
+|---|---|---|---|
+| `/da retrogen` | yes | is retrogen working, chunks done, chunks waiting, this run's counts, and the dimension of the last chunk it worked on (no coordinates) | |
+| `/da retrogen show` | yes | the same, with the last chunk's place | |

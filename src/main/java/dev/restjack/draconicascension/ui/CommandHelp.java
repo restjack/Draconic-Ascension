@@ -93,7 +93,10 @@ public final class CommandHelp {
             // Celestial Manipulators (admins, #548)
             op("/da celestial", "da.celestial"),
             op("/da celestial clear", "da.celestial.clear.all"),
-            op("/da celestial clear <dimension> <pos>", "da.celestial.clear"));
+            op("/da celestial clear <dimension> <pos>", "da.celestial.clear"),
+            // retrogen status (admins, #549)
+            op("/da retrogen", "da.retrogen"),
+            op("/da retrogen show", "da.retrogen.show"));
 
     /** The rows help shows for a typed start ("/rift", "/rift party", "/rift set <channel>"), in table order. */
     public static List<Entry> under(String prefix, boolean isOp) {
