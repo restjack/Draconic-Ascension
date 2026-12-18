@@ -675,9 +675,10 @@ def light(t):
         shapeless(i, [f"{MOD}:{ids(x)['light']}" for x in TIERS], i, 4)
     else:
         shaped(i, [" A ", "AMA", " S "], {"A": "minecraft:amethyst_shard", "M": MATERIAL[t], "S": f"{MOD}:{ids(t)['polished_slab']}"}, i, 4)
-    # the old inverted light (#129): a hidden block of the same class, With signal; its item keeps the dark look
+    # the old inverted light (#129): a hidden block of the same class, With signal; its item keeps the dark look.
+    # #552: placed ones become the plain light on chunk load, so its blockstate is one look (the dark cube), not 1,000+
     v = (RAINBOW_IDS if rainbow else ids(t))["inv_light"]
-    blockstate(v, states())
+    blockstate(v, retired_state(children[DEFAULT_SHAPE + "_off"]))
     hidden(v, None)
     item_def(v, True)
     shape_loot(v)
@@ -710,6 +711,11 @@ def shape_loot(id_):
         data = json.load(f)
     data["pools"][0]["entries"][0]["functions"] = [{"function": "minecraft:copy_state", "block": f"{MOD}:{id_}", "properties": ["shape"]}]
     write_json(path, data)
+
+
+def retired_state(model_ref):
+    """#552: the blockstate of a retired hidden block that LoadMigrations swaps on chunk load: one look for every state."""
+    return {"variants": {"": {"model": model_ref}}}
 
 
 def hidden(v, item_model):
@@ -802,7 +808,7 @@ def lamp(t):
     shapeless(i, ["minecraft:redstone_lamp", MATERIAL[t]], i)
     # the old inverted lamp (#129): a hidden block of the same class, Without signal; its item keeps the lit look
     v = ids(t)["inv_lamp"]
-    blockstate(v, states)
+    blockstate(v, retired_state(lit))  # #552: one look (lit, as it was with no signal); make_deco_connect writes the same
     hidden(v, None)
     mode_item(v, "without_signal", lit, unlit)
 

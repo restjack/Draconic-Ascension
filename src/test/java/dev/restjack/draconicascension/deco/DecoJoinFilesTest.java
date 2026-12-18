@@ -172,7 +172,7 @@ class DecoJoinFilesTest {
             lit.put(m[0] + m[1], m[2].equals("lit"));
         }
         for (String t : DecoIds.TIERS)
-            for (String block : List.of(DecoIds.ids(t).get("lamp"), DecoIds.ids(t).get("inv_lamp")))
+            for (String block : List.of(DecoIds.ids(t).get("lamp"))) // #552: the old inverted lamp has one look (DecoFilesTest)
                 check(block, modes, true, (p, s) -> lit.get(s.get("mode") + s.get("lit"))
                         ? List.of(piece("lamp_base_" + t, p), piece("lamp_glow_" + t, p) + "*")
                         : List.of(piece("lamp_off_" + t, p)));

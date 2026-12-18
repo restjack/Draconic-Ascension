@@ -640,8 +640,7 @@ class DecoFilesTest {
         for (String t : DecoIds.TIERS) {
             var id = DecoIds.ids(t);
             // #71: the lamps are multipart now (lit and off looks per mode and signal): DecoJoinFilesTest checks every state
-            for (String lamp : List.of(id.get("lamp"), id.get("inv_lamp")))
-                assertTrue(read(ASSETS.resolve("blockstates/" + lamp + ".json")).contains("\"mode\": \"always_on\""), lamp);
+            assertTrue(read(ASSETS.resolve("blockstates/" + id.get("lamp") + ".json")).contains("\"mode\": \"always_on\""), id.get("lamp"));
             String lantern = read(ASSETS.resolve("blockstates/" + id.get("lantern") + ".json"));
             for (String h : List.of("false", "true")) {
                 String end = h.equals("false") ? ",down=false,up=false\"" : "\""; // #71: standing lanterns also key their pillar sides
@@ -670,7 +669,7 @@ class DecoFilesTest {
         for (String t : DecoIds.LIGHT_TIERS) {
             var id = t.equals(DecoIds.RAINBOW) ? DecoIds.rainbowIds() : DecoIds.ids(t);
             for (String light : List.of(id.get("light"), id.get("inv_light"))) {
-                String states = read(ASSETS.resolve("blockstates/" + light + ".json"));
+                String states = read(ASSETS.resolve("blockstates/" + id.get("light") + ".json")); // #552: the old one has one look
                 String item = read(ASSETS.resolve("items/" + light + ".json"));
                 assertTrue(read(DATA.resolve("draconicascension/loot_table/blocks/" + light + ".json")).contains("minecraft:copy_state"), light + " loot keeps the shape");
                 for (int n = 0; n < LightShapes.COUNT; n++) {
@@ -688,5 +687,31 @@ class DecoFilesTest {
         }
         for (int n = 0; n < LightShapes.COUNT; n++)
             assertTrue(lang.contains("\"" + LightShapes.nameKey(n) + "\""), LightShapes.nameKey(n));
+    }
+
+    /**
+     * #552: the old inverted lights and lamps (#129) become the plain block on chunk load (MigrationsTest, the
+     * deco_old_inverted_* GameTests), so their blockstate is one look for every state (the dark cube light, the lit
+     * lamp, as each was with no signal), not the full set: it kept about 1 MB out of the jar.
+     */
+    @Test
+    void oldInvertedBlocksHaveOneLook() throws IOException {
+        int n = 0;
+        for (String t : DecoIds.LIGHT_TIERS) {
+            var id = t.equals(DecoIds.RAINBOW) ? DecoIds.rainbowIds() : DecoIds.ids(t);
+            Map<String, String> look = new java.util.LinkedHashMap<>();
+            look.put(id.get("inv_light"), "draconicascension:block/deco/light/" + t + "/cube_off");
+            if (id.containsKey("inv_lamp")) look.put(id.get("inv_lamp"), "draconicascension:block/deco/" + id.get("lamp") + "_on");
+            for (var e : look.entrySet()) {
+                assertNotNull(dev.restjack.draconicascension.Migrations.block(e.getKey()), e.getKey() + " is converted on load");
+                JsonObject variants = json(ASSETS.resolve("blockstates/" + e.getKey() + ".json")).getAsJsonObject("variants");
+                assertEquals(Set.of(""), variants.keySet(), e.getKey() + ": one variant for every state");
+                String model = variants.getAsJsonObject("").get("model").getAsString();
+                assertEquals(e.getValue(), model, e.getKey());
+                assertTrue(Files.isRegularFile(ASSETS.resolve("models/" + model.substring(model.indexOf(':') + 1) + ".json")), model);
+                n++;
+            }
+        }
+        assertEquals(9, n, "five old lights and four old lamps");
     }
 }

@@ -91,9 +91,12 @@ class RiftLampItemLookTest {
                 JsonObject item = json(ASSETS.resolve("items/" + id + ".json"));
                 // Deco.java: the plain lamp places With signal, the old inverted one Without signal
                 String byDefault = kind.equals("lamp") ? "with_signal" : "without_signal";
+                // the old inverted item places the plain lamp (#129), so it shows the plain lamp's look (#552: its own
+                // blockstate has one look, it only lives until chunk load)
+                String placedAs = DecoIds.ids(t).get("lamp");
                 for (String mode : MODES)
-                    assertEquals(placed(id, mode), textures(itemModel(item, mode)), id + " item with mode " + mode);
-                assertEquals(placed(id, byDefault), textures(itemModel(item, null)), id + " plain item (" + byDefault + ")");
+                    assertEquals(placed(placedAs, mode), textures(itemModel(item, mode)), id + " item with mode " + mode);
+                assertEquals(placed(placedAs, byDefault), textures(itemModel(item, null)), id + " plain item (" + byDefault + ")");
             }
     }
 

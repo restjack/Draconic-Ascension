@@ -201,6 +201,47 @@ def checkJarHasNoGameTests = tasks.register('checkJarHasNoGameTests') {
 }
 tasks.named('jar') { finalizedBy checkJarHasNoGameTests }
 
+// #552: the jar carries DA's own licence (mods.toml says "see LICENSE.md") and a manifest that names the mod and its
+// version, so crash reports and tools show them. checkJarMetadata (finalizes jar, every build) checks both.
+def jarManifest = [
+        'Specification-Title'   : mod_id,
+        'Specification-Vendor'  : mod_authors,
+        'Specification-Version' : mod_version,
+        'Implementation-Title'  : mod_name,
+        'Implementation-Version': daModVersion,
+        'Implementation-Vendor' : mod_authors,
+]
+tasks.named('jar', Jar) {
+    from(rootProject.file('LICENSE.md')) { into 'META-INF' }
+    manifest { attributes(jarManifest) }
+}
+def checkJarMetadata = tasks.register('checkJarMetadata') {
+    group = 'verification'
+    description = 'Fails if the release jar lacks META-INF/LICENSE.md, a manifest field, or names a server in its description (#552).'
+    def jarFile = tasks.named('jar', Jar).flatMap { it.archiveFile }
+    def expected = jarManifest
+    def licence = rootProject.file('LICENSE.md')
+    inputs.file jarFile
+    doLast {
+        new java.util.zip.ZipFile(jarFile.get().asFile).withCloseable { zip ->
+            def lic = zip.getEntry('META-INF/LICENSE.md')
+            if (lic == null) throw new GradleException('Release jar has no META-INF/LICENSE.md')
+            if (zip.getInputStream(lic).bytes != licence.bytes) throw new GradleException('META-INF/LICENSE.md differs from LICENSE.md')
+            def attrs = new java.util.jar.Manifest(zip.getInputStream(zip.getEntry('META-INF/MANIFEST.MF'))).mainAttributes
+            expected.each { k, v ->
+                if (attrs.getValue(k) != v.toString()) throw new GradleException("Jar manifest ${k} is ${attrs.getValue(k)}, expected ${v}")
+            }
+            def toml = new String(zip.getInputStream(zip.getEntry('META-INF/neoforge.mods.toml')).bytes, 'UTF-8')
+            def m = toml =~ /(?s)\ndescription='''(.*?)'''/
+            if (!m.find() || m.group(1).isBlank()) throw new GradleException('mods.toml in the jar has no description')
+            if (m.group(1) =~ /(?i)\bserver\b|\bFTB\b/) throw new GradleException("mods.toml description names a server or pack: ${m.group(1)}")
+        }
+        logger.lifecycle("checkJarMetadata: ${jarFile.get().asFile.name} has LICENSE.md, the manifest fields and a plain description.")
+    }
+}
+tasks.named('jar') { finalizedBy checkJarMetadata }
+tasks.named('build') { dependsOn checkJarMetadata }
+
 // #464: the version rule, tested without git. Part of check, so every build runs it.
 def checkVersionScheme = tasks.register('checkVersionScheme') {
     group = 'verification'
