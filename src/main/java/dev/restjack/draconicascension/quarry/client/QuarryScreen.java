@@ -1235,6 +1235,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         if (!tile.running.get()) return tr("card.progress.stopped", pct);
         if (QuarryJobCard.waiting(tile.stateNow())) return tr("card.progress.waiting", pct); // #573: no time left while it waits
         long left = QuarryJobCard.secondsLeft(tile.workTicks.get(), p);
+        if (left > 0 && tile.chronoX.get() > 1) left = Math.max(1, left / tile.chronoX.get()); // #587: its ticks run faster than the clock
         return left < 0 ? tr("card.progress.soon", pct) : tr("card.progress", pct, NumberFormat.duration(left));
     }
 
@@ -1243,7 +1244,9 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         return switch (cardKind()) {
             case RUNNING -> switch (k) {
                 case 2 -> chunkLine();
-                case 3 -> tr("card.power", powerValue());
+                case 3 -> tile.chronoX.get() > 1 ? tr("card.power", powerValue()).append(" · ") // #587
+                        .append(Component.translatable(dev.restjack.draconicascension.chrono.ChronoSpeed.SPED_KEY, tile.chronoX.get()).withStyle(ChatFormatting.AQUA))
+                        : tr("card.power", powerValue());
                 case 4 -> {
                     Component w = warning();
                     yield w.getString().isEmpty() ? findsLine() : w; // #535: the finds when nothing is wrong
@@ -1729,6 +1732,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     private List<Component> statusTip() {
         List<Component> l = new ArrayList<>(List.of(stateLine(), tr("state." + tile.stateNow().key() + ".info").withStyle(ChatFormatting.GRAY)));
         if (tile.skipped.get()) l.add(tr("second.skipped.info").withStyle(ChatFormatting.GOLD));
+        if (tile.chronoX.get() > 1) l.add(Component.translatable(dev.restjack.draconicascension.chrono.ChronoSpeed.SPED_KEY, tile.chronoX.get()).withStyle(ChatFormatting.AQUA)); // #587
         if (tile.stateNow() == QuarryMath.State.REDSTONE && control != null && control.idleLine() != null)
             l.add(control.idleLine().withStyle(ChatFormatting.GOLD)); // #515: why (needs a signal, needs none, Always off)
         l.add(tr("hint").withStyle(ChatFormatting.DARK_GRAY));

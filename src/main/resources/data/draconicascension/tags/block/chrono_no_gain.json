@@ -1,0 +1,204 @@
+{
+  "values": [
+    {
+      "id": "#c:chests",
+      "required": false
+    },
+    {
+      "id": "#c:barrels",
+      "required": false
+    },
+    {
+      "id": "#minecraft:shulker_boxes",
+      "required": false
+    },
+    {
+      "id": "minecraft:chest",
+      "required": false
+    },
+    {
+      "id": "minecraft:trapped_chest",
+      "required": false
+    },
+    {
+      "id": "minecraft:barrel",
+      "required": false
+    },
+    {
+      "id": "minecraft:ender_chest",
+      "required": false
+    },
+    {
+      "id": "draconicevolution:draconium_chest",
+      "required": false
+    },
+    {
+      "id": "draconicevolution:basic_io_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicevolution:basic_relay_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicevolution:basic_wireless_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicevolution:wyvern_io_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicevolution:wyvern_relay_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicevolution:wyvern_wireless_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicevolution:draconic_io_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicevolution:draconic_relay_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicevolution:draconic_wireless_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicevolution:chaotic_io_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicevolution:chaotic_relay_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicevolution:chaotic_wireless_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicevolution:energy_pylon",
+      "required": false
+    },
+    {
+      "id": "draconicevolution:energy_core_stabilizer",
+      "required": false
+    },
+    {
+      "id": "draconicascension:drake_rift_vault",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_rift_vault",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_rift_vault",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_rift_vault",
+      "required": false
+    },
+    {
+      "id": "draconicascension:creative_rift_vault",
+      "required": false
+    },
+    {
+      "id": "draconicascension:drake_rift_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_rift_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_rift_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_rift_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:creative_rift_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:drake_rift_tank",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_rift_tank",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_rift_tank",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_rift_tank",
+      "required": false
+    },
+    {
+      "id": "draconicascension:drake_weave_io",
+      "required": false
+    },
+    {
+      "id": "draconicascension:drake_weave_relay",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_weave_io",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_weave_relay",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_weave_io",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_weave_relay",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_weave_io",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_weave_relay",
+      "required": false
+    },
+    {
+      "id": "draconicascension:creative_weave_io",
+      "required": false
+    },
+    {
+      "id": "draconicascension:creative_weave_relay",
+      "required": false
+    },
+    {
+      "id": "draconicascension:drake_weave_tap",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_weave_tap",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_weave_tap",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_weave_tap",
+      "required": false
+    }
+  ]
+}

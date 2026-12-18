@@ -68,7 +68,8 @@ import java.util.UUID;
  * the buffer into inventories on the faces set to Push; pipes and hoppers may pull from it; pumps may pull liquid XP
  * when a fluid in the c:experience tag exists. Settings travel on the item and through the fusion upgrade.
  */
-public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceListener, GadgetNet.Screen, com.brandon3055.draconicevolution.api.energy.ICrystalLink, dev.restjack.draconicascension.team.Owned {
+public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceListener, GadgetNet.Screen, com.brandon3055.draconicevolution.api.energy.ICrystalLink, dev.restjack.draconicascension.team.Owned,
+        dev.restjack.draconicascension.chrono.ChronoSpeed.Metered {
     public static final int SLOTS = 18;
 
     /** DA scale: 0 Drake, 1 Wyvern, 2 Draconic, 3 Chaotic ({@link MagnetLogic}); comes from the block id (#121). */
@@ -108,11 +109,18 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         tier = state.getBlock() instanceof MagnetBlock b ? b.tier : 0;
         long cap = GadgetConfig.get(GadgetConfig.MAGNET_BUFFER[tier]);
         energy = new OPStorage(this, cap, cap, 0); // cables fill it; nothing takes it back out
+        dev.restjack.draconicascension.GameTickIO.install(energy); // #587: the measured upkeep (a Chrono speed-up shows)
         port = new dev.restjack.draconicascension.gadget.CrystalPort(this, energy, 0.85);
         resetBox();
         capManager.setInternalManaged("buffer", Capabilities.Item.BLOCK, buffer).saveTile();
         buffer.setContentsChangeListener(slot -> setChanged());
         timer = Math.floorMod(pos.hashCode(), 20);
+    }
+
+    /** #587: the store the Chrono Crystal's list reads the measured draw of. */
+    @Override
+    public OPStorage meteredStore() {
+        return energy;
     }
 
     public static int maxRange(int tier) {
