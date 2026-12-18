@@ -146,7 +146,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public static final int PKT_MARK = 41;
     /**
      * Part 5: the info switches: the beacon over the working chunk. #516: the Setup page's Drain only
-     * ({@link #drainOnly}, shown as Mine: Liquids only). #535: Keep structures and geodes ({@link #keepFinds}). (0 was
+     * ({@link #drainOnly}, shown as Mine: Drain only). #535: Keep structures and geodes ({@link #keepFinds}). (0 was
      * alerts muted and 2 stop at finds, both gone with #535; 3 was Ores only, removed in #533; 5 was #519's Restore only,
      * the Setup page's Fill, which the #527 redesign replaced with the Restore button.)
      */
@@ -373,6 +373,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     private boolean onlyJob;
     private int onlyPrep, levelY;
     private @Nullable String levelTop;
+    /** #589: the seed check of the area against the undug ring round it, worked out once a job (null: not yet). */
+    private dev.restjack.draconicascension.laserdrill.LaserRestore.@Nullable Verdict ringSeed;
     /** #519: Restore only pieces shaped from the saved ground, the seed, level ground (GameTests). */
     public int testOnlySaved, testOnlySeed, testOnlyLevel;
     private int restoreIndex = -1, restoreY = Integer.MIN_VALUE, restoreMissing;
@@ -393,6 +395,11 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     private boolean sidesLegacy, sidesDirty = true;
     /** #526: each head's last mined block and when (game time), what was last sent of them, when, and each head's last break effect. */
     private final long[] headAt = newFxSent(), headAtTick = newFxSent(), breakSent = newFxSent();
+    /** #557: the state id of the block each head last mined (0 none), for its break effect in the heads update. */
+    private final int[] headState = new int[QuarryMath.HEADS[QuarryMath.CREATIVE]];
+    /** #574: each head's block is one it put back (Restore), not one it mined. */
+    private final boolean[] headRestoring = new boolean[QuarryMath.HEADS[QuarryMath.CREATIVE]];
+    private boolean[] restoringNow = new boolean[0];
     private long[] headsNow = new long[0];
     private long headsSent = Long.MIN_VALUE;
     /** GameTests only (#526): break effects sent, and head updates sent (to whoever was near, maybe nobody). */
@@ -415,6 +422,14 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /** GameTests only: module costs for this block (null: the config's); liquids cleared, of them sent to a tank; drops voided. */
     public @Nullable QuarryModules.Costs testCosts;
     public int testVoided, testTanked, testFiltered;
+    /** GameTests only (#576): liquid sources sent to the Rift Output's Rift Tank channel. */
+    public int testRiftTanked;
+    /** GameTests only (#588): loose items picked up from the pieces worked on. */
+    public int testPickedUp;
+    /** GameTests only (#589): the last seed check against the ring round the area. */
+    public dev.restjack.draconicascension.laserdrill.LaserRestore.@Nullable Verdict testRingSeed;
+    /** GameTests only (#577): water sources put back by Restore, and of them edge seals turned back into water. */
+    public int testWaterPut, testSealsJoined;
     /** GameTests only (part 4b): module effects for this block (null: the config's); pieces scanned, edge blocks kept, ore drops smelted, lava pumped, stone put back, torches set, Ward links, items sent by Rift Output. */
     public QuarryModules.@Nullable Effects testEffects;
     public int testScanned, testEdgeKept, testSmelted, testLava, testCleanCut, testTorches, testWardLinked, testRiftSent;
@@ -451,6 +466,9 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
         /** #526: the block each head mines now ({@link QuarryFrame#NO_HEAD}: none), built-in head first. */
         default void heads(QuarryTile t, long[] at) {}
+
+        /** #574: which heads put land back now (teal), built-in head first; sent with {@link #heads}. */
+        default void restoring(QuarryTile t, boolean[] restoring) {}
 
         /** #526: a head mined {@code state} at {@code at}: its break effect and sound (at most one a head every {@link QuarryFrame#BREAK_GAP} ticks). */
         default void broke(QuarryTile t, BlockPos at, BlockState state) {}
@@ -496,8 +514,17 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         setClientSidePacketHandler(PKT_FX_HEADS, in -> { // #526
             int n = Math.min(in.readByte(), QuarryMath.HEADS[QuarryMath.CREATIVE]);
             long[] at = new long[Math.max(0, n)];
-            for (int k = 0; k < at.length; k++) at[k] = in.readLong();
+            int[] broke = new int[at.length];
+            boolean[] rest = new boolean[at.length];
+            for (int k = 0; k < at.length; k++) {
+                at[k] = in.readLong();
+                broke[k] = in.readInt();
+                rest[k] = in.readBoolean();
+            }
             clientFx.heads(this, at);
+            clientFx.restoring(this, rest);
+            for (int k = 0; k < at.length; k++) // #557: the break effect on the block the beams now aim at
+                if (broke[k] != 0 && at[k] != QuarryFrame.NO_HEAD) clientFx.broke(this, BlockPos.of(at[k]), Block.stateById(broke[k]));
         });
         setClientSidePacketHandler(PKT_FX_BREAK, in -> clientFx.broke(this, BlockPos.of(in.readLong()), Block.stateById(in.readInt())));
         setClientSidePacketHandler(PKT_STATUS, in -> { // #540: a refusal for this player only
@@ -770,8 +797,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         // part 4b: a linked Rift Output on a quarry that has one (or Creative's built-in one) only passes on its channel
         if (f.kind() == QuarryModules.Kind.RIFT_OUTPUT && link != null
                 && (QuarryModules.builtIn(tier) || QuarryModules.count(fitted(), f.kind()) > 0)) {
-            writeMods(moduleItems(), modulesOff(), filterRules(), link);
-            return ok("module.rift_linked", link.getStringOr("name", ""));
+            writeMods(moduleItems(), modulesOff(), filterRules(), QuarryModuleItem.merge(riftLink(), link)); // #576: each link it has
+            return ok("module.rift_linked", QuarryModuleItem.linkName(link));
         }
         String no = QuarryModules.refusal(fitted(), f.kind(), tier);
         if ("retired".equals(no)) return reply("module.retired." + f.kind().key, stack.getHoverName()); // #530
@@ -1260,6 +1287,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         fillTotal.set(Math.max(0, total));
         onlyPrep = 0;
         levelTop = null;
+        ringSeed = null; // #589
         if (pl != null) {
             cursor.index = pl.total();
             nextPiece = pl.total();
@@ -1350,7 +1378,9 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         long[] need = new long[QuarryRestoreSettings.NEEDS];
         long blocks = 0, op = 0;
         int unloaded = 0, minY = sl.getMinY();
+        int[] fromN = new int[4]; // #589: saved, seed, level, seed copy still being made
         levelTop = null; // level ground worked out for this area (no fill job runs now)
+        ringSeed = null; // #589
         BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
         for (int i = 0; i < pl.total(); i++) {
             Part part = pl.part(i);
@@ -1359,7 +1389,9 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 continue;
             }
             int[] cols = new int[256];
-            if (onlyCols(sl, src, saved, pal, pl, part, cols, tmp) < 0) onlyCols(sl, QuarryRestore.NO_SEED, saved, pal, pl, part, cols, tmp);
+            int from = onlyCols(sl, src, saved, pal, pl, part, cols, tmp);
+            if (from < 0) onlyCols(sl, QuarryRestore.NO_SEED, saved, pal, pl, part, cols, tmp);
+            fromN[from < 0 ? 3 : from]++; // #589: where each piece's ground comes from
             long each = fillCost(u, part);
             for (int x = part.x0(); x <= part.x1(); x++)
                 for (int z = part.z0(); z <= part.z1(); z++) {
@@ -1372,8 +1404,9 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 }
         }
         levelTop = null;
+        ringSeed = null; // #589
         long missing = QuarryMath.creative(tier) ? 0 : QuarryFill.missing(need, restoreHave(sl));
-        return new QuarryFill.Estimate(blocks, op, missing, unloaded);
+        return new QuarryFill.Estimate(blocks, op, missing, unloaded, fromN);
     }
 
     /** The power one block put back costs in {@code part} (#511 follow-up): {@code moduleCost.restore} percent of a mined block. */
@@ -1386,6 +1419,14 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         CompoundTag f = screenData.get().getCompound("fill").orElse(null);
         if (f == null || level == null || level.getGameTime() > f.getLongOr("until", 0L)) return null;
         return new long[]{f.getLongOr("b", 0L), f.getLongOr("op", 0L), f.getLongOr("miss", 0L), f.getIntOr("unl", 0)};
+    }
+
+    /** #589 client: where the pieces of the cost shown take their ground from: {saved, seed, level, being checked}; else null. */
+    public int @Nullable [] fillAskFrom() {
+        CompoundTag f = screenData.get().getCompound("fill").orElse(null);
+        if (f == null || level == null || level.getGameTime() > f.getLongOr("until", 0L)) return null;
+        int[] a = f.getIntArray("from").orElse(new int[0]);
+        return a.length == 4 ? a : null;
     }
 
     /** A {@link QuarryMath#refusal} said in words. */
@@ -1886,6 +1927,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         int k = Math.max(0, Math.min(h, headAt.length - 1));
         headAt[k] = at.asLong();
         headAtTick[k] = now;
+        headState[k] = Block.getId(state);
+        headRestoring[k] = false; // #574
+        // #557: a head at work gets its break effect in its heads update ({@link #headsFx}), on the block its beams aim at
+        if (jobOn.get() && k < heads()) return;
         if (!QuarryFrame.due(now, breakSent[k], QuarryFrame.BREAK_GAP)) return;
         breakSent[k] = now;
         testBreakFx++;
@@ -1908,8 +1953,20 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         long now = sl.getGameTime();
         if (!QuarryFrame.due(now, headsSent, QuarryFrame.HEAD_GAP)) return;
         long[] at = QuarryFrame.headBlocks(headAt, headAtTick, jobOn.get() ? heads() : 0, now);
-        if (Arrays.equals(at, headsNow)) return;
+        int[] breaks = QuarryFrame.breaksWith(at, headState, breakSent, now); // #557
+        boolean anyBreak = false;
+        for (int k = 0; k < breaks.length; k++)
+            if (breaks[k] != 0) {
+                breakSent[k] = now;
+                headState[k] = 0; // played once
+                testBreakFx++;
+                anyBreak = true;
+            }
+        boolean[] rest = new boolean[at.length]; // #574
+        for (int k = 0; k < at.length; k++) rest[k] = at[k] != QuarryFrame.NO_HEAD && headRestoring[k];
+        if (Arrays.equals(at, headsNow) && Arrays.equals(rest, restoringNow) && !anyBreak) return;
         headsNow = at;
+        restoringNow = rest;
         headsSent = now;
         testHeadsSent++;
         double r = QuarryFrame.FX_RANGE * QuarryFrame.FX_RANGE;
@@ -1921,10 +1978,16 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             if (!near) continue;
             if (packet == null) packet = sendPacketToClient(out -> {
                 out.writeByte(at.length);
-                for (long a : at) out.writeLong(a);
+                for (int k = 0; k < at.length; k++) // #557: and its break effect (0 none); #574: and whether it puts land back
+                    out.writeLong(at[k]).writeInt(breaks[k]).writeBoolean(rest[k]);
             }, PKT_FX_HEADS);
             packet.sendToPlayer(p);
         }
+    }
+
+    /** #574: which heads were last said to put land back (GameTests). */
+    public boolean[] headsRestoringNow() {
+        return restoringNow.clone();
     }
 
     /** #526: the blocks the heads were last said to mine (GameTests). */
@@ -2002,6 +2065,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             else if (restorePlaced == 0 && swept > 0) ok("swept", NumberFormat.full(swept)); // #570
             return finish(sl);
         }
+        if (!onlyJob && pending.isEmpty() && Math.floorMod(sl.getGameTime() + worldPosition.asLong(), QuarryMath.PICKUP_TICKS) == 0)
+            pickUp(sl, pl, m); // #588
         int percent = QuarryModules.percent(moduleCosts(), m);
         State out = null;
         boolean shown = false;
@@ -2553,6 +2618,36 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         return null;
     }
 
+    /**
+     * #588 (built in, the owner's pick): the loose items lying in each piece a head works on, inside the frame from the
+     * piece's top down, go to Output like mined drops (the Filter's Void rules apply), about once a second. An item
+     * still under its pickup delay, or only just dropped ({@link QuarryMath#pickable}), is left, so a player can still
+     * throw things in on purpose.
+     */
+    private void pickUp(ServerLevel sl, Plan pl, QuarryModules.Active m) {
+        var rules = m.filter() ? filterRules() : null;
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        for (int h = 0; h < heads(); h++) {
+            int i = head(h).index;
+            if (i < 0 || i >= pl.total() || !seen.add(i)) continue;
+            Part part = pl.part(i);
+            if (!sl.hasChunk(part.cx(), part.cz())) continue;
+            var box = new net.minecraft.world.phys.AABB(part.x0(), Math.max(part.bottom(), sl.getMinY()), part.z0(),
+                    part.x1() + 1, Math.min(part.top(), sl.getMaxY()) + 2, part.z1() + 1);
+            for (var e : sl.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box,
+                    it -> it.isAlive() && QuarryMath.pickable(it.hasPickUpDelay(), it.getAge()))) {
+                ItemStack d = e.getItem().copy();
+                e.discard();
+                if (d.isEmpty()) continue;
+                testPickedUp += d.getCount();
+                if (rules != null && dev.restjack.draconicascension.laserdrill.LaserFilters.decide(rules, Math.min(tier, QuarryMath.CHAOTIC), d)
+                        == dev.restjack.draconicascension.laserdrill.LaserFilter.VOID) continue;
+                dropped(m, d);
+            }
+        }
+        if (!pending.isEmpty()) flush(sl);
+    }
+
     /** No restore pass: the kept ground and the pass's place go (the last pass's counts stay for the status until a new job). */
     private void endRestore() {
         records.clear();
@@ -2602,7 +2697,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (chunkRestore(m) && records.has(i)) {
             // #519: the piece's plugs go before it is filled back (what the store can't pay for stays in the ground)
             clearPlugs(sl, m, asOwner(sl), QuarryMath.cost(tuning(), tier, distance(part)), part);
-            made.removeIf(k -> part.cx() == BlockPos.getX(k) >> 4 && part.cz() == BlockPos.getZ(k) >> 4);
+            // #577: the edge seals left stay known until the piece is filled back (where the water was, they go then)
             c.index = i; // the cursor stepped on (Cursor.nextChunk): it stays on the piece, so its chunk stays held
             c.top = QuarryMath.Cursor.UNSET;
             headRestore[h] = i;
@@ -2631,6 +2726,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         State s = fillStep(sl, u, as, speed, part, i, cols, h, y);
         headRestoreY[h] = y[0];
         if (s != null) return s;
+        putWater(sl, part, i, cols); // #577
+        made.removeIf(k -> part.cx() == BlockPos.getX(k) >> 4 && part.cz() == BlockPos.getZ(k) >> 4); // the seals that stay
         records.remove(i);
         testPiecesRestored[h]++;
         headRestore[h] = -1;
@@ -2659,6 +2756,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         State s = fillStep(sl, u, as, speed, part, restoreIndex, records.get(restoreIndex), -1, y);
         restoreY = y[0];
         if (s != null) return s;
+        putWater(sl, part, restoreIndex, records.get(restoreIndex)); // #577
         records.remove(restoreIndex);
         if (onlyJob) setMapState(restoreIndex, MAP_DONE);
         nextRestorePiece();
@@ -2751,12 +2849,54 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     }
 
     /**
+     * #577: piece {@code piece} is filled back: water sources go back where the world had water when the piece was started
+     * ({@link QuarryRestore#waterAt}), from the bottom of each column up, free (no tank or bucket needed). Only into air,
+     * or into one of this job's edge seals ({@link #made}), which goes then, so the lake joins up again. Lava is never
+     * put back. Skips spawn protection and a seal a claim keeps (the fill already waits on a guarded chunk).
+     */
+    private void putWater(ServerLevel sl, Part part, int piece, int @Nullable [] cols) {
+        int[] wet = records.water(piece);
+        if (cols == null || wet == null) return;
+        int minY = sl.getMinY();
+        FakePlayer as = asOwner(sl);
+        BlockState water = Blocks.WATER.defaultBlockState();
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        for (int x = part.x0(); x <= part.x1(); x++)
+            for (int z = part.z0(); z <= part.z1(); z++) {
+                int i = QuarryRestore.index(x, z), g = cols[i], w = wet[i];
+                if (w == QuarryRestore.NONE || g == QuarryRestore.NONE) continue;
+                int top = Math.min(QuarryRestore.y(w, minY), Math.min(part.top(), sl.getMaxY()));
+                for (int y = QuarryRestore.y(g, minY) + 1; y <= top; y++) {
+                    if (!QuarryRestore.waterAt(g, w, y, minY)) continue;
+                    q.set(x, y, z);
+                    BlockState bs = sl.getBlockState(q);
+                    boolean seal = made.contains(q.asLong()) && QuarryWorld.sealBlock(bs) && !bs.is(Blocks.OBSIDIAN);
+                    if (!bs.isAir() && !seal) continue;
+                    if (sl.getServer().isUnderSpawnProtection(sl, q, as) || seal && QuarryWorld.cancelled(sl, q, bs, as)) continue;
+                    sl.setBlock(q, water, Block.UPDATE_ALL);
+                    testWaterPut++;
+                    if (seal) {
+                        made.remove(q.asLong());
+                        testSealsJoined++;
+                    }
+                }
+            }
+        setChanged();
+    }
+
+    /**
      * #527 redesign: a block was put back at {@code at}: the head's beam on it for the players near it, and the block's
      * place sound (at the Sound volume); at most once every {@link QuarryFill#FX_GAP} ticks for head {@code h}.
      */
     private void fillFx(ServerLevel sl, int h, BlockPos at, BlockState state) {
         long now = sl.getGameTime();
         int k = Math.min(h, fillFxSent.length - 1);
+        if (k < headAt.length) { // #574: the head's swarm works over the block it puts back, as when it mines (headsFx)
+            headAt[k] = at.asLong();
+            headAtTick[k] = now;
+            headState[k] = 0;
+            headRestoring[k] = true;
+        }
         if (!QuarryFrame.due(now, fillFxSent[k], QuarryFill.FX_GAP)) return;
         fillFxSent[k] = now;
         testFillFx++;
@@ -2823,6 +2963,12 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             var v = src.verdict(sl, part.cx(), part.cz());
             var seed = v == null ? null : src.copy(part.cx(), part.cz());
             if (seed == null && !src.failed(part.cx(), part.cz())) return -1;
+            if (seed != null && v == dev.restjack.draconicascension.laserdrill.LaserRestore.Verdict.UNSURE) {
+                // #589: a dug pit tells the chunk's own check nothing: ask the undug ground round the area instead
+                var r = ringVerdict(sl, src, pl);
+                if (r == null) return -1;
+                v = r;
+            }
             if (seed != null && v == dev.restjack.draconicascension.laserdrill.LaserRestore.Verdict.OK) {
                 for (int x = part.x0(); x <= part.x1(); x++)
                     for (int z = part.z0(); z <= part.z1(); z++) {
@@ -2840,6 +2986,28 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         for (int x = part.x0(); x <= part.x1(); x++)
             for (int z = part.z0(); z <= part.z1(); z++) cols[QuarryRestore.index(x, z)] = QuarryRestore.pack(levelY, minY, pal);
         return ONLY_LEVEL;
+    }
+
+    /**
+     * #589: the seed check of the area against the ring of undug columns just outside it
+     * ({@link QuarryRestore#ringColumns}), once a job; null while the ring's seed copies are made.
+     */
+    private dev.restjack.draconicascension.laserdrill.LaserRestore.@Nullable Verdict ringVerdict(ServerLevel sl,
+            dev.restjack.draconicascension.laserdrill.SeedTerrain.Source src, Plan pl) {
+        if (ringSeed != null) return ringSeed;
+        int[] b = areaBox(pl);
+        List<int[]> cols = QuarryRestore.ringColumns(b[0], b[2], b[3], b[5], QuarryRestore.RING_CHUNKS);
+        boolean waiting = false;
+        java.util.Set<Long> asked = new java.util.HashSet<>();
+        for (int[] c : cols) {
+            int cx = c[0] >> 4, cz = c[1] >> 4;
+            if (!asked.add(chunkKey(cx, cz)) || !sl.hasChunk(cx, cz)) continue;
+            if (src.copy(cx, cz) == null && !src.failed(cx, cz)) waiting = true; // asking starts it
+        }
+        if (waiting) return null;
+        ringSeed = dev.restjack.draconicascension.laserdrill.SeedTerrain.check(sl, (x, z) -> src.copy(x >> 4, z >> 4), cols);
+        testRingSeed = ringSeed;
+        return ringSeed;
     }
 
     private static long chunkKey(int cx, int cz) {
@@ -3203,6 +3371,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             f.putLong("op", fillAsk.op());
             f.putLong("miss", fillAsk.missing());
             f.putInt("unl", fillAsk.unloaded());
+            f.putIntArray("from", fillAsk.from()); // #589
             f.putLong("until", fillAsked + QuarryFill.ASK_TICKS);
             t.put("fill", f);
         }
@@ -3610,10 +3779,43 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         sl.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
     }
 
-    /** Part 4a Liquid Void: a source's bucket into the first fluid store touching a casing that takes all of it; nothing for flowing liquid. */
+    /**
+     * #576 Rift Output: the Rift Tank channel the module was linked to, when it is on, the channel is there, the owner
+     * may still send to it (the channel's scope, as for pipes) and a one-dimension channel is this quarry's dimension;
+     * null otherwise.
+     */
+    private dev.restjack.draconicascension.tank.TankChannels.@Nullable Channel riftTank(ServerLevel sl) {
+        if (!activeModules().has(QuarryModules.Kind.RIFT_OUTPUT)) return null;
+        CompoundTag r = riftLink();
+        String key = r == null ? "" : r.getStringOr("tank", "");
+        if (key.isEmpty()) return null;
+        int at = key.indexOf('@');
+        if (at >= 0 && !key.substring(at + 1).equals(sl.dimension().identifier().toString())) return null;
+        var ch = dev.restjack.draconicascension.tank.TankChannels.get(sl.getServer()).find(key);
+        if (ch == null) return null;
+        var k = dev.restjack.draconicascension.vault.VaultKey.parse(at < 0 ? key : key.substring(0, at));
+        return k != null && dev.restjack.draconicascension.vault.VaultNetwork.ownerMayUse(sl.getServer(), owner.get(), k) ? ch : null;
+    }
+
+    /**
+     * Part 4a Liquid Void: a source's bucket into (#576) the Rift Output's Rift Tank channel, else the first fluid store
+     * touching a casing that takes all of it, else nowhere (voided); nothing for flowing liquid.
+     */
     private void toTank(ServerLevel sl, net.minecraft.world.level.material.FluidState fs) {
         if (!fs.isSource()) return;
         var res = net.neoforged.neoforge.transfer.fluid.FluidResource.of(fs.getType());
+        var rift = riftTank(sl);
+        if (rift != null) {
+            var h = dev.restjack.draconicascension.tank.TankTile.channelHandler(rift, sl);
+            try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                if (h.insert(res, dev.restjack.draconicascension.laserdrill.LaserDrillTank.BUCKET, tx) == dev.restjack.draconicascension.laserdrill.LaserDrillTank.BUCKET) {
+                    tx.commit();
+                    rift.changed();
+                    testRiftTanked++;
+                    return;
+                }
+            }
+        }
         for (var o : outputs()) {
             if (!sl.isLoaded(o.getKey()) || !sideMode(sl, o.getKey()).out()) continue; // #517: liquids go only to Output or Both
             ResourceHandler<net.neoforged.neoforge.transfer.fluid.FluidResource> h = sl.getCapability(Capabilities.Fluid.BLOCK, o.getKey(), o.getValue());
@@ -4427,6 +4629,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         fillTotal.set(Math.max(0, t.getLongOr("fill_total", 0L)));
         onlyPrep = item ? 0 : t.getIntOr("only", 0);
         levelTop = null;
+        ringSeed = null; // #589
         lastSpec = item ? null : t.getCompound("last_spec").map(this::loadSpec).orElse(null);
         lastGround.clear();
         if (!item) t.getCompound("last_ground").ifPresent(lastGround::load);

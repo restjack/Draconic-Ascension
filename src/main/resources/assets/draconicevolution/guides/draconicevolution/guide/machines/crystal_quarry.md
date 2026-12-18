@@ -68,7 +68,7 @@ Blocks a second is for one head; the quarry starts with one head, and each Extra
 
 **Depth to Y** sets how deep it digs; **Max** sets the deepest Y the quarry can reach. Bedrock is never mined.
 
-**Mine** (Lane and Box; a Tunnel always digs): **Everything**, or **Liquids only** (fit Liquid Void first): only the water and lava in the area are taken, into a tank or away, and nothing else is mined, to empty a lake or a lava pool.
+**Mine** (Lane and Box; a Tunnel always digs): **Everything**, or **Drain only**: removes water and lava without mining, to empty a lake or a lava pool. Needs Liquid Void. Sources go to the Rift Output's Rift Tank, else into a tank touching a casing (side Out or Both), else they are voided.
 
 **Show area in world** draws the job's area as an outline, with fainter lines on every chunk border inside it. The **Estimate** above Start gives the chunks, blocks, energy and time. A job may touch at most 144 chunks (12 x 12); a box off the chunk grid touches more chunks than its area (a 16 x 16 box can touch 4).
 
@@ -94,7 +94,7 @@ Liquids in the area never pour into the pit. Before the quarry mines a layer, th
 
 With **Liquid Void** fitted, water and lava are taken away instead, a source into a tank touching the quarry when one has room. With **Lava to Power**, lava sources become energy first. Other fluids are stepped over.
 
-Liquid outside the area is never touched. Where water or lava sits just outside the edge, the edge block is mined and its spot sealed with the liquid made solid. While a chunk is mined, its sides facing parts of the area not yet mined are sealed the same way. At the end, each block it made solid that no liquid touches any more is mined, so only the outer edge with liquid still outside stays sealed.
+Loose items lying in the chunk being mined (inside the frame) are picked up about once a second and go to Output with the drops; an item a player has just thrown stays a few seconds. Liquid outside the area is never touched. Where water or lava sits just outside the edge, the edge block is mined and its spot sealed with the liquid made solid. While a chunk is mined, its sides facing parts of the area not yet mined are sealed the same way. At the end, each block it made solid that no liquid touches any more is mined, so only the outer edge with liquid still outside stays sealed.
 
 A block on the top layer with sand or gravel right above it stays, so nothing falls in (Clean Cut mines it and puts stone back). When a chunk is done the quarry looks over it once more and mines what fell in or was left (sand that slid in, a stray block), but not what it keeps on purpose; the end message says how many.
 
@@ -103,8 +103,9 @@ A block on the top layer with sand or gravel right above it stays, so nothing fa
 Putting the land back needs the **Restore** module (the Laser Drill's). Without it, the tab's choices and the Restore button are greyed and say "Needs the Restore module".
 
 - **Put land back**: Off (at first) or **As it digs**: once a chunk is mined, the quarry fills it back before it moves on to the next. Not in a Tunnel.
-- **Fill with**: **Like before** (the land's own shape: its saved ground, else the world seed, else level ground like the land around it; caves stay open, ores come back as stone) or **Dirt and stone** (every gap up to the old ground made solid, grass on top).
+- **Fill with**: **Like before** (the land's own shape: its saved ground, else the world seed (checked against the land just outside the area), else level ground like the land around it; the Restore cost says which; caves stay open, ores come back as stone) or **Dirt and stone** (every gap up to the old ground made solid, grass on top).
 - The blocks come from the quarry's held items, then the storage on any side but Off (the mined blocks go there anyway). Only dirt there: it fills with dirt. Only stone: stone. Both: dirt on top and stone below; when one runs out, the other is used. Cobblestone counts as stone and goes down as real stone (cobbled deepslate as deepslate).
+- **Water** comes back too, free: where the land had water when its chunk was mined, water goes back over the filled ground, and the ice the quarry left on the edge against the water outside turns back into water, so a lake joins up again. Lava is not put back.
 - **Needs and has** shows the dirt and stone the land needs back and what is to hand.
 - Out of blocks, it waits ("Waiting for blocks") and carries on when more arrive.
 - **Restore** fills an area back and mines nothing: the stopped or finished job's area, or the Setup area. It works on land dug by hand too. The first press shows the cost, a second press starts it. It fills chunk by chunk at the speed the quarry digs (Speed modules and Extra Heads count), with a beam on each block. The same button is on the Jobs tab.
@@ -124,7 +125,7 @@ Use a module on the quarry to put it in. The **Modules** tab shows them, each wi
 
 From the Laser Drill: Fortune, Silk Touch, Shears, Liquid Void, Filter and Restore (their tooltip says "Fits a Laser Drill or a Crystal Quarry"). Fortune, Silk Touch and Shears work as in the drill; Fortune and Silk Touch never together. The others differ:
 
-- **Liquid Void**: water and lava in the area are cleared before mining; a source goes into a tank touching the quarry when one has room. Liquids only needs it.
+- **Liquid Void**: water and lava in the area are cleared before mining; a source goes into a tank touching the quarry when one has room. Drain only needs it.
 - **Filter**: drops set to Void are destroyed, the rest go to storage. Copy the boxes from a drill on the Modules tab.
 - **Restore**: puts the land back (the Restore tab).
 
@@ -137,7 +138,7 @@ The quarry's own:
 - **Clean Cut**: mines the block under sand or gravel too and puts stone back, so nothing falls in (without it that block stays).
 - **Mob Guard**: torches on the floor of each finished chunk, or none needed under your own Ward Crystal. It only matters with Put land back Off.
 - **Lava to Power** (Draconic and up): lava in the area becomes energy.
-- **Rift Output** (Draconic and up): drops go straight to a Rift Vault channel (sneak + use it on a vault to link it).
+- **Rift Output** (Draconic and up): carries items and liquids. Drops go straight to a Rift Vault channel (sneak + use it on a vault to link it). Water and lava sources from Liquid Void and Drain only go to a Rift Tank channel (sneak + use it on a tank to link it); when that tank is full or not linked they go to a tank touching a casing, else they are voided. The Modules tab shows both links.
 
 Overclock, Safe Edges and the Laser Muffler no longer go in a quarry: Speed does what Overclock did, the edges are kept safe without a module, and the Sound volume replaces the Muffler. One that was in a quarry comes out into its storage when the world loads.
 

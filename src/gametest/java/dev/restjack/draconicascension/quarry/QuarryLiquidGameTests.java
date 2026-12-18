@@ -30,7 +30,7 @@ import static dev.restjack.draconicascension.quarry.QuarryOwnModuleGameTests.qua
  * Touch), a waterlogged block is drained, lava sources turn to obsidian and flowing lava to cobblestone, nothing is
  * left to pour into the pit; liquid outside the area is never touched, and an edge spot with liquid outside is sealed.
  * Lava to Power and Liquid Void keep priority; each liquid made solid costs the config's
- * percent of a block; Mine: Liquids only clears the liquid and mines nothing else. Numbers go on each test's own block
+ * percent of a block; Mine: Drain only clears the liquid and mines nothing else. Numbers go on each test's own block
  * ({@link QuarryTile#testEffects}, {@link QuarryTile#testCosts}), never in the shared config.
  */
 public final class QuarryLiquidGameTests {

@@ -468,4 +468,13 @@ class QuarryMathTest {
         assertArrayEquals(new int[0], QuarryMath.chunkBorders(16, 16), "one block on a border's edge");
         assertArrayEquals(new int[]{16}, QuarryMath.chunkBorders(15, 16), "two blocks across a border");
     }
+
+    /** #588: a loose item is picked up only once its pickup delay is over and it has lain a few seconds. */
+    @org.junit.jupiter.api.Test
+    void pickUpLooseItems() {
+        org.junit.jupiter.api.Assertions.assertTrue(QuarryMath.pickable(false, QuarryMath.PICKUP_AGE));
+        org.junit.jupiter.api.Assertions.assertFalse(QuarryMath.pickable(true, 1000), "a player just threw it");
+        org.junit.jupiter.api.Assertions.assertFalse(QuarryMath.pickable(false, QuarryMath.PICKUP_AGE - 1), "only just dropped");
+        org.junit.jupiter.api.Assertions.assertTrue(QuarryMath.PICKUP_TICKS <= 20, "about once a second or more often");
+    }
 }

@@ -68,7 +68,12 @@ public final class QuarryFill {
      * The cost before it starts: {@code blocks} to put down, the power for them ({@code op}), the items still {@code missing}
      * after what it has to hand, and the pieces whose chunk is not loaded ({@code unloaded}, left out).
      */
-    public record Estimate(long blocks, long op, long missing, int unloaded) {}
+    public record Estimate(long blocks, long op, long missing, int unloaded, int[] from) {
+        /** #589: {@code from}: the pieces whose ground is saved, from the world seed, level ground, the seed copy still being checked. */
+        public Estimate(long blocks, long op, long missing, int unloaded) {
+            this(blocks, op, missing, unloaded, new int[4]);
+        }
+    }
 
     /**
      * Items short: the need past what it has, all groups together (#527 redesign: one kind fills in for the other when
