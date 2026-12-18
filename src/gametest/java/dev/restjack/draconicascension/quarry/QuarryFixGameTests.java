@@ -194,6 +194,17 @@ public final class QuarryFixGameTests {
         h.assertTrue(b.is(Blocks.DIRT) || b.is(Blocks.GRASS_BLOCK), "dirt at " + p + ": " + b);
     }
 
+    /** Dirt or grass at {@code p}, for counting dirt left in place: grass may spread onto it before the count. */
+    static boolean isSoil(GameTestHelper h, BlockPos p) {
+        var b = h.getBlockState(p);
+        return b.is(Blocks.DIRT) || b.is(Blocks.GRASS_BLOCK);
+    }
+
+    /** Neither dirt nor grass at {@code p}: dirt mined away, and not greened over while left in place. */
+    static void noSoil(GameTestHelper h, BlockPos p) {
+        h.assertTrue(!isSoil(h, p), "no dirt at " + p + ": " + h.getBlockState(p));
+    }
+
     /** The chest touching the casings at {@code chest} set to Both, so the fill can take from it. */
     static void both(GameTestHelper h, QuarryTile t, BlockPos chest) {
         BlockPos a = h.absolutePos(chest), c = t.getBlockPos();

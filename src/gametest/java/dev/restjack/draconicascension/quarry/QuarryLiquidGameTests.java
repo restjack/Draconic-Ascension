@@ -217,7 +217,7 @@ public final class QuarryLiquidGameTests {
             int dirt = 0;
             for (int x = 2; x <= 9; x++)
                 for (int z = 3; z <= 7; z++)
-                    for (int y = 1; y <= 2; y++) if (h.getBlockState(s.inF(x, y, z)).is(Blocks.DIRT)) dirt++;
+                    for (int y = 1; y <= 2; y++) if (QuarryFixGameTests.isSoil(h, s.inF(x, y, z))) dirt++;
             h.assertValueEqual(dirt, 80 - 3, "the dirt stays");
             noFluid(h, s, 2, 3, 9, 7);
         });
