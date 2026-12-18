@@ -44,7 +44,7 @@ Seen from above (C = Quarry Casing, Q = Quarry Controller, with the Quarry Cryst
 
 Once it is built the controller is boxed in: use any casing or the crystal to open its screen or put a module in. Used while not formed, it says what is missing.
 
-Power and storage go on any casing. It never drops items: when the storage is full it holds them and waits.
+Power can go into the controller, any casing or the Quarry Crystal of a formed quarry. Storage goes on any casing. It never drops items: when the storage is full it holds them and waits.
 
 ## Tiers
 
@@ -90,7 +90,7 @@ It waits (never skips) at the world border, spawn protection, claimed chunks and
 
 ## Power
 
-Each block costs the tier's energy plus the distance fee for each chunk between the controller's chunk and the chunk being mined. Power goes into any casing. The quarry always shows its energy in OP.
+Each block costs the tier's energy plus the distance fee for each chunk between the controller's chunk and the chunk being mined. Power can go into the controller, any casing or the Quarry Crystal of a formed quarry. The quarry always shows its energy in OP.
 
 The energy bar and the Jobs tab show the draw now, in OP a tick. A Creative quarry needs no power: its bar is full and says Creative: free.
 

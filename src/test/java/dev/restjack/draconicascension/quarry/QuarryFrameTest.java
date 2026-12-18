@@ -8,7 +8,7 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** #511 part 3: the frame animation's maths ({@link QuarryFrame}) and the client setting's default. */
+/** #511 part 3: the quarry animation's shared numbers ({@link QuarryFrame}) and the client setting's default. */
 class QuarryFrameTest {
     /** #535: the Beacon in #521's status colours: violet works, amber waits, red for a problem, green done. */
     @Test
@@ -46,9 +46,9 @@ class QuarryFrameTest {
 
     @Test
     void looksShowWhatTheySay() {
-        assertTrue(QuarryFrame.Look.FULL.frame() && QuarryFrame.Look.FULL.extras());
-        assertTrue(QuarryFrame.Look.LIGHT.frame() && !QuarryFrame.Look.LIGHT.extras(), "Light: the frame, no moving extras");
-        assertTrue(!QuarryFrame.Look.OFF.frame() && !QuarryFrame.Look.OFF.extras(), "Off: the laser only");
+        assertTrue(QuarryFrame.Look.FULL.extras());
+        assertFalse(QuarryFrame.Look.LIGHT.extras(), "Light: no sparks");
+        assertFalse(QuarryFrame.Look.OFF.extras(), "Off: each head's beam only");
     }
 
     @Test
@@ -69,42 +69,6 @@ class QuarryFrameTest {
     }
 
     @Test
-    void pylonColourGoesPurpleToOrange() {
-        assertEquals(QuarryFrame.PURPLE, QuarryFrame.fillRgb(0));
-        assertEquals(QuarryFrame.ORANGE, QuarryFrame.fillRgb(QuarryFrame.FILL_STEPS));
-        assertEquals(QuarryFrame.ORANGE, QuarryFrame.fillRgb(99), "clamped");
-        int mid = QuarryFrame.fillRgb(QuarryFrame.FILL_STEPS / 2);
-        assertTrue((mid >> 16 & 255) > (QuarryFrame.PURPLE >> 16 & 255) && (mid & 255) < (QuarryFrame.PURPLE & 255), "half way between");
-    }
-
-    @Test
-    void gantryGoesBackAndForth() {
-        assertEquals(0, QuarryFrame.gantry(0, false), 1e-6);
-        int span = QuarryFrame.GANTRY_TICKS * QuarryFrame.HEAD_RATIO;
-        assertEquals(1, QuarryFrame.gantry(span, false), 1e-6, "at the far end");
-        assertEquals(0.5, QuarryFrame.gantry(span / 2.0, false), 1e-6);
-        assertEquals(0.5, QuarryFrame.gantry(span * 1.5, false), 1e-6, "on the way back");
-        assertEquals(0, QuarryFrame.gantry(span * 2, false), 1e-6, "home again");
-        assertEquals(1, QuarryFrame.head(QuarryFrame.GANTRY_TICKS, false), 1e-6, "the head crosses faster");
-        for (double t = 0; t < 5000; t += 7) {
-            float g = QuarryFrame.gantry(t, false);
-            assertTrue(g >= 0 && g <= 1);
-        }
-    }
-
-    @Test
-    void scanSlowsOnLowPower() {
-        assertEquals(1F, QuarryFrame.scanSpeed(false));
-        assertTrue(QuarryFrame.scanSpeed(true) < 1F);
-        double t = QuarryFrame.SCAN_ROUND_TICKS / 4.0;
-        assertEquals(0.25, QuarryFrame.scanLight(t, false), 1e-6);
-        assertEquals(0.25 * QuarryFrame.scanSpeed(true), QuarryFrame.scanLight(t, true), 1e-6, "a quarter as far on low power");
-        assertEquals(0.5, QuarryFrame.scanLine(QuarryFrame.SCAN_DOWN_TICKS / 2.0, false), 1e-6);
-        assertTrue(QuarryFrame.scanLine(QuarryFrame.SCAN_DOWN_TICKS / 2.0, true) < 0.5);
-        assertEquals(QuarryFrame.gantry(100 * QuarryFrame.scanSpeed(true), false), QuarryFrame.gantry(100, true), 1e-6, "the gantry slows too");
-    }
-
-    @Test
     void lowPowerHasAGap() {
         long cost = 1000;
         double speed = 4; // 4000 OP a second; low under 5 s (20000), normal again over 10 s (40000)
@@ -113,36 +77,6 @@ class QuarryFrameTest {
         assertTrue(QuarryFrame.lowPower(true, 30_000, cost, speed), "stays low until twice the line");
         assertFalse(QuarryFrame.lowPower(true, 40_000, cost, speed));
         assertFalse(QuarryFrame.lowPower(false, 0, 0, speed), "free (Creative) is never low");
-    }
-
-    @Test
-    void foldWalkUnfoldTiming() {
-        int walk = QuarryFrame.walkTicks(16);
-        assertEquals(12, walk, "a chunk over: 16 x 0.75 ticks");
-        assertEquals(QuarryFrame.WALK_MIN, QuarryFrame.walkTicks(1));
-        assertEquals(QuarryFrame.WALK_MAX, QuarryFrame.walkTicks(1000));
-        assertEquals(QuarryFrame.Phase.FOLD, QuarryFrame.walk(0, walk).phase());
-        assertEquals(1, QuarryFrame.walk(0, walk).size(), 1e-6, "starts open");
-        assertEquals(0.5, QuarryFrame.walk(QuarryFrame.FOLD_TICKS / 2.0, walk).size(), 1e-6);
-        QuarryFrame.Step w = QuarryFrame.walk(QuarryFrame.FOLD_TICKS + walk / 2.0, walk);
-        assertEquals(QuarryFrame.Phase.WALK, w.phase());
-        assertEquals(0.5, w.amount(), 1e-6);
-        assertEquals(0, w.size(), 1e-6, "folded while it walks");
-        QuarryFrame.Step u = QuarryFrame.walk(QuarryFrame.FOLD_TICKS + walk + QuarryFrame.FOLD_TICKS / 4.0, walk);
-        assertEquals(QuarryFrame.Phase.UNFOLD, u.phase());
-        assertEquals(0.25, u.size(), 1e-6);
-        assertEquals(QuarryFrame.Phase.STAND, QuarryFrame.walk(QuarryFrame.moveTicks(walk), walk).phase());
-        assertEquals(1, QuarryFrame.walk(QuarryFrame.moveTicks(walk) + 500, walk).size(), 1e-6);
-    }
-
-    @Test
-    void scanLightRunsRoundTheRails() {
-        double[] a = QuarryFrame.round(0, 0, 10, 10, 0);
-        assertArrayEquals(new double[]{0, 0}, a, 1e-9);
-        assertArrayEquals(new double[]{10, 0}, QuarryFrame.round(0, 0, 10, 10, 0.25F), 1e-5);
-        assertArrayEquals(new double[]{10, 10}, QuarryFrame.round(0, 0, 10, 10, 0.5F), 1e-5);
-        assertArrayEquals(new double[]{0, 10}, QuarryFrame.round(0, 0, 10, 10, 0.75F), 1e-5);
-        assertArrayEquals(new double[]{0, 0}, QuarryFrame.round(0, 0, 10, 10, 1F), 1e-5, "round once");
     }
 
     @Test
@@ -159,55 +93,5 @@ class QuarryFrameTest {
                 last = t;
             }
         assertEquals(200 / QuarryFrame.ORE_GAP, sent, "two flashes a second at most");
-    }
-
-    @Test
-    void soundVolumeTurnsTheSoundDown() {
-        assertTrue(QuarryFrame.walkVolume(QuarryVolume.FULL) <= 0.5F, "quiet");
-        assertTrue(QuarryFrame.walkVolume(QuarryVolume.MUFFLED) < QuarryFrame.walkVolume(QuarryVolume.FULL));
-        assertEquals(0F, QuarryFrame.walkVolume(0));
-    }
-
-    @Test
-    void groundIsReadOnTheRingOutsideThePiece() {
-        // #528: a piece x 0..15, z 32..47: its corners in the frame's order, its middle, then 8 spots just outside it
-        int[][] at = QuarryFrame.groundSpots(0, 32, 15, 47);
-        assertEquals(13, at.length);
-        assertArrayEquals(new int[]{0, 32}, at[0]);
-        assertArrayEquals(new int[]{15, 32}, at[1]);
-        assertArrayEquals(new int[]{15, 47}, at[2]);
-        assertArrayEquals(new int[]{0, 47}, at[3]);
-        assertArrayEquals(new int[]{7, 39}, at[4]);
-        for (int i = 5; i < at.length; i++) {
-            boolean outside = at[i][0] < 0 || at[i][0] > 15 || at[i][1] < 32 || at[i][1] > 47;
-            boolean touches = at[i][0] >= -1 && at[i][0] <= 16 && at[i][1] >= 31 && at[i][1] <= 48;
-            assertTrue(outside && touches, "spot " + i + " is on the ring just outside");
-        }
-    }
-
-    @Test
-    void railsStayAtTheLandAfterThePitIsDug() {
-        // #528: resumed after digging, the inside reads the pit floor (y 10) but the ring reads the land (y 70)
-        int highest = Math.max(10, 70);
-        assertEquals(73, QuarryFrame.railY(highest, 200), 1e-9, "3 over the land, not over the pit");
-        assertEquals(53, QuarryFrame.railY(highest, 49), 1e-9, "never over the piece's top + 1");
-    }
-
-    @Test
-    void feetFollowTheLayerDown() {
-        // #525: rails at y 73, corner ground at y 70, piece bottom at y -60
-        double rails = 73;
-        assertEquals(69, QuarryFrame.foot(70, QuarryFrame.NO_LAYER, -60, rails), 1e-9, "not started: on the ground (4 under the rails)");
-        assertEquals(69, QuarryFrame.foot(70, 72, -60, rails), 1e-9, "first layer: still 4 under the rails");
-        assertEquals(40, QuarryFrame.foot(70, 40, -60, rails), 1e-9, "down to the layer being mined");
-        assertEquals(12, QuarryFrame.foot(70, 12, -60, rails), 1e-9, "and further down as it goes");
-        assertEquals(30, QuarryFrame.foot(30, 40, -60, rails), 1e-9, "a corner in a dip: its lower ground");
-        assertEquals(-60, QuarryFrame.foot(70, -64, -60, rails), 1e-9, "never under the piece's bottom");
-        double last = Double.MAX_VALUE;
-        for (int y = 72; y >= -60; y--) {
-            double f = QuarryFrame.foot(70, y, -60, rails);
-            assertTrue(f <= last, "the foot never goes back up");
-            last = f;
-        }
     }
 }
