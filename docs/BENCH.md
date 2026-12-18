@@ -221,6 +221,17 @@ camera; the outer ones of the widest kinds are outside the view, as they would b
 `bench/bench-<date>.json` with `"perf": true` and per step `kind`, `what`, `units` and `blocks` besides the usual frame
 numbers.
 
+Working quarries (#591): `quarries_working` builds 6 Chaotic Crystal Quarries in two rows ahead of the camera
+(`PerfPlan.QUARRY_JOBS`) instead of 200 on the rings, and starts them (`bench/BenchQuarries`): each has two Extra Heads
+(3 heads) and a full buffer; five dig a stone mound (a Filter voids what they mine, so none waits for room) and the
+near middle one fills a walled pit with Restore (the teal swarm), from three chests of stone. The mound and pit are
+high enough for about 64 s of work at the quarry's speed (`PerfPlan.quarryHeight`, 4 to 20 blocks). The client draws
+them in the swarm look Full; `quarries_working_light` and `quarries_working_off` (client only) are the same in Light
+and Off. The look is set for that step only (`LookConfig.benchQuarryFrame`); the config file is never changed, and the
+result's `settings.quarryAnimation` says which look ran. The server part runs `quarries_working` and writes
+`unitsAtWork` (6 when every quarry started). `python tools/run_client_bench.py --perf --only quarries_working` runs
+it alone.
+
 ### Server part
 
 `tools/run_server_bench.py` moves every other jar in `run/server/mods/` to `run/server/mods-off/` for the run (a dev

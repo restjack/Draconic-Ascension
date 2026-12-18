@@ -41,6 +41,7 @@ class PerfPlanTest {
         for (PerfPlan.Kind k : PerfPlan.kinds()) {
             assertFalse(k.what().isBlank(), k.name());
             if (k.name().equals("baseline")) assertEquals(0, PerfPlan.layout(k).size());
+            else if (k.work().quarries()) assertEquals(PerfPlan.QUARRY_JOBS.size(), k.count(), k.name()); // #591
             else assertEquals(PerfPlan.COUNT, k.count(), k.name());
         }
     }
@@ -106,6 +107,69 @@ class PerfPlanTest {
                 PerfPlan.commands(rift, 10, 64, 20).get(0));
     }
 
+    static PerfPlan.Kind kind(String name) {
+        return PerfPlan.kinds().stream().filter(k -> k.name().equals(name)).findFirst().orElseThrow();
+    }
+
+    /** #591: the working-quarry kinds: 4 to 8 Chaotic quarries, one restoring, in the three looks; only Full on the server. */
+    @Test
+    void workingQuarryKinds() {
+        PerfPlan.Kind full = kind("quarries_working"), light = kind("quarries_working_light"), off = kind("quarries_working_off");
+        assertTrue(full.client() && full.server(), "Full runs on the client and the server");
+        assertTrue(light.client() && !light.server() && off.client() && !off.server(), "Light and Off are client only (the look is drawn there)");
+        assertEquals("FULL", full.work().quarryLook());
+        assertEquals("LIGHT", light.work().quarryLook());
+        assertEquals("OFF", off.work().quarryLook());
+        assertNull(kind("quarries").work().quarryLook(), "the formed, idle kind is not at work");
+        int n = PerfPlan.QUARRY_JOBS.size();
+        assertTrue(n >= 4 && n <= 8, "4 to 8 quarries: " + n);
+        assertTrue(PerfPlan.QUARRY_JOBS.stream().anyMatch(PerfPlan.QuarryJob::restore), "one restores");
+        assertTrue(PerfPlan.QUARRY_JOBS.stream().anyMatch(j -> !j.restore()), "the rest mine");
+        for (PerfPlan.Kind k : List.of(full, light, off)) {
+            assertEquals(n, k.count());
+            List<PerfPlan.Placed> l = PerfPlan.layout(k);
+            assertEquals(n * 10, l.size(), "a controller, 8 casings and the crystal each");
+            for (PerfPlan.QuarryJob j : PerfPlan.QUARRY_JOBS) {
+                assertTrue(l.contains(new PerfPlan.Placed(j.x(), 0, j.z(), "draconicascension:chaotic_quarry_controller")), "controller at " + j);
+                assertTrue(l.contains(new PerfPlan.Placed(j.x(), 1, j.z(), "draconicascension:quarry_crystal")), "crystal at " + j);
+            }
+        }
+        // the areas (with the pit's wall ring) touch no multiblock, no chest and no other area; all ahead of the camera
+        Set<String> taken = new HashSet<>();
+        for (PerfPlan.Placed p : PerfPlan.layout(full)) taken.add(p.x() + "," + p.z());
+        for (PerfPlan.QuarryJob j : PerfPlan.QUARRY_JOBS) {
+            if (j.restore()) for (int[] c : PerfPlan.QUARRY_CHESTS) assertTrue(taken.add((j.x() + c[0]) + "," + (j.z() + c[2])), "a chest on a part: " + j);
+            assertEquals(j.areaX() + PerfPlan.QUARRY_SIDE / 2, j.x(), "the controller faces the area's middle");
+            assertEquals(j.areaZ() - 3, j.z(), "the controller's casings one block off the area");
+            assertTrue(j.z() - 1 >= 1, "ahead of the camera: " + j);
+        }
+        for (PerfPlan.QuarryJob j : PerfPlan.QUARRY_JOBS) {
+            int[] a = PerfPlan.quarryArea(j);
+            for (int x = a[0]; x <= a[3]; x++)
+                for (int z = a[2]; z <= a[5]; z++) assertTrue(taken.add(x + "," + z), "area of " + j + " overlaps at " + x + "," + z);
+        }
+        // the box holds every area, up to the highest mound
+        int[] b = PerfPlan.box(full);
+        for (PerfPlan.QuarryJob j : PerfPlan.QUARRY_JOBS) {
+            int[] a = PerfPlan.quarryArea(j);
+            assertTrue(b[0] <= a[0] && b[2] <= a[2] && b[3] >= a[3] && b[5] >= a[5] && b[4] >= PerfPlan.QUARRY_MAX_HIGH - 1, "box holds " + j);
+        }
+        int[] all = PerfPlan.allBox();
+        assertTrue(all[0] <= b[0] && all[2] <= b[2] && all[3] >= b[3] && all[5] >= b[5], "the server force-loads it");
+    }
+
+    @Test
+    void quarryHeightLastsTheStep() {
+        // default Chaotic: 16 blocks a second, three heads 2x: 32 a second, 64 s: 2,048 blocks, 8 layers of 256
+        assertEquals(8, PerfPlan.quarryHeight(32));
+        assertEquals(PerfPlan.QUARRY_MIN_HIGH, PerfPlan.quarryHeight(1));
+        assertEquals(PerfPlan.QUARRY_MAX_HIGH, PerfPlan.quarryHeight(4096));
+        for (double bps : new double[]{12, 32, 60})
+            assertTrue(PerfPlan.quarryHeight(bps) * 256 / bps >= BenchPlan.WARMUP_SECONDS + BenchPlan.RECORD_SECONDS, "lasts at " + bps);
+        // the restoring pit's stone fits its chests at the highest
+        assertTrue(PerfPlan.QUARRY_CHESTS.size() * 27 * 64 >= PerfPlan.QUARRY_SIDE * PerfPlan.QUARRY_SIDE * PerfPlan.QUARRY_MAX_HIGH);
+    }
+
     @Test
     void selectAddsTheBaselineAndRefusesUnknownKinds() {
         assertEquals(PerfPlan.kinds().stream().filter(PerfPlan.Kind::client).count(), PerfPlan.select("all", false).size());
@@ -113,6 +177,8 @@ class PerfPlanTest {
         assertEquals(List.of("baseline", "weave", "pipes"), PerfPlan.select("weave, pipes", false).stream().map(PerfPlan.Kind::name).toList());
         assertEquals(List.of("baseline", "weave"), PerfPlan.select("baseline,weave", true).stream().map(PerfPlan.Kind::name).toList());
         assertThrows(IllegalArgumentException.class, () -> PerfPlan.select("lance_beams", true), "client-only kind on the server");
+        assertEquals(List.of("baseline", "quarries_working"), PerfPlan.select("quarries_working", true).stream().map(PerfPlan.Kind::name).toList()); // #591
+        assertThrows(IllegalArgumentException.class, () -> PerfPlan.select("quarries_working_light", true), "Light is client only");
         assertThrows(IllegalArgumentException.class, () -> PerfPlan.select("nope", false));
     }
 

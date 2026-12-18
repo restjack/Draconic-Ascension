@@ -36,13 +36,22 @@ public final class PerfWorld {
         return failed;
     }
 
-    /** Sets every block the kind placed back to air, the last placed first. */
+    /** Sets every block the kind placed back to air, the last placed first; #591: a working-quarry kind's ground and chests too. */
     public static void clear(ServerLevel level, PerfPlan.Kind kind, BlockPos origin) {
         List<PerfPlan.Placed> l = PerfPlan.layout(kind);
         for (int i = l.size() - 1; i >= 0; i--) {
             PerfPlan.Placed p = l.get(i);
             level.setBlock(origin.offset(p.x(), p.y(), p.z()), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         }
+        if (kind.work().quarries()) BenchQuarries.clear(level, origin);
+    }
+
+    /**
+     * After {@link #place}: what the kind needs to run that a setblock line can't give. #591: the working-quarry kinds'
+     * jobs ({@link BenchQuarries#start}). Returns how many units are at work (0 for the other kinds).
+     */
+    public static int work(ServerLevel level, PerfPlan.Kind kind, BlockPos origin) {
+        return kind.work().quarries() ? BenchQuarries.start(level, origin) : 0;
     }
 
     /** {@link PerfPlan.Work#BIND}: what {@code /da devshowcase bind} does, inside the kind's box. */

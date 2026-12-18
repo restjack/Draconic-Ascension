@@ -54,8 +54,63 @@ public final class PerfPlan {
         /** As {@code /da devshowcase bind} does: one Rift channel, Weave links and sides, owners (bench player or a fake one). */
         BIND,
         /** Client only: Chaos Lance beams fired again and again, one per unit, no blocks. */
-        LANCE_BEAMS
+        LANCE_BEAMS,
+        /**
+         * #591: Crystal Quarries at work ({@link #QUARRY_JOBS}): each gets its ground, modules, full buffer and job from
+         * {@code PerfWorld.work}. The client draws them in the swarm look Full, Light or Off for this run only.
+         */
+        QUARRIES_FULL, QUARRIES_LIGHT, QUARRIES_OFF;
+
+        /** True for the working-quarry kinds (#591). */
+        public boolean quarries() {
+            return this == QUARRIES_FULL || this == QUARRIES_LIGHT || this == QUARRIES_OFF;
+        }
+
+        /** #591: the swarm look ("FULL", "LIGHT", "OFF", as {@code QuarryFrame.Look}) a working-quarry kind is drawn in; null for the rest. */
+        public String quarryLook() {
+            return quarries() ? name().substring("QUARRIES_".length()) : null;
+        }
     }
+
+    /**
+     * #591: one working quarry of the {@code quarries_working} kinds: its controller spot ({@code x}, {@code z}, relative
+     * as in {@link #layout}) and the {@value #QUARRY_SIDE} x {@value #QUARRY_SIDE} area north of it (low corner
+     * {@code areaX}, {@code areaZ}) that it works. A miner digs a stone mound there; {@code restore}: a Restore-only fill
+     * of a walled pit there instead (the teal swarm).
+     */
+    public record QuarryJob(int x, int z, int areaX, int areaZ, boolean restore) {}
+
+    /** #591: the side of a working quarry's area, and the gap from its casings to the area. */
+    public static final int QUARRY_SIDE = 16;
+    /**
+     * #591: six Chaotic quarries in two rows of three ahead of the camera, the middle one of the near row restoring. Each
+     * controller sits 3 blocks south of its area (its casings 1 block off it), so the camera looks past it at the work.
+     */
+    public static final List<QuarryJob> QUARRY_JOBS = quarryJobs();
+
+    private static List<QuarryJob> quarryJobs() {
+        List<QuarryJob> out = new ArrayList<>();
+        for (int row = 0; row < 2; row++)
+            for (int col = -1; col <= 1; col++) {
+                int ax = -8 + 21 * col, az = 12 + 24 * row;
+                out.add(new QuarryJob(ax + QUARRY_SIDE / 2, az - 3, ax, az, row == 0 && col == 0));
+            }
+        return List.copyOf(out);
+    }
+
+    /** #591: seconds of work each mound (or pit) holds at the quarry's speed: more than a bench step (the client's 10 + 30 s, the server's 40 s). */
+    public static final int QUARRY_SECONDS = 64;
+    /** #591: a mound's (or pit's) height in blocks is held to this range, whatever the speed. */
+    public static final int QUARRY_MIN_HIGH = 4, QUARRY_MAX_HIGH = 20;
+
+    /** #591: the mound (or pit) height that keeps a quarry mining {@code blocksPerSecond} busy for {@link #QUARRY_SECONDS}. */
+    public static int quarryHeight(double blocksPerSecond) {
+        double layers = Math.ceil(Math.max(0, blocksPerSecond) * QUARRY_SECONDS / (QUARRY_SIDE * QUARRY_SIDE));
+        return (int) Math.max(QUARRY_MIN_HIGH, Math.min(QUARRY_MAX_HIGH, layers));
+    }
+
+    /** #591: the restoring quarry's chests (offsets from its controller, beside its casings away from the area). */
+    public static final List<int[]> QUARRY_CHESTS = List.of(new int[]{-2, 0, 0}, new int[]{2, 0, 0}, new int[]{0, 0, -2});
 
     /**
      * One measured kind: {@code count} units on the rings with {@code spacing} blocks between spots. Unit {@code i} is
@@ -65,6 +120,7 @@ public final class PerfPlan {
     public record Kind(String name, String what, int spacing, List<String> tiers, List<List<Part>> variants, List<Part> first,
                        Work work, boolean client, boolean server) {
         public int count() {
+            if (work.quarries()) return QUARRY_JOBS.size(); // #591
             return variants.isEmpty() ? (work == Work.LANCE_BEAMS ? COUNT : 0) : COUNT;
         }
 
@@ -186,6 +242,16 @@ public final class PerfPlan {
                 quarry.add(p(dx, 0, dz, dx == 0 && dz == 0 ? DA + "{tier}_quarry_controller" : DA + "quarry_casing"));
         quarry.add(p(0, 1, 0, DA + "quarry_crystal"));
         k.add(kind("quarries", "Crystal Quarries, formed, no job (#511; perf_quarry_working measures them mining)", 4, T5, List.of(quarry), Work.NONE));
+        // #591: Chaotic quarries really mining (3 heads, a full buffer, everything mined voided by a Filter), one filling a pit (Restore)
+        List<List<Part>> chaoticQuarry = List.of(quarry);
+        String working = QUARRY_JOBS.size() + " Chaotic Crystal Quarries at work with 2 Extra Heads (3 heads), a full buffer: "
+                + (QUARRY_JOBS.size() - 1) + " dig stone mounds (what they mine is voided), one fills a walled pit (Restore)";
+        k.add(new Kind("quarries_working", working + "; the swarm look on Full (#591)", 0, List.of("chaotic"), chaoticQuarry, null,
+                Work.QUARRIES_FULL, true, true));
+        k.add(new Kind("quarries_working_light", working + "; the swarm look on Light (client only, #591)", 0, List.of("chaotic"),
+                chaoticQuarry, null, Work.QUARRIES_LIGHT, true, false));
+        k.add(new Kind("quarries_working_off", working + "; the swarm look Off: each head's beam only (client only, #591)", 0,
+                List.of("chaotic"), chaoticQuarry, null, Work.QUARRIES_OFF, true, false));
         k.add(kind("chrono_crystals", "Chrono Crystals with nothing in reach (#512; perf_chrono_working measures them speeding up furnaces and crops)",
                 2, T5, one(DA + "{tier}_chrono_crystal"), Work.NONE));
         return List.copyOf(k);
@@ -266,10 +332,16 @@ public final class PerfPlan {
     /** A placed block: world-relative x, y, z (y from the ground's top face) and the setblock block argument. */
     public record Placed(int x, int y, int z, String block) {}
 
+    /** A kind's unit spots: {x, z} relative to the camera's ground block; the rings, or the working quarries' own spots (#591). */
+    public static List<int[]> spots(Kind k) {
+        if (k.work.quarries()) return QUARRY_JOBS.stream().map(j -> new int[]{j.x(), j.z()}).toList();
+        return positions(k.spacing, k.count());
+    }
+
     /** Every block a kind places, in order, relative to the camera's ground block (origin x, z) and the ground y 0. */
     public static List<Placed> layout(Kind k) {
         List<Placed> out = new ArrayList<>();
-        List<int[]> spots = positions(k.spacing, k.count());
+        List<int[]> spots = spots(k);
         for (int i = 0; i < k.count() && !k.variants.isEmpty(); i++)
             for (Part p : k.unit(i)) out.add(new Placed(spots.get(i)[0] + p.dx, p.dy, spots.get(i)[1] + p.dz, p.block));
         return out;
@@ -282,10 +354,20 @@ public final class PerfPlan {
         return out;
     }
 
-    /** The box a kind's blocks fill: {minX, minY, minZ, maxX, maxY, maxZ}, relative as in {@link #layout}; null when empty. */
+    /**
+     * The box a kind's blocks fill: {minX, minY, minZ, maxX, maxY, maxZ}, relative as in {@link #layout}; null when empty.
+     * #591: a working-quarry kind's box also holds its work areas ({@link #quarryArea}) and the restoring quarry's chests.
+     */
     public static int[] box(Kind k) {
-        List<Placed> l = layout(k);
+        List<Placed> l = new ArrayList<>(layout(k));
         if (l.isEmpty()) return null;
+        if (k.work.quarries())
+            for (QuarryJob j : QUARRY_JOBS) {
+                int[] a = quarryArea(j);
+                l.add(new Placed(a[0], a[1], a[2], ""));
+                l.add(new Placed(a[3], a[4], a[5], ""));
+                if (j.restore) for (int[] c : QUARRY_CHESTS) l.add(new Placed(j.x + c[0], c[1], j.z + c[2], ""));
+            }
         int[] b = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
         for (Placed p : l) {
             b[0] = Math.min(b[0], p.x);
@@ -296,6 +378,14 @@ public final class PerfPlan {
             b[5] = Math.max(b[5], p.z);
         }
         return b;
+    }
+
+    /**
+     * #591: the blocks a working quarry's area may hold at most, relative as in {@link #layout}: {minX, minY, minZ, maxX,
+     * maxY, maxZ}, its ring of one block round it (the restoring pit's wall) and {@link #QUARRY_MAX_HIGH} up.
+     */
+    public static int[] quarryArea(QuarryJob j) {
+        return new int[]{j.areaX - 1, 0, j.areaZ - 1, j.areaX + QUARRY_SIDE, QUARRY_MAX_HIGH - 1, j.areaZ + QUARRY_SIDE};
     }
 
     /** The box every kind fits in (for the server's force-loaded chunks), relative as in {@link #layout}. */
@@ -364,7 +454,7 @@ public final class PerfPlan {
     /** For tests: the spots a kind's units take, as "x,z" keys per unit. */
     static List<Set<String>> footprints(Kind k) {
         List<Set<String>> out = new ArrayList<>();
-        List<int[]> spots = positions(k.spacing, k.count());
+        List<int[]> spots = spots(k);
         for (int i = 0; i < k.count() && !k.variants.isEmpty(); i++) {
             Set<String> f = new HashSet<>();
             for (Part p : k.unit(i)) f.add((spots.get(i)[0] + p.dx) + "," + (spots.get(i)[1] + p.dz));

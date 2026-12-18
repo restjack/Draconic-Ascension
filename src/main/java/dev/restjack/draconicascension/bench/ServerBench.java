@@ -45,6 +45,8 @@ public final class ServerBench {
     private static Phase phase = Phase.OFF;
     private static List<PerfPlan.Kind> kinds;
     private static int index = -1, ticks, placedOk;
+    /** #591: units at work after {@link PerfWorld#work} (the working quarries; 0 for the other kinds). */
+    private static int working;
     /** False when a chunk of the kind's box would not tick block entities (then the numbers mean nothing). */
     private static boolean ticking;
     private static long tickStart;
@@ -114,6 +116,7 @@ public final class ServerBench {
                 PerfPlan.Kind k = kinds.get(index);
                 int failed = PerfWorld.place(level, k, origin);
                 PerfWorld.bind(level, k, origin, player);
+                working = PerfWorld.work(level, k, origin); // #591: the working quarries' jobs
                 placedOk = PerfWorld.present(level, k, origin);
                 ticking = ticking(level, k);
                 DraconicAscension.LOG.info("Server bench: kind {} of {}, {} ({} blocks, {} in place, {} lines failed)", index + 1, kinds.size(),
@@ -170,6 +173,7 @@ public final class ServerBench {
         o.addProperty("units", k.count());
         o.addProperty("blocks", PerfPlan.layout(k).size());
         o.addProperty("blocksInPlace", placedOk);
+        if (k.work().quarries()) o.addProperty("unitsAtWork", working); // #591
         o.addProperty("areaTicking", ticking);
         o.addProperty("avgMspt", round(s[0]));
         o.addProperty("medianMspt", round(s[1]));
