@@ -167,6 +167,8 @@ CodeChicken Lib `port.3`.
 
 ### Changed
 
+- Screens: status icons and other icon characters (tick, hourglass, cross, stars, house, arrows) are drawn from DA's
+  own sharp glyphs at every GUI scale, in the smooth and the pixel font, instead of the game's thin fallback (#568).
 - Recipe balance (#567). Easier, no Nether Star before Wyvern: the Drake Compact Energy Core takes a Wyvern Energy
   Controller in place of Draconic's Energy Core block; the Drake Portal Tablet and Pedestal take a plain Dislocator;
   the Wyvern Weave Relay, I/O and Tap take a Wyvern Energy Relay Crystal and a Draconium Core (4M OP; the Wyvern Kit
