@@ -164,6 +164,9 @@ CodeChicken Lib `port.3`.
 
 ### Changed
 
+- Chrono Crystal: the Drake crystal now takes a Dragon Heart (in place of the sugar), so it comes after the Ender
+  Dragon (#561). The Draconic one now needs 2 Awakened Cores, a Draconic Energy Core and 2 Awakened Draconium Ingots
+  (128M OP), the Chaotic one 2 Chaotic Cores, a Chaotic Energy Core and a Chaos Shard (1,000M OP) (#567).
 - The jar (#552): a new Mods list description of the mod as it is now, DA's licence in `META-INF/LICENSE.md`, the
   mod name and version in the jar manifest (shown in crash reports), and a smaller jar: the old inverted lights and
   lamps, which become the plain block when their chunk loads, have one look each instead of every state.

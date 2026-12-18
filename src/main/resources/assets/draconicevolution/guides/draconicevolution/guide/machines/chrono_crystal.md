@@ -45,7 +45,7 @@ Short of energy, it waits and speeds nothing up. The **Control** tab sets how re
 
 ## Recipes
 
-The Drake crystal is crafted from Draconium, a clock and a Draconium Core. Each tier above is fused from the one below with that tier's cores and clocks.
+The Drake crystal is crafted from Draconium, a clock, a Draconium Core and a **Dragon Heart**, so it comes after the Ender Dragon (a respawned dragon drops another heart). Each tier above is fused from the one below: the Wyvern one with a Wyvern Core, two clocks and a Nether Star; the Draconic one with two Awakened Cores, a Draconic Energy Core, two Awakened Draconium Ingots and Dragon's Breath; the Chaotic one with two Chaotic Cores, a Chaotic Energy Core, a Chaos Shard and an Echo Shard.
 
 <Recipe id="draconicascension:chrono_crystal/drake_chrono_crystal" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:chrono_crystal/wyvern_chrono_crystal" fallbackText="This recipe is switched off on this server." />

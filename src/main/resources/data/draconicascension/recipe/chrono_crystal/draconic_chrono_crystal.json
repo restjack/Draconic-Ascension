@@ -18,11 +18,19 @@
     },
     {
       "consume": true,
-      "ingredient": "minecraft:clock"
+      "ingredient": "draconicevolution:awakened_core"
     },
     {
       "consume": true,
-      "ingredient": "minecraft:clock"
+      "ingredient": "draconicevolution:draconic_energy_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:awakened_draconium_ingot"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:awakened_draconium_ingot"
     },
     {
       "consume": true,
@@ -34,5 +42,5 @@
     "id": "draconicascension:draconic_chrono_crystal"
   },
   "techLevel": "draconic",
-  "totalEnergy": 64000000
+  "totalEnergy": 128000000
 }
