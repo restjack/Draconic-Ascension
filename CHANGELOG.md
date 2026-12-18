@@ -159,6 +159,8 @@ CodeChicken Lib `port.3`.
 - Crystal Quarry: a Restore button on the Job page fills the job's area (or the Setup area) back without mining, also
   where it was dug by hand. The first press shows the blocks, power and missing items, a second press starts it; it
   stops and resumes like a job (#527).
+- Crystal Quarry: a Heads setting in the Quarry settings window picks how many mining heads it uses, 1 up to what its
+  Extra Heads and tier allow; speed, power and the strips follow the heads in use (#554).
 
 ### Changed
 
