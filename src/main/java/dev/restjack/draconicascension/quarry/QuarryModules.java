@@ -17,15 +17,15 @@ import java.util.Set;
  *       built in, each switched on or off on the Modules tab (all off on a new one), free.</li>
  *   <li>Every fitted module can be switched off and stays in its slot ({@link #active}).</li>
  *   <li>Power: each active module adds a percent of the block's cost ({@link Costs}, server config
- *       {@code [crystalQuarry.moduleCost]}); the Setup page's estimate and the Job page's cost a block include it.</li>
+ *       {@code [crystalQuarry.moduleCost]}); the Setup page's estimate and the Jobs tab's cost a block include it.</li>
  * </ul>
  * Part 4b: the quarry's own module items ({@link QuarryModuleItem}), each with a lowest tier and, for Speed, Efficiency
  * and Extra Head, a stack limit that grows with the tier ({@link Kind#stackLimit}):
  * <ul>
- *   <li>Speed (all, 1 / 2 / 3 / 4): +{@code speedPercent} blocks a second each, +50% power a block each (the owner's rule, as Overclock).</li>
+ *   <li>Speed (all, 1 / 2 / 3 / 4): +{@code speedPercent} blocks a second each, +50% power a block each (the owner's rule).</li>
  *   <li>Efficiency (all, 1 / 2 / 3 / 4): -20% power a block each, {@code efficiencySlowPercent} slower each.</li>
  *   <li>Ore Scanner (Wyvern+): looks through a piece before mining it, skips a piece with no ores, and counts its ores
- *       for the Job page's map.</li>
+ *       for the Jobs tab's map.</li>
  *   <li>Extra Head (Draconic+, 1 / 2): one more head each, mining its own piece in its own loaded chunk, with its own
  *       distance fee; Draconic up to 2 heads, Chaotic 3.</li>
  *   <li>Auto-Smelt (Wyvern+): an ore's drops come out smelted (the furnace recipes).</li>
@@ -126,6 +126,18 @@ public final class QuarryModules {
             for (Kind k : values()) if (k.key.equals(key)) return k;
             return null;
         }
+    }
+
+    /**
+     * #542: true for the item id path of a retired quarry-only module ({@code quarry_module_overclock},
+     * {@code quarry_module_safe_edges}). The item stays registered so old worlds load, but no creative tab, JEI entry or
+     * Information page shows it ({@link dev.restjack.draconicascension.Migrations#hidden}). The retired Muffler is the
+     * Laser Drill's own item, so it still shows.
+     */
+    public static boolean retiredItem(String path) {
+        if (!path.startsWith("quarry_module_")) return false;
+        Kind k = Kind.ofKey(path.substring("quarry_module_".length()));
+        return k != null && k.own() && k.retired();
     }
 
     /** The highest Fortune level (the Chaotic module; the Creative quarry's built-in one). */
@@ -315,23 +327,9 @@ public final class QuarryModules {
      * Overclock) have no cost any more.
      */
     public record Costs(int[] fortune, int silk, int shears, int liquidVoid, int filter, int restore, int speed, int efficiency,
-                        int oreScanner, int extraHead, int autoSmelt, int cleanCut, int mobGuard, int lavaPower, int riftOutput,
-                        int restoreOriginal) {
+                        int oreScanner, int extraHead, int autoSmelt, int cleanCut, int mobGuard, int lavaPower, int riftOutput) {
         public static final Costs DEFAULT = new Costs(new int[]{0, 10, 20, 30}, 10, 5, 5, 5, 10,
-                50, -20, 5, 10, 15, 5, 5, 0, 10, dev.restjack.draconicascension.laserdrill.LaserRestore.ORIGINAL_PERCENT);
-
-        /** Part 4b's numbers; #517's Original restore at its default. */
-        public Costs(int[] fortune, int silk, int shears, int liquidVoid, int filter, int restore, int speed, int efficiency,
-                     int oreScanner, int extraHead, int autoSmelt, int cleanCut, int mobGuard, int lavaPower, int riftOutput) {
-            this(fortune, silk, shears, liquidVoid, filter, restore, speed, efficiency, oreScanner, extraHead, autoSmelt, cleanCut,
-                    mobGuard, lavaPower, riftOutput, dev.restjack.draconicascension.laserdrill.LaserRestore.ORIGINAL_PERCENT);
-        }
-
-        /** #517: these numbers with the Original restore's percent (GameTests). */
-        public Costs withRestoreOriginal(int pct) {
-            return new Costs(fortune, silk, shears, liquidVoid, filter, restore, speed, efficiency, oreScanner, extraHead, autoSmelt,
-                    cleanCut, mobGuard, lavaPower, riftOutput, pct);
-        }
+                50, -20, 5, 10, 15, 5, 5, 0, 10);
 
         /** Part 4a's numbers, the new kinds at their defaults. */
         public Costs(int[] fortune, int silk, int shears, int liquidVoid, int filter, int restore) {

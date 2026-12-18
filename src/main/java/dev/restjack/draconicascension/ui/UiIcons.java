@@ -35,7 +35,6 @@ public enum UiIcons {
     GUIDE(Kind.ACTION, "ui/guide", "rift/help"),
     /** Settings: the Rift Vault's gear (side button, Settings pages and tabs). */
     SETTINGS(Kind.ACTION, "ui/settings", "rift_vault/icon_settings", "gadget/settings"),
-    PERMISSIONS(Kind.ACTION, "ui/permissions", "rift/key"),
     LOCK(Kind.ACTION, "ui/lock", "ward_crystal/lock"),
     /** A button that opens a redstone page or picker (the mode buttons use {@link RedstoneControl}'s icons). */
     REDSTONE(Kind.ACTION, "ui/redstone", "gadget/redstone"),
@@ -49,8 +48,6 @@ public enum UiIcons {
     CONTROL_WITH(Kind.ACTION, "ui/control_with", "ui/redstone_high", "field_crystal/red_1", "ward_crystal/red_1"),
     CONTROL_WITHOUT(Kind.ACTION, "ui/control_without", "ui/redstone_low", "field_crystal/red_2", "ward_crystal/red_2"),
     CONTROL_OFF(Kind.ACTION, "ui/control_off", "ui/redstone_never"),
-    /** Opens or steps a redstone output ({@code catalyst/red_0..2} stay the Network Monitor's own output-mode icons). */
-    REDSTONE_OUTPUT(Kind.ACTION, "ui/redstone_output", "rift/alarm_redstone"),
     LOCATE(Kind.ACTION, "ui/locate", "gadget/locate", "ward_crystal/locate", "rift_charge/locate", "rift_charge/highlight", "rift_vault/icon_ping"),
     /** Locate in a list row (8 px). */
     LOCATE_SMALL(Kind.ACTION, "ui/locate_small", "field_crystal/locate_small"),

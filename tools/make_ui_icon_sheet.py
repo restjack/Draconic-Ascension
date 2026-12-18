@@ -14,10 +14,8 @@ GUI = os.path.join("src", "main", "resources", "assets", "draconicascension", "t
 SOURCES = {
     "guide": "rift/help",
     "settings": "rift_vault/icon_settings",
-    "permissions": "rift/key",
     "lock": "ward_crystal/lock",
     "redstone": "gadget/redstone",
-    "redstone_output": "rift/alarm_redstone",
     "pause": "rift_charge/pause",
     "push": "gadget/push",
     "pull": "rift/face_pull",

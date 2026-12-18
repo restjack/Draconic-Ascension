@@ -83,11 +83,6 @@ final class RiftUi {
      */
     static final int PIN_TEXT_DARK = 0xFFFFAA00, PIN_FRAME_DARK = 0xFFFFD77A, PIN_LIGHT = 0xFFB06000;
 
-    /** #242: the "N pinned" text colour (0xAARRGGBB) for the theme. */
-    static int pinText(boolean dark) {
-        return dark ? PIN_TEXT_DARK : PIN_LIGHT;
-    }
-
     /** #242: the pinned slot's frame colour for the theme. */
     static int pinFrame(boolean dark) {
         return dark ? PIN_FRAME_DARK : PIN_LIGHT;

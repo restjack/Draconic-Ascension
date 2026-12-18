@@ -321,7 +321,7 @@ public final class QuarryModuleGameTests {
                 .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.NO_POWER, "waits for power"))
                 .thenExecute(() -> {
                     h.assertValueEqual(t.mined.get(), 2L, "two blocks paid for");
-                    h.assertValueEqual(t.costPerBlock(), each, "the Job page's cost a block");
+                    h.assertValueEqual(t.costPerBlock(), each, "the Jobs tab's cost a block");
                     ok(h, t.switchModule(null, QuarryModules.Kind.SHEARS, false), "Shears off");
                     h.assertValueEqual(t.modulePercent(), 30, "a module switched off costs nothing");
                     h.assertTrue(t.fitted().size() == 2, "and stays in its slot");

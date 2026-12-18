@@ -111,7 +111,7 @@ public final class QuarryFillGameTests {
                     h.assertValueEqual(t.mined.get(), 0L, "nothing mined");
                     h.assertValueEqual(t.testOnlyLevel, 1, "level ground from the land round it (nothing saved, no seed)");
                     h.assertValueEqual(t.testFillSolid, 0, "not Dirt and stone");
-                    h.assertTrue(t.fillJob.get(), "the Job page shows the fill");
+                    h.assertTrue(t.fillJob.get(), "the Jobs tab shows the fill");
                     h.assertValueEqual(t.filled.get(), (long) HOLE, "Filled: all of it");
                     h.assertValueEqual(t.fillTotal.get(), (long) HOLE, "of the cost's count");
                 })

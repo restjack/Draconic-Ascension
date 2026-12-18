@@ -116,11 +116,6 @@ public final class VaultLayout {
         public int shownButtons() {
             return (buttons.h() + 1) / BUTTON_STEP;
         }
-
-        /** Top of the bottom row. */
-        public int bottomY() {
-            return inventory.y();
-        }
     }
 
     /**

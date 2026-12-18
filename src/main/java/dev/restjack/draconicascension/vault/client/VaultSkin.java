@@ -83,11 +83,6 @@ public final class VaultSkin {
         FlatButton.rounded(r, x, y, w, h, cardFill(), cardEdge());
     }
 
-    /** A flat button that can't be used now (greyed). */
-    public static void buttonOff(GuiRender r, double x, double y, double w, double h) {
-        FlatButton.face(r, x, y, w, h, false, false, false);
-    }
-
     /** A sunken track (the fill bar). */
     public static void track(GuiRender r, double x, double y, double w, double h) {
         FlatButton.track(r, x, y, w, h);

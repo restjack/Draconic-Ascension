@@ -220,13 +220,4 @@ public final class TankStore<F> {
         }
         return true;
     }
-
-    public boolean sameAs(TankStore<F> o) {
-        if (o.size() != size()) return false;
-        for (int i = 0; i < size(); i++) {
-            Slot<F> a = slot(i), b = o.slot(i);
-            if (!Objects.equals(a.fluid, b.fluid) || a.amount != b.amount || !Objects.equals(a.lock, b.lock)) return false;
-        }
-        return true;
-    }
 }
