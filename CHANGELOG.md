@@ -291,9 +291,22 @@ CodeChicken Lib `port.3`.
   for a problem and green when done. The quarry no longer stops at finds (Stop at finds and Continue are gone):
   spawners and storage are always left, and Keep structures and geodes (on by default) leaves structure pieces, geodes
   and dungeon walls whole. Each find goes on the job's Finds list on the Jobs tab. A save paused at a find carries on.
+- Crystal Quarry: Extra Heads now work in the same chunk as the built-in head, each mining its own strip of it, and go
+  on to the next chunk together. Only the controller's chunk and the one being mined are loaded. A job saved with heads
+  on different chunks carries on: the extra heads hand their chunks back and join the built-in head (#520).
+- Crystal Quarry: the frame of pylons, rails and gantry is replaced by the "Swarm" look (#521): a big crystal floats over
+  the controller, turning and pulsing, and sends out a cluster of three shards for each mining head. Their beams meet on
+  the block being mined, sparks drift home (gold after an ore) and small markers show the chunk's corners. Purple while
+  mining, amber on low power, green when done: the shards fly home and a beam goes up. Quarry animation Light drops the
+  sparks; Off shows each head's beam only.
+- Crystal Quarry: the area preview also marks every chunk border inside the area, in fainter, thinner lines than the
+  outer edge, so each chunk the job covers shows (#523).
 
 ### Fixed
 
+- Crystal Quarry: mined blocks now break with their own sound (stone like stone, dirt like dirt) and break particles,
+  at most twice a second a head and at the quarry's Sound volume, and each head's beam ends on the block it is mining
+  (#526).
 - Crystal Quarry: the Job page's Restore button no longer covers the "Stop at finds" switch; it has its own row under
   the map (#528).
 - Crystal Quarry: after a world reload, a resumed job's frame stands at the land's height round the area again, not

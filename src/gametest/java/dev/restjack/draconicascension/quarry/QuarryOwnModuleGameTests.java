@@ -37,7 +37,7 @@ import static dev.restjack.draconicascension.quarry.QuarryModuleGameTests.runToE
 
 /**
  * #511 part 4b: the Crystal Quarry's own modules. Tier gates and stack limits, Speed / Efficiency on the rate and the
- * cost a block, the Ore Scanner's skip and map, Extra Heads (a piece each, its own fee and chunk, the tickets),
+ * cost a block, the Ore Scanner's skip and map, Extra Heads (#520: one chunk shared, a strip each; the tickets; an old save),
  * Auto-Smelt, the top under sand kept (#530, was Safe Edges), Clean Cut, Mob Guard (torches, or a friendly ward), Lava to
  * Power and Rift Output; #530: the retired Overclock and Safe Edges never go in and come out of an old save. Numbers for a test go on its own block ({@link QuarryTile#testTuning},
  * {@link QuarryTile#testEffects}), never in the shared config.
@@ -55,6 +55,8 @@ public final class QuarryOwnModuleGameTests {
                 new DAGameTests.Test("quarry_own_module_ore_scanner", box, 200, QuarryOwnModuleGameTests::oreScanner),
                 new DAGameTests.Test("quarry_own_module_head_fee", box, 200, QuarryOwnModuleGameTests::headFee),
                 new DAGameTests.Test("quarry_own_module_head_tickets", box, 400, QuarryOwnModuleGameTests::headTickets),
+                new DAGameTests.Test("quarry_heads_old_save", box, 400, QuarryOwnModuleGameTests::headsOldSave), // #520
+                new DAGameTests.Test("quarry_heads_break_fx", box, 400, QuarryOwnModuleGameTests::headsBreakFx), // #526
                 new DAGameTests.Test("quarry_own_module_auto_smelt", box, 200, QuarryOwnModuleGameTests::autoSmelt),
                 new DAGameTests.Test("quarry_top_under_sand_kept", box, 200, QuarryOwnModuleGameTests::topUnderSand),
                 new DAGameTests.Test("quarry_own_module_clean_cut", box, 200, QuarryOwnModuleGameTests::cleanCut),
@@ -257,6 +259,7 @@ public final class QuarryOwnModuleGameTests {
         boxInF(h, t, s, 0, 1, 15, 3, 1, 16);
         put(h, t, QuarryModules.Kind.ORE_SCANNER);
         long f = ChunkPos.pack(h.absolutePos(s.inF(0, 0, 15))), south = ChunkPos.pack(h.absolutePos(s.inF(0, 0, 16)));
+        long[] first = {0};
         runToEnd(h, t, () -> {
             h.assertValueEqual(t.testScanned, 2, "two pieces scanned");
             for (int x = 0; x < 4; x++) h.assertBlockPresent(Blocks.STONE, s.inF(x, 1, 15));
@@ -309,16 +312,19 @@ public final class QuarryOwnModuleGameTests {
         long far = QuarryModules.withPercent(QuarryMath.cost(t.testTuning, QuarryMath.DRACONIC, 1), pct);
         runToEnd(h, t, () -> {
             h.assertValueEqual(t.mined.get(), 4L, "four mined");
-            h.assertValueEqual(full - t.energy.getOPStored(), 2 * near + 2 * far, "each head pays its own fee");
+            h.assertValueEqual(full - t.energy.getOPStored(), 2 * near + 2 * far, "each block pays its chunk's fee");
             h.assertTrue(near != far, "the fees differ");
+            // #520: the heads share a chunk, each its own strip of it
             long a = ChunkPos.pack(t.testLog.get(0)), b = ChunkPos.pack(t.testLog.get(1));
-            h.assertTrue(a != b, "the first two blocks from two chunks (side by side): " + a + ", " + b);
+            h.assertValueEqual(a, b, "the first two blocks from one chunk");
+            h.assertTrue(t.testLog.get(0).getZ() != t.testLog.get(1).getZ(), "the first two blocks from two strips");
         });
     }
 
     /**
-     * Draconic with an Extra Head and chunk loading on, a box over F's last row and the chunk south of it: while both heads
-     * work it holds three chunks (its own and one a head) and the frame names the extra head's piece; done: none.
+     * Draconic with an Extra Head and chunk loading on, a box over F's last row and the chunk south of it: #520 both heads
+     * work in one chunk, so it holds two chunks (its own and the one being mined) and the frame names the extra head's
+     * strip; then both go on to the south chunk; done: none.
      */
     static void headTickets(GameTestHelper h) {
         floor(h);
@@ -333,6 +339,7 @@ public final class QuarryOwnModuleGameTests {
         ServerLevel level = h.getLevel();
         BlockPos owner = h.absolutePos(s.controller());
         long f = ChunkPos.pack(h.absolutePos(s.inF(0, 0, 15))), south = ChunkPos.pack(h.absolutePos(s.inF(0, 0, 16)));
+        long[] first = {0};
         h.startSequence()
                 .thenIdle(2)
                 .thenExecute(() -> ok(h, t.start(null), "Start"))
@@ -340,17 +347,123 @@ public final class QuarryOwnModuleGameTests {
                 .thenWaitUntil(() -> h.assertValueEqual(QuarryTile.frameHeads(t.frame.get()).size(), 1, "the frame names the extra head"))
                 .thenExecute(() -> {
                     h.assertValueEqual(t.heads(), 2, "two heads");
-                    h.assertValueEqual(t.heldChunks(), 3, "its own chunk and one a head");
-                    h.assertTrue(QuarryTickets.holds(level, owner, f), "F held");
-                    h.assertTrue(QuarryTickets.holds(level, owner, south), "the south chunk held");
+                    h.assertValueEqual(t.heldChunks(), 2, "its own chunk and the one mined");
                     int[] pieces = t.headPieces();
-                    h.assertTrue(pieces[0] != pieces[1], "a piece each");
+                    h.assertValueEqual(pieces[1], pieces[0], "one piece for both");
+                    int[] strip = QuarryTile.frameHeads(t.frame.get()).getFirst();
+                    int[] piece = QuarryTile.framePiece(t.frame.get());
+                    h.assertTrue(piece != null && strip[0] > piece[0] && strip[2] == piece[2], "the extra head's strip is the east half");
+                    first[0] = ChunkPos.pack(piece[0] >> 4, piece[1] >> 4);
+                    h.assertTrue(first[0] == f || first[0] == south, "a chunk of the box");
+                    h.assertTrue(QuarryTickets.holds(level, owner, first[0]), "the chunk mined is held");
+                    h.assertTrue(!QuarryTickets.holds(level, owner, first[0] == f ? south : f), "the other chunk not yet");
+                })
+                .thenWaitUntil(() -> h.assertTrue(QuarryTickets.holds(level, owner, first[0] == f ? south : f), "then the other chunk"))
+                .thenExecute(() -> {
+                    h.assertValueEqual(t.heldChunks(), 2, "still two");
+                    int[] pieces = t.headPieces();
+                    h.assertValueEqual(pieces[1], pieces[0], "both on the other chunk");
                 })
                 .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "done"))
                 .thenIdle(1)
                 .thenExecute(() -> {
                     h.assertValueEqual(t.mined.get(), 12L, "all twelve mined");
                     h.assertValueEqual(t.heldChunks(), 0, "done: every chunk let go");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * #520: a save from before the heads shared a chunk: the built-in head part way down F's last row, the Extra Head part
+     * way down the chunk south of it (its own chunk, as heads worked then). Loaded, the Extra Head gives its piece back
+     * and joins the built-in head's piece; the job carries on, both heads end up on the south chunk too, and every block
+     * of the box is mined once.
+     */
+    static void headsOldSave(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        for (int x = 0; x < 2; x++)
+            for (int y = 1; y <= 3; y++)
+                for (int z = 15; z <= 16; z++) h.setBlock(s.inF(x, y, z), Blocks.COBBLESTONE);
+        QuarryTile t = quarry(h, s, QuarryMath.DRACONIC, 2);
+        boxInF(h, t, s, 0, 1, 15, 1, 3, 16);
+        put(h, t, QuarryModules.Kind.EXTRA_HEAD);
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> ok(h, t.start(null), "Start"))
+                .thenWaitUntil(() -> h.assertTrue(t.mined.get() >= 1, "it mined"))
+                .thenExecute(() -> {
+                    ok(h, t.stop(null), "Stop");
+                    CompoundTag saved = t.data(false);
+                    int i = saved.getIntOr("index", 0), top = saved.getIntOr("top", 0);
+                    h.assertTrue(saved.contains("split"), "saved with the shared-chunk mark");
+                    // the save as it was before #520: no mark, and the Extra Head on the other piece, its top layer part mined
+                    saved.remove("split");
+                    saved.remove("sdone");
+                    net.minecraft.nbt.ListTag hs = new net.minecraft.nbt.ListTag();
+                    hs.add(new net.minecraft.nbt.IntArrayTag(new int[]{1 - i, top, top, 1}));
+                    saved.put("heads", hs);
+                    saved.putInt("next", 2);
+                    t.load(saved, false);
+                    h.assertValueEqual(t.heads(), 2, "loaded: two heads");
+                    int[] pieces = t.headPieces();
+                    h.assertTrue(pieces[0] != pieces[1], "loaded: a piece each, as saved");
+                    ok(h, t.start(null), "Start again");
+                })
+                .thenWaitUntil(() -> {
+                    h.assertValueEqual(t.stateNow(), QuarryMath.State.RUNNING, "running again");
+                    int[] pieces = t.headPieces();
+                    h.assertValueEqual(pieces[1], pieces[0], "both heads on one piece");
+                })
+                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "done"))
+                .thenExecute(() -> {
+                    h.assertValueEqual(t.mined.get(), 12L, "every block mined once");
+                    for (int x = 0; x < 2; x++)
+                        for (int y = 1; y <= 3; y++)
+                            for (int z = 15; z <= 16; z++) h.assertBlockPresent(Blocks.AIR, s.inF(x, y, z));
+                    h.assertValueEqual(countIn(h, chest(s), Items.COBBLESTONE), 12, "twelve in the chest");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * #526: Draconic with an Extra Head mining two layers of F fast (2 blocks a tick a head). Each head's block is sent
+     * (both heads in their own strip), and at most every {@link QuarryFrame#HEAD_GAP} ticks; break effects go at most
+     * once every {@link QuarryFrame#BREAK_GAP} ticks a head, however fast it mines.
+     */
+    static void headsBreakFx(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        fillF(h, s, 1, 2, Blocks.COBBLESTONE);
+        QuarryTile t = quarry(h, s, QuarryMath.DRACONIC, 40);
+        boxInF(h, t, s, 0, 1, 0, 15, 2, 15);
+        put(h, t, QuarryModules.Kind.EXTRA_HEAD);
+        long[] from = {0};
+        int[] sent = {0}, fx = {0};
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> ok(h, t.start(null), "Start"))
+                .thenWaitUntil(() -> {
+                    long[] at = t.headBlocksNow();
+                    h.assertValueEqual(at.length, 2, "a block for each head");
+                    h.assertTrue(at[0] != QuarryFrame.NO_HEAD && at[1] != QuarryFrame.NO_HEAD, "both heads at work");
+                    int z0 = h.absolutePos(s.inF(0, 0, 0)).getZ();
+                    int a = BlockPos.getZ(at[0]) - z0, b = BlockPos.getZ(at[1]) - z0;
+                    h.assertTrue(a >= 0 && a < 8 && b >= 8 && b < 16, "each head in its own strip: rows " + a + " and " + b);
+                })
+                .thenExecute(() -> {
+                    from[0] = h.getLevel().getGameTime();
+                    sent[0] = t.testHeadsSent;
+                    fx[0] = t.testBreakFx;
+                })
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    long ticks = h.getLevel().getGameTime() - from[0];
+                    int heads = t.testHeadsSent - sent[0], breaks = t.testBreakFx - fx[0];
+                    h.assertTrue(t.mined.get() > 100, "it mined fast: " + t.mined.get());
+                    h.assertTrue(heads >= 1 && heads <= ticks / QuarryFrame.HEAD_GAP + 1, heads + " head updates in " + ticks + " ticks");
+                    h.assertTrue(breaks >= 2 && breaks <= 2 * (ticks / QuarryFrame.BREAK_GAP + 1), breaks + " break effects in " + ticks + " ticks");
+                    ok(h, t.stop(null), "Stop");
                 })
                 .thenSucceed();
     }

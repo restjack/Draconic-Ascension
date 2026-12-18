@@ -379,4 +379,46 @@ class QuarryMathTest {
         assertTrue(c.skipLayer(9), "the last layer: the chunk is done");
         assertEquals(1, c.index);
     }
+
+    @Test
+    void headsShareAPieceInStrips() { // #520 option 2
+        QuarryMath.Part chunk = new QuarryMath.Part(2, -1, 32, -16, 47, -1, 80, 10);
+        assertSame(chunk, QuarryMath.strip(chunk, 0, 1), "one head: the whole piece");
+        assertNull(QuarryMath.strip(chunk, 1, 1));
+        // three heads on a chunk: north to south strips of 5, 5 and 6 rows, each the chunk's full width
+        int[][] want = {{-16, -12}, {-11, -7}, {-6, -1}};
+        int cells = 0;
+        for (int h = 0; h < 3; h++) {
+            QuarryMath.Part s = QuarryMath.strip(chunk, h, 3);
+            assertNotNull(s);
+            assertEquals(32, s.x0());
+            assertEquals(47, s.x1());
+            assertEquals(want[h][0], s.z0());
+            assertEquals(want[h][1], s.z1());
+            assertEquals(2, s.cx());
+            assertEquals(-1, s.cz());
+            assertEquals(80, s.top());
+            assertEquals(10, s.bottom());
+            cells += s.cells();
+        }
+        assertEquals(chunk.cells(), cells, "the strips cover the piece once");
+        // a piece wider than long is cut west to east
+        QuarryMath.Part wide = new QuarryMath.Part(0, 0, 0, 4, 9, 6, 70, 60);
+        assertEquals(new QuarryMath.Part(0, 0, 0, 4, 4, 6, 70, 60), QuarryMath.strip(wide, 0, 2));
+        assertEquals(new QuarryMath.Part(0, 0, 5, 4, 9, 6, 70, 60), QuarryMath.strip(wide, 1, 2));
+        // a piece two blocks long gives two strips: the third head has none
+        QuarryMath.Part thin = new QuarryMath.Part(0, 0, 0, 0, 1, 0, 70, 60);
+        assertNotNull(QuarryMath.strip(thin, 1, 3));
+        assertNull(QuarryMath.strip(thin, 2, 3));
+    }
+
+    @Test
+    void chunkBordersInsideAnArea() { // #523
+        assertArrayEquals(new int[0], QuarryMath.chunkBorders(0, 15), "one whole chunk: none inside");
+        assertArrayEquals(new int[]{16}, QuarryMath.chunkBorders(0, 31));
+        assertArrayEquals(new int[]{16, 32}, QuarryMath.chunkBorders(5, 40), "off the grid");
+        assertArrayEquals(new int[]{-16, 0}, QuarryMath.chunkBorders(-20, 3), "below zero");
+        assertArrayEquals(new int[0], QuarryMath.chunkBorders(16, 16), "one block on a border's edge");
+        assertArrayEquals(new int[]{16}, QuarryMath.chunkBorders(15, 16), "two blocks across a border");
+    }
 }

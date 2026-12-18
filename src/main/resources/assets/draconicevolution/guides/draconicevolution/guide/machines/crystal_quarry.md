@@ -131,7 +131,7 @@ The quarry's own:
 
 - **Speed** and **Efficiency** stack (up to 1 / 2 / 3 / 4 by tier). Speed: 50% more blocks a second each, 50% more power a block each. Efficiency: 20% less power a block each, 25% slower each.
 - **Ore Scanner** (Wyvern and up): skips a chunk with no ores.
-- **Extra Head** (Draconic and up): one more head that mines its own chunk at the same time.
+- **Extra Head** (Draconic and up): one more head. All heads work in the same chunk, each on its own strip of it, then go on to the next chunk together.
 - **Auto-Smelt** (Wyvern and up): ores come out smelted.
 - **Clean Cut**: mines the block under sand or gravel too and puts stone back, so nothing falls in (without it that block stays).
 - **Mob Guard**: torches on the floor of each finished chunk. It only matters with Put land back Off: As it digs fills the floor back.
@@ -159,4 +159,4 @@ Only the owner, their team and ops see the details; others see only the state.
 
 ## Animation
 
-The client setting **Quarry animation** (`frameAnimation` in `config/draconicascension-client.toml`): Full (default) shows the frame, gantry, scan and ore flashes; Light shows the frame and the laser; Off shows the laser only. It mines the same whatever you pick.
+The client setting **Quarry animation** (`frameAnimation` in `config/draconicascension-client.toml`): Full (default) shows a big crystal over the controller that sends out a cluster of shards for each mining head, with their beams on the block being mined, sparks drifting home and ore flashes; Light shows the same without sparks; Off shows each head's beam only. It mines the same whatever you pick.

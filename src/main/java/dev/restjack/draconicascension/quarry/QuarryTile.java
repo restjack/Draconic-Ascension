@@ -156,6 +156,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      * was put back (long: its position; at most one every {@link QuarryFill#FX_GAP} ticks a head).
      */
     public static final int PKT_FX_ORE = 20, PKT_FX_FINISH = 21, PKT_FX_PLACE = 22;
+    /** #526: each head's block (to players near, {@link QuarryFrame#HEAD_GAP}), and a mined block's break effect and sound. */
+    public static final int PKT_FX_HEADS = 23, PKT_FX_BREAK = 24;
     /** #530: step the Sound volume (int steps: 1 quieter, -1 louder; {@link QuarryVolume}). */
     public static final int PKT_VOLUME = 40;
     /** Positions it looks at in one tick at most (air and stepped-over blocks), so a tall empty chunk is cheap. */
@@ -312,6 +314,11 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /** Part 4b: the Extra Heads' cursors (the built-in head is {@link #cursor}), the next piece no head has had, and pieces given back by a removed head. */
     private final List<QuarryMath.Cursor> extraHeads = new ArrayList<>();
     private int nextPiece;
+    /**
+     * #520: the heads share one piece, each mining its own strip of it ({@link QuarryMath#strip}): the heads the strips
+     * were cut for (0: a save from before, when each head had its own chunk) and the heads whose strip is done (bits).
+     */
+    private int splitN = 1, stripDone;
     /** The map from the save, read once the plan is known again. */
     private @Nullable CompoundTag savedMap;
     private final java.util.ArrayDeque<Integer> redo = new java.util.ArrayDeque<>();
@@ -371,6 +378,12 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /** #517: the storage sides ({@link QuarrySides}). {@link #sidesLegacy}: a save from before #517 with Restore fitted (see {@link #checkSides}). */
     private final QuarrySides sides = new QuarrySides();
     private boolean sidesLegacy, sidesDirty = true;
+    /** #526: each head's last mined block and when (game time), what was last sent of them, when, and each head's last break effect. */
+    private final long[] headAt = newFxSent(), headAtTick = newFxSent(), breakSent = newFxSent();
+    private long[] headsNow = new long[0];
+    private long headsSent = Long.MIN_VALUE;
+    /** GameTests only (#526): break effects sent, and head updates sent (to whoever was near, maybe nobody). */
+    public int testBreakFx, testHeadsSent;
     /** #527 redesign: when each head last sent the fill's beam and sound (game time). */
     private final long[] fillFxSent = newFxSent();
     /** #514: the parts' formed look (block states only). */
@@ -422,6 +435,12 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
         /** #527 redesign: a block was put back at {@code at}: the head's beam on it. */
         default void place(QuarryTile t, BlockPos at) {}
+
+        /** #526: the block each head mines now ({@link QuarryFrame#NO_HEAD}: none), built-in head first. */
+        default void heads(QuarryTile t, long[] at) {}
+
+        /** #526: a head mined {@code state} at {@code at}: its break effect and sound (at most one a head every {@link QuarryFrame#BREAK_GAP} ticks). */
+        default void broke(QuarryTile t, BlockPos at, BlockState state) {}
     }
 
     public static FxHook clientFx = FxHook.NONE;
@@ -465,6 +484,13 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         setClientSidePacketHandler(PKT_FX_ORE, in -> clientFx.ore(this, BlockPos.of(in.readLong())));
         setClientSidePacketHandler(PKT_FX_FINISH, in -> clientFx.finish(this));
         setClientSidePacketHandler(PKT_FX_PLACE, in -> clientFx.place(this, BlockPos.of(in.readLong())));
+        setClientSidePacketHandler(PKT_FX_HEADS, in -> { // #526
+            int n = Math.min(in.readByte(), QuarryMath.HEADS[QuarryMath.CREATIVE]);
+            long[] at = new long[Math.max(0, n)];
+            for (int k = 0; k < at.length; k++) at[k] = in.readLong();
+            clientFx.heads(this, at);
+        });
+        setClientSidePacketHandler(PKT_FX_BREAK, in -> clientFx.broke(this, BlockPos.of(in.readLong()), Block.stateById(in.readInt())));
         installIOTracker(energy);
     }
 
@@ -1271,6 +1297,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         cursor.top = QuarryMath.Cursor.UNSET;
         nextPiece = 1;
         extraHeads.clear();
+        splitN = 1; // #520
+        stripDone = 0;
         redo.clear();
         newMap(pl);
         endRestore();
@@ -1507,6 +1535,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /** No job: no extra heads, nothing given back, no map. */
     private void endHeads() {
         extraHeads.clear();
+        splitN = 1; // #520
+        stripDone = 0;
         redo.clear();
         nextPiece = 0;
         mapCx = mapCz = mapOre = null;
@@ -1583,6 +1613,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         layer.set(cursor.started() ? cursor.y : 0);
         costNow.set(costPerBlock());
         frameState(sl, u);
+        headsFx(sl);
         tickets(sl, u, st);
     }
 
@@ -1601,9 +1632,16 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         }
         if (pl == null || cursor.index >= pl.total() && extraHeads.isEmpty()) return; // the last piece just done: kept until it finishes
         long now = sl.getGameTime();
-        // part 4b: the Extra Heads' pieces (each its own frame on the client), with their fill steps
+        // part 4b: the Extra Heads' pieces (each its own frame on the client), with their fill steps; #520: their strips
         List<Part> others = new ArrayList<>(extraHeads.size());
-        for (QuarryMath.Cursor c : extraHeads) if (c.index < pl.total()) others.add(pl.part(c.index));
+        List<QuarryMath.Cursor> working = new ArrayList<>(extraHeads.size());
+        for (int h = 1; h < heads(); h++) {
+            QuarryMath.Cursor c = head(h);
+            Part o = c.index < pl.total() ? headPart(pl.part(c.index), h) : null;
+            if (o == null) continue;
+            others.add(o);
+            working.add(c);
+        }
         Part part = cursor.index < pl.total() ? pl.part(cursor.index) : framePart;
         if (part == null) part = others.isEmpty() ? null : others.getFirst();
         if (part == null) return;
@@ -1611,15 +1649,13 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         // #525: the layer each head mines now, so the client's pylons follow the pit down (sent when due, like the fill)
         int[] layers = new int[others.size() + 1];
         layers[0] = cursor.index < pl.total() ? (cursor.started() ? cursor.y : QuarryFrame.NO_LAYER) : frameLayers.length > 0 ? frameLayers[0] : QuarryFrame.NO_LAYER;
-        int lk = 1;
-        for (QuarryMath.Cursor c : extraHeads) if (c.index < pl.total()) layers[lk++] = c.started() ? c.y : QuarryFrame.NO_LAYER;
+        for (int k = 0; k < working.size(); k++) layers[k + 1] = working.get(k).started() ? working.get(k).y : QuarryFrame.NO_LAYER;
         int[] fills = new int[others.size()];
         if (due || !others.equals(frameOthers)) {
-            int k = 0;
-            for (QuarryMath.Cursor c : extraHeads) {
-                if (c.index >= pl.total()) continue;
-                Part o = pl.part(c.index);
-                fills[k++] = c.started() ? QuarryFrame.fillStep(c.top, o.bottom(), c.y, c.cell, o.cells()) : 0;
+            for (int k = 0; k < working.size(); k++) {
+                QuarryMath.Cursor c = working.get(k);
+                Part o = others.get(k);
+                fills[k] = c.started() ? QuarryFrame.fillStep(c.top, o.bottom(), c.y, c.cell, o.cells()) : 0;
             }
         }
         if (!part.equals(framePart) || !others.equals(frameOthers) || due && (!Arrays.equals(fills, frameFills) || !Arrays.equals(layers, frameLayers))) {
@@ -1654,7 +1690,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             if (due) frameSent = now;
         }
         if (!due) return;
-        int f = cursor.started() && cursor.index < pl.total() ? QuarryFrame.fillStep(cursor.top, part.bottom(), cursor.y, cursor.cell, part.cells()) : fill.get();
+        Part mine = cursor.index < pl.total() ? headPart(pl.part(cursor.index), 0) : null; // #520: the built-in head's strip
+        int f = cursor.started() && mine != null ? QuarryFrame.fillStep(cursor.top, mine.bottom(), cursor.y, cursor.cell, mine.cells()) : fill.get();
         double speed = QuarryMath.speed(u, tier) * QuarryModules.speedFactor(effects(), activeModules());
         boolean low = QuarryFrame.lowPower(lowPower.get(), energy.getOPStored(), costPerBlock(), speed);
         if (f == fill.get() && low == lowPower.get()) return;
@@ -1717,6 +1754,62 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             if (packet == null) packet = sendPacketToClient(out -> out.writeLong(at.asLong()), PKT_FX_ORE);
             packet.sendToPlayer(p);
         }
+    }
+
+    /**
+     * #526: head {@code h} mines {@code state} at {@code at}: it is that head's block now ({@link #headsFx}), and the
+     * players near hear its own break sound and see its break effect (the client plays both at the quarry's Sound
+     * volume), at most once every {@link QuarryFrame#BREAK_GAP} ticks a head.
+     */
+    private void breakFx(ServerLevel sl, int h, BlockPos at, BlockState state) {
+        long now = sl.getGameTime();
+        int k = Math.max(0, Math.min(h, headAt.length - 1));
+        headAt[k] = at.asLong();
+        headAtTick[k] = now;
+        if (!QuarryFrame.due(now, breakSent[k], QuarryFrame.BREAK_GAP)) return;
+        breakSent[k] = now;
+        testBreakFx++;
+        var c = at.getCenter();
+        double r = QuarryFrame.BREAK_RANGE * QuarryFrame.BREAK_RANGE;
+        int id = Block.getId(state);
+        codechicken.lib.packet.PacketCustom packet = null;
+        for (ServerPlayer p : sl.players()) {
+            if (p.distanceToSqr(c) > r) continue;
+            if (packet == null) packet = sendPacketToClient(out -> out.writeLong(at.asLong()).writeInt(id), PKT_FX_BREAK);
+            packet.sendToPlayer(p);
+        }
+    }
+
+    /**
+     * #526: each head's block ({@link QuarryFrame#headBlocks}) to the players near the controller or a head, when it
+     * changed and at most every {@link QuarryFrame#HEAD_GAP} ticks: one packet with a block a head (3 at most).
+     */
+    private void headsFx(ServerLevel sl) {
+        long now = sl.getGameTime();
+        if (!QuarryFrame.due(now, headsSent, QuarryFrame.HEAD_GAP)) return;
+        long[] at = QuarryFrame.headBlocks(headAt, headAtTick, jobOn.get() ? heads() : 0, now);
+        if (Arrays.equals(at, headsNow)) return;
+        headsNow = at;
+        headsSent = now;
+        testHeadsSent++;
+        double r = QuarryFrame.FX_RANGE * QuarryFrame.FX_RANGE;
+        codechicken.lib.packet.PacketCustom packet = null;
+        for (ServerPlayer p : sl.players()) {
+            boolean near = p.distanceToSqr(worldPosition.getCenter()) <= r;
+            for (int k = 0; k < at.length && !near; k++)
+                near = at[k] != QuarryFrame.NO_HEAD && p.distanceToSqr(BlockPos.of(at[k]).getCenter()) <= r;
+            if (!near) continue;
+            if (packet == null) packet = sendPacketToClient(out -> {
+                out.writeByte(at.length);
+                for (long a : at) out.writeLong(a);
+            }, PKT_FX_HEADS);
+            packet.sendToPlayer(p);
+        }
+    }
+
+    /** #526: the blocks the heads were last said to mine (GameTests). */
+    public long[] headBlocksNow() {
+        return headsNow.clone();
     }
 
     /** The job finished: the green fold and the beacon for the players near the controller (once a job). */
@@ -1836,23 +1929,36 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      */
     private State mineHead(ServerLevel sl, QuarryMath.Tuning u, Plan pl, QuarryModules.Active m, QuarryMath.Cursor c, int h, FakePlayer as,
                            double speed, int percent) {
-        if (headRestore[h] >= 0) return restoreHead(sl, u, pl, m, c, h, as, speed); // #517: chunk by chunk, the piece it mined first
+        if (headRestore[h] >= 0) // #517: chunk by chunk, the piece it mined first (#520: the built-in head, at every head's speed)
+            return restoreHead(sl, u, pl, m, c, h, as, h == 0 ? QuarryFill.speed(speed, heads()) : speed);
+        if (h > 0 && headRestore[0] >= 0 || (stripDone & 1 << h) != 0) return State.RUNNING; // #520: waits for the others
         int i = c.index;
         Part part = pl.part(i);
-        c.shape(part);
+        Part strip = headPart(part, h); // #520: its own strip of the piece the heads share
+        if (strip == null) { // the piece is too narrow for this head: it waits for the next one
+            pieceMined(sl, part, c, i, pl, m, h);
+            return State.RUNNING;
+        }
+        c.shape(strip);
         int cx = part.cx(), cz = part.cz();
         if (!sl.hasChunk(cx, cz)) return State.LOADING;
         int bottom = part.bottom();
         if (!c.started()) {
-            int top = top(sl, part);
+            int top = top(sl, strip);
             if (m.has(QuarryModules.Kind.ORE_SCANNER) && mapOres(i) < 0) { // part 4b: the pre-pass
-                int ores = QuarryWorld.ores(sl, part, top);
+                int ores = QuarryWorld.ores(sl, part, top(sl, part));
                 setMapOres(i, ores);
                 testScanned++;
                 if (ores == 0) {
                     setMapState(i, MAP_SKIPPED);
-                    c.nextChunk();
-                    claim(c, pl);
+                    if (extraHeads.isEmpty()) {
+                        c.nextChunk();
+                        claim(c, pl);
+                    } else { // #520: the whole piece is skipped, for every head
+                        cursor.nextChunk();
+                        claim(cursor, pl);
+                        followShared();
+                    }
                     return State.RUNNING;
                 }
             }
@@ -1873,8 +1979,9 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         boolean lavaPower = m.has(QuarryModules.Kind.LAVA_POWER), cleanCut = m.has(QuarryModules.Kind.CLEAN_CUT);
         int[] box = areaBox(pl); // #516: always, for the liquid seal at the edge (#530: and the top under sand or gravel)
         // #519: the seal also goes against liquid in the area's pieces not mined yet, so none runs into this pit; those
-        // inner seals are mined at the end once nothing feeds them (clearPlugs)
-        int[] pieceBox = {part.x0(), box[1], part.z0(), part.x1(), box[4], part.z1()};
+        // inner seals are mined at the end once nothing feeds them (clearPlugs); #520: and against liquid in another
+        // head's strip of this piece, which that head has not reached yet
+        int[] pieceBox = {strip.x0(), box[1], strip.z0(), strip.x1(), box[4], strip.z1()};
         boolean drain = drainOnly.get(), keep = keepFinds.get();
         List<net.minecraft.world.level.levelgen.structure.BoundingBox> kept = keepBoxes(sl, h, i, part); // #535
         long solid = QuarryMath.solidifyCost(cost, effects().solidifyPercent());
@@ -1882,7 +1989,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         for (int scanned = 0; scanned < SCAN_PER_TICK && budgets[h] >= 20; scanned++) {
             long layer = layerKey(i, c.y);
             if (liquidDone[h] != layer) { // #516: the layer's liquid pass first
-                State w = liquidPass(sl, part, c.y, h, m, box, cost, solid, as);
+                State w = liquidPass(sl, strip, c.y, h, m, box, cost, solid, as);
                 if (w != null) return w;
                 liquidDone[h] = layer;
                 if (budgets[h] < 20) return State.RUNNING;
@@ -1959,6 +2066,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             ItemStack tool = QuarryWorld.tool(sl, m.fortune(), m.silk(), m.shears() && dev.restjack.draconicascension.laserdrill.LaserShears.shearable(bs));
             List<ItemStack> drops = new ArrayList<>(QuarryWorld.drops(sl, p, bs, as, tool));
             boolean ore = bs.is(Tags.Blocks.ORES);
+            breakFx(sl, h, p, bs); // #526: the block's own break effect and sound, and the head's block
             sl.removeBlock(p, false);
             made.remove(p.asLong()); // #519
             if (cost > 0) energy.modifyEnergyStored(-cost);
@@ -2029,6 +2137,24 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         return out;
     }
 
+    /** #520: head {@code h}'s strip of piece {@code part} (the whole piece with one head); null when it has none. */
+    private @Nullable Part headPart(Part part, int h) {
+        return extraHeads.isEmpty() ? h == 0 ? part : null : QuarryMath.strip(part, h, heads());
+    }
+
+    /** #520: every head on the built-in head's piece, each to find its strip's top again; no strip done. */
+    private void followShared() {
+        for (int h = 0; h < heads(); h++) {
+            QuarryMath.Cursor c = head(h);
+            if (c != cursor) c.index = cursor.index;
+            c.top = QuarryMath.Cursor.UNSET;
+            c.y = 0;
+            c.cell = 0;
+        }
+        stripDone = 0;
+        Arrays.fill(liquidDone, Long.MIN_VALUE);
+    }
+
     /** The next piece no head has had yet (a piece given back by a removed head first). */
     private int nextFree(Plan pl) {
         if (!redo.isEmpty()) return redo.removeFirst();
@@ -2048,7 +2174,25 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      */
     private void syncHeads(Plan pl, QuarryModules.Active m) {
         int want = Math.max(0, Math.min(m.heads(), QuarryMath.HEADS[QuarryMath.t(tier)]) - 1);
-        while (extraHeads.size() > want) {
+        if (splitN != 0) { // #520: the heads share the built-in head's piece, each its own strip
+            if (extraHeads.size() == want && splitN == 1 + want) {
+                if (cursor.index >= pl.total() && !redo.isEmpty()) {
+                    claim(cursor, pl);
+                    followShared();
+                }
+                return;
+            }
+            while (extraHeads.size() > want) extraHeads.removeLast();
+            while (extraHeads.size() < want) extraHeads.add(new QuarryMath.Cursor());
+            if (cursor.index >= pl.total() && !redo.isEmpty()) claim(cursor, pl);
+            followShared(); // the strips are cut again for the heads now: each finds its strip's top (what is mined is air)
+            splitN = heads();
+            setChanged();
+            return;
+        }
+        // #520: a save from before, each head on its own chunk: the Extra Heads give their pieces back (as when taken
+        // out), then all the heads come to the built-in head's piece
+        while (!extraHeads.isEmpty()) {
             int h = extraHeads.size();
             QuarryMath.Cursor gone = extraHeads.removeLast();
             if (headRestore[h] >= 0) { // #517: mined, not yet filled: its ground stays kept for the pass at the end
@@ -2057,20 +2201,13 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 headCopy[h] = null;
                 continue;
             }
-            if (gone.index < pl.total()) {
+            if (gone.index < pl.total() && gone.index != cursor.index) { // mined again from its top (what is mined is air)
                 redo.addFirst(gone.index);
                 setMapState(gone.index, MAP_WAITING);
             }
         }
-        while (extraHeads.size() < want) {
-            QuarryMath.Cursor c = new QuarryMath.Cursor();
-            c.index = nextFree(pl);
-            extraHeads.add(c);
-        }
-        for (int h = 0; h < heads(); h++) {
-            QuarryMath.Cursor c = head(h);
-            if (c.index >= pl.total() && !redo.isEmpty()) claim(c, pl);
-        }
+        splitN = 1; // the built-in head's walk was its whole piece: the strips are cut next, if there are Extra Heads
+        syncHeads(pl, m);
     }
 
     private boolean allDone(Plan pl) {
@@ -2087,6 +2224,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         }
         setMapState(i, MAP_DONE);
         claim(c, pl);
+        if (c == cursor && !extraHeads.isEmpty()) followShared(); // #520: the heads go on to the next piece together
     }
 
     // ------------------------------------------------------------------ #511 follow-up: the restore pass
@@ -2194,6 +2332,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             if (cost > 0 && energy.getOPStored() < cost) return State.NO_POWER;
             BlockPos p = q.immutable();
             for (ItemStack d : QuarryWorld.drops(sl, p, bs, as, QuarryWorld.tool(sl, m.fortune(), m.silk(), false))) dropped(m, d);
+            breakFx(sl, 0, p, bs); // #526
             sl.removeBlock(p, false);
             if (cost > 0) energy.modifyEnergyStored(-cost);
             it.remove();
@@ -2248,6 +2387,18 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      * piece back before it takes the next ({@link #restoreHead}); else on as before ({@link #pieceDone}).
      */
     private void pieceMined(ServerLevel sl, Part part, QuarryMath.Cursor c, int i, Plan pl, QuarryModules.Active m, int h) {
+        if (!extraHeads.isEmpty()) { // #520: a head's strip is done; the piece is done once every head's is
+            c.index = i;
+            c.top = QuarryMath.Cursor.UNSET;
+            stripDone |= 1 << h;
+            setChanged();
+            if (stripDone != (1 << heads()) - 1) return;
+            stripDone = 0;
+            c = cursor; // the built-in head carries the piece on (fills it back, or takes the next for them all)
+            h = 0;
+            c.index = i;
+            c.top = QuarryMath.Cursor.UNSET;
+        }
         if (chunkRestore(m) && records.has(i)) {
             // #519: the piece's plugs go before it is filled back (what the store can't pay for stays in the ground)
             clearPlugs(sl, m, QuarryWorld.as(sl, owner.get(), owner.name()), QuarryMath.cost(tuning(), tier, distance(part)), part);
@@ -3326,6 +3477,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         running.set(false);
         finished.set(true);
         extraHeads.clear();
+        splitN = 1; // #520
+        stripDone = 0;
         redo.clear();
         lane = null;
         job = null;
@@ -3592,11 +3745,15 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         double partial = 0;
         for (int h = 0; h < heads(); h++) {
             QuarryMath.Cursor c = head(h);
-            if (c.index < 0 || c.index >= n || !c.started()) continue;
-            Part p = pl.part(c.index);
+            if (c.index < 0 || c.index >= n) continue;
+            Part piece = pl.part(c.index), p = headPart(piece, h); // #520: each head's strip, its share of the piece
+            if (p == null) continue;
+            double share = (double) p.cells() / piece.cells();
+            if ((stripDone & 1 << h) != 0) partial += share;
+            if ((stripDone & 1 << h) != 0 || !c.started()) continue;
             long all = (long) Math.max(0, c.top - p.bottom() + 1) * p.cells();
             long gone = Math.min(all, (long) (c.top - c.y) * p.cells() + c.cell);
-            if (all > 0) partial += (double) gone / all;
+            if (all > 0) partial += (double) gone / all * share;
         }
         for (int i = 0; i < n; i++)
             if (mapSt != null && i < mapSt.length ? mapSt[i] == MAP_DONE || mapSt[i] == MAP_SKIPPED : i < pieceNow()) done++;
@@ -3648,11 +3805,14 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 QuarryMath.Cursor c = head(h);
                 if (c.index < 0 || c.index >= n) continue;
                 working[c.index] = true;
-                Part p = pl.part(c.index);
-                if (c.started()) {
+                Part piece = pl.part(c.index), p = headPart(piece, h); // #520: each head's strip, its share of the piece
+                if (p == null) continue;
+                double share = (double) p.cells() / piece.cells();
+                if ((stripDone & 1 << h) != 0) partial += share;
+                else if (c.started()) {
                     long all = (long) Math.max(0, c.top - p.bottom() + 1) * p.cells();
                     long gone = Math.min(all, (long) (c.top - c.y) * p.cells() + c.cell);
-                    if (all > 0) partial += (double) gone / all;
+                    if (all > 0) partial += (double) gone / all * share;
                     blocks += Math.max(0, all - gone);
                 } else blocks += pieceBlocks(pl, p, py);
             }
@@ -3842,6 +4002,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 for (QuarryMath.Cursor c : extraHeads) hs.add(new net.minecraft.nbt.IntArrayTag(new int[]{c.index, c.top, c.y, c.cell}));
                 t.put("heads", hs);
             }
+            t.putInt("split", splitN); // #520: the heads share a piece (a save without it: each head had its own chunk)
+            if (stripDone != 0) t.putInt("sdone", stripDone);
             if (!redo.isEmpty()) t.putIntArray("redo", redo.stream().mapToInt(Integer::intValue).toArray());
             CompoundTag mt = mapCx != null ? mapTag() : savedMap;
             if (mt != null && !mt.isEmpty()) t.put("map", mt);
@@ -3986,6 +4148,9 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 c.cell = Math.max(0, Math.min(QuarryMath.CELLS - 1, v[3]));
                 extraHeads.add(c);
             }
+            // #520: a save from before (no "split") with Extra Heads: each had its own chunk; syncHeads hands their pieces back
+            splitN = t.contains("split") ? Math.max(0, t.getIntOr("split", 1)) : extraHeads.isEmpty() ? 1 : 0;
+            stripDone = item ? 0 : t.getIntOr("sdone", 0); // placed again somewhere else: every strip is read again from its top
             redo.clear();
             for (int r : t.getIntArray("redo").orElse(new int[0])) redo.add(r);
             mapCx = mapCz = mapOre = null;
@@ -3998,6 +4163,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 cursor.cell = 0;
                 nextPiece = 1;
                 extraHeads.clear();
+                splitN = 1;
+                stripDone = 0;
                 redo.clear();
                 savedMap = null;
             }
