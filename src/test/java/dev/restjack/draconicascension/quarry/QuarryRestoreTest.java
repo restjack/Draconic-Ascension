@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** #511 follow-up: the restore pass's plain rules (the packed ground, the seed check against it, the cost a block). */
 class QuarryRestoreTest {
@@ -50,5 +52,17 @@ class QuarryRestoreTest {
         var a = QuarryModules.active(List.of(new QuarryModules.Fit(QuarryModules.Kind.RESTORE, 1), new QuarryModules.Fit(QuarryModules.Kind.SHEARS, 1)),
                 Set.of(), QuarryMath.WYVERN);
         assertEquals(QuarryModules.Costs.DEFAULT.shears(), QuarryModules.percent(QuarryModules.Costs.DEFAULT, a));
+    }
+
+    /** #577: water goes back above the kept ground up to the kept water top; none where either is missing. */
+    @Test
+    void waterAboveTheGround() {
+        int g = QuarryRestore.pack(62, -64, 0), w = QuarryRestore.pack(64, -64, 0);
+        assertFalse(QuarryRestore.waterAt(g, w, 62, -64), "the bed itself");
+        assertTrue(QuarryRestore.waterAt(g, w, 63, -64));
+        assertTrue(QuarryRestore.waterAt(g, w, 64, -64), "the surface");
+        assertFalse(QuarryRestore.waterAt(g, w, 65, -64), "above the water");
+        assertFalse(QuarryRestore.waterAt(g, QuarryRestore.NONE, 63, -64), "no water kept");
+        assertFalse(QuarryRestore.waterAt(QuarryRestore.NONE, w, 63, -64), "no ground kept");
     }
 }

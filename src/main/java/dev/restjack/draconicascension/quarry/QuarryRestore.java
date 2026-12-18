@@ -32,6 +32,8 @@ import java.util.List;
  *       #437 rule), so caves stay open and ores come back as stone; otherwise (another generator, old or changed
  *       terrain, a flat world that does not match) a plain shape from the kept ground ({@link Shape}): solid up to the
  *       old ground, with the old top block (grass, sand...) on top.</li>
+ *   <li><b>Water</b> (#577): each column's water over its ground when the piece was started ({@link Records#water}),
+ *       put back as sources after the ground is filled ({@link #waterAt}), free; lava is never put back.</li>
  * </ul>
  */
 public final class QuarryRestore {
@@ -86,6 +88,18 @@ public final class QuarryRestore {
         return Records.ground(sl, x, z, sl.dimensionType().hasCeiling());
     }
 
+    /**
+     * #577: was there water at {@code y} in a column whose ground ({@code ground}) and water top ({@code water}) were kept
+     * packed (as {@link #pack}): above the ground, up to the water's top. {@link #NONE} for either: no.
+     */
+    public static boolean waterAt(int ground, int water, int y, int minY) {
+        if (ground == NONE || water == NONE) return false;
+        return y > QuarryRestore.y(ground, minY) && y <= QuarryRestore.y(water, minY);
+    }
+
+    /** #577: the most water blocks over the ground a column keeps (deeper water is kept only this deep from its bed). */
+    public static final int WATER_MAX = 64;
+
     /** The power one block put back costs: {@code percent} of a block's cost (0 stays 0: Creative is free). */
     public static long blockCost(long blockCost, int percent) {
         if (blockCost <= 0 || percent <= 0) return 0;
@@ -95,6 +109,8 @@ public final class QuarryRestore {
     /** The ground kept before mining, by piece index, with the top blocks' palette. Saved with the job. */
     public static final class Records {
         private final Int2ObjectOpenHashMap<int[]> pieces = new Int2ObjectOpenHashMap<>();
+        /** #577: per piece, each column's water top over its ground (packed as {@link #pack}, palette 0), only pieces with water. */
+        private final Int2ObjectOpenHashMap<int[]> water = new Int2ObjectOpenHashMap<>();
         private final List<String> palette = new ArrayList<>(List.of("minecraft:grass_block"));
 
         public boolean isEmpty() {
@@ -112,10 +128,22 @@ public final class QuarryRestore {
         /** #517: a piece filled back (chunk by chunk): its ground is no longer kept. */
         public void remove(int piece) {
             pieces.remove(piece);
+            water.remove(piece);
+        }
+
+        /** #577: a piece's water tops (see {@link #waterAt}), or null when it had none. */
+        public int @Nullable [] water(int piece) {
+            return water.get(piece);
+        }
+
+        /** #577: sets a piece's water tops (GameTests and the save). */
+        public void putWater(int index, int[] cols) {
+            water.put(index, cols.length == 256 ? cols : java.util.Arrays.copyOf(cols, 256));
         }
 
         public void clear() {
             pieces.clear();
+            water.clear();
             palette.subList(1, palette.size()).clear();
         }
 
@@ -143,7 +171,8 @@ public final class QuarryRestore {
 
         /** Keeps the ground of {@code part} (its columns' heights and top blocks) as piece {@code index}. */
         public void record(ServerLevel sl, QuarryMath.Part part, int index) {
-            int[] cols = new int[256];
+            int[] cols = new int[256], wet = new int[256];
+            boolean anyWater = false;
             int minY = sl.getMinY();
             boolean roof = sl.dimensionType().hasCeiling(); // the Nether: the ground under the roof, not the roof
             for (int x = part.x0(); x <= part.x1(); x++)
@@ -152,8 +181,16 @@ public final class QuarryRestore {
                     if (g == Integer.MIN_VALUE) continue;
                     BlockState top = sl.getBlockState(new net.minecraft.core.BlockPos(x, g, z));
                     cols[index(x, z)] = pack(g, minY, paletteOf(BuiltInRegistries.BLOCK.getKey(top.getBlock()).toString()));
+                    int w = g; // #577: the water sources standing on the ground
+                    while (w - g < WATER_MAX && w < sl.getMaxY() && waterSource(sl.getBlockState(new net.minecraft.core.BlockPos(x, w + 1, z)))) w++;
+                    if (w > g) {
+                        wet[index(x, z)] = pack(w, minY, 0);
+                        anyWater = true;
+                    }
                 }
             pieces.put(index, cols);
+            if (anyWater) water.put(index, wet);
+            else water.remove(index);
         }
 
         /** A column's ground y now: the #437 ground scan, stepped up over grass and the other soils on top. */
@@ -164,6 +201,11 @@ public final class QuarryRestore {
             // the shape needs the real top, so it steps up over them
             for (int up = 0; up < 4 && g < sl.getMaxY() && soil(sl.getBlockState(new net.minecraft.core.BlockPos(x, g + 1, z))); up++) g++;
             return g;
+        }
+
+        /** #577: a plain water source block (not a waterlogged block, not flowing water). */
+        static boolean waterSource(BlockState s) {
+            return s.is(Blocks.WATER) && s.getFluidState().isSource();
         }
 
         /** A soil top the ground scan looks past: grass, podzol, mycelium... ({@link LaserRestore#soil}). */
@@ -184,6 +226,11 @@ public final class QuarryRestore {
             CompoundTag ps = new CompoundTag();
             for (var e : pieces.int2ObjectEntrySet()) ps.putIntArray(Integer.toString(e.getIntKey()), e.getValue());
             t.put("p", ps);
+            if (!water.isEmpty()) { // #577
+                CompoundTag ws = new CompoundTag();
+                for (var e : water.int2ObjectEntrySet()) ws.putIntArray(Integer.toString(e.getIntKey()), e.getValue());
+                t.put("w", ws);
+            }
             return t;
         }
 
@@ -195,6 +242,14 @@ public final class QuarryRestore {
             for (String k : ps.keySet()) {
                 try {
                     put(Integer.parseInt(k), ps.getIntArray(k).orElse(new int[256]));
+                } catch (NumberFormatException ignored) {
+                    // not a piece
+                }
+            }
+            CompoundTag ws = t.getCompound("w").orElseGet(CompoundTag::new); // #577: older saves have none
+            for (String k : ws.keySet()) {
+                try {
+                    putWater(Integer.parseInt(k), ws.getIntArray(k).orElse(new int[256]));
                 } catch (NumberFormatException ignored) {
                     // not a piece
                 }

@@ -419,6 +419,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public int testVoided, testTanked, testFiltered;
     /** GameTests only (#576): liquid sources sent to the Rift Output's Rift Tank channel. */
     public int testRiftTanked;
+    /** GameTests only (#577): water sources put back by Restore, and of them edge seals turned back into water. */
+    public int testWaterPut, testSealsJoined;
     /** GameTests only (part 4b): module effects for this block (null: the config's); pieces scanned, edge blocks kept, ore drops smelted, lava pumped, stone put back, torches set, Ward links, items sent by Rift Output. */
     public QuarryModules.@Nullable Effects testEffects;
     public int testScanned, testEdgeKept, testSmelted, testLava, testCleanCut, testTorches, testWardLinked, testRiftSent;
@@ -2624,7 +2626,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (chunkRestore(m) && records.has(i)) {
             // #519: the piece's plugs go before it is filled back (what the store can't pay for stays in the ground)
             clearPlugs(sl, m, asOwner(sl), QuarryMath.cost(tuning(), tier, distance(part)), part);
-            made.removeIf(k -> part.cx() == BlockPos.getX(k) >> 4 && part.cz() == BlockPos.getZ(k) >> 4);
+            // #577: the edge seals left stay known until the piece is filled back (where the water was, they go then)
             c.index = i; // the cursor stepped on (Cursor.nextChunk): it stays on the piece, so its chunk stays held
             c.top = QuarryMath.Cursor.UNSET;
             headRestore[h] = i;
@@ -2653,6 +2655,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         State s = fillStep(sl, u, as, speed, part, i, cols, h, y);
         headRestoreY[h] = y[0];
         if (s != null) return s;
+        putWater(sl, part, i, cols); // #577
+        made.removeIf(k -> part.cx() == BlockPos.getX(k) >> 4 && part.cz() == BlockPos.getZ(k) >> 4); // the seals that stay
         records.remove(i);
         testPiecesRestored[h]++;
         headRestore[h] = -1;
@@ -2681,6 +2685,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         State s = fillStep(sl, u, as, speed, part, restoreIndex, records.get(restoreIndex), -1, y);
         restoreY = y[0];
         if (s != null) return s;
+        putWater(sl, part, restoreIndex, records.get(restoreIndex)); // #577
         records.remove(restoreIndex);
         if (onlyJob) setMapState(restoreIndex, MAP_DONE);
         nextRestorePiece();
@@ -2770,6 +2775,42 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             setChanged();
         }
         return y[0] > maxTop ? null : State.RESTORING;
+    }
+
+    /**
+     * #577: piece {@code piece} is filled back: water sources go back where the world had water when the piece was started
+     * ({@link QuarryRestore#waterAt}), from the bottom of each column up, free (no tank or bucket needed). Only into air,
+     * or into one of this job's edge seals ({@link #made}), which goes then, so the lake joins up again. Lava is never
+     * put back. Skips spawn protection and a seal a claim keeps (the fill already waits on a guarded chunk).
+     */
+    private void putWater(ServerLevel sl, Part part, int piece, int @Nullable [] cols) {
+        int[] wet = records.water(piece);
+        if (cols == null || wet == null) return;
+        int minY = sl.getMinY();
+        FakePlayer as = asOwner(sl);
+        BlockState water = Blocks.WATER.defaultBlockState();
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        for (int x = part.x0(); x <= part.x1(); x++)
+            for (int z = part.z0(); z <= part.z1(); z++) {
+                int i = QuarryRestore.index(x, z), g = cols[i], w = wet[i];
+                if (w == QuarryRestore.NONE || g == QuarryRestore.NONE) continue;
+                int top = Math.min(QuarryRestore.y(w, minY), Math.min(part.top(), sl.getMaxY()));
+                for (int y = QuarryRestore.y(g, minY) + 1; y <= top; y++) {
+                    if (!QuarryRestore.waterAt(g, w, y, minY)) continue;
+                    q.set(x, y, z);
+                    BlockState bs = sl.getBlockState(q);
+                    boolean seal = made.contains(q.asLong()) && QuarryWorld.sealBlock(bs) && !bs.is(Blocks.OBSIDIAN);
+                    if (!bs.isAir() && !seal) continue;
+                    if (sl.getServer().isUnderSpawnProtection(sl, q, as) || seal && QuarryWorld.cancelled(sl, q, bs, as)) continue;
+                    sl.setBlock(q, water, Block.UPDATE_ALL);
+                    testWaterPut++;
+                    if (seal) {
+                        made.remove(q.asLong());
+                        testSealsJoined++;
+                    }
+                }
+            }
+        setChanged();
     }
 
     /**

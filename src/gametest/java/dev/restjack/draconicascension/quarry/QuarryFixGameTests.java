@@ -33,6 +33,7 @@ public final class QuarryFixGameTests {
                 new DAGameTests.Test("quarry_fix_power_meter", box, 300, QuarryFixGameTests::powerMeter),
                 new DAGameTests.Test("quarry_fix_storage_room", box, 400, QuarryFixGameTests::storageRoom),
                 new DAGameTests.Test("quarry_fix_lake_hole", box, 400, QuarryFixGameTests::lakeHole),
+                new DAGameTests.Test("quarry_fix_restore_pond", box, 900, QuarryFixGameTests::restorePond),
                 new DAGameTests.Test("quarry_fix_restore_saved", DAGameTests.AIR_32x6x32, 900, QuarryFixGameTests::restoreSaved),
                 new DAGameTests.Test("quarry_fix_restore_seed", DAGameTests.AIR_32x6x32, 400, QuarryFixGameTests::restoreSeed),
                 new DAGameTests.Test("quarry_fix_restore_level", DAGameTests.AIR_32x6x32, 400, QuarryFixGameTests::restoreLevel),
@@ -180,6 +181,45 @@ public final class QuarryFixGameTests {
                             }
                     h.assertValueEqual(t.testPlugsKept, 1, "plugs kept (the edge seal)");
                     h.assertTrue(t.testPlugsMined > 0, "Ice frozen inside the pit was mined: " + t.testPlugsMined);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * #577: a box over two chunks with a pond in it that runs on past its east edge. Restore (As it digs) puts the
+     * ground back, then the water where the pond was; the edge seals the quarry froze against the water outside become
+     * water again, so the pond joins up and no ice is left.
+     */
+    static void restorePond(GameTestHelper h) {
+        Site s = site(h);
+        floor(h);
+        int x0 = s.f().getX() >= 4 ? -4 : 12, x1 = x0 + 7, z0 = 0, z1 = 5;
+        for (int x = x0 - 2; x <= x1 + 3; x++)
+            for (int z = z0 - 1; z <= z1 + 1; z++)
+                for (int y = 1; y <= 2; y++) h.setBlock(s.inF(x, y, z), Blocks.DIRT);
+        for (int x = x0 + 1; x <= x1 + 2; x++) for (int z = z0 + 1; z < z1; z++) h.setBlock(s.inF(x, 2, z), Blocks.WATER);
+        QuarryTile t = quarry(h, s, QuarryMath.WYVERN, 400);
+        t.testTuning = QuarryRestoreGameTests.cheap(400);
+        t.testEffects = QuarryModules.Effects.DEFAULT;
+        t.testSource = QuarryRestore.NO_SEED;
+        QuarryModuleGameTests.put(h, t, "item_wyvern_laser_restore");
+        QuarryRestoreTabGameTests.asItDigs(t);
+        boxInF(h, t, s, x0, 1, z0, x1, 2, z1);
+        h.startSequence().thenIdle(2)
+                .thenExecute(() -> ok(h, t.start(null), "Start"))
+                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "done"))
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    h.assertTrue(t.testSealsJoined > 0, "edge seals turned back into water: " + t.testSealsJoined);
+                    for (int x = x0; x <= x1; x++)
+                        for (int z = z0; z <= z1; z++) {
+                            soil(h, s.inF(x, 1, z));
+                            BlockPos p = s.inF(x, 2, z);
+                            h.assertTrue(!h.getBlockState(p).is(Blocks.PACKED_ICE), "ice left at " + p);
+                            if (x > x0 && z > z0 && z < z1) h.assertTrue(QuarryLiquidGameTests.waterSource(h, p), "the pond is water again at " + p);
+                            else soil(h, p);
+                        }
+                    for (int z = z0 + 1; z < z1; z++) h.assertTrue(QuarryLiquidGameTests.waterSource(h, s.inF(x1 + 1, 2, z)), "the water outside stays");
                 })
                 .thenSucceed();
     }
