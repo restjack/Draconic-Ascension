@@ -23,7 +23,7 @@ What Draconic Ascension adds to Draconic's **Machines** section, and what it cha
 | [Elevator Crystal](../machines/elevator_crystal.md) | Drake to Chaotic | Jump to go up to the next one, sneak to go down | `elevator` (on) |
 | [Repair Station](../machines/repair_station.md) | Wyvern, Draconic, Chaotic | Repairs an item's durability with energy, no XP | `repairStation` (on) |
 | [Disenchanter Tiers](../machines/disenchanter.md) | Wyvern, Draconic, Chaotic | Pulls enchantments off an item onto books, one or all | `disenchanter` (on) |
-| [Crystal Quarry](../machines/crystal_quarry.md) | Drake to Chaotic, Creative | A 3x3 multiblock that mines a lane of chunks down to a set Y | `crystalQuarry` (on) |
+| [Crystal Quarry](../machines/crystal_quarry.md) | Drake to Chaotic, Creative | A 3x3 multiblock that mines a lane of chunks, a box or a tunnel, and can put the land back | `crystalQuarry` (on) |
 | [Chrono Crystal](../machines/chrono_crystal.md) | Drake to Chaotic, Creative | Speeds up machines and growing blocks in a cube around it | `chronoCrystal` (on) |
 | [Crystal Weave](../machines/crystal_weave.md) | Drake to Chaotic | Redstone on 16 colour channels between linked crystals | `crystalWeave` (on) |
 | [Rift Tanks](../machines/rift_tank.md) | Drake to Chaotic | Tanks with the same colours share their fluids | `riftTank` (on) |
