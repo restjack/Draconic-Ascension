@@ -364,7 +364,9 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
     /** Server: set the target ("" = All). Null when set, else the refusal's key. */
     public @Nullable String setTarget(ServerPlayer p, String id) {
         if (!mayEdit(p)) return reply("locked");
-        target.set(id == null ? DisenchantLogic.ALL : id.trim());
+        String t = DisenchantLogic.cleanTarget(id); // #541: capped and checked like the computer path
+        if (t == null) return reply("bad_target");
+        target.set(t);
         setChanged();
         return null;
     }
@@ -453,8 +455,8 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
     public @Nullable String computerTarget(String id) {
         String e = computerOwner();
         if (e != null) return e;
-        String t = id == null ? DisenchantLogic.ALL : id.trim().toLowerCase(java.util.Locale.ROOT);
-        if (t.length() > 128) return "Not an enchantment id: " + id;
+        String t = DisenchantLogic.cleanTarget(id);
+        if (t == null) return "Not an enchantment id: " + (id.length() > DisenchantLogic.TARGET_MAX ? id.substring(0, DisenchantLogic.TARGET_MAX) + "..." : id);
         target.set(t);
         setChanged();
         return null;

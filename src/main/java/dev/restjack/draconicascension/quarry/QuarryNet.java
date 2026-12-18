@@ -55,9 +55,28 @@ public final class QuarryNet {
         registrar.playToClient(Info.TYPE, Info.CODEC); // client handler: QuarryClient
         registrar.playToServer(Ask.TYPE, Ask.CODEC, (payload, context) -> {
             if (!(context.player() instanceof ServerPlayer player)) return;
+            if (!mayAsk(player, payload.remote())) return; // #541: a client that asks too often gets nothing
             Info reply = answer(player, payload);
             if (reply != null && player.connection.hasChannel(Info.TYPE)) PacketDistributor.sendToPlayer(player, reply);
         });
+    }
+
+    /** #541: the fewest ticks between two asks of one kind (overlay or remote) from one player; the client asks far less often. */
+    public static final int ASK_MIN_TICKS = 5;
+
+    /** #541: the game tick of each player's last overlay ask [0] and remote ask [1]; weak, so a gone player is dropped. */
+    private static final Map<ServerPlayer, long[]> LAST_ASK = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** #541: may this player ask now? True at most once every {@value #ASK_MIN_TICKS} ticks per kind; records the ask. */
+    public static boolean mayAsk(ServerPlayer player, boolean remote) {
+        long now = player.level().getGameTime();
+        long[] last = LAST_ASK.computeIfAbsent(player, k -> new long[]{Long.MIN_VALUE, Long.MIN_VALUE});
+        int i = remote ? 1 : 0;
+        synchronized (last) {
+            if (last[i] != Long.MIN_VALUE && now >= last[i] && now - last[i] < ASK_MIN_TICKS) return false;
+            last[i] = now;
+            return true;
+        }
     }
 
     /** The server's answer to an ask (GameTests call it too); null: nothing to say (not a quarry, too far, no remote). */
