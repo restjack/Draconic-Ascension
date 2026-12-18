@@ -61,6 +61,12 @@ public final class SidesStage {
      */
     static void floor(GuiRender r, SceneView view, double ox, double oy, double size, boolean dark, double fy, double shadow, int grid,
                       double[] out, int you) {
+        floor(r, view, ox, oy, size, dark, fy, shadow, grid, out, you, true);
+    }
+
+    /** As above; {@code withLetters} false leaves the letters out, for {@link #letters} after the blocks (#564). */
+    static void floor(GuiRender r, SceneView view, double ox, double oy, double size, boolean dark, double fy, double shadow, int grid,
+                      double[] out, int you, boolean withLetters) {
         double cx = ox + size / 2, cy = oy + size / 2;
         int core = dark ? 0x70000000 : 0x50000000;
         double[] c = view.project(0, fy, 0, size);
@@ -76,27 +82,37 @@ public final class SidesStage {
             seg(r, view, cx, cy, size, new double[]{k + 0.5, fy, -e}, new double[]{k + 0.5, fy, e}, col, 1);
             seg(r, view, cx, cy, size, new double[]{-e, fy, k + 0.5}, new double[]{e, fy, k + 0.5}, col, 1);
         }
+        if (withLetters) letters(r, view, ox, oy, size, dark, fy, out, you, false);
+    }
+
+    /**
+     * The floor's N / E / S / W (and "You") at height {@code fy}, {@code out[w]} blocks out. #564: {@code backed} draws
+     * them after the blocks on a small soft pill, so a letter behind a block (a chest beside a quarry) stays readable.
+     */
+    static void letters(GuiRender r, SceneView view, double ox, double oy, double size, boolean dark, double fy, double[] out, int you, boolean backed) {
         int text = dark ? 0xB0FFFFFF : 0xC0202020;
+        int back = backed ? (dark ? 0x90101014 : 0x90F4F4F4) : 0;
         for (int w = SideFrame.NORTH; w <= SideFrame.EAST; w++) {
             int[] d = SceneView.dir(w);
-            label(r, view, ox, oy, size, d[0] * out[w], fy, d[2] * out[w], SidesPicker.worldLetter(w), text);
+            label(r, view, ox, oy, size, d[0] * out[w], fy, d[2] * out[w], SidesPicker.worldLetter(w), text, back);
         }
         if (you < SideFrame.NORTH || you > SideFrame.EAST) return;
         int[] f = SceneView.dir(you);
         // beside the front's letter, a little toward the player's right
         int[] right = SceneView.dir(SideFrame.world(SideFrame.RIGHT, you));
         double o = out[you];
-        label(r, view, ox, oy, size, f[0] * o + right[0] * 0.9, fy, f[2] * o + right[2] * 0.9, Component.translatable(P + "you").getString(), 0xFFFFD27A);
+        label(r, view, ox, oy, size, f[0] * o + right[0] * 0.9, fy, f[2] * o + right[2] * 0.9, Component.translatable(P + "you").getString(), 0xFFFFD27A, back);
     }
 
-    /** A compass letter on the floor, kept inside the view and clear of the corner bar. */
-    private static void label(GuiRender r, SceneView view, double ox, double oy, double size, double x, double y, double z, String text, int col) {
+    /** A compass letter on the floor, kept inside the view and clear of the corner bar; on a pill of {@code back} (0: none). */
+    private static void label(GuiRender r, SceneView view, double ox, double oy, double size, double x, double y, double z, String text, int col, int back) {
         double[] q = view.project(x, y, z, size);
         double w = r.font().width(text), lx = ox + size / 2 + q[0] - w / 2.0, ly = oy + size / 2 + q[1] - 4;
         lx = Math.max(ox + 2, Math.min(ox + size - 2 - w, lx));
         ly = Math.max(oy + 2, Math.min(oy + size - 11, ly));
         double[] bar = barRect(ox, oy, size);
         if (lx + w > bar[0] - 1 && ly < bar[1] + bar[3] + 1) lx = bar[0] - 2 - w; // never under the corner bar
+        if (back != 0) pill(r, lx - 2, ly - 2, w + 4, 11, back); // #564
         r.drawString(text, lx, ly, col, false);
     }
 

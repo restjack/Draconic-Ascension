@@ -167,6 +167,7 @@ public final class MultiblockSides extends GuiElement<MultiblockSides> implement
             List<SidesSceneRender.Overlay> washes = new ArrayList<>();
             for (Neighbour n : sorted(ns)) washes.add(wash(n));
             picture(r, x, y, s, parts, washes, model);
+            letters(ns, r, x, y, s, dark); // #564: over the blocks
             Neighbour h = hovered();
             if (h != null) SidesStage.tag(r, x, y, s, h.block().state().getBlock().getName().getString() + " · " + Component.translatable(h.mode().key()).getString());
             bar.draw(r, mouseX, mouseY);
@@ -187,7 +188,19 @@ public final class MultiblockSides extends GuiElement<MultiblockSides> implement
         }
         double out = far + 1.0;
         SidesStage.floor(r, view, x, y, s, dark, low - 0.52, showBlocks ? far + 0.6 : 1.9, far + 1, new double[]{out, out, out, out, out, out},
-                view.front());
+                view.front(), false); // #564: the letters go on after the blocks
+    }
+
+    /** #564: the floor's letters, drawn after the blocks on a soft pill so a storage block never hides one. */
+    private void letters(List<Neighbour> ns, GuiRender r, double x, double y, double s, boolean dark) {
+        int low = 0, far = 1;
+        for (Block b : own.get()) low = Math.min(low, b.y());
+        for (Neighbour n : ns) {
+            low = Math.min(low, n.block().y());
+            far = Math.max(far, Math.max(Math.abs(n.block().x()), Math.abs(n.block().z())));
+        }
+        double out = far + 1.0;
+        SidesStage.letters(r, view, x, y, s, dark, low - 0.52, new double[]{out, out, out, out, out, out}, view.front(), true);
     }
 
     private static SidesSceneRender.Part part(Block b) {
