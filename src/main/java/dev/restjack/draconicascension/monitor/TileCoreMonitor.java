@@ -955,14 +955,6 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
             sendStats(player);
             return;
         }
-        if (id == MSG_ALERT_TEST) {
-            if (isLinked()) sendTestAlert(player, data.readByte());
-            return;
-        }
-        if (id == MSG_PYLON_LOCATE) {
-            locatePylon(player, data.readPos());
-            return;
-        }
         if (id == MSG_CHANNELS) {
             sendChannels(player);
             return;
@@ -971,6 +963,15 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
         if (coreOnly && !DEConfig.extra("coreMonitor")) return;
         if (!canControl(player)) {
             Feedback.bar(player, dev.restjack.draconicascension.team.TeamAccess.blocked(ownerName.get())); // issue #14
+            return;
+        }
+        // #541: below the control check, so a stranger can't test the owner's alerts (the Team line names its recipients)
+        if (id == MSG_ALERT_TEST) {
+            if (isLinked()) sendTestAlert(player, data.readByte());
+            return;
+        }
+        if (id == MSG_PYLON_LOCATE) {
+            locatePylon(player, data.readPos());
             return;
         }
         switch (id) {

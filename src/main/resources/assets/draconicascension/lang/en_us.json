@@ -7956,6 +7956,7 @@
   "screen.draconicascension.disenchanter.state.single": "Nothing to split (the book holds one enchantment)",
   "screen.draconicascension.disenchanter.state.min_level": "Nothing to split (only level I left: use Pull)",
   "msg.draconicascension.disenchanter.locked": "Only the owner or their team can use this Disenchanter.",
+  "msg.draconicascension.disenchanter.bad_target": "That is not an enchantment id.",
   "msg.draconicascension.disenchanter.off": "It is stopped (its Control or the server config).",
   "msg.draconicascension.disenchanter.empty": "Put an enchanted item in first.",
   "msg.draconicascension.disenchanter.nothing": "That item has no enchantments.",

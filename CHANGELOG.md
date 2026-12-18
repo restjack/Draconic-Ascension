@@ -318,6 +318,13 @@ CodeChicken Lib `port.3`.
 
 - The retired quarry modules (Overclock, Safe Edges) no longer show in DA's creative tab or in JEI, where their info
   page still said to use them on a Quarry Controller. Old ones in a world still load and come out of a quarry (#542).
+- Decorative Crystal: the look of a placed crystal can no longer be changed by a player who may not build there
+  (adventure mode, spawn protection, or a protection mod that blocks it there) (#541).
+- Disenchanter: only the owner, their team or an op can put items in or take them out; the target accepts only an
+  enchantment id of up to 128 characters (#541).
+- Core Monitor: the alert test and the pylon locate are refused for players who may not change the Monitor, so a
+  stranger is no longer told who gets the owner's alerts (#541).
+- Crystal Quarry: the server answers a player's info asks at most once every 5 ticks per kind (overlay or remote) (#541).
 - Crystal Quarry: mined blocks now break with their own sound (stone like stone, dirt like dirt) and break particles,
   at most twice a second a head and at the quarry's Sound volume, and each head's beam ends on the block it is mining
   (#526).
