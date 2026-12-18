@@ -7,6 +7,10 @@
     {
       "type": "draconicascension:config",
       "key": "crystalQuarry"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "drakeGear"
     }
   ],
   "type": "minecraft:crafting_shaped",

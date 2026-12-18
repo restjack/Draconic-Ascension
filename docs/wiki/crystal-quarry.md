@@ -98,10 +98,11 @@ each head's beam only. Mined blocks break with their own sound and particles.
 
 ## Recipes
 
-Quarry Casing (4): Draconium Ingots, Infused Obsidian and a Draconium Block. Quarry Crystal: amethyst blocks, Draconium
-Ingots and a Basic Relay Crystal. Drake Quarry Controller: a Drake Pickaxe, Draconium Cores, Draconium Ingots, a
-Draconium Block and a Wyvern Energy Controller. Each tier above: fusion of the controller below with that tier's cores, energy
-cores and more. Quarry Remote: an amethyst shard, Draconium Ingots, a glass pane and redstone.
+Quarry Casing (4): Draconium Ingots, Infused Obsidian and a Draconium Block. Quarry Crystal: amethyst blocks,
+Draconium Ingots and a Basic Relay Crystal. Drake Quarry Controller: a Drake Pickaxe, Draconium Cores, Draconium
+Ingots, a Draconium Block and a Wyvern Energy Controller (with `drakeGear` off: a Diamond Pickaxe and one more
+Draconium Core in its place). Each tier above: fusion of the controller below with that tier's cores, energy cores and
+more. Quarry Remote: an amethyst shard, Draconium Ingots, a glass pane and redstone.
 
 ## Config
 

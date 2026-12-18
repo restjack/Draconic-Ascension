@@ -77,6 +77,34 @@ class RecipeBalanceFilesTest {
         assertFalse(in.contains("minecraft:diamond_pickaxe"));
     }
 
+    /** #567 owner go "Add backup recipe": with drakeGear off a Diamond Pickaxe and one more Draconium Core take the Drake Pickaxe's place. */
+    @Test
+    void drakeQuarryControllerHasAFallbackWithoutDrakeGear() throws IOException {
+        JsonObject main = recipe("crystal_quarry/drake_quarry_controller.json");
+        JsonObject backup = recipe("crystal_quarry/drake_quarry_controller_without_drake_gear.json");
+        JsonObject onlyOn = null, onlyOff = null;
+        for (JsonElement c : main.getAsJsonArray("neoforge:conditions"))
+            if (c.getAsJsonObject().toString().contains("\"drakeGear\"")) onlyOn = c.getAsJsonObject();
+        for (JsonElement c : backup.getAsJsonArray("neoforge:conditions"))
+            if (c.getAsJsonObject().toString().contains("\"drakeGear\"")) onlyOff = c.getAsJsonObject();
+        assertNotNull(onlyOn, "main recipe: drakeGear condition");
+        assertEquals("draconicascension:config", onlyOn.get("type").getAsString(), "main recipe loads only with drakeGear on");
+        assertNotNull(onlyOff, "fallback: drakeGear condition");
+        assertEquals("neoforge:not", onlyOff.get("type").getAsString(), "fallback loads only with drakeGear off");
+        assertEquals(onlyOn, onlyOff.getAsJsonObject("value"), "the fallback negates exactly the main recipe's condition");
+        for (JsonObject r : List.of(main, backup)) {
+            assertTrue(r.toString().contains("\"crystalQuarry\""), "both behind crystalQuarry");
+            assertEquals(main.get("result"), r.get("result"));
+        }
+        List<String> in = inputs(backup);
+        assertFalse(in.contains("draconicascension:drake_pickaxe"), "fallback: no Drake item");
+        assertEquals(1, countInPattern(backup, "minecraft:diamond_pickaxe"));
+        assertEquals(countInPattern(main, "draconicevolution:draconium_core") + 1, countInPattern(backup, "draconicevolution:draconium_core"),
+                "fallback: one more Draconium Core");
+        assertEquals(1, countInPattern(backup, "draconicevolution:wyvern_energy_core"));
+        for (String star : NEEDS_STAR) assertFalse(in.contains(star), "fallback takes " + star);
+    }
+
     @Test
     void wyvernWeaveNeedsNoStarButTheKitDoes() throws IOException {
         for (String n : List.of("relay", "io", "tap")) {
