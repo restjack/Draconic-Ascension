@@ -411,8 +411,8 @@ public final class QuarryMath {
     }
 
     /**
-     * A preset applied to a box spec. Flatten mountain: the same box on its side (north when placed by hand) from the
-     * sky down to its bottom Y. Clear to sky: centred on the controller (round the multiblock, which is never mined),
+     * A preset applied to a box spec. Flatten: the same box on its side (north when placed by hand) from the
+     * sky down to its bottom Y. Clear sky: centred on the controller (round the multiblock, which is never mined),
      * from the sky down to its bottom Y. Basement: from just under the controller down, its height kept, one corner
      * touching the multiblock's corner on the picked side (the box runs to the right of that side). {@code py}: the
      * controller's Y; {@code maxY}: the world's highest Y.
@@ -485,7 +485,7 @@ public final class QuarryMath {
 
     /**
      * A job's plan: its pieces in order. {@link #total} pieces; {@link #chunks} what counts against the cap. #519: in
-     * every mode that is the chunks the job touches (one piece each), so the Setup estimate, the Job page's count and
+     * every mode that is the chunks the job touches (one piece each), so the Setup estimate, the Jobs tab's count and
      * the cap all count the same thing. A box that crosses chunk lines touches more chunks than its area (a 16 x 16 box
      * off the grid touches 4).
      */
@@ -804,7 +804,7 @@ public final class QuarryMath {
      * water to the tank with Liquid Void) and then mined; NONE leaves it (stepped over, as before #516).
      */
     public enum LiquidStep { NONE, POWER, VOID, ICE, OBSIDIAN, COBBLE, DRAIN;
-        /** True when the step leaves a solid block in place (to be mined, or kept as a Safe Edges wall). */
+        /** True when the step leaves a solid block in place (to be mined, or kept as the area's edge wall). */
         public boolean solid() {
             return this == ICE || this == OBSIDIAN || this == COBBLE || this == DRAIN;
         }
@@ -813,7 +813,7 @@ public final class QuarryMath {
     /**
      * #516: the step for a liquid. Lava to Power ({@code lavaPower}) takes a lava source first, then Liquid Void
      * ({@code liquidVoid}) any water or lava; else water freezes to packed ice, a lava source turns to obsidian and
-     * flowing lava to cobblestone. {@code wall}: Safe Edges keeps this block as its wall (liquid just outside the area),
+     * flowing lava to cobblestone. {@code wall}: the built-in edge seal keeps this block as its wall (liquid just outside the area),
      * so it is always made solid, never pumped away. Other fluids are left alone.
      */
     public static LiquidStep liquidStep(Liquid l, boolean lavaPower, boolean liquidVoid, boolean wall) {

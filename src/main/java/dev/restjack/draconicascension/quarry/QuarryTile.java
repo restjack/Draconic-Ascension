@@ -81,8 +81,8 @@ import static dev.restjack.draconicascension.quarry.QuarryMath.State;
  * Quarry Casings round it, the Quarry Crystal on top) and works only while it stands; a part broken pauses the job, which
  * is kept (also on the dropped controller, with the items it holds and its OP).
  * <p>
- * Lane mode: the owner picks a direction, how many chunks along it ("stop after"), Turn (come back one lane width over)
- * and the floor Y (default: down to bedrock, which is never mined), then presses Start. The job's lane and floor are
+ * Lane mode: the owner picks a direction, how many chunks along it ("stop after") and the floor
+ * Y (default: down to bedrock, which is never mined), then presses Start. The job's lane and floor are
  * fixed when it starts ({@link QuarryMath.Lane}); it mines one chunk at a time from its highest block down, layer by
  * layer ({@link QuarryMath.Cursor}), at the tier's speed. Each block costs the tier's OP plus the distance fee
  * ({@link QuarryMath#cost}). The world rules (where it waits, what it steps over) are {@link QuarryWorld}.
@@ -117,7 +117,7 @@ import static dev.restjack.draconicascension.quarry.QuarryMath.State;
 public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile, ITilePlaceListener, Owned,
         dev.restjack.draconicascension.ScreenCapRate {
     /**
-     * Client to server: Start / resume (no data), Stop, Clear the job. 4 stays unused: it was the old lane settings
+     * Client to server: Start / resume (no data), Stop, Cancel job. 4 stays unused: it was the old lane settings
      * (#542 removed it; the whole setup goes as {@link #PKT_SETUP}).
      */
     public static final int PKT_START = 1, PKT_STOP = 2, PKT_CLEAR = 3;
@@ -132,7 +132,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /** #517: the Restore tab's settings (a {@link #restoreTag} tag); step a storage side (int key, int steps: 1 next, -1 back). */
     public static final int PKT_RESTORE_SET = 15, PKT_SIDE = 16;
     /**
-     * #527: the Restore button on the Job page and the Restore tab (no data): the first press shows the cost, a second
+     * #527: the Restore button on the Jobs tab and the Restore tab (no data): the first press shows the cost, a second
      * one starts the fill ({@link #fillArea}). 17 was #519's Restore now, which this replaced.
      */
     public static final int PKT_FILL = 18;
@@ -227,7 +227,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /** Under a few seconds of mining in store: the scan slows. */
     public final ManagedBool lowPower = register(new ManagedBool("low_power", false, DataFlags.SYNC_TILE));
     /**
-     * Part 4b: the job's map for the Job page ({@link #mapTag}): {cx, cz: each piece's chunk; st: its state; ore: its ore
+     * Part 4b: the job's map for the Jobs tab ({@link #mapTag}): {cx, cz: each piece's chunk; st: its state; ore: its ore
      * count, -1 not scanned}, set once a piece starts, ends or is scanned.
      */
     public final QuarrySyncTag map = register(new QuarrySyncTag("map", new CompoundTag(), DataFlags.SYNC_TILE));
@@ -269,7 +269,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      */
     public final ManagedBool drainOnly = register(new ManagedBool("drain_only", false, DataFlags.SYNC_TILE));
     /**
-     * #527 redesign: the job is a fill (the Restore button: it mines nothing, it fills the area back), so the Job page
+     * #527 redesign: the job is a fill (the Restore button: it mines nothing, it fills the area back), so the Jobs tab
      * shows {@link #filled} of {@link #fillTotal} instead of the mined count.
      */
     public final ManagedBool fillJob = register(new ManagedBool("fill_job", false, DataFlags.SYNC_TILE));
@@ -360,7 +360,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /** #519: the ground the last finished Box or Lane job kept before mining, by its piece, and its area (Restore now). */
     private final QuarryRestore.Records lastGround = new QuarryRestore.Records();
     private @Nullable Spec lastSpec;
-    /** #527: the job that just finished (any kind), while the Job page still shows it: the Job page's Restore fills its area. */
+    /** #527: the job that just finished (any kind), while the Jobs tab still shows it: the Jobs tab's Restore fills its area. */
     private @Nullable Spec doneSpec;
     /** #519: this job is Restore only; the next piece {@link #prepOnly} gives a shape; level ground (y, top block). */
     private boolean onlyJob;
@@ -567,7 +567,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
     /**
      * #519: the live draw, OP a tick: what left the energy store, averaged over the last second (the store's I/O tracker,
-     * synced to an open screen with the store). The energy bar's tooltip, the Job page and the status line show it.
+     * synced to an open screen with the store). The energy bar's tooltip, the Jobs tab and the status line show it.
      */
     public long drawNow() {
         var io = energy.getIOInfo();
@@ -1226,7 +1226,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     private long fillEstimated = Long.MIN_VALUE;
 
     /**
-     * #527 server: the Restore button (the Job page and the Restore tab; the redesign made Restore now and the Setup
+     * #527 server: the Restore button (the Jobs tab and the Restore tab; the redesign made Restore now and the Setup
      * page's Fill this same action), a fill-only pass (the #519 Restore only job) over the stopped job's area, the
      * finished job's, or the Setup area ({@link QuarryFill#area}); a stopped fill carries on. The first press shows the
      * cost (blocks, OP, items missing) and a second press within {@link QuarryFill#ASK_TICKS} starts it; a stopped dig's
@@ -1954,7 +1954,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         for (int h = 0; h < heads(); h++) {
             QuarryMath.Cursor c = head(h);
             if (c.index >= pl.total()) continue;
-            if (!shown) { // the Job page shows the first head at work
+            if (!shown) { // the Jobs tab shows the first head at work
                 Part p = pl.part(c.index);
                 chunkX.set(p.cx());
                 chunkZ.set(p.cz());
@@ -1968,7 +1968,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     }
 
     /**
-     * #528: the chunk the Job page and the status line name: the first head's piece that is not done. Not saved: worked
+     * #528: the chunk the Jobs tab and the status line name: the first head's piece that is not done. Not saved: worked
      * out again from the job after loading; after the job, the restore pass's piece ({@link #fillStep} names it while it works).
      */
     private void showChunk(Plan pl) {
@@ -1989,7 +1989,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
     /**
      * One head's work this tick on its piece: the piece's top found (with the Ore Scanner, its ores counted first and a
-     * piece with none skipped), then blocks mined top down while its budget lasts. Part 4b: Safe Edges, Clean Cut,
+     * piece with none skipped), then blocks mined top down while its budget lasts. Part 4b: Clean Cut,
      * Auto-Smelt, Lava to Power, Rift Output (in {@link #flush}). #516: before a layer is mined, its liquid pass
      * ({@link #liquidPass}) makes the water and lava in it and in the layer above solid (or pumps it away), so nothing
      * pours into the pit; liquid met later (it flowed in from outside the area) is handled the same way where the head
@@ -2177,7 +2177,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
     // ------------------------------------------------------------------ part 4b: heads
 
-    /** The lowest piece a head still works on (the Job page's "chunk n of m"). */
+    /** The lowest piece a head still works on (the Jobs tab's "chunk n of m"). */
     private int pieceNow() {
         int i = cursor.index;
         for (QuarryMath.Cursor c : extraHeads) i = Math.min(i, c.index);
@@ -2609,7 +2609,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
     /**
      * #527 redesign: a block was put back at {@code at}: the head's beam on it for the players near it, and the block's
-     * place sound (quieter with a Muffler); at most once every {@link QuarryFill#FX_GAP} ticks for head {@code h}.
+     * place sound (at the Sound volume); at most once every {@link QuarryFill#FX_GAP} ticks for head {@code h}.
      */
     private void fillFx(ServerLevel sl, int h, BlockPos at, BlockState state) {
         long now = sl.getGameTime();
@@ -2658,7 +2658,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /**
      * #519 Restore only, one piece's ground into {@code cols} (packed with {@code into}'s palette): from {@code saved}
      * (the saved ground by chunk, its top blocks in {@code savedPal}'s palette), else the seed's copy when its #437 check
-     * agrees, else level ground. #527: also the Job page's cost estimate. Returns {@link #ONLY_SAVED} ..., or -1 while
+     * agrees, else level ground. #527: also the Jobs tab's cost estimate. Returns {@link #ONLY_SAVED} ..., or -1 while
      * the seed copy is made.
      */
     private int onlyCols(ServerLevel sl, dev.restjack.draconicascension.laserdrill.SeedTerrain.Source src,
@@ -4078,7 +4078,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (volume.get() != QuarryVolume.FULL) t.putInt("vol", volume.get()); // #530
         if (set.drain()) t.putBoolean("drain_only", true); // #516 (#540: Setup's; the job keeps its own in jspec)
         t.putBoolean("restore_pass", true); // #511 follow-up: Restore is the restore pass (older saves: see load)
-        if (fillJob.get()) { // #527 redesign: the Job page's fill progress
+        if (fillJob.get()) { // #527 redesign: the Jobs tab's fill progress
             t.putBoolean("fill_job", true);
             t.putLong("fill_total", fillTotal.get());
         }
@@ -4133,7 +4133,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             }
             if (any && !item) t.putIntArray("rheads", hr);
         }
-        if (!item && doneSpec != null && finished.get()) t.put("done_spec", QuarrySpecs.save(doneSpec)); // #527: the Job page's Restore
+        if (!item && doneSpec != null && finished.get()) t.put("done_spec", QuarrySpecs.save(doneSpec)); // #527: the Jobs tab's Restore
         if (!item && !jobOn.get() && finished.get()) { // #534: the Jobs tab keeps the finished job's summary and map
             if (!done.get().isEmpty()) t.put("done", done.get().copy());
             CompoundTag mt = mapCx != null ? mapTag() : map.get();

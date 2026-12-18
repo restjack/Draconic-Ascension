@@ -33,7 +33,7 @@ public final class QuarryResumeGameTests {
 
     /**
      * #528 item 3: a job mines a little in F and is stopped; the controller is saved and loaded again (as a world reload
-     * does: the chunk the Job page names starts at 0, 0). Still stopped, it names F's chunk again, without mining.
+     * does: the chunk the Jobs tab names starts at 0, 0). Still stopped, it names F's chunk again, without mining.
      */
     static void reloadNamesChunk(GameTestHelper h) {
         floor(h);

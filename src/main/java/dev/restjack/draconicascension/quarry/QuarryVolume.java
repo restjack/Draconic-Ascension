@@ -1,7 +1,7 @@
 package dev.restjack.draconicascension.quarry;
 
 /**
- * #530: the Crystal Quarry's Sound volume, a setting on the Modules page in place of the Muffler module: how loud the
+ * #530: the Crystal Quarry's Sound volume, a setting in Quarry settings in place of the Muffler module: how loud the
  * frame's fold and walk sounds and the quarry's own sounds (forming, the fill, the job done) play. Steps of
  * {@link #STEPS} percent; {@link #MUFFLED} is what the Muffler gave. Plain Java, so the tests read it directly.
  */

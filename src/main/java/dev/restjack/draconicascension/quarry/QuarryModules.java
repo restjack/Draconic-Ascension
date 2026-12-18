@@ -87,7 +87,7 @@ public final class QuarryModules {
 
         /**
          * #530: a kind the quarry no longer takes: Overclock (Speed does the same), Safe Edges (the edge seal is built
-         * in) and the Muffler (the Modules page's Sound volume). Kept so old saves and items still load.
+         * in) and the Muffler (the Sound volume in Quarry settings). Kept so old saves and items still load.
          */
         public boolean retired() {
             return this == OVERCLOCK || this == SAFE_EDGES || this == MUFFLER;

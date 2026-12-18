@@ -82,8 +82,8 @@ import static dev.restjack.draconicascension.quarry.QuarryMath.State;
  *       out; the Filter's boxes with Copy from drill; what the active modules add to a block. Modules go in by using them
  *       on the controller.</li>
  * </ul>
- * The side column: Settings (the look) and Info (what it does, the tier's numbers, the guide page). The setup can
- * change only while no job is set (Clear first); Queue adds the setup to the queue at any time.
+ * The side column: Settings (the look), Quarry settings and Info (what it does, the tier's numbers, the guide page).
+ * The setup can change only while no job is set (Cancel job first); Add to queue adds the setup to the queue at any time.
  */
 public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     static final String P = "screen.draconicascension.quarry.";
