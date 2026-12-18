@@ -13,22 +13,7 @@ New here? [Getting Started](getting_started.md) covers your first steps: what to
 
 ## Off by default
 
-A feature that is off can't be crafted: its recipes don't load and JEI doesn't show them. Server owners can switch one on: `/da feature <key> on` (ops), then `/reload`. Editing `config/draconicascension-common.toml` works too, but packs that turn off NeoForge's config watcher (FTB Evolution 2 does) only read it at a restart. In single player: Mods, Draconic Ascension, Config, Features.
-
-- `crystalWeave`: [Crystal Weave](../machines/crystal_weave.md)
-- `soulSpawner`: [Soul Spawner Tiers](../machines/soul_spawner_tiers.md)
-- `launchPad`: [Launch Pad](../machines/launch_pad.md)
-- `elevator`: [Elevator Crystal](../machines/elevator_crystal.md)
-- `repairStation`: [Repair Station](../machines/repair_station.md)
-- `chaosLance`: [Chaos Lance](../equipment/chaos_lance.md)
-- `laserDrill`: [Laser Drill](../equipment/laser_drill.md)
-- `enchanter`: [Enchanter Tiers](../machines/draconic_enchanter.md)
-- `riftNexus`: [Rift Nexus](../endgame/rift_nexus.md)
-- `laserRestore`: [Laser Drill](../equipment/laser_drill.md) (the Restore module)
-- `disenchanter`: [Disenchanter Tiers](../machines/disenchanter.md)
-- `crystalQuarry`: [Crystal Quarry](../machines/crystal_quarry.md)
-- `chronoCrystal`: [Chrono Crystal](../machines/chrono_crystal.md)
-- `shieldGauntlet`: [Shield Gauntlet](../equipment/shield_gauntlet.md)
+Every feature is on by default. Server owners can switch one off: `/da feature <key> off` (ops), then `/reload`. A feature that is off can't be crafted: its recipes don't load and JEI doesn't show them. Editing `config/draconicascension-common.toml` works too, but packs that turn off NeoForge's config watcher (FTB Evolution 2 does) only read it at a restart. In single player: Mods, Draconic Ascension, Config, Features.
 
 ## Everywhere
 

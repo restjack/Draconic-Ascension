@@ -16,8 +16,6 @@ item_ids:
 
 A **Chrono Crystal** speeds up the blocks in a cube around it: machines (anything that ticks by itself, like furnaces, smokers and hoppers) and growing blocks (crops, saplings, sugar cane, grass). It comes in four tiers, plus a Creative one.
 
-**Not craftable yet on most servers.** This feature is still being tested, so its recipes are switched off by default. Server owners: `/da feature chronoCrystal on` (ops), or set `chronoCrystal = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`. Switched off, placed crystals stop too.
-
 | Tier | Speed | Largest cube | Power for each block it speeds up |
 |---|---|---|---|
 | Drake | 2x | 7 x 7 x 7 | 3 x base a tick |

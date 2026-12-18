@@ -1,6 +1,6 @@
 # Draconic Enchanter (wiki source)
 
-Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `enchanter`, **off** by
+Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `enchanter`, **on** by
 default (new in #422). The full in-game page is
 `assets/draconicevolution/guides/draconicevolution/guide/machines/draconic_enchanter.md` (title "Enchanter Tiers").
 Numbers are the defaults in `[enchanter]` in `config/draconicascension-server.toml`.
@@ -71,8 +71,8 @@ books into an item past the anvil's limit, with no "too expensive".
 
 ## Recipes
 
-Off by default. To turn them on, set `enchanter = true` in `[features]` of `config/draconicascension-common.toml`
-(or `/da feature enchanter on`), then `/reload`.
+On by default. To turn them off, set `enchanter = false` in `[features]` of `config/draconicascension-common.toml`
+(or `/da feature enchanter off`), then `/reload`.
 
 - Wyvern: fusion of an Enchanting Table with two Wyvern Cores, two Draconium Blocks, two Bookshelves and two Lapis
   Blocks (16M OP).

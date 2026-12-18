@@ -58,8 +58,8 @@ build named after the next release and the commit it was built from: `1.11.0-dev
 the code had changes not yet committed). The Mods list, the jar name and `/da report` all show it.
 
 **Feature switches.** Each feature's recipes have a switch in `[features]` of `config/draconicascension-common.toml`.
-Features still being tested are off by default (marked *off* below): their recipes don't load and JEI doesn't show
-them. An op turns one on with `/da feature <key> on`, then `/reload`. The list, and when a switch may go on:
+All of them are on by default. A server can switch one off: its recipes then don't load and JEI doesn't show them.
+An op uses `/da feature <key> off` (or `on`), then `/reload`. The list, and when a switch may go on:
 [docs/FEATURES.md](docs/FEATURES.md).
 
 **Pack installer.** Two things are only for packs and are off unless switched on in
@@ -105,7 +105,7 @@ shots: [docs/EXPORTS.md](docs/EXPORTS.md). Recipes for pack makers (datapacks, K
 
 ## Features
 
-One line each; the link has the details. *Off* means off by default (see Feature switches above).
+One line each; the link has the details.
 
 **Power**
 
@@ -125,9 +125,9 @@ One line each; the link has the details. *Off* means off by default (see Feature
   [Wiki](https://restjack.github.io/Draconic-Ascension/block.html#solar-crystal)
 - **Compact Generator** (Drake to Chaotic): a fuel generator well above Draconic's own.
   [Wiki](https://restjack.github.io/Draconic-Ascension/block.html#compact-generator)
-- **Chaotic Rift Nexus** (*off*): links its owner's Rift power, Vaults and Tanks across dimensions.
+- **Chaotic Rift Nexus**: links its owner's Rift power, Vaults and Tanks across dimensions.
   [Wiki source](docs/wiki/rift-nexus.md)
-- **Crystal Weave** (*off*): Weave Relays, I/Os, Taps and Threads move redstone colours, items, fluids and energy
+- **Crystal Weave**: Weave Relays, I/Os, Taps and Threads move redstone colours, items, fluids and energy
   over one network. [Wiki source](docs/wiki/crystal-weave.md)
 
 **Storage**
@@ -145,13 +145,13 @@ One line each; the link has the details. *Off* means off by default (see Feature
 
 **Tools, armour and modules**
 
-- **Crystal Laser Drill** (Drake to Chaotic, Creative; *off*): a hand-held mining laser with a module grid. Hold V for
-  the settings strip above the hotbar; Undo puts your last digs back; the Restore module (Wyvern and up; *off*) fills
+- **Crystal Laser Drill** (Drake to Chaotic, Creative): a hand-held mining laser with a module grid. Hold V for
+  the settings strip above the hotbar; Undo puts your last digs back; the Restore module (Wyvern and up) fills
   holes back to the ground the world first had, also on superflat worlds, with a preview of what it will put down and
   Area restore of a whole box on Chaotic. [Wiki source](docs/wiki/laser-drill.md)
-- **Chaos Lance** (Drake to Chaotic, Creative; *off*): a beam weapon that runs on stored energy.
+- **Chaos Lance** (Drake to Chaotic, Creative): a beam weapon that runs on stored energy.
   [Wiki source](docs/wiki/chaos-lance.md)
-- **Shield Gauntlet** (Wyvern to Chaotic; *off*): worn in the Curios hands slot or the off hand; an area shield
+- **Shield Gauntlet** (Wyvern to Chaotic): worn in the Curios hands slot or the off hand; an area shield
   that keeps mobs out, stops or reflects projectiles, can be planted as a dome, and covers falls and lava.
   [Wiki source](docs/wiki/shield-gauntlet.md)
 - **Drake gear**: pickaxe, sword, bow and chestpiece between Netherite and Wyvern.
@@ -167,13 +167,13 @@ One line each; the link has the details. *Off* means off by default (see Feature
 
 **Machines**
 
-- **Enchanter** (Wyvern to Chaotic; *off*): pick an enchantment and its level, up to two past the vanilla max; merge
+- **Enchanter** (Wyvern to Chaotic): pick an enchantment and its level, up to two past the vanilla max; merge
   books past the anvil's limit; automation with a job list. [Wiki source](docs/wiki/draconic-enchanter.md)
-- **Repair Station** (Wyvern to Chaotic; *off*): repairs an item with energy, no XP.
+- **Repair Station** (Wyvern to Chaotic): repairs an item with energy, no XP.
   [Wiki source](docs/wiki/repair-station.md)
-- **Disenchanter** (Wyvern to Chaotic; *off*): takes enchantments off an item onto books, one, all or a level at a
+- **Disenchanter** (Wyvern to Chaotic): takes enchantments off an item onto books, one, all or a level at a
   time; splits enchanted books; can feed an Enchanter. [Wiki source](docs/wiki/disenchanter.md)
-- **Soul Spawner** tiers (*off*): kits that turn Draconic's Stabilized Spawner into a tiered Soul Spawner.
+- **Soul Spawner** tiers: kits that turn Draconic's Stabilized Spawner into a tiered Soul Spawner.
   [Wiki source](docs/wiki/soul-spawner.md)
 - **Mob Grinder** and **Celestial Manipulator** tiers (Wyvern to Chaotic): bigger, faster versions of Draconic's own.
   [Grinder](https://restjack.github.io/Draconic-Ascension/block.html#mob-grinder),
@@ -181,9 +181,9 @@ One line each; the link has the details. *Off* means off by default (see Feature
 - **Ward Crystal** (Drake to Chaotic): protects the chunks you paint on its map; keeps players' air and food full there.
   [Wiki](https://restjack.github.io/Draconic-Ascension/block.html#ward-crystal)
 - **Sensor** (Drake to Chaotic): redstone from weather, time, mobs, players or items. [Wiki source](docs/wiki/sensor.md)
-- **Elevator Crystals** (*off*): jump to go up to the next one, sneak to go down.
+- **Elevator Crystals**: jump to go up to the next one, sneak to go down.
   [Wiki source](docs/wiki/elevator-crystal.md)
-- **Launch Pads** (*off*): fling a player who steps on one. [Wiki source](docs/wiki/launch-pad.md)
+- **Launch Pads**: fling a player who steps on one. [Wiki source](docs/wiki/launch-pad.md)
 - **Control tab**: machines share one side tab for redstone control (Always on, With signal, Without signal, Always
   off); it turns red while the machine waits for redstone. [Wiki source](docs/wiki/control-tab.md)
 

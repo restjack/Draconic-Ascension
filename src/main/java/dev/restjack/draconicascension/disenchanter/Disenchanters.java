@@ -31,7 +31,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
  * Disenchanter registration (#499): three tiers (Wyvern, Draconic, Chaotic), one block entity, one menu. Numbers in
- * [disenchanter] of the server config; recipes behind the {@code disenchanter} feature switch (off by default).
+ * [disenchanter] of the server config; recipes behind the {@code disenchanter} feature switch (on by default).
  */
 public final class Disenchanters {
     private Disenchanters() {}

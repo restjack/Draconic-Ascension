@@ -1,6 +1,6 @@
 # Repair Stations (wiki source)
 
-Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `repairStation`, **off** by
+Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `repairStation`, **on** by
 default (new in #421). The full in-game page is
 `assets/draconicevolution/guides/draconicevolution/guide/machines/repair_station.md` (title "Repair Station").
 Numbers are the defaults in `[repairStation]` in `config/draconicascension-server.toml`.
@@ -46,8 +46,8 @@ tick. No XP and no materials.
 
 ## Recipes
 
-Off by default. To turn them on, set `repairStation = true` in `[features]` of `config/draconicascension-common.toml`
-(or `/da feature repairStation on`), then `/reload`.
+On by default. To turn them off, set `repairStation = false` in `[features]` of `config/draconicascension-common.toml`
+(or `/da feature repairStation off`), then `/reload`.
 
 - Wyvern: fusion from an anvil with two Wyvern Cores, two Draconium Blocks and two diamond blocks (16M OP).
 - Draconic: fusion from a Wyvern station with two Awakened Cores, two Awakened Draconium Blocks and two netherite

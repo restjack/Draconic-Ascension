@@ -15,7 +15,7 @@ CodeChicken Lib `port.3`.
 
 ### Added
 
-- Chrono Crystal in four tiers and a Creative one (#512, off by default): speeds up machines and growing crops in a
+- Chrono Crystal in four tiers and a Creative one (#512): speeds up machines and growing crops in a
   cube around it, 2x to 16x, for energy for each block it speeds up.
 - Laser Drill (#375) with modules: Shears (#416), Liquid Void (#417), Muffler (#419), Undo of the last digs (#418),
   a module wheel and guide (#404, #405), sneak lock (#406), Creative Laser Drill with every module built in (#401).
@@ -23,7 +23,7 @@ CodeChicken Lib `port.3`.
 - Repair Station in three tiers (#421), with sides, redstone control, an output slot and refused items passed on (#436).
 - Enchanter in three tiers (#422) that goes past vanilla levels, with a searchable drop-down picker and enchantment
   descriptions (#433), level-squared pricing paid over time, learned books and a library view (#434).
-- Laser Drill Restore module, part 1 (off by default): refills holes only where the world seed had solid ground, ores
+- Laser Drill Restore module, part 1: refills holes only where the world seed had solid ground, ores
   come back as their stone; structures, claims and wards are left alone, and restores can be undone (#437).
 - Soul Spawner tiers, screen and upgrades (#16, #227, #313, #314).
 - Crystal Weave: threads, energy strands, fluid threads, I/O design cards and upgrade kits (#81, #185-#192, #217,
@@ -78,14 +78,14 @@ CodeChicken Lib `port.3`.
   short); in Area mode it counts the marked box (#478).
 - A Getting Started page in the guide's Draconic Ascension section (what to build first, power, the Rift network, the
   Control tab, the advancement tab), and JEI Information pages that now say how to power each machine and tool (#446).
-- Disenchanter in three tiers (off by default): pulls one picked enchantment or all of them off an item onto their own
+- Disenchanter in three tiers: pulls one picked enchantment or all of them off an item onto their own
   books, any mod's enchantments too; Wyvern wears the item, Chaotic also resets its anvil repair cost (#499).
 - Disenchanter modes: Split level (Sharpness V becomes IV plus a Sharpness I book), Drop level (one level off for XP
   back), and the book splitter (an enchanted book with several enchantments becomes one book each) (#499 step 2).
 - Disenchanter links: a liquid XP cost (from its own XP tank or a Rift Tank next to it; Drop level puts the XP back as
   liquid), a filter on each block (skip curses, keep enchantments such as Mending), a ComputerCraft peripheral, Feed
   Enchanter (its books teach a Draconic Enchanter next to it), and a full guide page and JEI page (#499 step 3).
-- Shield Gauntlet in three tiers (off by default): worn in a Curios hands slot or held in the off hand, it keeps
+- Shield Gauntlet in three tiers: worn in a Curios hands slot or held in the off hand, it keeps
   hostile mobs out of a sphere around you and stops arrows and thrown things at its edge, for stored energy; it wakes
   up when something hits it, and a faint dome shows it (#500 step 1).
 - Shield Gauntlet combat: a knockback pulse (G, and by itself on a hit), reflect on Draconic and Chaotic (sneak + Alt+G
@@ -104,7 +104,7 @@ CodeChicken Lib `port.3`.
   outside (for energy; a huge blast breaks it), shots from inside stop at the edge unless "My shots pass" is on, and a
   planted dome keeps mobs in until it ends. A planted dome now lasts 30 seconds, with a countdown on the dome and your
   screen, then a short wait before the next (#509).
-- Crystal Quarry (off by default): a 3x3 multiblock (Quarry Controller in Drake to Chaotic plus Creative, eight
+- Crystal Quarry: a 3x3 multiblock (Quarry Controller in Drake to Chaotic plus Creative, eight
   Quarry Casings, the Quarry Crystal on top) that mines a lane of chunks, one at a time, from the top down to a Y you
   pick, into storage touching a casing. Power goes into any casing; it waits instead of dropping items when storage
   is full, and waits at the world border, claims and other players' Ward Crystals. Keeps its chunks loaded while it
@@ -128,7 +128,7 @@ CodeChicken Lib `port.3`.
   fill from anywhere; chat alerts when it stops (no power, storage full, blocked, a find, done), which the owner can
   mute; it stops at spawners, chests, geodes and structures until you press Continue; a beacon over the working chunk;
   and the same numbers in an overlay while holding the remote or a Shield Gauntlet, and in Jade (#511).
-- Chrono Burst Module for the Shield Gauntlet (#513, with the Chrono Crystal, off by default): fit it into a worn
+- Chrono Burst Module for the Shield Gauntlet (#513, with the Chrono Crystal): fit it into a worn
   gauntlet, then Alt+R speeds up the machine you look at, 4x for 10 seconds with a 30 second wait, paid from the
   gauntlet's charge; the time left shows next to the hotbar.
 - Crystal Quarry redstone Control (Always on / With signal / Without signal / Always off) on a new Control tab, read
@@ -145,6 +145,10 @@ CodeChicken Lib `port.3`.
 
 ### Changed
 
+- The 14 features that were off by default are now on: Crystal Weave, Soul Spawners, Rift Nexus, Launch Pads,
+  Elevator Crystals, Chaos Lances, Laser Drills and the Restore module, Enchanters, Repair Stations, Disenchanters,
+  Shield Gauntlets, Crystal Quarries and Chrono Crystals (the owner's decision). Servers can still switch any of them
+  off in the config; a config file that already sets a switch keeps its value.
 - The Crystal Quarry's guide page, tooltips, JEI pages and screen info say power can go into the controller, any
   casing or the Quarry Crystal of a formed quarry (#524).
 - Laser Drill modules the Crystal Quarry also takes (Fortune, Silk Touch, Shears, Liquid Void, Muffler, Filter, Restore)

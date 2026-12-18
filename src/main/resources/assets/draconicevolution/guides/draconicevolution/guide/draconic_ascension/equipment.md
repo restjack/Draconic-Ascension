@@ -16,14 +16,14 @@ What Draconic Ascension adds to Draconic's **Tools, Armour & Modules** section, 
 |---|---|---|---|
 | [Drake Gear](../equipment/drake_gear.md) | Pickaxe, sword, bow, chestpiece | A step between Netherite and Wyvern, with a 2x2 module grid | `drakeGear` (on) |
 | [Scythe](../equipment/scythe.md) | Drake to Chaotic | A full-strength hit also hits every mob in an arc | `scythe` (on) |
-| [Chaos Lance](../equipment/chaos_lance.md) | Drake to Chaotic | A beam weapon that runs on stored energy | `chaosLance` (**off**) |
-| [Laser Drill](../equipment/laser_drill.md) | Drake to Chaotic | A mining laser with a Draconic module grid | `laserDrill` (**off**) |
-| [Shield Gauntlet](../equipment/shield_gauntlet.md) | Wyvern to Chaotic | An area shield that keeps mobs and projectiles out | `shieldGauntlet` (**off**) |
+| [Chaos Lance](../equipment/chaos_lance.md) | Drake to Chaotic | A beam weapon that runs on stored energy | `chaosLance` (on) |
+| [Laser Drill](../equipment/laser_drill.md) | Drake to Chaotic | A mining laser with a Draconic module grid | `laserDrill` (on) |
+| [Shield Gauntlet](../equipment/shield_gauntlet.md) | Wyvern to Chaotic | An area shield that keeps mobs and projectiles out | `shieldGauntlet` (on) |
 | Looting Modules (on the scythe page) | I to IV | Looting for the scythe only; also needs `scythe` | `looting` (on) |
 | [Soulbound Module](../equipment/soulbound.md) | Wyvern | The piece stays with you when you die | `soulbound` (on) |
 | [Portal Pedestal](../equipment/dislocator_pedestal.md) | Drake to Chaotic | Walk-through portals to saved points | `pedestal` (on) |
 | [Portal Tablet](../equipment/dislocator_tablet.md) | Drake to Chaotic | A handheld pedestal: a portal in front of you | `tablet` (on) |
-| Laser Restore Module (on the laser drill page) | Wyvern | Puts back dug-away ground where the world seed had it; also needs `laserDrill` | `laserRestore` (**off**) |
+| Laser Restore Module (on the laser drill page) | Wyvern | Puts back dug-away ground where the world seed had it; also needs `laserDrill` | `laserRestore` (on) |
 
 ## Changes to Draconic
 
@@ -32,7 +32,4 @@ What Draconic Ascension adds to Draconic's **Tools, Armour & Modules** section, 
 
 ## Off by default
 
-- `chaosLance`: [Chaos Lance](../equipment/chaos_lance.md)
-- `laserDrill`: [Laser Drill](../equipment/laser_drill.md)
-- `laserRestore`: [Laser Drill](../equipment/laser_drill.md) (the Restore module)
-- `shieldGauntlet`: [Shield Gauntlet](../equipment/shield_gauntlet.md)
+No feature on this page is off.

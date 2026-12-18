@@ -62,7 +62,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 /**
  * Soul Spawner tiers (#16): Wyvern, Draconic and Chaotic spawners above Draconic Evolution's Stabilized Spawner, one
  * block entity, and the Soul Spawner Kits that make them in place (like the Injector Kits). Behind the
- * {@code soulSpawner} feature switch (recipes only; off by default). Only called with Draconic Evolution loaded.
+ * {@code soulSpawner} feature switch (recipes only; on by default). Only called with Draconic Evolution loaded.
  * <p>
  * The kit ladder: the Wyvern kit takes DE's spawner of any core tier (DE's core comes back, the soul and DE's redstone
  * rule stay); the Draconic kit takes the Wyvern Soul Spawner, the Chaotic kit the Draconic one (soul, OP, redstone mode

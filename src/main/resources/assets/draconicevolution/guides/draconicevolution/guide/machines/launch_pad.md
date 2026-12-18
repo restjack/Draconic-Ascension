@@ -16,8 +16,6 @@ item_ids:
 
 A **Launch Pad** is a low plate that flings a player who steps on it, the way it faces, for a little energy. It comes in four tiers: the Drake, Wyvern, Draconic and Chaotic Launch Pad. Higher tiers have more strength steps, so they throw higher and farther.
 
-**Not craftable yet on most servers.** This feature is still being tested, so its recipes are switched off by default. Server owners: `/da feature launchPad on` (ops), or set `launchPad = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
-
 | Tier | Strength steps | Straight up (top step) | Out at 45° (top step) | Energy a launch | Holds |
 |---|---|---|---|---|---|
 | Drake | 4 | about 14 blocks | about 12 blocks | 2,000 OP | 100,000 OP |

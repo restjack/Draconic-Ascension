@@ -127,7 +127,7 @@ public final class QuarryConfig {
         return tuning;
     }
 
-    /** The {@code crystalQuarry} feature switch (off by default; off also stops placed quarries). */
+    /** The {@code crystalQuarry} feature switch (on by default; off also stops placed quarries). */
     public static boolean featureOn() {
         var v = Config.featureValue(Quarries.FEATURE);
         return v != null && ConfigFiles.COMMON.isLoaded() && v.getAsBoolean();

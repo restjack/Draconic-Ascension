@@ -1,6 +1,6 @@
 # Launch Pads (wiki source)
 
-Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `launchPad`, **off** by
+Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `launchPad`, **on** by
 default (new in #357). The full in-game page is
 `assets/draconicevolution/guides/draconicevolution/guide/machines/launch_pad.md` (title "Launch Pad"). Numbers are the
 defaults in `[launchPad]` in `config/draconicascension-server.toml`.
@@ -41,8 +41,8 @@ plate that flings a player who steps on it, the way it faces, for a little energ
 
 ## Recipes
 
-Off by default. To turn them on, set `launchPad = true` in `[features]` of `config/draconicascension-common.toml`
-(or `/da feature launchPad on`), then `/reload`.
+On by default. To turn them off, set `launchPad = false` in `[features]` of `config/draconicascension-common.toml`
+(or `/da feature launchPad off`), then `/reload`.
 
 - Drake: crafted. Draconium Ingots, a heavy weighted pressure plate, slime balls, a piston and a Draconium Core.
 - Wyvern: fusion from the Drake pad with a Wyvern Core, two wind charges and a phantom membrane (8M OP).

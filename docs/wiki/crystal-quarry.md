@@ -1,6 +1,6 @@
 # Crystal Quarry (wiki source)
 
-Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `crystalQuarry`, **off** by
+Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `crystalQuarry`, **on** by
 default (new in #511). The full in-game page is
 `assets/draconicevolution/guides/draconicevolution/guide/machines/crystal_quarry.md` (title "Quarry Controller").
 Numbers are the defaults in `[crystalQuarry]` in `config/draconicascension-server.toml`.

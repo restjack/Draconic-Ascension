@@ -58,9 +58,7 @@
   "quest.59A08C917CB1EB26.title": "Weaver",
   "quest.59A08C917CB1EB26.quest_subtitle": "Place a Weave Relay, Weave I/O or Weave Tap",
   "quest.59A08C917CB1EB26.quest_desc": [
-    "The Crystal Weave links crystals with threads that carry power, items and fluids.",
-    "",
-    "This feature is off by default, so this quest stays hidden until you finish it. A server admin turns it on with &ecrystalWeave&r in the [features] section of config/draconicascension-common.toml."
+    "The Crystal Weave links crystals with threads that carry power, items and fluids."
   ],
   "quest.7E0FE5A7412B92DA.title": "Charged Up",
   "quest.7E0FE5A7412B92DA.quest_subtitle": "Place a Rift Charger",
@@ -80,9 +78,7 @@
   "quest.5A070897350CFF8C.title": "Threads Joined",
   "quest.5A070897350CFF8C.quest_subtitle": "Link two Weave crystals with a Crystal Binder",
   "quest.5A070897350CFF8C.quest_desc": [
-    "Use a Crystal Binder to link two Weave crystals, then tick this quest.",
-    "",
-    "This feature is off by default, so this quest stays hidden until you finish it. A server admin turns it on with &ecrystalWeave&r in the [features] section of config/draconicascension-common.toml."
+    "Use a Crystal Binder to link two Weave crystals, then tick this quest."
   ],
   "quest.17DB1CF26E094161.title": "Suited Up",
   "quest.17DB1CF26E094161.quest_subtitle": "Get a piece of Drake gear: sword, pickaxe, bow or chestpiece",
@@ -97,16 +93,12 @@
   "quest.6054B0B61A5419A5.title": "Mining Laser",
   "quest.6054B0B61A5419A5.quest_subtitle": "Get a Laser Drill",
   "quest.6054B0B61A5419A5.quest_desc": [
-    "A hand-held mining laser that runs on stored power. Its modules change what it mines.",
-    "",
-    "This feature is off by default, so this quest stays hidden until you finish it. A server admin turns it on with &elaserDrill&r in the [features] section of config/draconicascension-common.toml."
+    "A hand-held mining laser that runs on stored power. Its modules change what it mines."
   ],
   "quest.2EDC3ACDE96C551C.title": "Beam Me Up",
   "quest.2EDC3ACDE96C551C.quest_subtitle": "Get a Chaos Lance",
   "quest.2EDC3ACDE96C551C.quest_desc": [
-    "A hand-held beam weapon that runs on stored power.",
-    "",
-    "This feature is off by default, so this quest stays hidden until you finish it. A server admin turns it on with &echaosLance&r in the [features] section of config/draconicascension-common.toml."
+    "A hand-held beam weapon that runs on stored power."
   ],
   "quest.1EE8264C73DE5F2B.title": "Extra Drops",
   "quest.1EE8264C73DE5F2B.quest_subtitle": "Get a Looting Module",
@@ -146,16 +138,12 @@
   "quest.602D32316245518F.title": "Lift Off",
   "quest.602D32316245518F.quest_subtitle": "Place a Launch Pad",
   "quest.602D32316245518F.quest_desc": [
-    "Step on a Launch Pad to be thrown the way it faces.",
-    "",
-    "This feature is off by default, so this quest stays hidden until you finish it. A server admin turns it on with &elaunchPad&r in the [features] section of config/draconicascension-common.toml."
+    "Step on a Launch Pad to be thrown the way it faces."
   ],
   "quest.5C9260F16AC16FE3.title": "Going Up",
   "quest.5C9260F16AC16FE3.quest_subtitle": "Place an Elevator Crystal",
   "quest.5C9260F16AC16FE3.quest_desc": [
-    "Jump on an Elevator Crystal to go up to the next one; sneak to go down.",
-    "",
-    "This feature is off by default, so this quest stays hidden until you finish it. A server admin turns it on with &eelevator&r in the [features] section of config/draconicascension-common.toml."
+    "Jump on an Elevator Crystal to go up to the next one; sneak to go down."
   ],
   "quest.2777DC5CDDF7B3A8.title": "Upgraded Injection",
   "quest.2777DC5CDDF7B3A8.quest_subtitle": "Get an Injector Upgrade Kit",
@@ -175,9 +163,7 @@
   "quest.30C9016F91C7F982.title": "Soul Keeper",
   "quest.30C9016F91C7F982.quest_subtitle": "Get a Soul Spawner Kit",
   "quest.30C9016F91C7F982.quest_desc": [
-    "A Soul Spawner Kit turns Draconic's Stabilized Spawner into a Soul Spawner that spawns its mob for power.",
-    "",
-    "This feature is off by default, so this quest stays hidden until you finish it. A server admin turns it on with &esoulSpawner&r in the [features] section of config/draconicascension-common.toml."
+    "A Soul Spawner Kit turns Draconic's Stabilized Spawner into a Soul Spawner that spawns its mob for power."
   ],
   "quest.4EF0414F1E03231D.title": "Grind Time",
   "quest.4EF0414F1E03231D.quest_subtitle": "Place a Mob Grinder",
@@ -187,16 +173,12 @@
   "quest.4D5588711B7099FC.title": "Past the Limit",
   "quest.4D5588711B7099FC.quest_subtitle": "Place an Enchanter",
   "quest.4D5588711B7099FC.quest_desc": [
-    "An Enchanter puts on an enchantment of your choice, past the vanilla levels.",
-    "",
-    "This feature is off by default, so this quest stays hidden until you finish it. A server admin turns it on with &eenchanter&r in the [features] section of config/draconicascension-common.toml."
+    "An Enchanter puts on an enchantment of your choice, past the vanilla levels."
   ],
   "quest.664362887F14A31E.title": "Good as New",
   "quest.664362887F14A31E.quest_subtitle": "Place a Repair Station",
   "quest.664362887F14A31E.quest_desc": [
-    "A Repair Station repairs items with power: no XP, no materials.",
-    "",
-    "This feature is off by default, so this quest stays hidden until you finish it. A server admin turns it on with &erepairStation&r in the [features] section of config/draconicascension-common.toml."
+    "A Repair Station repairs items with power: no XP, no materials."
   ],
   "quest.50F9458373ADF5C9.title": "Round Two",
   "quest.50F9458373ADF5C9.quest_subtitle": "Bring back the Chaos Guardian with four Chaos Summoning Crystals",
@@ -211,8 +193,6 @@
   "quest.1FE98FBF488E91C9.title": "Everywhere at Once",
   "quest.1FE98FBF488E91C9.quest_subtitle": "Place a Chaotic Rift Nexus",
   "quest.1FE98FBF488E91C9.quest_desc": [
-    "The Chaotic Rift Nexus links your Rift power, Vaults and Tanks across dimensions.",
-    "",
-    "This feature is off by default, so this quest stays hidden until you finish it. A server admin turns it on with &eriftNexus&r in the [features] section of config/draconicascension-common.toml."
+    "The Chaotic Rift Nexus links your Rift power, Vaults and Tanks across dimensions."
   ]
 }

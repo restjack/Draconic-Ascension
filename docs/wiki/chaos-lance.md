@@ -1,6 +1,6 @@
 # Chaos Lance (wiki source)
 
-Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `chaosLance` (off by
+Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `chaosLance` (on by
 default); the full in-game page is `assets/draconicevolution/guides/draconicevolution/guide/equipment/chaos_lance.md`.
 Numbers are the defaults in `[chaosLance]` of `config/draconicascension-server.toml`.
 
@@ -63,7 +63,7 @@ For creative mode, tests and showcases: in the creative Combat tab only, no reci
 
 ## Server owners
 
-The recipes are off by default. To turn them on: `/da feature chaosLance on` (ops), or set `chaosLance = true` in the
+The recipes are on by default. To turn them off: `/da feature chaosLance off` (ops), or set `chaosLance = false` in the
 `[features]` section of `config/draconicascension-common.toml`; then run `/reload`.
 
 In `[chaosLance]` of `config/draconicascension-server.toml`: `cooldownTicks` (20 = 1 s) and `hitPlayers` (false), then

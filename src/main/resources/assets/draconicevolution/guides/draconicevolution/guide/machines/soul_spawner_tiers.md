@@ -21,8 +21,6 @@ item_ids:
 
 # Soul Spawner Tiers
 
-**Not craftable yet on most servers.** This feature is still being tested, so its recipes are switched off by default. Server owners: `/da feature soulSpawner on` (ops), or set `soulSpawner = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
-
 Three stronger versions of Draconic's Stabilized Spawner. Put in a Mob Soul (or a spawn egg) and it spawns that mob around it, in a 9x3x9 area, like Draconic's spawner. Each tier spawns more mobs, more often, and pays OP for every mob it makes. No player needs to be nearby, and the mob's own spawn rules (light, ground) are ignored: only free space counts. Upgrade cards make it faster, bigger or wider (see **Upgrade cards** below).
 
 | Tier | Wait between spawns | Mobs per spawn | Mobs a second | Waits at (its mob nearby) | OP per health point |
