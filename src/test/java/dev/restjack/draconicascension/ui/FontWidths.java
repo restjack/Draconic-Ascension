@@ -14,7 +14,8 @@ import java.util.Map;
  * (advance widths of its ASCII glyphs, as {@code RiftListLayoutTest}, and the change dot "•"; anything else counted as
  * 9, the widest) and the
  * smooth font of "Smooth screen text" (Roboto Medium at size 9, as the game draws it: {@link #smooth}). Characters the
- * smooth font skips or lacks fall back to the pixel width, as in game.
+ * smooth font skips or lacks fall back to the pixel width, as in game. Icon characters (#568) have the width of DA's
+ * glyph sheet ({@link IconSheet}) in both.
  */
 public final class FontWidths {
     static final Path TTF = Path.of("src/main/resources/assets/draconicascension/font/roboto-medium.ttf");
@@ -40,6 +41,8 @@ public final class FontWidths {
     }
 
     private static int pixelChar(int c) {
+        int icon = IconSheet.advance(c); // #568: icon characters come from DA's glyph sheet in both looks
+        if (icon > 0) return icon;
         if (c == '\u2022') return 3; // "•" (#327): 2 px wide in the game's nonlatin_european.png, plus 1
         if (c > 126) return 9;
         return switch (c) {
@@ -73,7 +76,7 @@ public final class FontWidths {
         for (int i = 0; i < s.length(); ) {
             int cp = s.codePointAt(i);
             i += Character.charCount(cp);
-            int[] a = skip.indexOf(cp) >= 0 ? null : advances.get(cp);
+            int[] a = skip.indexOf(cp) >= 0 || IconSheet.advance(cp) > 0 ? null : advances.get(cp);
             px += a == null ? pixelChar(cp) * guiScale : a[guiScale - 1];
         }
         return (px + guiScale - 1) / guiScale;
