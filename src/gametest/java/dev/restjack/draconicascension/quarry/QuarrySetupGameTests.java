@@ -159,12 +159,12 @@ public final class QuarrySetupGameTests {
                 .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "done"))
                 .thenExecute(() -> {
                     h.assertValueEqual(t.mined.get(), 3L * 3 * 8, "3 x 3 x 8");
-                    for (int a = 2; a < 6; a++) h.assertBlockPresent(Blocks.DIRT, QuarryGameTests.tunnelAt(s, a, 0, 1));
+                    for (int a = 2; a < 6; a++) QuarryFixGameTests.soil(h, QuarryGameTests.tunnelAt(s, a, 0, 1));
                     for (int a = 6; a < 14; a++) {
                         BlockState b = h.getBlockState(QuarryGameTests.tunnelAt(s, a, 0, 1));
                         h.assertTrue(b.isAir(), "open at " + a);
                     }
-                    h.assertBlockPresent(Blocks.DIRT, QuarryGameTests.tunnelAt(s, 14, 0, 1));
+                    QuarryFixGameTests.soil(h, QuarryGameTests.tunnelAt(s, 14, 0, 1));
                     h.assertTrue(h.getBlockState(hole).isSolid(), "the hole in the floor is filled");
                     h.assertBlockPresent(Blocks.TORCH, QuarryGameTests.tunnelAt(s, 10, -1, 1));
                 })

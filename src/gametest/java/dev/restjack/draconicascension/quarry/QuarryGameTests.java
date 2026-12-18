@@ -452,7 +452,7 @@ public final class QuarryGameTests {
                 .thenExecute(() -> {
                     h.assertBlockPresent(Blocks.BEDROCK, s.inF(0, 1, 0));
                     h.assertBlockPresent(Blocks.CHEST, s.inF(1, 1, 0));
-                    h.assertBlockNotPresent(Blocks.DIRT, s.inF(3, 1, 0));
+                    QuarryFixGameTests.noSoil(h, s.inF(3, 1, 0));
                     h.assertValueEqual(t.mined.get(), 2L, "only the dirt mined");
                     h.assertValueEqual(countIn(h, out, Items.DIRT), 2, "the dirt in the output chest");
                 })
@@ -622,7 +622,7 @@ public final class QuarryGameTests {
                     h.assertValueEqual(t.mined.get(), 8L * 8 * 3, "8 x 8 x 3 flattened");
                     int left = 0;
                     for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) for (int y = 1; y <= 3; y++)
-                        if (h.getBlockState(s.inF(x, y, z)).is(Blocks.DIRT)) left++;
+                        if (QuarryFixGameTests.isSoil(h, s.inF(x, y, z))) left++;
                     h.assertValueEqual(left, 16 * 16 * 3 - 8 * 8 * 3, "the rest of F stays");
                     h.assertBlockPresent(Blocks.STONE, s.inF(0, 0, 0));
                 })
@@ -649,7 +649,7 @@ public final class QuarryGameTests {
                 .thenExecute(() -> {
                     h.assertValueEqual(t.mined.get(), 72L, "6 x 6 x 2");
                     int y1 = 0;
-                    for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) if (h.getBlockState(s.inF(x, 1, z)).is(Blocks.DIRT)) y1++;
+                    for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) if (QuarryFixGameTests.isSoil(h, s.inF(x, 1, z))) y1++;
                     h.assertValueEqual(y1, 256, "the controller's level stays");
                 })
                 .thenSucceed();
@@ -701,7 +701,7 @@ public final class QuarryGameTests {
                     h.assertTrue(h.getBlockState(wet).isSolid(), "the water in the floor is filled");
                     h.assertBlockPresent(Blocks.TORCH, tunnelAt(s, 6, -1, 1));
                     h.assertBlockPresent(Blocks.TORCH, tunnelAt(s, 14, -1, 1));
-                    h.assertBlockPresent(Blocks.DIRT, tunnelAt(s, 6, -2, 1));
+                    QuarryFixGameTests.soil(h, tunnelAt(s, 6, -2, 1));
                     h.assertTrue(!t.skipped.get(), "nothing skipped");
                 })
                 .thenSucceed();
@@ -817,9 +817,9 @@ public final class QuarryGameTests {
                 })
                 .thenExecute(() -> {
                     h.assertValueEqual(t.testLog.size(), 16 + 25, "both boxes mined");
-                    h.assertBlockNotPresent(Blocks.DIRT, s.inF(0, 1, 0));
-                    h.assertBlockNotPresent(Blocks.DIRT, s.inF(14, 1, 14));
-                    h.assertBlockPresent(Blocks.DIRT, s.inF(7, 1, 7));
+                    QuarryFixGameTests.noSoil(h, s.inF(0, 1, 0));
+                    QuarryFixGameTests.noSoil(h, s.inF(14, 1, 14));
+                    QuarryFixGameTests.soil(h, s.inF(7, 1, 7));
                     h.assertValueEqual(t.mined.get(), 25L, "the counter is the last job's");
                 })
                 .thenSucceed();
