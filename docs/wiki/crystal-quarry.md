@@ -53,7 +53,7 @@ block's cost for each chunk between the controller's chunk and the chunk being m
 - **Quarry settings** (bell side button): **Alerts** Off (default) / Problems / Problems + done (chat to the owner on no
   power, storage full, blocked, waiting for blocks; a stop must last 5 seconds, the same one at most once every 5
   minutes); **Beacon** (off by default; violet works, amber waits, red problem, green done); **Keep structures and
-  geodes** (on: structure pieces, not mineshafts, geodes and dungeon walls are left whole); **Sound volume** 100 / 50 /
+  geodes** (on: structure pieces (not mineshafts or fossils), geodes and dungeon walls are left whole); **Sound volume** 100 / 50 /
   20% / off. The quarry never stops at a find: spawners and storage are always left, and each find goes on the list.
 - **Control:** the shared redstone control (signal on the controller or any casing). A comparator reads 0 with no
   job, 1 to 14 while mining, 15 when done.

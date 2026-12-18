@@ -147,7 +147,7 @@ Overclock, Safe Edges and the Laser Muffler no longer go in a quarry: Speed does
 
 - **Alerts**: Off (the default), Problems, or Problems + done. Problems are no power, full storage, a blocked chunk and waiting for blocks; each sends the owner a chat message. A stop must last 5 seconds first, and the same one comes at most once every 5 minutes. Problems + done also says when a job is done and the next one starts. With Alerts on, a find is named in chat too.
 - **Beacon** (off by default): a beam over the chunk being mined, only on your screen. Violet while it works, amber while it waits (low power, waiting for blocks), red for a problem (blocked, storage full), green over the quarry when the job is done.
-- **Keep structures and geodes** (on by default): the pieces of structures (not mineshafts), geodes (the amethyst and the shell around it) and dungeon walls are left where they are. Off, those blocks are mined.
+- **Keep structures and geodes** (on by default): the pieces of structures, geodes (the amethyst and the shell around it) and dungeon walls are left where they are. Mineshafts and fossils are mined. Off, all those blocks are mined.
 - **Sound volume**: 100%, 50%, 20% or off, for the quarry's sounds and the blocks it breaks.
 
 ## Redstone

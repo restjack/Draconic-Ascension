@@ -8920,7 +8920,7 @@
   "screen.draconicascension.quarry.alerts.1": "Problems",
   "screen.draconicascension.quarry.alerts.2": "Problems + done",
   "screen.draconicascension.quarry.keep": "Keep structures and geodes",
-  "screen.draconicascension.quarry.keep.info": "Leaves the pieces of structures (not mineshafts), geodes (the amethyst and the shell around it) and dungeon walls where they are. Spawners, chests and other storage are always left. Off: those blocks are mined. On by default.",
+  "screen.draconicascension.quarry.keep.info": "Leaves the pieces of structures, geodes (the amethyst and the shell around it) and dungeon walls where they are. Mineshafts and fossils are mined. Spawners, chests and other storage are always left. Off: those blocks are mined. On by default.",
   "screen.draconicascension.quarry.settings.button": "Quarry settings",
   "screen.draconicascension.quarry.settings.button.info": "Alerts, Beacon, Keep structures and geodes, the Sound volume and the Heads.",
   "screen.draconicascension.quarry.volume.step": "%s%%",

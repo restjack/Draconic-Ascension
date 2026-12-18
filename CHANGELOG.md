@@ -340,6 +340,7 @@ CodeChicken Lib `port.3`.
 
 ### Fixed
 
+- Crystal Quarry: Keep structures and geodes mines fossils, like mineshafts, so none is left floating in the pit (#571).
 - Crystal Quarry: when a chunk is done it is swept once: sand or gravel that fell into the pit and stray blocks
   are mined (not what Keep structures, the edge seals or the sand rule keep); the end message gives the count (#570).
 - Crystal Quarry: the running frame is a full outline round the chunk being mined, level on uneven ground, with
