@@ -11,13 +11,30 @@ package dev.restjack.draconicascension.quarry;
  * block and sparks fly where they hit. A stream of sparks drifts home along the curve (gold after an ore). Small
  * markers sit on the corners of the chunk being mined. Purple while mining, amber on low power (the shards slow down and
  * the sparks flicker), green when done: the shards fly home, then a beam goes up from the crystal for 10 s.
- * Light: the same without sparks, with a dotted tether line. Off: each head's beam only.
+ * #558: a curved energy arc links each head's shards back to the crystal ({@link #arcSegments}, {@link #arcPower}): in
+ * Full a bright pulse runs out along it, in Light it is a plain, shorter-stepped line (it replaced Light's dotted
+ * tether). Light: the same without sparks. Off: each head's beam only, no arc.
  */
 public final class QuarrySwarm {
     private QuarrySwarm() {}
 
-    /** The big crystal floats this high over the controller block's bottom, and its half height. */
-    public static final double CRYSTAL_HIGH = 3.5, CRYSTAL_SIZE = 0.9;
+    /**
+     * The big crystal floats this high over the controller block's bottom, and its half height. #558: lower and smaller
+     * than #521's first picks (3.5 and 0.9, "very large, floats very high" in game); its bottom still clears the Quarry
+     * Crystal block on top of the controller ({@link #CLEAR}).
+     */
+    public static final double CRYSTAL_HIGH = 3.0, CRYSTAL_SIZE = 0.6;
+    /** #558: the gap the crystal keeps over the top of the Quarry Crystal block (2 blocks over the controller's bottom), at its biggest pulse. */
+    public static final double CLEAR = 0.25;
+    /** The crystal's pulse: up to this share bigger or smaller. */
+    public static final double PULSE = 0.08;
+    /** #558: the crystal's glowing core: its width (a share of the crystal's half height) and how far up and down it reaches (a share too). */
+    public static final double CORE_WIDTH = 0.18, CORE_SPAN = 0.6;
+    /** #558: how many straight beams make each head's link arc in Full and in Light; the arc's width. */
+    public static final int ARC_FULL = 8, ARC_LIGHT = 5;
+    public static final float ARC_WIDTH = 0.035F;
+    /** #558 Full: ticks the arc's bright pulse takes to run from the crystal out to the head. */
+    public static final int ARC_PULSE_TICKS = 30;
     /** A head's shards orbit this high over the block being mined, this far from the middle. */
     public static final double HOVER = 3.0, ORBIT = 0.8;
     public static final int SHARDS = 3;
@@ -27,8 +44,6 @@ public final class QuarrySwarm {
     public static final double SHRINK = 0.08;
     /** Full: a head sends one spark home along its tether, and one where its beams hit, every this many ticks. */
     public static final int SPARK_GAP = 2;
-    /** Light: dots on each tether line. */
-    public static final int DOTS = 4;
     /** The chunk's corner markers: each arm's length, in blocks. */
     public static final double MARKER = 1.5;
 
@@ -52,7 +67,7 @@ public final class QuarrySwarm {
      * clusters out ({@code out}: their summed flight, 0 all home .. one per head out).
      */
     public static double crystalSize(double t, boolean mining, double out) {
-        double pulse = 1 + 0.08 * Math.sin(t * (mining ? 0.3 : 0.1));
+        double pulse = 1 + PULSE * Math.sin(t * (mining ? 0.3 : 0.1));
         return CRYSTAL_SIZE * Math.max(0.5, 1 - SHRINK * Math.max(0, out)) * pulse;
     }
 
@@ -67,6 +82,73 @@ public final class QuarrySwarm {
         double u = 1 - f;
         return new double[]{u * u * a[0] + 2 * u * f * cx + f * f * b[0], u * u * a[1] + 2 * u * f * cy + f * f * b[1],
                 u * u * a[2] + 2 * u * f * cz + f * f * b[2]};
+    }
+
+    /** #558: how many beams make a link arc at {@code look}: none at Off. */
+    public static int arcSegments(QuarryFrame.Look look) {
+        return switch (look) {
+            case FULL -> ARC_FULL;
+            case LIGHT -> ARC_LIGHT;
+            case OFF -> 0;
+        };
+    }
+
+    /**
+     * #558: the link arc from the crystal at {@code home} to a head's shards at {@code head}: {@code n + 1} points along
+     * {@link #curve}, so the arc is the same curve the shards fly and the sparks drift along.
+     */
+    public static double[][] arc(double[] home, double[] head, int n) {
+        double[][] p = new double[n <= 0 ? 0 : n + 1][];
+        for (int i = 0; i < p.length; i++) p[i] = curve(home, head, i / (double) n);
+        return p;
+    }
+
+    /**
+     * #558: the brightness of beam {@code seg} of {@code n} along a link arc at {@code t} ticks. Full: a bright pulse
+     * runs from the crystal out to the head every {@value #ARC_PULSE_TICKS} ticks over a steady glow; Light: steady.
+     * Low power: dimmer, and Full's pulse flickers like the sparks ({@link #sparkShows}).
+     */
+    public static float arcPower(QuarryFrame.Look look, double t, int seg, int n, boolean low) {
+        if (n <= 0 || look == QuarryFrame.Look.OFF) return 0;
+        float base = low ? 0.4F : 0.6F;
+        if (!look.extras()) return base;
+        double at = (t % ARC_PULSE_TICKS) / ARC_PULSE_TICKS, mid = (seg + 0.5) / n;
+        double bump = Math.max(0, 1 - Math.abs(at - mid) * n / 1.5);
+        if (low && !sparkShows((long) Math.floor(t), true)) bump *= 0.3;
+        return (float) Math.min(1, base + (1 - base) * bump);
+    }
+
+    /** #558: the crystal's lowest point at its biggest pulse, over the controller block's bottom (kept over the Quarry Crystal block). */
+    public static double crystalBottom() {
+        return CRYSTAL_HIGH - CRYSTAL_SIZE * (1 + PULSE);
+    }
+
+    /** #555: the crystal's see-through body is this much bigger than its edges (so it covers their glow), and this bright. */
+    public static final double BODY_GROW = 1.12;
+    public static final float BODY_ALPHA = 0.18F;
+    /** The crystal's middle is this wide, a share of its half height (where its eight edges meet). */
+    public static final double WAIST = 0.55;
+
+    /**
+     * #555: the big crystal's body, the same eight-sided shape as its edges (a tip up, four corners round its middle turned
+     * by {@code spin}, a tip down), {@link #BODY_GROW} bigger: 8 triangles of 3 corners {x, y, z}, each wound so its
+     * front faces out. The client draws it faintly and writes its depth, so clouds (drawn after) stay behind it.
+     */
+    public static double[][][] crystalBody(double x, double y, double z, double size, double spin) {
+        double s = size * BODY_GROW, r = s * WAIST;
+        double[] top = {x, y + s, z}, bottom = {x, y - s, z};
+        double[][] mid = new double[4][];
+        for (int i = 0; i < 4; i++) {
+            double ang = spin + i * Math.PI / 2;
+            mid[i] = new double[]{x + Math.cos(ang) * r, y, z + Math.sin(ang) * r};
+        }
+        double[][][] tri = new double[8][][];
+        for (int i = 0; i < 4; i++) {
+            double[] a = mid[i], b = mid[(i + 1) % 4];
+            tri[i] = new double[][]{top, b, a};
+            tri[4 + i] = new double[][]{bottom, a, b};
+        }
+        return tri;
     }
 
     /** A cluster's flight one tick on: out toward 1 while its head mines, home toward 0 when it does not. */

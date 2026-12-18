@@ -142,6 +142,7 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
     /** Drops everything (logout, level change). */
     static void clear() {
         ALL.clear();
+        QuarryCrystalBody.clear();
         endBatch();
         anchor = null;
         batchLevel = null;
@@ -245,7 +246,7 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
         final List<Ore> ores = new ArrayList<>();
         final List<Place> places = new ArrayList<>();
         private final Slot[] crystal = slots(9), shards = slots(HEADS * QuarrySwarm.SHARDS), rays = slots(HEADS * QuarrySwarm.SHARDS),
-                markers = slots(8), dots = slots(HEADS * QuarrySwarm.DOTS), lasers = slots(HEADS);
+                markers = slots(8), arcs = slots(HEADS * QuarrySwarm.ARC_FULL), lasers = slots(HEADS);
         private final Slot beacon = new Slot(), waypoint = new Slot();
 
         void aim(long[] at) {
@@ -314,11 +315,13 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
             }
         }
 
-        /** Full and Light: the crystal, the chunk's corner markers, each head's shards and beams, the tether; Full: sparks and the finish beam. */
+        /** Full and Light: the crystal, the chunk's corner markers, each head's shards and beams, its link arc (#558); Full: sparks and the finish beam. */
         private void swarm(QuarryTile t, ClientLevel level, RiftBeamBatch<BeamAnchor> b, QuarryFrame.Look look, long now, double[] home,
                            double sumOut, boolean running, boolean low, boolean finishing, long f, Vec3 cam) {
             int rgb = QuarrySwarm.rgb(finishing, low);
-            crystal(b, home, QuarrySwarm.crystalSize(now, running, sumOut), rgb);
+            double size = QuarrySwarm.crystalSize(now, running, sumOut);
+            crystal(b, home, size, rgb);
+            QuarryCrystalBody.show(this, home[0], home[1], home[2], size, spin, rgb, now); // #555: its body keeps clouds behind it
             if (finishing && look.extras() && f >= QuarrySwarm.FLY_TICKS) { // the shards are home: a beam goes up for 10 s
                 float fade = Math.min(1, (QuarrySwarm.FLY_TICKS + QuarryFrame.BEACON_TICKS - f) / 20F);
                 beacon.feed(b, home[0], home[1] + QuarrySwarm.CRYSTAL_SIZE, home[2], home[0], home[1] + BEACON_HEIGHT, home[2], QuarryFrame.GREEN, 0.22F,
@@ -340,21 +343,26 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
                     shards[i].feed(b, sx, sy - 0.3, sz, sx, sy + 0.3, sz, rgb, 0.12F, 1F);
                     if (working) rays[i].feed(b, sx, sy - 0.3, sz, a.x, a.y, a.z, rgb, 0.03F, 0.9F);
                 }
-                if (look == QuarryFrame.Look.LIGHT && out[h] >= 1) { // a dotted tether line home
-                    for (int d = 0; d < QuarrySwarm.DOTS; d++) {
-                        double g = (d + 0.5) / QuarrySwarm.DOTS;
-                        double[] p0 = QuarrySwarm.curve(hover[h], home, g - 0.025), p1 = QuarrySwarm.curve(hover[h], home, g + 0.025);
-                        dots[h * QuarrySwarm.DOTS + d].feed(b, p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], rgb, 0.05F, 0.8F);
-                    }
-                }
+                arc(b, look, h, home, at, now, low, rgb);
                 if (sparks && out[h] >= 1 && cam.distanceToSqr(at[0], at[1], at[2]) < SPARK_FAR * SPARK_FAR) sparks(level, h, home, working, now, rgb);
+            }
+        }
+
+        /** #558: head {@code h}'s curved energy arc from the crystal out to its shards (Full and Light; {@link QuarrySwarm#arcPower}). */
+        private void arc(RiftBeamBatch<BeamAnchor> b, QuarryFrame.Look look, int h, double[] home, double[] at, long now, boolean low, int rgb) {
+            int n = QuarrySwarm.arcSegments(look);
+            double[][] p = QuarrySwarm.arc(home, at, n);
+            for (int i = 0; i < n; i++) {
+                arcs[h * QuarrySwarm.ARC_FULL + i].feed(b, p[i][0], p[i][1], p[i][2], p[i + 1][0], p[i + 1][1], p[i + 1][2], rgb,
+                        QuarrySwarm.ARC_WIDTH, QuarrySwarm.arcPower(look, now, i, n, low));
             }
         }
 
         /** The big crystal: a glowing core and eight edges (an eight-sided crystal), turning. */
         private void crystal(RiftBeamBatch<BeamAnchor> b, double[] at, double size, int rgb) {
-            double x = at[0], y = at[1], z = at[2], r = size * 0.55;
-            crystal[0].feed(b, x, y - size * 0.8, z, x, y + size * 0.8, z, rgb, (float) (0.3 * size), 1F);
+            double x = at[0], y = at[1], z = at[2], r = size * QuarrySwarm.WAIST;
+            double core = size * QuarrySwarm.CORE_SPAN; // #558: thinner and shorter, so its end glows stay inside the crystal
+            crystal[0].feed(b, x, y - core, z, x, y + core, z, rgb, (float) (QuarrySwarm.CORE_WIDTH * size), 1F);
             for (int i = 0; i < 4; i++) {
                 double ang = spin + i * Math.PI / 2;
                 double ex = x + Math.cos(ang) * r, ez = z + Math.sin(ang) * r;

@@ -167,6 +167,11 @@ CodeChicken Lib `port.3`.
 
 ### Changed
 
+- Crystal Quarry: each head's shard cluster is linked back to the big crystal by a curved energy arc (a pulse runs out
+  along it in Full, a plain arc in Light, none at Off), and the crystal is smaller and floats lower over the
+  controller (#558).
+- Crystal Quarry: clouds no longer draw over the big crystal over the controller; it now has a faint glowing body
+  that keeps clouds behind it (#555).
 - Chrono Crystal (#566): it no longer speeds up the Chaos Crux, the Chaos Planter Feeder or AgriTech planters, so a
   planter farm can't grow Chaos Fragments past the Chaos Guardian.
 - Field Crystal screen (#563): "Links" shows once (in the tier box, no longer on the status line too), and machine
