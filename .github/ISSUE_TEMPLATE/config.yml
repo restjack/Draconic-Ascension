@@ -11,3 +11,9 @@ contact_links:
   - name: Releases
     url: https://github.com/restjack/Draconic-Ascension/releases
     about: Download the latest version; a bug may already be fixed there.
+  - name: Questions and ideas
+    url: https://github.com/restjack/Draconic-Ascension/discussions
+    about: Ask how something works or share an idea that isn't ready for an issue yet.
+  - name: Security problem
+    url: https://github.com/restjack/Draconic-Ascension/security/advisories/new
+    about: A way to crash a server or reach another player's things. Report it privately, not as an issue.

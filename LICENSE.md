@@ -1,3 +1,5 @@
+# Draconic Ascension License: "Don't Be a Jerk" (CoFH)
+
 ALL RIGHTS RESERVED.
 
 ### This project uses the "Don't Be a Jerk" License created by CoFH
