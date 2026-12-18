@@ -284,7 +284,18 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
 
     private boolean modOn(int i) {
         QuarryModules.Fit f = modFit(i);
-        return f != null && tile.activeModules().has(f.kind());
+        return f != null && tile.switchedModules().has(f.kind());
+    }
+
+    /** #554: the row's module is on and at work: an Extra Head past the Heads setting is on but not in use. */
+    private boolean modWorks(int i) {
+        QuarryModules.Fit f = modFit(i);
+        if (f == null || !modOn(i)) return false;
+        if (f.kind() != QuarryModules.Kind.EXTRA_HEAD) return true;
+        List<QuarryModules.Fit> present = QuarryModules.present(tile.fitted(), tile.tier());
+        int rank = 0;
+        for (int k = 0; k < i && k < present.size(); k++) if (present.get(k).kind() == QuarryModules.Kind.EXTRA_HEAD) rank++;
+        return rank < tile.activeModules().count(QuarryModules.Kind.EXTRA_HEAD);
     }
 
     static Component kindName(QuarryModules.Fit f) {
@@ -305,7 +316,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         QuarryModules.Fit f = modFit(i);
         if (f == null) return Component.empty();
         if (QuarryMath.creative(tile.tier())) return tr("free");
-        if (!modOn(i) || f.kind() == QuarryModules.Kind.RESTORE) return Component.literal("-").withStyle(ChatFormatting.DARK_GRAY);
+        if (!modWorks(i) || f.kind() == QuarryModules.Kind.RESTORE) return Component.literal("-").withStyle(ChatFormatting.DARK_GRAY);
         return Component.literal(QuarryModuleGuide.signed(modOpt(f), QuarryOp::opt));
     }
 
@@ -324,7 +335,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
 
     /**
      * The Quarry settings side window: Alerts (Off, Problems only, Problems + done), Beacon, Keep structures and geodes,
-     * and the Sound volume (#530's steps, picked straight; it was a button on the Modules page).
+     * the Sound volume (#530's steps, picked straight; it was a button on the Modules page), and #554's Heads.
      */
     private void buildQuarrySettings(GuiElement<?> b) {
         int lx = QuarrySettingsLayout.LABEL_W, sw = QuarrySettingsLayout.STRIP_W, row = SidePanel.ROW;
@@ -343,6 +354,25 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         List<Supplier<Component>> steps = new ArrayList<>();
         for (int v : QuarryVolume.STEPS) steps.add(() -> v == 0 ? tr("off") : tr("volume.step", v));
         place(new SegmentStrip(b, steps, this::volumeIndex, k -> tile.requestVolume(k - volumeIndex()), k -> volumeTip()), b, lx, 3 * row + 2, sw, 13);
+        // #554: Heads, 1 up to the tier's most; the ones past what the Extra Heads give now are greyed
+        place(text(b, () -> tr("heads.label")).setTooltip(this::headsTip), b, 0, 4 * row + 4, lx - 2, 9);
+        List<Supplier<Component>> heads = new ArrayList<>();
+        for (int n = 1; n <= QuarryMath.HEADS[tile.tier()]; n++) {
+            int nn = n;
+            heads.add(() -> Component.literal(Integer.toString(nn)));
+        }
+        place(new SegmentStrip(b, heads, () -> tile.activeHeads() - 1, k -> tile.requestHeads(k + 1), k -> headsTip())
+                .usable(k -> k < tile.maxHeads()), b, lx, 4 * row + 2, sw, 13);
+    }
+
+    /** #554: the heads in use, the most now and why (the Extra Heads on, or the tier). */
+    private List<Component> headsTip() {
+        int max = tile.maxHeads(), tierMax = QuarryMath.HEADS[tile.tier()];
+        Component why = tierMax <= 1 ? tr("heads.why.one")
+                : max >= tierMax ? tr("heads.why.tier", max)
+                : tr("heads.why.modules", max, max - 1, tierMax);
+        return List.of(tr("heads.name"), tr("heads", tile.activeHeads(), max).withStyle(ChatFormatting.WHITE), why.copy().withStyle(ChatFormatting.GOLD),
+                tr("heads.info").withStyle(ChatFormatting.GRAY));
     }
 
     private List<Component> alertsTip() {
@@ -369,7 +399,8 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         l.add((QuarryMath.creative(tile.tier()) ? tr("module.cost.free") : f.kind() == QuarryModules.Kind.RESTORE ? tr("module.cost.restore", pct)
                 : pct < 0 ? tr("module.cost.less", -pct) : tr("module.cost", pct)).withStyle(ChatFormatting.GOLD));
         if (!QuarryMath.creative(tile.tier()) && f.kind() != QuarryModules.Kind.RESTORE) // #530: its power now
-            l.add((modOn(i) ? tr("module.opt", QuarryModuleGuide.signed(modOpt(f), QuarryOp::fullOpt)) : tr("module.opt.off")).withStyle(ChatFormatting.GOLD));
+            l.add((modWorks(i) ? tr("module.opt", QuarryModuleGuide.signed(modOpt(f), QuarryOp::fullOpt)) : tr("module.opt.off")).withStyle(ChatFormatting.GOLD));
+        if (modOn(i) && !modWorks(i)) l.add(tr("module.extra_head.idle", tile.activeHeads()).withStyle(ChatFormatting.AQUA)); // #554
         if (f.kind() == QuarryModules.Kind.FORTUNE || f.kind() == QuarryModules.Kind.SILK) l.add(tr("module.clash").withStyle(ChatFormatting.GRAY));
         if (f.kind().stacks()) l.add(tr("module.stacks", QuarryModules.count(tile.fitted(), f.kind()), f.kind().stackLimit(tile.tier())).withStyle(ChatFormatting.GRAY));
         if (f.kind() == QuarryModules.Kind.RIFT_OUTPUT) {

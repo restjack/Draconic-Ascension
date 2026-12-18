@@ -59,7 +59,7 @@ public final class QuarryShots {
         list.add(new Shot("quarry_sides", QuarryShots::sides, s -> {}));
         // #535: the Jobs tab's card with finds (no pause at a find now)
         list.add(new Shot("quarry_finds", QuarryShots::finds, s -> {}));
-        // #535: the Quarry settings side window (Alerts, Beacon, Keep structures and geodes, Sound volume)
+        // #535: the Quarry settings side window (Alerts, Beacon, Keep structures and geodes, Sound volume; #554: Heads)
         list.add(new Shot("quarry_options", SidePanel.exportOpen("quarry_settings", QuarryShots::finds), s -> {}));
         // #515: the Control panel open (With signal, no signal: paused by redstone), and the red Control tab it closes to
         list.add(new Shot("quarry_control", dev.restjack.draconicascension.ui.ControlPanel.exportOpen(QuarryShots::redstone), s -> {}));

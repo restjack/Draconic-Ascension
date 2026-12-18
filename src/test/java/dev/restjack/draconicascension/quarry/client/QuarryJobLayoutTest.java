@@ -130,6 +130,7 @@ class QuarryJobLayoutTest {
         for (var font : List.<ToIntFunction<String>>of(FontWidths::pixel, FontWidths::smooth)) {
             fit(bad, font, lang("alerts"), QuarrySettingsLayout.LABEL_W - 2, "Alerts label");
             fit(bad, font, lang("volume.label"), QuarrySettingsLayout.LABEL_W - 2, "Sound label");
+            fit(bad, font, lang("heads.label"), QuarrySettingsLayout.LABEL_W - 2, "Heads label"); // #554
             int alerts = 0;
             for (int k = 0; k < 3; k++) alerts += font.applyAsInt(lang("alerts." + k)) + strip;
             if (alerts > QuarrySettingsLayout.STRIP_W) bad.add("Alerts strip: " + alerts + " px, room " + QuarrySettingsLayout.STRIP_W);

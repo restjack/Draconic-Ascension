@@ -164,6 +164,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public static final int PKT_STATUS = 25;
     /** #530: step the Sound volume (int steps: 1 quieter, -1 louder; {@link QuarryVolume}). */
     public static final int PKT_VOLUME = 40;
+    /** #554: the Heads setting (int: the heads wanted, clamped to 1 .. {@link #maxHeads}). */
+    public static final int PKT_HEADS = 42;
     /** Positions it looks at in one tick at most (air and stepped-over blocks), so a tall empty chunk is cheap. */
     static final int SCAN_PER_TICK = 1024;
     /** Lane length a new controller starts with. */
@@ -242,6 +244,11 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      * took the place of the Muffler module (an old save with a Muffler on loads at {@link QuarryVolume#MUFFLED}).
      */
     public final ManagedByte volume = register(new ManagedByte("volume", (byte) QuarryVolume.FULL, DataFlags.SYNC_TILE));
+    /**
+     * #554: the Heads setting ({@link QuarryHeads}): {@link QuarryHeads#ALL} (the default) or how many heads to use, below
+     * the most; saved in writeExtraNBT and on the dropped controller.
+     */
+    public final ManagedByte headsSet = register(new ManagedByte("heads_set", (byte) QuarryHeads.ALL, DataFlags.SYNC_TILE));
     // part 5: the info features; saved in writeExtraNBT and on the dropped controller
     /** #535: Alerts, {@link QuarryInfo#ALERTS_OFF} (the default) .. {@link QuarryInfo#ALERTS_ALL}. */
     public final ManagedByte alertMode = register(new ManagedByte("alert_mode", (byte) QuarryInfo.ALERTS_OFF, DataFlags.SYNC_TILE));
@@ -481,6 +488,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         serverPacket(PKT_START_QUEUE, (in, p) -> startQueued(p));
         serverPacket(PKT_MARK, (in, p) -> markWithDrill(p));
         serverPacket(PKT_VOLUME, (in, p) -> stepVolume(p, in.readInt()));
+        serverPacket(PKT_HEADS, (in, p) -> setHeads(p, in.readInt())); // #554
         mods.set(modsDefault());
         setClientSidePacketHandler(PKT_FX_ORE, in -> clientFx.ore(this, BlockPos.of(in.readLong())));
         setClientSidePacketHandler(PKT_FX_FINISH, in -> clientFx.finish(this));
@@ -658,7 +666,13 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (!filter.equals(dev.restjack.draconicascension.laserdrill.LaserFilter.Filter.DEFAULT))
             dev.restjack.draconicascension.laserdrill.LaserFilters.CODEC.encodeStart(NbtOps.INSTANCE, filter).result().ifPresent(f -> t.put("filter", f));
         mods.set(t);
+        keepHeads();
         setChanged();
+    }
+
+    /** #554: the Heads setting kept sensible for the modules now (at or over the new most: all of them). */
+    private void keepHeads() {
+        dev.restjack.draconicascension.ManagedBytes.set(headsSet, QuarryHeads.keep(headsSet.get(), maxHeads()));
     }
 
     /**
@@ -705,18 +719,34 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         return r == null || r.isEmpty() ? null : r;
     }
 
-    /** What it uses now. */
+    /** What it uses now (#554: only the Extra Heads the Heads setting uses). */
     public QuarryModules.Active activeModules() {
         readMods();
-        if (activeCache == null || activeFrom != modsFrom) { // worked out once per change (asked for every block)
-            activeCache = QuarryModules.active(modFits, modOff, tier);
+        int hs = headsSet.get();
+        if (activeCache == null || activeFrom != modsFrom || activeHeadsSet != hs) { // worked out once per change (asked for every block)
+            switchedCache = QuarryModules.active(modFits, modOff, tier);
+            activeCache = QuarryHeads.limit(switchedCache, QuarryHeads.use(hs, QuarryHeads.max(switchedCache, tier)));
             activeFrom = modsFrom;
+            activeHeadsSet = hs;
         }
         return activeCache;
     }
 
+    /** #554: the modules fitted and switched on, every Extra Head counted (the Modules page's switches, the most heads). */
+    public QuarryModules.Active switchedModules() {
+        activeModules();
+        return switchedCache;
+    }
+
+    /** #554: the most heads it may use now: the built-in one and each Extra Head fitted and on, the tier's most at most. */
+    public int maxHeads() {
+        return QuarryHeads.max(switchedModules(), tier);
+    }
+
     private QuarryModules.@Nullable Active activeCache;
+    private QuarryModules.Active switchedCache = QuarryModules.Active.NONE;
     private @Nullable CompoundTag activeFrom;
+    private int activeHeadsSet;
 
     /** Percent the active modules add to a block's cost. */
     public int modulePercent() {
@@ -994,6 +1024,19 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
     public void requestVolume(int steps) {
         sendPacketToServer(out -> out.writeInt(steps), PKT_VOLUME);
+    }
+
+    /** Server: #554, the Heads setting: use {@code want} heads (clamped to 1 .. {@link #maxHeads}; the most saves as all). */
+    public @Nullable String setHeads(@Nullable ServerPlayer p, int want) {
+        if (p != null && !mayEdit(p)) return reply("locked");
+        int max = maxHeads();
+        dev.restjack.draconicascension.ManagedBytes.set(headsSet, QuarryHeads.store(want, max));
+        setChanged();
+        return ok("heads", activeHeads(), max);
+    }
+
+    public void requestHeads(int want) {
+        sendPacketToServer(out -> out.writeInt(want), PKT_HEADS);
     }
 
     /** One of the multiblock's own blocks (the 3x3 base and the crystal): never mined. */
@@ -2184,7 +2227,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         return i;
     }
 
-    /** Heads the active modules give (the tier's most): the built-in one and each Extra Head (client and server). */
+    /** Heads in use (#554: the Heads setting, 1 to {@link #maxHeads}): the built-in one and each Extra Head used (client and server). */
     public int activeHeads() {
         return Math.max(1, Math.min(activeModules().heads(), QuarryMath.HEADS[QuarryMath.t(tier)]));
     }
@@ -4076,6 +4119,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (oresNote) t.putBoolean("ores_note", true); // #533: Ores only removed, the note not sent yet
         if (redstone.get() != 0) t.putInt("red", redstone.get()); // #515
         if (volume.get() != QuarryVolume.FULL) t.putInt("vol", volume.get()); // #530
+        if (headsSet.get() != QuarryHeads.ALL) t.putInt("heads_use", headsSet.get()); // #554
         if (set.drain()) t.putBoolean("drain_only", true); // #516 (#540: Setup's; the job keeps its own in jspec)
         t.putBoolean("restore_pass", true); // #511 follow-up: Restore is the restore pass (older saves: see load)
         if (fillJob.get()) { // #527 redesign: the Jobs tab's fill progress
@@ -4344,6 +4388,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         }
         held.set(pending.stream().mapToInt(ItemStack::getCount).sum());
         mods.set(t.getCompound("mods").map(CompoundTag::copy).orElseGet(this::modsDefault));
+        // #554: the Heads setting, kept sensible for the modules loaded
+        headsSet.set((byte) QuarryHeads.keep(Math.max(0, Math.min(QuarryMath.HEADS[QuarryMath.CREATIVE], t.getIntOr("heads_use", QuarryHeads.ALL))), maxHeads()));
         // #530: the Sound volume; a save from before it with a Muffler in and on plays at the Muffler's fifth. #540: a
         // Creative one's Muffler was built in (present() leaves retired kinds out): on unless switched off; it is then
         // switched off, so it counts once
@@ -4439,7 +4485,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 || t.getIntOr("dir", 0) != QuarryMath.NORTH || t.getIntOr("length", DEFAULT_LENGTH) != DEFAULT_LENGTH || t.getBooleanOr("turn", false)
                 || t.getIntOr("floor", QuarryMath.FLOOR_BEDROCK) != QuarryMath.FLOOR_BEDROCK || t.contains("setup") || t.contains("queue") || t.contains("mods")
                 || t.getByteOr("alerts", (byte) 0) != QuarryInfo.ALERTS_OFF || t.contains("beacon") || t.contains("no_keep") || t.contains("ores_note")
-                || t.contains("red") || t.contains("vol") || t.contains("drain_only") || t.contains("fill_job") || t.contains("sides")
+                || t.contains("red") || t.contains("vol") || t.contains("heads_use") || t.contains("drain_only") || t.contains("fill_job") || t.contains("sides")
                 || !t.getCompound("rset").map(r -> r.equals(restoreTag(QuarryRestoreSettings.DEFAULT))).orElse(true))
             components.set(Quarries.DATA.get(), CustomData.of(t));
     }
