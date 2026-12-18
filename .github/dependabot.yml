@@ -1,0 +1,11 @@
+# Keeps the pinned GitHub Actions in .github/workflows up to date (one pull request a week at most).
+# The mod's own jars (Draconic Evolution, Brandon's Core, CodeChicken Lib and ci/mods.txt) are not handled here.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "CI"
