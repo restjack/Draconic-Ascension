@@ -25,8 +25,25 @@ public final class QuarryPowerGameTests {
     public static List<DAGameTests.Test> tests() {
         String box = DAGameTests.AIR_32x4x32;
         return List.of(
-                new DAGameTests.Test("quarry_io_crystal_fills_through_crystal", box, 400, h -> fills(h, true)),
-                new DAGameTests.Test("quarry_io_crystal_fills_through_casing", box, 400, h -> fills(h, false)));
+                new DAGameTests.Test("quarry_io_crystal_fills_through_controller", box, 400, h -> fills(h, CONTROLLER)),
+                new DAGameTests.Test("quarry_io_crystal_fills_through_crystal", box, 400, h -> fills(h, CRYSTAL)),
+                new DAGameTests.Test("quarry_io_crystal_fills_through_casing", box, 400, h -> fills(h, CASING)));
+    }
+
+    /** Which part the I/O crystal gives power to. */
+    static final int CONTROLLER = 0, CRYSTAL = 1, CASING = 2;
+
+    /** The part (relative) and the I/O crystal's spot and facing for it: under the controller, on the crystal, on a casing. */
+    static BlockPos part(Site s, int where) {
+        return where == CONTROLLER ? s.controller() : where == CRYSTAL ? s.controller().above() : s.backCasing();
+    }
+
+    /** A saved block entity loaded again, as a world reload does (a fresh read of its saved data). */
+    static void reload(GameTestHelper h, net.minecraft.world.level.block.entity.BlockEntity be) {
+        var reg = h.getLevel().registryAccess();
+        var tag = be.saveWithFullMetadata(reg);
+        be.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(
+                net.minecraft.util.ProblemReporter.DISCARDING, reg, tag));
     }
 
     /** A Wyvern I/O crystal at {@code at}, facing {@code face} (the block it gives power to), set to Output, full. */
@@ -51,11 +68,11 @@ public final class QuarryPowerGameTests {
         t.energy.modifyEnergyStored(t.energy.getMaxOPStored() - gap - t.energy.getOPStored());
     }
 
-    static void fills(GameTestHelper h, boolean onCrystal) {
+    static void fills(GameTestHelper h, int where) {
         Site s = site(h);
         QuarryTile t = build(h, s, QuarryMath.CHAOTIC, true);
-        BlockPos at = onCrystal ? s.controller().above(2) : s.backCasing().above();
-        TileCrystalDirectIO io = ioCrystal(h, at, Direction.DOWN);
+        BlockPos at = where == CONTROLLER ? s.controller().below() : part(s, where).above();
+        TileCrystalDirectIO io = ioCrystal(h, at, where == CONTROLLER ? Direction.UP : Direction.DOWN);
         long gap = Math.max(1, io.getMaxEnergyStored() / 2);
         BlockPos corner = s.controller().offset(1, 0, 1);
         h.startSequence()
@@ -75,11 +92,14 @@ public final class QuarryPowerGameTests {
                     refill(io);
                     h.assertValueEqual(t.energy.getOPStored(), t.energy.getMaxOPStored(), "after re-forming: filled to 100%");
                 })
-                // the controller saved and loaded again, and a part saved before its block entity existed
+                // saved and loaded again: the controller and the I/O crystal; a part saved before it had a block entity
                 .thenExecute(() -> {
-                    t.load(t.data(false), false);
-                    BlockPos part = h.absolutePos(onCrystal ? s.controller().above() : s.backCasing());
-                    h.getLevel().removeBlockEntity(part);
+                    reload(h, t);
+                    reload(h, io);
+                    if (where != CONTROLLER) h.getLevel().removeBlockEntity(h.absolutePos(part(s, where)));
+                    for (int dx = -1; dx <= 1; dx++)
+                        for (int dz = -1; dz <= 1; dz++) h.getLevel().invalidateCapabilities(h.absolutePos(s.controller().offset(dx, 0, dz)));
+                    h.getLevel().invalidateCapabilities(h.absolutePos(s.controller().above()));
                     drain(t, gap);
                 })
                 .thenWaitUntil(() -> {
