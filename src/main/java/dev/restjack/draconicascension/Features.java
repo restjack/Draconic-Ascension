@@ -20,7 +20,7 @@ public final class Features {
     /** The existing ore-recipe switch. It stays at the top level of the toml, so old configs keep their value. */
     public static final String CRUSHER_ORE_RECIPES = "crusherOreRecipes";
 
-    /** Every switch, in toml order. Default on only for features at 80% or more (docs/FEATURES.md). */
+    /** Every switch, in toml order. Default on at 80% or more, or by the owner's decision (docs/FEATURES.md). */
     public static final List<Feature> ALL = List.of(
             new Feature("rift", true, "Rift Crystals (Drake to Chaotic), Dimensional Upgrade; Monitors can watch a channel."),
             new Feature("riftCharging", true, "Rift Chargers (Drake to Chaotic), Link Card."),
@@ -45,21 +45,21 @@ public final class Features {
             new Feature("scythe", true, "Scythes (Drake to Chaotic)."),
             new Feature("riftVault", true, "Vaults (Drake to Chaotic), Vault Colour Keys, Vault Upgrade Kits, Upgrade Cards, Vault Tablets, Vault Terminal."),
             new Feature("decorative", true, "Decorative blocks (Drake to Chaotic): stone, bricks, tiles, stairs, slabs, walls, crystal walls, fences, gates, doors and trapdoors, rune stone, energy trim, crystal lights, Rift lamps, crystal lanterns, trophy pedestals, the Decorative Crystal."),
-            new Feature("crystalWeave", false, "Weave Relays, Weave I/Os and Weave Taps (Drake to Chaotic), Weave Threads."),
+            new Feature("crystalWeave", true, "Weave Relays, Weave I/Os and Weave Taps (Drake to Chaotic), Weave Threads."),
             new Feature("riftTank", true, "Rift Tanks (Drake to Chaotic), Fluid Filter Card, Bucket Card."),
-            new Feature("soulSpawner", false, "Soul Spawner Kits (Wyvern to Chaotic): Soul Spawners from Draconic Evolution's Stabilized Spawner."),
-            new Feature("riftNexus", false, "Chaotic Rift Nexus: links its owner's Rift power, Vaults and Tanks across dimensions for an energy upkeep. Off also stops placed ones."),
-            new Feature("launchPad", false, "Launch Pads (Drake to Chaotic): fling a player who steps on one, for a little energy."),
-            new Feature("elevator", false, "Elevator Crystals (Drake to Chaotic): jump to go up to the next one, sneak to go down, for a little energy."),
-            new Feature("chaosLance", false, "Chaos Lances (Drake to Chaotic): a hand-held beam weapon that runs on stored energy, refilled by Rift charging."),
-            new Feature("laserDrill", false, "Crystal Laser Drills (Drake to Chaotic): a hand-held mining laser with a Draconic module grid, running on stored energy."),
-            new Feature("enchanter", false, "Draconic Enchanters (Wyvern to Chaotic): pick an enchantment and its level past the vanilla max, merge books, for energy and XP."),
-            new Feature("repairStation", false, "Repair Stations (Wyvern to Chaotic): repair an item's durability with energy, no XP, no materials."),
-            new Feature("disenchanter", false, "Disenchanters (Wyvern to Chaotic): pull enchantments off an item onto books, one or all, for energy or XP."),
-            new Feature("laserRestore", false, "Laser Restore module (Wyvern drills and up): the drill fills holes back to the ground the world seed first made. Also needs laserDrill."),
-            new Feature("shieldGauntlet", false, "Shield Gauntlets (Wyvern to Chaotic): an area shield worn in a Curios hands slot or the off hand; keeps hostile mobs out and stops projectiles, for energy."),
-            new Feature("crystalQuarry", false, "Crystal Quarries (Drake to Chaotic, plus Creative): a 3x3 multiblock that mines a lane of chunks down to a chosen depth into storage next to it, for energy."),
-            new Feature("chronoCrystal", false, "Chrono Crystals (Drake to Chaotic, plus Creative): speed up machines and growth in a cube around them, for energy. Off also stops placed ones."));
+            new Feature("soulSpawner", true, "Soul Spawner Kits (Wyvern to Chaotic): Soul Spawners from Draconic Evolution's Stabilized Spawner."),
+            new Feature("riftNexus", true, "Chaotic Rift Nexus: links its owner's Rift power, Vaults and Tanks across dimensions for an energy upkeep. Off also stops placed ones."),
+            new Feature("launchPad", true, "Launch Pads (Drake to Chaotic): fling a player who steps on one, for a little energy."),
+            new Feature("elevator", true, "Elevator Crystals (Drake to Chaotic): jump to go up to the next one, sneak to go down, for a little energy."),
+            new Feature("chaosLance", true, "Chaos Lances (Drake to Chaotic): a hand-held beam weapon that runs on stored energy, refilled by Rift charging."),
+            new Feature("laserDrill", true, "Crystal Laser Drills (Drake to Chaotic): a hand-held mining laser with a Draconic module grid, running on stored energy."),
+            new Feature("enchanter", true, "Draconic Enchanters (Wyvern to Chaotic): pick an enchantment and its level past the vanilla max, merge books, for energy and XP."),
+            new Feature("repairStation", true, "Repair Stations (Wyvern to Chaotic): repair an item's durability with energy, no XP, no materials."),
+            new Feature("disenchanter", true, "Disenchanters (Wyvern to Chaotic): pull enchantments off an item onto books, one or all, for energy or XP."),
+            new Feature("laserRestore", true, "Laser Restore module (Wyvern drills and up): the drill fills holes back to the ground the world seed first made. Also needs laserDrill."),
+            new Feature("shieldGauntlet", true, "Shield Gauntlets (Wyvern to Chaotic): an area shield worn in a Curios hands slot or the off hand; keeps hostile mobs out and stops projectiles, for energy."),
+            new Feature("crystalQuarry", true, "Crystal Quarries (Drake to Chaotic, plus Creative): a 3x3 multiblock that mines a lane of chunks down to a chosen depth into storage next to it, for energy."),
+            new Feature("chronoCrystal", true, "Chrono Crystals (Drake to Chaotic, plus Creative): speed up machines and growth in a cube around them, for energy. Off also stops placed ones."));
 
     private static final Map<String, Feature> BY_KEY = new LinkedHashMap<>();
 

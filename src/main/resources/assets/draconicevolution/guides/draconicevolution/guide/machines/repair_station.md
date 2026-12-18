@@ -14,8 +14,6 @@ item_ids:
 
 A **Repair Station** repairs the item in its input slot with energy. No XP, no materials: put in a damaged tool, weapon or piece of armour, feed it energy, and its durability goes back up a few points every tick. It comes in three tiers: the Wyvern, Draconic and Chaotic Repair Station. Higher tiers repair faster and take harder items.
 
-**Not craftable yet on most servers.** This feature is still being tested, so its recipes are switched off by default. Server owners: `/da feature repairStation on` (ops), or set `repairStation = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
-
 | Tier | Points a second | Holds | Takes |
 |---|---|---|---|
 | Wyvern | 20 | 1M OP | Vanilla iron, gold and diamond gear (all vanilla items but the ones below) |

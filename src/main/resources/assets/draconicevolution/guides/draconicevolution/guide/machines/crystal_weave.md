@@ -28,8 +28,6 @@ item_ids:
 
 # Crystal Weave
 
-**Not craftable yet on most servers.** This feature is still being tested, so its recipes are switched off by default. Server owners: `/da feature crystalWeave on` (ops), or set `crystalWeave = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
-
 The **Crystal Weave** carries redstone between crystals on 16 colour channels, with beams instead of wires. A **Weave Relay** only carries channels on. A **Weave I/O** does that too, and each of its six **sides** reads the block it touches onto a colour (**In**) or powers it from a colour (**Out**). Each side can also move the touching block's **items** and **fluids** (liquid XP too). A **Weave Tap** is a small, one-sided I/O you place on a chest, tank or lever. A **thread** joins an I/O or Tap to one face of a block further away and works like one more side.
 
 | Tier | Colours | Threads (reach) | Links | Range |

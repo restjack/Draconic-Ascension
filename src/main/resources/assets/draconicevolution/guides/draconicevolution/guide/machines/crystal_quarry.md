@@ -28,8 +28,6 @@ item_ids:
 
 The **Quarry Controller** is the heart of a **Crystal Quarry**. A Crystal Quarry mines a lane of chunks, an exact box or a tunnel, one chunk at a time from the top down, and puts what it mines into storage next to it.
 
-**Not craftable yet on most servers.** This feature is still being tested, so its recipes are switched off by default. Server owners: `/da feature crystalQuarry on` (ops), or set `crystalQuarry = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
-
 ## How to build
 
 Place a **Quarry Controller**, eight **Quarry Casings** round it (a 3 x 3 square, all on the same level) and the **Quarry Crystal** on top of the controller. It forms with a flash. Breaking any part stops it; the job is kept, also on a broken controller.

@@ -1,6 +1,6 @@
 # Crystal Laser Drill (wiki source)
 
-Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `laserDrill`, **off** by
+Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `laserDrill`, **on** by
 default (new in #375). The full in-game page is
 `assets/draconicevolution/guides/draconicevolution/guide/equipment/laser_drill.md` (title "Laser Drill"). Numbers are
 the defaults in `[laserDrill]` in `config/draconicascension-server.toml`.
@@ -43,7 +43,7 @@ broken block uses energy stored in the drill; Rift charging (or any charger) fil
 
 ## Restore module
 
-Its own switch, `laserRestore`, **off** by default (also needs `laserDrill`). Wyvern drills and up. While it is on,
+Its own switch, `laserRestore`, **on** by default (also needs `laserDrill`). Wyvern drills and up. While it is on,
 holding use fills holes instead of digging: a spot gets a block back only where it is empty now and the world seed says
 it was solid. It never replaces a block, never raises land or fills caves, never puts back bedrock, and ores come back
 as their stone. Structures, geode shells and spots beside lava or obsidian are left alone; claims count. While you hold

@@ -16,8 +16,6 @@ item_ids:
 
 An **Elevator Crystal** is a block you stand on. **Jump** on it to go up to the next Elevator Crystal straight above you; **sneak** on it to go down to the next one straight below. Each trip costs a little energy. It comes in four tiers: the Drake, Wyvern, Draconic and Chaotic Elevator Crystal. Higher tiers look farther.
 
-**Not craftable yet on most servers.** This feature is still being tested, so its recipes are switched off by default. Server owners: `/da feature elevator on` (ops), or set `elevator = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
-
 | Tier | Looks up and down | Energy a trip | Holds |
 |---|---|---|---|
 | Drake | 24 blocks | 500 OP | 50,000 OP |

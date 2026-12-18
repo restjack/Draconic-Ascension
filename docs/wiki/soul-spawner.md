@@ -1,7 +1,7 @@
 # Soul Spawner Tiers (wiki source)
 
-Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `soulSpawner`, **off** by
-default (issue #16, still being tested). The full in-game page is
+Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `soulSpawner`, **on** by
+default (issue #16). The full in-game page is
 `assets/draconicevolution/guides/draconicevolution/guide/machines/soul_spawner_tiers.md`. The plan with every pick is
 `docs/plans/spawner-tiers.md`.
 
@@ -43,7 +43,7 @@ The same tier Mob Grinder kills faster (5 / 13.3 / 40 a second) and pays twice t
 
 ## Recipes
 
-Fusion, off by default (to turn them on: `/da feature soulSpawner on`, or `soulSpawner = true` in `[features]` of
+Fusion, on by default (to turn them off: `/da feature soulSpawner off`, or `soulSpawner = false` in `[features]` of
 `config/draconicascension-common.toml`, then `/reload`):
 
 - **Wyvern kit:** Wyvern Core catalyst; Wyvern Core, 2 Draconium Blocks, 2 Ghast Tears, Wither Skeleton Skull. 16M OP.

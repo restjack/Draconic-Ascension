@@ -15,8 +15,6 @@ item_ids:
 
 An **area shield**. Wear it in a Curios hands slot, or hold it in your off hand. While it has energy, hostile mobs can't come inside a sphere around you, and arrows, fireballs and thrown things stop at its edge. You can also plant it as a base defence, and it takes falls and short lava dips for you. It comes in three tiers: the Wyvern, Draconic and Chaotic Shield Gauntlet.
 
-**Not craftable yet on most servers.** This feature is still being tested, so its recipes are switched off by default. Server owners: `/da feature shieldGauntlet on` (ops), or set `shieldGauntlet = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
-
 | Tier | Radius | Holds | Standby | Active |
 |---|---|---|---|---|
 | Wyvern | 3 blocks | 2M OP | 20 OP/t | 1,000 OP/t |

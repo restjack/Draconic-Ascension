@@ -37,7 +37,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 /**
  * Chrono Crystal registration (#512, idea I43): four tiers (Drake 2x, Wyvern 4x, Draconic 8x, Chaotic 16x) and a
  * Creative one, one block entity, one menu, the settings component of a broken crystal. Numbers in [chronoCrystal] of
- * the server config; recipes and the crystals' work behind the {@code chronoCrystal} feature switch (off by default).
+ * the server config; recipes and the crystals' work behind the {@code chronoCrystal} feature switch (on by default).
  * #513: the Chrono Burst Module item, the {@code chrono_burst} component it leaves on a Shield Gauntlet, and the bursts
  * ({@link ChronoBurst}), behind the same switch.
  * Only called with Draconic Evolution loaded.

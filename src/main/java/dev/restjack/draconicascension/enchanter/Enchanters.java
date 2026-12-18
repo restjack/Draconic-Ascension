@@ -38,7 +38,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * Draconic Enchanter tiers (#422): Wyvern, Draconic and Chaotic, one block entity, one menu, a data component for the
  * stored OP on the item. Pick an enchantment and its level, pay OP and XP; merge books past the anvil's limit. The
  * Wyvern one is made by fusion from an Enchanting Table, each next tier from the one below (it keeps its OP). Behind
- * the {@code enchanter} feature switch (recipes only; off by default). Only called with Draconic Evolution loaded.
+ * the {@code enchanter} feature switch (recipes only; on by default). Only called with Draconic Evolution loaded.
  */
 public final class Enchanters {
     private Enchanters() {}

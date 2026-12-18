@@ -1,6 +1,6 @@
 # Crystal Weave (wiki source)
 
-Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `crystalWeave` (off by
+Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `crystalWeave` (on by
 default); the full in-game page is `assets/draconicevolution/guides/draconicevolution/guide/machines/crystal_weave.md`.
 Numbers are the defaults in `[weave]` of `config/draconicascension-server.toml`.
 
@@ -97,7 +97,7 @@ A written Design Card crafted with up to 8 blank cards copies onto them (the wri
 
 ## Server owners
 
-Off by default. Turn it on with `/da feature crystalWeave on` (ops), or set `crystalWeave = true` in the `[features]`
+On by default. Turn it off with `/da feature crystalWeave off` (ops), or set `crystalWeave = false` in the `[features]`
 section of `config/draconicascension-common.toml`, then run `/reload`. Per tier in `[weave]`: `colours`,
 `wirelessCards` (threads), `links`, `range`, `remoteRange` (thread reach) and `energyPerMove`. Also `clockLimit` (10;
 0 = off), `threadSpeed` (1 = Half) and `threadCheckSeconds` (5, the claim and Ward check). An old

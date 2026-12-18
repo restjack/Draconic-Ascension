@@ -1,6 +1,6 @@
 # Elevator Crystals (wiki source)
 
-Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `elevator`, **off** by
+Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `elevator`, **on** by
 default (new in #358). The full in-game page is
 `assets/draconicevolution/guides/draconicevolution/guide/machines/elevator_crystal.md` (title "Elevator Crystal").
 Numbers are the defaults in `[elevator]` in `config/draconicascension-server.toml`.
@@ -41,8 +41,8 @@ straight below. Each trip costs a little energy.
 
 ## Recipes
 
-Off by default. To turn them on, set `elevator = true` in `[features]` of `config/draconicascension-common.toml`
-(or `/da feature elevator on`), then `/reload`.
+On by default. To turn them off, set `elevator = false` in `[features]` of `config/draconicascension-common.toml`
+(or `/da feature elevator off`), then `/reload`.
 
 - Drake: crafted, two at a time. Draconium Ingots, amethyst shards, ender pearls and a Draconium Core.
 - Wyvern: fusion from a Drake crystal with a Wyvern Core, two eyes of ender and a popped chorus fruit (8M OP).

@@ -1,7 +1,7 @@
 # Chaotic Rift Nexus (wiki source)
 
-Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `riftNexus`, **off** by
-default (issue #12, still being tested). The full in-game page is
+Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `riftNexus`, **on** by
+default (issue #12). The full in-game page is
 `assets/draconicevolution/guides/draconicevolution/guide/endgame/rift_nexus.md`. The plan with every pick is
 `docs/plans/chaotic-capstone.md`.
 

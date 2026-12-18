@@ -1,6 +1,6 @@
 # Shield Gauntlet (wiki source)
 
-Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `shieldGauntlet` (off by
+Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `shieldGauntlet` (on by
 default); the full in-game page is `assets/draconicevolution/guides/draconicevolution/guide/equipment/shield_gauntlet.md`.
 Numbers are the defaults in `[shieldGauntlet]` of `config/draconicascension-server.toml`.
 

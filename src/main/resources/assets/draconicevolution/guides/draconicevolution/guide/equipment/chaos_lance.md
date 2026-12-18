@@ -16,8 +16,6 @@ item_ids:
 
 A hand-held **beam weapon**. Right-click to fire: a crystal beam in the tier colour hits what you look at, at once. Each shot uses energy stored in the lance. It comes in four tiers: the Drake, Wyvern, Draconic and Chaotic Chaos Lance. Higher tiers hit harder, reach farther and pierce more targets, and each shot costs more.
 
-**Not craftable yet on most servers.** This feature is still being tested, so its recipes are switched off by default. Server owners: `/da feature chaosLance on` (ops), or set `chaosLance = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
-
 | Tier | Damage | Range | Targets in a line | Energy a shot | Holds |
 |---|---|---|---|---|---|
 | Drake | 8 | 16 blocks | 1 | 4,000 OP | 400,000 OP |

@@ -114,8 +114,8 @@ public final class AdvancementGameTests {
     }
 
     /**
-     * Issue #13 / #444: an advancement loads exactly when its switches are on (the defaults here: the off-by-default
-     * features' advancements must not load), the loaded tree hangs from the root, and every item, block and trigger a
+     * Issue #13 / #444: an advancement loads exactly when its switches are on (the defaults here: an off feature's
+     * advancements must not load), the loaded tree hangs from the root, and every item, block and trigger a
      * file names is registered (checked for all files, also those whose switch is off).
      */
     static void allLoad(GameTestHelper h) {

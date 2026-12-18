@@ -14,8 +14,6 @@ item_ids:
 
 The **Enchanter** (Wyvern, Draconic and Chaotic) puts the exact enchantment and level you pick on an item, for energy and XP. No random table. The higher tiers go past the vanilla max level. It also merges enchanted books into an item past the anvil's limit, and never says "too expensive". It pairs with Draconic's Disenchanter, which pulls enchantments off onto books.
 
-**Not craftable yet on most servers.** This feature is still being tested, so its recipes are switched off by default. Server owners: `/da feature enchanter on` (ops), or set `enchanter = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
-
 | Tier | Highest level | Holds | Takes in |
 |---|---|---|---|
 | Wyvern Enchanter | the vanilla max (Sharpness V) | 16M OP | 64k OP/t |

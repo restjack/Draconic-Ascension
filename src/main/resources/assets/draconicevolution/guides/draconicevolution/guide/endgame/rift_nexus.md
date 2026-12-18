@@ -10,8 +10,6 @@ item_ids:
 
 # Rift Nexus
 
-**Not craftable yet on most servers.** This feature is still being tested, so its recipe is switched off by default. Server owners: `/da feature riftNexus on` (ops), or set `riftNexus = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
-
 The endgame Rift block. While it runs and its upkeep is paid, every dimension's Rift networks of its owner, and of the owner's team, act as one network.
 
 <Recipe id="draconicascension:rift_nexus/chaotic_rift_nexus" fallbackText="This recipe is switched off on this server." />

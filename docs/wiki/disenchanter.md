@@ -1,6 +1,6 @@
 # Disenchanters (wiki source)
 
-Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `disenchanter`, **off** by
+Source text for the public wiki card (gh-pages is the wiki session's job). Feature switch `disenchanter`, **on** by
 default (new in #499). The full in-game page is
 `assets/draconicevolution/guides/draconicevolution/guide/machines/disenchanter.md` (title "Disenchanter Tiers").
 Numbers are the defaults in `[disenchanter]` in `config/draconicascension-server.toml`.
@@ -91,8 +91,8 @@ owns. A computer never presses the button; Auto does.
 
 ## Recipes
 
-Off by default. To turn them on, set `disenchanter = true` in `[features]` of `config/draconicascension-common.toml`
-(or `/da feature disenchanter on`), then `/reload`.
+On by default. To turn them off, set `disenchanter = false` in `[features]` of `config/draconicascension-common.toml`
+(or `/da feature disenchanter off`), then `/reload`.
 
 - Wyvern: fusion from Draconic Evolution's Disenchanter with two Wyvern Cores, two Draconium Blocks, two bookshelves
   and two grindstones (16M OP).

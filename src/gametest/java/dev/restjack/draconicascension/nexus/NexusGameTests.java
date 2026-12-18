@@ -21,8 +21,8 @@ import java.util.UUID;
 
 /**
  * Chaotic Rift Nexus (#12): linking two dimensions' channels (power, vault key, tank), the upkeep drain, an upkeep
- * failure (the link pauses, nothing is lost, it comes back when fed) and the feature switch off. The switch is off by
- * default: each check turns it on and back within one tick, so tests running beside it never see it on. Each test has
+ * failure (the link pauses, nothing is lost, it comes back when fed) and the feature switch off. Each check sets the
+ * switch for its own call only, within one tick, so tests running beside it never see the change. Each test has
  * its own owner, so their links never meet. A second's work is run with {@link NexusTile#secondForTest()}.
  */
 public final class NexusGameTests {
@@ -43,6 +43,7 @@ public final class NexusGameTests {
         NexusTile t = h.getBlockEntity(AT, NexusTile.class);
         t.ownerForTest(owner, "da-test");
         t.opStorage.modifyEnergyStored(op);
+        t.linkOn.set(false); // the switch is on by default: the Nexus waits until the test turns its Link on
         return t;
     }
 
@@ -81,6 +82,7 @@ public final class NexusGameTests {
             ch.home = "minecraft:the_nether";
             h.assertFalse(crosses(owner), "a Drake channel crossed before the link");
             h.assertTrue(tank.away(ch), "tank not away from home before the link");
+            n.linkOn.set(true);
             n.secondForTest();
             h.assertTrue(n.linked(), "not linked: " + NexusLogic.stateKey(n.state()));
             h.assertTrue(crosses(owner), "the owner's channel does not cross while linked");
@@ -101,6 +103,7 @@ public final class NexusGameTests {
         UUID owner = UUID.randomUUID();
         NexusTile n = place(h, owner, second() * 8);
         h.startSequence().thenIdle(2).thenExecute(() -> withSwitch(true, () -> {
+            n.linkOn.set(true);
             long start = n.opStorage.getOPStored();
             n.secondForTest();
             h.assertTrue(n.linked(), "not linked");
@@ -124,6 +127,7 @@ public final class NexusGameTests {
             var ch = tank.channel();
             h.assertTrue(ch != null, "tank not on a channel");
             ch.store.fill(FluidResource.of(Fluids.WATER), 4000, false);
+            n.linkOn.set(true);
             n.secondForTest(); // 6 s + 7 -> linked, 5 s + 7 left
             h.assertTrue(n.linked(), "not linked at first");
             for (int i = 0; i < 6; i++) n.secondForTest(); // 5 more paid seconds, then one short
@@ -149,6 +153,7 @@ public final class NexusGameTests {
         UUID owner = UUID.randomUUID();
         NexusTile n = place(h, owner, second() * 10);
         h.startSequence().thenIdle(2).thenExecute(() -> {
+            n.linkOn.set(true);
             withSwitch(false, () -> {
                 long start = n.opStorage.getOPStored();
                 n.secondForTest();

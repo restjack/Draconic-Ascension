@@ -42,8 +42,6 @@ item_ids:
 
 A hand-held **mining laser**. Hold use (right-click) to send a crystal beam at the blocks in front of you: every block in the area cracks at once, and each one breaks when its own time is done, so stone goes fast and obsidian takes a while. Each block uses energy stored in the drill. It comes in four tiers: the Drake, Wyvern, Draconic and Chaotic Laser Drill.
 
-**Not craftable yet on most servers.** This feature is still being built and tested, so its recipes are switched off by default. Server owners: `/da feature laserDrill on` (ops), or set `laserDrill = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`.
-
 | Tier | Widest area | Range | Speed | Energy a block | Holds | Module grid |
 |---|---|---|---|---|---|---|
 | Drake | 3x3 | 12 blocks | 1x | 600 OP | 1M OP | 4x4 (Draconium modules) |
@@ -249,7 +247,7 @@ A Wyvern drill restores at most 3x3 around the aim; Draconic and Chaotic drills 
 
 **Undo** takes a restore back like a dig: the blocks it put down go again, highest first (a spot changed since keeps its change), and their items come back to your inventory, or to the Rift Vault they came from. After Mine ores the fill goes and the ore stays mined. One Undo takes a whole area job back, over the next seconds, up to 65,536 blocks (server config `restoreAreaUndoBlocks`); past that the job goes on, but the chat says the rest can't be undone.
 
-Off by default: server owners set `laserRestore = true` (and `laserDrill = true`) in the `[features]` section, or use `/da feature laserRestore on`.
+On by default. Server owners can switch it off with `laserRestore = false` in the `[features]` section, or `/da feature laserRestore off`.
 
 ### Ore Locate
 
