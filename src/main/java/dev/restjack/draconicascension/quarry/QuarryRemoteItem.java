@@ -1,7 +1,6 @@
 package dev.restjack.draconicascension.quarry;
 
 import com.brandon3055.brandonscore.api.hud.IHudItem;
-import dev.restjack.draconicascension.team.TeamAccess;
 import dev.restjack.draconicascension.ui.Feedback;
 import dev.restjack.draconicascension.ui.LocateWaypoint;
 import net.minecraft.ChatFormatting;
@@ -75,8 +74,8 @@ public class QuarryRemoteItem extends Item implements IHudItem {
         if (t == null) return InteractionResult.PASS;
         if (!(player instanceof ServerPlayer sp)) return InteractionResult.SUCCESS;
         String k = "msg.draconicascension.quarry.remote.";
-        if (t.owner.get() != null && !TeamAccess.mayEdit(t.owner.get(), sp)) {
-            Feedback.bar(sp, TeamAccess.blocked(t.owner.name()));
+        if (t.owner.get() != null && !t.mayUse(sp)) { // #584: as the quarry's access level allows
+            Feedback.bar(sp, t.accessRefusal());
             return InteractionResult.CONSUME;
         }
         BlockPos p = t.getBlockPos();

@@ -61,6 +61,8 @@ public final class QuarryShots {
         list.add(new Shot("quarry_finds", QuarryShots::finds, s -> {}));
         // #535: the Quarry settings side window (Alerts, Beacon, Keep structures and geodes, Sound volume; #554: Heads)
         list.add(new Shot("quarry_options", SidePanel.exportOpen("quarry_settings", QuarryShots::finds), s -> {}));
+        // #582: the Job reports window (two finished jobs), and the Jobs card with a live report (its tooltip)
+        list.add(new Shot("quarry_reports", SidePanel.exportOpen("quarry_reports", QuarryShots::reports), s -> {}));
         // #515: the Control panel open (With signal, no signal: paused by redstone), and the red Control tab it closes to
         list.add(new Shot("quarry_control", dev.restjack.draconicascension.ui.ControlPanel.exportOpen(QuarryShots::redstone), s -> {}));
         list.add(new Shot("quarry_redstone", QuarryShots::redstone, s -> {}));
@@ -123,6 +125,26 @@ public final class QuarryShots {
         t.finds.set(all);
         t.alertMode.set((byte) dev.restjack.draconicascension.quarry.QuarryInfo.ALERTS_PROBLEMS);
         t.beacon.set(true);
+        return open(t);
+    }
+
+    /** #582: the Draconic job with a live ore report and two finished jobs in the history. */
+    private static Screen reports() {
+        QuarryTile t = runningTile(QuarryMath.DRACONIC, State.RUNNING, 0);
+        dev.restjack.draconicascension.quarry.QuarryReport r = new dev.restjack.draconicascension.quarry.QuarryReport();
+        for (int i = 0; i < 23; i++) r.ore("minecraft:deepslate_diamond_ore");
+        for (int i = 0; i < 4; i++) r.ore("minecraft:ancient_debris");
+        for (int i = 0; i < 61; i++) r.ore("minecraft:deepslate_iron_ore");
+        for (int i = 0; i < 2; i++) r.ore("minecraft:emerald_ore");
+        r.voided(1_204);
+        for (int i = 0; i < 37; i++) r.liquid();
+        t.report.set(r.save(183_204));
+        net.minecraft.nbt.CompoundTag h = new net.minecraft.nbt.CompoundTag();
+        r.clear();
+        for (int i = 0; i < 12; i++) r.ore("minecraft:coal_ore");
+        h = dev.restjack.draconicascension.quarry.QuarryReport.push(h, r.save(40_960), QuarrySpecs.save(QuarryMath.Spec.DEFAULT), 36_000);
+        h = dev.restjack.draconicascension.quarry.QuarryReport.push(h, t.report.get(), QuarrySpecs.save(QuarryMath.Spec.DEFAULT.withLane(QuarryMath.NORTH, 6, 0)), 144_000);
+        t.reports.set(h);
         return open(t);
     }
 
