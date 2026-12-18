@@ -167,6 +167,8 @@ CodeChicken Lib `port.3`.
 
 ### Changed
 
+- Field Crystal screen (#563): "Links" shows once (in the tier box, no longer on the status line too), and machine
+  names stay on one line (a long one ends in "..."; the tooltip has it whole).
 - Chrono Crystal (#560): the dial ring is the tier colour and lies round the crystal's foot, clear of the crystal;
   the Control, Settings and Info windows open one at a time; opening one keeps the real state on the status line;
   Jade shows the stored energy once (its own FE bar is gone).
